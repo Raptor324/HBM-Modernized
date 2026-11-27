@@ -261,7 +261,10 @@ tasks.named<Jar>("jar") {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-	options.compilerArgs.addAll(listOf("-Xmaxerrs", if (stonecutter.eval(stonecutter.current.version, ">=26.1")) "60000" else "10000"))
+	// Keep this low: javac's diagnostics are sent back to the Gradle daemon as one
+	// message. With 10k+ errors (26.x port) that message OOMs the daemon and the
+	// build hangs forever in compileJava instead of failing.
+	options.compilerArgs.addAll(listOf("-Xmaxerrs", "500"))
 	options.encoding = "UTF-8"
 	// The forked compiler worker defaults to -Xmx512m, which the mixin annotation
 	// processor can exhaust on large merges (javac OOM "Java heap space").
