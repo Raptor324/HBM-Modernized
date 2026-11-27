@@ -25,6 +25,24 @@ public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T,
     void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                 int packedLight, int packedOverlay);
 
+    /**
+     * Alte Signatur (1.21.1). 26.x fragt nur noch {@link #shouldRenderOffScreen()} ohne BE ab; die Mod-Renderer
+     * liefern hier praktisch immer eine Konstante, daher wird mit {@code null} abgefragt.
+     */
+    default boolean shouldRenderOffScreen(T blockEntity) {
+        return false;
+    }
+
+    @Override
+    default boolean shouldRenderOffScreen() {
+        try {
+            return shouldRenderOffScreen(null);
+        } catch (RuntimeException e) {
+            // Renderer, die das BE auswerten: im Zweifel nicht wegcullen (wie die meisten Overrides).
+            return true;
+        }
+    }
+
     @Override
     default State<T> createRenderState() {
         return new State<>();

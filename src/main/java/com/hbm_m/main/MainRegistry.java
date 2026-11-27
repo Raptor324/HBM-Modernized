@@ -257,7 +257,7 @@ public final class MainRegistry {
         com.hbm_m.commands.HbmCommandsNT.init();
 
         // Диагностика загрузки рецептов на 1.21.1 — запускается ПОСЛЕ RegisterEvent.
-        //? if >= 1.21.1 {
+        //? if >= 1.21.1 <26.1 {
         /*com.hbm_m.recipe.ModRecipes.debugRecipeSerializerRegistry();
         *///?}
 

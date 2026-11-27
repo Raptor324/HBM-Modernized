@@ -3,6 +3,7 @@ package com.hbm_m.platform.legacy.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -33,6 +34,20 @@ public abstract class LegacyEntityRenderer<T extends Entity> extends EntityRende
     /** Alte Textur-Abfrage; wird von 26.x selbst nicht mehr benutzt. */
     public Identifier getTextureLocation(T entity) {
         return null;
+    }
+
+    /** Partial-Tick des laufenden {@link #shouldRender(Entity, Frustum, double, double, double, float)}-Aufrufs. */
+    private float cullPartialTick = 1.0F;
+
+    /** Alte Culling-Abfrage (1.21.1, ohne Partial-Tick); Standard = Vanilla. */
+    public boolean shouldRender(T entity, Frustum frustum, double camX, double camY, double camZ) {
+        return super.shouldRender(entity, frustum, camX, camY, camZ, this.cullPartialTick);
+    }
+
+    @Override
+    public boolean shouldRender(T entity, Frustum frustum, double camX, double camY, double camZ, float partialTick) {
+        this.cullPartialTick = partialTick;
+        return this.shouldRender(entity, frustum, camX, camY, camZ);
     }
 
     @Override
