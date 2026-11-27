@@ -525,6 +525,15 @@ stonecutter parameters {
 			replace("""\b(Blocks|Items)\.${color}_${family}\b""", """$1.$collection.$getter()""", """\b(Blocks|Items)\.$collection\.$getter\(\)""", """$1.${color}_${family}""")
 		}
 	}
+	// Entity-Speicherdaten: die alten CompoundTag-Overrides hängen an LegacyEntitySaveData (Interface, public).
+	// Marker = zwei Leerzeichen nach public.
+	replacements.regex(is26, "!mc26_entity_savedata_public") {
+		replace("""\bprotected void (read|add)AdditionalSaveData\(((?:net\.minecraft\.nbt\.)?CompoundTag) """, """public  void $1AdditionalSaveData($2 """, """\bpublic  void (read|add)AdditionalSaveData\(((?:net\.minecraft\.nbt\.)?CompoundTag) """, """protected void $1AdditionalSaveData($2 """)
+	}
+	// Direkte Entity-Unterklassen brauchen die neuen abstrakten Methoden (ValueInput/Output, hurtServer).
+	replacements.regex(is26, "!mc26_legacy_entity") {
+		replace("""\bextends Entity\b(?=\s*(?:\{|implements\b))""", """extends com.hbm_m.platform.legacy.LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyEntity\b""", """extends Entity""")
+	}
 	replacements.regex(is26, "!mc26_block_atlas") {
 		replace("""\bInventoryMenu\.BLOCK_ATLAS\b""", """net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS""", """(?!)""", """$0""")
 	}
