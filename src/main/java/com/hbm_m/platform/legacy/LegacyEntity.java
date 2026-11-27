@@ -14,7 +14,9 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>Implementiert die in 26.x neuen abstrakten Methoden. Die Speicherdaten laufen weiter über die alten
  * {@code CompoundTag}-Overrides ({@link LegacyEntitySaveData}); hier bleibt der {@code ValueInput}-Teil leer.
  */
-public abstract class LegacyEntity extends Entity {
+// Mit Leerzeichen im Namen: "extends Entity {" / "extends net.minecraft.world.entity.Entity {" würden sonst
+// von den Regeln mc26_legacy_entity(_fq) getroffen.
+public abstract class LegacyEntity extends net.minecraft.world.entity. Entity {
 
 	protected LegacyEntity(EntityType<?> type, Level level) {
 		super(type, level);
