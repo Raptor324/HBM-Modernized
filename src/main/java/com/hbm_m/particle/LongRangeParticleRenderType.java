@@ -1,16 +1,18 @@
 package com.hbm_m.particle;
 
+import net.minecraft.client.particle.ParticleRenderType;
+//? if <26.1 {
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
+//?}
 
 /**
  *  ИСПРАВЛЕННЫЙ: Кастомный тип рендера для дальних частиц
@@ -87,7 +89,7 @@ public class LongRangeParticleRenderType implements ParticleRenderType {
         RenderSystem.setShaderFogStart(savedFogStart);
         RenderSystem.setShaderFogEnd(savedFogEnd);
     }
-    //?} else {
+    //?} elif <26.1 {
     /*@Override
     public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
         savedFogStart = RenderSystem.getShaderFogStart();
@@ -109,6 +111,7 @@ public class LongRangeParticleRenderType implements ParticleRenderType {
     }
     *///?}
 
+    //? if <26.1 {
     private static void disableParticleFog() {
         RenderSystem.setShaderFogStart(NO_FOG_START);
         RenderSystem.setShaderFogEnd(NO_FOG_END);
@@ -126,4 +129,5 @@ public class LongRangeParticleRenderType implements ParticleRenderType {
             fogEnd.set(NO_FOG_END);
         }
     }
+    //?}
 }
