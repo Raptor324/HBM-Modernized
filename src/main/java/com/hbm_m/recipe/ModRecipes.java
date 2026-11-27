@@ -366,7 +366,7 @@ public class ModRecipes {
      * Диагностика загрузки рецептов — вызывается из {@link MainRegistry#commonSetup()},
      * т.е. ПОСЛЕ RegisterEvent, когда Deferred-записи уже разрешены в реестрах.
      */
-    //? if >= 1.21.1 {
+    //? if >= 1.21.1 <26.1 {
     /*public static void debugRecipeSerializerRegistry() {
         try {
             var reg = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER;

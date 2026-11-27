@@ -397,7 +397,10 @@ stonecutter parameters {
 		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc|client)\.screen\b(?!\s*=)(?!\()""", """$1.gui.screen()""", """\.gui\.screen\(\)""", """.screen""")
 	}
 	replacements.regex(is26, "!mc26_modifier_keys") {
-		replace("""\bScreen\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client.Minecraft.getInstance().has$1Down()""", """\bnet\.minecraft\.client\.Minecraft\.getInstance\(\)\.has(Shift|Control|Alt)Down\(\)""", """Screen.has$1Down()""")
+		replace("""(?<![\w.])Screen\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client.Minecraft.getInstance().has$1Down()""", """\bnet\.minecraft\.client\.Minecraft\.getInstance\(\)\.has(Shift|Control|Alt)Down\(\)""", """Screen.has$1Down()""")
+	}
+	replacements.regex(is26, "!mc26_modifier_keys_fq") {
+		replace("""\bnet\.minecraft\.client\.gui\.screens\.Screen\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client. Minecraft.getInstance().has$1Down()""", """\bnet\.minecraft\.client\. Minecraft\.getInstance\(\)\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client.gui.screens.Screen.has$1Down()""")
 	}
 	// ResourceKey.location() -> identifier(); TagKey.location() bleibt.
 	replacements.regex(is26, "!mc26_resourcekey_location") {
@@ -533,6 +536,61 @@ stonecutter parameters {
 	// Direkte Entity-Unterklassen brauchen die neuen abstrakten Methoden (ValueInput/Output, hurtServer).
 	replacements.regex(is26, "!mc26_legacy_entity") {
 		replace("""\bextends Entity\b(?=\s*(?:\{|implements\b))""", """extends com.hbm_m.platform.legacy.LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyEntity\b""", """extends Entity""")
+	}
+	replacements.regex(is26, "!mc26_legacy_entity_fq") {
+		replace("""\bextends net\.minecraft\.world\.entity\.Entity\b(?=\s*(?:\{|implements\b))""", """extends com.hbm_m.platform.legacy .LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy \.LegacyEntity\b""", """extends net.minecraft.world.entity.Entity""")
+	}
+	// Entity#hurt ist in 26.x final (void); überschrieben wird hurtServer(ServerLevel, DamageSource, float).
+	// Der Level-Parameter heißt hbm_mLevel, damit super.hurt(...) im Rumpf mitgezogen werden kann.
+	replacements.regex(is26, "!mc26_hurt_decl") {
+		replace("""\bpublic boolean hurt\(((?:@NotNull )?(?:net\.minecraft\.world\.damagesource\.)?DamageSource) (\w+), float (\w+)\)""", """public boolean hurtServer(net.minecraft.server.level.ServerLevel hbm_mLevel, $1 $2, float $3)""", """\bpublic boolean hurtServer\(net\.minecraft\.server\.level\.ServerLevel hbm_mLevel, ([^,]+) (\w+), float (\w+)\)""", """public boolean hurt($1 $2, float $3)""")
+	}
+	replacements.regex(is26, "!mc26_hurt_super") {
+		replace("""\bsuper\.hurt\(""", """super.hurtServer(hbm_mLevel, """, """\bsuper\.hurtServer\(hbm_mLevel, """, """super.hurt(""")
+	}
+	// Rezepte: RecipeSerializer ist in 26.x ein finaler Record (siehe PlatformRecipe/PlatformRecipeSerializer).
+	replacements.regex(is26, "!mc26_recipe_serializer") {
+		// Gruppe ((?:@NotNull )?) statt (@NotNull )?: eine nicht beteiligte Gruppe setzt Stonecutter als wörtliches "$1" ein.
+		// Rückgabetyp Object: PlatformRecipe liefert einen PlatformRecipeSerializer, CustomRecipe einen Vanilla-Serializer.
+		replace("""\bpublic ((?:@NotNull )?)RecipeSerializer<\?> getSerializer\(\)""", """public $1Object getLegacySerializer()""", """\bpublic ((?:@NotNull )?)Object getLegacySerializer\(\)""", """public $1RecipeSerializer<?> getSerializer()""")
+	}
+	replacements.regex(is26, "!mc26_recipe_type") {
+		replace("""\bpublic ((?:@NotNull )?)RecipeType<\?> getType\(\)""", """public $1RecipeType<?> getLegacyType()""", """\bpublic ((?:@NotNull )?)RecipeType<\?> getLegacyType\(\)""", """public $1RecipeType<?> getType()""")
+	}
+	// Rezeptzugriff: Level#getRecipeManager gibt es nicht mehr -> platform/legacy/recipe/RecipeManager (alte API).
+	replacements.string(is26, "!mc26_recipe_manager_type") {
+		replace("net.minecraft.world.item.crafting.RecipeManager", "com.hbm_m.platform.legacy.recipe.RecipeManager")
+	}
+	replacements.regex(is26, "!mc26_recipe_manager_of") {
+		replace("""\b((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.getRecipeManager\(\)""", """com.hbm_m.platform.legacy.recipe.RecipeManager.of($1)""", """\bcom\.hbm_m\.platform\.legacy\.recipe\.RecipeManager\.of\(((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\)""", """$1.getRecipeManager()""")
+	}
+	// Ingredient.of(TagKey/ItemStack/Stream<ItemStack>) und Ingredient.EMPTY gibt es nicht mehr -> IngredientCompat.
+	replacements.regex(is26, "!mc26_ingredient_of") {
+		replace("""(?<![\w.])Ingredient\.of\(""", """com.hbm_m.platform.legacy.IngredientCompat.of(""", """\bcom\.hbm_m\.platform\.legacy\.IngredientCompat\.of\(""", """Ingredient.of(""")
+	}
+	replacements.regex(is26, "!mc26_ingredient_of_fq") {
+		replace("""\bnet\.minecraft\.world\.item\.crafting\.Ingredient\.of\(""", """com.hbm_m.platform.legacy.IngredientCompat .of(""", """\bcom\.hbm_m\.platform\.legacy\.IngredientCompat \.of\(""", """net.minecraft.world.item.crafting.Ingredient.of(""")
+	}
+	replacements.regex(is26, "!mc26_ingredient_empty") {
+		replace("""(?<![\w.])Ingredient\.EMPTY\b""", """com.hbm_m.platform.legacy.IngredientCompat.EMPTY""", """\bcom\.hbm_m\.platform\.legacy\.IngredientCompat\.EMPTY\b""", """Ingredient.EMPTY""")
+	}
+	replacements.regex(is26, "!mc26_ingredient_empty_fq") {
+		replace("""\bnet\.minecraft\.world\.item\.crafting\.Ingredient\.EMPTY\b""", """com.hbm_m.platform.legacy.IngredientCompat .EMPTY""", """\bcom\.hbm_m\.platform\.legacy\.IngredientCompat \.EMPTY\b""", """net.minecraft.world.item.crafting.Ingredient.EMPTY""")
+	}
+	replacements.regex(is26, "!mc26_custom_recipe") {
+		replace("""\bextends CustomRecipe\b""", """extends com.hbm_m.platform.legacy.LegacyCustomRecipe""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyCustomRecipe\b""", """extends CustomRecipe""")
+	}
+	replacements.regex(is26, "!mc26_simple_crafting_serializer_new") {
+		replace("""\bnew (?:net\.minecraft\.world\.item\.crafting\.)?SimpleCraftingRecipeSerializer<>\(""", """com.hbm_m.platform.legacy.CustomRecipeSerializers.simple(""", """\bcom\.hbm_m\.platform\.legacy\.CustomRecipeSerializers\.simple\(""", """new SimpleCraftingRecipeSerializer<>(""")
+	}
+	replacements.regex(is26, "!mc26_simple_crafting_serializer_type") {
+		replace("""(?<![\w.])SimpleCraftingRecipeSerializer<""", """net.minecraft.world.item.crafting. RecipeSerializer<""", """\bnet\.minecraft\.world\.item\.crafting\. RecipeSerializer<""", """SimpleCraftingRecipeSerializer<""")
+	}
+	replacements.string(is26, "!mc26_simple_crafting_serializer_import") {
+		replace("import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;", "import net.minecraft.world.item.crafting.RecipeSerializer ;")
+	}
+	replacements.regex(is26, "!mc26_recipe_serializer_register") {
+		replace("""\(\) -> ([\w.]+)\.Serializer\.INSTANCE\)""", """() -> $1.Serializer.INSTANCE.vanilla())""", """\(\) -> ([\w.]+)\.Serializer\.INSTANCE\.vanilla\(\)\)""", """() -> $1.Serializer.INSTANCE)""")
 	}
 	replacements.regex(is26, "!mc26_block_atlas") {
 		replace("""\bInventoryMenu\.BLOCK_ATLAS\b""", """net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS""", """(?!)""", """$0""")

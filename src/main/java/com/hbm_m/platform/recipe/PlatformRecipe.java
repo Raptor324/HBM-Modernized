@@ -69,7 +69,7 @@ public abstract class PlatformRecipe implements net.minecraft.world.item.craftin
     public @NotNull ResourceLocation getId() {
         return id;
     }
-    //?} else {
+    //?} elif <26.1 {
     /*@Override
     public boolean matches(@NotNull RecipeInput input, @NotNull Level level) {
         return matchesRecipe(new RecipeInputWrapper(input), level);
@@ -84,10 +84,85 @@ public abstract class PlatformRecipe implements net.minecraft.world.item.craftin
     public @NotNull ItemStack getResultItem(@NotNull HolderLookup.Provider provider) {
         return getResultItemSafe();
     }
+    *///?} else {
+    /*// 26.x: assemble ohne Provider, kein getResultItem/canCraftInDimensions mehr, dafür Rezeptbuch-Metadaten.
+    // RecipeSerializer ist ein finaler Record -> die Rezeptklassen liefern ihren PlatformRecipeSerializer über
+    // getLegacySerializer() (Regel mc26_recipe_serializer), hier wird daraus der registrierte Vanilla-Serializer.
+    @Override
+    public boolean matches(@NotNull RecipeInput input, @NotNull Level level) {
+        return matchesRecipe(new RecipeInputWrapper(input), level);
+    }
+
+    @Override
+    public @NotNull ItemStack assemble(@NotNull RecipeInput input) {
+        return assembleSafe();
+    }
+
+    /^* RecipeHolder#id() ist in 26.x ein ResourceKey. ^/
+    public void setRecipeId(net.minecraft.resources.ResourceKey<?> key) {
+        setRecipeId(key.identifier());
+    }
+
+    /^* Alter Zugriff (1.21.1) für Mod-Code; Vanilla fragt ihn nicht mehr ab. ^/
+    public @NotNull ItemStack getResultItem(@NotNull HolderLookup.Provider provider) {
+        return getResultItemSafe();
+    }
+
+    /^* Maschinenrezepte erscheinen nicht im Rezeptbuch. ^/
+    @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public @NotNull String group() {
+        return "";
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.RecipeBookCategory recipeBookCategory() {
+        return net.minecraft.world.item.crafting.RecipeBookCategories.CRAFTING_MISC;
+    }
+
+    /^* PlatformRecipeSerializer (Regelfall) oder ein Vanilla-RecipeSerializer; Object, weil die Regel beide Fälle abdeckt. ^/
+    public abstract Object getLegacySerializer();
+
+    public abstract net.minecraft.world.item.crafting.RecipeType<?> getLegacyType();
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Override
+    public final net.minecraft.world.item.crafting.RecipeSerializer<? extends net.minecraft.world.item.crafting.Recipe<RecipeInput>> getSerializer() {
+        return (net.minecraft.world.item.crafting.RecipeSerializer) toVanillaSerializer(getLegacySerializer());
+    }
+
+    /^* Wandelt das Ergebnis von getLegacySerializer() in den registrierten Vanilla-Serializer. ^/
+    public static net.minecraft.world.item.crafting.RecipeSerializer<?> toVanillaSerializer(Object serializer) {
+        return serializer instanceof PlatformRecipeSerializer<?> platform
+                ? platform.vanilla()
+                : (net.minecraft.world.item.crafting.RecipeSerializer<?>) serializer;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Override
+    public final net.minecraft.world.item.crafting.RecipeType<? extends net.minecraft.world.item.crafting.Recipe<RecipeInput>> getType() {
+        return (net.minecraft.world.item.crafting.RecipeType) getLegacyType();
+    }
     *///?}
 
+    //? if <26.1 {
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return true;
     }
+    //?}
 }

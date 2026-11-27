@@ -13,6 +13,11 @@ import com.hbm_m.platform.legacy.LegacyBlockHooks;
 import com.hbm_m.platform.legacy.LegacyItemHooks;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,5 +38,22 @@ public abstract class ItemLegacyHooksMixin implements LegacyItemHooks {
 		}
 		this.appendHoverText(stack, context, lines, flag);
 		lines.forEach(builder);
+	}
+
+	@Inject(method = "inventoryTick", at = @At("TAIL"))
+	private void hbm_m$legacyInventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot, CallbackInfo ci) {
+		int slotId = -1;
+		boolean selected = slot == EquipmentSlot.MAINHAND;
+		if (entity instanceof Player player) {
+			Inventory inventory = player.getInventory();
+			for (int i = 0; i < inventory.getContainerSize(); i++) {
+				if (inventory.getItem(i) == stack) {
+					slotId = i;
+					selected = i == inventory.getSelectedSlot();
+					break;
+				}
+			}
+		}
+		this.inventoryTick(stack, level, entity, slotId, selected);
 	}
 }

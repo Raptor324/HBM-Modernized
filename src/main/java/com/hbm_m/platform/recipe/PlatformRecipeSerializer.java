@@ -18,7 +18,12 @@ import net.minecraft.network.codec.StreamCodec;
 import java.util.stream.Stream;
 *///?}
 
-public abstract class PlatformRecipeSerializer<R extends Recipe<?>> implements RecipeSerializer<R> {
+// 26.x: RecipeSerializer ist ein finaler Record; die Klasse liefert ihn dort über vanilla() (siehe unten).
+public abstract class PlatformRecipeSerializer<R extends Recipe<?>>
+        //? if <26.1 {
+        implements RecipeSerializer<R>
+        //?}
+{
 
     public abstract R readJson(ResourceLocation id, JsonObject json);
     public abstract R readNetwork(ResourceLocation id, FriendlyByteBuf buf);
@@ -87,14 +92,25 @@ public abstract class PlatformRecipeSerializer<R extends Recipe<?>> implements R
         }
     };
 
-    @Override
+    // Ohne @Override: auf 26.x implementiert die Klasse RecipeSerializer nicht mehr.
     public MapCodec<R> codec() {
         return mapCodec;
     }
 
-    @Override
     public StreamCodec<RegistryFriendlyByteBuf, R> streamCodec() {
         return streamCodec;
+    }
+    *///?}
+
+    //? if >=26.1 {
+    /*private RecipeSerializer<R> vanilla;
+
+    /^* Der registrierte Vanilla-Serializer (gleiche Codecs); immer dieselbe Instanz. ^/
+    public RecipeSerializer<R> vanilla() {
+        if (vanilla == null) {
+            vanilla = new RecipeSerializer<>(mapCodec, streamCodec);
+        }
+        return vanilla;
     }
     *///?}
 }
