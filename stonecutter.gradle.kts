@@ -470,6 +470,61 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_ingredient_items") {
 		replace("""\b((?:\w+(?:\(\))?\.)*(?:ingredient\(\)|ingredient|ing|getInput\(\)|getInputA\(\)|getInputB\(\)|outputIngredient))\.getItems\(\)""", """com.hbm_m.platform.legacy.DataCompat.getItems($1)""", """\bcom\.hbm_m\.platform\.legacy\.DataCompat\.getItems\(((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\)""", """$1.getItems()""")
 	}
+	// Partikel im alten Immediate-Mode-Stil -> platform/legacy/client/particle (LegacyParticleGroup).
+	// Nur Import-Zeilen: die Brücken selbst referenzieren die Vanilla-Typen voll qualifiziert.
+	replacements.string(is26, "!mc26_particles") {
+		replace("import net.minecraft.client.particle.TextureSheetParticle;", "import com.hbm_m.platform.legacy.client.particle.TextureSheetParticle;")
+		replace("import net.minecraft.client.particle.ParticleRenderType;", "import com.hbm_m.platform.legacy.client.particle.ParticleRenderType;")
+		replace("import net.minecraft.client.particle.ParticleProvider;", "import com.hbm_m.platform.legacy.client.particle.ParticleProvider;")
+	}
+	// Partikel-Helfer (ParticleEffectClient): setColor auf Vanilla-Particle; nur Aufrufe mit Float-Argumenten
+	// (ParticleCoolingTower#setColor(int) bleibt unberührt).
+	replacements.regex(is26, "!mc26_particle_setcolor") {
+		replace("""\b(flash|fx|sec|p)\.setColor\((?=[^;]*F)""", """com.hbm_m.platform.legacy.client.particle.ParticleCompat.setColor($1, """, """\bcom\.hbm_m\.platform\.legacy\.client\.particle\.ParticleCompat\.setColor\((\w+), """, """$1.setColor(""")
+	}
+	replacements.string(is26, "!mc26_renames_3") {
+		replace("LevelRenderer.getLightColor(", "net.minecraft.util.LightCoordsUtil.getLightCoords(")
+		// Camera liefert in 26.x Vector3fc (unveränderlich); der alte Code erwartet eine Vector3f-Kopie.
+		replace(".getUpVector()", ".upVector().get(new org.joml.Vector3f())")
+		replace(".getLeftVector()", ".leftVector().get(new org.joml.Vector3f())")
+		replace(".getLookVector()", ".forwardVector().get(new org.joml.Vector3f())")
+		// ParticleStatus#getId gibt es nicht mehr; die Reihenfolge ALL/DECREASED/MINIMAL = 0/1/2 ist gleich.
+		replace("particles().get().getId()", "particles().get().ordinal()")
+	}
+	// FastColor.ARGB32 -> ARGB (1.21.2).
+	replacements.regex(is26, "!mc26_fastcolor_fq") {
+		replace("""\bnet\.minecraft\.util\.FastColor\.ARGB32\.(\w+)\(""", """net.minecraft.util. ARGB.$1(""", """\bnet\.minecraft\.util\. ARGB\.(\w+)\(""", """net.minecraft.util.FastColor.ARGB32.$1(""")
+	}
+	replacements.regex(is26, "!mc26_fastcolor") {
+		replace("""(?<![\w.])FastColor\.ARGB32\.(\w+)\(""", """net.minecraft.util.ARGB.$1(""", """\bnet\.minecraft\.util\.ARGB\.(\w+)\(""", """FastColor.ARGB32.$1(""")
+	}
+	replacements.string(is26, "!mc26_fastcolor_import") {
+		replace("import net.minecraft.util.FastColor;", "import net.minecraft.util.ARGB;")
+	}
+	// Vanilla-EntityType-Konstanten liegen in 26.x in EntityTypes (EntityType.Builder & Co. bleiben).
+	replacements.regex(is26, "!mc26_entitytypes") {
+		replace("""(?<![\w.])EntityType\.([A-Z][A-Z0-9_]+)\b""", """net.minecraft.world.entity.EntityTypes.$1""", """\bnet\.minecraft\.world\.entity\.EntityTypes\.([A-Z][A-Z0-9_]+)\b""", """EntityType.$1""")
+	}
+	replacements.regex(is26, "!mc26_camera_rot") {
+		replace("""\b(camera|cam|mainCamera\( \))\.get([XY])Rot\(\)""", """$1.$2Rot( )""", """\.([XY])Rot\( \)""", """.get$1Rot()""")
+	}
+	// Farbige Blöcke/Items (WHITE_WOOL, RED_CONCRETE, ...) sind in 26.x ColorCollections (Blocks.WOOL.white()).
+	val mc26DyeColors = linkedMapOf(
+		"WHITE" to "white", "ORANGE" to "orange", "MAGENTA" to "magenta", "LIGHT_BLUE" to "lightBlue",
+		"YELLOW" to "yellow", "LIME" to "lime", "PINK" to "pink", "GRAY" to "gray", "LIGHT_GRAY" to "lightGray",
+		"CYAN" to "cyan", "PURPLE" to "purple", "BLUE" to "blue", "BROWN" to "brown", "GREEN" to "green",
+		"RED" to "red", "BLACK" to "black",
+	)
+	val mc26ColorFamilies = linkedMapOf(
+		"WOOL" to "WOOL", "TERRACOTTA" to "DYED_TERRACOTTA", "GLAZED_TERRACOTTA" to "GLAZED_TERRACOTTA",
+		"CONCRETE" to "CONCRETE", "CONCRETE_POWDER" to "CONCRETE_POWDER", "STAINED_GLASS" to "STAINED_GLASS",
+		"STAINED_GLASS_PANE" to "STAINED_GLASS_PANE", "CARPET" to "CARPET", "DYE" to "DYE",
+	)
+	for ((family, collection) in mc26ColorFamilies) for ((color, getter) in mc26DyeColors) {
+		replacements.regex(is26, "!mc26_color_${family.lowercase()}_${color.lowercase()}") {
+			replace("""\b(Blocks|Items)\.${color}_${family}\b""", """$1.$collection.$getter()""", """\b(Blocks|Items)\.$collection\.$getter\(\)""", """$1.${color}_${family}""")
+		}
+	}
 	replacements.regex(is26, "!mc26_block_atlas") {
 		replace("""\bInventoryMenu\.BLOCK_ATLAS\b""", """net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS""", """(?!)""", """$0""")
 	}
