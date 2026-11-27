@@ -210,7 +210,7 @@ stonecutter parameters {
 		replace("""\.getByte\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getByteOr($1, (byte) 0)""", """\.getByteOr\(([^(),;]+), \(byte\) 0\)""", """.getByte($1)""")
 	}
 	replacements.regex(is26, "!mc26_nbt_boolean") {
-		replace("""\.getBoolean\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getBooleanOr($1, false)""", """\.getBooleanOr\(([^(),;]+), false\)""", """.getBoolean($1)""")
+		replace("""(?<!\bBoolean)\.getBoolean\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getBooleanOr($1, false)""", """\.getBooleanOr\(([^(),;]+), false\)""", """.getBoolean($1)""")
 	}
 	replacements.regex(is26, "!mc26_nbt_string") {
 		replace("""\.getString\(([^(),;]+)\)""", """.getStringOr($1, "")""", """\.getStringOr\(([^(),;]+), ""\)""", """.getString($1)""")
@@ -361,6 +361,117 @@ stonecutter parameters {
 	// Level.random ist ab 26 protected; getRandom() gibt es überall.
 	replacements.regex(is26, "!mc26_levelrandom") {
 		replace("""\b(level|world|worldObj|pLevel|serverLevel|lvl)\.random\b(?!\s*=)""", "$1.getRandom()", """(?!)""", "$0")
+	}
+	// ----- Runde 2026-11-27: weitere 1:1-Umbenennungen (Vanilla 1.21.2 … 26.3) -----
+	// Architectury 22 hat MenuRegistry.registerScreenFactory entfernt -> RegisterMenuScreensEvent über ScreenFactories.
+	replacements.string(is26, "!mc26_screen_factory") {
+		replace("MenuRegistry.registerScreenFactory(", "com.hbm_m.platform.legacy.client.ScreenFactories.register(")
+	}
+	replacements.string(is26, "!mc26_moved_classes") {
+		replace("import net.minecraft.world.level.GameRules;", "import net.minecraft.world.level.gamerules.GameRules;")
+		replace("net.minecraft.world.entity.projectile.AbstractArrow", "net.minecraft.world.entity.projectile.arrow.AbstractArrow")
+		replace("net.minecraft.world.entity.projectile.Arrow;", "net.minecraft.world.entity.projectile.arrow.Arrow;")
+		replace("net.minecraft.world.entity.projectile.ThrowableItemProjectile", "net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile")
+		replace("net.minecraft.world.entity.projectile.ThrownEgg", "net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEgg")
+		replace("ChunkPos.asLong(", "ChunkPos.pack(")
+		replace(".tell(new TickTask(", ".schedule(new TickTask(")
+		replace(".tell(new net.minecraft.server.TickTask(", ".schedule(new net.minecraft.server.TickTask(")
+		replace("getGameProfile().getName()", "getGameProfile().name()")
+		replace("getGameProfile().getId()", "getGameProfile().id()")
+		// ServerPlayer.level() liefert in 26.x ServerLevel; Marker = Leerzeichen.
+		replace(".serverLevel()", ".level( )")
+	}
+	// MobEffects: Konstanten in 1.20.5/1.21.2 umbenannt.
+	replacements.regex(is26, "!mc26_mobeffects") {
+		replace("""\bMobEffects\.(MOVEMENT_SPEED|MOVEMENT_SLOWDOWN|DIG_SPEED|DIG_SLOWDOWN|DAMAGE_BOOST|HEAL|HARM|JUMP|CONFUSION|DAMAGE_RESISTANCE)\b""", """com.hbm_m.platform.legacy.MobEffectNames.$1""", """\bcom\.hbm_m\.platform\.legacy\.MobEffectNames\.(\w+)\b""", """MobEffects.$1""")
+	}
+	// Entity.moveTo -> snapTo (PathNavigation.moveTo bleibt).
+	replacements.regex(is26, "!mc26_snapto") {
+		replace("""(?<!getNavigation\(\)|navigation|Navigation)\.moveTo\(""", """.snapTo(""", """\.snapTo\(""", """.moveTo(""")
+	}
+	// Minecraft.setScreen/screen liegen in 26.x auf Gui.
+	replacements.regex(is26, "!mc26_setscreen") {
+		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc|client)\.setScreen\(""", """$1.gui.setScreen(""", """\.gui\.setScreen\(""", """.setScreen(""")
+	}
+	replacements.regex(is26, "!mc26_screen_field") {
+		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc|client)\.screen\b(?!\s*=)(?!\()""", """$1.gui.screen()""", """\.gui\.screen\(\)""", """.screen""")
+	}
+	replacements.regex(is26, "!mc26_modifier_keys") {
+		replace("""\bScreen\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client.Minecraft.getInstance().has$1Down()""", """\bnet\.minecraft\.client\.Minecraft\.getInstance\(\)\.has(Shift|Control|Alt)Down\(\)""", """Screen.has$1Down()""")
+	}
+	// ResourceKey.location() -> identifier(); TagKey.location() bleibt.
+	replacements.regex(is26, "!mc26_resourcekey_location") {
+		replace("""\b(dimension\(\)|key\(\)|getKey\(\)|unwrapKey\(\)\.get\(\)|dim|k)\.location\(\)""", """$1.identifier()""", """\b(dimension\(\)|key\(\)|getKey\(\)|unwrapKey\(\)\.get\(\)|dim|k)\.identifier\(\)""", """$1.location()""")
+	}
+	replacements.regex(is26, "!mc26_camera_var_pos") {
+		replace("""\b(camera|cam|getCamera\(\))\.getPosition\(\)""", """$1.position( )""", """\.position\( \)""", """.getPosition()""")
+	}
+	replacements.string(is26, "!mc26_spawn_reason") {
+		replace("MobSpawnType", "EntitySpawnReason")
+		replace("ClickType", "ContainerInput")
+	}
+	// Klassen, die in 26.x nur das Paket gewechselt haben (gleicher Name, eindeutiges Ziel).
+	val mc26Moves = linkedMapOf(
+		"net.minecraft.Util" to "net.minecraft.util.Util",
+		"net.neoforged.neoforge.common.util.TriState" to "net.minecraft.util.TriState",
+		"net.minecraft.client.ParticleStatus" to "net.minecraft.server.level.ParticleStatus",
+		"net.minecraft.client.renderer.FogRenderer" to "net.minecraft.client.renderer.fog.FogRenderer",
+		"net.minecraft.client.resources.model.ModelState" to "net.minecraft.client.renderer.block.dispatch.ModelState",
+		"net.minecraft.world.level.BlockAndTintGetter" to "net.minecraft.client.renderer.block.BlockAndTintGetter",
+		"com.mojang.blaze3d.platform.GlStateManager" to "com.mojang.renderpearl.backend.opengl.GlStateManager",
+		"com.mojang.blaze3d.vertex.VertexFormatElement" to "com.mojang.renderpearl.api.vertex.VertexFormatElement",
+		"net.minecraft.client.renderer.RenderType" to "net.minecraft.client.renderer.rendertype.RenderType",
+		"net.minecraft.client.renderer.block.model.BakedQuad" to "net.minecraft.client.resources.model.geometry.BakedQuad",
+		"net.minecraft.client.model.PlayerModel" to "net.minecraft.client.model.player.PlayerModel",
+		"net.minecraft.client.model.SilverfishModel" to "net.minecraft.client.model.monster.silverfish.SilverfishModel",
+		"net.minecraft.client.model.CreeperModel" to "net.minecraft.client.model.monster.creeper.CreeperModel",
+		"net.minecraft.client.model.BlazeModel" to "net.minecraft.client.model.monster.blaze.BlazeModel",
+		"net.minecraft.world.entity.monster.Zombie" to "net.minecraft.world.entity.monster.zombie.Zombie",
+		"net.minecraft.world.entity.monster.Skeleton" to "net.minecraft.world.entity.monster.skeleton.Skeleton",
+		"net.minecraft.world.entity.monster.AbstractSkeleton" to "net.minecraft.world.entity.monster.skeleton.AbstractSkeleton",
+		"net.minecraft.world.entity.monster.WitherSkeleton" to "net.minecraft.world.entity.monster.skeleton.WitherSkeleton",
+		"net.minecraft.world.entity.monster.CaveSpider" to "net.minecraft.world.entity.monster.spider.CaveSpider",
+		"net.minecraft.world.entity.monster.Spider" to "net.minecraft.world.entity.monster.spider.Spider",
+		"net.minecraft.world.entity.monster.Slime" to "net.minecraft.world.entity.monster.cubemob.Slime",
+		"net.minecraft.world.entity.monster.MagmaCube" to "net.minecraft.world.entity.monster.cubemob.MagmaCube",
+		"net.minecraft.world.entity.animal.Chicken" to "net.minecraft.world.entity.animal.chicken.Chicken",
+		"net.minecraft.world.entity.animal.Ocelot" to "net.minecraft.world.entity.animal.feline.Ocelot",
+		"net.minecraft.world.entity.animal.WaterAnimal" to "net.minecraft.world.entity.animal.fish.WaterAnimal",
+		"net.minecraft.world.entity.animal.MushroomCow" to "net.minecraft.world.entity.animal.cow.MushroomCow",
+		"net.minecraft.world.entity.animal.Cow" to "net.minecraft.world.entity.animal.cow.Cow",
+		"net.minecraft.world.entity.animal.Sheep" to "net.minecraft.world.entity.animal.sheep.Sheep",
+		"net.minecraft.world.entity.animal.Fox" to "net.minecraft.world.entity.animal.fox.Fox",
+		"net.minecraft.world.entity.animal.AbstractGolem" to "net.minecraft.world.entity.animal.golem.AbstractGolem",
+		"net.minecraft.world.entity.npc.Villager" to "net.minecraft.world.entity.npc.villager.Villager",
+		"net.minecraft.world.entity.boss.EnderDragonPart" to "net.minecraft.world.entity.boss.enderdragon.EnderDragonPart",
+		"net.minecraft.world.entity.vehicle.AbstractMinecart" to "net.minecraft.world.entity.vehicle.minecart.AbstractMinecart",
+		"net.minecraft.world.entity.vehicle.AbstractMinecartContainer" to "net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer",
+		"net.minecraft.world.entity.vehicle.Boat" to "net.minecraft.world.entity.vehicle.boat.Boat",
+	)
+	mc26Moves.entries.forEachIndexed { i, (from, to) ->
+		replacements.regex(is26, "!mc26_move_$i") {
+			replace("""\b""" + Regex.escape(from) + """\b""", to, """\b""" + Regex.escape(to) + """\b""", from)
+		}
+	}
+	replacements.string(is26, "!mc26_renames_2") {
+		// NICHT registryOrThrow -> lookupOrThrow: der Quelltext nutzt lookupOrThrow schon (auf HolderLookup.Provider),
+		// und die Rückrichtung würde es für 1.21.1 kaputt machen.
+		replace(".setUnsaved(true)", ".markUnsaved()")
+		replace("InputConstants.Type.KEYSYM", "InputConstants.Type.KEYBOARD")
+		replace("RecipeIngredientRole.CATALYST", "RecipeIngredientRole.CRAFTING_STATION")
+	}
+	// Registry ist ab 1.21.2 selbst ein HolderLookup; Marker = Klammern.
+	replacements.regex(is26, "!mc26_aslookup") {
+		replace("""\b(BuiltInRegistries\.\w+)\.asLookup\(\)""", """($1)""", """\((BuiltInRegistries\.\w+)\)""", """$1.asLookup()""")
+	}
+	replacements.regex(is26, "!mc26_nbt_uuid") {
+		replace("""\b(tag|nbt)\.(getUUID|hasUUID|putUUID)\(""", """com.hbm_m.platform.legacy.DataCompat.$2($1, """, """\bcom\.hbm_m\.platform\.legacy\.DataCompat\.(getUUID|hasUUID|putUUID)\((\w+), """, """$2.$1(""")
+	}
+	replacements.regex(is26, "!mc26_ingredient_items") {
+		replace("""\b((?:\w+(?:\(\))?\.)*(?:ingredient\(\)|ingredient|ing|getInput\(\)|getInputA\(\)|getInputB\(\)|outputIngredient))\.getItems\(\)""", """com.hbm_m.platform.legacy.DataCompat.getItems($1)""", """\bcom\.hbm_m\.platform\.legacy\.DataCompat\.getItems\(((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\)""", """$1.getItems()""")
+	}
+	replacements.regex(is26, "!mc26_block_atlas") {
+		replace("""\bInventoryMenu\.BLOCK_ATLAS\b""", """net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS""", """(?!)""", """$0""")
 	}
 	replacements.regex(is26, "!mc26_identifier") {
 		replace("""\bResourceLocation\b""", "Identifier", """(?<![-\w])Identifier\b""", "ResourceLocation")
