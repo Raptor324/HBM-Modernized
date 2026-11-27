@@ -4,5 +4,11 @@
   ],
   "net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase": [
     "com/hbm_m/platform/legacy/LegacyBlockStateQueries"
+  ],
+  "net/minecraft/world/entity/Entity": [
+    "com/hbm_m/platform/legacy/LegacyEntitySaveData"
+  ],
+  "net/minecraft/world/item/Item": [
+    "com/hbm_m/platform/legacy/LegacyItemHooks"
   ]
 }

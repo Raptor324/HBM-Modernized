@@ -6,6 +6,9 @@
   "mixins": [
     "BlockBehaviourLegacyRemovalMixin",
     "BlockStateBaseLegacyQueriesMixin",
+    "EntityLegacySaveDataMixin",
+    "ItemLegacyHooksMixin",
+    "TagValueInputAccessor",
     "LevelChunkLegacyRemovalMixin"
   ],
   "injectors": {
