@@ -582,6 +582,12 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_client_item_extensions") {
 		replace("""\bnet\.neoforged\.neoforge\.client\.extensions\.common\.IClientItemExtensions\b""", """com.hbm_m.platform.legacy.client.item.IClientItemExtensions""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.IClientItemExtensions\b""", """net.neoforged.neoforge.client.extensions.common.IClientItemExtensions""")
 	}
+	replacements.regex(is26, "!mc26_item_renderer") {
+		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc|ctx|context)\.getItemRenderer\(\)""", """com.hbm_m.platform.legacy.client.item.ItemRenderer.INSTANCE""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemRenderer\.INSTANCE""", """Minecraft.getInstance().getItemRenderer()""")
+	}
+	replacements.regex(is26, "!mc26_item_renderer_type") {
+		replace("""\bnet\.minecraft\.client\.renderer\.entity\.ItemRenderer\b""", """com.hbm_m.platform.legacy.client.item.ItemRenderer""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemRenderer\b(?!\.INSTANCE)""", """net.minecraft.client.renderer.entity.ItemRenderer""")
+	}
 	replacements.regex(is26, "!mc26_item_properties") {
 		replace("""\bnet\.minecraft\.client\.renderer\.item\.ItemProperties\b""", """com.hbm_m.platform.legacy.client.item.ItemProperties""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemProperties\b""", """net.minecraft.client.renderer.item.ItemProperties""")
 	}
