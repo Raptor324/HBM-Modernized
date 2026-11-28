@@ -64,4 +64,24 @@ public final class LegacyClient {
 
 	/** {@code gameRenderer.lightTexture().turnOffLightLayer()}: siehe {@link #turnOnLightLayer}. */
 	public static void turnOffLightLayer(Minecraft minecraft) {}
+
+	/**
+	 * {@code guiGraphics.bufferSource()} aus 1.21.1. Die GUI von 26.x sammelt Elemente statt sofort zu zeichnen; der
+	 * aufzeichnende Puffer hat dort keinen Collector und verwirft die Geometrie. TODO(26.x): GUI-Elemente.
+	 */
+	public static MultiBufferSource.BufferSource guiBufferSource(Object guiGraphics) {
+		return BUFFER_SOURCE;
+	}
+
+	/** {@code consumer.putBulkData(pose, quad, r, g, b, a, light, overlay)} aus 1.21.1 → {@code putBakedQuad}. */
+	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
+			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			float r, float g, float b, float a, int light, int overlay) {
+		com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
+		instance.setColor(((int) (a * 255f) & 0xFF) << 24 | ((int) (r * 255f) & 0xFF) << 16
+				| ((int) (g * 255f) & 0xFF) << 8 | ((int) (b * 255f) & 0xFF));
+		instance.setLightCoords(light);
+		instance.setOverlayCoords(overlay);
+		consumer.putBakedQuad(pose, quad, instance);
+	}
 }

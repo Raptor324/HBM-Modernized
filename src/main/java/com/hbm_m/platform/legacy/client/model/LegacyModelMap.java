@@ -44,6 +44,14 @@ public final class LegacyModelMap extends AbstractMap<Object, BakedModel> {
 		return new LegacyModelMap(event.getBakingResult().blockStateModels());
 	}
 
+	/**
+	 * Ersatz für {@code ModelManager#getMissingModel()}: Legacy-Lookups ({@code NMeshPartRegistry}) liefern für fehlende
+	 * Modelle {@link BakedModel#EMPTY}. Regel {@code mc26_living_layer}.
+	 */
+	public static BakedModel missingModel(Object minecraft) {
+		return BakedModel.EMPTY;
+	}
+
 	/** Ersatz für {@code BlockModelShaper.stateToModelLocation(state)}. */
 	public static ModelResourceLocation stateToModelLocation(BlockState state) {
 		return new ModelResourceLocation(BuiltInRegistries.BLOCK.getKey(state.getBlock()), variantOf(state));

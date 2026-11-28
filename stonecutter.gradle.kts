@@ -126,6 +126,11 @@ stonecutter parameters {
 		replace("""\bRenderLayerParent<(?=T, ModelGlyphid<T>>|EntityRADBeast, )""", """com.hbm_m.platform.legacy.client.entity.LegacyRenderLayerParent<""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyRenderLayerParent<""", """RenderLayerParent<""")
 		replace("""\bnew RenderLayer<>\(this\)""", """new com.hbm_m.platform.legacy.client.entity.LegacyRenderLayer<>(this)""", """\bnew com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyRenderLayer<>\(this\)""", """new RenderLayer<>(this)""")
 	}
+	// Block-Farben: BlockColor(state, level, pos, tintIndex) -> LegacyBlockColors (pro Tint-Index eine BlockTintSource).
+	replacements.regex(is26, "!mc26_block_colors") {
+		replace("""\bnet\.minecraft\.client\.color\.block\.BlockColor\b(?!s)""", """com.hbm_m.platform.legacy.client.LegacyBlockColors.BlockColor""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyBlockColors\.BlockColor\b""", """net.minecraft.client.color.block.BlockColor""")
+		replace("""(?<![\w.])ColorHandlerRegistry\.registerBlockColors\(""", """com.hbm_m.platform.legacy.client.LegacyBlockColors.registerBlockColors(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyBlockColors\.registerBlockColors\(""", """ColorHandlerRegistry.registerBlockColors(""")
+	}
 	// Layer an Vanilla-Renderern (Power-Armor, OBJ-Rüstung, Zubehör, Gasmaske, Hazmat, Model-Man) -> LegacyLivingLayer;
 	// Entity kommt über einen Render-State-Modifier. Raw-Typen, weil Spieler/Rüstungsständer verschiedene States haben.
 	replacements.regex(is26, "!mc26_living_layer") {
@@ -135,6 +140,17 @@ stonecutter parameters {
 		replace("""\bRenderLayerParent<(?:T, M|AbstractClientPlayer, PlayerModel<AbstractClientPlayer>)>""", """net.minecraft.client.renderer.entity. RenderLayerParent""", """\bnet\.minecraft\.client\.renderer\.entity\. RenderLayerParent\b""", """RenderLayerParent<T, M>""")
 		replace("""\bPlayerModel<AbstractClientPlayer>""", """PlayerModel """, """\bPlayerModel (?! )""", """PlayerModel<AbstractClientPlayer>""")
 		replace("""\bPlayerModel<\?>""", """PlayerModel  """, """\bPlayerModel  """, """PlayerModel<?>""")
+		// Umhang: Bewegungswerte liegen in 26.x auf player.avatarState(), renderCloak gibt es nicht mehr.
+		replace("""\bplayer\.xCloakO \+ \(player\.xCloak - player\.xCloakO\) \* (\w+)""", """player.avatarState().getInterpolatedCloakX($1)""", """\bplayer\.avatarState\(\)\.getInterpolatedCloakX\((\w+)\)""", """player.xCloakO + (player.xCloak - player.xCloakO) * $1""")
+		replace("""\bplayer\.yCloakO \+ \(player\.yCloak - player\.yCloakO\) \* (\w+)""", """player.avatarState().getInterpolatedCloakY($1)""", """\bplayer\.avatarState\(\)\.getInterpolatedCloakY\((\w+)\)""", """player.yCloakO + (player.yCloak - player.yCloakO) * $1""")
+		replace("""\bplayer\.zCloakO \+ \(player\.zCloak - player\.zCloakO\) \* (\w+)""", """player.avatarState().getInterpolatedCloakZ($1)""", """\bplayer\.avatarState\(\)\.getInterpolatedCloakZ\((\w+)\)""", """player.zCloakO + (player.zCloak - player.zCloakO) * $1""")
+		replace("""\bplayer\.oBob \+ \(player\.bob - player\.oBob\) \* (\w+)""", """player.avatarState().getInterpolatedBob($1)""", """\bplayer\.avatarState\(\)\.getInterpolatedBob\((\w+)\)""", """player.oBob + (player.bob - player.oBob) * $1""")
+		replace("""\bplayer\.walkDistO \+ \(player\.walkDist - player\.walkDistO\) \* (\w+)""", """player.avatarState().getInterpolatedWalkDistance($1)""", """\bplayer\.avatarState\(\)\.getInterpolatedWalkDistance\((\w+)\)""", """player.walkDistO + (player.walkDist - player.walkDistO) * $1""")
+		replace("""\bplayerModel\.renderCloak\(""", """com.hbm_m.platform.legacy.client.entity.LegacyCape.render(playerModel, """, """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyCape\.render\(playerModel, """, """playerModel.renderCloak(""")
+		// Model-Man: RenderPlayerEvent ist in 26.x state-basiert (Entity über LegacyLivingLayer.ENTITY).
+		replace("""\bevent\.getEntity\(\) instanceof AbstractClientPlayer\b""", """event.getRenderState().getRenderData(com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer.ENTITY) instanceof AbstractClientPlayer""", """\bevent\.getRenderState\(\)\.getRenderData\(com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyLivingLayer\.ENTITY\) instanceof AbstractClientPlayer\b""", """event.getEntity() instanceof AbstractClientPlayer""")
+		replace("""\bparts\(event\.getRenderer\(\)\.getModel\(\)\)""", """parts((net.minecraft.client.model.player.PlayerModel) event.getRenderer().getModel())""", """\bparts\(\(net\.minecraft\.client\.model\.player\.PlayerModel\) event\.getRenderer\(\)\.getModel\(\)\)""", """parts(event.getRenderer().getModel())""")
+		replace("""\b((?:net\.minecraft\.client\.)?Minecraft\.getInstance\(\)|mc|minecraft)\.getModelManager\(\)(\s*)\.getMissingModel\(\)""", """com.hbm_m.platform.legacy.client.model.LegacyModelMap.missingModel($1)""", """\bcom\.hbm_m\.platform\.legacy\.client\.model\.LegacyModelMap\.missingModel\(([^()]*(?:\(\))?)\)""", """$1.getModelManager().getMissingModel()""")
 		// Anbindung (EntityRenderersEvent.AddLayers): Skins heißen in 26.x PlayerModelType, Renderer AvatarRenderer.
 		replace("""\bnet\.minecraft\.client\.resources\.PlayerSkin\.Model\b""", """net.minecraft.world.entity.player.PlayerModelType""", """\bnet\.minecraft\.world\.entity\.player\.PlayerModelType\b""", """net.minecraft.client.resources.PlayerSkin.Model""")
 		replace("""\bevent\.getSkin\((skin\w*)\)""", """event.getPlayerRenderer($1)""", """\bevent\.getPlayerRenderer\((skin\w*)\)""", """event.getSkin($1)""")
@@ -382,7 +398,22 @@ stonecutter parameters {
 		replace("""\.getMainCamera\(\)(?!\.getPosition\(\))""", """.mainCamera( )""", """\.mainCamera\( \)""", """.getMainCamera()""")
 	}
 	replacements.regex(is26, "!mc26_mulpose") {
+		// Matrix-Variante (RenderHooks.mulPoseMatrix) zuerst: bleibt mulPose(Matrix4fc), Marker = Leerzeichen.
+		replace("""\bposeStack\.mulPose\(matrix\);""", """poseStack.mulPose ((org.joml.Matrix4fc) matrix);""", """\bposeStack\.mulPose \(\(org\.joml\.Matrix4fc\) matrix\);""", """poseStack.mulPose(matrix);""")
 		replace("""\.mulPose\(""", """.rotate (""", """\.rotate \(""", """.mulPose(""")
+	}
+	// Immediate-Mode: Tesselator/BufferUploader-Brücken, alte Vertex-Element-Typen, GUI-Puffer, putBulkData.
+	replacements.regex(is26, "!mc26_immediate") {
+		replace("""\bcom\.mojang\.blaze3d\.vertex\.(Tesselator|BufferUploader)\b""", """com.hbm_m.platform.legacy.client.render .$1""", """\bcom\.hbm_m\.platform\.legacy\.client\.render \.(Tesselator|BufferUploader)\b""", """com.mojang.blaze3d.vertex.$1""")
+		replace("""\b(?:com\.mojang\.(?:blaze3d|renderpearl\.api)\.vertex\.)?VertexFormatElement\.(Type|Usage)\b""", """com.hbm_m.platform.legacy.client.render.LegacyVertexElements.$1""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyVertexElements\.(Type|Usage)\b""", """VertexFormatElement.$1""")
+		replace("""\belement\.type\(\)\.glType\(\)""", """com.hbm_m.platform.legacy.client.render.LegacyVertexElements.glType(element)""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyVertexElements\.glType\(element\)""", """element.type().glType()""")
+		replace("""\belement\.(count|usage|index|byteSize)\(\)""", """com.hbm_m.platform.legacy.client.render.LegacyVertexElements.$1(element)""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyVertexElements\.(count|usage|index|byteSize)\(element\)""", """element.$1()""")
+		replace("""\bformat\.getOffset\(element\)""", """com.hbm_m.platform.legacy.client.render.LegacyVertexElements.offset(format, element)""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyVertexElements\.offset\(format, element\)""", """format.getOffset(element)""")
+		replace("""\bnew com\.mojang\.(?:blaze3d|renderpearl\.api)\.vertex\.VertexFormatElement\(0, index, type, usage, count\)""", """com.hbm_m.platform.legacy.client.render.LegacyVertexElements.create(index, type, usage, count)""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyVertexElements\.create\(index, type, usage, count\)""", """new com.mojang.blaze3d.vertex.VertexFormatElement(0, index, type, usage, count)""")
+		replace("""\bDefaultVertexFormat\.NEW_ENTITY\b""", """DefaultVertexFormat.ENTITY""", """\bDefaultVertexFormat\.ENTITY\b""", """DefaultVertexFormat.NEW_ENTITY""")
+		replace("""\b(gui|guiGraphics|g)\.bufferSource\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.guiBufferSource($1)""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.guiBufferSource\((\w+)\)""", """$1.bufferSource()""")
+		replace("""\b(consumer|vc)\.putBulkData\(""", """com.hbm_m.platform.legacy.client.LegacyClient.putBulkData($1, """, """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.putBulkData\((consumer|vc), """, """$1.putBulkData(""")
+		replace("""\b(Minecraft\.getInstance\(\))\.getTimer\(\)\.getGameTimeDeltaPartialTick\(""", """$1.getDeltaTracker().getGameTimeDeltaPartialTick(""", """\b(Minecraft\.getInstance\(\))\.getDeltaTracker\(\)\.getGameTimeDeltaPartialTick\(""", """$1.getTimer().getGameTimeDeltaPartialTick(""")
 	}
 	// Screens: render/renderBg/mouseClicked(double,double,int)/... auf die 26.x-API abbilden.
 	replacements.regex(is26, "!mc26_container_screen") {

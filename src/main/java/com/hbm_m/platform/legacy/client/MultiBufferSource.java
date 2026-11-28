@@ -16,6 +16,11 @@ public interface MultiBufferSource {
 
     VertexConsumer getBuffer(RenderType renderType);
 
+    /** {@code MultiBufferSource.immediate(buffer)} aus 1.21.1: aufzeichnender Puffer (Argument wird ignoriert). */
+    static BufferSource immediate(Object buffer) {
+        return new BufferSource();
+    }
+
     /** Gegenstück zu {@code MultiBufferSource.BufferSource}: hier nur ein aufzeichnender Puffer. */
     class BufferSource extends RecordingBufferSource {
         public void endBatch() {

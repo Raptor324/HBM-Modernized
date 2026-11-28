@@ -660,9 +660,12 @@ public final class RenderHooks {
                                            VertexConsumer consumer, int packedLight, int packedOverlay) {
         //? if < 1.21.1 {
         model.renderToBuffer(poseStack, consumer, packedLight, packedOverlay, 1f, 1f, 1f, 1f);
-        //?} else {
+        //?} elif < 26.1 {
         /*// 1.21.1: цвет задаётся через VertexConsumer/контекст, не аргументами.
         model.renderToBuffer(poseStack, consumer, packedLight, packedOverlay);
+        *///?} else {
+        /*// [26.x] Model#renderToBuffer verlangt die Farbe.
+        model.renderToBuffer(poseStack, consumer, packedLight, packedOverlay, -1);
         *///?}
     }
 
