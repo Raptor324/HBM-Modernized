@@ -7,12 +7,26 @@
     "com/hbm_m/platform/legacy/LegacyBlockStateQueries"
   ],
   "net/minecraft/world/entity/Entity": [
-    "com/hbm_m/platform/legacy/LegacyEntitySaveData"
+    "com/hbm_m/platform/legacy/LegacyEntitySaveData",
+    "com/hbm_m/platform/legacy/LegacyEntityHooks"
   ],
   "net/minecraft/world/level/block/Block": [
     "com/hbm_m/platform/legacy/LegacyBlockHooks"
   ],
+  "net/minecraft/world/level/block/entity/BlockEntity": [
+    "com/hbm_m/platform/legacy/LegacyBlockEntitySaveData"
+  ],
+  "net/minecraft/world/item/ItemStack": [
+    "com/hbm_m/platform/legacy/LegacyItemStackHooks"
+  ],
+  "net/minecraft/client/resources/model/geometry/BakedQuad": [
+    "com/hbm_m/platform/legacy/client/model/LegacyBakedQuadHooks"
+  ],
+  "net/minecraft/core/BlockPos": [
+    "com/hbm_m/platform/legacy/LegacyBlockPosHooks"
+  ],
   "net/minecraft/world/item/Item": [
-    "com/hbm_m/platform/legacy/LegacyItemHooks"
+    "com/hbm_m/platform/legacy/LegacyItemHooks",
+    "com/hbm_m/platform/legacy/LegacyItemClientHooks"
   ]
 }
