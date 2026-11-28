@@ -413,7 +413,7 @@ stonecutter parameters {
 		replace("""\bDefaultVertexFormat\.NEW_ENTITY\b""", """DefaultVertexFormat.ENTITY""", """\bDefaultVertexFormat\.ENTITY\b""", """DefaultVertexFormat.NEW_ENTITY""")
 		replace("""\b(gui|guiGraphics|g)\.bufferSource\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.guiBufferSource($1)""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.guiBufferSource\((\w+)\)""", """$1.bufferSource()""")
 		replace("""\b(consumer|vc)\.putBulkData\(""", """com.hbm_m.platform.legacy.client.LegacyClient.putBulkData($1, """, """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.putBulkData\((consumer|vc), """, """$1.putBulkData(""")
-		replace("""\b(Minecraft\.getInstance\(\))\.getTimer\(\)\.getGameTimeDeltaPartialTick\(""", """$1.getDeltaTracker().getGameTimeDeltaPartialTick(""", """\b(Minecraft\.getInstance\(\))\.getDeltaTracker\(\)\.getGameTimeDeltaPartialTick\(""", """$1.getTimer().getGameTimeDeltaPartialTick(""")
+		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getTimer\(\)\.getGameTimeDeltaPartialTick\(""", """$1.getDeltaTracker().getGameTimeDeltaPartialTick(""", """\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getDeltaTracker\(\)\.getGameTimeDeltaPartialTick\(""", """$1.getTimer().getGameTimeDeltaPartialTick(""")
 	}
 	// Screens: render/renderBg/mouseClicked(double,double,int)/... auf die 26.x-API abbilden.
 	replacements.regex(is26, "!mc26_container_screen") {

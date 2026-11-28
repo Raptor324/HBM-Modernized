@@ -119,7 +119,7 @@ public class GUIMachinePress extends AbstractContainerScreen<MachinePressMenu> {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         Matrix4f matrix = guiGraphics.pose().last().pose();
-        BufferBuilder buffer = com.hbm_m.platform.RenderHooks.beginTesselator(Tesselator.getInstance(), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = com.hbm_m.platform.RenderHooks.beginTesselator(com.mojang.blaze3d.vertex.Tesselator.getInstance(), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         // Внешний слой (темный контур), mult оригинала = 1.5
         double mult = 1.5;

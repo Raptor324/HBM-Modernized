@@ -232,6 +232,8 @@ public final class GuiCompat {
     }
 
     public static Pose pose(GuiGraphicsExtractor gx) {
+        // Immediate-Mode-Aufrufer holen sich vorher die Pose: Kontext für LegacyGuiMesh merken.
+        com.hbm_m.platform.legacy.client.render.LegacyGuiMesh.use(gx);
         return new Pose(gx.pose());
     }
 
@@ -277,6 +279,13 @@ public final class GuiCompat {
 
         public Pose last() {
             return this;
+        }
+
+        /** {@code pose().last().pose()} aus 1.21.1: die 2D-Matrix als {@link org.joml.Matrix4f} (für Immediate-Mode-Vertices). */
+        public org.joml.Matrix4f pose() {
+            org.joml.Matrix4f m = new org.joml.Matrix4f();
+            m.m00(stack.m00()).m01(stack.m01()).m10(stack.m10()).m11(stack.m11()).m30(stack.m20()).m31(stack.m21());
+            return m;
         }
     }
 }

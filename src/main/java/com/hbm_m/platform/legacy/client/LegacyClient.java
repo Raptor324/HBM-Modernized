@@ -84,4 +84,18 @@ public final class LegacyClient {
 		instance.setOverlayCoords(overlay);
 		consumer.putBakedQuad(pose, quad, instance);
 	}
+
+	/** 1.20.1-Form ohne Alpha ({@code putBulkData(pose, quad, r, g, b, light, overlay)}). */
+	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
+			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			float r, float g, float b, int light, int overlay) {
+		putBulkData(consumer, pose, quad, r, g, b, 1.0F, light, overlay);
+	}
+
+	/** NeoForge-1.21.1-Form mit {@code readExistingColor}/AO-Flag; das Flag hat in 26.x keine Entsprechung. */
+	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
+			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			float r, float g, float b, float a, int light, int overlay, boolean flag) {
+		putBulkData(consumer, pose, quad, r, g, b, a, light, overlay);
+	}
 }

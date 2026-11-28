@@ -21,10 +21,15 @@ public final class BufferUploader {
 
 	public static void drawWithShader(@Nullable MeshData mesh) {
 		if (mesh == null) return;
-		mesh.close();
+		try {
+			// GUI-Durchgang: als GuiElementRenderState abgeben (siehe LegacyGuiMesh).
+			if (LegacyGuiMesh.submit(mesh)) return;
+		} finally {
+			mesh.close();
+		}
 		if (WARNED.compareAndSet(false, true)) {
-			MainRegistry.LOGGER.warn("[26.x] Immediate-Mode-Zeichnen (BufferUploader.drawWithShader) ist noch nicht portiert; "
-					+ "betroffene GUI-Anzeigen/Overlays bleiben leer.");
+			MainRegistry.LOGGER.warn("[26.x] Immediate-Mode-Zeichnen außerhalb der GUI (BufferUploader.drawWithShader) ist noch "
+					+ "nicht portiert; betroffene Welt-Effekte (Radar-Bildschirm, Skybox, Schwarzes Loch …) bleiben leer.");
 		}
 	}
 
