@@ -1,0 +1,64 @@
+package com.hbm_m.platform.legacy;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
+
+/**
+ * [26.x] Alte {@code Entity}-Methoden ohne {@code ServerLevel}-Parameter (1.21.1).
+ *
+ * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf {@code Entity};
+ * zur Laufzeit hängt es {@link com.hbm_m.platform.legacy.mixin.EntityLegacySaveDataMixin} an. Auf dem Client
+ * (kein {@code ServerLevel}) liefern die Methoden wie in 1.21.1 {@code null}.
+ */
+public interface LegacyEntityHooks {
+
+	private Entity hbm_m$self() {
+		return (Entity) (Object) this;
+	}
+
+	default ItemEntity spawnAtLocation(ItemLike item) {
+		return spawnAtLocation(new ItemStack(item), 0.0F);
+	}
+
+	default ItemEntity spawnAtLocation(ItemLike item, int yOffset) {
+		return spawnAtLocation(new ItemStack(item), (float) yOffset);
+	}
+
+	default ItemEntity spawnAtLocation(ItemStack stack) {
+		return spawnAtLocation(stack, 0.0F);
+	}
+
+	/**
+	 * Ersatz für das entfernte Feld {@code Entity#noCulling} (Regel {@code mc26_no_culling}). Ausgewertet von
+	 * {@link com.hbm_m.platform.legacy.mixin.client.EntityRendererNoCullingMixin} in {@code affectedByCulling}.
+	 */
+	default void hbm_mSetNoCulling(boolean noCulling) {
+		NoCulling.set(hbm_m$self(), noCulling);
+	}
+
+	/** {@code Player#drop(stack, includeThrowerName)} aus 1.21.1 (nur auf Spielern sinnvoll). */
+	default ItemEntity drop(ItemStack stack, boolean includeThrowerName) {
+		return hbm_m$self() instanceof net.minecraft.world.entity.player.Player player
+				? player.drop(stack, includeThrowerName, net.minecraft.util.Prediction.SERVER_ONLY)
+				: null;
+	}
+
+	/** {@code LivingEntity#swing(hand)} aus 1.21.1. */
+	default void swing(net.minecraft.world.InteractionHand hand) {
+		swing(hand, false);
+	}
+
+	default void swing(net.minecraft.world.InteractionHand hand, boolean updateSelf) {
+		if (hbm_m$self() instanceof net.minecraft.world.entity.LivingEntity living) {
+			living.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, updateSelf);
+		}
+	}
+
+	default ItemEntity spawnAtLocation(ItemStack stack, float yOffset) {
+		Entity self = hbm_m$self();
+		return self.level() instanceof ServerLevel serverLevel ? self.spawnAtLocation(serverLevel, stack, yOffset) : null;
+	}
+}

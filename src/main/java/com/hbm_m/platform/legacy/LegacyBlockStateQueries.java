@@ -17,4 +17,13 @@ public interface LegacyBlockStateQueries {
 	default boolean isSolidRender(BlockGetter level, BlockPos pos) {
 		return ((BlockBehaviour.BlockStateBase) (Object) this).isSolidRender();
 	}
+
+	/** {@code blocksMotion()} aus 1.21.1 (gleiche Definition). */
+	default boolean blocksMotion() {
+		BlockBehaviour.BlockStateBase self = (BlockBehaviour.BlockStateBase) (Object) this;
+		net.minecraft.world.level.block.Block block = self.getBlock();
+		return block != net.minecraft.world.level.block.Blocks.COBWEB
+				&& block != net.minecraft.world.level.block.Blocks.BAMBOO_SAPLING
+				&& self.isSolid();
+	}
 }
