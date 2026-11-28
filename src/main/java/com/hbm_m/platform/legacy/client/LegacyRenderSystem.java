@@ -145,12 +145,50 @@ public final class LegacyRenderSystem {
         }
     }
 
+    // ----- Blend-Mitschnitt: LegacyRenderStates führt die setup-Lambdas eigener TransparencyStateShards einmal im
+    // Capture-Modus aus und liest daraus die BlendFunction für die RenderPipeline ab (ohne GL zu berühren). -----
+
+    private static boolean capturing;
+    private static boolean capturedBlendEnabled;
+    private static final int[] CAPTURED_BLEND = new int[4];
+
+    /** Startet den Mitschnitt; bis {@link #endCapture()} werden Blend-Aufrufe nur aufgezeichnet. */
+    public static void beginCapture() {
+        capturing = true;
+        capturedBlendEnabled = false;
+        CAPTURED_BLEND[0] = 0x0302; // SRC_ALPHA
+        CAPTURED_BLEND[1] = 0x0303; // ONE_MINUS_SRC_ALPHA
+        CAPTURED_BLEND[2] = 1;      // ONE
+        CAPTURED_BLEND[3] = 0;      // ZERO
+    }
+
+    public static void endCapture() {
+        capturing = false;
+    }
+
+    public static boolean capturedBlendEnabled() {
+        return capturedBlendEnabled;
+    }
+
+    /** {srcColor, dstColor, srcAlpha, dstAlpha} als GL-Konstanten. */
+    public static int[] capturedBlend() {
+        return CAPTURED_BLEND.clone();
+    }
+
     public static void enableBlend() {
-        if (isOpenGl()) GlStateManager._enableBlend();
+        if (capturing) {
+            capturedBlendEnabled = true;
+            return;
+        }
+        if (isOpenGl()) GlStateManager._enableBlend(0);
     }
 
     public static void disableBlend() {
-        if (isOpenGl()) GlStateManager._disableBlend();
+        if (capturing) {
+            capturedBlendEnabled = false;
+            return;
+        }
+        if (isOpenGl()) GlStateManager._disableBlend(0);
     }
 
     public static void defaultBlendFunc() {
@@ -170,6 +208,13 @@ public final class LegacyRenderSystem {
     }
 
     public static void blendFuncSeparate(int src, int dst, int srcA, int dstA) {
+        if (capturing) {
+            CAPTURED_BLEND[0] = src;
+            CAPTURED_BLEND[1] = dst;
+            CAPTURED_BLEND[2] = srcA;
+            CAPTURED_BLEND[3] = dstA;
+            return;
+        }
         if (isOpenGl()) GlStateManager._blendFuncSeparate(src, dst, srcA, dstA);
     }
 
