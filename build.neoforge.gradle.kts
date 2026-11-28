@@ -210,7 +210,9 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/test/**",
 	// Modellsystem „nur NMesh" (26.x): die alten IGeometryLoader/BakedModel-Klassen entfallen,
 	// alle hbm_m-Loader-IDs laufen über platform/legacy/client/model/NMeshModelLoader26.
-	"com/hbm_m/client/loader/**",
+	// Nur die Loader selbst; der DAE-Parser (client/loader/dae) ist weitgehend reines Java und wird von den
+	// Tür-Renderern direkt genutzt.
+	"com/hbm_m/client/loader/*.java",
 	"com/hbm_m/client/model/*BakedModel.java",
 	"com/hbm_m/client/model/MeteorSwordGlintModel.java",
 	"com/hbm_m/client/render/weapon/WeaponMultipartBakedModel.java",

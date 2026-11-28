@@ -303,7 +303,7 @@ stonecutter parameters {
 		replace("""\bcom\.mojang\.blaze3d\.systems\.RenderSystem\.(setShaderColor|getShaderColor|setShaderTexture|getShaderTexture|getShader|enableBlend|disableBlend|defaultBlendFunc|blendFunc|blendFuncSeparate|blendEquation|enableDepthTest|disableDepthTest|depthMask|depthFunc|enableCull|disableCull|colorMask|enablePolygonOffset|disablePolygonOffset|polygonOffset|enableScissor|disableScissor|activeTexture|bindTexture|viewport|clear|getProjectionMatrix|setProjectionMatrix|getVertexSorting|getModelViewMatrix|applyModelViewMatrix|getInverseViewRotationMatrix|setTextureMatrix|resetTextureMatrix|getShaderFogStart|getShaderFogEnd|setShaderFogStart|setShaderFogEnd|getShaderFogColor|setShaderGameTime|recordRenderCall)\(""", """com.hbm_m.platform.legacy.client.LegacyRenderSystem .$1(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyRenderSystem \.(setShaderColor|getShaderColor|setShaderTexture|getShaderTexture|getShader|enableBlend|disableBlend|defaultBlendFunc|blendFunc|blendFuncSeparate|blendEquation|enableDepthTest|disableDepthTest|depthMask|depthFunc|enableCull|disableCull|colorMask|enablePolygonOffset|disablePolygonOffset|polygonOffset|enableScissor|disableScissor|activeTexture|bindTexture|viewport|clear|getProjectionMatrix|setProjectionMatrix|getVertexSorting|getModelViewMatrix|applyModelViewMatrix|getInverseViewRotationMatrix|setTextureMatrix|resetTextureMatrix|getShaderFogStart|getShaderFogEnd|setShaderFogStart|setShaderFogEnd|getShaderFogColor|setShaderGameTime|recordRenderCall)\(""", """com.mojang.blaze3d.systems.RenderSystem.$1(""")
 	}
 	replacements.regex(is26, "!mc26_blendfactors") {
-		replace("""\bGlStateManager\.(SourceFactor|DestFactor)\b""", """com.hbm_m.platform.legacy.client.LegacyRenderSystem.$1""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyRenderSystem\.(SourceFactor|DestFactor)\b""", """GlStateManager.$1""")
+		replace("""(?<![\w.])GlStateManager\.(SourceFactor|DestFactor)\b""", """com.hbm_m.platform.legacy.client.LegacyRenderSystem.$1""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyRenderSystem\.(SourceFactor|DestFactor)\b""", """GlStateManager.$1""")
 	}
 	// Forge-Paketnamen direkt auf die Legacy-Handler (die NeoForge-Umbenennung läuft erst danach).
 	replacements.string(is26, "!mc26_legacy_handlers_forge") {
@@ -383,7 +383,10 @@ stonecutter parameters {
 	}
 	// MobEffects: Konstanten in 1.20.5/1.21.2 umbenannt.
 	replacements.regex(is26, "!mc26_mobeffects") {
-		replace("""\bMobEffects\.(MOVEMENT_SPEED|MOVEMENT_SLOWDOWN|DIG_SPEED|DIG_SLOWDOWN|DAMAGE_BOOST|HEAL|HARM|JUMP|CONFUSION|DAMAGE_RESISTANCE)\b""", """com.hbm_m.platform.legacy.MobEffectNames.$1""", """\bcom\.hbm_m\.platform\.legacy\.MobEffectNames\.(\w+)\b""", """MobEffects.$1""")
+		replace("""(?<![\w.])MobEffects\.(MOVEMENT_SPEED|MOVEMENT_SLOWDOWN|DIG_SPEED|DIG_SLOWDOWN|DAMAGE_BOOST|HEAL|HARM|JUMP|CONFUSION|DAMAGE_RESISTANCE)\b""", """com.hbm_m.platform.legacy.MobEffectNames.$1""", """\bcom\.hbm_m\.platform\.legacy\.MobEffectNames\.(\w+)\b""", """MobEffects.$1""")
+	}
+	replacements.regex(is26, "!mc26_mobeffects_fq") {
+		replace("""\bnet\.minecraft\.world\.effect\.MobEffects\.(MOVEMENT_SPEED|MOVEMENT_SLOWDOWN|DIG_SPEED|DIG_SLOWDOWN|DAMAGE_BOOST|HEAL|HARM|JUMP|CONFUSION|DAMAGE_RESISTANCE)\b""", """com.hbm_m.platform.legacy .MobEffectNames.$1""", """\bcom\.hbm_m\.platform\.legacy \.MobEffectNames\.(\w+)\b""", """net.minecraft.world.effect.MobEffects.$1""")
 	}
 	// Entity.moveTo -> snapTo (PathNavigation.moveTo bleibt).
 	replacements.regex(is26, "!mc26_snapto") {
@@ -531,14 +534,154 @@ stonecutter parameters {
 	// Entity-Speicherdaten: die alten CompoundTag-Overrides hängen an LegacyEntitySaveData (Interface, public).
 	// Marker = zwei Leerzeichen nach public.
 	replacements.regex(is26, "!mc26_entity_savedata_public") {
-		replace("""\bprotected void (read|add)AdditionalSaveData\(((?:net\.minecraft\.nbt\.)?CompoundTag) """, """public  void $1AdditionalSaveData($2 """, """\bpublic  void (read|add)AdditionalSaveData\(((?:net\.minecraft\.nbt\.)?CompoundTag) """, """protected void $1AdditionalSaveData($2 """)
+		replace("""\bprotected void (read|add)AdditionalSaveData\(((?:@\w+ )*(?:net\.minecraft\.nbt\.)?CompoundTag) """, """public  void $1AdditionalSaveData($2 """, """\bpublic  void (read|add)AdditionalSaveData\(((?:@\w+ )*(?:net\.minecraft\.nbt\.)?CompoundTag) """, """protected void $1AdditionalSaveData($2 """)
+	}
+	// Block-Entity-Speicherdaten: alte (CompoundTag, Provider)-Overrides hängen an LegacyBlockEntitySaveData (public).
+	replacements.regex(is26, "!mc26_be_savedata_public") {
+		replace("""\bprotected void (save|load)Additional\(((?:@\w+ )*(?:net\.minecraft\.nbt\.)?CompoundTag \w+, (?:@\w+ )*(?:net\.minecraft\.core\.)?HolderLookup\.Provider) """, """public  void $1Additional($2 """, """\bpublic  void (save|load)Additional\(((?:@\w+ )*(?:net\.minecraft\.nbt\.)?CompoundTag \w+, (?:@\w+ )*(?:net\.minecraft\.core\.)?HolderLookup\.Provider) """, """protected void $1Additional($2 """)
+	}
+	// Worldgen: Feature<FC>/FeaturePlaceContext/NoneFeatureConfiguration -> platform/legacy/worldgen.
+	replacements.string(is26, "!mc26_worldgen") {
+		replace("import net.minecraft.world.level.levelgen.feature.Feature;", "import com.hbm_m.platform.legacy.worldgen.Feature;")
+		replace("net.minecraft.world.level.levelgen.feature.FeaturePlaceContext", "com.hbm_m.platform.legacy.worldgen.FeaturePlaceContext")
+		replace("net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration", "com.hbm_m.platform.legacy.worldgen.NoneFeatureConfiguration")
+		replace("DeferredRegister<Feature<?>>", "com.hbm_m.platform.legacy.worldgen.FeatureRegister")
+		replace("DeferredRegister.create(RefStrings.MODID, Registries.FEATURE)", "com.hbm_m.platform.legacy.worldgen.FeatureRegister.create(RefStrings.MODID, Registries.FEATURE)")
+		replace("RegistrySupplier<Feature<", "java.util.function.Supplier<Feature<")
+	}
+	// Entity#noCulling entfällt (Renderer fragt affectedByCulling), hurtMarked heißt needsSync.
+	replacements.regex(is26, "!mc26_no_culling") {
+		replace("""\b(\w+)\.noCulling\s*=\s*(true|false);""", """$1.hbm_mSetNoCulling($2);""", """\b(\w+)\.hbm_mSetNoCulling\((true|false)\);""", """$1.noCulling = $2;""")
+	}
+	replacements.regex(is26, "!mc26_hurt_marked") {
+		replace("""\b(\w+)\.hurtMarked\s*=\s*true;""", """$1.needsSync  = true;""", """\b(\w+)\.needsSync  = true;""", """$1.hurtMarked = true;""")
+	}
+	// ----- Rendering: RenderType/CompositeState/RenderStateShard -> platform/legacy/client/render/RenderStateShard -----
+	replacements.regex(is26, "!mc26_blendfactors_fq") {
+		replace("""\bcom\.mojang\.(?:blaze3d\.platform|renderpearl\.backend\.opengl)\.GlStateManager\.(SourceFactor|DestFactor)\b""", """com.hbm_m.platform.legacy.client .LegacyRenderSystem.$1""", """\bcom\.hbm_m\.platform\.legacy\.client \.LegacyRenderSystem\.(SourceFactor|DestFactor)\b""", """com.mojang.blaze3d.platform.GlStateManager.$1""")
+	}
+	replacements.regex(is26, "!mc26_render_states_extends") {
+		replace("""\bextends RenderType\b(?![\w.<])""", """extends com.hbm_m.platform.legacy.client.render.RenderStateShard""", """\bextends com\.hbm_m\.platform\.legacy\.client\.render\.RenderStateShard\b""", """extends RenderType""")
+	}
+	replacements.string(is26, "!mc26_render_states") {
+		replace("RenderType.CompositeState", "com.hbm_m.platform.legacy.client.render.RenderStateShard.CompositeState")
+		replace("net.minecraft.client.renderer.RenderStateShard", "com.hbm_m.platform.legacy.client.render.RenderStateShard")
+	}
+	replacements.regex(is26, "!mc26_render_states_shader") {
+		replace("""\bnew (?:RenderStateShard\.)?ShaderStateShard\(GameRenderer::(\w+)\)""", """com.hbm_m.platform.legacy.client.render.RenderStateShard.ShaderStateShard.vanilla("$1")""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.RenderStateShard\.ShaderStateShard\.vanilla\("(\w+)"\)""", """new RenderStateShard.ShaderStateShard(GameRenderer::$1)""")
+	}
+	// Mod-Shader (Nucleus) über rohes OpenGL: platform/legacy/client/render/ShaderInstance + Uniform.
+	replacements.string(is26, "!mc26_shader_instance") {
+		replace("net.minecraft.client.renderer.ShaderInstance", "com.hbm_m.platform.legacy.client.render.ShaderInstance")
+		replace("com.mojang.blaze3d.shaders.Uniform", "com.hbm_m.platform.legacy.client.render.Uniform")
+	}
+	// Item-Rendering: BEWLR + IClientItemExtensions#getCustomRenderer -> platform/legacy/client/item (SpecialModelRenderer).
+	replacements.regex(is26, "!mc26_bewlr") {
+		replace("""\bnet\.minecraft\.client\.renderer\.BlockEntityWithoutLevelRenderer\b""", """com.hbm_m.platform.legacy.client.item.BlockEntityWithoutLevelRenderer""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.BlockEntityWithoutLevelRenderer\b""", """net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer""")
+	}
+	replacements.regex(is26, "!mc26_client_item_extensions") {
+		replace("""\bnet\.neoforged\.neoforge\.client\.extensions\.common\.IClientItemExtensions\b""", """com.hbm_m.platform.legacy.client.item.IClientItemExtensions""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.IClientItemExtensions\b""", """net.neoforged.neoforge.client.extensions.common.IClientItemExtensions""")
+	}
+	replacements.regex(is26, "!mc26_item_properties") {
+		replace("""\bnet\.minecraft\.client\.renderer\.item\.ItemProperties\b""", """com.hbm_m.platform.legacy.client.item.ItemProperties""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemProperties\b""", """net.minecraft.client.renderer.item.ItemProperties""")
+	}
+	replacements.regex(is26, "!mc26_item_colors") {
+		replace("""(?<![\w.])ColorHandlerRegistry\.registerItemColors\(""", """com.hbm_m.platform.legacy.client.item.ItemColors.registerItemColors(""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemColors\.registerItemColors\(""", """ColorHandlerRegistry.registerItemColors(""")
+	}
+	// Client-APIs, die verschoben/umgebaut wurden.
+	replacements.regex(is26, "!mc26_main_render_target") {
+		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getMainRenderTarget\(\)""", """$1.gameRenderer.mainRenderTarget( )""", """\.gameRenderer\.mainRenderTarget\( \)""", """.getMainRenderTarget()""")
+	}
+	replacements.regex(is26, "!mc26_render_buffers") {
+		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.renderBuffers\(\)""", """$1.gameRenderer.renderBuffers( )""", """\.gameRenderer\.renderBuffers\( \)""", """.renderBuffers()""")
+	}
+	replacements.regex(is26, "!mc26_texture_atlas") {
+		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getTextureAtlas\(""", """com.hbm_m.platform.legacy.client.LegacyClient.getTextureAtlas(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.getTextureAtlas\(""", """Minecraft.getInstance().getTextureAtlas(""")
+	}
+	replacements.regex(is26, "!mc26_lighting") {
+		replace("""(?<![\w.])Lighting\.(setupFor3DItems|setupForFlatItems|setupForEntityInInventory|setupLevel)\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.$1()""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.(setupFor3DItems|setupForFlatItems|setupForEntityInInventory|setupLevel)\(\)""", """Lighting.$1()""")
+	}
+	replacements.string(is26, "!mc26_fml_dist") {
+		replace("FMLEnvironment.dist", "FMLEnvironment.getDist()")
+	}
+	replacements.regex(is26, "!mc26_registry_or_throw") {
+		replace("""\bregistryAccess\(\)\.registryOrThrow\(""", """registryAccess().lookupOrThrow (""", """\bregistryAccess\(\)\.lookupOrThrow \(""", """registryAccess().registryOrThrow(""")
+	}
+	// Chunk-Layer-RenderTypes (in BERs als Puffer) -> Moving-Block-Typen.
+	replacements.regex(is26, "!mc26_chunk_render_types") {
+		replace("""(?<![\w.])RenderType\.(solid|cutout|cutoutMipped|translucent)\(\)""", """com.hbm_m.platform.legacy.client.render.LegacyRenderTypes.$1()""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyRenderTypes\.(solid|cutout|cutoutMipped|translucent)\(\)""", """RenderType.$1()""")
+	}
+	replacements.regex(is26, "!mc26_chunk_render_types_fq") {
+		replace("""\bnet\.minecraft\.client\.renderer\.(?:rendertype\.)?RenderType\.(solid|cutout|cutoutMipped|translucent)\(\)""", """com.hbm_m.platform.legacy.client.render .LegacyRenderTypes.$1()""", """\bcom\.hbm_m\.platform\.legacy\.client\.render \.LegacyRenderTypes\.(solid|cutout|cutoutMipped|translucent)\(\)""", """net.minecraft.client.renderer.RenderType.$1()""")
+	}
+	// RenderLevelStageEvent ist in 26.x abstrakt (eine Unterklasse pro Stage) -> Brücke + LegacyStageDispatcher.
+	replacements.string(is26, "!mc26_stage_event") {
+		replace("import net.neoforged.neoforge.client.event.RenderLevelStageEvent;", "import com.hbm_m.platform.legacy.client.render.RenderLevelStageEvent;")
+	}
+	// Als Regex, nicht als String-Regel: eine String-Regel mit diesem Quelltext überlagert für 1.21.1 die
+	// Forge->NeoForge-Umbenennung desselben Imports (Stonecutter wendet überlappende String-Regeln gemeinsam an).
+	replacements.regex(is26, "!mc26_stage_event_forge") {
+		replace("""\bimport net\.minecraftforge\.client\.event\.RenderLevelStageEvent;""", """import com.hbm_m.platform.legacy.client.render .RenderLevelStageEvent;""", """\bimport com\.hbm_m\.platform\.legacy\.client\.render \.RenderLevelStageEvent;""", """import net.minecraftforge.client.event.RenderLevelStageEvent;""")
+	}
+	replacements.regex(is26, "!mc26_stage_event_param") {
+		replace("""\bnet\.(?:neoforged\.neoforge|minecraftforge)\.client\.event\.RenderLevelStageEvent(?=\.Stage\b| \w+\))""", """com.hbm_m.platform.legacy.client.render.RenderLevelStageEvent""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.RenderLevelStageEvent(?=\.Stage\b| \w+\))""", """net.neoforged.neoforge.client.event.RenderLevelStageEvent""")
+	}
+	replacements.regex(is26, "!mc26_stage_listener") {
+		replace("""@(?:[\w.]+\.)?SubscribeEvent(\s*(?:\([^)]*\))?\s+public static void \w+\(\s*(?:[\w.]+\.)?RenderLevelStageEvent \w+\))""", """@com.hbm_m.platform.legacy.client.render.LegacyStageListener$1""", """@com\.hbm_m\.platform\.legacy\.client\.render\.LegacyStageListener""", """@SubscribeEvent""")
+	}
+	replacements.regex(is26, "!mc26_vertex_mode_fq") {
+		replace("""\bcom\.mojang\.(?:blaze3d|renderpearl\.api)\.vertex\.VertexFormat\.Mode\b""", """com.hbm_m.platform.legacy.client.render .LegacyVertexMode""", """\bcom\.hbm_m\.platform\.legacy\.client\.render \.LegacyVertexMode\b""", """com.mojang.blaze3d.vertex.VertexFormat.Mode""")
+	}
+	replacements.regex(is26, "!mc26_vertex_mode") {
+		replace("""(?<![\w.])VertexFormat\.Mode\b""", """com.hbm_m.platform.legacy.client.render.LegacyVertexMode""", """\bcom\.hbm_m\.platform\.legacy\.client\.render\.LegacyVertexMode\b""", """VertexFormat.Mode""")
+	}
+	// Widget-Eingaben mit alter Signatur (nicht super.*, das deckt LegacyScreen ab).
+	replacements.regex(is26, "!mc26_widget_input") {
+		replace("""(?<![\w.])((?:this\.)?(?!super\b)[a-z]\w*)\.(keyPressed|keyReleased|charTyped)\((\w+), (\w+)((?:, \w+)?)\)""", """com.hbm_m.platform.legacy.client.InputCompat.$2($1, $3, $4$5)""", """\bcom\.hbm_m\.platform\.legacy\.client\.InputCompat\.(keyPressed|keyReleased|charTyped)\(((?:this\.)?\w+), """, """$2.$1(""")
+	}
+	// Direction#getNormal heißt seit 1.21.2 getUnitVec3i (alle Aufrufe im Mod sind auf Direction).
+	replacements.string(is26, "!mc26_direction_normal") {
+		replace(".getNormal()", ".getUnitVec3i()")
+	}
+	// ChunkPos: einargumentige Konstruktoren entfallen, toLong heißt pack.
+	replacements.regex(is26, "!mc26_chunkpos_ctor") {
+		replace("""\bnew ChunkPos\(([^,()]*(?:\([^()]*\)[^,()]*)*)\)""", """com.hbm_m.platform.legacy.ChunkPosCompat.of($1)""", """\bcom\.hbm_m\.platform\.legacy\.ChunkPosCompat\.of\(""", """new ChunkPos(""")
+	}
+	replacements.regex(is26, "!mc26_chunkpos_tolong") {
+		replace("""\.toLong\(\)""", """.pack( )""", """\.pack\( \)""", """.toLong()""")
+	}
+	replacements.string(is26, "!mc26_chunkpos_tolong_ref") {
+		replace("ChunkPos::toLong", "ChunkPos::pack")
+	}
+	// Feld-Zugriffe, die in 26.x privat/geschützt sind.
+	replacements.regex(is26, "!mc26_chunkpos_xz") {
+		replace("""\b(getPos\(\)|getChunkPos\(\)|chunkPos|playerChunkPos|cpos)\.(x|z)\b(?![\w(])""", """$1.$2()""", """\b(getPos\(\)|getChunkPos\(\)|chunkPos|playerChunkPos|cpos)\.(x|z)\(\)""", """$1.$2""")
+	}
+	// Weitere ChunkPos-Variablennamen; Marker "x( )", damit die Rückrichtung echte x()-Aufrufe (Vec3) nicht trifft.
+	replacements.regex(is26, "!mc26_chunkpos_xz2") {
+		replace("""((?<![\w.])(?:pos|chunk|cp|pc|coord|coords|newCoord|startChunk|spawnChunk|playerChunk|minChunk|maxChunk|currentChunk)|(?<=\.)(?:getKey\(\)|chunkPosition\(\)))\.(x|z)\b(?![\w(])""", """$1.$2( )""", """((?<![\w.])(?:pos|chunk|cp|pc|coord|coords|newCoord|startChunk|spawnChunk|playerChunk|minChunk|maxChunk|currentChunk)|(?<=\.)(?:getKey\(\)|chunkPosition\(\)))\.(x|z)\( \)""", """$1.$2""")
+	}
+	replacements.regex(is26, "!mc26_level_random3") {
+		replace("""\b(level\(\)|getLevel\(\)|serv|w)\.random\b(?!\s*=)""", """$1.getRandom()""", """(?!)""", """$0""")
+	}
+	replacements.regex(is26, "!mc26_inventory_items") {
+		replace("""\b(getInventory\(\)|inv)\.items\b""", """$1.getNonEquipmentItems()""", """\b(getInventory\(\)|inv)\.getNonEquipmentItems\(\)""", """$1.items""")
+	}
+	replacements.regex(is26, "!mc26_inventory_selected") {
+		replace("""\b(getInventory\(\)|inv)\.selected\b(?!\s*=[^=])""", """$1.getSelectedSlot()""", """\b(getInventory\(\)|inv)\.getSelectedSlot\(\)""", """$1.selected""")
+	}
+	replacements.regex(is26, "!mc26_invulnerable_set") {
+		replace("""\b(\w+)\.invulnerableTime\s*=\s*([^;=][^;]*);""", """$1.setInvulnerableTime($2);""", """\b(\w+)\.setInvulnerableTime\(([^;]*)\);""", """$1.invulnerableTime = $2;""")
+	}
+	replacements.regex(is26, "!mc26_invulnerable_get") {
+		replace("""\b(\w+)\.invulnerableTime\b(?!\s*=[^=])""", """$1.getInvulnerableTime()""", """\b(\w+)\.getInvulnerableTime\(\)""", """$1.invulnerableTime""")
 	}
 	// Direkte Entity-Unterklassen brauchen die neuen abstrakten Methoden (ValueInput/Output, hurtServer).
 	replacements.regex(is26, "!mc26_legacy_entity") {
-		replace("""\bextends Entity\b(?=\s*(?:\{|implements\b))""", """extends com.hbm_m.platform.legacy.LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyEntity\b""", """extends Entity""")
+		replace("""\bextends Entity\b(?=\s*(?:\{|implements\b|//\?))""", """extends com.hbm_m.platform.legacy.LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyEntity\b""", """extends Entity""")
 	}
 	replacements.regex(is26, "!mc26_legacy_entity_fq") {
-		replace("""\bextends net\.minecraft\.world\.entity\.Entity\b(?=\s*(?:\{|implements\b))""", """extends com.hbm_m.platform.legacy .LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy \.LegacyEntity\b""", """extends net.minecraft.world.entity.Entity""")
+		replace("""\bextends net\.minecraft\.world\.entity\.Entity\b(?=\s*(?:\{|implements\b|//\?))""", """extends com.hbm_m.platform.legacy .LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy \.LegacyEntity\b""", """extends net.minecraft.world.entity.Entity""")
 	}
 	// Entity#hurt ist in 26.x final (void); überschrieben wird hurtServer(ServerLevel, DamageSource, float).
 	// Der Level-Parameter heißt hbm_mLevel, damit super.hurt(...) im Rumpf mitgezogen werden kann.
@@ -576,6 +719,49 @@ stonecutter parameters {
 	}
 	replacements.regex(is26, "!mc26_ingredient_empty_fq") {
 		replace("""\bnet\.minecraft\.world\.item\.crafting\.Ingredient\.EMPTY\b""", """com.hbm_m.platform.legacy.IngredientCompat .EMPTY""", """\bcom\.hbm_m\.platform\.legacy\.IngredientCompat \.EMPTY\b""", """net.minecraft.world.item.crafting.Ingredient.EMPTY""")
+	}
+	// Eingabe/Fenster: GLFW gibt es nicht mehr (SDL3); Window#getWindow heißt handle.
+	replacements.string(is26, "!mc26_glfw") {
+		replace("import org.lwjgl.glfw.GLFW;", "import com.hbm_m.platform.legacy.client.GLFW;")
+		replace("org.lwjgl.glfw.GLFW.", "com.hbm_m.platform.legacy.client.GLFW.")
+		replace(".getWindow().getWindow()", ".getWindow().handle()")
+	}
+	// Mob#customServerAiStep bekommt in 26.x das ServerLevel (Muster wie mc26_hurt_*).
+	replacements.regex(is26, "!mc26_server_ai_decl") {
+		replace("""\bprotected void customServerAiStep\(\)""", """protected void customServerAiStep(net.minecraft.server.level.ServerLevel hbm_mLevel)""", """\bprotected void customServerAiStep\(net\.minecraft\.server\.level\.ServerLevel hbm_mLevel\)""", """protected void customServerAiStep()""")
+	}
+	replacements.regex(is26, "!mc26_server_ai_super") {
+		replace("""\bsuper\.customServerAiStep\(\)""", """super.customServerAiStep(hbm_mLevel)""", """\bsuper\.customServerAiStep\(hbm_mLevel\)""", """super.customServerAiStep()""")
+	}
+	// EntityType#create(Level) braucht in 26.x einen EntitySpawnReason.
+	replacements.regex(is26, "!mc26_entitytype_create") {
+		replace("""(\.get\(\)|\bEntityTypes?\.[A-Z_]+|\btype)\.create\((level|world|this\.level\(\)|level\(\)|serverLevel|lvl|sl|worldIn|pLevel)\)""", """$1.create($2, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED)""", """\.create\(([\w.()]+), net\.minecraft\.world\.entity\.EntitySpawnReason\.TRIGGERED\)""", """.create($1)""")
+	}
+	replacements.regex(is26, "!mc26_entitytypes_fq") {
+		replace("""\bnet\.minecraft\.world\.entity\.EntityType\.([A-Z][A-Z0-9_]+)\b""", """net.minecraft.world.entity. EntityTypes.$1""", """\bnet\.minecraft\.world\.entity\. EntityTypes\.([A-Z][A-Z0-9_]+)\b""", """net.minecraft.world.entity.EntityType.$1""")
+	}
+	// ServerBossEvent bekommt in 26.x eine UUID als ersten Parameter.
+	replacements.regex(is26, "!mc26_boss_event") {
+		replace("""\bnew ((?:net\.minecraft\.server\.level\.)?)ServerBossEvent\(""", """new $1ServerBossEvent(java.util.UUID.randomUUID(), """, """\bnew ((?:net\.minecraft\.server\.level\.)?)ServerBossEvent\(java\.util\.UUID\.randomUUID\(\), """, """new $1ServerBossEvent(""")
+	}
+	// Rüstung: ArmorItem gibt es nicht mehr, ArmorMaterial ist ein Record im equipment-Paket.
+	replacements.string(is26, "!mc26_armor") {
+		replace("net.minecraft.world.item.ArmorItem", "com.hbm_m.platform.legacy.ArmorItem")
+		replace("net.minecraft.world.item.ArmorMaterial", "net.minecraft.world.item.equipment.ArmorMaterial")
+	}
+	// Werkzeuge: Tier/SwordItem/TieredItem/DiggerItem/HoeItem gibt es nicht mehr (ToolMaterial + Item-Komponenten).
+	replacements.regex(is26, "!mc26_tools") {
+		replace("""\bnet\.minecraft\.world\.item\.(Tier|Tiers|TieredItem|SwordItem|DiggerItem|HoeItem)\b""", """com.hbm_m.platform.legacy.$1""", """\bcom\.hbm_m\.platform\.legacy\.(Tier|Tiers|TieredItem|SwordItem|DiggerItem|HoeItem)\b""", """net.minecraft.world.item.$1""")
+	}
+	replacements.string(is26, "!mc26_flying_mob") {
+		replace("import net.minecraft.world.entity.FlyingMob;", "import com.hbm_m.platform.legacy.FlyingMob;")
+	}
+	replacements.string(is26, "!mc26_spawn_egg") {
+		replace("import dev.architectury.core.item.ArchitecturySpawnEggItem;", "import com.hbm_m.platform.legacy.ArchitecturySpawnEggItem;")
+	}
+	// UseAnim heißt seit 1.21.2 ItemUseAnimation (gleiche Konstanten).
+	replacements.regex(is26, "!mc26_use_anim") {
+		replace("""\bUseAnim\b""", """ItemUseAnimation""", """\bItemUseAnimation\b""", """UseAnim""")
 	}
 	replacements.regex(is26, "!mc26_custom_recipe") {
 		replace("""\bextends CustomRecipe\b""", """extends com.hbm_m.platform.legacy.LegacyCustomRecipe""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyCustomRecipe\b""", """extends CustomRecipe""")
