@@ -7,13 +7,21 @@
     "BlockBehaviourLegacyRemovalMixin",
     "BlockStateBaseLegacyQueriesMixin",
     "BlockBehaviourInvoker",
+    "BlockEntityLegacySaveDataMixin",
     "BlockBehaviourLegacyHooksMixin",
     "BlockLegacyHooksMixin",
     "BlockStateBaseLegacyHooksMixin",
     "EntityLegacySaveDataMixin",
     "ItemLegacyHooksMixin",
+    "ItemStackLegacyHooksMixin",
+    "BlockPosLegacyHooksMixin",
     "TagValueInputAccessor",
     "LevelChunkLegacyRemovalMixin"
+  ],
+  "client": [
+    "client.EntityRendererNoCullingMixin",
+    "client.BakedQuadLegacyHooksMixin",
+    "client.SpecialModelWrapperContextMixin"
   ],
   "injectors": {
     "defaultRequire": 1

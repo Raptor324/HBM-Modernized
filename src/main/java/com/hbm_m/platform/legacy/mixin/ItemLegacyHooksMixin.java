@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm_m.platform.legacy.LegacyBlockHooks;
 import com.hbm_m.platform.legacy.LegacyItemHooks;
@@ -26,7 +27,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 /** [26.x] Leitet die neue {@code appendHoverText} an die alte List-Variante weiter (siehe {@link LegacyItemHooks}). */
 @Mixin(Item.class)
-public abstract class ItemLegacyHooksMixin implements LegacyItemHooks {
+public abstract class ItemLegacyHooksMixin implements LegacyItemHooks, com.hbm_m.platform.legacy.LegacyItemClientHooks {
 
 	@Inject(method = "appendHoverText", at = @At("TAIL"))
 	private void hbm_m$legacyHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
@@ -38,6 +39,26 @@ public abstract class ItemLegacyHooksMixin implements LegacyItemHooks {
 		}
 		this.appendHoverText(stack, context, lines, flag);
 		lines.forEach(builder);
+	}
+
+	/** Überschreibt NeoForges {@code IItemExtension#getCraftingRemainder(ItemInstance)} für die alten Overrides. */
+	public net.minecraft.world.item.ItemStackTemplate getCraftingRemainder(net.minecraft.world.item.ItemInstance instance) {
+		if (instance instanceof ItemStack stack) {
+			if (!this.hasCraftingRemainingItem(stack)) {
+				return null;
+			}
+			ItemStack remainder = this.getCraftingRemainingItem(stack);
+			return remainder.isEmpty() ? null : net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(remainder);
+		}
+		return ((Item) (Object) this).getCraftingRemainder();
+	}
+
+	@Inject(method = "getName", at = @At("RETURN"), cancellable = true)
+	private void hbm_m$legacyName(ItemStack stack, CallbackInfoReturnable<Component> cir) {
+		String legacy = this.getDescriptionId(stack);
+		if (legacy != null && !legacy.equals(((Item) (Object) this).getDescriptionId())) {
+			cir.setReturnValue(Component.translatable(legacy));
+		}
 	}
 
 	@Inject(method = "inventoryTick", at = @At("TAIL"))

@@ -5,6 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.hbm_m.platform.legacy.LegacyEntityHooks;
 import com.hbm_m.platform.legacy.LegacyEntitySaveData;
 
 import net.minecraft.nbt.CompoundTag;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * {@code ValueInput}/{@code ValueOutput}-Pfad auf (siehe {@link LegacyEntitySaveData}).
  */
 @Mixin(Entity.class)
-public abstract class EntityLegacySaveDataMixin implements LegacyEntitySaveData {
+public abstract class EntityLegacySaveDataMixin implements LegacyEntitySaveData, LegacyEntityHooks {
 
 	private static final String HBM_M_FALLBACK_KEY = "hbm_m_legacy";
 

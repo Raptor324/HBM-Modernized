@@ -232,6 +232,8 @@ sourceSets {
 			// Ersatz für die in NeoForge 26.x entfernten Handler-APIs (items/fluids.capability/energy).
 			else exclude("com/hbm_m/platform/legacy/**")
 		}
+		// 26.x-Item-Definitionen (assets/hbm_m/items), erzeugt von scripts/gen-mc26-item-definitions.ps1.
+		if (isMc26) resources.srcDir(rootProject.file("src/mc26/resources"))
 	}
 }
 
