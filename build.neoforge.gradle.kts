@@ -205,6 +205,10 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/mixin/client/SuperGlueSelectionOutlineMixin.java",
 	// LightTexture gibt es in 26.x nicht mehr (Lightmap: LightmapRenderStateExtractor/Pipeline); Wärmebild-Gamma TODO.
 	"com/hbm_m/mixin/client/LightTextureMixin.java",
+	// Akimbo-Armhaltung/linke Hand: Ziele (PlayerModel#setupAnim, ItemInHandLayer#render) sind in 26.x
+	// Render-State-basiert. TODO(26.x): auf PlayerModel#setupAnim(AvatarRenderState)/ItemInHandLayer#submit umstellen.
+	"com/hbm_m/mixin/client/MixinPlayerModel.java",
+	"com/hbm_m/mixin/client/MixinItemInHandLayer.java",
 	// Zielt auf BlockState#onRemove (gibt es in 26.x nicht); der Contraption-Schutz ist ohne Create/Sable
 	// ohnehin unnötig. TODO(26.x): clearAllBlockEntities-Snapshot (CME-Schutz) separat nachziehen.
 	"com/hbm_m/mixin/LevelChunkSilentRemovalMixin.java",
@@ -215,7 +219,18 @@ val mc26CompatExcludes = listOf(
 	// Nur die Loader selbst; der DAE-Parser (client/loader/dae) ist weitgehend reines Java und wird von den
 	// Tür-Renderern direkt genutzt.
 	"com/hbm_m/client/loader/*.java",
-	"com/hbm_m/client/model/*BakedModel.java",
+	// Ausnahme: ConnectedDeco-/Reeds-/Tilted-/BoxDuctBakedModel bleiben drin; sie laufen über die
+	// BakedModelWrapper/ModelData-Brücken und LegacyModelMap als DynamicBlockStateModel.
+	"com/hbm_m/client/model/AbstractMultipartBakedModel.java",
+	"com/hbm_m/client/model/BatteryPackBakedModel.java",
+	"com/hbm_m/client/model/BoxCableBakedModel.java",
+	"com/hbm_m/client/model/ConfiguredMultipartBakedModel.java",
+	"com/hbm_m/client/model/DaeBakedModel.java",
+	"com/hbm_m/client/model/DoorBakedModel.java",
+	"com/hbm_m/client/model/MissileBakedModel.java",
+	"com/hbm_m/client/model/SoyuzRocketBakedModel.java",
+	"com/hbm_m/client/model/TemplateBakedModel.java",
+	"com/hbm_m/client/model/TestBakedModel.java",
 	"com/hbm_m/client/model/MeteorSwordGlintModel.java",
 	"com/hbm_m/client/render/weapon/WeaponMultipartBakedModel.java",
 	"com/hbm_m/item/hazmat/render/HazmatArmorModelLoader.java",
@@ -256,6 +271,7 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 			if (line.contains("\"compat.create.") || line.contains("\"compat.sable.")
 				|| line.contains("\"client.SuperGlueSelectionOutlineMixin\"")
 				|| line.contains("\"client.LightTextureMixin\"")
+				|| line.contains("\"client.MixinPlayerModel\"") || line.contains("\"client.MixinItemInHandLayer\"")
 				|| line.contains("\"LevelChunkSilentRemovalMixin\"")) "" else line
 		}
 	}

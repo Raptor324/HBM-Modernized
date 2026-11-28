@@ -106,6 +106,62 @@ stonecutter parameters {
 		replace("net.neoforged.neoforge.fluids.FluidActionResult", "com.hbm_m.platform.legacy.fluids.FluidActionResult")
 		replace("net.neoforged.neoforge.energy.", "com.hbm_m.platform.legacy.energy.")
 	}
+	// Mob-Renderer im alten LivingEntityRenderer-Stil -> platform/legacy/client/entity (LegacyMobRenderer & Co.).
+	// Nur Klassen-Deklarationen und die Mob-spezifischen Typen; Spieler-/Rüstungs-Layer und Mixins bleiben unberührt.
+	replacements.regex(is26, "!mc26_mob_renderer") {
+		replace("""\bextends MobRenderer<""", """extends com.hbm_m.platform.legacy.client.entity.LegacyMobRenderer<""", """\bextends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyMobRenderer<""", """extends MobRenderer<""")
+		replace("""\bextends HumanoidMobRenderer<""", """extends com.hbm_m.platform.legacy.client.entity.LegacyHumanoidMobRenderer<""", """\bextends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyHumanoidMobRenderer<""", """extends HumanoidMobRenderer<""")
+		replace("""(\bclass \w+(?:<[^{]*?>)? )extends EntityModel<""", """$1extends com.hbm_m.platform.legacy.client.entity.LegacyEntityModel<""", """(\bclass \w+(?:<[^{]*?>)? )extends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyEntityModel<""", """$1extends EntityModel<""")
+		replace("""\bimport net\.minecraft\.client\.model\.AbstractZombieModel;""", """import com.hbm_m.platform.legacy.client.entity.LegacyZombieModel;""", """\bimport com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyZombieModel;""", """import net.minecraft.client.model.AbstractZombieModel;""")
+		replace("""\bextends AbstractZombieModel<""","""extends com.hbm_m.platform.legacy.client.entity.LegacyZombieModel<""", """\bextends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyZombieModel<""", """extends AbstractZombieModel<""")
+		replace("""\bHumanoidModel<(EntityFBI|EntityDummy|EntityGhost)>""", """com.hbm_m.platform.legacy.client.entity.LegacyHumanoidModel<$1>""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyHumanoidModel<(EntityFBI|EntityDummy|EntityGhost)>""", """HumanoidModel<$1>""")
+		replace("""\bHumanoidModel<T> biped\(""", """com.hbm_m.platform.legacy.client.entity.LegacyHumanoidModel<T> biped(""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyHumanoidModel<T> biped\(""", """HumanoidModel<T> biped(""")
+		replace("""\bnew HumanoidModel<>\(LayerDefinition\b""", """new com.hbm_m.platform.legacy.client.entity.LegacyHumanoidModel<>(LayerDefinition""", """\bnew com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyHumanoidModel<>\(LayerDefinition\b""", """new HumanoidModel<>(LayerDefinition""")
+		// Vanilla-Modelle hinter LegacyStateModel (Marker: Leerzeichen nach dem Komma nur bei Silverfish).
+		replace("""\bSilverfishModel<(\w+)>""", """com.hbm_m.platform.legacy.client.entity.LegacyStateModel<$1, net.minecraft.client.renderer.entity.state.LivingEntityRenderState>""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyStateModel<(\w+), net\.minecraft\.client\.renderer\.entity\.state\.LivingEntityRenderState>""", """SilverfishModel<$1>""")
+		replace("""\bBlazeModel<(\w+)>""", """com.hbm_m.platform.legacy.client.entity.LegacyStateModel<$1,net.minecraft.client.renderer.entity.state.LivingEntityRenderState>""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyStateModel<(\w+),net\.minecraft\.client\.renderer\.entity\.state\.LivingEntityRenderState>""", """BlazeModel<$1>""")
+		replace("""\bnew (SilverfishModel|BlazeModel)<>\((\w+\.bakeLayer\([\w.]+\))\)""", """com.hbm_m.platform.legacy.client.entity.LegacyStateModel.of(new $1($2))""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyStateModel\.of\(new (SilverfishModel|BlazeModel)\((\w+\.bakeLayer\([\w.]+\))\)\)""", """new $1<>($2)""")
+		// Layer der Mob-Renderer (Glyphid-Befall, RAD-Beast-Maske, Blockspinne).
+		replace("""\bextends RenderLayer<(?=T, ModelGlyphid<T>>|EntityRADBeast, )""", """extends com.hbm_m.platform.legacy.client.entity.LegacyRenderLayer<""", """\bextends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyRenderLayer<""", """extends RenderLayer<""")
+		replace("""\bRenderLayerParent<(?=T, ModelGlyphid<T>>|EntityRADBeast, )""", """com.hbm_m.platform.legacy.client.entity.LegacyRenderLayerParent<""", """\bcom\.hbm_m\.platform\.legacy\.client\.entity\.LegacyRenderLayerParent<""", """RenderLayerParent<""")
+		replace("""\bnew RenderLayer<>\(this\)""", """new com.hbm_m.platform.legacy.client.entity.LegacyRenderLayer<>(this)""", """\bnew com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyRenderLayer<>\(this\)""", """new RenderLayer<>(this)""")
+	}
+	// Layer an Vanilla-Renderern (Power-Armor, OBJ-Rüstung, Zubehör, Gasmaske, Hazmat, Model-Man) -> LegacyLivingLayer;
+	// Entity kommt über einen Render-State-Modifier. Raw-Typen, weil Spieler/Rüstungsständer verschiedene States haben.
+	replacements.regex(is26, "!mc26_living_layer") {
+		replace("""\bM extends HumanoidModel<T>>""", """M extends net.minecraft.client.model.HumanoidModel<?>>""", """\bM extends net\.minecraft\.client\.model\.HumanoidModel<\?>>""", """M extends HumanoidModel<T>>""")
+		replace("""(?<!& ArmedModel> )\bextends RenderLayer<T, M>""", """extends com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer<T, M>""", """\bextends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyLivingLayer<T, M>""", """extends RenderLayer<T, M>""")
+		replace("""\bextends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>""", """extends com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer<AbstractClientPlayer, net.minecraft.client.model.player.PlayerModel>""", """\bextends com\.hbm_m\.platform\.legacy\.client\.entity\.LegacyLivingLayer<AbstractClientPlayer, net\.minecraft\.client\.model\.player\.PlayerModel>""", """extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>""")
+		replace("""\bRenderLayerParent<(?:T, M|AbstractClientPlayer, PlayerModel<AbstractClientPlayer>)>""", """net.minecraft.client.renderer.entity. RenderLayerParent""", """\bnet\.minecraft\.client\.renderer\.entity\. RenderLayerParent\b""", """RenderLayerParent<T, M>""")
+		replace("""\bPlayerModel<AbstractClientPlayer>""", """PlayerModel """, """\bPlayerModel (?! )""", """PlayerModel<AbstractClientPlayer>""")
+		replace("""\bPlayerModel<\?>""", """PlayerModel  """, """\bPlayerModel  """, """PlayerModel<?>""")
+		// Anbindung (EntityRenderersEvent.AddLayers): Skins heißen in 26.x PlayerModelType, Renderer AvatarRenderer.
+		replace("""\bnet\.minecraft\.client\.resources\.PlayerSkin\.Model\b""", """net.minecraft.world.entity.player.PlayerModelType""", """\bnet\.minecraft\.world\.entity\.player\.PlayerModelType\b""", """net.minecraft.client.resources.PlayerSkin.Model""")
+		replace("""\bevent\.getSkin\((skin\w*)\)""", """event.getPlayerRenderer($1)""", """\bevent\.getPlayerRenderer\((skin\w*)\)""", """event.getSkin($1)""")
+		replace("""\bLivingEntityRenderer<\?, \?>""", """LivingEntityRenderer<?, ?, ?>""", """\bLivingEntityRenderer<\?, \?, \?>""", """LivingEntityRenderer<?, ?>""")
+		replace("""\bimport net\.minecraft\.client\.renderer\.entity\.player\.PlayerRenderer;""", """import net.minecraft.client.renderer.entity.player.AvatarRenderer;""", """\bimport net\.minecraft\.client\.renderer\.entity\.player\.AvatarRenderer;""", """import net.minecraft.client.renderer.entity.player.PlayerRenderer;""")
+	}
+	// Block-Modell-Wrapper (verbundene Texturen, Schilf, Kippung, Kastenrohre): NeoForge-Modelldaten-Typen auf die
+	// Brücken in platform/legacy/client/model; Forge- und NeoForge-Schreibweise (Reihenfolge der Regeln ist offen).
+	replacements.regex(is26, "!mc26_model_data") {
+		replace("""\bnet\.(?:minecraftforge|neoforged\.neoforge)\.client\.model\.data\.(ModelData|ModelProperty)\b""", """com.hbm_m.platform.legacy.client.model .$1""", """\bcom\.hbm_m\.platform\.legacy\.client\.model \.(ModelData|ModelProperty)\b""", """net.neoforged.neoforge.client.model.data.$1""")
+		replace("""\bnet\.(?:minecraftforge|neoforged\.neoforge)\.client\.model\.BakedModelWrapper\b""", """com.hbm_m.platform.legacy.client.model .BakedModelWrapper""", """\bcom\.hbm_m\.platform\.legacy\.client\.model \.BakedModelWrapper\b""", """net.neoforged.neoforge.client.model.BakedModelWrapper""")
+		replace("""\bnet\.(?:minecraftforge|neoforged\.neoforge)\.client\.ChunkRenderTypeSet\b""", """com.hbm_m.platform.legacy.client.model .ChunkRenderTypeSet""", """\bcom\.hbm_m\.platform\.legacy\.client\.model \.ChunkRenderTypeSet\b""", """net.neoforged.neoforge.client.ChunkRenderTypeSet""")
+		replace("""\bnet\.minecraft\.client\.renderer\.block\.model\.ItemOverrides\b""", """com.hbm_m.platform.legacy.client.model .ItemOverrides""", """\bcom\.hbm_m\.platform\.legacy\.client\.model \.ItemOverrides\b""", """net.minecraft.client.renderer.block.model.ItemOverrides""")
+	}
+	// Atlanten hängen in 26.x am AtlasManager; FaceInfo.Constants -> Extent-Enum, VertexInfo ist ein Record.
+	replacements.regex(is26, "!mc26_atlas_faceinfo") {
+		replace("""\bgetModelManager\(\)(\s*)\.getAtlas\(""", """getAtlasManager()$1.getAtlasOrThrow(""", """\bgetAtlasManager\(\)(\s*)\.getAtlasOrThrow\(""", """getModelManager()$1.getAtlas(""")
+		replace("""\bFaceInfo\.Constants\.(MIN|MAX)_([XYZ])\b""", """FaceInfo.Extent.$1_$2.ordinal()""", """\bFaceInfo\.Extent\.(MIN|MAX)_([XYZ])\.ordinal\(\)""", """FaceInfo.Constants.$1_$2""")
+		replace("""\bvi\.([xyz])Face\b(?!\()""", """vi.$1Face().ordinal()""", """\bvi\.([xyz])Face\(\)\.ordinal\(\)""", """vi.$1Face""")
+	}
+	// ModifyBakingResult#getModels() / BlockModelShaper.stateToModelLocation -> LegacyModelMap (BlockState -> BlockStateModel).
+	replacements.regex(is26, "!mc26_model_map") {
+		replace("""\bevent\.getModels\(\)""", """com.hbm_m.platform.legacy.client.model.LegacyModelMap.of(event)""", """\bcom\.hbm_m\.platform\.legacy\.client\.model\.LegacyModelMap\.of\(event\)""", """event.getModels()""")
+		replace("""\bnet\.minecraft\.client\.renderer\.block\.BlockModelShaper\.stateToModelLocation\(""", """com.hbm_m.platform.legacy.client.model.LegacyModelMap.stateToModelLocation(""", """\bcom\.hbm_m\.platform\.legacy\.client\.model\.LegacyModelMap\.stateToModelLocation\(""", """net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(""")
+		replace("""\bModelEvent\.RegisterAdditional\b""", """ModelEvent.RegisterStandalone""", """\bModelEvent\.RegisterStandalone\b""", """ModelEvent.RegisterAdditional""")
+		replace("""\bimport net\.neoforged\.neoforge\.client\.event\.RegisterClientReloadListenersEvent;""", """import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;""", """\bimport net\.neoforged\.neoforge\.client\.event\.AddClientReloadListenersEvent;""", """import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;""")
+	}
 	// Modellsystem „nur NMesh": BakedModel-Typen auf die Shims in platform/legacy/client/model,
 	// Modell-Lookups auf NMeshPartRegistry (siehe docs/porting/26.3-neoforge-port.md).
 	replacements.string(is26, "!mc26_bakedmodel") {
@@ -286,7 +342,7 @@ stonecutter parameters {
 		replace("""\b((?:\w+\.)*\w+(?:\(\))?)\.getMaxBuildHeight\(\)""", """com.hbm_m.platform.legacy.LevelCompat.getMaxBuildHeight($1)""", """\bcom\.hbm_m\.platform\.legacy\.LevelCompat\.getMaxBuildHeight\(((?:\w+\.)*\w+(?:\(\))?)\)""", """$1.getMaxBuildHeight()""")
 	}
 	replacements.regex(is26, "!mc26_displayclientmessage") {
-		replace("""\b((?:\w+\.)*\w+(?:\(\))?)\.displayClientMessage\(""", """com.hbm_m.platform.legacy.LevelCompat.displayClientMessage($1, """, """\bcom\.hbm_m\.platform\.legacy\.LevelCompat\.displayClientMessage\(((?:\w+\.)*\w+(?:\(\))?), """, """$1.displayClientMessage(""")
+		replace("""\b((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.displayClientMessage\(""", """com.hbm_m.platform.legacy.LevelCompat.displayClientMessage($1, """, """\bcom\.hbm_m\.platform\.legacy\.LevelCompat\.displayClientMessage\(((?:\w+(?:\(\))?\.)*\w+(?:\(\))?), """, """$1.displayClientMessage(""")
 	}
 	// RenderSystem-Immediate-State (1.21.1) -> LegacyRenderSystem (26.x). Nur Methoden, die es in 26.x nicht
 	// (oder mit anderer Signatur) gibt; vorhandene wie isOnRenderThread bleiben bei RenderSystem.

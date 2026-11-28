@@ -18,8 +18,16 @@ public class DuckRenderer extends ChickenRenderer {
         super(ctx);
     }
 
+    //? if <26.1 {
     @Override
     public @NotNull ResourceLocation getTextureLocation(@NotNull Chicken entity) {
         return DUCC;
     }
+    //?} else {
+    /*// [26.x] Vanilla-Renderer arbeiten mit dem Render-State.
+    @Override
+    public ResourceLocation getTextureLocation(net.minecraft.client.renderer.entity.state.ChickenRenderState state) {
+        return DUCC;
+    }
+    *///?}
 }

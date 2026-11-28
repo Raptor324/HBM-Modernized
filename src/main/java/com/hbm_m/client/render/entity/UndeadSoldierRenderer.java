@@ -34,10 +34,13 @@ public class UndeadSoldierRenderer extends HumanoidMobRenderer<EntityUndeadSoldi
         super(ctx, zombie, 0.5F);
         this.modelZombie = zombie;
         this.modelSkeleton = skeleton;
+        // TODO(26.x): Rüstungs-Layer für Legacy-Mob-Renderer (HumanoidArmorLayer ist Render-State-basiert).
+        //? if <26.1 {
         this.addLayer(new HumanoidArmorLayer<>(this,
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)),
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)),
                 ctx.getModelManager()));
+        //?}
     }
 
     @Override

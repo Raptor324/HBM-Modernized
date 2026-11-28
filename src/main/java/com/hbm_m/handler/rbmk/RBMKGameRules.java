@@ -23,8 +23,6 @@ import net.minecraft.world.level.gamerules.GameRules;
  */
 public class RBMKGameRules {
 
-public class RBMKGameRules {
-
     //? if <26.1 {
     public static GameRules.Key<GameRules.BooleanValue> REASIM_BOILERS;
     public static GameRules.Key<GameRules.BooleanValue> PERMANENT_SCRAP;

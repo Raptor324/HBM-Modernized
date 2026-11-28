@@ -648,6 +648,14 @@ public final class RenderHooks {
      * Рендер ванильной {@code Model} в буфер (кросс-версионно):
      * 1.20.1 требует ARGB-float цвета, в 1.21.1 сигнатура без цвета.
      */
+    //? if >=26.1 {
+    /*/^* [26.x] Mob-Modelle des Mods laufen über LegacyEntityModel (siehe LegacyMobRenderer). ^/
+    public static void renderModelToBuffer(com.hbm_m.platform.legacy.client.entity.LegacyEntityModel<?> model,
+                                           PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay) {
+        model.renderToBuffer(poseStack, consumer, packedLight, packedOverlay);
+    }
+    *///?}
+
     public static void renderModelToBuffer(net.minecraft.client.model.Model model, PoseStack poseStack,
                                            VertexConsumer consumer, int packedLight, int packedOverlay) {
         //? if < 1.21.1 {

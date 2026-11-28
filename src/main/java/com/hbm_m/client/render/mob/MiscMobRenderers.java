@@ -189,6 +189,7 @@ public final class MiscMobRenderers {
             this.shadowRadius = 7.5F;
         }
 
+        //? if <26.1 {
         @Override
         protected void scale(@NotNull Chicken entity, PoseStack ps, float interp) {
             ps.scale(25, 25, 25);
@@ -198,6 +199,18 @@ public final class MiscMobRenderers {
         public @NotNull ResourceLocation getTextureLocation(@NotNull Chicken entity) {
             return DuckRenderer.DUCC;
         }
+        //?} else {
+        /*// [26.x] Vanilla-Renderer arbeiten mit dem Render-State.
+        @Override
+        protected void scale(net.minecraft.client.renderer.entity.state.ChickenRenderState state, PoseStack ps) {
+            ps.scale(25, 25, 25);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(net.minecraft.client.renderer.entity.state.ChickenRenderState state) {
+            return DuckRenderer.DUCC;
+        }
+        *///?}
     }
 
     // ─── Testpuppe und Geist ─────────────────────────────────────────────────
@@ -208,8 +221,11 @@ public final class MiscMobRenderers {
 
         public Dummy(EntityRendererProvider.Context ctx) {
             super(ctx, biped(), 0.5F);
+            // TODO(26.x): Rüstungs-Layer für Legacy-Mob-Renderer (HumanoidArmorLayer ist Render-State-basiert).
+            //? if <26.1 {
             this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));
+            //?}
         }
 
         @Override

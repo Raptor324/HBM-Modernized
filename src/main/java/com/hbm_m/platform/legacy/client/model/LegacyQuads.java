@@ -22,11 +22,18 @@ public final class LegacyQuads {
     private LegacyQuads() {}
 
     public static BakedQuad of(int[] data, int tintIndex, Direction direction, @Nullable TextureAtlasSprite sprite, boolean shade) {
+        return of(data, tintIndex, direction, sprite, shade, true);
+    }
+
+    /** Variante mit Ambient-Occlusion-Flag (NeoForge 1.21.1: {@code BakedQuad(..., shade, hasAmbientOcclusion)}). */
+    public static BakedQuad of(int[] data, int tintIndex, Direction direction, @Nullable TextureAtlasSprite sprite, boolean shade,
+            boolean ambientOcclusion) {
         QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();
         if (sprite != null) qb.setSprite(new Material.Baked(sprite, false));
         qb.setTintIndex(tintIndex);
         qb.setDirection(direction);
         qb.setShadeOverride(shade ? null : Direction.UP);
+        qb.setAmbientOcclusion(ambientOcclusion);
         int light = 0;
         for (int v = 0; v < 4; v++) {
             int o = v * STRIDE;

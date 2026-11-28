@@ -18,14 +18,17 @@ import dev.architectury.registry.menu.MenuRegistry;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.entity.doors.DoorDeclRegistry;
 import com.hbm_m.blockentity.ModBlockEntities;
+//? if <26.1 {
 import com.hbm_m.client.loader.BoxCableModelLoader;
 import com.hbm_m.client.loader.DoorModelLoader;
 import com.hbm_m.client.loader.DaeModelLoader;
 import com.hbm_m.client.loader.MachinePartsModelLoader;
-import com.hbm_m.client.model.ConfiguredMultipartBakedModel;
-import com.hbm_m.client.render.machine.MachineRenderRegistry;
 import com.hbm_m.client.loader.MissileModelLoader;
 import com.hbm_m.client.loader.TemplateModelLoader;
+import net.minecraft.client.GraphicsStatus;
+//?}
+import com.hbm_m.client.model.ConfiguredMultipartBakedModel;
+import com.hbm_m.client.render.machine.MachineRenderRegistry;
 // import com.hbm_m.client.loader.TestModelLoader;
 import com.hbm_m.client.model.ConnectedDecoBlockBakedModel;
 import com.hbm_m.client.overlay.OverlayGeiger;
@@ -194,7 +197,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
-import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.RenderType;
@@ -290,10 +292,12 @@ public class ClientSetup {
         // ВАЖНО: сам класс DhRenderBridge наследует DH-класс — его НЕЛЬЗЯ грузить
         // без DH (упадёт ClassNotFound ещё до проверки внутри tryRegister),
         // поэтому guard строго ДО первого упоминания класса.
+        //? if <26.1 {
         if (com.hbm_m.compat.dh.DhCompat.isModPresent()
                 && com.hbm_m.config.ModClothConfig.get().enableDhRenderBridge) {
             com.hbm_m.client.compat.dh.DhRenderBridge.tryRegister();
         }
+        //?}
         ClientModEvents.init();
         // NT particle engine: Architectury quit/tick вместо loader-обработчиков.
         com.hbm_m.client.particle.EngineHandler.init();
@@ -449,8 +453,11 @@ public class ClientSetup {
 
     @SuppressWarnings("removal")
     private static void registerRenderLayers() {
+        // 26.x: der Chunk-Layer folgt aus dem Textur-Material, ItemBlockRenderTypes gibt es nicht mehr.
+        //? if <26.1 {
         net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                 ModBlocks.TRANSITION_SEAL.get(), RenderType.cutout());
+        //?}
     }
 
     private static void registerRadAbsorberItemProperties() {
@@ -995,6 +1002,8 @@ public class ClientSetup {
         }
     }
 
+    //? if <26.1 {
+    // 26.x: Blätter-Layer (cutout/solid) folgt aus Material und Grafik-Preset; kein Wrapper nötig.
     @SubscribeEvent
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {
         java.util.Map modelRegistry = event.getModels();
@@ -1013,6 +1022,7 @@ public class ClientSetup {
             }
         }
     }
+    //?}
 
     //? if forge {
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1080,7 +1090,7 @@ public class ClientSetup {
         // 1:1 ItemRendererMeteorSword: eingefaerbter Glanz der Meteoritenschwerter
         com.hbm_m.client.model.MeteorSwordGlintModel.wrapAll(typedModels);
         com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.installDisplayTransformGuards(typedModels);
-        //?} elif neoforge {
+        //?} elif neoforge && <26.1 {
         /*@SuppressWarnings("unchecked")
         Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> typedModels =
                 (Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel>) models;
@@ -1233,8 +1243,12 @@ public class ClientSetup {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onModelBakeBindMachineModels(ModelEvent.ModifyBakingResult event) {
+        // 26.x: Maschinen-/Waffenmodelle liefert NMeshPartRegistry lazy; die gebackene Map enthält sie nicht.
+        // TODO(26.x): Maschinen-Spezifikationen (Item-Teile, Render-Typen) an die NMesh-Modelle binden.
+        //? if <26.1 {
         MachineRenderRegistry.bindBakedModels(event.getModels());
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.bindBakedModels(event.getModels());
+        //?}
     }
 
     private static void wrapConnectedDecoCtTerrainModels(java.util.Map models) {
@@ -1724,6 +1738,26 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.TRAIN_SEAT_DUMMY, EmptyEntityRenderer::new);
     }
 
+    //? if >=26.1 {
+    /*// [26.x] AddClientReloadListenersEvent: Listener brauchen eine ID; der neue reload(...) hat andere Parameter,
+    // deshalb läuft der Cache-Reset als ResourceManagerReloadListener (Apply-Phase auf dem Render-Thread).
+    @SubscribeEvent
+    public static void onResourceReload(AddClientReloadListenersEvent event) {
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shaders"), new ShaderReloadListener());
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "thermal"), HbmThermalHandler.INSTANCE);
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "door_models"),
+                com.hbm_m.client.model.variant.DoorModelRegistry.getInstance());
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dae_models"),
+                new com.hbm_m.client.loader.dae.DaeModelReloader());
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "render_caches"),
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener) resourceManager -> {
+                    FleijaSphereMesh.reload(resourceManager);
+                    com.hbm_m.client.render.projectile.ClusterSubmunitionMesh.reload(resourceManager);
+                    com.hbm_m.client.render.cache.RenderCacheManager.invalidateAll(
+                            com.hbm_m.client.render.cache.RenderCacheManager.Reason.RESOURCE_RELOAD);
+                });
+    }
+    *///?} else {
     @SubscribeEvent
     public static void onResourceReload(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ShaderReloadListener());
@@ -1742,6 +1776,7 @@ public class ClientSetup {
             }, gameExecutor);
         });
     }
+    //?}
 
     public static void onClientDisconnect(
             //? if forge {
@@ -2005,6 +2040,7 @@ public class ClientSetup {
     }
     //?}
 
+    //? if <26.1 {
     private static class LeavesModelWrapper extends BakedModelWrapper<BakedModel> {
 
         public LeavesModelWrapper(BakedModel originalModel) {
@@ -2020,6 +2056,7 @@ public class ClientSetup {
             return ChunkRenderTypeSet.of(RenderType.solid());
         }
     }
+    //?}
 
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
