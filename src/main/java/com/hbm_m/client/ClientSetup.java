@@ -1820,6 +1820,8 @@ public class ClientSetup {
         event.register(CrateContentsTooltipComponent.class, CrateContentsTooltipComponentRenderer::new);
     }
 
+    // 26.x: RegisterShadersEvent gibt es nicht mehr -> platform/legacy/client/render/ModShaderLoader26.
+    //? if <26.1 {
     @SubscribeEvent
     public static void onRegisterShaders(
             //? if forge {
@@ -2001,6 +2003,7 @@ public class ClientSetup {
         );
         MainRegistry.LOGGER.info("Successfully registered dh_depth_blit shader");
     }
+    //?}
 
     private static class LeavesModelWrapper extends BakedModelWrapper<BakedModel> {
 

@@ -28,4 +28,35 @@ public interface LegacyItemHooks {
 	 */
 	default void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
 	}
+
+	/**
+	 * Stack-abhängiger Übersetzungsschlüssel (1.21.1). In 26.x ist {@code getDescriptionId()} final und ohne Stack;
+	 * das Mixin nutzt diesen Schlüssel in {@code getName(stack)}, wenn er vom Standard abweicht.
+	 */
+	default String getDescriptionId(ItemStack stack) {
+		return ((Item) (Object) this).getDescriptionId();
+	}
+
+	/**
+	 * Crafting-Rest pro Stack (NeoForge 1.21.1). Das Mixin leitet NeoForges {@code getCraftingRemainder(ItemInstance)}
+	 * hierher; der Standard ist der feste Rest des Items ({@code Item#getCraftingRemainder()}).
+	 */
+	default ItemStack getCraftingRemainingItem(ItemStack stack) {
+		net.minecraft.world.item.ItemStackTemplate template = ((Item) (Object) this).getCraftingRemainder();
+		return template == null ? ItemStack.EMPTY : template.create();
+	}
+
+	default boolean hasCraftingRemainingItem(ItemStack stack) {
+		return !getCraftingRemainingItem(stack).isEmpty();
+	}
+
+	/** Vanilla 1.21.1: das Rest-Item ohne Stack. */
+	default Item getCraftingRemainingItem() {
+		net.minecraft.world.item.ItemStackTemplate template = ((Item) (Object) this).getCraftingRemainder();
+		return template == null ? null : template.item().value();
+	}
+
+	default boolean hasCraftingRemainingItem() {
+		return ((Item) (Object) this).getCraftingRemainder() != null;
+	}
 }

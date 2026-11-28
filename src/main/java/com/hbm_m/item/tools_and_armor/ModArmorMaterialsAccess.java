@@ -36,7 +36,7 @@ public final class ModArmorMaterialsAccess {
 
     private ModArmorMaterialsAccess() {}
 
-    //? if neoforge {
+    //? if neoforge && <26.1 {
     /*/^*
      * NeoForge 1.21.1: реестр ArmorMaterial как полноценный vanilla registry entry.
      * Holder'ы регистрируются лениво, синхронно с ModItems (в MainRegistry).
@@ -109,6 +109,48 @@ public final class ModArmorMaterialsAccess {
      ^/
     public static net.minecraft.world.item.Item.Properties armorProps(ModArmorMaterials m, ArmorItem.Type type) {
         return new net.minecraft.world.item.Item.Properties().durability(m.durabilityFor(type));
+    }
+    *///?} elif >=26.1 {
+    /*// 26.x: ArmorMaterial ist ein Record ohne Registry (net.minecraft.world.item.equipment). Haltbarkeit, Schutz und
+    // Attribute setzt Item.Properties#humanoidArmor (siehe platform/legacy/ArmorItem). Reparatur läuft über das Item-Tag
+    // hbm_m:repairs_armor/<material>, die Optik über das Equipment-Asset hbm_m:<material> (beides Daten/Assets).
+    private static final Map<ModArmorMaterials, Holder<ArmorMaterial>> HOLDERS = new EnumMap<>(ModArmorMaterials.class);
+
+    public static Holder<ArmorMaterial> holder(ModArmorMaterials m) {
+        return HOLDERS.computeIfAbsent(m, k -> Holder.direct(buildMaterial(k)));
+    }
+
+    private static ArmorMaterial buildMaterial(ModArmorMaterials m) {
+        int[] p = m.getProtectionAmounts();
+        var defense = new EnumMap<net.minecraft.world.item.equipment.ArmorType, Integer>(net.minecraft.world.item.equipment.ArmorType.class);
+        defense.put(net.minecraft.world.item.equipment.ArmorType.HELMET, p[0]);
+        defense.put(net.minecraft.world.item.equipment.ArmorType.CHESTPLATE, p[1]);
+        defense.put(net.minecraft.world.item.equipment.ArmorType.LEGGINGS, p[2]);
+        defense.put(net.minecraft.world.item.equipment.ArmorType.BOOTS, p[3]);
+        defense.put(net.minecraft.world.item.equipment.ArmorType.BODY, p[1]);
+
+        Holder<SoundEvent> equip = switch (m.name()) {
+            case "STARMETAL", "PAA" -> SoundEvents.ARMOR_EQUIP_GOLD;
+            case "SECURITY" -> SoundEvents.ARMOR_EQUIP_CHAIN;
+            case "HAZMAT", "HAZMAT_RED", "HAZMAT_GREY" -> SoundEvents.ARMOR_EQUIP_LEATHER;
+            default -> SoundEvents.ARMOR_EQUIP_IRON;
+        };
+        String name = m.name().toLowerCase(java.util.Locale.ROOT);
+        // Basis-Multiplikator: durabilityFor(HELMET) = 11 * Multiplikator (gleiche Faktoren wie ArmorType#getDurability).
+        int durability = m.durabilityFor(ArmorItem.Type.HELMET) / 11;
+        return new ArmorMaterial(durability, defense, m.getEnchantmentValue(), equip, m.getToughness(), m.getKnockbackResistance(),
+                net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                        ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "repairs_armor/" + name)),
+                net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID,
+                        ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name)));
+    }
+
+    public static void init() {
+    }
+
+    /^* Haltbarkeit kommt in 26.x aus dem Material (humanoidArmor). ^/
+    public static net.minecraft.world.item.Item.Properties armorProps(ModArmorMaterials m, ArmorItem.Type type) {
+        return new net.minecraft.world.item.Item.Properties();
     }
     *///?}
 
