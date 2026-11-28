@@ -317,7 +317,7 @@ stonecutter parameters {
 		replace("import net.minecraft.client.renderer.LightTexture;", "import net.minecraft.util.LightCoordsUtil ;")
 	}
 	replacements.regex(is26, "!mc26_lightcoords") {
-		replace("""(?<![\w.])LightTexture\.(FULL_BRIGHT|FULL_SKY|pack|sky|block)\b""", """net.minecraft.util.LightCoordsUtil.$1""", """\bnet\.minecraft\.util\.LightCoordsUtil\.(FULL_BRIGHT|FULL_SKY|pack|sky|block)\b""", """LightTexture.$1""")
+		replace("""(?:(?<![\w.])|\bnet\.minecraft\.client\.renderer\.)LightTexture\.(FULL_BRIGHT|FULL_SKY|pack|sky|block)\b""", """net.minecraft.util.LightCoordsUtil.$1""", """\bnet\.minecraft\.util\.LightCoordsUtil\.(FULL_BRIGHT|FULL_SKY|pack|sky|block)\b""", """LightTexture.$1""")
 	}
 	replacements.regex(is26, "!mc26_camera_pos") {
 		replace("""\.getMainCamera\(\)\.getPosition\(\)""", """.mainCamera().position()""", """\.mainCamera\(\)\.position\(\)""", """.getMainCamera().getPosition()""")
@@ -397,7 +397,7 @@ stonecutter parameters {
 		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc|client)\.setScreen\(""", """$1.gui.setScreen(""", """\.gui\.setScreen\(""", """.setScreen(""")
 	}
 	replacements.regex(is26, "!mc26_screen_field") {
-		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc|client)\.screen\b(?!\s*=)(?!\()""", """$1.gui.screen()""", """\.gui\.screen\(\)""", """.screen""")
+		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc|client)\.screen\b(?!\s*=(?!=))(?!\()""", """$1.gui.screen()""", """\.gui\.screen\(\)""", """.screen""")
 	}
 	replacements.regex(is26, "!mc26_modifier_keys") {
 		replace("""(?<![\w.])Screen\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client.Minecraft.getInstance().has$1Down()""", """\bnet\.minecraft\.client\.Minecraft\.getInstance\(\)\.has(Shift|Control|Alt)Down\(\)""", """Screen.has$1Down()""")
@@ -583,7 +583,7 @@ stonecutter parameters {
 		replace("""\bnet\.neoforged\.neoforge\.client\.extensions\.common\.IClientItemExtensions\b""", """com.hbm_m.platform.legacy.client.item.IClientItemExtensions""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.IClientItemExtensions\b""", """net.neoforged.neoforge.client.extensions.common.IClientItemExtensions""")
 	}
 	replacements.regex(is26, "!mc26_item_renderer") {
-		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc|ctx|context)\.getItemRenderer\(\)""", """com.hbm_m.platform.legacy.client.item.ItemRenderer.INSTANCE""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemRenderer\.INSTANCE""", """Minecraft.getInstance().getItemRenderer()""")
+		replace("""\b((?:net\.minecraft\.client\.)?Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc|ctx|context)\.getItemRenderer\(\)""", """com.hbm_m.platform.legacy.client.item.ItemRenderer.INSTANCE""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemRenderer\.INSTANCE""", """Minecraft.getInstance().getItemRenderer()""")
 	}
 	replacements.regex(is26, "!mc26_item_renderer_type") {
 		replace("""\bnet\.minecraft\.client\.renderer\.entity\.ItemRenderer\b""", """com.hbm_m.platform.legacy.client.item.ItemRenderer""", """\bcom\.hbm_m\.platform\.legacy\.client\.item\.ItemRenderer\b(?!\.INSTANCE)""", """net.minecraft.client.renderer.entity.ItemRenderer""")
@@ -599,16 +599,73 @@ stonecutter parameters {
 		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getMainRenderTarget\(\)""", """$1.gameRenderer.mainRenderTarget( )""", """\.gameRenderer\.mainRenderTarget\( \)""", """.getMainRenderTarget()""")
 	}
 	replacements.regex(is26, "!mc26_render_buffers") {
+		// Zuerst: renderBuffers().bufferSource() -> aufzeichnender Legacy-Puffer (gleiche Regel, damit die Reihenfolge feststeht).
+		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.renderBuffers\(\)\.bufferSource\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.bufferSource($1)""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.bufferSource\(([^()]*(?:\(\))?)\)""", """$1.renderBuffers().bufferSource()""")
 		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.renderBuffers\(\)""", """$1.gameRenderer.renderBuffers( )""", """\.gameRenderer\.renderBuffers\( \)""", """.renderBuffers()""")
 	}
 	replacements.regex(is26, "!mc26_texture_atlas") {
-		replace("""\b(Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getTextureAtlas\(""", """com.hbm_m.platform.legacy.client.LegacyClient.getTextureAtlas(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.getTextureAtlas\(""", """Minecraft.getInstance().getTextureAtlas(""")
+		replace("""\b((?:net\.minecraft\.client\.)?Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\.getTextureAtlas\(""", """com.hbm_m.platform.legacy.client.LegacyClient.getTextureAtlas(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.getTextureAtlas\(""", """Minecraft.getInstance().getTextureAtlas(""")
 	}
 	replacements.regex(is26, "!mc26_lighting") {
-		replace("""(?<![\w.])Lighting\.(setupFor3DItems|setupForFlatItems|setupForEntityInInventory|setupLevel)\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.$1()""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.(setupFor3DItems|setupForFlatItems|setupForEntityInInventory|setupLevel)\(\)""", """Lighting.$1()""")
+		replace("""(?:(?<![\w.])|\bcom\.mojang\.blaze3d\.platform\.)Lighting\.(setupFor3DItems|setupForFlatItems|setupForEntityInInventory|setupLevel)\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.$1()""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.(setupFor3DItems|setupForFlatItems|setupForEntityInInventory|setupLevel)\(\)""", """Lighting.$1()""")
 	}
-	replacements.string(is26, "!mc26_fml_dist") {
-		replace("FMLEnvironment.dist", "FMLEnvironment.getDist()")
+	replacements.regex(is26, "!mc26_fml_dist") {
+		replace("""\bFMLEnvironment\.dist\b""", """FMLEnvironment.getDist()""", """\bFMLEnvironment\.getDist\(\)""", """FMLEnvironment.dist""")
+	}
+	// Options.hideGui -> Hud#isHidden (nur Lesezugriffe im Quelltext).
+	replacements.regex(is26, "!mc26_hide_gui") {
+		replace("""\b(Minecraft\.getInstance\(\)|minecraft|mc)\.options\.hideGui\b""", """$1.gui.hud.isHidden()""", """\.gui\.hud\.isHidden\(\)""", """.options.hideGui""")
+	}
+	// NeoForge Gui.leftHeight/rightHeight liegen in 26.x auf Gui.hud.
+	replacements.regex(is26, "!mc26_gui_height") {
+		replace("""\bgui\.(leftHeight|rightHeight)\b""", """gui.hud.$1""", """\bgui\.hud\.(leftHeight|rightHeight)\b""", """gui.$1""")
+	}
+	// Inventory.armor -> LegacyInventoryHooks#hbm_mArmor (Rüstung liegt in 26.x in EntityEquipment).
+	replacements.regex(is26, "!mc26_inventory_armor") {
+		replace("""\b(getInventory\(\)|inv|inventory)\.armor\b""", """$1.hbm_mArmor()""", """\.hbm_mArmor\(\)""", """.armor""")
+	}
+	// Entity#isInvulnerableTo(DamageSource) gibt es in 26.x nur noch als isInvulnerableToBase (LivingEntity: +ServerLevel).
+	replacements.regex(is26, "!mc26_invulnerable_to") {
+		replace("""(?<![\w.])(?<!boolean )((?:this\.)?)isInvulnerableTo\((\w+)\)""", """$1isInvulnerableToBase($2)""", """\bisInvulnerableToBase\(""", """isInvulnerableTo(""")
+	}
+	// Registry#getHolderOrThrow -> HolderLookup#getOrThrow (Marker: Leerzeichen vor der Klammer).
+	replacements.regex(is26, "!mc26_holder_or_throw") {
+		replace("""\.getHolderOrThrow\(""", """.getOrThrow (""", """\.getOrThrow \(""", """.getHolderOrThrow(""")
+	}
+	// Font#drawInBatch (Welt-Text) -> LegacyFont (SubmitNodeCollector#submitText).
+	replacements.regex(is26, "!mc26_draw_in_batch") {
+		replace("""(?<![\w.])font\.drawInBatch\(""", """com.hbm_m.platform.legacy.client.LegacyFont.drawInBatch(font, """, """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyFont\.drawInBatch\(font, """, """font.drawInBatch(""")
+	}
+	// gameRenderer.lightTexture().turnOn/OffLightLayer() -> No-op (Lightmap kommt in 26.x aus der Pipeline).
+	replacements.regex(is26, "!mc26_light_layer") {
+		replace("""\b((?:net\.minecraft\.client\.)?Minecraft\.getInstance\(\)|mc)\.gameRenderer\.lightTexture\(\)\.(turnOnLightLayer|turnOffLightLayer)\(\)""", """com.hbm_m.platform.legacy.client.LegacyClient.$2($1)""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.(turnOnLightLayer|turnOffLightLayer)\(([^()]*(?:\(\))?)\)""", """$2.gameRenderer.lightTexture().$1()""")
+	}
+	// GameRules: Konstanten umbenannt, Abfrage nur noch auf dem ServerLevel (GameRuleCompat).
+	replacements.regex(is26, "!mc26_game_rules") {
+		replace("""\b((?:this\.)?level\(\)|world|level)\.getGameRules\(\)\.getBoolean\(""", """com.hbm_m.platform.legacy.GameRuleCompat.getBoolean($1, """, """\bcom\.hbm_m\.platform\.legacy\.GameRuleCompat\.getBoolean\(((?:this\.)?level\(\)|world|level), """, """$1.getGameRules().getBoolean(""")
+		replace("""\bGameRules\.RULE_MOBGRIEFING\b""", """GameRules.MOB_GRIEFING""", """\bGameRules\.MOB_GRIEFING\b""", """GameRules.RULE_MOBGRIEFING""")
+		replace("""\bGameRules\.RULE_DOMOBLOOT\b""", """GameRules.MOB_DROPS""", """\bGameRules\.MOB_DROPS\b""", """GameRules.RULE_DOMOBLOOT""")
+		replace("""\bGameRules\.RULE_DAYLIGHT\b""", """GameRules.ADVANCE_TIME""", """\bGameRules\.ADVANCE_TIME\b""", """GameRules.RULE_DAYLIGHT""")
+		replace("""\bGameRules\.RULE_WEATHER_CYCLE\b""", """GameRules.ADVANCE_WEATHER""", """\bGameRules\.ADVANCE_WEATHER\b""", """GameRules.RULE_WEATHER_CYCLE""")
+		replace("""\bGameRules\.RULE_DOMOBSPAWNING\b""", """GameRules.SPAWN_MOBS""", """\bGameRules\.SPAWN_MOBS\b""", """GameRules.RULE_DOMOBSPAWNING""")
+		replace("""\bGameRules\.RULE_DOFIRETICK\b""", """com.hbm_m.platform.legacy.GameRuleCompat.DO_FIRE_TICK""", """\bcom\.hbm_m\.platform\.legacy\.GameRuleCompat\.DO_FIRE_TICK\b""", """GameRules.RULE_DOFIRETICK""")
+	}
+	// Item#hurtEnemy ist in 26.x void -> alte boolean-Overrides als Hook (ItemLegacyHooksMixin ruft ihn auf).
+	replacements.regex(is26, "!mc26_hurt_enemy") {
+		replace("""\bboolean hurtEnemy\(""", """boolean hbm_mHurtEnemy(""", """\bboolean hbm_mHurtEnemy\(""", """boolean hurtEnemy(""")
+	}
+	// Entity#lerpTo gibt es in 26.x nicht mehr (InterpolationHandler) -> Hook in LegacyEntityHooks.
+	replacements.regex(is26, "!mc26_lerp_to") {
+		replace("""\bvoid lerpTo\(double\b""", """void hbm_mLerpTo(double""", """\bvoid hbm_mLerpTo\(double\b""", """void lerpTo(double""")
+	}
+	// Entity#interact(Player, InteractionHand) bekommt in 26.x die Trefferposition (Vec3) dazu.
+	replacements.regex(is26, "!mc26_entity_interact") {
+		replace("""(\bInteractionResult interact\((?:@NotNull )?(?:net\.minecraft\.world\.entity\.player\.)?Player \w+, (?:@NotNull )?(?:net\.minecraft\.world\.)?InteractionHand \w+)\)""", """$1, net.minecraft.world.phys.Vec3 hbm_mHitPos)""", """(\bInteractionResult interact\([^()]*InteractionHand \w+), net\.minecraft\.world\.phys\.Vec3 hbm_mHitPos\)""", """$1)""")
+		replace("""\bsuper\.interact\((\w+), (\w+)\)""", """super.interact($1, $2, hbm_mHitPos)""", """\bsuper\.interact\((\w+), (\w+), hbm_mHitPos\)""", """super.interact($1, $2)""")
+	}
+	// CommandSourceStack#hasPermission(int) -> PermissionSet.
+	replacements.regex(is26, "!mc26_has_permission") {
+		replace("""\b(\w+)\.hasPermission\(([0-4])\)""", """com.hbm_m.platform.legacy.PermissionCompat.has($1, $2)""", """\bcom\.hbm_m\.platform\.legacy\.PermissionCompat\.has\((\w+), ([0-4])\)""", """$1.hasPermission($2)""")
 	}
 	replacements.regex(is26, "!mc26_registry_or_throw") {
 		replace("""\bregistryAccess\(\)\.registryOrThrow\(""", """registryAccess().lookupOrThrow (""", """\bregistryAccess\(\)\.lookupOrThrow \(""", """registryAccess().registryOrThrow(""")
@@ -684,10 +741,11 @@ stonecutter parameters {
 	}
 	// Direkte Entity-Unterklassen brauchen die neuen abstrakten Methoden (ValueInput/Output, hurtServer).
 	replacements.regex(is26, "!mc26_legacy_entity") {
-		replace("""\bextends Entity\b(?=\s*(?:\{|implements\b|//\?))""", """extends com.hbm_m.platform.legacy.LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyEntity\b""", """extends Entity""")
+		// Zeilenende erlaubt: Stonecutter wendet Regex-Regeln zeilenweise an (Lookahead sieht die nächste Zeile nicht).
+		replace("""\bextends Entity\b(?=\s*(?:\{|implements\b|//\?|$))""", """extends com.hbm_m.platform.legacy.LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy\.LegacyEntity\b""", """extends Entity""")
 	}
 	replacements.regex(is26, "!mc26_legacy_entity_fq") {
-		replace("""\bextends net\.minecraft\.world\.entity\.Entity\b(?=\s*(?:\{|implements\b|//\?))""", """extends com.hbm_m.platform.legacy .LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy \.LegacyEntity\b""", """extends net.minecraft.world.entity.Entity""")
+		replace("""\bextends net\.minecraft\.world\.entity\.Entity\b(?=\s*(?:\{|implements\b|//\?|$))""", """extends com.hbm_m.platform.legacy .LegacyEntity""", """\bextends com\.hbm_m\.platform\.legacy \.LegacyEntity\b""", """extends net.minecraft.world.entity.Entity""")
 	}
 	// Entity#hurt ist in 26.x final (void); überschrieben wird hurtServer(ServerLevel, DamageSource, float).
 	// Der Level-Parameter heißt hbm_mLevel, damit super.hurt(...) im Rumpf mitgezogen werden kann.

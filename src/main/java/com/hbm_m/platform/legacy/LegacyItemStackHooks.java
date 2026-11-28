@@ -1,5 +1,9 @@
 package com.hbm_m.platform.legacy;
 
+import java.util.stream.Stream;
+
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -20,5 +24,10 @@ public interface LegacyItemStackHooks {
 	default boolean hasCraftingRemainingItem() {
 		ItemStack self = hbm_m$self();
 		return ((LegacyItemHooks) self.getItem()).hasCraftingRemainingItem(self);
+	}
+
+	/** {@code ItemStack#getTags()} aus 1.21.1. */
+	default Stream<TagKey<Item>> getTags() {
+		return hbm_m$self().typeHolder().tags();
 	}
 }

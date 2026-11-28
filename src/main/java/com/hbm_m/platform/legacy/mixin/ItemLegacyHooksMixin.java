@@ -77,4 +77,10 @@ public abstract class ItemLegacyHooksMixin implements LegacyItemHooks, com.hbm_m
 		}
 		this.inventoryTick(stack, level, entity, slotId, selected);
 	}
+
+	@Inject(method = "hurtEnemy", at = @At("HEAD"))
+	private void hbm_m$legacyHurtEnemy(ItemStack stack, net.minecraft.world.entity.LivingEntity target,
+			net.minecraft.world.entity.LivingEntity attacker, CallbackInfo ci) {
+		this.hbm_mHurtEnemy(stack, target, attacker);
+	}
 }

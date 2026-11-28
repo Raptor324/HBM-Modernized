@@ -101,6 +101,7 @@ public class RBMKDials {
 
     // ─── Game rule lookup ─────────────────────────────────────────────────────
 
+    //? if <26.1 {
     private static boolean rule(Level world, net.minecraft.world.level.GameRules.Key<net.minecraft.world.level.GameRules.BooleanValue> key, boolean fallback) {
         if (world == null || key == null) return fallback;
         return world.getGameRules().getBoolean(key);
@@ -110,6 +111,13 @@ public class RBMKDials {
         if (world == null || key == null) return fallback;
         return world.getGameRules().getInt(key);
     }
+    //?} else {
+    /*// [26.x] Spielregeln gibt es nur noch auf dem ServerLevel; Client-Welten nehmen den Fallback.
+    private static <T> T rule(Level world, net.minecraft.world.level.gamerules.GameRule<T> key, T fallback) {
+        if (!(world instanceof net.minecraft.server.level.ServerLevel server) || key == null) return fallback;
+        return server.getGameRules().get(key);
+    }
+    *///?}
 
     /**
      * Floating-point dials come from the mod config (see {@code ModClothConfig.RBMKDialSettings}),

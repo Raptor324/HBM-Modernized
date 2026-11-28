@@ -22,6 +22,12 @@
   "net/minecraft/client/resources/model/geometry/BakedQuad": [
     "com/hbm_m/platform/legacy/client/model/LegacyBakedQuadHooks"
   ],
+  "net/minecraft/world/entity/player/Inventory": [
+    "com/hbm_m/platform/legacy/LegacyInventoryHooks"
+  ],
+  "net/minecraft/world/item/crafting/SingleItemRecipe": [
+    "com/hbm_m/platform/legacy/recipe/LegacySingleItemRecipeHooks"
+  ],
   "net/minecraft/core/BlockPos": [
     "com/hbm_m/platform/legacy/LegacyBlockPosHooks"
   ],

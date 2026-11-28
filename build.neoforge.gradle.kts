@@ -203,6 +203,8 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/compat/curios/GasMaskCurio.java",
 	"com/hbm_m/mixin/compat/**",
 	"com/hbm_m/mixin/client/SuperGlueSelectionOutlineMixin.java",
+	// LightTexture gibt es in 26.x nicht mehr (Lightmap: LightmapRenderStateExtractor/Pipeline); Wärmebild-Gamma TODO.
+	"com/hbm_m/mixin/client/LightTextureMixin.java",
 	// Zielt auf BlockState#onRemove (gibt es in 26.x nicht); der Contraption-Schutz ist ohne Create/Sable
 	// ohnehin unnötig. TODO(26.x): clearAllBlockEntities-Snapshot (CME-Schutz) separat nachziehen.
 	"com/hbm_m/mixin/LevelChunkSilentRemovalMixin.java",
@@ -253,6 +255,7 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 		filter { line ->
 			if (line.contains("\"compat.create.") || line.contains("\"compat.sable.")
 				|| line.contains("\"client.SuperGlueSelectionOutlineMixin\"")
+				|| line.contains("\"client.LightTextureMixin\"")
 				|| line.contains("\"LevelChunkSilentRemovalMixin\"")) "" else line
 		}
 	}

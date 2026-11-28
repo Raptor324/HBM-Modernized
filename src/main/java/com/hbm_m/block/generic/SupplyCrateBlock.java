@@ -60,15 +60,15 @@ public class SupplyCrateBlock extends BaseEntityBlock {
             ItemStack drop = new ItemStack(this);
             CompoundTag nbt = new CompoundTag();
 
-            if (world.getBlockEntity(pos) instanceof SupplyCrateBlockEntity inv) {
-                for (int i = 0; i < inv.items.size(); i++) {
-                    ItemStack stack = inv.items.get(i);
+            if (world.getBlockEntity(pos) instanceof SupplyCrateBlockEntity crate) {
+                for (int i = 0; i < crate.items.size(); i++) {
+                    ItemStack stack = crate.items.get(i);
                     if (stack == null || stack.isEmpty()) continue;
                     CompoundTag slot = new CompoundTag();
                     com.hbm_m.platform.StackNbt.save(stack, slot, world.registryAccess());
                     nbt.put("slot" + i, slot);
                 }
-                nbt.putInt("amount", inv.items.size());
+                nbt.putInt("amount", crate.items.size());
             }
 
             if (!nbt.isEmpty()) StackNbt.set(drop, nbt);
@@ -80,12 +80,12 @@ public class SupplyCrateBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
 
-        if (world.getBlockEntity(pos) instanceof SupplyCrateBlockEntity inv && StackNbt.has(stack)) {
+        if (world.getBlockEntity(pos) instanceof SupplyCrateBlockEntity crate && StackNbt.has(stack)) {
             int amount = StackNbt.read(stack).getInt("amount");
             for (int i = 0; i < amount; i++) {
-                inv.items.add(StackNbt.parse(StackNbt.tag(stack).getCompound("slot" + i)));
+                crate.items.add(StackNbt.parse(StackNbt.tag(stack).getCompound("slot" + i)));
             }
-            inv.setChanged();
+            crate.setChanged();
         }
 
         super.setPlacedBy(world, pos, state, placer, stack);

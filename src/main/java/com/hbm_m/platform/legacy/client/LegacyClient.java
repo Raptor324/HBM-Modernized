@@ -48,4 +48,20 @@ public final class LegacyClient {
 	public static void setupLevel() {
 		Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.LEVEL);
 	}
+
+	private static final MultiBufferSource.BufferSource BUFFER_SOURCE = new MultiBufferSource.BufferSource();
+
+	/**
+	 * {@code Minecraft#renderBuffers().bufferSource()} aus 1.21.1: ein aufzeichnender Puffer, dessen {@code endBatch()}
+	 * an den Collector des laufenden Legacy-Renderers geht. Regel {@code mc26_render_buffers}.
+	 */
+	public static MultiBufferSource.BufferSource bufferSource(Minecraft minecraft) {
+		return BUFFER_SOURCE;
+	}
+
+	/** {@code gameRenderer.lightTexture().turnOnLightLayer()}: in 26.x bindet die RenderPipeline die Lightmap selbst. */
+	public static void turnOnLightLayer(Minecraft minecraft) {}
+
+	/** {@code gameRenderer.lightTexture().turnOffLightLayer()}: siehe {@link #turnOnLightLayer}. */
+	public static void turnOffLightLayer(Minecraft minecraft) {}
 }

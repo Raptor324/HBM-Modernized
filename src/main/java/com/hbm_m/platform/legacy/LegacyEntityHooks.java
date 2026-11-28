@@ -61,4 +61,13 @@ public interface LegacyEntityHooks {
 		Entity self = hbm_m$self();
 		return self.level() instanceof ServerLevel serverLevel ? self.spawnAtLocation(serverLevel, stack, yOffset) : null;
 	}
+
+	/**
+	 * {@code lerpTo(x, y, z, yRot, xRot, steps[, teleport])} aus 1.21.1/1.20.1. 26.x interpoliert über
+	 * {@code InterpolationHandler}; die alten Overrides werden per Regel {@code mc26_lerp_to} hierauf umbenannt und
+	 * kompilieren weiter, werden aber (noch) nicht aufgerufen – es gilt die Vanilla-Interpolation.
+	 */
+	default void hbm_mLerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {}
+
+	default void hbm_mLerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
 }
