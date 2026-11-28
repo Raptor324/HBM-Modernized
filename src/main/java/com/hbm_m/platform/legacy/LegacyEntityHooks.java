@@ -70,4 +70,13 @@ public interface LegacyEntityHooks {
 	default void hbm_mLerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {}
 
 	default void hbm_mLerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
+
+	/** {@code LivingEntity#getArmorSlots()} aus 1.21.1 (Füße … Kopf); in 26.x liegt die Rüstung in {@code EntityEquipment}. */
+	default Iterable<ItemStack> getArmorSlots() {
+		if (!((Object) this instanceof net.minecraft.world.entity.LivingEntity living)) return java.util.List.of();
+		return java.util.List.of(living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET),
+				living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),
+				living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),
+				living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD));
+	}
 }

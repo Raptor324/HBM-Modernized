@@ -539,7 +539,12 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
 
     /** Provides a direct entrypoint from outside to access the superclass' implementation because otherwise we end up with infinite recursion */
     public boolean attackSuperclass(DamageSource source, float amount) {
+        //? if <26.1 {
         return super.hurt(source, amount);
+        //?} else {
+        /*// [26.x] Schaden nur noch serverseitig (hurtServer mit ServerLevel).
+        return this.level() instanceof net.minecraft.server.level.ServerLevel hbm_mLevel && super.hurtServer(hbm_mLevel, source, amount);
+        *///?}
     }
 
     public boolean doesInfectedSpawnMaggots() {

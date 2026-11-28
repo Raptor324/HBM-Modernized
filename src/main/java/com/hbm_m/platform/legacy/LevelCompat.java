@@ -25,4 +25,12 @@ public final class LevelCompat {
             player.sendSystemMessage(message);
         }
     }
+
+	/**
+	 * {@code level.getSkyDarken(partialTick)} aus 1.21.1 (Helligkeitsfaktor ~0.2 Nacht … 1.0 Tag). 26.x liefert nur noch
+	 * den ganzzahligen Verdunklungsgrad (0 … 11); umgerechnet wie das alte {@code 1 - darken/15}. Regel {@code mc26_misc6}.
+	 */
+	public static float skyDarken(net.minecraft.world.level.Level level, float partialTick) {
+		return 1.0F - level.getSkyDarken() / 15.0F;
+	}
 }

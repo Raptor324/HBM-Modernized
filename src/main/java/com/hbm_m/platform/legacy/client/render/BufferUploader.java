@@ -24,12 +24,14 @@ public final class BufferUploader {
 		try {
 			// GUI-Durchgang: als GuiElementRenderState abgeben (siehe LegacyGuiMesh).
 			if (LegacyGuiMesh.submit(mesh)) return;
+			// Welt: in den Collector des laufenden Legacy-Renderers (BER/Entity), siehe LegacyWorldMesh.
+			if (LegacyWorldMesh.submit(mesh)) return;
 		} finally {
 			mesh.close();
 		}
 		if (WARNED.compareAndSet(false, true)) {
-			MainRegistry.LOGGER.warn("[26.x] Immediate-Mode-Zeichnen außerhalb der GUI (BufferUploader.drawWithShader) ist noch "
-					+ "nicht portiert; betroffene Welt-Effekte (Radar-Bildschirm, Skybox, Schwarzes Loch …) bleiben leer.");
+			MainRegistry.LOGGER.warn("[26.x] Immediate-Mode-Zeichnen ohne GUI-Durchgang und ohne Legacy-Renderer (BufferUploader.drawWithShader) ist noch "
+					+ "nicht portiert (z. B. Skybox, Level-Stage-Listener); diese Aufrufe bleiben leer.");
 		}
 	}
 

@@ -22,4 +22,16 @@ public final class PermissionCompat {
 		};
 		return permission == null || source.permissions().hasPermission(permission);
 	}
+
+	/** {@code player.hasPermissions(level)} aus 1.21.1. */
+	public static boolean has(net.minecraft.world.entity.player.Player player, int level) {
+		Permission permission = switch (level) {
+			case 0 -> null;
+			case 1 -> Permissions.COMMANDS_MODERATOR;
+			case 2 -> Permissions.COMMANDS_GAMEMASTER;
+			case 3 -> Permissions.COMMANDS_ADMIN;
+			default -> Permissions.COMMANDS_OWNER;
+		};
+		return permission == null || player.permissions().hasPermission(permission);
+	}
 }

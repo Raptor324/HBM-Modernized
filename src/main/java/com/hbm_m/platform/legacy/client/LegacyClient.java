@@ -98,4 +98,10 @@ public final class LegacyClient {
 			float r, float g, float b, float a, int light, int overlay, boolean flag) {
 		putBulkData(consumer, pose, quad, r, g, b, a, light, overlay);
 	}
+
+	/** {@code gameRenderer.overlayTexture().setupOverlayColor()}: das Overlay bindet in 26.x die Pipeline selbst. */
+	public static void setupOverlayColor(Object minecraft) {}
+
+	/** {@code gameRenderer.overlayTexture().teardownOverlayColor()}: siehe {@link #setupOverlayColor}. */
+	public static void teardownOverlayColor(Object minecraft) {}
 }

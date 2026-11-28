@@ -23,7 +23,8 @@
   "client": [
     "client.EntityRendererNoCullingMixin",
     "client.BakedQuadLegacyHooksMixin",
-    "client.SpecialModelWrapperContextMixin"
+    "client.SpecialModelWrapperContextMixin",
+    "client.KeyMappingLegacyHooksMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -134,6 +134,11 @@ public abstract class PlatformRecipe implements net.minecraft.world.item.craftin
         return net.minecraft.world.item.crafting.RecipeBookCategories.CRAFTING_MISC;
     }
 
+    /^* 1.21.1 {@code Recipe#getIngredients()}: in 26.x entfernt (placementInfo); bleibt für JEI/Mod-Code als eigene Methode. ^/
+    public net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> getIngredients() {
+        return net.minecraft.core.NonNullList.create();
+    }
+
     /^* PlatformRecipeSerializer (Regelfall) oder ein Vanilla-RecipeSerializer; Object, weil die Regel beide Fälle abdeckt. ^/
     public abstract Object getLegacySerializer();
 

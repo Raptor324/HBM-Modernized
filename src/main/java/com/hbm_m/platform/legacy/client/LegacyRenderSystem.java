@@ -176,6 +176,7 @@ public final class LegacyRenderSystem {
     }
 
     public static void enableBlend() {
+        if (!capturing) STATE.blend = true;
         if (capturing) {
             capturedBlendEnabled = true;
             return;
@@ -184,6 +185,7 @@ public final class LegacyRenderSystem {
     }
 
     public static void disableBlend() {
+        if (!capturing) STATE.blend = false;
         if (capturing) {
             capturedBlendEnabled = false;
             return;
@@ -208,6 +210,12 @@ public final class LegacyRenderSystem {
     }
 
     public static void blendFuncSeparate(int src, int dst, int srcA, int dstA) {
+        if (!capturing) {
+            STATE.blendFunc[0] = src;
+            STATE.blendFunc[1] = dst;
+            STATE.blendFunc[2] = srcA;
+            STATE.blendFunc[3] = dstA;
+        }
         if (capturing) {
             CAPTURED_BLEND[0] = src;
             CAPTURED_BLEND[1] = dst;
@@ -224,27 +232,50 @@ public final class LegacyRenderSystem {
 
     // ---------------------------------------------------------------- Depth / Cull / Mask
 
+    /** Zuletzt gesetzter Immediate-Zustand (Blend/Depth/Cull) für {@code LegacyWorldMesh}; unabhängig vom Backend. */
+    public static final class ImmediateState {
+        public boolean blend;
+        public final int[] blendFunc = {0x0302, 0x0303, 1, 0};
+        public boolean depthTest = true;
+        public boolean depthMask = true;
+        public int depthFunc = 515;
+        public boolean cull = true;
+    }
+
+    public static final ImmediateState STATE = new ImmediateState();
+
+    /** Name des zuletzt per {@code setShader(GameRenderer::getXxxShader)} gewählten Vanilla-Shaders (oder {@code null}). */
+    public static String getVanillaShader() {
+        return vanillaShader;
+    }
+
     public static void enableDepthTest() {
+        STATE.depthTest = true;
         if (isOpenGl()) GlStateManager._enableDepthTest();
     }
 
     public static void disableDepthTest() {
+        STATE.depthTest = false;
         if (isOpenGl()) GlStateManager._disableDepthTest();
     }
 
     public static void depthMask(boolean flag) {
+        STATE.depthMask = flag;
         if (isOpenGl()) GlStateManager._depthMask(flag);
     }
 
     public static void depthFunc(int func) {
+        STATE.depthFunc = func;
         if (isOpenGl()) GlStateManager._depthFunc(func);
     }
 
     public static void enableCull() {
+        STATE.cull = true;
         if (isOpenGl()) GlStateManager._enableCull();
     }
 
     public static void disableCull() {
+        STATE.cull = false;
         if (isOpenGl()) GlStateManager._disableCull();
     }
 

@@ -79,7 +79,7 @@ public class RecordingBufferSource implements MultiBufferSource {
     }
 
     /** Flache Vertex-Aufzeichnung: x y z | argb | u v | overlay | light | nx ny nz | lineWidth. */
-    static final class Recorder implements VertexConsumer {
+    static final class Recorder implements VertexConsumer  {
         private static final int STRIDE = 12;
         float[] data = new float[STRIDE * 64];
         int size;

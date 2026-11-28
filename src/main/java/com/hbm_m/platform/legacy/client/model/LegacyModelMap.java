@@ -52,6 +52,11 @@ public final class LegacyModelMap extends AbstractMap<Object, BakedModel> {
 		return BakedModel.EMPTY;
 	}
 
+	/** {@code modelManager.getMissingModel()} (Variable statt Minecraft-Instanz). */
+	public static BakedModel missingModelOf(Object modelManager) {
+		return BakedModel.EMPTY;
+	}
+
 	/** Ersatz für {@code BlockModelShaper.stateToModelLocation(state)}. */
 	public static ModelResourceLocation stateToModelLocation(BlockState state) {
 		return new ModelResourceLocation(BuiltInRegistries.BLOCK.getKey(state.getBlock()), variantOf(state));

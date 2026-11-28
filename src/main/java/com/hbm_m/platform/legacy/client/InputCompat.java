@@ -24,4 +24,14 @@ public final class InputCompat {
 	public static boolean charTyped(GuiEventListener listener, char codePoint, int modifiers) {
 		return listener.charTyped(new CharacterEvent(codePoint));
 	}
+
+	public static boolean mouseClicked(GuiEventListener listener, double x, double y, int button) {
+		return listener.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
+				new net.minecraft.client.input.MouseButtonInfo(button, 0)), false);
+	}
+
+	public static boolean mouseReleased(GuiEventListener listener, double x, double y, int button) {
+		return listener.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(x, y,
+				new net.minecraft.client.input.MouseButtonInfo(button, 0)));
+	}
 }

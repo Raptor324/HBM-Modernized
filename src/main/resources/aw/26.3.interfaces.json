@@ -28,6 +28,9 @@
   "net/minecraft/world/item/crafting/SingleItemRecipe": [
     "com/hbm_m/platform/legacy/recipe/LegacySingleItemRecipeHooks"
   ],
+  "net/minecraft/client/KeyMapping": [
+    "com/hbm_m/platform/legacy/client/LegacyKeyMappingHooks"
+  ],
   "net/minecraft/core/BlockPos": [
     "com/hbm_m/platform/legacy/LegacyBlockPosHooks"
   ],
