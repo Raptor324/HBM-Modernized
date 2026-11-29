@@ -19,4 +19,10 @@ public interface LegacyBlockEntitySaveData {
 
 	default void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 	}
+
+	/** {@code loadWithComponents(tag, registries)} aus 1.21.1 (26.x: {@code loadWithComponents(ValueInput)}). */
+	default void loadWithComponents(CompoundTag tag, HolderLookup.Provider registries) {
+		((net.minecraft.world.level.block.entity.BlockEntity) (Object) this).loadWithComponents(
+				net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
+	}
 }

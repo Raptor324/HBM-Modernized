@@ -43,6 +43,7 @@ import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+//? if <26.1
 import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
 import net.minecraftforge.client.model.obj.ObjModel;
 
@@ -748,6 +749,8 @@ public final class WeaponRenderRegistry {
                                         ModelBaker baker,
                                         Function<Material, TextureAtlasSprite> effectiveSpriteGetter,
                                         Map<String, BakedModel> bakedParts) {
+        // [26.x] Keine Forge-OBJ-Geometrie mehr; Waffenmodelle kommen dort aus NMeshPartRegistry.
+        //? if <26.1 {
         ObjModel objModel = LoaderHooks.loadObjModel(objLocation, true);
         ModelState identityState = new ModelState() {
             @Override
@@ -781,6 +784,7 @@ public final class WeaponRenderRegistry {
                 bakedParts.put(partName, baked);
             }
         }
+        //?}
     }
 
     /**

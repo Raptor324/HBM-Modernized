@@ -31,6 +31,9 @@
   "net/minecraft/client/KeyMapping": [
     "com/hbm_m/platform/legacy/client/LegacyKeyMappingHooks"
   ],
+  "net/minecraft/world/item/crafting/Ingredient": [
+    "com/hbm_m/platform/legacy/LegacyIngredientHooks"
+  ],
   "net/minecraft/core/BlockPos": [
     "com/hbm_m/platform/legacy/LegacyBlockPosHooks"
   ],

@@ -16,6 +16,7 @@
     "ItemStackLegacyHooksMixin",
     "BlockPosLegacyHooksMixin",
     "InventoryLegacyHooksMixin",
+    "IngredientLegacyHooksMixin",
     "SingleItemRecipeLegacyHooksMixin",
     "TagValueInputAccessor",
     "LevelChunkLegacyRemovalMixin"

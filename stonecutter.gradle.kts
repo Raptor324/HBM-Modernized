@@ -694,9 +694,45 @@ stonecutter parameters {
 		// \s* erlaubt den Zeilenumbruch vor .getTextureAtlas( (Methodenketten).
 		replace("""\b((?:net\.minecraft\.client\.)?Minecraft\.getInstance\(\)|this\.minecraft|minecraft|mc)\s*\.getTextureAtlas\(""", """com.hbm_m.platform.legacy.client.LegacyClient.getTextureAtlas(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyClient\.getTextureAtlas\(""", """Minecraft.getInstance().getTextureAtlas(""")
 	}
+	// Restfehler Runde 14: GUI-Pose-Variablen, BER-Lookup-Cast, DynamicTexture-Label, GlStateManager._colorMask.
+	replacements.regex(is26, "!mc26_misc14") {
+		replace("""\bPoseStack (\w+) = com\.hbm_m\.platform\.legacy\.client\.GuiCompat\.pose\(""", """com.hbm_m.platform.legacy.client.GuiCompat.Pose $1 = com.hbm_m.platform.legacy.client.GuiCompat.pose(""", """\bcom\.hbm_m\.platform\.legacy\.client\.GuiCompat\.Pose (\w+) = com\.hbm_m\.platform\.legacy\.client\.GuiCompat\.pose\(""", """PoseStack $1 = com.hbm_m.platform.legacy.client.GuiCompat.pose(""")
+		replace("""(\bcom\.hbm_m\.platform\.legacy\.client\.LegacyBer<(\w+)> \w+ = )(\w+\.getRenderer\()""", """$1(com.hbm_m.platform.legacy.client.LegacyBer<$2>) (Object) $3""", """(\bcom\.hbm_m\.platform\.legacy\.client\.LegacyBer<(\w+)> \w+ = )\(com\.hbm_m\.platform\.legacy\.client\.LegacyBer<\w+>\) \(Object\) (\w+\.getRenderer\()""", """$1$3""")
+		replace("""\bnew DynamicTexture\(""", """new DynamicTexture(() -> "hbm_m_dynamic", """, """\bnew DynamicTexture\(\(\) -> "hbm_m_dynamic", """, """new DynamicTexture(""")
+		replace("""\.isInstantenous\(\)""", """.isInstantaneous()""", """\.isInstantaneous\(\)""", """.isInstantenous()""")
+		replace("""\bGlStateManager\._colorMask\(""", """com.hbm_m.platform.legacy.client.LegacyRenderSystem.colorMask(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyRenderSystem\.colorMask\(""", """GlStateManager._colorMask(""")
+	}
+	// Restfehler Runde 13: hurt() als Bedingung, ListTag-Indexzugriffe, onDestroyedByPlayer(+Werkzeug), Staubpartikel, NBT-contains.
+	replacements.regex(is26, "!mc26_misc13") {
+		replace("""(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurt\(""", """$1$2.hurtOrSimulate(""", """(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurtOrSimulate\(""", """$1$2.hurt(""")
+		// Nur NBT-Listen (pos/list/…Tag); z. B. fastutil-Listen („values") haben ein echtes getInt(int).
+		replace("""\b(pos|list|\w+Tag)\.getInt\((\d+)\)""", """$1.getIntOr($2, 0)""", """\b(pos|list|\w+Tag)\.getIntOr\((\d+), 0\)""", """$1.getInt($2)""")
+		replace("""\b(pos|list|\w+Tag)\.getDouble\((\d+)\)""", """$1.getDoubleOr($2, 0.0)""", """\b(pos|list|\w+Tag)\.getDoubleOr\((\d+), 0\.0\)""", """$1.getDouble($2)""")
+		replace("""(\bboolean onDestroyedByPlayer\(BlockState \w+, Level \w+, BlockPos \w+, Player \w+, )""", """$1net.minecraft.world.item.ItemStack hbm_mTool, """, """(\bboolean onDestroyedByPlayer\(BlockState \w+, Level \w+, BlockPos \w+, Player \w+, )net\.minecraft\.world\.item\.ItemStack hbm_mTool, """, """$1""")
+		replace("""\bsuper\.onDestroyedByPlayer\((\w+), (\w+), (\w+), (\w+), """, """super.onDestroyedByPlayer($1, $2, $3, $4, $4.getMainHandItem(), """, """\bsuper\.onDestroyedByPlayer\((\w+), (\w+), (\w+), (\w+), \w+\.getMainHandItem\(\), """, """super.onDestroyedByPlayer($1, $2, $3, $4, """)
+		replace("""\b(?!super\b)(\w+)\.onDestroyedByPlayer\((\w+), (\w+), (\w+), """, """$1.onDestroyedByPlayer($2, $3, $4, $4.getMainHandItem(), """, """\b(?!super\b)(\w+)\.onDestroyedByPlayer\((\w+), (\w+), (\w+), \w+\.getMainHandItem\(\), """, """$1.onDestroyedByPlayer($2, $3, $4, """)
+		replace("""\bnew (?:net\.minecraft\.core\.particles\.)?DustParticleOptions\(new (?:org\.joml\.)?Vector3f\(([^()]*)\), """, """new net.minecraft.core.particles.DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1.0F, $1), """, """\bnew net\.minecraft\.core\.particles\.DustParticleOptions\(net\.minecraft\.util\.ARGB\.colorFromFloat\(1\.0F, ([^()]*)\), """, """new DustParticleOptions(new Vector3f($1), """)
+		replace("""\.contains\(([^,()]+), (?:net\.minecraft\.nbt\.)?(?:CompoundTag|Tag)\.TAG_(\w+)\)""", """.contains( $1)""", """\.contains\( ([^,()]+)\)""", """.contains($1, net.minecraft.nbt.Tag.TAG_COMPOUND)""")
+	}
+	// Widgets (EditBox, Listen, Buttons): render(g, mx, my, pt) heißt in 26.x extractRenderState (Renderable).
+	replacements.regex(is26, "!mc26_widget_render") {
+		replace("""(?<![\w.])((?:this\.)?(?!super\b)[a-z]\w*(?:\[\w+\])?)\.render\((g|graphics|guiGraphics), (\w+), (\w+), (\w+)\)""", """$1.extractRenderState($2, $3, $4, $5)""", """(?<![\w.])((?:this\.)?(?!super\b)[a-z]\w*(?:\[\w+\])?)\.extractRenderState\((g|graphics|guiGraphics), (\w+), (\w+), (\w+)\)""", """$1.render($2, $3, $4, $5)""")
+	}
+	// StructureProcessor#processBlock: 26.x übergibt statt (original, current) die Original-Position + current.
+	// "original" wird aus Position und aktuellem Zustand nachgebaut (Original-Zustand gibt es nicht mehr; Näherung).
+	replacements.regex(is26, "!mc26_process_block") {
+		replace("""\bprocessBlock\(\s*LevelReader (\w+),\s*BlockPos (\w+),\s*BlockPos (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*StructurePlaceSettings (\w+)\)\s*\{""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, BlockPos hbm_mOriginalPos, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $5, StructurePlaceSettings $6) { net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $4 = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo(hbm_mOriginalPos, $5.state(), $5.nbt());""", """\bprocessBlock\(LevelReader (\w+), BlockPos (\w+), BlockPos (\w+), BlockPos hbm_mOriginalPos, net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+), StructurePlaceSettings (\w+)\) \{ net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+) = [^;]*;""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, StructureTemplate.StructureBlockInfo $6, StructureTemplate.StructureBlockInfo $4, StructurePlaceSettings $5) {""")
+	}
+	// Restfehler Runde 11: MobEffect#applyEffectTick(+ServerLevel), entfallene Overrides (Minecart-Typ, Effekt-Icons).
+	replacements.regex(is26, "!mc26_misc11") {
+		replace("""\bboolean applyEffectTick\(((?:@NotNull )?LivingEntity \w+), int (\w+)\)""", """boolean applyEffectTick(net.minecraft.server.level.ServerLevel hbm_mLevel, $1, int $2)""", """\bboolean applyEffectTick\(net\.minecraft\.server\.level\.ServerLevel hbm_mLevel, ((?:@NotNull )?LivingEntity \w+), int (\w+)\)""", """boolean applyEffectTick($1, int $2)""")
+		replace("""\bsuper\.applyEffectTick\((\w+), (\w+)\)""", """super.applyEffectTick(hbm_mLevel, $1, $2)""", """\bsuper\.applyEffectTick\(hbm_mLevel, (\w+), (\w+)\)""", """super.applyEffectTick($1, $2)""")
+		replace("""@Override(\s+public (?:@NotNull )?(?:AbstractMinecart\.)?Type getMinecartType\(\))""", """@com.hbm_m.platform.legacy.LegacyOverride$1""", """@com\.hbm_m\.platform\.legacy\.LegacyOverride(\s+public (?:@NotNull )?(?:AbstractMinecart\.)?Type getMinecartType\(\))""", """@Override$1""")
+		replace("""@Override(\s+public boolean render(?:InventoryIcon|GuiIcon)\()""", """@com.hbm_m.platform.legacy.LegacyOverride$1""", """@com\.hbm_m\.platform\.legacy\.LegacyOverride(\s+public boolean render(?:InventoryIcon|GuiIcon)\()""", """@Override$1""")
+	}
 	// JEI 26: getBackground ist kein Override mehr und wird nicht mehr gezeichnet -> @Override weg, draw() zeichnet ihn selbst.
 	replacements.regex(is26, "!mc26_jei") {
-		replace("""@Override(\s+(?:@SuppressWarnings\("removal"\)\s+)?public IDrawable getBackground\(\))""", """/*@Override*/$1""", """/\*@Override\*/(\s+(?:@SuppressWarnings\("removal"\)\s+)?public IDrawable getBackground\(\))""", """@Override$1""")
+		replace("""@Override(\s+(?:@SuppressWarnings\("removal"\)\s+)?public IDrawable getBackground\(\))""", """@com.hbm_m.platform.legacy.LegacyOverride$1""", """@com\.hbm_m\.platform\.legacy\.LegacyOverride(\s+(?:@SuppressWarnings\("removal"\)\s+)?public IDrawable getBackground\(\))""", """@Override$1""")
 		replace("""(public void draw\([\w<>.]+ \w+,\s*IRecipeSlotsView \w+,\s*GuiGraphics(?:Extractor)? (\w+),\s*double \w+,\s*double \w+\)\s*\{)""", """$1 com.hbm_m.platform.legacy.jei.LegacyJei.drawBackground(this, $2);""", """\{ com\.hbm_m\.platform\.legacy\.jei\.LegacyJei\.drawBackground\(this, \w+\);""", """{""")
 	}
 	// Restfehler Runde 10: Block-Overrides mit neuer Signatur (Knochenmehl + BonemealSource, Explosionen auf ServerLevel,
@@ -708,16 +744,18 @@ stonecutter parameters {
 		// Aufrufe (keine Deklarationen: dort steht der Rückgabetyp davor) bekommen BonemealSource.INTERACTION.
 		replace("""(?<!boolean )\bisValidBonemealTarget\(((?:[^(),]|\([^()]*\))+, (?:[^(),]|\([^()]*\))+, (?:[^(),]|\([^()]*\))+)\)""", """isValidBonemealTarget($1, net.minecraft.world.level.block.BonemealSource.INTERACTION)""", """\bisValidBonemealTarget\(([^;]*?), net\.minecraft\.world\.level\.block\.BonemealSource\.INTERACTION\)""", """isValidBonemealTarget($1)""")
 		replace("""(?<!boolean |void )\b(isBonemealSuccess|performBonemeal)\(((?:[^(),]|\([^()]*\))+, (?:[^(),]|\([^()]*\))+, (?:[^(),]|\([^()]*\))+, (?:[^(),]|\([^()]*\))+)\)""", """$1($2, net.minecraft.world.level.block.BonemealSource.INTERACTION)""", """\b(isBonemealSuccess|performBonemeal)\(([^;]*?), net\.minecraft\.world\.level\.block\.BonemealSource\.INTERACTION\)""", """$1($2)""")
-		replace("""(\bvoid onBlockExploded\(BlockState \w+, )Level (\w+), """, """$1net.minecraft.server.level.ServerLevel $2 /*exploded*/, """, """(\bvoid onBlockExploded\(BlockState \w+, )net\.minecraft\.server\.level\.ServerLevel (\w+) /\*exploded\*/, """, """$1Level $2, """)
-		replace("""\bvoid wasExploded\(Level (\w+), """, """void wasExploded(net.minecraft.server.level.ServerLevel $1 /*exploded*/, """, """\bvoid wasExploded\(net\.minecraft\.server\.level\.ServerLevel (\w+) /\*exploded\*/, """, """void wasExploded(Level $1, """)
+		replace("""(\bvoid onBlockExploded\(BlockState \w+, )Level (\w+), """, """$1net.minecraft.server.level. ServerLevel $2, """, """(\bvoid onBlockExploded\(BlockState \w+, )net\.minecraft\.server\.level\. ServerLevel (\w+), """, """$1Level $2, """)
+		replace("""\bvoid wasExploded\(Level (\w+), """, """void wasExploded(net.minecraft.server.level. ServerLevel $1, """, """\bvoid wasExploded\(net\.minecraft\.server\.level\. ServerLevel (\w+), """, """void wasExploded(Level $1, """)
 		replace("""\bpublic int getLightBlock\(BlockState (\w+), BlockGetter (\w+), BlockPos (\w+)\) \{""", """protected int getLightDampening(BlockState $1) { net.minecraft.world.level.BlockGetter $2 = net.minecraft.world.level.EmptyBlockGetter.INSTANCE; net.minecraft.core.BlockPos $3 = net.minecraft.core.BlockPos.ZERO;""", """\bprotected int getLightDampening\(BlockState (\w+)\) \{ net\.minecraft\.world\.level\.BlockGetter (\w+) = net\.minecraft\.world\.level\.EmptyBlockGetter\.INSTANCE; net\.minecraft\.core\.BlockPos (\w+) = net\.minecraft\.core\.BlockPos\.ZERO;""", """public int getLightBlock(BlockState $1, BlockGetter $2, BlockPos $3) {""")
 	}
 	// Restfehler Runde 9: ResourceKey#identifier, Wasser/Regen, Spieler-Rechte, Profiler, TagParser, Unverwundbarkeit, Server.
 	replacements.regex(is26, "!mc26_misc9") {
 		replace("""\b(key|\w+Key|dimension\(\))\.location\(\)""", """$1.identifier()""", """\b(key|\w+Key|dimension\(\))\.identifier\(\)""", """$1.location()""")
 		replace("""\.isInWaterRainOrBubble\(\)""", """.isInWaterOrRain( )""", """\.isInWaterOrRain\( \)""", """.isInWaterRainOrBubble()""")
-		replace("""\b(player|serverPlayer|sp|p)\.hasPermissions\(([0-4]|(?:[A-Z]\w*\.)*[A-Z][A-Z0-9_]*)\)""", """com.hbm_m.platform.legacy.PermissionCompat.has($1, $2)""", """(?!)""", """$0""")
-		replace("""\b(level|world|this\.level\(\)|level\(\))\.getProfiler\(\)""", """net.minecraft.util.profiling.Profiler.get(/*$1*/)""", """\bnet\.minecraft\.util\.profiling\.Profiler\.get\(/\*([^*]+)\*/\)""", """$1.getProfiler()""")
+		// (?<![\w.]) + optionales mc./minecraft.-Präfix: sonst wurde mc.player.hasPermissions(2) zu mc.com.hbm_m…
+		replace("""(?<![\w.])((?:(?:mc|minecraft|Minecraft\.getInstance\(\))\.)?(?:player|serverPlayer|sp|p))\.hasPermissions\(([0-4]|(?:[A-Z]\w*\.)*[A-Z][A-Z0-9_]*)\)""", """com.hbm_m.platform.legacy.PermissionCompat.has($1, $2)""", """(?!)""", """$0""")
+		replace("""(?<![\w.])this\.has(Shift|Control|Alt)Down\(\)""", """net.minecraft.client.Minecraft.getInstance().has$1Down()""", """(?!)""", """$0""")
+		replace("""\b(level|world|this\.level\(\)|level\(\))\.getProfiler\(\)""", """net.minecraft.util.profiling. Profiler.get()""", """\bnet\.minecraft\.util\.profiling\. Profiler\.get\(\)""", """level.getProfiler()""")
 		replace("""\bTagParser\.parseTag\(""", """TagParser.parseCompoundFully(""", """\bTagParser\.parseCompoundFully\(""", """TagParser.parseTag(""")
 		replace("""\b(entity|item|this|e)\.setInvulnerable\(""", """$1.setPermanentlyInvulnerable(""", """\b(entity|item|this|e)\.setPermanentlyInvulnerable\(""", """$1.setInvulnerable(""")
 		replace("""\b(player|serverPlayer|sp)\.getServer\(\)""", """$1.level() .getServer()""", """\b(player|serverPlayer|sp)\.level\(\) \.getServer\(\)""", """$1.getServer()""")
@@ -730,7 +768,7 @@ stonecutter parameters {
 		// Marker (Leerzeichen vor .has): der gemeinsame Code nutzt Language.getInstance().has( schon selbst; ohne Marker
 		// würde die Rückrichtung ihn auf 1.21.1 zu I18n.exists machen.
 		replace("""(?:\bnet\.minecraft\.client\.resources\.language\.)?\bI18n\.exists\(""", """net.minecraft.locale.Language.getInstance() .has(""", """\bnet\.minecraft\.locale\.Language\.getInstance\(\) \.has\(""", """I18n.exists(""")
-		replace("""\bBlockTags\.LOGS_THAT_BURN\b""", """BlockTags.LOGS /*that_burn*/""", """\bBlockTags\.LOGS /\*that_burn\*/""", """BlockTags.LOGS_THAT_BURN""")
+		replace("""\bBlockTags\.LOGS_THAT_BURN\b""", """BlockTags .LOGS""", """\bBlockTags \.LOGS\b""", """BlockTags.LOGS_THAT_BURN""")
 		// Über den Legacy-Hook getDescriptionId(ItemStack), damit Items mit eigener Stack-Beschreibung greifen.
 		replace("""\b(stack|itemStack|heldStack|held)\.getDescriptionId\(\)""", """$1.getItem().getDescriptionId($1)""", """\b(stack|itemStack|heldStack|held)\.getItem\(\)\.getDescriptionId\(\1\)""", """$1.getDescriptionId()""")
 		replace("""\bdye\.getDyeColor\(\)""", """new net.minecraft.world.item.ItemStack(dye).getOrDefault(net.minecraft.core.component.DataComponents.DYE, net.minecraft.world.item.DyeColor.WHITE)""", """\bnew net\.minecraft\.world\.item\.ItemStack\(dye\)\.getOrDefault\(net\.minecraft\.core\.component\.DataComponents\.DYE, net\.minecraft\.world\.item\.DyeColor\.WHITE\)""", """dye.getDyeColor()""")
@@ -739,11 +777,11 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_misc7") {
 		replace("""\bPushReaction\.BLOCK\b""", """PushReaction.IMMOVEABLE""", """\bPushReaction\.IMMOVEABLE\b""", """PushReaction.BLOCK""")
 		replace("""\bPushReaction\.DESTROY\b""", """PushReaction.POPPED""", """\bPushReaction\.POPPED\b""", """PushReaction.DESTROY""")
-		replace("""\b(\w+)\.hasImpulse\b""", """$1.needsSync /*impulse*/""", """\b(\w+)\.needsSync /\*impulse\*/""", """$1.hasImpulse""")
+		replace("""\b(\w+)\.hasImpulse\b""", """$1.needsSync   """, """\b(\w+)\.needsSync   """, """$1.hasImpulse""")
 		replace("""\b(\w+)\.setPixelRGBA\(""", """$1.setPixelABGR(""", """\b(\w+)\.setPixelABGR\(""", """$1.setPixelRGBA(""")
 		// ShovelItem gibt es in 26.x nicht mehr (Werkzeug-Komponente); Prüfung über den Tag.
 		replace("""\b(\w+)\.getItem\(\) instanceof ShovelItem\b""", """$1.is(net.minecraft.tags.ItemTags.SHOVELS)""", """\b(\w+)\.is\(net\.minecraft\.tags\.ItemTags\.SHOVELS\)""", """$1.getItem() instanceof ShovelItem""")
-		replace("""\bimport net\.minecraft\.world\.item\.ShovelItem;""", """import net.minecraft.tags.ItemTags; /*ShovelItem*/""", """\bimport net\.minecraft\.tags\.ItemTags; /\*ShovelItem\*/""", """import net.minecraft.world.item.ShovelItem;""")
+		replace("""\bimport net\.minecraft\.world\.item\.ShovelItem;""", """import net.minecraft.tags .ItemTags;""", """\bimport net\.minecraft\.tags \.ItemTags;""", """import net.minecraft.world.item.ShovelItem;""")
 	}
 	// Restfehler Runde 6: kill(ServerLevel), Holder-Sounds, getSkyDarken, InputConstants.isKeyDown(key), ThrowableItemProjectile.
 	replacements.regex(is26, "!mc26_misc6") {
@@ -846,7 +884,7 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_has_permission") {
 		// Stufe als Zahl oder als Konstante (DEFAULT_LEVEL, Commands.LEVEL_GAMEMASTERS …); kleingeschriebene Argumente
 		// (z. B. IControlReceiver#hasPermission(player)) bleiben unberührt.
-		replace("""\b(\w+)\.hasPermission\(([0-4]|(?:[A-Z]\w*\.)*[A-Z][A-Z0-9_]*)\)""", """com.hbm_m.platform.legacy.PermissionCompat.has($1, $2)""", """\bcom\.hbm_m\.platform\.legacy\.PermissionCompat\.has\((\w+), ([0-4]|(?:[A-Z]\w*\.)*[A-Z][A-Z0-9_]*)\)""", """$1.hasPermission($2)""")
+		replace("""(?<![\w.])(\w+)\.hasPermission\(([0-4]|(?:[A-Z]\w*\.)*[A-Z][A-Z0-9_]*)\)""","""com.hbm_m.platform.legacy.PermissionCompat.has($1, $2)""", """\bcom\.hbm_m\.platform\.legacy\.PermissionCompat\.has\((\w+), ([0-4]|(?:[A-Z]\w*\.)*[A-Z][A-Z0-9_]*)\)""", """$1.hasPermission($2)""")
 	}
 	replacements.regex(is26, "!mc26_registry_or_throw") {
 		replace("""\bregistryAccess\(\)\.registryOrThrow\(""", """registryAccess().lookupOrThrow (""", """\bregistryAccess\(\)\.lookupOrThrow \(""", """registryAccess().registryOrThrow(""")

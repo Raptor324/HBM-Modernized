@@ -47,18 +47,28 @@ public final class HbmFlowingFluid {
             return forkDropOff(this, super.getDropOff(level));
         }
 
+        //? if <26.1 {
         @Override
         public void tick(Level level, BlockPos pos, FluidState state) {
             super.tick(level, pos, state);
             HbmFluidBlock b = block(level, pos);
             if (b != null) b.onFluidTick(level, pos, level.getBlockState(pos));
         }
+        //?} else {
+        /*@Override
+        public void tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState state) {
+            super.tick(level, pos, blockState, state);
+            HbmFluidBlock b = block(level, pos);
+            if (b != null) b.onFluidTick(level, pos, level.getBlockState(pos));
+        }
+        *///?}
 
         @Override
         protected boolean isRandomlyTicking() {
             return true;
         }
 
+        //? if <26.1 {
         @Override
         protected void randomTick(Level level, BlockPos pos, FluidState state, RandomSource random) {
             HbmFluidBlock b = block(level, pos);
@@ -73,6 +83,14 @@ public final class HbmFlowingFluid {
             if (r != null && toFluid.isEmpty()) return true;
             return super.canSpreadTo(level, fromPos, fromState, dir, toPos, toState, toFluid, fluid);
         }
+        //?} else {
+        /*@Override
+        protected void randomTick(ServerLevel level, BlockPos pos, FluidState state, RandomSource random) {
+            HbmFluidBlock b = block(level, pos);
+            if (b != null && b.ticksRandomly()) b.onRandomFluidTick(level, pos, level.getBlockState(pos), random);
+        }
+        // TODO(26.x): canSpreadTo ist privat (canPassThrough) – das Verdrängen anderer Fluide fehlt.
+        *///?}
     }
 
     public static class Flowing extends ArchitecturyFlowingFluid.Flowing {
@@ -83,18 +101,28 @@ public final class HbmFlowingFluid {
             return forkDropOff(this, super.getDropOff(level));
         }
 
+        //? if <26.1 {
         @Override
         public void tick(Level level, BlockPos pos, FluidState state) {
             super.tick(level, pos, state);
             HbmFluidBlock b = block(level, pos);
             if (b != null) b.onFluidTick(level, pos, level.getBlockState(pos));
         }
+        //?} else {
+        /*@Override
+        public void tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState state) {
+            super.tick(level, pos, blockState, state);
+            HbmFluidBlock b = block(level, pos);
+            if (b != null) b.onFluidTick(level, pos, level.getBlockState(pos));
+        }
+        *///?}
 
         @Override
         protected boolean isRandomlyTicking() {
             return true;
         }
 
+        //? if <26.1 {
         @Override
         protected void randomTick(Level level, BlockPos pos, FluidState state, RandomSource random) {
             HbmFluidBlock b = block(level, pos);
@@ -109,5 +137,13 @@ public final class HbmFlowingFluid {
             if (r != null && toFluid.isEmpty()) return true;
             return super.canSpreadTo(level, fromPos, fromState, dir, toPos, toState, toFluid, fluid);
         }
+        //?} else {
+        /*@Override
+        protected void randomTick(ServerLevel level, BlockPos pos, FluidState state, RandomSource random) {
+            HbmFluidBlock b = block(level, pos);
+            if (b != null && b.ticksRandomly()) b.onRandomFluidTick(level, pos, level.getBlockState(pos), random);
+        }
+        // TODO(26.x): canSpreadTo ist privat (canPassThrough) – das Verdrängen anderer Fluide fehlt.
+        *///?}
     }
 }

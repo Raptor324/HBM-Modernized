@@ -264,6 +264,11 @@ public final class GuiCompat {
             stack.translate((float) x, (float) y);
         }
 
+        /** Ganzzahl-Variante: sonst ist {@code translate(int, int, int)} zwischen float/double mehrdeutig. */
+        public void translate(int x, int y, int z) {
+            stack.translate(x, y);
+        }
+
         public void translate(float x, float y, float z) {
             stack.translate(x, y);
         }

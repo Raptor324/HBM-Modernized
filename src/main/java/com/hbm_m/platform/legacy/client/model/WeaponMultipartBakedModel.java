@@ -11,4 +11,14 @@ public class WeaponMultipartBakedModel extends AbstractMultipartBakedModel {
     public WeaponMultipartBakedModel(Identifier modelId, Map<String, BakedModel> parts, ItemTransforms transforms) {
         super(modelId, parts, transforms);
     }
+
+    /** Konstruktor-Reihenfolge der alten Versionen (Teile, Transformationen, Modell-ID). */
+    public WeaponMultipartBakedModel(Map<String, BakedModel> parts, ItemTransforms transforms, Identifier modelId) {
+        this(modelId, parts, transforms);
+    }
+
+    /** {@code getModelLocation()} der alten Versionen. */
+    public Identifier getModelLocation() {
+        return modelId;
+    }
 }
