@@ -44,6 +44,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
+//? if <26.1
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
@@ -130,17 +131,25 @@ public final class NBTStructureGen {
             return isGridChunk(state.getLevelSeed(), chunkX, chunkZ, new Random(), dimension);
         }
 
+        //? if <26.1 {
         @Override
         public StructurePlacementType<?> type() {
             return ModWorldGen.NTM_GRID_PLACEMENT.get();
         }
+        //?} else {
+        /*// unchecked: GridPlacement.CODEC ist MapCodec<GridPlacement>
+        @Override
+        public com.mojang.serialization.MapCodec<net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement> codec() {
+            return (com.mojang.serialization.MapCodec) GridPlacement.CODEC;
+        }
+        *///?}
     }
 
     /** Seedet {@code rand} wie das Original und prueft, ob dies der Strukturchunk seiner Gitterzelle ist. */
     static boolean isGridChunk(long seed, int chunkX, int chunkZ, Random rand, int dimension) {
         if (StructureConfig.enableStructures == 0) return false;
         ChunkPos grid = gridChunk(seed, chunkX, chunkZ, rand, dimension);
-        return chunkX == grid.x && chunkZ == grid.z;
+        return chunkX == (grid.getMinBlockX() >> 4) && chunkZ == (grid.getMinBlockZ() >> 4);
     }
 
     /** Original-Gitter: Strukturchunk der Zelle von {@code (chunkX, chunkZ)}. */
@@ -219,7 +228,7 @@ public final class NBTStructureGen {
                 Random crand = new Random(ctx.seed());
                 long l = crand.nextLong();
                 long i1 = crand.nextLong();
-                crand.setSeed((long) chunk.x * l ^ (long) chunk.z * i1 ^ ctx.seed());
+                crand.setSeed((long) (chunk.getMinBlockX() >> 4) * l ^ (long) (chunk.getMinBlockZ() >> 4) * i1 ^ ctx.seed());
                 crand.nextInt();
                 SpawnCondition.WorldCoordinate coords = new SpawnCondition.WorldCoordinate(ctx, chunk, crand);
                 for (SpawnCondition spawn : custom) {
@@ -229,7 +238,7 @@ public final class NBTStructureGen {
                 }
             }
 
-            if (!isGridChunk(ctx.seed(), chunk.x, chunk.z, rand, dimension)) return Optional.empty();
+            if (!isGridChunk(ctx.seed(), (chunk.getMinBlockX() >> 4), (chunk.getMinBlockZ() >> 4), rand, dimension)) return Optional.empty();
 
             int cx = chunk.getMinBlockX() + 8;
             int cz = chunk.getMinBlockZ() + 8;
@@ -285,9 +294,9 @@ public final class NBTStructureGen {
             List<StructurePiece> pieces = new ArrayList<>();
 
             if (spawn.start != null) {
-                pieces.addAll(spawn.start.apply(new SpawnCondition.StartContext(ctx, rand, chunk.x, chunk.z)));
+                pieces.addAll(spawn.start.apply(new SpawnCondition.StartContext(ctx, rand, (chunk.getMinBlockX() >> 4), (chunk.getMinBlockZ() >> 4))));
             } else {
-                pieces.addAll(new Start(ctx, rand, spawn, chunk.x, chunk.z).components);
+                pieces.addAll(new Start(ctx, rand, spawn, (chunk.getMinBlockX() >> 4), (chunk.getMinBlockZ() >> 4)).components);
             }
 
             if (pieces.isEmpty()) return Optional.empty();
@@ -700,8 +709,10 @@ public final class NBTStructureGen {
         return () -> GenStructure.CODEC;
     }
 
+    //? if <26.1 {
     /** Registriereintrag fuer {@link StructurePlacementType}. */
     public static StructurePlacementType<GridPlacement> placementType() {
         return () -> GridPlacement.CODEC;
     }
+    //?}
 }

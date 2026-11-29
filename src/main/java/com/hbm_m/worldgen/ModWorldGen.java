@@ -8,6 +8,7 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+//? if <26.1
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -37,15 +38,25 @@ public class ModWorldGen {
             DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_TYPE);
     public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> STRUCTURE_PIECES =
             DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_PIECE);
+    //? if <26.1 {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> STRUCTURE_PLACEMENTS =
             DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_PLACEMENT);
+    //?} else {
+    /*public static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>> STRUCTURE_PLACEMENTS =
+            DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_PLACEMENT);
+    *///?}
 
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.StructureType<com.hbm_m.world.gen.nbt.NBTStructureGen.GenStructure>> NTM_STRUCTURE_TYPE =
             STRUCTURE_TYPES.register("ntm", com.hbm_m.world.gen.nbt.NBTStructureGen::structureType);
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> NBT_COMPONENT =
             STRUCTURE_PIECES.register("nbt_component", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType.ContextlessType) com.hbm_m.world.gen.nbt.NBTStructureGen.Component::new);
+    //? if <26.1 {
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<com.hbm_m.world.gen.nbt.NBTStructureGen.GridPlacement>> NTM_GRID_PLACEMENT =
             STRUCTURE_PLACEMENTS.register("ntm_grid", com.hbm_m.world.gen.nbt.NBTStructureGen::placementType);
+    //?} else {
+    /*public static final RegistrySupplier<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>> NTM_GRID_PLACEMENT =
+            STRUCTURE_PLACEMENTS.register("ntm_grid", () -> com.hbm_m.world.gen.nbt.NBTStructureGen.GridPlacement.CODEC);
+    *///?}
     /** R9: grosse Altbauwerke (Wuesten-Kraftwerk, Raumschiff, Dschungelverlies, Pyramide). */
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.StructureType<com.hbm_m.world.gen.LegacyDungeonStructure>> LEGACY_DUNGEON_TYPE =
             STRUCTURE_TYPES.register("legacy_dungeon", com.hbm_m.world.gen.LegacyDungeonStructure::structureType);
@@ -53,6 +64,7 @@ public class ModWorldGen {
             STRUCTURE_PIECES.register("legacy_dungeon", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType.ContextlessType) com.hbm_m.world.gen.LegacyDungeonStructure.Piece::new);
 
     /** R9: 1.7.10-MapGenBase-Generatoren (Krater, Oelblasen, Grundgestein-Oel) als Carver. */
+    //? if <26.1 {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.carver.WorldCarver<?>> CARVERS =
             DeferredRegister.create(RefStrings.MODID, Registries.CARVER);
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.carver.WorldCarver<net.minecraft.world.level.levelgen.carver.CarverConfiguration>> CRATER_CARVER =
@@ -63,12 +75,25 @@ public class ModWorldGen {
             CARVERS.register("sand_oil_bubble", () -> new com.hbm_m.world.gen.terrain.MapGenBubble(net.minecraft.world.level.levelgen.carver.CarverConfiguration.CODEC.codec(), true));
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.carver.WorldCarver<net.minecraft.world.level.levelgen.carver.CarverConfiguration>> BEDROCK_OIL_CARVER =
             CARVERS.register("bedrock_oil", () -> new com.hbm_m.world.gen.terrain.MapGenBedrockOil(net.minecraft.world.level.levelgen.carver.CarverConfiguration.CODEC.codec()));
+    //?} else {
+    /*// 26.x: nur noch Luft-Carver; die MapGen-Generatoren laufen als Feature (siehe LegacyMapGenCarver).
+    public static final java.util.function.Supplier<com.hbm_m.world.gen.terrain.MapGenCrater> CRATER_CARVER =
+            FEATURES.register("crater", () -> new com.hbm_m.world.gen.terrain.MapGenCrater(net.minecraft.world.level.levelgen.carver.CarverConfiguration.CODEC.codec()));
+    public static final java.util.function.Supplier<com.hbm_m.world.gen.terrain.MapGenBubble> OIL_BUBBLE_CARVER =
+            FEATURES.register("oil_bubble", () -> new com.hbm_m.world.gen.terrain.MapGenBubble(net.minecraft.world.level.levelgen.carver.CarverConfiguration.CODEC.codec(), false));
+    public static final java.util.function.Supplier<com.hbm_m.world.gen.terrain.MapGenBubble> SAND_OIL_BUBBLE_CARVER =
+            FEATURES.register("sand_oil_bubble", () -> new com.hbm_m.world.gen.terrain.MapGenBubble(net.minecraft.world.level.levelgen.carver.CarverConfiguration.CODEC.codec(), true));
+    public static final java.util.function.Supplier<com.hbm_m.world.gen.terrain.MapGenBedrockOil> BEDROCK_OIL_CARVER =
+            FEATURES.register("bedrock_oil", () -> new com.hbm_m.world.gen.terrain.MapGenBedrockOil(net.minecraft.world.level.levelgen.carver.CarverConfiguration.CODEC.codec()));
+    *///?}
 
     public static final DeferredRegister<StructureProcessorType<?>> PROCESSORS =
             DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_PROCESSOR);
 
+    //? if <26.1 {
     public static final ResourceKey<ConfiguredFeature<?, ?>> URANIUM_ORE_CONFIGURED_KEY =
             ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "ore_uranium"));
+    //?}
 
     public static final RegistrySupplier<StructureProcessorType<StructureFoundationProcessor>>
             FOUNDATION_PROCESSOR = PROCESSORS.register("foundation_processor",
@@ -189,14 +214,18 @@ public class ModWorldGen {
             FEATURES.register("ore_layer_malachite", () -> new OreLayer3DFeature(
                     ModBlocks.RESOURCE_MALACHITE, 0.1D, 0.15D, 0.14D, 2));
 
+    //? if <26.1 {
     public static final ResourceKey<ConfiguredFeature<?, ?>> BEDROCK_ORE_CONFIGURED_KEY =
             ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "ore_bedrock_mineral"));
+    //?}
 
     public static final ResourceKey<PlacedFeature> BEDROCK_ORE_PLACED_KEY =
             ResourceKey.create(Registries.PLACED_FEATURE, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "ore_bedrock_mineral_placed"));
 
+    //? if <26.1 {
     public static final ResourceKey<ConfiguredFeature<?, ?>> BEDROCK_OIL_ORE_CONFIGURED_KEY =
             ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "ore_bedrock_oil"));
+    //?}
 
     public static final ResourceKey<PlacedFeature> BEDROCK_OIL_ORE_PLACED_KEY =
             ResourceKey.create(Registries.PLACED_FEATURE, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "ore_bedrock_oil_placed"));
@@ -216,8 +245,11 @@ public class ModWorldGen {
         STRUCTURE_TYPES.register();
         STRUCTURE_PIECES.register();
         STRUCTURE_PLACEMENTS.register();
+        //? if <26.1
         CARVERS.register();
         com.hbm_m.world.gen.component.ComponentTypes.register();
+        //? if >=26.1
+        /*com.hbm_m.platform.legacy.TicketType.register();*/
     }
 
     //? if forge {

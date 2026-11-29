@@ -14,9 +14,11 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+//? if <26.1 {
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+//?}
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
@@ -100,6 +102,7 @@ public final class ImpactWorldGen {
 
     // ───────────────────────────── postImpactDecoration ─────────────────────────────
 
+    //? if <26.1 {
     /** @return false = Dekoration verweigert ({@code Result.DENY}). */
     public static boolean allowDecoration(WorldGenLevel level, Feature<?> feature, FeatureConfiguration config, BlockPos pos, RandomSource random) {
         if (!(level instanceof WorldGenRegion)) return true; // nur Weltgen, nicht Setzlinge/Knochenmehl
@@ -136,6 +139,38 @@ public final class ImpactWorldGen {
         }
         return false;
     }
+
+    //?} else {
+    /*// 26.x: Feature-Instanzen statt ConfiguredFeature; RANDOM_PATCH/FLOWER sind dort Platzierungen, keine Typen
+    // mehr, und lassen sich nicht mehr erkennen (Gras/Blumen wachsen nach dem Einschlag weiter).
+    public static boolean allowDecoration(WorldGenLevel level, net.minecraft.world.level.levelgen.feature.Feature feature, BlockPos pos, RandomSource random) {
+        if (!(level instanceof WorldGenRegion)) return true;
+        boolean tree = feature instanceof net.minecraft.world.level.levelgen.feature.TreeFeature;
+        boolean shroom = feature instanceof net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature;
+        boolean column = feature instanceof net.minecraft.world.level.levelgen.feature.BlockColumnFeature;
+        if (!(tree || shroom || column)) return true;
+
+        TomSaveData data = TomSaveData.forWorld(level);
+        if (data == null || !data.impact) return true;
+
+        boolean cactus = column && isCactus((net.minecraft.world.level.levelgen.feature.BlockColumnFeature) feature, level, pos);
+        if (data.dust > 0 || data.fire > 0) {
+            if (tree || shroom || cactus) return false;
+        } else if (data.dust == 0 && data.fire == 0) {
+            if (tree) return chunkRoll(level, pos, 1L);
+            if (shroom) return chunkRoll(level, pos, 2L);
+            if (cactus) return chunkRoll(level, pos, 3L);
+        }
+        return true;
+    }
+
+    private static boolean isCactus(net.minecraft.world.level.levelgen.feature.BlockColumnFeature column, WorldGenLevel level, BlockPos pos) {
+        for (net.minecraft.world.level.levelgen.feature.BlockColumnFeature.Layer layer : column.layers()) {
+            if (layer.state().value().getState(level, RandomSource.create(0L), pos).is(Blocks.CACTUS)) return true;
+        }
+        return false;
+    }
+    *///?}
 
     /** Original {@code world.rand.nextInt(9) == 0} einmal je Chunk und Dekorationstyp. */
     private static boolean chunkRoll(WorldGenLevel level, BlockPos pos, long salt) {

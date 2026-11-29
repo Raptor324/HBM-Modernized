@@ -100,7 +100,7 @@ public final class LegacyNbtIngredients {
         if (rest.contains("BlockStateTag", Tag.TAG_COMPOUND)) {
             CompoundTag bst = rest.getCompound("BlockStateTag");
             java.util.Map<String, String> props = new java.util.LinkedHashMap<>();
-            for (String k : bst.getAllKeys()) props.put(k, bst.get(k).getAsString());
+            for (String k : bst.getAllKeys()) props.put(k, com.hbm_m.platform.StackNbt.scalarToString(bst.get(k)));
             s.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(props));
         }
         if (!rest.isEmpty()) s.set(DataComponents.CUSTOM_DATA, CustomData.of(rest));

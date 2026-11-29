@@ -13,11 +13,13 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
+//? if <26.1 {
 import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.levelgen.Aquifer;
-import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.CarvingContext;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
+//?}
 
 /**
  * Port-Hilfe: 1.7.10-{@code MapGenBase} (vom {@code MapGenChainloader} an den Hoehlengenerator gehaengt) als
@@ -28,6 +30,7 @@ import net.minecraft.world.level.levelgen.carver.WorldCarver;
  * <p>Die Unterklassen arbeiten wie das Original auf Chunk-lokalen Koordinaten ({@code bx}, {@code bz} 0-15) und
  * absoluten y-Werten der 1.7.10-Welt; {@link #get}/{@link #set} uebersetzen.</p>
  */
+//? if <26.1 {
 public abstract class LegacyMapGenCarver extends WorldCarver<CarverConfiguration> {
 
     public LegacyMapGenCarver(Codec<CarverConfiguration> codec) {
@@ -47,6 +50,44 @@ public abstract class LegacyMapGenCarver extends WorldCarver<CarverConfiguration
         generate(chunk, biomeAccessor, random, startChunk.x, startChunk.z, pos.x, pos.z);
         return true;
     }
+//?} else {
+/*// 26.x kennt nur noch Luft-Carver (CarverOutput#carve); die Generatoren setzen aber Erz, Oel und Sand. Deshalb laufen
+// sie als Feature (placed_feature ohne Platzierung, Schritt raw_generation) und fragen wie ein Carver jeden
+// Start-Chunk im Umkreis RANGE mit einem nur vom Start-Chunk abhaengigen Zufall.
+public abstract class LegacyMapGenCarver extends com.hbm_m.platform.legacy.worldgen.Feature<CarverConfiguration> {
+
+    private static final int RANGE = 8;
+
+    public LegacyMapGenCarver(Codec<CarverConfiguration> codec) {
+        super(codec);
+    }
+
+    public boolean isStartChunk(CarverConfiguration config, RandomSource random) {
+        return random.nextFloat() <= config.probability;
+    }
+
+    // Unterscheidet die Zufallsfolgen der Generatoren (frueher Index in der Carver-Liste).
+    protected long seedSalt() {
+        return getClass().getName().hashCode();
+    }
+
+    @Override
+    public boolean place(net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<CarverConfiguration> ctx) {
+        net.minecraft.world.level.WorldGenLevel level = ctx.level();
+        ChunkAccess chunk = level.getChunk(ctx.origin());
+        ChunkPos pos = chunk.getPos();
+        Function<BlockPos, Holder<Biome>> biomeAccessor = level::getBiome;
+        net.minecraft.world.level.levelgen.WorldgenRandom random =
+                new net.minecraft.world.level.levelgen.WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(0L));
+        for (int sx = pos.x() - RANGE; sx <= pos.x() + RANGE; sx++) {
+            for (int sz = pos.z() - RANGE; sz <= pos.z() + RANGE; sz++) {
+                random.setLargeFeatureSeed(level.getSeed() + seedSalt(), sx, sz);
+                if (isStartChunk(ctx.config(), random)) generate(chunk, biomeAccessor, random, sx, sz, pos.x(), pos.z());
+            }
+        }
+        return true;
+    }
+*///?}
 
     /** {@code func_151538_a(world, offsetX, offsetZ, chunkX, chunkZ, blocks)}. */
     protected abstract void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ);
@@ -62,7 +103,10 @@ public abstract class LegacyMapGenCarver extends WorldCarver<CarverConfiguration
 
     protected static void set(ChunkAccess chunk, int bx, int y, int bz, BlockState state) {
         if (y < chunk.getMinBuildHeight() || y >= chunk.getMaxBuildHeight()) return;
+        //? if <26.1 {
         chunk.setBlockState(new BlockPos(chunk.getPos().getMinBlockX() + bx, y, chunk.getPos().getMinBlockZ() + bz), state, false);
+        //?} else
+        /*chunk.setBlockState(new BlockPos(chunk.getPos().getMinBlockX() + bx, y, chunk.getPos().getMinBlockZ() + bz), state, 0);*/
     }
 
     /** 1.7.10 {@code isOpaqueCube}. */
