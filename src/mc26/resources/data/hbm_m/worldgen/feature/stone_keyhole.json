@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:replace_single_block",
+  "targets": [
+    {
+      "state": {
+        "id": "hbm_m:stone_keyhole",
+        "properties": {
+          "facing": "north"
+        }
+      },
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "minecraft:stone_ore_replaceables"
+      }
+    }
+  ]
+}
