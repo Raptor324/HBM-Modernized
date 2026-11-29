@@ -51,7 +51,7 @@ public final class SableCompat {
     // The companion jar is only on the 1.21.1 compile classpath (Sable has no 1.20.1 build).
     private static final class Impl {
         static Vec3 toWorld(Level level, Vec3 pos) {
-            //? if >= 1.21.1 {
+            //? if >= 1.21.1 && <26.1 {
             /*try {
                 return dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.projectOutOfSubLevel(level, pos);
             } catch (Throwable t) {
@@ -63,7 +63,7 @@ public final class SableCompat {
         }
 
         static Vec3 toWorldVector(Vec3 pos, Vec3 dir) {
-            //? if >= 1.21.1 {
+            //? if >= 1.21.1 && <26.1 {
             /*try {
                 var access = dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getContainingClient(
                         new org.joml.Vector3d(pos.x, pos.y, pos.z));

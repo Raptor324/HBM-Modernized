@@ -72,6 +72,19 @@ public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T,
         }
     }
 
+    /**
+     * {@code BlockEntityRenderDispatcher#renderItem(be, poseStack, buffers, light, overlay)} bzw. direkter
+     * {@code ber.render(...)}-Aufruf (1.21.1): nur für {@link LegacyBer}-Renderer, andere werden übersprungen.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static boolean renderDirect(BlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
+                                int packedLight, int packedOverlay) {
+        Object ber = net.minecraft.client.Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(be);
+        if (!(ber instanceof LegacyBer legacy)) return false;
+        legacy.render(be, partialTick, poseStack, buffers, packedLight, packedOverlay);
+        return true;
+    }
+
     final class State<T extends BlockEntity> extends BlockEntityRenderState {
         public T blockEntity;
         public float partialTick;

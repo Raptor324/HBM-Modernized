@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
+//? if <26.1
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -22,11 +23,17 @@ public class PersistentNbtFunction extends LootItemConditionalFunction {
 
     //? if < 1.21.1 {
     protected PersistentNbtFunction(LootItemCondition[] conditions) {
-    //?} else {
+    //?} elif <26.1 {
     /*public static final com.mojang.serialization.MapCodec<PersistentNbtFunction> CODEC =
             com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> commonFields(i).apply(i, PersistentNbtFunction::new));
 
     protected PersistentNbtFunction(java.util.List<LootItemCondition> conditions) {
+    *///?} else {
+    /*// 26.x: Bedingungen als Optional<Holder<LootItemCondition>>, Typ = MapCodec.
+    public static final com.mojang.serialization.MapCodec<PersistentNbtFunction> CODEC =
+            com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> commonFields(i).apply(i, PersistentNbtFunction::new));
+
+    protected PersistentNbtFunction(java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> conditions) {
     *///?}
         super(conditions);
     }
@@ -49,8 +56,11 @@ public class PersistentNbtFunction extends LootItemConditionalFunction {
     @Override
     //? if < 1.21.1 {
     public LootItemFunctionType getType() {
-    //?} else {
+    //?} elif <26.1 {
     /*public LootItemFunctionType<PersistentNbtFunction> getType() {
+    *///?} else {
+    /*@SuppressWarnings({"rawtypes", "unchecked"})
+    public com.mojang.serialization.MapCodec codec() {
     *///?}
         return ModLootFunctions.PERSISTENT_NBT.get();
     }

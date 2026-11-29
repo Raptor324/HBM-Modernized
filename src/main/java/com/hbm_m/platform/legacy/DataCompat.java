@@ -36,4 +36,16 @@ public final class DataCompat {
 	public static ItemStack[] getItems(Ingredient ingredient) {
 		return ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new);
 	}
+
+	/** {@code Recipe#getIngredients()} aus 1.21.1: Mod-Rezepte liefern ihre Liste, sonst die Platzierungs-Zutaten. */
+	public static java.util.List<Ingredient> ingredientsOf(net.minecraft.world.item.crafting.Recipe<?> recipe) {
+		if (recipe instanceof com.hbm_m.platform.recipe.PlatformRecipe platform) return platform.getIngredients();
+		return recipe.placementInfo().ingredients();
+	}
+
+	/** {@code Recipe#getGroup()} aus 1.21.1 ({@code PlatformRecipe} behält eigene Gruppen, z. B. Plasma-Schmiede). */
+	public static String groupOf(net.minecraft.world.item.crafting.Recipe<?> recipe) {
+		if (recipe instanceof com.hbm_m.platform.recipe.PlatformRecipe platform) return platform.getGroup();
+		return recipe.group();
+	}
 }

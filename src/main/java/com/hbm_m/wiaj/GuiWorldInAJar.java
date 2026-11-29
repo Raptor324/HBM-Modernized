@@ -421,5 +421,12 @@ public class GuiWorldInAJar extends Screen {
 		@Override
 		public VertexConsumer setUv2(int u, int v) { return this.delegate.setUv2(u, v); }
 		*///?}
+		//? if >=26.1 {
+		/*@Override
+		public VertexConsumer setUv3(float u, float v) { return this.delegate.setUv3(u, v); }
+
+		@Override
+		public VertexConsumer setColor(int argb) { return this.delegate.setColor(argb); }
+		*///?}
 	}
 }

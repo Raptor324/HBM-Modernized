@@ -39,10 +39,38 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class RecipeManager {
 
-	private final RecipeMap recipes;
+	private RecipeMap recipes;
+	/** Vanilla-Manager (nur serverseitig bekannt), für {@link #replaceRecipes}. */
+	private final net.minecraft.world.item.crafting. RecipeManager vanilla;
 
 	private RecipeManager(RecipeMap recipes) {
+		this(recipes, null);
+	}
+
+	private RecipeManager(RecipeMap recipes, net.minecraft.world.item.crafting. RecipeManager vanilla) {
 		this.recipes = recipes;
+		this.vanilla = vanilla;
+	}
+
+	/**
+	 * {@code RecipeManager#replaceRecipes(list)} (NeoForge 1.21.1): ersetzt die Rezeptliste des Servers. 26.x hat
+	 * dafür keine API; die {@link RecipeMap} des Vanilla-Managers wird per Reflection getauscht.
+	 */
+	public void replaceRecipes(List<RecipeHolder<?>> all) {
+		RecipeMap map = RecipeMap.createClient(new ArrayList<>(all));
+		this.recipes = map;
+		if (vanilla == null) return;
+		try {
+			for (java.lang.reflect.Field f : net.minecraft.world.item.crafting. RecipeManager.class.getDeclaredFields()) {
+				if (f.getType() == RecipeMap.class) {
+					f.setAccessible(true);
+					f.set(vanilla, map);
+					return;
+				}
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			com.hbm_m.main.MainRegistry.LOGGER.error("[hbm_m] replaceRecipes: RecipeMap nicht ersetzbar", e);
+		}
 	}
 
 	public static RecipeManager of(Level level) {
@@ -61,7 +89,7 @@ public final class RecipeManager {
 	}
 
 	public static RecipeManager of(net.minecraft.world.item.crafting. RecipeManager vanilla) {
-		return new RecipeManager(vanilla == null ? RecipeMap.EMPTY : vanilla.recipeMap());
+		return new RecipeManager(vanilla == null ? RecipeMap.EMPTY : vanilla.recipeMap(), vanilla);
 	}
 
 	public static RecipeManager of(RecipeManager manager) {

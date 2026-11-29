@@ -52,7 +52,7 @@ public final class SableClientCompat {
     private static final class Impl {
         @Nullable
         static Matrix4d matrix(BlockPos pos) {
-            //? if >= 1.21.1 {
+            //? if >= 1.21.1 && <26.1 {
             /*try {
                 var sub = dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getContainingClient(pos);
                 if (sub == null) return null;
@@ -67,7 +67,7 @@ public final class SableClientCompat {
 
         @Nullable
         static Vec3 plotCamera(BlockPos pos, Vec3 cameraPos) {
-            //? if >= 1.21.1 {
+            //? if >= 1.21.1 && <26.1 {
             /*try {
                 var sub = dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getContainingClient(pos);
                 if (sub == null) return null;

@@ -20,7 +20,9 @@
     "SingleItemRecipeLegacyHooksMixin",
     "TagValueInputAccessor",
     "LevelChunkLegacyRemovalMixin",
-    "ImpactPlacedFeatureMixin"
+    "ImpactPlacedFeatureMixin",
+    "NormalCraftingRecipeAccessor",
+    "ShapedRecipeAccessor"
   ],
   "client": [
     "client.EntityRendererNoCullingMixin",

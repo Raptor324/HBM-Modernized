@@ -209,6 +209,13 @@ val mc26CompatExcludes = listOf(
 	// Render-State-basiert. TODO(26.x): auf PlayerModel#setupAnim(AvatarRenderState)/ItemInHandLayer#submit umstellen.
 	"com/hbm_m/mixin/client/MixinPlayerModel.java",
 	"com/hbm_m/mixin/client/MixinItemInHandLayer.java",
+	// Ziele gibt es in 26.x nicht mehr (Dimensions-Effekte, ItemInHandRenderer, PlayerRenderer, VertexBuffer, ChunkSerializer).
+	"com/hbm_m/mixin/client/DimensionSpecialEffectsImpactMixin.java",
+	"com/hbm_m/mixin/client/LevelRendererImpactMixin.java",
+	"com/hbm_m/mixin/client/MixinItemInHandRenderer.java",
+	"com/hbm_m/mixin/client/MixinPlayerRendererHide.java",
+	"com/hbm_m/mixin/client/VertexBufferMixin.java",
+	"com/hbm_m/mixin/ChunkMapSaveMixin.java",
 	// Zielt auf BlockState#onRemove (gibt es in 26.x nicht); der Contraption-Schutz ist ohne Create/Sable
 	// ohnehin unnötig. TODO(26.x): clearAllBlockEntities-Snapshot (CME-Schutz) separat nachziehen.
 	"com/hbm_m/mixin/LevelChunkSilentRemovalMixin.java",
@@ -241,6 +248,8 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/powerarmor/render/*BakedModel.java",
 	"com/hbm_m/item/hazmat/render/*BakedModel.java",
 	"com/hbm_m/client/compat/itemtransformhelper/**",
+	// Jade für 26.x hat eine neue Plugin-API (FluidView/registerFluidStorage/usePickedResult) -> später portieren.
+	"com/hbm_m/compat/jade/**",
 )
 val isMc26 = stonecutter.eval(stonecutter.current.version, ">=26.1")
 
@@ -284,6 +293,9 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 				|| line.contains("\"client.SuperGlueSelectionOutlineMixin\"")
 				|| line.contains("\"client.LightTextureMixin\"")
 				|| line.contains("\"client.MixinPlayerModel\"") || line.contains("\"client.MixinItemInHandLayer\"")
+				|| line.contains("\"client.DimensionSpecialEffectsImpactMixin\"") || line.contains("\"client.LevelRendererImpactMixin\"")
+				|| line.contains("\"client.MixinItemInHandRenderer\"") || line.contains("\"client.MixinPlayerRendererHide\"")
+				|| line.contains("\"client.VertexBufferMixin\"") || line.contains("\"ChunkMapSaveMixin\"")
 				|| line.contains("\"LevelChunkSilentRemovalMixin\"") || line.contains("\"ImpactConfiguredFeatureMixin\"")) "" else line
 		}
 	}

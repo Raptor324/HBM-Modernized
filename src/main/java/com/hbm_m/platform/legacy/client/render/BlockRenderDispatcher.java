@@ -56,6 +56,61 @@ public final class BlockRenderDispatcher {
 		renderSingleBlock(state, poseStack, buffers, light, overlay);
 	}
 
+	/**
+	 * {@code renderLiquid(pos, level, consumer, state, fluidState)} (1.21.1): Flüssigkeiten laufen in 26.x über den
+	 * Sektions-Mesher ohne öffentlichen Einzelaufruf. Platzhalter ohne Wirkung (WIAJ zeigt Flüssigkeiten nicht an).
+	 */
+	public void renderLiquid(net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level,
+			com.mojang.blaze3d.vertex.VertexConsumer consumer, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+	}
+
+	/** {@code getModelRenderer()} (1.21.1): nur {@code tesselateWithAO}, siehe {@link ModelRenderer}. */
+	public ModelRenderer getModelRenderer() {
+		return ModelRenderer.INSTANCE;
+	}
+
+	/**
+	 * Vereinfachter {@code ModelBlockRenderer}: schreibt die Quads des Blockmodells direkt in den Consumer
+	 * (volle Helligkeit, Tönung aus den Blockfarben, keine Umgebungsverdeckung, Seiten nur gegen Nachbarblöcke
+	 * gecullt, wenn {@code checkSides}).
+	 */
+	public static final class ModelRenderer {
+		static final ModelRenderer INSTANCE = new ModelRenderer();
+
+		private ModelRenderer() {}
+
+		public void tesselateWithAO(net.minecraft.world.level.BlockAndTintGetter level, Object model, BlockState state,
+				net.minecraft.core.BlockPos pos, PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer,
+				boolean checkSides, RandomSource random, long seed, int overlay) {
+			if (state == null || state.isAir()) return;
+			List<BlockStateModelPart> parts = new ArrayList<>();
+			random.setSeed(seed);
+			INSTANCE_DISPATCHER().getBlockStateModel(state).collectParts(random, parts);
+			int[] tints = tints(state);
+			com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
+			instance.setLightCoords(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT);
+			instance.setOverlayCoords(overlay);
+			for (BlockStateModelPart part : parts) {
+				for (Direction d : Direction.values()) {
+					if (checkSides && !net.minecraft.world.level.block.Block.shouldRenderFace(state, level.getBlockState(pos.relative(d)), d)) continue;
+					for (BakedQuad q : part.getQuads(d)) put(pose, consumer, q, tints, instance);
+				}
+				for (BakedQuad q : part.getQuads(null)) put(pose, consumer, q, tints, instance);
+			}
+		}
+
+		private static void put(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, BakedQuad quad, int[] tints,
+				com.mojang.blaze3d.vertex.QuadInstance instance) {
+			int tint = quad.materialInfo().tintIndex();
+			instance.setColor(tint >= 0 && tint < tints.length && tints[tint] != -1 ? (0xFF000000 | tints[tint]) : -1);
+			consumer.putBakedQuad(pose.last(), quad, instance);
+		}
+
+		private static BlockRenderDispatcher INSTANCE_DISPATCHER() {
+			return BlockRenderDispatcher.INSTANCE;
+		}
+	}
+
 	private static RenderType renderType(List<BlockStateModelPart> parts) {
 		for (BlockStateModelPart part : parts) {
 			for (Direction d : Direction.values()) {

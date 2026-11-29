@@ -157,4 +157,12 @@ public class VirtualWorld implements BlockAndTintGetter {
 	public int getMinBuildHeight() {
 		return 0;
 	}
+
+	//? if >=26.1 {
+	/*// 26.x: Richtungshelligkeit statt getShade.
+	@Override
+	public net.minecraft.world.level.CardinalLighting cardinalLighting() {
+		return net.minecraft.world.level.CardinalLighting.DEFAULT;
+	}
+	*///?}
 }

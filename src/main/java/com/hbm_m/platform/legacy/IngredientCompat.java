@@ -52,6 +52,15 @@ public final class IngredientCompat {
 		return Ingredient .of(items);
 	}
 
+	/** Raster für {@code ShapedRecipePattern}: leere Felder ({@link #EMPTY} oder ohne Items) werden {@code Optional.empty()}. */
+	public static java.util.List<java.util.Optional<Ingredient>> optionalList(java.util.List<Ingredient> grid) {
+		java.util.List<java.util.Optional<Ingredient>> out = new java.util.ArrayList<>(grid.size());
+		for (Ingredient ing : grid) {
+			out.add(ing == null || ing == EMPTY || ing.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(ing));
+		}
+		return out;
+	}
+
 	/** Alte Varianten mit {@code Stream<ItemStack>} bzw. {@code Stream<ItemLike>}. */
 	public static Ingredient of(Stream<?> values) {
 		return Ingredient .of(values.map(IngredientCompat::toItem).filter(i -> i != null));

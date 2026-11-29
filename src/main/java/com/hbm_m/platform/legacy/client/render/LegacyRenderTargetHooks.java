@@ -21,4 +21,11 @@ public interface LegacyRenderTargetHooks {
 	default int hbm_mFrameBufferId() {
 		return -1;
 	}
+
+	/**
+	 * {@code RenderTarget#bindWrite(boolean)} aus 1.21.1: In 26.x bindet renderpearl Ziele pro Render-Pass selbst; der
+	 * Aufruf (meist „Hauptziel zurück binden“ nach eigenem GL-Code) entfällt.
+	 */
+	default void bindWrite(boolean setViewport) {
+	}
 }
