@@ -1,0 +1,8 @@
+{
+  "feature": "hbm_m:hbm_worldgen",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

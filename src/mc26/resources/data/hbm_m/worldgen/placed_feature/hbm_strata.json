@@ -1,0 +1,8 @@
+{
+  "feature": "hbm_m:hbm_strata",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}
