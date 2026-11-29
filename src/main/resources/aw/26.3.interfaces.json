@@ -1,4 +1,7 @@
 {
+  "net/minecraft/client/gui/components/EditBox": [
+    "com/hbm_m/platform/legacy/client/LegacyEditBoxHooks"
+  ],
   "net/minecraft/world/level/block/state/BlockBehaviour": [
     "com/hbm_m/platform/legacy/LegacyBlockRemoval",
     "com/hbm_m/platform/legacy/LegacyBlockBehaviourHooks"
@@ -33,6 +36,15 @@
   ],
   "net/minecraft/world/item/crafting/Ingredient": [
     "com/hbm_m/platform/legacy/LegacyIngredientHooks"
+  ],
+  "net/minecraft/client/renderer/texture/AbstractTexture": [
+    "com/hbm_m/platform/legacy/client/render/LegacyGlTextureHooks"
+  ],
+  "com/mojang/blaze3d/pipeline/RenderTarget": [
+    "com/hbm_m/platform/legacy/client/render/LegacyRenderTargetHooks"
+  ],
+  "net/minecraft/client/renderer/texture/TextureManager": [
+    "com/hbm_m/platform/legacy/client/render/LegacyTextureManagerHooks"
   ],
   "net/minecraft/core/BlockPos": [
     "com/hbm_m/platform/legacy/LegacyBlockPosHooks"

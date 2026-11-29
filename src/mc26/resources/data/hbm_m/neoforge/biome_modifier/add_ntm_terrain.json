@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "hbm_m:terrain_crater",
+    "hbm_m:terrain_oil_bubble",
+    "hbm_m:terrain_bedrock_oil",
+    "hbm_m:terrain_sand_oil_bubble"
+  ],
+  "step": "raw_generation"
+}

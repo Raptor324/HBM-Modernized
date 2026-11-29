@@ -19,13 +19,18 @@
     "IngredientLegacyHooksMixin",
     "SingleItemRecipeLegacyHooksMixin",
     "TagValueInputAccessor",
-    "LevelChunkLegacyRemovalMixin"
+    "LevelChunkLegacyRemovalMixin",
+    "ImpactPlacedFeatureMixin"
   ],
   "client": [
     "client.EntityRendererNoCullingMixin",
     "client.BakedQuadLegacyHooksMixin",
     "client.SpecialModelWrapperContextMixin",
-    "client.KeyMappingLegacyHooksMixin"
+    "client.KeyMappingLegacyHooksMixin",
+    "client.AbstractTextureLegacyHooksMixin",
+    "client.RenderTargetLegacyHooksMixin",
+    "client.TextureManagerLegacyHooksMixin",
+    "client.EditBoxLegacyHooksMixin"
   ],
   "injectors": {
     "defaultRequire": 1

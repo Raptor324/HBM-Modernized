@@ -1,0 +1,21 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#minecraft:is_nether",
+  "spawners": [
+    {
+      "type": "hbm_m:entity_mob_phosgene_creeper",
+      "count": 1,
+      "weight": 5
+    },
+    {
+      "type": "hbm_m:entity_mob_volatile_creeper",
+      "count": 1,
+      "weight": 10
+    },
+    {
+      "type": "hbm_m:entity_mob_gold_creeper",
+      "count": 1,
+      "weight": 1
+    }
+  ]
+}

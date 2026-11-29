@@ -212,6 +212,9 @@ val mc26CompatExcludes = listOf(
 	// Zielt auf BlockState#onRemove (gibt es in 26.x nicht); der Contraption-Schutz ist ohne Create/Sable
 	// ohnehin unnötig. TODO(26.x): clearAllBlockEntities-Snapshot (CME-Schutz) separat nachziehen.
 	"com/hbm_m/mixin/LevelChunkSilentRemovalMixin.java",
+	"com/hbm_m/mixin/ImpactConfiguredFeatureMixin.java",
+	// Wärmebild-Vollshader: alte PostChain/RenderTarget-API; Platzhalter platform/legacy/client/HbmThermalHandler.
+	"com/hbm_m/powerarmor/overlay/HbmThermalHandler.java",
 	// GameTests: 26.x hat ein neues, datengetriebenes GameTest-System -> später portieren.
 	"com/hbm_m/test/**",
 	// Modellsystem „nur NMesh" (26.x): die alten IGeometryLoader/BakedModel-Klassen entfallen,
@@ -260,6 +263,15 @@ if (!isMc26) tasks.named<ProcessResources>("processResources") {
 	exclude("mixins.hbm_m.mc26.json", "aw/*.interfaces.json")
 }
 if (isMc26) tasks.named<ProcessResources>("processResources") {
+	// 26.x: keine Block-Carver mehr; Krater/Ölblasen laufen als Feature (src/mc26/resources: worldgen/feature,
+	// placed_feature, neoforge/biome_modifier/add_ntm_terrain.json). Die alten Carver-Daten hätten unbekannte Typen.
+	// Die übrigen Worldgen-Daten im 26er-Format erzeugt scripts/GenMc26WorldgenData.java nach src/mc26/resources;
+	// die alten Formate (configured_feature, forge/biome_modifier) entfallen, placed_feature/biome/processor_list nur aus mc26.
+	exclude("data/hbm_m/worldgen/configured_carver/**", "data/hbm_m/worldgen/configured_feature/**", "data/hbm_m/forge/biome_modifier/**")
+	val mc26Resources = rootProject.file("src/mc26/resources").toPath()
+	filesMatching(listOf("data/hbm_m/worldgen/placed_feature/**", "data/hbm_m/worldgen/biome/**", "data/hbm_m/worldgen/processor_list/**")) {
+		if (!file.toPath().startsWith(mc26Resources)) exclude()
+	}
 	doLast {
 		val toml = File(destinationDir, "META-INF/neoforge.mods.toml")
 		if (toml.exists() && !toml.readText().contains("mixins.hbm_m.mc26.json")) {
@@ -272,7 +284,7 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 				|| line.contains("\"client.SuperGlueSelectionOutlineMixin\"")
 				|| line.contains("\"client.LightTextureMixin\"")
 				|| line.contains("\"client.MixinPlayerModel\"") || line.contains("\"client.MixinItemInHandLayer\"")
-				|| line.contains("\"LevelChunkSilentRemovalMixin\"")) "" else line
+				|| line.contains("\"LevelChunkSilentRemovalMixin\"") || line.contains("\"ImpactConfiguredFeatureMixin\"")) "" else line
 		}
 	}
 }
