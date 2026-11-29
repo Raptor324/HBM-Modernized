@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * and flashes white like TNT minecart. The original referenced non-existent {@code LilBoy2.png}; port uses
  * the Little Boy model texture.
  */
+//? if <26.1 {
 public class RenderMinecartTest extends MinecartRenderer<EntityMinecartTest> {
 
     private static final SimpleObjModel boyModel = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/projectiles/lilboy1.obj"));
@@ -56,3 +57,14 @@ public class RenderMinecartTest extends MinecartRenderer<EntityMinecartTest> {
         ps.popPose();
     }
 }
+//?} else {
+/*// 26.x: Minecart-Inhalte laufen über submitMinecartContents mit Render-State (ohne Entity/Zündzeit).
+// TODO(26.x): Little-Boy-Modell und Zünd-Aufblähen über einen eigenen Render-State nachziehen; bis dahin der
+// Vanilla-Inhalt (TNT-Block) des TNT-Minecart-Layers.
+public class RenderMinecartTest extends MinecartRenderer {
+
+    public RenderMinecartTest(EntityRendererProvider.Context ctx) {
+        super(ctx, ModelLayers.TNT_MINECART);
+    }
+}
+*///?}

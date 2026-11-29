@@ -5,6 +5,7 @@ import com.hbm_m.blockentity.generic.LogicBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
+//? if <26.1
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,7 +32,10 @@ public class LogicBlockRenderer implements com.hbm_m.client.render.HbmBerBounds<
 
         if (logic.getLevel() != null) light = LevelRenderer.getLightColor(logic.getLevel(), logic.getBlockPos());
 
+        //? if <26.1 {
         dispatcher.getModelRenderer().renderModel(ps.last(), buffers.getBuffer(ItemBlockRenderTypes.getRenderType(state, false)), state,
                 dispatcher.getBlockModel(state), 1F, 1F, 1F, light, overlay);
+        //?} else
+        /*dispatcher.renderSingleBlock(state, ps, buffers, light, overlay);*/
     }
 }

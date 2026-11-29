@@ -52,6 +52,7 @@ public class RenderCreeperUniversal extends CreeperRenderer {
         return this;
     }
 
+    //? if <26.1 {
     @Override
     public ResourceLocation getTextureLocation(Creeper creeper) {
         return this.creeperTexture;
@@ -60,6 +61,16 @@ public class RenderCreeperUniversal extends CreeperRenderer {
     @Override
     protected void scale(Creeper creeper, PoseStack poseStack, float partialTick) {
         float swell = creeper.getSwelling(partialTick);
+    //?} else {
+    /*@Override
+    public ResourceLocation getTextureLocation(net.minecraft.client.renderer.entity.state.CreeperRenderState state) {
+        return this.creeperTexture;
+    }
+
+    @Override
+    protected void scale(net.minecraft.client.renderer.entity.state.CreeperRenderState state, PoseStack poseStack) {
+        float swell = state.swelling;
+    *///?}
         float flash = 1.0F + Mth.sin(swell * 100.0F) * swell * 0.01F;
 
         swell = Mth.clamp(swell, 0.0F, 1.0F);
