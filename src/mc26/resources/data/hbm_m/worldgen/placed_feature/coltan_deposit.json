@@ -1,0 +1,8 @@
+{
+  "feature": "hbm_m:coltan_deposit",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}
