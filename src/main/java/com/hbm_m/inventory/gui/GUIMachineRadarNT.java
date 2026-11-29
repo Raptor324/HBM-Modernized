@@ -172,9 +172,16 @@ public class GUIMachineRadarNT extends GuiInfoScreen<MachineRadarMenu> {
         if (heightMapTexture == null) {
             heightMapTexture = new DynamicTexture(new NativeImage(
                     MachineRadarBlockEntity.MAP_DIM, MachineRadarBlockEntity.MAP_DIM, true));
+            //? if <26.1 {
             heightMapTextureLocation = Minecraft.getInstance().getTextureManager().register(
                     "hbm_m_radar_heightmap_" + Integer.toHexString(System.identityHashCode(this)),
                     heightMapTexture);
+            //?} else {
+            /*// 26.x: register(String, DynamicTexture) entfällt, Schlüssel selbst bilden.
+            heightMapTextureLocation = ResourceLocation.fromNamespaceAndPath(com.hbm_m.lib.RefStrings.MODID,
+                    "dynamic/radar_heightmap_" + Integer.toHexString(System.identityHashCode(this)));
+            Minecraft.getInstance().getTextureManager().register(heightMapTextureLocation, heightMapTexture);
+            *///?}
         }
 
         boolean changed = !hasRenderedMap;

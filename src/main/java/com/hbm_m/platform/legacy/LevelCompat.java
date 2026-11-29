@@ -33,4 +33,15 @@ public final class LevelCompat {
 	public static float skyDarken(net.minecraft.world.level.Level level, float partialTick) {
 		return 1.0F - level.getSkyDarken() / 15.0F;
 	}
+
+	/**
+	 * {@code Level#getTimeOfDay(partialTick)} aus 1.21.1 (Himmelswinkel 0..1, 0 = Mittag). In 26.x ist der Sonnenwinkel
+	 * ein Umgebungsattribut in Grad ({@code SUN_ANGLE}); hier auf 0..1 zurückgerechnet. Der Teil-Tick entfällt.
+	 * Regel {@code mc26_time_of_day}.
+	 */
+	public static float getTimeOfDay(net.minecraft.world.level.Level level, float partialTick) {
+		float degrees = level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE);
+		float t = degrees / 360.0F;
+		return t - (float) Math.floor(t);
+	}
 }

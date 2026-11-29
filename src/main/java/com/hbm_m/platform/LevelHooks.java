@@ -101,8 +101,13 @@ public final class LevelHooks {
             java.util.List<net.minecraft.world.entity.Entity> entities, double size) {
         //? if forge {
         net.minecraftforge.event.ForgeEventFactory.onExplosionDetonate(level, explosion, entities, size);
-        //?} elif neoforge {
+        //?} elif neoforge && <26.1 {
         /*net.neoforged.neoforge.event.EventHooks.onExplosionDetonate(level, explosion, entities, size);
+        *///?} else {
+        /*// 26.x: das Event nimmt nur ServerExplosion und eine Blockliste (die Mod-Explosionen liefern keine).
+        if (explosion instanceof net.minecraft.world.level.ServerExplosion serverExplosion) {
+            net.neoforged.neoforge.event.EventHooks.onExplosionDetonate(level, serverExplosion, entities, new java.util.ArrayList<>());
+        }
         *///?}
     }
 

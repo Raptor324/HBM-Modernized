@@ -249,14 +249,17 @@ public final class ItemHooks {
     public static net.minecraft.world.food.FoodProperties.Builder addFoodEffect(
             net.minecraft.world.food.FoodProperties.Builder builder,
             Object effect, int duration, int amplifier, float probability) {
-        return builder.effect(() -> {
-            Object resolved = EffectHooks.resolve(effect);
-            //? if < 1.21.1 {
-            return new net.minecraft.world.effect.MobEffectInstance((net.minecraft.world.effect.MobEffect) resolved, duration, amplifier);
-            //?} else {
-            /*return new net.minecraft.world.effect.MobEffectInstance((net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) resolved, duration, amplifier);
-            *///?}
-        }, probability);
+        //? if < 1.21.1 {
+        return builder.effect(() -> new net.minecraft.world.effect.MobEffectInstance(
+                (net.minecraft.world.effect.MobEffect) EffectHooks.resolve(effect), duration, amplifier), probability);
+        //?} elif <26.1 {
+        /*return builder.effect(() -> new net.minecraft.world.effect.MobEffectInstance(
+                (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) EffectHooks.resolve(effect), duration, amplifier), probability);
+        *///?} else {
+        /*// 26.x: Essens-Effekte gehören zur CONSUMABLE-Komponente, nicht mehr zu FoodProperties.
+        // TODO(26.x): über Consumable.Builder#onConsume(ApplyStatusEffectsConsumeEffect) nachziehen.
+        return builder;
+        *///?}
     }
 
     /**
@@ -279,7 +282,17 @@ public final class ItemHooks {
         if (stack.isEmpty()) return 0;
         //? if forge {
         return Math.max(0, net.minecraftforge.common.ForgeHooks.getBurnTime(stack, net.minecraft.world.item.crafting.RecipeType.SMELTING));
-        //?} elif neoforge {
+        //?} elif neoforge && >=26.1 {
+        /*// 26.x: Brennzeit ist die Komponente COOKING_FUEL mit kontextabhängigem Wert (LootContext). Ohne Kontext lassen
+        // sich nur konstante Werte auflösen; sonst 0. TODO(26.x): mit Server-LootContext auflösen.
+        net.minecraft.world.item.component.CookingFuel fuel = stack.get(net.minecraft.core.component.DataComponents.COOKING_FUEL);
+        if (fuel == null) return 0;
+        try {
+            return Math.max(0, fuel.burnTime().get(null, 0));
+        } catch (RuntimeException e) {
+            return 0;
+        }
+        *///?} elif neoforge {
         /*int t = stack.getItem().getBurnTime(stack, net.minecraft.world.item.crafting.RecipeType.SMELTING);
         if (t < 0) {
             t = net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0);

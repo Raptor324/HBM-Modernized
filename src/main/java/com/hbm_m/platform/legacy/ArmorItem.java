@@ -80,4 +80,28 @@ public class ArmorItem extends Item {
 	public float getToughness() {
 		return material.value().toughness();
 	}
+
+	/** Platzhalter für {@code ArmorMaterial.Layer} aus 1.21.1 (Regel {@code mc26_armor_layer}). */
+	public static final class Layer {
+		private Layer() {
+		}
+	}
+
+	/**
+	 * Rüstungstextur im Stil von NeoForge 1.21.1 ({@code IItemExtension#getArmorTexture}). In 26.x kommt die Textur aus
+	 * dem Ausrüstungs-Asset ({@code assets/<ns>/equipment/<material>.json}); diese Methode wird dort noch nicht gefragt.
+	 * TODO(26.x): Ausrüstungs-Assets erzeugen bzw. über {@code IClientItemExtensions#getArmorTexture} anbinden.
+	 */
+	public net.minecraft.resources.Identifier getArmorTexture(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.Entity entity,
+			EquipmentSlot slot, Layer layer, boolean innerModel) {
+		return null;
+	}
+
+	/**
+	 * Anlege-Geräusch wie in 1.21.1. In 26.x spielt das Spiel das Geräusch der {@code EQUIPPABLE}-Komponente
+	 * (aus dem Material); Overrides ändern daran nichts. TODO(26.x): bei Bedarf über die Komponente setzen.
+	 */
+	public Holder<net.minecraft.sounds.SoundEvent> getEquipSound() {
+		return material.value().equipSound();
+	}
 }
