@@ -139,6 +139,15 @@ public abstract class PlatformRecipe implements net.minecraft.world.item.craftin
         return net.minecraft.core.NonNullList.create();
     }
 
+    // Alte Haken (1.21.1) für Mod-Code; Vanilla fragt sie in 26.x nicht mehr ab.
+    public String getGroup() {
+        return "";
+    }
+
+    public boolean canCraftInDimensions(int width, int height) {
+        return true;
+    }
+
     /^* PlatformRecipeSerializer (Regelfall) oder ein Vanilla-RecipeSerializer; Object, weil die Regel beide Fälle abdeckt. ^/
     public abstract Object getLegacySerializer();
 

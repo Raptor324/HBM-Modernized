@@ -6,7 +6,7 @@ import com.mojang.serialization.Codec;
 public final class NoneFeatureConfiguration {
 
 	public static final NoneFeatureConfiguration INSTANCE = new NoneFeatureConfiguration();
-	public static final Codec<NoneFeatureConfiguration> CODEC = Codec.unit(() -> INSTANCE);
+	public static final Codec<NoneFeatureConfiguration> CODEC = com.mojang.serialization.MapCodec.unitCodec(INSTANCE);
 
 	public NoneFeatureConfiguration() {
 	}

@@ -47,6 +47,11 @@ public abstract class LegacyCustomRecipe extends net.minecraft.world.item.crafti
 		return true;
 	}
 
+	/** Gibt es in 26.x nicht mehr (Rezeptbuch nutzt Displays); für bestehende Overrides. */
+	public ItemStack getResultItem(HolderLookup.Provider registries) {
+		return ItemStack.EMPTY;
+	}
+
 	/** Vanilla-{@code RecipeSerializer} oder {@code PlatformRecipeSerializer}. */
 	public abstract Object getLegacySerializer();
 

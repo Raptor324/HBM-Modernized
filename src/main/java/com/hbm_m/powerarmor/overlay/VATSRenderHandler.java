@@ -38,8 +38,15 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public class VATSRenderHandler {
 
     @SubscribeEvent
+    //? if <26.1 {
     public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?> event) {
         LivingEntity entity = event.getEntity();
+    //?} else {
+    /*public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?, ?> event) {
+        // 26.x: das Event trägt nur den Render-State; die Entity hängt LegacyLivingLayer an.
+        LivingEntity entity = event.getRenderState().getRenderData(com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer.ENTITY);
+        if (entity == null) return;
+    *///?}
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -93,10 +100,17 @@ public class VATSRenderHandler {
                 0xFFFFFF,
                 false,
                 mat,
+                //? if <26.1 {
                 event.getMultiBufferSource(),
                 Font.DisplayMode.NORMAL,
                 0,
                 event.getPackedLight()
+                //?} else {
+                /*event.getSubmitNodeCollector(),
+                Font.DisplayMode.NORMAL,
+                0,
+                event.getRenderState().lightCoords
+                *///?}
         );
 
         ps.popPose();

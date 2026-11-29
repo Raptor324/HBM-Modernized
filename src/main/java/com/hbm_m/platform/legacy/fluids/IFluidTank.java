@@ -5,6 +5,7 @@
 
 package com.hbm_m.platform.legacy.fluids;
 
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 /**
