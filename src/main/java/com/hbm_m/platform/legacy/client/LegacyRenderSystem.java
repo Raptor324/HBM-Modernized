@@ -88,6 +88,11 @@ public final class LegacyRenderSystem {
         vanillaShader = null;
     }
 
+    /** Aktueller Shader als Mod-{@link com.hbm_m.platform.legacy.client.render.ShaderInstance} (sonst {@code null}). */
+    public static com.hbm_m.platform.legacy.client.render.ShaderInstance getShaderInstance() {
+        return getShader() instanceof com.hbm_m.platform.legacy.client.render.ShaderInstance s ? s : null;
+    }
+
     public static Object getShader() {
         return shader != null ? shader.get() : null;
     }
@@ -280,7 +285,8 @@ public final class LegacyRenderSystem {
     }
 
     public static void colorMask(boolean r, boolean g, boolean b, boolean a) {
-        if (isOpenGl()) GlStateManager._colorMask((r ? 1 : 0) | (g ? 2 : 0) | (b ? 4 : 0) | (a ? 8 : 0));
+        if (isOpenGl()) GlStateManager ._colorMask( // Leerzeichen: sonst greift die _colorMask-Regel
+                (r ? 1 : 0) | (g ? 2 : 0) | (b ? 4 : 0) | (a ? 8 : 0));
     }
 
     public static void enablePolygonOffset() {
@@ -430,5 +436,13 @@ public final class LegacyRenderSystem {
     static {
         // Sicherstellen, dass die GL-Konstanten-Klassen gebunden sind (nur für IDE-Navigation).
         @SuppressWarnings("unused") int unusedBlend = GL14.GL_FUNC_ADD + GL11.GL_ONE;
+    }
+
+    /**
+     * {@code GameRenderer.getXxxShader()} als Rückfall-Shader: In 26.x gibt es keine globalen Vanilla-Shader-Objekte mehr
+     * (Pipelines). Liefert {@code null}; Aufrufer behandeln das wie „Shader noch nicht geladen“. Regel {@code mc26_game_renderer}.
+     */
+    public static com.hbm_m.platform.legacy.client.render.ShaderInstance vanillaShaderInstance(String gameRendererGetter) {
+        return null;
     }
 }

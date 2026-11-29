@@ -234,62 +234,92 @@ public final class GuiCompat {
     public static Pose pose(GuiGraphicsExtractor gx) {
         // Immediate-Mode-Aufrufer holen sich vorher die Pose: Kontext für LegacyGuiMesh merken.
         com.hbm_m.platform.legacy.client.render.LegacyGuiMesh.use(gx);
-        return new Pose(gx.pose());
+        Matrix3x2fStack stack = gx.pose();
+        Pose cached = lastPose;
+        // Gleiche GUI (Identität) und innerhalb eines eigenen pushPose: weiterverwenden, damit 3D-Anteile (z, Drehungen
+        // um x/y) zwischen mehreren pose(g)-Aufrufen erhalten bleiben. Sonst neu aus der 2D-Matrix starten.
+        if (cached == null || cached.stack != stack || cached.isEmpty()) {
+            cached = new Pose(stack);
+            lastPose = cached;
+        }
+        return cached;
     }
 
+    private static Pose lastPose;
+
     /**
-     * PoseStack-ähnliche Hülle um die 2D-Matrix ({@code Matrix3x2fStack}) von 26.x. z-Anteile von
-     * translate/scale werden ignoriert; {@code mulPose} wertet nur die Drehung um z aus.
+     * PoseStack-Hülle um die 2D-Matrix ({@code Matrix3x2fStack}) von 26.x. Jede Transformation geht an beide: die
+     * 2D-Matrix (z-Anteile entfallen, Drehungen nur um z) für GUI-Aufträge, und den geerbten 3D-{@link PoseStack}
+     * (gestartet mit der 2D-Matrix) für Welt-Renderer, die in der GUI zeichnen (Raketen-, Waffen-, Geister-Item-Vorschau
+     * über {@code LegacyClient.guiBufferSource}). Dadurch kann die GUI-Pose direkt als {@code PoseStack} übergeben werden.
      */
-    public static final class Pose {
+    public static final class Pose extends com.mojang.blaze3d.vertex.PoseStack {
         private final Matrix3x2fStack stack;
 
         Pose(Matrix3x2fStack stack) {
             this.stack = stack;
+            super.last().pose().set(matrix4(stack));
         }
 
         public Matrix3x2fStack matrix() {
             return stack;
         }
 
+        @Override
         public void pushPose() {
             stack.pushMatrix();
+            super.pushPose();
         }
 
+        @Override
         public void popPose() {
             stack.popMatrix();
+            super.popPose();
         }
 
+        @Override
         public void translate(double x, double y, double z) {
-            stack.translate((float) x, (float) y);
+            translate((float) x, (float) y, (float) z);
         }
 
         /** Ganzzahl-Variante: sonst ist {@code translate(int, int, int)} zwischen float/double mehrdeutig. */
         public void translate(int x, int y, int z) {
-            stack.translate(x, y);
+            translate((float) x, (float) y, (float) z);
         }
 
+        @Override
         public void translate(float x, float y, float z) {
             stack.translate(x, y);
+            super.translate(x, y, z);
         }
 
+        @Override
         public void scale(float x, float y, float z) {
             stack.scale(x, y);
+            super.scale(x, y, z);
         }
 
-        public void rotate(Quaternionf rotation) {
-            Vector3f euler = rotation.getEulerAnglesZYX(new Vector3f());
+        @Override
+        public void rotate(org.joml.Quaternionfc rotation) {
+            Vector3f euler = new Quaternionf(rotation).getEulerAnglesZYX(new Vector3f());
             stack.rotate(euler.z);
+            super.rotate(rotation);
         }
 
-        public Pose last() {
-            return this;
+        @Override
+        public void mulPose(org.joml.Matrix4fc m) {
+            stack.mul(new org.joml.Matrix3x2f(m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31()));
+            super.mulPose (m); // Leerzeichen: sonst greift die mulPose-Regel
         }
 
-        /** {@code pose().last().pose()} aus 1.21.1: die 2D-Matrix als {@link org.joml.Matrix4f} (für Immediate-Mode-Vertices). */
+        /** {@code pose().last().pose()} aus 1.21.1: die aktuelle Matrix (3D-Stapel, gestartet aus der 2D-Matrix). */
         public org.joml.Matrix4f pose() {
+            return super.last().pose();
+        }
+
+        private static org.joml.Matrix4f matrix4(Matrix3x2fStack s) {
             org.joml.Matrix4f m = new org.joml.Matrix4f();
-            m.m00(stack.m00()).m01(stack.m01()).m10(stack.m10()).m11(stack.m11()).m30(stack.m20()).m31(stack.m21());
+            m.m00(s.m00()).m01(s.m01()).m10(s.m10()).m11(s.m11()).m30(s.m20()).m31(s.m21());
             return m;
         }
     }

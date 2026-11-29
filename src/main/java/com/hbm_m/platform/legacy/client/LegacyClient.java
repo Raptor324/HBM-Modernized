@@ -104,4 +104,55 @@ public final class LegacyClient {
 
 	/** {@code gameRenderer.overlayTexture().teardownOverlayColor()}: siehe {@link #setupOverlayColor}. */
 	public static void teardownOverlayColor(Object minecraft) {}
+
+	/** Linienquader wie {@code LevelRenderer#renderLineBox} (1.21.1; in 26.x entfernt), Regel {@code mc26_line_box}. */
+	public static void renderLineBox(com.mojang.blaze3d.vertex.PoseStack poseStack, com.mojang.blaze3d.vertex.VertexConsumer consumer,
+			net.minecraft.world.phys.AABB box, float r, float g, float b, float a) {
+		renderLineBox(poseStack, consumer, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, r, g, b, a);
+	}
+
+	public static void renderLineBox(com.mojang.blaze3d.vertex.PoseStack poseStack, com.mojang.blaze3d.vertex.VertexConsumer consumer,
+			double minX, double minY, double minZ, double maxX, double maxY, double maxZ, float r, float g, float b, float a) {
+		com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
+		float x0 = (float) minX, y0 = (float) minY, z0 = (float) minZ;
+		float x1 = (float) maxX, y1 = (float) maxY, z1 = (float) maxZ;
+		// 12 Kanten, je zwei Eckpunkte mit Kantenrichtung als Normale (wie im Original)
+		edge(pose, consumer, x0, y0, z0, x1, y0, z0, r, g, b, a);
+		edge(pose, consumer, x0, y0, z0, x0, y1, z0, r, g, b, a);
+		edge(pose, consumer, x0, y0, z0, x0, y0, z1, r, g, b, a);
+		edge(pose, consumer, x1, y0, z0, x1, y1, z0, r, g, b, a);
+		edge(pose, consumer, x1, y1, z0, x0, y1, z0, r, g, b, a);
+		edge(pose, consumer, x0, y1, z0, x0, y1, z1, r, g, b, a);
+		edge(pose, consumer, x0, y1, z1, x0, y0, z1, r, g, b, a);
+		edge(pose, consumer, x0, y0, z1, x1, y0, z1, r, g, b, a);
+		edge(pose, consumer, x1, y0, z1, x1, y0, z0, r, g, b, a);
+		edge(pose, consumer, x0, y1, z1, x1, y1, z1, r, g, b, a);
+		edge(pose, consumer, x1, y0, z1, x1, y1, z1, r, g, b, a);
+		edge(pose, consumer, x1, y1, z0, x1, y1, z1, r, g, b, a);
+	}
+
+	private static void edge(com.mojang.blaze3d.vertex.PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer consumer,
+			float ax, float ay, float az, float bx, float by, float bz, float r, float g, float b, float a) {
+		float nx = Math.signum(bx - ax), ny = Math.signum(by - ay), nz = Math.signum(bz - az);
+		consumer.addVertex(pose, ax, ay, az).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(1.0F);
+		consumer.addVertex(pose, bx, by, bz).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(1.0F);
+	}
+
+	private static final java.util.Map<String, Integer> DYNAMIC_COUNTERS = new java.util.HashMap<>();
+
+	/**
+	 * {@code TextureManager#register(String, DynamicTexture)} aus 1.21.1 (in 26.x entfernt): vergibt
+	 * {@code minecraft:dynamic/<präfix>_<n>} wie das Original und meldet die Textur an. Regel {@code mc26_texture_misc}.
+	 */
+	public static Identifier registerDynamic(net.minecraft.client.renderer.texture.TextureManager manager, String prefix,
+			net.minecraft.client.renderer.texture.DynamicTexture texture) {
+		int n = DYNAMIC_COUNTERS.merge(prefix, 1, Integer::sum);
+		Identifier id = Identifier.withDefaultNamespace(String.format(java.util.Locale.ROOT, "dynamic/%s_%d", prefix, n));
+		manager.register(id, texture);
+		return id;
+	}
+
+	/** {@code GameRenderer#lightTexture().updateLightTexture(pt)}: in 26.x pflegt das Spiel die Lightmap selbst (Regel {@code mc26_game_renderer}). */
+	public static void updateLightTexture(float partialTick) {
+	}
 }

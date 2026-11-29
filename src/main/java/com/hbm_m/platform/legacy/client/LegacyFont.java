@@ -31,7 +31,8 @@ public final class LegacyFont {
 
 	public static int drawInBatch(Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow,
 			Matrix4f pose, Object buffers, Font.DisplayMode mode, int background, int light) {
-		SubmitNodeCollector collector = RecordingBufferSource.currentCollector();
+		// Aufrufer aus 26er-Events reichen den SubmitNodeCollector direkt statt eines MultiBufferSource durch.
+		SubmitNodeCollector collector = buffers instanceof SubmitNodeCollector direct ? direct : RecordingBufferSource.currentCollector();
 		if (collector != null) {
 			PoseStack stack = new PoseStack();
 			stack.last().pose().set(pose);
