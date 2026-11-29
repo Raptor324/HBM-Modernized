@@ -359,5 +359,9 @@ public final class ObjAtlasMesh {
         @Override public VertexConsumer setUv2(int u, int v) { return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { cur[5] = x; cur[6] = y; cur[7] = z; return this; }
         *///?}
+        //? if >=26.1 {
+        /*@Override public VertexConsumer setUv3(float u, float v) { return this; }
+        @Override public VertexConsumer setColor(int argb) { return this; }
+        *///?}
     }
 }

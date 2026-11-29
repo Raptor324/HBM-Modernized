@@ -16,8 +16,15 @@ public class NoloEntityRenderer extends FoxRenderer {
         super(context);
     }
 
+    //? if <26.1 {
     @Override
     public ResourceLocation getTextureLocation(Fox fox) {
         return NOLO_TEXTURE;
     }
+    //?} else {
+    /*@Override
+    public ResourceLocation getTextureLocation(net.minecraft.client.renderer.entity.state.FoxRenderState state) {
+        return NOLO_TEXTURE;
+    }
+    *///?}
 }

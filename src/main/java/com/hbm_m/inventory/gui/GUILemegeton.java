@@ -14,7 +14,10 @@ import net.minecraft.world.entity.player.Inventory;
 public class GUILemegeton extends AbstractContainerScreen<LemegetonMenu> {
 
     public static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/processing/gui_lemegeton.png");
+    //? if <26.1 {
     private static final Style GALACTIC = Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("alt"));
+    //?} else
+    /*private static final Style GALACTIC = Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ResourceLocation.withDefaultNamespace("alt")));*/
 
     public GUILemegeton(LemegetonMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);

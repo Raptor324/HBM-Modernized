@@ -141,6 +141,11 @@ public final class MissileRenderHelper {
         if (stack.isEmpty()) {
             return null;
         }
+        //? if >=26.1 {
+        /*// 26.x: keine gebackenen Item-Modelle mehr (Item-Definitionen); Aufrufer zeichnen dann nichts.
+        // TODO(26.x): Raketenmodell über NMeshPartRegistry statt über das Item-Modell auflösen.
+        return null;
+        *///?} else {
         BakedModel shaperModel = Minecraft.getInstance().getItemRenderer()
                 .getItemModelShaper()
                 .getItemModel(stack);
@@ -149,6 +154,7 @@ public final class MissileRenderHelper {
             return AbstractPartBasedRenderer.unwrapFabricForwardingModels(shaperModel);
         }
         return resolveBakedModel(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        //?}
     }
 
     @Nullable
@@ -156,6 +162,9 @@ public final class MissileRenderHelper {
         if (itemId == null) {
             return null;
         }
+        //? if >=26.1 {
+        /*return null;
+        *///?} else {
         var modelManager = Minecraft.getInstance().getModelManager();
         BakedModel itemModel = modelManager.getModel(new ModelResourceLocation(itemId, "inventory"));
         itemModel = AbstractPartBasedRenderer.unwrapFabricForwardingModels(itemModel);
@@ -171,6 +180,7 @@ public final class MissileRenderHelper {
             }
         }
         return itemModel;
+        //?}
     }
 
     /**

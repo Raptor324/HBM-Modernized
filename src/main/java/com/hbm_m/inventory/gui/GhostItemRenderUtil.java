@@ -154,7 +154,7 @@ public final class GhostItemRenderUtil {
                 inner.unsetDefaultColor();
             }
         };
-        //?} else {
+        //?} elif <26.1 {
             /*@Override
             public VertexConsumer addVertex(float x, float y, float z) {
                 return inner.addVertex(x, y, z);
@@ -191,6 +191,50 @@ public final class GhostItemRenderUtil {
                                     int light, int overlay, boolean readExistingColor) {
                 inner.putBulkData(matrix, quad, r, g, b, a * alpha, light, overlay, readExistingColor);
             }
+        };
+        *///?} else {
+            /*// 26.x: Quads laufen über die Standardmethoden (putBakedQuad -> addVertex/setColor); Alpha in setColor.
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+                return inner.addVertex(x, y, z);
+            }
+
+            @Override
+            public VertexConsumer setColor(int red, int green, int blue, int a) {
+                return inner.setColor(red, green, blue, (int) (a * alpha));
+            }
+
+            @Override
+            public VertexConsumer setColor(int argb) {
+                int a = (int) (((argb >>> 24) & 0xFF) * alpha);
+                return inner.setColor((a << 24) | (argb & 0xFFFFFF));
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+                return inner.setUv(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+                return inner.setUv1(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+                return inner.setUv2(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv3(float u, float v) {
+                return inner.setUv3(u, v);
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+                return inner.setNormal(x, y, z);
+            }
+            // setLineWidth ergänzt die Regel für anonyme VertexConsumer.
         };
         *///?}
     }
