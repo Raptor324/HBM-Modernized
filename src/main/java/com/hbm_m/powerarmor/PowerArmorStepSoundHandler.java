@@ -113,8 +113,11 @@ public final class PowerArmorStepSoundHandler {
 
         if (rl == null) return null;
 
+        //? if <26.1 {
         return level.registryAccess()
                 .registryOrThrow(net.minecraft.core.registries.Registries.SOUND_EVENT)
                 .get(rl);
+        //?} else
+        /*return level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.SOUND_EVENT).getValue(rl);*/
     }
 }

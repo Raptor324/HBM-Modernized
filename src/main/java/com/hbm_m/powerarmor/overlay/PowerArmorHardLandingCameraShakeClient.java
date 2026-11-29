@@ -43,7 +43,7 @@ public final class PowerArmorHardLandingCameraShakeClient {
 
         if (!onGround) {
             wasInAir = true;
-            maxFall = Math.max(maxFall, p.fallDistance);
+            maxFall = Math.max(maxFall, (float) p.fallDistance);
             return;
         }
 

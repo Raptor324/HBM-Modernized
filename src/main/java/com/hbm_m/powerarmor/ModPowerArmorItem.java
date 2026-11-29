@@ -178,7 +178,14 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
      * на "пустую" (PowerArmorEmptyModel), чтобы HumanoidArmorLayer не рисовал
      * ванильную текстуру поверх OBJ-слоёв.
      */
-    //? if neoforge {
+    //? if neoforge && >=26.1 {
+    /*// 26.x: ohne Ausrüstungs-Asset zeichnet der Vanilla-Rüstungslayer nichts; der Modelltausch entfällt.
+    public static net.neoforged.neoforge.client.extensions.common.IClientItemExtensions createNeoForgeClientExtensions() {
+        return new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+        };
+    }
+    *///?}
+    //? if neoforge && <26.1 {
     /*public static net.neoforged.neoforge.client.extensions.common.IClientItemExtensions createNeoForgeClientExtensions() {
         return new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             private PowerArmorEmptyModel model;
@@ -216,6 +223,7 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
     }
     *///?}
 
+    //? if <26.1 {
     private static void copyRotations(HumanoidModel<?> source, HumanoidModel<?> target) {
         target.head.copyFrom(source.head);
         target.body.copyFrom(source.body);
@@ -224,6 +232,7 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
         target.rightLeg.copyFrom(source.rightLeg);
         target.leftLeg.copyFrom(source.leftLeg);
     }
+    //?}
 
     //? if forge {
     @Override

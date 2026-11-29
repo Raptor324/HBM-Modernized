@@ -334,7 +334,7 @@ public final class PowerArmorHandlers {
         // === Обычный трекинг падения ===
         if (!onGround) {
             float prevMax = tag.getFloat(TAG_MAX_FALL);
-            float cur = player.fallDistance;
+            float cur = (float) player.fallDistance;
             if (cur > prevMax) tag.putFloat(TAG_MAX_FALL, cur);
             tag.putBoolean(TAG_WAS_IN_AIR, true);
             return;
