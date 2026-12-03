@@ -95,7 +95,8 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
         String tex = resolveArmorTextureName(stack, slot);
-        return MainRegistry.MOD_ID + ":textures/block/armor/" + tex + ".png";
+        // textures/armor/ enthaelt alle Power-Armor-Sets (block/armor nur die OBJ-Atlas-Kopien einiger Sets).
+        return MainRegistry.MOD_ID + ":textures/armor/" + tex + ".png";
     }
     //?}
 
@@ -122,13 +123,17 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
     private static String stripKnownArmorSuffix(String itemPath) {
         if (itemPath == null || itemPath.isBlank()) return "power_armor";
 
-        if (itemPath.endsWith("_helmet")) return itemPath.substring(0, itemPath.length() - "_helmet".length());
-        if (itemPath.endsWith("_chestplate")) return itemPath.substring(0, itemPath.length() - "_chestplate".length());
-        if (itemPath.endsWith("_leggings")) return itemPath.substring(0, itemPath.length() - "_leggings".length());
-        if (itemPath.endsWith("_boots")) return itemPath.substring(0, itemPath.length() - "_boots".length());
-
-        // Fallback: treat the whole path as a "prefix" if it doesn't match a known armor naming scheme.
-        return itemPath;
+        String prefix = itemPath;
+        // Original-IDs (ajro_plate, ajro_legs, bj_plate_jetpack) und die alten Port-IDs (_chestplate, _leggings).
+        for (String suffix : new String[] {"_helmet", "_plate_jetpack", "_chestplate", "_plate", "_leggings", "_legs", "_boots"}) {
+            if (itemPath.endsWith(suffix)) {
+                prefix = itemPath.substring(0, itemPath.length() - suffix.length());
+                break;
+            }
+        }
+        // DNT-Nano-Anzug: Items heissen dns_*, die Texturen dnt_*.
+        if (prefix.equals("dns")) return "dnt";
+        return prefix;
     }
 
     //? if forge {

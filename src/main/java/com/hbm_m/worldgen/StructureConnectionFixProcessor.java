@@ -90,6 +90,70 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
     }
 
     /**
+     * Issue #250/#253: Tueren aus den konvertierten 1.7.10-Vorlagen reparieren.
+     *
+     * <p>Der Konverter hat jede Tuerhaelfte einzeln aus ihrer Meta uebersetzt. In 1.7.10 steht in der unteren
+     * Haelfte nur Ausrichtung/offen, in der oberen nur Scharnier (Bit 0) und powered (Bit 1). Ergebnis in den NBT:
+     * untere Haelfte immer {@code hinge=left}, obere mit zufaelliger Ausrichtung - Doppeltueren oeffnen deshalb zur
+     * selben Seite. Manche Vorlagen (Silo) enthalten nur die untere Haelfte (1x1-Tueren).</p>
+     *
+     * <p>Hier kommen alle Bloecke eines Stuecks zusammen an, also auch beide Haelften. Wie Vanillas
+     * {@code DoorBlock.updateShape} bekommt jede Haelfte Ausrichtung/offen von unten und Scharnier/powered von oben;
+     * fehlt die obere Haelfte und ist dort Luft (oder nichts), wird sie ergaenzt. Die Zustaende sind hier noch
+     * unrotiert, das Gleichsetzen der Haelften ist aber drehungsunabhaengig.</p>
+     */
+    @Override
+    public List<StructureTemplate.StructureBlockInfo> finalizeProcessing(
+            net.minecraft.world.level.ServerLevelAccessor level, BlockPos offset, BlockPos pos,
+            List<StructureTemplate.StructureBlockInfo> original,
+            List<StructureTemplate.StructureBlockInfo> processed,
+            StructurePlaceSettings settings) {
+        Map<BlockPos, Integer> index = null;
+        List<StructureTemplate.StructureBlockInfo> out = null;
+
+        for (int i = 0; i < processed.size(); i++) {
+            StructureTemplate.StructureBlockInfo lowerInfo = processed.get(i);
+            BlockState lower = lowerInfo.state();
+            if (!(lower.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) continue;
+            if (lower.getValue(net.minecraft.world.level.block.DoorBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) continue;
+
+            if (index == null) {
+                index = new java.util.HashMap<>();
+                for (int k = 0; k < processed.size(); k++) index.put(processed.get(k).pos(), k);
+                out = new ArrayList<>(processed);
+            }
+
+            BlockPos upPos = lowerInfo.pos().above();
+            Integer upIdx = index.get(upPos);
+            BlockState up = upIdx != null ? out.get(upIdx).state() : null;
+
+            BlockState upper;
+            if (up != null && up.is(lower.getBlock())
+                    && up.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
+                lower = lower
+                        .setValue(net.minecraft.world.level.block.DoorBlock.HINGE, up.getValue(net.minecraft.world.level.block.DoorBlock.HINGE))
+                        .setValue(net.minecraft.world.level.block.DoorBlock.POWERED, up.getValue(net.minecraft.world.level.block.DoorBlock.POWERED));
+                upper = lower.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            } else if (up == null || up.isAir()) {
+                // nur die untere Haelfte in der Vorlage: obere ergaenzen
+                upper = lower.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            } else {
+                continue; // ueber der Tuer steht ein anderer Block - nichts anfassen
+            }
+
+            out.set(i, new StructureTemplate.StructureBlockInfo(lowerInfo.pos(), lower, lowerInfo.nbt()));
+            StructureTemplate.StructureBlockInfo upperInfo = new StructureTemplate.StructureBlockInfo(upPos, upper, null);
+            if (upIdx != null) {
+                out.set(upIdx, upperInfo);
+            } else {
+                index.put(upPos, out.size());
+                out.add(upperInfo);
+            }
+        }
+        return out != null ? out : processed;
+    }
+
+    /**
      * Вызывается из серверного тика (MainRegistry): обходит все измерения.
      */
     public static void tickIfReady(net.minecraft.server.MinecraftServer server) {

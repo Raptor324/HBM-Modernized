@@ -75,6 +75,13 @@ public final class MachineEngineRenderer {
                 return true;
             })
             .facing(ObjBerHelper::facing)
+            // Issue #228: dieselgen.json (frueher statisches Composite-Modell) verschiebt per Root-Transform
+            // schon um (0.5, 0, 0.5). Der Standard-Blocktransform verschiebt noch einmal um (0.5, 0, 0.5) -> das
+            // Modell lag einen halben Block diagonal neben dem Block. Drehung bleibt, Verschiebung wird zurueckgenommen.
+            .blockTransform((be, animator) -> {
+                animator.setupBlockTransform(ObjBerHelper.facing(be));
+                animator.translate(-0.5, 0.0, -0.5);
+            })
             .viewDistance(256)
             .itemParts("Generator", "Engine")
             .register();

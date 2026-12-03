@@ -101,6 +101,9 @@ public final class NMeshPartBakedModel implements BakedModel {
                 blockRenderType, itemRenderType, false);
     }
 
+    /** DEBUG #228 (temporaer): Modellname fuer die Bounds-Ausgabe im Konstruktor. */
+    public static final ThreadLocal<String> DEBUG_228 = new ThreadLocal<>();
+
     public NMeshPartBakedModel(List<BoundSubMesh> subMeshes, boolean flipV,
                                Transformation rootTransform, ItemTransforms transforms,
                                boolean shade, boolean ambientOcclusion, boolean cullFaces, int tintIndex,
@@ -113,6 +116,22 @@ public final class NMeshPartBakedModel implements BakedModel {
         // transform must be re-based (blockCenterToCorner) before it is applied to raw vertices.
         // Without this, rotated/translated models shift by the rotation-pivot delta in GUI/hand.
         this.rootTransform = rebaseCenterToCorner(rootTransform != null ? rootTransform : Transformation.identity());
+        // DEBUG #228 (temporaer): Eckpunkte nach dem Root-Transform
+        if (DEBUG_228.get() != null) {
+            float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+            Matrix4f m = new Matrix4f(this.rootTransform.getMatrix());
+            for (BoundSubMesh bsm : this.subMeshes) {
+                NMeshData.SubMesh sm = bsm.subMesh();
+                for (int c = 0; c < 8; c++) {
+                    Vector4f v = new Vector4f((c & 1) == 0 ? sm.minX : sm.maxX, (c & 2) == 0 ? sm.minY : sm.maxY, (c & 4) == 0 ? sm.minZ : sm.maxZ, 1f);
+                    m.transform(v);
+                    b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.min(b[2], v.z);
+                    b[3] = Math.max(b[3], v.x); b[4] = Math.max(b[4], v.y); b[5] = Math.max(b[5], v.z);
+                }
+            }
+            com.hbm_m.main.MainRegistry.LOGGER.info("[DEBUG228] {} rootIn={} baked x[{}..{}] y[{}..{}] z[{}..{}]", DEBUG_228.get(),
+                    rootTransform != null ? rootTransform.getMatrix() : "null", b[0], b[3], b[1], b[4], b[2], b[5]);
+        }
         this.transforms = transforms != null ? transforms : ItemTransforms.NO_TRANSFORMS;
         this.shade = shade;
         this.ambientOcclusion = ambientOcclusion;

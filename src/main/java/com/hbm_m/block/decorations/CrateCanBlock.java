@@ -51,6 +51,7 @@ public class CrateCanBlock extends Block {
         if (!level.isClientSide) {
             dropContents(level, pos);
             level.destroyBlock(pos, false);
+            com.hbm_m.block.generic.CrateBlocks.damageCrowbar(player.getItemInHand(hand), player, hand);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -22,11 +22,16 @@ public final class RecipeParseContext {
     /** Setzt den Kontext aus den Decoder-Ops; liefert den vorherigen Wert fuer {@link #restore}. */
     public static RegistryOps<JsonElement> push(DynamicOps<?> ops) {
         RegistryOps<JsonElement> previous = CURRENT.get();
-        if (ops instanceof RegistryOps<?> registryOps) {
+        //? if >= 1.21.1 {
+        /*if (ops instanceof RegistryOps<?> registryOps) {
             CURRENT.set(registryOps.withParent(JsonOps.INSTANCE));
         } else {
             CURRENT.remove();
         }
+        *///?} else {
+        // 1.20.1: RegistryOps#withParent gibt es nicht; push() wird dort auch nicht aufgerufen.
+        CURRENT.remove();
+        //?}
         return previous;
     }
 

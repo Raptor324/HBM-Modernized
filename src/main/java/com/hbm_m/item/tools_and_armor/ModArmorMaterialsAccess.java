@@ -110,6 +110,11 @@ public final class ModArmorMaterialsAccess {
     public static net.minecraft.world.item.Item.Properties armorProps(ModArmorMaterials m, ArmorItem.Type type) {
         return new net.minecraft.world.item.Item.Properties().durability(m.durabilityFor(type));
     }
+
+    /^* Setzt die Material-Haltbarkeit auf bereits vorhandene Properties (Aufruf in den Ruestungs-Konstruktoren). ^/
+    public static net.minecraft.world.item.Item.Properties withDurability(net.minecraft.world.item.Item.Properties props, ModArmorMaterials m, ArmorItem.Type type) {
+        return props.durability(m.durabilityFor(type));
+    }
     *///?} elif >=26.1 {
     /*// 26.x: ArmorMaterial ist ein Record ohne Registry (net.minecraft.world.item.equipment). Haltbarkeit, Schutz und
     // Attribute setzt Item.Properties#humanoidArmor (siehe platform/legacy/ArmorItem). Reparatur läuft über das Item-Tag
@@ -152,6 +157,10 @@ public final class ModArmorMaterialsAccess {
     public static net.minecraft.world.item.Item.Properties armorProps(ModArmorMaterials m, ArmorItem.Type type) {
         return new net.minecraft.world.item.Item.Properties();
     }
+
+    public static net.minecraft.world.item.Item.Properties withDurability(net.minecraft.world.item.Item.Properties props, ModArmorMaterials m, ArmorItem.Type type) {
+        return props;
+    }
     *///?}
 
     //? if forge {
@@ -162,6 +171,11 @@ public final class ModArmorMaterialsAccess {
     // On 1.20.1 the material supplies durability through getDurabilityForType.
     public static net.minecraft.world.item.Item.Properties armorProps(ModArmorMaterials m, ArmorItem.Type type) {
         return new net.minecraft.world.item.Item.Properties();
+    }
+
+    // 1.20.1: ArmorItem holt sich die Haltbarkeit selbst (defaultDurability).
+    public static net.minecraft.world.item.Item.Properties withDurability(net.minecraft.world.item.Item.Properties props, ModArmorMaterials m, ArmorItem.Type type) {
+        return props;
     }
     //?}
 }
