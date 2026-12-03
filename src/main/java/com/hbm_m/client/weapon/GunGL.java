@@ -360,6 +360,15 @@ public final class GunGL {
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.renderPart(modelLocation, part, pose());
     }
 
+    /**
+     * Zeichnet einen Teil ueber den Quad-Pfad statt ueber den Teil-VBO (gleiches Ergebnis wie mit
+     * {@code forceVanillaImmediatePath}). Fuer Teile, die im VBO-Pfad fehlerhaft erscheinen.
+     */
+    public static void renderPartImmediate(ResourceLocation modelLocation, String part) {
+        com.hbm_m.client.render.weapon.WeaponRenderRegistry.renderPartQuads(modelLocation, part, pose(), buffer(),
+                light(), overlay, r, g, b, a);
+    }
+
     public static void renderPart(SimpleObjModel model, String part) {
         if (model != null && model.getLocation() != null && com.hbm_m.client.render.weapon.WeaponRenderRegistry.hasPartRenderer(model.getLocation(), part)) {
             renderPart(model.getLocation(), part);

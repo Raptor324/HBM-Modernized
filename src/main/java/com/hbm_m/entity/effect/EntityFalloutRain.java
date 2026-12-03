@@ -565,6 +565,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             }
 
             boolean transformed = false;
+            // Issue #246: apiPos wird oben nur bedingt (und im Einsturz-Teil auf y+i) gesetzt. Ohne explizites
+            // set zeigte sie z.B. noch auf die Wasseroberflaeche, waehrend 'state' der Sand/Ton am Grund war ->
+            // Trinitit/Terrakotta landete schwebend im Wasser. Die Position muss zum geprueften Block gehoeren.
+            apiPos.set(x, y, z);
             for (FalloutConfigJSON.FalloutEntry entry : FalloutConfigJSON.entries) {
                 if (entry.eval(level, apiPos, state, distPercent, writer)) {
                     if (entry.isSolid()) depth++;
