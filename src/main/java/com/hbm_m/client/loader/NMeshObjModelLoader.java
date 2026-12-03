@@ -174,19 +174,8 @@ public class NMeshObjModelLoader implements IGeometryLoader<NMeshObjModelLoader.
             // Forge ObjModel.addQuads order (ObjModel.java:631): modelState rotation first,
             // then the JSON root transform; NMeshPartBakedModel re-bases center->corner at bake.
             Transformation rootTransform = modelState.getRotation().compose(context.getRootTransform());
-            // DEBUG #228 (temporaer)
-            String dbgName = String.valueOf(context.getModelName()) + " / " + modelLocation;
-            boolean dbg = dbgName.contains("dieselgen") || dbgName.contains("wood_burner");
-            if (dbg) {
-                NMeshPartBakedModel.DEBUG_228.set("nmesh_obj " + dbgName + " state=" + modelState.getRotation().getMatrix()
-                        + " ctxRoot=" + context.getRootTransform().getMatrix());
-            }
-            try {
-                return new NMeshPartBakedModel(bound, flipV, rootTransform, context.getTransforms(),
-                        shadeQuads, ao, automaticCulling, tintIndex, blockRt, itemRt, emissiveAmbient);
-            } finally {
-                if (dbg) NMeshPartBakedModel.DEBUG_228.remove();
-            }
+            return new NMeshPartBakedModel(bound, flipV, rootTransform, context.getTransforms(),
+                    shadeQuads, ao, automaticCulling, tintIndex, blockRt, itemRt, emissiveAmbient);
         }
 
         /**

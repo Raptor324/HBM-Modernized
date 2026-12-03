@@ -1460,32 +1460,7 @@ public class ClientSetup {
     // Ausgelagert, damit oben keine verschachtelten Stonecutter-Blöcke entstehen.
     //? if neoforge && <26.1 {
     /*private static void registerNeoBuiltinAliases(ModelEvent.RegisterGeometryLoaders event) {
-        // DEBUG #228 (temporaer): protokolliert den Root-Transform, den der Composite beim Backen sieht
-        record DebugComposite(net.neoforged.neoforge.client.model.CompositeModel inner, String raw)
-                implements net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry<DebugComposite> {
-            @Override
-            public net.minecraft.client.resources.model.BakedModel bake(net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext c, net.minecraft.client.resources.model.ModelBaker b,
-                    java.util.function.Function<net.minecraft.client.resources.model.Material, net.minecraft.client.renderer.texture.TextureAtlasSprite> s,
-                    net.minecraft.client.resources.model.ModelState st, net.minecraft.client.renderer.block.model.ItemOverrides o) {
-                if (String.valueOf(c.getModelName()).contains("wood_burner")) {
-                    MainRegistry.LOGGER.info("[DEBUG228] composite name={} json.transform={} ctxRoot={}", c.getModelName(), raw, c.getRootTransform().getMatrix());
-                }
-                return inner.bake(c, b, s, st, o);
-            }
-            @Override
-            public void resolveParents(java.util.function.Function<net.minecraft.resources.ResourceLocation, net.minecraft.client.resources.model.UnbakedModel> g,
-                    net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext c) {
-                inner.resolveParents(g, c);
-            }
-            @Override
-            public java.util.Set<String> getConfigurableComponentNames() {
-                return inner.getConfigurableComponentNames();
-            }
-        }
-        net.neoforged.neoforge.client.model.geometry.IGeometryLoader<DebugComposite> debugComposite = (json, ctx) ->
-                new DebugComposite(net.neoforged.neoforge.client.model.CompositeModel.Loader.INSTANCE.read(json, ctx),
-                        json.has("transform") ? json.get("transform").toString() : "<kein transform>");
-        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "composite"), debugComposite);
+        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "composite"), net.neoforged.neoforge.client.model.CompositeModel.Loader.INSTANCE);
         event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "obj"), net.minecraftforge.client.model.obj.ObjLoader.INSTANCE);
     }
     *///?} else if <26.1 {

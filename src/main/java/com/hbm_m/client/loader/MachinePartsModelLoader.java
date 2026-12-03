@@ -191,17 +191,8 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
                             TextureAtlasSprite sprite = mat != null ? spriteGetter.apply(mat) : null;
                             bound.add(new com.hbm_m.client.model.nmesh.NMeshPartBakedModel.BoundSubMesh(sm, sprite));
                         }
-                        // DEBUG #228 (temporaer)
-                        boolean dbg = String.valueOf(modelName).contains("dieselgen") || String.valueOf(modelName).contains("wood_burner");
-                        if (dbg) com.hbm_m.client.model.nmesh.NMeshPartBakedModel.DEBUG_228.set(
-                                "machine_parts " + modelName + " part=" + partName + " state=" + modelState.getRotation().getMatrix());
-                        BakedModel baked;
-                        try {
-                            baked = new com.hbm_m.client.model.nmesh.NMeshPartBakedModel(
-                                    bound, flipV, partContext.getRootTransform(), partContext.getTransforms());
-                        } finally {
-                            if (dbg) com.hbm_m.client.model.nmesh.NMeshPartBakedModel.DEBUG_228.remove();
-                        }
+                        BakedModel baked = new com.hbm_m.client.model.nmesh.NMeshPartBakedModel(
+                                bound, flipV, partContext.getRootTransform(), partContext.getTransforms());
                         bakedParts.put(partName, baked);
                         continue;
                     }

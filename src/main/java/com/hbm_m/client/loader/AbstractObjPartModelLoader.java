@@ -91,15 +91,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         }
         // Forge ObjModel.addQuads order: modelState rotation first, then the JSON root transform.
         Transformation root = modelState.getRotation().compose(partContext.getRootTransform());
-        // DEBUG #228 (temporaer)
-        boolean dbg = String.valueOf(partContext.getModelName()).contains("dieselgen");
-        if (dbg) NMeshPartBakedModel.DEBUG_228.set("objpart " + partContext.getModelName() + " part=" + partContext.visiblePartName());
-        try {
-            return new NMeshPartBakedModel(
-                    bound, flipV(), root, partContext.getTransforms());
-        } finally {
-            if (dbg) NMeshPartBakedModel.DEBUG_228.remove();
-        }
+        return new NMeshPartBakedModel(
+                bound, flipV(), root, partContext.getTransforms());
     }
 
     /**
