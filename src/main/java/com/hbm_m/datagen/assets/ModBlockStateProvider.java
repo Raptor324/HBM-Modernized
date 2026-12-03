@@ -6624,7 +6624,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile[] levels = new ModelFile[8];
         for (int i = 0; i < 8; i++) {
             int lo = i * 2, hi = lo + 2;
+            // Issue #236: ohne Parent fehlten die display-Transforms - als Item (Boden/Hand/GUI) in voller
+            // Blockgroesse und im Boden steckend. block/block liefert die Vanilla-Werte.
             var b = models().getBuilder(name + "_h" + i)
+                    .parent(models().getExistingFile(mcLoc("block/block")))
                     .texture("top", modLoc(top))
                     .texture("side", modLoc(side))
                     .texture("particle", modLoc(top))
