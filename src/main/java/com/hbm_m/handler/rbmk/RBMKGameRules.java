@@ -63,6 +63,9 @@ public class RBMKGameRules {
         REASIM_RANGE = GameRules.register("dialReasimRange",
                 GameRules.Category.MISC, GameRules.IntegerValue.create(10));
     }
+
+    /** Nur 26.x relevant (siehe dort); vor 26.1 registriert {@link #register()} direkt. */
+    public static void onRegisterEvent(Object registryKey) {}
     //?} else {
     /*// [26.x] GameRule<T> statt Key<Value>; registerBoolean/registerInteger tragen direkt in BuiltInRegistries.GAME_RULE ein.
     public static GameRule<Boolean> REASIM_BOILERS;
@@ -78,8 +81,13 @@ public class RBMKGameRules {
 
     private static boolean registered = false;
 
-    public static void register() {
-        if (registered) return;
+    // [26.x] BuiltInRegistries.GAME_RULE ist beim Mod-Konstruktor (MainRegistry.init) schon eingefroren
+    // ("Registry is already frozen"). Registriert wird daher im RegisterEvent fuer GAME_RULE
+    // (NeoForgeMainEvents#onRegister -> onRegisterEvent), waehrend NeoForge die Registries offen hat.
+    public static void register() {}
+
+    public static void onRegisterEvent(Object registryKey) {
+        if (!net.minecraft.core.registries.Registries.GAME_RULE.equals(registryKey) || registered) return;
         registered = true;
 
         REASIM_BOILERS = GameRules.registerBoolean("dial_reasim_boilers", GameRuleCategory.MISC, false);

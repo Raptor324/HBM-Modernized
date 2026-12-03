@@ -22,7 +22,11 @@
     "LevelChunkLegacyRemovalMixin",
     "ImpactPlacedFeatureMixin",
     "NormalCraftingRecipeAccessor",
-    "ShapedRecipeAccessor"
+    "ShapedRecipeAccessor",
+    "DeferredRegisterEntryIdMixin",
+    "BlockPropertiesAutoIdMixin",
+    "ItemPropertiesAutoIdMixin",
+    "HolderReferenceLazyComponentsMixin"
   ],
   "client": [
     "client.EntityRendererNoCullingMixin",

@@ -23,8 +23,12 @@ import net.minecraft.world.level.ItemLike;
  */
 public final class IngredientCompat {
 
-	/** Leeres Ingredient (keine Items); {@code isEmpty()} liefert {@code true}. */
-	public static final Ingredient EMPTY = Ingredient .of(HolderSet.<Item>direct());
+	/**
+	 * Leeres Ingredient (keine Items); {@code isEmpty()} liefert {@code true}. {@code Ingredient.of(leer)} wirft in 26.x
+	 * ("Ingredients can't be empty"); der NeoForge-Konstruktor fuer Custom-Ingredients prueft nicht und setzt
+	 * {@code values = HolderSet.empty()} - mit {@code null} entsteht so ein normales, leeres Ingredient.
+	 */
+	public static final Ingredient EMPTY = new Ingredient((net.neoforged.neoforge.common.crafting.ICustomIngredient) null);
 
 	private IngredientCompat() {}
 
@@ -37,19 +41,34 @@ public final class IngredientCompat {
 	}
 
 	public static Ingredient of(ItemLike... items) {
-		return Ingredient .of(items);
+		return items.length == 0 ? EMPTY : Ingredient .of(items);
 	}
 
 	public static Ingredient of(ItemStack... stacks) {
-		return Ingredient .of(Arrays.stream(stacks).filter(s -> !s.isEmpty()).map(ItemStack::getItem));
+		Item[] items = Arrays.stream(stacks).filter(s -> !s.isEmpty()).map(ItemStack::getItem).toArray(Item[]::new);
+		return items.length == 0 ? EMPTY : Ingredient .of(items);
 	}
 
+	/**
+	 * Beim Rezeptladen (26.x: Registry-Ladevorgang) sind die Item-Tags nur ueber die Registry-Ops verfuegbar,
+	 * {@code BuiltInRegistries.ITEM} hat sie dann noch nicht gebunden. Fehlt ein Tag ganz, wird {@link #EMPTY}
+	 * geliefert - ein einzelnes fehlendes Tag darf nicht das ganze Weltladen abbrechen.
+	 */
 	public static Ingredient of(TagKey<Item> tag) {
-		return Ingredient .of(BuiltInRegistries.ITEM.getOrThrow(tag));
+		var ops = com.hbm_m.platform.recipe.RecipeParseContext.current();
+		java.util.Optional<HolderSet.Named<Item>> set = ops != null
+				? ops.getter(net.minecraft.core.registries.Registries.ITEM).flatMap(getter -> getter.get(tag))
+				: BuiltInRegistries.ITEM.get(tag);
+		if (set.isPresent()) {
+			return Ingredient .of(set.get());
+		}
+		com.hbm_m.main.MainRegistry.LOGGER.debug("Recipe ingredient references missing item tag {}", tag);
+		// Nicht HolderSet.emptyNamed: das wirft bei jedem Zugriff auf den Inhalt
+		return EMPTY;
 	}
 
 	public static Ingredient of(HolderSet<Item> items) {
-		return Ingredient .of(items);
+		return items.isBound() && items.size() == 0 ? EMPTY : Ingredient .of(items);
 	}
 
 	/** Raster für {@code ShapedRecipePattern}: leere Felder ({@link #EMPTY} oder ohne Items) werden {@code Optional.empty()}. */
@@ -63,7 +82,8 @@ public final class IngredientCompat {
 
 	/** Alte Varianten mit {@code Stream<ItemStack>} bzw. {@code Stream<ItemLike>}. */
 	public static Ingredient of(Stream<?> values) {
-		return Ingredient .of(values.map(IngredientCompat::toItem).filter(i -> i != null));
+		Item[] items = values.map(IngredientCompat::toItem).filter(i -> i != null).toArray(Item[]::new);
+		return items.length == 0 ? EMPTY : Ingredient .of(items);
 	}
 
 	private static Item toItem(Object value) {

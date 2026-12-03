@@ -267,14 +267,20 @@ public class ClientSetup {
         // ColorHandlerRegistry сразу тянет Minecraft.getItemColors() → NPE, на dedicated
         // server клиентские классы вообще отсутствуют → NoClassDefFoundError. На реальном
         // клиенте оба вызова валидны — поэтому честный try/catch, а не проверка Env.
-        try {
-            ClientParticleHandler.init();
-            registerColors();
-            registerEntityRenderersCommon();
-        } catch (NullPointerException | NoClassDefFoundError e) {
-            MainRegistry.LOGGER.info("Skipping early client content: no client environment (datagen/dedicated server).");
-        }
+        // Jeder Schritt einzeln: scheitert einer (z.B. Farben), duerfen die Entity-Renderer nicht ausfallen -
+        // sonst NPE "renderer is null" beim ersten Rendern einer Mod-Entity.
+        runEarlyClientStep("particles", ClientParticleHandler::init);
+        runEarlyClientStep("colors", ClientSetup::registerColors);
+        runEarlyClientStep("entity renderers", ClientSetup::registerEntityRenderersCommon);
         MainRegistry.LOGGER.info("Registered early client content (particles, colors, entity renderers).");
+    }
+
+    private static void runEarlyClientStep(String name, Runnable step) {
+        try {
+            step.run();
+        } catch (NullPointerException | NoClassDefFoundError e) {
+            MainRegistry.LOGGER.warn("Skipping early client content '{}' (datagen/dedicated server?)", name, e);
+        }
     }
 
     /**

@@ -38,18 +38,45 @@ public final class ItemColors {
 		}
 	}
 
+	/**
+	 * Registriert wird im Mod-Konstruktor, also bevor die Items existieren - Supplier/ItemLike werden deshalb erst
+	 * beim ersten Farbaufruf (nach der Registrierung) aufgeloest.
+	 */
+	private static final java.util.List<Map.Entry<ItemColor, Object>> PENDING = new java.util.ArrayList<>();
+
 	private static void register(ItemColor color, Object item) {
+		synchronized (PENDING) {
+			PENDING.add(Map.entry(color, item));
+		}
+	}
+
+	private static void resolvePending() {
+		synchronized (PENDING) {
+			if (PENDING.isEmpty()) return;
+			for (Map.Entry<ItemColor, Object> e : PENDING) {
+				resolve(e.getKey(), e.getValue());
+			}
+			PENDING.clear();
+		}
+	}
+
+	private static void resolve(ItemColor color, Object item) {
 		if (item instanceof Object[] array) {
-			for (Object o : array) register(color, o);
+			for (Object o : array) resolve(color, o);
+		} else if (item instanceof Supplier<?> supplier) {
+			try {
+				resolve(color, supplier.get());
+			} catch (RuntimeException ex) {
+				// Item in dieser Version nicht registriert
+			}
 		} else if (item instanceof ItemLike like) {
 			COLORS.put(like.asItem(), color);
-		} else if (item instanceof Supplier<?> supplier) {
-			register(color, supplier.get());
 		}
 	}
 
 	/** Weiß (keine Tönung), wenn kein Handler registriert ist. */
 	public static int color(ItemStack stack, int tintIndex) {
+		resolvePending();
 		ItemColor color = COLORS.get(stack.getItem());
 		return color == null ? -1 : color.getColor(stack, tintIndex);
 	}

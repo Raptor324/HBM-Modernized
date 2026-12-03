@@ -18,6 +18,8 @@ public final class NeoForgeMainEvents {
 
     // Mod-Bus: alte Port-IDs als Alias auf die neuen IDs (Forge: MissingMappingsEvent.remap).
     public static void onRegister(RegisterEvent event) {
+        // 26.x: RBMK-Gamerules muessen hier rein (Registry ist im Mod-Konstruktor schon eingefroren); davor No-op.
+        com.hbm_m.handler.rbmk.RBMKGameRules.onRegisterEvent(event.getRegistryKey());
         if (event.getRegistryKey().equals(Registries.BLOCK)) {
             var reg = event.getRegistry(Registries.BLOCK);
             LegacyIds.MAP.forEach((from, to) -> reg.addAlias(

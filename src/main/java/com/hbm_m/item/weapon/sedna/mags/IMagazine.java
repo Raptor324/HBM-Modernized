@@ -57,9 +57,10 @@ public interface IMagazine<T> {
     int getAmountAfterReload(ItemStack stack);
 
     static void handleAmmoBag(@Nullable Container inventory, @Nullable BulletConfig config, int shotsFired) {
-        if (config != null && config.casingItem != null && !config.casingItem.isEmpty() && config.casingAmount > 0 && inventory instanceof Inventory inv) {
+        ItemStack casingItem = config != null ? config.getCasingItem() : null;
+        if (config != null && casingItem != null && !casingItem.isEmpty() && config.casingAmount > 0 && inventory instanceof Inventory inv) {
             for (ItemStack stack : inv.items) {
-                if (!stack.isEmpty() && stack.is(ModItems.CASING_BAG.get()) && ItemHeldInventory.pushCasing(stack, config.casingItem, 1F / config.casingAmount * 0.5F * shotsFired)) return;
+                if (!stack.isEmpty() && stack.is(ModItems.CASING_BAG.get()) && ItemHeldInventory.pushCasing(stack, casingItem, 1F / config.casingAmount * 0.5F * shotsFired)) return;
             }
         }
     }

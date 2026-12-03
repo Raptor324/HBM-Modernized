@@ -120,8 +120,9 @@ public class XFactoryFlamer {
         }
     }
 
-    private static ItemStack plateSteel(int n) {
-        return new ItemStack(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), n);
+    /** Lazy (Supplier): wird waehrend der Item-Registrierung uebergeben, ItemStack erst beim Zugriff. */
+    private static java.util.function.Supplier<ItemStack> plateSteel(int n) {
+        return () -> new ItemStack(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), n);
     }
 
     public static void init() {

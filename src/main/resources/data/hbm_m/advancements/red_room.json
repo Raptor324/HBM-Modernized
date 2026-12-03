@@ -18,5 +18,6 @@
     "opened_red_room": {
       "trigger": "minecraft:impossible"
     }
-  }
+  },
+  "parent": "hbm_m:hidden"
 }

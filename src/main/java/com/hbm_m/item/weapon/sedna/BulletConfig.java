@@ -53,8 +53,20 @@ public class BulletConfig implements Cloneable {
     public int id;
 
     public ComparableStack ammo;
-    public ItemStack casingItem;
+    // Lazy: BulletConfigs entstehen waehrend der Item-Registrierung (GunFactory), ItemStacks darf man in 26.x
+    // aber erst danach bauen ("Components not bound yet"). Darum Supplier, Stack beim ersten getCasingItem().
+    private Supplier<ItemStack> casingItemSupplier;
+    private ItemStack casingItem;
     public int casingAmount;
+
+    /** Huelsen-Gegenstand oder {@code null}, wenn keiner gesetzt ist. */
+    public ItemStack getCasingItem() {
+        if (casingItem == null && casingItemSupplier != null) {
+            casingItem = casingItemSupplier.get();
+            casingItemSupplier = null;
+        }
+        return casingItem;
+    }
     /** How much ammo is added to a standard mag when loading one item */
     public int ammoReloadCount = 1;
     public float velocity = 10F;
@@ -118,9 +130,11 @@ public class BulletConfig implements Cloneable {
     public BulletConfig setItem(ComparableStack ammo) {									this.ammo = ammo; return this; }
     public BulletConfig setItem(EnumAmmo ammo) {										this.ammo = new ComparableStack(WeaponItems.AMMO_STANDARD.get(ammo)); return this; }
     public BulletConfig setItem(EnumAmmoSecret ammo) {									this.ammo = new ComparableStack(WeaponItems.AMMO_SECRET.get(ammo)); return this; }
-    public BulletConfig setCasing(ItemStack item, int amount) {							this.casingItem = item; this.casingAmount = amount; return this; }
+    public BulletConfig setCasing(ItemStack item, int amount) {							this.casingItem = item; this.casingItemSupplier = null; this.casingAmount = amount; return this; }
+    /** Wie {@link #setCasing(ItemStack, int)}, aber erst beim ersten Zugriff gebaut (sicher waehrend der Registrierung). */
+    public BulletConfig setCasing(Supplier<ItemStack> item, int amount) {				this.casingItem = null; this.casingItemSupplier = item; this.casingAmount = amount; return this; }
     /** Original {@code setCasing(EnumCasingType, amount)}: Huelsen-Gegenstand {@code casing_<typ>}. */
-    public BulletConfig setCasing(EnumCasingType item, int amount) {					this.casingItem = item.stack(); this.casingAmount = amount; return this; }
+    public BulletConfig setCasing(EnumCasingType item, int amount) {					return setCasing(item::stack, amount); }
     public BulletConfig setReloadCount(int ammoReloadCount) {							this.ammoReloadCount = ammoReloadCount; return this; }
     public BulletConfig setVel(float velocity) {										this.velocity = velocity; return this; }
     public BulletConfig setSpread(float spread) {										this.spread = spread; return this; }

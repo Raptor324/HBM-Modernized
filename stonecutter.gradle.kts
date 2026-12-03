@@ -763,6 +763,18 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_widget_render") {
 		replace("""(?<![\w.])((?:this\.)?(?!super\b)[a-z]\w*(?:\[\w+\])?)\.render\((g|graphics|guiGraphics), (\w+), (\w+), (\w+)\)""", """$1.extractRenderState($2, $3, $4, $5)""", """(?<![\w.])((?:this\.)?(?!super\b)[a-z]\w*(?:\[\w+\])?)\.extractRenderState\((g|graphics|guiGraphics), (\w+), (\w+), (\w+)\)""", """$1.render($2, $3, $4, $5)""")
 	}
+	// Mixin-Ziele auf Screen#render(GuiGraphics,int,int,float): heißt in 26.x extractRenderState(GuiGraphicsExtractor,...)
+	// (z. B. LoadingScreenTipMixin auf LevelLoadingScreen/ConnectScreen).
+	replacements.regex(is26, "!mc26_mixin_screen_render") {
+		replace("""method = "render\(Lnet/minecraft/client/gui/GuiGraphics(?:Extractor)?;IIF\)V"""", """method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"""", """method = "extractRenderState\(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF\)V"""", """method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"""")
+		// GameRenderer#getNightVisionScale -> nightVisionScale (gleiche Signatur, statisch) - GameRendererMixin.
+		replace("""method = "getNightVisionScale\(""", """method = "nightVisionScale(""", """method = "nightVisionScale\(""", """method = "getNightVisionScale(""")
+		// Kamera-Zoom (getMaxZoom) wird in 26.x aus Camera#alignWithEntity statt #setup aufgerufen - CameraMixin.
+		replace("""method = "setup", (at = @At\(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom)""", """method = "alignWithEntity", $1""", """method = "alignWithEntity", (at = @At\(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom)""", """method = "setup", $1""")
+		// NeoForge 26.x: ClientPayloadHandler liegt jetzt in client.network (gleiche Methoden) - MixinClientPayloadHandlerMissingTile/Invoker.
+		replace("""net\.neoforged\.neoforge\.network\.handlers\.ClientPayloadHandler""", """net.neoforged.neoforge.client.network.ClientPayloadHandler""", """net\.neoforged\.neoforge\.client\.network\.ClientPayloadHandler""", """net.neoforged.neoforge.network.handlers.ClientPayloadHandler""")
+		replace("""Lnet/neoforged/neoforge/network/handlers/ClientPayloadHandler;""", """Lnet/neoforged/neoforge/client/network/ClientPayloadHandler;""", """Lnet/neoforged/neoforge/client/network/ClientPayloadHandler;""", """Lnet/neoforged/neoforge/network/handlers/ClientPayloadHandler;""")
+	}
 	// StructureProcessor#processBlock: 26.x übergibt statt (original, current) die Original-Position + current.
 	// "original" wird aus Position und aktuellem Zustand nachgebaut (Original-Zustand gibt es nicht mehr; Näherung).
 	replacements.regex(is26, "!mc26_process_block") {

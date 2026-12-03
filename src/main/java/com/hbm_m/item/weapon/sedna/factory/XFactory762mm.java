@@ -50,9 +50,12 @@ public class XFactory762mm {
     };
 
     /** Original {@code new ItemStack(ModItems.ingot_polymer, 2)}. */
-    private static ItemStack polymer(int count) {
-        ItemStack stack = ModMaterialItems.stack(ModMaterials.POLYMER, MaterialShape.INGOT, count);
-        return stack != null ? stack : ItemStack.EMPTY;
+    /** Lazy (Supplier): wird waehrend der Item-Registrierung uebergeben, ItemStack erst beim Zugriff. */
+    private static java.util.function.Supplier<ItemStack> polymer(int count) {
+        return () -> {
+            ItemStack stack = ModMaterialItems.stack(ModMaterials.POLYMER, MaterialShape.INGOT, count);
+            return stack != null ? stack : ItemStack.EMPTY;
+        };
     }
 
     public static void init() {

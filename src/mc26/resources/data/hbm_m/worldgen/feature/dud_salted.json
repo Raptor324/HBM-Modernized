@@ -1,4 +1,4 @@
 {
   "type": "minecraft:simple_block",
-  "to_place": "hbm_m:dud_salted"
+  "to_place": { "id": "hbm_m:dud_salted" }
 }

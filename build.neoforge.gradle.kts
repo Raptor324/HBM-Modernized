@@ -163,6 +163,10 @@ dependencies {
 
 	"compileOnly"("maven.modrinth:u6dRKJwZ:${prop("deps.jei")}")
 	"runtimeOnly"("maven.modrinth:u6dRKJwZ:${prop("deps.jei")}")
+	// JEI 31.x (MC 26) braucht zur Laufzeit die Bibliothek MezzConfig (Modrinth 7tEfOcA7).
+	if (!is1211) {
+		"runtimeOnly"("maven.modrinth:7tEfOcA7:${prop("deps.mezz_config")}")
+	}
 
 	// Jade (WAILA fork): плагин com.hbm_m.compat.jade (см. комментарий в build.forge.gradle.kts).
 	// Классы плагина грузит только сканер @WailaPlugin самого Jade — без Jade в рантайме
@@ -216,6 +220,19 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/mixin/client/MixinPlayerRendererHide.java",
 	"com/hbm_m/mixin/client/VertexBufferMixin.java",
 	"com/hbm_m/mixin/ChunkMapSaveMixin.java",
+	// BlockEntityRenderDispatcher#render(BE, pt, PoseStack, MultiBufferSource) gibt es in 26.x nicht mehr
+	// (tryExtractRenderState + submit(state, PoseStack, SubmitNodeCollector, CameraRenderState)).
+	// TODO(26.x): Nucleus-Dispatcher-Bypass auf submit/tryExtractRenderState portieren.
+	"com/hbm_m/mixin/client/MixinBlockEntityRenderDispatcher.java",
+	// ChunkMap#getChunks entfernt; ImpactWorldHandler nutzt in 26.x direkt das public Feld visibleChunkMap.
+	"com/hbm_m/mixin/ChunkMapAccessor.java",
+	// Himmels-/Wolkenfarben (getSkyDarken/getStarBrightness/getSkyColor/getCloudColor) laufen in 26.x ueber
+	// Environment-Attribute statt ClientLevel. TODO(26.x): Impact-Himmelsverdunkelung darauf portieren.
+	"com/hbm_m/mixin/client/ClientLevelImpactMixin.java",
+	// Ziele sind in 26.x nur noch Legacy-Platzhalter (platform/legacy ItemRenderer/ShaderInstance), nicht die
+	// echten Vanilla-Klassen. TODO(26.x): Template-Vorschau bzw. Shader-Zugriff auf die neue Render-API portieren.
+	"com/hbm_m/mixin/client/MixinItemRendererTemplatePreview.java",
+	"com/hbm_m/mixin/client/ShaderInstanceAccessor.java",
 	// Zielt auf BlockState#onRemove (gibt es in 26.x nicht); der Contraption-Schutz ist ohne Create/Sable
 	// ohnehin unnötig. TODO(26.x): clearAllBlockEntities-Snapshot (CME-Schutz) separat nachziehen.
 	"com/hbm_m/mixin/LevelChunkSilentRemovalMixin.java",
@@ -281,10 +298,54 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 	filesMatching(listOf("data/hbm_m/worldgen/placed_feature/**", "data/hbm_m/worldgen/biome/**", "data/hbm_m/worldgen/processor_list/**")) {
 		if (!file.toPath().startsWith(mc26Resources)) exclude()
 	}
+	// FletchingTable baut mixins.hbm_m.json aus der KSP-Liste aller @Mixin-Klassen neu auf. KSP sieht die
+	// sourceSets-Excludes nicht -> ausgeschlossene Mixins landen wieder in der Config ("mixin ... was not found").
+	// Darum nach dem Kopieren alle Einträge entfernen, deren Quelle in mc26CompatExcludes steht.
+	val excludedMixinPatterns = mc26CompatExcludes
+		.filter { it.startsWith("com/hbm_m/") && "mixin/" in it }
+		.map { pattern ->
+			Regex(pattern.split("**").joinToString(".*") { part ->
+				part.split("*").joinToString("[^/]*") { Regex.escape(it) }
+			} + if (pattern.endsWith(".java")) "" else ".*")
+		}
 	doLast {
 		val toml = File(destinationDir, "META-INF/neoforge.mods.toml")
 		if (toml.exists() && !toml.readText().contains("mixins.hbm_m.mc26.json")) {
 			toml.appendText("\n[[mixins]]\nconfig = \"mixins.hbm_m.mc26.json\"\n")
+		}
+
+		// 26.x: minecraft:chain heisst jetzt minecraft:iron_chain (sonst laedt z. B. hbm_m:non_occluding nicht).
+		File(destinationDir, "data").walkTopDown()
+			.filter { it.isFile && it.extension == "json" && it.invariantSeparatorsPath.contains("/tags/") }
+			.forEach { tag ->
+				val text = tag.readText()
+				if (text.contains("\"minecraft:chain\"")) tag.writeText(text.replace("\"minecraft:chain\"", "\"minecraft:iron_chain\""))
+			}
+
+		val mixinConfig = File(destinationDir, "mixins.hbm_m.json")
+		if (mixinConfig.exists()) {
+			@Suppress("UNCHECKED_CAST")
+			val json = groovy.json.JsonSlurper().parse(mixinConfig) as MutableMap<String, Any?>
+			val pkg = json["package"] as? String ?: "com.hbm_m.mixin"
+			fun isExcluded(entry: String): Boolean {
+				// Voll qualifizierte Einträge (z. B. com.hbm_m.platform.legacy.mixin.*) hängt FletchingTable aus
+				// fremden Paketen an; Mixin würde sie relativ zu "package" auflösen -> immer falsch. Die Legacy-Mixins
+				// sind bereits in mixins.hbm_m.mc26.json (eigenes package) registriert.
+				if (entry.startsWith("com.")) return true
+				val fqcn = "$pkg.$entry"
+				val path = fqcn.replace('.', '/') + ".java"
+				return excludedMixinPatterns.any { it.matches(path) }
+			}
+			val removed = sortedSetOf<String>()
+			for (key in listOf("mixins", "client", "server")) {
+				val list = json[key] as? List<*> ?: continue
+				val kept = list.filterIsInstance<String>().filterNot { isExcluded(it).also { ex -> if (ex) removed += it } }.distinct()
+				json[key] = kept
+			}
+			if (removed.isNotEmpty()) {
+				mixinConfig.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
+				logger.lifecycle("[mc26] ${removed.size} ausgeschlossene Mixins aus mixins.hbm_m.json entfernt: ${removed.joinToString()}")
+			}
 		}
 	}
 	filesMatching("mixins.hbm_m.json") {

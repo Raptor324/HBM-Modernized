@@ -162,8 +162,9 @@ public class XFactoryEnergy {
         }
     };
 
-    private static ItemStack polymer(int n) {
-        return new ItemStack(ModMaterialItems.item(ModMaterials.POLYMER, MaterialShape.INGOT), n);
+    /** Lazy (Supplier): wird waehrend der Item-Registrierung uebergeben, ItemStack erst beim Zugriff. */
+    private static java.util.function.Supplier<ItemStack> polymer(int n) {
+        return () -> new ItemStack(ModMaterialItems.item(ModMaterials.POLYMER, MaterialShape.INGOT), n);
     }
 
     public static void init() {

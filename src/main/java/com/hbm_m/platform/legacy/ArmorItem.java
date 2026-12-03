@@ -56,9 +56,26 @@ public class ArmorItem extends Item {
 	protected final Holder<ArmorMaterial> material;
 
 	public ArmorItem(Holder<ArmorMaterial> material, Type type, Item.Properties properties) {
-		super(properties.humanoidArmor(material.value(), type.modern()));
+		super(armorProperties(properties, material.value(), type.modern()));
 		this.material = material;
 		this.type = type;
+	}
+
+	/**
+	 * {@code humanoidArmor} ruft in 26.x {@code enchantable(enchantmentValue)} auf, das bei 0 wirft
+	 * ("Enchantment value must be positive"). Frueher hiess 0 "nicht verzauberbar" (z. B. FSB-Power-Armor):
+	 * dann mit Wert 1 aufbauen und die ENCHANTABLE-Komponente wieder entfernen (null entfernt sie).
+	 */
+	private static Item.Properties armorProperties(Item.Properties properties, ArmorMaterial material,
+			net.minecraft.world.item.equipment.ArmorType armorType) {
+		if (material.enchantmentValue() > 0) {
+			return properties.humanoidArmor(material, armorType);
+		}
+		ArmorMaterial enchantable = new ArmorMaterial(material.durability(), material.defense(), 1,
+				material.equipSound(), material.toughness(), material.knockbackResistance(),
+				material.repairIngredient(), material.assetId());
+		return properties.humanoidArmor(enchantable, armorType)
+				.component(net.minecraft.core.component.DataComponents.ENCHANTABLE, null);
 	}
 
 	public Type getType() {

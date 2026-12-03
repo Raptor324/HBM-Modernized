@@ -42,28 +42,111 @@ public final class RecipeHooks {
     public static Ingredient readIngredient(FriendlyByteBuf buf) {
         //? if < 1.21.1 {
         return Ingredient.fromNetwork(buf);
-        //?} else {
+        //?} elif <26.1 {
         /*return Ingredient.CONTENTS_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
+        *///?} else {
+        /*// 26.x: leere Zutaten (leere Slots, fehlende Tags) lassen sich nicht als Ingredient dekodieren
+        return Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf)
+                .orElse(com.hbm_m.platform.legacy.IngredientCompat.EMPTY);
         *///?}
     }
 
     public static void writeIngredient(FriendlyByteBuf buf, Ingredient ingredient) {
         //? if < 1.21.1 {
         ingredient.toNetwork(buf);
-        //?} else {
+        //?} elif <26.1 {
         /*Ingredient.CONTENTS_STREAM_CODEC.encode((net.minecraft.network.RegistryFriendlyByteBuf) buf, ingredient);
+        *///?} else {
+        /*boolean empty = ingredient == null || ingredient == com.hbm_m.platform.legacy.IngredientCompat.EMPTY || ingredient.isEmpty();
+        Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.encode((net.minecraft.network.RegistryFriendlyByteBuf) buf,
+                empty ? java.util.Optional.empty() : java.util.Optional.of(ingredient));
         *///?}
     }
 
     public static Ingredient ingredientFromJson(JsonElement json) {
         //? if < 1.21.1 {
         return Ingredient.fromJson(json);
-        //?} else {
+        //?} elif <26.1 {
         /*// На 1.21.1 Ingredient.CODEC ожидает тот же формат, что и 1.20.1: "item" / "tag".
         // Никакой нормализации не требуется — передаём JSON как есть.
         return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+        *///?} else {
+        /*return ingredientFromJson26(normalizeIngredientJson26(json));
         *///?}
     }
+
+    //? if >=26.1 {
+    /*// 26.x: Rezepte sind eine Registry. Tags kommen aus den Registry-Ops des Ladevorgangs (RecipeParseContext);
+    // fehlende Tags werden zu leeren Zutaten statt das ganze Weltladen abzubrechen. Listen mit Tags/Custom-Zutaten
+    // (Original: OreDict-Alternativen) werden zu neoforge:compound.
+    private static Ingredient ingredientFromJson26(JsonElement json) {
+        boolean plainItemList = json != null && json.isJsonArray() && json.getAsJsonArray().size() > 0;
+        if (plainItemList) {
+            for (JsonElement e : json.getAsJsonArray()) {
+                if (!e.isJsonPrimitive() || e.getAsString().startsWith("#")) { plainItemList = false; break; }
+            }
+        }
+        if (json != null && json.isJsonArray() && !plainItemList) {
+            java.util.List<Ingredient> children = new java.util.ArrayList<>();
+            for (JsonElement e : json.getAsJsonArray()) {
+                Ingredient child = ingredientFromJson26(e);
+                // Kein isEmpty(): Tags sind beim Registry-Laden noch nicht gebunden, Zugriff darauf wirft
+                if (child != com.hbm_m.platform.legacy.IngredientCompat.EMPTY) children.add(child);
+            }
+            if (children.isEmpty()) return com.hbm_m.platform.legacy.IngredientCompat.EMPTY;
+            if (children.size() == 1) return children.get(0);
+            return net.neoforged.neoforge.common.crafting.CompoundIngredient.of(children.toArray(Ingredient[]::new));
+        }
+        if (json != null && json.isJsonPrimitive() && json.getAsString().startsWith("#")) {
+            return com.hbm_m.platform.legacy.IngredientCompat.of(net.minecraft.tags.TagKey.create(
+                    net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(json.getAsString().substring(1))));
+        }
+        return Ingredient.CODEC.parse(RecipeParseContext.jsonOps(), json).getOrThrow();
+    }
+
+    // 26.x: Ingredient.CODEC nimmt nur noch "id", "#tag" oder ["id", ...]. Alte Objekte {"item"}/{"tag"} und
+    // c:partial_nbt (-> neoforge:components) werden hier umgeschrieben; "count" usw. lesen die Aufrufer selbst.
+    // Custom-Zutaten erkennt NeoForge 26.x am Schluessel "neoforge:ingredient_type" statt "type".
+    public static JsonElement normalizeIngredientJson26(JsonElement json) {
+        if (json == null) return null;
+        if (json.isJsonArray()) {
+            com.google.gson.JsonArray in = json.getAsJsonArray();
+            com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+            boolean allItems = true;
+            for (JsonElement e : in) {
+                JsonElement n = normalizeIngredientJson26(e);
+                out.add(n);
+                if (!(n.isJsonPrimitive() && !n.getAsString().startsWith("#"))) allItems = false;
+            }
+            if (out.size() == 1) return out.get(0);
+            // Gemischte Listen bleiben Listen; ingredientFromJson26 baut daraus neoforge:compound
+            return out;
+        }
+        if (!json.isJsonObject()) return json;
+        JsonObject o = json.getAsJsonObject();
+        String type = o.has("type") && o.get("type").isJsonPrimitive() ? o.get("type").getAsString()
+                : o.has("neoforge:ingredient_type") ? o.get("neoforge:ingredient_type").getAsString() : null;
+        if (type != null && type.endsWith(":partial_nbt") && o.has("item")) {
+            JsonObject comp = new JsonObject();
+            comp.addProperty("neoforge:ingredient_type", "neoforge:components");
+            comp.add("items", o.get("item"));
+            JsonObject components = new JsonObject();
+            if (o.has("nbt")) components.add("minecraft:custom_data", o.get("nbt"));
+            comp.add("components", components);
+            comp.addProperty("exhaustive", false);
+            return comp;
+        }
+        if (type == null && o.has("item")) return o.get("item");
+        if (type == null && o.has("tag")) return new com.google.gson.JsonPrimitive("#" + o.get("tag").getAsString());
+        if (type != null && o.has("type")) {
+            // Custom-Zutat (hbm_m:fluid_container, c:nbt, ...): Typ-Schluessel fuer NeoForge 26.x umbenennen
+            JsonObject copy = o.deepCopy();
+            copy.add("neoforge:ingredient_type", copy.remove("type"));
+            return copy;
+        }
+        return json;
+    }
+    *///?}
 
     public static JsonElement ingredientToJson(Ingredient ingredient) {
         //? if < 1.21.1 {
@@ -76,12 +159,35 @@ public final class RecipeHooks {
     public static ItemStack itemStackFromJson(JsonObject json) {
         //? if < 1.21.1 {
         return net.minecraft.world.item.crafting.ShapedRecipe.itemStackFromJson(json);
-        //?} else {
+        //?} elif >=26.1 {
+        /*return itemStackFromJson26(json);
+        *///?} else {
         /*// На 1.21.1 ItemStack.CODEC ожидает "id" вместо "item" (Data Components).
         // JSON-рецепты мода в формате 1.20.1 — нормализуем legacy-ключи перед парсингом.
         return ItemStack.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, normalizeLegacyItemStackJson(json)).getOrThrow();
         *///?}
     }
+
+    //? if >=26.1 {
+    /*// 26.x: Rezepte laden vor dem Binden der Item-Komponenten; ItemStack.CODEC lehnt das ab ("does not have
+    // components yet"). Darum ohne die Bound-Pruefung bauen - die Komponenten haengen per
+    // HolderReferenceLazyComponentsMixin nach dem Binden automatisch dran.
+    private static ItemStack itemStackFromJson26(JsonObject json) {
+        JsonObject n = normalizeLegacyItemStackJson(json);
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        // Alte Daten nutzen "minecraft:air" als "kein Output"; Item.CODEC lehnt Luft in 26.x ab
+        if (n.has("id") && n.get("id").isJsonPrimitive()
+                && ResourceLocation.parse(n.get("id").getAsString()).equals(ResourceLocation.parse("minecraft:air"))) {
+            return ItemStack.EMPTY;
+        }
+        var item = net.minecraft.world.item.Item.CODEC.parse(ops, n.get("id")).getOrThrow();
+        int count = n.has("count") ? n.get("count").getAsInt() : 1;
+        var patch = n.has("components")
+                ? net.minecraft.core.component.DataComponentPatch.CODEC.parse(ops, n.get("components")).getOrThrow()
+                : net.minecraft.core.component.DataComponentPatch.EMPTY;
+        return new ItemStack(item, count, patch);
+    }
+    *///?}
 
     //? if >= 1.21.1 {
 

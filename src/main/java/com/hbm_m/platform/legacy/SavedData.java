@@ -28,10 +28,30 @@ public abstract class SavedData extends net.minecraft.world.level.saveddata. Sav
 
 	/** {@code SavedDataStorage#computeIfAbsent(Factory, name)} aus 1.21.1. */
 	public static <T extends SavedData> T computeIfAbsent(SavedDataStorage storage, Factory<T> factory, String name) {
-		SavedDataType<T> type = new SavedDataType<>(Identifier.withDefaultNamespace(name), factory.constructor(),
+		SavedDataType<T> type = new SavedDataType<>(Identifier.withDefaultNamespace(toValidPath(name)), factory.constructor(),
 				CompoundTag.CODEC.xmap(tag -> factory.deserializer().apply(tag, com.hbm_m.platform.PlatformHooks.bestEffortProvider()),
 						data -> data.save(new CompoundTag(), com.hbm_m.platform.PlatformHooks.bestEffortProvider())),
 				factory.type());
 		return storage.computeIfAbsent(type);
+	}
+
+	/**
+	 * Alte Namen wie {@code impactData} sind in 26.x als Identifier-Pfad ungueltig (nur {@code [a-z0-9/._-]}).
+	 * camelCase wird zu snake_case, alles andere Unerlaubte zu {@code _}.
+	 */
+	static String toValidPath(String name) {
+		StringBuilder out = new StringBuilder(name.length() + 4);
+		for (int i = 0; i < name.length(); i++) {
+			char c = name.charAt(i);
+			if (Character.isUpperCase(c)) {
+				if (i > 0) out.append('_');
+				out.append(Character.toLowerCase(c));
+			} else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '.' || c == '_' || c == '-') {
+				out.append(c);
+			} else {
+				out.append('_');
+			}
+		}
+		return out.toString();
 	}
 }

@@ -45,7 +45,7 @@ public class ItemAmmoContainer extends Item implements ITooltipProvider {
 
         for (ItemStack inv : player.getInventory().items) {
             if (!inv.isEmpty() && inv.getItem() instanceof ItemGunBaseNT gun) {
-                if (!gun.defaultAmmo.isEmpty() && !(makeshift && gun.isDefaultExpensive)) stacks.add(inv);
+                if (!gun.getDefaultAmmo().isEmpty() &&!(makeshift && gun.isDefaultExpensive)) stacks.add(inv);
             }
         }
 
@@ -58,7 +58,7 @@ public class ItemAmmoContainer extends Item implements ITooltipProvider {
         for (int i = 0; i < maxGunCount && i < stacks.size(); i++) {
             ItemStack gunStack = stacks.get(i);
             ItemGunBaseNT gun = (ItemGunBaseNT) gunStack.getItem();
-            ItemStack ammo = gun.defaultAmmo.copy();
+            ItemStack ammo = gun.getDefaultAmmo().copy();
             if (makeshift) ammo.setCount((int) Math.ceil(ammo.getCount() / 2D));
             player.getInventory().add(ammo);
             if (!ammo.isEmpty()) player.drop(ammo, false);

@@ -40,7 +40,9 @@ public class TieredItem extends Item {
 
 	private static Item.Properties applyCommon(Tier tier, Item.Properties properties) {
 		ToolMaterial material = tier.toolMaterial();
-		return properties.durability(material.durability()).repairable(material.repairItems()).enchantable(material.enchantmentValue());
+		properties = properties.durability(material.durability()).repairable(material.repairItems());
+		// enchantable(0) wirft in 26.x; Wert 0 hiess frueher "nicht verzauberbar" (z. B. ItemCrucible).
+		return material.enchantmentValue() > 0 ? properties.enchantable(material.enchantmentValue()) : properties;
 	}
 
 	/** Wie {@code ToolMaterial#applySwordProperties}, aber ohne Attribute. */

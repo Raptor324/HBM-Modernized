@@ -30,7 +30,9 @@ public final class BeTypes {
 
         /** Das Argument (früher der DataFixer-Typ) wird ignoriert. */
         public BlockEntityType<T> build(Object ignoredDataType) {
-            return new BlockEntityType<>(factory, Set.of(blocks));
+            // Set.copyOf statt Set.of: der alte Builder hat doppelt uebergebene Bloecke toleriert
+            // (z. B. red_cable_box), Set.of wirft bei Duplikaten.
+            return new BlockEntityType<>(factory, Set.copyOf(java.util.Arrays.asList(blocks)));
         }
     }
 }

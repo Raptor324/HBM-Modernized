@@ -59,6 +59,8 @@ public abstract class PlatformRecipeSerializer<R extends Recipe<?>>
 
         @Override
         public <T> DataResult<R> decode(com.mojang.serialization.DynamicOps<T> ops, MapLike<T> input) {
+            // Registry-Ops (Tags/Items des Ladevorgangs) fuer die readJson-Parser bereitstellen
+            var previousContext = RecipeParseContext.push(ops);
             try {
                 T map = ops.createMap(input.entries());
                 // Recipes already load through JsonOps. Converting again walks arrays element by
@@ -71,6 +73,8 @@ public abstract class PlatformRecipeSerializer<R extends Recipe<?>>
                 // RecipeManager only surfaces the message, so log the cause with its stack trace.
                 com.hbm_m.main.MainRegistry.LOGGER.error("Failed to parse recipe", e);
                 return DataResult.error(() -> "Failed to parse recipe: " + e.getMessage());
+            } finally {
+                RecipeParseContext.restore(previousContext);
             }
         }
 

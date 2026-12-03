@@ -58,8 +58,19 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
     public static List<Item> secrets = new ArrayList<>();
     public List<ComparableStack> recognizedMods = new ArrayList<>();
 
-    public ItemStack defaultAmmo = ItemStack.EMPTY;
+    // Lazy: Waffen werden waehrend der Item-Registrierung gebaut, ItemStacks darf man in 26.x aber erst
+    // danach erzeugen ("Components not bound yet"). Darum nur Typ/Menge merken, Stack beim ersten Zugriff.
+    private EnumAmmo defaultAmmoType;
+    private int defaultAmmoAmount;
+    private ItemStack defaultAmmo;
     public boolean isDefaultExpensive = false;
+
+    public ItemStack getDefaultAmmo() {
+        if (defaultAmmo == null) {
+            defaultAmmo = defaultAmmoType == null ? ItemStack.EMPTY : new ItemStack(WeaponItems.ammo(defaultAmmoType), defaultAmmoAmount);
+        }
+        return defaultAmmo;
+    }
 
     public static final DecimalFormatSymbols SYMBOLS_US = new DecimalFormatSymbols(Locale.US);
     public static final DecimalFormat FORMAT_DMG = new DecimalFormat("#.##", SYMBOLS_US);
@@ -157,7 +168,9 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
     }
 
     public ItemGunBaseNT setDefaultAmmo(EnumAmmo ammo, int amount) {
-        this.defaultAmmo = new ItemStack(WeaponItems.ammo(ammo), amount);
+        this.defaultAmmoType = ammo;
+        this.defaultAmmoAmount = amount;
+        this.defaultAmmo = null;
         return this;
     }
 

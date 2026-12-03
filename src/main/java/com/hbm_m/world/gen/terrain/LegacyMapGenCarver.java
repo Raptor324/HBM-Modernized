@@ -76,7 +76,10 @@ public abstract class LegacyMapGenCarver extends com.hbm_m.platform.legacy.world
         net.minecraft.world.level.WorldGenLevel level = ctx.level();
         ChunkAccess chunk = level.getChunk(ctx.origin());
         ChunkPos pos = chunk.getPos();
-        Function<BlockPos, Holder<Biome>> biomeAccessor = level::getBiome;
+        // Start-Chunks liegen bis RANGE Chunks entfernt - ausserhalb der WorldGenRegion ("Requested chunk unavailable").
+        // Wie der alte Carver-biomeAccessor direkt aus der Biomquelle lesen; braucht keinen geladenen Chunk.
+        Function<BlockPos, Holder<Biome>> biomeAccessor =
+                p -> level.getUncachedNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2);
         net.minecraft.world.level.levelgen.WorldgenRandom random =
                 new net.minecraft.world.level.levelgen.WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(0L));
         for (int sx = pos.x() - RANGE; sx <= pos.x() + RANGE; sx++) {
