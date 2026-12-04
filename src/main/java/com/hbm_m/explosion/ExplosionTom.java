@@ -8,6 +8,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Gerald/Horizons' authentic crater shape (port of legacy {@code com.hbm.explosion.ExplosionTom}):
@@ -30,6 +31,8 @@ public class ExplosionTom {
     private int shell;
     private int leg;
     private int element;
+    private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 
     public ExplosionTom(int x, int y, int z, Level level, int rad) {
         this.posX = x;
@@ -108,7 +111,6 @@ public class ExplosionTom {
         int pZ = posZ + z;
         double distance = Math.sqrt((double) x * x + (double) z * z);
 
-        int y = level.getMaxBuildHeight();
         int terrain = 63;
 
         // Basic crater bowl shape, raised "peak ring" rim, then the outer crater rim.
@@ -116,12 +118,12 @@ public class ExplosionTom {
         double cB = cA + Math.pow(Math.E, -Math.pow(distance - 200, 2) / 400) * 13;
         int craterFloor = (int) (cB + Math.pow(Math.E, -Math.pow(distance - 500, 2) / 2000) * 37);
 
-        for (int i = level.getMaxBuildHeight(); i > level.getMinBuildHeight(); i--) {
-            BlockPos check = new BlockPos(pX, i, pZ);
-            if (i == craterFloor || !level.getBlockState(check).isAir()) {
-                y = i;
-                break;
-            }
+        // Same result as scanning down from the build limit for the first non-air block or the
+        // crater floor (whichever is higher), but one heightmap lookup instead of ~380 reads.
+        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pX, pZ) - 1;
+        int y = craterFloor < level.getMaxBuildHeight() ? Math.max(top, craterFloor) : top;
+        if (y <= level.getMinBuildHeight()) {
+            y = level.getMaxBuildHeight();
         }
 
         int height = terrain - 14;
@@ -134,20 +136,26 @@ public class ExplosionTom {
                 break;
             }
 
-            BlockPos pos = new BlockPos(pX, y, pZ);
             if (y <= craterFloor) {
-                level.setBlock(pos, ModBlocks.TEKTITE.get().defaultBlockState(), 2);
+                setIfChanged(this.cursor.set(pX, y, pZ), ModBlocks.TEKTITE.get().defaultBlockState());
             } else if (y > terrain + 1) {
                 if (distance < 500) {
                     clearMeltableNeighbors(pX, y, pZ);
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                    setIfChanged(this.cursor.set(pX, y, pZ), Blocks.AIR.defaultBlockState());
                 }
             } else if (distance < 500 || !com.hbm_m.api.space.SpaceApi.forkActive()) {
                 // E14 (Fork, nur mit Space-Addon): Lava-Bearbeitung ebenfalls nur bis 500 Bloecke Abstand
                 floodLavaNeighbors(pX, y, pZ);
-                level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2);
+                setIfChanged(this.cursor.set(pX, y, pZ), Blocks.LAVA.defaultBlockState());
             }
             y--;
+        }
+    }
+
+    /** Skips the write (and its client packet, light and neighbour updates) when nothing changes. */
+    private void setIfChanged(BlockPos pos, BlockState state) {
+        if (level.getBlockState(pos) != state) {
+            level.setBlock(pos, state, 2);
         }
     }
 
@@ -155,7 +163,7 @@ public class ExplosionTom {
         for (int i = -2; i < 3; i++) {
             for (int j = -2; j < 3; j++) {
                 for (int k = -2; k < 3; k++) {
-                    BlockPos pos = new BlockPos(x + i, y + j, z + k);
+                    BlockPos pos = this.neighbor.set(x + i, y + j, z + k);
                     if (isMeltable(level, pos)) {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                     }
@@ -167,7 +175,7 @@ public class ExplosionTom {
     private void floodLavaNeighbors(int x, int y, int z) {
         for (int i = -2; i < 3; i++) {
             for (int k = -2; k < 3; k++) {
-                BlockPos pos = new BlockPos(x + i, y, z + k);
+                BlockPos pos = this.neighbor.set(x + i, y, z + k);
                 BlockState state = level.getBlockState(pos);
                 if (state.is(Blocks.ICE) || state.getFluidState().is(FluidTags.WATER) || state.isAir()) {
                     level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2);

@@ -45,9 +45,40 @@ public class BlockMeteorMolten extends BlockOre {
         super.stepOn(world, pos, state, entity);
     }
 
+    /**
+     * Issue #277 (bewusste Abweichung vom Original): Mit Behutsamkeit droppt der Block sich selbst (Beutetabelle
+     * createSilkTouchOnlyTable) - dann entsteht keine Lava mehr. Sonst gab es Block UND Lava, im Wasser also
+     * jedes Mal zusaetzlich Obsidian. playerWillDestroy laeuft im selben Thread direkt vor destroy().
+     */
+    private static final ThreadLocal<Boolean> SILK_HARVEST = new ThreadLocal<>();
+
+    private static void rememberSilk(Level level, Player player) {
+        if (level.isClientSide) return;
+        ItemStack tool = player.getMainHandItem();
+        boolean silk = !player.isCreative() && !tool.isEmpty()
+                && com.hbm_m.platform.ItemHooks.getEnchantmentLevel(tool, level, "minecraft:silk_touch") > 0;
+        SILK_HARVEST.set(silk);
+    }
+
+    //? if < 1.21.1 {
+    @Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        rememberSilk(level, player);
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    //?} else {
+    /*@Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        rememberSilk(level, player);
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+    *///?}
+
     /** Original {@code onBlockDestroyedByPlayer}: auch im Kreativmodus, vor den Drops (Block#destroy). */
     @Override
     public void destroy(net.minecraft.world.level.LevelAccessor world, BlockPos pos, BlockState state) {
-        if (!world.isClientSide()) world.setBlock(pos, Blocks.LAVA.defaultBlockState(), 3);
+        boolean silk = Boolean.TRUE.equals(SILK_HARVEST.get());
+        SILK_HARVEST.remove();
+        if (!world.isClientSide() && !silk) world.setBlock(pos, Blocks.LAVA.defaultBlockState(), 3);
     }
 }
