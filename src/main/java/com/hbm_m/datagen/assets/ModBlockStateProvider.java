@@ -852,9 +852,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customObjBlockNoFacing(ModBlocks.REBAR);
         // Hand-written OBJ models existed, the blockstates never did: every barbed wire
         // block logged "missing model for variant" and rendered as the missing model.
-        customObjBlockNoFacing(ModBlocks.BARBED_WIRE);
-        customObjBlockNoFacing(ModBlocks.BARBED_WIRE_FIRE);
-        customObjBlockNoFacing(ModBlocks.BARBED_WIRE_POISON);
+        // FACING mitrotieren (Original: N/S und O/W um 90° versetzt), sonst liegt der Draht in Strukturen (Silo) quer
+        customObjBlock(ModBlocks.BARBED_WIRE);
+        customObjBlock(ModBlocks.BARBED_WIRE_FIRE);
+        customObjBlock(ModBlocks.BARBED_WIRE_POISON);
         customObjBlock(ModBlocks.BARBED_WIRE_WITHER);
         customObjBlock(ModBlocks.BARBED_WIRE_RAD);
 
@@ -3559,17 +3560,17 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // cx: (east|west) and not(north|south|up|down)
         dcb.part().modelFile(models().getExistingFile(modLoc("block/bomb/det_cord_cx"))).addModel()
             .nestedGroup().useOr().condition(dcE, true).condition(dcW, true).end()
-            .nestedGroup().useOr().condition(dcN, false).condition(dcS, false).condition(dcU, false).condition(dcD, false).end()
+            .nestedGroup().condition(dcN, false).condition(dcS, false).condition(dcU, false).condition(dcD, false).end()
             .end();
         // cy: (up|down) and not(east|west|north|south)
         dcb.part().modelFile(models().getExistingFile(modLoc("block/bomb/det_cord_cy"))).addModel()
             .nestedGroup().useOr().condition(dcU, true).condition(dcD, true).end()
-            .nestedGroup().useOr().condition(dcE, false).condition(dcW, false).condition(dcN, false).condition(dcS, false).end()
+            .nestedGroup().condition(dcE, false).condition(dcW, false).condition(dcN, false).condition(dcS, false).end()
             .end();
         // cz: (north|south) and not(east|west|up|down)
         dcb.part().modelFile(models().getExistingFile(modLoc("block/bomb/det_cord_cz"))).addModel()
             .nestedGroup().useOr().condition(dcN, true).condition(dcS, true).end()
-            .nestedGroup().useOr().condition(dcE, false).condition(dcW, false).condition(dcU, false).condition(dcD, false).end()
+            .nestedGroup().condition(dcE, false).condition(dcW, false).condition(dcU, false).condition(dcD, false).end()
             .end();
         // core: not(cx|cy|cz) == AND of the three negated axis-corner groups (verified: 55 of 64 states, exactly the json's OR-list)
         dcb.part().modelFile(models().getExistingFile(modLoc("block/bomb/det_cord_core"))).addModel()
@@ -6624,7 +6625,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile[] levels = new ModelFile[8];
         for (int i = 0; i < 8; i++) {
             int lo = i * 2, hi = lo + 2;
-            var b = models().getBuilder(name + "_h" + i)
+            // Parent block/block: liefert die Display-Transforms (GUI/Hand/Boden) wie bei Falltueren;
+            // ohne Parent war das Item riesig und im Inventar fast unsichtbar (Issue #266).
+            var b = models().withExistingParent(name + "_h" + i, mcLoc("block/block"))
                     .texture("top", modLoc(top))
                     .texture("side", modLoc(side))
                     .texture("particle", modLoc(top))
@@ -6793,8 +6796,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
         builder.part().modelFile(sideAlt).addModel().condition(s2, true).end();
         builder.part().modelFile(side).rotationY(90).addModel().condition(e, true).end();
         builder.part().modelFile(sideAlt).rotationY(90).addModel().condition(w, true).end();
-        // Столб отображается, если POST == true
-        builder.part().modelFile(post).addModel().condition(com.hbm_m.block.generic.BlockMetalFence.POST, true).end();
+        // Столб отображается, если POST == true. Beim fence_metal_post immer: Strukturen setzen den
+        // Block ohne Form-Update mit post=false, dann war der Pfosten unsichtbar (Issue #223).
+        if (block instanceof com.hbm_m.block.generic.BlockMetalFence f && f.isForcePost()) {
+            builder.part().modelFile(post).addModel().end();
+        } else {
+            builder.part().modelFile(post).addModel().condition(com.hbm_m.block.generic.BlockMetalFence.POST, true).end();
+        }
     }
 
     private void axisBlockWithItem(Block block, String side, String end) {

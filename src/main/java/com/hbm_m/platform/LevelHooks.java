@@ -68,10 +68,18 @@ public final class LevelHooks {
      */
     public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
                                                                     net.minecraft.world.level.ClipContext.Fluid fluid) {
+        return clipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid);
+    }
+
+    /** Ray context без сущности с произвольным типом формы блока (COLLIDER/OUTLINE/VISUAL). */
+    public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
+                                                                    net.minecraft.world.level.ClipContext.Block block,
+                                                                    net.minecraft.world.level.ClipContext.Fluid fluid) {
         //? if < 1.21.1 {
-        return new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid, (net.minecraft.world.entity.Entity) null);
+        return new net.minecraft.world.level.ClipContext(from, to, block, fluid, (net.minecraft.world.entity.Entity) null);
         //?} else {
-        /*return new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid,
+        /*// 1.21.1: CollisionContext.of(null) кидает NPE — нужна перегрузка с CollisionContext.empty().
+        return new net.minecraft.world.level.ClipContext(from, to, block, fluid,
                 net.minecraft.world.phys.shapes.CollisionContext.empty());
         *///?}
     }

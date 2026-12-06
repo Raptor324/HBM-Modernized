@@ -154,9 +154,13 @@ public final class GunClientHooks {
 
         float pitch = player.getXRot();
         float yaw = player.getYRot();
-        ItemGunBaseNT.offsetVertical += kickV;
+        // Nur den Teil des Kicks merken, der wirklich angewendet wurde: an der Blickgrenze (-90/90)
+        // wird der Pitch geklemmt, die Rebound-Feder zog sonst den vollen Kick wieder nach unten
+        // und man schaute nach dem Schuss tiefer als vorher (Issue #268).
+        float kicked = Mth.clamp(pitch - kickV, -90.0F, 90.0F);
+        ItemGunBaseNT.offsetVertical += pitch - kicked;
         ItemGunBaseNT.offsetHorizontal += kickH;
-        pitch -= kickV;
+        pitch = kicked;
         yaw -= kickH;
 
         ItemGunBaseNT.recoilVertical *= decayStep;

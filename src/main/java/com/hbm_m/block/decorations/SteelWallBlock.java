@@ -46,10 +46,13 @@ public class SteelWallBlock extends Block implements IToolable {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction clicked = ctx.getClickedFace();
+        // FACING = Seite, an der die Platte im Block liegt. An einer Wand muss sie an der
+        // angeklickten Wand anliegen (Gegenrichtung der Klickflaeche), nicht frei auf der
+        // abgewandten Seite schweben (Issue #276). Auf dem Boden: Seite, auf die man blickt.
         if (clicked.getAxis().isHorizontal()) {
-            return defaultBlockState().setValue(FACING, clicked);
+            return defaultBlockState().setValue(FACING, clicked.getOpposite());
         }
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
     }
 
     @Override

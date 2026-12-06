@@ -83,7 +83,7 @@ public class EntityParasiteMaggot extends Monster {
         if (pathToEntity != null && getNavigation().getPath() != pathToEntity) {
             // Alte KI: Grundfaktor 0,1, Vorwaertsanteil = Geschwindigkeitswert (hoechstens 1)
             double attr = getAttributeValue(Attributes.MOVEMENT_SPEED);
-            getNavigation().moveTo(pathToEntity, attr > 0 ? 0.1D * Math.min(1D, attr) / attr : 0);
+            getNavigation().moveTo(pathToEntity, com.hbm_m.entity.mob.glyphid.EntityGlyphid.legacySpeedMod(attr));
         }
         if (getNavigation().isDone()) pathToEntity = null;
     }

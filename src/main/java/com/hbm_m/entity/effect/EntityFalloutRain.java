@@ -533,6 +533,11 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             BlockState state = ed.getState(x, y, z);
 
             if (state.isAir() || state.is(fallout)) continue;
+            // Fluessigkeiten (Wasser/Lava) sind fuer den Fallout durchsichtig wie im Original
+            // (Material.water war kein "replaceable"). In 1.20+ steckt Wasser im Tag
+            // #minecraft:replaceable, die Regel "REPLACEABLE -> Luft" hat Ozeane ausgehoehlt und
+            // Trinitit/Terrakotta an die Wasseroberflaeche gebracht (Issue #246).
+            if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) continue;
 
             if (state.is(ModBlocks.VOLCANO_CORE.get())) {
                 ed.set(x, y, z, ModBlocks.VOLCANO_RAD_CORE.get().defaultBlockState()

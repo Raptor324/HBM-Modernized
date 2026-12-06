@@ -58,6 +58,11 @@ public class ChargerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // Wie das Original: an einer Wand zeigt die Front von der angeklickten Wand weg (Issue #261).
+        net.minecraft.core.Direction clicked = context.getClickedFace();
+        if (clicked.getAxis().isHorizontal()) {
+            return this.defaultBlockState().setValue(FACING, clicked);
+        }
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
@@ -65,10 +70,12 @@ public class ChargerBlock extends BaseEntityBlock {
         if (!state.hasProperty(FACING)) return SHAPE_FREE;
 
         return switch (state.getValue(FACING)) {
-            case NORTH -> SHAPE_NORTH;
-            case SOUTH -> SHAPE_SOUTH;
-            case EAST  -> SHAPE_EAST;
-            case WEST  -> SHAPE_WEST;
+            // Das Modell (charger_static.obj, ungedreht = FACING north) liegt an der Suedkante, also
+            // an der Rueckseite; die Hitbox muss dort liegen, sonst ist sie zum Modell versetzt (Issue #261).
+            case NORTH -> SHAPE_SOUTH;
+            case SOUTH -> SHAPE_NORTH;
+            case EAST  -> SHAPE_WEST;
+            case WEST  -> SHAPE_EAST;
             default    -> SHAPE_FREE;
         };
     }

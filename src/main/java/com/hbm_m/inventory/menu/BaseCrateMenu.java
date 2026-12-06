@@ -141,6 +141,22 @@ public abstract class BaseCrateMenu extends AbstractContainerMenu {
         this.heldCrate = stack;
     }
 
+    /**
+     * Original {@code ContainerCrateBase}: die aus der Hand geoeffnete Kiste ist im eigenen Inventar
+     * gesperrt. Sonst laesst sie sich per Shift-Klick/Ziehen/Zifferntaste in sich selbst legen und
+     * loescht dabei Kiste und Inhalt (Issue #240).
+     */
+    @Override
+    public void clicked(int slotId, int button, @NotNull net.minecraft.world.inventory.ClickType clickType, @NotNull Player player) {
+        if (heldCrate != null) {
+            if (slotId >= 0 && slotId < slots.size() && slots.get(slotId).getItem() == heldCrate) return;
+            if (clickType == net.minecraft.world.inventory.ClickType.SWAP
+                    && button >= 0 && button < player.getInventory().getContainerSize()
+                    && player.getInventory().getItem(button) == heldCrate) return;
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
     @Override
     public void removed(@NotNull Player player) {
         super.removed(player);

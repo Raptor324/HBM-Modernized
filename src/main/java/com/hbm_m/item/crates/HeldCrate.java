@@ -197,7 +197,7 @@ public final class HeldCrate {
         else stack.addTagElement("BlockEntityTag", tag);
         //?} else {
         /*if (tag.isEmpty()) stack.remove(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
-        else stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        else com.hbm_m.platform.BlockEntityItemData.writeBack(stack, tag); // behaelt die Pflicht-"id" (Issue #220)
         *///?}
     }
 

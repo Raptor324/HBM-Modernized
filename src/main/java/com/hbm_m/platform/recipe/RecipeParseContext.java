@@ -23,7 +23,12 @@ public final class RecipeParseContext {
     public static RegistryOps<JsonElement> push(DynamicOps<?> ops) {
         RegistryOps<JsonElement> previous = CURRENT.get();
         if (ops instanceof RegistryOps<?> registryOps) {
-            CURRENT.set(registryOps.withParent(JsonOps.INSTANCE));
+            //? if < 1.21.1 {
+            // 1.20.1 kennt RegistryOps#withParent nicht; push() wird dort ohnehin nicht aufgerufen
+            CURRENT.remove();
+            //?} else {
+            /*CURRENT.set(registryOps.withParent(JsonOps.INSTANCE));
+            *///?}
         } else {
             CURRENT.remove();
         }

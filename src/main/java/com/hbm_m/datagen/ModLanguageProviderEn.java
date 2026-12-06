@@ -123,11 +123,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
             }
         }
 
-        add(ModItems.DUST.get(), "Dust");
-        add(ModItems.DUST_TINY.get(), "Tiny Dust");
-        // 4375 fallout, item.fallout.name оригинала (добавлен сюда: прошлый add лежал
-        // в никогда не вызывавшемся addIngotPowderTranslations — ключа в lang не было).
-        add(ModItems.FALLOUT.get(), "Pile of Fallout");
+        // dust / dust_tiny / fallout: jetzt direkt in addTranslations.
     }
 
     private String buildPowderName(ModMaterials mat, boolean tiny) {
@@ -289,6 +285,22 @@ public class ModLanguageProviderEn extends LanguageProvider {
                 deferredLangKeys.put("item.hbm_m." + tiny.getId().getPath(), buildPowderName(mat, true));
             }
         }
+
+        // Aus dem nie aufgerufenen addIngotPowderTranslations hierher geholt (Keys fehlten in en_us).
+        add(ModItems.DUST.get(), "Dust");
+        add(ModItems.DUST_TINY.get(), "Tiny Dust");
+        add(ModItems.FALLOUT.get(), "Pile of Fallout");
+        // Items ohne jeden Lang-Eintrag (Issue #263: Anzeige als "item.hbm_m.xyz")
+        add(ModItems.MISSILE_CHIP.get(), "Missile Guidance Chip");
+        add(ModItems.MISSILE_FUSELAGE.get(), "Missile Fuselage");
+        add(ModItems.LOW_DENSITY_ELEMENT.get(), "Low Density Element");
+        add(ModItems.SAT_BASE.get(), "Satellite Base");
+        add(ModItems.SAT_HEAD_MAPPER.get(), "High-Gain Optical Camera");
+        add(ModItems.SAT_HEAD_RADAR.get(), "Radar Dish");
+        add(ModItems.SAT_HEAD_LASER.get(), "Death Ray");
+        add(ModItems.SAT_HEAD_RESONATOR.get(), "Xenium Resonator");
+        add(ModItems.LIMESTONE.get(), "Limestone");
+        add(ModItems.INGOT_PHOSPHORUS.get(), "White Phosphorus Bar");
 
         // DEV / Боеприпасы / Порошки (из старой ветки else)
         // Имена — дословно из en_US.lang оригинала (item.powder_*.name).
@@ -2933,6 +2945,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.radar.contact.alt", "Alt.: %s");
         add("gui.hbm_m.radar.slots", "Slots");
         add("gui.hbm_m.radar.tooltip.show_map", "Show Map (WIP, can be buggy)");
+
+        flushDeferredLangKeys();
     }
 
     private void addTranslationsPart2() {
@@ -5753,7 +5767,15 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("tile.rbmk.dodd.lidState", "Lid State");
         add("tile.rbmk.dodd.explodeOnBroken", "Explodes when broken");
 
-        // Material auto-names: added last, only if the key is not already claimed by an explicit add(...)
+    }
+
+    /**
+     * Material auto-names: added last, only if the key is not already claimed by an explicit add(...).
+     * Muss am Ende von {@link #addTranslations()} laufen - frueher stand das am Ende von
+     * addTranslationsPart2, das VOR den Ingot-/Pulver-Schleifen aufgerufen wird; dadurch fehlten
+     * alle automatisch benannten Ingots/Pulver in en_us (Issues #237, #263).
+     */
+    private void flushDeferredLangKeys() {
         for (Map.Entry<String, String> e : new java.util.LinkedHashMap<>(deferredLangKeys).entrySet()) {
             if (!claimedLangKeys.contains(e.getKey())) {
                 add(e.getKey(), e.getValue());

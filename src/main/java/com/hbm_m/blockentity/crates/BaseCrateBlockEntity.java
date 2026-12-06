@@ -201,8 +201,9 @@ public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements
         net.minecraft.core.HolderLookup.Provider registries = this.level.registryAccess();
         CompoundTag tag = this.saveWithoutMetadata(registries);
         if (!tag.isEmpty()) {
-            stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
-                    net.minecraft.world.item.component.CustomData.of(tag));
+            // Ohne "id" lehnt der Codec von BLOCK_ENTITY_DATA den Stack beim Speichern ab
+            // ("Missing id for entity", Issue #220) - BlockEntityItemData.write setzt sie.
+            com.hbm_m.platform.BlockEntityItemData.write(stack, this.getType(), tag);
         }
         *///?}
     }
