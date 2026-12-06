@@ -1795,7 +1795,7 @@ public class ModBlocks {
             () -> new StairBlock(BRICK_DUCRETE.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 450.0F)));
 
     public static final RegistrySupplier<Block> ASPHALT_STAIRS = registerBlock("asphalt_stairs",
-            () -> new StairBlock(ASPHALT.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 72.0F)));
+            () -> new com.hbm_m.block.generic.BlockSpeedy.Stairs(ASPHALT.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 72.0F), 1.5));
 
     public static final RegistrySupplier<Block> BASALT_POLISHED_STAIRS = registerBlock("basalt_polished_stairs",
             () -> new StairBlock(BASALT_POLISHED.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1822,7 +1822,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DEPTH_STONE_SLAB = registerBlock("depth_stone_slab",
             () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> ASPHALT_SLAB = registerBlock("asphalt_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new com.hbm_m.block.generic.BlockSpeedy.Slab(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops(), 1.5));
     public static final RegistrySupplier<Block> BASALT_BRICK_SLAB = registerBlock("basalt_brick_slab",
             () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> BASALT_POLISHED_SLAB = registerBlock("basalt_polished_slab",

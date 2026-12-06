@@ -100,6 +100,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		}
 
 		configureFletchingTable()
+		stripForeignMixinEntries()
 		configureJarTask(modId, loader)
 		configureIdea()
 		configureProcessResources(isFabric, isNeoForge, isForge, modId, "$modVersion$channelTag", mcVersion, extension, extension.requiredJava.get())
@@ -345,6 +346,34 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		extensions.configure<FletchingTableExtension> {
 			mixins.create("main").apply {
 				mixin("default", prop("mod.mixin_config"))
+			}
+		}
+	}
+
+	/**
+	 * FletchingTable haengt voll qualifizierte Mixins aus fremden Paketen (z. B. die 26.x-only
+	 * com.hbm_m.platform.legacy.mixin.*) an die Haupt-Config an. Mixin loest Eintraege relativ zu "package" auf,
+	 * solche Eintraege sind also nie ladbar ("mixin ... was not found") - in jeder Version entfernen.
+	 * Auf 26.x sind die Legacy-Mixins ueber mixins.hbm_m.mc26.json (eigenes package) registriert.
+	 */
+	private fun Project.stripForeignMixinEntries() {
+		val configName = prop("mod.mixin_config").ifEmpty { "mixins.hbm_m.json" }
+		tasks.named<ProcessResources>("processResources") {
+			doLast {
+				val cfg = File(destinationDir, configName)
+				if (!cfg.exists()) return@doLast
+				@Suppress("UNCHECKED_CAST")
+				val json = groovy.json.JsonSlurper().parse(cfg) as MutableMap<String, Any?>
+				val removed = sortedSetOf<String>()
+				for (key in listOf("mixins", "client", "server")) {
+					val list = json[key] as? List<*> ?: continue
+					val kept = list.filterIsInstance<String>().filterNot { (it.startsWith("com.")).also { ex -> if (ex) removed += it } }
+					json[key] = kept
+				}
+				if (removed.isNotEmpty()) {
+					cfg.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
+					logger.lifecycle("[mixins] ${removed.size} Fremd-Paket-Mixins aus $configName entfernt")
+				}
 			}
 		}
 	}

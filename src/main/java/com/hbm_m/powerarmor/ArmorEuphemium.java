@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 public class ArmorEuphemium extends ArmorItem {
 
     public ArmorEuphemium(ModArmorMaterials material, Type type, Properties properties) {
-        super(ModArmorMaterialsAccess.holder(material), type, properties.rarity(Rarity.EPIC));
+        super(ModArmorMaterialsAccess.holder(material), type, ModArmorMaterialsAccess.withDurability(properties.rarity(Rarity.EPIC), material, type));
     }
 
     //? if forge {

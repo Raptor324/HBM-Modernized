@@ -1587,6 +1587,11 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.AIRBOMB_PROJECTILE, AirBombProjectileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_NUKE_ENTITY, AirstrikeNukeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_ENTITY, AirstrikeEntityRenderer::new);
+        // Issue #272: diese drei hatten keinen Renderer - der Client stuerzt ab, sobald so ein Entity in
+        // Sicht kommt, und weil es mit der Welt gespeichert wird, bei jedem Laden erneut (Softlock).
+        EntityRendererRegistry.register(ModEntities.AIRSTRIKE_HEAVY_ENTITY, AirstrikeEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.CLOUD_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "cloud"));
+        EntityRendererRegistry.register(ModEntities.PILE_DEBRIS, com.hbm_m.client.render.effect.PileDebrisRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_AGENT_ENTITY, ctx -> new EmptyEntityRenderer<>(ctx));
         EntityRendererRegistry.register(ModEntities.NUKE_FALLOUT_RAIN, RenderFallout::new);
         EntityRendererRegistry.register(ModEntities.NUKE_MK3, ctx -> new EmptyEntityRenderer<>(ctx));

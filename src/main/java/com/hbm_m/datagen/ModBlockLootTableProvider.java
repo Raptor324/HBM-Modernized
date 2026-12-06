@@ -56,7 +56,16 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 continue;
             }
             if (block.asItem() != Items.AIR) {
-                this.dropSelf(block);
+                // Stufen: eine Doppelstufe (type=double) muss zwei Stufen droppen, nicht eine.
+                if (block instanceof net.minecraft.world.level.block.SlabBlock) {
+                    this.add(block, this::createSlabItemTable);
+                } else if (block instanceof net.minecraft.world.level.block.DoorBlock) {
+                    // Tueren (Issue #253): bricht eine Haelfte, entfernt updateShape die andere per destroyBlock MIT
+                    // Drops - nur die untere Haelfte darf droppen, sonst gibt es zwei Tueren.
+                    this.add(block, this::createDoorTable);
+                } else {
+                    this.dropSelf(block);
+                }
                 continue;
             }
 

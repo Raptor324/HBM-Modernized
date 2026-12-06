@@ -107,6 +107,7 @@ public class SupplyCrateBlock extends BaseEntityBlock {
                 world.destroyBlock(pos, false);
                 var sounds = List.of(ModSounds.CRATEBREAK1, ModSounds.CRATEBREAK2, ModSounds.CRATEBREAK3, ModSounds.CRATEBREAK4, ModSounds.CRATEBREAK5);
                 world.playSound(null, pos.getX(), pos.getY(), pos.getZ(), sounds.get(world.random.nextInt(sounds.size())).get(), SoundSource.BLOCKS, 0.5F, 1.0F);
+                CrateBlocks.damageCrowbar(player.getItemInHand(hand), player, hand);
             }
             return InteractionResult.sidedSuccess(world.isClientSide);
         }

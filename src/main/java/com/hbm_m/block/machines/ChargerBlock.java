@@ -69,9 +69,9 @@ public class ChargerBlock extends BaseEntityBlock {
     private static VoxelShape shapeFor(BlockState state) {
         if (!state.hasProperty(FACING)) return SHAPE_FREE;
 
+        // FACING = Original-Meta (zeigt zum Spieler); der Kasten haengt an der gegenueberliegenden Wand:
+        // Meta 2 (NORTH) -> Suedkante, 3 (SOUTH) -> Nordkante, 4 (WEST) -> Ostkante, 5 (EAST) -> Westkante.
         return switch (state.getValue(FACING)) {
-            // Das Modell (charger_static.obj, ungedreht = FACING north) liegt an der Suedkante, also
-            // an der Rueckseite; die Hitbox muss dort liegen, sonst ist sie zum Modell versetzt (Issue #261).
             case NORTH -> SHAPE_SOUTH;
             case SOUTH -> SHAPE_NORTH;
             case EAST  -> SHAPE_WEST;

@@ -44,7 +44,7 @@ public class HazmatArmorItem extends ArmorItem implements ITooltipProvider {
     public final Variant variant;
 
     public HazmatArmorItem(ModArmorMaterials material, Type type, Properties properties, Variant variant) {
-        super(ModArmorMaterialsAccess.holder(material), type, properties);
+        super(ModArmorMaterialsAccess.holder(material), type, ModArmorMaterialsAccess.withDurability(properties, material, type));
         this.variant = variant;
     }
 

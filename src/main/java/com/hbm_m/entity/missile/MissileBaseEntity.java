@@ -126,6 +126,14 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
     }
 
     /**
+     * Ob der Flugkoerper noch nie gestartet wurde (per /summon oder Spawn-Ei): dann ist die ballistische Bahn
+     * leer. Unterklassen mit eigener Steuerung (z. B. die Abfangrakete) ueberschreiben das mit false.
+     */
+    protected boolean needsAutoLaunch() {
+        return this.decelY == 0.0D && this.accelXZ == 0.0D;
+    }
+
+    /**
      * Инициализация полёта при старте с пусковой площадки.
      */
     public void initLaunch(double x, double y, double z, int targetX, int targetZ) {
@@ -286,6 +294,14 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
         this.zOld = this.getZ();
         this.xRotO = this.getXRot();
         this.yRotO = this.getYRot();
+
+        // Issue #272: per /summon (oder Spawn-Ei) laeuft initLaunch nie - Start und Ziel stammen aus dem
+        // Konstruktor, als das Entity noch bei (0, 0) stand. Ohne Flugbahn raste die Rakete zum Weltursprung
+        // und lud dabei massenhaft Chunks (Absturz/Haenger). Ein gestarteter Flugkoerper hat immer decelY > 0
+        // (auch nach dem Laden aus NBT), ein nie gestarteter 0: dann senkrecht starten, Ziel = Beschwoerungsort.
+        if (!this.level().isClientSide && !this.exploded && this.needsAutoLaunch()) {
+            this.initLaunch(this.getX(), this.getY(), this.getZ(), (int) Math.floor(this.getX()), (int) Math.floor(this.getZ()));
+        }
 
         if (!this.level().isClientSide) {
             if (this.exploded) {

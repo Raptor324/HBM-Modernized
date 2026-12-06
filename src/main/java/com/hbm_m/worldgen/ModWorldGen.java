@@ -57,6 +57,14 @@ public class ModWorldGen {
     /*public static final RegistrySupplier<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>> NTM_GRID_PLACEMENT =
             STRUCTURE_PLACEMENTS.register("ntm_grid", () -> com.hbm_m.world.gen.nbt.NBTStructureGen.GridPlacement.CODEC);
     *///?}
+    /** Issue #254: Zufallsstreuung, die anderen Strukturen ausweicht (siehe {@link com.hbm_m.world.gen.HbmSpreadPlacement}). */
+    //? if <26.1 {
+    public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<com.hbm_m.world.gen.HbmSpreadPlacement>> HBM_SPREAD_PLACEMENT =
+            STRUCTURE_PLACEMENTS.register("hbm_spread", com.hbm_m.world.gen.HbmSpreadPlacement::placementType);
+    //?} else {
+    /*public static final RegistrySupplier<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>> HBM_SPREAD_PLACEMENT =
+            STRUCTURE_PLACEMENTS.register("hbm_spread", () -> com.hbm_m.world.gen.HbmSpreadPlacement.CODEC);
+    *///?}
     /** R9: grosse Altbauwerke (Wuesten-Kraftwerk, Raumschiff, Dschungelverlies, Pyramide). */
     public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.StructureType<com.hbm_m.world.gen.LegacyDungeonStructure>> LEGACY_DUNGEON_TYPE =
             STRUCTURE_TYPES.register("legacy_dungeon", com.hbm_m.world.gen.LegacyDungeonStructure::structureType);

@@ -352,9 +352,9 @@ public final class ModWorldGenProvider {
                         "glyphid_hive", "lantern_behemoth"),
                 GenerationStep.Decoration.SURFACE_STRUCTURES);
 
-        // FFA: 1:1-Weltgenerierung des Originals (hbm_strata/hbm_worldgen в остальных измерениях)
-        addModifier(ctx, biomes, placed, "add_hbm_strata", BiomeTags.IS_OVERWORLD,
-                List.of("hbm_strata"), GenerationStep.Decoration.UNDERGROUND_ORES);
+        // FFA: 1:1-Weltgenerierung des Originals (hbm_strata/hbm_worldgen в остальных измерениях).
+        // hbm_strata fuer die Oberwelt steckt schon in add_overworld_ores; ein zweiter Modifier im selben
+        // Schritt fuegt das Feature doppelt ein -> "Feature order cycle" beim Generieren der Chunks.
         addModifier(ctx, biomes, placed, "add_hbm_worldgen_nether", BiomeTags.IS_NETHER,
                 List.of("hbm_worldgen"), GenerationStep.Decoration.TOP_LAYER_MODIFICATION);
         addModifier(ctx, biomes, placed, "add_hbm_worldgen_end", BiomeTags.IS_END,

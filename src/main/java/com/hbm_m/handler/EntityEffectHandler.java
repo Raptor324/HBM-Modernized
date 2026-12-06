@@ -72,9 +72,10 @@ public final class EntityEffectHandler {
         EntityEffectHandlerExtra.handleContamination(entity);
         EntityEffectHandlerExtra.handleContagion(entity);
 
-        if (!(entity instanceof Player)) {
-            handleRadiationEffect(entity);
-        }
+        // Issue #248: Spieler laufen wie im Original durch dieselbe Tabelle (zufaellige, kurze Schuebe).
+        // Vorher bekamen sie stattdessen in radiation.PlayerHandler jede Sekunde Effekte mit 5-11 s Dauer -
+        // Uebelkeit, Hunger und Vergiftung liefen dadurch nie aus.
+        handleRadiationEffect(entity);
 
         handleRadiationFX(entity);
 
@@ -264,6 +265,10 @@ public final class EntityEffectHandler {
         if (!entity.isAlive()) {
             return;
         }
+        // Original: Kreativspieler sind ausgenommen
+        if (entity instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return;
+        }
 
         Level level = entity.level();
         float eRad = HbmLivingProps.getRadiation(entity);
@@ -321,13 +326,19 @@ public final class EntityEffectHandler {
             eRad = 2500F;
         }
 
-        if (eRad >= 1000F) {
+        // Spieler: toedliche Dosis aus der Config (Standard 1000 wie im Original)
+        float lethal = entity instanceof Player ? ModClothConfig.get().maxPlayerRad : 1000F;
+
+        if (eRad >= lethal) {
             entity.hurt(ModDamageSources.radiation(level), 1000F);
             HbmLivingProps.setRadiation(entity, 0F);
 
-            if (entity.getHealth() > 0F) {
+            if (entity.getHealth() > 0F && !(entity instanceof Player)) {
                 entity.setHealth(0F);
                 entity.die(ModDamageSources.radiation(level));
+            }
+            if (entity instanceof Player p && p.getHealth() <= 0F) {
+                com.hbm_m.advancement.ModAdvancements.grant(p, com.hbm_m.advancement.ModAdvancements.RAD_DEATH);
             }
         } else if (eRad >= 800F) {
             if (level.random.nextInt(300) == 0) {
@@ -374,6 +385,10 @@ public final class EntityEffectHandler {
             }
             if (level.random.nextInt(500) == 0) {
                 entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 5 * 20, 0));
+            }
+
+            if (entity instanceof Player p) {
+                com.hbm_m.advancement.ModAdvancements.grant(p, com.hbm_m.advancement.ModAdvancements.RAD_POISON);
             }
         }
     }

@@ -362,7 +362,16 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         }
     }
 
-    /** Alte KI: Vorwaerts = Geschwindigkeitswert (normiert auf hoechstens 1), Grundfaktor 0,1. */
+    /**
+     * Alte KI (1.7.10): moveForward = Geschwindigkeitswert, moveFlying normiert ihn auf hoechstens 1 und
+     * multipliziert mit 0,1 * 0,16277136 / f^3 - Schritt pro Tick also 0,1 * min(1, attr) * 0,16277136 / f^3
+     * (bei attr 1 etwa Spieler-Gehtempo).
+     *
+     * <p>Modern setzt {@code Mob.setSpeed(s)} zusaetzlich {@code zza = s}; travel/moveRelative rechnet
+     * {@code zza * s * 0,21600002 / f^3}, also quadratisch in s. Fuer denselben Schritt muss deshalb
+     * s = sqrt(0,1 * min(1, attr) * 0,16277136 / 0,21600002) sein. Frueher wurde s = 0,1 gesetzt, was nur
+     * ~10 % des Originaltempos ergab (Issue #256).</p>
+     */
     protected double legacySpeedMod() {
         double attr = this.getAttributeValue(Attributes.MOVEMENT_SPEED);
         if (attr <= 0) return 0;

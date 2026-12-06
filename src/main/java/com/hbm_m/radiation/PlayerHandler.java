@@ -204,7 +204,8 @@ public class PlayerHandler {
         if (!player.isCreative() && !player.isSpectator()) {
             // Накопление дозы: чанк (EntityEffectHandler) + инвентарь (PlayerHazardHandler) через contaminate → radEnv/radBuf.
             decrementPlayerRads(player, ModClothConfig.get().radDecay);
-            applyRadiationEffects(player);
+            // Issue #248: Effekte, Erfolge und toedliche Dosis kommen jetzt wie im Original aus
+            // EntityEffectHandler.handleRadiationEffect (kurze, zufaellige Schuebe statt Dauereffekte).
         }
 
         // Отправляем пакет ВСЕМ игрокам (клиент сам решит, показывать ли эффект в креативе)
@@ -263,49 +264,6 @@ public class PlayerHandler {
                 + com.hbm_m.util.ContaminationUtil.getNeutronRads(stack);
     }
     
-    /**
-     * Применяет эффекты в зависимости от уровня радиации
-     */
-    private static void applyRadiationEffects(Player player) {
-        float rads = getPlayerRads(player);
-
-        // Достижения: пороги радиации (оригинал: achRadPoison при 200 RAD,
-        // achRadDeath при летальной дозе - последний выдаётся ниже, при самой смерти).
-        if (rads >= 200.0F) {
-            ModAdvancements.grant(player, ModAdvancements.RAD_POISON);
-        }
-
-        // Летальный порог (конфиг maxPlayerRad; у мобов в EntityEffectHandler — 1000 RAD как в 1.7.10)
-        if (rads >= ModClothConfig.get().maxPlayerRad) {
-            MainRegistry.LOGGER.debug(
-                    "SERVER: Player {} radiation ({}) reached maxPlayerRad ({}). Killing player and resetting radiation.",
-                    player.getName().getString(), rads, ModClothConfig.get().maxPlayerRad);
-            player.hurt(ModDamageSources.radiation(player.level()), Float.MAX_VALUE);
-            ModAdvancements.grant(player, ModAdvancements.RAD_DEATH);
-            setPlayerRads(player, 0F);
-            return;
-        }
-
-        if (rads > ModClothConfig.get().radDamageThreshold) {
-            player.hurt(player.damageSources().magic(), ModClothConfig.get().radDamage);
-        }
-        if (rads > ModClothConfig.get().radBlindness) {
-            player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 220, 0));
-        }
-        if (rads > ModClothConfig.get().radConfusion) {
-            // Тошнота (CONFUSION): усиленный порог, как confusion 5*30 у мобов при eRad >= 400
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 150, 0));
-        }
-        if (rads > ModClothConfig.get().radWater) {
-            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 220, 2));
-        }
-        if (rads > ModClothConfig.get().radSickness) {
-            // radSickness = порог тошноты (CONFUSION в MC); hunger/poison — доп. симптомы
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 220, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.POISON, 220, 0));
-        }
-    }
     
     /**
      * Регистрация команд радиации

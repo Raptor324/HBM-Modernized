@@ -2030,6 +2030,8 @@ public final class OrigCraftingRecipeGenerator {
                 {"reinforced_brick_stairs", "reinforced_brick"}, {"brick_obsidian_stairs", "brick_obsidian"}, {"brick_light_stairs", "brick_light"},
                 {"brick_compound_stairs", "brick_compound"}, {"brick_asbestos_stairs", "brick_asbestos"}, {"brick_fire_stairs", "brick_fire"},
                 {"lightstone_tile_stairs", "lightstone_tile"}, {"lightstone_bricks_stairs", "lightstone_bricks"},
+                // Issue #238: BlockSpeedyStairs erbt im Original von BlockGenericStairs und bekommt so dasselbe Rezept
+                {"asphalt_stairs", "asphalt"},
         };
         for (String[] s : stairs) g.shaped(item("hbm_m:" + s[0]), 4, p("#  ", "## ", "###"), '#', Ingredient.of(item("hbm_m:" + s[1])));
     }

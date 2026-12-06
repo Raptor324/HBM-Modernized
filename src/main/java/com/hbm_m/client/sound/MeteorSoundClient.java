@@ -56,20 +56,37 @@ public final class MeteorSoundClient {
             this.meteor = meteor;
             this.looping = true;
             this.delay = 0;
-            this.volume = 1F;
             this.pitch = pitch;
-            this.attenuation = SoundInstance.Attenuation.LINEAR;
+            // Issue #271: Vanilla-LINEAR reicht bei Lautstaerke 1 nur 16 Bloecke - erst Stille, dann schlagartig
+            // volle Lautstaerke. Das Original (AudioWrapper, Reichweite 200) blendet ueber 200 Bloecke ein; die
+            // Abschwaechung rechnen wir deshalb selbst (NONE = keine Vanilla-Abschwaechung, Richtung bleibt).
+            this.attenuation = SoundInstance.Attenuation.NONE;
             update();
         }
+
+        /** Reichweite des Original-AudioWrappers. */
+        private static final double RANGE = 200.0;
 
         private void update() {
             this.x = meteor.getX();
             this.y = meteor.getY() + meteor.getBbHeight() / 2;
             this.z = meteor.getZ();
+
+            // Weicher Verlauf: in der Ferne kaum hoerbar, beim Naeherkommen quadratisch lauter.
+            Player player = Minecraft.getInstance().player;
+            double d = player != null ? Math.sqrt(player.distanceToSqr(this.x, this.y, this.z)) : RANGE;
+            double v = Math.max(0.0, 1.0 - d / RANGE);
+            this.volume = (float) (v * v);
         }
 
         void finish() {
             this.stop();
+        }
+
+        /** Am Rand der Reichweite ist die Lautstaerke 0 - trotzdem starten, damit der Klang einblendet. */
+        @Override
+        public boolean canStartSilent() {
+            return true;
         }
 
         @Override

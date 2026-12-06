@@ -149,8 +149,10 @@ public class EntityMeteor extends Entity {
 
                 clearMeteorPath(world, spawnPosX, spawnPosY, spawnPosZ);
 
+                // Issue #271: Original 10000 - in 1.20 heisst das 160000 Bloecke Reichweite, also ueberall praktisch
+                // volle Lautstaerke. 16 ergibt 256 Bloecke mit linearem Abfall: nah laut, in der Ferne leise.
                 world.playSound(null, this.getX(), this.getY(), this.getZ(), HbmSoundsNT.get("hbm:entity.oldExplosion"), SoundSource.AMBIENT,
-                        10000.0F, 0.5F + this.random.nextFloat() * 0.1F);
+                        16.0F, 0.5F + this.random.nextFloat() * 0.1F);
                 this.discard();
             }
         }

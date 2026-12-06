@@ -51,7 +51,7 @@ public class ArmorGasMaskItem extends ArmorItem implements IGasMask, ITooltipPro
     public final Variant variant;
 
     public ArmorGasMaskItem(Variant variant, Properties properties) {
-        super(ModArmorMaterialsAccess.holder(ModArmorMaterials.GAS_MASK), Type.HELMET, properties);
+        super(ModArmorMaterialsAccess.holder(ModArmorMaterials.GAS_MASK), Type.HELMET, ModArmorMaterialsAccess.withDurability(properties, ModArmorMaterials.GAS_MASK, Type.HELMET));
         this.variant = variant;
     }
 

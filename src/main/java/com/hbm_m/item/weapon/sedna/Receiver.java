@@ -116,7 +116,22 @@ public class Receiver {
 	public Vec3NT getProjectileOffset(ItemStack stack) {			return XWeaponModManager.eval(this.projectileOffset_DNA, stack, O_PROJECTILEOFFSET, this, parent.index); }
 	public Vec3NT getProjectileOffsetScoped(ItemStack stack) {	return XWeaponModManager.eval(this.projectileOffsetScoped_DNA, stack, O_PROJECTILEOFFSETSCOPED, this, parent.index); }
 	
-	public BiFunction<ItemStack, LambdaContext, Boolean> getCanFire(ItemStack stack) {	return XWeaponModManager.eval(this.canFire_DNA, stack, FUN_CANFIRE, this, parent.index); }
+	/**
+	 * Issue #274 (bewusste Abweichung vom Original, dort nur Ladehemmung/halber Schaden): bei voller Abnutzung
+	 * kann die Waffe nicht mehr feuern, bis sie repariert ist - der Aufrufer faellt dann in den Leerschuss-Zweig.
+	 * Zentral hier, weil Lego, GunStateDecider und einige Factories canFire jeweils selbst abfragen.
+	 */
+	public BiFunction<ItemStack, LambdaContext, Boolean> getCanFire(ItemStack stack) {
+		BiFunction<ItemStack, LambdaContext, Boolean> base = XWeaponModManager.eval(this.canFire_DNA, stack, FUN_CANFIRE, this, parent.index);
+		if (base == null) return null;
+		return (s, ctx) -> !isWornOut(s) && base.apply(s, ctx);
+	}
+
+	/** Volle Abnutzung erreicht (Waffen ohne Haltbarkeit, also Haltbarkeit <= 0, nutzen sich nie ab). */
+	public boolean isWornOut(ItemStack stack) {
+		float dura = parent.getDurability(stack);
+		return dura > 0F && ItemGunBaseNT.getWear(stack, parent.index) >= dura;
+	}
 	public BiConsumer<ItemStack, LambdaContext> getOnFire(ItemStack stack) {			return XWeaponModManager.eval(this.onFire_DNA, stack, CON_ONFIRE, this, parent.index); }
 	public BiConsumer<ItemStack, LambdaContext> getRecoil(ItemStack stack) {			return XWeaponModManager.eval(this.onRecoil_DNA, stack, CON_ONRECOIL, this, parent.index); }
 
