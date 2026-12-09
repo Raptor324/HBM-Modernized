@@ -127,6 +127,11 @@ repositories {
 dependencies {
 	annotationProcessor("org.spongepowered:mixin:${libs.versions.mixin.get()}:processor")
 
+	compileOnly(libs.mixinextras.common)
+	annotationProcessor(libs.mixinextras.common)
+	implementation(libs.mixinextras.forge)
+	jarJar(libs.mixinextras.forge)
+
 	implementation(libs.moulberry.mixinconstraints)
 	jarJar(libs.moulberry.mixinconstraints)
 
