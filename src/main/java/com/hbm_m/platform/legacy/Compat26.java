@@ -18,7 +18,7 @@ public final class Compat26 {
 
 	/** {@code Level#getMoonPhase()}: Mondphase 0..7 aus dem Umgebungsattribut. */
 	public static int moonPhase(Level level) {
-		return level.environmentAttributes().getDimensionValue(EnvironmentAttributes.MOON_PHASE).index();
+		return level.environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, net.minecraft.core.BlockPos.ZERO).index();
 	}
 
 	/** {@code DimensionType#natural()}: Näherung „Oberwelt-artig“ (Himmelslicht, keine Decke). */
@@ -28,7 +28,7 @@ public final class Compat26 {
 
 	/** {@code DimensionType#ultraWarm()}: Wasser verdampft (Nether). */
 	public static boolean ultraWarm(Level level) {
-		return level.environmentAttributes().getDimensionValue(EnvironmentAttributes.WATER_EVAPORATES);
+		return level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, net.minecraft.core.BlockPos.ZERO);
 	}
 
 	/** {@code AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0)}: Brennzeit über die COOKING_FUEL-Komponente. */

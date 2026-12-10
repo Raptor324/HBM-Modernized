@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
@@ -23,6 +22,8 @@ import com.hbm_m.client.render.shader.GlShaderUtil;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.hbm_m.platform.legacy.client.LegacyRenderSystem;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import net.minecraft.client.Minecraft;
@@ -233,14 +234,16 @@ public class ShaderInstance implements AutoCloseable {
 			if (location == null || location < 0 || textureId <= 0) {
 				continue;
 			}
-			GL13.glActiveTexture(GL13.GL_TEXTURE0 + i);
-			GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
+			// Über GlStateManager, sonst stimmt dessen Textur-Cache nicht mehr und spätere Binds fallen aus.
+			GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+			GlStateManager._bindTexture(textureId);
+			LegacyRenderSystem.bindSamplerFor(i, sampler);
 			GL20.glUniform1i(location, i);
 		}
 		for (Uniform uniform : uniforms.values()) {
 			uniform.upload();
 		}
-		GL13.glActiveTexture(GL13.GL_TEXTURE0);
+		GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 	}
 
 	public void clear() {

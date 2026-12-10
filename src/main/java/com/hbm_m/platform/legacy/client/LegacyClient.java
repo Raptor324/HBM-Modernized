@@ -59,8 +59,19 @@ public final class LegacyClient {
 		return BUFFER_SOURCE;
 	}
 
-	/** {@code gameRenderer.lightTexture().turnOnLightLayer()}: in 26.x bindet die RenderPipeline die Lightmap selbst. */
-	public static void turnOnLightLayer(Minecraft minecraft) {}
+	/**
+	 * {@code gameRenderer.lightTexture().turnOnLightLayer()}: RenderPipelines binden die Lightmap in 26.x selbst, der
+	 * rohe GL-Code (Nucleus) braucht sie aber weiterhin als Shader-Textur 2 und auf der aktiven Einheit.
+	 */
+	public static void turnOnLightLayer(Minecraft minecraft) {
+		if (!LegacyRenderSystem.isOpenGl()) return;
+		int id = com.hbm_m.platform.legacy.client.render.LegacyGlTextureHooks
+				.glId(minecraft.gameRenderer.levelLightmap().texture());
+		if (id > 0) {
+			LegacyRenderSystem.setShaderTexture(2, id);
+			LegacyRenderSystem.bindTexture(id);
+		}
+	}
 
 	/** {@code gameRenderer.lightTexture().turnOffLightLayer()}: siehe {@link #turnOnLightLayer}. */
 	public static void turnOffLightLayer(Minecraft minecraft) {}
