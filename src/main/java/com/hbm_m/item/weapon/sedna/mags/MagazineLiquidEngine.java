@@ -36,7 +36,13 @@ public class MagazineLiquidEngine implements IMagazine<Fluid> {
 
     @Override
     public void useUpAmmo(ItemStack stack, @Nullable Container inventory, int amount) {
+        if (IMagazine.isCreative(inventory)) return;
         this.setAmount(stack, Math.max(this.getAmount(stack, inventory) - amount, 0));
+    }
+
+    @Override
+    public void primeCreative(ItemStack stack, Container inventory) {
+        if (getAmount(stack, inventory) <= 0) setAmount(stack, getCapacity(stack));
     }
 
     @Override public int getAmount(ItemStack stack, @Nullable Container inventory) { return getMagCount(stack, index); }

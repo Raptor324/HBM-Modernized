@@ -596,6 +596,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.CYCLOTRON);
         customMachineBlock(ModBlocks.ZIRNOX);
         customMachineBlock(ModBlocks.ARC_WELDER);
+        customMachineBlock(ModBlocks.PUNCH_LASER);
         customMachineBlock(ModBlocks.SOLDERING_STATION);
         customMachineBlock(ModBlocks.MIXER);
         customMachineBlock(ModBlocks.DERRICK);

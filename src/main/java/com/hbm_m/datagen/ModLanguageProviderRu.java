@@ -2446,6 +2446,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("fluid.hbm_m.hydrogen", "Водород");
         add("fluid.hbm_m.oxygen", "Кислород");
         add("fluid.hbm_m.carbondioxide", "Углекислый газ");
+        add("fluid.hbm_m.nitrogen", "Азот");
         add("fluid.hbm_m.oxyhydrogen", "Гремучий газ");
         add("fluid.hbm_m.smoke", "Дым");
         add("fluid.hbm_m.smoke_leaded", "Этилированный дым");
@@ -3218,6 +3219,9 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModItems.PART_PLUTONIUM.get(), "Частица плутония");
         add(ModBlocks.ZIRNOX.get(), "Зирнокс (WIP)");
         add(ModBlocks.ARC_WELDER.get(), "Дуговой сварщик");
+        add(ModBlocks.PUNCH_LASER.get(), "Координатно-пробивной лазер PL-5000");
+        add("gui.hbm_m.punch_laser.cycle", "Цикл: %s / %s тиков");
+        add("gui.hbm_m.punch_laser.gas", "На деталь: %s mB азота, %s mB CO2");
         add(ModBlocks.SOLDERING_STATION.get(), "Паяльная станция (WIP)");
         add(ModBlocks.MIXER.get(), "Промышленный миксер (WIP)");
         add(ModBlocks.DERRICK.get(), "Деррик (WIP)");

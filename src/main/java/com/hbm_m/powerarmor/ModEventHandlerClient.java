@@ -218,6 +218,7 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
+        if (!com.hbm_m.config.ClientConfig.nukeHudShake) return;
         long now = System.currentTimeMillis();
         long remaining = shakeTimestamp + SHAKE_DURATION - now;
         if (remaining <= 0) return;

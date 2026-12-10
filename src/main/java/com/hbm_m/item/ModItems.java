@@ -1557,6 +1557,8 @@ public class ModItems {
 
 	public static final RegistrySupplier<Item> ARC_WELDER = ITEMS.register("arc_welder",
         () -> new MultiblockBlockItem(ModBlocks.ARC_WELDER.get(), new Item.Properties()));
+	public static final RegistrySupplier<Item> PUNCH_LASER = ITEMS.register("punch_laser",
+        () -> new MultiblockBlockItem(ModBlocks.PUNCH_LASER.get(), new Item.Properties()));
 
 	public static final RegistrySupplier<Item> SOLDERING_STATION = ITEMS.register("soldering_station",
         () -> new MultiblockBlockItem(ModBlocks.SOLDERING_STATION.get(), new Item.Properties()));

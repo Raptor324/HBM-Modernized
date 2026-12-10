@@ -207,6 +207,7 @@ public final class ModFluidTraitsBootstrap {
         t(ModFluids.HYDROGEN, -260, new FT_Flammable(5_000), new FT_Combustible(FuelGrade.HIGH, 10_000), LQ, EVAP);
         t(ModFluids.OXYGEN, -100, LQ, EVAP);
         t(ModFluids.XENON, null, GAS);
+        t(ModFluids.NITROGEN, null, GAS);
         t(ModFluids.BALEFIRE, 1500, new FT_Corrosive(50), LQ, VIS, P_FUEL);
         t(ModFluids.MERCURY, null, LQ, new FT_Poison(false, 2));
         t(ModFluids.PAIN, 300, new FT_Corrosive(30), new FT_Poison(true, 2), LQ, VIS);

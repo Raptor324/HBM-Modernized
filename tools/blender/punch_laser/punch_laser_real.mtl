@@ -1,0 +1,22 @@
+# Blender 5.3.0 MTL File: 'None'
+# www.blender.org
+
+newmtl default
+Ns 22.499992
+Ka 1.000000 1.000000 1.000000
+Ks 0.150000 0.150000 0.150000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 2
+map_Kd punch_laser_real.png
+map_d punch_laser_real.png
+
+newmtl glow
+Ns 22.499992
+Ka 1.000000 1.000000 1.000000
+Ks 0.150000 0.150000 0.150000
+Ni 1.500000
+illum 2
+map_Kd punch_laser_real.png
+map_Ke punch_laser_real.png
+map_d punch_laser_real.png

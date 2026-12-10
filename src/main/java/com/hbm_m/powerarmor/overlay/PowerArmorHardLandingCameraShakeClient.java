@@ -53,6 +53,7 @@ public final class PowerArmorHardLandingCameraShakeClient {
         wasInAir = false;
         maxFall = 0.0F;
 
+        if (!com.hbm_m.config.ClientConfig.powerArmorLandingShake) return;
         if (fall <= SHAKE_MIN_FALL) return;
        // порог hardLanding
         if (p.isFallFlying()) return;   // как у молота

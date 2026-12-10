@@ -540,6 +540,7 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.WATZ_POWERPLANT_MENU.get(), com.hbm_m.inventory.gui.GUIMachineWatzPowerplant::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.PWR_CONTROLLER_MENU.get(), com.hbm_m.inventory.gui.GUIMachinePWRController::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.ARC_WELDER_MENU.get(), GUIMachineArcWelder::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.PUNCH_LASER_MENU.get(), com.hbm_m.inventory.gui.GUIMachinePunchLaser::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SOLDERING_STATION_MENU.get(), GUIMachineSolderingStation::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.MIXER_MENU.get(), GUIMachineMixer::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.DERRICK_MENU.get(), GUIMachineDerrick::new);
@@ -812,6 +813,7 @@ public class ClientSetup {
 
         // Metallurgy & Chemistry
         MachineWorkbenchRenderer.register();
+        com.hbm_m.client.render.implementations.MachinePunchLaserRenderer.register();
         MachineFurnaceRenderer.register();
         MachinePressGroupRenderer.register();
         MachineFactoryRenderer.register();

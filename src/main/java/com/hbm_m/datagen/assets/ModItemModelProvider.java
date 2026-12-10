@@ -1108,6 +1108,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent(ModItems.PART_PLUTONIUM.getId().getPath(), "item/generated").texture("layer0", modLoc("item/ingot/part_plutonium"));
         blockItemFromBlockModelMachine(ModBlocks.ZIRNOX);
         blockItemFromBlockModelMachine(ModBlocks.ARC_WELDER);
+        blockItemFromBlockModelMachine(ModBlocks.PUNCH_LASER);
         blockItemFromBlockModelMachine(ModBlocks.SOLDERING_STATION);
         blockItemFromBlockModelMachine(ModBlocks.MIXER);
         blockItemFromBlockModelMachine(ModBlocks.DERRICK);

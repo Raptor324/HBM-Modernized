@@ -414,6 +414,10 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("arc_welder_be", () ->
                     BlockEntityType.Builder.of(MachineArcWelderBlockEntity::new, ModBlocks.ARC_WELDER.get()).build(null));
 
+    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.MachinePunchLaserBlockEntity>> PUNCH_LASER_BE =
+            BLOCK_ENTITIES.register("punch_laser_be", () ->
+                    BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.MachinePunchLaserBlockEntity::new, ModBlocks.PUNCH_LASER.get()).build(null));
+
     public static final RegistrySupplier<BlockEntityType<MachineSolderingStationBlockEntity>> SOLDERING_STATION_BE =
             BLOCK_ENTITIES.register("soldering_station_be", () ->
                     BlockEntityType.Builder.of(MachineSolderingStationBlockEntity::new, ModBlocks.SOLDERING_STATION.get()).build(null));

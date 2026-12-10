@@ -1562,6 +1562,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("fluid.hbm_m.hydrogen", "Hydrogen");
         add("fluid.hbm_m.oxygen", "Oxygen");
         add("fluid.hbm_m.carbondioxide", "Carbon Dioxide");
+        add("fluid.hbm_m.nitrogen", "Nitrogen");
         add("fluid.hbm_m.oxyhydrogen", "Oxyhydrogen");
         add("fluid.hbm_m.smoke", "Smoke");
         add("fluid.hbm_m.smoke_leaded", "Leaded Smoke");
@@ -2368,6 +2369,9 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.PART_PLUTONIUM.get(), "Plutonium Part");
         add(ModBlocks.ZIRNOX.get(), "Zirnox");
         add(ModBlocks.ARC_WELDER.get(), "Arc Welder");
+        add(ModBlocks.PUNCH_LASER.get(), "PL-5000 Punch Laser");
+        add("gui.hbm_m.punch_laser.cycle", "Cycle: %s / %s ticks");
+        add("gui.hbm_m.punch_laser.gas", "Per part: %s mB nitrogen, %s mB CO2");
         add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station (WIP)");
         add(ModBlocks.MIXER.get(), "Industrial Mixer (WIP)");
         add(ModBlocks.CHEMICAL_PLANT.get(), "Chemical Plant");

@@ -1986,8 +1986,8 @@ public final class OrigCraftingRecipeGenerator {
         g.shaped(item("hbm_m:gear_large_steel"), 1, p("III", "ICI", "III"), 'I', ore("oredict/plate/steel"), 'C', ore("oredict/ingot/titanium"));
         // PowderRecipes.java:100 (Farbstoff-Schleife, weiss)
         g.shapeless(item("hbm_m:crayon_white"), 4, Ingredient.of(item("hbm_m:chemical_dye_white")), ore("oredict/any/tar"), Ingredient.of(item("minecraft:paper")));
-        // WeaponRecipes.java:318 (crucible, Meta 3)
-        g.shaped(item("hbm_m:crucible"), 1, p("MEM", "YDY", "YCY"), 'M', Ingredient.of(item("hbm_m:meteorite_forged_ingot")), 'E', ore("oredict/ingot/euphemium"),
+        // WeaponRecipes.java:318 (crucible, Meta 3); Port-ID crucible_sword, "crucible" ist der Giesstiegel
+        g.shaped(item("hbm_m:crucible_sword"), 1, p("MEM", "YDY", "YCY"), 'M', Ingredient.of(item("hbm_m:meteorite_forged_ingot")), 'E', ore("oredict/ingot/euphemium"),
                 'Y', Ingredient.of(item("hbm_m:billet_yharonite")), 'D', Ingredient.of(item("hbm_m:demon_core_closed")), 'C', Ingredient.of(item("hbm_m:chainsteel_ingot")));
 
         // CraftingManager.java:876-880 (Kran-Varianten mit dem Foerderband-Block): entfallen, der Port hat das Foerderband nur als Stab-Item

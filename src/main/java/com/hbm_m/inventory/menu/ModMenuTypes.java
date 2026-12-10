@@ -294,6 +294,9 @@ public class ModMenuTypes {
     public static final RegistrySupplier<MenuType<MachineArcWelderMenu>> ARC_WELDER_MENU =
             MENUS.register("arc_welder_menu", () -> MenuRegistry.ofExtended(MachineArcWelderMenu::new));
 
+    public static final RegistrySupplier<MenuType<MachinePunchLaserMenu>> PUNCH_LASER_MENU =
+            MENUS.register("punch_laser_menu", () -> MenuRegistry.ofExtended(MachinePunchLaserMenu::new));
+
     public static final RegistrySupplier<MenuType<MachineSolderingStationMenu>> SOLDERING_STATION_MENU =
             MENUS.register("soldering_station_menu", () -> MenuRegistry.ofExtended(MachineSolderingStationMenu::new));
 

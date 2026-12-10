@@ -1295,6 +1295,16 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/compactcompressor"), "expensive")
                 .save();
 
+        // PL-5000 Stanz-Laser-Anlage (Erweiterung): Elektropresse + Laser, Gasversorgung, Steuerung
+        AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:punch_laser", 1), 600, 1000)
+                .addIngredient(Ingredient.of(item("hbm_m:epress")), 1)
+                .addIngredient(ore("oredict/plate/steel"), 16)
+                .addIngredient(Ingredient.of(item("hbm_m:motor")), 4)
+                .addIngredient(Ingredient.of(item("hbm_m:tank_steel")), 2)
+                .addIngredient(Ingredient.of(item("hbm_m:crt_display")), 1)
+                .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 4)
+                .save(writer, "assembler/punch_laser");
+
         // ass.epress [Fassungen: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:epress", 1), 100, 100)

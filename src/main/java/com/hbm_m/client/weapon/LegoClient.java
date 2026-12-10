@@ -509,7 +509,7 @@ public class LegoClient {
 		GunGL.rotate(-90, 0, 1, 0);
 		GunGL.translate(0, -1, 1F);
 		GunGL.bindTexture(WeaponResources.fatman_mininuke_tex);
-		GunGL.renderPart(WeaponResources.fatman, "MiniNuke");
+		GunGL.renderPartImmediate(WeaponResources.fatman, "MiniNuke"); // Issue #243, siehe ItemRenderFatMan.renderNuke
 		GunGL.popMatrix();
 	};
 
@@ -520,7 +520,7 @@ public class LegoClient {
 		GunGL.rotate(-90, 0, 1, 0);
 		GunGL.translate(0, -1, 1F);
 		GunGL.bindTexture(WeaponResources.cluster_submunition_tex);
-		GunGL.renderPart(WeaponResources.fatman, "MiniNuke");
+		GunGL.renderPartImmediate(WeaponResources.fatman, "MiniNuke"); // Issue #243, siehe ItemRenderFatMan.renderNuke
 		GunGL.popMatrix();
 	};
 

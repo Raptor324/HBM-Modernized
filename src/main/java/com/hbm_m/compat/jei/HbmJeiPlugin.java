@@ -191,8 +191,7 @@ public class HbmJeiPlugin implements IModPlugin {
         // Тигель-литьё: фильтр набора как в оригинальном registerMoldsForNEI
         // (CrucibleRecipes.java:259-262 "if(out != null)") — без него в категорию попадают
         // рецепты с выходным тегом, который не разрешается ни в один предмет (пустой слот выхода).
-        registration.addRecipes(MoldCastingJeiCategory.RECIPE_TYPE,
-                MoldCastingJeiCategory.filter(RecipeHooks.getAllRecipes(level, com.hbm_m.recipe.MoldCastingRecipe.Type.INSTANCE)));
+        registration.addRecipes(MoldCastingJeiCategory.RECIPE_TYPE, MoldCastingJeiCategory.recipes());
         registration.addRecipes(MoltenAlloyJeiCategory.RECIPE_TYPE,
                 RecipeHooks.getAllRecipes(level, com.hbm_m.recipe.MoltenAlloyRecipe.Type.INSTANCE));
         // Тигель-плавка: фильтр как в оригинальном getSmeltingRecipes ("if(!ores.isEmpty())",

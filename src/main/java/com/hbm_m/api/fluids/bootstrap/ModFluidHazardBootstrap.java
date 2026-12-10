@@ -158,6 +158,7 @@ public final class ModFluidHazardBootstrap {
         h(ModFluids.HYDROGEN, 3, 4, 0, FluidHazardSymbol.CROYGENIC);
         h(ModFluids.OXYGEN, 3, 0, 0, FluidHazardSymbol.CROYGENIC);
         h(ModFluids.XENON, 0, 0, 0, FluidHazardSymbol.ASPHYXIANT);
+        h(ModFluids.NITROGEN, 1, 0, 0, FluidHazardSymbol.ASPHYXIANT);
         h(ModFluids.BALEFIRE, 4, 4, 3, FluidHazardSymbol.RADIATION);
         h(ModFluids.MERCURY, 2, 0, 0, FluidHazardSymbol.NONE);
         h(ModFluids.PAIN, 2, 0, 1, FluidHazardSymbol.ACID);

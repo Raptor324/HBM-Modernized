@@ -60,6 +60,7 @@ public final class ShredderRecipeGenerator {
         registerMetalPowders(writer);
         registerModRawOreRecipes(writer);
         registerOriginalOreDictGaps(writer);
+        registerFinishedParts(writer);
         generatePowderProcessing(writer, hasItem);
     }
 
@@ -278,6 +279,104 @@ public final class ShredderRecipeGenerator {
                 stack("biomass", 4)).save(writer, "shredder/orig_skulls_to_biomass");
         ShredderRecipeBuilder.shredderRecipe(Ingredient.of(net.minecraft.tags.ItemTags.TERRACOTTA), new ItemStack(Items.CLAY_BALL, 4)).save(writer, "shredder/orig_terracotta_to_clay");
         ShredderRecipeBuilder.shredderRecipe(Ingredient.of(net.minecraft.tags.ItemTags.WOOL), new ItemStack(Items.STRING, 4)).save(writer, "shredder/orig_wool_to_string");
+    }
+
+    /**
+     * Fertigteile -> Staub ihres Hauptmetalls statt Schrott. Die Menge ist hoechstens der Metallaufwand des guenstigsten
+     * Rezepts, damit Zerkleinern nie Material erzeugt; Teile ohne Rezept oder ohne passenden Staub bleiben Schrott.
+     */
+    private static void registerFinishedParts(Consumer<FinishedRecipe> writer) {
+        String[][] parts = {
+                // Ruestung
+                {"steel_helmet", "steel_powder", "5"}, {"steel_plate", "steel_powder", "8"}, {"steel_legs", "steel_powder", "7"},
+                {"steel_boots", "steel_powder", "4"}, {"titanium_helmet", "titanium_powder", "5"}, {"titanium_plate", "titanium_powder", "8"},
+                {"titanium_legs", "titanium_powder", "7"}, {"titanium_boots", "titanium_powder", "4"}, {"alloy_helmet", "advanced_alloy_powder", "5"},
+                {"alloy_plate", "advanced_alloy_powder", "8"}, {"alloy_legs", "advanced_alloy_powder", "7"},
+                {"alloy_boots", "advanced_alloy_powder", "4"}, {"cmb_helmet", "combine_steel_powder", "5"},
+                {"cmb_plate", "combine_steel_powder", "8"}, {"cmb_legs", "combine_steel_powder", "7"}, {"cmb_boots", "combine_steel_powder", "4"},
+                // Werkzeug
+                {"steel_sword", "steel_powder", "2"}, {"steel_pickaxe", "steel_powder", "3"}, {"steel_axe", "steel_powder", "3"},
+                {"steel_shovel", "steel_powder", "1"}, {"steel_hoe", "steel_powder", "2"}, {"titanium_sword", "titanium_powder", "2"},
+                {"titanium_pickaxe", "titanium_powder", "3"}, {"titanium_axe", "titanium_powder", "3"}, {"titanium_shovel", "titanium_powder", "1"},
+                {"titanium_hoe", "titanium_powder", "2"}, {"alloy_sword", "advanced_alloy_powder", "2"},
+                {"alloy_pickaxe", "advanced_alloy_powder", "3"}, {"alloy_axe", "advanced_alloy_powder", "3"},
+                {"alloy_shovel", "advanced_alloy_powder", "1"}, {"alloy_hoe", "advanced_alloy_powder", "2"},
+                {"cmb_sword", "combine_steel_powder", "2"}, {"cmb_pickaxe", "combine_steel_powder", "3"}, {"cmb_axe", "combine_steel_powder", "3"},
+                {"cmb_shovel", "combine_steel_powder", "1"}, {"cmb_hoe", "combine_steel_powder", "2"}, {"cobalt_sword", "cobalt_powder", "2"},
+                {"cobalt_pickaxe", "cobalt_powder", "3"}, {"cobalt_axe", "cobalt_powder", "3"}, {"cobalt_shovel", "cobalt_powder", "1"},
+                {"cobalt_hoe", "cobalt_powder", "2"}, {"desh_sword", "desh_powder", "2"}, {"desh_pickaxe", "desh_powder", "3"},
+                {"desh_axe", "desh_powder", "3"}, {"desh_shovel", "desh_powder", "1"}, {"desh_hoe", "desh_powder", "2"},
+                // Gussplatten: der Assembler baut sie schon aus 2 Platten, darum 2 statt 3
+                {"plate_cast_alloy", "advanced_alloy_powder", "2"}, {"plate_cast_aluminium", "aluminum_powder", "2"},
+                {"plate_cast_bismuth", "bismuth_powder", "2"}, {"plate_cast_cmb", "combine_steel_powder", "2"},
+                {"plate_cast_copper", "copper_powder", "2"}, {"plate_cast_desh", "desh_powder", "2"},
+                {"plate_cast_dura_steel", "dura_steel_powder", "2"}, {"plate_cast_ferrouranium", "ferrouranium_powder", "2"},
+                {"plate_cast_gold", "gold_powder", "2"}, {"plate_cast_iron", "iron_powder", "2"}, {"plate_cast_lead", "lead_powder", "2"},
+                {"plate_cast_schrabidate", "schrabidate_powder", "2"}, {"plate_cast_schrabidium", "schrabidium_powder", "2"},
+                {"plate_cast_steel", "steel_powder", "2"}, {"plate_cast_tcalloy", "powder_tcalloy", "2"},
+                {"plate_cast_titanium", "titanium_powder", "2"}, {"plate_cast_tungsten", "tungsten_powder", "2"},
+                {"plate_cast_zirconium", "zirconium_powder", "2"},
+                // Schweissplatten = 2 Gussplatten
+                {"plate_welded_aluminium", "aluminum_powder", "4"}, {"plate_welded_cmb", "combine_steel_powder", "4"},
+                {"plate_welded_copper", "copper_powder", "4"}, {"plate_welded_iron", "iron_powder", "4"}, {"plate_welded_steel", "steel_powder", "4"},
+                {"plate_welded_tcalloy", "powder_tcalloy", "4"}, {"plate_welded_titanium", "titanium_powder", "4"},
+                {"plate_welded_tungsten", "tungsten_powder", "4"}, {"plate_welded_zirconium", "zirconium_powder", "4"},
+                // Huelsen und Rohre (4 bzw. 3 Platten)
+                {"shell_aluminum", "aluminum_powder", "4"}, {"shell_copper", "copper_powder", "4"}, {"shell_steel", "steel_powder", "4"},
+                {"shell_titanium", "titanium_powder", "4"}, {"pipe_aluminum", "aluminum_powder", "3"}, {"pipe_copper", "copper_powder", "3"},
+                {"pipe_dura_steel", "dura_steel_powder", "3"}, {"pipe_gold", "gold_powder", "3"}, {"pipe_iron", "iron_powder", "3"},
+                {"pipe_lead", "lead_powder", "3"}, {"pipe_steel", "steel_powder", "3"}, {"pipe_titanium", "titanium_powder", "3"},
+                {"pipe_tungsten", "tungsten_powder", "3"},
+                // Dichter Draht = 1 Barren; einfacher Draht ist 1/8 Barren und hat nur bei Stahl einen kleinen Staub
+                {"wire_dense_advanced_alloy", "advanced_alloy_powder", "1"}, {"wire_dense_aluminium", "aluminum_powder", "1"},
+                {"wire_dense_combine_steel", "combine_steel_powder", "1"}, {"wire_dense_copper", "copper_powder", "1"},
+                {"wire_dense_gold", "gold_powder", "1"}, {"wire_dense_iron", "iron_powder", "1"}, {"wire_dense_lead", "lead_powder", "1"},
+                {"wire_dense_magnetized_tungsten", "magnetized_tungsten_powder", "1"}, {"wire_dense_neodymium", "neodymium_powder", "1"},
+                {"wire_dense_niobium", "niobium_powder", "1"},
+                {"wire_dense_schrabidate", "schrabidate_powder", "1"}, {"wire_dense_schrabidium", "schrabidium_powder", "1"},
+                {"wire_dense_steel", "steel_powder", "1"}, {"wire_dense_titanium", "titanium_powder", "1"},
+                {"wire_dense_tungsten", "tungsten_powder", "1"}, {"wire_steel", "steel_powder_tiny", "1"},
+                // Stempel
+                {"stamp_iron_flat", "iron_powder", "3"}, {"stamp_iron_plate", "iron_powder", "3"}, {"stamp_iron_wire", "iron_powder", "3"},
+                {"stamp_iron_circuit", "iron_powder", "3"}, {"stamp_steel_flat", "steel_powder", "3"}, {"stamp_steel_plate", "steel_powder", "3"},
+                {"stamp_steel_wire", "steel_powder", "3"}, {"stamp_steel_circuit", "steel_powder", "3"},
+                {"stamp_titanium_flat", "titanium_powder", "3"}, {"stamp_titanium_plate", "titanium_powder", "3"},
+                {"stamp_titanium_wire", "titanium_powder", "3"}, {"stamp_titanium_circuit", "titanium_powder", "3"},
+                {"stamp_desh_flat", "desh_powder", "3"}, {"stamp_desh_plate", "desh_powder", "3"}, {"stamp_desh_wire", "desh_powder", "3"},
+                {"stamp_desh_circuit", "desh_powder", "3"}, {"stamp_9", "iron_powder", "3"}, {"stamp_50", "iron_powder", "3"},
+                {"stamp_desh_9", "desh_powder", "3"}, {"stamp_desh_50", "desh_powder", "3"},
+                // Klingen
+                {"blade_titanium", "titanium_powder", "3"}, {"blade_tungsten", "tungsten_powder", "3"}, {"blade_steel", "steel_powder", "3"},
+                {"blade_alloy", "advanced_alloy_powder", "3"}, {"blades_steel", "steel_powder", "4"}, {"blades_titanium", "titanium_powder", "4"},
+                {"blades_desh", "desh_powder", "4"}, {"blades_advanced_alloy", "advanced_alloy_powder", "4"},
+                // Finnen, Zahnraeder, Einsatz
+                {"fins_flat", "steel_powder", "6"}, {"fins_small_steel", "steel_powder", "7"}, {"fins_big_steel", "steel_powder", "7"},
+                {"fins_tri_steel", "steel_powder", "15"}, {"fins_quad_titanium", "titanium_powder", "7"}, {"gear_large", "iron_powder", "8"},
+                {"gear_large_steel", "steel_powder", "8"}, {"insert_steel", "steel_powder", "9"},
+                // Tanks, Faesser, Gehaeuse, Deko
+                {"tank_steel", "steel_powder", "3"}, {"barrel_steel", "steel_powder", "8"}, {"barrel_iron", "iron_powder", "8"},
+                {"barrel_tcalloy", "powder_tcalloy", "6"}, {"machine_storage_drum", "lead_powder", "8"}, {"machine_waste_drum", "lead_powder", "4"},
+                {"cm_block_steel", "steel_powder", "1"}, {"cm_block_desh", "desh_powder", "1"}, {"cm_tank_steel", "steel_powder", "1"},
+                {"cm_tank_desh", "desh_powder", "1"}, {"trapdoor_steel", "steel_powder", "1"}, {"ladder_steel", "steel_powder_tiny", "1"},
+                // Ambosse
+                {"anvil_iron", "iron_powder", "15"}, {"anvil_lead", "lead_powder", "15"}, {"anvil_steel", "steel_powder", "10"},
+                {"anvil_desh", "desh_powder", "10"}, {"anvil_ferrouranium", "ferrouranium_powder", "10"},
+                {"anvil_schrabidate", "schrabidate_powder", "10"}, {"anvil_dnt", "dineutronium_powder", "10"},
+                // Gefalteter Stahl: jede Stufe verdoppelt die Barren, gedeckelt auf einen Stapel
+                {"steel_dusted_ingot", "steel_powder", "1"}, {"steel_dusted_ingot_1", "steel_powder", "2"},
+                {"steel_dusted_ingot_2", "steel_powder", "4"}, {"steel_dusted_ingot_3", "steel_powder", "8"},
+                {"steel_dusted_ingot_4", "steel_powder", "16"}, {"steel_dusted_ingot_5", "steel_powder", "32"},
+                {"steel_dusted_ingot_6", "steel_powder", "64"}, {"steel_dusted_ingot_7", "steel_powder", "64"},
+                {"steel_dusted_ingot_8", "steel_powder", "64"}, {"steel_dusted_ingot_9", "steel_powder", "64"},
+        };
+        for (String[] part : parts) shred(writer, part[0], part[1], Integer.parseInt(part[2]), "part");
+
+        // Vanilla-Kupfer; die Tags fuehren die 1.21-Bloecke als optionale Eintraege
+        for (int count : new int[] { 1, 2, 3, 9 }) {
+            Ingredient copper = Ingredient.of(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hbm_m.lib.RefStrings.MODID, "shredder/copper_" + count)));
+            ShredderRecipeBuilder.shredderRecipe(copper, stack("copper_powder", count)).save(writer, "shredder/copper_" + count);
+        }
     }
 
     private static Item idItem(String id) {

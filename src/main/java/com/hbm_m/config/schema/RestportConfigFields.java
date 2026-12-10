@@ -230,6 +230,7 @@ final class RestportConfigFields {
         s(r, ClientConfig.class, "renderCableHang", FieldType.BOOLEAN, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", null, null, "Renders pylon cables with sag [Original: RENDER_CABLE_HANG]");
         s(r, ClientConfig.class, "nukeHudFlash", FieldType.BOOLEAN, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", null, null, "Nuclear explosions flash the screen [Original: NUKE_HUD_FLASH]");
         s(r, ClientConfig.class, "nukeHudShake", FieldType.BOOLEAN, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", null, null, "Nuclear explosions shake the HUD [Original: NUKE_HUD_SHAKE]");
+        s(r, ClientConfig.class, "powerArmorLandingShake", FieldType.BOOLEAN, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", null, null, "Hard landings in power armor shake the screen");
         s(r, ClientConfig.class, "coolingTowerParticles", FieldType.BOOLEAN, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", null, null, "Cooling towers emit steam particles [Original: COOLING_TOWER_PARTICLES]");
         s(r, ClientConfig.class, "renderHeliostatBeamLimit", FieldType.INT, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", 0D, (double) 100000, "How many heliostat beams a solar boiler may render [Original: RENDER_HELIOSTAT_BEAM_LIMIT]");
         s(r, ClientConfig.class, "badgesHud", FieldType.BOOLEAN, ConfigSide.CLIENT, ApplyMode.LIVE, "hud", null, null, "Shows the 528/expensive/rampant mode badges in the top left corner [Original: BADGES_HUD]");

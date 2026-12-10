@@ -2094,6 +2094,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.CHEMICAL_FACTORY.get()));
         add.accept(new ItemStack(ModBlocks.PUREX.get()));
         add.accept(new ItemStack(ModItems.ARC_WELDER.get()));
+        add.accept(new ItemStack(ModItems.PUNCH_LASER.get()));
         add.accept(new ItemStack(ModItems.SOLDERING_STATION.get()));
         add.accept(new ItemStack(ModBlocks.ARC_FURNACE.get()));
         add.accept(new ItemStack(ModItems.MIXER.get()));

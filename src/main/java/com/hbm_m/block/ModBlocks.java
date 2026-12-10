@@ -493,6 +493,9 @@ public class ModBlocks {
 
     public static final RegistrySupplier<Block> ARC_WELDER = registerBlockWithoutItem("arc_welder",
             () -> new MachineArcWelderBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.STONE)));
+    /** PL-5000 Stanz-Laser-Anlage (15 x 5, Belader + Entladung, Stickstoff/CO2). */
+    public static final RegistrySupplier<Block> PUNCH_LASER = registerBlockWithoutItem("punch_laser",
+            () -> new com.hbm_m.block.machines.MachinePunchLaserBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.METAL)));
 
     public static final RegistrySupplier<Block> SOLDERING_STATION = registerBlockWithoutItem("soldering_station",
             () -> new MachineSolderingStationBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.STONE)));

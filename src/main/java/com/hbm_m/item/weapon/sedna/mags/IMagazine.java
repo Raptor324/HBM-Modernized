@@ -56,6 +56,16 @@ public interface IMagazine<T> {
     /** Cached amount of ammo after the most recent reload */
     int getAmountAfterReload(ItemStack stack);
 
+    /** Issue #242: called on a creative trigger pull; mags that ran dry fill themselves with a default ammo type */
+    default void primeCreative(ItemStack stack, Container inventory) { }
+    /** Issue #232: hands the loaded rounds back to the player. Returns false if there is nothing that can be unloaded */
+    default boolean unload(ItemStack stack, Player player) { return false; }
+
+    /** Issue #242: creative players neither need nor use up ammo */
+    static boolean isCreative(@Nullable Container inventory) {
+        return inventory instanceof Inventory inv && inv.player.getAbilities().instabuild;
+    }
+
     static void handleAmmoBag(@Nullable Container inventory, @Nullable BulletConfig config, int shotsFired) {
         ItemStack casingItem = config != null ? config.getCasingItem() : null;
         if (config != null && casingItem != null && !casingItem.isEmpty() && config.casingAmount > 0 && inventory instanceof Inventory inv) {
