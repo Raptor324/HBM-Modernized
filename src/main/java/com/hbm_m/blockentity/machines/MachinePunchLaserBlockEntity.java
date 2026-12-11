@@ -40,6 +40,8 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
     public static final long MAX_ENERGY = 100_000L;
     public static final int N2_PER_OP = 100;             // mB Stickstoff (Schneidgas) je Teil
     public static final int CO2_PER_OP = 10;             // mB CO2 (Lasergas) je Teil
+    /** Schnellster Animationsdurchgang in Ticks; kuerzere Bearbeitungszeiten laufen optisch nicht mit. */
+    private static final int MIN_CYCLE = 40;
     private static final long RECEIVE_RATE = 1_000_000_000_000L;
 
     private static final java.util.Map<com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType, Integer> VALID_UPGRADES = java.util.Map.of(
@@ -57,8 +59,11 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
     /** Laeuft gerade ein Teil (fuer Renderer und GUI synchronisiert). */
     public boolean working = false;
 
-    // Client: Animationszaehler (Takt der Greifer, Koordinatenfuehrung, Stoessel)
-    private float anim = 0F, prevAnim = 0F;
+    /** Fortschritt je Tick (Uebertakter), fuer den Animationstakt synchronisiert. */
+    private int progressStep = 1;
+
+    // Client: Animationsdurchgang 0..1 (0 = Ruhelage), prevCycle kann nach dem Umlauf negativ sein
+    private float cycle = 0F, prevCycle = 0F;
 
     public MachinePunchLaserBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PUNCH_LASER_BE.get(), pos, state, SLOTS, MAX_ENERGY, RECEIVE_RATE);
@@ -86,8 +91,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachinePunchLaserBlockEntity be) {
         if (level.isClientSide) {
-            be.prevAnim = be.anim;
-            if (be.working) be.anim += 1F;
+            be.clientTick();
             return;
         }
 
@@ -115,7 +119,8 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
 
         if (canProcess) {
             be.working = true;
-            be.progress += 1 + black;
+            be.progressStep = 1 + black;
+            be.progress += be.progressStep;
             be.energy -= be.consumption;
             if (be.progress >= be.processTime) {
                 be.progress = 0;
@@ -198,8 +203,42 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
 
     public int getProgressScaled(int scale) { return processTime > 0 ? progress * scale / processTime : 0; }
 
-    /** Fortlaufender Animationstakt in Ticks (nur Client). */
-    public float getAnim(float partialTick) { return prevAnim + (anim - prevAnim) * partialTick; }
+    /**
+     * Ein Animationsdurchgang je Teil, im Takt des Fortschritts. Steht die Maschine, laeuft der angefangene Durchgang
+     * noch zu Ende, damit Greifer und Blech nicht auf halbem Weg haengen bleiben.
+     */
+    private void clientTick() {
+        prevCycle = cycle;
+        if (!working && cycle <= 0F) return;
+
+        float ticks = (float) processTime / progressStep;
+        cycle += 1F / Math.max(MIN_CYCLE, ticks);
+        if (working && ticks >= MIN_CYCLE) {
+            // sanft an den Fortschritt heranziehen, auf dem kuerzeren Weg um den Umlauf herum; nie rueckwaerts
+            float error = (float) progress / processTime - cycle;
+            error -= Math.round(error);
+            cycle = Math.max(prevCycle, cycle + error * 0.1F);
+        }
+        if (cycle >= 1F) {
+            prevCycle -= 1F;
+            cycle = working ? cycle - 1F : 0F;
+        }
+    }
+
+    /** Stand des Animationsdurchgangs 0..1, 0 = Ruhelage (nur Client). */
+    public float getCycle(float partialTick) {
+        float c = prevCycle + (cycle - prevCycle) * partialTick;
+        return c < 0F ? c + 1F : c;
+    }
+
+    /** Bleche im Eingang, fuer den Stapel im Renderer. */
+    public int getInputCount() { return inventory.getStackInSlot(SLOT_IN).getCount(); }
+
+    public int getInputMax() { return inventory.getStackInSlot(SLOT_IN).getMaxStackSize(); }
+
+    /** Der Blechstapel im Renderer haengt am Eingang, auch wenn die Maschine steht. */
+    @Override
+    protected boolean isCriticalSlot(int slot) { return slot == SLOT_IN; }
 
     @Override protected Component getDefaultName() { return Component.translatable("block.hbm_m.punch_laser"); }
     @Override public Component getDisplayName() { return getDefaultName(); }
@@ -216,6 +255,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         super.writeNbtData(tag, registries);
         tag.putInt("progress", progress);
         tag.putInt("processTime", processTime);
+        tag.putInt("progressStep", progressStep);
         tag.putBoolean("working", working);
         nitrogen.writeToNBT(tag, "n2");
         co2.writeToNBT(tag, "co2");
@@ -226,6 +266,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         super.readNbtData(tag, registries);
         progress = tag.getInt("progress");
         processTime = Math.max(1, tag.getInt("processTime"));
+        progressStep = Math.max(1, tag.getInt("progressStep"));
         working = tag.getBoolean("working");
         nitrogen.readFromNBT(tag, "n2");
         co2.readFromNBT(tag, "co2");

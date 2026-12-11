@@ -384,6 +384,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
                 gasTank.setFill(Math.min(gasTank.getFill() + dep.getSecondaryFluidAmount(), gasTank.getMaxFill()));
             dep.drain(level, orePos, 1D);
             indicator = 0;
+            // Original onSuck: je Foerderung zehn verseuchte Stellen im Umkreis
+            com.hbm_m.world.feature.OilSpot.generateOilSpot(level, worldPosition.getX(), worldPosition.getZ(), destructionRange, 10, false);
             return;
         }
         if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
@@ -410,6 +412,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         if (gas > 0) gasTank.fillMb(ModFluids.GAS.getSource(),       gas);
 
         indicator = 0;
+        // Original onSuck: je Foerderung zehn verseuchte Stellen im Umkreis
+        com.hbm_m.world.feature.OilSpot.generateOilSpot(level, worldPosition.getX(), worldPosition.getZ(), destructionRange, 10, false);
     }
 
     /**

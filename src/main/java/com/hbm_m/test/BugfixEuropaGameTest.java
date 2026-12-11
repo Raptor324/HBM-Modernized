@@ -151,6 +151,26 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
+    /** Die fuenf Seeminen des Flugzeugtraegers; die Vorlage nannte sie noch naval_mine, das auf Forge zu Luft wird. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void aircraftCarrierHasNavalMines(GameTestHelper helper) {
+        int mines = helper.getLevel().getStructureManager()
+                .getOrCreate(ResourceLocation.fromNamespaceAndPath("hbm_m", "aircraft_carrier"))
+                .filterBlocks(BlockPos.ZERO, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                        ModBlocks.MINE_NAVAL.get()).size();
+        check(mines == 5, "aircraft carrier must contain 5 naval mines, found " + mines);
+        helper.succeed();
+    }
+
+    /** Minen und Gas kommen nur aus HbmWorldGen, nicht zusaetzlich aus dem Datapack. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void minesAndGasAreNotPlacedTwice(GameTestHelper helper) {
+        var placed = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE);
+        for (String name : new String[] { "mine_ap", "gas_flammable" })
+            check(!placed.containsKey(ResourceLocation.fromNamespaceAndPath("hbm_m", name)), name + " is still a placed feature");
+        helper.succeed();
+    }
+
     private static void checkBullets(List<Entity> shots, Entity shooter) {
         check(!shots.isEmpty(), shooter.getType() + " fired nothing");
         for (Entity shot : shots)

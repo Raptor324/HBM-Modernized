@@ -1,33 +1,78 @@
 package com.hbm_m.client.render.implementations;
 
-import org.joml.Vector3f;
-
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachinePunchLaserBlockEntity;
 import com.hbm_m.client.render.machine.MachineRenderers;
+import com.hbm_m.client.render.machine.MachineSpecBuilder;
+
+import net.minecraft.client.renderer.LightTexture;
 
 /**
- * PL-5000: Belader (Sauggreifer) holt eine Tafel vom Stapel und legt sie auf den Tisch, die Koordinatenfuehrung
- * schiebt das Blech unter dem Kopf hin und her, der Stoessel stanzt, der Laserkopf leuchtet; danach holt der
- * Greifarm rechts das Fertigteil ab. Takt aus {@link MachinePunchLaserBlockEntity#getAnim(float)} (Client-Ticks).
+ * PL-5000: Sauggreifer holt Tafeln vom Stapel, Stanzen und Schneiden auf dem Tisch, Entlader holt das Fertigteil ab.
+ * Ablauf und Wege stehen in {@link PunchLaserMotion}, der Takt kommt aus
+ * {@link MachinePunchLaserBlockEntity#getCycle(float)}.
  */
 public final class MachinePunchLaserRenderer {
 
-    /** Ticks fuer einen Greiferzyklus (Belader -> Tisch -> zurueck, dann Entladung). */
-    private static final float CYCLE = 80F;
-
     public static void register() {
-        MachineRenderers.machine("punch_laser", ModBlockEntities.PUNCH_LASER_BE.get(), MachinePunchLaserBlockEntity.class)
+        MachineSpecBuilder<MachinePunchLaserBlockEntity> laser =
+            MachineRenderers.machine("punch_laser", ModBlockEntities.PUNCH_LASER_BE.get(), MachinePunchLaserBlockEntity.class)
             .part("Body")
             .part("Laser")
-            .translatingPart("Ram", new Vector3f(0, 1, 0), (be, pt) -> ram(be.getAnim(pt)))
-            .translatingPart("Carriage", new Vector3f(0, 0, 1), (be, pt) -> carriage(be.getAnim(pt)))
-            .translatingPart("Clamps", new Vector3f(0, 0, 1), (be, pt) -> carriage(be.getAnim(pt)))
-            .translatingPart("Sheet", new Vector3f(0, 0, 1), (be, pt) -> carriage(be.getAnim(pt)))
-            .translatingPart("Loader", new Vector3f(1, 0, 0), (be, pt) -> 2.4 * travel(be.getAnim(pt) / CYCLE, 0F))
-            .translatingPart("Unloader", new Vector3f(-1, 0, 0), (be, pt) -> 2.6 * travel(be.getAnim(pt) / CYCLE, 0.5F))
-            .lightOverride("Glow", be -> be.working ? net.minecraft.client.renderer.LightTexture.pack(15, 15) : -1)
-            .conditionalPart("Glow", be -> be.working)
+            .part("Ram", (be, pt, t, pose) -> {
+                pose.translate(0, PunchLaserMotion.ram(be.getCycle(pt)), 0);
+                return true;
+            })
+            .part("Carriage", (be, pt, t, pose) -> {
+                pose.translate(0, 0, PunchLaserMotion.carriageZ(be.getCycle(pt)));
+                return true;
+            })
+            .part("Clamps", (be, pt, t, pose) -> {
+                float p = be.getCycle(pt);
+                pose.translate(PunchLaserMotion.clampsX(p), 0, PunchLaserMotion.carriageZ(p));
+                return true;
+            })
+            .part("Sheet", (be, pt, t, pose) -> {
+                float p = be.getCycle(pt);
+                if (!PunchLaserMotion.sheetVisible(p)) return false;
+                pose.translate(PunchLaserMotion.sheetX(p), PunchLaserMotion.sheetY(p), PunchLaserMotion.carriageZ(p));
+                return true;
+            })
+            .part("Loader", (be, pt, t, pose) -> {
+                pose.translate(PunchLaserMotion.loaderX(be.getCycle(pt)), 0, 0);
+                return true;
+            })
+            .part("LoaderLift", (be, pt, t, pose) -> {
+                float p = be.getCycle(pt);
+                pose.translate(PunchLaserMotion.loaderX(p), PunchLaserMotion.loaderY(p, sheets(be, false)), 0);
+                return true;
+            })
+            .part("LoaderSheet", (be, pt, t, pose) -> {
+                float p = be.getCycle(pt);
+                if (!PunchLaserMotion.loaderSheetVisible(p)) return false;
+                pose.translate(PunchLaserMotion.loaderX(p), PunchLaserMotion.loaderY(p, sheets(be, false)), 0);
+                return true;
+            })
+            .part("Unloader", (be, pt, t, pose) -> {
+                pose.translate(PunchLaserMotion.unloaderX(be.getCycle(pt)), 0, 0);
+                return true;
+            })
+            .lightOverride("Glow", be -> LightTexture.pack(15, 15))
+            .part("Glow", (be, pt, t, pose) -> PunchLaserMotion.cutting(be.getCycle(pt)));
+
+        // Blechstapel aus einzelnen Tafeln (Gruppe "LoaderSheet"). Nicht ueber die Skalierung der Gruppe "Stack":
+        // die Instanz-Pipeline uebertraegt nur Position und Drehung.
+        for (int i = 0; i < PunchLaserMotion.STACK_SHEETS; i++) {
+            final int index = i;
+            final double y = PunchLaserMotion.STACK_Y + i * PunchLaserMotion.SHEET_THICKNESS - PunchLaserMotion.LOADER_SHEET_Y;
+            laser.part("LoaderSheet", "Stack" + i, (be, pt, t, pose) -> {
+                if (index >= sheets(be, PunchLaserMotion.sheetTaken(be.getCycle(pt)))) return false;
+                pose.translate(0, y, 0);
+                return true;
+            });
+        }
+
+        laser
             .blockTransform((be, animator) -> {
                 animator.translate(0.5, 0.0, 0.5);
                 switch (ObjBerHelper.facing(be)) {
@@ -37,28 +82,13 @@ public final class MachinePunchLaserRenderer {
                     default -> { } // SOUTH: Modellfront (+Z) zeigt schon nach Sueden
                 }
             })
-            .itemParts("Body", "Laser", "Ram", "Carriage", "Clamps", "Sheet", "Loader", "Unloader")
+            .itemParts("Body", "Laser", "Ram", "Carriage", "Clamps", "Sheet", "Loader", "LoaderLift", "Stack", "Unloader")
             .viewDistance(128)
             .register();
     }
 
-    /** Stoessel: kurzer Hub nach unten im Stanztakt. */
-    private static double ram(float t) {
-        double s = Math.sin(t * Math.PI * 2 / 8.0);
-        return s > 0 ? -0.12 * s * s : 0;
-    }
-
-    /** Koordinatenfuehrung: Blech pendelt unter dem Werkzeugkopf. */
-    private static double carriage(float t) {
-        return 0.3 * Math.sin(t * Math.PI * 2 / 40.0);
-    }
-
-    /** Hin- und Rueckfahrt eines Greifers innerhalb seiner Zyklushaelfte (0 = Ruhelage, 1 = am Tisch). */
-    private static double travel(float cycles, float offset) {
-        double p = cycles - Math.floor(cycles) - offset;
-        if (p < 0 || p >= 0.5) return 0;
-        double q = p < 0.25 ? p / 0.25 : (0.5 - p) / 0.25;
-        return q * q * (3 - 2 * q);
+    private static int sheets(MachinePunchLaserBlockEntity be, boolean oneTaken) {
+        return PunchLaserMotion.sheets(be.getInputCount() - (oneTaken ? 1 : 0), be.getInputMax());
     }
 
     private MachinePunchLaserRenderer() {}

@@ -114,8 +114,7 @@ public final class ModWorldGenProvider {
         // Потайные скважины красной комнаты (1/4 чанка, y 6..19 в 1.7.10 -> 6..30)
         simpleBlock(ctx, "stone_keyhole", ModBlocks.STONE_KEYHOLE.get());
 
-        // Газовые пузыри под землёй (gasbubbleSpawn оригинала)
-        ore(ctx, "gas_flammable", stone, deepslate, ModBlocks.GAS_FLAMMABLE.get(), null, 10);
+        // Gasblasen (gas_flammable) setzt HbmWorldGen selbst, 1:1 wie im Original (eine je 12 Chunks, gasbubbleSpawn)
 
         // --- гнейсовые пласты и руды в них (SchistStratum + ore_gneiss_* оригинала) ---
         ore(ctx, "stone_gneiss", stone, deepslate, ModBlocks.STONE_GNEISS.get(), null, 32);
@@ -179,7 +178,7 @@ public final class ModWorldGenProvider {
         ctx.register(cf("hbm_strata"), new ConfiguredFeature<>(ModWorldGen.HBM_STRATA.get(), new NoneFeatureConfiguration()));
         ctx.register(cf("hbm_worldgen"), new ConfiguredFeature<>(ModWorldGen.HBM_WORLDGEN.get(), new NoneFeatureConfiguration()));
 
-        simpleBlock(ctx, "mine_ap", ModBlocks.MINE_AP.get());
+        // Verstreute Minen (mine_ap) setzt HbmWorldGen selbst, 1:1 wie im Original (eine je 64 Chunks, minefreq)
         simpleBlock(ctx, "dud_conventional", ModBlocks.DUD_CONVENTIONAL.get());
         simpleBlock(ctx, "dud_nuke", ModBlocks.DUD_NUKE.get());
         simpleBlock(ctx, "dud_salted", ModBlocks.DUD_SALTED.get());
@@ -217,7 +216,6 @@ public final class ModWorldGenProvider {
         p.put("alexandrite_ore", PlacementParams.of(1, -48, -24));
         p.put("australium_ore", PlacementParams.rare(1, -64, -48, 12));
         p.put("sequestrum_ore", PlacementParams.of(10, 0, 128));
-        p.put("gas_flammable", PlacementParams.of(12, -60, 0));
         // Гнейсовый пласт: полоса у бывшей поверхности 1.7.10 (y≈30 → -48..0)
         p.put("stone_gneiss", PlacementParams.of(1, -48, 0));
         p.put("gneiss_iron_ore", PlacementParams.of(25, -48, 0));
@@ -310,7 +308,6 @@ public final class ModWorldGenProvider {
         depthDeposit(ctx, features, "cluster_depth_tungsten", 32);
 
         // Поверхностные: мины и неразорвавшиеся боеприпасы (surface_structures)
-        surfacePlaced(ctx, features, "mine_ap", 200, -2);
         surfacePlaced(ctx, features, "dud_conventional", 900, -1);
         surfacePlaced(ctx, features, "dud_nuke", 900, -1);
         surfacePlaced(ctx, features, "dud_salted", 1000, -1);
@@ -332,7 +329,6 @@ public final class ModWorldGenProvider {
                 "beryllium_ore", "rareground_ore", "lignite_ore", "asbestos_ore", "cinnabar_ore",
                 "cobalt_ore", "lithium_ore", "coltan_ore", "alexandrite_ore", "australium_ore",
                 "sequestrum_ore",
-                "gas_flammable",
                 "stone_gneiss", "gneiss_iron_ore", "gneiss_gold_ore", "gneiss_uranium_ore",
                 "gneiss_copper_ore", "gneiss_asbestos_ore", "gneiss_lithium_ore", "gneiss_rare_ore", "gneiss_gas_ore",
                 "resource_asbestos", "resource_bauxite", "resource_hematite", "resource_limestone",
@@ -348,7 +344,7 @@ public final class ModWorldGenProvider {
 
         // Overworld: поверхностные структуры
         addModifier(ctx, biomes, placed, "add_surface_features", BiomeTags.IS_OVERWORLD,
-                List.of("mine_ap", "dud_conventional", "dud_nuke", "dud_salted",
+                List.of("dud_conventional", "dud_nuke", "dud_salted",
                         "glyphid_hive", "lantern_behemoth"),
                 GenerationStep.Decoration.SURFACE_STRUCTURES);
 
@@ -495,7 +491,7 @@ public final class ModWorldGenProvider {
     }
 
     private static void simpleBlock(BootstapContext<ConfiguredFeature<?, ?>> ctx, String name, Block block) {
-        // random_patch tries=1, xz=7, y=0 — как в рукописных JSON (mine_ap, dud_*)
+        // random_patch tries=1, xz=7, y=0 — как в рукописных JSON (dud_*)
         ctx.register(cf(name), new ConfiguredFeature<>(Feature.RANDOM_PATCH, new RandomPatchConfiguration(
                 1, 7, 0, PlacementUtils.inlinePlaced(Feature.SIMPLE_BLOCK,
                         new SimpleBlockConfiguration(BlockStateProvider.simple(block.defaultBlockState()))))));
