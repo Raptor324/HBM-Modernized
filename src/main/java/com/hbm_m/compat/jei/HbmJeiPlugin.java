@@ -485,7 +485,30 @@ public class HbmJeiPlugin implements IModPlugin {
             subtype(registration, pellet, (stack, ctx) -> String.valueOf(com.hbm_m.item.rbmk.RBMKPelletItem.getState(stack)));
         }
 
+        // Uebrige Gegenstaende, die nur durch NBT/Blockzustand verschieden im Kreativmenue stehen (sonst "duplicate items")
+        for (Item item : BuiltInRegistries.ITEM) {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            if (!"hbm_m".equals(id.getNamespace())) continue;
+            if (id.getPath().startsWith("battery_") || VARIANT_ITEMS.contains(id.getPath())) subtype(registration, item, HbmJeiPlugin::variantOf);
+        }
+
         NeiPortJeiCategories.registerSubtypes(registration);
+    }
+
+    private static final java.util.Set<String> VARIANT_ITEMS = java.util.Set.of(
+            "blueprint_folder", "bobblehead", "plushie", "snowglobe", "book_guide", "brick_jungle_glyph", "brick_jungle_trap",
+            "fluid_duct_box", "fluid_duct_exhaust", "red_cable_box", "volcano_core", "volcano_rad_core");
+
+    /** Nur in der Gegenstandsliste unterscheiden; die Rezeptsuche gilt weiter fuer alle Varianten (z. B. jeder Ladestand). */
+    private static String variantOf(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+        if (ctx != mezz.jei.api.ingredients.subtypes.UidContext.Ingredient) return "";
+        var tag = StackNbt.read(stack);
+        String variant = tag == null ? "" : tag.toString();
+        //? if >= 1.21.1 {
+        /*net.minecraft.world.item.component.BlockItemStateProperties bs = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (bs != null && !bs.isEmpty()) variant += "|bs:" + bs.properties();
+        *///?}
+        return variant;
     }
 
     /** Versionsswitch: JEI 15 (1.20.1) kennt nur IIngredientSubtypeInterpreter, JEI 19+ (1.21.1) will das nicht-funktionale ISubtypeInterpreter. */

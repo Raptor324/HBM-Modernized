@@ -227,8 +227,9 @@ public final class GuiCompat {
     public static void setColor(GuiGraphicsExtractor gx, float r, float gr, float b, float a) {
     }
 
-    /** 26.x sammelt GUI-Aufträge selbst, ein Flush ist unnötig. */
+    /** Gibt gesammelte räumliche Geometrie ab ({@link GuiGeometry}); alles andere sammelt 26.x selbst. */
     public static void flush(GuiGraphicsExtractor gx) {
+        GuiGeometry.flush();
     }
 
     public static Pose pose(GuiGraphicsExtractor gx) {

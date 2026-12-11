@@ -142,11 +142,18 @@ public final class MachineTankRenderer {
     private static void registerOrbus() {
         MachineRenderers.machine("orbus", ModBlockEntities.ORBUS_BE.get(),
                 OrbusBlockEntity.class)
-            .part("Body")
-            .part("Base")
-            .facing(ObjBerHelper::facing)
+            // Original RenderOrbus: Mitte des 4x4-Blocks liegt auf einer Ecke des Kernblocks, keine Drehung
+            .blockTransform((be, animator) -> {
+                switch (ObjBerHelper.facing(be)) {
+                    case NORTH -> animator.translate(1.0, 0.0, 1.0);
+                    case WEST -> animator.translate(1.0, 0.0, 0.0);
+                    case EAST -> animator.translate(0.0, 0.0, 1.0);
+                    default -> { }
+                }
+            })
+            .part("Sphere.002")
             .viewDistance(256)
-            .itemParts("Body", "Base")
+            .itemParts("Sphere.002")
             .hook(new MachineRenderHook<OrbusBlockEntity>() {
                 @Override
                 public void render(OrbusBlockEntity orbus, float pt, PoseStack ps,

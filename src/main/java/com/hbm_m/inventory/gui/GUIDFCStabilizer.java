@@ -78,12 +78,13 @@ public class GUIDFCStabilizer extends AbstractContainerScreen<DFCStabilizerMenu>
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-        // Energiebalken, von unten gefuellt.
-        int fill = menu.getPowerPermille() * POWER_H / 1000;
-        if (fill > 0) {
-            guiGraphics.fill(leftPos + POWER_X, topPos + POWER_Y + POWER_H - fill,
-                    leftPos + POWER_X + POWER_W, topPos + POWER_Y + POWER_H, 0xFFE8C33F);
+        // Original: Eingabefeld-Hintergrund bei Fokus, Leistungsleiste (watts * 34 / 100), Energiebalken
+        if (wattsField != null && wattsField.isFocused()) {
+            guiGraphics.blit(TEXTURE, leftPos + 71, topPos + 53, 192, 4, 34, 16);
         }
+        guiGraphics.blit(TEXTURE, leftPos + 71, topPos + 45, 192, 0, menu.getWatts() * 34 / 100, 4);
+        int fill = menu.getPowerPermille() * POWER_H / 1000;
+        guiGraphics.blit(TEXTURE, leftPos + POWER_X, topPos + POWER_Y + POWER_H - fill, 176, POWER_H - fill, POWER_W, fill);
     }
 
     @Override

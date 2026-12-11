@@ -36,16 +36,17 @@ public final class PersistentInfoTooltips {
         if (b == ModBlocks.FLUID_TANK.get() || b == ModBlocks.BAT9000.get() || b == ModBlocks.ORBUS.get() || b == ModBlocks.MACHINE_BIGASSTANK.get()
                 || b == ModBlocks.BARREL_CORRODED.get() || b == ModBlocks.BARREL_IRON.get() || b == ModBlocks.BARREL_PLASTIC.get()
                 || b == ModBlocks.BARREL_STEEL.get() || b == ModBlocks.BARREL_TCALLOY.get() || b == ModBlocks.BARREL_ANTIMATTER.get()) {
-            tank(list, data, "tank");
+            tank(list, data, "tank", capacity(b, 0));
         } else if (b == ModBlocks.HYDROTREATER.get() || b == ModBlocks.CATALYTIC_REFORMER.get()) {
-            for (int i = 0; i < 4; i++) tank(list, data, "tank" + i);
+            for (int i = 0; i < 4; i++) tank(list, data, "tank" + i, capacity(b, i));
         } else if (b == ModBlocks.VACUUM_DISTILL.get()) {
-            for (String k : new String[] { "input", "heavy", "reformate", "light", "gas" }) tank(list, data, k);
+            int i = 0;
+            for (String k : new String[] { "input", "heavy", "reformate", "light", "gas" }) tank(list, data, k, capacity(b, i++));
         } else if (b == ModBlocks.REFINERY.get()) {
-            for (int i = 0; i < 5; i++) tank(list, data, "tank_" + i);
+            for (int i = 0; i < 5; i++) tank(list, data, "tank_" + i, capacity(b, i));
         } else if (b == ModBlocks.PUMPJACK.get() || b == ModBlocks.DERRICK.get()) {
             list.add(Component.literal(BobMathUtil.getShortNumber(data.getLong("power")) + "HE").withStyle(ChatFormatting.GREEN));
-            for (int i = 0; i < 2; i++) tank(list, data, "t" + i);
+            for (int i = 0; i < 2; i++) tank(list, data, "t" + i, capacity(b, i));
         } else if (b == ModBlocks.MACHINE_FENSU.get()) {
             // Original MachineFENSU.addInformation
             list.add(Component.literal(BobMathUtil.getShortNumber(data.getLong("energy")) + "/" + BobMathUtil.getShortNumber(Long.MAX_VALUE) + "HE").withStyle(ChatFormatting.YELLOW));
@@ -54,12 +55,8 @@ public final class PersistentInfoTooltips {
             if (p.length > 0) list.add(Component.literal(String.format(java.util.Locale.US, "%,d", new java.math.BigInteger(p)) + " HE").withStyle(ChatFormatting.YELLOW));
         } else if (b == ModBlocks.HYDRAULIC_FRACKINING_TOWER.get()) {
             list.add(Component.literal(BobMathUtil.getShortNumber(data.getLong("energy")) + "HE").withStyle(ChatFormatting.GREEN));
-            for (String k : new String[] { "oilTank", "gasTank", "fracksolTank" }) {
-                if (!data.contains(k)) continue;
-                FluidTank tank = new FluidTank(0);
-                tank.readNBT(data.getCompound(k));
-                list.add(Component.literal(tank.getFill() + "/" + tank.getMaxFill() + "mB ").append(FluidType.forFluid(tank.getTankType()).getLocalizedName()).withStyle(ChatFormatting.YELLOW));
-            }
+            int i = 0;
+            for (String k : new String[] { "oilTank", "gasTank", "fracksolTank" }) tank(list, data, k, capacity(b, i++));
         } else if (b == ModBlocks.CAPACITOR_BUS.get() || b == ModBlocks.CAPACITOR_COPPER.get() || b == ModBlocks.CAPACITOR_GOLD.get()
                 || b == ModBlocks.CAPACITOR_NIOBIUM.get() || b == ModBlocks.CAPACITOR_SCHRABIDATE.get() || b == ModBlocks.CAPACITOR_TANTALIUM.get()) {
             // Original MachineCapacitor.addInformation(persistentTag): Kapazitaet und Lade-/Entladetempo in Gold
@@ -73,10 +70,20 @@ public final class PersistentInfoTooltips {
         }
     }
 
-    private static void tank(List<Component> list, CompoundTag data, String key) {
+    private static void tank(List<Component> list, CompoundTag data, String key, int capacity) {
         if (!data.contains(key)) return;
-        FluidTank tank = new FluidTank(0);
+        FluidTank tank = new FluidTank(capacity);
         tank.readFromNBT(data, key);
         list.add(Component.literal(tank.getFill() + "/" + tank.getMaxFill() + "mB ").append(FluidType.forFluid(tank.getTankType()).getLocalizedName()).withStyle(ChatFormatting.YELLOW));
+    }
+
+    private static final java.util.Map<Block, FluidTank[]> TANKS = new java.util.HashMap<>();
+
+    /** Der Drop speichert kein Fassungsvermoegen; es kommt aus einer frischen Blockentitaet der Maschine. */
+    private static int capacity(Block block, int index) {
+        FluidTank[] tanks = TANKS.computeIfAbsent(block, b -> b instanceof net.minecraft.world.level.block.EntityBlock eb
+                && eb.newBlockEntity(net.minecraft.core.BlockPos.ZERO, b.defaultBlockState()) instanceof com.hbm_m.api.fluids.IFluidUserMK2 user
+                ? user.getAllTanks() : new FluidTank[0]);
+        return index < tanks.length ? tanks[index].getMaxFill() : 0;
     }
 }

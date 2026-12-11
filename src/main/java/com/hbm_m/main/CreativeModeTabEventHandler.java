@@ -2263,6 +2263,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.NUKE_GADGET.get()));
         add.accept(new ItemStack(ModBlocks.NUKE_BOY.get()));
         add.accept(new ItemStack(ModItems.NUKE_FAT_MAN.get()));
+        add.accept(new ItemStack(ModItems.NUKE_THIN_MAN.get()));
         add.accept(new ItemStack(ModBlocks.NUKE_MIKE.get()));
         add.accept(new ItemStack(ModBlocks.NUKE_TSAR.get()));
         add.accept(new ItemStack(ModItems.NUKE_PROTOTYPE.get()));

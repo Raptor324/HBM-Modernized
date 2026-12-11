@@ -367,7 +367,8 @@ public class ModItems {
     public static final int BATTERY_CAPACITY = 1_000_000;
 
     public static final RegistrySupplier<Item> STRAWBERRY = ITEMS.register("strawberry",
-            () -> new Item(new Item.Properties().food(ModFoods.STRAWBERRY)));
+            () -> new Item(com.hbm_m.platform.ItemHooks.foodEffect(new Item.Properties().food(ModFoods.STRAWBERRY),
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 200, 0.1f)));
     public static final RegistrySupplier<Item> CANNED_ASBESTOS = ITEMS.register("canned_asbestos",
             () -> new ItemConserve(new Item.Properties(), ItemConserve.EnumFoodType.ASBESTOS));
     public static final RegistrySupplier<Item> CANNED_ASS = ITEMS.register("canned_ass",
@@ -1758,6 +1759,9 @@ public class ModItems {
 
 	public static final RegistrySupplier<Item> NUKE_FAT_MAN = ITEMS.register("nuke_fat_man",
         () -> new MultiblockBlockItem(ModBlocks.NUKE_FAT_MAN.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<Item> NUKE_THIN_MAN = ITEMS.register("nuke_thin_man",
+        () -> new com.hbm_m.item.bomb.NukeThinManItem(ModBlocks.NUKE_THIN_MAN.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Item> NUKE_PROTOTYPE = ITEMS.register("nuke_prototype",
         () -> new net.minecraft.world.item.BlockItem(com.hbm_m.block.ModBlocks.NUKE_PROTOTYPE.get(), new Item.Properties()));

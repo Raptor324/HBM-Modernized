@@ -82,7 +82,7 @@ public class QMAWLoader implements ResourceManagerReloadListener {
     /** Original {@code ItemSatellite.EnumSatType}. */
     private static final String[] SATELLITE = { "spy", "scanner", "radar", "miner_astro", "miner_lunar", "precision_laser", "death_ray", "xenium_resonator", "relay", "detector", "ray_scan" };
     /** Fluessigkeits-IDs des Originals, die in den Handbuchdateien vorkommen ({@code fluid_icon}-Meta). */
-    private static final Map<Integer, String> FLUID_IDS = Map.of(1, "WATER", 10, "OIL", 12, "HEAVYOIL", 19, "NAPHTHA",
+    private static final Map<Integer, String> FLUID_IDS = Map.of(1, "WATER", 10, "CRUDE_OIL", 12, "HEAVYOIL", 19, "NAPHTHA",
             21, "LIGHTOIL", 24, "PETROLEUM", 65, "LIGHTOIL_CRACK", 67, "AROMATICS", 68, "UNSATURATEDS");
 
     /**

@@ -6,6 +6,9 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -23,12 +26,18 @@ public class RecordingBufferSource implements MultiBufferSource {
 
     /** Collector des gerade laufenden {@code submit}-Aufrufs (für {@code BufferSource.endBatch()}). */
     private static SubmitNodeCollector currentCollector;
+    /** Zusätzliche Transformation beim Übergeben (Hand-Durchgang), sonst {@code null}. */
+    private static Matrix4f flushTransform;
 
     private final Map<RenderType, Recorder> recorders = new IdentityHashMap<>();
     private final List<RenderType> order = new ArrayList<>();
 
     public static void setCurrentCollector(SubmitNodeCollector collector) {
         currentCollector = collector;
+    }
+
+    public static void setFlushTransform(Matrix4f transform) {
+        flushTransform = transform;
     }
 
     public static SubmitNodeCollector currentCollector() {
@@ -59,11 +68,13 @@ public class RecordingBufferSource implements MultiBufferSource {
             clear();
             return;
         }
+        Matrix4f transform = flushTransform;
         PoseStack identity = new PoseStack();
         for (RenderType rt : order) {
             Recorder r = recorders.get(rt);
             if (r == null || r.size == 0) continue;
             final Recorder snapshot = r.copy();
+            if (transform != null) snapshot.transform(transform);
             collector.submitCustomGeometry(identity, rt, (pose, vc) -> snapshot.replay(vc));
         }
         clear();
@@ -71,6 +82,13 @@ public class RecordingBufferSource implements MultiBufferSource {
 
     protected void flushToCurrent() {
         flushTo(currentCollector);
+    }
+
+    /** Verschiebt alles Aufgezeichnete nach {@code other}. */
+    public void handOver(RecordingBufferSource other) {
+        other.recorders.putAll(recorders);
+        other.order.addAll(order);
+        clear();
     }
 
     public void clear() {
@@ -168,6 +186,22 @@ public class RecordingBufferSource implements MultiBufferSource {
             c.data = Arrays.copyOf(data, Math.max(STRIDE, size * STRIDE));
             c.size = size;
             return c;
+        }
+
+        void transform(Matrix4f m) {
+            Vector3f v = new Vector3f();
+            for (int i = 0; i < size; i++) {
+                int b = i * STRIDE;
+                m.transformPosition(data[b], data[b + 1], data[b + 2], v);
+                data[b] = v.x;
+                data[b + 1] = v.y;
+                data[b + 2] = v.z;
+                m.transformDirection(data[b + 8], data[b + 9], data[b + 10], v);
+                if (v.lengthSquared() > 0) v.normalize();
+                data[b + 8] = v.x;
+                data[b + 9] = v.y;
+                data[b + 10] = v.z;
+            }
         }
 
         void replay(VertexConsumer vc) {

@@ -130,6 +130,12 @@ public class NukeFstbmbBlockEntity extends NukeBaseBlockEntity implements IContr
         // Original EntityNukeTorex.statFacBale: der Pilz wird von EntityBalefireExplosion selbst erzeugt
     }
 
+    /** Was von Hand in den Schlitz gehoert (Automatisierung bleibt ueber {@link #canPlaceItem} gesperrt). */
+    public boolean isPart(int slot, ItemStack stack) {
+        if (slot == 0) return stack.is(ModItems.EGG_BALEFIRE.get());
+        return stack.is(ModItems.BATTERY_SPARK.get()) || stack.is(ModItems.BATTERY_TRIXITE.get());
+    }
+
     public String getMinutes() {
         String mins = "" + (timer / 1200);
         if (mins.length() == 1) mins = "0" + mins;
@@ -142,7 +148,7 @@ public class NukeFstbmbBlockEntity extends NukeBaseBlockEntity implements IContr
         return mins;
     }
 
-    /** Original: TileEntityMachineBase-Standard (Stapelgrenze 64, im GUI jeder Gegenstand). */
+    /** Original: TileEntityMachineBase-Standard (Stapelgrenze 64). */
     @Override
     public int getMaxStackSize() {
         return 64;

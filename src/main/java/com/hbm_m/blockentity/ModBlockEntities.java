@@ -808,6 +808,11 @@ public class ModBlockEntities {
                     BlockEntityType.Builder.of(NukeFatManBlockEntity::new, ModBlocks.NUKE_FAT_MAN.get())
                             .build(null));
 
+    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.bomb.NukeThinManBlockEntity>> NUKE_THIN_MAN_BE =
+            BLOCK_ENTITIES.register("nuke_thin_man_be", () ->
+                    BlockEntityType.Builder.of(com.hbm_m.blockentity.bomb.NukeThinManBlockEntity::new, ModBlocks.NUKE_THIN_MAN.get())
+                            .build(null));
+
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.bomb.NukePrototypeBlockEntity>> NUKE_PROTOTYPE_BE =
             BLOCK_ENTITIES.register("nuke_prototype_be", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.bomb.NukePrototypeBlockEntity::new, ModBlocks.NUKE_PROTOTYPE.get())

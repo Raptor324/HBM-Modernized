@@ -89,7 +89,13 @@ public final class HbmFlowingFluid {
             HbmFluidBlock b = block(level, pos);
             if (b != null && b.ticksRandomly()) b.onRandomFluidTick(level, pos, level.getBlockState(pos), random);
         }
-        // TODO(26.x): canSpreadTo ist privat (canPassThrough) – das Verdrängen anderer Fluide fehlt.
+
+        // 26.x: canSpreadTo ist privat; das Verbot, andere Blöcke zu verdrängen, greift hier beim Ausbreiten.
+        @Override
+        protected void spreadTo(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state, Direction direction, FluidState target) {
+            if (Boolean.FALSE.equals(displace(level, target.createLegacyBlock(), pos, state))) return;
+            super.spreadTo(level, pos, state, direction, target);
+        }
         *///?}
     }
 
@@ -143,7 +149,13 @@ public final class HbmFlowingFluid {
             HbmFluidBlock b = block(level, pos);
             if (b != null && b.ticksRandomly()) b.onRandomFluidTick(level, pos, level.getBlockState(pos), random);
         }
-        // TODO(26.x): canSpreadTo ist privat (canPassThrough) – das Verdrängen anderer Fluide fehlt.
+
+        // 26.x: canSpreadTo ist privat; das Verbot, andere Blöcke zu verdrängen, greift hier beim Ausbreiten.
+        @Override
+        protected void spreadTo(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state, Direction direction, FluidState target) {
+            if (Boolean.FALSE.equals(displace(level, target.createLegacyBlock(), pos, state))) return;
+            super.spreadTo(level, pos, state, direction, target);
+        }
         *///?}
     }
 }

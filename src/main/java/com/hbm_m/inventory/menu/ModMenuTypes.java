@@ -462,6 +462,9 @@ public class ModMenuTypes {
     public static final RegistrySupplier<MenuType<NukeFatManMenu>> NUKE_FAT_MAN_MENU =
             MENUS.register("nuke_fat_man_menu", () -> MenuRegistry.ofExtended(NukeFatManMenu::new));
 
+    public static final RegistrySupplier<MenuType<NukeThinManMenu>> NUKE_THIN_MAN_MENU =
+            MENUS.register("nuke_thin_man_menu", () -> MenuRegistry.ofExtended(NukeThinManMenu::new));
+
     public static final RegistrySupplier<MenuType<NukePrototypeMenu>> NUKE_PROTOTYPE_MENU =
             MENUS.register("nuke_prototype_menu", () -> MenuRegistry.ofExtended(NukePrototypeMenu::new));
 

@@ -24,7 +24,7 @@ public class BlockGasMonoxide extends BlockGasBase {
 
     @Override
     protected void affect(LivingEntity living) {
-        if (ArmorRegistry.hasProtection(living, 3, HazardClass.GAS_LUNG)) {
+        if (ArmorRegistry.hasProtection(living, 3, HazardClass.GAS_MONOXIDE)) {
             damageWornFilter(living);
         } else if (living.level() instanceof ServerLevel serverLevel) {
             living.hurt(ModDamageSources.monoxide(serverLevel), 1.0F);
@@ -33,7 +33,6 @@ public class BlockGasMonoxide extends BlockGasBase {
 
     @Override
     public Direction getFirstDirection(Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(5) == 0) return Direction.UP;
         return Direction.DOWN;
     }
 

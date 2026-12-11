@@ -2813,6 +2813,23 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/littleboy"), "528")
                 .save();
 
+        // ass.thinman (own content, not in the original) [Fassungen: 528]
+        ConfigRecipes.variants(writer)
+                .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_thin_man", 1), 200, 100)
+                    .addIngredient(ore("oredict/shell/steel"), 3)
+                    .addIngredient(Ingredient.of(item("hbm_m:fins_small_steel")), 1)
+                    .addIngredient(Ingredient.of(item("hbm_m:controller")), 1)
+                    .addIngredient(ore("oredict/dye_green"), 4)
+                    .save(w, "assembler/thinman"))
+                .variant(v -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_thin_man", 1), 200, 100)
+                    .addIngredient(ore("oredict/shell/steel"), 3)
+                    .addIngredient(Ingredient.of(item("hbm_m:fins_small_steel")), 1)
+                    .addIngredient(Ingredient.of(item("hbm_m:controller")), 1)
+                    .addIngredient(ore("oredict/dye_green"), 4)
+                    .withBlueprintPool("528.controller")
+                    .save(v, "assembler/thinman"), "528")
+                .save();
+
         // ass.fatman [Fassungen: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_fat_man", 1), 300, 100)

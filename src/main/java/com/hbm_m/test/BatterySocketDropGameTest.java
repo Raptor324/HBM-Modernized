@@ -52,7 +52,7 @@ public final class BatterySocketDropGameTest {
     }
 
     private static void clearDrops(GameTestHelper helper, BlockPos pos) {
-        helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(8)).forEach(e -> e.discard());
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).forEach(e -> e.discard());
     }
 
     /** 1) Лут-таблица: dropResources без игрока/инструмента обязан дропнуть предмет. */

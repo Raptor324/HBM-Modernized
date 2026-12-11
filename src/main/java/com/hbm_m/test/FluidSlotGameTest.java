@@ -103,4 +103,45 @@ public final class FluidSlotGameTest {
         if (!failures.isEmpty()) throw new GameTestAssertException(failures.size() + " Fluid-Slots (von " + fluidSlots + ") verweigern HBM-Behaelter: " + String.join("; ", failures));
         helper.succeed();
     }
+
+    /** K2: der Katalytische Reformer zeigt alle 11 Faecher; Eingaenge nehmen Behaelter, Ausgaenge nichts. */
+    @GameTest(template = "empty3x3x3", batch = "fluid_slots_reformer", timeoutTicks = 100)
+    public static void reformerMenuHasAllSlots(GameTestHelper helper) {
+        Player player = makePlayer(helper);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        helper.getLevel().setBlock(pos, com.hbm_m.block.ModBlocks.CATALYTIC_REFORMER.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        var be = (com.hbm_m.blockentity.machines.MachineCatalyticReformerBlockEntity) helper.getLevel().getBlockEntity(pos);
+        AbstractContainerMenu menu = be.createMenu(0, player.getInventory(), player);
+        if (menu.slots.size() != 11 + 36) throw new GameTestAssertException("Faecher: " + menu.slots.size());
+        ItemStack tank = ItemFluidTank.make(ModItems.FLUID_TANK_FULL.get(), ModFluids.WATER.getSource(), 1);
+        for (int i = 1; i <= 8; i++) {
+            if (menu.slots.get(i).getContainerSlot() != i) throw new GameTestAssertException("Reihenfolge bei Fach " + i);
+            if (menu.slots.get(i).mayPlace(tank) != (i % 2 == 1)) throw new GameTestAssertException("Fach " + i + " nimmt Behaelter falsch an");
+        }
+        ItemStack id = new ItemStack(ModItems.FLUID_IDENTIFIER.get());
+        if (!menu.slots.get(9).mayPlace(id)) throw new GameTestAssertException("Kennungs-Fach verweigert die Kennung");
+        if (!menu.slots.get(10).mayPlace(new ItemStack(ModItems.CATALYTIC_CONVERTER.get()))) throw new GameTestAssertException("Katalysator-Fach verweigert den Katalysator");
+        player.getInventory().clearContent();
+        player.getInventory().setItem(0, id);
+        menu.quickMoveStack(player, 11 + 27);
+        if (menu.slots.get(9).getItem().isEmpty()) throw new GameTestAssertException("Shift-Klick legt die Kennung nicht ein");
+        helper.succeed();
+    }
+
+    /** M3: solange {@code unloadDelay} laeuft, spaltet der PWR nicht und die Hitze wird genullt. */
+    @GameTest(template = "empty3x3x3", batch = "pwr_unload_delay", timeoutTicks = 100)
+    public static void pwrWaitsAfterLoading(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var level = helper.getLevel();
+        level.setBlock(pos, com.hbm_m.block.ModBlocks.PWR_CONTROLLER.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (!(level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.machines.PWRControllerBlockEntity be)) throw new GameTestAssertException("kein PWR-Controller");
+        be.setAssembled(true);
+        be.coreHeat = 1_000_000;
+        be.hullHeat = 1_000_000;
+        be.unloadDelay = 3;
+        com.hbm_m.blockentity.machines.PWRControllerBlockEntity.tick(level, pos, level.getBlockState(pos), be);
+        if (be.unloadDelay <= 0) throw new GameTestAssertException("Verzoegerung schon abgelaufen");
+        if (be.coreHeat != 0 || be.hullHeat != 0) throw new GameTestAssertException("Hitze " + be.coreHeat + "/" + be.hullHeat + " statt 0");
+        helper.succeed();
+    }
 }

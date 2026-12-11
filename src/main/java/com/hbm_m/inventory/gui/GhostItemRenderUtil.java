@@ -54,6 +54,9 @@ public final class GhostItemRenderUtil {
         pose.scale(16.0F, 16.0F, 16.0F);
 
         MultiBufferSource tintedSource = tintBufferSource(guiGraphics.bufferSource(), alpha);
+        //? if >=26.1 {
+        /*com.hbm_m.platform.legacy.client.GuiGeometry.setAlpha(alpha);
+        *///?}
 
         boolean flatLight = !model.usesBlockLight();
         if (flatLight) {

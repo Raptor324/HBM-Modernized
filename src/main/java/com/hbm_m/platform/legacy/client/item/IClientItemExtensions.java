@@ -28,11 +28,26 @@ public interface IClientItemExtensions extends net.neoforged.neoforge.client.ext
 	}
 
 	/**
-	 * Modelltausch im Stil von 1.21.1. In 26.x unbenutzt: die Mod-Rüstungen haben kein Ausrüstungs-Asset, der Vanilla-
-	 * Rüstungslayer zeichnet für sie also nichts, das die OBJ-/Zubehör-Layer verdecken müssten.
+	 * Modelltausch im Stil von 1.21.1. In 26.x unbenutzt: Rüstungen mit eigenem
+	 * Modell blendet {@link LegacyArmorTextures#hidden} in der Vanilla-Schicht aus.
 	 */
 	default net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity living,
 			net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {
 		return original;
+	}
+
+	@Override
+	default net.minecraft.resources.Identifier getArmorTexture(net.minecraft.world.item.ItemStack stack,
+			net.minecraft.client.resources.model.EquipmentClientInfo.LayerType type,
+			net.minecraft.client.resources.model.EquipmentClientInfo.Layer layer, net.minecraft.resources.Identifier fallback) {
+		return LegacyArmorTextures.texture(stack,
+				type == net.minecraft.client.resources.model.EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS, layer);
+	}
+
+	@Override
+	default int getArmorLayerTintColor(net.minecraft.world.item.ItemStack stack,
+			net.minecraft.client.resources.model.EquipmentClientInfo.Layer layer, int layerIdx, int fallbackColor) {
+		return LegacyArmorTextures.hidden(stack, layer) ? 0
+				: net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer.getColorForLayer(layer, fallbackColor);
 	}
 }

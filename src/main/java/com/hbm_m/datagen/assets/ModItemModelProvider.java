@@ -203,11 +203,11 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.WARHEAD_MIRV);
         simpleItem(ModItems.WARHEAD_VOLCANO);
 
-        // Alle Kassetten (Original {@code cassette}: eine Textur, Tracks per Titeldaten) teilen sich die
-        // einzelne portierte "cassette"-Textur (kein pro-Track Overlay-Tint, vereinfacht gegenueber dem
-        // Original mit farbstoff-getintetem Overlay-Layer)
+        // Alle Kassetten (Original {@code cassette}: eine Textur, Tracks per Titeldaten) teilen sich Grundbild
+        // und Overlay; das Overlay faerbt ClientSetup.registerColors in der Trackfarbe ein.
         for (var sup : ModItems.CASSETTES) {
-            simpleItemModelByName(sup.getId().getPath(), "cassette");
+            withExistingParent(sup.getId().getPath(), "item/generated")
+                    .texture("layer0", modLoc("item/cassette")).texture("layer1", modLoc("item/cassette_overlay"));
         }
         simpleItem(ModItems.WARHEAD_NUCLEAR);
         simpleItem(ModItems.THRUSTER_SMALL);
@@ -332,6 +332,9 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.DESIGNATOR_RANGE);
         simpleItem(ModItems.DESIGNATOR_MANUAL);
         simpleItem(ModMaterialItems.get(ModMaterials.SCRAP, MaterialShape.SCRAP));
+        simpleItem(ModMaterialItems.get(ModMaterials.COMBINE_SCRAP, MaterialShape.SCRAP));
+        simpleItem(ModMaterialItems.get(ModMaterials.SCRAP_NUCLEAR, MaterialShape.SCRAP));
+        simpleItem(ModMaterialItems.get(ModMaterials.SCRAP_OIL, MaterialShape.SCRAP));
         // Литейные отходы (порт ItemScraps): запечённые текстуры item/scraps_<id>.png
         for (com.hbm_m.item.material.ModMaterialItems.ScrapEntry scrap : ModMaterialItems.scrapEntries()) {
             if (ModMaterialItems.scrapItem(scrap.mat()) == null) continue;
@@ -1137,6 +1140,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent("ka52", "item/generated").texture("layer0", modLoc("item/ka52"));
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD_RUSTED);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_FAT_MAN);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_THIN_MAN);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_GADGET);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_BOY);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_MIKE);

@@ -1365,7 +1365,10 @@ stonecutter parameters {
 		replace("poseStack.translate(guiOffsetX, guiOffsetY, 0);", "poseStack.translate(guiOffsetX, guiOffsetY);")
 		replace("poseStack.translate(-centerX, -centerY, 0);", "poseStack.translate(-centerX, -centerY);")
 		replace("poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(shakeOffsetRoll * 0.2F));", "poseStack.rotate((float) Math.toRadians(shakeOffsetRoll * 0.2F));")
-		replace("this.font = Minecraft.getInstance().font;", "java.util.Objects.requireNonNull(Minecraft.getInstance().font);")
+	}
+	replacements.regex(is26, "!mc26_jar_screen_font") {
+		// Screen#font ist in 26.x final: nur die Zuweisung in GuiWorldInAJar entfällt (eigene font-Felder wie in QComponentLink bleiben).
+		replace("""\bthis\.font = Minecraft\.getInstance\(\)\.font;(?=\s+this\.jarScript\b)""", """java.util.Objects.requireNonNull(Minecraft.getInstance().font);""", """\bjava\.util\.Objects\.requireNonNull\(Minecraft\.getInstance\(\)\.font\);(?=\s+this\.jarScript\b)""", """this.font = Minecraft.getInstance().font;""")
 	}
 	replacements.regex(is26, "!mc26_rest_regex5") {
 		// ChunkPos ist in 26.x ein Record (x()/z()).

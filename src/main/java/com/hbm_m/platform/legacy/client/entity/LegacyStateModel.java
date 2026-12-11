@@ -17,7 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 public class LegacyStateModel<T extends LivingEntity, S extends LivingEntityRenderState> extends LegacyEntityModel<T> {
 
 	protected final EntityModel<S> delegate;
-	protected final S state;
+	protected S state;
 
 	public LegacyStateModel(EntityModel<S> delegate, Supplier<S> state) {
 		super(delegate.renderType());

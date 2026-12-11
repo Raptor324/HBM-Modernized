@@ -1036,6 +1036,20 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("container.hbm_m.nuke_boy", "Ядерная бомба 'Малыш'");
         add("container.hbm_m.nuke_mike", "Ядерная бомба 'Айви Майк'");
         add("container.hbm_m.nuke_tsar", "Царь-бомба");
+        // Thin Man
+        add(ModBlocks.NUKE_THIN_MAN.get(), "Ядерная бомба 'Худыш'");
+        add("container.hbm_m.nuke_thin_man", "Ядерная бомба 'Худыш'");
+        add("tooltip.hbm_m.nuke_thin_man", "Не сработала ещё в 1944-м.");
+        add("gui.hbm_m.nuke_thin_man.requires", "Требует:");
+        add("gui.hbm_m.nuke_thin_man.line_propellant", " * Взрывчатка");
+        add("gui.hbm_m.nuke_thin_man.line_igniter", " * Воспламенитель");
+        add("gui.hbm_m.nuke_thin_man.line_plutonium", " * 6 заготовок плутония");
+        add("gui.hbm_m.nuke_thin_man.line_purity", " * Чем меньше Pu-240, тем надёжнее");
+        add("gui.hbm_m.nuke_thin_man.empty", "Плутоний не загружен");
+        add("gui.hbm_m.nuke_thin_man.pu240", "Pu-240: %s%%");
+        add("gui.hbm_m.nuke_thin_man.fizzle", "Риск хлопка: %s%%");
+        add("advancements.hbm_m.thin_man_fizzle.title", "Где тонко, там и рвётся");
+        add("advancements.hbm_m.thin_man_fizzle.description", "Станьте свидетелем хлопка «Худыша»");
         add(ModItems.EXPLOSIVE_LENSES.get(), "Взрывные линзы");
         add(ModBlocks.NUKE_FLEIJA.get(), "Ф.Л.Е.Й.Д.Ж.А.");
         add("container.hbm_m.nuke_fleija", "Ф.Л.Е.Й.Д.Ж.А.");

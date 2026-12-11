@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_thin_man"
+    },
+    "title": {
+      "translate": "advancements.hbm_m.thin_man_fizzle.title"
+    },
+    "description": {
+      "translate": "advancements.hbm_m.thin_man_fizzle.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "granted": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "hbm_m:manhattan"
+}

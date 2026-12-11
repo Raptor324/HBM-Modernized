@@ -21,8 +21,7 @@ import net.neoforged.neoforge.capabilities.ItemCapability;
  * {@code Capabilities.ItemHandler.BLOCK} usw. auf die Konstanten hier um
  * (siehe {@code mc26_legacy_caps} in stonecutter.gradle.kts).
  *
- * <p>TODO(26.x): Brücke zu {@code Capabilities.Item/Fluid/Energy} für Fremd-Mods
- * (Hopper, Rohre anderer Mods). Ohne sie sehen nur HBM-Blöcke einander.
+ * <p>Die Verbindung zur Transfer API (Trichter, Truhen, fremde Mods) stellt {@code transfer.TransferBridge} her.
  */
 public final class LegacyCaps {
 

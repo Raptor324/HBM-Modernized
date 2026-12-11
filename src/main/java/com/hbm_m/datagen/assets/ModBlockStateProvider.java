@@ -766,6 +766,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.PANTSIR_S1);
         customMachineBlock(ModBlocks.LAUNCH_PAD_RUSTED);
         customBombBlock(ModBlocks.NUKE_FAT_MAN);
+        customBombBlock(ModBlocks.NUKE_THIN_MAN);
         customBombBlock(ModBlocks.NUKE_GADGET);
         customBombBlock(ModBlocks.NUKE_BOY);
         customBombBlock(ModBlocks.NUKE_MIKE);
@@ -1178,9 +1179,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         // ================== ДЕКОР СТРУКТУР (порт 1.7.10) ==================
         blockWithItem(ModBlocks.BLOCK_COPPER);
+        blockWithItem(ModBlocks.POLONIUM210_BLOCK);
         // BLOCK_RED_COPPER / BLOCK_STARMETAL — алиасы слитковых блоков (auto-loop ниже), тут не конфигурируем.
         // POLE_TOP — рукописный blockstate в assets (FFA-канон); генерация удалена.
-        blockWithItem(ModBlocks.TOXIC_BLOCK);
         grateBlockWithItem(ModBlocks.STEEL_GRATE, "block/steel_grate", "block/steel_grate_end");
         grateBlockWithItem(ModBlocks.STEEL_GRATE_WIDE, "block/steel_grate_wide", "block/steel_grate_wide_end");
 
@@ -6953,7 +6954,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // als Partikel-/Fallback-Quelle, der eigentliche Rendern uebernimmt das Fluid.
         simpleBlock(ModBlocks.MUD_BLOCK.get(), models().getBuilder("mud_block").texture("particle", modLoc("block/fluid/mud_still")));
         simpleBlock(ModBlocks.ACID_BLOCK.get(), models().getBuilder("acid_block").texture("particle", modLoc("block/fluid/acid_still")));
-        simpleBlock(ModBlocks.TOXIC_FLUID_BLOCK.get(), models().getBuilder("toxic_fluid_block").texture("particle", modLoc("block/fluid/toxic_still")));
+        simpleBlock(ModBlocks.TOXIC_BLOCK.get(), models().getBuilder("toxic_block").texture("particle", modLoc("block/fluid/toxic_still")));
         simpleBlock(ModBlocks.SCHRABIDIC_BLOCK.get(), models().getBuilder("schrabidic_block").texture("particle", modLoc("block/fluid/schrabidic_acid_still")));
         simpleBlock(ModBlocks.SULFURIC_ACID_BLOCK.get(), models().getBuilder("sulfuric_acid_block").texture("particle", modLoc("block/fluid/sulfuric_acid_still")));
 

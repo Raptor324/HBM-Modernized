@@ -57,6 +57,17 @@ public final class MachineFusionComplexRenderer {
         MachineRenderers.machine("fusion_torus",
                 ModBlockEntities.FUSION_TORUS_BE.get(),
                 FusionTorusBlockEntity.class)
+            // Original RenderFusionTorus: keine Drehung nach Ausrichtung, gekippt nach dem Unfall
+            .blockTransform((be, animator) -> {
+                animator.translate(0.5, 0.0, 0.5);
+                if (be.tilted) {
+                    animator.translate(0.0, -1.0, 0.0);
+                    animator.rotate(10.0F, 0.0F, 0.0F, 1.0F);
+                    animator.rotate(5.0F, 0.0F, 1.0F, 0.0F);
+                }
+            })
+            .animationEpoch(be -> java.util.Objects.hash(be.tilted, be.prevMagnet, be.magnet, java.util.Arrays.hashCode(be.connections)))
+            .part("Torus")
             .rotateY("Magnet", 0f, 0f, (be, pt) -> (double) Mth.lerp(pt, be.prevMagnet, be.magnet))
             .conditionalPart("Bolts2", be -> be.connections[0])
             .conditionalPart("Bolts4", be -> be.connections[1])

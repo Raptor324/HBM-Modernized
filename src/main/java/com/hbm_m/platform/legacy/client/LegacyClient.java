@@ -77,11 +77,10 @@ public final class LegacyClient {
 	public static void turnOffLightLayer(Minecraft minecraft) {}
 
 	/**
-	 * {@code guiGraphics.bufferSource()} aus 1.21.1. Die GUI von 26.x sammelt Elemente statt sofort zu zeichnen; der
-	 * aufzeichnende Puffer hat dort keinen Collector und verwirft die Geometrie. TODO(26.x): GUI-Elemente.
+	 * {@code guiGraphics.bufferSource()} aus 1.21.1. Siehe {@link GuiGeometry}.
 	 */
-	public static MultiBufferSource.BufferSource guiBufferSource(Object guiGraphics) {
-		return BUFFER_SOURCE;
+	public static MultiBufferSource.BufferSource guiBufferSource(net.minecraft.client.gui.GuiGraphicsExtractor guiGraphics) {
+		return GuiGeometry.source(guiGraphics);
 	}
 
 	/** {@code consumer.putBulkData(pose, quad, r, g, b, a, light, overlay)} aus 1.21.1 → {@code putBakedQuad}. */

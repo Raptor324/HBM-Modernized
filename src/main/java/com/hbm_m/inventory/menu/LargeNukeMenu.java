@@ -32,7 +32,7 @@ public class LargeNukeMenu extends AbstractContainerMenu {
             final int index = slot;
             addSlot(new Slot(be, index, type.slotX(index), type.slotY(index)) {
                 @Override
-                public boolean mayPlace(ItemStack stack) { return be.canPlaceItem(index, stack); }
+                public boolean mayPlace(ItemStack stack) { return type.canPlace(index, stack); }
             });
         }
 

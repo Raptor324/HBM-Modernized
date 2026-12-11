@@ -484,6 +484,8 @@ public class ModEventHandlerClient {
             return;
         }
 
+        com.hbm_m.client.PersistentInfoTooltips.append(stack, event.getToolTip());
+
         // TODO: Добавить сопротивление урону (DamageResistanceHandler.addInfo)
         // TODO: Добавить информацию о радиационной защите (HazmatRegistry)
         // TODO: Добавить информацию о модификациях брони (ArmorModHandler)

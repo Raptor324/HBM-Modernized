@@ -256,10 +256,25 @@ public final class ItemHooks {
         /*return builder.effect(() -> new net.minecraft.world.effect.MobEffectInstance(
                 (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) EffectHooks.resolve(effect), duration, amplifier), probability);
         *///?} else {
-        /*// 26.x: Essens-Effekte gehören zur CONSUMABLE-Komponente, nicht mehr zu FoodProperties.
-        // TODO(26.x): über Consumable.Builder#onConsume(ApplyStatusEffectsConsumeEffect) nachziehen.
+        /*// 26.x: Essens-Effekte gehören zur CONSUMABLE-Komponente, siehe foodEffect.
         return builder;
         *///?}
+    }
+
+    /**
+     * 26.x: Effekt schneller Nahrung an der CONSUMABLE-Komponente (ältere Versionen: {@link #addFoodEffect}, hier unverändert).
+     */
+    public static net.minecraft.world.item.Item.Properties foodEffect(net.minecraft.world.item.Item.Properties properties,
+                                                                      Object effect, int duration, float probability) {
+        //? if >=26.1 {
+        /*properties.component(net.minecraft.core.component.DataComponents.CONSUMABLE,
+                net.minecraft.world.item.component.Consumables.defaultFood().consumeSeconds(0.8F)
+                        .onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(
+                                new net.minecraft.world.effect.MobEffectInstance(
+                                        (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) EffectHooks.resolve(effect), duration), probability))
+                        .build());
+        *///?}
+        return properties;
     }
 
     /**
