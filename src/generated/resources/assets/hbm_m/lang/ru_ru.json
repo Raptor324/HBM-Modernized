@@ -2807,6 +2807,7 @@
   "gui.hbm_m.nuke_thin_man.requires": "Требует:",
   "gui.hbm_m.oilburner.setting": "Расход: %s",
   "gui.hbm_m.punch_laser.cycle": "Цикл: %s / %s тиков",
+  "gui.hbm_m.punch_laser.stamp": "Штамп не расходуется",
   "gui.hbm_m.punch_laser.gas": "На деталь: %s mB азота, %s mB CO2",
   "gui.hbm_m.radar.contact.alt": "Выс.: %s",
   "gui.hbm_m.radar.contact.coords": "X/Y/Z: %s / %s / %s",

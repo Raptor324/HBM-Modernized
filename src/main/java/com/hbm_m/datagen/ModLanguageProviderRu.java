@@ -3235,6 +3235,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.ARC_WELDER.get(), "Дуговой сварщик");
         add(ModBlocks.PUNCH_LASER.get(), "Координатно-пробивной лазер PL-5000");
         add("gui.hbm_m.punch_laser.cycle", "Цикл: %s / %s тиков");
+        add("gui.hbm_m.punch_laser.stamp", "Штамп не расходуется");
         add("gui.hbm_m.punch_laser.gas", "На деталь: %s mB азота, %s mB CO2");
         add(ModBlocks.SOLDERING_STATION.get(), "Паяльная станция (WIP)");
         add(ModBlocks.MIXER.get(), "Промышленный миксер (WIP)");

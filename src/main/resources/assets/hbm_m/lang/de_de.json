@@ -50,6 +50,7 @@
   "block.hbm_m.anvil_steel": "Steel Anvil",
   "block.hbm_m.arc_furnace": "Arc Furnace",
   "block.hbm_m.arc_welder": "Arc Welder (WIP)",
+  "gui.hbm_m.punch_laser.stamp": "Der Stempel wird nicht verbraucht",
   "gui.hbm_m.punch_laser.gas": "Je Teil: %s mB Stickstoff, %s mB CO2",
   "gui.hbm_m.punch_laser.cycle": "Takt: %s / %s Ticks",
   "block.hbm_m.punch_laser": "PL-5000 Stanz-Laser-Anlage",

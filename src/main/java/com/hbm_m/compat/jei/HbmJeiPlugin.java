@@ -387,6 +387,8 @@ public class HbmJeiPlugin implements IModPlugin {
         // abgestimmt; die neu gebaute Port-GUI (imageHeight 166) hat den Presskolben bei (79,35)-(97,51)
         // (gui_epress.png), daher Area dort registriert.
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineEPress.class, 79, 35, 19, 17, PressJeiCategory.RECIPE_TYPE);
+        // PL-5000: Fortschrittspfeil
+        registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachinePunchLaser.class, 84, 46, 33, 14, JeiExtraCategories.PUNCH_LASER);
         // Shredder: progress arrow area
         registration.addRecipeClickArea(GUIMachineShredder.class, 63, 89, 34, 18, ShredderJeiCategory.RECIPE_TYPE);
         // Electrolyser — 1.7.10 NEI transfer rects (ElectrolyserFluidHandler / ElectrolyserMetalHandler) sind

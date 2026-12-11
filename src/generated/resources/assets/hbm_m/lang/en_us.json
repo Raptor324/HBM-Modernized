@@ -2998,6 +2998,7 @@
   "gui.hbm_m.pneumo.send.last": "Last to first",
   "gui.hbm_m.pneumo.send.random": "Random",
   "gui.hbm_m.punch_laser.cycle": "Cycle: %s / %s ticks",
+  "gui.hbm_m.punch_laser.stamp": "The stamp is not consumed",
   "gui.hbm_m.punch_laser.gas": "Per part: %s mB nitrogen, %s mB CO2",
   "gui.hbm_m.radar.contact.alt": "Alt.: %s",
   "gui.hbm_m.radar.contact.coords": "X/Y/Z: %s / %s / %s",
