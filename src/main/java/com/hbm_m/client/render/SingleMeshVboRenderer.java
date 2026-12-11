@@ -607,7 +607,11 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         var consumer = bufferSource.getBuffer(fade < 0.99f ? RenderType.translucent() : RenderType.cutout());
         var pose = poseStack.last();
         for (BakedQuad quad : quads) {
-            RenderHooks.putBulkData(consumer, pose, quad, 1f, 1f, 1f, fade, packedLight, OverlayTexture.NO_OVERLAY, false);
+            float shade = 1f;
+            //? if >=26.1 {
+            /*shade = RenderHooks.quadShade(quad.getDirection()); // hier der Hauptweg, siehe MachinePartRenderer#renderQuadsFallback
+            *///?}
+            RenderHooks.putBulkData(consumer, pose, quad, shade, shade, shade, fade, packedLight, OverlayTexture.NO_OVERLAY, false);
         }
     }
 
@@ -630,6 +634,18 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         // structure's own solid blocks register as occluders and cause the
         // model to flicker when the camera moves. This matches the same fix
         // already applied in InstancedStaticPartRenderer.addInstance().
+
+        //? if >=26.1 {
+        /*List<BakedQuad> submitQuads = getQuadsForIrisPath();
+        if (bufferSource != null) {
+            renderToBufferSource(poseStack, packedLight, submitQuads, bufferSource);
+        } else {
+            MultiBufferSource.BufferSource shared = Minecraft.getInstance().renderBuffers().bufferSource();
+            renderToBufferSource(poseStack, packedLight, submitQuads, shared);
+            shared.endBatch();
+        }
+        if (ClientRenderFlags.forceVanillaImmediate()) return; // siehe ClientRenderFlags.forceVanillaImmediate()
+        *///?}
 
         if (ShaderCompatibilityDetector.isExternalShaderActive() && !ClientRenderFlags.guiRenderFrame()) {
             // 1) Iris ExtendedShader path through our companion mesh.

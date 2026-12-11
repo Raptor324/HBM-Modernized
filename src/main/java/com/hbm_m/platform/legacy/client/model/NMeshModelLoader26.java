@@ -41,6 +41,12 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         for (String id : IDS) {
             event.register(Identifier.fromNamespaceAndPath("hbm_m", id), INSTANCE);
         }
+        // Den Loader gibt es seit 1.21.4 nicht mehr; geladen wird das Grundmodell, die GUI-Ansicht wählt die
+        // Item-Definition (minecraft:select über display_context).
+        UnbakedModelLoader<net.minecraft.client.resources.model.UnbakedModel> separateTransforms = (json, ctx) ->
+                ctx.deserialize(GsonHelper.getAsJsonObject(json, "base"), net.minecraft.client.resources.model.UnbakedModel.class);
+        event.register(Identifier.fromNamespaceAndPath("neoforge", "separate_transforms"), separateTransforms);
+        event.register(Identifier.fromNamespaceAndPath("forge", "separate_transforms"), separateTransforms);
     }
 
     @Override
@@ -51,6 +57,11 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
 
     @Override
     public Model read(JsonObject json, JsonDeserializationContext ctx) throws JsonParseException {
+        // Die Maschinen-JSONs nennen nur "default"; 26.x verlangt eine Partikeltextur.
+        if (json.has("textures") && json.get("textures").isJsonObject()) {
+            JsonObject textures = json.getAsJsonObject("textures");
+            if (!textures.has("particle") && textures.has("default")) textures.add("particle", textures.get("default"));
+        }
         StandardModelParameters params = StandardModelParameters.parse(json, ctx);
         if (!json.has("model")) {
             return new Model(params, UnbakedGeometry.EMPTY);

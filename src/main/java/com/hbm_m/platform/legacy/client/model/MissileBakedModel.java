@@ -12,8 +12,24 @@ public class MissileBakedModel extends AbstractMultipartBakedModel {
         super(modelId, parts, transforms);
     }
 
-    /** Teile in fester Reihenfolge (alte API: getRenderablePartNames). */
+    /** Teile in fester Reihenfolge ohne leeres {@code Base} und ohne Doppelungen durch Gruppen-Aliase. */
     public java.util.List<String> getRenderablePartNames() {
-        return java.util.List.of(getPartNames());
+        java.util.Set<BakedModel> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String name : getPartNames()) {
+            if ("Base".equals(name) && parts.size() > 1) continue;
+            BakedModel part = getPart(name);
+            if (part != null && seen.add(part)) out.add(name);
+        }
+        return out;
+    }
+
+    /** Ein Teil unter mehreren Namen wird nur einmal gezeichnet. */
+    @Override
+    public java.util.List<net.minecraft.client.resources.model.geometry.BakedQuad> getQuads(
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, net.minecraft.util.RandomSource rand) {
+        java.util.List<net.minecraft.client.resources.model.geometry.BakedQuad> out = new java.util.ArrayList<>();
+        for (String name : getRenderablePartNames()) out.addAll(getPart(name).getQuads(state, side, rand));
+        return out;
     }
 }

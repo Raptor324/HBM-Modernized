@@ -142,9 +142,7 @@ public final class MissileRenderHelper {
             return null;
         }
         //? if >=26.1 {
-        /*// 26.x: keine gebackenen Item-Modelle mehr (Item-Definitionen); Aufrufer zeichnen dann nichts.
-        // TODO(26.x): Raketenmodell über NMeshPartRegistry statt über das Item-Modell auflösen.
-        return null;
+        /*return resolveBakedModel(BuiltInRegistries.ITEM.getKey(stack.getItem()));
         *///?} else {
         BakedModel shaperModel = Minecraft.getInstance().getItemRenderer()
                 .getItemModelShaper()
@@ -163,7 +161,9 @@ public final class MissileRenderHelper {
             return null;
         }
         //? if >=26.1 {
-        /*return null;
+        /*// 26.x: Teile direkt aus dem Modell-JSON.
+        return com.hbm_m.platform.legacy.client.model.NMeshPartRegistry.model(
+                ResourceLocation.fromNamespaceAndPath(itemId.getNamespace(), "item/" + meshModelId(itemId).getPath()));
         *///?} else {
         var modelManager = Minecraft.getInstance().getModelManager();
         BakedModel itemModel = modelManager.getModel(new ModelResourceLocation(itemId, "inventory"));

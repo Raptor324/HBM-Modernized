@@ -10,18 +10,22 @@ import java.util.List;
 
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.platform.legacy.client.LegacyRenderSystem;
+import com.hbm_m.platform.legacy.client.RecordingBufferSource;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.neoforged.api.distmarker.Dist;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueBlocks;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterSky;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentParticles;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterWeather;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
  * [26.x] Ruft die alten {@code RenderLevelStageEvent}-Handler ({@link LegacyStageListener}) aus den Stage-Events von
@@ -29,13 +33,13 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterWeather;
  *
  * <ul>
  * <li>{@code AfterSky} → {@code AFTER_SKY}</li>
- * <li>{@code AfterOpaqueBlocks} → {@code AFTER_SOLID_BLOCKS}, {@code AFTER_CUTOUT_MIPPED_BLOCKS_BLOCKS}, {@code AFTER_CUTOUT_BLOCKS}</li>
- * <li>{@code AfterOpaqueFeatures} → {@code AFTER_ENTITIES}, {@code AFTER_BLOCK_ENTITIES}</li>
- * <li>{@code AfterTranslucentBlocks} → {@code AFTER_TRANSLUCENT_BLOCKS}, {@code AFTER_TRIPWIRE_BLOCKS}</li>
- * <li>{@code AfterTranslucentParticles} → {@code AFTER_PARTICLES}</li>
- * <li>{@code AfterWeather} → {@code AFTER_WEATHER}</li>
+ * <li>{@code SubmitCustomGeometryEvent} → alle Stages dazwischen, in alter Reihenfolge</li>
  * <li>{@code AfterLevel} → {@code AFTER_LEVEL}</li>
  * </ul>
+ *
+ * <p>Die mittleren Stage-Events taugen nicht: Während ihres RenderPass darf nicht eigenständig gezeichnet werden, mit
+ * verbesserter Transparenz (OIT) bleiben sie teils ganz aus. Beim Einsammeln landet die Geometrie der alten Handler über
+ * {@link RecordingBufferSource#currentCollector()} im laufenden Frame.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyStageDispatcher {
@@ -71,9 +75,12 @@ public final class LegacyStageDispatcher {
 		return handlers;
 	}
 
-	private static void dispatch(net.neoforged.neoforge.client.event.RenderLevelStageEvent event, RenderLevelStageEvent.Stage... stages) {
+	private static void dispatch(LevelRenderState renderState, PoseStack poseStack, RenderLevelStageEvent.Stage... stages) {
+		var camera = renderState.cameraRenderState;
+		LegacyRenderSystem.setLegacyMatrices(new org.joml.Matrix4f(camera.projectionMatrix),
+				new org.joml.Matrix3f(camera.viewRotationMatrix).transpose());
 		for (RenderLevelStageEvent.Stage stage : stages) {
-			RenderLevelStageEvent legacy = new RenderLevelStageEvent(event, stage);
+			RenderLevelStageEvent legacy = new RenderLevelStageEvent(renderState, poseStack, stage);
 			for (MethodHandle handler : handlers()) {
 				try {
 					handler.invoke(legacy);
@@ -86,37 +93,42 @@ public final class LegacyStageDispatcher {
 
 	@SubscribeEvent
 	public static void afterSky(AfterSky event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_SKY);
+		dispatch(event.getLevelRenderState(), event.getPoseStack(), RenderLevelStageEvent.Stage.AFTER_SKY);
 	}
 
 	@SubscribeEvent
-	public static void afterOpaqueBlocks(AfterOpaqueBlocks event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS, RenderLevelStageEvent.Stage.AFTER_CUTOUT_MIPPED_BLOCKS_BLOCKS,
-				RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS);
-	}
-
-	@SubscribeEvent
-	public static void afterOpaqueFeatures(AfterOpaqueFeatures event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_ENTITIES, RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES);
-	}
-
-	@SubscribeEvent
-	public static void afterTranslucentBlocks(AfterTranslucentBlocks event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS, RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS);
-	}
-
-	@SubscribeEvent
-	public static void afterParticles(AfterTranslucentParticles event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_PARTICLES);
-	}
-
-	@SubscribeEvent
-	public static void afterWeather(AfterWeather event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_WEATHER);
+	public static void submitGeometry(SubmitCustomGeometryEvent event) {
+		SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
+		RecordingBufferSource.setCurrentCollector(event.getSubmitNodeCollector());
+		try {
+			for (RenderLevelStageEvent.Stage stage : RenderLevelStageEvent.Stage.values()) {
+				if (stage != RenderLevelStageEvent.Stage.AFTER_SKY && stage != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+					dispatch(event.getLevelRenderState(), event.getPoseStack(), stage);
+				}
+			}
+		} finally {
+			RecordingBufferSource.setCurrentCollector(previous);
+		}
 	}
 
 	@SubscribeEvent
 	public static void afterLevel(AfterLevel event) {
-		dispatch(event, RenderLevelStageEvent.Stage.AFTER_LEVEL);
+		dispatch(event.getLevelRenderState(), event.getPoseStack(), RenderLevelStageEvent.Stage.AFTER_LEVEL);
+	}
+
+	/**
+	 * Waffen zeichnen die Hand im Blickraum (leere Modelview). 26.x zeichnet erst nach dem Einsammeln und multipliziert dann
+	 * mit seiner eigenen Modelview; deren Umkehrung hebt das auf.
+	 */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public static void beforeHand(RenderHandEvent event) {
+		RecordingBufferSource.setCurrentCollector(event.getSubmitNodeCollector());
+		RecordingBufferSource.setFlushTransform(RenderSystem.getModelViewMatrixCopy().invert());
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+	public static void afterHand(RenderHandEvent event) {
+		RecordingBufferSource.setCurrentCollector(null);
+		RecordingBufferSource.setFlushTransform(null);
 	}
 }

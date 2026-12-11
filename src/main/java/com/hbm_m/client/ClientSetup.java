@@ -651,6 +651,7 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCH_PAD_LARGE_MENU.get(), GUILaunchPadLarge::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCH_PAD_RUSTED_MENU.get(), GUILaunchPadRusted::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_FAT_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeFatMan::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_THIN_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeThinMan::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_PROTOTYPE_MENU.get(), com.hbm_m.inventory.gui.GUINukePrototype::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LARGE_NUKE_MENU.get(), com.hbm_m.inventory.gui.GUINukeLarge::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_FLEIJA_MENU.get(), com.hbm_m.inventory.gui.GUINukeFleija::new);
@@ -1807,6 +1808,10 @@ public class ClientSetup {
         MainRegistry.LOGGER.info("Registering GUI overlays...");
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "geiger_counter_hud", OverlayGeiger.GEIGER_HUD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "power_armor_hud", OverlayPowerArmor.POWER_ARMOR_OVERLAY);
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "jetpack_fuel_hud", com.hbm_m.client.overlay.OverlayJetpackFuel.OVERLAY);
+        // Original RenderScreenOverlay.renderDashBar / renderShieldBar
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "dash_bar", com.hbm_m.client.overlay.OverlayDashShield.DASH_OVERLAY);
+        event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_bar", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
         event.registerAboveAll("info_toast", OverlayInfoToast.OVERLAY);
         // Оверлей маски рисуется ПОД HUD (1.7.10: GuiIngameForge рисует helmet-хов после
@@ -1834,6 +1839,11 @@ public class ClientSetup {
                 OverlayPowerArmor.render(guiGraphics, tickDelta, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             }
         });
+
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "jetpack_fuel_hud"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayJetpackFuel.renderNeo(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight()));
+        // Original RenderScreenOverlay.renderDashBar / renderShieldBar
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dash_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderDashNeo(guiGraphics, guiGraphics.guiHeight()));
+        event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shield_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderShieldNeo(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight()));
         
         event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "radiation_pixels"), (guiGraphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();

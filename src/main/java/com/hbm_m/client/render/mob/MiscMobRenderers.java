@@ -221,7 +221,7 @@ public final class MiscMobRenderers {
 
         public Dummy(EntityRendererProvider.Context ctx) {
             super(ctx, biped(), 0.5F);
-            // TODO(26.x): Rüstungs-Layer für Legacy-Mob-Renderer (HumanoidArmorLayer ist Render-State-basiert).
+            // 26.x: Rüstung zeichnet LegacyHumanoidMobRenderer.
             //? if <26.1 {
             this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));

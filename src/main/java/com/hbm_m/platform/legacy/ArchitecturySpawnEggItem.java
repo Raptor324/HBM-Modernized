@@ -15,13 +15,22 @@ import net.minecraft.world.item.component.TypedEntityData;
  *
  * <p>Der Entity-Typ wird wie bei Vanilla über die Komponente {@code ENTITY_DATA} gesetzt, aber verzögert
  * ({@code delayedComponent}), weil die Mod-Entities beim Registrieren der Items noch nicht existieren.
- * Die Farben entfallen: Spawn-Eier haben in 26.x eigene Texturen (Item-Model), keine Tönung mehr.
+ * Die Farben tönt das Ersatzmodell {@code item/template_spawn_egg} (siehe {@code LegacyItemRenderers}).
  */
 public class ArchitecturySpawnEggItem extends SpawnEggItem {
+
+	private final int backgroundColor;
+	private final int highlightColor;
 
 	public ArchitecturySpawnEggItem(Supplier<? extends EntityType<? extends Mob>> type, int backgroundColor,
 			int highlightColor, Item.Properties properties) {
 		super(properties.delayedComponent(DataComponents.ENTITY_DATA,
 				registries -> TypedEntityData.of(type.get(), new CompoundTag())));
+		this.backgroundColor = backgroundColor;
+		this.highlightColor = highlightColor;
+	}
+
+	public int getColor(int tintIndex) {
+		return 0xFF000000 | (tintIndex == 0 ? backgroundColor : highlightColor);
 	}
 }

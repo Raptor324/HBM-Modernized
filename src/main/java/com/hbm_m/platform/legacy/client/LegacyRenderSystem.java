@@ -27,8 +27,8 @@ import net.minecraft.resources.Identifier;
  *       Zustands-Cache von renderpearl konsistent bleibt.</li>
  *   <li>Mit Vulkan-Backend sind alle Zustandsmethoden No-ops (es gibt keinen GL-Kontext).</li>
  *   <li>Shader-Farbe/-Textur werden nur gemerkt (z. B. für {@link GuiCompat}).</li>
- *   <li>Projektion/Modelview: {@link #setLegacyMatrices} muss pro Frame aus dem Level-Render-Hook gesetzt
- *       werden. TODO(26.x): Hook in RenderLevelStageEvent anschließen.</li>
+ *   <li>Projektion/Modelview: {@link #setLegacyMatrices} setzt {@code LegacyStageDispatcher} vor jeder
+ *       Stage aus dem Kamera-Zustand des Frames.</li>
  * </ul>
  */
 @SuppressWarnings("unused")
@@ -327,7 +327,8 @@ public final class LegacyRenderSystem {
     }
 
     public static void clear(int mask) {
-        if (isOpenGl()) GlStateManager._clear(mask);
+        // Seit 26.x leert jeder Pass seine Ziele selbst (umgekehrte Tiefe, Leerwert 0); rohes glClear würde das
+        // gerade gebundene Ziel mit dem falschen Wert löschen.
     }
 
     public static void clear(int mask, boolean checkError) {
@@ -348,8 +349,9 @@ public final class LegacyRenderSystem {
         INVERSE_VIEW_ROTATION.set(inverseViewRotation);
     }
 
+    /** Kopie: Aufrufer sichern damit die Projektion, um sie später wiederherzustellen. */
     public static Matrix4f getProjectionMatrix() {
-        return PROJECTION;
+        return new Matrix4f(PROJECTION);
     }
 
     public static void setProjectionMatrix(Matrix4f projection, Object sorting) {
@@ -382,7 +384,7 @@ public final class LegacyRenderSystem {
     }
 
     public static Matrix3f getInverseViewRotationMatrix() {
-        return INVERSE_VIEW_ROTATION;
+        return new Matrix3f(INVERSE_VIEW_ROTATION);
     }
 
     public static void setTextureMatrix(Matrix4f matrix) {

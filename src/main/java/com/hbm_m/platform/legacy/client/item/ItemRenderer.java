@@ -51,12 +51,16 @@ public final class ItemRenderer {
 	private static void submit(ItemStack stack, ItemDisplayContext context, LivingEntity owner, int light, int overlay,
 			PoseStack poseStack, Level level, int seed) {
 		SubmitNodeCollector collector = RecordingBufferSource.currentCollector();
-		if (collector == null || stack == null || stack.isEmpty()) {
+		boolean gui = collector == null && com.hbm_m.platform.legacy.client.GuiGeometry.active();
+		if ((collector == null && !gui) || stack == null || stack.isEmpty()) {
 			return;
 		}
 		ItemStackRenderState state = new ItemStackRenderState();
 		Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, stack, context, level, owner, seed);
-		if (!state.isEmpty()) {
+		if (state.isEmpty()) return;
+		if (gui) {
+			com.hbm_m.platform.legacy.client.GuiGeometry.defer(poseStack, (pose, target) -> state.submit(pose, target, light, overlay, 0));
+		} else {
 			state.submit(poseStack, collector, light, overlay, 0);
 		}
 	}

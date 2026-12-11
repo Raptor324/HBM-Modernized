@@ -105,9 +105,8 @@ public class ArmorItem extends Item {
 	}
 
 	/**
-	 * Rüstungstextur im Stil von NeoForge 1.21.1 ({@code IItemExtension#getArmorTexture}). In 26.x kommt die Textur aus
-	 * dem Ausrüstungs-Asset ({@code assets/<ns>/equipment/<material>.json}); diese Methode wird dort noch nicht gefragt.
-	 * TODO(26.x): Ausrüstungs-Assets erzeugen bzw. über {@code IClientItemExtensions#getArmorTexture} anbinden.
+	 * Rüstungstextur im Stil von NeoForge 1.21.1 ({@code IItemExtension#getArmorTexture}). In 26.x fragt
+	 * {@code LegacyArmorTextures} sie ab (ohne Entity); {@code null} heißt Standardtextur des Materials.
 	 */
 	public net.minecraft.resources.Identifier getArmorTexture(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.Entity entity,
 			EquipmentSlot slot, Layer layer, boolean innerModel) {

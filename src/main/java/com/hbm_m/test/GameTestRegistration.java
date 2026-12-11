@@ -64,6 +64,10 @@ public final class GameTestRegistration {
         event.register(BarrelTankGameTest.class);
         event.register(CreativeTabsGameTest.class); // Creative-Tabs bauen (NeoForge-Absturz 2026-10-13)
         event.register(BedrockFragmentRecipeGameTest.class);
+        event.register(ThinManGameTest.class);
+        event.register(LargeNukeLoadingGameTest.class);
+        event.register(FstbmbLoadingGameTest.class);
+        event.register(BugfixEuropaGameTest.class);
     }
     //?} elif neoforge {
     /*@SubscribeEvent
@@ -93,6 +97,10 @@ public final class GameTestRegistration {
         event.register(BarrelTankGameTest.class);
         event.register(CreativeTabsGameTest.class); // Creative-Tabs bauen (NeoForge-Absturz 2026-10-13)
         event.register(BedrockFragmentRecipeGameTest.class);
+        event.register(ThinManGameTest.class);
+        event.register(LargeNukeLoadingGameTest.class);
+        event.register(FstbmbLoadingGameTest.class);
+        event.register(BugfixEuropaGameTest.class);
     }
      *///?}
 }

@@ -179,7 +179,7 @@ public final class BarrelTankGameTest {
         var drops = Block.getDrops(state, level, pos, be);
         ItemStack item = drops.stream().filter(s -> s.is(ModBlocks.BARREL_STEEL.get().asItem())).findFirst().orElse(ItemStack.EMPTY);
         check(!item.isEmpty(), "kein Fass-Drop: " + drops);
-        check(com.hbm_m.platform.BlockEntityItemData.has(item), "Fass-Drop ohne Inhalt");
+        check(hasContents(item), "Fass-Drop ohne Inhalt");
         level.removeBlockEntity(pos);
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 
@@ -198,6 +198,57 @@ public final class BarrelTankGameTest {
                 "Inhalt verloren: " + p.getFluidTank().getTankType() + " " + p.getFluidTank().getFill());
         check(p.getMode() == 1, "Modus verloren: " + p.getMode());
         helper.succeed();
+    }
+
+    /** Echtes Abbauen (destroyBlock mit Drop): der herausgefallene Gegenstand, sonst leer. */
+    private static ItemStack breakAndCollect(ServerLevel level, BlockPos pos, Block block) {
+        var box = new net.minecraft.world.phys.AABB(pos).inflate(3);
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);
+        level.destroyBlock(pos, true);
+        ItemStack found = ItemStack.EMPTY;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            if (e.getItem().is(block.asItem())) found = e.getItem().copy();
+            e.discard();
+        }
+        return found;
+    }
+
+    /** Faesser und Tanks: gefuellt abgebaut behalten sie Inhalt und Modus, leer bleiben sie ohne Daten (stapelbar). */
+    @GameTest(template = "empty15x7x15", batch = "barrel_tank_drop", timeoutTicks = 100)
+    public static void realBreakKeepsContents(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos rel = new BlockPos(7, 1, 7);
+        BlockPos pos = helper.absolutePos(rel);
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        for (Block block : new Block[] { ModBlocks.BARREL_PLASTIC.get(), ModBlocks.BARREL_IRON.get(), ModBlocks.BARREL_STEEL.get(),
+                ModBlocks.BARREL_CORRODED.get(), ModBlocks.BARREL_TCALLOY.get(), ModBlocks.BARREL_ANTIMATTER.get(),
+                ModBlocks.FLUID_TANK.get(), ModBlocks.BAT9000.get(), ModBlocks.MACHINE_BIGASSTANK.get(), ModBlocks.ORBUS.get() }) {
+            place(helper, block, rel);
+            ItemStack empty = breakAndCollect(level, pos, block);
+            if (empty.isEmpty()) bad.add(block + ": leer kein Drop");
+            else if (com.hbm_m.platform.StackNbt.copy(empty) != null && !com.hbm_m.platform.StackNbt.copy(empty).isEmpty()) bad.add(block + ": leer mit Daten");
+
+            MachineFluidTankBlockEntity be = place(helper, block, rel);
+            be.getFluidTank().conform(water());
+            be.getFluidTank().setFill(5000);
+            be.handleModeButton();
+            ItemStack full = breakAndCollect(level, pos, block);
+            if (!hasContents(full)) { bad.add(block + ": voll ohne Inhalt"); continue; }
+
+            MachineFluidTankBlockEntity again = place(helper, block, rel);
+            block.setPlacedBy(level, pos, level.getBlockState(pos), null, full);
+            if (again.getFluidTank().getTankType() != water() || again.getFluidTank().getFill() != 5000 || again.getMode() != 1)
+                bad.add(block + ": nach Setzen " + again.getFluidTank().getFill() + " mB, Modus " + again.getMode());
+            breakAndCollect(level, pos, block);
+        }
+        check(bad.isEmpty(), bad.toString());
+        helper.succeed();
+    }
+
+    /** Inhalt am Gegenstand: Original-Schluessel {@code persistent}. */
+    private static boolean hasContents(ItemStack stack) {
+        var tag = com.hbm_m.platform.StackNbt.copy(stack);
+        return tag != null && tag.contains(com.hbm_m.blockentity.IPersistentNBT.NBT_PERSISTENT_KEY);
     }
 
     /** Grosser Tank (Kern) laedt Behaelter genauso. */
@@ -235,7 +286,8 @@ public final class BarrelTankGameTest {
         java.util.List<net.minecraft.world.inventory.AbstractContainerMenu> menus = new java.util.ArrayList<>();
         menus.add(be.createMenu(0, player.getInventory(), player));
         Block[] blocks = { ModBlocks.BARREL_IRON.get(), ModBlocks.BARREL_PLASTIC.get(), ModBlocks.BARREL_TCALLOY.get(),
-                ModBlocks.BARREL_CORRODED.get(), ModBlocks.BARREL_ANTIMATTER.get(), ModBlocks.FLUID_TANK.get() };
+                // BARREL_CORRODED fehlt bewusst: leckt nur noch, nimmt nichts an (Original: ohne TileEntity und GUI)
+                ModBlocks.BARREL_ANTIMATTER.get(), ModBlocks.FLUID_TANK.get() };
         for (int i = 0; i < blocks.length; i++) {
             // Menues halten nur die Referenz; spaeteres Ueberbauen durch den Grosstank stoert die Slot-Pruefung nicht
             menus.add(place(helper, blocks[i], new BlockPos(i % 3, 2, i / 3 * 2)).createMenu(0, player.getInventory(), player));

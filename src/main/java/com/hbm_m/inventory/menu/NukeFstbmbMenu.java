@@ -45,11 +45,11 @@ public class NukeFstbmbMenu extends AbstractContainerMenu {
 
         addSlot(new Slot(container, 0, 17, 36) {
             @Override
-            public boolean mayPlace(ItemStack stack) { return be != null && be.canPlaceItem(0, stack); }
+            public boolean mayPlace(ItemStack stack) { return be != null && be.isPart(0, stack); }
         });
         addSlot(new Slot(container, 1, 53, 36) {
             @Override
-            public boolean mayPlace(ItemStack stack) { return be != null && be.canPlaceItem(1, stack); }
+            public boolean mayPlace(ItemStack stack) { return be != null && be.isPart(1, stack); }
         });
 
         for (int y = 0; y < 3; y++) {

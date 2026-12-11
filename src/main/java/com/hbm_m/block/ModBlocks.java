@@ -1232,6 +1232,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> NUKE_FAT_MAN = registerBlockWithoutItem("nuke_fat_man",
             () -> new NukeFatManBlock(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
 
+    public static final RegistrySupplier<Block> NUKE_THIN_MAN = registerBlockWithoutItem("nuke_thin_man",
+            () -> new com.hbm_m.block.bomb.NukeThinManBlock(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
+
     public static final RegistrySupplier<Block> NUKE_PROTOTYPE = registerBlockWithoutItem("nuke_prototype",
             () -> new com.hbm_m.block.bomb.NukePrototypeBlock(BlockHooks.copy(Blocks.STONE).noOcclusion().strength(5.0F, 120.0F)));
 
@@ -3841,10 +3844,7 @@ public class ModBlocks {
             () -> new com.hbm_m.block.fluid.MudBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.MUD.getSource(), fluidProps(false).lightLevel(s -> 5)));
     public static final RegistrySupplier<LiquidBlock> ACID_BLOCK = BLOCKS.register("acid_block",
             () -> new com.hbm_m.block.fluid.AcidBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.ACID.getSource(), fluidProps(false).lightLevel(s -> 5)));
-    /** FFA-Fluidpipeline: das toxische Abwasser-Fluid benoetigt einen eigenen LiquidBlock, weil der
-     * Registry-Name {@code toxic_block} (maschinen-Konstante, s. {@link #TOXIC_BLOCK} unten) bereits
-     * vom festen Maschinen-Block belegt ist. */
-    public static final RegistrySupplier<LiquidBlock> TOXIC_FLUID_BLOCK = BLOCKS.register("toxic_fluid_block",
+    public static final RegistrySupplier<LiquidBlock> TOXIC_BLOCK = BLOCKS.register("toxic_block",
             () -> new com.hbm_m.block.fluid.RadioactiveFluidBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.TOXIC.getSource(), fluidProps(false).lightLevel(s -> 15), false));
     public static final RegistrySupplier<LiquidBlock> SCHRABIDIC_BLOCK = BLOCKS.register("schrabidic_block",
             () -> new com.hbm_m.block.fluid.RadioactiveFluidBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.SCHRABIDIC.getSource(), fluidProps(false), true));
@@ -4262,7 +4262,6 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RED_CABLE_PAINTABLE_BASE = registerBlockWithoutItem("red_cable_paintable_base", () -> new Block(BlockHooks.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> RED_CABLE_PAINTABLE_VEIL = registerBlockWithoutItem("red_cable_paintable_veil", () -> new Block(BlockHooks.copy(Blocks.STONE)));
 
-    public static final RegistrySupplier<Block> TOXIC_BLOCK = registerBlock("toxic_block", () -> new Block(BlockHooks.copy(Blocks.SLIME_BLOCK).noCollission().strength(0.5F).lightLevel(state -> 1)));
     public static final RegistrySupplier<Block> VINYL_TILE_LARGE = VINYL_TILE;
 
 

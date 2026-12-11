@@ -220,38 +220,6 @@ public final class AssemblerRecipeGenerator {
                 .addIngredient(ModItems.MOTOR_BISMUTH.get(), 2)
                 .save(writer, "rotary_furnace");
 
-        // Conveyor belts — ported as placeable blocks matching 1.7.10 BlockConveyor
-        // (which had ItemBlockBase and could be placed directly as blocks).
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.CONVEYOR.get(), 4), 80, 40)
-                .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 4)
-                .addIngredient(Ingredient.of(Items.REDSTONE), 2)
-                .save(writer, "conveyor");
-
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.CONVEYOR_DOUBLE.get(), 4), 100, 50)
-                .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 8)
-                .addIngredient(Ingredient.of(Items.REDSTONE), 3)
-                .save(writer, "conveyor_double");
-
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.CONVEYOR_TRIPLE.get(), 4), 120, 60)
-                .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 12)
-                .addIngredient(Ingredient.of(Items.REDSTONE), 4)
-                .save(writer, "conveyor_triple");
-
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.CONVEYOR_EXPRESS.get(), 4), 100, 60)
-                .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 4)
-                .addIngredient(ModMaterialItems.item(ModMaterials.RED_COPPER, MaterialShape.INGOT), 2)
-                .addIngredient(Ingredient.of(Items.REDSTONE), 4)
-                .save(writer, "conveyor_express");
-
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.CONVEYOR_LIFT.get(), 2), 100, 60)
-                .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 6)
-                .addIngredient(Ingredient.of(Items.REDSTONE), 2)
-                .save(writer, "conveyor_lift");
-
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.CONVEYOR_CHUTE.get(), 2), 80, 40)
-                .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 6)
-                .save(writer, "conveyor_chute");
-
         // Microwave — no ass.* recipe existed in the original 1.7.10 either; invented here.
         AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.MICROWAVE.get(), 1), 120, 60)
                 .addIngredient(ModMaterialItems.item(ModMaterials.IRON, MaterialShape.PLATE), 12)

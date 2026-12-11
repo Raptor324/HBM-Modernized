@@ -27,7 +27,7 @@ import net.minecraft.world.entity.Pose;
  * {@code getRenderType}, Layer) und zeichnet über {@link LegacyEntityRenderer} in den Submit-Collector.
  * Stonecutter ersetzt {@code extends MobRenderer<} (Regel {@code mc26_mob_renderer}).
  *
- * <p>Nicht nachgebildet: Leinen-Rendering, Hand-Items und Kopf-/Rüstungs-Layer von Vanilla.
+ * <p>Nicht nachgebildet: Leinen-Rendering; Hand-Items und Rüstung siehe {@link LegacyHumanoidMobRenderer}.
  */
 public abstract class LegacyMobRenderer<T extends LivingEntity, M extends LegacyEntityModel<T>> extends LegacyEntityRenderer<T>
 		implements LegacyRenderLayerParent<T, M> {

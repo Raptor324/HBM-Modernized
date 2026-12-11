@@ -60,6 +60,9 @@ public final class LegacyItemRenderers {
 			if (id == null || !RefStrings.MODID.equals(id.getNamespace())) {
 				continue;
 			}
+			if (item instanceof com.hbm_m.platform.legacy.ArchitecturySpawnEggItem egg) {
+				ItemColors.registerItemColors((stack, tintIndex) -> egg.getColor(tintIndex), item);
+			}
 			((LegacyItemClientHooks) item).initializeClient(extensions -> {
 				EXTENSIONS.put(item, extensions);
 				try {
@@ -68,6 +71,13 @@ public final class LegacyItemRenderers {
 					// Schon anderweitig angemeldet; der Renderer bleibt trotzdem über EXTENSIONS erreichbar.
 				}
 			});
+			if (item instanceof com.hbm_m.platform.legacy.ArmorItem && !EXTENSIONS.containsKey(item)) {
+				try {
+					event.registerItem(new IClientItemExtensions() {}, item);
+				} catch (IllegalStateException alreadyRegistered) {
+					// Schon anderweitig angemeldet.
+				}
+			}
 		}
 		MainRegistry.LOGGER.info("[HBM-M] {} Item-Client-Extensions aus initializeClient übernommen", EXTENSIONS.size());
 	}

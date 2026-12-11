@@ -35,6 +35,17 @@ public class LegacyHumanoidModel<T extends LivingEntity> extends LegacyStateMode
 		this.leftLeg = delegate.leftLeg;
 	}
 
+	/** Eigener Render-State, der bis zum Zeichnen gültig bleibt (Rüstungs-Layer). */
+	public HumanoidRenderState createState(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
+			float headPitch) {
+		HumanoidRenderState shared = state;
+		state = new HumanoidRenderState();
+		fillState(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+		HumanoidRenderState own = state;
+		state = shared;
+		return own;
+	}
+
 	@Override
 	protected void fillState(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
 			float headPitch) {

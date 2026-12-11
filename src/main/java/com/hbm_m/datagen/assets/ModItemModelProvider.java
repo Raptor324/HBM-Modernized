@@ -1137,6 +1137,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent("ka52", "item/generated").texture("layer0", modLoc("item/ka52"));
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD_RUSTED);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_FAT_MAN);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_THIN_MAN);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_GADGET);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_BOY);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_MIKE);
