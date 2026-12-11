@@ -445,7 +445,12 @@ public final class GunGL {
             this.brightness = -1;
         }
 
-        public void setColorRGBA_F(float r, float g, float b, float a) { cr = r; cg = g; cb = b; ca = a; hasColor = true; }
+        /**
+         * Wie der 1.7.10-Tessellator auf 0..1 begrenzt: Rauchknoten verlieren pro Tick Alpha und landen knapp unter 0;
+         * ungeklemmt wird daraus beim Byte-Cast fast volle Deckkraft (weisse Flaechen ueber den ganzen Bildschirm).
+         */
+        public void setColorRGBA_F(float r, float g, float b, float a) { cr = clamp01(r); cg = clamp01(g); cb = clamp01(b); ca = clamp01(a); hasColor = true; }
+        private static float clamp01(float v) { return v < 0F ? 0F : (v > 1F ? 1F : v); }
         public void setColorOpaque_F(float r, float g, float b) { setColorRGBA_F(r, g, b, 1F); }
         public void setColorOpaque_I(int rgb) { setColorRGBA_F((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, 1F); }
         public void setColorRGBA_I(int rgb, int alpha) { setColorRGBA_F((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, alpha / 255F); }

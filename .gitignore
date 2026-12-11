@@ -164,3 +164,10 @@ docs/fehlerliste-ffa.md
 !/tips/*.txt
 !/src/**/*.txt
 !/LICENSE*.txt
+
+# Alte Blender-Versionen und Sicherungen nicht auf GitHub
+tools/blender/punch_laser/
+*.blend1
+
+# Blender-Arbeitsordner (Skripte, .blend, Vorschauen) bleibt lokal; fertige Modelle liegen unter src/
+tools/blender/

@@ -53,6 +53,7 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
     public QuadCollection bake(TextureSlots slots, ModelBaker baker, ModelState state, ModelDebugName debugName,
                                ContextMap props) {
         NMeshData mesh = NMeshLoader.load(settings.model());
+        if (mesh == null) mesh = fromDae(settings.model(), settings.flipV());
         if (mesh == null) {
             MainRegistry.LOGGER.error("[26.x] NMesh-Modell {} nicht gefunden ({})", settings.model(), debugName.debugName());
             return QuadCollection.EMPTY;
@@ -122,6 +123,70 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
             }
         }
         return out.build();
+    }
+
+    /**
+     * Ersatz für Modelle, die es nur als COLLADA (.dae) gibt (z. B. transition_seal): Szene bei t = 0
+     * des ersten Clips abflachen, ein Teilnetz pro Knoten. V wird so abgelegt, dass das Ergebnis dem
+     * alten {@code DaeQuadBaker} (v = 1 - uv) entspricht.
+     */
+    private static @Nullable NMeshData fromDae(Identifier model, boolean flipV) {
+        com.hbm_m.client.loader.dae.DaeModel dae;
+        try {
+            dae = com.hbm_m.client.loader.dae.DaeModel.load(model);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        com.hbm_m.client.loader.dae.DaeAnimation clip = dae.animations.isEmpty() ? null : dae.animations.values().iterator().next();
+        java.util.List<NMeshData.SubMesh> subs = new java.util.ArrayList<>();
+        for (com.hbm_m.client.loader.dae.DaeNode node : dae.sceneRoots) collectDae(node, new org.joml.Matrix4f(), clip, flipV, subs);
+        return subs.isEmpty() ? null : new NMeshData(model, subs);
+    }
+
+    private static void collectDae(com.hbm_m.client.loader.dae.DaeNode node, org.joml.Matrix4f parent,
+                                   com.hbm_m.client.loader.dae.@Nullable DaeAnimation clip, boolean flipV,
+                                   java.util.List<NMeshData.SubMesh> out) {
+        org.joml.Matrix4f m = new org.joml.Matrix4f(parent).mul(node.localMatrix(0F, clip));
+        com.hbm_m.client.loader.dae.DaeMesh mesh = node.mesh;
+        if (mesh != null && mesh.positions != null && !mesh.tris.isEmpty()) {
+            float[] p = mesh.positions;
+            float[] n = mesh.normals == null || mesh.normals.length == 0
+                    ? com.hbm_m.client.loader.dae.DaeModel.computeNormals(mesh) : mesh.normals;
+            float[] uv = mesh.uvs;
+            java.util.List<int[]> tris = new java.util.ArrayList<>();
+            for (int[] t : mesh.tris) if (t.length >= 9) tris.add(t);
+            float[] verts = new float[tris.size() * 3 * 8];
+            int[] idx = new int[tris.size() * 3];
+            float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
+            float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
+            Vector4f pos = new Vector4f();
+            Vector3f nrm = new Vector3f();
+            int vi = 0;
+            for (int[] t : tris) {
+                for (int c = 0; c < 3; c++) {
+                    int pi = t[c * 3] * 3, ni = t[c * 3 + 1] * 3, ui = t[c * 3 + 2] * 2;
+                    if (pi >= 0 && pi + 2 < p.length) m.transform(p[pi], p[pi + 1], p[pi + 2], 1F, pos);
+                    else pos.set(0, 0, 0, 1);
+                    if (ni >= 0 && ni + 2 < n.length) nrm.set(n[ni], n[ni + 1], n[ni + 2]); else nrm.set(0, 1, 0);
+                    m.transformDirection(nrm);
+                    if (nrm.lengthSquared() > 1.0E-8F) nrm.normalize();
+                    float u = uv != null && ui >= 0 && ui + 1 < uv.length ? uv[ui] : 0F;
+                    float v = uv != null && ui >= 0 && ui + 1 < uv.length ? uv[ui + 1] : 0F;
+                    int b = vi * 8;
+                    verts[b] = pos.x; verts[b + 1] = pos.y; verts[b + 2] = pos.z;
+                    verts[b + 3] = nrm.x; verts[b + 4] = nrm.y; verts[b + 5] = nrm.z;
+                    verts[b + 6] = u;
+                    verts[b + 7] = flipV ? v : 1F - v;
+                    minX = Math.min(minX, pos.x); minY = Math.min(minY, pos.y); minZ = Math.min(minZ, pos.z);
+                    maxX = Math.max(maxX, pos.x); maxY = Math.max(maxY, pos.y); maxZ = Math.max(maxZ, pos.z);
+                    idx[vi] = vi;
+                    vi++;
+                }
+            }
+            out.add(new NMeshData.SubMesh(node.name, "", "default", minX, minY, minZ, maxX, maxY, maxZ,
+                    vi, verts, new int[vi], idx));
+        }
+        for (com.hbm_m.client.loader.dae.DaeNode child : node.children) collectDae(child, m, clip, flipV, out);
     }
 
     /** Gleiche Auflösung wie der alte Loader: Override, {@code #ref}, direkter Pfad, Materialname, Standard-Slots. */

@@ -24,17 +24,15 @@ public final class OilSpotGameTest {
     private static Block[] run(GameTestHelper h, BlockState ground, BlockState plant) {
         BlockPos base = h.absolutePos(new BlockPos(1, 1, 1));
         var level = h.getLevel();
-        // Freie Sicht nach oben: Nachbartests koennen Bloecke ueber der Arena hinterlassen
+        // Freie Sicht nach oben: die Testarena liegt unter Gelaende, die Heightmap zeigt sonst auf die Oberflaeche
         int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, base.getX(), base.getZ());
         for (int y = base.getY(); y < top; y++) {
             BlockPos p = new BlockPos(base.getX(), y, base.getZ());
-            if (!level.getBlockState(p).isAir()) System.out.println("OILSPOT " + (y - base.getY()) + " " + level.getBlockState(p));
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
         }
         level.setBlock(base, Blocks.OBSIDIAN.defaultBlockState(), 2);
         level.setBlock(base.above(), ground, 2);
         level.setBlock(base.above(2), plant, 18);
-        System.out.println("OILSPOT h " + (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, base.getX(), base.getZ()) - base.getY()) + " chunk " + level.hasChunk(base.getX() >> 4, base.getZ() >> 4));
         OilSpot.generateOilSpot(level, base.getX(), base.getZ(), 0, 1, false);
         Block[] out = { level.getBlockState(base.above()).getBlock(), level.getBlockState(base.above(2)).getBlock() };
         level.setBlock(base.above(2), Blocks.AIR.defaultBlockState(), 18);

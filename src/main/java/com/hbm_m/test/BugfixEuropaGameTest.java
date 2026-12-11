@@ -171,6 +171,40 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
+    /**
+     * Verschmutzung kommt im Raster an: direkt, ueber den Rauchtank-Ueberlauf (Maschinen) und ueber
+     * das Verbrennen eines Treibstoffs (FT_Polluting); die Ausbreitung haelt die Werte.
+     */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void pollutionReachesGrid(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1)).offset(100_000, 0, 100_000);
+        var types = com.hbm_m.inventory.fluid.trait.PollutionType.values();
+        float[] before = new float[types.length];
+        for (var t : types) before[t.ordinal()] = com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, t);
+
+        var soot = com.hbm_m.inventory.fluid.trait.PollutionType.SOOT;
+        var poison = com.hbm_m.inventory.fluid.trait.PollutionType.POISON;
+        var heavy = com.hbm_m.inventory.fluid.trait.PollutionType.HEAVYMETAL;
+        com.hbm_m.handler.pollution.PollutionHandler.incrementPollution(level, pos, poison, 2F);
+        // 50 mB Puffer, 3 Einheiten = 300 mB -> 250 mB Ueberlauf = 2.5 Schwermetall
+        new com.hbm_m.blockentity.SmokeTankSet(50).pollute(level, pos, heavy, 3F);
+        com.hbm_m.blockentity.SmokeTankSet tanks = new com.hbm_m.blockentity.SmokeTankSet(0);
+        tanks.pollute(level, pos, com.hbm_m.inventory.fluid.ModFluids.DIESEL.getSource(),
+                com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.BURN, 100F);
+
+        float dPoison = com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, poison) - before[poison.ordinal()];
+        float dHeavy = com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, heavy) - before[heavy.ordinal()];
+        float dSoot = com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, soot) - before[soot.ordinal()];
+        check(Math.abs(dPoison - 2F) < 0.01F, "poison not stored in grid: " + dPoison);
+        check(Math.abs(dHeavy - 2.5F) < 0.01F, "smoke tank overflow not stored in grid: " + dHeavy);
+        check(dSoot > 0F, "burning diesel produced no soot");
+
+        com.hbm_m.handler.pollution.PollutionHandler.updateSystem(level);
+        check(com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, heavy) > 0F, "grid lost heavy metal after spread tick");
+        helper.succeed();
+    }
+
     private static void checkBullets(List<Entity> shots, Entity shooter) {
         check(!shots.isEmpty(), shooter.getType() + " fired nothing");
         for (Entity shot : shots)

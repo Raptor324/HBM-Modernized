@@ -5,9 +5,6 @@ package com.hbm_m.util;
 
 import com.hbm_m.item.ModItems;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,7 +15,15 @@ import java.util.Map;
 
 public class TemplateCraftingCosts {
 
-    private static final TagKey<Item> VANILLA_DYES = TagKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("dyes"));
+    // Original: Oredict "dye" = alle 16 Farbstoffe (damals inkl. Tintenbeutel, Kakaobohnen, Lapis, Knochenmehl).
+    // Kein Tag: minecraft:dyes gibt es erst ab 26.x, unter 1.20.1/1.21.1 war der Tag leer und keine Vorlage wurde ausgegeben.
+    static final Item[] DYES = {
+            Items.WHITE_DYE, Items.ORANGE_DYE, Items.MAGENTA_DYE, Items.LIGHT_BLUE_DYE,
+            Items.YELLOW_DYE, Items.LIME_DYE, Items.PINK_DYE, Items.GRAY_DYE,
+            Items.LIGHT_GRAY_DYE, Items.CYAN_DYE, Items.PURPLE_DYE, Items.BLUE_DYE,
+            Items.BROWN_DYE, Items.GREEN_DYE, Items.RED_DYE, Items.BLACK_DYE,
+            Items.INK_SAC, Items.COCOA_BEANS, Items.LAPIS_LAZULI, Items.BONE_MEAL
+    };
 
     // Карта: Предмет-результат -> Список ингредиентов для создания его шаблона
     private static final Map<Item, NonNullList<Ingredient>> TEMPLATE_COSTS = new HashMap<>();
@@ -32,7 +37,7 @@ public class TemplateCraftingCosts {
         registerTemplateCost(ModItems.ASSEMBLY_TEMPLATE.get(),
                 NonNullList.of(Ingredient.EMPTY,
                         Ingredient.of(Items.PAPER),
-                        Ingredient.of(VANILLA_DYES)
+                        Ingredient.of(DYES)
                 ));
 
         // СТОИМОСТЬ ДЛЯ ШТАМПОВ ПРЕССА

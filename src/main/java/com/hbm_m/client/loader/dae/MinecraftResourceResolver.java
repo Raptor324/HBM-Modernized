@@ -21,9 +21,19 @@ public final class MinecraftResourceResolver {
         } catch(IOException e) {
             ResourceLocation daePath = resource.withSuffix(".dae");
             if(!daePath.equals(resource)) {
-                return Minecraft.getInstance().getResourceManager().getResourceOrThrow(daePath).open();
+                var dae = Minecraft.getInstance().getResourceManager().getResource(daePath);
+                if(dae.isPresent()) return dae.get().open();
             }
+            // 26.x: Bei FMLClientSetup ist der Ressourcen-Manager noch leer; dann direkt aus dem Mod-Jar lesen.
+            InputStream fromJar = openFromClasspath(resource);
+            if(fromJar == null && !daePath.equals(resource)) fromJar = openFromClasspath(daePath);
+            if(fromJar != null) return fromJar;
             throw e;
         }
+    }
+
+    private static InputStream openFromClasspath(ResourceLocation resource) {
+        return MinecraftResourceResolver.class.getResourceAsStream(
+                "/assets/" + resource.getNamespace() + "/" + resource.getPath());
     }
 }

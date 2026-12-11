@@ -71,21 +71,21 @@ public class MachinePunchLaserBlock extends BaseEntityBlock implements IMultiblo
                 "XXXXXXXXXXXXXXX",
                 "XXXXXXXXXXXXXXX"
         };
-        // Oberteil des O-Rahmens, Portalsaeulen, Konsolen der Laufbalken
+        // Oberteil des O-Rahmens, Portalsaeulen, Konsolen der Laufbalken, Laufbalken quer (seit dem Modell mit tieferen Portalen)
         String[] upper = {
                 "X.............X",
                 "X.....XXX.....X",
-                "X....XXXXX....X",
-                "X.....XXX.....X",
-                "X.....XXX.....X"
-        };
-        // Portalbalken, Laufbalken quer, Abdeckung oben
-        String[] top = {
-                "X.............X",
-                "X.............X",
                 "XXXXXXXXXXXXXXX",
                 "X.....XXX.....X",
-                "X.....XXX.....X"
+                "X...XXXXXX....X"
+        };
+        // Portalbalken, Laufbalken quer, Pressenkopf, Abdeckung oben
+        String[] top = {
+                "X.............X",
+                "X.....XXX.....X",
+                "XXXXXXXXXXXXXXX",
+                "X.....XXX.....X",
+                "X.....XXXX....X"
         };
 
         Map<Character, PartRole> roleMap = new HashMap<>();
