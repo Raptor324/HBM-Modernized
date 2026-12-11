@@ -2371,6 +2371,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.ARC_WELDER.get(), "Arc Welder");
         add(ModBlocks.PUNCH_LASER.get(), "PL-5000 Punch Laser");
         add("gui.hbm_m.punch_laser.cycle", "Cycle: %s / %s ticks");
+        add("gui.hbm_m.punch_laser.stamp", "The stamp is not consumed");
         add("gui.hbm_m.punch_laser.gas", "Per part: %s mB nitrogen, %s mB CO2");
         add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station (WIP)");
         add(ModBlocks.MIXER.get(), "Industrial Mixer (WIP)");
