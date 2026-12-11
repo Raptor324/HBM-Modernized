@@ -26,8 +26,8 @@ public final class MachinePunchLaserRenderer {
             .translatingPart("Sheet", new Vector3f(0, 0, 1), (be, pt) -> carriage(be.getAnim(pt)))
             .translatingPart("Loader", new Vector3f(1, 0, 0), (be, pt) -> 2.4 * travel(be.getAnim(pt) / CYCLE, 0F))
             .translatingPart("Unloader", new Vector3f(-1, 0, 0), (be, pt) -> 2.6 * travel(be.getAnim(pt) / CYCLE, 0.5F))
-            .conditionalPart("Glow", be -> be.working)
             .lightOverride("Glow", be -> be.working ? net.minecraft.client.renderer.LightTexture.pack(15, 15) : -1)
+            .conditionalPart("Glow", be -> be.working)
             .blockTransform((be, animator) -> {
                 animator.translate(0.5, 0.0, 0.5);
                 switch (ObjBerHelper.facing(be)) {

@@ -389,6 +389,10 @@ public class ModClothConfig {
      * falls back to OFF. Manual CPU selection is always honored.
      */
     public OcclusionCullingMode getEffectiveOcclusionCullingMode() {
+        //? if >=26 {
+        /*// Hi-Z-Pyramide und Cull-Shader rechnen mit normaler Tiefe; 26.x nutzt Reverse-Z.
+        if (occlusionCullingMode == OcclusionCullingMode.GPU) return OcclusionCullingMode.OFF;
+        *///?}
         if (occlusionCullingMode == OcclusionCullingMode.GPU) {
             return GpuCullingCapability.isSupported() ? OcclusionCullingMode.GPU : OcclusionCullingMode.OFF;
         }

@@ -6,13 +6,16 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL33;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -269,9 +272,23 @@ public final class LegacyRenderSystem {
         if (isOpenGl()) GlStateManager._depthMask(flag);
     }
 
+    /**
+     * 26.x rendert mit umgekehrter Tiefe (Reverse-Z: Tiefenpuffer mit 0 gelöscht, Vanilla testet mit {@code >=}).
+     * Die Mod-Aufrufer denken weiter in der alten Richtung ({@code GL_LEQUAL}); hier wird auf die GL-Richtung
+     * übersetzt. Per {@code glGetInteger} gesicherte Werte ({@code GL_GEQUAL}/{@code GL_GREATER}) bleiben unverändert.
+     */
     public static void depthFunc(int func) {
-        STATE.depthFunc = func;
-        if (isOpenGl()) GlStateManager._depthFunc(func);
+        int gl = switch (func) {
+            case GL11.GL_LEQUAL -> GL11.GL_GEQUAL;
+            case GL11.GL_LESS -> GL11.GL_GREATER;
+            default -> func;
+        };
+        STATE.depthFunc = switch (func) {
+            case GL11.GL_GEQUAL -> GL11.GL_LEQUAL;
+            case GL11.GL_GREATER -> GL11.GL_LESS;
+            default -> func;
+        };
+        if (isOpenGl()) GlStateManager._depthFunc(gl);
     }
 
     public static void enableCull() {
@@ -298,7 +315,7 @@ public final class LegacyRenderSystem {
     }
 
     public static void polygonOffset(float factor, float units) {
-        if (isOpenGl()) GlStateManager._polygonOffset(factor, units);
+        if (isOpenGl()) GlStateManager._polygonOffset(-factor, -units); // Reverse-Z
     }
 
     public static void enableScissor(int x, int y, int w, int h) {
@@ -333,6 +350,36 @@ public final class LegacyRenderSystem {
 
     public static void clear(int mask, boolean checkError) {
         clear(mask);
+    }
+
+    private static int pixelSampler;
+    private static int linearSampler;
+
+    /**
+     * Bindet für rohen GL-Code ein passendes Sampler-Objekt. In 26.x liegen die Filter in Sampler-Objekten, die nach
+     * Vanilla-Draws an der Einheit hängen bleiben und die Textur-Parameter überstimmen; Vanilla bindet pro Pass neu.
+     */
+    public static void bindSamplerFor(int unit, String samplerName) {
+        if (!isOpenGl()) return;
+        if (pixelSampler == 0) {
+            pixelSampler = createSampler(GL11.GL_NEAREST_MIPMAP_LINEAR, GL11.GL_NEAREST);
+            linearSampler = createSampler(GL11.GL_LINEAR, GL11.GL_LINEAR);
+        }
+        int sampler = switch (samplerName) {
+            case "uJointSpecs" -> 0;
+            case "Sampler2" -> linearSampler;
+            default -> pixelSampler;
+        };
+        GL33.glBindSampler(unit, sampler);
+    }
+
+    private static int createSampler(int min, int mag) {
+        int id = GL33.glGenSamplers();
+        GL33.glSamplerParameteri(id, GL11.GL_TEXTURE_MIN_FILTER, min);
+        GL33.glSamplerParameteri(id, GL11.GL_TEXTURE_MAG_FILTER, mag);
+        GL33.glSamplerParameteri(id, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL33.glSamplerParameteri(id, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        return id;
     }
 
     // ---------------------------------------------------------------- Matrizen
@@ -397,27 +444,52 @@ public final class LegacyRenderSystem {
 
     // ---------------------------------------------------------------- Nebel
 
-    private static float fogStart = 0f;
-    private static float fogEnd = 1024f;
+    /** NaN = kein Override, es gilt der Nebel des laufenden Frames. */
+    private static float fogStart = Float.NaN;
+    private static float fogEnd = Float.NaN;
     private static final float[] FOG_COLOR = {0f, 0f, 0f, 0f};
 
+    private static FogData frameFog() {
+        return Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData;
+    }
+
+    private static boolean environmentalFog(FogData fog) {
+        return fog.environmentalEnd < fog.renderDistanceEnd;
+    }
+
+    private static float frameFogStart() {
+        FogData fog = frameFog();
+        return environmentalFog(fog) ? fog.environmentalStart : fog.renderDistanceStart;
+    }
+
+    private static float frameFogEnd() {
+        FogData fog = frameFog();
+        return environmentalFog(fog) ? fog.environmentalEnd : fog.renderDistanceEnd;
+    }
+
     public static float getShaderFogStart() {
-        return fogStart;
+        return Float.isNaN(fogStart) ? frameFogStart() : fogStart;
     }
 
     public static float getShaderFogEnd() {
-        return fogEnd;
+        return Float.isNaN(fogEnd) ? frameFogEnd() : fogEnd;
     }
 
     public static void setShaderFogStart(float start) {
-        fogStart = start;
+        // Zurücksetzen auf den Frame-Wert (Save/Restore der Partikel) hebt den Override auf.
+        fogStart = start == frameFogStart() ? Float.NaN : start;
     }
 
     public static void setShaderFogEnd(float end) {
-        fogEnd = end;
+        fogEnd = end == frameFogEnd() ? Float.NaN : end;
     }
 
     public static float[] getShaderFogColor() {
+        var c = frameFog().color;
+        FOG_COLOR[0] = c.x;
+        FOG_COLOR[1] = c.y;
+        FOG_COLOR[2] = c.z;
+        FOG_COLOR[3] = c.w;
         return FOG_COLOR;
     }
 

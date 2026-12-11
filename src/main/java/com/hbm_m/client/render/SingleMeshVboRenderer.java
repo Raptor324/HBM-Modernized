@@ -551,6 +551,11 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         GL20.glUniform1i(samplerLocs[0], 0);
         GL20.glUniform1i(samplerLocs[1], 2);
         NucleusJointSpecs.applyBinding(program);
+        //? if >=26.1 {
+        /*com.hbm_m.platform.legacy.client.LegacyRenderSystem.bindSamplerFor(0, "Sampler0");
+        com.hbm_m.platform.legacy.client.LegacyRenderSystem.bindSamplerFor(2, "Sampler2");
+        com.hbm_m.platform.legacy.client.LegacyRenderSystem.bindSamplerFor(NucleusJointSpecs.SAMPLER_UNIT, "uJointSpecs");
+        *///?}
 
         var uSampler0 = shader.getUniform("Sampler0");
         if (uSampler0 != null) uSampler0.set(0);
