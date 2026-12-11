@@ -174,6 +174,12 @@ public abstract class PlatformRecipe implements net.minecraft.world.item.craftin
     *///?}
 
     //? if <26.1 {
+    /** Maschinenrezepte erscheinen nicht im Rezeptbuch (sonst "Unknown recipe category" je Rezept). */
+    @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return true;

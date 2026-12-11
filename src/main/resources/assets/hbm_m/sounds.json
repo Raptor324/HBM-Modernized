@@ -900,7 +900,7 @@
   "weapon.flamethrower_shoot": {
     "category": "player",
     "sounds": [
-      "hbm_m:weapon/flamethrower_shoot"
+      "hbm_m:weapon/flamethrowershoot"
     ]
   },
   "weapon.d_flash": {
@@ -917,7 +917,7 @@
     "category": "block",
     "sounds": [
       {
-        "name": "block/electric_hum",
+        "name": "hbm_m:block/electric_hum",
         "stream": false
       }
     ]
@@ -1001,12 +1001,6 @@
         "name": "hbm_m:block/reactorstop",
         "stream": false
       }
-    ]
-  },
-  "block.transition_seal_close": {
-    "subtitle": "sounds.hbm_m.subtitle.transition_seal_close",
-    "sounds": [
-      "hbm_m:block/door/transition_seal_close"
     ]
   },
   "misc.nullchopper": {

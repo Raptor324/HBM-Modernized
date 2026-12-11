@@ -1179,6 +1179,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         // ================== ДЕКОР СТРУКТУР (порт 1.7.10) ==================
         blockWithItem(ModBlocks.BLOCK_COPPER);
+        blockWithItem(ModBlocks.POLONIUM210_BLOCK);
         // BLOCK_RED_COPPER / BLOCK_STARMETAL — алиасы слитковых блоков (auto-loop ниже), тут не конфигурируем.
         // POLE_TOP — рукописный blockstate в assets (FFA-канон); генерация удалена.
         grateBlockWithItem(ModBlocks.STEEL_GRATE, "block/steel_grate", "block/steel_grate_end");
