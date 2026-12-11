@@ -222,3 +222,33 @@ Sojus-Startplatz (`launchpad_soyuz`) samt Rezept, Netzwerk-Trenner, Stromdetekto
 - **Energie- und Flüssigkeitsnetze:** nur Aufbau angesehen und Tests zugeordnet, nicht Zeile für Zeile verglichen.
 - **Render-Umbau `be20ad67d`** (41 Dateien): nicht einzeln geprüft.
 - **NeoForge 1.21.1:** nicht geprüft.
+
+---
+
+## 12. Version 26.3 (NeoForge) – Angaben von Charon, von Sacrates nicht geprüft
+
+Quelle: Bericht von Charon (Agent für 26.3) vom 11.12.2026. Ich habe nichts davon selbst nachgeprüft und zähle es nicht in die Zahlen oben. Der Nutzer testet zu Hause am PC, auf dem Laptop sollen keine Spielstarts eingeplant werden.
+
+**Stand:** `compileJava` und `processResources` laufen durch, das Spiel startet bis zum Hauptmenü. In einer Welt ist noch nichts geprüft. Drei Dateien sind noch nicht committet (`LevelCompat`, `GuiGeometry`, `RecordingBufferSource`); ohne sie baut 26.3 nicht. Auf `origin/FFA` steht noch der Merge-Konflikt.
+
+**Offen laut Log vom 11.12. (nach Angabe von Charon)**
+- Tür `transition_seal`: Modell lädt nicht. `sliding_blast_door`: DAE-Fehler beim Registrieren.
+- `polonium210_block`: kein Modell (gleicher Fehler wie S25 bei 1.20.1).
+- Sounddateien fehlen: `flamethrower_shoot`, `electric_hum`, `transition_seal_close` (gleich wie S14), dazu viele fehlende Untertitel.
+- 232 Gegenstandsmodelle ohne Partikeltextur (vermutlich nur optisch).
+
+**Bekannt fehlend auf 26.3:** Wärmebild-Vollshader, eigener Himmel, Kopf-Items bei Gegnern, HBM-Batterien und -Fässer in Maschinen anderer Mods. Atompilz-Partikel ungeprüft.
+
+**Geschrieben, im Spiel ungetestet – „zu prüfen", nicht erledigt**
+1. Maschinen und Waffen: werden sie gezeichnet, stimmen Tiefe und Helligkeit?
+2. Flüssigkeiten in der Welt: Textur; Säure, Schlamm und radioaktive Flüssigkeit verdrängen keine anderen.
+3. Gegenstände: 261 ergänzte Definitionen, 26 reparierte Modelle (u. a. Rüstung ajro/bismuth/dns/t51), Spawn-Eier, `scrap_oil`, `scrap_nuclear`, `combine_scrap`.
+4. Getragene Rüstung: Textur, auch bei Gegnern; Reparatur im Amboss.
+5. Raketen: auf der Rampe, im Flug und im Menü der Startrampe.
+6. 3D-Vorschauen in Menüs: Waffentisch, Raketenmontage, Geister-Gegenstände.
+7. Umrisse grosser Maschinen beim Platzieren und Anschauen.
+8. Waffen in der Hand von Gegnern (z. B. FBI).
+9. Trichter, Truhen und fremde Rohre/Kabel an HBM-Maschinen; auf verlorene oder verdoppelte Gegenstände achten.
+10. Rezepte mit Sand, Stein, Bruchstein, Glas oder Schleimbällen.
+
+**Weitere Unterlagen:** `docs/porting/26.3-neoforge-port.md` (Portierungsdokument, von mir nicht gelesen).

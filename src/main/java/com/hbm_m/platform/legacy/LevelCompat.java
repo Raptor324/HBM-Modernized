@@ -41,11 +41,7 @@ public final class LevelCompat {
 	 * Regel {@code mc26_time_of_day}.
 	 */
 	public static float getTimeOfDay(net.minecraft.world.level.Level level, float partialTick) {
-<<<<<<< HEAD
 		float degrees = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, net.minecraft.world.phys.Vec3.ZERO);
-=======
-		float degrees = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, net.minecraft.core.BlockPos.ZERO);
->>>>>>> 34fcae5204e621e2f66b02a294ca5e8c67510fa8
 		float t = degrees / 360.0F;
 		return t - (float) Math.floor(t);
 	}

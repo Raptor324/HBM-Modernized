@@ -64,7 +64,7 @@ public final class GuiGeometry {
 		Matrix4f matrix = new Matrix4f(pose.last().pose());
 		DEFERRED.add((base, collector) -> {
 			base.pushPose();
-			base.mulPose(matrix);
+			base.mulPose ((org.joml.Matrix4fc) matrix);
 			job.accept(base, collector);
 			base.popPose();
 		});
@@ -77,7 +77,7 @@ public final class GuiGeometry {
 		alpha = 1.0F;
 		if (gui == null || (BUFFER.isEmpty() && DEFERRED.isEmpty())) return;
 		GuiBuffer geometry = new GuiBuffer();
-		BUFFER.moveTo(geometry);
+		BUFFER.handOver(geometry);
 		List<BiConsumer<PoseStack, SubmitNodeCollector>> jobs = List.copyOf(DEFERRED);
 		DEFERRED.clear();
 		gui.submitPictureInPictureRenderState(new State(gui.guiWidth(), gui.guiHeight(), gui.peekScissorStack(), opacity, geometry, jobs));
@@ -128,7 +128,7 @@ public final class GuiGeometry {
 			float scale = mc.getWindow().getGuiScale();
 			Matrix4f toPixels = new Matrix4f().scaling(scale);
 			PoseStack pose = new PoseStack();
-			pose.mulPose(toPixels);
+			pose.mulPose ((org.joml.Matrix4fc) toPixels);
 			for (BiConsumer<PoseStack, SubmitNodeCollector> job : state.jobs) job.accept(pose, collector);
 			RecordingBufferSource.setFlushTransform(toPixels);
 			try {

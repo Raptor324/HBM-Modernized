@@ -85,7 +85,7 @@ public class RecordingBufferSource implements MultiBufferSource {
     }
 
     /** Verschiebt alles Aufgezeichnete nach {@code other}. */
-    public void moveTo(RecordingBufferSource other) {
+    public void handOver(RecordingBufferSource other) {
         other.recorders.putAll(recorders);
         other.order.addAll(order);
         clear();
