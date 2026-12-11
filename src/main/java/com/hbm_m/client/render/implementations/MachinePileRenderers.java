@@ -64,7 +64,7 @@ public final class MachinePileRenderers {
                 PileVentBlockEntity.class)
             .part("Pipe")
             // Forced ventilation blower fan rotating about Y axis
-            .rotateY("Fan", 0.5f, 0.5f,
+            .rotateY("Fan", 0f, 0f,
                     (be, pt) -> Mth.lerp(pt, be.getLastFan(), be.getFan()))
             .hook(new MachineRenderHook<PileVentBlockEntity>() {
                 @Override

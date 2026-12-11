@@ -62,6 +62,11 @@ public final class MachineReactorResearchRenderer {
         MachineRenderers.machine("reactor_research",
                 ModBlockEntities.REACTOR_RESEARCH_BE.get(),
                 MachineReactorResearchBlockEntity.class)
+            // Original RenderSmallReactor: feste Ausrichtung, 180 Grad gedreht
+            .blockTransform((be, animator) -> {
+                animator.translate(0.5, 0.0, 0.5);
+                animator.rotate(180, 0, 1, 0);
+            })
             .part("Base")
             .translatingPart("Rods", new Vector3f(0f, 1f, 0f),
                     (be, pt) -> Mth.lerp(pt, (float) be.lastLevel, (float) be.level))
