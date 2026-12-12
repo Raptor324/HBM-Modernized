@@ -129,6 +129,10 @@ public final class MachineRBMKColumnRenderer {
             spec.translatingPart("Cap", 0f, 1f, 0f, 0f, 0f, 0f,
                     MachineRBMKColumnRenderer::capQuads, MachineRBMKColumnRenderer::capKey,
                     MachineRBMKColumnRenderer::capDistance);
+            // The cap mesh sits at the column BASE in its record (Y in [0, 1.25]); the vertex shader
+            // lifts it by capDistance = columnHeight + level - 1.0 (level in [0, 1]).
+            // Dynamic sweep covers [h - 1.0, h + 1.25] for any configured RBMK column height.
+            spec.cullSweep("Cap", MachineRBMKColumnRenderer::capCullSweep);
         }
         spec.viewDistance(64).register();
     }
@@ -252,10 +256,12 @@ public final class MachineRBMKColumnRenderer {
             TextureAtlasSprite lidSide = sprite("block/rbmk/" + prefix + lidSuffix + "_side");
             float ly0 = height, ly1 = height + 0.25f;
             // No underside: it would be coplanar with the column's own top face and z-fight.
-            quads.add(RBMKColumnRenderer.flatQuad(lidSide, net.minecraft.core.Direction.NORTH, 1,ly0,0, 0,ly0,0, 0,ly1,0, 1,ly1,0));
-            quads.add(RBMKColumnRenderer.flatQuad(lidSide, net.minecraft.core.Direction.SOUTH, 0,ly0,1, 1,ly0,1, 1,ly1,1, 0,ly1,1));
-            quads.add(RBMKColumnRenderer.flatQuad(lidSide, net.minecraft.core.Direction.WEST,  0,ly0,0, 0,ly0,1, 0,ly1,1, 0,ly1,0));
-            quads.add(RBMKColumnRenderer.flatQuad(lidSide, net.minecraft.core.Direction.EAST,  1,ly0,1, 1,ly0,0, 1,ly1,0, 1,ly1,1));
+            // 1:1 with 1.7.10 RenderBlocks.setRenderBounds(0, 0, 0, 1, 0.25, 1): the side textures
+            // store the 4px rim in the bottom quarter (v in [0.75, 1.0]); the top 12px are empty.
+            quads.add(RBMKColumnRenderer.flatSubQuad(lidSide, net.minecraft.core.Direction.NORTH, 1,ly0,0, 0,ly0,0, 0,ly1,0, 1,ly1,0, 0f, 0.75f, 1f, 1f));
+            quads.add(RBMKColumnRenderer.flatSubQuad(lidSide, net.minecraft.core.Direction.SOUTH, 0,ly0,1, 1,ly0,1, 1,ly1,1, 0,ly1,1, 0f, 0.75f, 1f, 1f));
+            quads.add(RBMKColumnRenderer.flatSubQuad(lidSide, net.minecraft.core.Direction.WEST,  0,ly0,0, 0,ly0,1, 0,ly1,1, 0,ly1,0, 0f, 0.75f, 1f, 1f));
+            quads.add(RBMKColumnRenderer.flatSubQuad(lidSide, net.minecraft.core.Direction.EAST,  1,ly0,1, 1,ly0,0, 1,ly1,0, 1,ly1,1, 0f, 0.75f, 1f, 1f));
             quads.add(RBMKColumnRenderer.flatQuad(lidTop,  net.minecraft.core.Direction.UP,    0,ly1,0, 0,ly1,1, 1,ly1,1, 1,ly1,0));
         }
         return quads;
@@ -355,6 +361,20 @@ public final class MachineRBMKColumnRenderer {
      * offset 3). Here the column spans y in [0, height) with
      * height = COLUMN_HEIGHT + 1, so that same anchor is height - 1.
      */
+    private static final float[][] CAP_CULL_SWEEP_CACHE = new float[18][6];
+    static {
+        for (int h = 0; h < CAP_CULL_SWEEP_CACHE.length; h++) {
+            float minDy = Math.max(0f, h - 1f);
+            float maxDy = (float) h;
+            CAP_CULL_SWEEP_CACHE[h] = new float[] {0f, minDy, 0f, 0f, maxDy, 0f};
+        }
+    }
+
+    private static float[] capCullSweep(RBMKColumnBlockEntity be) {
+        int h = Math.max(0, Math.min(CAP_CULL_SWEEP_CACHE.length - 1, RBMKColumnRenderer.columnHeight(be)));
+        return CAP_CULL_SWEEP_CACHE[h];
+    }
+
     private static double capDistance(RBMKColumnBlockEntity be, Float pt) {
         RBMKControlBlockEntity ctrl = (RBMKControlBlockEntity) be;
         return RBMKColumnRenderer.columnHeight(be) + Mth.lerp(pt, ctrl.lastLevel, ctrl.level) - 1.0;

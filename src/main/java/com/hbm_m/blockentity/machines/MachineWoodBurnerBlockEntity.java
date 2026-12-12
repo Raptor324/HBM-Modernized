@@ -95,7 +95,18 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineWoodBurnerBlockEntity be) {
-        if (level.isClientSide()) return;
+        if (level.isClientSide()) {
+            if (be.powerGen > 0) {
+                Direction dir = state.getValue(MachineWoodBurnerBlock.FACING);
+                Direction rot = dir.getClockWise();
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                        pos.getX() + 0.5 - dir.getStepX() + rot.getStepX(),
+                        pos.getY() + 4.0,
+                        pos.getZ() + 0.5 - dir.getStepZ() + rot.getStepZ(),
+                        0.0, 0.05, 0.0);
+            }
+            return;
+        }
 
         // Инициализация сети через базовый класс
         be.ensureNetworkInitialized();
@@ -114,8 +125,9 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
         be.chargeItem();
 
         if (level.getGameTime() % 20 == 0) {
+            Direction back = state.getValue(MachineWoodBurnerBlock.FACING).getOpposite();
             for (BlockPos port : be.getExtraEnergyPorts()) {
-                for (Direction dir : Direction.values()) be.trySubscribe(be.tank.getTankType(), level, port.relative(dir), dir);
+                be.trySubscribe(be.tank.getTankType(), level, port.relative(back), back);
             }
         }
 
@@ -180,7 +192,8 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
             level.setBlock(pos, state.setValue(MachineWoodBurnerBlock.LIT, be.isBurning()), 3);
         }
 
-        long lo = (be.isBurning() ? 1L : 0L) | (be.enabled ? 2L : 0L) | (be.liquidBurn ? 4L : 0L) | (((long) be.burnTime) << 3);
+        long lo = (be.isBurning() ? 1L : 0L) | (be.enabled ? 2L : 0L) | (be.liquidBurn ? 4L : 0L)
+                | (be.powerGen > 0 ? 8L : 0L) | (((long) be.burnTime) << 4);
         long hi = be.energy | (((long) be.tank.getFill()) << 32);
         be.syncIfStateChanged(lo, hi);
     }
@@ -225,6 +238,8 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
     }
 
     public int getPowerGen() { return powerGen; }
+    public int getBurnTime() { return burnTime; }
+    public int getMaxBurnTime() { return maxBurnTime; }
 
     @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getAllTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[] { tank }; }
     @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getReceivingTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[] { tank }; }
@@ -239,9 +254,14 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
     }
 
 
-        @Override
+    @Override
     public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, Direction fromDir) {
-        return fromDir != null;
+        return fromDir == getBlockState().getValue(MachineWoodBurnerBlock.FACING).getOpposite();
+    }
+
+    @Override
+    public boolean canConnectEnergy(Direction side) {
+        return side == null || side == getBlockState().getValue(MachineWoodBurnerBlock.FACING).getOpposite();
     }
 
     // --- NBT ---
@@ -350,7 +370,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
 
         java.util.List<BlockPos> ports = new java.util.ArrayList<>();
         for (BlockPos localPos : helper.getStructureMap().keySet()) {
-            if (block.getPartRole(localPos) == com.hbm_m.multiblock.PartRole.ENERGY_CONNECTOR) {
+            if (block.getPartRole(localPos).canSendEnergy()) {
                 ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
             }
         }
@@ -402,6 +422,6 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
     //?}
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
-                worldPosition.getX() + 2, worldPosition.getY() + 2, worldPosition.getZ() + 2);
+                worldPosition.getX() + 2, worldPosition.getY() + 6, worldPosition.getZ() + 2);
     }
 }

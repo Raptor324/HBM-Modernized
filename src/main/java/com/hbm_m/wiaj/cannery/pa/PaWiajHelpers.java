@@ -11,7 +11,6 @@ import com.hbm_m.wiaj.action.ActionSetBlock;
 import com.hbm_m.wiaj.action.ActionSetTile;
 import com.hbm_m.wiaj.cannery.Dummies;
 
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -41,7 +40,7 @@ public final class PaWiajHelpers {
 	public static final int ID_PANEL_EXTRA    = 122;
 
 	public static String tr(String key) {
-		return I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**

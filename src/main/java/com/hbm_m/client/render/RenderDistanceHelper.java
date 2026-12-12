@@ -199,11 +199,11 @@ public final class RenderDistanceHelper {
      * anchor can carry a record while the anchor is inside the cutoff - the
      * former "1.0 past the end" branch rendered it frozen-opaque (opaque flash
      * on approach, then the ramp). Must mirror gpuFadeAlpha in
-     * block_lit_instanced.vsh. Disabled zone (maxBlocks &lt;= 0) - always 1.
+     * block_lit_instanced.vsh. Disabled zone (maxBlocks &lt;= 0) - always 0 (cull all animated parts).
      */
     public static float evalAnimFadeAlpha(double distSq) {
         double maxBlocks = getAnimatedDistanceBlocks();
-        if (maxBlocks <= 0) return 1.0f;
+        if (maxBlocks <= 0) return 0.0f;
         if (distSq >= maxBlocks * maxBlocks) return 0.0f;
         return evalRamp(distSq, maxBlocks);
     }
@@ -246,21 +246,45 @@ public final class RenderDistanceHelper {
         return m <= 0 ? GPU_FADE_DISABLED + 1.0f : (float) m;
     }
 
-    /** Ramp start (blocks) for the animation zone. Disabled - huge. */
+    /** Ramp start (blocks) for the animation zone. Disabled (&lt;= 0) -> -2.0f sentinel. */
     public static float gpuAnimFadeStart() {
         double m = getAnimatedDistanceBlocks();
-        if (m <= 0) return GPU_FADE_DISABLED;
+        if (m <= 0) return -2.0f;
         return (float) Math.max(0, m - fadeZoneBlocks(m));
     }
 
-    /** Ramp end (blocks) for the animation zone. */
+    /** Ramp end (blocks) for the animation zone. Disabled (&lt;= 0) -> -1.0f sentinel (cull all animated). */
     public static float gpuAnimFadeEnd() {
         double m = getAnimatedDistanceBlocks();
-        return m <= 0 ? GPU_FADE_DISABLED + 1.0f : (float) m;
+        return m <= 0 ? -1.0f : (float) m;
+    }
+
+    /** Squared static render distance in blocks for GPU/CPU culling; &lt;= 0 means disabled/cull all. */
+    public static float gpuStaticMaxDistSq() {
+        double m = getStaticDistanceBlocks();
+        return m <= 0.0 ? -1.0f : (float) (m * m);
+    }
+
+    /** Squared animated render distance in blocks for GPU/CPU culling; &lt;= 0 means cull all animated. */
+    public static float gpuAnimMaxDistSq() {
+        double m = getAnimatedDistanceBlocks();
+        return m <= 0.0 ? -1.0f : (float) (m * m);
+    }
+
+    /** Per-instance distance cull matching bake_cull.comp and nucleus_cull.comp. */
+    public static boolean isCulledByDistance(float dx, float dy, float dz, float fadeMode,
+                                             float staticMaxDistSq, float animMaxDistSq) {
+        if (fadeMode < 0.0f) return true;
+        if (fadeMode > InstancedStaticPartRenderer.FADE_MODE_NONE_DIVIDER) return false;
+        if (staticMaxDistSq <= 0.0f) return true;
+        boolean isAnim = fadeMode < InstancedStaticPartRenderer.FADE_MODE_MIN_ANIM_DIVIDER;
+        if (isAnim && animMaxDistSq <= 0.0f) return true;
+        float maxSq = isAnim ? Math.min(staticMaxDistSq, animMaxDistSq) : staticMaxDistSq;
+        return (dx * dx + dy * dy + dz * dz) > maxSq;
     }
 
     /** Ramp start sentinel: every real distance is below it, so the ramp stays at 1. */
-    public static final float GPU_FADE_DISABLED = 1.0e9f;
+    public static final float GPU_FADE_DISABLED = 1.0e6f;
 
     /**
      * Safely computes fade factor, bypassing fading entirely on Create contraptions.

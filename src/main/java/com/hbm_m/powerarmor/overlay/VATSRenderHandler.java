@@ -42,8 +42,9 @@ public class VATSRenderHandler {
         LivingEntity entity = event.getEntity();
 
         Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui) return;
         LocalPlayer player = mc.player;
-        if (player == null || entity == player) return;
+        if (player == null || entity == player || entity.isInvisibleTo(player) || entity.isVehicle()) return;
 
         // VATS должен быть активен
         if (!PowerArmorClientState.isVATSActive()) return;
@@ -66,11 +67,11 @@ public class VATSRenderHandler {
         float maxHp = entity.getMaxHealth();
         if (maxHp <= 0.0F) return;
 
-        int segments = Math.max(1, Mth.ceil(maxHp)); // сколько хп, столько и полосок (округление вверх)
+        int segments = Math.min(100, Math.max(1, Mth.ceil(maxHp))); // сколько хп, столько и полосок (округление вверх, макс. 100)
         float hp = Mth.clamp(entity.getHealth(), 0.0F, maxHp);
 
-        // сколько "полных" HP осталось -> столько красных полосок
-        int filled = Mth.clamp(Mth.floor(hp + 1.0e-4F), 0, segments);
+        // сколько "полных" HP осталось -> столько красных полосок (пропорционально для >100 HP)
+        int filled = Mth.clamp(Mth.ceil(hp * segments / maxHp), 0, segments);
 
         Component bar = Component.literal(repeat('|', filled)).withStyle(ChatFormatting.RED)
             .append(Component.literal(repeat('|', segments - filled)).withStyle(ChatFormatting.DARK_GRAY));
@@ -86,6 +87,14 @@ public class VATSRenderHandler {
         Font font = mc.font;
         float x = -font.width(bar) / 2.0F;
 
+        boolean seeThrough = false;
+        if (ModClothConfig.get().graphicEffects.thermalRenderMode == ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
+            ItemStack chestVats = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+            if (chestVats.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB fsb) {
+                seeThrough = fsb.thermal;
+            }
+        }
+
         Matrix4f mat = ps.last().pose();
         font.drawInBatch(
                 bar,
@@ -94,7 +103,7 @@ public class VATSRenderHandler {
                 false,
                 mat,
                 event.getMultiBufferSource(),
-                Font.DisplayMode.NORMAL,
+                seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
                 0,
                 event.getPackedLight()
         );

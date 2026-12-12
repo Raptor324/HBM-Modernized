@@ -49,7 +49,7 @@ public class CanneryParticleCoils extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(29, 7, 13);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE 0: 4 Large Coil Tiers (floor y=0, dipoles at y=2)

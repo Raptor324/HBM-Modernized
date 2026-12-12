@@ -357,10 +357,12 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         for (int i = 0; i < n; i++) {
             byte cat = cats[i];
             if (cat != MachineRenderState.ASSERT && !(cat == MachineRenderState.ASSERT_EPOCH && epochParts)) continue;
-            InstancedStaticPartRenderer inst = rends[i].instanced();
-            if (inst == null) return false;
             int slot = slots != null ? slots[i] : -1;
-            if (slot == -2) continue; // Intentionally unallocated (invisible conditional part)
+            if (slot == -2) continue; // Intentionally unallocated (invisible conditional/distant part)
+            MachinePartRenderer rend = rends != null ? rends[i] : null;
+            if (rend == null) return false;
+            InstancedStaticPartRenderer inst = rend.instanced();
+            if (inst == null) return false;
             if (slot < 0) {
                 slot = inst.getSlot(rosterKey);
                 if (slot < 0) return false;
@@ -473,6 +475,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             epochStoreAfterFullAnim(blockEntity, gameTime, rosterKey);
         }
         com.hbm_m.client.render.NucleusDebug.recordMachineRendered();
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordFastParametricHit();
         return true;
     }
 
@@ -865,6 +868,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         }
         if (ShaderCompatibilityDetector.isRenderingShadowPass()) {
             SHADOW_BER_INVOCATIONS++;
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowBerCall();
         } else if (applyFrustum && !(com.hbm_m.client.render.culling.GpuCullCoverage.isActive()
                 || (ShaderCompatibilityDetector.isExternalShaderActive()
                     && com.hbm_m.client.render.NucleusGpuBaker.isEnabled()))
@@ -1028,17 +1032,11 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         MachineRenderState cachedState = getState(beRaw, posKey);
 
         double animDist = RenderDistanceHelper.getAnimatedDistanceBlocks();
-        boolean epochFullAssert = spec.animationEpoch() != null && epochStable(beRaw, gameTick, posKey);
-        if (animDist > 0 && distSq <= animDist * animDist) {
+        boolean inAnimZone = animDist > 0 && distSq <= animDist * animDist;
+        boolean epochFullAssert = inAnimZone && spec.animationEpoch() != null && epochStable(beRaw, gameTick, posKey);
+        if (inAnimZone) {
             if (!spec.hooks().isEmpty() || hasAnimatedParts() || hasParametricParts()) {
-                boolean hooksQuiet = true;
-                for (int hi = 0; hi < spec.hooks().size(); hi++) {
-                    if (spec.hooks().get(hi).mayDrawContent((T) beRaw)) {
-                        hooksQuiet = false;
-                        break;
-                    }
-                }
-                if (!hooksQuiet) {
+                if (anyHookMayDraw((T) beRaw)) {
                     partialAssertBE = beRaw;
                     return false;
                 }
@@ -1066,6 +1064,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 && tryFrozenRosterAssert(cachedState, pos, posKey, epochFullAssert)) {
             com.hbm_m.client.render.NucleusDebug.recordWalkAttempt(true);
             com.hbm_m.client.render.NucleusDebug.recordMachineRendered();
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordFrozenRosterHit();
             return true;
         }
 
@@ -1182,14 +1181,25 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         // on TTL (isRenderStale), worldGen change, dirty flag, or fade quantum
         // change (checked above).
         com.hbm_m.client.render.NucleusDebug.recordMachineRendered();
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordFastAssertHit();
         return true;
+    }
+
+    private boolean anyHookMayDraw(T be) {
+        java.util.List<MachineRenderHook<T>> hooks = spec.hooks();
+        for (int hi = 0; hi < hooks.size(); hi++) {
+            if (hooks.get(hi).mayDrawContent(be)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
      * SHADOW-EPOCH (Iris shadow pass): consume the machine's main-pass instance
      * records as prebaked shadow records instead of re-running the full CPU
      * collection. GENERIC: the decision is purely spec-driven - no per-machine-type
-     * branches. FAIL-CLOSED: any uncertainty (hooks present, a drawn part without an
+     * branches. FAIL-CLOSED: any uncertainty (active draw hooks, a drawn part without an
      * initialized instanced renderer, incomplete/stale record coverage, any throw)
      * returns false and the caller runs the normal shadow BER, whose records also
      * calibrate the prebake ({@code IrisShadowBatchCollector}, SHADOW-EPOCH section).
@@ -1201,9 +1211,13 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 com.hbm_m.client.render.implementations.MachineDoorRenderer.syncShareState();
             }
             if ((!IrisShadowBatchCollector.prebakeCalibrated() && !IrisShadowBatchCollector.isAnchorSpaceShadowActive())
-                    || !spec.hooks().isEmpty()
                     || ClientRenderFlags.forceVanillaImmediate()
                     || !ClientRenderFlags.useInstancedBatching()) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
+                return false;
+            }
+            if (anyHookMayDraw((T) beRaw)) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedHooks();
                 return false;
             }
             // A just-broken machine must not cast its prebaked shadow: the snapshot
@@ -1212,6 +1226,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             // and nothing else here gates on removal. The dispatcher should not call
             // a removed BE at all - belt and braces, fail closed.
             if (beRaw.isRemoved()) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
                 return false;
             }
             if (IrisShadowBatchCollector.isAnchorSpaceShadowActive()) {
@@ -1226,6 +1241,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                                 InstancedStaticPartRenderer inst = r.instanced();
                                 if (inst != null && inst.canAssertSlot(slot, pk)
                                         && IrisShadowBatchCollector.hasFreshAnchorPrebake(inst)) {
+                                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeConsumed();
                                     return true;
                                 }
                             }
@@ -1271,6 +1287,11 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                     String dynKey = part.dynamic() ? spec.dynamicCacheKeyValue(part, be) : null;
                     r = spec.findExistingRenderer(i, part, dynKey);
                     if (r == null) {
+                        if (part.dynamic()) {
+                            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedDynamic();
+                        } else {
+                            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
+                        }
                         return false;
                     }
                 }
@@ -1279,13 +1300,24 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 if (inst == null || !inst.isInitialized()) {
                     // single-VBO / immediate part: real shadow content the prebake
                     // cannot represent - run the normal shadow BER.
+                    if (part.dynamic()) {
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedDynamic();
+                    } else {
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
+                    }
                     return false;
                 }
                 if (part.animated() && !animatedVisible) continue;
                 if (IrisShadowBatchCollector.isAnchorSpaceShadowActive() && IrisShadowBatchCollector.hasFreshPrebake(inst, posKey)) {
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeConsumed();
                     return true;
                 }
                 if (!IrisShadowBatchCollector.hasFreshPrebake(inst, posKey)) {
+                    if (part.dynamic()) {
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedDynamic();
+                    } else {
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
+                    }
                     return false;
                 }
                 if (fastAssertScratchCount >= fastAssertScratch.length) {
@@ -1294,6 +1326,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 fastAssertScratch[fastAssertScratchCount++] = inst;
             }
             if (IrisShadowBatchCollector.isAnchorSpaceShadowActive()) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeConsumed();
                 return true;
             }
             // Every drawn part is provably covered - convert. consumePrebaked re-checks
@@ -1314,13 +1347,16 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                     for (int j = 0; j < i; j++) {
                         IrisShadowBatchCollector.truncateEntryTo(fastAssertScratch[j], shadowPreCountsScratch[j]);
                     }
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
                     return false;
                 }
             }
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeConsumed();
             return true;
         } catch (Throwable t) {
             com.hbm_m.main.MainRegistry.LOGGER.error(
                     "[MachineRenderers:{}] prebaked shadow consume failed", spec.id(), t);
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPrebakeRejectedOther();
             return false;
         }
     }
@@ -1424,13 +1460,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         // content (the idle assembler fleet's empty recipe icon) the capture
         // (an invertAffine per machine per frame) buys nothing, so it is
         // skipped.
-        ctx.hooksDrawContent = false;
-        for (int hi = 0; hi < spec.hooks().size(); hi++) {
-            if (spec.hooks().get(hi).mayDrawContent(blockEntity)) {
-                ctx.hooksDrawContent = true;
-                break;
-            }
-        }
+        ctx.hooksDrawContent = anyHookMayDraw(blockEntity);
         if (ctx.hooksDrawContent) {
             ctx.captureBasis(poseStack.last().pose());
         }
@@ -1487,7 +1517,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         // Animation-epoch: frozen animation - animated parts are confirmed by the
         // roster without running the animators (spec contract: epoch equality
         // means the pose is identical at any partialTick).
-        boolean epochStableNow = rosterAssertsAllowed && epochStable(blockEntity, gameTime, rosterKey);
+        boolean epochStableNow = rosterAssertsAllowed && animatedVisible && epochStable(blockEntity, gameTime, rosterKey);
         boolean anyAnimatedRebuilt = false;
         // No distance throttle on contraption renders: a Sable ship's BE sits in
         // plot-grid chunks ~160k+ blocks out, so the band math would throttle the
@@ -1528,6 +1558,11 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 state.dropRoster();
                 roster = null;
             }
+        }
+        if (staticsFrozen) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPartialAssert();
+        } else {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordFullCollect();
         }
         boolean buildRoster = roster == null;
         if (buildRoster && state == null) {
@@ -1594,7 +1629,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         java.util.List<MachineSpec.PartDef<T>> parts = spec.parts();
         BakedModel[] resolvedPartModels = spec.getPartModels(model);
 
-        if (staticsFrozen && !ctx.hooksDrawContent && roster.allAsserted(epochStableNow)) {
+        if (staticsFrozen && !ctx.hooksDrawContent
+                && roster.allAsserted(epochStableNow)
+                && (epochStableNow || !animatedVisible || !roster.hasEpochParts())) {
             return;
         }
 
@@ -1627,12 +1664,16 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             if (!animatedVisible && part.animated()) {
                 if (buildRoster) {
                     state.rosterCategory[partIdx] = MachineRenderState.ASSERT_EPOCH;
+                    if (state.rosterSlots != null) {
+                        state.rosterSlots[partIdx] = -2;
+                    }
                 }
                 continue;
             }
             if (part.animated() && part.parametric() == null
                     && !ShaderCompatibilityDetector.isRenderingShadowPass()
-                    && !com.hbm_m.client.render.culling.GpuCullCoverage.isActive()
+                    && !(com.hbm_m.client.render.culling.GpuCullCoverage.isActive()
+                            || (ShaderCompatibilityDetector.isExternalShaderActive() && com.hbm_m.client.render.NucleusGpuBaker.isEnabled()))
                     // WIAJ demo BEs sit at offset virtual coordinates: the distance to the
                     // real camera is meaningless there, and a subpixel freeSlot under the
                     // fake rosterKey could hit a real machine's slot at the same world pos.
@@ -1845,6 +1886,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                     if (partSharedLight != null) {
                         rq.lightBbox = sharedLightBbox;
                     }
+                    rq.cullSweep = spec.cullSweep(part.name(), blockEntity);
                     rq.setAnimParams(
                             encodedScratch[0], encodedScratch[1], encodedScratch[2], encodedScratch[3],
                             jointIndexFor(partIdx, part));
@@ -2011,6 +2053,21 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                     // without hooks nothing is allocated.
                     if (ctx.hooksDrawContent) {
                         ctx.saveTransform(part.name(), poseStack.last().pose());
+                    }
+                    // Anchor-space direct prebake already seeded this renderer's shadow
+                    // entry from the main-pass snapshot; re-enqueuing would trigger
+                    // copy-on-append and duplicate this machine's instance record.
+                    InstancedStaticPartRenderer inst = renderer.instanced();
+                    if (ShaderCompatibilityDetector.isRenderingShadowPass()
+                            && IrisShadowBatchCollector.isBatchingEnabled()
+                            && !contraptionRender
+                            && !ClientRenderFlags.forceVanillaImmediate()
+                            && !ClientRenderFlags.guiRenderFrame()
+                            && !com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
+                            && inst != null && inst.isInitialized()
+                            && ClientRenderFlags.useInstancedBatching()
+                            && IrisShadowBatchCollector.isCoveredByDirectPrebake(inst, rosterKey)) {
+                        continue;
                     }
                     // Per-part fade: fade is written into per-instance data at
                     // addInstance time - statics are faded only by the static

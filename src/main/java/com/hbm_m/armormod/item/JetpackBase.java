@@ -51,13 +51,19 @@ public abstract class JetpackBase extends ItemArmorMod implements Equipable {
         if (!(entity instanceof Player player))
             return;
 
-        ItemStack jetpack = ArmorModificationHelper.pryMods(armor)[ArmorModificationHelper.plate_only];
+        ItemStack jetpack = ArmorModificationHelper.pryMod(armor, ArmorModificationHelper.plate_only);
 
         if (jetpack == null || jetpack.isEmpty())
             return;
 
+        int fuelBefore = jetpack.getItem() instanceof JetpackFueledBase ? JetpackFueledBase.getFuel(jetpack) : 0;
         jetpackTick(entity.level(), player, jetpack);
-        ArmorModificationHelper.applyMod(armor, jetpack);
+        if (!entity.level().isClientSide && jetpack.getItem() instanceof JetpackFueledBase) {
+            int fuelAfter = JetpackFueledBase.getFuel(jetpack);
+            if (fuelAfter != fuelBefore) {
+                ArmorModificationHelper.updateModStack(armor, jetpack);
+            }
+        }
     }
 
     /** Original onArmorTick (allein getragen oder als Mod). */

@@ -261,7 +261,7 @@ public final class ConveyorWiajActors {
 
 		@Override
 		public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
-			Font font = Minecraft.getInstance().font;
+			Font font = com.hbm_m.wiaj.actor.WiajFonts.font();
 			int boxW = 112;
 			int boxH = 74;
 			int x = w / 2 + offsetX - boxW / 2;

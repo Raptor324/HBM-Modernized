@@ -106,12 +106,12 @@ public class CanneryCrucible extends CanneryBase {
 		scene0.add(new ActionCreateActor(1, new ActorTileEntity(new ActorCrucible(), crucibleTag).smoothPlace()));
 
 		scene0.add(new ActionWait(10));
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -30, new Object[][] {{resolveKey("cannery.crucible.0")}}, 200)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -30, new Object[][] {{resolveKey("cannery.crucible.0")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
 		scene0.add(new ActionRemoveActor(0));
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -30, new Object[][] {{resolveKey("cannery.crucible.1")}}, 200)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -30, new Object[][] {{resolveKey("cannery.crucible.1")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
@@ -127,7 +127,7 @@ public class CanneryCrucible extends CanneryBase {
 		scene0.add(new ActionWait(30));
 		scene0.add(new ActionUpdateActor(2, "isOn", true));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, -50, 25, new Object[][] {{new ItemStack(Items.COAL)}}, 0)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 25, new Object[][] {{new ItemStack(Items.COAL)}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 
 		scene0.add(new ActionWait(20));
@@ -138,7 +138,7 @@ public class CanneryCrucible extends CanneryBase {
 
 		WiajScene scene1 = new WiajScene(script);
 
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -30, new Object[][] {{resolveKey("cannery.crucible.2")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -30, new Object[][] {{resolveKey("cannery.crucible.2")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(60));
 
@@ -146,38 +146,38 @@ public class CanneryCrucible extends CanneryBase {
 		scene1.add(new ActionRotateBy(45, -60, 20));
 		scene1.add(new ActionWait(10));
 
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, 0, new Object[][] {{resolveKey("cannery.crucible.3")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 0, new Object[][] {{resolveKey("cannery.crucible.3")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 		scene1.add(new ActionWait(40));
 
 		scene1.add(new ActionRemoveActor(0));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, -30, 0, new Object[][] {{resolveKey("cannery.crucible.4")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -30, 0, new Object[][] {{resolveKey("cannery.crucible.4")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 		scene1.add(new ActionWait(60));
 
 		scene1.add(new ActionRemoveActor(0));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, -30, 0, new Object[][] {{resolveKey("cannery.crucible.5")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -30, 0, new Object[][] {{resolveKey("cannery.crucible.5")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 		scene1.add(new ActionWait(60));
 
 		scene1.add(new ActionRemoveActor(0));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, -30, 0, new Object[][] {{resolveKey("cannery.crucible.6")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -30, 0, new Object[][] {{resolveKey("cannery.crucible.6")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 		scene1.add(new ActionWait(60));
 
 		scene1.add(new ActionRemoveActor(0));
 		scene1.add(new ActionWait(20));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 30, 0, new Object[][] {{resolveKey("cannery.crucible.7")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 30, 0, new Object[][] {{resolveKey("cannery.crucible.7")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene1.add(new ActionWait(60));
 
 		scene1.add(new ActionRemoveActor(0));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 30, 0, new Object[][] {{resolveKey("cannery.crucible.8")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 30, 0, new Object[][] {{resolveKey("cannery.crucible.8")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene1.add(new ActionWait(60));
 
 		scene1.add(new ActionRemoveActor(0));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 30, 0, new Object[][] {{resolveKey("cannery.crucible.9")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 30, 0, new Object[][] {{resolveKey("cannery.crucible.9")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene1.add(new ActionWait(60));
 
@@ -186,13 +186,13 @@ public class CanneryCrucible extends CanneryBase {
 		scene1.add(new ActionWait(10));
 
 		WiajScene scene2 = new WiajScene(script);
-		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 30, 0, new Object[][] {{resolveKey("cannery.crucible.10")}}, 200)
+		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 30, 0, new Object[][] {{resolveKey("cannery.crucible.10")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene2.add(new ActionWait(60));
 
 		scene2.add(new ActionRemoveActor(0));
 		scene2.add(new ActionWait(10));
-		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -40, new Object[][] {{new ItemStack(Items.GOLD_INGOT, 11)}}, 0)
+		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -40, new Object[][] {{new ItemStack(Items.GOLD_INGOT, 11)}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene2.add(new ActionWait(20));
 
@@ -207,7 +207,7 @@ public class CanneryCrucible extends CanneryBase {
 		scene2.add(new ActionCreateActor(3, new ActorTileEntity(new ActorFoundry(), basinTag).smoothPlace()));
 		scene2.add(new ActionSetBlock(0, 1, 2, ModBlocks.FOUNDRY_BASIN.get()));
 
-		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 42, 25, new Object[][] {{new ItemStack(ModItems.MOLD_BLOCK.get())}}, 0)
+		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 42, 25, new Object[][] {{new ItemStack(ModItems.MOLD_BLOCK.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene2.add(new ActionWait(20));
 		scene2.add(new ActionRemoveActor(0));
@@ -239,16 +239,16 @@ public class CanneryCrucible extends CanneryBase {
 		MachineFoundryBasinBlockEntity emptied = newBasin();
 		emptied.slots[0] = new ItemStack(ModItems.MOLD_BLOCK.get());
 		scene2.add(new ActionSetTile(0, 1, 2, emptied));
-		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 42, 25, new Object[][] {{new ItemStack(Blocks.GOLD_BLOCK)}}, 0)
+		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 42, 25, new Object[][] {{new ItemStack(Blocks.GOLD_BLOCK)}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene2.add(new ActionWait(20));
 		scene2.add(new ActionRemoveActor(0));
 
-		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -30, new Object[][] {{resolveKey("cannery.crucible.11")}}, 200)
+		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -30, new Object[][] {{resolveKey("cannery.crucible.11")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene2.add(new ActionWait(60));
 		scene2.add(new ActionRemoveActor(0));
-		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -30, new Object[][] {{new ItemStack(Items.IRON_SHOVEL), " -> ", ItemScraps.create(new MaterialStack(Mats.MAT_GOLD, 1))}}, 200)
+		scene2.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -30, new Object[][] {{new ItemStack(Items.IRON_SHOVEL), " -> ", ItemScraps.create(new MaterialStack(Mats.MAT_GOLD, 1))}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene2.add(new ActionSetTile(2, 2, 2, fauxCrucible()));
 		scene2.add(new ActionWait(20));
@@ -284,7 +284,7 @@ public class CanneryCrucible extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**
@@ -297,7 +297,13 @@ public class CanneryCrucible extends CanneryBase {
 	 * keys can never collide with a real machine; the body's 180&deg; yaw (original {@code meta = 14})
 	 * comes from the state's {@code FACING=WEST} via the spec's block transform.
 	 */
-	public static class ActorCrucible implements ITileActorRenderer {
+	public static class ActorCrucible implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.CRUCIBLE.get().defaultBlockState();
+		}
+
 
 		/** X offset isolating the display BE's pos-keyed Nucleus state from real machines. */
 		static final int GUI_POS_OFFSET = 30_000_000;
@@ -348,7 +354,13 @@ public class CanneryCrucible extends CanneryBase {
 	 * body itself is drawn by the scene's block pass ({@code ActionSetBlock}), like the original
 	 * where {@code RenderBlocks} drew the block and the TESR only drew the content.
 	 */
-	public static class ActorFoundry implements ITileActorRenderer {
+	public static class ActorFoundry implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.FOUNDRY_BASIN.get().defaultBlockState();
+		}
+
 
 		private MachineFoundryBasinBlockEntity display;
 

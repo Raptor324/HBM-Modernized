@@ -45,7 +45,7 @@ public class CanneryRbmkIntro extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(9, 8, 9);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		Object[][] columns = {
 				{ RbmkColType.FUEL,         2, 0.0, "cannery.rbmk.intro.fuel" },

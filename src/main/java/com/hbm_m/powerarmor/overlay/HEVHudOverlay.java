@@ -47,8 +47,9 @@ public final class HEVHudOverlay {
     //?} else {
     /*public static void onOverlay(RenderGuiLayerEvent.Pre event) {
     *///?}
-        Player player = Minecraft.getInstance().player;
-        if (player == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        Player player = mc.player;
+        if (player == null || mc.options.hideGui || player.isCreative() || player.isSpectator()) return;
 
         ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
         if (ModArmorFSB.hasFSBArmorIgnoreCharge(player) && plate.getItem() == ModItems.HEV_PLATE.get()) {

@@ -58,6 +58,10 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
             if (block.getLootTable() == BuiltInLootTables.EMPTY) {
                 continue;
             }
+            if (block instanceof net.minecraft.world.level.block.DoorBlock) {
+                this.add(block, this::createDoorTable);
+                continue;
+            }
             if (block.asItem() != Items.AIR) {
                 this.dropSelf(block);
                 continue;

@@ -46,7 +46,9 @@ public final class LegacyIds {
             Map.entry("concrete_colored_pink", "concrete_colored_ext_pink"),
             Map.entry("concrete_colored_purple", "concrete_colored_ext_purple"),
             Map.entry("concrete_colored_sand", "concrete_colored_ext_sand"),
-            Map.entry("concrete_hazard", "concrete_colored_ext_hazard"));
+            Map.entry("concrete_hazard", "concrete_colored_ext_hazard"),
+            // resource_bauxite: doppelte Port-ID von stone_resource_bauxite (Original stone_resource@BAUXITE).
+            Map.entry("resource_bauxite", "stone_resource_bauxite"));
 
     private LegacyIds() {}
 }

@@ -520,6 +520,9 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
             if (node != null) node.hasLid = (state != 0);
         }
         setChanged();
+        if (level != null && !level.isClientSide) {
+            sendUpdateToClient();
+        }
     }
 
     public RBMKType getRBMKType()  { return RBMKType.OTHER; }

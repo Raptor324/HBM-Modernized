@@ -129,7 +129,7 @@ public class CanneryConveyorPress extends CanneryBase {
 
 		// Panel 0: Multiblock introduction
 		scene0.add(new ActionCreateActor(10, new ActorFancyPanel(
-				Minecraft.getInstance().font, 0, -50,
+				com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -50,
 				new Object[][] {
 					{ new ItemStack(ModBlocks.CONVEYOR_PRESS.get()) },
 					{ resolveKey("cannery.conveyor_press.0") }
@@ -141,7 +141,7 @@ public class CanneryConveyorPress extends CanneryBase {
 
 		// Panel 1: Through-flow conveyor bed
 		scene0.add(new ActionCreateActor(11, new ActorFancyPanel(
-				Minecraft.getInstance().font, 0, 40,
+				com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 40,
 				new Object[][] { { resolveKey("cannery.conveyor_press.1") } }, 190)
 				.setColors(colorBlue).setOrientation(Orientation.TOP)));
 
@@ -156,7 +156,7 @@ public class CanneryConveyorPress extends CanneryBase {
 
 		// Panel 2: Installing stamp
 		scene1.add(new ActionCreateActor(10, new ActorFancyPanel(
-				Minecraft.getInstance().font, -20, -50,
+				com.hbm_m.wiaj.actor.WiajFonts.font(), -20, -50,
 				new Object[][] {
 					{ new ItemStack(ModItems.STAMP_IRON_PLATE.get()) },
 					{ resolveKey("cannery.conveyor_press.2") }
@@ -173,7 +173,7 @@ public class CanneryConveyorPress extends CanneryBase {
 
 		// Panel 3: Screwdriver removal
 		scene1.add(new ActionCreateActor(11, new ActorFancyPanel(
-				Minecraft.getInstance().font, 0, 40,
+				com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 40,
 				new Object[][] {
 					{ new ItemStack(ModItems.SCREWDRIVER.get()) },
 					{ resolveKey("cannery.conveyor_press.3") }
@@ -185,7 +185,7 @@ public class CanneryConveyorPress extends CanneryBase {
 
 		// Panel 4: Live stamping in action
 		scene1.add(new ActionCreateActor(12, new ActorFancyPanel(
-				Minecraft.getInstance().font, 0, -50,
+				com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -50,
 				new Object[][] { { resolveKey("cannery.conveyor_press.4") } }, 190)
 				.setColors(colorBlue).setOrientation(Orientation.BOTTOM)));
 
@@ -242,14 +242,20 @@ public class CanneryConveyorPress extends CanneryBase {
 	}
 
 	private static String resolveKey(String key) {
-		return I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**
 	 * Renders the Conveyor Press multiblock through {@link MachinePressGroupRenderer}
 	 * with live piston stroke animations and reactive stamp heads.
 	 */
-	public static class ActorConveyorPress implements ITileActorRenderer {
+	public static class ActorConveyorPress implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.CONVEYOR_PRESS.get().defaultBlockState();
+		}
+
 
 		static final int GUI_POS_OFFSET = 30_000_000;
 		private MachineConveyorPressBlockEntity press;

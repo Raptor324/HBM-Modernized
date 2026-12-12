@@ -732,11 +732,30 @@ public final class MdiGeometryAtlas {
     public void uploadInstanceWindowSpanned(int destFloatOffset, FloatBuffer src,
                                             int srcFloatOffset, int floatCount,
                                             FloatBuffer shadow, int shadowValidFloats) {
+        uploadInstanceWindowSpanned(destFloatOffset, src, srcFloatOffset, floatCount,
+                shadow, shadowValidFloats, false);
+    }
+
+    /**
+     * Span-diff upload of an instance data window; when {@code onlyAnimParams} is true,
+     * restricts the CPU diff to the 4-float {@code AnimParams} tail of each instance record.
+     */
+    public void uploadInstanceWindowSpanned(int destFloatOffset, FloatBuffer src,
+                                            int srcFloatOffset, int floatCount,
+                                            FloatBuffer shadow, int shadowValidFloats,
+                                            boolean onlyAnimParams) {
         if (!ready || floatCount <= 0) return;
         // The shadow is a per-window CPU mirror indexed from 0 (NOT at
         // srcFloatOffset) - it stores exactly this window's floats.
-        GpuSpanUploader.diffUpload(shadow, 0, shadowValidFloats,
-                src, srcFloatOffset, destFloatOffset, floatCount, instanceVboId);
+        if (onlyAnimParams) {
+            GpuSpanUploader.diffUploadAnimTailOnly(shadow, 0, shadowValidFloats,
+                    src, srcFloatOffset, destFloatOffset, floatCount, instanceVboId,
+                    InstancedStaticPartRenderer.INSTANCE_DATA_SIZE,
+                    InstancedStaticPartRenderer.ANIM_FLOAT_OFFSET);
+        } else {
+            GpuSpanUploader.diffUpload(shadow, 0, shadowValidFloats,
+                    src, srcFloatOffset, destFloatOffset, floatCount, instanceVboId);
+        }
     }
 
 

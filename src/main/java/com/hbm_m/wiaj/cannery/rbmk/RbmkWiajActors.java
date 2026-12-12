@@ -76,7 +76,13 @@ public final class RbmkWiajActors {
 	// =========================================================================
 	// 1) ActorRbmkMachine
 	// =========================================================================
-	public static class ActorRbmkMachine<T extends BlockEntity> implements ITileActorRenderer {
+	public static class ActorRbmkMachine<T extends BlockEntity> implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+
+		/** Layout verifier support: the machine's block state, read off a throwaway BlockEntity. */
+		@Override
+		public BlockState machineState(net.minecraft.core.Direction facing) {
+			return factory.create(new BlockPos(GUI_POS_OFFSET, 0, 0), facing).getBlockState();
+		}
 
 		@FunctionalInterface
 		public interface BiFunctionBE<T extends BlockEntity> {
@@ -274,7 +280,7 @@ public final class RbmkWiajActors {
 		public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
 			if (!data.getBoolean("visible") || !data.getBoolean("showHud")) return;
 
-			Font font = Minecraft.getInstance().font;
+			Font font = com.hbm_m.wiaj.actor.WiajFonts.font();
 			int flux = data.getInt("flux");
 			int temp = data.getInt("tempC");
 			String note = data.getString("statusNote");
@@ -370,7 +376,7 @@ public final class RbmkWiajActors {
 
 		@Override
 		public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
-			Font font = Minecraft.getInstance().font;
+			Font font = com.hbm_m.wiaj.actor.WiajFonts.font();
 			int boxW = (mode == Mode.CONSOLE_15X15 || mode == Mode.FLUX_FUNCTIONS || mode == Mode.FUEL_LIFECYCLE) ? 164 : 134;
 			int boxH = 92;
 			int x = w / 2 + offsetX - boxW / 2;

@@ -217,6 +217,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         addConfigTranslations();
         addTranslationsPart2();
         addCanneryTranslations();
+        addCanneryOilTranslations();
 
         // Автоматическая локализация слитков
         for (ModMaterials mat : ModMaterials.values()) {
@@ -2009,6 +2010,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("hud.hbm_m.thermal.off", "Thermal Vision: OFF");
         add("hud.hbm_m.thermal.warning", "Warning: the shader thermal vision mode is experimental and may be unstable. If problems occur, switch to a simpler mode in the config (Alt + 0, Rendering tab). To enable thermal vision, press again. This message will not be shown again for this world.");
         add("hud.hbm_m.dash.perform", "Dash Performed");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality", "Mining Helmet Light Quality");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.@Tooltip", "Low supports 2 lamps without bounce light. Medium supports 4 with first-person bounce light. High supports 8 with full-resolution lighting and bounce from all lamps.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.LOW", "Low");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.MEDIUM", "Medium");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.HIGH", "High");
         add("text.autoconfig.hbm_m.option.graphicEffects.thermalRenderMode", "Thermal Vision Render Mode");
         add("text.autoconfig.hbm_m.option.graphicEffects.thermalRenderMode.@Tooltip", "Choose how thermal vision is rendered.");
         // FFA merge loss restore: подписи значений enum для настроек
@@ -2350,7 +2356,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.ZIRNOX.get(), "Zirnox");
         add(ModBlocks.ARC_WELDER.get(), "Arc Welder");
         add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station (WIP)");
-        add(ModBlocks.MIXER.get(), "Industrial Mixer (WIP)");
+        add(ModBlocks.MIXER.get(), "Industrial Mixer");
         add(ModBlocks.CHEMICAL_PLANT.get(), "Chemical Plant");
         add(ModBlocks.MACHINE_CENTRIFUGE.get(), "Centrifuge");
         add(ModBlocks.FLUID_TANK.get(), "Tank");
@@ -2443,7 +2449,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.RADAR.get(), "Radar");
         add(ModBlocks.LARGE_RADAR.get(), "Large Radar");
         add(ModBlocks.RADAR_SCREEN.get(), "Radar Screen");
-        add(ModBlocks.CRACKING_TOWER.get(), "Cracking Tower (WIP)");
+        add(ModBlocks.CRACKING_TOWER.get(), "Catalytic Cracking Tower");
         add(ModBlocks.FRACTION_TOWER.get(), "Fraction Tower (WIP)");
         add(ModBlocks.MINING_DRILL.get(), "Large Mining Drill");
         add(ModBlocks.FEL.get(), "FEL");
@@ -2769,7 +2775,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.AIRSTRIKE_AGENT.get(), "Airstrike Designator");
         add(ModItems.AIRSTRIKE_NUKE.get(), "Airstrike Designator");
         add(ModBlocks.RESOURCE_ASBESTOS.get(), "Asbestos Cluster");
-        add(ModBlocks.RESOURCE_BAUXITE.get(), "Bauxite");
         add(ModBlocks.RESOURCE_HEMATITE.get(), "Hematite");
         add(ModBlocks.RESOURCE_LIMESTONE.get(), "Limestone");
         add(ModBlocks.RESOURCE_MALACHITE.get(), "Malachite");
@@ -6059,6 +6064,73 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("cannery.conveyor_press.2", "Right-click the press with any Stamp to install it. Supply HE power to the base block (any side except the bottom).");
         add("cannery.conveyor_press.3", "Right-click with a Screwdriver to remove the installed stamp.");
         add("cannery.conveyor_press.4", "Single items passing through the press are automatically stamped on the fly!");
+    }
+    /** WIAJ oil & petrochemistry demo texts (new; no 1.7.10 analog - the original had no oil jars). */
+    private void addCanneryOilTranslations() {
+        add("cannery.oil_extraction", "Oil: Finding & Extraction");
+        add("cannery.oil_refinery_t1", "Refinery (Tier 1): Basics");
+        add("cannery.oil_cracking_t2", "Refinery (Tier 2): Cracking & Coking");
+        add("cannery.oil_endgame_t3", "Refinery (Tier 3): Reformate");
+        add("cannery.oil.card.derrick", "Oil Derrick (Tier 1)");
+        add("cannery.oil.card.derrick.0", "2,000 HE/s");
+        add("cannery.oil.card.derrick.1", "Every 2.5s: 500 mB oil");
+        add("cannery.oil.card.derrick.2", "+ 100-500 mB gas");
+        add("cannery.oil.card.pumpjack", "Pumpjack (Tier 2)");
+        add("cannery.oil.card.pumpjack.0", "4,000 HE/s (x2)");
+        add("cannery.oil.card.pumpjack.1", "Speed x2 | Oil +50%");
+        add("cannery.oil.card.pumpjack.2", "Gas -50% | longer life");
+        add("cannery.oil.card.fracking", "Fracking Tower (Tier 3)");
+        add("cannery.oil.card.fracking.0", "100,000 HE/s + 10 mB frack fluid");
+        add("cannery.oil.card.fracking.1", "Normal deposit: 1,000 mB/s");
+        add("cannery.oil.card.fracking.2", "Bedrock oil: 100 mB/s (INF)");
+        add("cannery.oil.card.t1_fractions", "Refinery outputs");
+        add("cannery.oil.card.t1_fractions.0", "Light oil (desh)");
+        add("cannery.oil.card.t1_fractions.1", "Petroleum gas (polymers)");
+        add("cannery.oil.card.t1_fractions.2", "Naphtha & heavy oil (fuel)");
+        add("cannery.oil.card.t1_fractions.3", "+ sulfur (item)");
+        add("cannery.oil.card.t1_main", "Tier 1 goals");
+        add("cannery.oil.card.t1_main.0", "Light oil + desh blend + Hg -> DESH");
+        add("cannery.oil.card.t1_main.1", "  (Hg: cinnabar / redstone centrifuge)");
+        add("cannery.oil.card.t1_main.2", "Petroleum gas + coal + fluorite -> POLYMERS");
+        add("cannery.oil.card.t2_crack", "Cracking + steam");
+        add("cannery.oil.card.t2_crack.0", "Oil + 200 mB steam -> cracked oil + gas");
+        add("cannery.oil.card.t2_crack.1", "Outputs 2 mB spent steam (vent it!)");
+        add("cannery.oil.card.t2_crack.2", "Aromatics + petroleum gas -> BAKELITE");
+        add("cannery.oil.card.t2_crack.3", "Unsaturateds + sulfur -> RUBBER");
+        add("cannery.oil.card.t2_priority", "Flow priority at a branch");
+        add("cannery.oil.card.t2_priority.0", "GREEN: tank for the desh craft - HIGH");
+        add("cannery.oil.card.t2_priority.1", "YELLOW: tower for fuel - LOW");
+        add("cannery.oil.card.t2_priority.2", "The tank fills first, the rest burns");
+        add("cannery.oil.card.t2_coker", "Coker unit");
+        add("cannery.oil.card.t2_coker.0", "Heavy oil / heating oil -> coker oil");
+        add("cannery.oil.card.t2_coker.1", "-> tower -> cracked oil -> 2nd refinery");
+        add("cannery.oil.card.t2_coker.2", "Wood oil -> charcoal + coke gas");
+        add("cannery.oil.card.t3_vac", "Vacuum fractions");
+        add("cannery.oil.card.t3_vac.0", "Vac. light -> tower -> kerosene + reform gas");
+        add("cannery.oil.card.t3_vac.1", "Vac. heavy -> coker -> reformate (fast!)");
+        add("cannery.oil.card.t3_vac.2", "Alt: tower -> cracking -> reform gas");
+        add("cannery.oil.ext.0.find", "Dead dirt with a 1x1 oil hole means an oil pocket below (3x more common in deserts!). Dead dirt without a hole means bedrock oil. Search with Oil Detector (10-block radius) or Survey Scanner.");
+        add("cannery.oil.ext.0.no_pickaxe", "Do NOT mine oil ore with a pickaxe - it only drops tar! Place a derrick on top to pump liquid oil.");
+        add("cannery.oil.ext.1.derrick", "Place the oil derrick over the deposit and feed 2,000 HE/s. It lowers its pipe and pumps crude oil + natural gas.");
+        add("cannery.oil.ext.2.pumpjack", "With desh, upgrade to a pumpjack: 4,000 HE/s, 2x speed, +50% oil, -50% gas, and half the drain chance!");
+        add("cannery.oil.ext.3.fracking", "Fracking Tower (100,000 HE/s + 10 mB FrackSol) taps bedrock oil forever! It corrodes terrain 3-4 blocks down, leaving deep tunnels intact.");
+        add("cannery.oil.t1.0.core", "Tier 1: Firebox heats the Boiler (crude -> hot oil), then pipe hot oil into a powered Refinery for 4 fractions (light oil, petroleum gas, naphtha, heavy oil) + sulfur.");
+        add("cannery.oil.t1.1.desh_polymer", "Chemical Plants: Light oil + desh blend + mercury = DESH. Petroleum gas + coal + fluorite = POLYMERS.");
+        add("cannery.oil.t1.2.self_heat", "Fraction Tower (no power/heat) splits naphtha -> diesel + heating oil. Pipe heating oil into an Oilburner under the Boiler to self-heat!");
+        add("cannery.oil.t1.3.flare_drain", "Burn excess natural gas in a Gas Flare. A Drain voids heavy oil only as a last resort - pollution draws nibblers!");
+        add("cannery.oil.t2.0.boiler", "Tier 2: swap to an Industrial Boiler (never explodes!) and remove the gas flare — process everything!");
+        add("cannery.oil.t2.0.towers", "Stack Fraction Tower segments: taller columns process faster.");
+        add("cannery.oil.t2.1.cracking", "Cracking Tower (+200 mB steam, vents spent steam) cracks oil into cracked oil + petroleum gas for Bakelite and Rubber.");
+        add("cannery.oil.t2.2.priority", "Buffer light oil in a Fluid Tank for desh so fuel towers never starve your crafts.");
+        add("cannery.oil.t2.3.coker", "Coker (needs heat below!): heavy oil -> petroleum coke + coker oil -> Fraction Tower -> cracked oil -> Boiler -> 2nd Refinery.");
+        add("cannery.oil.t3.0.sour_trap", "Vacuum Refinery (200k HE/s, 2 Compressors) outputs heavy/light vacuum oil, reformate, and sour gas (useful for TATB/Sulfur/H2SO4).");
+        add("cannery.oil.t3.0.hydro_ok", "Hydrotreater (400k HE/s, Catalytic Converter + 1 PU H2) desulfurizes crude so Vacuum Refinery yields reform gas instead of sour gas!");
+        add("cannery.oil.t3.1.vac_fractions", "Vacuum light oil -> Fraction Tower (kerosene + reform gas). Vacuum heavy oil -> heated Coker (petroleum coke + reformate).");
+        add("cannery.oil.t3.2.reformer", "Catalytic Reformer (400k HE/s, converter, 1 input tank): chain 2 in series (heating oil -> naphtha -> reformate + H2)!");
+        add("cannery.oil.t3.2.summary.0", "Tier 1 (boiler + refinery): light oil -> DESH, gas -> POLYMERS, heating oil -> boiler.");
+        add("cannery.oil.t3.2.summary.1", "Tier 2 (cracking + coker): industrial boiler, bitumen -> BAKELITE, nat. gas -> RUBBER.");
+        add("cannery.oil.t3.2.summary.2", "Priority: tank + fluid valves, so fuel never starves a craft.");
+        add("cannery.oil.t3.2.summary.3", "Tier 3 (reformate): hydrotreater + 2 compressors -> vacuum distiller, OR a reformer.");
     }
 }
 //?}

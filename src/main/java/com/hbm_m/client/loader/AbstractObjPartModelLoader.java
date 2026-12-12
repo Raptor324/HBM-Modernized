@@ -131,7 +131,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         Set<String> partNames = getPartNames(jsonObject);
         boolean flipV = GsonHelper.getAsBoolean(jsonObject, "flip_v", true);
         boolean smoothShade = GsonHelper.getAsBoolean(jsonObject, "smooth_shade", false);
-        return new ObjPartGeometry<>(model, partNames, flipV, this, smoothShade);
+        @Nullable Boolean aoOverride = jsonObject.has("ao") ? GsonHelper.getAsBoolean(jsonObject, "ao") : null;
+        return new ObjPartGeometry<>(model, partNames, flipV, this, smoothShade, aoOverride, Map.of());
     }
 
     public static class ObjPartGeometry<T extends BakedModel> implements IUnbakedGeometry<ObjPartGeometry<T>> {
@@ -206,6 +207,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         private final AbstractObjPartModelLoader<T> loader;
         /** Per-vertex smooth shading (JSON "smooth_shade"); see {@link #bakeSingleNMeshPart}. */
         private final boolean smoothShade;
+        @Nullable
+        private final Boolean aoOverride;
         /**
          * Спецификации частей (имя части -> {группа OBJ, текстура-оверрайд}).
          * Пустая карта = классический режим по {@link #partNames}. Позволяет одной OBJ-группе
@@ -215,26 +218,28 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
 
         public ObjPartGeometry(ResourceLocation modelLocation, Set<String> partNames, boolean flipV,
                                AbstractObjPartModelLoader<T> loader) {
-            this(modelLocation, partNames, flipV, loader, false, Map.of());
+            this(modelLocation, partNames, flipV, loader, false, null, Map.of());
         }
 
         public ObjPartGeometry(ResourceLocation modelLocation, Set<String> partNames, boolean flipV,
                                AbstractObjPartModelLoader<T> loader, boolean smoothShade) {
-            this(modelLocation, partNames, flipV, loader, smoothShade, Map.of());
+            this(modelLocation, partNames, flipV, loader, smoothShade, null, Map.of());
         }
 
         public ObjPartGeometry(ResourceLocation modelLocation, Set<String> partNames, boolean flipV,
                                AbstractObjPartModelLoader<T> loader, Map<String, PartSpec> partSpecs) {
-            this(modelLocation, partNames, flipV, loader, false, partSpecs);
+            this(modelLocation, partNames, flipV, loader, false, null, partSpecs);
         }
 
         public ObjPartGeometry(ResourceLocation modelLocation, Set<String> partNames, boolean flipV,
-                               AbstractObjPartModelLoader<T> loader, boolean smoothShade, Map<String, PartSpec> partSpecs) {
+                               AbstractObjPartModelLoader<T> loader, boolean smoothShade,
+                               @Nullable Boolean aoOverride, Map<String, PartSpec> partSpecs) {
             this.modelLocation = modelLocation;
             this.partNames = partNames;
             this.flipV = flipV;
             this.loader = loader;
             this.smoothShade = smoothShade;
+            this.aoOverride = aoOverride;
             this.partSpecs = partSpecs;
         }
 
@@ -272,6 +277,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
             // запекаем напрямую без Forge ObjModel.
             NMeshData nmesh = com.hbm_m.client.model.nmesh.NMeshLoader.load(modelLocation);
             if (nmesh != null) {
+                boolean effectiveAo = aoOverride != null ? aoOverride : !smoothShade;
                 if (!partSpecs.isEmpty()) {
                     HashMap<String, BakedModel> specParts = new HashMap<>();
                     for (var entry : partSpecs.entrySet()) {
@@ -279,8 +285,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
                         String group = spec.group() != null ? spec.group() : entry.getKey();
                         SinglePartBakingContext partContext = new SinglePartBakingContext(context, group, loader, spec.texture());
                         BakedModel baked = loader.bakeNMeshPart(nmesh, partContext, spriteGetter, stateForPart(entry.getKey()));
-                        if (smoothShade && baked instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
-                            baked = nmeshPart.withSmoothShade();
+                        if ((smoothShade || !effectiveAo) && baked instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
+                            baked = nmeshPart.withShading(smoothShade, effectiveAo);
                         }
                         specParts.put(entry.getKey(), baked);
                     }
@@ -297,8 +303,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
                     }
                     SinglePartBakingContext partContext = new SinglePartBakingContext(context, partName, loader);
                     BakedModel baked = loader.bakeNMeshPart(nmesh, partContext, spriteGetter, stateForPart(partName));
-                    if (smoothShade && baked instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
-                        baked = nmeshPart.withSmoothShade();
+                    if ((smoothShade || !effectiveAo) && baked instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
+                        baked = nmeshPart.withShading(smoothShade, effectiveAo);
                     }
                     if (baked != null) {
                         bakedParts.put(partName, baked);
@@ -322,8 +328,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
                     } else {
                         SinglePartBakingContext baseCtx = new SinglePartBakingContext(context, FALLBACK_BASE_PART, loader);
                         BakedModel baked = loader.bakeNMeshPart(nmesh, baseCtx, spriteGetter, stateForPart(FALLBACK_BASE_PART));
-                        if (smoothShade && baked instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
-                            baked = nmeshPart.withSmoothShade();
+                        if ((smoothShade || !effectiveAo) && baked instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
+                            baked = nmeshPart.withShading(smoothShade, effectiveAo);
                         }
                         if (baked != null && !isEffectivelyEmpty(baked)) {
                             bakedParts.put(FALLBACK_BASE_PART, baked);

@@ -171,7 +171,7 @@ public class ModWorldGen {
     /** Порт OreLayer3D (боксит): scaleH 0.03, scaleV 0.15, порог 300 → 0.18 (id 1). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_BAUXITE =
             FEATURES.register("ore_layer_bauxite", () -> new OreLayer3DFeature(
-                    ModBlocks.RESOURCE_BAUXITE, 0.03D, 0.15D, 0.18D, 1));
+                    ModBlocks.STONE_RESOURCE_BAUXITE, 0.03D, 0.15D, 0.18D, 1));
 
     /** Порт OreLayer3D (малахит): scaleH 0.1, scaleV 0.15, порог 275 → 0.14 (id 2). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_MALACHITE =

@@ -53,7 +53,7 @@ public class GuiWorldInAJar extends Screen {
 
 	public GuiWorldInAJar(WiajScript script, String title, ItemStack icon, CanneryBase... seeAlso) {
 		super(Component.literal(title));
-		this.font = Minecraft.getInstance().font;
+		this.font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		this.jarScript = script;
 		this.icon = icon;
@@ -63,7 +63,7 @@ public class GuiWorldInAJar extends Screen {
 		this.seeAlsoTitles = new ActorFancyPanel[seeAlso.length];
 
 		for(int i = 0; i < seeAlso.length; i++) {
-			this.seeAlsoTitles[i] = new ActorFancyPanel(this.font, 40, 27 + 36 * (i + 1), new Object[][] {{net.minecraft.client.resources.language.I18n.get(seeAlso[i].getName())}}, 0).setColors(CanneryBase.colorGrey).setOrientation(Orientation.LEFT);
+			this.seeAlsoTitles[i] = new ActorFancyPanel(this.font, 40, 27 + 36 * (i + 1), new Object[][] {{net.minecraft.locale.Language.getInstance().getOrDefault(seeAlso[i].getName())}}, 0).setColors(CanneryBase.colorGrey).setOrientation(Orientation.LEFT);
 		}
 	}
 
@@ -130,7 +130,7 @@ public class GuiWorldInAJar extends Screen {
 			if(15 <= mouseX && 39 > mouseX && 15 + 36 * (i + 1) < mouseY && 39 + 36 * (i + 1) >= mouseY) {
 				CanneryBase cannery = seeAlso[i];
 				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-				minecraft.setScreen(new GuiWorldInAJar(cannery.createScript(), Component.translatable(cannery.getName()).getString(), cannery.getIcon(), cannery.seeAlso()));
+				minecraft.setScreen(new GuiWorldInAJar(WiajLayoutVerifier.finish(cannery.createScript(), this.font), net.minecraft.locale.Language.getInstance().getOrDefault(cannery.getName()), cannery.getIcon(), cannery.seeAlso()));
 				return true;
 			}
 		}
@@ -233,16 +233,13 @@ public class GuiWorldInAJar extends Screen {
 								new PoseApplyingVertexConsumer(gui.bufferSource().getBuffer(WiajFluidRenderType.WIAJ_FLUID), pose.last()),
 								state, state.getFluidState());
 					} else {
-						pose.translate(x, y, z);
-						this.rand.setSeed(state.getSeed(pos));
-						this.minecraft.getBlockRenderer().getModelRenderer().tesselateWithAO(
-								jarScript.world, this.minecraft.getBlockRenderer().getBlockModel(state), state, pos, pose,
-								gui.bufferSource().getBuffer(WiajBlockRenderType.WIAJ_BLOCK), true, this.rand,
-								state.getSeed(pos), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-					}
-					pose.popPose();
+					pose.translate(x, y, z);
+					renderBlockModel(gui, jarScript.world, state, pos, pose, this.rand);
 				}
+				pose.popPose();
 			}
+		}
+
 		}
 
 		gui.flush();
@@ -267,6 +264,22 @@ public class GuiWorldInAJar extends Screen {
 		//the same here so the whole foreground layer draws over the scene, like the original
 		//(1.7.10 drew its foreground with GL_DEPTH_TEST disabled).
 		com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+	}
+
+	/**
+	 * Draws one block state's baked model exactly like the scene block pass (AO against the
+	 * virtual world, model-space vertices). Scene actors use it to draw machines that have no
+	 * BlockEntity renderer - and that therefore live in the world as a plain block model, like
+	 * the model-shaped oil multiblocks - under their own pose, e.g. scaled down.
+	 * {@code pose} must already be translated to {@code pos} (and scaled, if wanted).
+	 */
+	public static void renderBlockModel(GuiGraphics gui, net.minecraft.world.level.BlockAndTintGetter world,
+			BlockState state, BlockPos pos, PoseStack pose, net.minecraft.util.RandomSource rand) {
+		rand.setSeed(state.getSeed(pos));
+		Minecraft.getInstance().getBlockRenderer().getModelRenderer().tesselateWithAO(
+				world, Minecraft.getInstance().getBlockRenderer().getBlockModel(state), state, pos, pose,
+				gui.bufferSource().getBuffer(WiajBlockRenderType.WIAJ_BLOCK), true, rand,
+				state.getSeed(pos), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
 	}
 
 	private void setupRotation(PoseStack pose) {

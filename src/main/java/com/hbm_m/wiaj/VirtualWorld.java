@@ -61,6 +61,7 @@ public class VirtualWorld implements BlockAndTintGetter {
 			return;
 
 		this.states[x][y][z] = state;
+		this.tiles.remove(new BlockPos(x, y, z));
 	}
 
 	@Override

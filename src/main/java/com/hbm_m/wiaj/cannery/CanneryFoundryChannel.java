@@ -171,12 +171,12 @@ public class CanneryFoundryChannel extends CanneryBase {
 
 		scene0.add(new ActionWait(10));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.0")}}, 200)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.0")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 
 		scene0.add(new ActionWait(60));
 		scene0.add(new ActionRemoveActor(0));
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, -5, -40, new Object[][] {{resolveKey("cannery.foundryChannel.1")}}, 200)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -5, -40, new Object[][] {{resolveKey("cannery.foundryChannel.1")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.TOP)));
 
 		scene0.add(new ActionWait(60));
@@ -188,7 +188,7 @@ public class CanneryFoundryChannel extends CanneryBase {
 		scene0.add(new ActionSetTile(3, 2, 2, filled));
 
 		scene0.add(new ActionWait(10));
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.2")}}, 200)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.2")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 
 		scene0.add(new ActionWait(60));
@@ -206,7 +206,7 @@ public class CanneryFoundryChannel extends CanneryBase {
 		WiajScene scene1 = new WiajScene(script);
 
 		scene1.add(new ActionWait(10));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.3")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.3")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 
 		scene1.add(new ActionWait(60));
@@ -237,7 +237,7 @@ public class CanneryFoundryChannel extends CanneryBase {
 		scene1.add(new ActionSetTile(3, 3, 3, tank(3, 3, 3)));
 		scene1.add(new ActionWait(20));
 
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.4")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -25, new Object[][] {{resolveKey("cannery.foundryChannel.4")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 		scene1.add(new ActionWait(40));
 		scene1.add(new ActionRemoveActor(0));
@@ -245,7 +245,7 @@ public class CanneryFoundryChannel extends CanneryBase {
 
 		scene1.add(new ActionSetTile(2, 2, 2, channel(2, 2, 2, true, true, false, true)));
 		scene1.add(new ActionSetTile(3, 2, 2, channel(3, 2, 2, true, false, false, true)));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -25, new Object[][] {{new ItemStack(Items.IRON_SHOVEL), " -> ", ItemScraps.create(new MaterialStack(Mats.MAT_GOLD, 1))}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -25, new Object[][] {{new ItemStack(Items.IRON_SHOVEL), " -> ", ItemScraps.create(new MaterialStack(Mats.MAT_GOLD, 1))}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 		scene1.add(new ActionWait(40));
 		scene1.add(new ActionRemoveActor(0));
@@ -342,7 +342,7 @@ public class CanneryFoundryChannel extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**
@@ -354,7 +354,13 @@ public class CanneryFoundryChannel extends CanneryBase {
 	 * demo live. The pose is block-corner based (translate(x, y, z), no manual rotation), the
 	 * same convention as {@code CannerySILEX.ActorFEL}.
 	 */
-	public static class ActorFoundry implements ITileActorRenderer {
+	public static class ActorFoundry implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.FOUNDRY_CHANNEL.get().defaultBlockState();
+		}
+
 
 		@Override
 		public void renderActor(GuiGraphics gui, VirtualWorld world, int ticks, float interp, CompoundTag data) {

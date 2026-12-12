@@ -61,16 +61,26 @@ public final class InstancedRenderFrame {
         com.hbm_m.client.render.IrisShadowBatchCollector.onMainPassFrameStart();
         // Per-frame counters for the F3 ([Nucleus]) section; the overlay draws later in this frame.
         NucleusDebug.onFrameStart();
+        com.hbm_m.client.render.debug.NucleusDebugCullOverlay.beginFrame();
         // Event-driven light: invalidate light caches + render-dirty machines in
         // sections whose light changed (CrankShaft LightUpdatedVisualStorage pattern).
+        boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+        long profLightT0 = prof ? System.nanoTime() : 0L;
         com.hbm_m.client.render.LightSampleCache.drainLightUpdates(net.minecraft.client.Minecraft.getInstance().level);
+        if (profLightT0 != 0L) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainLightDrainUs((System.nanoTime() - profLightT0) / 1000L);
+        }
         // Retained Instance Graph (Milestone 3): drain async handoffs and re-evaluate
         // dirty light. No per-frame sparse GPU flush: the retained graph's global
         // backing buffer was dead VRAM (never bound or drawn) - real rendering
         // streams through spec.syncInstanceRecord -> InstancedStaticPartRenderer,
         // so the sparse queue is an upload no-op.
+        long profRigT0 = prof ? System.nanoTime() : 0L;
         com.hbm_m.client.render.retained.RetainedInstanceGraph rig = com.hbm_m.client.render.retained.RetainedInstanceGraph.get();
         rig.drainHandoffQueue();
+        if (profRigT0 != 0L) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainRigDrainUs((System.nanoTime() - profRigT0) / 1000L);
+        }
         // Detect Iris pipeline rebuilds before BER so cached ExtendedShader /
         // sampler bindings are not reused with destroyed GlResources.
         IrisExtendedShaderAccess.tickPass();
@@ -117,8 +127,13 @@ public final class InstancedRenderFrame {
             // automatically (caps + no shader pack) - see MdiBatchCoordinator.beginFrame.
             RenderFrameLight.ensureLightTextureUpdated();
 
+            boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
             MdiBatchCoordinator coord = MdiBatchCoordinator.beginFrame(projection);
+            long profFlushT0 = prof ? System.nanoTime() : 0L;
             flushAllInstanced(projection);
+            if (profFlushT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainInstancedFlushUs((System.nanoTime() - profFlushT0) / 1000L);
+            }
             // Global-batch Tier-1 flush: after the flat walk above (every main-pass
             // bake flows MachineRenderRegistry.flushAll -> MachineSpec.flush ->
             // MachinePartRenderer.flush -> InstancedStaticPartRenderer.flush ->
@@ -126,17 +141,29 @@ public final class InstancedRenderFrame {
             // BEFORE the MDI endFrame / fading phase. ONE glMultiDrawElementsIndirect
             // per frame through the pack's own gbuffers program. No-op when nothing
             // baked.
+            long profBakeT0 = prof ? System.nanoTime() : 0L;
             com.hbm_m.client.render.NucleusGpuBaker.presentMainBatch(projection);
+            if (profBakeT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainBakeTotalUs((System.nanoTime() - profBakeT0) / 1000L);
+            }
             com.hbm_m.client.render.NucleusGpuBaker.tickFrameCleanup();
             if (coord != null) {
+                long profMdiT0 = prof ? System.nanoTime() : 0L;
                 coord.endFrame();
+                if (profMdiT0 != 0L) {
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainMdiUs((System.nanoTime() - profMdiT0) / 1000L);
+                }
             }
 
             // Phase 2: fading instances of direct (non-MDI) paths (GPU-bones chain parts
             // of assembler machines, DoorRenderer, MDI fallback) - strictly AFTER the
             // MDI multi-draw, so translucent geometry does not write depth before
             // opaque machines (depth-reject "hole in chunk" artifact).
+            long profFadeT0 = prof ? System.nanoTime() : 0L;
             flushAllInstancedFading(projection);
+            if (profFadeT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainFadingUs((System.nanoTime() - profFadeT0) / 1000L);
+            }
 
             // All span uploads of this frame went to the staging ring - place a fence
             // guarding reuse of the range by the next frame.
@@ -163,8 +190,12 @@ public final class InstancedRenderFrame {
             // Chemplant/Crystallizer are deferred: drawn here, in AFTER_BLOCK_ENTITIES,
             // after closePersistentIfActive and the instanced flush, inside the IrisPhaseGuard
             // BLOCK_ENTITIES phase (see MachineChemicalPlantRenderer.presentDeferredFluids).
+            long profFluidT0 = prof ? System.nanoTime() : 0L;
             MachineChemicalPlantRenderer.presentDeferredFluids();
             MachineCrystallizerRenderer.presentDeferredFluids();
+            if (profFluidT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainDeferredFluidsUs((System.nanoTime() - profFluidT0) / 1000L);
+            }
         } catch (Throwable t) {
             MainRegistry.LOGGER.error("[HBM-M] instanced present failed", t);
             com.hbm_m.client.render.HardwareTierManager.triggerRuntimeDegradation("InstancedRenderFrame.presentAfterBlockEntities", t);
@@ -194,6 +225,7 @@ public final class InstancedRenderFrame {
     /** {@code AFTER_LEVEL}: Iris persistent batch cleanup and debug overlay. */
     public static void onRenderSliceEnd() {
         com.hbm_m.client.render.NucleusGpuBaker.renderDebugCulledOverlay(null);
+        com.hbm_m.client.render.debug.NucleusDebugCullOverlay.captureEndOfLevel();
         IrisRenderBatch.closePersistentIfActive();
     }
 

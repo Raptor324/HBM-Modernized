@@ -3,9 +3,12 @@ package com.hbm_m.client.render.shader;
 import com.hbm_m.client.render.debug.GlDebugMarkers;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.platform.RenderHooks;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL43;
+import org.lwjgl.opengl.GLCapabilities;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -18,6 +21,9 @@ import java.util.Map;
  * Guarantees zero GL resource leaks on compilation and link failures.
  */
 public final class GlShaderUtil {
+
+    private static int copyReadFbo = -1;
+    private static int copyDrawFbo = -1;
 
     private GlShaderUtil() {}
 
@@ -150,6 +156,97 @@ public final class GlShaderUtil {
             }
         } catch (Exception e) {
             throw new RuntimeException("Failed to read shader resource: " + path, e);
+        }
+    }
+
+    /**
+     * Copies a 2D color texture using {@code glCopyImageSubData} (GL 4.3 / ARB_copy_image)
+     * when available, falling back to a GL 3.0 {@code glBlitFramebuffer} copy on older drivers.
+     */
+    public static boolean copyColorTexture2D(int srcTex, int dstTex, int width, int height) {
+        return copyTexture2D(srcTex, dstTex, width, height, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_COLOR_BUFFER_BIT);
+    }
+
+    /**
+     * Copies a 2D depth (or depth-stencil) texture using {@code glCopyImageSubData} (GL 4.3)
+     * when available, falling back to a GL 3.0 {@code glBlitFramebuffer} copy on older drivers.
+     */
+    public static boolean copyDepthTexture2D(int srcTex, int dstTex, int width, int height, boolean hasStencil) {
+        int attachment = hasStencil ? GL30.GL_DEPTH_STENCIL_ATTACHMENT : GL30.GL_DEPTH_ATTACHMENT;
+        int mask = hasStencil ? (GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_STENCIL_BUFFER_BIT) : GL11.GL_DEPTH_BUFFER_BIT;
+        return copyTexture2D(srcTex, dstTex, width, height, attachment, mask);
+    }
+
+    /**
+     * Copies a 2D texture via {@code glCopyImageSubData} when supported, or via
+     * {@code glBlitFramebuffer} between two scratch FBOs as a GL 3.0 fallback.
+     */
+    public static boolean copyTexture2D(int srcTex, int dstTex, int width, int height, int attachment, int blitMask) {
+        if (srcTex <= 0 || dstTex <= 0 || width <= 0 || height <= 0) {
+            return false;
+        }
+        GLCapabilities caps = GL.getCapabilities();
+        if (caps != null && caps.glCopyImageSubData != 0L) {
+            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+            GL43.glCopyImageSubData(srcTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
+                    dstTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
+            if (GL11.glGetError() == GL11.GL_NO_ERROR) {
+                return true;
+            }
+        }
+        return blitCopyTexture2D(srcTex, dstTex, width, height, attachment, blitMask);
+    }
+
+    private static boolean blitCopyTexture2D(int srcTex, int dstTex, int width, int height, int attachment, int blitMask) {
+        if (copyReadFbo != -1 && !GL30.glIsFramebuffer(copyReadFbo)) copyReadFbo = -1;
+        if (copyDrawFbo != -1 && !GL30.glIsFramebuffer(copyDrawFbo)) copyDrawFbo = -1;
+        if (copyReadFbo == -1) copyReadFbo = GL30.glGenFramebuffers();
+        if (copyDrawFbo == -1) copyDrawFbo = GL30.glGenFramebuffers();
+        if (copyReadFbo <= 0 || copyDrawFbo <= 0) return false;
+
+        int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean scissorWasEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        try {
+            if (scissorWasEnabled) {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, copyReadFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, srcTex, 0);
+            if (GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
+                return false;
+            }
+
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copyDrawFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, dstTex, 0);
+            if (GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
+                return false;
+            }
+
+            GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, blitMask, GL11.GL_NEAREST);
+            return GL11.glGetError() == GL11.GL_NO_ERROR;
+        } finally {
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
+            if (scissorWasEnabled) {
+                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            }
+        }
+    }
+
+    /**
+     * Releases scratch FBOs used by the GL 3.0 texture copy fallback.
+     */
+    public static void destroyCopyFbos() {
+        if (copyReadFbo != -1) {
+            GL30.glDeleteFramebuffers(copyReadFbo);
+            copyReadFbo = -1;
+        }
+        if (copyDrawFbo != -1) {
+            GL30.glDeleteFramebuffers(copyDrawFbo);
+            copyDrawFbo = -1;
         }
     }
 }

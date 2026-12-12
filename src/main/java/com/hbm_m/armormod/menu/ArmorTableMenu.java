@@ -187,8 +187,6 @@ public class ArmorTableMenu extends AbstractContainerMenu {
                         if (!this.moveItemStackTo(sourceStack, modMenuSlot, modMenuSlot + 1, false)) {
                             return ItemStack.EMPTY;
                         }
-                        pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
-                                ModSounds.REPAIR_RANDOM.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
                     } else if (pIndex >= PLAYER_INVENTORY_START && pIndex <= PLAYER_INVENTORY_END) {
                         if (!this.moveItemStackTo(sourceStack, PLAYER_HOTBAR_START, PLAYER_HOTBAR_END + 1, false)) {
                             return ItemStack.EMPTY;
@@ -330,7 +328,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         @Override
         public Component getEmptyTooltip() {
             String key = TOOLTIP_KEYS.getOrDefault(modType, "");
-            return Component.translatable(key).withStyle(ChatFormatting.DARK_PURPLE);
+            return Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE);
         }
 
         @Override
@@ -350,7 +348,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
             ItemStack oldStack = this.getItem();
             super.set(pStack);
 
-            if (!pStack.isEmpty() && !ItemStack.matches(oldStack, pStack)) {
+            if (!ArmorTableMenu.this.player.level().isClientSide && !pStack.isEmpty() && !ItemStack.matches(oldStack, pStack)) {
                 ArmorTableMenu.this.player.level().playSound(null,
                         ArmorTableMenu.this.player.getX(), ArmorTableMenu.this.player.getY(), ArmorTableMenu.this.player.getZ(),
                         ModSounds.REPAIR_RANDOM.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
@@ -370,8 +368,10 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         @Override
         public void onTake(Player pPlayer, ItemStack pStack) {
             super.onTake(pPlayer, pStack);
-            pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
-                    ModSounds.EXTRACT_RANDOM.get(), SoundSource.PLAYERS, 0.4F, 1.0F);
+            if (!pPlayer.level().isClientSide) {
+                pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
+                        ModSounds.EXTRACT_RANDOM.get(), SoundSource.PLAYERS, 0.4F, 1.0F);
+            }
             ItemStack armor = ArmorTableMenu.this.armorInventory.getItem(0);
             if (!armor.isEmpty() && !pPlayer.level().isClientSide) {
                 ArmorModificationHelper.removeMod(armor, this.modType);

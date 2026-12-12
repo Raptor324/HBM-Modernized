@@ -66,6 +66,10 @@ uniform float iris_uStaticFadeStart;
 uniform float iris_uStaticFadeEnd;
 uniform float iris_uAnimFadeStart;
 uniform float iris_uAnimFadeEnd;
+uniform float iris_uRelCamX;
+uniform float iris_uRelCamY;
+uniform float iris_uRelCamZ;
+uniform float iris_uHasRelCam;
 
 // Pack-specific shadow distortion (shadow pass only): the pack applies a
 // "fisheye" distortion to its shadow map around the player in its shadow vsh
@@ -212,7 +216,9 @@ float gpuFadeAlpha(float modeW, vec3 instPos) {
         return 1.0;
     }
 
-    float dist = length((iris_ModelViewMat * vec4(instPos, 1.0)).xyz);
+    float dist = (iris_uHasRelCam > 0.5)
+            ? length(instPos - vec3(iris_uRelCamX, iris_uRelCamY, iris_uRelCamZ))
+            : length((iris_ModelViewMat * vec4(instPos, 1.0)).xyz);
     float sf = fadeRamp(dist, iris_uStaticFadeStart, iris_uStaticFadeEnd);
 
     // FADE_MODE_MIN_ANIM_DIVIDER = 0.99985 (mode FADE_MODE_STATIC = 0.9999)
@@ -221,7 +227,10 @@ float gpuFadeAlpha(float modeW, vec3 instPos) {
     }
 
     // Mode FADE_MODE_MIN_ANIM = 0.9998
-    if (iris_uAnimFadeEnd <= iris_uAnimFadeStart || iris_uAnimFadeEnd <= 0.0) {
+    if (iris_uAnimFadeEnd < 0.0) {
+        return 0.0;
+    }
+    if (iris_uAnimFadeEnd <= iris_uAnimFadeStart || iris_uAnimFadeEnd == 0.0) {
         return sf;
     }
     float af = fadeRamp(dist, iris_uAnimFadeStart, iris_uAnimFadeEnd);

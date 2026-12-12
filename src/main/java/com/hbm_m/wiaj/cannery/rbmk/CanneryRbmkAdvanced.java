@@ -60,7 +60,7 @@ public class CanneryRbmkAdvanced extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(23, 9, 21);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE 0: 16-rod MEP-239 11x11 diamond (layered build)

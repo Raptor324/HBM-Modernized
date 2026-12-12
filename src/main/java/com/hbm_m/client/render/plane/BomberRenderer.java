@@ -57,6 +57,16 @@ public class BomberRenderer extends EntityRenderer<EntityBomber> {
         ps.mulPose(Axis.XP.rotationDegrees(
                 (float) Math.sin((bomber.tickCount + partialTick) * 0.05) * 10F));
 
+        // 1:1 RenderBomber: Dornier is scaled 5x and rotated -90 Y; B-29 is scaled 30/3.1 and rotated 180 Y.
+        if (heavy) {
+            float scale = 30F / 3.1F;
+            ps.scale(scale, scale, scale);
+            ps.mulPose(Axis.YP.rotationDegrees(180F));
+        } else {
+            ps.scale(5F, 5F, 5F);
+            ps.mulPose(Axis.YP.rotationDegrees(-90F));
+        }
+
         for (List<float[]> mesh : obj.values()) {
             RBMKColumnRenderer.renderObjGroup(buffer.getBuffer(RenderType.entityCutoutNoCull(
                             InventoryMenu.BLOCK_ATLAS)), ps.last().pose(),

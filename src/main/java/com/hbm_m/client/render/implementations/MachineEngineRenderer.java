@@ -66,6 +66,7 @@ public final class MachineEngineRenderer {
     private static void registerDieselGen() {
         MachineRenderers.machine("diesel_generator", ModBlockEntities.DIESEL_GENERATOR_BE.get(),
                 MachineDieselGeneratorBlockEntity.class)
+            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
             .part("Generator")
             .part("Engine", (be, pt, gt, ps) -> {
                 if (be.isOn() && be.hasAcceptableFuel() && be.getTank().getFill() > 0) {

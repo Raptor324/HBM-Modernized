@@ -42,6 +42,7 @@ public class ItemModLodestone extends ItemArmorMod {
 
     @Override
     public void modUpdate(LivingEntity entity, ItemStack armor) {
+        if (entity.level().isClientSide()) return;
         // No magnet if keybind toggled
         if (entity instanceof Player p && !HbmPlayerProps.getData(p).isMagnetActive()) return;
 
@@ -49,10 +50,11 @@ public class ItemModLodestone extends ItemArmorMod {
 
         for (net.minecraft.world.entity.item.ItemEntity item : items) {
             net.minecraft.world.phys.Vec3 vec = new net.minecraft.world.phys.Vec3(entity.getX() - item.getX(), entity.getY() - item.getY(), entity.getZ() - item.getZ()).normalize();
-            net.minecraft.world.phys.Vec3 m = item.getDeltaMovement().add(vec.x * 0.05, vec.y * 0.05, vec.z * 0.05);
+            net.minecraft.world.phys.Vec3 m = item.getDeltaMovement().add(vec.x * 0.75, vec.y * 0.75, vec.z * 0.75);
             if (vec.y > 0 && m.y < 0.04)
                 m = m.add(0, 0.2, 0);
             item.setDeltaMovement(m);
+            item.hurtMarked = true;
         }
     }
 }

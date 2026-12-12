@@ -51,28 +51,6 @@ public class ModConfigKeybindHandler {
                     CATEGORY
             );*///?}
 
-    public static final KeyMapping POWER_ARMOR_DASH = new KeyMapping(
-            "key.hbm_m.power_armor_dash",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_V,
-            CATEGORY
-    );
-
-    public static final KeyMapping POWER_ARMOR_VATS = new KeyMapping(
-            "key.hbm_m.power_armor_vats",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_C,
-            CATEGORY
-    );
-
-    public static final KeyMapping POWER_ARMOR_THERMAL = new KeyMapping(
-            "key.hbm_m.power_armor_thermal",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_X,
-            CATEGORY
-    );
-
-
     public static final KeyMapping OPEN_MULTI_DETONATOR = new KeyMapping(
             "key.hbm_m.multi_detonator_open",
             InputConstants.Type.KEYSYM,
@@ -125,9 +103,6 @@ public class ModConfigKeybindHandler {
      */
     public static void registerAll(java.util.function.Consumer<KeyMapping> registrar) {
         registrar.accept(OPEN_CONFIG);
-        registrar.accept(POWER_ARMOR_DASH);
-        registrar.accept(POWER_ARMOR_VATS);
-        registrar.accept(POWER_ARMOR_THERMAL);
         registrar.accept(OPEN_MULTI_DETONATOR);
         registrar.accept(COPY_TOOL_ALT);
         registrar.accept(COPY_TOOL_CTRL);
@@ -154,25 +129,12 @@ public class ModConfigKeybindHandler {
             }
         }
 
-        // Обработка dash силовой брони
-        if (POWER_ARMOR_DASH.consumeClick()) {
-            if (mc.player != null && ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                    var specs = armorItem.getSpecs();
-                    if (specs.dashCount > 0) {
-                        // performDash is server-only; the client just asks for it.
-                        com.hbm_m.network.packets.PowerArmorDashC2SPacket.sendToServer();
-                        OverlayInfoToast.show(Component.translatable("hud.hbm_m.dash.perform"), 60, OverlayInfoToast.ID_DASH, 0x00FF00);
-                    }
-                }
-            }
-        }
         // Original-Tasten: Zustandsaenderungen an den Server (Dash, Jetpack, HUD, Magnet, Zug, Kran ...).
         com.hbm_m.handler.HbmKeybinds.onClientTick();
 
         // Original: VATS und Waermebild sind keine Tasten, sondern laufen automatisch, solange das volle
         // FSB-Set sie hat und das HUD (HbmPlayerProps.enableHUD) an ist.
+        boolean wasThermal = PowerArmorClientState.isThermalActive();
         if (mc.player != null) {
             boolean hud = com.hbm_m.extprop.HbmPlayerProps.getData(mc.player).enableHUD;
             com.hbm_m.powerarmor.ModArmorFSB plate = null;
@@ -184,6 +146,15 @@ public class ModConfigKeybindHandler {
         } else {
             PowerArmorClientState.deactivateVATS();
             PowerArmorClientState.deactivateThermal();
+        }
+        boolean nowThermal = PowerArmorClientState.isThermalActive();
+        if (nowThermal != wasThermal && mc.player != null) {
+            float pitch = 0.95F + mc.player.getRandom().nextFloat() * 0.1F;
+            if (nowThermal) {
+                mc.player.playSound(com.hbm_m.sound.ModSounds.NVG_ON.get(), 0.25F, pitch);
+            } else {
+                mc.player.playSound(com.hbm_m.sound.ModSounds.NVG_OFF.get(), 0.55F, pitch);
+            }
         }
 
         // Multi-detonator GUI (R)

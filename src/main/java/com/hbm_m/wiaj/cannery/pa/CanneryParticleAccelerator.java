@@ -85,7 +85,7 @@ public class CanneryParticleAccelerator extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(38, 9, 13);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE INTRO (0..5): Present each of the 6 PA components as separate scenes

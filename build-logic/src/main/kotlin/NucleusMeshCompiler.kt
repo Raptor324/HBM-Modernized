@@ -1,4 +1,5 @@
 import org.gradle.api.Project
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.kotlin.dsl.named
 import org.gradle.language.jvm.tasks.ProcessResources
 import java.io.File
@@ -552,7 +553,10 @@ fun Project.registerNucleusMeshCompiler(mcVersion: String) {
 	val compileMeshesTask = tasks.register("compileNucleusMeshes") {
 		group = "build"
 		description = "Compiles assets/**/*.obj into binary .nmesh (NMeshData format) under build/generated/nmesh"
-		nucleusAssetsRoots.filter { it.isDirectory }.forEach { inputs.dir(it) }
+		nucleusAssetsRoots.filter { it.isDirectory }.forEach { root ->
+			inputs.files(fileTree(root) { include("**/*.obj", "**/*.mtl") })
+				.withPathSensitivity(PathSensitivity.RELATIVE)
+		}
 		outputs.dir(nucleusNmeshOut)
 		doLast {
 			val outDir = nucleusNmeshOut.get().asFile

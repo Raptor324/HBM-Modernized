@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.client.render.debug.NucleusRenderProfiler;
 import com.hbm_m.config.ModClothConfig;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -62,7 +63,9 @@ public final class NucleusStressCommand {
                     NucleusStressManager.doorSkinSuggestions(context.getArgument("model", String.class)), builder);
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralArgumentBuilder<CommandSourceStack> stress = net.minecraft.commands.Commands.literal("stress");
+        // Operators only for stress spawning/manipulation; debug and profile are available to all players.
+        LiteralArgumentBuilder<CommandSourceStack> stress = net.minecraft.commands.Commands.literal("stress")
+                .requires(source -> source.hasPermission(2));
 
         stress.then(net.minecraft.commands.Commands.literal("spawn")
                 .then(net.minecraft.commands.Commands.argument("count", IntegerArgumentType.integer(1, STRESS_MAX))
@@ -105,12 +108,39 @@ public final class NucleusStressCommand {
                 .then(net.minecraft.commands.Commands.argument("enabled", BoolArgumentType.bool())
                         .executes(context -> executeToggleCullRender(context, BoolArgumentType.getBool(context, "enabled")))));
 
-        // Operators only: the client-side source carries the permission level the
-        // server synced to the player (singleplayer = cheats on / LAN with cheats).
+        LiteralArgumentBuilder<CommandSourceStack> profile = net.minecraft.commands.Commands.literal("profile");
+        profile.then(net.minecraft.commands.Commands.literal("start")
+                .executes(context -> {
+                    NucleusRenderProfiler.start(0);
+                    return 1;
+                })
+                .then(net.minecraft.commands.Commands.argument("seconds", IntegerArgumentType.integer(1, 600))
+                        .executes(context -> {
+                            NucleusRenderProfiler.start(IntegerArgumentType.getInteger(context, "seconds"));
+                            return 1;
+                        })));
+        profile.then(net.minecraft.commands.Commands.literal("stop")
+                .executes(context -> {
+                    NucleusRenderProfiler.stop();
+                    return 1;
+                }));
+        profile.then(net.minecraft.commands.Commands.literal("status")
+                .executes(context -> {
+                    feedback(Component.literal("[Nucleus Profiler] " + NucleusRenderProfiler.statusText())
+                            .withStyle(NucleusRenderProfiler.isRecording() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+                    return 1;
+                }));
+        profile.then(net.minecraft.commands.Commands.literal("mark")
+                .then(net.minecraft.commands.Commands.argument("label", StringArgumentType.greedyString())
+                        .executes(context -> {
+                            NucleusRenderProfiler.mark(StringArgumentType.getString(context, "label"));
+                            return 1;
+                        })));
+
         dispatcher.register(net.minecraft.commands.Commands.literal("nucleus")
-                .requires(source -> source.hasPermission(2))
                 .then(stress)
-                .then(debug));
+                .then(debug)
+                .then(profile));
     }
 
     private static int executeSpawn(CommandContext<CommandSourceStack> context, String model, @Nullable String skin,

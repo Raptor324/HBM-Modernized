@@ -56,7 +56,7 @@ public class ItemModNightVision extends ItemArmorMod {
                 }
             } else if (StackNbt.has(armor) && StackNbt.read(armor).contains(NIGHT_VISION_ACTIVE_NBT_KEY)) { // Disable night vision if it was the armor mod that applied it to avoid removing other night vision sources.
                 entity.removeEffect(MobEffects.NIGHT_VISION);
-                StackNbt.tag(armor).remove(NIGHT_VISION_ACTIVE_NBT_KEY);
+                StackNbt.removeKey(armor, NIGHT_VISION_ACTIVE_NBT_KEY);
             }
         }
     }

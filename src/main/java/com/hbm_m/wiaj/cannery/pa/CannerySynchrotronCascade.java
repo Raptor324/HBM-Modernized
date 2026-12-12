@@ -57,7 +57,7 @@ public class CannerySynchrotronCascade extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(62, 8, 45);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE 0: Full Ring #1 + Redstone-over-Radio under Dipoles #3 and #4

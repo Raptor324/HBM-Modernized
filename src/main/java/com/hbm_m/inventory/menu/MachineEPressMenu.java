@@ -103,10 +103,21 @@ public class MachineEPressMenu extends AbstractContainerMenu {
         ItemStack copyOfSourceStack = sourceStack.copy();
 
         if (index < VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT) {
-            if (!moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX, TE_INVENTORY_FIRST_SLOT_INDEX
-                    + TE_INSERTABLE_SLOT_COUNT, false)
-                    && !moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + TE_UPGRADE_SLOT_OFFSET,
-                            TE_INVENTORY_FIRST_SLOT_INDEX + TE_UPGRADE_SLOT_OFFSET + 1, false)) {
+            boolean moved;
+            if (ItemEnergyAccess.isEnergySource(sourceStack)) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 1, false);
+            } else if (sourceStack.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + TE_UPGRADE_SLOT_OFFSET,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + TE_UPGRADE_SLOT_OFFSET + 1, false);
+            } else if (sourceStack.getItem() instanceof ItemStamp || sourceStack.getItem().toString().contains("stamp")) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + 1,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 2, false);
+            } else {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + 2,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 3, false);
+            }
+            if (!moved) {
                 return ItemStack.EMPTY;
             }
         } else if (index < TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT) {
@@ -179,8 +190,7 @@ public class MachineEPressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            String itemName = stack.getItem().toString();
-            return itemName.contains("ingot") || itemName.contains("metal");
+            return true;
         }
     }
 

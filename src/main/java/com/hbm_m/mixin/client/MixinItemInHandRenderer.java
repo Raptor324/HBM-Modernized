@@ -30,6 +30,7 @@ public class MixinItemInHandRenderer {
         if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()) {
             return;
         }
+        com.hbm_m.client.render.shader.RawHeadlampLight.drawVanillaHand();
         com.hbm_m.client.render.shader.PackAdditiveQueue.drainAndClear();
     }
 }

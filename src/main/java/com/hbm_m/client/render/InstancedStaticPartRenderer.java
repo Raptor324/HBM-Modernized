@@ -280,6 +280,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
 
         // 5. Break clean MDI sync to ensure coordinator updates snapshot (without wiping all slots' stability flags)
         this.mdiRecordWriteHappened = true;
+        this.dirtyOnlyAnimParams = false;
         this.mdiBufferSynced = false;
         this.recordMutationEpoch++;
         this.slotLayoutEpoch++;
@@ -311,6 +312,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             slotPosQuatVerified[slot] = false; // not compare-verified; only addInstance verifies
         }
         this.mdiRecordWriteHappened = true;
+        this.dirtyOnlyAnimParams = false;
         this.mdiBufferSynced = false;
         this.recordMutationEpoch++;
         this.slotLayoutEpoch++;
@@ -344,6 +346,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             slotPosQuatVerified[slot] = false; // not compare-verified; only addInstance verifies
         }
         this.mdiRecordWriteHappened = true;
+        this.dirtyOnlyAnimParams = false;
         this.mdiBufferSynced = false;
         this.recordMutationEpoch++;
         this.vboShadowValid = false;
@@ -391,6 +394,11 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
     private boolean overflowLogged = false;
     /** During this phase at least one actual write to instanceBuffer happened (skip-write failed at least once). */
     boolean mdiRecordWriteHappened = false;
+    /**
+     * True while every write to {@code instanceBuffer} since the last synced MDI dispatch
+     * modified only the 4-float {@code AnimParams} tail (words 28..31).
+     */
+    boolean dirtyOnlyAnimParams = true;
     /**
      * The instanceBuffer contents are in sync with the MDI coordinator's snapshot:
      * the last flush went out as an accepted submit and no writes happened since.
@@ -532,6 +540,33 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         onRenderOriginChanged(0, 0, 0);
     }
 
+    /**
+     * Invalidates per-slot posQuat stability/verification and GPU shadow-diff
+     * state across all active renderers when the Iris shader pipeline toggles
+     * or rebuilds, forcing a fresh pose/VBO check on the next frame.
+     */
+    public static void onShaderPipelineChanged() {
+        synchronized (ACTIVE_RENDERERS) {
+            for (InstancedStaticPartRenderer renderer : ACTIVE_RENDERERS) {
+                if (renderer != null && renderer.initialized) {
+                    if (renderer.slotPosQuatStable != null) {
+                        java.util.Arrays.fill(renderer.slotPosQuatStable, false);
+                    }
+                    if (renderer.slotPosQuatVerified != null) {
+                        java.util.Arrays.fill(renderer.slotPosQuatVerified, false);
+                    }
+                    renderer.vboShadowValid = false;
+                    renderer.vboShadowValidFloats = 0;
+                    renderer.fadingVboShadowValid = false;
+                    renderer.fadingVboShadowValidFloats = 0;
+                    renderer.mdiRecordWriteHappened = true;
+                    renderer.dirtyOnlyAnimParams = false;
+                    renderer.recordMutationEpoch++;
+                }
+            }
+        }
+    }
+
     public void rebaseAnchor(int deltaX, int deltaY, int deltaZ) {
         if (!initialized || instanceBuffer == null || instanceBufferAddress == 0L || slotAllocator == null) {
             return;
@@ -564,6 +599,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         this.vboShadowValidFloats = 0;
         this.mdiBufferSynced = false;
         this.mdiRecordWriteHappened = true;
+        this.dirtyOnlyAnimParams = false;
         this.recordMutationEpoch++;
     }
     /** VRAM estimate of this renderer (vertices+indices+instance VBO); 0 = not accounted. */
@@ -1104,6 +1140,44 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         tmpWorldMat.getNormalizedRotation(rotTmp);
     }
 
+    /**
+     * Static GPU-animation sweep of the part being enqueued (6 floats: min deltas then max
+     * deltas, added to the record bbox), or null. A parametric part's geometry is moved by the
+     * vertex shader only, so its record bbox must cover the WHOLE travel - otherwise the cull
+     * compute passes (frustum + Hi-Z) test the rest pose and drop a part that is visibly
+     * elsewhere (e.g. a control rod cap extended far above its column base).
+     */
+    private float[] tmpSweep;
+    private final float[] tmpUnion = new float[6];
+
+    private float[] unionBboxScratch(float[] lightBbox) {
+        float[] o = tmpUnion;
+        // Use the mesh's true vertex AABB (objBbox) for culling; only fall back to
+        // lightBbox if objBbox is degenerate/empty. Unioning with sharedLightBbox
+        // inflated sub-part bounds to the whole machine or unshifted lightBbox.
+        if (objBbox[3] >= objBbox[0] && objBbox[4] >= objBbox[1] && objBbox[5] >= objBbox[2]) {
+            o[0] = objBbox[0];
+            o[1] = objBbox[1];
+            o[2] = objBbox[2];
+            o[3] = objBbox[3];
+            o[4] = objBbox[4];
+            o[5] = objBbox[5];
+        } else {
+            o[0] = lightBbox[0];
+            o[1] = lightBbox[1];
+            o[2] = lightBbox[2];
+            o[3] = lightBbox[3];
+            o[4] = lightBbox[4];
+            o[5] = lightBbox[5];
+        }
+        float[] s = tmpSweep;
+        if (s != null && s.length >= 6) {
+            o[0] += s[0]; o[1] += s[1]; o[2] += s[2];
+            o[3] += s[3]; o[4] += s[4]; o[5] += s[5];
+        }
+        return o;
+    }
+
     void memPutInstanceRecordAtBaseFloat(int baseFloatIndex, float[] lightBbox) {
         long a = instanceBufferAddress + (long) baseFloatIndex * 4L;
         MemoryUtil.memPutFloat(a + (long) POS_FLOAT_OFFSET * 4L, posTmp.x);
@@ -1117,12 +1191,13 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
                 Float.intBitsToFloat(packQuatWord(rotTmp.z, rotTmp.w)));
         // Union of the mesh's true vertex AABB (objBbox) and the structure lightBbox:
         // prevents a 1x1x1 fallback lightBbox from shrinking a 30-block tower's culling AABB!
-        float minX = Math.min(objBbox[0], lightBbox[0]);
-        float minY = Math.min(objBbox[1], lightBbox[1]);
-        float minZ = Math.min(objBbox[2], lightBbox[2]);
-        float maxX = Math.max(objBbox[3], lightBbox[3]);
-        float maxY = Math.max(objBbox[4], lightBbox[4]);
-        float maxZ = Math.max(objBbox[5], lightBbox[5]);
+        float[] ub = unionBboxScratch(lightBbox);
+        float minX = ub[0];
+        float minY = ub[1];
+        float minZ = ub[2];
+        float maxX = ub[3];
+        float maxY = ub[4];
+        float maxZ = ub[5];
 
         MemoryUtil.memPutFloat(a + (long) BBOX_MIN_FLOAT_OFFSET * 4L, minX);
         MemoryUtil.memPutFloat(a + (long) BBOX_MIN_FLOAT_OFFSET * 4L + 4, minY);
@@ -1179,15 +1254,22 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         return ClientRenderFlags.mdiCleanFrameReuse() && !mdiRecordWriteHappened && mdiBufferSynced;
     }
 
+    /** Whether all mutations since the last synced MDI dispatch touched only {@code AnimParams} (words 28..31). */
+    boolean isDirtyOnlyAnimParams() {
+        return dirtyOnlyAnimParams;
+    }
+
     /** The buffer matches the coordinator's snapshot again (accepted submit / clean re-assert). */
     void noteMdiDispatched() {
         mdiBufferSynced = true;
         mdiRecordWriteHappened = false;
+        dirtyOnlyAnimParams = true;
     }
 
     /** Sync lost: direct path, partition reordering, renderSingle, submit refusal. */
     void noteMdiDispatchLost() {
         mdiBufferSynced = false;
+        dirtyOnlyAnimParams = false;
         // The buffer layout behind slotPosQuatStable is void: renderSingle rewrote
         // slot 0 and the direct-path fade partition (partitionInstancesOpaqueFirst)
         // permutes records+keys WITHOUT permuting the stability flags. Drop them all -
@@ -1682,6 +1764,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         if (Float.floatToRawIntBits(MemoryUtil.memGetFloat(fadeAddr)) != Float.floatToRawIntBits(fadeMode)) {
             MemoryUtil.memPutFloat(fadeAddr, fadeMode);
             mdiRecordWriteHappened = true;
+            dirtyOnlyAnimParams = false;
             this.recordMutationEpoch++;
         }
         long animAddr = baseAddr + (long) ANIM_FLOAT_OFFSET * 4L;
@@ -1742,6 +1825,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         tmpAnimParams[2] = rq.animP2;
         tmpAnimParams[3] = rq.animP3;
         tmpFadeMode = rq.fadeMode;
+        tmpSweep = rq.cullSweep;
 
         float[] uvRect = rq.uvRect;
         float[] tint = rq.tint;
@@ -1842,6 +1926,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         int slot = slotAllocator.allocateSlot(posKey);
         if (slot < 0 || slot >= maxInstances) {
             OVERFLOW_ADD_COUNT.incrementAndGet();
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCapOverflowDrop();
             if (!overflowLogged) {
                 overflowLogged = true;
                 MainRegistry.LOGGER.warn(
@@ -1886,6 +1971,7 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             if (!recordMatchesBuffer(baseFloat, false, lightBbox)) {
                 memPutInstanceRecordAtBaseFloat(baseFloat, lightBbox);
                 mdiRecordWriteHappened = true;
+                dirtyOnlyAnimParams = false;
             }
         }
         instanceCount = Math.min(maxInstances, Math.max(instanceCount, slotAllocator.getHighWaterMark()));
@@ -1928,12 +2014,13 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
     private boolean recordMatchesBuffer(int baseFloatIndex, boolean skipPosQuat, float[] lightBbox) {
         long a = instanceBufferAddress + (long) baseFloatIndex * 4L;
         if (!skipPosQuat && !posQuatMatchesBuffer(baseFloatIndex)) return false;
-        float minX = Math.min(objBbox[0], lightBbox[0]);
-        float minY = Math.min(objBbox[1], lightBbox[1]);
-        float minZ = Math.min(objBbox[2], lightBbox[2]);
-        float maxX = Math.max(objBbox[3], lightBbox[3]);
-        float maxY = Math.max(objBbox[4], lightBbox[4]);
-        float maxZ = Math.max(objBbox[5], lightBbox[5]);
+        float[] ub = unionBboxScratch(lightBbox);
+        float minX = ub[0];
+        float minY = ub[1];
+        float minZ = ub[2];
+        float maxX = ub[3];
+        float maxY = ub[4];
+        float maxZ = ub[5];
         if (MemoryUtil.memGetFloat(a + (long) BBOX_MIN_FLOAT_OFFSET * 4L) != minX) return false;
         if (MemoryUtil.memGetFloat(a + (long) BBOX_MIN_FLOAT_OFFSET * 4L + 4) != minY) return false;
         if (MemoryUtil.memGetFloat(a + (long) BBOX_MIN_FLOAT_OFFSET * 4L + 8) != minZ) return false;
@@ -2035,6 +2122,24 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             if (uDist != null) { uDist.set(com.hbm_m.client.render.shader.IrisShadowDistortion.distortion()); uDist.upload(); }
             com.mojang.blaze3d.shaders.Uniform uScale = shader.getUniform("hbmShadowDepthScale");
             if (uScale != null) { uScale.set(com.hbm_m.client.render.shader.IrisShadowDistortion.depthScale()); uScale.upload(); }
+
+            if (IrisShadowBatchCollector.isAnchorSpaceShadowActive()) {
+                com.mojang.blaze3d.shaders.Uniform uRelCamX = shader.getUniform("uRelCamX");
+                if (uRelCamX != null) { uRelCamX.set(camX - (float) IrisShadowBatchCollector.shadowAnchorX()); uRelCamX.upload(); }
+                com.mojang.blaze3d.shaders.Uniform uRelCamY = shader.getUniform("uRelCamY");
+                if (uRelCamY != null) { uRelCamY.set(camY - (float) IrisShadowBatchCollector.shadowAnchorY()); uRelCamY.upload(); }
+                com.mojang.blaze3d.shaders.Uniform uRelCamZ = shader.getUniform("uRelCamZ");
+                if (uRelCamZ != null) { uRelCamZ.set(camZ - (float) IrisShadowBatchCollector.shadowAnchorZ()); uRelCamZ.upload(); }
+                com.mojang.blaze3d.shaders.Uniform uHasRelCam = shader.getUniform("uHasRelCam");
+                if (uHasRelCam != null) { uHasRelCam.set(1.0f); uHasRelCam.upload(); }
+            } else {
+                com.mojang.blaze3d.shaders.Uniform uHasRelCam = shader.getUniform("uHasRelCam");
+                if (uHasRelCam != null) { uHasRelCam.set(0.0f); uHasRelCam.upload(); }
+                com.mojang.blaze3d.shaders.Uniform uStaticStart = shader.getUniform("uStaticFadeStart");
+                if (uStaticStart != null) { uStaticStart.set(RenderDistanceHelper.GPU_FADE_DISABLED); uStaticStart.upload(); }
+                com.mojang.blaze3d.shaders.Uniform uStaticEnd = shader.getUniform("uStaticFadeEnd");
+                if (uStaticEnd != null) { uStaticEnd.set(RenderDistanceHelper.GPU_FADE_DISABLED); uStaticEnd.upload(); }
+            }
 
             InstancedGlCompat.glDrawElementsInstancedCompat(GL11.GL_TRIANGLES, indexCount,
                     GL11.GL_UNSIGNED_INT, 0, count);
@@ -2149,6 +2254,9 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         }
         if (instanceCount == 0) {
             return;
+        }
+        if (slotAllocator != null) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordSlotHwm(slotAllocator.getHighWaterMark());
         }
 
         // NOTE: no own-GL requirement here - the coordinator submit inside

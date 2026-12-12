@@ -64,14 +64,23 @@ public final class LevelHooks {
 
     /**
      * Block-collider ray context без сущности. Конструктор 1.20.1 принимает nullable Entity;
-     * в 1.21.1 есть перегрузка с CollisionContext, из-за которого голый {@code null} неоднозначен.
+     * в 1.21.1 {@code CollisionContext.of(null)} кидает NPE — берём {@code CollisionContext.empty()}.
      */
     public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
                                                                     net.minecraft.world.level.ClipContext.Fluid fluid) {
+        return clipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid);
+    }
+
+    /**
+     * Ray context без сущности с настраиваемым {@link net.minecraft.world.level.ClipContext.Block}.
+     */
+    public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
+                                                                    net.minecraft.world.level.ClipContext.Block block,
+                                                                    net.minecraft.world.level.ClipContext.Fluid fluid) {
         //? if < 1.21.1 {
-        return new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid, (net.minecraft.world.entity.Entity) null);
+        return new net.minecraft.world.level.ClipContext(from, to, block, fluid, (net.minecraft.world.entity.Entity) null);
         //?} else {
-        /*return new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid,
+        /*return new net.minecraft.world.level.ClipContext(from, to, block, fluid,
                 net.minecraft.world.phys.shapes.CollisionContext.empty());
         *///?}
     }

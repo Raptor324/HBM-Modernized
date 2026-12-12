@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * tooltip-drawing helpers ({@code drawRect}/{@code drawGradientRect}/{@code drawTexturedModalRect})
  * collapse into {@link GuiGraphics} primitives.
  */
-public class ActorFancyPanel implements ISpecialActor {
+public class ActorFancyPanel implements ISpecialActor, IWiajUiPanel {
 
 	static final ResourceLocation guiUtil = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_utility.png");
 
@@ -37,6 +37,8 @@ public class ActorFancyPanel implements ISpecialActor {
 	static final int STACK_HEIGHT = 18;
 
 	Orientation o = Orientation.CENTER;
+	ScreenAnchor anchor = ScreenAnchor.CENTER_OFFSET;
+	boolean backgroundOcclusionExempt = false;
 	int colorBrighter = 0xFFCCCCCC;
 	int colorDarker = 0xFF7D7D7D;
 	int colorFrame = 0xFFA0A0A0;
@@ -78,7 +80,7 @@ public class ActorFancyPanel implements ISpecialActor {
 			for(String word : words) {
 				if(current.length() == 0) {
 					current.append(word);
-				} else if(font.width(current + " " + word) <= width) {
+				} else if(font == null || font.width(current + " " + word) <= width) { // null font = headless layout verification
 					current.append(" ").append(word);
 				} else {
 					lines.add(current.toString());
@@ -233,37 +235,112 @@ public class ActorFancyPanel implements ISpecialActor {
 		return this.blockWidth;
 	}
 
+	public ActorFancyPanel setScreenAnchor(ScreenAnchor anchor) {
+		this.anchor = anchor != null ? anchor : ScreenAnchor.CENTER_OFFSET;
+		return this;
+	}
+
+	public ActorFancyPanel setBackgroundOcclusionExempt(boolean exempt) {
+		this.backgroundOcclusionExempt = exempt;
+		return this;
+	}
+
+	@Override
+	public boolean isBackgroundOcclusionExempt() {
+		return backgroundOcclusionExempt;
+	}
+
+	@Override
+	public List<String> getRenderedStrings() {
+		List<String> out = new ArrayList<>();
+		for (Object[] line : lines) {
+			for (Object obj : line) {
+				if (obj instanceof String s) out.add(s);
+			}
+		}
+		return out;
+	}
+
+	private int[] computeBoxOrigin(int w, int h, int width, int height) {
+		int posX;
+		int posY;
+		switch (anchor) {
+		case TOP_CENTER:
+			posX = w / 2 + x - width / 2;
+			posY = y + 5;
+			return new int[] { posX, posY };
+		case TOP_RIGHT:
+			posX = w + x - width - 5;
+			posY = y + 5;
+			return new int[] { posX, posY };
+		case MIDDLE_RIGHT:
+			posX = w + x - width - 5;
+			posY = h / 2 + y - height / 2;
+			return new int[] { posX, posY };
+		case BOTTOM_CENTER:
+			posX = w / 2 + x - width / 2;
+			posY = h + y - height - 5;
+			return new int[] { posX, posY };
+		case CENTER_OFFSET:
+		default:
+			posX = w / 2 + x;
+			posY = h / 2 + y;
+			switch (o) {
+			case TOP:
+				posX -= width / 2;
+				posY += 15;
+				break;
+			case BOTTOM:
+				posX -= width / 2;
+				posY -= height + 15;
+				break;
+			case LEFT:
+				posX += 15;
+				posY -= height / 2;
+				break;
+			case RIGHT:
+				posX -= width + 15;
+				posY -= height / 2;
+				break;
+			case CENTER:
+				posX -= width / 2;
+				posY -= height / 2;
+				break;
+			}
+			return new int[] { posX, posY };
+		}
+	}
+
+	@Override
+	public int[] computeScreenRect(int screenW, int screenH) {
+		int height = this.getBlockHeight();
+		int width = this.getBlockWidth();
+		int[] origin = computeBoxOrigin(screenW, screenH, width, height);
+		int left = origin[0] - 5;
+		int top = origin[1] - 5;
+		int right = origin[0] + width + 5;
+		int bottom = origin[1] + height + 5;
+		if (anchor == ScreenAnchor.CENTER_OFFSET) {
+			switch (o) {
+			case TOP -> top -= 10;
+			case BOTTOM -> bottom += 10;
+			case LEFT -> left -= 10;
+			case RIGHT -> right += 10;
+			case CENTER -> {}
+			}
+		}
+		return new int[] { left, top, right, bottom };
+	}
+
 	@Override
 	public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
 
 		int height = this.getBlockHeight();
 		int width = this.getBlockWidth();
 
-		int posX = w / 2 + x;
-		int posY = h / 2 + y;
-
-		switch(o) {
-		case TOP:
-			posX -= width / 2;
-			posY += 15;
-			break;
-		case BOTTOM:
-			posX -= width / 2;
-			posY -= height + 15;
-			break;
-		case LEFT:
-			posX += 15;
-			posY -= height / 2;
-			break;
-		case RIGHT:
-			posX -= width + 15;
-			posY -= height / 2;
-			break;
-		case CENTER:
-			posX -= width / 2;
-			posY -= height / 2;
-			break;
-		}
+		int[] origin = computeBoxOrigin(w, h, width, height);
+		int posX = origin[0];
+		int posY = origin[1];
 
 		gui.fill(posX - 5, posY - 5, posX + width + 5, posY + height + 5, colorFrame);
 
@@ -279,20 +356,22 @@ public class ActorFancyPanel implements ISpecialActor {
 
 		gui.fill(posX - 2, posY - 2, posX + width + 2, posY + height + 2, colorBg);
 
-		switch(o) {
-		case TOP:
-			this.drawArrow(gui, posX + width / 2 - 7, posY - 15, 40, 14, 14, 10);
-			break;
-		case BOTTOM:
-			this.drawArrow(gui, posX + width / 2 - 7, posY + height + 5, 54, 14, 14, 10);
-			break;
-		case LEFT:
-			this.drawArrow(gui, posX - 15, posY + height / 2 - 7, 40, 0, 10, 14);
-			break;
-		case RIGHT:
-			this.drawArrow(gui, posX + width + 5, posY + height / 2 - 7, 50, 0, 10, 14);
-			break;
-		case CENTER: break;
+		if (anchor == ScreenAnchor.CENTER_OFFSET) {
+			switch(o) {
+			case TOP:
+				this.drawArrow(gui, posX + width / 2 - 7, posY - 15, 40, 14, 14, 10);
+				break;
+			case BOTTOM:
+				this.drawArrow(gui, posX + width / 2 - 7, posY + height + 5, 54, 14, 14, 10);
+				break;
+			case LEFT:
+				this.drawArrow(gui, posX - 15, posY + height / 2 - 7, 40, 0, 10, 14);
+				break;
+			case RIGHT:
+				this.drawArrow(gui, posX + width + 5, posY + height / 2 - 7, 50, 0, 10, 14);
+				break;
+			case CENTER: break;
+			}
 		}
 
 		int offsetY = 0;
@@ -383,6 +462,14 @@ public class ActorFancyPanel implements ISpecialActor {
 	@Override public void setDataPoint(String tag, Object o) { }
 
 	/** where the arrow should be or if the box should be centered around the home position */
+	public static enum ScreenAnchor {
+		CENTER_OFFSET,
+		TOP_CENTER,
+		TOP_RIGHT,
+		MIDDLE_RIGHT,
+		BOTTOM_CENTER
+	}
+
 	public static enum Orientation {
 		TOP,
 		BOTTOM,

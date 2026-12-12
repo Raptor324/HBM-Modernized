@@ -28,7 +28,6 @@ import com.hbm_m.wiaj.actor.ActorTileEntity;
 import com.hbm_m.wiaj.cannery.Dummies;
 import com.hbm_m.wiaj.cannery.rbmk.RbmkWiajActors.ActorRbmkMachine;
 
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -68,7 +67,7 @@ public final class RbmkWiajHelpers {
 	}
 
 	public static String tr(String key) {
-		return I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	public static Block blockForColumn(RbmkColType type) {

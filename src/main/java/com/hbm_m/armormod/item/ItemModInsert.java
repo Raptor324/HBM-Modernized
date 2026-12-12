@@ -62,7 +62,7 @@ public class ItemModInsert extends ItemArmorMod {
             desc.add("-" + Math.round((1F - projectileMod) * 100) + "% proj");
         if (explosionMod != 1F)
             desc.add("-" + Math.round((1F - explosionMod) * 100) + "% exp");
-        if (explosionMod != 1F)
+        if (speed != 1F)
             desc.add("-" + Math.round((1F - speed) * 100) + "% speed");
         if (this == ModItems.INSERT_POLONIUM.get())
             desc.add("+100 RAD/s");

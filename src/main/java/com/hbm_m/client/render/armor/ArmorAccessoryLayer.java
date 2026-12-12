@@ -70,6 +70,10 @@ public class ArmorAccessoryLayer<T extends LivingEntity, M extends HumanoidModel
         if (!head.isEmpty()) {
             if (head.getItem() == ModItems.GOGGLES.get()) {
                 pose.pushPose();
+                if (m.young) {
+                    pose.scale(0.75F, 0.75F, 0.75F);
+                    pose.translate(0.0F, 1.0F, 0.0F);
+                }
                 m.head.translateAndRotate(pose);
                 goggles.render(pose, buffer.getBuffer(RenderType.armorCutoutNoCull(rl("hbm_m:textures/models/goggles.png"))), light, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
@@ -80,8 +84,13 @@ public class ArmorAccessoryLayer<T extends LivingEntity, M extends HumanoidModel
             } else if (head.getItem() instanceof ArmorNo9) {
                 objOnHead(pose, buffer, light, m, "no9", "Helmet", "hbm_m:textures/armor/no9.png");
                 objOnHead(pose, buffer, light, m, "no9", "Insignia", "hbm_m:textures/armor/no9_insignia.png");
-                if (StackNbt.has(head) && StackNbt.read(head).getBoolean("isOn")) {
+                if (com.hbm_m.client.render.shader.RawHeadlampLight.isHelmetOn(entity, head)) {
+                    com.hbm_m.client.render.shader.RawHeadlampLight.recordRenderedHelmet(entity, m.head, m.young, partialTick);
                     pose.pushPose();
+                    if (m.young) {
+                        pose.scale(0.75F, 0.75F, 0.75F);
+                        pose.translate(0.0F, 1.0F, 0.0F);
+                    }
                     headTransform(pose, m.head);
                     ArmorObjModel.get(rl("hbm_m:models/armor/no9.obj")).renderPart("Flame", pose,
                             buffer.getBuffer(RenderType.entityTranslucent(WHITE)), 0xF000F0, 1F, 1F, 0.8F, 1F);
@@ -102,13 +111,13 @@ public class ArmorAccessoryLayer<T extends LivingEntity, M extends HumanoidModel
             }
 
             // Original ItemModTesla.modRender -> ModelBackTesla (back coil, follows body)
-            ItemStack plateMod = ArmorModificationHelper.pryMods(chest)[ArmorModificationHelper.plate_only];
+            ItemStack plateMod = ArmorModificationHelper.pryMod(chest, ArmorModificationHelper.plate_only);
             if (plateMod != null && plateMod.getItem() instanceof com.hbm_m.armormod.item.ItemModTesla) {
                 objOnBody(pose, buffer, light, m, "mod_tesla", null, "hbm_m:textures/armor/mod_tesla.png");
             }
 
             // Worn standalone or as a chestplate mod (original JetpackBase.modRender)
-            ItemStack jet = chest.getItem() instanceof JetpackBase ? chest : ArmorModificationHelper.pryMods(chest)[ArmorModificationHelper.plate_only];
+            ItemStack jet = chest.getItem() instanceof JetpackBase ? chest : ArmorModificationHelper.pryMod(chest, ArmorModificationHelper.plate_only);
             if (jet != null && !jet.isEmpty() && jet.getItem() instanceof JetpackBase pack) {
                 if (pack instanceof WingsMurk) {
                     renderWings(pose, buffer, light, entity, m, jet.getItem() == ModItems.WINGS_MURK.get() ? 0 : 1, pack.getModelTexture());
@@ -138,6 +147,10 @@ public class ArmorAccessoryLayer<T extends LivingEntity, M extends HumanoidModel
     /** ModelRendererObj with body rotation angles ({@code body.copyTo(obj)}, then {@code obj.render(0.0625)}). */
     private void objOnBody(PoseStack pose, MultiBufferSource buffer, int light, M m, String obj, String part, String tex) {
         pose.pushPose();
+        if (m.young) {
+            pose.scale(0.5F, 0.5F, 0.5F);
+            pose.translate(0.0F, 1.5F, 0.0F);
+        }
         headTransform(pose, m.body);
         ArmorObjModel model = ArmorObjModel.get(rl("hbm_m:models/armor/" + obj + ".obj"));
         var vc = buffer.getBuffer(RenderType.armorCutoutNoCull(rl(tex)));

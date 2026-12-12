@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineIntakeBlockEntity;
@@ -37,7 +38,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * und schraeg (+rot -dir); alle drei Nebenzellen sind Strom-/Fluid-Proxies ({@code TileEntityProxyCombo().power().fluid()}).
  * Kein GUI.
  */
-public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.interfaces.ILookOverlay {
+public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private final MultiblockStructureHelper structureHelper;
@@ -193,5 +194,12 @@ public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockCo
             {0, 0, 0, Direction.WEST.get3DDataValue()},
             {0, 0, -1, Direction.WEST.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        if (dir == Direction.UP || dir == Direction.DOWN) return false;
+        return fluid == net.minecraft.world.level.material.Fluids.EMPTY
+                || fluid == com.hbm_m.inventory.fluid.ModFluids.AIR.getSource();
     }
 }

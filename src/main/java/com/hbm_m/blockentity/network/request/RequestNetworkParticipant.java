@@ -83,15 +83,8 @@ public class RequestNetworkParticipant {
         Vec3 vec2 = new Vec3(pos2.getX() + 0.5, pos2.getY() + 0.5, pos2.getZ() + 0.5);
         if (vec1.distanceTo(vec2) > MAX_RANGE) return false;
 
-        //? if < 1.21.1 {
-        HitResult hit1 = level.clip(new ClipContext(vec1, vec2, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
-        HitResult hit2 = level.clip(new ClipContext(vec2, vec1, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
-        //?} else {
-        /*// 1.21.1: CollisionContext.of(null) кидает NPE — берём перегрузку с CollisionContext.empty().
-        net.minecraft.world.phys.shapes.CollisionContext ctx = net.minecraft.world.phys.shapes.CollisionContext.empty();
-        HitResult hit1 = level.clip(new ClipContext(vec1, vec2, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx));
-        HitResult hit2 = level.clip(new ClipContext(vec2, vec1, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx));
-        *///?}
+        HitResult hit1 = level.clip(com.hbm_m.platform.LevelHooks.clipContext(vec1, vec2, ClipContext.Fluid.NONE));
+        HitResult hit2 = level.clip(com.hbm_m.platform.LevelHooks.clipContext(vec2, vec1, ClipContext.Fluid.NONE));
         return hit1.getType() == HitResult.Type.MISS && hit2.getType() == HitResult.Type.MISS;
     }
 }

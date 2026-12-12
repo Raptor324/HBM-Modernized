@@ -35,6 +35,8 @@ uniform int       uDhBlittedInDepth0;
 uniform sampler2D uCloudMaskTex;
 uniform int       uHasCloudMask;
 
+mat4 gProjInv;
+
 const int   SHADOW_STEPS     = 10;
 const float SHADOW_THICKNESS = 1.8;
 const float OCCLUDER_MAX_LEN = 36.0;
@@ -97,11 +99,9 @@ float sampleDhRawDepth(vec2 uv) {
     return textureLod(uDhDepthTex, uv, 0.0).r;
 }
 
-float linearizeVanillaDepth(float zNdc) {
-    float zN = zNdc * 2.0 - 1.0;
-    // Forward projection matrix coefficients (uProjInv[2][2] is always 0.0 and
-    // uProjInv[3][2] is -1.0, which collapsed every distance to ~1/zN ~= 1 m).
-    return -uProj[3][2] / max(-uProj[2][2] - zN, 1e-6);
+float linearizeVanillaDepth(vec2 uv, float zNdc) {
+    vec4 view = gProjInv * vec4(uv * 2.0 - 1.0, zNdc * 2.0 - 1.0, 1.0);
+    return -view.z / max(view.w, 1e-7);
 }
 
 // DH stores WINDOW depth (GL's default window transform ndc*0.5+0.5 - DH never
@@ -169,7 +169,7 @@ float sampleUnifiedDistance(vec2 uv) {
     if (d0 < 1.0) {
         bool blitted = dhGeometry && uDhBlittedInDepth0 != 0 && isBlittedDhDepth(d0, linDh);
         if (!blitted) {
-            float lin0 = linearizeVanillaDepth(d0);
+            float lin0 = linearizeVanillaDepth(uv, d0);
             if (lin0 <= uVanillaFar) {
                 return lin0;
             }
@@ -186,17 +186,29 @@ float sampleUnifiedDistance(vec2 uv) {
     return 1e9;
 }
 
-vec3 getViewRayDir(vec2 uv) {
-    vec2 ndc = uv * 2.0 - 1.0;
-    vec3 viewRay = vec3(ndc.x / uProj[0][0], ndc.y / uProj[1][1], -1.0);
-    return normalize(viewRay);
+// Exact camera-space ray for this pixel. The eye is the limit of the
+// inverse-projected ray as NDC z -> inf (h1.xyz / h1.w), NOT the origin:
+// vanilla bakes the view bob into the projection matrix (P * bob), which
+// offsets the eye in this space. Assuming the origin rotated every
+// reconstructed point by the bob and drifted by meters at distance - the
+// "shaking" explosion light while walking.
+vec3 reconstructWorldPos(vec2 uv, float linDist) {
+    vec4 h1 = gProjInv * vec4(0.0, 0.0, 1.0, 0.0);
+    vec3 eye = h1.xyz / h1.w;
+    vec4 h0 = gProjInv * vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+    vec3 p0 = h0.xyz / h0.w;
+    vec3 r = normalize(p0 - eye);
+    float rz = r.z;
+    if (abs(rz) < 1.0e-4) rz = (rz < 0.0) ? -1.0e-4 : 1.0e-4;
+    vec3 q = eye + r * ((-linDist - eye.z) / rz);
+    return uCamPos + (uModelViewInv * vec4(q, 1.0)).xyz;
 }
 
-vec3 reconstructWorldPos(vec2 uv, float linDist) {
-    vec3 viewDir = getViewRayDir(uv);
-    vec3 viewPos = viewDir * (linDist / max(1e-4, -viewDir.z));
-    vec3 worldOffset = mat3(uModelViewInv) * viewPos;
-    return uCamPos + worldOffset;
+// World-space direction of this pixel's view ray (exact, bob included).
+vec3 worldRayDir(vec2 uv) {
+    vec3 a = reconstructWorldPos(uv, 1.0);
+    vec3 b = reconstructWorldPos(uv, 2.0);
+    return normalize(b - a);
 }
 
 vec3 deriveNormal(vec2 uv, vec3 P, float viewDist) {
@@ -232,7 +244,12 @@ vec3 projectToScreen(vec3 wp) {
         vec2 dir2D = normalize(vec2(spView.x, spView.y) + vec2(1e-4, 1e-4));
         return vec3(0.5 + dir2D * 3.5, -1.0);
     }
-    vec2 ndc = vec2(spView.x * uProj[0][0], spView.y * uProj[1][1]) / (-spView.z);
+    vec4 clip = uProj * vec4(spView, 1.0);
+    if (clip.w <= 1e-5) {
+        vec2 dir2D = normalize(vec2(spView.x, spView.y) + vec2(1e-4, 1e-4));
+        return vec3(0.5 + dir2D * 3.5, -1.0);
+    }
+    vec2 ndc = clip.xy / clip.w;
     return vec3(ndc * 0.5 + 0.5, -spView.z);
 }
 
@@ -407,6 +424,8 @@ void main() {
         return;
     }
 
+    gProjInv = inverse(uProj);
+
     vec2 uv = vTexCoord;
     float cloudAlpha = (uHasCloudMask != 0) ? clamp(textureLod(uCloudMaskTex, uv, 0.0).r, 0.0, 1.0) : 0.0;
     float lightMask = 1.0 - cloudAlpha;
@@ -423,8 +442,7 @@ void main() {
 
     vec2 uvDistort = vec2(0.0);
 
-    vec3 viewDir = getViewRayDir(uv);
-    vec3 dir = normalize(mat3(uModelViewInv) * viewDir);
+    vec3 dir = worldRayDir(uv);
 
     float viewDist = sampleUnifiedDistance(uv);
     bool geometry = (viewDist < 1e8);

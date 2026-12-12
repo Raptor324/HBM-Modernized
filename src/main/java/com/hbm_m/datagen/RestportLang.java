@@ -557,7 +557,7 @@ public final class RestportLang {
         e("block.hbm_m.liquefactor.desc", "Powerful universal machine to turn items into fluids.$Comes with versatile catalytic components, heating elements$and a built-in hydrator for petrochemical liquefaction.", "Мощная универсальная машина для превращения предметов в жидкое состояние.$Оснащена универсальными катализаторами, нагревательными элементами$и встроенным гидратором для сжижения нефтепродуктов.");
         e("block.hbm_m.logic_block", "Dungeon Action Block", "Блок действия подземелья");
         e("block.hbm_m.logic_block_invis", "Dungeon Action Block (Invisible)", "Блок действия подземелья (невидимый)");
-        e("block.hbm_m.lpw2", "tile.machine_lpw2.name", "tile.machine_lpw2.name");
+        e("block.hbm_m.lpw2", "LPW-2 Machine", "Машина LPW-2");
         e("block.hbm_m.machine_battery_dineutronium", "Spark Battery", "Спарк-батарея");
         e("block.hbm_m.machine_battery_redd", "FEnSU", "ЭМЭХ");
         e("block.hbm_m.machine_battery_socket", "Battery Socket", "Аккумуляторный разъем");

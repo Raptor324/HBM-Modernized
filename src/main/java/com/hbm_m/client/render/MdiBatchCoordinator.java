@@ -22,8 +22,9 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL32;
+import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GL40;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
@@ -33,9 +34,11 @@ import org.lwjgl.system.MemoryUtil;
 import com.hbm_m.client.render.culling.GpuCullingCapability;
 import com.hbm_m.client.render.culling.HiZDepthPyramid;
 import com.hbm_m.client.render.culling.NucleusGpuCuller;
+import com.hbm_m.client.render.debug.NucleusRenderProfiler;
 import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -105,6 +108,18 @@ public final class MdiBatchCoordinator {
     private static final ThreadLocal<MdiBatchCoordinator> ACTIVE = new ThreadLocal<>();
 
     private static long lastGpuCullLogTimeMs = 0L;
+
+    // -- Async fence-based GPU cull stats readback ------------------------
+    private static int cullStatsStagingSsbo = -1;
+    private static long cullStatsStagingBytes = 0L;
+    private static long cullStatsFence = 0L;
+    private static int cullStatsPendingCmds = 0;
+    private static ByteBuffer cullStatsReadBuf = null;
+    private static long lastCullReadbackIssueMs = 0L;
+    private static long lastCullLogMs = 0L;
+    private static int lastMdiCullCmds = 0;
+    private static int lastMdiCullTotalIn = -1;
+    private static int lastMdiCullTotalOut = -1;
 
     // -- Stable windows of the instance atlas ----------------------------
     // Instance records live in stable per-renderer windows (base + capacity) of
@@ -249,6 +264,8 @@ public final class MdiBatchCoordinator {
         FloatBuffer gpuShadowData;
         /** How many floats of {@link #gpuShadowData} are known to mirror the GPU (records appended since are not covered). */
         int gpuShadowValidFloats = 0;
+        /** True when only AnimParams words (28..31) changed since the last uploaded snapshot. */
+        boolean onlyAnimParamsDirty = false;
         Pending(InstancedStaticPartRenderer renderer) { this.renderer = renderer; }
     }
 
@@ -411,6 +428,35 @@ public final class MdiBatchCoordinator {
             MemoryUtil.memFree(cmdBufScratch);
             cmdBufScratch = null;
         }
+        releaseCullStatsResources();
+    }
+
+    private static void releaseCullStatsResources() {
+        if (cullStatsFence != 0L) {
+            try {
+                GL32.glDeleteSync(cullStatsFence);
+            } catch (Exception ignored) {
+            }
+            cullStatsFence = 0L;
+        }
+        if (cullStatsStagingSsbo > 0) {
+            try {
+                GL15.glDeleteBuffers(cullStatsStagingSsbo);
+            } catch (Exception ignored) {
+            }
+            cullStatsStagingSsbo = -1;
+        }
+        cullStatsStagingBytes = 0L;
+        cullStatsPendingCmds = 0;
+        if (cullStatsReadBuf != null) {
+            MemoryUtil.memFree(cullStatsReadBuf);
+            cullStatsReadBuf = null;
+        }
+        lastCullReadbackIssueMs = 0L;
+        lastCullLogMs = 0L;
+        lastMdiCullCmds = 0;
+        lastMdiCullTotalIn = -1;
+        lastMdiCullTotalOut = -1;
     }
 
     private record PreparedMdi(List<Pending> drawList, List<SubDraw> opaqueSubs,
@@ -472,6 +518,7 @@ public final class MdiBatchCoordinator {
 
     /** Returns the span-diff shadow buffer to the pool (or nulls it). */
     private static void recycleShadow(Pending p) {
+        p.onlyAnimParamsDirty = false;
         if (p.gpuShadowData != null) {
             FloatBuffer shadow = p.gpuShadowData;
             p.gpuShadowData = null;
@@ -507,6 +554,7 @@ public final class MdiBatchCoordinator {
         p.instanceDataNativeOwned = false;
         p.gpuShadowData = null;
         p.gpuShadowValidFloats = 0;
+        p.onlyAnimParamsDirty = false;
         p.partitionValid = false;
         p.minFadeValid = false;
         p.windowUploaded = false;
@@ -702,6 +750,7 @@ public final class MdiBatchCoordinator {
 
         // Retained setup: dirty submit replaces renderer record IN-PLACE
         // (stable list order -> stable upload offsets for remaining entries).
+        boolean onlyAnim = renderer.isDirtyOnlyAnimParams();
         retainedByRenderer.put(renderer, p);
         if (prev != null) {
             int idx = retainedList.indexOf(prev);
@@ -724,9 +773,11 @@ public final class MdiBatchCoordinator {
             if (prev.windowUploaded && prev.gpuShadowData != null) {
                 p.gpuShadowData = prev.gpuShadowData;
                 p.gpuShadowValidFloats = prev.gpuShadowValidFloats;
+                p.onlyAnimParamsDirty = onlyAnim && prev.instanceCount == p.instanceCount;
             } else {
                 p.gpuShadowData = null;
                 p.gpuShadowValidFloats = 0;
+                p.onlyAnimParamsDirty = false;
             }
             prev.gpuShadowData = null;
             prev.gpuShadowValidFloats = 0;
@@ -737,6 +788,7 @@ public final class MdiBatchCoordinator {
             recyclePending(prev);
         } else {
             retainedList.add(p);
+            p.onlyAnimParamsDirty = false;
         }
         p.assertedFrame = retainedFrameStamp;
         p.partitionValid = false;
@@ -1131,7 +1183,8 @@ public final class MdiBatchCoordinator {
                 recycleShadow(p);
             }
             atlas.uploadInstanceWindowSpanned(p.atlasWindowBase * instanceFloatsPerInstance,
-                    p.instanceData, 0, floats, p.gpuShadowData, p.gpuShadowValidFloats);
+                    p.instanceData, 0, floats, p.gpuShadowData, p.gpuShadowValidFloats, p.onlyAnimParamsDirty);
+            p.onlyAnimParamsDirty = false;
             if (p.gpuShadowData == null && floats > 0) {
                 // First upload without a transferred shadow (full upload): seed
                 // the CPU mirror so the NEXT dirty submit can span-diff instead
@@ -1147,16 +1200,23 @@ public final class MdiBatchCoordinator {
         return true;
     }
 
+    private static final int MIN_GPU_CULL_INSTANCES = 64;
+
     // Adaptive occlusion gate (CrankShaft OCCLUSION_VERTICES pattern with hysteresis):
-    // threshold on total MDI instances; below it the cull dispatch runs frustum-only
-    // and the Hi-Z pyramid is not rebuilt (see executeMdiGlDraw).
-    /** Config nucleusGpuCullMinInstances; -Dhbm.gpuCull.minInstances=N overrides. */
+    // threshold on total MDI instances; below MIN_GPU_CULL_INSTANCES both Hi-Z rebuild
+    // and GPU cull dispatch are skipped altogether (direct MDI draw is cheaper than
+    // a 4K/1440p SPD downsample + compute cull for a handful of instances).
+    /** Minimum instances for GPU cull + Hi-Z; -Dhbm.gpuCull.minInstances=N overrides Hi-Z threshold. */
+    public static int effectiveGpuCullMinInstances() {
+        return Math.max(MIN_GPU_CULL_INSTANCES, occlusionMinInstances());
+    }
+
     private static int occlusionMinInstances() {
         Integer flag = Integer.getInteger("hbm.gpuCull.minInstances");
         if (flag != null) {
             return Math.max(0, flag);
         }
-        return 0;
+        return MIN_GPU_CULL_INSTANCES;
     }
     private static boolean occlusionLatch = false;
     private static long lastOcclusionGateLogMs = 0L;
@@ -1207,11 +1267,18 @@ public final class MdiBatchCoordinator {
                 && !ShaderCompatibilityDetector.isRenderingShadowPass();
         var mc = Minecraft.getInstance();
         var target = mc.getMainRenderTarget();
-        boolean gpuCullActive = gpuCullEligible && target != null && target.getDepthTextureId() > 0;
-
         int nCmd = opaqueSubs.size();
         int totalInstances = 0;
-        boolean debugCull = ModClothConfig.isDebugCullRender() && gpuCullActive;
+        for (int i = 0; i < nCmd; i++) {
+            totalInstances += opaqueSubs.get(i).count;
+        }
+        boolean hasTarget = target != null && target.getDepthTextureId() > 0;
+        boolean debugCull = ModClothConfig.isDebugCullRender() && gpuCullEligible && hasTarget;
+        // Skip both Hi-Z pyramid rebuild and GPU cull compute dispatch when the batch is
+        // small (< MIN_GPU_CULL_INSTANCES): a single direct MDI draw is much cheaper than
+        // full-screen SPD downsampling + compute cull for 1..63 instances.
+        boolean gpuCullActive = gpuCullEligible && hasTarget
+                && (debugCull || totalInstances >= MIN_GPU_CULL_INSTANCES);
         int numCmdsTotal = debugCull ? nCmd * 2 : nCmd;
         // Persistent growing buffer: memAlloc/memFree per dispatch would mean an extra
         // trip to the allocator and malloc churn on weak CPUs.
@@ -1243,7 +1310,6 @@ public final class MdiBatchCoordinator {
                 cmdBuf.putInt(0);
             }
             globalOffset += sub.count;
-            totalInstances += sub.count;
         }
         if (debugCull) {
             for (int i = 0; i < opaqueSubs.size(); i++) {
@@ -1328,21 +1394,17 @@ public final class MdiBatchCoordinator {
                 RenderSystem.depthFunc(GL11.GL_LEQUAL);
                 RenderSystem.depthMask(true);
                 RenderSystem.disableCull();
-                // No alpha blending on the MDI path, ever. Dither mode never
-                // blends - the FSH discards by screen hash. When the batch
-                // contains fading instances (minFade < 1), the dither path is
-                // FORCED (uDitherFade uploaded as 1 in applyCommonUniforms) even
-                // if the config flag is off: the command order of the single
-                // unsorted glMultiDrawElementsIndirect below is the stable
-                // retained-list order, not back-to-front, so alpha blending is
-                // unusable here — depthMask(false) for the whole batch would
-                // leave fully opaque machines without depth writes (self-overlap
-                // mess with cull disabled), while depth writes on would let a
-                // near translucent fragment depth-reject the geometry drawn
-                // after it (punch holes in machines behind it). The dither
-                // discard needs no blending, so depth writes stay enabled and
-                // fading renders as screen-door. A batch without fading
-                // instances (minFade >= 1) has nothing to blend either.
+                // Dither mode needs no blending (FSH discards by screen hash).
+                // Smooth-alpha mode enables GL_BLEND with SRC_ALPHA/ONE_MINUS_SRC_ALPHA:
+                // opaque instances (vFadeAlpha == 1.0) are a mathematical identity,
+                // while fading instances smoothly blend against the scene behind them
+                // instead of staying 100% opaque until alpha < 0.01 discard.
+                if (ditherFade) {
+                    RenderSystem.disableBlend();
+                } else {
+                    RenderSystem.enableBlend();
+                    RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                }
 
                 // REGRESSION-FIX: capacity must accommodate ALL commands (nCmd =
                 // opaque sub-draws + 1-instance fading slots), not just renderer count —
@@ -1366,23 +1428,47 @@ public final class MdiBatchCoordinator {
                                     depthTex = irisDepth;
                                 }
                             }
-                            HiZDepthPyramid.get().regenerate(depthTex, target.width, target.height);
+                            boolean profMdiHiz = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+                            if (profMdiHiz) {
+                                com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_MDI_HIZ);
+                            }
+                            try {
+                                HiZDepthPyramid.get().regenerate(depthTex, target.width, target.height);
+                            } finally {
+                                if (profMdiHiz) {
+                                    com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                                            com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_MDI_HIZ);
+                                }
+                            }
                         }
                         float zFar = mc.gameRenderer != null ? mc.gameRenderer.getDepthFar() : 1024.0f;
-                        gpuCulled = NucleusGpuCuller.cull(
-                                atlas,
-                                nCmd,
-                                totalInstances,
-                                HiZDepthPyramid.get(),
-                                FrameViewState.viewMatrix(),
-                                projection,
-                                0.05f,
-                                zFar,
-                                target.width,
-                                target.height,
-                                !occlusionEnabled,
-                                debugCull
-                        );
+                        boolean profMdiCull = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+                        if (profMdiCull) {
+                            com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                                    com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_MDI_CULL);
+                        }
+                        try {
+                            gpuCulled = NucleusGpuCuller.cull(
+                                    atlas,
+                                    nCmd,
+                                    totalInstances,
+                                    HiZDepthPyramid.get(),
+                                    FrameViewState.viewMatrix(),
+                                    projection,
+                                    0.05f,
+                                    zFar,
+                                    target.width,
+                                    target.height,
+                                    !occlusionEnabled,
+                                    debugCull
+                            );
+                        } finally {
+                            if (profMdiCull) {
+                                com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_MDI_CULL);
+                            }
+                        }
                     } catch (Exception t) {
                         MainRegistry.LOGGER.warn("[HBM-M MDI] GPU occlusion culling failed, falling back to full batch: {}", t.getMessage());
                         gpuCulled = false;
@@ -1404,43 +1490,99 @@ public final class MdiBatchCoordinator {
                     if (gpuCulled) {
                         atlas.bindCompactedInstanceVbo();
 
-                        // Diagnostic readback is a full pipeline sync (glGetBufferSubData
-                        // of the whole indirect buffer): only pay it when the stats are
-                        // actually consumed — F3 overlay open or MDI diag logging enabled.
-                        boolean cullStatsNeeded = MdiRenderDiag.isDebugEnabled()
-                                || com.hbm_m.platform.RenderHooks.isDebugScreenVisible();
-                        long now = System.currentTimeMillis();
-                        if (cullStatsNeeded && now - lastGpuCullLogTimeMs >= 1000L) {
-                            lastGpuCullLogTimeMs = now;
-                            try {
-                                GL42.glMemoryBarrier(GL43.GL_BUFFER_UPDATE_BARRIER_BIT | GL43.GL_SHADER_STORAGE_BARRIER_BIT);
-                                cmdBuf.clear();
-                                // Restrict the read to the bytes actually written this frame:
-                                // the scratch capacity is rounded up (>=4096), and a read past
-                                // the live command range is a driver-side GL_INVALID_VALUE that
-                                // leaves stale zeros here - reported as a phantom "100% culled".
-                                cmdBuf.limit(nCmd * INDIRECT_CMD_STRIDE_BYTES);
-                                GL15.glGetBufferSubData(GL40.GL_DRAW_INDIRECT_BUFFER, 0, cmdBuf);
-                                int totalIn = 0;
-                                int totalOut = 0;
-                                for (int i = 0; i < nCmd; i++) {
-                                    int instanceCount = cmdBuf.getInt(i * INDIRECT_CMD_STRIDE_BYTES + 4);
-                                    int originalCount = cmdBuf.getInt(i * INDIRECT_CMD_STRIDE_BYTES + 20);
-                                    totalIn += originalCount;
-                                    totalOut += instanceCount;
+                        boolean prof = NucleusRenderProfiler.isRecording();
+                        boolean cullStatsNeeded = prof
+                                || MdiRenderDiag.isDebugEnabled()
+                                || RenderHooks.isDebugScreenVisible();
+                        if (cullStatsNeeded) {
+                            long now = System.currentTimeMillis();
+                            if (cullStatsFence != 0L) {
+                                int waitRes = GL32.glClientWaitSync(cullStatsFence, 0, 0L);
+                                if (waitRes == GL32.GL_ALREADY_SIGNALED || waitRes == GL32.GL_CONDITION_SATISFIED) {
+                                    try {
+                                        int readBytes = cullStatsPendingCmds * INDIRECT_CMD_STRIDE_BYTES;
+                                        if (cullStatsStagingSsbo > 0 && readBytes > 0 && readBytes <= cullStatsStagingBytes) {
+                                            if (cullStatsReadBuf == null || cullStatsReadBuf.capacity() < readBytes) {
+                                                if (cullStatsReadBuf != null) {
+                                                    MemoryUtil.memFree(cullStatsReadBuf);
+                                                }
+                                                cullStatsReadBuf = MemoryUtil.memAlloc(Math.max(readBytes, 4096));
+                                            }
+                                            cullStatsReadBuf.clear();
+                                            cullStatsReadBuf.order(ByteOrder.nativeOrder());
+                                            cullStatsReadBuf.limit(readBytes);
+                                            GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, cullStatsStagingSsbo);
+                                            GL15.glGetBufferSubData(GL31.GL_COPY_WRITE_BUFFER, 0L, cullStatsReadBuf);
+                                            GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
+
+                                            int totalIn = 0;
+                                            int totalOut = 0;
+                                            for (int i = 0; i < cullStatsPendingCmds; i++) {
+                                                int instanceCount = cullStatsReadBuf.getInt(i * INDIRECT_CMD_STRIDE_BYTES + 4);
+                                                int originalCount = cullStatsReadBuf.getInt(i * INDIRECT_CMD_STRIDE_BYTES + 20);
+                                                totalIn += originalCount;
+                                                totalOut += instanceCount;
+                                            }
+                                            lastMdiCullCmds = cullStatsPendingCmds;
+                                            lastMdiCullTotalIn = totalIn;
+                                            lastMdiCullTotalOut = totalOut;
+                                            NucleusDebug.recordGpuCull(true, cullStatsPendingCmds, totalIn, totalOut);
+
+                                            if (MdiRenderDiag.isDebugEnabled() && now - lastCullLogMs >= 1000L) {
+                                                lastCullLogMs = now;
+                                                int culled = Math.max(0, totalIn - totalOut);
+                                                float pct = totalIn > 0 ? (culled * 100.0f / totalIn) : 0f;
+                                                MainRegistry.LOGGER.info(
+                                                        "[HBM-M GPU Cull] Active: cmds={}, instances: {} -> {} (culled: {} / {}%), depthTex={}, Hi-Z mips={}",
+                                                        cullStatsPendingCmds, totalIn, totalOut, culled,
+                                                        String.format(java.util.Locale.ROOT, "%.1f", pct),
+                                                        target.getDepthTextureId(), HiZDepthPyramid.get().getMipLevels());
+                                                if (culled == 0 && totalIn > 0) {
+                                                    MainRegistry.LOGGER.info("[HBM-M GPU Cull] NOTE: 0 instances were culled (100% passed frustum + Hi-Z occlusion test).");
+                                                }
+                                            }
+                                        }
+                                    } catch (Exception t) {
+                                        MainRegistry.LOGGER.warn("[HBM-M GPU Cull] Async diagnostic readback failed: {}", t.getMessage());
+                                        GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
+                                    } finally {
+                                        GL32.glDeleteSync(cullStatsFence);
+                                        cullStatsFence = 0L;
+                                        cullStatsPendingCmds = 0;
+                                    }
+                                } else if (waitRes == GL32.GL_WAIT_FAILED) {
+                                    GL32.glDeleteSync(cullStatsFence);
+                                    cullStatsFence = 0L;
+                                    cullStatsPendingCmds = 0;
                                 }
-                                int culled = Math.max(0, totalIn - totalOut);
-                                float pct = totalIn > 0 ? (culled * 100.0f / totalIn) : 0f;
-                                MainRegistry.LOGGER.info("[HBM-M GPU Cull] Active: cmds={}, instances: {} -> {} (culled: {} / {}%), depthTex={}, Hi-Z mips={}",
-                                        nCmd, totalIn, totalOut, culled, String.format(java.util.Locale.ROOT, "%.1f", pct),
-                                        target.getDepthTextureId(), HiZDepthPyramid.get().getMipLevels());
-                                if (culled == 0 && totalIn > 0) {
-                                    MainRegistry.LOGGER.info("[HBM-M GPU Cull] NOTE: 0 instances were culled (100% passed frustum + Hi-Z occlusion test).");
-                                }
-                                NucleusDebug.recordGpuCull(true, nCmd, totalIn, totalOut);
-                            } catch (Exception t) {
-                                MainRegistry.LOGGER.warn("[HBM-M GPU Cull] Diagnostic readback failed: {}", t.getMessage());
                             }
+                            if (cullStatsFence == 0L && now - lastCullReadbackIssueMs >= 250L && nCmd > 0) {
+                                try {
+                                    long copyBytes = (long) nCmd * INDIRECT_CMD_STRIDE_BYTES;
+                                    if (cullStatsStagingSsbo <= 0) {
+                                        cullStatsStagingSsbo = GL15.glGenBuffers();
+                                    }
+                                    GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, cullStatsStagingSsbo);
+                                    if (cullStatsStagingBytes < copyBytes) {
+                                        long newCap = Math.max(copyBytes, 4096L);
+                                        GL15.glBufferData(GL31.GL_COPY_WRITE_BUFFER, newCap, GL15.GL_STREAM_READ);
+                                        cullStatsStagingBytes = newCap;
+                                    }
+                                    GL42.glMemoryBarrier(GL43.GL_BUFFER_UPDATE_BARRIER_BIT | GL43.GL_SHADER_STORAGE_BARRIER_BIT);
+                                    GL15.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, atlas.getIndirectBufferId());
+                                    GL31.glCopyBufferSubData(GL40.GL_DRAW_INDIRECT_BUFFER, GL31.GL_COPY_WRITE_BUFFER, 0L, 0L, copyBytes);
+                                    GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
+                                    cullStatsFence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+                                    cullStatsPendingCmds = nCmd;
+                                    lastCullReadbackIssueMs = now;
+                                } catch (Exception t) {
+                                    MainRegistry.LOGGER.warn("[HBM-M GPU Cull] Async readback issue failed: {}", t.getMessage());
+                                    GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
+                                }
+                            }
+                        }
+                        if (prof && lastMdiCullTotalIn >= 0) {
+                            NucleusRenderProfiler.recordMdiCullStats(lastMdiCullCmds, lastMdiCullTotalIn, lastMdiCullTotalOut);
                         }
                     } else {
                         // Persistent F3 state: the fallback is otherwise invisible
@@ -1526,6 +1668,11 @@ public final class MdiBatchCoordinator {
                 // Depth writes are always ON here: the MDI path never blends
                 // (see the gate comment above) - fading is screen-door dither,
                 // so opaque machines keep depth-correct self-overlap.
+                boolean profMdiDraw = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+                if (profMdiDraw) {
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                            com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_MDI_DRAW);
+                }
                 try {
                     if (canMulti) {
                         if (com.hbm_m.client.render.debug.GlDebugMarkers.ENABLED && com.hbm_m.client.render.debug.GlDebugMarkers.isActive()) {
@@ -1617,6 +1764,11 @@ public final class MdiBatchCoordinator {
                     MainRegistry.LOGGER.error("[HBM-M MDI] Draw dispatch failed - triggering runtime degradation", t);
                     dispatchDrawMode = "NONE";
                     HardwareTierManager.triggerRuntimeDegradation("MdiBatchCoordinator.executeMdiGlDraw", t);
+                } finally {
+                    if (profMdiDraw) {
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                                com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_MDI_DRAW);
+                    }
                 }
 
                 if (!"NONE".equals(dispatchDrawMode)) {

@@ -25,16 +25,30 @@ public final class RenderOverheadForge {
     @SubscribeEvent
     public static void onRenderWorld(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
-        RenderOverhead.renderMarkers(event.getPoseStack(), event.getCamera());
-
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.level != null && ItemGunBaseNT.aimingProgress == 1.0F) {
+        if (mc.player == null || mc.level == null) return;
+
+        boolean hudEnabled = com.hbm_m.extprop.HbmPlayerProps.getData(mc.player).enableHUD;
+        if (hudEnabled) {
+            RenderOverhead.renderMarkers(event.getPoseStack(), event.getCamera());
+        }
+
+        boolean thermalSights = false;
+        if (hudEnabled
+                && com.hbm_m.config.ModClothConfig.get().graphicEffects.thermalRenderMode == com.hbm_m.config.ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK
+                && com.hbm_m.powerarmor.ModArmorFSB.hasFSBArmor(mc.player)) {
+            ItemStack chest = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+            if (chest.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB fsb && fsb.thermal) {
+                thermalSights = true;
+            }
+        }
+
+        if (!thermalSights && ItemGunBaseNT.aimingProgress == 1.0F) {
             ItemStack held = mc.player.getMainHandItem();
             if (!(held.getItem() instanceof ItemGunBaseNT)) {
                 held = mc.player.getOffhandItem();
             }
             if (held.getItem() instanceof ItemGunBaseNT gun) {
-                boolean thermalSights = false;
                 for (int i = 0; i < gun.getConfigCount(); i++) {
                     GunConfig cfg = gun.getConfig(held, i);
                     if (cfg != null && cfg.hasThermalSights(held)) {
@@ -42,10 +56,11 @@ public final class RenderOverheadForge {
                         break;
                     }
                 }
-                if (thermalSights) {
-                    RenderOverhead.renderThermalSight(event.getPoseStack(), event.getCamera(), com.hbm_m.platform.RenderHooks.getPartialTickRaw());
-                }
             }
+        }
+
+        if (thermalSights) {
+            RenderOverhead.renderThermalSight(event.getPoseStack(), event.getCamera(), com.hbm_m.platform.RenderHooks.getPartialTickRaw());
         }
     }
 }

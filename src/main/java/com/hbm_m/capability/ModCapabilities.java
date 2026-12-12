@@ -63,10 +63,11 @@ public class ModCapabilities {
             if (!supplier.isPresent()) continue;
             var type = (BlockEntityType<BlockEntity>) supplier.get();
 
-            // 1. Предметы (ItemHandler)
+            // 1. Предметы (ItemHandler) — через мост HbmCaps, чтобы сторонняя автоматика
+            // получала тот же sided-вид, что и getHbmCapability (а не сырой инвентарь).
             event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK, type,
-                (be, side) -> (be instanceof BaseHbmBlockEntity hbm) ? (net.minecraftforge.items.IItemHandler) hbm.getItemHandler(side) : null
+                (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.ITEM_HANDLER, side)
             );
 
             // 2. Жидкости (FluidHandler)

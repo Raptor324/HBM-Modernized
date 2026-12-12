@@ -67,45 +67,42 @@ public class ModArmorFSBPowered extends ModArmorFSB implements com.hbm_m.api.ite
 
     @Override
     public void chargeBattery(ItemStack stack, long i) {
-        if (stack.getItem() instanceof ModArmorFSBPowered) {
-            if (StackNbt.has(stack)) {
-                StackNbt.tag(stack).putLong("charge", StackNbt.read(stack).getLong("charge") + i);
-            } else {
-                StackNbt.orCreate(stack).putLong("charge", i);
-            }
-        }
+        if (i <= 0 || !(stack.getItem() instanceof ModArmorFSBPowered)) return;
+        long current = getCharge(stack);
+        long next = current + i;
+        if (next < 0) next = 0;
+        setCharge(stack, next);
     }
 
     @Override
     public void setCharge(ItemStack stack, long i) {
-        if (stack.getItem() instanceof ModArmorFSBPowered) {
-            StackNbt.orCreate(stack).putLong("charge", i);
+        if (!(stack.getItem() instanceof ModArmorFSBPowered)) return;
+        CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains("charge") && existing.getLong("charge") == i) {
+            return;
         }
+        StackNbt.orCreate(stack).putLong("charge", i);
     }
 
     @Override
     public void dischargeBattery(ItemStack stack, long i) {
-        if (stack.getItem() instanceof ModArmorFSBPowered) {
-            if (StackNbt.has(stack)) {
-                StackNbt.tag(stack).putLong("charge", StackNbt.read(stack).getLong("charge") - i);
-            } else {
-                StackNbt.orCreate(stack).putLong("charge", getMaxCharge(stack) - i);
-            }
-
-            if (StackNbt.read(stack).getLong("charge") < 0)
-                StackNbt.tag(stack).putLong("charge", 0);
+        if (i <= 0 || !(stack.getItem() instanceof ModArmorFSBPowered)) return;
+        long current = getCharge(stack);
+        long next = Math.max(0L, current - i);
+        CompoundTag existing = StackNbt.read(stack);
+        if (next == current && existing != null && existing.contains("charge")) {
+            return;
         }
+        StackNbt.orCreate(stack).putLong("charge", next);
     }
 
     public long getCharge(ItemStack stack) {
         if (stack.getItem() instanceof ModArmorFSBPowered) {
-            if (StackNbt.has(stack)) {
-                return Math.min(StackNbt.read(stack).getLong("charge"), getMaxCharge(stack));
-            } else {
-                CompoundTag t = StackNbt.orCreate(stack);
-                t.putLong("charge", getMaxCharge(stack));
-                return t.getLong("charge");
+            CompoundTag tag = StackNbt.read(stack);
+            if (tag == null || !tag.contains("charge")) {
+                return getMaxCharge(stack);
             }
+            return Math.min(tag.getLong("charge"), getMaxCharge(stack));
         }
         return 0;
     }
@@ -160,18 +157,7 @@ public class ModArmorFSBPowered extends ModArmorFSB implements com.hbm_m.api.ite
     //? if forge {
     @Override
     @SuppressWarnings("removal")
-    //?} else {
-    /*@Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int slotId, boolean selected) {
-        super.inventoryTick(stack, world, entity, slotId, selected);
-        if (world.isClientSide()) return;
-        if (!(entity instanceof Player player)) return;
-        // Both checks exist in the neighbouring overrides: without them spare armour pieces drained
-        // while sitting in the inventory, and the client drained its own copy of the stack too.
-        if (!stackIsEquippedArmor(player, stack)) return;
-        armorTick(stack, world, player);
-    }
-    *///?}
+    //?}
     public void onArmorTick(ItemStack stack, Level world, Player player) {
         super.onArmorTick(stack, world, player);
         armorTick(stack, world, player);
@@ -179,8 +165,9 @@ public class ModArmorFSBPowered extends ModArmorFSB implements com.hbm_m.api.ite
 
     /** Original onArmorTick-Rumpf der Unterklassen (nach dem Akku-Abzug). */
     protected void armorTick(ItemStack stack, Level world, Player player) {
-        if (this.drain > 0 && ModArmorFSB.hasFSBArmor(player) && !player.getAbilities().instabuild) {
-            this.dischargeBattery(stack, drain);
+        if (!world.isClientSide() && this.drain > 0 && ModArmorFSB.hasFSBArmor(player)
+                && !player.getAbilities().instabuild && world.getGameTime() % 20 == 0) {
+            this.dischargeBattery(stack, this.drain * 20L);
         }
     }
 

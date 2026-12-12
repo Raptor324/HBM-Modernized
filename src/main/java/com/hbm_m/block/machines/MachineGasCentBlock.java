@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineGasCentBlockEntity;
@@ -38,7 +39,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
-public class MachineGasCentBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineGasCentBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock {
 
     /** w16b: Original {@code MachineGasCent.bounding} (detaillierte Hitbox, um die Kernmitte), je FACING gedreht. */
     private static final java.util.Map<net.minecraft.core.Direction, net.minecraft.world.phys.shapes.VoxelShape> BOUNDING_W16B =
@@ -223,5 +224,12 @@ public class MachineGasCentBlock extends BaseEntityBlock implements IMultiblockC
             {0, 0, 0, Direction.SOUTH.get3DDataValue()},
             {0, 0, 0, Direction.NORTH.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        if (dir == Direction.UP) return false;
+        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return true;
+        return !(level.getBlockEntity(pos) instanceof MachineGasCentBlockEntity be) || be.canConnect(fluid, dir);
     }
 }

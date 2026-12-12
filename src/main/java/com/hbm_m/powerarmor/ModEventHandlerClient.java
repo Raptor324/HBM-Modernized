@@ -285,38 +285,45 @@ public class ModEventHandlerClient {
 
         // Обработка ввода делается в ModConfigKeybindHandler.java
 
-        // Автоматическая деактивация VATS и тепловизора, если броня их не поддерживает
+        // Синхронизируем состояние с PowerArmorClientState и ModArmorFSB
+        vatsActive = com.hbm_m.powerarmor.PowerArmorClientState.isVATSActive();
+        thermalActive = com.hbm_m.powerarmor.PowerArmorClientState.isThermalActive();
         if (mc.player != null) {
-            if (vatsActive && ModPowerArmorItem.hasFSBArmor(mc.player)) {
+            if (vatsActive && ModArmorFSB.hasFSBArmor(mc.player)) {
                 var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                    if (!armorItem.getSpecs().hasVats) {
-                        vatsActive = false;
-                    }
-                } else {
+                if (!(chestplate.getItem() instanceof ModArmorFSB fsb) || !fsb.vats) {
                     vatsActive = false;
                 }
-            } else if (vatsActive && !ModPowerArmorItem.hasFSBArmor(mc.player)) {
+            } else {
                 vatsActive = false;
             }
 
-            if (thermalActive && ModPowerArmorItem.hasFSBArmor(mc.player)) {
+            if (thermalActive && ModArmorFSB.hasFSBArmor(mc.player)) {
                 var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                    if (!armorItem.getSpecs().hasThermal) {
-                        thermalActive = false;
-                    }
-                } else {
+                if (!(chestplate.getItem() instanceof ModArmorFSB fsb) || !fsb.thermal) {
                     thermalActive = false;
                 }
-            } else if (thermalActive && !ModPowerArmorItem.hasFSBArmor(mc.player)) {
+            } else {
                 thermalActive = false;
             }
         }
 
         handleThermalSpectralFallback(mc);
 
-        // TODO: Реализовать обработку высоты шага для FSB брони
+        //? if < 1.21.1 {
+        if (mc.player != null) {
+            var tag = com.hbm_m.platform.MobHooks.getPersistentData(mc.player);
+            if (ModArmorFSB.hasFSBArmor(mc.player)
+                    && mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem() instanceof ModArmorFSB fsb
+                    && fsb.stepSize > 0) {
+                tag.putBoolean("hbm_client_step_boosted", true);
+                mc.player.setMaxUpStep(Math.max(0.6F, (float) fsb.stepSize));
+            } else if (tag.getBoolean("hbm_client_step_boosted")) {
+                tag.putBoolean("hbm_client_step_boosted", false);
+                if (mc.player.maxUpStep() > 0.6F) mc.player.setMaxUpStep(0.6F);
+            }
+        }
+        //?}
         // TODO: Реализовать отдачу оружия
     }
 
@@ -956,14 +963,9 @@ public class ModEventHandlerClient {
         }
 
         var chestplate = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        if (!(chestplate.getItem() instanceof ModPowerArmorItem armorItem)) {
-            thermalActive = false;
-            return;
-        }
-
-        var specs = armorItem.getSpecs();
-        // Проверяем, поддерживает ли броня тепловизор
-        if (!specs.hasThermal) {
+        if (!ModArmorFSB.hasFSBArmor(player)
+                || !(chestplate.getItem() instanceof ModArmorFSB fsb)
+                || !fsb.thermal) {
             // Если броня не поддерживает тепловизор, деактивируем его
             thermalActive = false;
             return;

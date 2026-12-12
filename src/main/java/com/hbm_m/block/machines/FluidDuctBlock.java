@@ -282,7 +282,12 @@ public class FluidDuctBlock extends BaseEntityBlock implements ILookOverlay, com
         // Проверяем ДО ветки "у соседа есть block entity": такие блоки (паровой коннектор РБМК)
         // тайла не имеют вовсе, поэтому раньше труба к ним не подключалась ни при каких условиях.
         if (neighborState.getBlock() instanceof IFluidConnectorBlock connector) {
-            if (ductFluid == Fluids.EMPTY) return true;
+            if (ductFluid == Fluids.EMPTY) {
+                if (neighborState.getBlock() instanceof IMultiblockController) {
+                    return connector.canConnect(Fluids.EMPTY, level, neighborPos, direction.getOpposite());
+                }
+                return true;
+            }
             return connector.canConnect(ductFluid, level, neighborPos, direction.getOpposite());
         }
 

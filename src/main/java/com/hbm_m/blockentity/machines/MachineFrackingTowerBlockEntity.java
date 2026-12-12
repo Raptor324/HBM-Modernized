@@ -252,6 +252,21 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         entity.burnAfterburnerGas();
         entity.processFluidContainers();
 
+        boolean subscribeDue = level.getGameTime() % 20 == 0;
+        for (Direction d : Direction.values()) {
+            if (d == Direction.UP) continue;
+            BlockPos neighbor = pos.relative(d);
+            if (subscribeDue) {
+                entity.trySubscribe(entity.fracksolTank.getTankType(), level, neighbor, d);
+            }
+            if (entity.oilTank.getFill() > 0) {
+                entity.tryProvide(entity.oilTank, level, neighbor, d);
+            }
+            if (entity.gasTank.getFill() > 0) {
+                entity.tryProvide(entity.gasTank, level, neighbor, d);
+            }
+        }
+
 
         
         // Проверка условий для работы

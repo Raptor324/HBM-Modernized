@@ -160,7 +160,8 @@ float gpuFadeAlpha(float modeW, vec3 instPos) {
     float dist = length((ModelViewMat * vec4(instPos, 1.0)).xyz);
     float sf = fadeRamp(dist, uStaticFadeStart, uStaticFadeEnd);
     if (modeW > 0.99985) return sf;
-    if (uAnimFadeEnd <= uAnimFadeStart || uAnimFadeEnd <= 0.0) return sf;
+    if (uAnimFadeEnd < 0.0) return 0.0;
+    if (uAnimFadeEnd <= uAnimFadeStart || uAnimFadeEnd == 0.0) return sf;
     return min(sf, fadeRamp(dist, uAnimFadeStart, uAnimFadeEnd));
 }
 

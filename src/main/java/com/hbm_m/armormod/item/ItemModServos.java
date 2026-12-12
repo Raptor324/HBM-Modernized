@@ -55,6 +55,7 @@ public class ItemModServos extends ItemArmorMod {
 
     @Override
     public void modUpdate(LivingEntity entity, ItemStack armor) {
+        if (entity.level().isClientSide) return;
         int t = armorType(armor);
         if (t == 1) {
             if (this == ModItems.SERVO_SET.get()) entity.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 0));

@@ -318,9 +318,14 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 			archiveClassifier = "sources"
 			from(mainSourceSet.map { it.allSource })
 		}
-		tasks.register<Jar>("javadocJar") {
+		val javadocJar = tasks.register<Jar>("javadocJar") {
 			archiveClassifier = "javadoc"
 			from(javadocTask)
+		}
+		if (prop("withDocs").equals("true", ignoreCase = true) || envTrue("WITH_DOCS")) {
+			tasks.named("assemble") {
+				dependsOn(sourcesJar, javadocJar)
+			}
 		}
 
 		// Javadoc: UTF-8; не валим build из-за несовместимых/незавершённых комментариев (doclint, битые @link)

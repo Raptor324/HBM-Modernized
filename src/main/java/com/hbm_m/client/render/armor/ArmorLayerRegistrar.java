@@ -21,6 +21,18 @@ public final class ArmorLayerRegistrar {
     public static void addMobAndStandLayers(
             Function<EntityType<?>, EntityRenderer<?>> rendererLookup,
             Consumer<LivingEntityRenderer<?, ?>> layerInstaller) {
+        for (EntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            EntityRenderer<?> renderer;
+            try {
+                renderer = rendererLookup.apply(type);
+            } catch (ClassCastException ignored) {
+                // Forge 47.3 casts non-living renderers inside AddLayers.getRenderer.
+                continue;
+            }
+            if (renderer instanceof LivingEntityRenderer<?, ?> living) {
+                com.hbm_m.client.render.shader.HeadlampMobLayer.install(living);
+            }
+        }
         for (EntityType<?> type : List.of(
                 EntityType.ARMOR_STAND,
                 EntityType.ZOMBIE,

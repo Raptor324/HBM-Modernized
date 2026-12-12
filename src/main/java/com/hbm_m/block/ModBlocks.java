@@ -510,7 +510,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> SOLDERING_STATION = registerBlockWithoutItem("soldering_station",
             () -> new MachineSolderingStationBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.STONE)));
 
-    public static final RegistrySupplier<Block> MIXER = registerBlockWithoutItem("mixer",
+    public static final RegistrySupplier<Block> MIXER = registerBlockWithoutItem("mixer", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> new MachineMixerBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.STONE)));
 
     public static final RegistrySupplier<Block> DERRICK = registerBlockWithoutItem("derrick",
@@ -535,7 +535,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RADAR_SCREEN = registerBlockWithoutItem("radar_screen",
             () -> new MachineRadarScreenBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 6.0F).sound(SoundType.STONE)));
 
-    public static final RegistrySupplier<Block> CRACKING_TOWER = registerBlockWithoutItem("cracking_tower",
+    public static final RegistrySupplier<Block> CRACKING_TOWER = registerBlockWithoutItem("cracking_tower", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> new MachineCrackingTowerBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(4.0f).noOcclusion().isSuffocating((state, world, pos) -> false)));
 
     /** Turrets: Sentry 1x1 ({@link com.hbm_m.block.machines.TurretBlock}), alle uebrigen wie im Original BlockDummyable ({@link com.hbm_m.block.machines.TurretMultiblockBlock}). */
@@ -1080,7 +1080,7 @@ public class ModBlocks {
     // ============ ТЕХНИЧЕСКИЕ И ДЕКОРАТИВНЫЕ БЛОКИ ============
 
     public static final RegistrySupplier<Block> DORNIER = registerBlock("dornier",
-            () -> new BarrelBlock(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
+            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
 
     public static final RegistrySupplier<Block> ORE_OIL = registerBlock("ore_oil",
             () -> new com.hbm_m.block.generic.BlockOre(BlockHooks.copy(Blocks.STONE).strength(5.0F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
@@ -1237,7 +1237,7 @@ public class ModBlocks {
             () -> new SteelWallBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5F, 9.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion()));
 
     public static final RegistrySupplier<Block> B29 = registerBlock("b29",
-            () -> new BarrelBlock(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
+            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
 
     public static final RegistrySupplier<Block> MINE_FAT = registerBlock("mine_fat",
             () -> new LandmineBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(1.0F, 1.0F), 2.5D, 1D));
@@ -2030,9 +2030,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RESOURCE_ASBESTOS = registerBlock("resource_asbestos",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
 
-    public static final RegistrySupplier<Block> RESOURCE_BAUXITE = registerBlock("resource_bauxite",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
-
+    // resource_bauxite: doppelte Port-ID von stone_resource_bauxite (Original stone_resource@BAUXITE), Umleitung in LegacyIds.
     public static final RegistrySupplier<Block> RESOURCE_HEMATITE = registerBlock("resource_hematite",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
 
@@ -3603,11 +3601,11 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> COMBUSTION_ENGINE = registerBlock("combustion_engine",
             () -> new com.hbm_m.block.machines.MachineCombustionEngineBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE)));
 
-    public static final RegistrySupplier<Block> COMPRESSOR = registerBlock("compressor",
+    public static final RegistrySupplier<Block> COMPRESSOR = registerBlock("compressor", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> new com.hbm_m.block.machines.MachineCompressorBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(10.0F, 12.0F).sound(SoundType.STONE)));
 
     /** Original: {@code machine_compressor_compact}. */
-    public static final RegistrySupplier<Block> COMPRESSOR_COMPACT = registerBlock("compressor_compact",
+    public static final RegistrySupplier<Block> COMPRESSOR_COMPACT = registerBlock("compressor_compact", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> com.hbm_m.block.machines.MachineCompressorBlock.createCompact(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(10.0F, 12.0F).sound(SoundType.STONE)));
 
     /** Original machine_precass (MachinePrecAss): Haerte 5, Widerstand 30. */

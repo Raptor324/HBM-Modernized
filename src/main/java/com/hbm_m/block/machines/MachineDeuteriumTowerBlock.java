@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineDeuteriumTowerBlockEntity;
@@ -44,7 +45,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 //?}
 import dev.architectury.registry.menu.MenuRegistry;
 
-public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.interfaces.ILookOverlay {
+public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
     /** w16b: Original {@code DeuteriumTower.printHook}: Energie (rot unter 1/20 Maximum) und beide Tanks. */
     @Override
     public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
@@ -180,5 +181,10 @@ public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMult
             {-1, 0, 0, Direction.WEST.get3DDataValue()},
             {-1, 0, -1, Direction.WEST.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir != Direction.UP && dir != Direction.DOWN;
     }
 }

@@ -104,7 +104,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ORE_BASALT_SULFUR.get(), ModBlocks.ORE_BASALT_FLUORITE.get(),
                 ModBlocks.ORE_BASALT_ASBESTOS.get(), ModBlocks.ORE_BASALT_GEM.get(),
                 ModBlocks.ORE_BASALT_MOLYSITE.get(), // CE BlockOreBasalt (BlockEnumMeta) — без harvest level
-                ModBlocks.RESOURCE_ASBESTOS.get(), ModBlocks.RESOURCE_BAUXITE.get(),
+                ModBlocks.RESOURCE_ASBESTOS.get(),
                 ModBlocks.RESOURCE_HEMATITE.get(), ModBlocks.RESOURCE_LIMESTONE.get(),
                 ModBlocks.RESOURCE_MALACHITE.get(), ModBlocks.RESOURCE_SULFUR.get(),
                 ModBlocks.STONE_RESOURCE_ASBESTOS.get(), ModBlocks.STONE_RESOURCE_BAUXITE.get(),
@@ -309,6 +309,14 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         this.tag(Tags.Blocks.FENCES)
                 .add(ModBlocks.FENCE_METAL.get())
                 .add(ModBlocks.FENCE_METAL_POST.get());
+
+        this.tag(BlockTags.DOORS)
+                .add(ModBlocks.METAL_DOOR.get())
+                .add(ModBlocks.DOOR_OFFICE.get())
+                .add(ModBlocks.DOOR_BUNKER.get())
+                .add(ModBlocks.DOOR_RED_BLOCK.get());
+        this.tag(BlockTags.TRAPDOORS)
+                .add(ModBlocks.TRAPDOOR_STEEL.get());
 
         // ============ ТЕГ ДЛЯ OCCLUSION CULLING ============
         // Блоки, через которые можно видеть (не блокируют рендеринг машин)

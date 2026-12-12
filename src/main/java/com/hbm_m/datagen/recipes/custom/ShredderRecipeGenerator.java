@@ -261,7 +261,7 @@ public final class ShredderRecipeGenerator {
         shred(writer, "minecraft:lapis_lazuli", "lapis_powder", 1, "gem");
         shred(writer, "lignite", "lignite_powder", 1, "gem");
         String[][] blocks = {
-                {"minecraft:iron_block", "iron_powder"}, {"minecraft:gold_block", "gold_powder"}, {"minecraft:copper_block", "copper_powder"},
+                {"minecraft:iron_block", "iron_powder"}, {"minecraft:gold_block", "gold_powder"}, {"minecraft:copper_block", "copper_powder"}, {"hbm_m:block_copper", "copper_powder"},
                 {"minecraft:diamond_block", "diamond_powder"}, {"minecraft:emerald_block", "emerald_powder"},
                 {"minecraft:lapis_block", "lapis_powder"}, {"minecraft:coal_block", "coal_powder"},
         };

@@ -1,7 +1,9 @@
 {
-  "loader": "hbm_m:nmesh_obj",
+  "loader": "hbm_m:machine_parts_loader",
   "model": "hbm_m:models/block/machines/wood_burner.obj",
   "flip_v": true,
+  "smooth_shade": true,
+  "ao": false,
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "hbm_m:block/machine/wood_burner",
@@ -9,7 +11,7 @@
   },
   "transform": {
     "translation": [0, 0, 0],
-    "rotation": [0, 180, 0],
+    "rotation": [0, 0, 0],
     "scale": 1.0
   },
   "display": {

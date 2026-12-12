@@ -59,6 +59,31 @@ public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements 
                 be.setEnergyStored(be.getEnergyStored() - MAX_POWER / 20);
             }
 
+            if (be.compair.getFill() > 0) {
+                Direction facing = state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+                        ? state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+                        : Direction.NORTH;
+                Direction rot = facing.getClockWise();
+                BlockPos[] cells = {
+                        pos,
+                        pos.relative(facing.getOpposite()),
+                        pos.relative(rot),
+                        pos.relative(facing.getOpposite()).relative(rot)
+                };
+                for (BlockPos cell : cells) {
+                    for (Direction d : Direction.Plane.HORIZONTAL) {
+                        BlockPos neighbor = cell.relative(d);
+                        boolean internal = false;
+                        for (BlockPos c : cells) {
+                            if (c.equals(neighbor)) { internal = true; break; }
+                        }
+                        if (!internal) {
+                            be.tryProvide(be.compair, level, neighbor, d);
+                        }
+                    }
+                }
+            }
+
             // Original networkPackNT(50)
             be.setChanged();
             be.sendUpdateToClient();

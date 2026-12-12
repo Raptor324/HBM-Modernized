@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GL40;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
@@ -26,6 +27,7 @@ import com.hbm_m.client.render.cache.RenderCacheManager;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.client.render.culling.HiZDepthPyramid;
 import com.hbm_m.client.render.debug.GlDebugMarkers;
+import com.hbm_m.client.render.debug.NucleusRenderProfiler;
 import com.hbm_m.client.render.shader.GlShaderUtil;
 import com.hbm_m.client.render.shader.IrisShadowDistortion;
 
@@ -166,6 +168,7 @@ public final class NucleusGpuBaker {
     static int cuHiZMode, cuClipMat, cuViewSize, cuMip0Size, cuPyramidLevels, cuSubpixelMinNdc, cuIsShadowPass;
     static int cuShadowDistortMode, cuShadowDistort;
     static int cuHasMainView, cuMainPlanes, cuMainClipMat, cuShadowDir, cuDebugCullMode;
+    static int cuRelCam, cuStaticMaxDistSq, cuAnimMaxDistSq;
     public record CulledDraw(BakedMesh baked, int count, int firstIndex) {}
     private static final java.util.List<CulledDraw> CULLED_MAIN_DRAWS = new java.util.ArrayList<>();
     private static final float[] LAST_MAIN_PLANES = new float[24];
@@ -262,7 +265,31 @@ public final class NucleusGpuBaker {
     private static final float[] LAST_MAIN_CLIP_FLOATS = new float[16];
     private static boolean lastMainViewValid = false;
     private static final float[] SHADOW_DIR_VEC = new float[] { 0.0f, -1.0f, 0.0f };
-    private static final long[] LAST_COUNT_READBACK_MS = new long[] { 0L, 0L };
+
+    /** Non-blocking async F3 count readback state per pool (glFenceSync + staging SSBO). */
+    private static final class AsyncCountReadback {
+        int stagingSsbo = -1;
+        long stagingBytes = 0L;
+        long fence = 0L;
+        ModeCache[] trackedCaches = new ModeCache[64];
+        int[] trackedMaxInstances = new int[64];
+        boolean[] trackedHiZ = new boolean[64];
+        int trackedCount = 0;
+        long lastIssueMs = 0L;
+        java.nio.ByteBuffer readBuf = org.lwjgl.system.MemoryUtil.memAlloc(4096);
+    }
+
+    private static final AsyncCountReadback ASYNC_READBACK_MAIN = new AsyncCountReadback();
+    private static final AsyncCountReadback ASYNC_READBACK_SHADOW = new AsyncCountReadback();
+    private static final AsyncCountReadback ASYNC_READBACK_SHADOW_SHARED = new AsyncCountReadback();
+    static long asyncCountsStagingBytes = 0L;
+
+    private static AsyncCountReadback asyncReadbackForPool(PassPool pool) {
+        if (pool == POOL_SHADOW_SHARED) {
+            return ASYNC_READBACK_SHADOW_SHARED;
+        }
+        return pool == POOL_SHADOW ? ASYNC_READBACK_SHADOW : ASYNC_READBACK_MAIN;
+    }
 
     static final int BONE_PALETTE_SIZE = 64;
     static int boneSsbo = -1;
@@ -335,6 +362,7 @@ public final class NucleusGpuBaker {
     private static final java.util.ArrayList<PendingDraw> PENDING_MAIN = new java.util.ArrayList<>(64);
     private static final java.util.ArrayList<MainBakeQueueEntry> MAIN_BAKE_QUEUE = new java.util.ArrayList<>(64);
     private static final java.util.ArrayList<PendingDraw> PENDING_SHADOW = new java.util.ArrayList<>(64);
+    private static final java.util.ArrayList<PendingDraw> PENDING_SHADOW_SHARED = new java.util.ArrayList<>(64);
 
     /** F3 accessors: pool store realloc count of the last flush (per pass). */
     public static long poolMainReallocs() { return BakeVramPoolManager.poolMainReallocs(); }
@@ -354,6 +382,7 @@ public final class NucleusGpuBaker {
         MAIN_BAKE_QUEUE.clear();
         PENDING_MAIN.clear();
         PENDING_SHADOW.clear();
+        PENDING_SHADOW_SHARED.clear();
     }
 
     private NucleusGpuBaker() {}
@@ -403,7 +432,11 @@ public final class NucleusGpuBaker {
 
     /** Cull pre-pass available: toggle on, indirect draws present, cull program compiled. */
     public static boolean cullEnabled() {
-        return CULL_SWITCH && cullProgramId != -1;
+        // Respects the user's culling mode: the bake cull pass (frustum + optional Hi-Z) used to
+        // run unconditionally under shader packs, ignoring occlusionCullingMode = OFF/CPU entirely.
+        return CULL_SWITCH && cullProgramId != -1
+                && com.hbm_m.config.ModClothConfig.get().getEffectiveOcclusionCullingMode()
+                        == com.hbm_m.config.ModClothConfig.OcclusionCullingMode.GPU;
     }
 
     // ── GPU-count flush path (GL 4.6 / ARB_indirect_parameters) ─────────
@@ -416,9 +449,22 @@ public final class NucleusGpuBaker {
     private static boolean mdicChecked = false;
     private static boolean mdicAvailable = false;
 
+    /** Public snapshot accessor: whether GL 4.6 / ARB_indirect_parameters MDIC is enabled. */
+    public static boolean isMdicEnabled() {
+        return mdicEnabled();
+    }
+
+    /** Public snapshot accessor: whether bake Hi-Z was disabled for this session due to GL error. */
+    public static boolean isHiZSessionDisabled() {
+        return hiZSessionDisabled;
+    }
+
     /** Capability probe, cached once like {@link #isEnabled()}: GL 4.6 core or ARB_indirect_parameters. */
     private static boolean mdicEnabled() {
         if (!mdicChecked) {
+            if (!RenderSystem.isOnRenderThread()) {
+                return false;
+            }
             mdicChecked = true;
             try {
                 var caps = org.lwjgl.opengl.GL.getCapabilities();
@@ -532,7 +578,19 @@ public final class NucleusGpuBaker {
                 // GL_FRAMEBUFFER_BARRIER_BIT that orders prior rasterized depth
                 // before the shader reads, and a texture READ while attached is
                 // not a feedback loop (only the pyramid texture is written).
-                HiZDepthPyramid.get().regenerate(depthTex, w, h);
+                boolean profHiZ = NucleusRenderProfiler.isRecording();
+                long profHiZT0 = profHiZ ? System.nanoTime() : 0L;
+                if (profHiZ) {
+                    NucleusRenderProfiler.beginGpuScope(NucleusRenderProfiler.GpuScope.GPU_MAIN_HIZ);
+                }
+                try {
+                    HiZDepthPyramid.get().regenerate(depthTex, w, h);
+                } finally {
+                    if (profHiZ) {
+                        NucleusRenderProfiler.endGpuScope(NucleusRenderProfiler.GpuScope.GPU_MAIN_HIZ);
+                        NucleusRenderProfiler.recordMainBakeHiZCpuUs((System.nanoTime() - profHiZT0) / 1000L);
+                    }
+                }
                 boolean glOk = true;
                 while (GL11.glGetError() != GL11.GL_NO_ERROR) {
                     glOk = false;
@@ -791,8 +849,17 @@ public final class NucleusGpuBaker {
         Matrix4f worldToClip = new Matrix4f(shadowProj).mul(SHADOW_MV);
         float[] planes = new float[24];
         IrisBakeBridge.extractFrustumPlanes(worldToClip, planes);
-        long frustumStamp = IrisBakeBridge.stampPlanes(planes);
+        float relCamX = camX - (float) IrisShadowBatchCollector.shadowAnchorX();
+        float relCamY = camY - (float) IrisShadowBatchCollector.shadowAnchorY();
+        float relCamZ = camZ - (float) IrisShadowBatchCollector.shadowAnchorZ();
+        float staticMaxDistSq = RenderDistanceHelper.gpuStaticMaxDistSq();
+        float animMaxDistSq = RenderDistanceHelper.gpuAnimMaxDistSq();
+        long frustumStamp = mixDistanceCullStamp(IrisBakeBridge.stampPlanes(planes),
+                relCamX, relCamY, relCamZ, staticMaxDistSq, animMaxDistSq);
 
+        boolean prof = NucleusRenderProfiler.isRecording();
+        long profShadowBakeT0 = prof ? System.nanoTime() : 0L;
+        boolean shadowBakeRecorded = false;
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         // NOTE: the *BINDING query pnames (0x2F43), NOT the target enums (0x2F40/0x2F42) -
@@ -854,32 +921,43 @@ public final class NucleusGpuBaker {
                     }
                     BakedMesh baked = getOrCreate(mesh);
                     if (baked == null) continue;
-                    // Ensure main cache is allocated first since shadow shares POOL_MAIN.outputSsbo and baked.main.recordSsbo:
-                    ModeCache mainMc = baked.main;
-                    mainMc.lastUseFrame = frameStamp();
-                    if (!cacheAllocated(mainMc)) {
-                        if (preallocateCacheBuffers(baked, mainMc, e.count, MODE_MAIN)) {
-                            needMainRelayout = true;
-                        }
-                    } else {
-                        boolean mainGrew = false;
-                        if (e.count > mainMc.outInstances) {
-                            mainMc.outInstances = roundUpInstanceCapacity(e.count);
-                            mainGrew = true;
-                        }
-                        if (e.count > mainMc.eboInstances) {
-                            mainMc.eboInstances = roundUpInstanceCapacity(e.count);
-                            mainGrew = true;
-                        }
-                        if (mainGrew) {
-                            invalidateBakedOutput(mainMc);
-                            needMainRelayout = true;
-                        }
-                    }
+                    boolean isPrebakeDirect = (e.prebakeDirectView != null);
+                    boolean shareMain = shouldShadowShareMain(baked, e.count, isPrebakeDirect);
                     ModeCache mc = baked.shadow;
                     mc.lastUseFrame = frameStamp();
+                    if (shareMain) {
+                        if (shadowUsesOwnOutput(mc)) {
+                            switchShadowToSharedMain(baked, mc);
+                            needShadowRelayout = true;
+                        }
+                        ModeCache mainMc = baked.main;
+                        mainMc.lastUseFrame = frameStamp();
+                        if (!cacheAllocated(mainMc)) {
+                            if (preallocateCacheBuffers(baked, mainMc, e.count, MODE_MAIN)) {
+                                needMainRelayout = true;
+                            }
+                        } else {
+                            boolean mainGrew = false;
+                            if (e.count > mainMc.outInstances) {
+                                mainMc.outInstances = roundUpInstanceCapacity(e.count);
+                                mainGrew = true;
+                            }
+                            if (e.count > mainMc.eboInstances) {
+                                mainMc.eboInstances = roundUpInstanceCapacity(e.count);
+                                mainGrew = true;
+                            }
+                            if (mainGrew) {
+                                invalidateBakedOutput(mainMc);
+                                needMainRelayout = true;
+                            }
+                        }
+                    } else if (cacheAllocated(mc) && !shadowUsesOwnOutput(mc)) {
+                        if (switchShadowToOwnOutput(baked, mc, e.count)) {
+                            needShadowRelayout = true;
+                        }
+                    }
                     if (!cacheAllocated(mc)) {
-                        if (preallocateCacheBuffers(baked, mc, e.count, MODE_SHADOW)) {
+                        if (preallocateCacheBuffers(baked, mc, e.count, MODE_SHADOW, !shareMain)) {
                             needShadowRelayout = true;
                         }
                     } else {
@@ -923,6 +1001,7 @@ public final class NucleusGpuBaker {
                                 bakeFailed = new java.util.ArrayList<>();
                             }
                             bakeFailed.add(e);
+                            if (prof) NucleusRenderProfiler.recordBakeFailedEntry(MODE_SHADOW);
                             continue;
                         }
                         if (mesh.getMeshVertexCount() <= 0 || mesh.getMeshStrideBytes() <= 0
@@ -932,6 +1011,7 @@ public final class NucleusGpuBaker {
                                 bakeFailed = new java.util.ArrayList<>();
                             }
                             bakeFailed.add(e);
+                            if (prof) NucleusRenderProfiler.recordBakeFailedEntry(MODE_SHADOW);
                             continue;
                         }
                         BakedMesh baked = getOrCreate(mesh);
@@ -940,11 +1020,15 @@ public final class NucleusGpuBaker {
                                 bakeFailed = new java.util.ArrayList<>();
                             }
                             bakeFailed.add(e);
+                            if (prof) NucleusRenderProfiler.recordBakeFailedEntry(MODE_SHADOW);
                             continue;
                         }
                         FloatBuffer records = e.activeBuffer().duplicate();
                         records.flip();
-                        if (!bakeEntry(baked, records, e.count, MODE_SHADOW, planes, frustumStamp, worldToClip, e.mutationEpoch)) {
+                        boolean isPrebakeDirect = (e.prebakeDirectView != null);
+                        if (!bakeEntry(baked, records, e.count, MODE_SHADOW, isPrebakeDirect,
+                                planes, frustumStamp, worldToClip, e.mutationEpoch,
+                                relCamX, relCamY, relCamZ, staticMaxDistSq, animMaxDistSq)) {
                             // Bake refused (budget refusal, upload or expansion
                             // failure): re-draw via the Tier-3 companion batch after
                             // the flush instead of skipping silently.
@@ -952,12 +1036,17 @@ public final class NucleusGpuBaker {
                                 bakeFailed = new java.util.ArrayList<>();
                             }
                             bakeFailed.add(e);
+                            if (prof) NucleusRenderProfiler.recordBakeFailedEntry(MODE_SHADOW);
                             continue;
                         }
 
-                        // ── Global-batch collect path: defer the draw to the single
-                        // flushPool below.
-                        PENDING_SHADOW.add(new PendingDraw(baked, baked.shadow, e.count));
+                        // ── Global-batch collect path: defer the draw to the
+                        // flushPool calls below (shared-main vs dedicated-shadow VAO).
+                        if (shadowUsesOwnOutput(baked.shadow)) {
+                            PENDING_SHADOW.add(new PendingDraw(baked, baked.shadow, e.count));
+                        } else {
+                            PENDING_SHADOW_SHARED.add(new PendingDraw(baked, baked.shadow, e.count));
+                        }
                         anyCollected = true;
                     }
                 } finally {
@@ -990,9 +1079,37 @@ public final class NucleusGpuBaker {
                         RenderSystem.activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
                         RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager()
                                 .getTexture(TextureAtlas.LOCATION_BLOCKS).getId());
-                        issuedCommands = flushPool(POOL_SHADOW, MODE_SHADOW, shader, PENDING_SHADOW);
+                        if (prof) {
+                            NucleusRenderProfiler.beginGpuScope(NucleusRenderProfiler.GpuScope.GPU_SHADOW_DRAW);
+                        }
+                        try {
+                            int positiveIssued = 0;
+                            boolean anyAllCulled = false;
+                            if (!PENDING_SHADOW_SHARED.isEmpty()) {
+                                int sharedRes = flushPool(POOL_SHADOW_SHARED, MODE_SHADOW, shader, PENDING_SHADOW_SHARED);
+                                if (sharedRes > 0) {
+                                    positiveIssued += sharedRes;
+                                } else if (sharedRes == -1) {
+                                    anyAllCulled = true;
+                                }
+                            }
+                            if (!PENDING_SHADOW.isEmpty()) {
+                                int ownRes = flushPool(POOL_SHADOW, MODE_SHADOW, shader, PENDING_SHADOW);
+                                if (ownRes > 0) {
+                                    positiveIssued += ownRes;
+                                } else if (ownRes == -1) {
+                                    anyAllCulled = true;
+                                }
+                            }
+                            issuedCommands = positiveIssued > 0 ? positiveIssued : (anyAllCulled ? -1 : 0);
+                        } finally {
+                            if (prof) {
+                                NucleusRenderProfiler.endGpuScope(NucleusRenderProfiler.GpuScope.GPU_SHADOW_DRAW);
+                            }
+                        }
                     }
                     PENDING_SHADOW.clear();
+                    PENDING_SHADOW_SHARED.clear();
 
                     // Pack program is active; restore previous VAO and VBO state cleanly.
                     GlStateManager._glUseProgram(shader.getId());
@@ -1002,6 +1119,11 @@ public final class NucleusGpuBaker {
                     if (GlDebugMarkers.ENABLED) {
                         GlDebugMarkers.popGroup();
                     }
+                }
+
+                if (prof && !shadowBakeRecorded) {
+                    shadowBakeRecorded = true;
+                    NucleusRenderProfiler.recordShadowBakeTotalUs((System.nanoTime() - profShadowBakeT0) / 1000L);
                 }
 
                 boolean flushSucceeded = matricesOk && (issuedCommands > 0 || issuedCommands == -1);
@@ -1047,6 +1169,7 @@ public final class NucleusGpuBaker {
             // and the next flush emitted DUPLICATE draw commands for the same cache
             // (z-fighting/flicker) - flushPool has no per-cache dedup.
             PENDING_SHADOW.clear();
+            PENDING_SHADOW_SHARED.clear();
             com.hbm_m.client.render.GlVaoSafety.bindVertexArray(previousVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
             return false;
@@ -1055,11 +1178,15 @@ public final class NucleusGpuBaker {
                     + "falling back to Tier 2", t);
             available = false;
             PENDING_SHADOW.clear();
+            PENDING_SHADOW_SHARED.clear();
             releaseResourcesInternal();
             com.hbm_m.client.render.GlVaoSafety.bindVertexArray(previousVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
             return false;
         } finally {
+            if (prof && !shadowBakeRecorded) {
+                NucleusRenderProfiler.recordShadowBakeTotalUs((System.nanoTime() - profShadowBakeT0) / 1000L);
+            }
             restoreSsboBindings(prevSsbos);
             com.hbm_m.client.render.shader.ShaderBindResync.markForeignProgramBind();
             com.hbm_m.client.render.shader.IrisExtendedShaderAccess
@@ -1145,20 +1272,49 @@ public final class NucleusGpuBaker {
      * skips the cull pre-pass (pure draw). When the budget cannot admit a cache,
      * the entry is refused (false) and the caller falls back to Tier 2/3.
      */
-    private static boolean ensureSharedMainExpanded(BakedMesh baked, FloatBuffer records, int count,
-                                                    long mutationEpoch, boolean relayoutAllowed,
-                                                    boolean[] outRecordsChanged) {
+    private static String lastRebakeReason = "NONE";
+    private static long lastEntryUploadBytes = 0L;
+    private static int lastEntryDirtyCount = 0;
+
+    private static boolean shouldShadowShareMain(BakedMesh baked, int count, boolean isPrebakeDirect) {
+        if (isPrebakeDirect) {
+            return true;
+        }
         ModeCache mainMc = baked.main;
-        if (!cacheAllocated(mainMc)) {
+        if (!mainMc.outputValid) {
+            return true;
+        }
+        return mainMc.recordCount == count && mainMc.boneKey == boneKey(baked);
+    }
+
+    private static boolean ensureModeExpanded(BakedMesh baked, ModeCache targetMc, FloatBuffer records, int count,
+                                              int storageMode, int passMode, long mutationEpoch,
+                                              boolean relayoutAllowed, boolean[] outRecordsChanged) {
+        boolean prof = NucleusRenderProfiler.isRecording();
+        lastRebakeReason = "NONE";
+        lastEntryUploadBytes = 0L;
+        lastEntryDirtyCount = 0;
+        boolean wasAllocated = cacheAllocated(targetMc);
+        int prevRecordCount = targetMc.recordCount;
+        if (!wasAllocated) {
             // Two soft-skip reasons checked BEFORE
             // admission is attempted - the relayout deferral and the
             // admission backoff window (a previous budget refusal; the entry
             // stays refused without re-attempting the admission churn every
             // frame).
-            if (!relayoutAllowed || admissionBackoffActive(mainMc)
-                    || !allocateCache(baked, mainMc, count, MODE_MAIN)) {
+            if (!relayoutAllowed || admissionBackoffActive(targetMc)
+                    || !allocateCache(baked, targetMc, count, storageMode, true)) {
                 if (relayoutAllowed) {
-                    stampAdmissionRefusal(mainMc);
+                    stampAdmissionRefusal(targetMc);
+                }
+                return false;
+            }
+        } else if (targetMc.recordSsbo == -1) {
+            if (!relayoutAllowed || admissionBackoffActive(targetMc)
+                    || !ensureDedicatedRecordBuffers(baked, targetMc, count)
+                    || !relayoutPool(storageMode)) {
+                if (relayoutAllowed) {
+                    stampAdmissionRefusal(targetMc);
                 }
                 return false;
             }
@@ -1166,9 +1322,9 @@ public final class NucleusGpuBaker {
         // Grow the output range BEFORE the diff/cull/expansion so a pool realloc
         // invalidates only state this bake then rebuilds (cull + expansion) -
         // never state it has already built.
-        if (!ensureOutputCapacity(baked, mainMc, count, MODE_MAIN, relayoutAllowed)) {
+        if (!ensureOutputCapacity(baked, targetMc, count, storageMode, relayoutAllowed)) {
             if (relayoutAllowed) {
-                stampAdmissionRefusal(mainMc);
+                stampAdmissionRefusal(targetMc);
             }
             return false;
         }
@@ -1180,55 +1336,87 @@ public final class NucleusGpuBaker {
         // mode with one contiguous whole-buffer upload instead of count runs.
         boolean dirtyMode = false;
         int dirtyCount = 0;
-        if (mainMc.outputValid && mainMc.recordCount == count && mainMc.boneKey == boneKey(baked)) {
-            if (mutationEpoch > 0L && mainMc.sourceMutationEpoch == mutationEpoch && !mainMc.hasTrackedJoints) {
+        if (targetMc.outputValid && targetMc.recordCount == count && targetMc.boneKey == boneKey(baked)) {
+            if (mutationEpoch > 0L && targetMc.sourceMutationEpoch == mutationEpoch && !targetMc.hasTrackedJoints) {
                 dirtyCount = 0;
                 recordsChanged = false;
                 dirtyMode = false;
+                if (prof) {
+                    NucleusRenderProfiler.recordBakeEpochSkip(passMode);
+                }
             } else {
-                dirtyCount = BakeRecordDiffer.diffRecords(mainMc, records, count, MODE_MAIN);
+                dirtyCount = BakeRecordDiffer.diffRecords(targetMc, records, count, storageMode, passMode);
                 recordsChanged = dirtyCount > 0;
                 dirtyMode = dirtyCount > 0 && dirtyCount < count;
+                if (recordsChanged) {
+                    lastRebakeReason = dirtyMode ? "DIRTY_SPAN" : "FULL_ALL_DIRTY";
+                }
             }
         } else {
             recordsChanged = true;
+            if (!wasAllocated || prevRecordCount < 0) {
+                lastRebakeReason = "FULL_FIRST_ALLOC";
+            } else if (prevRecordCount != count) {
+                lastRebakeReason = "FULL_COUNT_MISMATCH";
+            } else {
+                lastRebakeReason = "FULL_OTHER";
+            }
             // Full-bake path: diffRecords did not run, so hasTrackedJoints is
             // unknown. Mark it conservatively so the next frame takes the diff
             // path once and stamps the precise per-mesh value (BakeRecordDiffer).
-            mainMc.hasTrackedJoints = true;
+            targetMc.hasTrackedJoints = true;
         }
-        if (dirtyMode && !ensureDirtyBuffer(mainMc, count)) {
+        if (dirtyMode && !ensureDirtyBuffer(targetMc, count)) {
             dirtyMode = false;
+            lastRebakeReason = "FULL_DIRTY_BUF_FALLBACK";
         }
 
         if (recordsChanged) {
-            if (!ensureCacheRecords(mainMc, (long) floats * 4L)) {
+            if (!ensureCacheRecords(targetMc, (long) floats * 4L)) {
                 // Budget refused the record-buffer growth (same contract as
                 // admission failure): refuse the entry, caller falls back.
-                stampAdmissionRefusal(mainMc);
+                stampAdmissionRefusal(targetMc);
                 return false;
+            }
+            if (prof) {
+                NucleusRenderProfiler.recordBakeRebake(passMode, lastRebakeReason, count, dirtyMode ? dirtyCount : 0);
+                lastEntryDirtyCount = dirtyMode ? dirtyCount : count;
             }
             // Dirty span upload lands in recordSsbo BEFORE the cull dispatch below
             // (the cull reads recordSsbo; the GL order + runCull's BUFFER_UPDATE
             // barrier make the fresh records visible to it).
+            long profUpT0 = prof ? System.nanoTime() : 0L;
+            BakeRecordDiffer.lastUploadBytes = 0L;
             boolean uploaded = dirtyMode
-                    ? uploadDirtyRecords(records, count, mainMc, dirtyCount)
-                    : uploadRecords(records, count, mainMc.recordSsbo);
+                    ? uploadDirtyRecords(records, count, targetMc, dirtyCount)
+                    : uploadRecords(records, count, targetMc.recordSsbo);
+            if (prof) {
+                lastEntryUploadBytes = BakeRecordDiffer.lastUploadBytes;
+                NucleusRenderProfiler.recordBakeUpload(passMode, BakeRecordDiffer.lastUploadBytes,
+                        (System.nanoTime() - profUpT0) / 1000L);
+            }
             if (!uploaded) {
                 // Self-heal: drop the snapshot so the next call takes the FULL path
                 // (fresh diff, fresh dirtyIdx) instead of trusting a shadow whose
                 // GPU write failed - never mark a snapshot synced on upload failure.
-                mainMc.recordCopy = null;
-                mainMc.recordCount = -1;
-                mainMc.outputValid = false;
+                targetMc.recordCopy = null;
+                targetMc.recordCount = -1;
+                targetMc.outputValid = false;
                 return false;
             }
             bakeGlError("upload records");
             if (GlDebugMarkers.ENABLED) {
                 GlDebugMarkers.pushGroup(dirtyMode ? "HBM_Expand_DirtySpan_" + baked.debugTag() : "HBM_Expand_FullIdentity_" + baked.debugTag());
             }
+            long profExpT0 = prof ? System.nanoTime() : 0L;
+            NucleusRenderProfiler.GpuScope expandScope = (passMode == MODE_SHADOW)
+                    ? NucleusRenderProfiler.GpuScope.GPU_SHADOW_BAKE_EXPAND
+                    : NucleusRenderProfiler.GpuScope.GPU_MAIN_BAKE_EXPAND;
+            if (prof) {
+                NucleusRenderProfiler.beginGpuScope(expandScope);
+            }
             try {
-                if (!runExpansion(baked, mainMc, count, MODE_MAIN, dirtyMode, dirtyCount, relayoutAllowed)) {
+                if (!runExpansion(baked, targetMc, count, storageMode, dirtyMode, dirtyCount, relayoutAllowed)) {
                     // Mesh lacks the attributes this mode needs (old dispatchBake contract):
                     // skip the entry for this frame.
                     return false;
@@ -1238,39 +1426,45 @@ public final class NucleusGpuBaker {
                 // diffRecords canonicalizes (-0.0f -> +0.0f, plus shadow pos/quat mantissa
                 // quantization) on BOTH sides of every comparison, so the stored bytes
                 // never need to be quantized themselves.
-                if (mainMc.recordCopy == null || mainMc.recordCopy.length < floats) {
+                if (targetMc.recordCopy == null || targetMc.recordCopy.length < floats) {
                     // CPU heap snapshot: deliberately NOT cacheBytes-accounted (that
                     // counter is VRAM-only, see allocateCache).
-                    mainMc.recordCopy = new float[floats];
+                    targetMc.recordCopy = new float[floats];
                 }
                 if (dirtyMode) {
                     // Refresh only the dirty records' snapshot words.
                     int stride = InstancedStaticPartRenderer.INSTANCE_DATA_SIZE;
                     int pos = records.position();
                     for (int i = 0; i < dirtyCount; i++) {
-                        int off = mainMc.dirtyIdx[i] * stride;
+                        int off = targetMc.dirtyIdx[i] * stride;
                         records.position(pos + off);
-                        records.get(mainMc.recordCopy, off, stride);
+                        records.get(targetMc.recordCopy, off, stride);
                     }
                     records.position(pos);
                 } else {
                     int pos = records.position();
-                    records.get(mainMc.recordCopy, 0, floats);
+                    records.get(targetMc.recordCopy, 0, floats);
                     records.position(pos);
                 }
-                mainMc.recordCount = count;
-                mainMc.boneKey = boneKey(baked);
-                mainMc.outputValid = true;
-                // Invalidate cull validity on both passes since records changed:
-                mainMc.cullValid = false;
-                baked.shadow.cullValid = false;
+                targetMc.recordCount = count;
+                targetMc.boneKey = boneKey(baked);
+                targetMc.outputValid = true;
+                // Invalidate cull validity when records changed:
+                targetMc.cullValid = false;
+                if (storageMode == MODE_MAIN && !shadowUsesOwnOutput(baked.shadow)) {
+                    baked.shadow.cullValid = false;
+                }
             } finally {
+                if (prof) {
+                    NucleusRenderProfiler.endGpuScope(expandScope);
+                    NucleusRenderProfiler.recordBakeExpandCpu(passMode, (System.nanoTime() - profExpT0) / 1000L);
+                }
                 if (GlDebugMarkers.ENABLED) {
                     GlDebugMarkers.popGroup();
                 }
             }
-            recordExpansionStats(MODE_MAIN, dirtyMode, dirtyCount);
-            mainMc.sourceMutationEpoch = mutationEpoch;
+            recordExpansionStats(passMode, dirtyMode, dirtyCount);
+            targetMc.sourceMutationEpoch = mutationEpoch;
             // NOTE: hasTrackedJoints is owned by BakeRecordDiffer.diffRecords
             // (per-mesh "has actively moving tracked joints"). Do NOT overwrite
             // it with the global NucleusJointSpecs.getJointCount() > 0 here -
@@ -1278,25 +1472,71 @@ public final class NucleusGpuBaker {
         }
         // LRU stamp: refreshed ONLY after the admission and growth steps above
         // succeeded.
-        mainMc.lastUseFrame = frameStamp();
+        targetMc.lastUseFrame = frameStamp();
         outRecordsChanged[0] = recordsChanged;
         return true;
     }
 
+    private static long mixDistanceCullStamp(long frustumStamp, float relCamX, float relCamY, float relCamZ,
+                                             float staticMaxDistSq, float animMaxDistSq) {
+        long h = frustumStamp;
+        h = (h ^ (Float.floatToRawIntBits(relCamX) & 0xFFFFFFFFL)) * 0x100000001b3L;
+        h = (h ^ (Float.floatToRawIntBits(relCamY) & 0xFFFFFFFFL)) * 0x100000001b3L;
+        h = (h ^ (Float.floatToRawIntBits(relCamZ) & 0xFFFFFFFFL)) * 0x100000001b3L;
+        h = (h ^ (Float.floatToRawIntBits(staticMaxDistSq) & 0xFFFFFFFFL)) * 0x100000001b3L;
+        h = (h ^ (Float.floatToRawIntBits(animMaxDistSq) & 0xFFFFFFFFL)) * 0x100000001b3L;
+        return h;
+    }
+
     private static boolean bakeEntry(BakedMesh baked, FloatBuffer records, int count, int mode,
                                      float[] planes, long frustumStamp, Matrix4f worldToClip,
-                                     long mutationEpoch) {
+                                     long mutationEpoch,
+                                     float relCamX, float relCamY, float relCamZ,
+                                     float staticMaxDistSq, float animMaxDistSq) {
+        return bakeEntry(baked, records, count, mode, false, planes, frustumStamp, worldToClip,
+                mutationEpoch, relCamX, relCamY, relCamZ, staticMaxDistSq, animMaxDistSq);
+    }
+
+    private static boolean bakeEntry(BakedMesh baked, FloatBuffer records, int count, int mode,
+                                     boolean isPrebakeDirect,
+                                     float[] planes, long frustumStamp, Matrix4f worldToClip,
+                                     long mutationEpoch,
+                                     float relCamX, float relCamY, float relCamZ,
+                                     float staticMaxDistSq, float animMaxDistSq) {
         // Pool relayout check: snapshotted BEFORE this bake's
         // own relayouts stamp the pool (see relayoutPool) - admission, capacity
         // growth and EBO expansion may relayout only when no relayout ran for
         // this pass earlier in the frame's walk. A deferral refusal is a
         // ONE-frame soft skip (the entry is refused this frame, the next
         // frame's walk retries with no backoff).
+        boolean prof = NucleusRenderProfiler.isRecording();
+        long profMeshT0 = prof ? System.nanoTime() : 0L;
+        if (prof) {
+            NucleusRenderProfiler.recordBakeEntry(mode);
+        }
         boolean relayoutAllowed = true;
         boolean[] recChangedOut = new boolean[1];
-        // Both passes share POOL_MAIN.outputSsbo and baked.main.recordSsbo: the
-        // shadow pass reuses the main pass's expansion and only runs its own cull.
-        if (!ensureSharedMainExpanded(baked, records, count, mutationEpoch, relayoutAllowed, recChangedOut)) {
+        boolean shareMain = (mode == MODE_MAIN) || shouldShadowShareMain(baked, count, isPrebakeDirect);
+        boolean expandOk;
+        if (shareMain) {
+            if (mode == MODE_SHADOW && shadowUsesOwnOutput(baked.shadow)) {
+                switchShadowToSharedMain(baked, baked.shadow);
+            }
+            expandOk = ensureModeExpanded(baked, baked.main, records, count, MODE_MAIN, mode,
+                    mutationEpoch, relayoutAllowed, recChangedOut);
+        } else {
+            // MODE_SHADOW mismatch against valid baked.main: expand into baked.shadow / POOL_SHADOW
+            // without overwriting baked.main.
+            if (!shadowUsesOwnOutput(baked.shadow)) {
+                if (!switchShadowToOwnOutput(baked, baked.shadow, count) || !relayoutPool(MODE_SHADOW)) {
+                    stampAdmissionRefusal(baked.shadow);
+                    return false;
+                }
+            }
+            expandOk = ensureModeExpanded(baked, baked.shadow, records, count, MODE_SHADOW, MODE_SHADOW,
+                    mutationEpoch, relayoutAllowed, recChangedOut);
+        }
+        if (!expandOk) {
             if (com.hbm_m.client.render.debug.NucleusFrameCapture.isCapturing()) {
                 com.hbm_m.client.render.debug.NucleusFrameCapture.recordEvent(
                         "GPU_BAKE_ENTRY_" + (mode == MODE_SHADOW ? "SHADOW" : "MAIN"),
@@ -1315,10 +1555,10 @@ public final class NucleusGpuBaker {
         }
         boolean recordsChanged = recChangedOut[0];
         ModeCache mc = baked.cache(mode);
-        if (mode == MODE_SHADOW) {
+        if (mode == MODE_SHADOW && shareMain) {
             if (!cacheAllocated(mc)) {
                 if (!relayoutAllowed || admissionBackoffActive(mc)
-                        || !allocateCache(baked, mc, count, MODE_SHADOW)) {
+                        || !allocateCache(baked, mc, count, MODE_SHADOW, false)) {
                     if (relayoutAllowed) {
                         stampAdmissionRefusal(mc);
                     }
@@ -1352,8 +1592,10 @@ public final class NucleusGpuBaker {
             if (GlDebugMarkers.ENABLED) {
                 GlDebugMarkers.pushGroup("HBM_CullPrePass_" + baked.debugTag());
             }
+            long profCullT0 = prof ? System.nanoTime() : 0L;
             try {
-                int hiZModeUsed = runCull(baked, mc, count, planes, worldToClip, mode);
+                int hiZModeUsed = runCull(baked, mc, count, planes, worldToClip, mode,
+                        relCamX, relCamY, relCamZ, staticMaxDistSq, animMaxDistSq);
                 if (hiZModeUsed < 0) {
                     // ctl growth refused (budget): the entry keeps its previous
                     // valid state but is not re-culled this frame.
@@ -1365,14 +1607,30 @@ public final class NucleusGpuBaker {
                 bakeGlError("cull pre-pass");
                 mc.countsDirty = true;
             } finally {
+                if (prof) {
+                    NucleusRenderProfiler.recordBakeCullRun(mode, (System.nanoTime() - profCullT0) / 1000L);
+                }
                 if (GlDebugMarkers.ENABLED) {
                     GlDebugMarkers.popGroup();
                 }
             }
-        } else if (!cull) {
-            if (!expandPoolEbo(baked, mc, count, mode, relayoutAllowed)) {
-                return false;
+        } else {
+            if (cull && prof) {
+                NucleusRenderProfiler.recordBakeCullSkip(mode);
             }
+            if (!cull) {
+                if (!expandPoolEbo(baked, mc, count, mode, relayoutAllowed)) {
+                    return false;
+                }
+            }
+        }
+        if (prof) {
+            int vis = (cull && mc.cullValid) ? (mc.countsDirty ? -1 : (int) mc.lastVisibleCount) : count;
+            NucleusRenderProfiler.recordMeshHotspot(
+                    mode == MODE_SHADOW ? "SHADOW" : "MAIN",
+                    baked.debugTag(), count, vis, lastRebakeReason,
+                    lastEntryUploadBytes, lastEntryDirtyCount,
+                    (System.nanoTime() - profMeshT0) / 1000L);
         }
         return true;
     }
@@ -1541,7 +1799,9 @@ public final class NucleusGpuBaker {
     // ── Cull pre-pass (compute, instance granularity) ──────────────────
 
     private static int runCull(BakedMesh baked, ModeCache mc, int count, float[] planes,
-                               Matrix4f worldToClip, int mode) {
+                               Matrix4f worldToClip, int mode,
+                               float relCamX, float relCamY, float relCamZ,
+                               float staticMaxDistSq, float animMaxDistSq) {
         if (!ensureCtlBuffer(mc, count)) {
             // Budget refused the ctl growth (fail closed): no valid ctl store
             // for this count - skip the whole cull; the caller drops the entry
@@ -1565,7 +1825,15 @@ public final class NucleusGpuBaker {
             hiZMode = ensureBakeHiZ(mode);
         }
 
-        GlStateManager._glUseProgram(cullProgramId);
+        boolean profCullScope = NucleusRenderProfiler.isRecording();
+        NucleusRenderProfiler.GpuScope cullGpuScope = (mode == MODE_SHADOW)
+                ? NucleusRenderProfiler.GpuScope.GPU_SHADOW_BAKE_CULL
+                : NucleusRenderProfiler.GpuScope.GPU_MAIN_BAKE_CULL;
+        if (profCullScope) {
+            NucleusRenderProfiler.beginGpuScope(cullGpuScope);
+        }
+        try {
+            GlStateManager._glUseProgram(cullProgramId);
 
         // Always capture and bind unit 10 for driver sampler validation on layout(binding = 10)
         GlStateManager._activeTexture(GL13.GL_TEXTURE10);
@@ -1633,6 +1901,15 @@ public final class NucleusGpuBaker {
         if (cuDebugCullMode >= 0) {
             GL20.glUniform1i(cuDebugCullMode, debugCull ? 1 : 0);
         }
+        if (cuRelCam >= 0) {
+            GL20.glUniform3f(cuRelCam, relCamX, relCamY, relCamZ);
+        }
+        if (cuStaticMaxDistSq >= 0) {
+            GL20.glUniform1f(cuStaticMaxDistSq, staticMaxDistSq);
+        }
+        if (cuAnimMaxDistSq >= 0) {
+            GL20.glUniform1f(cuAnimMaxDistSq, animMaxDistSq);
+        }
         // The EBO identity fill (expandPoolEbo) shares this program and
         // leaves uIdentity at 1 - reset it so pass 1 reads the visible list.
         GL20.glUniform1i(cuIdentity, 0);
@@ -1642,13 +1919,22 @@ public final class NucleusGpuBaker {
         GL20.glUniform1i(cuInstStride, InstancedStaticPartRenderer.INSTANCE_DATA_SIZE);
         GL20.glUniform4fv(cuPlanes, planes);
         // Global-batch placement: EBO entries land at the mesh's pool range with
-        // absolute indices shifted by vertBase (always MODE_MAIN's shared output vertex base).
-        GL20.glUniform1i(cuVertBase, baked.vertBase[MODE_MAIN]);
+        // absolute indices shifted by vertBase (MODE_MAIN when sharing baked.main,
+        // MODE_SHADOW when shadow owns its own POOL_SHADOW output range).
+        boolean ownShadow = (mode == MODE_SHADOW) && shadowUsesOwnOutput(mc);
+        int vertBaseForCull = (mode == MODE_SHADOW && !ownShadow)
+                ? baked.vertBase[MODE_MAIN] : baked.vertBase[mode];
+        int recordSsboForCull = (mode == MODE_SHADOW && !ownShadow)
+                ? baked.main.recordSsbo : mc.recordSsbo;
+        GL20.glUniform1i(cuVertBase, vertBaseForCull);
         GL20.glUniform1i(cuEboBase, baked.eboWordBase[baked.modeOf(mc)]);
         // Synchronize prior shader writes to SSBO before compute execution.
         GL42.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, baked.main.recordSsbo);
+        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, recordSsboForCull);
         GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, mc.ctlSsbo);
+        if (debugCull) {
+            com.hbm_m.client.render.debug.NucleusDebugCullOverlay.bindIfActive();
+        }
         GL43.glDispatchCompute((count + LOCAL_SIZE - 1) / LOCAL_SIZE, 1, 1);
         // Binding 0 is unbound here, not after the assembler: a frustum-only
         // re-cull (records unchanged) ends the bake after this run, and this is
@@ -1675,8 +1961,12 @@ public final class NucleusGpuBaker {
         int cmdSlot = -1;
         if (mdicEnabled()) {
             java.util.ArrayList<PendingDraw> pendingList =
-                    mode == MODE_SHADOW ? PENDING_SHADOW : PENDING_MAIN;
-            PassPool cmdPool = pool(mode);
+                    (mode == MODE_SHADOW)
+                            ? (ownShadow ? PENDING_SHADOW : PENDING_SHADOW_SHARED)
+                            : PENDING_MAIN;
+            PassPool cmdPool = (mode == MODE_SHADOW)
+                    ? (ownShadow ? POOL_SHADOW : POOL_SHADOW_SHARED)
+                    : POOL_MAIN;
             int cmdBuf = ensurePoolCmdBuffer(cmdPool, pendingList.size() + 1);
             if (cmdBuf != -1) {
                 cmdSlot = pendingList.size();
@@ -1740,6 +2030,11 @@ public final class NucleusGpuBaker {
         GL42.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT | GL43.GL_ELEMENT_ARRAY_BARRIER_BIT
                 | GL43.GL_COMMAND_BARRIER_BIT);
         return hiZMode;
+        } finally {
+            if (profCullScope) {
+                NucleusRenderProfiler.endGpuScope(cullGpuScope);
+            }
+        }
     }
 
     /**
@@ -1913,6 +2208,9 @@ public final class NucleusGpuBaker {
             cuMainClipMat = GL20.glGetUniformLocation(p, "uMainClipMat");
             cuShadowDir = GL20.glGetUniformLocation(p, "uShadowDir");
             cuDebugCullMode = GL20.glGetUniformLocation(p, "uDebugCullMode");
+            cuRelCam = GL20.glGetUniformLocation(p, "uRelCam");
+            cuStaticMaxDistSq = GL20.glGetUniformLocation(p, "uStaticMaxDistSq");
+            cuAnimMaxDistSq = GL20.glGetUniformLocation(p, "uAnimMaxDistSq");
         } catch (Exception t) {
             cullInitFailed = true;
             cullProgramId = -1;
@@ -2000,8 +2298,18 @@ public final class NucleusGpuBaker {
         return BakeVramPoolManager.preallocateCacheBuffers(baked, mc, count, mode);
     }
 
+    private static boolean preallocateCacheBuffers(BakedMesh baked, ModeCache mc, int count, int mode,
+                                                   boolean allocateRecordBuffers) {
+        return BakeVramPoolManager.preallocateCacheBuffers(baked, mc, count, mode, allocateRecordBuffers);
+    }
+
     private static boolean allocateCache(BakedMesh baked, ModeCache mc, int count, int mode) {
         return BakeVramPoolManager.allocateCache(baked, mc, count, mode);
+    }
+
+    private static boolean allocateCache(BakedMesh baked, ModeCache mc, int count, int mode,
+                                         boolean allocateRecordBuffers) {
+        return BakeVramPoolManager.allocateCache(baked, mc, count, mode, allocateRecordBuffers);
     }
 
     private static void evictStaleCaches() {
@@ -2072,6 +2380,147 @@ public final class NucleusGpuBaker {
      *         the CPU path uploads into a separate store, so all other slots
      *         survive the fallback and the GPU path resumes the next frame.
      */
+    private static void pollAndIssueAsyncCountReadback(PassPool pool, java.util.ArrayList<PendingDraw> pending) {
+        AsyncCountReadback rb = asyncReadbackForPool(pool);
+        if (rb.fence != 0L) {
+            int waitStatus = GL32.glClientWaitSync(rb.fence, 0, 0L);
+            if (waitStatus == GL32.GL_ALREADY_SIGNALED || waitStatus == GL32.GL_CONDITION_SATISFIED) {
+                int readBytes = rb.trackedCount * CTL_HEADER_WORDS * 4;
+                if (readBytes > 0 && rb.stagingSsbo != -1) {
+                    if (rb.readBuf.capacity() < readBytes) {
+                        java.nio.ByteBuffer prev = rb.readBuf;
+                        rb.readBuf = org.lwjgl.system.MemoryUtil.memAlloc(
+                                Math.max(readBytes, prev.capacity() * 2));
+                        org.lwjgl.system.MemoryUtil.memFree(prev);
+                    }
+                    rb.readBuf.clear();
+                    rb.readBuf.limit(readBytes);
+                    GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, rb.stagingSsbo);
+                    GL15.glGetBufferSubData(GL43.GL_SHADER_STORAGE_BUFFER, 0L, rb.readBuf);
+                    GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
+                    for (int i = 0; i < rb.trackedCount; i++) {
+                        ModeCache mc = rb.trackedCaches[i];
+                        rb.trackedCaches[i] = null;
+                        int maxInst = rb.trackedMaxInstances[i];
+                        if (mc == null || !cacheAllocated(mc) || !mc.cullValid
+                                || mc.ctlSsbo == -1 || mc.recordCount != maxInst) {
+                            continue;
+                        }
+                        int slotBase = i * CTL_HEADER_WORDS * 4;
+                        int visible = rb.readBuf.getInt(slotBase);
+                        if (visible < 0 || visible > maxInst) {
+                            continue;
+                        }
+                        mc.lastVisibleCount = visible;
+                        int culled = rb.readBuf.getInt(slotBase + 4);
+                        mc.lastCulledCount = (culled >= 0 && culled <= maxInst)
+                                ? culled : Math.max(0, maxInst - visible);
+                        int occluded = rb.readBuf.getInt(slotBase + 15 * 4);
+                        mc.lastOccludedCount = rb.trackedHiZ[i] ? (occluded & 0xFFFFFFFFL) : 0L;
+                    }
+                    rb.readBuf.clear();
+                    rb.readBuf.limit(rb.readBuf.capacity());
+                } else if (rb.trackedCount > 0) {
+                    java.util.Arrays.fill(rb.trackedCaches, 0, rb.trackedCount, null);
+                }
+                rb.trackedCount = 0;
+                GL32.glDeleteSync(rb.fence);
+                rb.fence = 0L;
+            } else if (waitStatus == GL32.GL_WAIT_FAILED) {
+                if (rb.trackedCount > 0) {
+                    java.util.Arrays.fill(rb.trackedCaches, 0, rb.trackedCount, null);
+                }
+                rb.trackedCount = 0;
+                GL32.glDeleteSync(rb.fence);
+                rb.fence = 0L;
+            }
+        }
+        if (rb.fence == 0L) {
+            long nowMs = System.currentTimeMillis();
+            if (nowMs - rb.lastIssueMs >= 250L) {
+                rb.lastIssueMs = nowMs;
+                int n = pending.size();
+                int dirty = 0;
+                for (int i = 0; i < n; i++) {
+                    ModeCache mc = pending.get(i).cache;
+                    if (mc.countsDirty && mc.cullValid && mc.ctlSsbo != -1) {
+                        dirty++;
+                    }
+                }
+                if (dirty > 0) {
+                    long neededBytes = (long) dirty * CTL_HEADER_WORDS * 4L;
+                    if (rb.stagingBytes < neededBytes) {
+                        long target = Math.max(neededBytes, Math.max(rb.stagingBytes * 2L, 4096L));
+                        long delta = target - rb.stagingBytes;
+                        synchronized (BakeVramPoolManager.class) {
+                            if (BakeVramPoolManager.getCacheBytes() + delta > cacheBudgetBytes()) {
+                                evictStaleCaches();
+                            }
+                            BakeVramPoolManager.adjustCacheBytes(delta);
+                        }
+                        asyncCountsStagingBytes += delta;
+                        if (rb.stagingSsbo == -1) {
+                            rb.stagingSsbo = GL15.glGenBuffers();
+                            GlDebugMarkers.labelBuffer(rb.stagingSsbo,
+                                    "HBM_AsyncCountsStaging_" + poolName(pool) + "_SSBO");
+                        }
+                        GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, rb.stagingSsbo);
+                        GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, target, GL15.GL_STREAM_READ);
+                        GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
+                        rb.stagingBytes = target;
+                    }
+                    if (rb.trackedCaches.length < dirty) {
+                        int newCap = Math.max(dirty, rb.trackedCaches.length * 2);
+                        rb.trackedCaches = new ModeCache[newCap];
+                        rb.trackedMaxInstances = new int[newCap];
+                        rb.trackedHiZ = new boolean[newCap];
+                    }
+                    GL42.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT | GL43.GL_BUFFER_UPDATE_BARRIER_BIT);
+                    int slot = 0;
+                    for (int i = 0; i < n; i++) {
+                        PendingDraw pd = pending.get(i);
+                        ModeCache mc = pd.cache;
+                        if (!mc.countsDirty || !mc.cullValid || mc.ctlSsbo == -1) {
+                            continue;
+                        }
+                        GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, mc.ctlSsbo);
+                        GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, rb.stagingSsbo);
+                        GL31.glCopyBufferSubData(GL31.GL_COPY_READ_BUFFER, GL31.GL_COPY_WRITE_BUFFER,
+                                0L, (long) slot * CTL_HEADER_WORDS * 4L, (long) CTL_HEADER_WORDS * 4L);
+                        rb.trackedCaches[slot] = mc;
+                        rb.trackedMaxInstances[slot] = pd.instanceCount;
+                        rb.trackedHiZ[slot] = mc.lastCullHiZ;
+                        mc.countsDirty = false;
+                        slot++;
+                    }
+                    GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, 0);
+                    GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
+                    rb.trackedCount = slot;
+                    if (slot > 0) {
+                        rb.fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void releaseAsyncReadback(AsyncCountReadback rb) {
+        if (rb.fence != 0L) {
+            GL32.glDeleteSync(rb.fence);
+            rb.fence = 0L;
+        }
+        if (rb.stagingSsbo != -1) {
+            GL15.glDeleteBuffers(rb.stagingSsbo);
+            rb.stagingSsbo = -1;
+        }
+        rb.stagingBytes = 0L;
+        java.util.Arrays.fill(rb.trackedCaches, null);
+        rb.trackedCount = 0;
+        rb.lastIssueMs = 0L;
+        org.lwjgl.system.MemoryUtil.memFree(rb.readBuf);
+        rb.readBuf = org.lwjgl.system.MemoryUtil.memAlloc(4096);
+    }
+
     private static boolean flushPoolGpuCounts(PassPool pool, int mode, ShaderInstance packShader,
                                               java.util.ArrayList<PendingDraw> pending) {
         if (!mdicEnabled() || !cullEnabled() || pending.isEmpty() || com.hbm_m.config.ModClothConfig.isDebugCullRender()) {
@@ -2088,17 +2537,18 @@ public final class NucleusGpuBaker {
                 return false;
             }
         }
-        // When F3 debug overlay or MDI dispatch logging is active, read back the
-        // 64-byte ctl headers so F3 shows real visible/occl-culled counts on GL 4.6.
-        // Throttled to 4 Hz: resolvePendingCounts is a CPU-GPU pipeline sync, and
-        // running it every frame stalled the render thread whenever F3 was open.
-        if (com.hbm_m.platform.RenderHooks.isDebugScreenVisible() || MdiRenderDiag.isDebugEnabled()) {
-            long nowMs = System.currentTimeMillis();
-            if (nowMs - LAST_COUNT_READBACK_MS[mode] >= 250L) {
-                LAST_COUNT_READBACK_MS[mode] = nowMs;
-                resolvePendingCounts(pending);
-            }
+        // When F3 debug overlay, MDI dispatch logging, or the render profiler is active,
+        // use non-blocking fence-synced async readback at 4 Hz so F3 and profiler runs
+        // report real visible/occl counts without stalling the render thread on synchronous
+        // glGetBufferSubData.
+        boolean prof = NucleusRenderProfiler.isRecording();
+        boolean debugActive = com.hbm_m.platform.RenderHooks.isDebugScreenVisible()
+                || MdiRenderDiag.isDebugEnabled()
+                || prof;
+        if (debugActive) {
+            pollAndIssueAsyncCountReadback(pool, pending);
         }
+        long profDrawT0 = prof ? System.nanoTime() : 0L;
         long instances = 0L;
         boolean anyRepaired = false;
         boolean copyBarrierIssued = false;
@@ -2124,11 +2574,18 @@ public final class NucleusGpuBaker {
             }
             // F3 bake-cull diagnostics recorded at flush time so Draws: and
             // Bake cull: totals always describe the same frame (never flicker).
+            boolean unknownCounts = mc.cullValid && mc.countsDirty;
             long vis = mc.cullValid ? mc.lastVisibleCount : pd.instanceCount;
             long occl = mc.cullValid ? mc.lastOccludedCount : 0L;
             recordBakeStats(mode, pd.instanceCount, vis, occl, mc.cullValid && mc.lastCullHiZ);
+            if (prof) {
+                NucleusRenderProfiler.recordBakeFlushInst(mode, pd.instanceCount,
+                        unknownCounts ? -1L : vis, unknownCounts ? -1L : occl);
+            }
             instances += vis;
-            mc.countsDirty = false;
+            if (!debugActive) {
+                mc.countsDirty = false;
+            }
         }
         if (anyRepaired) {
             GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, 0);
@@ -2147,21 +2604,23 @@ public final class NucleusGpuBaker {
         GL15.glBufferData(GL46.GL_PARAMETER_BUFFER, mdicCountBuf, GL15.GL_DYNAMIC_DRAW);
         GL15.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, pool.cmdSsbo);
         GlVaoSafety.bindVertexArray(pool.vao);
+        int extOutputSsbo = (pool == POOL_SHADOW_SHARED) ? POOL_MAIN.outputSsbo : pool.outputSsbo;
         if (mode == MODE_SHADOW || mode == MODE_MAIN) {
             // One bindIrisExtendedAttributes call for the WHOLE multi-draw: the
             // locations are pack-program-dependent and the pointers snapshot
             // GL_ARRAY_BUFFER, so the pool output is bound as the source first.
-            IrisBakeBridge.bindIrisExtendedAttributes(packShader, POOL_MAIN.outputSsbo, OUT_STRIDE_BYTES,
+            IrisBakeBridge.bindIrisExtendedAttributes(packShader, extOutputSsbo, OUT_STRIDE_BYTES,
                     OUT_OFF_MIDTEX, OUT_OFF_TANGENT, OUT_OFF_MIDBLOCK);
         }
         if (GlDebugMarkers.ENABLED && GlDebugMarkers.isActive()) {
             for (int i = 0; i < n; i++) {
                 PendingDraw pd = pending.get(i);
                 ModeCache mc = pd.cache;
+                int vBase = (pool == POOL_SHADOW_SHARED) ? pd.baked.vertBase[MODE_MAIN] : pd.baked.vertBase[mode];
                 GlDebugMarkers.insertMarker("SubDraw[" + i + "]: tag=" + pd.baked.debugTag()
                         + " inst=" + mc.lastVisibleCount
                         + " idxCount=" + (pd.baked.idxCount * (int) mc.lastVisibleCount)
-                        + " vertBase=" + pd.baked.vertBase[mode]
+                        + " vertBase=" + vBase
                         + " eboBase=" + pd.baked.eboWordBase[mode]
                         + " dirty=" + mc.dirtyCount + "/" + mc.recordCount
                         + " gen=" + pool.cmdGen);
@@ -2169,6 +2628,10 @@ public final class NucleusGpuBaker {
         }
         GL46.glMultiDrawElementsIndirectCount(GL11.GL_TRIANGLES, GL11.GL_UNSIGNED_INT,
                 0L, 0L, n, 0);
+        if (prof) {
+            NucleusRenderProfiler.recordBakeMdicUsed(mode);
+            NucleusRenderProfiler.recordBakeMultiDrawCpu(mode, (System.nanoTime() - profDrawT0) / 1000L);
+        }
         NucleusDebug.recordDraw(n, (int) instances,
                 mode == MODE_MAIN ? "GPU bake main" : "GPU bake shadow");
         bakeGlError(mode == MODE_MAIN ? "main multi-draw (gpu counts)"
@@ -2202,7 +2665,9 @@ public final class NucleusGpuBaker {
         if (flushPoolGpuCounts(pool, mode, packShader, pending)) {
             return pending.size();
         }
-        resolvePendingCounts(pending);
+        resolvePendingCounts(pending, mode);
+        boolean prof = NucleusRenderProfiler.isRecording();
+        long profDrawT0 = prof ? System.nanoTime() : 0L;
         int cmdBytesNeeded = pending.size() * INDIRECT_CMD_BYTES;
         if (pool.cmdCpu == null || pool.cmdCpu.capacity() < cmdBytesNeeded) {
             int cap = Math.max(cmdBytesNeeded,
@@ -2248,6 +2713,9 @@ public final class NucleusGpuBaker {
             long occl = cullEnabled() && mc.cullValid ? mc.lastOccludedCount : 0L;
             recordBakeStats(mode, pd.instanceCount, vis, occl,
                     cullEnabled() && mc.cullValid && mc.lastCullHiZ);
+            if (prof) {
+                NucleusRenderProfiler.recordBakeFlushInst(mode, pd.instanceCount, vis, occl);
+            }
             if (indexCount <= 0) {
                 if (com.hbm_m.config.ModClothConfig.isDebugCullRender() && mode == MODE_MAIN && mc.lastCulledCount > 0) {
                     int culledFirstIndex = pd.baked.eboWordBase[mode] + (int) mc.lastVisibleCount * pd.baked.idxCount;
@@ -2287,11 +2755,12 @@ public final class NucleusGpuBaker {
         // from on the GPU-count path.
         GL15.glBufferData(GL40.GL_DRAW_INDIRECT_BUFFER, buf, GL15.GL_DYNAMIC_DRAW);
         GlVaoSafety.bindVertexArray(pool.vao);
+        int extOutputSsbo = (pool == POOL_SHADOW_SHARED) ? POOL_MAIN.outputSsbo : pool.outputSsbo;
         if (mode == MODE_SHADOW || mode == MODE_MAIN) {
             // One bindIrisExtendedAttributes call for the WHOLE multi-draw: the
             // locations are pack-program-dependent and the pointers snapshot
             // GL_ARRAY_BUFFER, so the pool output is bound as the source first.
-            IrisBakeBridge.bindIrisExtendedAttributes(packShader, POOL_MAIN.outputSsbo, OUT_STRIDE_BYTES,
+            IrisBakeBridge.bindIrisExtendedAttributes(packShader, extOutputSsbo, OUT_STRIDE_BYTES,
                     OUT_OFF_MIDTEX, OUT_OFF_TANGENT, OUT_OFF_MIDBLOCK);
         }
         if (GlDebugMarkers.ENABLED && GlDebugMarkers.isActive()) {
@@ -2302,10 +2771,11 @@ public final class NucleusGpuBaker {
                 if (!mc.outputValid) continue;
                 int count = cullEnabled() ? (mc.cullValid ? (int) mc.lastVisibleCount : 0) : (mc.filled >= pd.instanceCount ? pd.instanceCount : 0);
                 if (count <= 0) continue;
+                int vBase = (pool == POOL_SHADOW_SHARED) ? pd.baked.vertBase[MODE_MAIN] : pd.baked.vertBase[mode];
                 GlDebugMarkers.insertMarker("SubDraw[" + cmdIdx + "]: tag=" + pd.baked.debugTag()
                         + " inst=" + count
                         + " idxCount=" + (pd.baked.idxCount * count)
-                        + " vertBase=" + pd.baked.vertBase[mode]
+                        + " vertBase=" + vBase
                         + " eboBase=" + pd.baked.eboWordBase[mode]
                         + " dirty=" + mc.dirtyCount + "/" + mc.recordCount
                         + " gen=" + pool.cmdGen);
@@ -2313,6 +2783,9 @@ public final class NucleusGpuBaker {
             }
         }
         GL43.glMultiDrawElementsIndirect(GL11.GL_TRIANGLES, GL11.GL_UNSIGNED_INT, 0L, commands, 0);
+        if (prof) {
+            NucleusRenderProfiler.recordBakeMultiDrawCpu(mode, (System.nanoTime() - profDrawT0) / 1000L);
+        }
         NucleusDebug.recordDraw(commands, instances,
                 mode == MODE_MAIN ? "GPU bake main" : "GPU bake shadow");
         bakeGlError(mode == MODE_MAIN ? "main multi-draw" : "shadow multi-draw");
@@ -2328,7 +2801,7 @@ public final class NucleusGpuBaker {
      * the queued compute writes visible to the copy), then the whole batch is
      * read back with a single glGetBufferSubData.
      */
-    private static void resolvePendingCounts(java.util.ArrayList<PendingDraw> pending) {
+    private static void resolvePendingCounts(java.util.ArrayList<PendingDraw> pending, int mode) {
         int dirty = 0;
         for (int i = 0; i < pending.size(); i++) {
             PendingDraw pd = pending.get(i);
@@ -2339,6 +2812,8 @@ public final class NucleusGpuBaker {
         if (dirty == 0) {
             return;
         }
+        boolean prof = NucleusRenderProfiler.isRecording();
+        long profReadT0 = prof ? System.nanoTime() : 0L;
         long neededBytes = (long) dirty * CTL_HEADER_WORDS * 4L;
         if (countsStagingBytes < neededBytes) {
             long target = Math.max(neededBytes, Math.max(countsStagingBytes * 2, 4096L));
@@ -2436,6 +2911,9 @@ public final class NucleusGpuBaker {
         }
         ctlBatchReadback.clear();
         ctlBatchReadback.limit(ctlBatchReadback.capacity());
+        if (prof) {
+            NucleusRenderProfiler.recordBakeReadback(mode, (System.nanoTime() - profReadT0) / 1000L);
+        }
     }
 
     /**
@@ -2541,7 +3019,10 @@ public final class NucleusGpuBaker {
                 System.arraycopy(planes, 0, LAST_MAIN_PLANES, 0, 24);
                 LAST_MAIN_CLIP_MAT.set(worldToClip);
                 lastMainViewValid = true;
-                long frustumStamp = IrisBakeBridge.stampPlanes(planes);
+                float staticMaxDistSq = RenderDistanceHelper.gpuStaticMaxDistSq();
+                float animMaxDistSq = RenderDistanceHelper.gpuAnimMaxDistSq();
+                long frustumStamp = mixDistanceCullStamp(IrisBakeBridge.stampPlanes(planes),
+                        first.relCamX, first.relCamY, first.relCamZ, staticMaxDistSq, animMaxDistSq);
 
                 if (hasBoneMatrices) {
                     ensureBoneBuffer();
@@ -2555,7 +3036,8 @@ public final class NucleusGpuBaker {
                     }
                     try {
                         success = bakeEntry(item.baked, item.records, item.count, MODE_MAIN,
-                                planes, frustumStamp, worldToClip, item.mutationEpoch);
+                                planes, frustumStamp, worldToClip, item.mutationEpoch,
+                                first.relCamX, first.relCamY, first.relCamZ, staticMaxDistSq, animMaxDistSq);
                     } finally {
                         if (GlDebugMarkers.ENABLED) {
                             GlDebugMarkers.popGroup();
@@ -2564,6 +3046,8 @@ public final class NucleusGpuBaker {
                     if (success) {
                         item.baked.mesh.noteBakeSuccess();
                         PENDING_MAIN.add(new PendingDraw(item.baked, item.baked.main, item.count));
+                    } else {
+                        NucleusRenderProfiler.recordBakeFailedEntry(MODE_MAIN);
                     }
                 }
             }
@@ -2595,9 +3079,16 @@ public final class NucleusGpuBaker {
                 if (GlDebugMarkers.ENABLED) {
                     GlDebugMarkers.pushGroup("HBM_PresentMainBatch");
                 }
+                boolean profMainDraw = NucleusRenderProfiler.isRecording();
+                if (profMainDraw) {
+                    NucleusRenderProfiler.beginGpuScope(NucleusRenderProfiler.GpuScope.GPU_MAIN_DRAW);
+                }
                 try {
                     flushPool(POOL_MAIN, MODE_MAIN, packShader, PENDING_MAIN);
                 } finally {
+                    if (profMainDraw) {
+                        NucleusRenderProfiler.endGpuScope(NucleusRenderProfiler.GpuScope.GPU_MAIN_DRAW);
+                    }
                     if (GlDebugMarkers.ENABLED) {
                         GlDebugMarkers.popGroup();
                     }
@@ -2657,6 +3148,7 @@ public final class NucleusGpuBaker {
                 }
                 if (cacheAllocated(bm.shadow) && now - bm.shadow.lastUseFrame > LRU_FRAME_LIMIT) {
                     freeModeCache(bm.shadow);
+                    NucleusRenderProfiler.recordLruEviction(MODE_SHADOW);
                     shadowChanged = true;
                 } else if (cacheAllocated(bm.shadow) && bm.shadow.recordCount > 0
                         && (bm.shadow.outInstances > 256 || bm.shadow.eboInstances > 256)
@@ -2668,6 +3160,7 @@ public final class NucleusGpuBaker {
                 }
                 if (cacheAllocated(bm.main) && now - bm.main.lastUseFrame > LRU_FRAME_LIMIT) {
                     freeModeCache(bm.main);
+                    NucleusRenderProfiler.recordLruEviction(MODE_MAIN);
                     mainChanged = true;
                 } else if (cacheAllocated(bm.main) && bm.main.recordCount > 0
                         && (bm.main.outInstances > 256 || bm.main.eboInstances > 256)
@@ -3024,11 +3517,16 @@ public final class NucleusGpuBaker {
         // (cacheBytes was reset to 0 above).
         releasePool(POOL_MAIN);
         releasePool(POOL_SHADOW);
+        releasePool(POOL_SHADOW_SHARED);
         if (countsStagingSsbo != -1) {
             GL15.glDeleteBuffers(countsStagingSsbo);
             countsStagingSsbo = -1;
             countsStagingBytes = 0;
         }
+        releaseAsyncReadback(ASYNC_READBACK_MAIN);
+        releaseAsyncReadback(ASYNC_READBACK_SHADOW);
+        releaseAsyncReadback(ASYNC_READBACK_SHADOW_SHARED);
+        asyncCountsStagingBytes = 0L;
         // Untracked memAlloc readback scratch (GC never reclaims it): free and
         // re-create so the statics stay non-null for the next session (fresh
         // context, fresh backing memory; the old sizes are the initial ones).
@@ -3039,6 +3537,7 @@ public final class NucleusGpuBaker {
         MAIN_BAKE_QUEUE.clear();
         PENDING_MAIN.clear();
         PENDING_SHADOW.clear();
+        PENDING_SHADOW_SHARED.clear();
         // Session-wide diagnostic sets (identity hash codes of renderers/mode
         // caches): dead after a teardown, grew unbounded for the whole session
         // until now - covers the lifecycle hook and this crash path alike.
@@ -3068,8 +3567,6 @@ public final class NucleusGpuBaker {
             hiZViewWidth = 0;
             hiZViewHeight = 0;
             lastMainViewValid = false;
-            LAST_COUNT_READBACK_MS[0] = 0L;
-            LAST_COUNT_READBACK_MS[1] = 0L;
             bakeMainFrame = -1L;
             bakeMainTotal = 0L;
             bakeMainVisible = 0L;

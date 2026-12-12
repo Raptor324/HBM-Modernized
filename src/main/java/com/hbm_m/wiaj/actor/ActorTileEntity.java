@@ -41,6 +41,11 @@ public class ActorTileEntity extends ActorBase {
 	 */
 	static final float SMOOTH_DRIFT = 0.1F;
 
+	/** The renderer bridge - the layout verifier reads the machine description from it. */
+	public ITileActorRenderer getRenderer() {
+		return this.renderer;
+	}
+
 	public ActorTileEntity(ITileActorRenderer renderer) {
 		this.renderer = renderer;
 	}

@@ -12,6 +12,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 public class DeathEffect extends HbmEffect {
 
     public DeathEffect() {
-        super(MobEffectCategory.BENEFICIAL, 0x111111, 4, 1);
+        super(MobEffectCategory.HARMFUL, 0x111111, 4, 1);
     }
 }

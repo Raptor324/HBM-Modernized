@@ -59,7 +59,7 @@ public class CanneryRbmkBasics extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(15, 9, 15);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE 0: Fuel column and 4 neutron beams (5-block range)

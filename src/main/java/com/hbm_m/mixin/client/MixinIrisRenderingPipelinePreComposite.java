@@ -38,6 +38,8 @@ public class MixinIrisRenderingPipelinePreComposite {
     @Inject(method = "finalizeLevelRendering", at = @At("HEAD"), remap = false, expect = 0, require = 0)
     private void hbm$headCaptureFrameMatrices(CallbackInfo ci) {
         com.hbm_m.client.render.shader.RawScreenSpaceLight.captureFrameMatrices();
+        com.hbm_m.client.render.shader.RawHeadlampLight.captureFrameMatrices();
+        com.hbm_m.client.render.shader.RawThermalVision.captureFrameMatrices();
         com.hbm_m.client.render.shader.PackAdditiveQueue.captureFrameMatrices();
     }
 
@@ -48,7 +50,23 @@ public class MixinIrisRenderingPipelinePreComposite {
             com.hbm_m.main.MainRegistry.LOGGER.info(
                     "MixinIrisRenderingPipelinePreComposite: injection fired (finalizeLevelRendering TAIL, main RT)");
         }
-        com.hbm_m.client.render.shader.PackAdditiveQueue.drainAndClear();
-        com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+        boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+        long profT0 = prof ? System.nanoTime() : 0L;
+        if (prof) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_POST_COMPOSITE);
+        }
+        try {
+            com.hbm_m.client.render.shader.PackAdditiveQueue.drainAndClear();
+            com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+            com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
+            com.hbm_m.client.render.shader.RawThermalVision.drawIfReady();
+        } finally {
+            if (prof) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_POST_COMPOSITE);
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordPostCompositeUs((System.nanoTime() - profT0) / 1000L);
+            }
+        }
     }
 }

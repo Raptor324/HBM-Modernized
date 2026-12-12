@@ -155,17 +155,22 @@ public final class NMeshPartBakedModel implements BakedModel {
     }
 
     /**
-     * Copy with smooth per-vertex shading enabled. Used by part loaders that bake through the
-     * legacy constructor (shade = true) but read a "smooth_shade" JSON key: the per-quad shade
-     * flag is dropped together with the change (it would double-darken).
+     * Copy with smooth per-vertex shading enabled and ambient occlusion disabled.
      */
     public NMeshPartBakedModel withSmoothShade() {
-        if (this.smoothShade) {
+        return withShading(true, false);
+    }
+
+    /**
+     * Copy with explicit smooth-shading and ambient-occlusion flags.
+     */
+    public NMeshPartBakedModel withShading(boolean smoothShade, boolean ambientOcclusion) {
+        if (this.smoothShade == smoothShade && this.ambientOcclusion == ambientOcclusion) {
             return this;
         }
         return new NMeshPartBakedModel(subMeshes, flipV, rootTransform, transforms,
                 shade, ambientOcclusion, cullFaces, tintIndex, blockRenderType, itemRenderType,
-                emissiveAmbient, true, true);
+                emissiveAmbient, smoothShade, true);
     }
 
     /**

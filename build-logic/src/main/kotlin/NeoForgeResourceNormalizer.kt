@@ -76,77 +76,7 @@ fun Project.registerNeoForgeResourceNormalizer() {
 				}
 			}
 
-			// 3. Ссылки на теги внутри JSON: forge: -> c:
-			dataDir.walkTopDown().filter { it.isFile && it.extension == "json" }.forEach { file ->
-				val text = file.readText()
-				if (!text.contains("forge:")) return@forEach
-				val out = text.replace("\"#forge:", "\"#c:").replace("\"forge:", "\"c:")
-					.replace("\"c:glass\"", "\"c:glass_blocks\"").replace("\"#c:glass\"", "\"#c:glass_blocks\"")
-				if (out != text) file.writeText(out)
-			}
-
-			// 4. Ремап silk-touch предикатов в loot_table
-			val lootRoots = dataDir.listFiles()!!.mapNotNull { File(it, "loot_table").takeIf(File::isDirectory) }
-			val slurper = JsonSlurper()
-			lootRoots.forEach { root ->
-				root.walkTopDown().filter { it.isFile && it.extension == "json" }.forEach { file ->
-					val text = file.readText()
-					if (!text.contains("minecraft:match_tool")) return@forEach
-					val tree = slurper.parseText(text)
-					@Suppress("UNCHECKED_CAST")
-					fun fixPredicate(predicate: MutableMap<String, Any>) {
-						val ench = predicate.remove("enchantments") as? List<Any> ?: return
-						val converted = ench.map { e ->
-							val m = e as MutableMap<String, Any>
-							val out = linkedMapOf<String, Any>()
-							m["enchantment"]?.let { out["enchantments"] = it }
-							m["levels"]?.let { out["levels"] = it }
-							out
-						}
-						predicate["predicates"] = linkedMapOf("minecraft:enchantments" to converted)
-					}
-					@Suppress("UNCHECKED_CAST")
-					fun walk(node: Any?) {
-						when (node) {
-							is MutableMap<*, *> -> {
-								if (node["condition"] == "minecraft:match_tool") {
-									(node["predicate"] as? MutableMap<String, Any>)?.let { fixPredicate(it) }
-								}
-								node.values.forEach { walk(it) }
-							}
-							is MutableList<*> -> node.forEach { walk(it) }
-						}
-					}
-					walk(tree)
-					file.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(tree)))
-				}
-			}
-
-			// 5. Нормализация ванильных рецептов ("item" -> "id")
-			val recipeRoots = dataDir.listFiles()!!.mapNotNull { File(it, "recipe").takeIf(File::isDirectory) }
-			recipeRoots.forEach { root ->
-				root.walkTopDown().filter { it.isFile && it.extension == "json" }.forEach { file ->
-					val tree = slurper.parse(file) as? Map<*, *> ?: return@forEach
-					val type = tree["type"] as? String ?: return@forEach
-					if (!type.startsWith("minecraft:") && type != "hbm_m:container_upgrade") return@forEach
-					val result = tree["result"]
-					val normalized: Any? = when (result) {
-						is String -> mapOf("id" to result)
-						is Map<*, *> ->
-							if (result.containsKey("item") && !result.containsKey("id"))
-								result.entries.associate { (k, v) -> if (k == "item") "id" to v else k to v }
-							else null
-						else -> null
-					}
-					if (normalized != null) {
-						val copy = tree.toMutableMap()
-						copy["result"] = normalized
-						file.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(copy)))
-					}
-				}
-			}
-
-			// 6. Удаление устаревших лут-таблиц батарей/конденсаторов/графита с copy_nbt
+			// 3. Удаление устаревших лут-таблиц батарей/конденсаторов/графита с copy_nbt
 			listOf("loot_table", "loot_tables").forEach { dirName ->
 				File(File(dataDir, "hbm_m"), dirName).walkTopDown()
 					.filter {
@@ -158,19 +88,75 @@ fun Project.registerNeoForgeResourceNormalizer() {
 					.forEach { it.delete() }
 			}
 
-			// 7. set_nbt -> set_custom_data и grass -> short_grass
+			// 4. Однопроходная нормализация JSON в dataDir
+			val slurper = JsonSlurper()
+			@Suppress("UNCHECKED_CAST")
+			fun fixPredicate(predicate: MutableMap<String, Any>) {
+				val ench = predicate.remove("enchantments") as? List<Any> ?: return
+				val converted = ench.map { e ->
+					val m = e as MutableMap<String, Any>
+					val out = linkedMapOf<String, Any>()
+					m["enchantment"]?.let { out["enchantments"] = it }
+					m["levels"]?.let { out["levels"] = it }
+					out
+				}
+				predicate["predicates"] = linkedMapOf("minecraft:enchantments" to converted)
+			}
+			@Suppress("UNCHECKED_CAST")
+			fun walkLoot(node: Any?) {
+				when (node) {
+					is MutableMap<*, *> -> {
+						if (node["condition"] == "minecraft:match_tool") {
+							(node["predicate"] as? MutableMap<String, Any>)?.let { fixPredicate(it) }
+						}
+						node.values.forEach { walkLoot(it) }
+					}
+					is MutableList<*> -> node.forEach { walkLoot(it) }
+				}
+			}
+
 			dataDir.walkTopDown().filter { it.isFile && it.extension == "json" }.forEach { file ->
-				var text = file.readText()
-				var changed = false
+				val original = file.readText()
+				var text = original
+				val rel = file.relativeTo(dataDir).path.replace('\\', '/')
+
+				if (text.contains("forge:")) {
+					text = text.replace("\"#forge:", "\"#c:").replace("\"forge:", "\"c:")
+						.replace("\"c:glass\"", "\"c:glass_blocks\"").replace("\"#c:glass\"", "\"#c:glass_blocks\"")
+				}
 				if (text.contains("\"minecraft:set_nbt\"")) {
 					text = text.replace("\"minecraft:set_nbt\"", "\"minecraft:set_custom_data\"")
-					changed = true
 				}
 				if (text.contains("\"minecraft:grass\"")) {
 					text = text.replace("\"minecraft:grass\"", "\"minecraft:short_grass\"")
-					changed = true
 				}
-				if (changed) file.writeText(text)
+
+				if (rel.contains("/loot_table/") && text.contains("minecraft:match_tool") && text.contains("\"enchantments\"")) {
+					val tree = slurper.parseText(text)
+					walkLoot(tree)
+					text = JsonOutput.prettyPrint(JsonOutput.toJson(tree))
+				} else if (rel.contains("/recipe/") && (text.contains("\"minecraft:") || text.contains("\"hbm_m:container_upgrade\"")) && text.contains("\"result\"")) {
+					val tree = slurper.parseText(text) as? Map<*, *>
+					val type = tree?.get("type") as? String
+					if (tree != null && type != null && (type.startsWith("minecraft:") || type == "hbm_m:container_upgrade")) {
+						val result = tree["result"]
+						val normalized: Any? = when (result) {
+							is String -> mapOf("id" to result)
+							is Map<*, *> ->
+								if (result.containsKey("item") && !result.containsKey("id"))
+									result.entries.associate { (k, v) -> if (k == "item") "id" to v else k to v }
+								else null
+							else -> null
+						}
+						if (normalized != null) {
+							val copy = tree.toMutableMap()
+							copy["result"] = normalized
+							text = JsonOutput.prettyPrint(JsonOutput.toJson(copy))
+						}
+					}
+				}
+
+				if (text != original) file.writeText(text)
 			}
 
 			// 8. Нормализация ассетов под NeoForge 1.21.1 (separate_transforms / neoforge_data)

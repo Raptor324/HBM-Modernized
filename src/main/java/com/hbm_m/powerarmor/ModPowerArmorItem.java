@@ -19,24 +19,14 @@ import com.hbm_m.radiation.PlayerHandler;
 import com.hbm_m.sound.ModSounds;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import com.hbm_m.item.tools_and_armor.ModArmorMaterials;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import com.hbm_m.platform.MobHooks;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 //? if forge {
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.fml.common.Mod;
 //?}
 
 public class ModPowerArmorItem extends ModArmorFSBPowered {
@@ -70,15 +60,9 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
         }
     }
 
-    // Отключаем ванильную защиту
     @Override
-    public int getDefense() {
-        return 0; // Отключаем ванильные Armor Points
-    }
-
-    @Override
-    public float getToughness() {
-        return 0.0f; // Отключаем ванильную Toughness
+    public boolean isObjArmor() {
+        return true;
     }
 
     public PowerArmorSpecs getSpecs() {
@@ -126,7 +110,9 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
 
         if (itemPath.endsWith("_helmet")) return itemPath.substring(0, itemPath.length() - "_helmet".length());
         if (itemPath.endsWith("_chestplate")) return itemPath.substring(0, itemPath.length() - "_chestplate".length());
+        if (itemPath.endsWith("_plate")) return itemPath.substring(0, itemPath.length() - "_plate".length());
         if (itemPath.endsWith("_leggings")) return itemPath.substring(0, itemPath.length() - "_leggings".length());
+        if (itemPath.endsWith("_legs")) return itemPath.substring(0, itemPath.length() - "_legs".length());
         if (itemPath.endsWith("_boots")) return itemPath.substring(0, itemPath.length() - "_boots".length());
 
         // Fallback: treat the whole path as a "prefix" if it doesn't match a known armor naming scheme.
@@ -140,225 +126,6 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
         ArmorClientExtensions.acceptForge3dArmor(consumer, ModPowerArmorItem.this::renderHelmetOverlay);
     }
     //?}
-
-    //? if forge {
-    @Override
-    public net.minecraft.sounds.SoundEvent getEquipSound() {
-        return net.minecraft.sounds.SoundEvents.EMPTY;
-    }
-    //?} elif neoforge {
-    /*@Override
-    public net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> getEquipSound() {
-        return net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvents.EMPTY);
-    }
-    *///?}
-
-    /**
-     * Переопределяем методы для корректного отображения энергии в тултипе с учетом модификаторов
-     */
-    @Override
-    public boolean isBarVisible(ItemStack stack) {
-        return true; // Показываем полоску энергии
-    }
-
-    @Override
-    public int getBarWidth(ItemStack stack) {
-        long currentEnergy = getCharge(stack);
-        long maxEnergy = getMaxCharge(stack);
-        if (maxEnergy <= 0) return 0;
-        return (int) Math.round(13.0 - (1.0 - (double) currentEnergy / maxEnergy) * 13.0);
-    }
-
-    @Override
-    public int getBarColor(ItemStack stack) {
-        long currentEnergy = getCharge(stack);
-        long maxEnergy = getMaxCharge(stack);
-        if (maxEnergy <= 0) return 0xFFFFFF;
-        double ratio = (double) currentEnergy / maxEnergy;
-        if (ratio >= 0.5) {
-            // Зеленый для высокой энергии
-            return 0x00FF00;
-        } else if (ratio >= 0.25) {
-            // Желтый для средней энергии
-            return 0xFFFF00;
-        } else {
-            // Красный для низкой энергии
-            return 0xFF0000;
-        }
-    }
-
-    //? if forge {
-    @Override
-    public void onArmorTick(ItemStack stack, Level world, Player player) {
-        if (world.isClientSide()) return; // Клиентские эффекты обрабатываются отдельно
-
-        if (this.getType() == Type.CHESTPLATE && hasFSBArmor(player)) {
-            long energy = getCharge(stack);
-
-            if (energy > 0) {
-                applyPassiveEffects(player, specs.passiveEffects);
-            } else {
-                removePassiveEffects(player, specs.passiveEffects);
-            }
-
-            handlePowerArmorGeiger(stack, world, player);
-        }
-
-        super.onArmorTick(stack, world, player);
-    }
-    //?} else {
-    /*@Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int slotId, boolean selected) {
-        super.inventoryTick(stack, world, entity, slotId, selected);
-        if (world.isClientSide()) return;
-        if (!(entity instanceof Player player)) return;
-        if (this.getType() != Type.CHESTPLATE || player.getItemBySlot(EquipmentSlot.CHEST) != stack) return;
-        if (!hasFSBArmor(player)) return;
-
-        long energy = getCharge(stack);
-        if (energy > 0) {
-            applyPassiveEffects(player, specs.passiveEffects);
-        } else {
-            removePassiveEffects(player, specs.passiveEffects);
-        }
-        handlePowerArmorGeiger(stack, world, player);
-    }
-    *///?}
-
-    private void applyPassiveEffects(Player player, List<MobEffectInstance> effects) {
-        for (var effect : effects) {
-            MobEffectInstance current = player.getEffect(effect.getEffect());
-            // Применяем эффект ТОЛЬКО если:
-            // 1) Его нет у игрока ИЛИ
-            // 2) Его длительность < 20 тиков (чтобы избежать мерцания при обновлении)
-            if (current == null || current.getDuration() < 20) {
-                int duration = Math.max(40, effect.getDuration()); // Минимум 2 секунды
-                player.addEffect(new MobEffectInstance(
-                    effect.getEffect(),
-                    duration,
-                    effect.getAmplifier(),
-                    effect.isAmbient(),
-                    effect.isVisible(),
-                    true // showParticles
-                ));
-            }
-        }
-    }
-    
-    private void removePassiveEffects(Player player, List<MobEffectInstance> effects) {
-        for (var effect : effects) {
-            player.removeEffect(effect.getEffect());
-        }
-    }
-
-    public boolean isDamageable(ItemStack stack) {
-        return false; // Силовая броня не изнашивается ванильным способом
-    }
-
-    public int getMaxDamage(ItemStack stack) {
-        return 0; // Нулевая прочность = отключение ванильной системы
-    }
-
-    private void handlePowerArmorGeiger(ItemStack stack, Level world, Player player) {
-        if (!specs.hasGeigerSound) return;
-        if (!hasFSBArmor(player)) return;
-        
-        // Оптимизированная проверка гейгера (кэширование + редкие обновления)
-        if (hasExternalGeigerDeviceCached(player)) return;
-        
-        // Таймер на игроке (НЕ на классе предмета!)
-        CompoundTag data = MobHooks.getPersistentData(player);
-        int counter = data.getInt("hbm_power_armor_geiger_tick");
-        counter++;
-        
-        final int SOUND_INTERVAL_TICKS = 5;
-        if (counter >= SOUND_INTERVAL_TICKS) {
-            counter = 0;
-            if (player instanceof ServerPlayer serverPlayer) {
-                playArmorGeigerSound(serverPlayer);
-            }
-        }
-        
-        data.putInt("hbm_power_armor_geiger_tick", counter);
-    }
-
-    private boolean hasExternalGeigerDeviceCached(Player player) {
-        CompoundTag data = MobHooks.getPersistentData(player);
-        long currentTick = player.level().getGameTime();
-        long lastCheckTick = data.getLong(TAG_GEIGER_CHECK_TICK);
-        
-        // Проверяем устройство не чаще 1 раза в 20 тиков (~1 секунда)
-        if (currentTick - lastCheckTick > 20) {
-            boolean hasDevice = playerHasGeigerDevice(player);
-            data.putBoolean(TAG_HAS_GEIGER_DEVICE, hasDevice);
-            // putLong to match the getLong above: with putInt the cast went negative once gameTime
-            // passed Integer.MAX_VALUE, disabling the cache permanently.
-            data.putLong(TAG_GEIGER_CHECK_TICK, currentTick);
-            return hasDevice;
-        }
-        
-        // Возвращаем кэшированное значение
-        return data.getBoolean(TAG_HAS_GEIGER_DEVICE);
-    }
-
-    private boolean playerHasGeigerDevice(Player player) {
-        return player.getInventory().contains(ModItems.GEIGER_COUNTER.get().getDefaultInstance()) ||
-               player.getInventory().contains(ModItems.DOSIMETER.get().getDefaultInstance());
-    }
-
-    private void playArmorGeigerSound(ServerPlayer player) {
-        if (!ModClothConfig.get().enableRadiation) return;
-        
-        // Measure radiation like the geiger counter does
-        float chunkRad = ChunkRadiationManager.getRadiation(
-                player.level(),
-                player.getBlockX(),
-                (int) Math.floor(player.getY() + player.getBbHeight() * 0.5),
-                player.getBlockZ()
-        );
-        float invRad = PlayerHandler.getInventoryRadiation(player);
-        float totalEnvironmentRads = chunkRad + invRad;
-        
-        if (ModClothConfig.get().enableDebugLogging) {
-            MainRegistry.LOGGER.debug("PowerArmorGeiger: chunkRad = {}, invRad = {}, totalEnvironmentRads = {}",
-                    chunkRad, invRad, totalEnvironmentRads);
-        }
-        
-        int soundIndex = 0;
-        List<Integer> soundOptions = new ArrayList<>();
-        if (totalEnvironmentRads > 0) {
-            if (totalEnvironmentRads < 10) soundOptions.add(1);
-            if (totalEnvironmentRads > 5 && totalEnvironmentRads < 15) soundOptions.add(2);
-            if (totalEnvironmentRads > 10 && totalEnvironmentRads < 20) soundOptions.add(3);
-            if (totalEnvironmentRads > 15 && totalEnvironmentRads < 25) soundOptions.add(4);
-            if (totalEnvironmentRads > 20 && totalEnvironmentRads < 30) soundOptions.add(5);
-            if (totalEnvironmentRads > 25) soundOptions.add(6);
-            if (!soundOptions.isEmpty()) {
-                soundIndex = soundOptions.get(RANDOM.nextInt(soundOptions.size()));
-            }
-        } else if (RANDOM.nextInt(50) == 0) {
-            soundIndex = 1; // Rare background click
-        }
-        
-        Optional<SoundEvent> sound = switch (soundIndex) {
-            case 1 -> Optional.of(ModSounds.GEIGER_1.get());
-            case 2 -> Optional.of(ModSounds.GEIGER_2.get());
-            case 3 -> Optional.of(ModSounds.GEIGER_3.get());
-            case 4 -> Optional.of(ModSounds.GEIGER_4.get());
-            case 5 -> Optional.of(ModSounds.GEIGER_5.get());
-            case 6 -> Optional.of(ModSounds.GEIGER_6.get());
-            default -> Optional.empty();
-        };
-        sound.ifPresent(soundEvent -> {
-            ResourceLocation soundLocation = soundEvent.getLocation();
-            com.hbm_m.network.sounds.GeigerSoundPacket.sendTo(
-                    (ServerPlayer) player,
-                    soundLocation,
-                    0.4F,
-                    1.0F
-            );
-        });
-    }
 
     public static boolean hasFullSet(Player player) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
@@ -414,20 +181,4 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
         return specs.resRadiation;
     }
 
-    //? if forge {
-    @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID)
-    public static class PowerArmorSoundHandler {
-        @SubscribeEvent
-        public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
-            if (event.getEntity().level().isClientSide) return; // Только сервер
-            if (event.getFrom().getItem() == event.getTo().getItem()) return; // Игнорируем смену NBT
-
-            // Если надели или сняли нашу броню
-            if (event.getTo().getItem() instanceof ModPowerArmorItem ||
-                event.getFrom().getItem() instanceof ModPowerArmorItem) {
-                event.getEntity().playSound(SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 1.0F);
-            }
-        }
-    }
-    //?}
 }

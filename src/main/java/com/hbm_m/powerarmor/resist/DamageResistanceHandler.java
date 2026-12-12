@@ -188,15 +188,13 @@ public class DamageResistanceHandler {
                 .addCategory(CATEGORY_FIRE, 0.5F, 0.35F)
                 .addCategory(CATEGORY_EXPLOSION, 5F, 0.25F)
                 .addExact("fall", 0F, 1F)
-                .setOther(0F, 0.1F)
-                .setDeflectArrows(true));  // ← T-51 отражает стрелы
+                .setOther(0F, 0.1F));
         registerSet(i(ModItems.AJR_HELMET), i(ModItems.AJR_PLATE), i(ModItems.AJR_LEGS), i(ModItems.AJR_BOOTS), new ResistanceStats()
                 .addCategory(CATEGORY_PHYSICAL, 4F, 0.15F)
                 .addCategory(CATEGORY_FIRE, 0.5F, 0.35F)
                 .addCategory(CATEGORY_EXPLOSION, 7.5F, 0.25F)
                 .addExact("fall", 0F, 1F)
-                .setOther(0F, 0.15F)
-                .setDeflectArrows(true));  // ← AJR тоже отражает стрелы
+                .setOther(0F, 0.15F));
         registerSet(i(ModItems.AJRO_HELMET), i(ModItems.AJRO_PLATE), i(ModItems.AJRO_LEGS), i(ModItems.AJRO_BOOTS), new ResistanceStats()
                 .addCategory(CATEGORY_PHYSICAL, 4F, 0.15F)
                 .addCategory(CATEGORY_FIRE, 0.5F, 0.35F)
@@ -204,12 +202,12 @@ public class DamageResistanceHandler {
                 .addExact("fall", 0F, 1F)
                 .setOther(0F, 0.15F));
         registerSet(i(ModItems.RPA_HELMET), i(ModItems.RPA_PLATE), i(ModItems.RPA_LEGS), i(ModItems.RPA_BOOTS), new ResistanceStats()
-                .addCategory(CATEGORY_PHYSICAL, 25F, 0.65F)
-                .addCategory(CATEGORY_FIRE, 10F, 0.9F)
+                .addCategory(CATEGORY_PHYSICAL, 50F, 0.75F)
+                .addCategory(CATEGORY_FIRE, 25F, 0.9F)
                 .addCategory(CATEGORY_EXPLOSION, 15F, 0.25F)
-                .addCategory(CATEGORY_ENERGY, 25F, 0.75F)
+                .addCategory(CATEGORY_ENERGY, 30F, 0.8F)
                 .addExact("fall", 0F, 1F)
-                .setOther(15F, 0.3F));
+                .setOther(15F, 0.45F));
         registerSet(i(ModItems.NCRPA_HELMET), i(ModItems.NCRPA_PLATE), i(ModItems.NCRPA_LEGS), i(ModItems.NCRPA_BOOTS), new ResistanceStats()
                 .addCategory(CATEGORY_PHYSICAL, 25F, 0.65F)
                 .addCategory(CATEGORY_FIRE, 10F, 0.9F)
@@ -658,7 +656,7 @@ public class DamageResistanceHandler {
         }
 
         public Resistance getResistance(DamageSource source) {
-            Resistance exact = exactResistances.get(source.is(ModDamageTypes.LASER) ? "laser" : source.is(ModDamageTypes.MICROWAVE) ? "microwave" : source.getMsgId().toLowerCase());
+            Resistance exact = exactResistances.get(source.is(ModDamageTypes.LASER) ? "laser" : source.is(ModDamageTypes.MICROWAVE) ? "microwave" : source.getMsgId().toLowerCase(java.util.Locale.US));
             if (exact != null) return exact;
             Resistance category = categoryResistances.get(typeToCategory(source));
             if (category != null) return category;

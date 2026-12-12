@@ -130,7 +130,7 @@ public final class ModWorldGenProvider {
 
         // --- ресурсные скопления (resource_*) ---
         ore(ctx, "resource_asbestos", stone, deepslate, ModBlocks.RESOURCE_ASBESTOS.get(), null, 5);
-        ore(ctx, "resource_bauxite", stone, deepslate, ModBlocks.RESOURCE_BAUXITE.get(), null, 40);
+        ore(ctx, "resource_bauxite", stone, deepslate, ModBlocks.STONE_RESOURCE_BAUXITE.get(), null, 40);
         ore(ctx, "resource_hematite", stone, deepslate, ModBlocks.RESOURCE_HEMATITE.get(), null, 60);
         ore(ctx, "resource_limestone", stone, deepslate, ModBlocks.RESOURCE_LIMESTONE.get(), null, 20);
         ore(ctx, "resource_malachite", stone, deepslate, ModBlocks.RESOURCE_MALACHITE.get(), null, 40);

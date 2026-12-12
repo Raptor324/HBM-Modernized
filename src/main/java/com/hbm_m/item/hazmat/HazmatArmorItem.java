@@ -50,29 +50,6 @@ public class HazmatArmorItem extends ArmorItem implements ITooltipProvider {
 
     @Override
     public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        // Классы опасностей - как в оригинальном глобальном хуке: список по Shift.
-        java.util.Set<HazardClass> protection = ArmorRegistry.getProtection(stack.getItem());
-        if (!protection.isEmpty()) {
-            if (com.hbm_m.util.StandardInfo.isShiftDown()) {
-                tooltip.add(Component.translatable("hazard.prot").withStyle(ChatFormatting.GREEN));
-                for (HazardClass clazz : protection) {
-                    tooltip.add(Component.literal("  ")
-                            .append(Component.translatable(clazz.translationKey))
-                            .withStyle(ChatFormatting.YELLOW));
-                }
-            } else {
-                tooltip.add(Component.translatable("tooltip.hbm_m.hold_shift_for_details")
-                        .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-            }
-        }
-
-        // Оригинальный глобальный хук печатает коэффициент сопротивления для любой вещи из HazmatRegistry.
-        double resistance = HazmatRegistry.getResistance(stack);
-        if (resistance > 0) {
-            tooltip.add(Component.translatable("trait.hbm_m.rad_resistance", resistance)
-                    .withStyle(ChatFormatting.YELLOW));
-        }
-
         tooltip.add(Component.translatable("tooltip.hbm_m.hazmat.mudco")
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
     }

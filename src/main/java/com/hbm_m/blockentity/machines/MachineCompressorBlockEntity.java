@@ -63,7 +63,9 @@ public class MachineCompressorBlockEntity extends MachineCompressorBaseBlockEnti
     @Override
     public DirPos[] getConPos() {
         Direction dir = dir();
-        Direction rot = dir.getClockWise(); // Original: dir.getRotation(UP)
+        // Original: dir.getRotation(DOWN) - Gegenrichtung zu getRotation(UP)/getClockWise.
+        // Das Set (+rot, -rot) ist spiegelsymmetrisch, daher ist getClockWise aequivalent.
+        Direction rot = dir.getClockWise();
 
         return new DirPos[] {
                 new DirPos(worldPosition.relative(rot, 2), rot),

@@ -71,12 +71,12 @@ public class CanneryWillow extends CanneryBase {
 
 		scene0.add(new ActionWait(10));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -15, new Object[][] {{resolveKey("cannery.willow.0")}}, 150)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -15, new Object[][] {{resolveKey("cannery.willow.0")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(80));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -15, new Object[][] {{resolveKey("cannery.willow.1")}}, 150)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -15, new Object[][] {{resolveKey("cannery.willow.1")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(80));
@@ -89,7 +89,7 @@ public class CanneryWillow extends CanneryBase {
 
 		scene0.add(new ActionWait(20));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -15, new Object[][] {{resolveKey("cannery.willow.2")}}, 150)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -15, new Object[][] {{resolveKey("cannery.willow.2")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(80));
@@ -99,7 +99,7 @@ public class CanneryWillow extends CanneryBase {
 
 		scene0.add(new ActionWait(20));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -15, new Object[][] {{resolveKey("cannery.willow.3")}}, 150)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -15, new Object[][] {{resolveKey("cannery.willow.3")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(80));
@@ -113,10 +113,10 @@ public class CanneryWillow extends CanneryBase {
 		scene0.add(new ActionSetBlock(2, 3, 2, tall(ModBlocks.PLANT_TALL_CD3.get(), DoubleBlockHalf.UPPER)));
 		scene0.add(new ActionWait(20));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -35, new Object[][] {{resolveKey("cannery.willow.4")}}, 150)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -35, new Object[][] {{resolveKey("cannery.willow.4")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionWait(80));
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -35, new Object[][] {{resolveKey("cannery.willow.5")}}, 200)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -35, new Object[][] {{resolveKey("cannery.willow.5")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(100));
@@ -130,13 +130,13 @@ public class CanneryWillow extends CanneryBase {
 		scene0.add(new ActionSetBlock(2, 1, 2, net.minecraft.world.level.block.Blocks.DIRT));
 		scene0.add(new ActionWait(20));
 
-		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -35, new Object[][] {{resolveKey("cannery.willow.6")}}, 150)
+		scene0.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -35, new Object[][] {{resolveKey("cannery.willow.6")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionWait(100));
 		scene0.add(new ActionRemoveActor(0));
 
 		WiajScene scene1 = new WiajScene(script);
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -35, new Object[][] {{resolveKey("cannery.willow.7")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -35, new Object[][] {{resolveKey("cannery.willow.7")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(100));
 		scene1.add(new ActionRemoveActor(0));
@@ -145,7 +145,7 @@ public class CanneryWillow extends CanneryBase {
 		// Original: {"=", DictFrame.fromOne(ModBlocks.plant_flower, EnumFlowerType.CD0), "x1 + ",
 		//            DictFrame.fromOne(ModItems.plant_item, EnumPlantType.MUSTARDWILLOW), "x3-6"}.
 		// The willow term maps to plant_item_mustardwillow, same as the icon.
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 10, -25, new Object[][] {{"=", new ItemStack(ModBlocks.PLANT_FLOWER_CD0.get()), "x1 + ", new ItemStack(PartTabMetaItems.get("plant_item_mustardwillow").get()), "x3-6"}}, 0)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 10, -25, new Object[][] {{"=", new ItemStack(ModBlocks.PLANT_FLOWER_CD0.get()), "x1 + ", new ItemStack(PartTabMetaItems.get("plant_item_mustardwillow").get()), "x3-6"}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 		scene1.add(new ActionSetBlock(2, 3, 2, net.minecraft.world.level.block.Blocks.AIR));
 		scene1.add(new ActionSetBlock(2, 2, 2, ModBlocks.PLANT_FLOWER_CD0.get()));
@@ -153,11 +153,11 @@ public class CanneryWillow extends CanneryBase {
 
 		scene1.add(new ActionRemoveActor(0));
 		scene1.add(new ActionWait(20));
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -15, new Object[][] {{resolveKey("cannery.willow.8")}}, 200)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -15, new Object[][] {{resolveKey("cannery.willow.8")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(100));
 
-		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(Minecraft.getInstance().font, 0, -15, new Object[][] {{resolveKey("cannery.willow.9")}}, 150)
+		scene1.add(new ActionCreateActor(0, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -15, new Object[][] {{resolveKey("cannery.willow.9")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(100));
 		scene1.add(new ActionRemoveActor(0));
@@ -168,7 +168,7 @@ public class CanneryWillow extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**

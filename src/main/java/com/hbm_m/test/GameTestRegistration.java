@@ -60,6 +60,7 @@ public final class GameTestRegistration {
         // event.register(NukeProfileGameTest.class); // disabled: takes too long
         event.register(LegacyBlockTableGameTest.class);
         event.register(GrenadeThrowGameTest.class);
+        event.register(StingerLockonGameTest.class);
         event.register(SpaceEnvironmentGameTest.class);
         event.register(SpaceIntegrationGameTest.class);
         event.register(ExternalCompatGameTest.class);
@@ -102,6 +103,7 @@ public final class GameTestRegistration {
         // event.register(NukeProfileGameTest.class); // disabled: takes too long
         event.register(LegacyBlockTableGameTest.class);
         event.register(GrenadeThrowGameTest.class);
+        event.register(StingerLockonGameTest.class);
         event.register(SpaceEnvironmentGameTest.class);
         event.register(SpaceIntegrationGameTest.class);
         event.register(ExternalCompatGameTest.class);

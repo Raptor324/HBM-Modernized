@@ -837,6 +837,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     private boolean containerHasContent(@NotNull ItemStack stack) {
         Fluid type = fluidTank.getTankType();
         if (!FluidTank.isFluidTypeExplicitlySet(type)) return false;
+        if (com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack, type)) return true;
         FluidHooks.FluidExtraction sim = FluidHooks.extractFluidFromItem(stack, Integer.MAX_VALUE, true);
         return sim.amount() > 0 && com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(type, sim.fluid());
     }
@@ -844,6 +845,14 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     private boolean containerHasRoom(@NotNull ItemStack stack) {
         Fluid type = fluidTank.getTankType();
         if (!FluidTank.isFluidTypeExplicitlySet(type)) return false;
+        if (com.hbm_m.inventory.FluidContainerRegistry.getFullContainer(stack, type) != null) return true;
+        if (stack.getItem() instanceof com.hbm_m.api.fluids.IFillableItem fillable && fillable.acceptsFluid(type, stack)) return true;
+        if (com.hbm_m.armormod.util.ArmorModificationHelper.hasMods(stack)) {
+            ItemStack plateMod = com.hbm_m.armormod.util.ArmorModificationHelper.pryMod(stack, com.hbm_m.armormod.util.ArmorModificationHelper.plate_only);
+            if (plateMod != null && plateMod.getItem() instanceof com.hbm_m.api.fluids.IFillableItem modFillable && modFillable.acceptsFluid(type, plateMod)) {
+                return true;
+            }
+        }
         // fillItem льёт forVanillaContainerFill(stored) — проверяем место под тот же флюид.
         Fluid forContainer = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(type);
         return FluidHooks.insertFluidIntoItem(stack, forContainer, fluidTank.getMaxFill(), true).amountInserted() > 0;

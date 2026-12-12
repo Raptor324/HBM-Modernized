@@ -33,6 +33,7 @@ public class ArmorNCRPA extends ModPowerArmorItem implements IPAWeaponsProvider 
     protected void armorTick(ItemStack stack, Level world, Player player) {
         super.armorTick(stack, world, player);
 
+        if (world.isClientSide()) return;
         if (this != ModItems.NCRPA_PLATE.get()) return;
 
         /// SPEED ///

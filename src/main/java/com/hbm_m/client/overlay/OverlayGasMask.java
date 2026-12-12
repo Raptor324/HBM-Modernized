@@ -1,8 +1,6 @@
 package com.hbm_m.client.overlay;
 
 import com.hbm_m.item.gasmask.ArmorGasMaskItem;
-import com.hbm_m.item.gasmask.IGasMask;
-import com.hbm_m.item.gasmask.ItemGasMaskFilter;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import net.minecraft.client.Minecraft;
@@ -25,9 +23,6 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
  */
 @OnlyIn(Dist.CLIENT)
 public class OverlayGasMask {
-
-    private static final String BASE_GASMASK = "textures/misc/overlay_gasmask_0.png";
-    private static final String BASE_GOGGLES = "textures/misc/overlay_goggles_0.png";
 
     //? if forge {
     public static final IGuiOverlay OVERLAY = (gui, gfx, partialTick, screenWidth, screenHeight) ->
@@ -54,51 +49,30 @@ public class OverlayGasMask {
             renderGasmask(gfx, maskStack, mask);
             return;
         }
-        // Шлемы костюмов химзащиты: жёлтый - сплошная маска, красный/серый - стадия по износу фильтра.
-        // Порт ArmorHazmat.renderHelmetOverlay / ArmorModel.renderHelmetOverlay (1.7.10).
+        // Шлем жёлтого костюма химзащиты: сплошная маска. Красный и серый шлемы оверлея не имеют (1.7.10 ArmorHazmat).
         if (head.getItem() instanceof com.hbm_m.item.hazmat.HazmatArmorItem hazmat
-                && hazmat.getEquipmentSlot() == EquipmentSlot.HEAD) {
-            if (hazmat.variant == com.hbm_m.item.hazmat.HazmatArmorItem.Variant.YELLOW) {
-                drawOverlay(gfx, ResourceLocation.fromNamespaceAndPath("hbm_m", HAZMAT_SUIT), gfx.guiWidth(), gfx.guiHeight());
-            } else {
-                renderStageOverlay(gfx, head, BASE_GOGGLES);
-            }
+                && hazmat.getEquipmentSlot() == EquipmentSlot.HEAD
+                && hazmat.variant == com.hbm_m.item.hazmat.HazmatArmorItem.Variant.YELLOW) {
+            drawOverlay(gfx, ResourceLocation.fromNamespaceAndPath("hbm_m", HAZMAT_SUIT), gfx.guiWidth(), gfx.guiHeight());
         }
     }
 
     private static final String HAZMAT_SUIT = "textures/misc/overlay_hazmat.png";
 
-    /** Оверлей противогаза (6 стадий замутнённости по износу фильтра). */
+    /** Оверлей противогаза (6 стадий замутнённости по прочности маски; MONO и OLDE без оверлея). */
     private static void renderGasmask(GuiGraphics gfx, ItemStack maskStack, ArmorGasMaskItem mask) {
-        boolean gasmaskBase = mask.variant == ArmorGasMaskItem.Variant.GAS_MASK;
-
-        // Без фильтра — базовая (наиболее плотная) текстура; с фильтром — стадия по износу.
-        String path;
-        if (!IGasMask.hasFilter(maskStack)) {
-            path = gasmaskBase ? BASE_GASMASK : BASE_GOGGLES;
-        } else {
-            // The mask is never an ItemGasMaskFilter - the capacity has to come from the filter
-            // actually screwed into it, the way both tooltip paths resolve it.
-            path = String.format(mask.variant.overlayPattern, wearStage(maskStack));
+        if (mask.variant != ArmorGasMaskItem.Variant.GAS_MASK && mask.variant != ArmorGasMaskItem.Variant.M65) {
+            return;
         }
-
+        String path = String.format(mask.variant.overlayPattern, durabilityStage(maskStack));
         drawOverlay(gfx, ResourceLocation.fromNamespaceAndPath("hbm_m", path), gfx.guiWidth(), gfx.guiHeight());
     }
 
-    /** Оверлей очков по стадиям износа фильтра (0 - чистые, 5 - глухая муть). */
-    private static void renderStageOverlay(GuiGraphics gfx, ItemStack maskStack, String basePattern) {
-        String path = IGasMask.hasFilter(maskStack)
-                ? String.format("textures/misc/overlay_goggles_%d.png", wearStage(maskStack))
-                : basePattern;
-        drawOverlay(gfx, ResourceLocation.fromNamespaceAndPath("hbm_m", path), gfx.guiWidth(), gfx.guiHeight());
-    }
-
-    /** Стадия износа 0..5 по повреждению установленного фильтра. */
-    private static int wearStage(ItemStack maskStack) {
-        net.minecraft.world.item.Item filterItem = IGasMask.getFilterItem(IGasMask.getFilterId(maskStack));
-        int max = filterItem instanceof ItemGasMaskFilter f ? f.maxFilterDamage : ItemGasMaskFilter.DEFAULT_MAX_DAMAGE;
-        int dmg = IGasMask.getFilterDamage(maskStack);
-        return Math.min((int) (dmg / (float) max * 6F), 5);
+    /** Стадия износа 0..5 по прочности самой маски (1.7.10 ArmorGasMask). */
+    private static int durabilityStage(ItemStack maskStack) {
+        int max = maskStack.getMaxDamage();
+        if (max <= 0) return 0;
+        return Math.min((int) ((double) maskStack.getDamageValue() / (double) max * 6.0D), 5);
     }
 
 

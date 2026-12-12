@@ -180,9 +180,9 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
 
     @Override
     public PartRole getPartRole(BlockPos localOffset) {
-        // Энергетические коннекторы: нижний ряд (y=0), задняя стенка (z=1)
+        // Энерго/жидкостные/инвентарные коннекторы: нижний ряд (y=0), задняя стенка (z=1)
         return (localOffset.getY() == 0 && localOffset.getZ() == 1 && (localOffset.getX() == 0 || localOffset.getX() == 1))
-                ? PartRole.ENERGY_CONNECTOR
+                ? PartRole.UNIVERSAL_CONNECTOR
                 : PartRole.DEFAULT;
     }
 

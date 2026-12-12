@@ -1590,8 +1590,7 @@ public final class OrigCraftingRecipeGenerator {
         g.shapeless(item("hbm_m:lead_ingot"), 2, Ingredient.of(item("hbm_m:pellet_rtg_depleted_lead")));
         // MineralRecipes.java:375 (ABW)
         g.shaped(item("hbm_m:lead_ingot"), 1, p("###", "###", "###"), '#', Ingredient.of(item("hbm_m:nugget_lead")));
-        // MineralRecipes.java:255 (FEHLT)
-        g.shaped(item("hbm_m:block_copper"), 1, p("###", "###", "###"), '#', Ingredient.of(item("minecraft:copper_ingot")));
+        // MineralRecipes.java:255 — skipped: vanilla 9x copper_ingot -> minecraft:copper_block handles this without conflict.
         // MineralRecipes.java:256 (FEHLT)
         g.shaped(item("hbm_m:block_fluorite"), 1, p("###", "###", "###"), '#', Ingredient.of(item("hbm_m:fluorite")));
         // MineralRecipes.java:257 (FEHLT)

@@ -1,6 +1,7 @@
 package com.hbm_m.client.render;
 
 import com.hbm_m.client.render.debug.GlDebugMarkers;
+import com.hbm_m.client.render.debug.NucleusRenderProfiler;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -31,11 +32,12 @@ public final class BakeVramPoolManager {
     public static final int INDIRECT_CMD_BYTES = 20; // DrawElementsIndirectCommand
     public static final int CULL_CMD_BINDING = 4;
     public static final long MIN_POOL_BYTES = 64L << 20; // 64 MB initial floor
+    public static final long MIN_SHADOW_OUT_BYTES = 4L << 20; // 4 MB floor for dedicated shadow output SSBO
     /** Hard ceiling for a single OpenGL buffer object (safely below signed 32-bit 2 GiB driver limit). */
     public static final long MAX_SINGLE_BUFFER_BYTES = 1900L << 20; // 1900 MiB
     public static final long SHRINK_IDLE_FRAMES = 300L;
     public static final long SHRINK_MIN_SAVINGS = 8L << 20;
-    public static final long LRU_FRAME_LIMIT = 24;
+    public static final long LRU_FRAME_LIMIT = 300;
     public static final long ADMISSION_BACKOFF_FRAMES = 32;
     public static final int MIN_EBO_INSTANCES = 1024;
     public static final int CTL_HEADER_WORDS = 16;
@@ -53,17 +55,27 @@ public final class BakeVramPoolManager {
 
     public static final PassPool POOL_MAIN = new PassPool(false);
     public static final PassPool POOL_SHADOW = new PassPool(false);
+    /** Command/VAO pool for shadow entries that share POOL_MAIN.outputSsbo + POOL_SHADOW.eboSsbo. */
+    public static final PassPool POOL_SHADOW_SHARED = new PassPool(false);
 
     public static PassPool pool(int mode) {
         return mode == NucleusGpuBaker.MODE_SHADOW ? POOL_SHADOW : POOL_MAIN;
     }
 
     public static String poolName(PassPool pool) {
+        if (pool == POOL_SHADOW_SHARED) {
+            return "ShadowShared";
+        }
         return pool == POOL_SHADOW ? "Shadow" : "Main";
     }
 
     public static int modeOfPool(PassPool pool) {
-        return pool == POOL_SHADOW ? NucleusGpuBaker.MODE_SHADOW : NucleusGpuBaker.MODE_MAIN;
+        return (pool == POOL_SHADOW || pool == POOL_SHADOW_SHARED)
+                ? NucleusGpuBaker.MODE_SHADOW : NucleusGpuBaker.MODE_MAIN;
+    }
+
+    public static boolean shadowUsesOwnOutput(ModeCache shadowMc) {
+        return shadowMc != null && shadowMc.recordSsbo != -1;
     }
 
     public static int outStrideBytes(int mode) {
@@ -284,35 +296,120 @@ public final class BakeVramPoolManager {
         return true;
     }
 
+    private static long allocateRecordAndDirtyBuffers(BakedMesh baked, ModeCache mc, int cap, String tag) {
+        long recBytes = (long) cap * InstancedStaticPartRenderer.INSTANCE_DATA_SIZE * 4L;
+        long recStorage = Math.max(recBytes, 1L << 16);
+        long dirtySsboBytes = (long) (1 + cap) * 4L;
+        long added = recStorage + dirtySsboBytes;
+        synchronized (BakeVramPoolManager.class) {
+            cacheBytes += added;
+        }
+        try {
+            mc.recordSsbo = GL15.glGenBuffers();
+            GlDebugMarkers.labelBuffer(mc.recordSsbo, "HBM_Record_" + baked.debugTag() + "_" + tag);
+            GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, mc.recordSsbo);
+            mc.recordSize[0] = recStorage;
+            GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, mc.recordSize[0], GL15.GL_DYNAMIC_COPY);
+            mc.recordCopy = new float[(int) (recBytes / 4L)];
+            mc.dirtySsbo = GL15.glGenBuffers();
+            GlDebugMarkers.labelBuffer(mc.dirtySsbo, "HBM_Dirty_" + baked.debugTag() + "_" + tag);
+            GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, mc.dirtySsbo);
+            GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, dirtySsboBytes, GL15.GL_DYNAMIC_COPY);
+            mc.dirtyBytes = dirtySsboBytes;
+            mc.dirtyIdx = new int[cap];
+            mc.dirtyCount = 0;
+            GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
+            return added;
+        } catch (Exception t) {
+            GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
+            if (mc.recordSsbo != -1) GL15.glDeleteBuffers(mc.recordSsbo);
+            if (mc.dirtySsbo != -1) GL15.glDeleteBuffers(mc.dirtySsbo);
+            mc.recordSsbo = -1;
+            mc.recordSize[0] = -1L;
+            mc.recordCopy = null;
+            mc.dirtySsbo = -1;
+            mc.dirtyBytes = -1L;
+            mc.dirtyIdx = null;
+            mc.dirtyCount = 0;
+            synchronized (BakeVramPoolManager.class) {
+                cacheBytes -= added;
+            }
+            throw t;
+        }
+    }
+
+    public static boolean ensureDedicatedRecordBuffers(BakedMesh baked, ModeCache mc, int count) {
+        if (mc.recordSsbo != -1) {
+            return true;
+        }
+        int cap = roundUpInstanceCapacity(Math.max(count, mc.outInstances));
+        try {
+            allocateRecordAndDirtyBuffers(baked, mc, cap, "Shadow");
+            return true;
+        } catch (Exception t) {
+            MainRegistry.LOGGER.warn(
+                    "[HBM-M] NucleusGpuBaker: dedicated shadow record buffer allocation failed", t);
+            return false;
+        }
+    }
+
+    public static void freeDedicatedRecordBuffers(ModeCache mc) {
+        long freed = Math.max(mc.recordSize[0], 0) + Math.max(mc.dirtyBytes, 0);
+        if (freed > 0) {
+            synchronized (BakeVramPoolManager.class) {
+                cacheBytes -= freed;
+            }
+        }
+        if (mc.recordSsbo != -1) GL15.glDeleteBuffers(mc.recordSsbo);
+        if (mc.dirtySsbo != -1) GL15.glDeleteBuffers(mc.dirtySsbo);
+        mc.recordSsbo = -1;
+        mc.recordSize[0] = -1;
+        mc.dirtySsbo = -1;
+        mc.dirtyBytes = -1;
+        mc.dirtyIdx = null;
+        mc.dirtyCount = 0;
+        mc.recordCopy = null;
+        mc.recordCount = -1;
+        mc.boneKey = -1;
+        invalidateBakedOutput(mc);
+    }
+
+    public static boolean switchShadowToOwnOutput(BakedMesh baked, ModeCache mc, int count) {
+        if (shadowUsesOwnOutput(mc)) {
+            return true;
+        }
+        if (!ensureDedicatedRecordBuffers(baked, mc, count)) {
+            return false;
+        }
+        invalidateBakedOutput(mc);
+        return true;
+    }
+
+    public static void switchShadowToSharedMain(BakedMesh baked, ModeCache mc) {
+        if (shadowUsesOwnOutput(mc)) {
+            freeDedicatedRecordBuffers(mc);
+        }
+    }
+
     public static boolean preallocateCacheBuffers(BakedMesh baked, ModeCache mc, int count, int mode) {
+        return preallocateCacheBuffers(baked, mc, count, mode, mode != NucleusGpuBaker.MODE_SHADOW);
+    }
+
+    public static boolean preallocateCacheBuffers(BakedMesh baked, ModeCache mc, int count, int mode,
+                                                   boolean allocateRecordBuffers) {
         int cap = roundUpInstanceCapacity(count);
         boolean isShadow = (mode == NucleusGpuBaker.MODE_SHADOW);
-        long recBytes = (long) cap * InstancedStaticPartRenderer.INSTANCE_DATA_SIZE * 4L;
-        long recStorage = isShadow ? 0L : Math.max(recBytes, 1L << 16);
         long ctlBytes = (long) (CTL_HEADER_WORDS + cap) * 4L;
-        long dirtySsboBytes = isShadow ? 0L : (long) (1 + cap) * 4L;
-        long localNeed = recStorage + ctlBytes + dirtySsboBytes;
         synchronized (BakeVramPoolManager.class) {
-            cacheBytes += localNeed;
+            cacheBytes += ctlBytes;
         }
+        long recAdded = 0L;
         try {
             mc.lastUseFrame = frameStamp();
             mc.outInstances = cap;
             mc.eboInstances = cap;
-            if (!isShadow) {
-                mc.recordSsbo = GL15.glGenBuffers();
-                GlDebugMarkers.labelBuffer(mc.recordSsbo, "HBM_Record_" + baked.debugTag() + "_Main");
-                GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, mc.recordSsbo);
-                mc.recordSize[0] = recStorage;
-                GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, mc.recordSize[0], GL15.GL_DYNAMIC_COPY);
-                mc.recordCopy = new float[(int) (recBytes / 4L)];
-                mc.dirtySsbo = GL15.glGenBuffers();
-                GlDebugMarkers.labelBuffer(mc.dirtySsbo, "HBM_Dirty_" + baked.debugTag() + "_Main");
-                GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, mc.dirtySsbo);
-                GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, dirtySsboBytes, GL15.GL_DYNAMIC_COPY);
-                mc.dirtyBytes = dirtySsboBytes;
-                mc.dirtyIdx = new int[cap];
-                mc.dirtyCount = 0;
+            if (allocateRecordBuffers) {
+                recAdded = allocateRecordAndDirtyBuffers(baked, mc, cap, isShadow ? "Shadow" : "Main");
             }
             mc.ctlSsbo = GL15.glGenBuffers();
             GlDebugMarkers.labelBuffer(mc.ctlSsbo, "HBM_Ctl_" + baked.debugTag() + "_" + (isShadow ? "Shadow" : "Main"));
@@ -324,29 +421,34 @@ public final class BakeVramPoolManager {
         } catch (Exception t) {
             MainRegistry.LOGGER.warn(
                     "[HBM-M] NucleusGpuBaker: preallocate cache buffers failed", t);
-            if (mc.recordSsbo != -1) GL15.glDeleteBuffers(mc.recordSsbo);
+            if (recAdded > 0L) {
+                freeDedicatedRecordBuffers(mc);
+            }
             if (mc.ctlSsbo != -1) GL15.glDeleteBuffers(mc.ctlSsbo);
-            if (mc.dirtySsbo != -1) GL15.glDeleteBuffers(mc.dirtySsbo);
-            mc.recordSsbo = -1;
             mc.ctlSsbo = -1;
-            mc.dirtySsbo = -1;
+            mc.ctlBytes = -1;
             mc.outInstances = 0;
             mc.eboInstances = 0;
             synchronized (BakeVramPoolManager.class) {
-                cacheBytes -= localNeed;
+                cacheBytes -= ctlBytes;
             }
             return false;
         }
     }
 
     public static boolean allocateCache(BakedMesh baked, ModeCache mc, int count, int mode) {
+        return allocateCache(baked, mc, count, mode, mode != NucleusGpuBaker.MODE_SHADOW);
+    }
+
+    public static boolean allocateCache(BakedMesh baked, ModeCache mc, int count, int mode,
+                                        boolean allocateRecordBuffers) {
         int cap = roundUpInstanceCapacity(count);
-        long outBytes = (long) baked.vertCount * cap * outStrideBytes(mode);
+        long outBytes = allocateRecordBuffers ? (long) baked.vertCount * cap * outStrideBytes(mode) : 0L;
         long eboBytes = (long) baked.idxCount * cap * 4L;
         long recBytes = (long) cap * InstancedStaticPartRenderer.INSTANCE_DATA_SIZE * 4L;
-        long recStorage = Math.max(recBytes, 1L << 16);
+        long recStorage = allocateRecordBuffers ? Math.max(recBytes, 1L << 16) : 0L;
         long ctlBytes = (long) (CTL_HEADER_WORDS + cap) * 4L;
-        long dirtySsboBytes = (long) (1 + cap) * 4L;
+        long dirtySsboBytes = allocateRecordBuffers ? (long) (1 + cap) * 4L : 0L;
         long localNeed = recStorage + ctlBytes + dirtySsboBytes;
         long poolNeed = outBytes + eboBytes;
         long totalEstimate = localNeed + poolNeed;
@@ -365,7 +467,7 @@ public final class BakeVramPoolManager {
                 }
             }
         }
-        if (!preallocateCacheBuffers(baked, mc, count, mode)) {
+        if (!preallocateCacheBuffers(baked, mc, count, mode, allocateRecordBuffers)) {
             return false;
         }
         if (!relayoutPool(mode)) {
@@ -384,8 +486,14 @@ public final class BakeVramPoolManager {
                 BAKED.remove(i);
                 continue;
             }
-            releaseCacheIfStale(bm.shadow, now);
-            releaseCacheIfStale(bm.main, now);
+            if (cacheAllocated(bm.shadow) && now - bm.shadow.lastUseFrame > LRU_FRAME_LIMIT) {
+                freeModeCache(bm.shadow);
+                NucleusRenderProfiler.recordLruEviction(NucleusGpuBaker.MODE_SHADOW);
+            }
+            if (cacheAllocated(bm.main) && now - bm.main.lastUseFrame > LRU_FRAME_LIMIT) {
+                freeModeCache(bm.main);
+                NucleusRenderProfiler.recordLruEviction(NucleusGpuBaker.MODE_MAIN);
+            }
         }
     }
 
@@ -540,32 +648,32 @@ public final class BakeVramPoolManager {
         int[] newEboBases = new int[n];
         long validOutCopyBytes = 0L;
         long validEboCopyBytes = 0L;
-        boolean firstShiftEncountered = false;
+        boolean firstOutShift = false;
+        boolean firstEboShift = false;
         for (int i = 0; i < n; i++) {
             BakedMesh bm = BAKED.get(i);
             ModeCache mc = bm.cache(mode);
-            newVertBases[i] = (int) verts;
+            boolean needsOwnOut = (mode != NucleusGpuBaker.MODE_SHADOW) || shadowUsesOwnOutput(mc);
+            newVertBases[i] = needsOwnOut ? (int) verts : bm.vertBase[NucleusGpuBaker.MODE_MAIN];
             newEboBases[i] = (int) words;
-            verts += (long) bm.vertCount * mc.outInstances;
-            words += (long) bm.idxCount * mc.eboInstances;
-            if (mode != NucleusGpuBaker.MODE_SHADOW) {
+            if (needsOwnOut) {
+                verts += (long) bm.vertCount * mc.outInstances;
                 outNeeded += (long) bm.vertCount * mc.outInstances * stride;
+                if (!firstOutShift) {
+                    if (bm.vertBase[mode] != newVertBases[i]) {
+                        firstOutShift = true;
+                    } else if (mc.outInstances > 0 && mc.outputValid && mc.recordCount > 0) {
+                        validOutCopyBytes = (long) newVertBases[i] * stride + (long) bm.vertCount * mc.recordCount * stride;
+                    }
+                }
             }
+            words += (long) bm.idxCount * mc.eboInstances;
             eboNeeded += (long) bm.idxCount * mc.eboInstances * 4L;
-
-            if (!firstShiftEncountered) {
-                int expectedVertBase = (mode == NucleusGpuBaker.MODE_SHADOW)
-                        ? bm.vertBase[NucleusGpuBaker.MODE_MAIN]
-                        : newVertBases[i];
-                if (bm.vertBase[mode] != expectedVertBase || bm.eboWordBase[mode] != newEboBases[i]) {
-                    firstShiftEncountered = true;
-                } else {
-                    if (mc.outInstances > 0 && mc.outputValid && mc.recordCount > 0) {
-                        validOutCopyBytes = (long) expectedVertBase * stride + (long) bm.vertCount * mc.recordCount * stride;
-                    }
-                    if (!NucleusGpuBaker.cullEnabled() && mc.filled > 0) {
-                        validEboCopyBytes = (long) newEboBases[i] * 4L + (long) bm.idxCount * mc.filled * 4L;
-                    }
+            if (!firstEboShift) {
+                if (bm.eboWordBase[mode] != newEboBases[i]) {
+                    firstEboShift = true;
+                } else if (!NucleusGpuBaker.cullEnabled() && mc.filled > 0) {
+                    validEboCopyBytes = (long) newEboBases[i] * 4L + (long) bm.idxCount * mc.filled * 4L;
                 }
             }
         }
@@ -573,7 +681,7 @@ public final class BakeVramPoolManager {
                 || outNeeded > MAX_SINGLE_BUFFER_BYTES || eboNeeded > MAX_SINGLE_BUFFER_BYTES) {
             return false;
         }
-        boolean outReallocated = (mode != NucleusGpuBaker.MODE_SHADOW) && outNeeded > pool.outputAllocBytes;
+        boolean outReallocated = outNeeded > pool.outputAllocBytes;
         boolean eboReallocated = eboNeeded > pool.eboAllocBytes;
         if (!ensurePoolStorage(pool, outNeeded, eboNeeded, validOutCopyBytes, validEboCopyBytes)) {
             return false;
@@ -581,18 +689,20 @@ public final class BakeVramPoolManager {
         for (int i = 0; i < n; i++) {
             BakedMesh bm = BAKED.get(i);
             ModeCache mc = bm.cache(mode);
-            int targetVertBase = (mode == NucleusGpuBaker.MODE_SHADOW)
-                    ? bm.vertBase[NucleusGpuBaker.MODE_MAIN]
-                    : newVertBases[i];
+            boolean needsOwnOut = (mode != NucleusGpuBaker.MODE_SHADOW) || shadowUsesOwnOutput(mc);
+            int targetVertBase = needsOwnOut
+                    ? newVertBases[i]
+                    : bm.vertBase[NucleusGpuBaker.MODE_MAIN];
             boolean shifted = bm.vertBase[mode] != targetVertBase
                     || bm.eboWordBase[mode] != newEboBases[i];
-            boolean outNotCopied = outReallocated && mc.outInstances > 0
+            boolean outNotCopied = needsOwnOut && outReallocated && mc.outInstances > 0
                     && ((long) targetVertBase * stride + (long) bm.vertCount * mc.outInstances * stride) > validOutCopyBytes;
             boolean eboNotCopied = eboReallocated && mc.eboInstances > 0
                     && ((long) newEboBases[i] * 4L + (long) bm.idxCount * mc.eboInstances * 4L) > validEboCopyBytes;
             bm.vertBase[mode] = targetVertBase;
             bm.eboWordBase[mode] = newEboBases[i];
-            if (mode == NucleusGpuBaker.MODE_MAIN && bm.vertBase[NucleusGpuBaker.MODE_SHADOW] != targetVertBase) {
+            if (mode == NucleusGpuBaker.MODE_MAIN && !shadowUsesOwnOutput(bm.shadow)
+                    && bm.vertBase[NucleusGpuBaker.MODE_SHADOW] != targetVertBase) {
                 bm.vertBase[NucleusGpuBaker.MODE_SHADOW] = targetVertBase;
                 if (bm.shadow.outInstances > 0) {
                     invalidateBakedOutput(bm.shadow);
@@ -603,12 +713,17 @@ public final class BakeVramPoolManager {
             }
         }
         pool.lastRelayoutFrame = frameStamp();
+        NucleusRenderProfiler.recordPoolRelayout(mode);
         return true;
     }
 
     public static long poolStoreTarget(long needed) {
+        return poolStoreTarget(needed, MIN_POOL_BYTES);
+    }
+
+    public static long poolStoreTarget(long needed, long minFloor) {
         long withHeadroom = needed + (needed >> 3); // 12.5% headroom instead of 50%
-        return Math.min(MAX_SINGLE_BUFFER_BYTES, Math.max(withHeadroom, MIN_POOL_BYTES));
+        return Math.min(MAX_SINGLE_BUFFER_BYTES, Math.max(withHeadroom, minFloor));
     }
 
     public static void invalidateBakedOutput(ModeCache mc) {
@@ -626,17 +741,9 @@ public final class BakeVramPoolManager {
                                             long validOutCopyBytes, long validEboCopyBytes) {
         try {
             boolean vaoNeedsRebuild = false;
-            // Shadow shares POOL_MAIN.outputSsbo - never allocate a shadow-pool output SSBO.
-            if (pool == POOL_SHADOW && pool.outputSsbo != -1) {
-                GL15.glDeleteBuffers(pool.outputSsbo);
-                synchronized (BakeVramPoolManager.class) {
-                    cacheBytes -= pool.outputAllocBytes;
-                }
-                pool.outputSsbo = -1;
-                pool.outputAllocBytes = 0;
-            }
             if (outNeeded > pool.outputAllocBytes) {
-                long target = Math.max(outNeeded, poolStoreTarget(outNeeded));
+                long minFloor = (pool == POOL_SHADOW) ? MIN_SHADOW_OUT_BYTES : MIN_POOL_BYTES;
+                long target = Math.max(outNeeded, poolStoreTarget(outNeeded, minFloor));
                 if (target > MAX_SINGLE_BUFFER_BYTES) {
                     return false;
                 }
@@ -654,7 +761,10 @@ public final class BakeVramPoolManager {
                     pool.outputAllocBytes = 0;
                     int mode = modeOfPool(pool);
                     for (int i = 0; i < BAKED.size(); i++) {
-                        invalidateBakedOutput(BAKED.get(i).cache(mode));
+                        ModeCache cache = BAKED.get(i).cache(mode);
+                        if (mode != NucleusGpuBaker.MODE_SHADOW || shadowUsesOwnOutput(cache)) {
+                            invalidateBakedOutput(cache);
+                        }
                     }
                 }
                 while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* drain */ }
@@ -685,6 +795,7 @@ public final class BakeVramPoolManager {
                 pool.outputSsbo = newSsbo;
                 pool.outputAllocBytes = target;
                 pool.reallocs++;
+                NucleusRenderProfiler.recordPoolRealloc(modeOfPool(pool));
                 vaoNeedsRebuild = true;
             }
             if (eboNeeded > pool.eboAllocBytes) {
@@ -731,6 +842,7 @@ public final class BakeVramPoolManager {
                 pool.eboSsbo = newEbo;
                 pool.eboAllocBytes = target;
                 pool.reallocs++;
+                NucleusRenderProfiler.recordPoolRealloc(modeOfPool(pool));
                 vaoNeedsRebuild = true;
             }
             if (outNeeded == 0 && eboNeeded == 0
@@ -738,6 +850,10 @@ public final class BakeVramPoolManager {
                 if (pool.vao != -1) {
                     GL30.glDeleteVertexArrays(pool.vao);
                     pool.vao = -1;
+                }
+                if (pool == POOL_SHADOW && POOL_SHADOW_SHARED.vao != -1) {
+                    GL30.glDeleteVertexArrays(POOL_SHADOW_SHARED.vao);
+                    POOL_SHADOW_SHARED.vao = -1;
                 }
                 if (pool.outputSsbo != -1) {
                     GL15.glDeleteBuffers(pool.outputSsbo);
@@ -756,26 +872,35 @@ public final class BakeVramPoolManager {
                     pool.eboAllocBytes = 0;
                 }
             } else if (pool == POOL_SHADOW) {
-                if ((pool.vao == -1 || vaoNeedsRebuild) && POOL_MAIN.outputSsbo != -1 && pool.eboSsbo != -1) {
+                if ((pool.vao == -1 || vaoNeedsRebuild) && pool.outputSsbo != -1 && pool.eboSsbo != -1) {
                     if (pool.vao != -1) {
                         GL30.glDeleteVertexArrays(pool.vao);
                     }
-                    pool.vao = createOutputVaoWithEbo(POOL_MAIN.outputSsbo, pool.eboSsbo, false);
+                    pool.vao = createOutputVaoWithEbo(pool.outputSsbo, pool.eboSsbo, false);
                     GlDebugMarkers.labelVao(pool.vao, "HBM_Pool_Shadow_VAO");
                 }
-            } else if ((pool.vao == -1 || vaoNeedsRebuild) && pool.outputSsbo != -1 && pool.eboSsbo != -1) {
-                if (pool.vao != -1) {
-                    GL30.glDeleteVertexArrays(pool.vao);
-                }
-                pool.vao = createOutputVaoWithEbo(pool.outputSsbo, pool.eboSsbo, pool.slim);
-                GlDebugMarkers.labelVao(pool.vao, "HBM_Pool_" + poolName(pool) + "_VAO");
-                // If POOL_MAIN.outputSsbo was reallocated, also repoint POOL_SHADOW.vao at the new buffer:
-                if (POOL_SHADOW.eboSsbo != -1) {
-                    if (POOL_SHADOW.vao != -1) {
-                        GL30.glDeleteVertexArrays(POOL_SHADOW.vao);
+                if ((POOL_SHADOW_SHARED.vao == -1 || vaoNeedsRebuild) && POOL_MAIN.outputSsbo != -1 && pool.eboSsbo != -1) {
+                    if (POOL_SHADOW_SHARED.vao != -1) {
+                        GL30.glDeleteVertexArrays(POOL_SHADOW_SHARED.vao);
                     }
-                    POOL_SHADOW.vao = createOutputVaoWithEbo(pool.outputSsbo, POOL_SHADOW.eboSsbo, false);
-                    GlDebugMarkers.labelVao(POOL_SHADOW.vao, "HBM_Pool_Shadow_VAO");
+                    POOL_SHADOW_SHARED.vao = createOutputVaoWithEbo(POOL_MAIN.outputSsbo, pool.eboSsbo, false);
+                    GlDebugMarkers.labelVao(POOL_SHADOW_SHARED.vao, "HBM_Pool_ShadowShared_VAO");
+                }
+            } else if (pool == POOL_MAIN) {
+                if ((pool.vao == -1 || vaoNeedsRebuild) && pool.outputSsbo != -1 && pool.eboSsbo != -1) {
+                    if (pool.vao != -1) {
+                        GL30.glDeleteVertexArrays(pool.vao);
+                    }
+                    pool.vao = createOutputVaoWithEbo(pool.outputSsbo, pool.eboSsbo, pool.slim);
+                    GlDebugMarkers.labelVao(pool.vao, "HBM_Pool_" + poolName(pool) + "_VAO");
+                }
+                // If POOL_MAIN.outputSsbo was reallocated, also repoint POOL_SHADOW_SHARED.vao at the new buffer:
+                if ((POOL_SHADOW_SHARED.vao == -1 || vaoNeedsRebuild) && pool.outputSsbo != -1 && POOL_SHADOW.eboSsbo != -1) {
+                    if (POOL_SHADOW_SHARED.vao != -1) {
+                        GL30.glDeleteVertexArrays(POOL_SHADOW_SHARED.vao);
+                    }
+                    POOL_SHADOW_SHARED.vao = createOutputVaoWithEbo(pool.outputSsbo, POOL_SHADOW.eboSsbo, false);
+                    GlDebugMarkers.labelVao(POOL_SHADOW_SHARED.vao, "HBM_Pool_ShadowShared_VAO");
                 }
             }
             return true;
@@ -799,7 +924,9 @@ public final class BakeVramPoolManager {
         for (int i = 0; i < BAKED.size(); i++) {
             BakedMesh bm = BAKED.get(i);
             ModeCache mc = bm.cache(mode);
-            outNeeded += (long) bm.vertCount * mc.outInstances * stride;
+            if (mode != NucleusGpuBaker.MODE_SHADOW || shadowUsesOwnOutput(mc)) {
+                outNeeded += (long) bm.vertCount * mc.outInstances * stride;
+            }
             eboNeeded += (long) bm.idxCount * mc.eboInstances * 4L;
         }
         if (outNeeded == 0L && eboNeeded == 0L) {
@@ -807,20 +934,34 @@ public final class BakeVramPoolManager {
             pool.lastRelayoutFrame = now;
             return;
         }
-        long outTarget = poolStoreTarget(outNeeded);
+        long outMinFloor = (pool == POOL_SHADOW) ? MIN_SHADOW_OUT_BYTES : MIN_POOL_BYTES;
+        long outTarget = (pool == POOL_SHADOW && outNeeded == 0L) ? 0L : poolStoreTarget(outNeeded, outMinFloor);
         long eboTarget = poolStoreTarget(eboNeeded);
         long outSave = pool.outputAllocBytes - outTarget;
         long eboSave = pool.eboAllocBytes - eboTarget;
         try {
             boolean shrunk = false;
-            if (outSave >= SHRINK_MIN_SAVINGS && pool.outputSsbo != -1 && mode != NucleusGpuBaker.MODE_SHADOW) {
-                GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, pool.outputSsbo);
-                GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, outTarget, GL15.GL_DYNAMIC_COPY);
-                GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
-                synchronized (BakeVramPoolManager.class) {
-                    cacheBytes -= pool.outputAllocBytes - outTarget;
+            if (outSave >= SHRINK_MIN_SAVINGS && pool.outputSsbo != -1) {
+                if (outTarget == 0L) {
+                    if (pool.vao != -1) {
+                        GL30.glDeleteVertexArrays(pool.vao);
+                        pool.vao = -1;
+                    }
+                    GL15.glDeleteBuffers(pool.outputSsbo);
+                    pool.outputSsbo = -1;
+                    synchronized (BakeVramPoolManager.class) {
+                        cacheBytes -= pool.outputAllocBytes;
+                    }
+                    pool.outputAllocBytes = 0L;
+                } else {
+                    GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, pool.outputSsbo);
+                    GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, outTarget, GL15.GL_DYNAMIC_COPY);
+                    GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
+                    synchronized (BakeVramPoolManager.class) {
+                        cacheBytes -= pool.outputAllocBytes - outTarget;
+                    }
+                    pool.outputAllocBytes = outTarget;
                 }
-                pool.outputAllocBytes = outTarget;
                 shrunk = true;
             }
             if (eboSave >= SHRINK_MIN_SAVINGS && pool.eboSsbo != -1) {
@@ -835,10 +976,14 @@ public final class BakeVramPoolManager {
             }
             if (shrunk) {
                 for (int i = 0; i < BAKED.size(); i++) {
-                    invalidateBakedOutput(BAKED.get(i).cache(mode));
+                    ModeCache cache = BAKED.get(i).cache(mode);
+                    if (eboSave >= SHRINK_MIN_SAVINGS || mode != NucleusGpuBaker.MODE_SHADOW || shadowUsesOwnOutput(cache)) {
+                        invalidateBakedOutput(cache);
+                    }
                 }
                 pool.reallocs++;
                 pool.shrinks++;
+                NucleusRenderProfiler.recordPoolRealloc(mode);
                 pool.lastRelayoutFrame = now;
                 MainRegistry.LOGGER.info(
                         "[HBM-M] NucleusGpuBaker: {} pool shrunk to {} output / {} EBO bytes (idle release)",
@@ -900,7 +1045,10 @@ public final class BakeVramPoolManager {
 
     public static long poolAllocatedBytes(int mode) {
         synchronized (BakeVramPoolManager.class) {
-            return poolAllocatedBytes(pool(mode));
+            if (mode == NucleusGpuBaker.MODE_SHADOW) {
+                return poolAllocatedBytes(POOL_SHADOW) + poolAllocatedBytes(POOL_SHADOW_SHARED);
+            }
+            return poolAllocatedBytes(POOL_MAIN);
         }
     }
 
@@ -916,7 +1064,7 @@ public final class BakeVramPoolManager {
             for (int i = 0; i < BAKED.size(); i++) {
                 BakedMesh bm = BAKED.get(i);
                 ModeCache mc = bm.cache(mode);
-                if (mode != NucleusGpuBaker.MODE_SHADOW) {
+                if (mode != NucleusGpuBaker.MODE_SHADOW || shadowUsesOwnOutput(mc)) {
                     total += (long) bm.vertCount * mc.outInstances * outStrideBytes(mode);
                 }
                 total += (long) bm.idxCount * mc.eboInstances * 4L;
@@ -933,7 +1081,7 @@ public final class BakeVramPoolManager {
                 total += cacheAllocatedBytes(bm.main);
                 total += cacheAllocatedBytes(bm.shadow);
             }
-            total += NucleusGpuBaker.countsStagingBytes;
+            total += NucleusGpuBaker.countsStagingBytes + NucleusGpuBaker.asyncCountsStagingBytes;
             if (NucleusGpuBaker.boneSsbo != -1) total += (long) NucleusGpuBaker.BONE_PALETTE_SIZE * 16L * 4L;
             if (NucleusGpuBaker.bakeParamsUbo != -1) total += 96L;
             return total;
@@ -948,7 +1096,7 @@ public final class BakeVramPoolManager {
                 total += cacheUsedBytes(bm.main);
                 total += cacheUsedBytes(bm.shadow);
             }
-            total += NucleusGpuBaker.countsStagingBytes;
+            total += NucleusGpuBaker.countsStagingBytes + NucleusGpuBaker.asyncCountsStagingBytes;
             if (NucleusGpuBaker.boneSsbo != -1) total += (long) NucleusGpuBaker.BONE_PALETTE_SIZE * 16L * 4L;
             if (NucleusGpuBaker.bakeParamsUbo != -1) total += 96L;
             return total;
@@ -957,13 +1105,14 @@ public final class BakeVramPoolManager {
 
     public static long allocatedGpuBytes() {
         synchronized (BakeVramPoolManager.class) {
-            long total = poolAllocatedBytes(POOL_MAIN) + poolAllocatedBytes(POOL_SHADOW);
+            long total = poolAllocatedBytes(POOL_MAIN) + poolAllocatedBytes(POOL_SHADOW)
+                    + poolAllocatedBytes(POOL_SHADOW_SHARED);
             for (int i = 0; i < BAKED.size(); i++) {
                 BakedMesh bm = BAKED.get(i);
                 total += cacheAllocatedBytes(bm.main);
                 total += cacheAllocatedBytes(bm.shadow);
             }
-            total += NucleusGpuBaker.countsStagingBytes;
+            total += NucleusGpuBaker.countsStagingBytes + NucleusGpuBaker.asyncCountsStagingBytes;
             if (NucleusGpuBaker.boneSsbo != -1) total += (long) NucleusGpuBaker.BONE_PALETTE_SIZE * 16L * 4L;
             if (NucleusGpuBaker.bakeParamsUbo != -1) total += 96L;
             return total;
@@ -981,7 +1130,7 @@ public final class BakeVramPoolManager {
                 total += cacheUsedBytes(bm.main);
                 total += cacheUsedBytes(bm.shadow);
             }
-            total += NucleusGpuBaker.countsStagingBytes;
+            total += NucleusGpuBaker.countsStagingBytes + NucleusGpuBaker.asyncCountsStagingBytes;
             if (NucleusGpuBaker.boneSsbo != -1) total += (long) NucleusGpuBaker.BONE_PALETTE_SIZE * 16L * 4L;
             if (NucleusGpuBaker.bakeParamsUbo != -1) total += 96L;
             return total;

@@ -526,16 +526,32 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
 
     /// UTIL ///
     public static int getValueInt(ItemStack stack, String name) { if (StackNbt.has(stack)) return StackNbt.read(stack).getInt(name); return 0; }
-    public static void setValueInt(ItemStack stack, String name, int value) { StackNbt.orCreate(stack).putInt(name, value); }
+    public static void setValueInt(ItemStack stack, String name, int value) {
+        net.minecraft.nbt.CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains(name) && existing.getInt(name) == value) return;
+        StackNbt.orCreate(stack).putInt(name, value);
+    }
 
     public static float getValueFloat(ItemStack stack, String name) { if (StackNbt.has(stack)) return StackNbt.read(stack).getFloat(name); return 0; }
-    public static void setValueFloat(ItemStack stack, String name, float value) { StackNbt.orCreate(stack).putFloat(name, value); }
+    public static void setValueFloat(ItemStack stack, String name, float value) {
+        net.minecraft.nbt.CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains(name) && existing.getFloat(name) == value) return;
+        StackNbt.orCreate(stack).putFloat(name, value);
+    }
 
     public static byte getValueByte(ItemStack stack, String name) { if (StackNbt.has(stack)) return StackNbt.read(stack).getByte(name); return 0; }
-    public static void setValueByte(ItemStack stack, String name, byte value) { StackNbt.orCreate(stack).putByte(name, value); }
+    public static void setValueByte(ItemStack stack, String name, byte value) {
+        net.minecraft.nbt.CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains(name) && existing.getByte(name) == value) return;
+        StackNbt.orCreate(stack).putByte(name, value);
+    }
 
     public static boolean getValueBool(ItemStack stack, String name) { if (StackNbt.has(stack)) return StackNbt.read(stack).getBoolean(name); return false; }
-    public static void setValueBool(ItemStack stack, String name, boolean value) { StackNbt.orCreate(stack).putBoolean(name, value); }
+    public static void setValueBool(ItemStack stack, String name, boolean value) {
+        net.minecraft.nbt.CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains(name) && existing.getBoolean(name) == value) return;
+        StackNbt.orCreate(stack).putBoolean(name, value);
+    }
 
     /** Wrapper for extra context used in most Consumer lambdas which are part of the guncfg */
     public static class LambdaContext {

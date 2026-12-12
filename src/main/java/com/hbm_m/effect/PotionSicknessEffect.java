@@ -9,6 +9,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 public class PotionSicknessEffect extends HbmEffect {
 
     public PotionSicknessEffect() {
-        super(MobEffectCategory.BENEFICIAL, 0xff8080, 3, 1);
+        super(MobEffectCategory.HARMFUL, 0xff8080, 3, 1);
     }
 }

@@ -79,6 +79,15 @@ public class ItemModGasmask extends ItemArmorMod implements IGasMask {
                     .append(Component.literal(" (" + Math.max(0, (max - dmg) * 100 / max) + "%)"))
                     .withStyle(ChatFormatting.YELLOW));
         }
+        EnumSet<HazardClass> blacklist = getBlacklist();
+        if (!blacklist.isEmpty()) {
+            tooltip.add(Component.translatable("hazard.neverProtects").withStyle(ChatFormatting.RED));
+            for (HazardClass clazz : blacklist) {
+                tooltip.add(Component.literal("  ")
+                        .append(Component.translatable(clazz.translationKey))
+                        .withStyle(ChatFormatting.DARK_RED));
+            }
+        }
     }
 
     @Override

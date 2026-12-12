@@ -570,6 +570,12 @@ public final class NucleusDispatcherBypass {
                 || (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
                     && NucleusGpuBaker.isEnabled());
 
+        boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+        if (prof) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordBypassPresence(
+                    BE_TO_BUCKET.size(), CHUNK_BUCKETS.size());
+        }
+
         var bucketIter = CHUNK_BUCKETS.values().iterator();
         while (bucketIter.hasNext()) {
             ChunkBucket bucket = bucketIter.next();
@@ -577,10 +583,17 @@ public final class NucleusDispatcherBypass {
                 bucketIter.remove();
                 continue;
             }
+            if (prof) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordBucketVisited();
+            }
 
             AABB bucketBounds = bucket.getBounds(gameTime);
-            if (bucketBounds.distanceToSqr(cam) > maxDistSq) continue;
+            if (bucketBounds.distanceToSqr(cam) > maxDistSq) {
+                if (prof) com.hbm_m.client.render.debug.NucleusRenderProfiler.recordBucketDistCulled();
+                continue;
+            }
             if (!gpuCullCoversMain && frustum != null && !frustum.isVisible(bucketBounds)) {
+                if (prof) com.hbm_m.client.render.debug.NucleusRenderProfiler.recordBucketFrustumCulled();
                 continue;
             }
 
@@ -591,6 +604,9 @@ public final class NucleusDispatcherBypass {
                     removeMachine(be);
                     i--;
                     continue;
+                }
+                if (prof) {
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordBeVisited();
                 }
 
                 AABB beBox = null;
@@ -662,6 +678,7 @@ public final class NucleusDispatcherBypass {
         double centerDistSq = cdx * cdx + cdy * cdy + cdz * cdz;
         double distSq = (beBox != null) ? beBox.distanceToSqr(cam) : centerDistSq;
         if (distSq > maxDistCapSq) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordBeDistCulled();
             return;
         }
 

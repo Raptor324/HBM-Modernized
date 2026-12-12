@@ -64,7 +64,6 @@ public class UnifiedObjArmorLayer<T extends LivingEntity, M extends HumanoidMode
             if (!binding.shouldRender(stack)) continue;
 
             ModelPart bone = resolveBone(parentModel, binding.bone());
-            if (!bone.visible) continue;
 
             renderPart(poseStack, buffer, packedLight, stack, spec, model, binding, bone, young);
         }

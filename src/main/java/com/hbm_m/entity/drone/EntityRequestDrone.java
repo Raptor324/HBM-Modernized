@@ -94,11 +94,7 @@ public class EntityRequestDrone extends EntityDroneBase {
     private BlockEntity raytraceBelow() {
         Vec3 from = position();
         Vec3 to = from.subtract(0, 4, 0);
-        //? if < 1.21.1 {
-        BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
-        //?} else {
-        /*BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, (net.minecraft.world.entity.Entity) null));
-        *///?}
+        BlockHitResult hit = level().clip(com.hbm_m.platform.LevelHooks.clipContext(from, to, ClipContext.Fluid.NONE));
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         return level().getBlockEntity(hit.getBlockPos());
     }

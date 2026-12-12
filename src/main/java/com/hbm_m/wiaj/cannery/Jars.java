@@ -103,5 +103,36 @@ public class Jars {
 		canneries.put(ModItems.RBMK_FUEL_HEP.get(),                rbmkAdvanced);
 		canneries.put(ModItems.RBMK_FUEL_RA226BE.get(),            rbmkAdvanced);
 		canneries.put(ModItems.RBMK_FUEL_DRX.get(),                rbmkAdvanced);
+
+		CanneryBase oilExtraction = new com.hbm_m.wiaj.cannery.oil.CanneryOilExtraction();
+		CanneryBase oilRefineryT1  = new com.hbm_m.wiaj.cannery.oil.CanneryOilRefineryT1();
+		CanneryBase oilCrackingT2  = new com.hbm_m.wiaj.cannery.oil.CanneryOilCrackingT2();
+		CanneryBase oilEndgameT3   = new com.hbm_m.wiaj.cannery.oil.CanneryOilEndgameT3();
+
+		canneries.put(ModItems.OIL_DETECTOR.get(),                 oilExtraction);
+		canneries.put(ModItems.DEPTH_ORES_SCANNER.get(),           oilExtraction);
+		canneries.put(ModBlocks.ORE_OIL.get().asItem(),            oilExtraction);
+		canneries.put(ModItems.DERRICK.get(),                      oilExtraction);
+		canneries.put(ModItems.PUMPJACK.get(),                     oilExtraction);
+		canneries.put(ModItems.HYDRAULIC_FRACKINING_TOWER.get(),   oilExtraction);
+
+		canneries.put(ModBlocks.BOILER.get().asItem(),             oilRefineryT1);
+		canneries.put(ModItems.REFINERY.get(),                     oilRefineryT1);
+		canneries.put(ModItems.FRACTION_TOWER.get(),               oilRefineryT1);
+		canneries.put(ModItems.FLARE_STACK.get(),                  oilRefineryT1);
+		canneries.put(ModItems.FLUID_IDENTIFIER_MULTI.get(),       oilRefineryT1);
+		canneries.put(ModBlocks.MACHINE_DRAIN.get().asItem(),      oilRefineryT1);
+		canneries.put(ModItems.ELECTRIC_HEATER.get(),              oilRefineryT1);
+
+		canneries.put(ModItems.INDUSTRIAL_BOILER.get(),            oilCrackingT2);
+		canneries.put(ModItems.CRACKING_TOWER.get(),               oilCrackingT2);
+		canneries.put(ModItems.FLUID_VALVE.get(),                  oilCrackingT2);
+		canneries.put(ModItems.FRACTION_SPACER.get(),              oilCrackingT2);
+		canneries.put(ModBlocks.COKER.get().asItem(),              oilCrackingT2);
+
+		canneries.put(ModItems.HYDROTREATER.get(),                 oilEndgameT3);
+		canneries.put(ModItems.VACUUM_DISTILL.get(),               oilEndgameT3);
+		canneries.put(ModItems.CATALYTIC_REFORMER.get(),           oilEndgameT3);
+		canneries.put(ModItems.CATALYTIC_CONVERTER.get(),          oilEndgameT3);
 	}
 }

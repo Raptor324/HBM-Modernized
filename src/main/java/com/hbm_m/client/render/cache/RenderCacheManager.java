@@ -129,6 +129,12 @@ public final class RenderCacheManager {
                     com.hbm_m.client.render.shader.RawDhDepthCopy::destroy);
             guarded("RawScreenSpaceLight.destroy",
                     com.hbm_m.client.render.shader.RawScreenSpaceLight::destroy);
+            guarded("RawHeadlampLight.destroy",
+                    com.hbm_m.client.render.shader.RawHeadlampLight::destroy);
+            guarded("RawThermalVision.destroy",
+                    com.hbm_m.client.render.shader.RawThermalVision::destroy);
+            guarded("GlShaderUtil.destroyCopyFbos",
+                    com.hbm_m.client.render.shader.GlShaderUtil::destroyCopyFbos);
             guarded("NukeCloudMask.destroy",
                     com.hbm_m.client.render.shader.NukeCloudMask::destroy);
             guarded("PackAdditiveQueue.destroy",

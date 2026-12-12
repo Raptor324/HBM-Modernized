@@ -15,10 +15,17 @@ layout(binding = 10) uniform sampler2D depth_tex;
 layout(binding = 1, r32f) uniform restrict writeonly image2D mip_0;
 
 float reduce_load_depth_tex(ivec2 pix) {
-    vec2 invMip0Size = 1.0 / vec2(imageSize(mip_0));
-    vec2 borderInset = 2.0 / max(vec2(textureSize(depth_tex, 0)), vec2(64.0));
-    vec2 uv = clamp((vec2(pix) + 0.5) * invMip0Size, borderInset, vec2(1.0) - borderInset);
-    return reduce_4(textureGather(depth_tex, uv));
+    ivec2 srcSize = textureSize(depth_tex, 0);
+    ivec2 dstSize = imageSize(mip_0);
+    ivec2 p0 = (pix * srcSize) / dstSize;
+    ivec2 p1 = min(((pix + ivec2(1)) * srcSize + dstSize - ivec2(1)) / dstSize - ivec2(1), srcSize - ivec2(1));
+    float maxD = 0.0;
+    for (int y = p0.y; y <= p1.y; y++) {
+        for (int x = p0.x; x <= p1.x; x++) {
+            maxD = max(maxD, texelFetch(depth_tex, ivec2(x, y), 0).r);
+        }
+    }
+    return maxD;
 }
 
 void downsample_depth_tex(uint x, uint y, ivec2 workgroup_id) {

@@ -31,12 +31,8 @@ public abstract class JetpackFueledBase extends JetpackBase implements IFillable
     }
 
     protected static Component fluidName(Fluid fluid) {
-        //? if forge {
-        return Component.translatable(fluid.getFluidType().getDescriptionId());
-        //?} else {
-        /*var key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
+        var key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
         return Component.translatable("fluid." + key.getNamespace() + "." + key.getPath());
-        *///?}
     }
 
     @Override
@@ -63,14 +59,18 @@ public abstract class JetpackFueledBase extends JetpackBase implements IFillable
     }
 
     public static int getFuel(ItemStack stack) {
-        if (StackNbt.read(stack) == null) {
-            StackNbt.set(stack, new CompoundTag());
+        CompoundTag tag = StackNbt.read(stack);
+        if (tag == null) {
             return 0;
         }
-        return StackNbt.read(stack).getInt("fuel");
+        return tag.getInt("fuel");
     }
 
     public static void setFuel(ItemStack stack, int i) {
+        CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains("fuel") && existing.getInt("fuel") == i) {
+            return;
+        }
         // не set(EMPTY)+tag(): на 1.21.1 set() с пустым тегом удаляет компонент и tag() = null
         StackNbt.orCreate(stack).putInt("fuel", i);
     }

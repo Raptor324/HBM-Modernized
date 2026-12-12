@@ -62,7 +62,7 @@ public final class MobUtil {
         slotPoolCommon.put(4, createSlotPool(0, new Object[][] {
                 {"gas_mask_m65", 16}, {"gas_mask_olde", 12}, {"mask_of_infamy", 8},
                 {"gas_mask_mono", 8}, {"robes_helmet", 32}, {"no9", 16},
-                {"cobalt_helmet", 2}, {"rag_piss", 1}, {"hat", 1}, {"alloy_helmet", 2},
+                {"cobalt_helmet", 2}, {"mask_piss", 1}, {"nossy_hat", 1}, {"alloy_helmet", 2},
                 {"titanium_helmet", 4}, {"steel_helmet", 8}
         }));
         slotPoolCommon.put(3, createSlotPool(10, new Object[][] {
@@ -88,7 +88,7 @@ public final class MobUtil {
         slotPoolRanged.put(4, createSlotPool(0, new Object[][] {
                 {"gas_mask_m65", 16}, {"gas_mask_olde", 12}, {"mask_of_infamy", 8},
                 {"gas_mask_mono", 8}, {"robes_helmet", 32}, {"no9", 16},
-                {"rag_piss", 1}, {"goggles", 1}, {"alloy_helmet", 2},
+                {"mask_piss", 1}, {"goggles", 1}, {"alloy_helmet", 2},
                 {"titanium_helmet", 4}, {"steel_helmet", 8}
         }));
         slotPoolRanged.put(3, createSlotPool(10, new Object[][] {

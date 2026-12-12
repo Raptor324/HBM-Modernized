@@ -47,7 +47,7 @@ public final class ModArmorMaterialsAccess {
     private static final Map<ModArmorMaterials, dev.architectury.registry.registries.RegistrySupplier<ArmorMaterial>> HOLDERS =
             new EnumMap<>(ModArmorMaterials.class);
 
-    private static final int[] BASE_DURABILITY = { 11, 16, 16, 13 };
+    private static final int[] BASE_DURABILITY = { 11, 16, 15, 13 };
 
     static {
         for (ModArmorMaterials m : ModArmorMaterials.values()) {
@@ -65,10 +65,8 @@ public final class ModArmorMaterialsAccess {
 
         // 1.21.1: SoundEvents.ARMOR_EQUIP_* уже Holder<SoundEvent> — обёртка Holder.direct() не нужна.
         Holder<SoundEvent> equip = switch (m.name()) {
-            case "STARMETAL" -> SoundEvents.ARMOR_EQUIP_GOLD;
-            case "SECURITY"  -> SoundEvents.ARMOR_EQUIP_CHAIN;
-            case "HAZMAT", "HAZMAT_RED", "HAZMAT_GREY" -> SoundEvents.ARMOR_EQUIP_LEATHER;
-            case "PAA"       -> SoundEvents.ARMOR_EQUIP_GOLD;
+            case "HAZMAT", "HAZMAT_RED", "HAZMAT_GREY", "ASBESTOS", "RAGS" -> SoundEvents.ARMOR_EQUIP_LEATHER;
+            case "CHAIN"     -> SoundEvents.ARMOR_EQUIP_CHAIN;
             default          -> SoundEvents.ARMOR_EQUIP_IRON;
         };
 

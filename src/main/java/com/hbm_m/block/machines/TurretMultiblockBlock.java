@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.machines.TurretBaseBlockEntity;
 import com.hbm_m.multiblock.DummyableStructureBuilder;
@@ -51,7 +52,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * bleiben als 1x1 mit Mitte in der Blockmitte voll funktionsfaehig; sobald die Struktur gebaut werden kann
  * (Auto-Reparatur beim Laden/alle 100 Ticks, nur bei freiem Platz), wird der Block zum Kern der Struktur.</p>
  */
-public abstract class TurretMultiblockBlock extends DummyableMachineBlock {
+public abstract class TurretMultiblockBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 
     private final Supplier<BlockEntityType<TurretBaseBlockEntity>> beType;
 
@@ -84,6 +85,14 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock {
     @Override
     public boolean hasControllerEnergy() {
         return true;
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        if (dir == Direction.UP || dir == Direction.DOWN) return false;
+        if (!(level.getBlockEntity(pos) instanceof TurretBaseBlockEntity turret)) return false;
+        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return turret.getReceivingTanks().length > 0;
+        return turret.canConnect(fluid, dir);
     }
 
     /** Altbestand aus der Einzelblock-Zeit, dessen Struktur (noch) nicht steht. */

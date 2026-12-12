@@ -1255,6 +1255,29 @@ public final class MachineSpec<T extends BlockEntity> {
         return dynamicKey == null ? NULL_DYN_KEY : dynamicKey;
     }
 
+    /** Part name -> static culling sweep (min deltas, max deltas) of a GPU-animated part; see PartEnqueueRequest#cullSweep. */
+    private volatile Map<String, float[]> cullSweeps = Map.of();
+    private volatile Map<String, Function<T, float[]>> dynamicCullSweeps = Map.of();
+
+    void setCullSweeps(Map<String, float[]> sweeps, Map<String, Function<T, float[]>> dynamicSweeps) {
+        this.cullSweeps = sweeps == null ? Map.of() : Map.copyOf(sweeps);
+        this.dynamicCullSweeps = dynamicSweeps == null ? Map.of() : Map.copyOf(dynamicSweeps);
+    }
+
+    @Nullable
+    public float[] cullSweep(String partName) {
+        return cullSweeps.get(partName);
+    }
+
+    @Nullable
+    public float[] cullSweep(String partName, T be) {
+        Function<T, float[]> fn = dynamicCullSweeps.get(partName);
+        if (fn != null) {
+            return fn.apply(be);
+        }
+        return cullSweeps.get(partName);
+    }
+
     private ConcurrentHashMap<String, MachinePartRenderer> dynMap(PartDef<T> part) {
         return dynPartRenderers.computeIfAbsent(part.name(), n -> new ConcurrentHashMap<>());
     }

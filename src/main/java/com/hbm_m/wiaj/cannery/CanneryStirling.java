@@ -125,12 +125,12 @@ public class CanneryStirling extends CanneryBase {
 
 		scene0.add(new ActionWait(10));
 
-		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, -45, new Object[][] {{resolveKey("cannery.stirling.0")}}, 250)
+		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -45, new Object[][] {{resolveKey("cannery.stirling.0")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
 
-		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, 40, new Object[][] {{resolveKey("cannery.stirling.1")}}, 250)
+		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 40, new Object[][] {{resolveKey("cannery.stirling.1")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
@@ -139,7 +139,7 @@ public class CanneryStirling extends CanneryBase {
 		scene0.add(new ActionUpdateActor(0, "open", true));
 		scene0.add(new ActionWait(30));
 		scene0.add(new ActionUpdateActor(0, "isOn", true));
-		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, -50, 40, new Object[][] {{new ItemStack(net.minecraft.world.item.Items.COAL)}}, 0)
+		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 40, new Object[][] {{new ItemStack(net.minecraft.world.item.Items.COAL)}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene0.add(new ActionWait(20));
 		scene0.add(new ActionRemoveActor(2));
@@ -176,7 +176,7 @@ public class CanneryStirling extends CanneryBase {
 
 		WiajScene scene1 = new WiajScene(script);
 
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, -45, new Object[][] {{resolveKey("cannery.stirling.2")}}, 250)
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -45, new Object[][] {{resolveKey("cannery.stirling.2")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(60));
 		scene1.add(new ActionRemoveActor(2));
@@ -215,7 +215,7 @@ public class CanneryStirling extends CanneryBase {
 
 		scene1.add(new ActionWait(20));
 
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, -45, new Object[][] {{resolveKey("cannery.stirling.3")}}, 250)
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -45, new Object[][] {{resolveKey("cannery.stirling.3")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(60));
 		scene1.add(new ActionRemoveActor(2));
@@ -240,7 +240,7 @@ public class CanneryStirling extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**
@@ -281,7 +281,13 @@ public class CanneryStirling extends CanneryBase {
 	 * The fake BE lives at virtual coordinates offset far beyond the world border, so its
 	 * {@code BlockPos.asLong()} roster/cache keys can never collide with a real machine.
 	 */
-	public static class ActorStirling implements ITileActorRenderer {
+	public static class ActorStirling implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.STIRLING.get().defaultBlockState();
+		}
+
 
 		/** Original rotation code (3:0°, 5:90°, 2:180°, 4:270°) → FACING reproducing the same net yaw via {@code ObjBerHelper.meta}. */
 		static final Direction[] FACING_MAP = {
@@ -366,7 +372,13 @@ public class CanneryStirling extends CanneryBase {
 	 * burner draws unrotated here too - {@code defaultBlockState()} is {@code facing=north},
 	 * which the blockstate file maps to y = 0.
 	 */
-	public static class ActorBurner implements ITileActorRenderer {
+	public static class ActorBurner implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.OILBURNER.get().defaultBlockState();
+		}
+
 
 		/** X offset isolating the fake BE's pos-keyed state from real machines (same convention as {@link ActorStirling}). */
 		static final int GUI_POS_OFFSET = 30_000_000;

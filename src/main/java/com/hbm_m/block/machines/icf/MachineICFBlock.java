@@ -1,5 +1,6 @@
 package com.hbm_m.block.machines.icf;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.machines.fusion.FusionMultiblockBlock;
 import com.hbm_m.blockentity.ModBlockEntities;
@@ -27,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Die Werte stammen unveraendert aus {@code getAllDimensions()} und {@code fillSpace()} des
  * Originals.</p>
  */
-public class MachineICFBlock extends FusionMultiblockBlock {
+public class MachineICFBlock extends FusionMultiblockBlock implements IFluidConnectorBlock {
 
     public MachineICFBlock(Properties properties) {
         super(properties);
@@ -87,5 +88,10 @@ public class MachineICFBlock extends FusionMultiblockBlock {
             {6, 3, -2, Direction.NORTH.get3DDataValue()},
             {-6, 3, -2, Direction.NORTH.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir == Direction.DOWN;
     }
 }

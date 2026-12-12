@@ -38,19 +38,21 @@ public class ItemModMilk extends ItemArmorMod {
 
     @Override
     public void modUpdate(LivingEntity entity, ItemStack armor) {
+        //? if < 1.21.1 {
         List<net.minecraft.world.effect.MobEffect> bad = new java.util.ArrayList<>();
         for (MobEffectInstance eff : entity.getActiveEffects()) {
-            //? if < 1.21.1 {
             net.minecraft.world.effect.MobEffect e = eff.getEffect();
-            //?} else {
-            /*net.minecraft.world.effect.MobEffect e = eff.getEffect().value();
-            *///?}
             if (e.getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) bad.add(e);
         }
-        //? if < 1.21.1 {
         for (net.minecraft.world.effect.MobEffect e : bad) entity.removeEffect(e);
         //?} else {
-        /*for (net.minecraft.world.effect.MobEffect e : bad) entity.removeEffect(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(e));
+        /*List<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> bad = new java.util.ArrayList<>();
+        for (MobEffectInstance eff : entity.getActiveEffects()) {
+            if (eff.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                bad.add(eff.getEffect());
+            }
+        }
+        for (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> e : bad) entity.removeEffect(e);
         *///?}
     }
 }

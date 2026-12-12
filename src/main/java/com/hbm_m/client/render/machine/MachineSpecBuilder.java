@@ -533,6 +533,28 @@ public final class MachineSpecBuilder<T extends BlockEntity> {
                 offX, offY, offZ, quads, cacheKeyFn, params, legacy);
     }
 
+    private final java.util.Map<String, float[]> cullSweeps = new java.util.HashMap<>();
+    private final java.util.Map<String, java.util.function.Function<T, float[]>> dynamicCullSweeps = new java.util.HashMap<>();
+
+    /**
+     * Explicit culling sweep of a GPU-animated part in record-local blocks: added to the part's
+     * bbox (min deltas, max deltas) so the cull passes cover its entire travel. Call AFTER the
+     * part declaration (overrides the translatingPart default).
+     */
+    public MachineSpecBuilder<T> cullSweep(String partName, float minDx, float minDy, float minDz,
+                                           float maxDx, float maxDy, float maxDz) {
+        cullSweeps.put(partName, new float[] {minDx, minDy, minDz, maxDx, maxDy, maxDz});
+        return this;
+    }
+
+    /**
+     * Per-BE dynamic culling sweep of a GPU-animated part in record-local blocks.
+     */
+    public MachineSpecBuilder<T> cullSweep(String partName, java.util.function.Function<T, float[]> supplier) {
+        dynamicCullSweeps.put(partName, supplier);
+        return this;
+    }
+
     /**
      * Parametric GPU animation of a part: ONE joint (rotation around an axis
      * through a pivot, or translation along an axis), with per-frame values
@@ -1289,6 +1311,7 @@ public final class MachineSpecBuilder<T extends BlockEntity> {
         MachineSpec<T> spec = new MachineSpec<>(id, beClass, type, modelResolver, facingResolver,
                 runtimeParts, hooks, viewDistance, blockTransform, effectiveItemParts, itemExcept, chunkRenderTypes,
                 resolvedEpoch);
+        spec.setCullSweeps(cullSweeps, dynamicCullSweeps);
         BlockEntityRenderers.register(type, ctx -> new MachineBer<>(spec));
         MachineRenderRegistry.register(spec);
         // Dispatcher bypass: only MachineRenderers-factory types (Nucleus machines).

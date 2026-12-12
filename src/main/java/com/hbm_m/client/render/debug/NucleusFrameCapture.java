@@ -148,6 +148,9 @@ public final class NucleusFrameCapture {
             currentReport.gpuRenderer = GL11.glGetString(GL11.GL_RENDERER);
             currentReport.glVersion = GL11.glGetString(GL11.GL_VERSION);
         } catch (Throwable ignored) {}
+        try {
+            currentReport.renderConfig = NucleusRenderProfiler.captureRenderConfigMap();
+        } catch (Throwable ignored) {}
         prevSnapshot = null;
         lastWriterEvent = "FRAME_START";
         lastBlendMutatorEvent = "FRAME_START";
@@ -910,6 +913,7 @@ public final class NucleusFrameCapture {
         public boolean irisActive;
         public String cameraPos;
         public String anchorOrigin;
+        public Map<String, Object> renderConfig;
         public final List<String> anomalies = new ArrayList<>();
         public final List<EventRecord> events = new ArrayList<>();
     }

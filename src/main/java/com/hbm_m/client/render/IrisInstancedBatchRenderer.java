@@ -313,6 +313,7 @@ final class IrisInstancedBatchRenderer {
             GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
             shader.clear();
             NucleusDebug.recordDraw(1, 1, "Iris single");
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionDraw();
             return true;
         } catch (Exception e) {
             MainRegistry.LOGGER.error("IrisInstancedBatchRenderer.drawSingleWithIrisExtended failed", e);
@@ -434,6 +435,8 @@ final class IrisInstancedBatchRenderer {
         }
 
         int previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
+        boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+        boolean tier3GpuStarted = false;
 
         try (RenderStateGuard stateGuard = RenderStateGuard.snapshot();
              IrisPhaseGuard ignored = IrisPhaseGuard.pushBlockEntities()) {
@@ -467,6 +470,13 @@ final class IrisInstancedBatchRenderer {
             RenderSystem.depthMask(true);
             RenderSystem.disableCull();
 
+            if (prof) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionBatch();
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER3_DRAW);
+                tier3GpuStarted = true;
+            }
+
             if (companion != null) {
                 companion.prepareForShader(shader.getId());
             }
@@ -474,16 +484,26 @@ final class IrisInstancedBatchRenderer {
             final int uv2Loc = (companion != null) ? companion.getUv2Location() : -1;
             final boolean perVertexLight = companion != null
                     && companion.supportsPerVertexLightmap();
+            final float staticMaxDistSq = RenderDistanceHelper.gpuStaticMaxDistSq();
+            final float animMaxDistSq = RenderDistanceHelper.gpuAnimMaxDistSq();
+            final float camX = FrameViewState.relCamX();
+            final float camY = FrameViewState.relCamY();
+            final float camZ = FrameViewState.relCamZ();
 
             if (perVertexLight) {
                 companion.ensureLightmapCapacity(Math.max(8, parent.instanceCount));
                 for (int i = 0; i < parent.instanceCount; i++) {
-                    // FADE_MODE_INVISIBLE slot: freed/dead records draw with a
-                    // degenerate (0,0,0,0) quaternion at anchorOrigin - skip them.
-                    if (parent.instanceBuffer.get(i * parent.instanceDataSize + parent.instanceFadeFloatOffset) < 0.0f) {
+                    // FADE_MODE_INVISIBLE slot or beyond distance cutoff - skip.
+                    int base = i * parent.instanceDataSize;
+                    float fadeMode = parent.instanceBuffer.get(base + parent.instanceFadeFloatOffset);
+                    float px = parent.instanceBuffer.get(base);
+                    float py = parent.instanceBuffer.get(base + 1);
+                    float pz = parent.instanceBuffer.get(base + 2);
+                    if (RenderDistanceHelper.isCulledByDistance(
+                            px - camX, py - camY, pz - camZ, fadeMode, staticMaxDistSq, animMaxDistSq)) {
                         continue;
                     }
-                    int cornerBase = i * parent.instanceDataSize + InstancedStaticPartRenderer.LIGHT_FLOAT_OFFSET;
+                    int cornerBase = base + InstancedStaticPartRenderer.LIGHT_FLOAT_OFFSET;
                     long key = IrisCompanionMesh.LIGHT_KEY_FNV_OFFSET;
                     // The record's corner light is 4 packed u8 words (2 corners per
                     // word, low byte first): word j = c2j.u, c2j.v, c2j+1.u, c2j+1.v.
@@ -533,22 +553,23 @@ final class IrisInstancedBatchRenderer {
             // -> compute (modelView * L) * T(world - cam) * R_world per instance
             // (L carries the view bob, re-applied here for the pack's view space).
             irisCamRotMat.set(FrameViewState.viewBasisRotation());
-            final float camX = FrameViewState.relCamX();
-            final float camY = FrameViewState.relCamY();
-            final float camZ = FrameViewState.relCamZ();
 
             for (int i = 0; i < parent.instanceCount; i++) {
                 int base = i * parent.instanceDataSize;
-                // FADE_MODE_INVISIBLE slot: freed/dead records carry a degenerate
-                // (0,0,0,0) quaternion at anchorOrigin - skip them (the vanilla
-                // MDI path discards instFade <= 0 in the vsh; this legacy path
-                // has no such discard).
-                if (parent.instanceBuffer.get(base + parent.instanceFadeFloatOffset) < 0.0f) {
-                    continue;
-                }
+                // FADE_MODE_INVISIBLE slot or beyond distance cutoff - skip.
+                float fadeMode = parent.instanceBuffer.get(base + parent.instanceFadeFloatOffset);
                 float px = parent.instanceBuffer.get(base);
                 float py = parent.instanceBuffer.get(base + 1);
                 float pz = parent.instanceBuffer.get(base + 2);
+                float dx = px - camX;
+                float dy = py - camY;
+                float dz = pz - camZ;
+                if (RenderDistanceHelper.isCulledByDistance(dx, dy, dz, fadeMode, staticMaxDistSq, animMaxDistSq)) {
+                    if (prof) {
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionDistCulled();
+                    }
+                    continue;
+                }
                 // Quat: 4 snorm16 halves packed in words 3-4 (decode mirrors the
                 // VAO's GL_SHORT normalized fetch).
                 int qxy = Float.floatToRawIntBits(parent.instanceBuffer.get(base + InstancedStaticPartRenderer.QUAT_FLOAT_OFFSET));
@@ -560,10 +581,6 @@ final class IrisInstancedBatchRenderer {
 
                 boolean rotChanged = qx != lastQx || qy != lastQy || qz != lastQz || qw != lastQw;
                 boolean posChanged = px != lastPx || py != lastPy || pz != lastPz;
-
-                float dx = px - camX;
-                float dy = py - camY;
-                float dz = pz - camZ;
 
                 if (rotChanged) {
                     tmpInstanceMat.translationRotate(dx, dy, dz, irisQuatTmp.set(qx, qy, qz, qw));
@@ -618,6 +635,9 @@ final class IrisInstancedBatchRenderer {
                 }
 
                 GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
+                if (prof) {
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionDraw();
+                }
 
                 lastQx = qx; lastQy = qy; lastQz = qz; lastQw = qw;
                 lastPx = px; lastPy = py; lastPz = pz;
@@ -632,6 +652,10 @@ final class IrisInstancedBatchRenderer {
         } catch (Exception e) {
             MainRegistry.LOGGER.error("Error during instanced flush (Iris)", e);
         } finally {
+            if (tier3GpuStarted) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER3_DRAW);
+            }
             RenderSystem.setShader(GameRenderer::getRendertypeSolidShader);
             com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0,
                 net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);

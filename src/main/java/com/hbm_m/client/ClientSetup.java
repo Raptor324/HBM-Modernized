@@ -59,6 +59,7 @@ import com.hbm_m.client.render.implementations.MachinePetrochemRenderer;
 import com.hbm_m.client.render.implementations.MachineTankRenderer;
 import com.hbm_m.client.render.implementations.MachineSolidifierRenderer;
 import com.hbm_m.client.render.implementations.MachineEngineRenderer;
+import com.hbm_m.client.render.implementations.MachineWoodBurnerRenderer;
 import com.hbm_m.client.render.implementations.MachineTurbineRenderer;
 import com.hbm_m.client.render.implementations.MachineBoilerRenderer;
 import com.hbm_m.client.render.implementations.MachinePowerRenderer;
@@ -180,13 +181,10 @@ import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.particle.explosions.basic.CameraShakeHandler;
 import com.hbm_m.platform.PlatformHooks;
 import com.hbm_m.platform.recipe.RecipeHooks;
-import com.hbm_m.powerarmor.PowerArmorSounds;
-import com.hbm_m.powerarmor.PowerArmorStepSoundHandler;
 import com.hbm_m.powerarmor.layer.ModModelLayers;
 import com.hbm_m.powerarmor.layer.PowerArmorEmptyModel;
 import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 import com.hbm_m.powerarmor.overlay.OverlayPowerArmor;
-import com.hbm_m.powerarmor.overlay.PowerArmorHardLandingCameraShakeClient;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -301,7 +299,6 @@ public class ClientSetup {
         com.hbm_m.util.explosions.nuclear.BlockExplosionDefense.initClientTooltip();
         com.hbm_m.client.missile.track.MissileTrackClientEvents.register();
         CameraShakeHandler.initClient();
-        PowerArmorHardLandingCameraShakeClient.initClient();
         // Power armor step/jump/fall sounds are handled via ModArmorFSB in HbmForgeEvents/HbmNeoForgeEvents
 
         // Клиентские тикеры станков фабрики Nucleus (общий механизм без рефлексии:
@@ -822,6 +819,7 @@ public class ClientSetup {
         MachineTankRenderer.register();
         MachineSolidifierRenderer.register();
         MachineEngineRenderer.register();
+        MachineWoodBurnerRenderer.register();
         MachineTurbineRenderer.register();
         MachineBoilerRenderer.register();
         MachinePowerRenderer.register();
@@ -1560,7 +1558,7 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.AIRBOMB_PROJECTILE, AirBombProjectileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_NUKE_ENTITY, AirstrikeNukeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_ENTITY, AirstrikeEntityRenderer::new);
-        EntityRendererRegistry.register(ModEntities.AIRSTRIKE_AGENT_ENTITY, ctx -> new EmptyEntityRenderer<>(ctx));
+        EntityRendererRegistry.register(ModEntities.AIRSTRIKE_AGENT_ENTITY, AirstrikeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.NUKE_FALLOUT_RAIN, RenderFallout::new);
         EntityRendererRegistry.register(ModEntities.NUKE_MK3, ctx -> new EmptyEntityRenderer<>(ctx));
         EntityRendererRegistry.register(ModEntities.SOLINIUM_EXPLOSION, ctx -> new EmptyEntityRenderer<>(ctx));
@@ -1750,10 +1748,15 @@ public class ClientSetup {
         MainRegistry.LOGGER.info("Registering GUI overlays...");
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "geiger_counter_hud", OverlayGeiger.GEIGER_HUD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "power_armor_hud", OverlayPowerArmor.POWER_ARMOR_OVERLAY);
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "dash_hud", com.hbm_m.client.overlay.OverlayDashShield.DASH_OVERLAY);
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_hud", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
         event.registerAboveAll("info_toast", OverlayInfoToast.OVERLAY);
+        event.registerAboveAll("nucleus_debug_cull", (gui, gfx, partialTick, width, height) ->
+                com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(gfx, width, height));
         // Оверлей маски рисуется ПОД HUD (сразу после ванильного HELMET, до FROSTBITE/PORTAL/HOTBAR/CROSSHAIR).
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HELMET.id(), "gas_mask_overlay", com.hbm_m.client.overlay.OverlayGasMask.OVERLAY);
+        event.registerAboveAll("thermal_overlay", com.hbm_m.powerarmor.ModEventHandlerClient.THERMAL_OVERLAY);
         MainRegistry.LOGGER.info("GUI overlays registered.");
     }
     //?} elif neoforge {
@@ -1773,7 +1776,19 @@ public class ClientSetup {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
                 float tickDelta = deltaTracker.getGameTimeDeltaPartialTick(true);
-                OverlayPowerArmor.render(guiGraphics, tickDelta, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                OverlayPowerArmor.renderNeo(guiGraphics, tickDelta, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            }
+        });
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dash_hud"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.client.overlay.OverlayDashShield.renderDashNeo(guiGraphics, mc.getWindow().getGuiScaledHeight());
+            }
+        });
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shield_hud"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.client.overlay.OverlayDashShield.renderShieldNeo(guiGraphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             }
         });
         
@@ -1798,6 +1813,23 @@ public class ClientSetup {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
                 com.hbm_m.client.overlay.OverlayGasMask.render(guiGraphics);
+            }
+        });
+
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "nucleus_debug_cull"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(
+                        guiGraphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            }
+        });
+
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "thermal_overlay"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.powerarmor.ModEventHandlerClient.renderThermalOverlayHud(
+                        guiGraphics, deltaTracker.getGameTimeDeltaPartialTick(true),
+                        mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             }
         });
         

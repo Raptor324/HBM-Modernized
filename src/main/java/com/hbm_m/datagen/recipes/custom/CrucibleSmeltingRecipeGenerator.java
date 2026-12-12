@@ -132,11 +132,13 @@ public final class CrucibleSmeltingRecipeGenerator {
         // Сырьевые руды (1.17+; 1:1 с печью — по слитку на предмет).
         nuggetItem(writer, "vanilla_raw_iron",     Items.RAW_IRON,   MaterialType.IRON,   MaterialShapes.INGOT.q(1));
         nuggetItem(writer, "vanilla_raw_copper",   Items.RAW_COPPER, MaterialType.COPPER, MaterialShapes.INGOT.q(1));
+        nuggetItem(writer, "vanilla_raw_copper_block", Items.RAW_COPPER_BLOCK, MaterialType.COPPER, MaterialShapes.INGOT.q(9));
         nuggetItem(writer, "vanilla_raw_gold",     Items.RAW_GOLD,   MaterialType.GOLD,   MaterialShapes.INGOT.q(1));
         // Блоки хранения (ориг. автоген blockIron/blockGold/blockCopper = 9 слитков) и железный самородок.
         nuggetItem(writer, "vanilla_iron_block",   Blocks.IRON_BLOCK.asItem(),   MaterialType.IRON,   MaterialShapes.INGOT.q(9));
         nuggetItem(writer, "vanilla_gold_block",   Blocks.GOLD_BLOCK.asItem(),   MaterialType.GOLD,   MaterialShapes.INGOT.q(9));
         nuggetItem(writer, "vanilla_copper_block", Blocks.COPPER_BLOCK.asItem(), MaterialType.COPPER, MaterialShapes.INGOT.q(9));
+        nuggetItem(writer, "shape_copper_block",   com.hbm_m.block.ModBlocks.BLOCK_COPPER.get().asItem(), MaterialType.COPPER, MaterialShapes.INGOT.q(9));
         nuggetItem(writer, "vanilla_iron_nugget",  Items.IRON_NUGGET, MaterialType.IRON, MaterialShapes.NUGGET.q(1));
 
         // ═══════════════════════════════════════════════════════════════════

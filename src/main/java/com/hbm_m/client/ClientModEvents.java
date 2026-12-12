@@ -75,32 +75,37 @@ public class ClientModEvents {
 
         // ModEventHandlerClient.onClientTick (START): Aschezaehler der Digamma-Asche abbauen
         ClientTickEvent.CLIENT_PRE.register(client -> {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.onClientTickStart();
             if (client.level != null && client.player != null) com.hbm_m.block.generic.BlockAshes.clientTick();
         });
 
         ClientTickEvent.CLIENT_POST.register(client -> {
-            // Порт onClientTickLast (1.7.10): Leitstern-Raycast alle 200 мс, только Обызвездный мир.
-            if (client.level != null && client.level.dimension() == Level.OVERWORLD) {
-                com.hbm_m.client.render.world.RenderNTMSkybox.updateLodeStar(client, client.level);
+            try {
+                // Порт onClientTickLast (1.7.10): Leitstern-Raycast alle 200 мс, только Обызвездный мир.
+                if (client.level != null && client.level.dimension() == Level.OVERWORLD) {
+                    com.hbm_m.client.render.world.RenderNTMSkybox.updateLodeStar(client, client.level);
+                }
+                com.hbm_m.client.overlay.OverlayInfoToast.tick();
+                // Порт ModEventHandlerClient:919 (1.7.10): метка в статус-стеке (ID_FILTER),
+                // обновляемая каждый тик, пока надета маска без фильтра.
+                if (client.player != null && com.hbm_m.util.ArmorUtil.isWearingEmptyMask(client.player)) {
+                    com.hbm_m.client.overlay.OverlayInfoToast.show(
+                            Component.translatable("hud.hbm_m.mask.noFilter").withStyle(ChatFormatting.RED),
+                            20, com.hbm_m.client.overlay.OverlayInfoToast.ID_FILTER,
+                            com.hbm_m.client.overlay.OverlayInfoToast.rgbFromFormatting(ChatFormatting.RED));
+                }
+                DoorAnimationDelayHelper.processQueue();
+                DoorChunkInvalidationHelper.processPendingInvalidations();
+                ShaderCompatibilityDetector.processPendingChunkInvalidation();
+                com.hbm_m.client.stress.NucleusStressManager.clientTick(client);
+                ClientRenderHandler.onClientTickEnd();
+                if (client.player != null) {
+                    ParticleEffectClient.tickRadiationAura(client.player);
+                }
+                DuckKeyHandler.tick(client);
+            } finally {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.onClientTickEnd();
             }
-            com.hbm_m.client.overlay.OverlayInfoToast.tick();
-            // Порт ModEventHandlerClient:919 (1.7.10): метка в статус-стеке (ID_FILTER),
-            // обновляемая каждый тик, пока надета маска без фильтра.
-            if (client.player != null && com.hbm_m.util.ArmorUtil.isWearingEmptyMask(client.player)) {
-                com.hbm_m.client.overlay.OverlayInfoToast.show(
-                        Component.translatable("hud.hbm_m.mask.noFilter").withStyle(ChatFormatting.RED),
-                        20, com.hbm_m.client.overlay.OverlayInfoToast.ID_FILTER,
-                        com.hbm_m.client.overlay.OverlayInfoToast.rgbFromFormatting(ChatFormatting.RED));
-            }
-            DoorAnimationDelayHelper.processQueue();
-            DoorChunkInvalidationHelper.processPendingInvalidations();
-            ShaderCompatibilityDetector.processPendingChunkInvalidation();
-            com.hbm_m.client.stress.NucleusStressManager.clientTick(client);
-            ClientRenderHandler.onClientTickEnd();
-            if (client.player != null) {
-                ParticleEffectClient.tickRadiationAura(client.player);
-            }
-            DuckKeyHandler.tick(client);
         });
     }
 
@@ -212,13 +217,11 @@ public class ClientModEvents {
         // рисуют чёрное до первого block_lit (пусковая лечит кадр). Первое наше
         // событие в кадре — AFTER_SKY: восстанавливаем троицу до энтити/BER.
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            long profT0 = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording() ? System.nanoTime() : 0L;
             com.hbm_m.client.render.shader.ShaderBindResync.restoreVanillaTextureBindings();
             // Original RenderNTMSkyboxChainloader / RenderNTMSkyboxImpact: Zusaetze direkt nach dem Himmel
             com.hbm_m.client.render.world.RenderNTMSkybox.renderAfterSky(event.getPoseStack(),
                     com.hbm_m.platform.RenderHooks.getPartialTickRaw());
-        }
-
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             com.hbm_m.client.compat.dh.DhClientState.onAfterSky();
             // Захват чистой ванильной проекции кадра (FOV/zoom/bob) — из неё
             // строится проекция дальнего И ближнего NT-проходов.
@@ -227,6 +230,9 @@ public class ClientModEvents {
             MissileTrackClient.beginRenderFrame();
             com.hbm_m.client.render.implementations.RebarRenderer.beginFrame();
             logShadowBerDiagnostics();
+            if (profT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainAfterSkyUs((System.nanoTime() - profT0) / 1000L);
+            }
         }
 
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
@@ -248,16 +254,25 @@ public class ClientModEvents {
             var cameraPos = mc.gameRenderer.getMainCamera().getPosition();
             var frustum = cfg.getEffectiveOcclusionCullingMode() == ModClothConfig.OcclusionCullingMode.CPU
                     ? event.getFrustum() : null;
+            boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
+            long profBeforeBeT0 = prof ? System.nanoTime() : 0L;
             InstancedRenderFrame.onBeforeBlockEntities(
                     event.getProjectionMatrix(), cameraPos, frustum);
+            if (profBeforeBeT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainBeforeBeUs((System.nanoTime() - profBeforeBeT0) / 1000L);
+            }
 
             // Байпас диспетчера: машины Nucleus рисуются плоским обходом ЗДЕСЬ
             // (до обхода BE), диспетчер их потом только отменяет. poseStack
             // события = базис диспетчера (R_cam без трансляции, 1.20.1).
+            long profCollectT0 = prof ? System.nanoTime() : 0L;
             com.hbm_m.client.render.NucleusDispatcherBypass.collectMain(
                     event.getPoseStack(), mc.renderBuffers().bufferSource(),
                     com.hbm_m.platform.RenderHooks.getPartialTick(),
                     event.getFrustum());
+            if (profCollectT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainCollectUs((System.nanoTime() - profCollectT0) / 1000L);
+            }
 
             // РЕГРЕССИЯ-СТОП (двойная отрисовка): меши ракет рисуются ТОЛЬКО
             // в EngineHandler на AFTER_WEATHER (renderFiltered) — единый
@@ -278,7 +293,11 @@ public class ClientModEvents {
             // batch nor present records collected during the capture (none survive
             // - collect is gated off for that pass).
             if (!com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()) {
+                long profPresentT0 = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording() ? System.nanoTime() : 0L;
                 InstancedRenderFrame.presentAfterBlockEntities(event.getProjectionMatrix(), cameraPos);
+                if (profPresentT0 != 0L) {
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainPresentTotalUs((System.nanoTime() - profPresentT0) / 1000L);
+                }
             }
             com.hbm_m.client.RebarPlacerPreview.render(event.getPoseStack(), cameraPos);
             return;
@@ -291,9 +310,13 @@ public class ClientModEvents {
         }
 
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            long profAfterLevelT0 = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording() ? System.nanoTime() : 0L;
             com.hbm_m.client.render.shader.ShaderBindResync.forceIrisDepthColorEnabled();
             InstancedRenderFrame.onRenderSliceEnd();
             com.hbm_m.client.compat.dh.DhClientState.onAfterLevel();
+            if (profAfterLevelT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainAfterLevelUs((System.nanoTime() - profAfterLevelT0) / 1000L);
+            }
         }
     }
 

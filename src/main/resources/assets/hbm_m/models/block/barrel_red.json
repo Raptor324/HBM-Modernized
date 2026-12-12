@@ -3,6 +3,7 @@
   "model": "hbm_m:models/block/barrel.obj",
   "flip_v": true,
   "smooth_shade": true,
+  "ao": false,
   "textures": {
     "particle": "hbm_m:block/barrel_red",
     "default": "hbm_m:block/barrel_red"

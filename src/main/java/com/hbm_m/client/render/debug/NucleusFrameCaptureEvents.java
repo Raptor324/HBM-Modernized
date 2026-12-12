@@ -40,7 +40,11 @@ public final class NucleusFrameCaptureEvents {
     public static void onKeyInput(InputEvent.Key event) {
         if (event.getAction() == GLFW.GLFW_PRESS && event.getKey() == GLFW.GLFW_KEY_F9) {
             if (Minecraft.getInstance().screen == null) {
-                NucleusFrameCapture.requestCapture(Screen.hasShiftDown());
+                if (Screen.hasControlDown()) {
+                    NucleusRenderProfiler.toggle();
+                } else {
+                    NucleusFrameCapture.requestCapture(Screen.hasShiftDown());
+                }
             }
         }
     }
@@ -50,6 +54,7 @@ public final class NucleusFrameCaptureEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderTickStart(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
+            NucleusRenderProfiler.onFrameStart();
             NucleusFrameCapture.onFrameStart();
         }
     }
@@ -58,17 +63,20 @@ public final class NucleusFrameCaptureEvents {
     public static void onRenderTickEnd(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             NucleusFrameCapture.onFrameEnd();
+            NucleusRenderProfiler.onFrameEnd();
         }
     }
     //?} elif neoforge {
     /*@SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderFramePre(RenderFrameEvent.Pre event) {
+        NucleusRenderProfiler.onFrameStart();
         NucleusFrameCapture.onFrameStart();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderFramePost(RenderFrameEvent.Post event) {
         NucleusFrameCapture.onFrameEnd();
+        NucleusRenderProfiler.onFrameEnd();
     }
     *///?}
 

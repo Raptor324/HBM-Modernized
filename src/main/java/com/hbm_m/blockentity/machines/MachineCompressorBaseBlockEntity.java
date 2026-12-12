@@ -104,7 +104,8 @@ public abstract class MachineCompressorBaseBlockEntity extends BaseMachineBlockE
         if (this.tanks[0].setType(SLOT_FLUID_ID, slots)) applySlots(slots);
         this.setupTanks();
 
-        upgradeManager.checkSlots(inventory, SLOT_UPGRADE_1, SLOT_UPGRADE_2, VALID_UPGRADES);
+        // Original: checkSlots(this, slots, 1, 3) - Ende inklusiv, also Slot 1 (Batterie) mit drin
+        upgradeManager.checkSlots(inventory, SLOT_BATTERY, SLOT_UPGRADE_2, VALID_UPGRADES);
 
         int speedLevel = upgradeManager.getLevel(UpgradeType.SPEED);
         int powerLevel = upgradeManager.getLevel(UpgradeType.POWER);
@@ -301,7 +302,7 @@ public abstract class MachineCompressorBaseBlockEntity extends BaseMachineBlockE
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("container.machineCompressor");
+        return Component.translatable("container.hbm_m.compressor");
     }
 
     @Override

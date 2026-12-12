@@ -35,7 +35,13 @@ public final class CuriosForgeEvents {
             return;
         }
         ItemStack stack = event.getObject();
-        if (!(stack.getItem() instanceof IGasMask)) {
+        var item = stack.getItem();
+        if (item != com.hbm_m.item.ModItems.GAS_MASK.get()
+                && item != com.hbm_m.item.ModItems.GAS_MASK_M65.get()
+                && item != com.hbm_m.item.ModItems.GAS_MASK_MONO.get()
+                && item != com.hbm_m.item.ModItems.GAS_MASK_OLDE.get()
+                && item != com.hbm_m.item.ModItems.ATTACHMENT_MASK.get()
+                && item != com.hbm_m.item.ModItems.ATTACHMENT_MASK_MONO.get()) {
             return;
         }
         event.addCapability(KEY, CuriosApi.createCurioProvider(new GasMaskCurio(stack)));

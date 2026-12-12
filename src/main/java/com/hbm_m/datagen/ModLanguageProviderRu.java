@@ -145,6 +145,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         restportActive = false;
         addConfigTranslations();
         addCanneryTranslations();
+        addCanneryOilTranslations();
 
         // Автоматическая локализация слитков
         // Оверрайды формата ориг. item.ingot_raw.name = "Слиток (%s)" (автоген MAT_STRONTIUM/MAT_NEODYMIUM).
@@ -1938,7 +1939,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
 
         // БЛОКИ
         add(ModBlocks.RESOURCE_ASBESTOS.get(), "Асбестовый кластер");
-        add(ModBlocks.RESOURCE_BAUXITE.get(), "Боксит");
         add(ModBlocks.RESOURCE_HEMATITE.get(), "Гематит");
         add(ModBlocks.RESOURCE_LIMESTONE.get(), "Известняк");
         add(ModBlocks.RESOURCE_MALACHITE.get(), "Малахит");
@@ -3177,6 +3177,11 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("hud.hbm_m.thermal.off", "Тепловизор: OFF");
         add("hud.hbm_m.thermal.warning", "Внимание: шейдерная версия тепловизора экспериментальная и может быть нестабильной. В случае проблем переключитесь на более простую версию в конфиге (Alt + 0, вкладка Рендеринг). Чтобы включить тепловизор, нажмите еще раз. Это сообщение больше не будет показано для данного мира.");
         add("hud.hbm_m.dash.perform", "Рывок выполнен");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality", "Качество света шахтёрской каски");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.@Tooltip", "Низкое — до 2 ламп без отражений. Среднее — до 4, с отражением своей лампы от первого лица. Высокое — до 8, с отражениями всех ламп и полным разрешением света.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.LOW", "Низкое");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.MEDIUM", "Среднее");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.HIGH", "Высокое");
         add("text.autoconfig.hbm_m.option.graphicEffects.thermalRenderMode", "Режим рендера тепловизора");
         add("text.autoconfig.hbm_m.option.graphicEffects.thermalRenderMode.@Tooltip", "Выберите способ рендера тепловизора.");
         // FFA merge loss restore: подписи значений enum для настроек
@@ -3248,7 +3253,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.ZIRNOX.get(), "Зирнокс (WIP)");
         add(ModBlocks.ARC_WELDER.get(), "Дуговой сварщик");
         add(ModBlocks.SOLDERING_STATION.get(), "Паяльная станция (WIP)");
-        add(ModBlocks.MIXER.get(), "Промышленный миксер (WIP)");
+        add(ModBlocks.MIXER.get(), "Промышленный миксер");
         add(ModBlocks.DERRICK.get(), "Деррик (WIP)");
         add(ModBlocks.RBMK_CONSOLE.get(), "Пульт РБМК (WIP)");
         add("msg.hbm_m.rbmk_console.linked", "Привязано к пульту РБМК");
@@ -3327,7 +3332,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.RADAR.get(), "Радар");
         add(ModBlocks.LARGE_RADAR.get(), "Большой радар");
         add(ModBlocks.RADAR_SCREEN.get(), "Экран радара");
-        add(ModBlocks.CRACKING_TOWER.get(), "Крекинг башня (WIP)");
+        add(ModBlocks.CRACKING_TOWER.get(), "Башня каталитического крекинга");
         add(ModBlocks.FRACTION_TOWER.get(), "Фракционная башня (WIP)");
         add(ModBlocks.MINING_DRILL.get(), "Large Mining Drill");
         add(ModBlocks.FEL.get(), "Лазер на свободных электронах (FEL)");
@@ -4886,6 +4891,73 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("cannery.conveyor_press.2", "Нажмите ПКМ любым штампом по прессу, чтобы установить его. Подайте энергию HE к основанию (с любой стороны, кроме низа).");
         add("cannery.conveyor_press.3", "Нажмите ПКМ Отвёрткой, чтобы извлечь установленный штамп.");
         add("cannery.conveyor_press.4", "Одиночные предметы, проходящие через пресс, автоматически штампуются на лету!");
+    }
+    /** Тексты WIAJ-демок нефтянки (новые, аналога в 1.7.10 нет - в оригинале нефтяных банок не было). */
+    private void addCanneryOilTranslations() {
+        add("cannery.oil_extraction", "Нефть: поиск и добыча");
+        add("cannery.oil_refinery_t1", "НПЗ (Тир 1): основы");
+        add("cannery.oil_cracking_t2", "НПЗ (Тир 2): крекинг и кокс");
+        add("cannery.oil_endgame_t3", "НПЗ (Тир 3): реформат");
+        add("cannery.oil.card.derrick", "Нефтяная вышка (Тир 1)");
+        add("cannery.oil.card.derrick.0", "2 000 HE/s");
+        add("cannery.oil.card.derrick.1", "Каждые 2.5с: 500 mB нефти");
+        add("cannery.oil.card.derrick.2", "+ 100-500 mB газа");
+        add("cannery.oil.card.pumpjack", "Станок-качалка (Тир 2)");
+        add("cannery.oil.card.pumpjack.0", "4 000 HE/s (x2)");
+        add("cannery.oil.card.pumpjack.1", "Скорость x2 | Нефть +50%");
+        add("cannery.oil.card.pumpjack.2", "Газ -50% | жила служит дольше");
+        add("cannery.oil.card.fracking", "БГП (Тир 3)");
+        add("cannery.oil.card.fracking.0", "100 000 HE/s + 10 mB раствора ГРП");
+        add("cannery.oil.card.fracking.1", "Обычная жила: 1 000 mB/с");
+        add("cannery.oil.card.fracking.2", "Бедроковая нефть: 100 mB/с (БЕСКОНЕЧНО)");
+        add("cannery.oil.card.t1_fractions", "Выходы НПЗ");
+        add("cannery.oil.card.t1_fractions.0", "Лёгкая нефть (Деш)");
+        add("cannery.oil.card.t1_fractions.1", "Попутный газ (Полимеры)");
+        add("cannery.oil.card.t1_fractions.2", "Нафта и тяжёлая нефть (топливо)");
+        add("cannery.oil.card.t1_fractions.3", "+ Сера (предмет)");
+        add("cannery.oil.card.t1_main", "Главное на Тире 1");
+        add("cannery.oil.card.t1_main.0", "Лёгкая + смесь деша + Hg = ДЕШ");
+        add("cannery.oil.card.t1_main.1", "  (Hg: киноварь / редстоун в центрифуге)");
+        add("cannery.oil.card.t1_main.2", "Попутный газ + уголь + флюорит = ПОЛИМЕРЫ");
+        add("cannery.oil.card.t2_crack", "Крекинг + пар");
+        add("cannery.oil.card.t2_crack.0", "Нефть + 200 mB пара -> крекинг-нефть + газ");
+        add("cannery.oil.card.t2_crack.1", "Выход: 2 mB отработанного пара");
+        add("cannery.oil.card.t2_crack.2", "Ароматика + попутный газ -> БАКЕЛИТ");
+        add("cannery.oil.card.t2_crack.3", "Непредельные + сера -> РЕЗИНА");
+        add("cannery.oil.card.t2_priority", "Приоритет потока на развилке");
+        add("cannery.oil.card.t2_priority.0", "ЗЕЛЁНЫЙ: цистерна на крафт Деша — ВЫСОКИЙ");
+        add("cannery.oil.card.t2_priority.1", "ЖЁЛТЫЙ: колонна на топливо — НИЗКИЙ");
+        add("cannery.oil.card.t2_priority.2", "Сначала наполняется цистерна, излишки — на топливо");
+        add("cannery.oil.card.t2_coker", "Коксовая установка");
+        add("cannery.oil.card.t2_coker.0", "Тяж. нефть / мазут -> коксовая нефть");
+        add("cannery.oil.card.t2_coker.1", "-> колонна -> крекированная нефть -> 2-й НПЗ");
+        add("cannery.oil.card.t2_coker.2", "Древесное масло -> древесный уголь + коксовый газ");
+        add("cannery.oil.card.t3_vac", "Вакуумные фракции");
+        add("cannery.oil.card.t3_vac.0", "Вак. лёгкая -> колонна -> керосин + реформ-газ");
+        add("cannery.oil.card.t3_vac.1", "Вак. тяжёлая -> кокс -> реформ-топливо (быстро!)");
+        add("cannery.oil.card.t3_vac.2", "Альт.: колонна -> крекинг -> реформ-газ");
+        add("cannery.oil.ext.0.find", "Мёртвая земля с дыркой 1x1 — карман нефти (в пустынях в 3 раза чаще!). Без дырки — бедроковая нефть. Ищите Детектором нефти (радиус 10 бл.) или Геосканером.");
+        add("cannery.oil.ext.0.no_pickaxe", "НЕ ломайте нефтяную породу киркой — выпадет только смола! Для жидкой нефти нужна вышка сверху.");
+        add("cannery.oil.ext.1.derrick", "Ставьте вышку над залежью и подайте 2 000 HE/s. Она сама опустит трубу и начнёт качать сырую нефть и природный газ.");
+        add("cannery.oil.ext.2.pumpjack", "С первым дешем меняйте вышку на станок-качалку: 4 000 HE/s, скорость x2, +50% нефти, -50% газа и вдвое меньше истощение!");
+        add("cannery.oil.ext.3.fracking", "БГП (100 000 HE/s + 10 mB раствора ГРП) бесконечно качает бедроковую нефть! Разъедает грунт на 3-4 блока вниз, туннели глубже целы.");
+        add("cannery.oil.t1.0.core", "Тир 1: топка греет бойлер (сырая -> горячая нефть), далее запитанный НПЗ даёт 4 фракции (лёгкая, попутный газ, нафта, тяжёлая) + серу.");
+        add("cannery.oil.t1.1.desh_polymer", "Химзаводы: лёгкая + смесь деша + ртуть = ДЕШ. Попутный газ + уголь + флюорит = ПОЛИМЕРЫ.");
+        add("cannery.oil.t1.2.self_heat", "Ректификатор (без энергии/тепла) делит нафту -> дизель + мазут. Мазут в жидкостный нагреватель под Бойлером даст самообогрев!");
+        add("cannery.oil.t1.3.flare_drain", "Природный газ сжигайте в газовом факеле. Сливная труба — крайний случай, загрязнение вызывает набеги кусак!");
+        add("cannery.oil.t2.0.boiler", "Тир 2: замените обычный бойлер на промышленный (не взрывается!) и уберите факел — перерабатывается всё!");
+        add("cannery.oil.t2.0.towers", "Стакайте секции ректификационной колонны друг на друга: чем выше колонна, тем быстрее переработка.");
+        add("cannery.oil.t2.1.cracking", "Башня крекинга (+200 mB пара, отводит отработанный пар) даёт крекинг-нефть и попутный газ для бакелита и резины.");
+        add("cannery.oil.t2.2.priority", "Буферизуйте лёгкую нефть в цистерне для деша, чтобы топливные колонны не оставляли крафт без сырья.");
+        add("cannery.oil.t2.3.coker", "Коксер (нужен нагрев снизу!): тяжёлая -> нефтяной кокс + масло коксера -> ректификатор -> крекинг-нефть -> бойлер -> 2-й НПЗ.");
+        add("cannery.oil.t3.0.sour_trap", "Вакуумный НПЗ (200k HE/s, 2 компрессора) даёт вак. тяж./лёгкую нефть, реформат и кислый газ (для TATB/серы/H2SO4).");
+        add("cannery.oil.t3.0.hydro_ok", "Гидроочиститель (400k HE/s, катализатор + водород 1 PU) очищает нефть, чтобы Вакуумный НПЗ давал газ реформинга вместо кислого!");
+        add("cannery.oil.t3.1.vac_fractions", "Вак. лёгкая -> ректификатор (керосин + реформ-газ). Вак. тяжёлая -> коксер с нагревом (кокс + реформат).");
+        add("cannery.oil.t3.2.reformer", "Каталитический риформер (400k HE/s, катализатор, 1 входной бак): ставьте 2 подряд (мазут -> нафта -> реформат + H2)!");
+        add("cannery.oil.t3.2.summary.0", "Тир 1 (бойлер + НПЗ): лёгкая нефть -> ДЕШ, газ -> ПОЛИМЕРЫ, мазут -> обогрев бойлера.");
+        add("cannery.oil.t3.2.summary.1", "Тир 2 (крекинг + кокс): промышленный бойлер, битум -> БАКЕЛИТ, прир. газ -> РЕЗИНА.");
+        add("cannery.oil.t3.2.summary.2", "Приоритеты: цистерна + клапаны, чтобы топливо не съедало сырьё для крафта.");
+        add("cannery.oil.t3.2.summary.3", "Тир 3 (реформат): гидроочиститель + 2 компрессора -> вакуумный НПЗ, ИЛИ реформер.");
     }
 }
 //?}

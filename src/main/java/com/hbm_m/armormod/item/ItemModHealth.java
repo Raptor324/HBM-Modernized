@@ -34,15 +34,6 @@ public class ItemModHealth extends ItemArmorMod {
     }
 
     @Override
-    public List<Component> getEffectTooltipLines() {
-        //? if < 1.21.1 {
-        return List.of(Component.literal("+" + this.health + " " + Component.translatable(Attributes.MAX_HEALTH.getDescriptionId()).getString()).withStyle(ChatFormatting.RED));
-        //?} else {
-        /*return List.of(Component.literal("+" + this.health + " " + Component.translatable(Attributes.MAX_HEALTH.value().getDescriptionId()).getString()).withStyle(ChatFormatting.RED));
-        *///?}
-    }
-
-    @Override
     public void addInformation(ItemStack stack, @Nullable Level level, List<Component> list) {
         list.add(line("+" + (Math.round(health * 10) * 0.1) + " health", blink(ChatFormatting.RED, ChatFormatting.LIGHT_PURPLE)));
         list.add(Component.empty());

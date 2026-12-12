@@ -29,6 +29,7 @@
 #define INST_QUAT_WORD 3u
 #define INST_BMIN_WORD 5u
 #define INST_BSIZE_WORD 8u
+#define INST_FADE_WORD 11u
 
 #if defined(SUBGROUP_SIZE) && SUBGROUP_SIZE == 64
 #define WORKGROUP_SIZE 64u
@@ -63,6 +64,22 @@ layout(std430, binding = 2) buffer DrawCommands {
 
 layout(binding = 10) uniform sampler2D uDepthPyramid;
 
+struct DebugHiZRecord {
+    vec4 aabb;
+    float objMinZ;
+    float hizMaxZ;
+    float mip;
+    float flags;
+};
+
+layout(std430, binding = 5) buffer DebugHiZBuf {
+    uint debugCount;
+    uint debugPad0;
+    uint debugPad1;
+    uint debugPad2;
+    DebugHiZRecord debugRecords[];
+};
+
 uniform uint uNumCommands;
 uniform uint uTotalInstances;
 uniform int uPyramidLevels;
@@ -72,6 +89,7 @@ uniform vec2 uViewSize;
 // the pow2 snap gives 1024 texels, so >>1 left a ~6% skew at the right/top edge).
 uniform vec2 uMip0Size;
 uniform mat4 uViewMat;
+uniform mat4 uClipMat;
 uniform float uZNear;
 uniform float uZFar;
 uniform float uP00;
@@ -79,6 +97,9 @@ uniform float uP11;
 uniform vec4 uFrustumPlanes[6];
 uniform uint uFrustumOnly;
 uniform uint uDebugCullMode;
+uniform vec3 uRelCam;
+uniform float uStaticMaxDistSq;
+uniform float uAnimMaxDistSq;
 
 vec3 quatRotate(vec4 q, vec3 v) {
     return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
@@ -113,57 +134,54 @@ bool testFrustumAabb(vec3 worldCenter, vec3 worldHalfExt) {
     return true;
 }
 
-bool projectViewAabb(vec3 worldCenter, vec3 worldHe, float znear, float zfar, float P00, float P11,
-                     out vec4 aabb, out float minDepth) {
-    aabb = vec4(1.0e9, 1.0e9, -1.0e9, -1.0e9);
+bool projectAabbWithMat(vec3 worldCenter, vec3 worldHe, mat4 clipMat,
+                        out vec4 aabbUv, out float minDepth) {
+    aabbUv = vec4(1.0e9, 1.0e9, -1.0e9, -1.0e9);
     minDepth = 1.0;
     for (int i = 0; i < 8; i++) {
         vec3 sign3 = vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
         vec3 wp = worldCenter + mix(-worldHe, worldHe, sign3);
-        vec3 vp = (uViewMat * vec4(wp, 1.0)).xyz;
-        if (vp.z > -znear) {
+        vec4 clip = clipMat * vec4(wp, 1.0);
+        if (clip.w <= 1.0e-5) {
             return false;
         }
-        float invW = -1.0 / vp.z;
-        vec2 ndc = vec2(vp.x * P00, vp.y * P11) * invW;
-        aabb.xy = min(aabb.xy, ndc);
-        aabb.zw = max(aabb.zw, ndc);
-        float winZ = (zfar / (zfar - znear)) + (zfar * znear) / ((zfar - znear) * vp.z);
-        minDepth = min(minDepth, winZ);
+        vec3 ndc = clip.xyz / clip.w;
+        aabbUv.xy = min(aabbUv.xy, ndc.xy);
+        aabbUv.zw = max(aabbUv.zw, ndc.xy);
+        minDepth = min(minDepth, ndc.z * 0.5 + 0.5);
     }
-    aabb = aabb * 0.5 + 0.5;
+    aabbUv = aabbUv * 0.5 + 0.5;
     return true;
 }
 
-float hizOccluder(vec4 aabb) {
+float hizOccluder(vec4 aabb, out int outLevel) {
     vec4 uv = clamp(vec4(min(aabb.xy, aabb.zw), max(aabb.xy, aabb.zw)), 0.0, 1.0);
-    ivec4 rect = ivec4(uv * uMip0Size.xyxy);
-    if (any(lessThan(rect.zw, rect.xy))) {
-        return 1.0;
-    }
-    rect = clamp(rect, ivec4(0), ivec4(uMip0Size.xyxy) - 1);
+    ivec4 rect = clamp(ivec4(uv * uMip0Size.xyxy), ivec4(0), ivec4(uMip0Size.xyxy) - 1);
 
     ivec2 extent = rect.zw - rect.xy;
-    int level = max(findMSB(max(extent.x, extent.y)), 0);
-    if (any(greaterThan((rect.zw >> level) - (rect.xy >> level), ivec2(1)))) {
+    int level = max(findMSB(max(extent.x, extent.y)) - 3, 0);
+    ivec2 span = (rect.zw >> level) - (rect.xy >> level) + ivec2(1);
+    while (level < uPyramidLevels - 1 && (span.x * span.y > 48)) {
         level += 1;
+        span = (rect.zw >> level) - (rect.xy >> level) + ivec2(1);
     }
     level = min(level, uPyramidLevels - 1);
+    outLevel = level;
 
     ivec4 bounds = rect >> level;
-
-    float depth01 = texelFetch(uDepthPyramid, bounds.xw, level).r;
-    float depth11 = texelFetch(uDepthPyramid, bounds.zw, level).r;
-    float depth10 = texelFetch(uDepthPyramid, bounds.zy, level).r;
-    float depth00 = texelFetch(uDepthPyramid, bounds.xy, level).r;
-
-    return max(max(depth00, depth01), max(depth10, depth11));
+    float maxDepth = 0.0;
+    for (int y = bounds.y; y <= bounds.w; y++) {
+        for (int x = bounds.x; x <= bounds.z; x++) {
+            maxDepth = max(maxDepth, texelFetch(uDepthPyramid, ivec2(x, y), level).r);
+        }
+    }
+    return maxDepth;
 }
 
 bool testInstanceVisibility(uint inIdx) {
     uint inFloatOff = inIdx * INST_STRIDE;
 
-    float fadeMode = inData[inFloatOff + 11u];
+    float fadeMode = inData[inFloatOff + INST_FADE_WORD];
     if (fadeMode < 0.0) {
         return false;
     }
@@ -171,6 +189,22 @@ bool testInstanceVisibility(uint inIdx) {
     vec3 instPos = vec3(inData[inFloatOff + INST_POS_WORD],
                         inData[inFloatOff + INST_POS_WORD + 1u],
                         inData[inFloatOff + INST_POS_WORD + 2u]);
+    if (fadeMode <= 0.99995) {
+        if (uStaticMaxDistSq <= 0.0) {
+            return false;
+        }
+        if (fadeMode < 0.99985 && uAnimMaxDistSq <= 0.0) {
+            return false;
+        }
+        vec3 relDelta = instPos - uRelCam;
+        float distSq = dot(relDelta, relDelta);
+        float maxDistSq = (fadeMode < 0.99985)
+                ? min(uStaticMaxDistSq, uAnimMaxDistSq)
+                : uStaticMaxDistSq;
+        if (distSq > maxDistSq) {
+            return false;
+        }
+    }
     vec4 instRot = instQuat(inFloatOff);
     vec3 bboxMin = vec3(inData[inFloatOff + INST_BMIN_WORD],
                         inData[inFloatOff + INST_BMIN_WORD + 1u],
@@ -219,9 +253,50 @@ bool testInstanceVisibility(uint inIdx) {
     if (isVisible && uFrustumOnly == 0u) {
         vec4 aabb;
         float minDepth;
-        if (projectViewAabb(worldCenter, worldHe, uZNear, uZFar, uP00, uP11, aabb, minDepth)) {
-            float occluderDepth = hizOccluder(aabb);
-            isVisible = minDepth <= occluderDepth;
+        if (projectAabbWithMat(worldCenter, worldHe, uClipMat, aabb, minDepth)) {
+            int mipLevel = 0;
+            float occluderDepth = hizOccluder(aabb, mipLevel);
+            isVisible = (occluderDepth >= 0.999999) || (minDepth <= occluderDepth);
+            if (isVisible && occluderDepth < 0.999999 && worldHe.y > 1.25) {
+                int segs = (worldHe.y > 4.0) ? 4 : 2;
+                float segHeY = worldHe.y / float(segs);
+                float baseY = worldCenter.y - worldHe.y + segHeY;
+                vec3 segHe = vec3(worldHe.x, segHeY, worldHe.z);
+                bool allOccluded = true;
+                for (int s = 0; s < segs; s++) {
+                    vec3 segCenter = vec3(worldCenter.x, baseY + float(s) * (2.0 * segHeY), worldCenter.z);
+                    vec4 segAabb;
+                    float segMinZ;
+                    if (!projectAabbWithMat(segCenter, segHe, uClipMat, segAabb, segMinZ)) {
+                        allOccluded = false;
+                        break;
+                    }
+                    int segMip = 0;
+                    float segOcc = hizOccluder(segAabb, segMip);
+                    if (segOcc >= 0.999999 || segMinZ <= segOcc) {
+                        allOccluded = false;
+                        break;
+                    }
+                }
+                if (allOccluded) {
+                    isVisible = false;
+                }
+            }
+            if (uDebugCullMode == 1u) {
+                if (!isVisible) {
+                    atomicAdd(debugPad0, 1u);
+                } else {
+                    atomicAdd(debugPad1, 1u);
+                }
+                uint dSlot = atomicAdd(debugCount, 1u);
+                if (dSlot < 512u) {
+                    debugRecords[dSlot].aabb = aabb;
+                    debugRecords[dSlot].objMinZ = minDepth;
+                    debugRecords[dSlot].hizMaxZ = occluderDepth;
+                    debugRecords[dSlot].mip = float(mipLevel);
+                    debugRecords[dSlot].flags = isVisible ? 0.0 : 1.0;
+                }
+            }
         }
     }
     return isVisible;

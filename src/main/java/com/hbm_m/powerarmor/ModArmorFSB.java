@@ -258,7 +258,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
      * liegt wie beim Vanilla-{@code nextStep} je eine Einheit {@code moveDist} weiter.
      */
     public static void steppy(Player player, String sound) {
-        var data = player.getPersistentData();
+        var data = com.hbm_m.platform.MobHooks.getPersistentData(player);
         if (data.getFloat("hfr_nextStepDistance") == 0) {
             data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
         }
@@ -268,7 +268,8 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         int pz = Mth.floor(player.getZ());
 
         if (!player.level().getBlockState(new BlockPos(px, py, pz)).isAir() && data.getFloat("hfr_nextStepDistance") <= player.moveDist) {
-            player.playSound(HbmSoundsNT.get(sound), 0.25F, 1.0F);
+            var se = HbmSoundsNT.get(sound);
+            if (se != null) player.playSound(se, 0.25F, 1.0F);
             data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
         } else if (data.getFloat("hfr_nextStepDistance") > player.moveDist + 2) {
             data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
@@ -279,8 +280,16 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         if (ModArmorFSB.hasFSBArmor(player)) {
             ModArmorFSB chestplate = (ModArmorFSB) player.getItemBySlot(EquipmentSlot.CHEST).getItem();
 
-            if (chestplate.jumpSound != null)
-                player.playSound(HbmSoundsNT.get(chestplate.jumpSound), 0.5F, 1.0F);
+            if (chestplate.jumpSound != null) {
+                var se = HbmSoundsNT.get(chestplate.jumpSound);
+                if (se != null) {
+                    if (player.level().isClientSide) {
+                        player.playSound(se, 0.5F, 1.0F);
+                    } else {
+                        player.level().playSound(player, player.getX(), player.getY(), player.getZ(), se, SoundSource.PLAYERS, 0.5F, 1.0F);
+                    }
+                }
+            }
         }
     }
 
@@ -301,13 +310,22 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
                     if (vec.length() < 3) {
                         double intensity = 3 - vec.length();
                         e.setDeltaMovement(e.getDeltaMovement().add(vec.x * intensity * -2, 0.1D * intensity, vec.z * intensity * -2));
+                        e.hurtMarked = true;
                         e.hurt(com.hbm_m.damagesource.ModDamageSources.hardlandingSmash(player), (float) (intensity * 10));
                     }
                 }
             }
 
-            if (chestplate.fallSound != null)
-                player.playSound(HbmSoundsNT.get(chestplate.fallSound), 0.5F, 1.0F);
+            if (chestplate.fallSound != null && player.fallDistance > 0.5F) {
+                var se = HbmSoundsNT.get(chestplate.fallSound);
+                if (se != null) {
+                    if (!player.level().isClientSide) {
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), se, SoundSource.PLAYERS, 0.5F, 1.0F);
+                    } else {
+                        player.playSound(se, 0.5F, 1.0F);
+                    }
+                }
+            }
         }
     }
 

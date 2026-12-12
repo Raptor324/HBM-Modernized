@@ -8,6 +8,8 @@ import com.hbm_m.handler.HbmKeybinds;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.wiaj.cannery.CanneryBase;
 import com.hbm_m.wiaj.cannery.Jars;
+import net.minecraft.core.BlockPos;
+import com.hbm_m.wiaj.WiajLayoutVerifier;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.architectury.event.events.client.ClientTickEvent;
@@ -62,12 +64,68 @@ public final class CanneryClient {
     public static void init() {
         Jars.initJars();
 
+        if (WiajLayoutVerifier.isEnabled()) {
+            verifyAllJars();
+        }
+
         //? if < 1.21.1 {
         ClientTooltipEvent.ITEM.register((stack, lines, flag) -> onTooltip(stack, lines));
         //?} else {
         /*ClientTooltipEvent.ITEM.register((stack, lines, context, flag) -> onTooltip(stack, lines));
         *///?}
         ClientTickEvent.CLIENT_POST.register(mc -> onClientTick());
+    }
+
+    /**
+     * Layout self-check for every registered jar ({@code -Dhbm.wiaj.verify=true}): each jar is built
+     * and replayed through {@link WiajLayoutVerifier} - ducts and cables must connect, nothing may
+     * run through a machine, machines must not overlap. The report is logged and written to
+     * {@code wiaj_layout_report.txt} in the game directory. With {@code -Dhbm.wiaj.verifyExit=true}
+     * the client quits right after the check, which makes it a build-time verification:
+     * <pre>JAVA_TOOL_OPTIONS="-Dhbm.wiaj.verify=true -Dhbm.wiaj.verifyExit=true" ./gradlew :1.20.1-forge:runClient</pre>
+     * (a dedicated GameTest server cannot build the jars - their actor classes are client-only).
+     */
+    private static void verifyAllJars() {
+        Minecraft mc = Minecraft.getInstance();
+        java.util.Map<Class<?>, CanneryBase> jars = new java.util.LinkedHashMap<>();
+        for (CanneryBase jar : Jars.canneries.values()) {
+            jars.putIfAbsent(jar.getClass(), jar);
+        }
+
+        String filter = System.getProperty("hbm.wiaj.filter", ".*");
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(filter);
+        java.util.List<String> report = new java.util.ArrayList<>();
+        int total = 0;
+        for (CanneryBase jar : jars.values()) {
+            if (!pattern.matcher(jar.getClass().getSimpleName()).find()) continue;
+            java.util.List<WiajLayoutVerifier.Violation> violations;
+            try {
+                violations = WiajLayoutVerifier.verify(jar.createScript(), 640, 360, jar.seeAlso().length);
+            } catch (RuntimeException e) {
+                violations = java.util.List.of(new WiajLayoutVerifier.Violation(-1, WiajLayoutVerifier.Severity.ERROR,
+                        WiajLayoutVerifier.Category.GEOMETRY, "jar could not be built: " + e, BlockPos.ZERO));
+            }
+            total += violations.size();
+            report.add(jar.getName() + " (" + jar.getClass().getSimpleName() + "): " + violations.size() + " violations");
+            for (WiajLayoutVerifier.Violation v : violations) {
+                report.add("  " + v);
+            }
+        }
+
+        com.mojang.logging.LogUtils.getLogger().info("[WIAJ] jar layout check: {} jars, {} violations", jars.size(), total);
+        for (String line : report) {
+            com.mojang.logging.LogUtils.getLogger().info("[WIAJ] {}", line);
+        }
+        try {
+            java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("wiaj_layout_report.txt"), report,
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            com.mojang.logging.LogUtils.getLogger().error("[WIAJ] could not write the layout report", e);
+        }
+
+        if (Boolean.getBoolean("hbm.wiaj.verifyExit")) {
+            mc.tell(mc::stop);
+        }
     }
 
     /** Original tooltip hook, cannery section (original passed the pre-combined "LSHIFT + <key>" string). */
@@ -95,7 +153,7 @@ public final class CanneryClient {
 
             CanneryBase cannery = Jars.canneries.get(slot.getItem().getItem());
             if (cannery != null) {
-                mc.setScreen(new GuiWorldInAJar(cannery.createScript(), I18n.get(cannery.getName()), cannery.getIcon(), cannery.seeAlso()));
+                mc.setScreen(new GuiWorldInAJar(WiajLayoutVerifier.finish(cannery.createScript(), mc.font), net.minecraft.locale.Language.getInstance().getOrDefault(cannery.getName()), cannery.getIcon(), cannery.seeAlso()));
             }
         }
     }

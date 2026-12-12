@@ -126,13 +126,13 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene0.add(new ActionWait(10));
 
 		// Overview panel
-		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.0")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 		scene0.add(new ActionWait(70));
 
 		// Structure detail panel
-		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene0.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.1")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 		scene0.add(new ActionWait(70));
@@ -145,11 +145,11 @@ public class CanneryCargoElevator extends CanneryBase {
 		WiajScene scene1 = new WiajScene(script);
 
 		// Show elevator item icon panel above text
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, ICON_Y,
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, ICON_Y,
 				new Object[][] {{new ItemStack(ModBlocks.CARGO_ELEVATOR.get())}}, 0)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, TEXT_BELOW_ICON_Y,
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, TEXT_BELOW_ICON_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.2")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 
@@ -190,7 +190,7 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene1.add(new ActionWait(20));
 		scene1.add(new ActionRemoveActor(3));
 
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.3")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 		scene1.add(new ActionWait(70));
@@ -202,7 +202,7 @@ public class CanneryCargoElevator extends CanneryBase {
 		// ====================================================================
 		WiajScene scene2 = new WiajScene(script);
 
-		scene2.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene2.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.4")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 
@@ -241,7 +241,7 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene2.add(new ActionUpdateActor(0, "targetExtension", 10.0D));
 		scene2.add(new ActionUpdateActor(0, "moving", true));
 
-		scene2.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene2.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.5")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 
@@ -283,7 +283,7 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene3.add(new ActionUpdateActor(0, "targetExtension", 10.0D));
 		scene3.add(new ActionUpdateActor(0, "moving", true));
 
-		scene3.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene3.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.6")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 
@@ -296,11 +296,11 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene3.add(new ActionWait(10));
 
 		// Screwdriver dismantle demonstration
-		scene3.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, ICON_Y,
+		scene3.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, ICON_Y,
 				new Object[][] {{new ItemStack(ModItems.SCREWDRIVER.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 
-		scene3.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, TEXT_BELOW_ICON_Y,
+		scene3.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, TEXT_BELOW_ICON_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.7")}}, PANEL_WRAP)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 
@@ -352,17 +352,17 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene4.add(new ActionUpdateActor(1, "prevYaw", 0F));
 
 		// Explain limitation of standard right-click
-		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.ror.0")}}, PANEL_WRAP)
 				.setColors(colorGold).setOrientation(Orientation.CENTER)));
 		scene4.add(new ActionWait(65));
 
 		// Show Radio Torch Controller icon
-		scene4.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, ICON_Y,
+		scene4.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, ICON_Y,
 				new Object[][] {{new ItemStack(ModBlocks.RADIO_TORCH_CONTROLLER.get())}}, 0)
 				.setColors(colorBlue).setOrientation(Orientation.CENTER)));
 
-		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, TEXT_BELOW_ICON_Y,
+		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, TEXT_BELOW_ICON_Y,
 				new Object[][] {{resolveKey("cannery.cargo_elevator.ror.1")}}, PANEL_WRAP)
 				.setColors(colorBlue).setOrientation(Orientation.CENTER)));
 		scene4.add(new ActionWait(65));
@@ -378,7 +378,7 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene4.add(new ActionWait(10));
 
 		// ROR Command 1: setextension!5 -> stops at 2nd floor (intermediate mezzanine, Y = 6.0)
-		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {
 						{"§b[ RTTY / ROR: \"setextension!5\" ]"},
 						{resolveKey("cannery.cargo_elevator.ror.2")}
@@ -423,7 +423,7 @@ public class CanneryCargoElevator extends CanneryBase {
 		scene4.add(new ActionWait(10));
 
 		// ROR Command 2: setextension!10 -> sends up to 3rd floor (top floor, Y = 11.0)
-		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, PANEL_X, PANEL_Y,
+		scene4.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), PANEL_X, PANEL_Y,
 				new Object[][] {
 						{"§b[ RTTY / ROR: \"setextension!10\" ]"},
 						{resolveKey("cannery.cargo_elevator.ror.3")}
@@ -539,14 +539,20 @@ public class CanneryCargoElevator extends CanneryBase {
 	}
 
 	private static String resolveKey(String key) {
-		return I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/**
 	 * Renders the Cargo Elevator multiblock via {@link MachineCargoElevatorRenderer} with animated extension,
 	 * repeated guides per floor, and telescoping piston segments.
 	 */
-	public static class ActorCargoElevator implements ITileActorRenderer {
+	public static class ActorCargoElevator implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.CARGO_ELEVATOR.get().defaultBlockState();
+		}
+
 
 		static final int GUI_POS_OFFSET = 30_000_000;
 		private CargoElevatorBlockEntity elevator;

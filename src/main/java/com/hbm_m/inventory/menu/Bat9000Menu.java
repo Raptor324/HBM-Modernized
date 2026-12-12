@@ -76,7 +76,7 @@ public class Bat9000Menu extends AbstractContainerMenu {
         this.addSlot(new Slot(handlerContainer, MachineFluidTankBlockEntity.SLOT_LOAD_IN, 35, 17) {
             @Override
             public boolean mayPlace(@NotNull ItemStack stack) {
-                return FluidItemAccess.hasFluidHandler(stack);
+                return !blockEntity.hasExploded && FluidItemAccess.isFluidContainer(stack);
             }
         });
 
@@ -90,7 +90,7 @@ public class Bat9000Menu extends AbstractContainerMenu {
         this.addSlot(new Slot(handlerContainer, MachineFluidTankBlockEntity.SLOT_UNLOAD_IN, 125, 17) {
             @Override
             public boolean mayPlace(@NotNull ItemStack stack) {
-                return FluidItemAccess.hasFluidHandler(stack);
+                return !blockEntity.hasExploded && FluidItemAccess.isFluidContainer(stack);
             }
         });
 

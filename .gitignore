@@ -127,6 +127,9 @@ docs/porting/machine_porting_matrix.json
 docs/render/*
 !docs/render/firearms_nucleus_migration.md
 !docs/render/nucleus_engine_architecture.md
+!docs/render/nucleus_engine_architecture_ru.md
+!docs/render/diagrams/
+!docs/render/diagrams/**
 docs/audit/
 docs/replay/
 docs/weekly_report_*.md

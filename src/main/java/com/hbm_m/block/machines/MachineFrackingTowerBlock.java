@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineFrackingTowerBlockEntity;
@@ -46,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The exact legacy 1.7.10 shape can be refined later, but this keeps
  * the machine consistent with the current MultiblockStructureHelper system.
  */
-public class MachineFrackingTowerBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineFrackingTowerBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -260,5 +261,10 @@ if (pPlayer.isShiftKeyDown()) return InteractionResult.sidedSuccess(pLevel.isCli
             {0, 0, 0, Direction.SOUTH.get3DDataValue()},
             {0, 0, 0, Direction.NORTH.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir != Direction.UP;
     }
 }

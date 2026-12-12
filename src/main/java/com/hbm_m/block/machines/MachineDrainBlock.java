@@ -1,5 +1,6 @@
 package com.hbm_m.block.machines;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineDrainBlockEntity;
 import com.hbm_m.interfaces.IItemFluidIdentifier;
@@ -26,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Er belegt wie im Original drei Felder in einer Reihe ({@code getDimensions {0,0,2,0,0,0}}) -
  * der Kern vorn, zwei Dummyzellen dahinter.</p>
  */
-public class MachineDrainBlock extends com.hbm_m.block.machines.DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
+public class MachineDrainBlock extends com.hbm_m.block.machines.DummyableMachineBlock implements IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
 
     public MachineDrainBlock(Properties properties) { super(properties); }
 
@@ -104,6 +105,11 @@ public class MachineDrainBlock extends com.hbm_m.block.machines.DummyableMachine
         }
     *///?}
 
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction dir) {
+        return dir != net.minecraft.core.Direction.UP && dir != net.minecraft.core.Direction.DOWN;
+    }
 
     //? if >1.20.1 {
     /*public static final com.mojang.serialization.MapCodec<MachineDrainBlock> CODEC = simpleCodec(MachineDrainBlock::new);

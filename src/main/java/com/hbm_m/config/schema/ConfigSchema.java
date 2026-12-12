@@ -271,6 +271,8 @@ public final class ConfigSchema {
         // «graphicEffects.<поле>» (миграция старых верхнеуровневых - HbmConfigStore).
         reg(ConfigField.builder("graphicEffects.thermalRenderMode", ConfigField.FieldType.ENUM).client().live()
                 .category("rendering").parent("graphicEffects").build());
+        reg(ConfigField.builder("graphicEffects.headlampQuality", ConfigField.FieldType.ENUM).client().live()
+                .category("rendering").parent("graphicEffects").build());
         reg(ConfigField.boolNested("graphicEffects.screenSpaceLightFill", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects"));
         reg(ConfigField.floatNested("graphicEffects.nukeLightIntensity", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 50F));
         reg(ConfigField.floatNested("graphicEffects.nukeLightRadiusScale", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0.1F, 8F));
@@ -296,7 +298,8 @@ public final class ConfigSchema {
         // ── CLIENT: отладка (читается только клиентом) ──────────────
         reg(ConfigField.floatNum("debugRenderTextSize", ConfigSide.CLIENT, ApplyMode.LIVE, "debug", 0.05F, 5F));
         reg(ConfigField.integer("debugRenderDistance", ConfigSide.CLIENT, ApplyMode.LIVE, "debug", 1, 20));
-        reg(ConfigField.bool("glDebugOutput", ConfigSide.CLIENT, ApplyMode.LIVE, "debug"));
+        reg(ConfigField.builder("glDebugOutput", ConfigField.FieldType.BOOLEAN)
+                .client().requiresRestart().category("debug").resetOnUpgrade().build());
         reg(ConfigField.bool("debugAnimCacheLog", ConfigSide.CLIENT, ApplyMode.LIVE, "debug"));
 
         // These were missing from the schema entirely. HbmConfigStore writes and reads the JSON

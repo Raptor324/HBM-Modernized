@@ -72,7 +72,7 @@ public class CanneryRbmkStarter extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(34, 14, 17);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE 0: Step-by-step 4-rod core assembly

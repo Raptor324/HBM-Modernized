@@ -30,7 +30,10 @@
     "LevelImpactMixin",
     "ImpactSinglePoolElementMixin",
     "ImpactConfiguredFeatureMixin",
-    "GameTestServerMassSaveMixin"
+    "GameTestServerMassSaveMixin",
+    "compat.flashback.IdMapperMixin",
+    "compat.flashback.MappedRegistryMixin",
+    "compat.flashback.ReplayServerMixin"
   ],
   "server": [],
   "client": [

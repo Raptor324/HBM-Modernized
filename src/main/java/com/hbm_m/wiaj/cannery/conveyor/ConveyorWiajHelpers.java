@@ -9,7 +9,6 @@ import com.hbm_m.block.network.CraneBaseBlock;
 import com.hbm_m.wiaj.WiajScene;
 import com.hbm_m.wiaj.action.ActionSetBlock;
 
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -45,7 +44,7 @@ public final class ConveyorWiajHelpers {
 	public static final int PANEL_LEFT_X      = -105;
 
 	public static String tr(String key) {
-		return I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/** Converts desired item travel direction to conveyor {@code FACING}. */

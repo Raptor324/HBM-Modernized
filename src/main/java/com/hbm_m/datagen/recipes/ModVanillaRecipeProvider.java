@@ -2212,6 +2212,23 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModMaterialItems.item(ModMaterials.RED_COPPER, MaterialShape.WIRE)), has(ModMaterialItems.item(ModMaterials.RED_COPPER, MaterialShape.WIRE)))
                 .save(writer, recipeId("crafting/wire_coated"));
 
+        // CraftingManager: machine_converter_he_rf / machine_converter_rf_he (1.7.10-Parität)
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.MACHINE_CONVERTER_HE_RF.get())
+                .pattern("RRR").pattern("WWW").pattern("III")
+                .define('R', ModItems.CAPACITOR.get())
+                .define('W', Items.REDSTONE)
+                .define('I', ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.INGOT))
+                .unlockedBy(getHasName(ModItems.CAPACITOR.get()), has(ModItems.CAPACITOR.get()))
+                .save(writer, recipeId("crafting/machine_converter_he_rf"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.MACHINE_CONVERTER_RF_HE.get())
+                .pattern("RRR").pattern("WWW").pattern("III")
+                .define('R', Items.REDSTONE)
+                .define('W', ModMaterialItems.item(ModMaterials.RED_COPPER, MaterialShape.WIRE))
+                .define('I', ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.INGOT))
+                .unlockedBy(getHasName(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.INGOT)),
+                        has(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.INGOT)))
+                .save(writer, recipeId("crafting/machine_converter_rf_he"));
+
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.WOOD_BURNER.get())
                 .pattern("$$$")
                 .pattern("@&@")

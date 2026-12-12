@@ -68,7 +68,7 @@ public class ArmorTooltipHandler {
 
                 ItemStack[] mods = ArmorModificationHelper.pryMods(stack);
 
-                for (int i = 0; i < 8; i++) {
+                for (int i = 0; i < mods.length; i++) {
 
                     if (mods[i] != null && !mods[i].isEmpty() && mods[i].getItem() instanceof ItemArmorMod mod) {
 

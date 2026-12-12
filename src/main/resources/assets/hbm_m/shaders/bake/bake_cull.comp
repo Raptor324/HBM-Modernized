@@ -58,7 +58,26 @@ uniform vec4 uMainPlane[6];    // main-camera frustum planes in anchor-relative 
 uniform mat4 uMainClipMat;     // main-camera worldToClip matrix
 uniform vec3 uShadowDir;       // world-space light ray direction (away from sun towards ground)
 uniform int uDebugCullMode;     // 1 = debug cull (save culled instances)
+uniform vec3 uRelCam;
+uniform float uStaticMaxDistSq;
+uniform float uAnimMaxDistSq;
 layout(binding = 10) uniform sampler2D uDepthPyramid;
+
+struct DebugHiZRecord {
+    vec4 aabb;
+    float objMinZ;
+    float hizMaxZ;
+    float mip;
+    float flags;
+};
+
+layout(std430, binding = 5) buffer DebugHiZBuf {
+    uint debugCount;
+    uint debugPad0;
+    uint debugPad1;
+    uint debugPad2;
+    DebugHiZRecord debugRecords[];
+};
 
 vec3 quatRotate(vec4 q, vec3 v) {
     return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
@@ -82,35 +101,34 @@ vec4 instQuat(uint base) {
 }
 
 // Conservative Hi-Z occluder depth for a screen-space AABB. Mirrors
-// nucleus_cull.comp hizOccluder() exactly: mip chosen from the pixel
-// extent, four texelFetches at the rect corners, MAX reduction
+// nucleus_cull.comp hizOccluder() exactly: mip chosen 2 levels finer so
+// at most a 4x4 texel grid is sampled, MAX reduction across bounds
 // (Forward-Z: the pyramid stores the FARTHEST occluder; sky footprints
 // are filtered by the downsampler). A sub-pixel rect answers 1.0 =
 // VISIBLE (the pyramid cannot answer at this resolution - returning
 // near depth here culled legitimate distant instances in the MDI cull).
-float hizOccluder(vec4 aabb) {
+float hizOccluder(vec4 aabb, out int outLevel) {
     vec4 uv = clamp(vec4(min(aabb.xy, aabb.zw), max(aabb.xy, aabb.zw)), 0.0, 1.0);
-    ivec4 rect = ivec4(uv * uMip0Size.xyxy);
-    if (any(lessThan(rect.zw, rect.xy))) {
-        return 1.0;
-    }
-    rect = clamp(rect, ivec4(0), ivec4(uMip0Size.xyxy) - 1);
+    ivec4 rect = clamp(ivec4(uv * uMip0Size.xyxy), ivec4(0), ivec4(uMip0Size.xyxy) - 1);
 
     ivec2 extent = rect.zw - rect.xy;
-    int level = max(findMSB(max(extent.x, extent.y)), 0);
-    if (any(greaterThan((rect.zw >> level) - (rect.xy >> level), ivec2(1)))) {
+    int level = max(findMSB(max(extent.x, extent.y)) - 3, 0);
+    ivec2 span = (rect.zw >> level) - (rect.xy >> level) + ivec2(1);
+    while (level < uPyramidLevels - 1 && (span.x * span.y > 48)) {
         level += 1;
+        span = (rect.zw >> level) - (rect.xy >> level) + ivec2(1);
     }
     level = min(level, uPyramidLevels - 1);
+    outLevel = level;
 
     ivec4 bounds = rect >> level;
-
-    float depth01 = texelFetch(uDepthPyramid, bounds.xw, level).r;
-    float depth11 = texelFetch(uDepthPyramid, bounds.zw, level).r;
-    float depth10 = texelFetch(uDepthPyramid, bounds.zy, level).r;
-    float depth00 = texelFetch(uDepthPyramid, bounds.xy, level).r;
-
-    return max(max(depth00, depth01), max(depth10, depth11));
+    float maxDepth = 0.0;
+    for (int y = bounds.y; y <= bounds.w; y++) {
+        for (int x = bounds.x; x <= bounds.z; x++) {
+            maxDepth = max(maxDepth, texelFetch(uDepthPyramid, ivec2(x, y), level).r);
+        }
+    }
+    return maxDepth;
 }
 
 // Projects the 8 corners of the conservative record-space AABB through
@@ -148,13 +166,31 @@ bool testBakeInstanceVisibility(uint gid) {
     // exist at all - drop it before the frustum planes so it never
     // lands in the compacted draw list (the vanilla MDI path
     // discards instFade <= 0 in the vsh; this is the bake mirror).
-    if (instData[ib + INST_FADE_WORD] < 0.0) return false;
-    vec3 center = vec3(instData[ib + INST_POS_WORD], instData[ib + INST_POS_WORD + 1u], instData[ib + INST_POS_WORD + 2u]);
+    float fadeMode = instData[ib + INST_FADE_WORD];
+    if (fadeMode < 0.0) return false;
+    vec3 instPos = vec3(instData[ib + INST_POS_WORD], instData[ib + INST_POS_WORD + 1u], instData[ib + INST_POS_WORD + 2u]);
+    if (fadeMode <= 0.99995) {
+        if (uStaticMaxDistSq <= 0.0) {
+            return false;
+        }
+        if (fadeMode < 0.99985 && uAnimMaxDistSq <= 0.0) {
+            return false;
+        }
+        vec3 relDelta = instPos - uRelCam;
+        float distSq = dot(relDelta, relDelta);
+        float maxDistSq = (fadeMode < 0.99985)
+                ? min(uStaticMaxDistSq, uAnimMaxDistSq)
+                : uStaticMaxDistSq;
+        if (distSq > maxDistSq) {
+            return false;
+        }
+    }
+    vec3 center = instPos;
     vec4 q = instQuat(ib);
     vec3 bmin = vec3(instData[ib + INST_BMIN_WORD], instData[ib + INST_BMIN_WORD + 1u], instData[ib + INST_BMIN_WORD + 2u]);
     vec3 ext = vec3(instData[ib + INST_BSIZE_WORD], instData[ib + INST_BSIZE_WORD + 1u], instData[ib + INST_BSIZE_WORD + 2u]) * 0.5;
     float unpaddedRadius = length(ext);
-    bool isAnimOrParam = (instData[ib + INST_FADE_WORD] < 0.99985) || (instData[ib + INST_GRAD_WORD + 3u] >= 0.0);
+    bool isAnimOrParam = (fadeMode < 0.99985) || (instData[ib + INST_GRAD_WORD + 3u] >= 0.0);
     // Conservative record-space AABB: rotate the model-space center and
     // take the abs-rotation rows times the model-space half extent.
     center += quatRotate(q, bmin + ext);
@@ -219,7 +255,50 @@ bool testBakeInstanceVisibility(uint gid) {
         vec4 aabb;
         float minDepth;
         if (projectAabbWithMat(uClipMat, center, he, aabb, minDepth)) {
-            if (minDepth >= hizOccluder(aabb)) {
+            int mipLevel = 0;
+            float occluderDepth = hizOccluder(aabb, mipLevel);
+            bool hizCulled = (occluderDepth < 0.999999) && (minDepth > occluderDepth);
+            if (!hizCulled && occluderDepth < 0.999999 && he.y > 1.25) {
+                int segs = (he.y > 4.0) ? 4 : 2;
+                float segHeY = he.y / float(segs);
+                float baseY = center.y - he.y + segHeY;
+                vec3 segHe = vec3(he.x, segHeY, he.z);
+                bool allOccluded = true;
+                for (int s = 0; s < segs; s++) {
+                    vec3 segCenter = vec3(center.x, baseY + float(s) * (2.0 * segHeY), center.z);
+                    vec4 segAabb;
+                    float segMinZ;
+                    if (!projectAabbWithMat(uClipMat, segCenter, segHe, segAabb, segMinZ)) {
+                        allOccluded = false;
+                        break;
+                    }
+                    int segMip = 0;
+                    float segOcc = hizOccluder(segAabb, segMip);
+                    if (segOcc >= 0.999999 || segMinZ <= segOcc) {
+                        allOccluded = false;
+                        break;
+                    }
+                }
+                if (allOccluded) {
+                    hizCulled = true;
+                }
+            }
+            if (uDebugCullMode == 1) {
+                if (hizCulled) {
+                    atomicAdd(debugPad0, 1u);
+                } else {
+                    atomicAdd(debugPad1, 1u);
+                }
+                uint dSlot = atomicAdd(debugCount, 1u);
+                if (dSlot < 512u) {
+                    debugRecords[dSlot].aabb = aabb;
+                    debugRecords[dSlot].objMinZ = minDepth;
+                    debugRecords[dSlot].hizMaxZ = occluderDepth;
+                    debugRecords[dSlot].mip = float(mipLevel);
+                    debugRecords[dSlot].flags = hizCulled ? 1.0 : 0.0;
+                }
+            }
+            if (hizCulled) {
                 atomicAdd(ctl[15u], 1u); // F3: culled-by-occlusion counter (pad word)
                 return false;
             }

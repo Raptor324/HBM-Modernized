@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineLiquefactorBlockEntity;
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * 1:1 {@code MachineLiquefactor}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; Anschlusszellen oben auf der
  * Saeule und an den vier Seiten in der zweiten Ebene. Gezeichnet vom {@code SolidifierRenderer.liquefactor}.
  */
-public class MachineLiquefactorBlock extends DummyableMachineBlock {
+public class MachineLiquefactorBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 
     public MachineLiquefactorBlock(Properties properties) {
         super(properties);
@@ -113,5 +114,10 @@ public class MachineLiquefactorBlock extends DummyableMachineBlock {
             {0, 1, 1, Direction.SOUTH.get3DDataValue()},
             {0, 1, -1, Direction.NORTH.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir == Direction.DOWN;
     }
 }

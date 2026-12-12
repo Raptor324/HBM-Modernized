@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineDerrickBlockEntity;
@@ -39,7 +40,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
-public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -255,5 +256,10 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
             {0, 0, 0, Direction.SOUTH.get3DDataValue()},
             {0, 0, 0, Direction.NORTH.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir != Direction.UP;
     }
 }

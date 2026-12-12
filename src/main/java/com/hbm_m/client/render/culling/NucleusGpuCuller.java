@@ -18,8 +18,10 @@ import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
 import org.slf4j.Logger;
 
+import com.hbm_m.client.render.FrameViewState;
 import com.hbm_m.client.render.InstancedStaticPartRenderer;
 import com.hbm_m.client.render.MdiGeometryAtlas;
+import com.hbm_m.client.render.RenderDistanceHelper;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.logging.LogUtils;
 
@@ -45,6 +47,7 @@ public final class NucleusGpuCuller {
     private static int uViewSizeLoc = -1;
     private static int uMip0SizeLoc = -1;
     private static int uViewMatLoc = -1;
+    private static int uClipMatLoc = -1;
     private static int uZNearLoc = -1;
     private static int uZFarLoc = -1;
     private static int uP00Loc = -1;
@@ -52,6 +55,9 @@ public final class NucleusGpuCuller {
     private static int uFrustumPlanesLoc = -1;
     private static int uFrustumOnlyLoc = -1;
     private static int uDebugCullModeLoc = -1;
+    private static int uRelCamLoc = -1;
+    private static int uStaticMaxDistSqLoc = -1;
+    private static int uAnimMaxDistSqLoc = -1;
     private static boolean initialized = false;
 
     private static final float[] FRUSTUM_PLANES = new float[24];
@@ -128,6 +134,7 @@ public final class NucleusGpuCuller {
             uViewSizeLoc = GL20.glGetUniformLocation(programId, "uViewSize");
             uMip0SizeLoc = GL20.glGetUniformLocation(programId, "uMip0Size");
             uViewMatLoc = GL20.glGetUniformLocation(programId, "uViewMat");
+            uClipMatLoc = GL20.glGetUniformLocation(programId, "uClipMat");
             uZNearLoc = GL20.glGetUniformLocation(programId, "uZNear");
             uZFarLoc = GL20.glGetUniformLocation(programId, "uZFar");
             uP00Loc = GL20.glGetUniformLocation(programId, "uP00");
@@ -135,6 +142,9 @@ public final class NucleusGpuCuller {
             uFrustumPlanesLoc = GL20.glGetUniformLocation(programId, "uFrustumPlanes");
             uFrustumOnlyLoc = GL20.glGetUniformLocation(programId, "uFrustumOnly");
             uDebugCullModeLoc = GL20.glGetUniformLocation(programId, "uDebugCullMode");
+            uRelCamLoc = GL20.glGetUniformLocation(programId, "uRelCam");
+            uStaticMaxDistSqLoc = GL20.glGetUniformLocation(programId, "uStaticMaxDistSq");
+            uAnimMaxDistSqLoc = GL20.glGetUniformLocation(programId, "uAnimMaxDistSq");
 
             LOGGER.info("[HBM-M] NucleusGpuCuller compute program initialized (programId={}, compaction={}, subgroupSize={})",
                     programId, hasSubgroupBallot() ? "subgroup-ballot" : "atomic-fallback", getWorkgroupSize());
@@ -189,7 +199,8 @@ public final class NucleusGpuCuller {
                 "INST_POS_WORD", InstancedStaticPartRenderer.POS_FLOAT_OFFSET,
                 "INST_QUAT_WORD", InstancedStaticPartRenderer.QUAT_FLOAT_OFFSET,
                 "INST_BMIN_WORD", InstancedStaticPartRenderer.BBOX_MIN_FLOAT_OFFSET,
-                "INST_BSIZE_WORD", InstancedStaticPartRenderer.BBOX_SIZE_FLOAT_OFFSET);
+                "INST_BSIZE_WORD", InstancedStaticPartRenderer.BBOX_SIZE_FLOAT_OFFSET,
+                "INST_FADE_WORD", InstancedStaticPartRenderer.FADE_FLOAT_OFFSET);
         // Subgroup ballot compaction (#extension must precede all non-preprocessor
         // tokens, so inject right after #version). Only injected when the extension
         // is advertised — with ": enable" an absent extension would break compilation
@@ -369,10 +380,16 @@ public final class NucleusGpuCuller {
             if (uP11Loc >= 0) {
                 GL20.glUniform1f(uP11Loc, projMatrix.m11());
             }
-            if (uFrustumPlanesLoc >= 0) {
+            if (uFrustumPlanesLoc >= 0 || uClipMatLoc >= 0) {
                 Matrix4f worldToClip = SCRATCH_WORLD_TO_CLIP.set(projMatrix).mul(viewMatrix);
-                CpuFrustumCuller.extractPlanes(worldToClip, FRUSTUM_PLANES, true);
-                GL20.glUniform4fv(uFrustumPlanesLoc, FRUSTUM_PLANES);
+                if (uClipMatLoc >= 0) {
+                    worldToClip.get(MAT_FLOATS);
+                    GL20.glUniformMatrix4fv(uClipMatLoc, false, MAT_FLOATS);
+                }
+                if (uFrustumPlanesLoc >= 0) {
+                    CpuFrustumCuller.extractPlanes(worldToClip, FRUSTUM_PLANES, true);
+                    GL20.glUniform4fv(uFrustumPlanesLoc, FRUSTUM_PLANES);
+                }
             }
             if (uFrustumOnlyLoc >= 0) {
                 GL30.glUniform1ui(uFrustumOnlyLoc, frustumOnly ? 1 : 0);
@@ -380,10 +397,22 @@ public final class NucleusGpuCuller {
             if (uDebugCullModeLoc >= 0) {
                 GL30.glUniform1ui(uDebugCullModeLoc, debugCull ? 1 : 0);
             }
+            if (uRelCamLoc >= 0) {
+                GL20.glUniform3f(uRelCamLoc, FrameViewState.relCamX(), FrameViewState.relCamY(), FrameViewState.relCamZ());
+            }
+            if (uStaticMaxDistSqLoc >= 0) {
+                GL20.glUniform1f(uStaticMaxDistSqLoc, RenderDistanceHelper.gpuStaticMaxDistSq());
+            }
+            if (uAnimMaxDistSqLoc >= 0) {
+                GL20.glUniform1f(uAnimMaxDistSqLoc, RenderDistanceHelper.gpuAnimMaxDistSq());
+            }
 
             // Decoupled 1D instance tiling: dispatch flat tiles covering all instances
             int wgSize = getWorkgroupSize();
             int numWorkgroups = (totalInstances + wgSize - 1) / wgSize;
+            if (debugCull) {
+                com.hbm_m.client.render.debug.NucleusDebugCullOverlay.bindIfActive();
+            }
             GL43.glDispatchCompute(numWorkgroups, 1, 1);
 
             if (isDispatchLogEnabled()) {

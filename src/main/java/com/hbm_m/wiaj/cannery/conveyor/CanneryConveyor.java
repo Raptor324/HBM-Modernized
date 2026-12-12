@@ -59,7 +59,7 @@ public class CanneryConveyor extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(SIZE_X, SIZE_Y, SIZE_Z);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// ====================================================================
 		// SCENE 0: 4 basic belt tiers side by side

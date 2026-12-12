@@ -52,7 +52,7 @@ public class CannerySynchrotron extends CanneryBase {
 	public WiajScript createScript() {
 		VirtualWorld world = new VirtualWorld(35, 8, 39);
 		WiajScript script = new WiajScript(world);
-		var font = Minecraft.getInstance().font;
+		var font = com.hbm_m.wiaj.actor.WiajFonts.font();
 
 		// =====================================================================
 		// SCENE 0: Ring #1 Assembly (Gold, 15-block sides, beam axis y=3)

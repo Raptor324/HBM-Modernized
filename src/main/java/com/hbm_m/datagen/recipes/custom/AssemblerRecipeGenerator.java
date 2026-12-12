@@ -1721,10 +1721,6 @@ public final class AssemblerRecipeGenerator {
                 .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 2)
                 .save(writer, "plate_cast_steel_from_plates");
 
-        AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.PLATE_CAST), 1), 60, 100)
-                .addIngredient(ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.PLATE), 2)
-                .save(writer, "plate_cast_copper_from_plates");
-
         AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModMaterialItems.item(ModMaterials.GOLD, MaterialShape.PLATE_CAST), 1), 60, 100)
                 .addIngredient(ModMaterialItems.item(ModMaterials.GOLD, MaterialShape.PLATE), 2)
                 .save(writer, "plate_cast_gold_from_plates");
@@ -1809,12 +1805,6 @@ public final class AssemblerRecipeGenerator {
                 .addIngredient(ModMaterialItems.item(ModMaterials.LEAD, MaterialShape.INGOT), 3)
                 .withBlueprintPool("plates")
                 .save(writer, "plate_lead_from_ingots");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.PLATE), 2), 60, 100)
-                .addIngredient(Items.COPPER_INGOT, 3)
-                .withBlueprintPool("plates")
-                .save(writer, "plate_copper_from_ingots");
 
         AssemblerRecipeBuilder.assemblerRecipe(
                         new ItemStack(ModMaterialItems.item(ModMaterials.ADVANCED_ALLOY, MaterialShape.PLATE), 2), 60, 100)

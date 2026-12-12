@@ -216,12 +216,6 @@ public final class RawScreenSpaceLight {
         int w = main.width, h = main.height;
         if (srcDepth <= 0 || w <= 0 || h <= 0) return;
 
-        GLCapabilities caps = GL.getCapabilities();
-        if (caps == null || caps.glCopyImageSubData == 0L) {
-            depthCopySupported = false;
-            return;
-        }
-
         int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -256,17 +250,16 @@ public final class RawScreenSpaceLight {
             GlStateManager._activeTexture(prevActive);
         }
 
-        while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
-        GL43.glCopyImageSubData(srcDepth, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
-                                cleanDepthTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
-        if (GL11.glGetError() == GL11.GL_NO_ERROR) {
+        boolean hasStencil = cleanDepthInternalFormat == GL30.GL_DEPTH24_STENCIL8
+                || cleanDepthInternalFormat == GL30.GL_DEPTH32F_STENCIL8;
+        if (GlShaderUtil.copyDepthTexture2D(srcDepth, cleanDepthTex, w, h, hasStencil)) {
             cleanDepthSnapshotValid = true;
             depthCopyFailures = 0;
         } else {
             depthCopyFailures++;
             if (depthCopyFailures >= MAX_COPY_FAILURES) {
                 depthCopySupported = false;
-                MainRegistry.LOGGER.warn("RawScreenSpaceLight: depth glCopyImageSubData failed {} times - using shader-side DH blit filter", depthCopyFailures);
+                MainRegistry.LOGGER.warn("RawScreenSpaceLight: depth texture copy failed {} times - using shader-side DH blit filter", depthCopyFailures);
             }
         }
     }
@@ -479,12 +472,6 @@ public final class RawScreenSpaceLight {
 
     private static boolean copySceneTexture(int srcColorTex, int w, int h, int prevTex0) {
         if (!sceneCopySupported || srcColorTex <= 0 || w <= 0 || h <= 0) return false;
-        GLCapabilities caps = GL.getCapabilities();
-        if (caps == null || caps.glCopyImageSubData == 0L) {
-            sceneCopySupported = false;
-            noteOnce("copy-unsupported", "GL43/ARB_copy_image unavailable - cinematic pass falling back to additive");
-            return false;
-        }
 
         int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
@@ -514,15 +501,11 @@ public final class RawScreenSpaceLight {
             GlStateManager._activeTexture(prevActive);
         }
 
-        while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
-        GL43.glCopyImageSubData(srcColorTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
-                                sceneTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
-        int err = GL11.glGetError();
-        if (err != GL11.GL_NO_ERROR) {
+        if (!GlShaderUtil.copyColorTexture2D(srcColorTex, sceneTex, w, h)) {
             sceneCopyFailures++;
             if (sceneCopyFailures >= MAX_COPY_FAILURES) {
                 sceneCopySupported = false;
-                MainRegistry.LOGGER.warn("RawScreenSpaceLight: scene glCopyImageSubData failed {} times (last err 0x{}) - disabling cinematics pass", sceneCopyFailures, Integer.toHexString(err));
+                MainRegistry.LOGGER.warn("RawScreenSpaceLight: scene texture copy failed {} times - disabling cinematics pass", sceneCopyFailures);
             }
             return false;
         }

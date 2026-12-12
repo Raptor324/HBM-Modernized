@@ -13,6 +13,9 @@ import java.nio.ByteOrder
 import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import javax.tools.ToolProvider
 
@@ -226,7 +229,7 @@ private fun parseConstantPoolModRefs(bytes: ByteArray, modPrefix: String = "com/
 }
 
 private fun analyzeCompiledClasses(sources: Collection<File>, classDirs: FileCollection): List<String> {
-	val classFileMap = sortedMapOf<String, File>()
+	val classFileMap = HashMap<String, File>(8192)
 	classDirs.forEach { dir ->
 		if (dir.isDirectory) dir.walkTopDown()
 			.filter { it.isFile && it.name.endsWith(".class") }
@@ -237,12 +240,12 @@ private fun analyzeCompiledClasses(sources: Collection<File>, classDirs: FileCol
 	}
 	val classFiles = classFileMap.keys
 
-	val sourceTopLevels = mutableSetOf<String>()
-	val problems = mutableListOf<String>()
+	val sourceTopLevels = ConcurrentHashMap.newKeySet<String>()
+	val problems = ConcurrentLinkedQueue<String>()
 
 	// Проверка 1: Все объявленные в .java классы присутствуют на диске
-	for (src in sources) {
-		if (!src.exists()) continue
+	sources.parallelStream().forEach { src ->
+		if (!src.exists()) return@forEach
 		for ((expected, isTop) in expectedClassFiles(stripNonCode(src.readText()))) {
 			if (isTop) sourceTopLevels += expected
 			if (expected in classFiles) continue
@@ -253,16 +256,16 @@ private fun analyzeCompiledClasses(sources: Collection<File>, classDirs: FileCol
 
 	// Проверка 2: Целостность байткода (0xCAFEBABE) и ВСЕ ссылки из Constant Pool
 	// Ловит 100% пропавших анонимных классов ($1, $2), синтетических switch-map'ов и внутренних классов!
-	for ((className, file) in classFileMap) {
+	classFileMap.entries.parallelStream().forEach { (className, file) ->
 		val bytes = runCatching { file.readBytes() }.getOrNull()
 		if (bytes == null || bytes.isEmpty()) {
 			problems += "$className.class: empty or unreadable file"
-			continue
+			return@forEach
 		}
 		val refs = parseConstantPoolModRefs(bytes)
 		if (refs == null) {
 			problems += "$className.class: corrupted/truncated bytecode (invalid Constant Pool)"
-			continue
+			return@forEach
 		}
 		for (ref in refs) {
 			if (ref !in classFiles) {
@@ -277,7 +280,7 @@ private fun analyzeCompiledClasses(sources: Collection<File>, classDirs: FileCol
 		if (top == "package-info" || top == "module-info") continue
 		if (top !in sourceTopLevels) problems += "$cf.class: class without a source file (left over from an old build?)"
 	}
-	return problems
+	return problems.sorted()
 }
 
 /**
@@ -287,28 +290,30 @@ private fun analyzeCompiledClasses(sources: Collection<File>, classDirs: FileCol
 private fun syncClassesSnapshot(sourceDir: File, snapshotDir: File): Int {
 	if (!sourceDir.isDirectory) return 0
 	snapshotDir.mkdirs()
-	val sourceRelPaths = mutableSetOf<String>()
-	var copied = 0
-	sourceDir.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }.forEach { srcFile ->
-		val rel = sourceDir.toPath().relativize(srcFile.toPath()).toString()
-		sourceRelPaths += rel
+	val sourceRoot = sourceDir.toPath()
+	val entries = sourceDir.walkTopDown()
+		.filter { it.isFile && it.name.endsWith(".class") }
+		.map { srcFile -> srcFile to sourceRoot.relativize(srcFile.toPath()).toString() }
+		.toList()
+	val sourceRelPaths = HashSet<String>(entries.size * 2)
+	entries.forEach { sourceRelPaths += it.second }
+	val copied = AtomicInteger(0)
+	entries.parallelStream().forEach { (srcFile, rel) ->
 		val dstFile = File(snapshotDir, rel)
 		val srcLen = srcFile.length()
 		val srcMod = srcFile.lastModified()
 		if (!dstFile.exists() || dstFile.length() != srcLen || dstFile.lastModified() != srcMod) {
-			dstFile.parentFile.mkdirs()
-			val tmpFile = File(snapshotDir, "$rel.tmp")
-			Files.copy(srcFile.toPath(), tmpFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
-			Files.move(tmpFile.toPath(), dstFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+			Files.createDirectories(dstFile.parentFile.toPath())
+			Files.copy(srcFile.toPath(), dstFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
 			dstFile.setLastModified(srcMod)
-			copied++
+			copied.incrementAndGet()
 		}
 	}
 	snapshotDir.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }.forEach { existing ->
 		val rel = snapshotDir.toPath().relativize(existing.toPath()).toString()
 		if (rel !in sourceRelPaths) existing.delete()
 	}
-	return copied
+	return copied.get()
 }
 
 /**
@@ -460,6 +465,8 @@ fun Project.registerCompiledClassesGuard(jarTaskName: String) {
 		}
 	}
 
+	var verifiedInThisBuild = false
+
 	fun verifyAndHeal(compileJavaTask: JavaCompile) {
 		val allSources = collectAllJavaSources(compileJavaTask, sources.get().files)
 		var problems = analyzeCompiledClasses(allSources, classDirs.get())
@@ -478,6 +485,7 @@ fun Project.registerCompiledClassesGuard(jarTaskName: String) {
 		}
 		restoredMarker.delete()
 		syncClassesSnapshot(compileJavaTask.destinationDirectory.get().asFile, lkgDir)
+		verifiedInThisBuild = true
 	}
 
 	// Finalizer with NO dependsOn(compileJava/classes): Gradle ALWAYS runs it even when compileJava fails.
@@ -514,6 +522,7 @@ fun Project.registerCompiledClassesGuard(jarTaskName: String) {
 				if (compileJavaTask.state.upToDate && lkgDir.isDirectory) {
 					// compileJava.outputs.upToDateWhen already ran analyzeCompiledClasses() and confirmed
 					// everything is intact; no classes changed, so skip redundant re-verification & snapshot sync.
+					verifiedInThisBuild = true
 					return@doLast
 				}
 
@@ -536,6 +545,7 @@ fun Project.registerCompiledClassesGuard(jarTaskName: String) {
 
 		doLast {
 			try {
+				if (verifiedInThisBuild) return@doLast
 				val compileJavaTask = tasks.named<JavaCompile>("compileJava").get()
 				verifyAndHeal(compileJavaTask)
 			} finally {

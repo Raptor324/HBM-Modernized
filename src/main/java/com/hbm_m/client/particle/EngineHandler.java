@@ -102,6 +102,11 @@ public class EngineHandler {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            com.hbm_m.client.render.shader.HeadlampMobLayer.beginFrame();
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            com.hbm_m.client.render.shader.HeadlampMobLayer.endCapture();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             // Fabulous (useShaderTransparency): transparencyChain.process()
             // композитит weather/particle таргеты в main только ПОСЛЕ
@@ -123,6 +128,8 @@ public class EngineHandler {
         /*org.joml.Matrix4f vanillaMv = new org.joml.Matrix4f(event.getModelViewMatrix());
         *///?}
         com.hbm_m.client.render.shader.RawScreenSpaceLight.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
+        com.hbm_m.client.render.shader.RawHeadlampLight.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
+        com.hbm_m.client.render.shader.RawThermalVision.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
 
         // Матрица поворота камеры кадра (frustumMatrix): на ней строятся ВСЕ
         // camera-relative вершины прохода. Больше НЕ полагаемся на ambient
@@ -152,6 +159,8 @@ public class EngineHandler {
         if (!com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
                 && !Minecraft.useShaderTransparency()) {
             com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+            com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
+            com.hbm_m.client.render.shader.RawThermalVision.drawIfReady();
             Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
         }
     }
@@ -168,6 +177,7 @@ public class EngineHandler {
             return;
         }
         com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+        com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
         Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
     }
 

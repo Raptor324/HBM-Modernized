@@ -75,6 +75,7 @@ public class ItemModSensor extends ItemArmorMod {
 
         if (explosive) {
             net.minecraft.sounds.SoundEvent ev = com.hbm_m.sound.HbmSoundsNT.get("hbm:weapon.follyAquired");
+            if (ev == null) ev = com.hbm_m.sound.HbmSoundsNT.get("hbm:item.techBoop");
             if (ev != null) {
                 world.playSound(null, entity.getX(), entity.getY(), entity.getZ(), ev, net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 1.0F);
             }

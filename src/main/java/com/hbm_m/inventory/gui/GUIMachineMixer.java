@@ -57,8 +57,9 @@ public class GUIMachineMixer extends GuiInfoScreen<MachineMixerMenu> {
 
             if (recipes != null && recipes.length > 1) {
                 List<Component> label = new ArrayList<>();
-                label.add(Component.literal("Current recipe (" + (menu.getRecipeIndex() + 1) + "/" + recipes.length + "):").withStyle(ChatFormatting.YELLOW));
-                MixerRecipe recipe = recipes[menu.getRecipeIndex() % recipes.length];
+                int idx = Math.floorMod(menu.getRecipeIndex(), recipes.length);
+                label.add(Component.literal("Current recipe (" + (idx + 1) + "/" + recipes.length + "):").withStyle(ChatFormatting.YELLOW));
+                MixerRecipe recipe = recipes[idx];
                 if (recipe.input1 != null) label.add(Component.literal("-").append(fluidName(recipe.input1.type())));
                 if (recipe.input2 != null) label.add(Component.literal("-").append(fluidName(recipe.input2.type())));
                 if (recipe.solidInput != null) label.add(Component.literal("-").append(recipe.solidInput.extractForCyclingDisplay(20).getHoverName()));

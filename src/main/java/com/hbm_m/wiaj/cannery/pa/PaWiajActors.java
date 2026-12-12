@@ -79,12 +79,18 @@ public final class PaWiajActors {
 						.createCompositeState(false));
 	}
 
-	public static class ActorNucleusMachine<T extends BlockEntity> implements ITileActorRenderer {
+	public static class ActorNucleusMachine<T extends BlockEntity> implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
 
 		private final BiFunctionBE<T> factory;
 		private final BiConsumer<T, CompoundTag> stateSync;
 		private T fakeBe;
 		private int lastDirOrdinal = -1;
+
+		/** Layout verifier support: the machine's block state, read off a throwaway BlockEntity. */
+		@Override
+		public BlockState machineState(net.minecraft.core.Direction facing) {
+			return factory.create(new BlockPos(GUI_POS_OFFSET, 0, 0), facing).getBlockState();
+		}
 
 		@FunctionalInterface
 		public interface BiFunctionBE<T extends BlockEntity> {
@@ -310,7 +316,7 @@ public final class PaWiajActors {
 		public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
 			if (!data.getBoolean("visible") || !data.getBoolean("showHud")) return;
 
-			Font font = Minecraft.getInstance().font;
+			Font font = com.hbm_m.wiaj.actor.WiajFonts.font();
 			int m = data.getInt("momentum");
 			int d = data.getInt("defocus");
 			boolean crashed = data.getBoolean("crashed");
@@ -443,7 +449,7 @@ public final class PaWiajActors {
 
 		@Override
 		public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
-			Font font = Minecraft.getInstance().font;
+			Font font = com.hbm_m.wiaj.actor.WiajFonts.font();
 			float scale = 0.84F;
 			int panelW = Math.round(176 * scale);
 			int panelH = Math.round(97 * scale);
