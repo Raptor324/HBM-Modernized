@@ -60,7 +60,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     private static final int BLADE_RIGHT = 28;
 
     public static final long MAX_POWER = 10_000L;
-    private static final long MAX_RECEIVE = 1_000L;
+    private static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
     public static final int PROCESSING_SPEED = 60;
     private static final long ENERGY_PER_TICK = 5L; 
 

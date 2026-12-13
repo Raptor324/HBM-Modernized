@@ -40,6 +40,11 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 public final class RecipeManager {
 
 	private RecipeMap recipes;
+	/** Leerer Manager (kein Level/Server). */
+	private static final RecipeManager EMPTY = new RecipeManager(RecipeMap.EMPTY);
+	/** Kanonische Wrapper: ModRecipeIndex cached pro Manager-Instanz, also muss {@link #of} dieselbe Instanz liefern. */
+	private static volatile RecipeManager lastServer;
+	private static volatile RecipeManager lastClient;
 	/** Vanilla-Manager (nur serverseitig bekannt), für {@link #replaceRecipes}. */
 	private final net.minecraft.world.item.crafting. RecipeManager vanilla;
 
@@ -50,6 +55,11 @@ public final class RecipeManager {
 	private RecipeManager(RecipeMap recipes, net.minecraft.world.item.crafting. RecipeManager vanilla) {
 		this.recipes = recipes;
 		this.vanilla = vanilla;
+	}
+
+	/** Server: immer die aktuelle Map des Vanilla-Managers (nach /reload oder replaceRecipes). */
+	private RecipeMap recipes() {
+		return vanilla != null ? vanilla.recipeMap() : recipes;
 	}
 
 	/**
@@ -75,21 +85,27 @@ public final class RecipeManager {
 
 	public static RecipeManager of(Level level) {
 		if (level == null) {
-			return new RecipeManager(RecipeMap.EMPTY);
+			return EMPTY;
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			return of(serverLevel.recipeAccess());
 		}
-		return new RecipeManager(ClientRecipeCache.recipes());
+		RecipeMap map = ClientRecipeCache.recipes();
+		RecipeManager client = lastClient;
+		if (client == null || client.recipes != map) lastClient = client = new RecipeManager(map);
+		return client;
 	}
 
 	public static RecipeManager of(MinecraftServer server) {
 		// Leerzeichen vor dem Punkt: sonst würde die Regel mc26_recipe_manager_of diesen Aufruf umschreiben.
-		return server == null ? new RecipeManager(RecipeMap.EMPTY) : of(server .getRecipeManager());
+		return server == null ? EMPTY : of(server .getRecipeManager());
 	}
 
 	public static RecipeManager of(net.minecraft.world.item.crafting. RecipeManager vanilla) {
-		return new RecipeManager(vanilla == null ? RecipeMap.EMPTY : vanilla.recipeMap(), vanilla);
+		if (vanilla == null) return EMPTY;
+		RecipeManager server = lastServer;
+		if (server == null || server.vanilla != vanilla) lastServer = server = new RecipeManager(vanilla.recipeMap(), vanilla);
+		return server;
 	}
 
 	public static RecipeManager of(RecipeManager manager) {
@@ -97,23 +113,23 @@ public final class RecipeManager {
 	}
 
 	public <I extends RecipeInput, T extends Recipe<I>> List<RecipeHolder<T>> getAllRecipesFor(RecipeType<T> type) {
-		return new ArrayList<>(recipes.byType(type));
+		return new ArrayList<>(recipes().byType(type));
 	}
 
 	public <I extends RecipeInput, T extends Recipe<I>> Optional<RecipeHolder<T>> getRecipeFor(RecipeType<T> type, I input, Level level) {
-		return recipes.getRecipesFor(type, input, level).findFirst();
+		return recipes().getRecipesFor(type, input, level).findFirst();
 	}
 
 	public Optional<RecipeHolder<?>> byKey(Identifier id) {
-		return Optional.ofNullable(recipes.byKey(ResourceKey.create(Registries.RECIPE, id)));
+		return Optional.ofNullable(recipes().byKey(ResourceKey.create(Registries.RECIPE, id)));
 	}
 
 	public Optional<RecipeHolder<?>> byKey(ResourceKey<Recipe<?>> key) {
-		return Optional.ofNullable(recipes.byKey(key));
+		return Optional.ofNullable(recipes().byKey(key));
 	}
 
 	public Collection<RecipeHolder<?>> getRecipes() {
-		return recipes.values();
+		return recipes().values();
 	}
 
 	/** Schickt alle Rezepttypen des Mods an den Client (Maschinen-GUIs, JEI, Tooltips brauchen sie dort). */

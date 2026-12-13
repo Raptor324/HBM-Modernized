@@ -179,9 +179,7 @@ public final class ModWorldGenProvider {
         ctx.register(cf("hbm_worldgen"), new ConfiguredFeature<>(ModWorldGen.HBM_WORLDGEN.get(), new NoneFeatureConfiguration()));
 
         // Verstreute Minen (mine_ap) setzt HbmWorldGen selbst, 1:1 wie im Original (eine je 64 Chunks, minefreq)
-        simpleBlock(ctx, "dud_conventional", ModBlocks.DUD_CONVENTIONAL.get());
-        simpleBlock(ctx, "dud_nuke", ModBlocks.DUD_NUKE.get());
-        simpleBlock(ctx, "dud_salted", ModBlocks.DUD_SALTED.get());
+        // Blindgaenger (dud_*) setzt HbmWorldGen selbst, 1:1 wie im Original (new Dud(), dudStructure)
 
         // Земляничный куст (random_patch, как в оригинальном strawberry.json)
         ctx.register(cf("strawberry_bush_configured"), new ConfiguredFeature<>(Feature.RANDOM_PATCH, new RandomPatchConfiguration(
@@ -307,11 +305,6 @@ public final class ModWorldGenProvider {
         depthDeposit(ctx, features, "cluster_depth_titanium", 32);
         depthDeposit(ctx, features, "cluster_depth_tungsten", 32);
 
-        // Поверхностные: мины и неразорвавшиеся боеприпасы (surface_structures)
-        surfacePlaced(ctx, features, "dud_conventional", 900, -1);
-        surfacePlaced(ctx, features, "dud_nuke", 900, -1);
-        surfacePlaced(ctx, features, "dud_salted", 1000, -1);
-
         placedRef(ctx, features, "strawberry_bush", "strawberry_bush_configured", List.of(
                 RarityFilter.onAverageOnceEvery(16), InSquarePlacement.spread(),
                 HeightmapPlacement.onHeightmap(Heightmap.Types.WORLD_SURFACE_WG),
@@ -344,8 +337,7 @@ public final class ModWorldGenProvider {
 
         // Overworld: поверхностные структуры
         addModifier(ctx, biomes, placed, "add_surface_features", BiomeTags.IS_OVERWORLD,
-                List.of("dud_conventional", "dud_nuke", "dud_salted",
-                        "glyphid_hive", "lantern_behemoth"),
+                List.of("glyphid_hive", "lantern_behemoth"),
                 GenerationStep.Decoration.SURFACE_STRUCTURES);
 
         // FFA: 1:1-Weltgenerierung des Originals (hbm_strata/hbm_worldgen в остальных измерениях).

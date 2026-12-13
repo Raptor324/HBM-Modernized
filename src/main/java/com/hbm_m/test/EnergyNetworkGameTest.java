@@ -418,12 +418,19 @@ public final class EnergyNetworkGameTest {
         placeWire(helper, new BlockPos(2, 1, 1));
 
         helper.startSequence()
-            .thenWaitUntil(() -> {
+            .thenExecute(() -> {
                 MachineBatteryBlockEntity be =
                         (MachineBatteryBlockEntity) helper.getLevel()
                                 .getBlockEntity(helper.absolutePos(bat));
                 check(be != null, "Battery BE exists");
-                check(be.getCurrentMode() == 0, "Battery starts in BOTH(buffer) mode by default");
+                check(be.getCurrentMode() == 1, "Battery starts in INPUT mode by default (original redLow = mode_input)");
+                be.modeOnNoSignal = 0; // Pufferbetrieb (BOTH) fuer den Rest des Tests
+            })
+            .thenWaitUntil(() -> {
+                MachineBatteryBlockEntity be =
+                        (MachineBatteryBlockEntity) helper.getLevel()
+                                .getBlockEntity(helper.absolutePos(bat));
+                check(be.getCurrentMode() == 0, "Battery switched to BOTH(buffer) mode");
                 Nodespace.PowerNode jn = nodeAt(helper, bat);
                 check(jn != null && jn.hasValidNet(),
                         "Buffer-mode battery maintains its own junction node with a valid net");

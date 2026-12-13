@@ -72,7 +72,9 @@ neoForge {
 		// классы test-методов (тесты берутся из GameTestRegistry.getAllTestFunctions()).
 		// Запуск: ./gradlew :1.21.1-neoforge:runGameTestServer
 		register("gameTestServer") {
-			server()
+			// 26.x: Main startet keinen GameTest-Server mehr über die Systemeigenschaft;
+			// NeoForge 26 hat dafür den eigenen Starttyp gameTestServer (fml.startup.GameTestServer).
+			if (stonecutter.eval(stonecutter.current.version, ">=26.1")) type.set("gameTestServer") else server()
 			// Выделенный gameDir: мир "Test Level" (flat) пересоздаётся каждый прогон —
 			// идентичные условия арен на forge и neoforge (см. комментарий в build.forge.gradle.kts).
 			gameDirectory = file("runGameTest/")
@@ -239,8 +241,6 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/mixin/ImpactConfiguredFeatureMixin.java",
 	// Wärmebild-Vollshader: alte PostChain/RenderTarget-API; Platzhalter platform/legacy/client/HbmThermalHandler.
 	"com/hbm_m/powerarmor/overlay/HbmThermalHandler.java",
-	// GameTests: 26.x hat ein neues, datengetriebenes GameTest-System -> später portieren.
-	"com/hbm_m/test/**",
 	// Modellsystem „nur NMesh" (26.x): die alten IGeometryLoader/BakedModel-Klassen entfallen,
 	// alle hbm_m-Loader-IDs laufen über platform/legacy/client/model/NMeshModelLoader26.
 	// Nur die Loader selbst; der DAE-Parser (client/loader/dae) ist weitgehend reines Java und wird von den

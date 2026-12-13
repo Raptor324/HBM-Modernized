@@ -43,8 +43,18 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         }
         // Den Loader gibt es seit 1.21.4 nicht mehr; geladen wird das Grundmodell, die GUI-Ansicht wählt die
         // Item-Definition (minecraft:select über display_context).
-        UnbakedModelLoader<net.minecraft.client.resources.model.UnbakedModel> separateTransforms = (json, ctx) ->
-                ctx.deserialize(GsonHelper.getAsJsonObject(json, "base"), net.minecraft.client.resources.model.UnbakedModel.class);
+        UnbakedModelLoader<net.minecraft.client.resources.model.UnbakedModel> separateTransforms = (json, ctx) -> {
+            JsonObject base = GsonHelper.getAsJsonObject(json, "base").deepCopy();
+            // Die Partikeltextur steht in den Rüstungs-JSONs außen, nicht im Grundmodell.
+            if (json.has("textures") && json.get("textures").isJsonObject()) {
+                JsonObject outer = json.getAsJsonObject("textures");
+                JsonObject inner = base.has("textures") && base.get("textures").isJsonObject()
+                        ? base.getAsJsonObject("textures") : new JsonObject();
+                for (var e : outer.entrySet()) if (!inner.has(e.getKey())) inner.add(e.getKey(), e.getValue());
+                base.add("textures", inner);
+            }
+            return ctx.deserialize(base, net.minecraft.client.resources.model.UnbakedModel.class);
+        };
         event.register(Identifier.fromNamespaceAndPath("neoforge", "separate_transforms"), separateTransforms);
         event.register(Identifier.fromNamespaceAndPath("forge", "separate_transforms"), separateTransforms);
     }

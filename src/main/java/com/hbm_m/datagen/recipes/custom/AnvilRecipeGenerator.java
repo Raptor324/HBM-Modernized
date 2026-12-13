@@ -518,6 +518,7 @@ public final class AnvilRecipeGenerator {
                 ing(stack(ModItems.COIL_COPPER_TORUS))); // original: AnvilRecipes.java#212-214
         construction(writer, "oil", "motor_desh", AnvilTier.OIL, AnvilRecipe.OverlayType.CONSTRUCTION,
                 stack(ModItems.MOTOR_DESH),
+                ing(stack(ModItems.MOTOR)), // R9: Original verlangt den normalen Motor
                 anyOf(2, matStack(ModMaterials.POLYMER, MaterialShape.INGOT, 1), matStack(ModMaterials.BAKELITE, MaterialShape.INGOT, 1)), // ANY_PLASTIC.ingot
                 ingCount(matStack(ModMaterials.DESH, MaterialShape.INGOT, 1), 2),
                 ingCount(matStack(ModMaterials.GOLD, MaterialShape.WIRE_DENSE, 1), 1)); // original: AnvilRecipes.java#215-217
@@ -724,8 +725,16 @@ public final class AnvilRecipeGenerator {
                 ingCount(matStack(ModMaterials.COPPER, MaterialShape.PLATE_CAST, 1), 6),
                 ingCount(stack(ModItems.CIRCUIT), 2)); // original: AnvilRecipes.java#455-462
 
-        // Депьютеризационная башня (ориг. #464-473): требует fluid-стек SOURGAS x8 —
-        // fluid-требования не поддерживаются, SKIP.
+        // Deuterium-Turm (Original #464-473, Stufe 4): 8 volle Behaelter mit je 1000 mB Sauergas (getDict),
+        // ersetzt den alten Port-Notbehelf in der Montagemaschine.
+        construction(writer, "nuclear", "deuterium_tower", AnvilTier.NUCLEAR, AnvilRecipe.OverlayType.CONSTRUCTION,
+                stack(ModItems.DEUTERIUM_TOWER),
+                ingCount(stack(ModItems.DEUTERIUM_FILTER), 2),
+                ingCount(stack(ModItems.SHELL_STEEL), 5),
+                ingCount(stack(ModItems.PIPE_STEEL), 12),
+                ingCount(stack(ModBlocks.CONCRETE_ASBESTOS), 8),
+                ingCount(stack(ModBlocks.STEEL_SCAFFOLD), 16),
+                new AStack(OreDictIngredients.container(com.hbm_m.inventory.fluid.ModFluids.SOURGAS.getSource(), 1000), 8, false)); // original: AnvilRecipes.java#464-473
 
         // Пилоны и подстанция (ориг. #475-491; ANY_CONCRETE = concrete/asbestos/ducrete)
         construction(writer, "steel", "red_pylon_large", AnvilTier.STEEL, AnvilRecipe.OverlayType.CONSTRUCTION,

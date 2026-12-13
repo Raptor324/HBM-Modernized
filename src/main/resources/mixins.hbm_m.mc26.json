@@ -36,7 +36,9 @@
     "client.AbstractTextureLegacyHooksMixin",
     "client.RenderTargetLegacyHooksMixin",
     "client.TextureManagerLegacyHooksMixin",
-    "client.EditBoxLegacyHooksMixin"
+    "client.EditBoxLegacyHooksMixin",
+    "client.MinecraftThermalGlowMixin",
+    "client.LevelRendererThermalMixin"
   ],
   "injectors": {
     "defaultRequire": 1

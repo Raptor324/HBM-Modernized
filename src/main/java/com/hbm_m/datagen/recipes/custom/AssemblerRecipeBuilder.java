@@ -63,6 +63,15 @@ public class AssemblerRecipeBuilder extends BaseRecipeBuilder<AssemblerRecipeBui
         return this;
     }
 
+    /** Zufallsausgabe (Original ChanceOutputMulti): je Gruppe wird eine Variante nach Gewicht gezogen. */
+    private final List<List<AssemblerRecipe.WeightedStack>> chanceGroups = new ArrayList<>();
+
+    /** Original {@code outputItems(new ChanceOutputMulti(...))}, z.B. ass.nitra; ersetzt den festen Ausgang. */
+    public AssemblerRecipeBuilder addChanceGroup(AssemblerRecipe.WeightedStack... variants) {
+        this.chanceGroups.add(List.of(variants));
+        return this;
+    }
+
     private record CountableIngredient(Ingredient ingredient, int count) {}
 
     @Override
@@ -89,7 +98,23 @@ public class AssemblerRecipeBuilder extends BaseRecipeBuilder<AssemblerRecipeBui
         if (this.output.getTag() != null) {
             jsonOutput.addProperty("nbt", this.output.getTag().toString());
         }
-        json.add("output", jsonOutput);
+        if (this.chanceGroups.isEmpty()) {
+            json.add("output", jsonOutput);
+        } else {
+            JsonArray groups = new JsonArray();
+            for (List<AssemblerRecipe.WeightedStack> group : this.chanceGroups) {
+                JsonArray g = new JsonArray();
+                for (AssemblerRecipe.WeightedStack ws : group) {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("item", BuiltInRegistries.ITEM.getKey(ws.stack().getItem()).toString());
+                    if (ws.stack().getCount() > 1) o.addProperty("count", ws.stack().getCount());
+                    o.addProperty("weight", ws.weight());
+                    g.add(o);
+                }
+                groups.add(g);
+            }
+            json.add("chance_outputs", groups);
+        }
 
         json.addProperty("duration", this.duration);
         json.addProperty("power", this.power);

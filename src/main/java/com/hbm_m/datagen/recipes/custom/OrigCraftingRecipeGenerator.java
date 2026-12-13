@@ -2034,6 +2034,9 @@ public final class OrigCraftingRecipeGenerator {
                 {"asphalt_stairs", "asphalt"},
         };
         for (String[] s : stairs) g.shaped(item("hbm_m:" + s[0]), 4, p("#  ", "## ", "###"), '#', Ingredient.of(item("hbm_m:" + s[1])));
+
+        // CraftingManager.java:786 (C1): RTTY-Zielmarkierer, ans Ende gestellt, damit die Nummern der anderen Rezepte bleiben
+        g.shaped(item("hbm_m:rtty_designator"), 1, p("R", "C", "T"), 'R', Ingredient.of(item("hbm_m:radio_torch_reader")), 'C', Ingredient.of(item("hbm_m:analog_circuit")), 'T', Ingredient.of(item("hbm_m:rangefinder")));
     }
 
 }

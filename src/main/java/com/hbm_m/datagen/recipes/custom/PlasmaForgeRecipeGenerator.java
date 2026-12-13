@@ -292,6 +292,7 @@ public final class PlasmaForgeRecipeGenerator {
                 .addIngredient(ModMaterialItems.item(ModMaterials.OSMIRIDIUM, MaterialShape.PLATE_WELDED), 16)
                 .addIngredient(ModMaterialItems.item(ModMaterials.STAR_METAL, MaterialShape.WIRE_DENSE), 16)
                 .addIngredient(ModItems.QUANTUM_CIRCUIT.get(), 8)
+                .addIngredient(ModItems.CIRCUIT_CRYSTAL.get(), 4)
                 .save(writer, "plasma_forge/core_emitter");
 
         // plsm.dfcreceiver

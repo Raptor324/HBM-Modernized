@@ -2458,6 +2458,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.MISSILE_SOYUZ_LANDER.get()));
         add.accept(new ItemStack(ModItems.MISSILE_LAMBDA.get()));
         add.accept(new ItemStack(ModBlocks.LAUNCHPAD_LAMBDA.get()));
+        add.accept(new ItemStack(ModBlocks.LAUNCHPAD_SOYUZ.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_TAPE_DRIVE.get()));
         add.accept(new ItemStack(ModItems.SATELLITE_SPY.get()));
         add.accept(new ItemStack(ModItems.SATELLITE_SCANNER.get()));

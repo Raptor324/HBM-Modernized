@@ -732,10 +732,19 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.FLAME, worldPosition.getX() + level.random.nextDouble(), worldPosition.getY() + 0.5 + level.random.nextDouble(), worldPosition.getZ() + level.random.nextDouble(), 3, 0.1, 0.1, 0.1, 0.05);
             }
+            // 1.7.10: alle 5 Ticks FluidTrait.onRelease BURN mit der fuenffachen Leckmenge
+            if (level.getGameTime() % 5 == 0) {
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.BURN, amount * 5);
+            }
         } else if (ftype.hasTrait(FT_Gaseous.class) || ftype.hasTrait(FT_Gaseous_ART.class)) {
             // Та же газообразность, что в calculateLeakAmount (FT_Gaseous + FT_Gaseous_ART).
             if (level.getGameTime() % 5 == 0 && level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 5, 0.2, 0.5, 0.2, 0.05);
+            }
+            if (level.getGameTime() % 5 == 0) {
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL, amount * 5);
             }
         }
     }

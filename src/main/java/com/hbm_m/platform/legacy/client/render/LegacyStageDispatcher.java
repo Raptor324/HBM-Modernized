@@ -93,7 +93,7 @@ public final class LegacyStageDispatcher {
 
 	@SubscribeEvent
 	public static void afterSky(AfterSky event) {
-		dispatch(event.getLevelRenderState(), event.getPoseStack(), RenderLevelStageEvent.Stage.AFTER_SKY);
+		dispatch(event.getLevelRenderState(), event.getPoseStack() != null ? event.getPoseStack() : new PoseStack(), RenderLevelStageEvent.Stage.AFTER_SKY);
 	}
 
 	@SubscribeEvent

@@ -171,3 +171,10 @@ tools/blender/punch_laser/
 
 # Blender-Arbeitsordner (Skripte, .blend, Vorschauen) bleibt lokal; fertige Modelle liegen unter src/
 tools/blender/
+# Nutzerwunsch: Arbeitsdateien der Agenten/KI bleiben lokal
+.claude/
+tools/structure_converter/convert_assets.py
+tools/ammo_tex_audit.py
+tools/inv_compare.py
+tools/restport_lang.py
+tools/restport_sounds.py

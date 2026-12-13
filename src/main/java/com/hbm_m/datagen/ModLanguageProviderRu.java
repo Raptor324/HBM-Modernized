@@ -2233,6 +2233,9 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("desc.gui.soyuz.idle", "Простой");
         add("desc.gui.soyuz.loading", "Загрузка");
         add("desc.gui.soyuz.ready", "Готов");
+        add(ModBlocks.LAUNCHPAD_SOYUZ.get(), "Пусковая площадка Союза");
+        add("container.hbm_m.launchpad_soyuz", "Пусковая площадка Союза");
+        add("desc.gui.soyuz.fueling", "Заправка");
         add(ModBlocks.MACHINE_TAPE_DRIVE.get(), "Стойка дата-накопителей");
         add("container.hbm_m.machine_tape_drive", "Стойка дата-накопителей");
         add(ModItems.SATELLITE_SCIENCE.get(), "Космическая лаборатория");

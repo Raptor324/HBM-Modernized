@@ -99,7 +99,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
                 didSomething = true;
             }
             if (tank.getFill() > 0) {
-                FT_Polluting.pollute(world, worldPosition, tank.getTankType(), FluidReleaseType.BURN, tank.getFill() * 2);
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(world, worldPosition, tank.getTankType(), tank, FluidReleaseType.BURN, tank.getFill() * 2);
                 tryAddPayout(data.pushToPool(pool, tank.getTankType(), tank.getFill(), false));
                 tank.setFill(0);
                 this.setChanged();

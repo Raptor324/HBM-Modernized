@@ -73,7 +73,7 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
     private final CachedRecipeResolver<CyclotronRecipe> recipeResolver = new CachedRecipeResolver<>();
 
     public MachineCyclotronBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.CYCLOTRON_BE.get(), pos, state, INVENTORY_SIZE, MAX_POWER, 5_000_000L);
+        super(ModBlockEntities.CYCLOTRON_BE.get(), pos, state, INVENTORY_SIZE, MAX_POWER, MAX_POWER); // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
 
         this.tanks = new FluidTank[3];
         this.tanks[TANK_WATER] = new FluidTank(ModFluids.WATER.getSource(), 32_000);

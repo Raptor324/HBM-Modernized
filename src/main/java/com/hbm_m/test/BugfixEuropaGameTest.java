@@ -19,6 +19,7 @@ import com.hbm_m.entity.mob.EntityUFO;
 import com.hbm_m.entity.projectile.EntityBulletBaseNT;
 import com.hbm_m.inventory.fluid.WorldFluids;
 import com.hbm_m.inventory.menu.BombMultiMenu;
+import com.hbm_m.item.ModItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +32,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
@@ -108,6 +108,39 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
+    /** Each sounds.json entry points at an existing .ogg and its subtitle has an English translation. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void soundFilesAndSubtitlesExist(GameTestHelper helper) {
+        JsonObject sounds, lang;
+        try (InputStream in = BugfixEuropaGameTest.class.getResourceAsStream("/assets/hbm_m/sounds.json");
+             InputStream langIn = BugfixEuropaGameTest.class.getResourceAsStream("/assets/hbm_m/lang/en_us.json")) {
+            sounds = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            lang = JsonParser.parseReader(new InputStreamReader(langIn, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (Exception ex) {
+            throw new GameTestAssertException("sounds.json or en_us.json not readable: " + ex);
+        }
+        List<String> missingFiles = new ArrayList<>();
+        List<String> missingSubtitles = new ArrayList<>();
+        for (String event : sounds.keySet()) {
+            JsonObject entry = sounds.getAsJsonObject(event);
+            if (entry.has("subtitle") && !lang.has(entry.get("subtitle").getAsString()))
+                missingSubtitles.add(entry.get("subtitle").getAsString());
+            if (!entry.has("sounds")) continue;
+            for (var sound : entry.getAsJsonArray("sounds")) {
+                JsonObject obj = sound.isJsonObject() ? sound.getAsJsonObject() : null;
+                if (obj != null && obj.has("type") && obj.get("type").getAsString().equals("event")) continue;
+                ResourceLocation id = ResourceLocation.tryParse(obj != null ? obj.get("name").getAsString() : sound.getAsString());
+                boolean ownFile = BugfixEuropaGameTest.class.getResource("/assets/hbm_m/sounds/" + id.getPath() + ".ogg") != null;
+                // hbm_m: file must exist; minecraft: an own file with that path means the "hbm_m:" prefix was forgotten
+                if (id.getNamespace().equals("hbm_m") ? !ownFile : id.getNamespace().equals("minecraft") && ownFile)
+                    missingFiles.add(event + " -> " + id);
+            }
+        }
+        check(missingFiles.isEmpty(), "sound files missing: " + missingFiles);
+        check(missingSubtitles.isEmpty(), "subtitles without translation: " + missingSubtitles);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void toxicBlockIsLiquid(GameTestHelper helper) {
         var fluid = ModBlocks.TOXIC_BLOCK.get().defaultBlockState().getFluidState();
@@ -154,7 +187,7 @@ public final class BugfixEuropaGameTest {
     /** Die fuenf Seeminen des Flugzeugtraegers; die Vorlage nannte sie noch naval_mine, das auf Forge zu Luft wird. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void aircraftCarrierHasNavalMines(GameTestHelper helper) {
-        int mines = helper.getLevel().getStructureManager()
+        int mines = helper.getLevel().getServer().getStructureManager()
                 .getOrCreate(ResourceLocation.fromNamespaceAndPath("hbm_m", "aircraft_carrier"))
                 .filterBlocks(BlockPos.ZERO, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
                         ModBlocks.MINE_NAVAL.get()).size();
@@ -162,11 +195,11 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** Minen und Gas kommen nur aus HbmWorldGen, nicht zusaetzlich aus dem Datapack. */
+    /** Minen, Gas und Blindgaenger kommen nur aus HbmWorldGen, nicht zusaetzlich aus dem Datapack. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void minesAndGasAreNotPlacedTwice(GameTestHelper helper) {
         var placed = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE);
-        for (String name : new String[] { "mine_ap", "gas_flammable" })
+        for (String name : new String[] { "mine_ap", "gas_flammable", "dud_conventional", "dud_nuke", "dud_salted" })
             check(!placed.containsKey(ResourceLocation.fromNamespaceAndPath("hbm_m", name)), name + " is still a placed feature");
         helper.succeed();
     }
@@ -205,6 +238,174 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
+    /**
+     * 1.7.10 FluidTrait.onRelease: every trait reacts, scaled by the released amount
+     * (FT_Polluting soot for flue gas, FT_VentRadiation for UF6).
+     */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void fluidReleaseScalesAndRadiates(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1)).offset(-100_000, 0, 100_000);
+        var soot = com.hbm_m.inventory.fluid.trait.PollutionType.SOOT;
+        var release = com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL;
+        var flue = com.hbm_m.inventory.fluid.ModFluids.FLUE.getSource();
+        var uf6 = com.hbm_m.inventory.fluid.ModFluids.UF6.getSource();
+
+        float sootBefore = com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, soot);
+        com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, pos, flue, null, release, 100);
+        float dSoot = com.hbm_m.handler.pollution.PollutionHandler.getPollution(level, pos, soot) - sootBefore;
+        float expected = com.hbm_m.api.fluids.bootstrap.ModFluidPollutionPresets.SOOT_GAS * 5F * 100F;
+        check(Math.abs(dSoot - expected) < expected * 0.01F + 1E-4F, "flue spill of 100 mB: soot " + dSoot + " expected " + expected);
+
+        BlockPos inside = helper.absolutePos(new BlockPos(1, 1, 1));
+        float radBefore = com.hbm_m.radiation.ChunkRadiationManager.getRadiation(level, inside.getX(), inside.getY(), inside.getZ());
+        com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, inside, uf6, null, release, 100);
+        float dRad = com.hbm_m.radiation.ChunkRadiationManager.getRadiation(level, inside.getX(), inside.getY(), inside.getZ()) - radBefore;
+        check(dRad > 1F, "uf6 spill of 100 mB released no radiation: " + dRad);
+        helper.succeed();
+    }
+
+    /**
+     * Original-Strukturen mit NBT-Vorlage entstehen nur ueber das ntm-Raster (NTMWorldGenerator, Haeufigkeit wie
+     * im Original), nicht zusaetzlich als eigener Jigsaw-Strukturdatensatz.
+     */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void originalStructuresAreNotPlacedTwice(GameTestHelper helper) {
+        var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        check(sets.containsKey(ResourceLocation.fromNamespaceAndPath("hbm_m", "ntm_structures")), "ntm grid structure set is missing");
+        List<String> twice = new ArrayList<>();
+        for (String name : new String[] { "ntm_ruins_a", "ntm_ruins_j", "desert_shack_1", "desert_shack_2", "desert_shack_3",
+                "aircraft_carrier", "beached_patrol", "broadcasting_tower", "crane", "crashed_plane_1", "crashed_plane_2",
+                "crashed_vertibird", "dead_dish_small", "dish", "factory", "forest_chem", "forest_post", "laboratory",
+                "lighthouse", "oil_rig", "radio_house", "spire", "tower_base", "vertibird", "water_pump", "meteor_dungeon" })
+            if (sets.containsKey(ResourceLocation.fromNamespaceAndPath("hbm_m", name))) twice.add(name);
+        check(twice.isEmpty(), "also placed as jigsaw structure set: " + twice);
+        helper.succeed();
+    }
+
+    /** Jede Block-ID in den Strukturvorlagen existiert; unbekannte IDs werden beim Laden still zu Luft. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void structureTemplatesUseKnownBlocks(GameTestHelper helper) {
+        // 1.20.1: data/hbm_m/structures, ab 1.21: data/hbm_m/structure (der Build benennt den Ordner um)
+        var rm = helper.getLevel().getServer().getResourceManager();
+        java.util.Map<ResourceLocation, net.minecraft.server.packs.resources.Resource> resources = new java.util.HashMap<>();
+        for (String dir : new String[] { "structures", "structure" })
+            resources.putAll(rm.listResources(dir, rl -> rl.getNamespace().equals("hbm_m") && rl.getPath().endsWith(".nbt")));
+        check(!resources.isEmpty(), "no hbm_m structure templates found");
+        List<String> unknown = new ArrayList<>();
+        for (var entry : resources.entrySet()) {
+            try (InputStream in = entry.getValue().open()) {
+                unknownBlocks(in, entry.getKey().getPath(), unknown);
+            } catch (Exception ex) {
+                unknown.add(entry.getKey() + " unreadable: " + ex);
+            }
+        }
+        // ntm-Raster (assets): die Vorlage, deren HEV-Batterie falsch hiess
+        try (InputStream in = BugfixEuropaGameTest.class.getResourceAsStream("/assets/hbm_m/structures/tower_base.nbt")) {
+            check(in != null, "assets tower_base.nbt missing");
+            unknownBlocks(in, "assets/tower_base", unknown);
+        } catch (java.io.IOException ex) {
+            throw new GameTestAssertException("assets tower_base.nbt unreadable: " + ex);
+        }
+        check(unknown.isEmpty(), "unknown block ids in structure templates: " + unknown);
+        helper.succeed();
+    }
+
+    private static void unknownBlocks(InputStream in, String file, List<String> unknown) throws java.io.IOException {
+        //? if < 1.21.1 {
+        net.minecraft.nbt.CompoundTag data = net.minecraft.nbt.NbtIo.readCompressed(in);
+        //?} else {
+        /*net.minecraft.nbt.CompoundTag data = net.minecraft.nbt.NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        *///?}
+        var palette = data.getList("palette", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < palette.size(); i++) {
+            // Wie beim Laden: NBTStructure uebersetzt alte Namen (bed, grass ab 1.21, chain ab 26.x)
+            String name = com.hbm_m.world.gen.nbt.NBTStructure.substitute(palette.getCompound(i).getString("Name"));
+            ResourceLocation id = ResourceLocation.tryParse(name);
+            // Vorlagen mit DataVersion 1.20.1: Vanilla wandelt minecraft:grass ab 1.21 beim Laden in short_grass um
+            if (name.equals("minecraft:grass") && BuiltInRegistries.BLOCK.containsKey(ResourceLocation.withDefaultNamespace("short_grass"))) continue;
+            if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) unknown.add(file + ": " + name);
+        }
+    }
+
+    /** Original IEnergyReceiverMK2: Ladetempo = Speichergroesse; Montagemaschine waechst wie das Chemiewerk mit. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void machinesChargeAsFastAsOriginal(GameTestHelper helper) {
+        BlockPos p = helper.absolutePos(BlockPos.ZERO);
+        List<String> bad = new ArrayList<>();
+        List<com.hbm_m.blockentity.BaseMachineBlockEntity> machines = List.of(
+                new com.hbm_m.blockentity.machines.MachineShredderBlockEntity(p, ModBlocks.SHREDDER.get().defaultBlockState()),
+                new com.hbm_m.blockentity.machines.MachineCyclotronBlockEntity(p, ModBlocks.CYCLOTRON.get().defaultBlockState()),
+                new com.hbm_m.blockentity.machines.MachineDeuteriumTowerBlockEntity(p, ModBlocks.DEUTERIUM_TOWER.get().defaultBlockState()),
+                new com.hbm_m.blockentity.machines.SoyuzLauncherBlockEntity(p, ModBlocks.SOYUZ_LAUNCHER.get().defaultBlockState()),
+                new com.hbm_m.blockentity.machines.MachineChemicalPlantBlockEntity(p, ModBlocks.CHEMICAL_PLANT.get().defaultBlockState()),
+                new com.hbm_m.blockentity.machines.MachineAdvancedAssemblerBlockEntity(p, ModBlocks.ADVANCED_ASSEMBLY_MACHINE.get().defaultBlockState()));
+        for (var be : machines)
+            if (be.getReceiveSpeed() != be.getMaxEnergyStored())
+                bad.add(be.getClass().getSimpleName() + " " + be.getReceiveSpeed() + "/" + be.getMaxEnergyStored());
+        check(bad.isEmpty(), "receive speed differs from capacity: " + bad);
+        helper.succeed();
+    }
+
+    /** Rezepte wie im Original: DFC-Emitter, Elektrolyseur, Pyrolyseofen, ass.nitra (Zufallsausgabe). */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void recipesMatchOriginal(GameTestHelper helper) {
+        var rm = helper.getLevel().getRecipeManager();
+        check(countOf(rm, "plasma_forge/core_emitter", ModItems.CIRCUIT_CRYSTAL.get()) == 4, "core emitter: 4 crystal circuits expected");
+        check(countOf(rm, "assembler/electrolyzer", ModItems.ARC_ELECTRODE.get()) == 1, "electrolyzer: 1 arc electrode expected");
+        check(countOf(rm, "assembler/electrolyzer", ModItems.INTEGRATED_CIRCUIT.get()) == 4, "electrolyzer: 4 basic circuits expected");
+        check(countOf(rm, "assembler/pyrooven", BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("hbm_m", "cft_ingot"))) == 0, "pyrooven: no CFT expected");
+        var nitra = com.hbm_m.platform.recipe.RecipeHooks.getRecipeByKey(rm, ResourceLocation.fromNamespaceAndPath("hbm_m", "assembler/nitra"));
+        check(nitra.isPresent() && nitra.get() instanceof com.hbm_m.recipe.AssemblerRecipe, "assembler/nitra missing");
+        var groups = ((com.hbm_m.recipe.AssemblerRecipe) nitra.get()).getChanceOutputs();
+        check(groups.size() == 1 && groups.get(0).size() == 10, "nitra: one group with 10 variants expected, got " + groups);
+        helper.succeed();
+    }
+
+    private static int countOf(net.minecraft.world.item.crafting.RecipeManager rm, String path, net.minecraft.world.item.Item item) {
+        var r = com.hbm_m.platform.recipe.RecipeHooks.getRecipeByKey(rm, ResourceLocation.fromNamespaceAndPath("hbm_m", path));
+        check(r.isPresent(), "recipe missing: " + path);
+        int n = 0;
+        var ingredients = r.get() instanceof com.hbm_m.recipe.AssemblerRecipe a ? a.getIngredients()
+                : ((com.hbm_m.recipe.PlasmaForgeRecipe) r.get()).getIngredients();
+        for (var ing : ingredients) if (ing.test(new ItemStack(item))) n++;
+        return n;
+    }
+
+    /** Morning Glory 30 Schaden, Smaragd-Munition Ruestungsdurchschlag 50/75/50 wie im Original. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void morningGloryMatchesOriginal(GameTestHelper helper) {
+        check(com.hbm_m.item.weapon.sedna.factory.XFactoryEnergy.energy_emerald.armorThresholdNegation == 50F
+                && com.hbm_m.item.weapon.sedna.factory.XFactoryEnergy.energy_emerald_overcharge.armorThresholdNegation == 75F
+                && com.hbm_m.item.weapon.sedna.factory.XFactoryEnergy.energy_emerald_ir.armorThresholdNegation == 50F,
+                "emerald threshold negation differs from 50/75/50");
+        var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("hbm_m", "gun_laser_pistol_morning_glory"));
+        check(item instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT, "morning glory missing: " + item);
+        ItemStack stack = new ItemStack(item);
+        float dmg = ((com.hbm_m.item.weapon.sedna.ItemGunBaseNT) item).getConfig(stack, 0).getReceivers(stack)[0].getBaseDamage(stack);
+        check(dmg == 30F, "morning glory damage " + dmg + " instead of 30");
+        helper.succeed();
+    }
+
+    /** Maxwell wie im Original: Reichweite 64 + 3 je Effekt-Stufe (addiert), Verbrauch 10000 - 300 je Power-Stufe, 5G 10. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void maxwellUpgradesMatchOriginal(GameTestHelper helper) {
+        var be = com.hbm_m.blockentity.machines.TurretBaseBlockEntity.createMaxwell(helper.absolutePos(BlockPos.ZERO),
+                ModBlocks.TURRET_MAXWELL.get().defaultBlockState());
+        be.setLevel(helper.getLevel());
+        check(be.getDetectorRange() == 64D, "maxwell base range " + be.getDetectorRange() + " instead of 64");
+        check(be.getMaxwellConsumption() == 10_000L, "maxwell base consumption " + be.getMaxwellConsumption());
+        be.getInventory().setStackInSlot(0, new ItemStack(ModItems.UPGRADE_EFFECT_3.get()));
+        be.getInventory().setStackInSlot(1, new ItemStack(ModItems.UPGRADE_EFFECT_2.get()));
+        be.getInventory().setStackInSlot(2, new ItemStack(ModItems.UPGRADE_POWER_3.get()));
+        be.getInventory().setStackInSlot(3, new ItemStack(ModItems.UPGRADE_POWER_1.get()));
+        helper.runAfterDelay(25, () -> {
+            check(be.getDetectorRange() == 64D + 5 * 3, "maxwell range with effect 3+2: " + be.getDetectorRange());
+            check(be.getMaxwellConsumption() == 10_000L - 4 * 300L, "maxwell consumption with power 3+1: " + be.getMaxwellConsumption());
+            helper.succeed();
+        });
+    }
+
     private static void checkBullets(List<Entity> shots, Entity shooter) {
         check(!shots.isEmpty(), shooter.getType() + " fired nothing");
         for (Entity shot : shots)
@@ -216,7 +417,7 @@ public final class BugfixEuropaGameTest {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
         mob.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        Pig target = new Pig(EntityType.PIG, level);
+        LivingEntity target = helper.spawn(EntityType.PIG, new BlockPos(1, 2, 1));
         target.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 12.5);
 
         AABB area = new AABB(pos).inflate(16);
@@ -225,6 +426,7 @@ public final class BugfixEuropaGameTest {
         List<Entity> shots = new ArrayList<>(level.getEntities((Entity) null, area, e -> true));
         shots.removeAll(before);
         shots.forEach(Entity::discard);
+        target.discard();
         return shots;
     }
 }

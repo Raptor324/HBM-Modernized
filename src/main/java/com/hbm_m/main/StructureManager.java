@@ -86,4 +86,9 @@ public class StructureManager {
     public static final NBTStructure excavator = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/excavator.nbt"));
     public static final NBTStructure repeater_radio = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/repeater_radio.nbt"));
     public static final NBTStructure spire = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/spire.nbt"));
+    // N1: Original NTMWorldGenerator registriert diese vier ebenfalls
+    public static final NBTStructure falloutshelter_house = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/falloutshelter_house.nbt"));
+    public static final NBTStructure abandoned_arcticstation = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/abandoned_arcticstation.nbt"));
+    public static final NBTStructure military_base = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/military_base.nbt"));
+    public static final NBTStructure submarine = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/submarine.nbt"));
 }

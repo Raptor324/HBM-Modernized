@@ -165,6 +165,8 @@ public class ModMenuTypes {
             MENUS.register("supercomputer_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.MachineSuperComputerMenu::new));
     public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.LaunchpadLambdaMenu>> LAUNCHPAD_LAMBDA_MENU =
             MENUS.register("launchpad_lambda_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.LaunchpadLambdaMenu::new));
+    public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.LaunchpadSoyuzMenu>> LAUNCHPAD_SOYUZ_MENU =
+            MENUS.register("launchpad_soyuz_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.LaunchpadSoyuzMenu::new));
     public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.MachineTapeDriveMenu>> TAPE_DRIVE_MENU =
             MENUS.register("tape_drive_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.MachineTapeDriveMenu::new));
     public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.MachineRockMillMenu>> ROCKMILL_MENU =

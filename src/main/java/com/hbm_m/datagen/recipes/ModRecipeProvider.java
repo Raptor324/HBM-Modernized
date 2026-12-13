@@ -101,7 +101,7 @@ public class ModRecipeProvider extends RecipeProvider {
         CyclotronRecipeGenerator.generate(pWriter);
         FusionRecipeGenerator.generate(pWriter);
         PlasmaForgeRecipeGenerator.generate(pWriter);
-        FusionAssemblerRecipeGenerator.generate(pWriter);
+        // R6: die Fusions-Montagerezepte stehen 1:1 (samt teurer Varianten) in AssemblyMachineRecipeGenerator (assembler/fusion*)
         MixerRecipeGenerator.generate(pWriter);
         CrucibleSmeltingRecipeGenerator.generate(pWriter);
         MoltenAlloyRecipeGenerator.generate(pWriter);

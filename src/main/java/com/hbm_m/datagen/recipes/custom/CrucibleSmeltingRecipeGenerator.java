@@ -83,7 +83,7 @@ public final class CrucibleSmeltingRecipeGenerator {
                                                               new MaterialStack(MaterialType.TITANIUM,  MaterialShapes.NUGGET.q(3)),
                                                               new MaterialStack(MaterialType.STONE,     MaterialShapes.QUART.q(1)));
         oreTagMulti(writer, "byproduct_vanilla_ore_gold",     "forge:ores/gold",      new MaterialStack(MaterialType.GOLD,      MaterialShapes.INGOT.q(2)),
-                                                              new MaterialStack(MaterialType.LEAD,      MaterialShapes.NUGGET.q(1)),
+                                                              new MaterialStack(MaterialType.LEAD,      MaterialShapes.NUGGET.q(3)),
                                                               new MaterialStack(MaterialType.STONE,     MaterialShapes.QUART.q(1)));
         oreTagMulti(writer, "byproduct_vanilla_ore_copper",   "forge:ores/copper",    new MaterialStack(MaterialType.COPPER,    MaterialShapes.INGOT.q(2)),
                                                               new MaterialStack(MaterialType.STONE,     MaterialShapes.QUART.q(1)));
@@ -236,7 +236,7 @@ public final class CrucibleSmeltingRecipeGenerator {
         oreByproducts(writer, "byproduct_ore_aluminium", "aluminum_ore",      new MaterialStack(MaterialType.ALUMINIUM, MaterialShapes.INGOT.q(2)));
         oreByproducts(writer, "byproduct_ore_nether_tungsten", "nether_tungsten_ore", new MaterialStack(MaterialType.TUNGSTEN, MaterialShapes.INGOT.q(2)));
         oreByproducts(writer, "byproduct_ore_gneiss_gold", "gneiss_gold_ore",    new MaterialStack(MaterialType.GOLD, MaterialShapes.INGOT.q(2)),
-                                                    new MaterialStack(MaterialType.LEAD, MaterialShapes.NUGGET.q(1)));
+                                                    new MaterialStack(MaterialType.LEAD, MaterialShapes.NUGGET.q(3)));
         oreByproducts(writer, "byproduct_ore_copper", "minecraft:copper_ore",         new MaterialStack(MaterialType.COPPER, MaterialShapes.INGOT.q(2)));
         oreByproducts(writer, "byproduct_ore_gneiss_copper", "gneiss_copper_ore",  new MaterialStack(MaterialType.COPPER, MaterialShapes.INGOT.q(2)));
         oreByproducts(writer, "byproduct_ore_nether_cobalt", "nether_cobalt_ore",  new MaterialStack(MaterialType.COBALT, MaterialShapes.INGOT.q(1)));

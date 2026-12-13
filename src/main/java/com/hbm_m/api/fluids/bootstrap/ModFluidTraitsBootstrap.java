@@ -114,7 +114,7 @@ public final class ModFluidTraitsBootstrap {
 
         t(ModFluids.AIR, null, GAS);
         t(ModFluids.AIRBLAST, 1_200, GAS);
-        t(ModFluids.FLUE, null, new FT_Flammable(25_000), GAS, new FT_Polluting().burn(PollutionType.SOOT, ModFluidPollutionPresets.SOOT_GAS).release(PollutionType.SOOT, ModFluidPollutionPresets.SOOT_GAS * 25));
+        t(ModFluids.FLUE, null, new FT_Flammable(25_000), GAS, new FT_Polluting().burn(PollutionType.SOOT, ModFluidPollutionPresets.SOOT_GAS).release(PollutionType.SOOT, ModFluidPollutionPresets.SOOT_GAS * 5));
 
         t(ModFluids.STEAM, 100, GAS, UNS);
         t(ModFluids.HOTSTEAM, 300, GAS, UNS);

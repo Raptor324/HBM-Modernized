@@ -4038,6 +4038,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.LAUNCHPAD_LAMBDA.get()).partialState().with(com.hbm_m.block.machines.DummyableMachineBlock.FACING, Direction.SOUTH).modelForState().modelFile(models().getExistingFile(modLoc("block/machines/launchpad_lambda_particle"))).addModel();
         getVariantBuilder(ModBlocks.LAUNCHPAD_LAMBDA.get()).partialState().with(com.hbm_m.block.machines.DummyableMachineBlock.FACING, Direction.WEST).modelForState().modelFile(models().getExistingFile(modLoc("block/machines/launchpad_lambda_particle"))).addModel();
         getVariantBuilder(ModBlocks.LAUNCHPAD_LAMBDA.get()).partialState().with(com.hbm_m.block.machines.DummyableMachineBlock.FACING, Direction.EAST).modelForState().modelFile(models().getExistingFile(modLoc("block/machines/launchpad_lambda_particle"))).addModel();
+        // launchpad_soyuz (DummyableMachineBlock: FACING horizontal)
+        for (Direction d : new Direction[] { Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST })
+            getVariantBuilder(ModBlocks.LAUNCHPAD_SOYUZ.get()).partialState().with(com.hbm_m.block.machines.DummyableMachineBlock.FACING, d).modelForState().modelFile(models().getExistingFile(modLoc("block/machines/launchpad_soyuz_particle"))).addModel();
         // machine_rockmill (DummyableMachineBlock: FACING horizontal)
         getVariantBuilder(ModBlocks.MACHINE_ROCKMILL.get()).partialState().with(com.hbm_m.block.machines.DummyableMachineBlock.FACING, Direction.NORTH).modelForState().modelFile(models().getExistingFile(modLoc("block/machines/machine_rockmill_particle"))).addModel();
         getVariantBuilder(ModBlocks.MACHINE_ROCKMILL.get()).partialState().with(com.hbm_m.block.machines.DummyableMachineBlock.FACING, Direction.SOUTH).modelForState().modelFile(models().getExistingFile(modLoc("block/machines/machine_rockmill_particle"))).addModel();

@@ -280,6 +280,12 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     }
 
 
+    /** Original IEnergyReceiverMK2: Ladetempo = Speichergroesse (der Speicher waechst mit dem Rezept). */
+    @Override
+    public long getReceiveSpeed() {
+        return getMaxEnergyStored();
+    }
+
     private void serverTick() {
 
         ensureNetworkInitialized();
@@ -327,6 +333,13 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
                     assemblerModule.setPreferredRecipe(recipe);
                 }
             }
+
+            // Original TileEntityMachineAssemblyMachine: maxPower = max(power, recipe.power * 100, 100 000)
+            AssemblerRecipe capRecipe = assemblerModule.getCurrentRecipe() != null ? assemblerModule.getCurrentRecipe() : assemblerModule.getPreferredRecipe();
+            long desiredCap = 100_000L;
+            if (capRecipe != null) desiredCap = Math.max(desiredCap, capRecipe.getPowerConsumption() * 100L);
+            desiredCap = Math.max(desiredCap, getEnergyStored());
+            if (desiredCap != getMaxEnergyStored()) setEnergyCapacity(desiredCap);
 
             assemblerModule.update(1.0, 1.0, true, blueprintStack);
             boolean isCraftingNow = assemblerModule.isProcessing();

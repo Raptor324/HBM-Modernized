@@ -66,6 +66,10 @@ public final class StructureConfig {
     public static int forestChemSpawnWeight = 30;
     public static int forestPostSpawnWeight = 30;
     public static int towerBaseSpawnWeight = 30;
+    public static int falloutShelterHouseSpawnWeight = 15;
+    public static int abandonedArcticStationSpawnWeight = 5;
+    public static int militaryBaseSpawnWeight = 1;
+    public static int submarineSpawnWeight = 2;
 
     public static int spireSpawnWeight = 2;
     public static int craneSpawnWeight = 20;

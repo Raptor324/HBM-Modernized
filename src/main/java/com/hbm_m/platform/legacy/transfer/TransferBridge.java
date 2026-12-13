@@ -16,7 +16,7 @@ import net.neoforged.neoforge.transfer.access.ItemAccess;
 
 /**
  * [26.x] Verbindet {@link LegacyCaps} mit der Transfer-API: eigene Blöcke nach außen, fremde Blöcke und Items nach innen.
- * Eigene Items (Batterien, Fässer) werden fremden Maschinen noch nicht angeboten.
+ * Eigene Items (Batterien, Fässer) bietet {@link LegacyItemToTransfer} fremden Maschinen an.
  */
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class TransferBridge {
@@ -42,6 +42,14 @@ public final class TransferBridge {
 				Capabilities.Fluid.BLOCK.getCapability(level, pos, state, be, side)), blocks);
 		event.registerBlock(LegacyCaps.ENERGY_BLOCK, (level, pos, state, be, side) -> TransferToLegacy.energy(
 				Capabilities.Energy.BLOCK.getCapability(level, pos, state, be, side)), blocks);
+
+		// Eigene Items mit alten Handlern (Batterien, Fässer …) nach außen anbieten, bevor die Gegenrichtung sie überdeckt.
+		Item[] ownFluid = BuiltInRegistries.ITEM.stream().filter(i -> event.isItemRegistered(LegacyCaps.FLUID_HANDLER_ITEM, i)
+				&& !event.isItemRegistered(Capabilities.Fluid.ITEM, i)).toArray(Item[]::new);
+		Item[] ownEnergy = BuiltInRegistries.ITEM.stream().filter(i -> event.isItemRegistered(LegacyCaps.ENERGY_ITEM, i)
+				&& !event.isItemRegistered(Capabilities.Energy.ITEM, i)).toArray(Item[]::new);
+		if (ownFluid.length > 0) event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> LegacyItemToTransfer.fluids(access), ownFluid);
+		if (ownEnergy.length > 0) event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> LegacyItemToTransfer.energy(access), ownEnergy);
 
 		Item[] items = BuiltInRegistries.ITEM.stream().filter(i -> !event.isItemRegistered(LegacyCaps.FLUID_HANDLER_ITEM, i)
 				&& !event.isItemRegistered(LegacyCaps.ENERGY_ITEM, i)).toArray(Item[]::new);

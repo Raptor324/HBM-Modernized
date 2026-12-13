@@ -150,6 +150,10 @@ public final class RenderNTMSkybox {
         if (a <= 0.0F || r <= 0.0F && g <= 0.0F && b <= 0.0F) return;
         Matrix4f m = ps.last().pose();
         float d = (float) dist;
+        //? if >=26.1 {
+        /*com.hbm_m.platform.legacy.client.render.SkyQuads26.draw(texture, m, s, d, r, g, b, a);
+        if (true) return;
+        *///?}
         if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
                 && com.hbm_m.client.render.shader.PackAdditiveQueue.engaged()) {
             float[] verts = new float[] {

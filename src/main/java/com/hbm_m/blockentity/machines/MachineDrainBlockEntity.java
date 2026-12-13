@@ -112,7 +112,7 @@ public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements I
             net.minecraft.world.level.material.Fluid spilled = tank.getStoredFluid();
             tank.drainMb(toSpill);
 
-            com.hbm_m.inventory.fluid.trait.FT_Polluting.pollute(level, pos, tank.getStoredFluid(),
+            com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, pos, spilled, tank,
                     com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL, toSpill);
 
             // NTM Space FT_Gaseous.release (W-R9A-1): Gase gehen in die Koerper-Atmosphaere (ohne Addon no-op)

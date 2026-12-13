@@ -42,7 +42,7 @@ public class PantsirRenderer extends EntityRenderer<EntityPantsir> {
     private static final ObjAtlasMesh RADAR = mesh("radar");
     private static final ObjAtlasMesh LAUNCHER = mesh("launcher");
 
-    private static final double WHEEL_X = 1.064D;
+    private static final double WHEEL_X = 1.15D;
     private static final double WHEEL_Y = 0.728D;
     private static final double[] AXLES = {4.1D, 1.9D, -2.31D, -3.82D};
     private static final ObjAtlasMesh[][] WHEELS = new ObjAtlasMesh[AXLES.length][2];

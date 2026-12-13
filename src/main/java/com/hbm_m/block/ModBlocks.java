@@ -3573,6 +3573,9 @@ public class ModBlocks {
     /** 1:1 LaunchpadLambda (Original: Haerte 5, Widerstand 10). */
     public static final RegistrySupplier<Block> LAUNCHPAD_LAMBDA = registerBlock("launchpad_lambda",
             () -> new com.hbm_m.block.machines.LaunchpadLambdaBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((st, w, p) -> false).strength(5.0F, 10.0F).sound(SoundType.METAL)));
+    /** 1:1 LaunchpadSoyuz (Original: Haerte 5, Widerstand 10). */
+    public static final RegistrySupplier<Block> LAUNCHPAD_SOYUZ = registerBlock("launchpad_soyuz",
+            () -> new com.hbm_m.block.machines.LaunchpadSoyuzBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((st, w, p) -> false).strength(5.0F, 10.0F).sound(SoundType.METAL)));
     /** 1:1 MachineTapeDrive (Original: Haerte 5, Widerstand 10). */
     public static final RegistrySupplier<Block> MACHINE_TAPE_DRIVE = registerBlock("machine_tape_drive",
             () -> new com.hbm_m.block.machines.MachineTapeDriveBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 10.0F).sound(SoundType.METAL)));

@@ -96,7 +96,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     public static final int STATE_READY = 2;
 
     protected static final long MAX_POWER = 100_000L;
-    protected static final long MAX_RECEIVE = 1_000L;
+    protected static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
 
     /** Регистрация ракет: Item -> тип сущности (заполняется в {@link #registerLaunchables()}). */
     protected static final Map<Item, EntityType<? extends MissileBaseEntity>> MISSILES = new HashMap<>();

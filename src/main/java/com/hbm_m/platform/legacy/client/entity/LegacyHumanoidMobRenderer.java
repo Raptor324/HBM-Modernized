@@ -26,7 +26,7 @@ import net.minecraft.world.item.equipment.Equippable;
 
 /**
  * [26.x] {@code HumanoidMobRenderer<T, M>} aus 1.21.1 mit Hand-Items und Rüstung (dort zusätzlich als
- * {@code HumanoidArmorLayer} angemeldet). Kopf-Items und Elytren fehlen. Regel {@code mc26_mob_renderer}.
+ * {@code HumanoidArmorLayer} angemeldet). Kopf-Items (Kürbisse, Köpfe, Blöcke) wie {@code CustomHeadLayer}, Köpfe dabei als Item; Elytren fehlen. Regel {@code mc26_mob_renderer}.
  */
 public abstract class LegacyHumanoidMobRenderer<T extends Mob, M extends LegacyHumanoidModel<T>> extends LegacyMobRenderer<T, M> {
 
@@ -34,6 +34,7 @@ public abstract class LegacyHumanoidMobRenderer<T extends Mob, M extends LegacyH
 		super(context, model, shadowRadius);
 		addLayer(new ArmorLayer<>(this, context));
 		addLayer(new HandLayer<>(this));
+		addLayer(new HeadLayer<>(this));
 	}
 
 	private static final class ArmorLayer<T extends Mob, M extends LegacyHumanoidModel<T>> extends LegacyRenderLayer<T, M> {
@@ -65,6 +66,31 @@ public abstract class LegacyHumanoidMobRenderer<T extends Mob, M extends LegacyH
 						slot == EquipmentSlot.LEGS ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID,
 						equippable.assetId().get(), models.get(slot), state, stack, poseStack, collector, light, 0);
 			}
+		}
+	}
+
+	/** Nicht tragbare Kopf-Items, Ablauf wie {@code CustomHeadLayer.translateToHead}. */
+	private static final class HeadLayer<T extends Mob, M extends LegacyHumanoidModel<T>> extends LegacyRenderLayer<T, M> {
+
+		private HeadLayer(LegacyRenderLayerParent<T, M> parent) {
+			super(parent);
+		}
+
+		@Override
+		public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T entity, float limbSwing,
+				float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+			ItemStack stack = entity.getItemBySlot(EquipmentSlot.HEAD);
+			if (stack.isEmpty()) return;
+			Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+			if (equippable != null && equippable.assetId().isPresent() && equippable.slot() == EquipmentSlot.HEAD) return;
+			poseStack.pushPose();
+			getParentModel().head.translateAndRotate(poseStack);
+			poseStack.translate(0.0F, -0.25F, 0.0F);
+			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+			poseStack.scale(0.625F, -0.625F, -0.625F);
+			ItemRenderer.INSTANCE.renderStatic(entity, stack, ItemDisplayContext.HEAD, false, poseStack,
+					buffers, entity.level(), light, OverlayTexture.NO_OVERLAY, entity.getId());
+			poseStack.popPose();
 		}
 	}
 

@@ -1527,6 +1527,32 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_camera_orientation") {
 		replace("""\b(\w+)\.getEntityRenderDispatcher\(\)\.cameraOrientation\(\)""", """$1.gameRenderer.mainCamera().rotation()""", """\b(\w+)\.gameRenderer\.mainCamera\(\)\.rotation\(\)""", """$1.getEntityRenderDispatcher().cameraOrientation()""")
 	}
+	// Blockzustände aus altem NBT (Name/Properties) -> LegacyNbtUtils liest beide Formate.
+	replacements.regex(is26, "!mc26_legacy_block_state") {
+		replace("""\bNbtUtils\.readBlockState\(""", """com.hbm_m.platform.legacy.LegacyNbtUtils .readBlockState(""", """\bcom\.hbm_m\.platform\.legacy\.LegacyNbtUtils \.readBlockState\(""", """NbtUtils.readBlockState(""")
+	}
+	// Rüstungsprüfung: Vanilla-Rüstung ist auf 26.x kein ArmorItem mehr -> platform/legacy/ArmorItemView erkennt beides.
+	replacements.regex(is26, "!mc26_armor_item_view") {
+		replace("""\b(\w+)\.getItem\(\) instanceof ArmorItem (armorItem|a)\b""", """com.hbm_m.platform.legacy.ArmorItemView.of($1) instanceof com.hbm_m.platform.legacy.ArmorItemView $2""", """\bcom\.hbm_m\.platform\.legacy\.ArmorItemView\.of\((\w+)\) instanceof com\.hbm_m\.platform\.legacy\.ArmorItemView (armorItem|a)\b""", """$1.getItem() instanceof ArmorItem $2""")
+		replace("""\bvoid playEquipSound\(ArmorItem armorItem\)""", """void playEquipSound(com.hbm_m.platform.legacy.ArmorItemView armorItem)""", """\bvoid playEquipSound\(com\.hbm_m\.platform\.legacy\.ArmorItemView armorItem\)""", """void playEquipSound(ArmorItem armorItem)""")
+		replace("""\b(\w+)\.getItem\(\) instanceof ArmorItem(?=\s*[)&|;])""", """com.hbm_m.platform.legacy.ArmorItemView.isArmor($1)""", """\bcom\.hbm_m\.platform\.legacy\.ArmorItemView\.isArmor\((\w+)\)""", """$1.getItem() instanceof ArmorItem""")
+	}
+	// GameTests: altes Annotations-System -> platform/legacy/gametest (LegacyGameTests registriert für 26.x).
+	replacements.regex(is26, "!mc26_gametest") {
+		replace("""\bnet\.minecraft\.gametest\.framework\.GameTest\b""", """com.hbm_m.platform.legacy.gametest.GameTest""", """\bcom\.hbm_m\.platform\.legacy\.gametest\.GameTest\b""", """net.minecraft.gametest.framework.GameTest""")
+		replace("""\bnet\.(?:neoforged\.neoforge|minecraftforge)\.gametest\.(GameTestHolder|PrefixGameTestTemplate)\b""", """com.hbm_m.platform.legacy.gametest.$1""", """\bcom\.hbm_m\.platform\.legacy\.gametest\.(GameTestHolder|PrefixGameTestTemplate)\b""", """net.minecraftforge.gametest.$1""")
+		replace("""\bnet\.(?:neoforged\.neoforge|minecraftforge)\.event\.RegisterGameTestsEvent\b""", """com.hbm_m.platform.legacy.gametest.RegisterGameTestsEvent""", """\bcom\.hbm_m\.platform\.legacy\.gametest\.RegisterGameTestsEvent\b""", """net.minecraftforge.event.RegisterGameTestsEvent""")
+		replace("""\bnew GameTestAssertException\(""", """com.hbm_m.platform.legacy.gametest.LegacyGameTestAsserts .of(""", """\bcom\.hbm_m\.platform\.legacy\.gametest\.LegacyGameTestAsserts \.of\(""", """new GameTestAssertException(""")
+		replace("""\bhelper\.getBlockEntity\(""", """com.hbm_m.platform.legacy.gametest.LegacyGameTestAsserts .blockEntity(helper, """, """\bcom\.hbm_m\.platform\.legacy\.gametest\.LegacyGameTestAsserts \.blockEntity\(helper, """, """helper.getBlockEntity(""")
+		replace("""\be\.getValue\(\)\.getResultItem\(helper\.getLevel\(\)\.registryAccess\(\)\)""", """com.hbm_m.platform.legacy.gametest.LegacyGameTestAsserts .resultItem(e.getValue(), helper.getLevel())""", """\bcom\.hbm_m\.platform\.legacy\.gametest\.LegacyGameTestAsserts \.resultItem\(e\.getValue\(\), helper\.getLevel\(\)\)""", """e.getValue().getResultItem(helper.getLevel().registryAccess())""")
+		replace("""\bnet\.minecraft\.world\.entity\.animal\.Pig\b""", """net.minecraft.world.entity.animal.pig.Pig""", """\bnet\.minecraft\.world\.entity\.animal\.pig\.Pig\b""", """net.minecraft.world.entity.animal.Pig""")
+		replace("""\.getServer\(\)\.getStructureManager\(\)""", """.getServer().getStructureTemplateManager()""", """\.getServer\(\)\.getStructureTemplateManager\(\)""", """.getServer().getStructureManager()""")
+		replace("""\bstate\.entityInside\(helper\.getLevel\(\), pos, living\)""", """state.entityInside(helper.getLevel(), pos, living, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true)""", """\bstate\.entityInside\(helper\.getLevel\(\), pos, living, net\.minecraft\.world\.entity\.InsideBlockEffectApplier\.NOOP, true\)""", """state.entityInside(helper.getLevel(), pos, living)""")
+		replace("""\bsize\.getInt\((\d)\)""", """size.getIntOr($1, 0)""", """\bsize\.getIntOr\((\d), 0\)""", """size.getInt($1)""")
+		replace("""\.withPermission\(4\)""", """.withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER)""", """\.withPermission\(net\.minecraft\.server\.permissions\.LevelBasedPermissionSet\.OWNER\)""", """.withPermission(4)""")
+		replace("""\bdev\.architectury\.impl\.NetworkAggregator\.S2C_TYPE\.containsKey\(""", """com.hbm_m.platform.legacy.RawNetwork.hasType(""", """\bcom\.hbm_m\.platform\.legacy\.RawNetwork\.hasType\(""", """dev.architectury.impl.NetworkAggregator.S2C_TYPE.containsKey(""")
+		replace("""\breturn NetworkManager\.toPacket\(NetworkManager\.Side\.S2C, id, buf\);""", """return com.hbm_m.platform.legacy.RawNetwork.toPacket(NetworkManager.Side.S2C, id, buf, helper.getLevel().getServer().registryAccess());""", """\breturn com\.hbm_m\.platform\.legacy\.RawNetwork\.toPacket\(NetworkManager\.Side\.S2C, id, buf, helper\.getLevel\(\)\.getServer\(\)\.registryAccess\(\)\);""", """return NetworkManager.toPacket(NetworkManager.Side.S2C, id, buf);""")
+	}
 	// Wärmebild-Vollshader (alte PostChain-API) -> Platzhalter in platform/legacy/client.
 	replacements.string(is26, "!mc26_thermal") {
 		replace("import com.hbm_m.powerarmor.overlay.HbmThermalHandler;", "import com.hbm_m.platform.legacy.client.HbmThermalHandler;")

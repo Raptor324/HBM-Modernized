@@ -84,7 +84,7 @@ public class EntityPantsir extends Entity implements IOwnedMachine {
     /** Lage der Drehachsen im Fahrzeugraum, aus dem Modell gemessen. */
     public static final double TURRET_AXIS_Z = -2.35D;
     public static final double RADAR_AXIS_Z = -3.62D;
-    public static final double LAUNCHER_AXIS_Y = 3.7D;
+    public static final double LAUNCHER_AXIS_Y = 3.9D;
 
     public static final int MAX_AMMO = 12;
     /** Kanonenmunition: ein Gurt (ammo_dgk) sind 100 Schuss, wie beim Howard. */
@@ -125,7 +125,7 @@ public class EntityPantsir extends Entity implements IOwnedMachine {
     private static final float YAW_SPEED = 7.0F;
     private static final float PITCH_SPEED = 5.0F;
     private static final float MAX_PITCH = 72.0F;
-    private static final float MIN_PITCH = -5.0F;
+    private static final float MIN_PITCH = -1.0F; // tiefer tauchen die Rohre vorn ins Kabinendach
     private static final float AIM_TOLERANCE = 6.0F;
 
     /** Leerlauf: langsames Absuchen der Umgebung in zufaelligen Schwenks. */
@@ -149,10 +149,13 @@ public class EntityPantsir extends Entity implements IOwnedMachine {
     private static final int SALVO_TIMEOUT = 120;
 
     /** Rohre im Werferraum: Seite (1 oder -1), Spalte und Reihe. */
-    private static final double[] TUBE_COLUMNS = {1.12D, 1.46D};
-    private static final double[] TUBE_ROWS = {-0.32D, 0.0D, 0.32D};
-    private static final double MUZZLE_FORWARD = 3.3D;
-    private static final double GUN_LATERAL = 0.95D;
+    private static final double[] TUBE_COLUMNS = {1.29D, 1.61D};
+    private static final double[] TUBE_ROWS = {-0.30D, 0.0D, 0.30D};
+    private static final double MUZZLE_FORWARD = 3.0D;
+    private static final double GUN_LATERAL = 0.88D;
+    // Kanonenmuendung ueber der Kippachse und vor der Turmachse (aus dem Modell gemessen)
+    private static final double GUN_UP = 0.12D;
+    private static final double GUN_FORWARD = 2.89D;
 
     /** Fahrwerte: Hoechstfahrt rund 65 km/h vorwaerts, 18 km/h rueckwaerts. */
     private static final double MAX_SPEED = 0.9D;
@@ -168,7 +171,7 @@ public class EntityPantsir extends Entity implements IOwnedMachine {
     private static final double GROUND_PROBE_WIDTH = 1.3D;
     private static final float ATTITUDE_RATE = 1.2F;
     private static final double SEAT_X = 0.6D;
-    private static final double SEAT_Y = 1.1D;
+    private static final double SEAT_Y = 1.3D; // Fahrerhaus im Modell rund 0,2 hoeher als frueher (Tuer y 1,74..3,26)
     private static final double SEAT_Z = 3.9D;
 
     private int nextTube;
@@ -740,7 +743,7 @@ public class EntityPantsir extends Entity implements IOwnedMachine {
         EntityDamageUtil.attackEntityFromIgnoreIFrame(entity, ModDamageSources.shrapnel(server), GUN_DAMAGE);
 
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 muzzle = turretPoint(side * GUN_LATERAL, 0.3D, 3.0D);
+            Vec3 muzzle = turretPoint(side * GUN_LATERAL, GUN_UP, GUN_FORWARD);
             sendLargeExplode(server, muzzle, 1.5F, (byte) 1);
             Vec3 path = entity.position().subtract(muzzle);
             for (double f = 0.1D; f < 1.0D; f += 0.15D) {

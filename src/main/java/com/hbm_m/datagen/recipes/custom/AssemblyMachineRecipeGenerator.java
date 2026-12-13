@@ -825,15 +825,13 @@ public final class AssemblyMachineRecipeGenerator {
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:electrolyser", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 8)
                     .addIngredient(ore("oredict/plate/copper"), 16)
-                    .addIngredient(ore("oredict/shell/titanium"), 3)
                     .addIngredient(ore("oredict/ingot/rubber"), 8)
                     .addIngredient(Ingredient.of(item("hbm_m:firebrick")), 16)
-                    .addIngredient(Ingredient.of(item("hbm_m:coil_copper")), 16)
-                    .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 8)
+                    .addIngredient(Ingredient.of(item("hbm_m:arc_electrode")), 1)
+                    .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 4)
                     .save(w, "assembler/electrolyzer"))
                 .variant(v -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:electrolyser", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:item_expensive_heavy_frame")), 4)
-                    .addIngredient(ore("oredict/shell/titanium"), 3)
                     .addIngredient(ore("oredict/ingot/rubber"), 8)
                     .addIngredient(Ingredient.of(item("hbm_m:firebrick")), 16)
                     .addIngredient(Ingredient.of(item("hbm_m:coil_copper")), 16)
@@ -1195,8 +1193,7 @@ public final class AssemblyMachineRecipeGenerator {
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pyrooven", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 16)
-                    .addIngredient(ore("oredict/ingot/any_hard_plastic"), 16)
-                    .addIngredient(Ingredient.of(item("hbm_m:cft_ingot")), 4)
+                    .addIngredient(ore("oredict/ingot/any_hard_plastic"), 24)
                     .addIngredient(ore("oredict/ntmpipe/copper"), 12)
                     .addIngredient(Ingredient.of(item("hbm_m:motor_desh")), 1)
                     .addIngredient(Ingredient.of(item("hbm_m:bismoid_circuit")), 1)
@@ -1212,8 +1209,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pyrooven"), "528", "expensive")
                 .variant(v -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pyrooven", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 16)
-                    .addIngredient(ore("oredict/ingot/any_hard_plastic"), 16)
-                    .addIngredient(Ingredient.of(item("hbm_m:cft_ingot")), 4)
+                    .addIngredient(ore("oredict/ingot/any_hard_plastic"), 24)
                     .addIngredient(ore("oredict/ntmpipe/copper"), 12)
                     .addIngredient(Ingredient.of(item("hbm_m:motor_desh")), 1)
                     .addIngredient(Ingredient.of(item("hbm_m:bismoid_circuit")), 1)
@@ -4217,6 +4213,24 @@ public final class AssemblyMachineRecipeGenerator {
                     .addIngredient(Ingredient.of(item("hbm_m:drive_disk_flightdata_processed")), 16)
                     .save(v, "assembler/launchpadlambda"), "expensive")
                 .save();
+        // ass.launchpadsoyuz [Fassungen: expensive] (Original AssemblyMachineRecipes.java:951-953)
+        ConfigRecipes.variants(writer)
+                .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:launchpad_soyuz", 1), 1200, 5000)
+                    .addIngredient(Ingredient.of(item("hbm_m:concrete_rebar")), 64)
+                    .addIngredient(ore("oredict/plate_sextuple/steel"), 48)
+                    .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 12)
+                    .addIngredient(ore("oredict/ingot/any_hard_plastic"), 24)
+                    .addIngredient(Ingredient.of(item("hbm_m:motor")), 24)
+                    .addIngredient(Ingredient.of(item("hbm_m:controller_advanced")), 1)
+                    .save(w, "assembler/launchpadsoyuz"))
+                .variant(v -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:launchpad_soyuz", 1), 1200, 5000)
+                    .addIngredient(Ingredient.of(item("hbm_m:concrete_rebar")), 64)
+                    .addIngredient(Ingredient.of(item("hbm_m:item_expensive_ferro_plating")), 32)
+                    .addIngredient(ore("oredict/ingot/any_hard_plastic"), 64)
+                    .addIngredient(Ingredient.of(item("hbm_m:motor")), 32)
+                    .addIngredient(Ingredient.of(item("hbm_m:controller_advanced")), 1)
+                    .save(v, "assembler/launchpadsoyuz"), "expensive")
+                .save();
 
         // ass.alclad
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:part_generic_alclad", 1), 200, 50000)
@@ -4424,7 +4438,21 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:controller")), 1)
                 .save(writer, "assembler/satlink");
 
-        // OFFEN ass.nitra: Zufallsausgabe (ChanceOutputMulti)
+        // ass.nitra (Original setupNamed(200, 500), ChanceOutputMulti: eine Variante je Durchlauf)
+        AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nitra", 1), 200, 500)
+                .addIngredient(Ingredient.of(item("hbm_m:nitra")), 1)
+                .addChanceGroup(
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:casing_shotshell", 1), 20),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:casing_buckshot", 1), 10),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:casing_small", 2), 20),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:casing_large", 1), 10),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("minecraft:gunpowder", 1), 30),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:cordite", 1), 20),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:ballistite", 1), 20),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:grenade_shell_frag", 1), 5),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:grenade_shell_stick", 1), 5),
+                        new com.hbm_m.recipe.AssemblerRecipe.WeightedStack(stack("hbm_m:grenade_fuze_s3", 1), 10))
+                .save(writer, "assembler/nitra");
 
         // ass.emptypackage
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:fluid_pack_empty", 1), 40, 100)

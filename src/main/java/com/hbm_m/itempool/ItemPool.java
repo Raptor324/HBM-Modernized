@@ -38,7 +38,9 @@ public class ItemPool {
         ItemPoolsComponent.init();
         ItemPoolsSingle.init();
         ItemPoolsPile.init();
-        // TODO(port): ItemPoolsRedRoom/Satellite/C130/VendingMachine leben im Port bei ihren Verwendern.
+        // Original ItemPoolsC130.init(): die C130-Pools nennen auch Loot-Staebe in Strukturen.
+        com.hbm_m.entity.logic.EntityC130.registerItemPools();
+        // TODO(port): ItemPoolsRedRoom/Satellite/VendingMachine leben im Port bei ihren Verwendern.
     }
 
     public static final Map<String, ItemPool> pools = new HashMap<>();

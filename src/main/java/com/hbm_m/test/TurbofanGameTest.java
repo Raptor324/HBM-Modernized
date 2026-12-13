@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -115,9 +116,15 @@ public class TurbofanGameTest {
 
             // Красный камень у внешней клетки порта (передний ряд, колонка центра сетки).
             var level = helper.getLevel();
-            level.setBlock(be.getBlockPos().relative(Direction.NORTH, 2), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            // Die Stelle liegt ausserhalb der 3x3x3-Testflaeche direkt beim Befehlsblock, den 1.21.1 neben
+            // jede Teststruktur setzt. Mit Flag 3 bekam er Strom, fuehrte /test aus und startete einen
+            // zweiten Testlaeufer, der den laufenden ersetzte: der ganze GameTest-Lauf blieb haengen.
+            // Flag 2 setzt den Block ohne Nachbar-Updates; hasNeighborSignal liest ihn trotzdem.
+            BlockPos redstonePos = be.getBlockPos().relative(Direction.NORTH, 2);
+            level.setBlock(redstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
 
             MachineTurbofanBlockEntity.tick(helper.getLevel(), be.getBlockPos(), be.getBlockState(), be);
+            level.setBlock(redstonePos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             check(be.getEnergyStored() == 0L, "redstone at a port must stop the burn");
             helper.succeed();
         });

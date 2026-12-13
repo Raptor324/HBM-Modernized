@@ -733,6 +733,7 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.CUSTOM_LAUNCHER_MENU.get(), com.hbm_m.inventory.gui.GUICustomLauncher::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.CUSTOM_MACHINE_MENU.get(), com.hbm_m.inventory.gui.GUIMachineCustom::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCHPAD_LAMBDA_MENU.get(), com.hbm_m.inventory.gui.GUILaunchpadLambda::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCHPAD_SOYUZ_MENU.get(), com.hbm_m.inventory.gui.GUILaunchpadSoyuz::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SAT_DOCK_MENU.get(), com.hbm_m.inventory.gui.GUISatDock::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SOYUZ_CAPSULE_MENU.get(), com.hbm_m.inventory.gui.GUISoyuzCapsule::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LEMEGETON_MENU.get(), com.hbm_m.inventory.gui.GUILemegeton::new);
@@ -919,6 +920,7 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.LANTERN.get(), com.hbm_m.client.render.implementations.LanternRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.LAUNCH_TABLE_BE.get(), com.hbm_m.client.render.implementations.CustomLauncherRenderers.Table::new);
         BlockEntityRenderers.register(ModBlockEntities.LAUNCHPAD_LAMBDA_BE.get(), com.hbm_m.client.render.implementations.LaunchpadLambdaRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.LAUNCHPAD_SOYUZ_BE.get(), com.hbm_m.client.render.implementations.LaunchpadSoyuzRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.LOGIC_BLOCK.get(), com.hbm_m.client.render.implementations.LogicBlockRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.ANNIHILATOR_BE.get(), com.hbm_m.client.render.implementations.AnnihilatorRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.MACHINE_CHUNGUS_BE.get(), com.hbm_m.client.render.implementations.ChungusRenderer::new);

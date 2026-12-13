@@ -64,6 +64,17 @@ public final class RawNetwork {
 		NetworkManager.sendToServer(new RawPayload(type(id), bytes(buf)));
 	}
 
+	/** Für GameTests: Ist für die Kennung ein Nutzlast-Typ angelegt (registerS2CPayloadType oder Empfänger)? */
+	public static boolean hasType(Identifier id) {
+		return TYPES.containsKey(id);
+	}
+
+	/** Für GameTests: das Vanilla-Paket, das {@link #sendToPlayer} verschicken würde. */
+	public static net.minecraft.network.protocol.Packet<?> toPacket(NetworkManager.Side side, Identifier id, FriendlyByteBuf buf,
+			net.minecraft.core.RegistryAccess access) {
+		return NetworkManager.toPacket(side, new RawPayload(type(id), bytes(buf)), access);
+	}
+
 	private static byte[] bytes(FriendlyByteBuf buf) {
 		byte[] data = new byte[buf.readableBytes()];
 		buf.getBytes(buf.readerIndex(), data);

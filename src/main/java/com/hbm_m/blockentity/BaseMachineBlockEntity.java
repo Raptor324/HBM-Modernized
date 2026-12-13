@@ -246,7 +246,7 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
     public long receiveEnergy(long maxReceive, boolean simulate) {
         if (!canReceive()) return 0;
 
-        long energyReceived = Math.min(this.capacity - this.energy, Math.min(this.maxReceive, maxReceive));
+        long energyReceived = Math.min(this.capacity - this.energy, Math.min(getReceiveSpeed(), maxReceive));
         if (!simulate && energyReceived > 0) {
             setEnergyStored(this.energy + energyReceived);
         }
@@ -255,7 +255,7 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
     @Override
     public boolean canReceive() {
-        return this.maxReceive > 0 && this.energy < this.capacity;
+        return getReceiveSpeed() > 0 && this.energy < this.capacity;
     }
 
     // --- Отслеживание дельты энергии ---
@@ -455,7 +455,7 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
         long energyNeeded = this.capacity - this.energy;
         if (energyNeeded <= 0) return;
-        long maxTransfer = Math.min(energyNeeded, this.maxReceive);
+        long maxTransfer = Math.min(energyNeeded, getReceiveSpeed());
         if (maxTransfer <= 0) return;
 
         boolean transferred = ItemEnergyAccess.getHbmProvider(batteryStack).map(itemEnergy -> {

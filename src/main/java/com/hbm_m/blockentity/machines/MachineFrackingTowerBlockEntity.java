@@ -490,7 +490,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     protected void applyNormalDepositDrain(BlockPos orePos) {
         if (level == null) return;
         if (level.random.nextDouble() < drainChance) {
-            level.setBlockAndUpdate(orePos, Blocks.STONE.defaultBlockState());
+            // Original onSuck: erschoepftes Oelerz wird zu ore_oil_empty (nicht Stein)
+            level.setBlockAndUpdate(orePos, com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
         }
     }
 

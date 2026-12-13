@@ -331,13 +331,8 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             this.output = cycle;
 
             waterTank.setFill(waterTank.getFill() - cycle);
-            steamTank.setFill(steamTank.getFill() + cycle);
-
-            if (waterTank.getFill() < 0)
-                waterTank.setFill(0);
-
-            if (steamTank.getFill() > steamTank.getMaxFill())
-                steamTank.setFill(steamTank.getMaxFill());
+            // setFill klemmt selbst auf 0..Tankgroesse - wie die beiden Klemmen im Original
+            steamTank.setFill(Math.min(steamTank.getFill() + cycle, steamTank.getMaxFill()));
         }
     }
 

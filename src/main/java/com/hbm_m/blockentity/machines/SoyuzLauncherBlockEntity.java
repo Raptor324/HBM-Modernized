@@ -62,7 +62,7 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
     public static final int MODE_CARGO = 1;
 
     private static final long MAX_POWER = 1_000_000L;
-    private static final long MAX_RECEIVE = 10_000L;
+    private static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
     private static final int TANK_CAPACITY_MB = 128_000;
     public static final int MAX_COUNTDOWN = 600;
 

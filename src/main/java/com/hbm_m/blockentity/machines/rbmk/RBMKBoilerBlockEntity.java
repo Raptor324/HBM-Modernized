@@ -106,10 +106,11 @@ public class RBMKBoilerBlockEntity extends RBMKColumnBlockEntity
                 be.lastOutput      = steamProduced;
 
                 be.waterTank.setFill(be.waterTank.getFill() - waterUsed);
-                be.steamTank.setFill(be.steamTank.getFill() + steamProduced);
+                // setFill klemmt auf die Tankgroesse: den Ueberlauf vorher ausrechnen, sonst wird nie abgeblasen
+                int steam = be.steamTank.getFill() + steamProduced;
+                be.steamTank.setFill(Math.min(steam, be.steamTank.getMaxFill()));
 
-                if (be.steamTank.getFill() > be.steamTank.getMaxFill()) {
-                    be.steamTank.setFill(be.steamTank.getMaxFill());
+                if (steam > be.steamTank.getMaxFill()) {
                     be.vent(level, pos);
                 }
 

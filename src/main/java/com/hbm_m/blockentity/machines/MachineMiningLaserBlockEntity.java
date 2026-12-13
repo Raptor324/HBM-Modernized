@@ -404,9 +404,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
 
                 tank.setTankType(ModFluids.CRUDE_OIL.getSource());
 
-                tank.setFill(tank.getFill() + 500);
-                if (tank.getFill() > tank.getMaxFill())
-                    tank.setFill(tank.getMaxFill());
+                tank.setFill(Math.min(tank.getFill() + 500, tank.getMaxFill()));
 
                 item.discard();
                 continue;

@@ -942,6 +942,10 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("launchpad_lambda_be", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.LaunchpadLambdaBlockEntity::new,
                             ModBlocks.LAUNCHPAD_LAMBDA.get()).build(null));
+    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.LaunchpadSoyuzBlockEntity>> LAUNCHPAD_SOYUZ_BE =
+            BLOCK_ENTITIES.register("launchpad_soyuz_be", () ->
+                    BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.LaunchpadSoyuzBlockEntity::new,
+                            ModBlocks.LAUNCHPAD_SOYUZ.get()).build(null));
 
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.MachineTapeDriveBlockEntity>> TAPE_DRIVE_BE =
             BLOCK_ENTITIES.register("tape_drive_be", () ->
