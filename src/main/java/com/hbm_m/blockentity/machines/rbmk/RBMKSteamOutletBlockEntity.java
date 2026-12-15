@@ -40,7 +40,7 @@ public class RBMKSteamOutletBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         if (com.hbm_m.handler.rbmk.RBMKDials.getReasimBoilers(level)) {
             for (Direction dir : new Direction[]{ Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST }) {
                 RBMKColumnBlockEntity col = RBMKSteamInletBlockEntity.findColumnCore(level, pos.relative(dir));
-                if (col == null) continue;
+                if (col == null || col.isFrozen(level)) continue; // eingefrorener Reaktor: kein Fluss
                 int take = Math.min(be.steamTank.getMaxFill() - be.steamTank.getFill(), col.reasimSteam);
                 if (take > 0) {
                     col.reasimSteam -= take;

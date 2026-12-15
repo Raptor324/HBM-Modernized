@@ -102,11 +102,13 @@ public class EntityKa52 extends EntityPlaneBase {
     private static final float GUN_SPREAD = 0.01F;
     private static final int GUN_INTERVAL = 3;
     /** Drehpunkt der Kanone an der rechten Rumpfseite, in Modellkoordinaten. */
-    public static final double GUN_X = -0.723D;
-    public static final double GUN_Y = 1.07D;
-    public static final double GUN_Z = 0.3D;
-    private static final double GUN_LENGTH = 2.31D;
-    private static final float GUN_YAW_LIMIT = 12.0F;
+    public static final double GUN_X = -1.02D;
+    public static final double GUN_Y = 1.28D;
+    public static final double GUN_Z = 0.0D;
+    private static final double GUN_LENGTH = 2.55D;
+    /** Nach rechts aussen frei bis 12 Grad, nach innen nur 1 Grad: ab 2 Grad steckt das Rohr im Rumpf. */
+    private static final float GUN_YAW_OUT = 12.0F;
+    private static final float GUN_YAW_IN = -1.0F;
     private static final float GUN_PITCH_UP = -12.0F;
     private static final float GUN_PITCH_DOWN = 40.0F;
     private static final float GUN_SLEW = 6.0F;
@@ -136,12 +138,12 @@ public class EntityKa52 extends EntityPlaneBase {
     private static final double WASH_HEIGHT = 16.0D;
     private static final int PILOT_ROCKET_INTERVAL = 10;
     private static final float PILOT_ROCKET_DAMAGE = 25.0F;
-    private static final double SEAT_X = 0.3D;
-    private static final double SEAT_Y = 0.45D;
-    private static final double SEAT_Z = 2.3D;
-    private static final double POD_X = 2.0D;
-    private static final double POD_Y = 1.1D;
-    private static final double POD_Z = 1.2D;
+    private static final double SEAT_X = 0.35D;
+    private static final double SEAT_Y = 0.95D;
+    private static final double SEAT_Z = 2.5D;
+    private static final double POD_X = 2.05D;
+    private static final double POD_Y = 1.46D;
+    private static final double POD_Z = 1.02D;
     private static final int ROCKET_INTERVAL = 60;
     private static final float ROCKET_DAMAGE = 14.0F;
     private static final int SOUND_INTERVAL = 40;
@@ -645,8 +647,8 @@ public class EntityKa52 extends EntityPlaneBase {
         Vec3 path = point.subtract(modelToWorld(GUN_X, GUN_Y, GUN_Z));
         float yaw = Mth.wrapDegrees(yawOf(path) - getYRot());
         float pitch = (float) -Math.toDegrees(Math.atan2(path.y, Math.sqrt(path.x * path.x + path.z * path.z)));
-        slewCannon(Mth.clamp(yaw, -GUN_YAW_LIMIT, GUN_YAW_LIMIT), Mth.clamp(pitch, GUN_PITCH_UP, GUN_PITCH_DOWN));
-        return Math.abs(yaw) <= GUN_YAW_LIMIT + 3.0F && pitch >= GUN_PITCH_UP - 3.0F && pitch <= GUN_PITCH_DOWN + 3.0F;
+        slewCannon(Mth.clamp(yaw, GUN_YAW_IN, GUN_YAW_OUT), Mth.clamp(pitch, GUN_PITCH_UP, GUN_PITCH_DOWN));
+        return yaw >= GUN_YAW_IN - 3.0F && yaw <= GUN_YAW_OUT + 3.0F && pitch >= GUN_PITCH_UP - 3.0F && pitch <= GUN_PITCH_DOWN + 3.0F;
     }
 
     private void slewCannon(float yaw, float pitch) {

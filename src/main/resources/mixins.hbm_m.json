@@ -29,6 +29,7 @@
     "compat.sable.TurbofanSableMixin",
     "LevelImpactMixin",
     "ImpactSinglePoolElementMixin",
+    "StructureTemplatePaletteMixin",
     "ImpactConfiguredFeatureMixin",
     "GameTestServerMassSaveMixin"
   ],

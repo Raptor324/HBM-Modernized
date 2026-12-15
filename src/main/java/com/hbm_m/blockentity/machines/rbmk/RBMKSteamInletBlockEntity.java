@@ -41,7 +41,7 @@ public class RBMKSteamInletBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
 
         for (Direction dir : new Direction[]{ Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST }) {
             RBMKColumnBlockEntity col = findColumnCore(level, pos.relative(dir));
-            if (col == null) continue;
+            if (col == null || col.isFrozen(level)) continue; // eingefrorener Reaktor: kein Fluss
             int give = Math.min(RBMKColumnBlockEntity.MAX_WATER - col.reasimWater, be.waterTank.getFill());
             if (give > 0) {
                 col.reasimWater += give;

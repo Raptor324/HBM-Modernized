@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import org.joml.Quaternionf;
 
 /**
  * Zeichnet den Ka-52 ueber Raptors VBO-Pfad: jedes bewegliche Teil ist ein eigener Mesh. Die Koaxial-
@@ -52,9 +53,15 @@ public class Ka52Renderer extends EntityRenderer<EntityKa52> {
     private static final ObjAtlasMesh GUN_MOUNT = mesh("gun_mount");
     private static final ObjAtlasMesh GUN_BARREL = mesh("gun_barrel");
 
-    private static final float GEAR_FOLD = 85.0F;
-    private static final double ROTOR_HUB_Y = 2.9D;
-    private static final float ROTOR_LEAN = 0.35F;
+    /** Fahrwerk 1:1-Modell: Drehpunkt, Achse (Einheitsvektor) und Winkel je Gruppe, laut Titans Uebergabe. */
+    private static final float GEAR_NOSE_FOLD = 74.0F;
+    private static final float GEAR_MAIN_FOLD = 64.8F;
+    private static final float GEAR_MAIN_AX = 0.9578F;
+    private static final float GEAR_MAIN_AY = 0.2062F;
+    private static final float GEAR_MAIN_AZ = -0.2002F;
+    private static final double ROTOR_HUB_Y = 3.10D;
+    /** Mehr als 0.15 kippt die Scheibe ueber 3 Grad nach hinten, dann schlagen die Blaetter ins Leitwerk. */
+    private static final float ROTOR_LEAN = 0.15F;
     private static final double GUN_RECOIL = 0.18D;
 
     private static ObjAtlasMesh mesh(String group) {
@@ -105,15 +112,17 @@ public class Ka52Renderer extends EntityRenderer<EntityKa52> {
         pose.popPose();
         pose.popPose();
 
-        float fold = entity.getGearRetraction() * GEAR_FOLD;
-        gear(GEAR_NOSE, 0.0D, 1.02D, 3.33D, fold, pose, light, pos, buffer);
-        gear(GEAR_LEFT, 0.86D, 1.43D, -0.85D, fold, pose, light, pos, buffer);
-        gear(GEAR_RIGHT, -0.86D, 1.43D, -0.85D, fold, pose, light, pos, buffer);
+        float retraction = entity.getGearRetraction();
+        gear(GEAR_NOSE, 0.0D, 1.00D, 3.84D, 1.0F, 0.0F, 0.0F, retraction * GEAR_NOSE_FOLD, pose, light, pos, buffer);
+        gear(GEAR_LEFT, 0.930D, 1.671D, -0.830D, GEAR_MAIN_AX, GEAR_MAIN_AY, GEAR_MAIN_AZ,
+                retraction * GEAR_MAIN_FOLD, pose, light, pos, buffer);
+        gear(GEAR_RIGHT, -0.930D, 1.671D, -0.830D, GEAR_MAIN_AX, -GEAR_MAIN_AY, -GEAR_MAIN_AZ,
+                retraction * GEAR_MAIN_FOLD, pose, light, pos, buffer);
 
         pose.pushPose();
-        pose.translate(0.29D, 0.62D, 3.76D);
+        pose.translate(0.0D, 0.63D, 4.33D);
         pose.mulPose(Axis.YP.rotationDegrees(Mth.sin((entity.tickCount + partialTick) * 0.03F) * 50.0F));
-        pose.translate(-0.29D, -0.62D, -3.76D);
+        pose.translate(0.0D, -0.63D, -4.33D);
         draw(SENSOR, pose, light, pos, buffer);
         pose.popPose();
 
@@ -131,11 +140,11 @@ public class Ka52Renderer extends EntityRenderer<EntityKa52> {
         super.render(entity, entityYaw, partialTick, pose, buffer, light);
     }
 
-    private static void gear(ObjAtlasMesh mesh, double x, double y, double z, float fold, PoseStack pose,
-                             int light, BlockPos pos, MultiBufferSource buffer) {
+    private static void gear(ObjAtlasMesh mesh, double x, double y, double z, float ax, float ay, float az,
+                             float fold, PoseStack pose, int light, BlockPos pos, MultiBufferSource buffer) {
         pose.pushPose();
         pose.translate(x, y, z);
-        pose.mulPose(Axis.XP.rotationDegrees(fold));
+        pose.mulPose(new Quaternionf().rotationAxis((float) Math.toRadians(fold), ax, ay, az));
         pose.translate(-x, -y, -z);
         draw(mesh, pose, light, pos, buffer);
         pose.popPose();

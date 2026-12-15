@@ -3,10 +3,6 @@
     {
       "structure": "hbm_m:multiclaster",
       "weight": 1
-    },
-    {
-      "structure": "hbm_m:jungle_dungeon",
-      "weight": 1
     }
   ],
   "placement": {

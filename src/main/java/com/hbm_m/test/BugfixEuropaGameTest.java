@@ -406,6 +406,96 @@ public final class BugfixEuropaGameTest {
         });
     }
 
+    /**
+     * Die grossen Bauwerke aus HbmWorldGen (Wuesten-Kraftwerk, Raumschiff, Dschungelverlies, Pyramide) wuerfeln wie im
+     * Original 1 in n je Chunk. Ihre Platzierung muss daher jeden Chunk anbieten (random_spread, Abstand 1); haengen sie
+     * an einem weit gestreuten Set, kommt die Rasterauswahl noch dazu und /locate sucht endlos.
+     */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void legacyDungeonsArePlacedPerChunk(GameTestHelper helper) {
+        var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        List<String> bad = new ArrayList<>();
+        for (String dungeon : new String[] { "desert_atom", "spaceship", "jungle_dungeon", "pyramid" }) {
+            int found = 0;
+            for (var entry : sets.entrySet()) {
+                var set = entry.getValue();
+                boolean has = set.structures().stream().anyMatch(s -> s.structure().is(ResourceLocation.fromNamespaceAndPath("hbm_m", dungeon)));
+                if (!has) continue;
+                found++;
+                if (!(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement rs) || rs.spacing() != 1)
+                    bad.add(dungeon + " in " + entry.getKey().location() + " not per chunk");
+                if (set.structures().size() != 1) bad.add(dungeon + " shares " + entry.getKey().location());
+            }
+            if (found != 1) bad.add(dungeon + " in " + found + " sets");
+        }
+        check(bad.isEmpty(), bad.toString());
+        // Die Erzvorkommen der alten gemeinsamen Sets bleiben auf ihrem Raster
+        for (String ore : new String[] { "buraxclaster", "multiclaster", "cinnabarclaster", "bedrockoiltest" }) {
+            boolean placed = sets.stream().anyMatch(set -> set.structures().stream()
+                    .anyMatch(s -> s.structure().is(ResourceLocation.fromNamespaceAndPath("hbm_m", ore))));
+            check(placed, ore + " lost its structure set");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * RBMK teilweise in nicht tickenden Chunks: der ganze Reaktor friert ein (keine Waerme, kein Kuehlen) und laeuft
+     * danach mit denselben Werten weiter. Den nicht tickenden Chunk stellt TEST_NOT_TICKING nach.
+     */
+    @GameTest(template = "empty15x7x15", batch = "bugfix_europa_rbmk", timeoutTicks = 200)
+    public static void rbmkFreezesWhenPartlyNotTicking(GameTestHelper helper) {
+        var cols = new ArrayList<com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity>();
+        for (int x = 5; x <= 7; x++) {
+            BlockPos p = helper.absolutePos(new BlockPos(x, 1, 7));
+            helper.getLevel().setBlock(p, ModBlocks.RBMK_BLANK.get().defaultBlockState(), Block.UPDATE_ALL);
+            check(helper.getLevel().getBlockEntity(p) instanceof com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity, "no rbmk column at " + p);
+            cols.add((com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity) helper.getLevel().getBlockEntity(p));
+        }
+        var hot = cols.get(0);
+        var far = cols.get(2);
+        hot.heat = 500;
+        com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity.TEST_NOT_TICKING.add(far.getBlockPos());
+        helper.runAfterDelay(20, () -> {
+            try {
+                check(hot.heat == 500 && cols.get(1).heat == 20 && far.heat == 20,
+                        "frozen reactor changed heat: " + hot.heat + " / " + cols.get(1).heat + " / " + far.heat);
+                check(hot.isFrozen(helper.getLevel()), "column far from the non-ticking part is not frozen");
+            } finally {
+                com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity.TEST_NOT_TICKING.clear();
+            }
+        });
+        helper.runAfterDelay(40, () -> {
+            check(!hot.isFrozen(helper.getLevel()), "reactor stays frozen after the chunk ticks again");
+            check(hot.heat < 500 && cols.get(1).heat > 20, "reactor did not resume: " + hot.heat + " / " + cols.get(1).heat);
+            helper.succeed();
+        });
+    }
+
+    /** Alter Soyuz-Launcher: mit dem Item setzen und ein paar Sekunden ticken lassen (Absturz nach dem Platzieren). */
+    @GameTest(template = "empty15x7x15", batch = "bugfix_europa_soyuz", timeoutTicks = 200)
+    public static void soyuzLauncherPlacesAndTicks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos floor = helper.absolutePos(new BlockPos(7, 0, 7));
+        Player player = makePlayer(helper);
+        ItemStack item = new ItemStack(ModItems.SOYUZ_LAUNCHER.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
+        var ctx = new net.minecraft.world.item.context.BlockPlaceContext(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, item, hit);
+        var result = ((net.minecraft.world.item.BlockItem) item.getItem()).place(ctx);
+        check(result.consumesAction(), "Soyuz-Launcher nicht gesetzt: " + result);
+        BlockPos core = null;
+        for (BlockPos p : BlockPos.betweenClosed(floor.offset(-2, 0, -2), floor.offset(2, 6, 2))) {
+            if (level.getBlockEntity(p) instanceof com.hbm_m.blockentity.machines.SoyuzLauncherBlockEntity) { core = p.immutable(); break; }
+        }
+        check(core != null, "kein SoyuzLauncherBlockEntity nach dem Setzen");
+        final BlockPos c = core;
+        helper.runAfterDelay(60, () -> {
+            check(level.getBlockEntity(c) instanceof com.hbm_m.blockentity.machines.SoyuzLauncherBlockEntity, "Launcher nach 60 Ticks weg");
+            level.destroyBlock(c, false);
+            helper.succeed();
+        });
+    }
+
     private static void checkBullets(List<Entity> shots, Entity shooter) {
         check(!shots.isEmpty(), shooter.getType() + " fired nothing");
         for (Entity shot : shots)
