@@ -8,7 +8,7 @@ uniform sampler2D uDhDepthTex;
 uniform sampler2D uSceneColor;
 uniform int       uDhReverseZ;
 uniform int       uDhPresent;
-uniform float     uDhNear;
+uniform vec4      uDhDepthRow;
 uniform float     uDhFar;
 uniform float     uDhFadeDist;
 uniform mat4      uProj;
@@ -99,35 +99,17 @@ float sampleDhRawDepth(vec2 uv) {
     return textureLod(uDhDepthTex, uv, 0.0).r;
 }
 
-float linearizeVanillaDepth(vec2 uv, float zNdc) {
-    vec4 view = gProjInv * vec4(uv * 2.0 - 1.0, zNdc * 2.0 - 1.0, 1.0);
-    return -view.z / max(view.w, 1e-7);
+// Both layers use clip W as distance. The inverse projection maps
+// (ndc, 1) to (view, 1) / clipW even when view bob is baked into P.
+float linearizeVanillaDepth(vec2 uv, float depth) {
+    vec4 view = gProjInv * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
+    return view.w > 0.0 ? 1.0 / view.w : 1e9;
 }
 
-// DH stores WINDOW depth (GL's default window transform ndc*0.5+0.5 - DH never
-// calls glClipControl/glDepthRange, and DH's own fog.frag decodes the sampled
-// depth through ndc.xyz = ndc.xyz*2.0 - 1.0). REVERSE_Z: DH's reverse matrix
-// (m22 = N/(F-N), m23 = F*N/(F-N)) gives ndc = (N/(F-N))*(F/dist - 1), so
-// terrain sits in (0.5, 1.0] and sky is cleared to 0.0; decode through the same
-// 2d-1 remap the forward branch applies: dist = N*F / (N + ndc*(F-N)).
-// (Feeding the window value without the remap decoded every LOD to [N, 2N]
-// blocks: LODs classified as ~8-15 block geometry, shadows collapsed, the
-// shockwave shell culled everywhere except sky.)
-float linearizeDhDepth(float d) {
-    if (d < 0.0) return 1e9;
-    float near = uDhNear;
-    float far  = uDhFar;
-    float ndc = d * 2.0 - 1.0;
-    float denom = (uDhReverseZ != 0)
-        ? near + ndc * (far - near)
-        : (far + near) - ndc * (far - near);
-    return (denom > 1e-6) ? (near * far / denom) : far;
-}
-
-// DH sky / unwritten texel. The conventions are opposite: REVERSE_Z clears the
-// DEPTH32F to 0.0 and stores window depth (terrain > 0.5), FORWARD_Z to 1.0.
-bool dhLayerEmpty(float dDh) {
-    return (uDhReverseZ != 0) ? (dDh <= 0.5) : (dDh >= 0.999999);
+float linearizeDhDepth(vec2 uv, float depth) {
+    if (uDhReverseZ != 0 ? depth <= 0.0 : depth >= 1.0) return 1e9;
+    float invW = dot(uDhDepthRow, vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0));
+    return invW > 0.0 ? 1.0 / invW : 1e9;
 }
 
 // True when d0 in uDepthTex0 was written by dh_depth_blit.fsh rather than the
@@ -154,16 +136,9 @@ float sampleUnifiedDistance(vec2 uv) {
     float linDh = 1e9;
     bool dhGeometry = false;
     if (uDhPresent != 0) {
-        float dDh = sampleDhRawDepth(uv);
-        if (dDh >= 0.0 && !dhLayerEmpty(dDh)) {
-            linDh = linearizeDhDepth(dDh);
-            // Dither-fade ring exclusion: inside [uClipDistance, 1.5*uClipDist]
-            // DH's DEPTH32F is stochastic noise (bayer-discard in the DH terrain
-            // shader) - it must not classify as geometry or feed
-            // normals/shadows (HEAD excluded the ring; uDhFadeDist <= 0 = gate off).
-            dhGeometry = linDh < uDhFar * 0.999
-                && (uDhFadeDist <= 0.0 || linDh >= uDhFadeDist);
-        }
+        linDh = linearizeDhDepth(uv, sampleDhRawDepth(uv));
+        // Exclude the dithered transition to vanilla terrain.
+        dhGeometry = linDh < uDhFar && linDh >= uDhFadeDist;
     }
 
     if (d0 < 1.0) {
@@ -186,29 +161,24 @@ float sampleUnifiedDistance(vec2 uv) {
     return 1e9;
 }
 
-// Exact camera-space ray for this pixel. The eye is the limit of the
-// inverse-projected ray as NDC z -> inf (h1.xyz / h1.w), NOT the origin:
-// vanilla bakes the view bob into the projection matrix (P * bob), which
-// offsets the eye in this space. Assuming the origin rotated every
-// reconstructed point by the bob and drifted by meters at distance - the
-// "shaking" explosion light while walking.
-vec3 reconstructWorldPos(vec2 uv, float linDist) {
-    vec4 h1 = gProjInv * vec4(0.0, 0.0, 1.0, 0.0);
-    vec3 eye = h1.xyz / h1.w;
-    vec4 h0 = gProjInv * vec4(uv * 2.0 - 1.0, 0.0, 1.0);
-    vec3 p0 = h0.xyz / h0.w;
-    vec3 r = normalize(p0 - eye);
-    float rz = r.z;
-    if (abs(rz) < 1.0e-4) rz = (rz < 0.0) ? -1.0e-4 : 1.0e-4;
-    vec3 q = eye + r * ((-linDist - eye.z) / rz);
-    return uCamPos + (uModelViewInv * vec4(q, 1.0)).xyz;
+// Inverse projection is affine in clip W along a fixed screen ray.
+// The z column gives the eye, and subtracting its homogeneous contribution
+// gives the displacement per unit W without subtracting large world positions.
+vec3 viewRay(vec2 uv, out vec3 eye) {
+    eye = gProjInv[2].xyz / gProjInv[2].w;
+    vec4 h = gProjInv * vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+    return h.xyz - eye * h.w;
 }
 
-// World-space direction of this pixel's view ray (exact, bob included).
+vec3 reconstructWorldPos(vec2 uv, float distanceW) {
+    vec3 eye;
+    vec3 ray = viewRay(uv, eye);
+    return uCamPos + (uModelViewInv * vec4(eye + ray * distanceW, 1.0)).xyz;
+}
+
 vec3 worldRayDir(vec2 uv) {
-    vec3 a = reconstructWorldPos(uv, 1.0);
-    vec3 b = reconstructWorldPos(uv, 2.0);
-    return normalize(b - a);
+    vec3 eye;
+    return normalize(mat3(uModelViewInv) * viewRay(uv, eye));
 }
 
 vec3 deriveNormal(vec2 uv, vec3 P, float viewDist) {
@@ -235,22 +205,15 @@ vec3 deriveNormal(vec2 uv, vec3 P, float viewDist) {
     return n * inversesqrt(lenSq);
 }
 
-// Project a world-space point safely to screen UV coordinates.
-// If behind camera (spView.z >= -0.1), smoothly pushes UV beyond the screen border
-// along the correct direction rather than inverting upside-down through the screen center.
+// Compare projected samples in the same clip-W metric as both depth layers.
 vec3 projectToScreen(vec3 wp) {
-    vec3 spView = mat3(uModelView) * (wp - uCamPos);
-    if (spView.z >= -0.15) {
-        vec2 dir2D = normalize(vec2(spView.x, spView.y) + vec2(1e-4, 1e-4));
-        return vec3(0.5 + dir2D * 3.5, -1.0);
-    }
-    vec4 clip = uProj * vec4(spView, 1.0);
-    if (clip.w <= 1e-5) {
-        vec2 dir2D = normalize(vec2(spView.x, spView.y) + vec2(1e-4, 1e-4));
+    vec4 clip = uProj * (uModelView * vec4(wp - uCamPos, 1.0));
+    if (clip.w <= 0.15) {
+        vec2 dir2D = normalize(clip.xy + vec2(1e-4));
         return vec3(0.5 + dir2D * 3.5, -1.0);
     }
     vec2 ndc = clip.xy / clip.w;
-    return vec3(ndc * 0.5 + 0.5, -spView.z);
+    return vec3(ndc * 0.5 + 0.5, clip.w);
 }
 
 float interleavedGradientNoise(vec2 fragCoord) {

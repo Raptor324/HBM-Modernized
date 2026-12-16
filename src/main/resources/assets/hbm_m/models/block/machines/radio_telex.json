@@ -1,4 +1,5 @@
 {
+  "ambientocclusion": false,
   "loader": "forge:composite",
   "textures": {
     "particle": "hbm_m:block/machine/telex"
@@ -7,6 +8,8 @@
     "telex": {
       "loader": "hbm_m:nmesh_obj",
       "model": "hbm_m:models/block/machines/telex.obj",
+      "ao": false,
+      "automatic_culling": false,
       "flip_v": true,
       "render_type": "minecraft:cutout",
       "textures": {

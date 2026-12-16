@@ -221,12 +221,18 @@ public class BulletConfig implements Cloneable {
                 }
                 bullet.setDeltaMovement(mx, my, mz);
                 bullet.level().playSound(null, bullet.getX(), bullet.getY(), bullet.getZ(), com.hbm_m.sound.HbmSoundsNT.get("hbm:weapon.ricochet"), SoundSource.PLAYERS, 0.25F, 1.0F);
+                com.hbm_m.compat.sbw.SbwCompat.onBulletHitBlock(bullet, bullet.config, pos,
+                        new net.minecraft.world.phys.Vec3(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord),
+                        net.minecraft.core.Direction.from3DDataValue(mop.sideHit), true);
                 bullet.setPosition(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord);
                 //send a teleport so the ricochet is more accurate instead of the interp smoothing fucking everything up
                 bullet.hasImpulse = true;
                 return;
 
             } else {
+                com.hbm_m.compat.sbw.SbwCompat.onBulletHitBlock(bullet, bullet.config, pos,
+                        new net.minecraft.world.phys.Vec3(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord),
+                        net.minecraft.core.Direction.from3DDataValue(mop.sideHit), false);
                 bullet.setPosition(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord);
                 bullet.setDead();
             }
@@ -247,22 +253,32 @@ public class BulletConfig implements Cloneable {
 
             DamageSource source = getDamage(bullet, bullet.getThrower(), bullet.config.dmgClass);
             float intendedDamage = bullet.damage;
+            net.minecraft.world.phys.Vec3 hitPos = mop.hitVec != null
+                    ? new net.minecraft.world.phys.Vec3(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord)
+                    : entity.position();
+
+            if (com.hbm_m.compat.sbw.SbwCompat.handleBulletVehicleHit(bullet, bullet.getThrower(), bullet.config, intendedDamage, entity, hitPos, bullet.doesPenetrate())) {
+                return;
+            }
 
             if (!(entity instanceof LivingEntity living)) {
                 EntityDamageUtil.attackEntityFromIgnoreIFrame(entity, source, bullet.damage);
                 return;
             }
 
+            boolean headshot = false;
             if (bullet.config.headshotMult > 1F) {
                 double head = living.getBbHeight() - living.getEyeHeight();
                 if (living.isAlive() && mop.hitVec != null && mop.hitVec.yCoord > (living.getY() + living.getBbHeight() - head * 2)) {
                     intendedDamage *= bullet.config.headshotMult;
+                    headshot = true;
                 }
             }
 
             float prevHealth = living.getHealth();
 
             EntityDamageUtil.attackEntityFromNT(living, source, intendedDamage, true, true, bullet.config.knockbackMult, bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent);
+            com.hbm_m.compat.sbw.SbwCompat.onBulletHitLiving(bullet, bullet.getThrower(), bullet.config, living, hitPos, headshot);
 
             float newHealth = living.getHealth();
 
@@ -284,6 +300,13 @@ public class BulletConfig implements Cloneable {
             if (entity instanceof LivingEntity l && l.getHealth() <= 0) return;
 
             DamageSource source = getDamage(bullet, bullet.getThrower(), bullet.config.dmgClass);
+            net.minecraft.world.phys.Vec3 hitPos = mop.hitVec != null
+                    ? new net.minecraft.world.phys.Vec3(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord)
+                    : entity.position();
+
+            if (com.hbm_m.compat.sbw.SbwCompat.handleBulletVehicleHit(bullet, bullet.getThrower(), bullet.config, bullet.damage, entity, hitPos, bullet.doesPenetrate())) {
+                return;
+            }
 
             if (!(entity instanceof LivingEntity living)) {
                 EntityDamageUtil.attackEntityFromIgnoreIFrame(entity, source, bullet.damage);
@@ -291,6 +314,7 @@ public class BulletConfig implements Cloneable {
             }
 
             EntityDamageUtil.attackEntityFromNT(living, source, bullet.damage, true, true, bullet.config.knockbackMult, bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent);
+            com.hbm_m.compat.sbw.SbwCompat.onBulletHitLiving(bullet, bullet.getThrower(), bullet.config, living, hitPos, false);
             if (!living.isAlive()) ConfettiUtil.decideConfetti(living, source);
         }
     };
@@ -303,6 +327,13 @@ public class BulletConfig implements Cloneable {
             if (entity instanceof LivingEntity l && l.getHealth() <= 0) return;
 
             DamageSource source = getDamage(beam, beam.thrower, beam.config.dmgClass);
+            net.minecraft.world.phys.Vec3 hitPos = mop.hitVec != null
+                    ? new net.minecraft.world.phys.Vec3(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord)
+                    : entity.position();
+
+            if (com.hbm_m.compat.sbw.SbwCompat.handleBulletVehicleHit(beam, beam.thrower, beam.config, beam.damage, entity, hitPos, beam.doesPenetrate())) {
+                return;
+            }
 
             if (!(entity instanceof LivingEntity living)) {
                 EntityDamageUtil.attackEntityFromIgnoreIFrame(entity, source, beam.damage);
@@ -310,6 +341,7 @@ public class BulletConfig implements Cloneable {
             }
 
             EntityDamageUtil.attackEntityFromNT(living, source, beam.damage, true, false, beam.config.knockbackMult, beam.config.armorThresholdNegation, beam.config.armorPiercingPercent);
+            com.hbm_m.compat.sbw.SbwCompat.onBulletHitLiving(beam, beam.thrower, beam.config, living, hitPos, false);
         }
     };
 

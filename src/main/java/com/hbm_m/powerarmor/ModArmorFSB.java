@@ -349,7 +349,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
 
             // Armor piece dosimeters indicate radiation dosage inside the armor, so reduce the counts by the effective protection
             float mod = ContaminationUtil.calculateRadiationMod(entity);
-            float x = HbmLivingProps.getRadBuf(entity) * mod;
+            float x = HbmLivingProps.getGeigerSoundRadiation(entity) * mod;
 
             if (x > 1E-5) {
                 List<Integer> list = new ArrayList<>();

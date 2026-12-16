@@ -59,8 +59,9 @@ public final class CreateDoorRegistrar {
         // Interaction для блоков-частей двери (UniversalMachinePartBlock), чтобы ПКМ по
         // части на поезде тогглил дверь-владельца (как UniversalMachinePartBlock.use на земле).
         // Не-дверные parts поведение no-op'ает (возвращает false).
-        Block partBlock = ModBlocks.UNIVERSAL_MACHINE_PART.get();
-        if (partBlock instanceof UniversalMachinePartBlock ump) {
+        for (var supplier : java.util.List.of(ModBlocks.UNIVERSAL_MACHINE_PART, ModBlocks.DOOR_PART_5,
+                ModBlocks.DOOR_PART_10, ModBlocks.DOOR_PART_20)) {
+            if (!(supplier.get() instanceof UniversalMachinePartBlock ump)) continue;
             try {
                 MovingInteractionBehaviour.REGISTRY.register(ump, new HbmDoorPartInteractionBehaviour());
             } catch (IllegalArgumentException duplicate) {

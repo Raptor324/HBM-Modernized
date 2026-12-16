@@ -13,6 +13,7 @@ import com.hbm_m.client.render.MeshRenderCache;
 import com.hbm_m.client.render.PartEnqueueRequest;
 import com.hbm_m.client.render.PartGeometry;
 import com.hbm_m.client.render.SingleMeshVboRenderer;
+import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
 import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -254,7 +255,7 @@ final class MachinePartRenderer {
         // INSIDE -> part is fully inside (e.g. closed door), no clipping needed,
         //           clear clipPlanes and dispatch to standard GPU MDI instancing!
         // OUTSIDE -> part has fully recessed into the wall pocket, free instancer slot and return.
-        // STRADDLING -> part currently intersects the pocket plane, clip via zero-allocation streamer.
+        // STRADDLING -> keep the original mesh and corner light in the vanilla instance batch.
         if (clipPlanes != null && clipPlanes.length > 0 && boundsValid) {
             ClipClassification classification = classifyAabb(clipPlanes);
             if (classification == ClipClassification.OUTSIDE) {
@@ -265,8 +266,7 @@ final class MachinePartRenderer {
             } else if (classification == ClipClassification.INSIDE) {
                 rq.clipPlanes = null;
                 clipPlanes = null;
-            } else {
-                // STRADDLING
+            } else if (!canBatchClip(rq, clipPlanes)) {
                 if (instanced != null && rq.blockPos != null && instanced.hasSlot(rq.blockPos.asLong())) {
                     instanced.freeSlot(rq.blockPos.asLong());
                 }
@@ -322,6 +322,20 @@ final class MachinePartRenderer {
         // available) - the tint is flat.
         noteShadowFallback(shadowFallbackReason(null, uvRect, tint));
         renderQuadsFallback(poseStack, packedLight, blockEntity, bufferSource, uvRect, tint);
+    }
+
+    private boolean canBatchClip(PartEnqueueRequest rq, float[][] planes) {
+        // The instance record has room for one half-space or two opposing planes.
+        if (planes.length != 1 && !(planes.length == 2
+                && planes[0][0] == -planes[1][0] && planes[0][1] == -planes[1][1]
+                && planes[0][2] == -planes[1][2])) return false;
+        return rq.jointIndex < 0 && rq.grad == null
+                && instanced != null && instanced.isInitialized() && ClientRenderFlags.useInstancedBatching()
+                && !ShaderCompatibilityDetector.isExternalShaderActive()
+                && !ShaderCompatibilityDetector.isRenderingShadowPass()
+                && !ClientRenderFlags.guiRenderFrame() && !ClientRenderFlags.forceVanillaImmediate()
+                && !com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
+                && !com.hbm_m.compat.ContraptionRenderCompat.isContraptionRender(rq.blockEntity);
     }
 
     /**

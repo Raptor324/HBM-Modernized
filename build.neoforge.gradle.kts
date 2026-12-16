@@ -107,6 +107,7 @@ repositories {
 	maven("https://maven.caffeinemc.net/releases") { name = "CaffeineMC" }
 	// Sable Companion (dev.ryanhcode) — API-типы для Sable-миксинов, compileOnly
 	maven("https://maven.ryanhcode.dev/releases") { name = "RyanHCode" }
+	strictMaven("https://thedarkcolour.github.io/KotlinForForge/", "thedarkcolour") { name = "Kotlin for Forge" }
 }
 
 dependencies {
@@ -124,7 +125,7 @@ dependencies {
 	// Sable (экосистема Create Aeronautics): compileOnly только для валидации
 	// строковых таргетов миксинов (@Mixin(targets = "...")) на этапе компиляции.
 	// В рантайм не пакуется; в отсутствие Sable миксины просто не применяются.
-	"compileOnly"("maven.modrinth:sable:2.0.5+mc1.21.1")
+	"compileOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
 	// The modrinth artifact does not expose BoundingBox3ic - it lives in sable-companion,
 	// which SubLevelAssembleExpansionMixin has to name in its handler signature.
 	// compileOnly: nothing is packed into the mod.
@@ -143,14 +144,14 @@ dependencies {
 	// -> Rapier3D.step, CPU 100% на Server thread, см. thread dump 2026-10-01).
 	if (stonecutter.current.version == "1.21.1" && !project.hasProperty("noClientMods")) {
 		"runtimeOnly"("maven.modrinth:create:6.0.10+mc1.21.1")
-		"runtimeOnly"("maven.modrinth:sable:2.0.5+mc1.21.1")
-		"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.1+mc1.21.1") // bundled: simulated + offroad внутри
+		"runtimeOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
+		"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.3+mc1.21.1") // bundled: simulated + offroad внутри
 	}
 	// В NeoForge артефакт называется flywheel-neoforge-api
 	"compileOnly"("dev.engine-room.flywheel:flywheel-neoforge-api-$mcVer:${prop("deps.flywheel")}")
 	// Distant Horizons: compileOnly для официального API (см. DhRenderBridge).
 	// Класс моста грузится только при установленном DH.
-	"compileOnly"("maven.modrinth:distanthorizons:3.3.3-1.21.1") // 3.3.3-1.21.1
+	"compileOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
 
 	"compileOnly"("maven.modrinth:u6dRKJwZ:${prop("deps.jei")}")
 	"runtimeOnly"("maven.modrinth:u6dRKJwZ:${prop("deps.jei")}")
@@ -164,6 +165,11 @@ dependencies {
 	// Curios (опционально): API для компиляции, сам мод — в рантайм для тестов.
 	"compileOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api")
 	"runtimeOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1")
+	"compileOnly"("maven.modrinth:superb-warfare:izD7dnxq") // 0.8.9.2-hotfix (1.21.1 NeoForge)
+	if (!project.hasProperty("noClientMods")) {
+		"runtimeOnly"("maven.modrinth:superb-warfare:izD7dnxq")
+		"runtimeOnly"("thedarkcolour:kotlinforforge-neoforge:5.10.0")
+	}
 	"runtimeOnly"("maven.modrinth:l6YH9Als:v5qtqRQi") // spark
 	"runtimeOnly"("maven.modrinth:1bokaNcj:JXvcT1hp") // xaeros minimap
 	"runtimeOnly"("maven.modrinth:NcUtCpym:fOv9QzLO") // xaeros world map

@@ -1,10 +1,16 @@
 package com.hbm_m.mixin.client;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 import com.hbm_m.handler.ImpactWorldHandler;
+import com.hbm_m.client.compat.sbw.BrdmRainRoof;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -17,6 +23,19 @@ import net.minecraft.world.level.Level;
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererImpactMixin {
+    @Unique private BrdmRainRoof hbm_m$rainRoof;
+
+    @Inject(method = "renderSnowAndRain", at = @At("HEAD"))
+    private void hbm_m$prepareRoof(LightTexture light, float partialTick, double x, double y, double z, CallbackInfo ci) {
+        hbm_m$rainRoof = BrdmRainRoof.current(partialTick);
+    }
+
+    @Redirect(method = "renderSnowAndRain", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"))
+    private int hbm_m$clipWeather(Level level, Heightmap.Types type, int x, int z) {
+        int ground = level.getHeight(type, x, z);
+        return hbm_m$rainRoof == null ? ground : hbm_m$rainRoof.clip(x, z, ground);
+    }
 
     @Redirect(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getRainLevel(F)F"), require = 0)
     private float hbm_m$impactRain(ClientLevel level, float partialTick) {

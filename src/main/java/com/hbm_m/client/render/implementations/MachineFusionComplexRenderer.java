@@ -251,7 +251,7 @@ public final class MachineFusionComplexRenderer {
         ps.translate(0D, bob, 0D);
         ps.scale(1.5F, 1.5F, 1.5F);
 
-        var itemBuf = RenderHooks.immediateBufferSource(65536);
+        var itemBuf = RenderHooks.PrivateBuffer.FUSION_ITEM.get();
         mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
                 light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
                 ps, itemBuf, be.getLevel(), 0);
@@ -269,7 +269,7 @@ public final class MachineFusionComplexRenderer {
 
         if (be.getRecipe(be.getLevel()) == null) return;
 
-        var beamBuf = RenderHooks.immediateBufferSource(16384);
+        var beamBuf = RenderHooks.PrivateBuffer.FUSION_BEAM.get();
         VertexConsumer vc = beamBuf.getBuffer(RenderType.entityTranslucentEmissive(BEAM_TEX));
         PoseStack.Pose pose = ps.last();
 

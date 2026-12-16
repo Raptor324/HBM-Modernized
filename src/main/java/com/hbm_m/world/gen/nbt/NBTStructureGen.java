@@ -114,10 +114,10 @@ public final class NBTStructureGen {
             return Math.max(0, Math.min(StructureConfig.structureMinChunks, spacing() - 1));
         }
 
-        /** Strukturchunk der Gitterzelle, in der {@code (chunkX, chunkZ)} liegt (wie {@link #isGridChunk}). */
+        /** Strukturchunk der Gitterzelle {@code (regionX, regionZ)} (Vanilla uebergibt Zellkoordinaten, keine Chunks). */
         @Override
-        public ChunkPos getPotentialStructureChunk(long seed, int chunkX, int chunkZ) {
-            return gridChunk(seed, chunkX, chunkZ, new Random(), dimension);
+        public ChunkPos getPotentialStructureChunk(long seed, int regionX, int regionZ) {
+            return gridChunkForCell(seed, regionX, regionZ, new Random(), dimension);
         }
 
         /** Legacy-Dimensions-ID fuer den Gitter-Seed (Original {@code - world.provider.dimensionId}). */
@@ -145,22 +145,19 @@ public final class NBTStructureGen {
 
     /** Original-Gitter: Strukturchunk der Zelle von {@code (chunkX, chunkZ)}. */
     static ChunkPos gridChunk(long seed, int chunkX, int chunkZ, Random rand, int dimension) {
-        int max = StructureConfig.structureMaxChunks;
-        int min = StructureConfig.structureMinChunks;
+        int max = Math.max(1, StructureConfig.structureMaxChunks);
+        return gridChunkForCell(seed, Math.floorDiv(chunkX, max), Math.floorDiv(chunkZ, max), rand, dimension);
+    }
 
-        int x = chunkX;
-        int z = chunkZ;
+    /** Original-Gitter: Strukturchunk fuer eine gegebene Gitterzelle {@code (cellX, cellZ)}. */
+    static ChunkPos gridChunkForCell(long seed, int cellX, int cellZ, Random rand, int dimension) {
+        int max = Math.max(1, StructureConfig.structureMaxChunks);
+        int min = Math.max(0, Math.min(StructureConfig.structureMinChunks, max - 1));
+        int spread = Math.max(1, max - min);
 
-        if (x < 0) x -= max - 1;
-        if (z < 0) z -= max - 1;
-
-        x /= max;
-        z /= max;
-        rand.setSeed((long) x * 341873128712L + (long) z * 132897987541L + seed + (long) 996996996 - dimension);
-        x *= max;
-        z *= max;
-        x += rand.nextInt(max - min);
-        z += rand.nextInt(max - min);
+        rand.setSeed((long) cellX * 341873128712L + (long) cellZ * 132897987541L + seed + (long) 996996996 - dimension);
+        int x = cellX * max + rand.nextInt(spread);
+        int z = cellZ * max + rand.nextInt(spread);
 
         return new ChunkPos(x, z);
     }

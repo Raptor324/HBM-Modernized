@@ -31,6 +31,10 @@ public final class NeoForgeEntrypoint {
         // Alte Port-IDs -> Registry-Alias (Forge: MissingMappingsEvent)
         modBus.addListener(NeoForgeMainEvents::onRegister);
         NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onMobEffectApplicable);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, NeoForgeMainEvents::onLivingIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onEntityInteractSpecific);
         // Worldgen + fluids registration (Architectury DeferredRegister сам резолвит шину).
         // NeoForge использует datapack biome-modifiers (JSON), поэтому BIOME_MODIFIERS
         // DeferredRegister здесь не нужен — только FEATURES/PROCESSORS.

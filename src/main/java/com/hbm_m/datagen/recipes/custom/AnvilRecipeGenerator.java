@@ -88,6 +88,19 @@ public final class AnvilRecipeGenerator {
      * пути крафта нет), регистрируются после всех оригинальных рецептов.
      */
     private static void registerPortStopgaps(Consumer<FinishedRecipe> writer) {
+        disassemble(writer, "steel", "brdm_wreck", AnvilTier.STEEL, AnvilRecipe.OverlayType.RECYCLING, b -> {
+            b.addOutput(matStack(ModMaterials.STEEL, MaterialShape.PLATE, 16));
+            b.addOutput(matStack(ModMaterials.LEAD, MaterialShape.PLATE, 8));
+            b.addOutput(matStack(ModMaterials.SCRAP, MaterialShape.SCRAP, 12));
+            b.addOutput(matStack(ModMaterials.RUBBER, MaterialShape.INGOT, 8));
+            b.addOutput(matStack(ModMaterials.COPPER, MaterialShape.WIRE, 8));
+            b.addOutput(stack(ModItems.COIL_COPPER, 4), 0.75F);
+            b.addOutput(stack(ModItems.PISTON_SET_STEEL, 1), 0.65F);
+            b.addOutput(stack(ModItems.MOTOR, 1), 0.50F);
+            b.addOutput(stack(ModItems.VACUUM_TUBE, 4), 0.60F);
+            b.addOutput(matStack(ModMaterials.TUNGSTEN, MaterialShape.WIRE, 3), 0.55F);
+            b.addOutput(stack(ModBlocks.FLOOD_LAMP, 1), 0.45F);
+        }, ing(stack(ModBlocks.BRDM_WRECK)));
     }
 
     // =====================================================================================

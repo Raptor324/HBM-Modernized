@@ -34,6 +34,19 @@ public class SlagRenderer implements com.hbm_m.client.render.HbmBerBounds<SlagBl
     private static NativeImage baseImage;
     private static boolean baseFailed;
 
+    static {
+        com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> {
+            var textures = Minecraft.getInstance().getTextureManager();
+            ICONS.values().forEach(textures::release);
+            ICONS.clear();
+            if (baseImage != null) {
+                baseImage.close();
+                baseImage = null;
+            }
+            baseFailed = false;
+        });
+    }
+
     public SlagRenderer(BlockEntityRendererProvider.Context ctx) { }
 
     @Override

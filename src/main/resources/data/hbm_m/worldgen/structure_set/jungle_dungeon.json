@@ -1,18 +1,14 @@
 {
   "structures": [
     {
-      "structure": "hbm_m:multiclaster",
-      "weight": 1
-    },
-    {
       "structure": "hbm_m:jungle_dungeon",
       "weight": 1
     }
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "salt": 9856663710,
-    "spacing": 36,
-    "separation": 9
+    "salt": 1856663710,
+    "spacing": 45,
+    "separation": 11
   }
 }

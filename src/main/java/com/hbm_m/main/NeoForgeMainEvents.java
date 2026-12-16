@@ -14,6 +14,40 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 // Registrierung in NeoForgeEntrypoint. Chunk-Strahlung haengt auf NeoForge als Attachment (ModAttachments).
 public final class NeoForgeMainEvents {
 
+    public static void onMobEffectApplicable(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable event) {
+        if (event.getEffectInstance().getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL
+                && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())
+                && !com.hbm_m.compat.sbw.SbwCompat.isApplyingDiseaseEffect(event.getEntity())) {
+            event.setResult(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        }
+    }
+
+    public static void onLivingIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (event.isCanceled()
+                && com.hbm_m.compat.sbw.SbwCompat.isVehicle(event.getEntity().getVehicle())
+                && com.hbm_m.compat.sbw.SbwCompat.shouldBypassVehicleDamage(event.getSource())) {
+            event.setCanceled(false);
+        }
+    }
+
+    public static void onEntityInteract(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (!event.getEntity().isShiftKeyDown()
+                && event.getEntity().getMainHandItem().getItem() instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT
+                && com.hbm_m.compat.sbw.SbwCompat.isVehicle(event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
+    public static void onEntityInteractSpecific(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event) {
+        if (!event.getEntity().isShiftKeyDown()
+                && event.getEntity().getMainHandItem().getItem() instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT
+                && com.hbm_m.compat.sbw.SbwCompat.isVehicle(event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
     private NeoForgeMainEvents() {}
 
     // Mod-Bus: alte Port-IDs als Alias auf die neuen IDs (Forge: MissingMappingsEvent.remap).

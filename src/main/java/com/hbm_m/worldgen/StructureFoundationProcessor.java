@@ -5,8 +5,8 @@ import com.mojang.serialization.Codec;
 /*import com.mojang.serialization.MapCodec;
 *///?}
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -27,23 +27,22 @@ public class StructureFoundationProcessor extends StructureProcessor {
         return ModWorldGen.FOUNDATION_PROCESSOR.get();
     }
 
+    @Override
     public StructureTemplate.StructureBlockInfo processBlock(
-            LevelAccessor level,
+            LevelReader level,
             BlockPos pos1,
             BlockPos pos2,
             StructureTemplate.StructureBlockInfo info1,
             StructureTemplate.StructureBlockInfo info2,
             StructurePlaceSettings settings
     ) {
-        ServerLevel serverLevel = (ServerLevel) level;
-
-        if (!info2.state().isAir()) {
-            fillFoundationBelow(serverLevel, info2.pos());
+        if (level instanceof WorldGenLevel worldGenLevel && !info2.state().isAir()) {
+            fillFoundationBelow(worldGenLevel, info2.pos());
         }
         return info2;
     }
 
-    private void fillFoundationBelow(ServerLevel level, BlockPos structurePos) {
+    private void fillFoundationBelow(WorldGenLevel level, BlockPos structurePos) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
                 structurePos.getX(), structurePos.getY() - 1, structurePos.getZ()
         );
@@ -70,7 +69,7 @@ public class StructureFoundationProcessor extends StructureProcessor {
 
             //  ЗАПОЛНИТЬ ТОЛЬКО ВОЗДУХ
             if (currentState.isAir()) {
-                level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
                 blocksFilled++;
             }
 

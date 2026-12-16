@@ -57,10 +57,21 @@ public class MachineRadarScreenRenderer implements com.hbm_m.client.render.HbmBe
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/machine/gui_radar_nt.png");
 
     private static final RandomSource RAND = RandomSource.create(42L);
-    private DynamicTexture heightMapTexture;
-    private ResourceLocation heightMapTextureLocation;
-    private final byte[] renderedHeightMap = new byte[MachineRadarBlockEntity.MAP_LENGTH];
-    private boolean heightMapInitialized;
+    private static DynamicTexture heightMapTexture;
+    private static ResourceLocation heightMapTextureLocation;
+    private static final byte[] renderedHeightMap = new byte[MachineRadarBlockEntity.MAP_LENGTH];
+    private static boolean heightMapInitialized;
+
+    static {
+        com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> {
+            if (heightMapTextureLocation != null) {
+                Minecraft.getInstance().getTextureManager().release(heightMapTextureLocation);
+                heightMapTextureLocation = null;
+                heightMapTexture = null;
+                heightMapInitialized = false;
+            }
+        });
+    }
 
     public MachineRadarScreenRenderer(BlockEntityRendererProvider.Context ctx) {
     }
@@ -78,7 +89,7 @@ public class MachineRadarScreenRenderer implements com.hbm_m.client.render.HbmBe
         applyFacingRotation(screen.getBlockState(), pose);
         // Draw body into a private immediate buffer and flush immediately so depth is ALWAYS written
         // before the overlay draws (even when bufferSource is wrapped by Iris/OutlineBufferSource).
-        MultiBufferSource.BufferSource bodyImmediate = RenderHooks.immediateBufferSource(65536);
+        MultiBufferSource.BufferSource bodyImmediate = RenderHooks.PrivateBuffer.RADAR_BODY.get();
         pose.pushPose();
         pose.translate(0.0D, 0.0D, -1.0D);
         renderBody(pose, bodyImmediate, packedLight, packedOverlay, screen.getBlockState());

@@ -63,7 +63,7 @@ public final class NucleusRenderProfiler {
     private static final int QUEUE_CAPACITY = 4096;
     private static final int CONFIG_POLL_INTERVAL_FRAMES = 30;
     private static final int ROLLING_DT_WINDOW = 31;
-    private static final String POISON_PILL = "\0__NUCLEUS_PROFILER_STOP__";
+    private static final String STOP_SENTINEL = new String("__NUCLEUS_PROFILER_STOP__");
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Gson GSON_PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -104,6 +104,7 @@ public final class NucleusRenderProfiler {
     private static long prevGcTimeMs;
 
     private static LinkedBlockingQueue<String> writeQueue;
+    private static WriterLoop activeWriter;
     private static volatile long droppedLines;
 
     static {
@@ -176,9 +177,11 @@ public final class NucleusRenderProfiler {
             File summaryFile = new File(dir, "profile_" + sessionId + "_summary.json");
             LinkedBlockingQueue<String> queue = new LinkedBlockingQueue<>(QUEUE_CAPACITY);
             writeQueue = queue;
+            WriterLoop writerLoop = new WriterLoop(queue, jsonlFile, summaryFile);
+            activeWriter = writerLoop;
 
             Thread writer = new Thread(
-                    new WriterLoop(queue, jsonlFile, summaryFile),
+                    writerLoop,
                     "NucleusProfilerWriter-" + sessionId);
             writer.setDaemon(true);
             writer.start();
@@ -249,12 +252,12 @@ public final class NucleusRenderProfiler {
                 : new LinkedHashMap<>();
 
         LinkedBlockingQueue<String> queue = writeQueue;
+        WriterLoop writerLoop = activeWriter;
         writeQueue = null;
-        if (queue != null) {
+        activeWriter = null;
+        if (queue != null && writerLoop != null) {
             String summaryJson = GSON_PRETTY.toJson(summaryMap);
-            // Pass summary JSON as a single-element control payload after poison pill
-            // via a holder on the writer loop, or embed after a dedicated prefix.
-            enqueueControlStop(queue, summaryJson, localFrames);
+            enqueueControlStop(queue, writerLoop, summaryJson, localFrames);
         }
     }
 
@@ -297,6 +300,7 @@ public final class NucleusRenderProfiler {
         long now = System.nanoTime();
         FRAME.reset();
         if (lastFrameStartNs != 0L) {
+            FRAME.hasPrevFrame = true;
             FRAME.dtUs = Math.max(0L, (now - lastFrameStartNs) / 1000L);
         }
         if (lastFrameEndNs != 0L) {
@@ -368,15 +372,18 @@ public final class NucleusRenderProfiler {
         prevGcTimeMs = gcTimeNow;
 
         long rollingMedianDtUs = computeRollingMedianDtUs();
-        recordRollingDt(FRAME.dtUs);
+        if (FRAME.hasPrevFrame) {
+            recordRollingDt(FRAME.dtUs);
+        }
 
         ProfilerSummaryBuilder localSummary = summary;
         Map<String, Object> timings = FRAME.buildTimingsMap(localSummary);
         boolean glDebugSync = lastConfig != null && lastConfig.isGlDebugSyncActive();
         List<String> causes = FRAME.classifyCauses(rollingMedianDtUs, glDebugSync, gcCountDelta, gcTimeMsDelta);
-        boolean isSpike = FRAME.dtUs > 16_667L || (rollingMedianDtUs > 1000L && FRAME.dtUs > (long) (rollingMedianDtUs * 1.8));
+        boolean isSpike = FRAME.hasPrevFrame
+                && (FRAME.dtUs > 16_667L || (rollingMedianDtUs > 1000L && FRAME.dtUs > (long) (rollingMedianDtUs * 1.8)));
         if (localSummary != null) {
-            localSummary.recordFrameMeta(FRAME.dtUs, isSpike, causes);
+            localSummary.recordFrameMeta(FRAME.dtUs, FRAME.hasPrevFrame, isSpike, causes);
             for (int i = 0; i < FRAME.meshes.size(); i++) {
                 ProfilerFrameState.MeshHotspot m = FRAME.meshes.get(i);
                 localSummary.recordMesh(m.pass, m.tag, m.inst, m.vis, m.rebakeReason, m.uploadBytes, m.dirtyCount, m.cpuUs);
@@ -934,14 +941,14 @@ public final class NucleusRenderProfiler {
         }
     }
 
-    private static void enqueueControlStop(LinkedBlockingQueue<String> q, String summaryJson, long totalFrames) {
-        String payload = POISON_PILL + totalFrames + ":" + summaryJson;
-        while (!q.offer(payload)) {
+    private static void enqueueControlStop(LinkedBlockingQueue<String> q, WriterLoop writer,
+                                           String summaryJson, long totalFrames) {
+        writer.setStopPayload(summaryJson, totalFrames);
+        while (!q.offer(STOP_SENTINEL)) {
             if (q.poll() != null) {
                 droppedLines++;
-            } else {
-                break;
             }
+            // If poll() returned null, WriterLoop just drained the queue; retry offer().
         }
     }
 
@@ -956,6 +963,8 @@ public final class NucleusRenderProfiler {
         private final LinkedBlockingQueue<String> queue;
         private final File jsonlFile;
         private final File summaryFile;
+        private volatile String stopSummaryJson;
+        private volatile long stopTotalFrames;
 
         WriterLoop(LinkedBlockingQueue<String> queue, File jsonlFile, File summaryFile) {
             this.queue = queue;
@@ -963,24 +972,19 @@ public final class NucleusRenderProfiler {
             this.summaryFile = summaryFile;
         }
 
+        void setStopPayload(String summaryJson, long totalFrames) {
+            this.stopSummaryJson = summaryJson;
+            this.stopTotalFrames = totalFrames;
+        }
+
         @Override
         public void run() {
-            String summaryJson = null;
-            long totalFrames = 0L;
             try (BufferedWriter bw = new BufferedWriter(
                     new OutputStreamWriter(new FileOutputStream(jsonlFile), StandardCharsets.UTF_8), 65536)) {
                 int sinceFlush = 0;
                 while (true) {
                     String item = queue.take();
-                    if (item.startsWith(POISON_PILL)) {
-                        String rest = item.substring(POISON_PILL.length());
-                        int colon = rest.indexOf(':');
-                        if (colon >= 0) {
-                            try {
-                                totalFrames = Long.parseLong(rest.substring(0, colon));
-                            } catch (NumberFormatException ignored) {}
-                            summaryJson = rest.substring(colon + 1);
-                        }
+                    if (item == STOP_SENTINEL) {
                         break;
                     }
                     bw.write(item);
@@ -995,6 +999,8 @@ public final class NucleusRenderProfiler {
                 MainRegistry.LOGGER.error("[Nucleus Profiler] JSONL writer failed", t);
             }
 
+            String summaryJson = this.stopSummaryJson;
+            long totalFrames = this.stopTotalFrames;
             if (summaryJson != null) {
                 try (BufferedWriter sw = new BufferedWriter(
                         new OutputStreamWriter(new FileOutputStream(summaryFile), StandardCharsets.UTF_8), 32768)) {

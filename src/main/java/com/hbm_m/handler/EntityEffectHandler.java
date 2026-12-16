@@ -54,6 +54,7 @@ public final class EntityEffectHandler {
 
         if (entity.tickCount % 20 == 0) {
             HbmLivingProps.setRadBuf(entity, HbmLivingProps.getRadEnv(entity));
+            HbmLivingProps.bufferGeigerAmbientRadiation(entity);
             HbmLivingProps.setRadEnv(entity, 0F);
         }
 
@@ -107,11 +108,11 @@ public final class EntityEffectHandler {
 
             if (poison > 10) {
                 if (poison < 25) {
-                    entity.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+                    com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.POISON, 100, 0));
                 } else if (poison < 50) {
-                    entity.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
+                    com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.POISON, 100, 1));
                 } else {
-                    entity.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 2));
+                    com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WITHER, 100, 2));
                 }
             }
         }
@@ -166,10 +167,10 @@ public final class EntityEffectHandler {
 
         // Симптомы: слабость и тошнота на поздних стадиях.
         if (total > 0.75F) {
-            entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WEAKNESS, 100, 2));
         }
         if (total > 0.95F) {
-            entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
         }
 
         // Original: Russ aus der Verschmutzungszelle zaehlt beim Husten mit - aber nur bei Spielern
@@ -332,49 +333,49 @@ public final class EntityEffectHandler {
             }
         } else if (eRad >= 800F) {
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 5 * 30, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 5 * 30, 0));
             }
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10 * 20, 2));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10 * 20, 2));
             }
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10 * 20, 2));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WEAKNESS, 10 * 20, 2));
             }
             if (level.random.nextInt(500) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.POISON, 3 * 20, 2));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.POISON, 3 * 20, 2));
             }
             if (level.random.nextInt(700) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.WITHER, 3 * 20, 1));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WITHER, 3 * 20, 1));
             }
         } else if (eRad >= 600F) {
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 5 * 30, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 5 * 30, 0));
             }
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10 * 20, 2));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10 * 20, 2));
             }
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10 * 20, 2));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WEAKNESS, 10 * 20, 2));
             }
             if (level.random.nextInt(500) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.POISON, 3 * 20, 1));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.POISON, 3 * 20, 1));
             }
         } else if (eRad >= 400F) {
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 5 * 30, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 5 * 30, 0));
             }
             if (level.random.nextInt(500) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5 * 20, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5 * 20, 0));
             }
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 5 * 20, 1));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WEAKNESS, 5 * 20, 1));
             }
         } else if (eRad >= 200F) {
             if (level.random.nextInt(300) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 5 * 20, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 5 * 20, 0));
             }
             if (level.random.nextInt(500) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 5 * 20, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WEAKNESS, 5 * 20, 0));
             }
         }
     }
@@ -432,7 +433,13 @@ public final class EntityEffectHandler {
         }
 
         if (rad > 0F) {
-            ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, rad / 20F);
+            float effectiveRad = rad;
+            if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(entity)) {
+                effectiveRad *= 0.01F; // BRDM-2 protection level 2.0 (10^-2) applies only to chunk/ambient radiation
+            }
+            float previousRadEnv = HbmLivingProps.getRadEnv(entity);
+            ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, effectiveRad / 20F);
+            HbmLivingProps.recordGeigerAmbientRadiation(entity, HbmLivingProps.getRadEnv(entity) - previousRadEnv);
         }
     }
 
@@ -470,7 +477,7 @@ public final class EntityEffectHandler {
 
                 if ((worldTime + r600) % 600 == 1) {
                     playVomitSound(level, entity);
-                    entity.addEffect(new MobEffectInstance(MobEffects.HUNGER, 60, 19));
+                    com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.HUNGER, 60, 19));
                 }
             }
         } else if (eRad > 200F && (worldTime + r1200) % 1200 < 20 && canVomit(entity)) {
@@ -478,7 +485,7 @@ public final class EntityEffectHandler {
 
             if ((worldTime + r1200) % 1200 == 1) {
                 playVomitSound(level, entity);
-                entity.addEffect(new MobEffectInstance(MobEffects.HUNGER, 60, 19));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.HUNGER, 60, 19));
             }
         }
     }

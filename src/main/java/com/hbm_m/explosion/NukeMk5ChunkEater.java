@@ -290,7 +290,7 @@ public class NukeMk5ChunkEater implements IExplosionRay {
         if (block == Blocks.OBSIDIAN || block == Blocks.CRYING_OBSIDIAN) {
             return Blocks.STONE.getExplosionResistance() * 3F;
         }
-        return state.getBlock().getExplosionResistance();
+        return com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state);
     }
 
     private class CoordComparator implements Comparator<ChunkPos> {

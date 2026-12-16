@@ -29,29 +29,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 public final class IrisBufferHelper {
 
     /**
-     * Cross-version {@link BufferBuilder} factory.
-     * <p>
-     * On 1.20.1 the constructor is {@code new BufferBuilder(int capacity)} and
-     * {@code begin(mode, format)} is called separately. On 1.21.1 the constructor
-     * requires {@code (VertexFormat, VertexFormat.Mode, int)} immediately. This
-     * method hides the difference and returns a builder ready to be filled.
-     *
-     * @param mode     vertex mode (QUADS, TRIANGLES, etc.)
-     * @param format   vertex format (DefaultVertexFormat.BLOCK, etc.)
-     * @param capacity initial capacity in bytes (allocation hint)
-     * @return a new BufferBuilder with {@code begin} already called (format fixed)
-     */
-    public static BufferBuilder create(VertexFormat.Mode mode, VertexFormat format, int capacity) {
-        //? if < 1.21.1 {
-        BufferBuilder buffer = new BufferBuilder(capacity);
-        buffer.begin(mode, format);
-        return buffer;
-        //?} else {
-        /*return new BufferBuilder(new com.mojang.blaze3d.vertex.ByteBufferBuilder(capacity), mode, format);
-        *///?}
-    }
-
-    /**
      * {@code begin} without Iris extension - for {@code POSITION_TEX_COLOR} and
      * other immediate-draw paths.
      */

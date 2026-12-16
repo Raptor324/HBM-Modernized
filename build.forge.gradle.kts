@@ -147,7 +147,7 @@ dependencies {
 	// compileOnly для валидации строковых таргетов миксинов (полностью классы
 	// не резолвятся: jar собран под 1.21.1). На 1.20.1 классы Sable в рантайме
 	// отсутствуют -> миксины не применяются (no-op, мод не падает).
-	compileOnly("maven.modrinth:sable:2.0.5+mc1.21.1")
+	compileOnly("maven.modrinth:sable:2.0.6+mc1.21.1")
 	"modCompileOnly"("dev.engine-room.flywheel:flywheel-forge-api-1.20.1:${prop("deps.flywheel")}")
 	// Embeddium падает в data-режиме (Minecraft.getInstance()==null при конструировании),
 	// поэтому для runData запускаемся с -PnoClientMods, отключающим клиентские моды.
@@ -165,7 +165,7 @@ dependencies {
 	// Distant Horizons: compileOnly для официального API (DhApiBeforeApplyShaderRenderEvent
 	// и пр.) в com.hbm_m.client.compat.dh.DhRenderBridge. Класс моста грузится только при
 	// установленном DH, поэтому отсутствие зависимости в рантайме безопасно.
-	"modCompileOnly"("maven.modrinth:distanthorizons:3.3.3-1.20.1") // 3.3.3-1.20.1
+	"modCompileOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
 
 //	"modRuntimeOnly"("maven.modrinth:cwoL6CqY:3PEwIAxS") // item transforms helper
 
@@ -174,6 +174,11 @@ dependencies {
 	// плагина грузит только сканер @WailaPlugin самого Jade — без Jade они не загружаются.
 	"modCompileOnly"("curse.maven:jade-324717:6855440")
 	"modRuntimeOnly"("curse.maven:jade-324717:6855440")
+
+	"modCompileOnly"("maven.modrinth:superb-warfare:81Iyv9ao") // 0.8.9.2 (1.20.1 Forge)
+	if (!project.hasProperty("noClientMods")) {
+		"modRuntimeOnly"("maven.modrinth:superb-warfare:81Iyv9ao")
+	}
 }
 
 sourceSets {

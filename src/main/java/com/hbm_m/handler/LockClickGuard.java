@@ -1,7 +1,7 @@
 package com.hbm_m.handler;
 
-import com.hbm_m.item.ItemCounterfeitKeys;
-import com.hbm_m.item.ItemLock;
+import com.hbm_m.item.tool.ItemCounterfeitKeys;
+import com.hbm_m.item.tool.ItemLock;
 import com.hbm_m.util.LockHelper;
 import com.hbm_m.interfaces.ILockable;
 
@@ -38,6 +38,11 @@ public final class LockClickGuard {
         if (level.isClientSide) {
             return true;
         }
-        return !lockable.canAccess(player);
+        if (!lockable.canAccess(player)) {
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("message.hbm_m.door_locked"), true);
+            return true;
+        }
+        return false;
     }
 }

@@ -1,6 +1,7 @@
 #version 330 core
 
 in vec2 texCoord;
+in vec2 doorDistances;
 in vec2 lightmapUV;
 in float vertexDistance;
 in float vFadeAlpha;
@@ -40,6 +41,7 @@ void main() {
     // Vanilla dynamic lightmap: encodes sky darken, client brightness (gamma),
     // night vision, darkness, and dimension tint - same as block models.
     vec3 lm = texture(Sampler2, lightmapUV).rgb;
+    if (min(doorDistances.x, doorDistances.y) < 0.0) discard;
 
     if (uDitherFade > 0.5 && vFadeAlpha < 1.0 && vFadeAlpha <= fadeDitherThreshold(gl_FragCoord.xy)) {
         discard;

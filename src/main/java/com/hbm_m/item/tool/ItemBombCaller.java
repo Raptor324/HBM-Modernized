@@ -65,6 +65,16 @@ public class ItemBombCaller extends Item {
                                                            @NotNull Player player,
                                                            @NotNull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (level.dimension() != Level.OVERWORLD) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(
+                        Component.translatable("message.hbm_m.airstrike.overworld_only")
+                                .withStyle(ChatFormatting.RED),
+                        true
+                );
+            }
+            return InteractionResultHolder.fail(stack);
+        }
 
         Vec3 eye = player.getEyePosition();
         Vec3 target = eye.add(player.getViewVector(1F).scale(RANGE));

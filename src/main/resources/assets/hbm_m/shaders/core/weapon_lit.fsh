@@ -3,9 +3,11 @@
 in vec2 texCoord;
 in vec2 lightmapUV;
 in vec4 vColor;
+in float vHeatWeight;
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler2;
+uniform vec4 uHeatColor;
 
 out vec4 fragColor;
 
@@ -20,5 +22,10 @@ void main() {
     if (alpha < 0.01) {
         discard;
     }
-    fragColor = vec4(c.rgb * lm, alpha);
+    vec3 lit = c.rgb * lm;
+    if (vHeatWeight > 0.001) {
+        vec3 hot = baseColor.rgb * uHeatColor.rgb;
+        lit = mix(lit, hot, vHeatWeight);
+    }
+    fragColor = vec4(lit, alpha);
 }

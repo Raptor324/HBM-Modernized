@@ -85,13 +85,13 @@ public class ArmorAccessoryLayer<T extends LivingEntity, M extends HumanoidModel
                 objOnHead(pose, buffer, light, m, "no9", "Helmet", "hbm_m:textures/armor/no9.png");
                 objOnHead(pose, buffer, light, m, "no9", "Insignia", "hbm_m:textures/armor/no9_insignia.png");
                 if (com.hbm_m.client.render.shader.RawHeadlampLight.isHelmetOn(entity, head)) {
-                    com.hbm_m.client.render.shader.RawHeadlampLight.recordRenderedHelmet(entity, m.head, m.young, partialTick);
                     pose.pushPose();
                     if (m.young) {
                         pose.scale(0.75F, 0.75F, 0.75F);
                         pose.translate(0.0F, 1.0F, 0.0F);
                     }
                     headTransform(pose, m.head);
+                    com.hbm_m.client.render.shader.RawHeadlampLight.recordRenderedHelmet(entity, pose.last().pose());
                     ArmorObjModel.get(rl("hbm_m:models/armor/no9.obj")).renderPart("Flame", pose,
                             buffer.getBuffer(RenderType.entityTranslucent(WHITE)), 0xF000F0, 1F, 1F, 0.8F, 1F);
                     pose.popPose();

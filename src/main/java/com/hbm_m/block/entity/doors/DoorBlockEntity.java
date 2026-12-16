@@ -47,8 +47,11 @@ import net.minecraft.world.phys.AABB;
 // Forge-only model-data / distmarker imports intentionally removed for Fabric compilation.
 
 
-public class DoorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IMultiblockPart, ILockableTile, com.hbm_m.interfaces.ILockable, com.hbm_m.interfaces.IRelocatable
+public class DoorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IMultiblockPart, ILockableTile, com.hbm_m.interfaces.ILockable, com.hbm_m.interfaces.IRelocatable, com.hbm_m.interfaces.ProjectileDamageableDoor
 {
+    private int projectileHits;
+    @Override public int hbm$getProjectileHits() { return projectileHits; }
+    @Override public void hbm$setProjectileHits(int hits) { projectileHits = hits; setChanged(); }
 
     // 0=закрыта, 1=открыта, 2=закрывается, 3=открывается
     public byte state = 0;
@@ -984,6 +987,7 @@ public class DoorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity im
     @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
+        if (projectileHits > 0) tag.putInt("SbwProjectileHits", projectileHits);
         tag.putByte("state", state);
         tag.putInt("openTicks", openTicks);
         tag.putLong("animStartTime", animStartTime);
@@ -1005,6 +1009,7 @@ public class DoorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity im
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
+        projectileHits = tag.getInt("SbwProjectileHits");
         byte oldState = this.state; // Запоминаем старое состояние
         
         this.state = tag.getByte("state");

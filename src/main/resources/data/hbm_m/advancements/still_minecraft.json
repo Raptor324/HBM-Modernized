@@ -1,0 +1,23 @@
+{
+  "parent": "hbm_m:root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:gun_flaregun"
+    },
+    "title": {
+      "translate": "advancements.hbm_m.still_minecraft.title"
+    },
+    "description": {
+      "translate": "advancements.hbm_m.still_minecraft.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "granted": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

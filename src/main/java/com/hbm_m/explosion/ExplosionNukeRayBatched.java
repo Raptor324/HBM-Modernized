@@ -95,7 +95,7 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
         if (state.liquid()) return 0.1F;
         if (state.is(Blocks.SANDSTONE)) return Blocks.STONE.getExplosionResistance();
         if (state.is(Blocks.OBSIDIAN)) return Blocks.STONE.getExplosionResistance() * 3.0F;
-        return state.getBlock().getExplosionResistance();
+        return com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state);
     }
 
     private void generateGspUp() {
@@ -178,7 +178,7 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
 
                 pos.set(iX, iY, iZ);
                 BlockState state = rayChunk.getBlockState(pos);
-                if (state.getBlock().getExplosionResistance() >= NUKE_RESISTANCE_CUTOFF) break;
+                if (com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state) >= NUKE_RESISTANCE_CUTOFF) break;
 
                 int r0 = r > 0 ? r : 1;
                 rayStrength -= (float) (Math.pow(getNukeResistance(state) + 1.0, 3.0 * r0 / radius) - 1.0);

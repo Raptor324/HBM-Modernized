@@ -156,6 +156,7 @@ public final class MainRegistry {
             com.hbm_m.handler.neutron.NeutronHandler.onServerTick(server);
             // Отложенный фикс соединений решёток/паней после спавна структур
             com.hbm_m.worldgen.StructureConnectionFixProcessor.tickIfReady(server);
+            com.hbm_m.worldgen.ReconOutpostProcessor.tickIfReady(server);
 
             // Диагностика зависаний серверного потока (ванильный watchdog есть только на dedicated)
             com.hbm_m.util.ServerHangWatchdog.tickFinished(server);
@@ -170,6 +171,7 @@ public final class MainRegistry {
             com.hbm_m.handler.rbmk.NeutronNodeWorld.removeWorld(level);
             com.hbm_m.handler.neutron.NeutronNodeWorld.removeWorld(level);
             com.hbm_m.worldgen.StructureConnectionFixProcessor.onLevelUnload(level);
+            com.hbm_m.worldgen.ReconOutpostProcessor.onLevelUnload(level);
         });
 
         LifecycleEvent.SERVER_STOPPED.register(server -> {
@@ -179,6 +181,7 @@ public final class MainRegistry {
             com.hbm_m.handler.rbmk.NeutronNodeWorld.removeAllWorlds();
             com.hbm_m.handler.neutron.NeutronNodeWorld.removeAllWorlds();
             com.hbm_m.worldgen.StructureConnectionFixProcessor.onServerStop();
+            com.hbm_m.worldgen.ReconOutpostProcessor.onServerStop();
             nukeTestReset();
         });
     }
@@ -230,6 +233,7 @@ public final class MainRegistry {
     }
 
     private static void commonSetup() {
+        com.hbm_m.compat.sbw.SbwCompat.registerContainer();
         // Panel slabs reference each other, so the pairing runs once after registration.
         com.hbm_m.block.ModBlocks.linkSlabPairs();
         com.hbm_m.handler.HTTPHandler.loadStats();

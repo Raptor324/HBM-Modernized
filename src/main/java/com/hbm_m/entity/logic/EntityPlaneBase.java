@@ -95,6 +95,10 @@ public abstract class EntityPlaneBase extends Entity {
 
     @Override
     public void tick() {
+        if (!level().isClientSide && level().dimension() != Level.OVERWORLD) {
+            this.discard();
+            return;
+        }
 
         if (!level().isClientSide) {
             this.entityData.set(HEALTH, health);

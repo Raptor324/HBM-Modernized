@@ -626,12 +626,21 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> STEAM_CONDENSER = registerBlock("steam_condenser",
             () -> new MachineSteamCondenserBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(3.0f, 4.0f).sound(SoundType.METAL)));
 
-    public static final RegistrySupplier<Block> UNIVERSAL_MACHINE_PART = registerBlockWithoutItem("universal_machine_part",
+    public static final RegistrySupplier<Block> UNIVERSAL_MACHINE_PART = registerPart("universal_machine_part", 5F);
+    public static final RegistrySupplier<Block> DOOR_PART_5 = registerPart("door_part_5", 5F);
+    public static final RegistrySupplier<Block> DOOR_PART_10 = registerPart("door_part_10", 10F);
+    public static final RegistrySupplier<Block> DOOR_PART_20 = registerPart("door_part_20", 20F);
+    public static final java.util.List<RegistrySupplier<Block>> DOOR_PARTS =
+            java.util.List.of(DOOR_PART_5, DOOR_PART_10, DOOR_PART_20);
+
+    private static RegistrySupplier<Block> registerPart(String name, float hardness) {
+        return registerBlockWithoutItem(name,
             //? if < 1.21.1 {
-            () -> new UniversalMachinePartBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0f).noOcclusion().isSuffocating((state, world, pos) -> false).noParticlesOnBreak()));
+            () -> new UniversalMachinePartBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(hardness).noOcclusion().isSuffocating((state, world, pos) -> false).noParticlesOnBreak()));
             //?} else {
-            /*() -> new UniversalMachinePartBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0f).noOcclusion().isSuffocating((state, world, pos) -> false)));
+            /*() -> new UniversalMachinePartBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(hardness).noOcclusion().isSuffocating((state, world, pos) -> false)));
             *///?}
+    }
 
 	public static final RegistrySupplier<Block> FLUID_TANK = registerBlockWithoutItem("fluid_tank",
             () -> new MachineFluidTankBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(4.0f).requiresCorrectToolForDrops().noOcclusion().isSuffocating((state, world, pos) -> false)));
@@ -751,7 +760,7 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .requiresCorrectToolForDrops()
                             .noOcclusion()
-                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 1000.0F).sound(SoundType.STONE),
+                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 600.0F).sound(SoundType.STONE),
                     "large_vehicle_door"
             ));
 
@@ -770,7 +779,7 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .requiresCorrectToolForDrops()
                             .noOcclusion()
-                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 1000.0F).sound(SoundType.STONE)));
+                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 600.0F).sound(SoundType.STONE)));
 
     public static final RegistrySupplier<Block> FIRE_DOOR = registerBlockWithoutItem("fire_door",
             com.hbm_m.util.CompletionStatus.COMPLETE,
@@ -778,7 +787,7 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .requiresCorrectToolForDrops()
                             .noOcclusion()
-                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 1000.0F).sound(SoundType.STONE),
+                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 600.0F).sound(SoundType.STONE),
                     "fire_door"
             ));
 
@@ -788,7 +797,7 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .requiresCorrectToolForDrops()
                             .noOcclusion()
-                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 750.0F).sound(SoundType.STONE),
+                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 450.0F).sound(SoundType.STONE),
                     "sliding_blast_door"
             ));
 
@@ -807,7 +816,7 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .requiresCorrectToolForDrops()
                             .noOcclusion()
-                            .isViewBlocking((state, level, pos) -> false).strength(20.0F, 2000.0F).sound(SoundType.STONE),
+                            .isViewBlocking((state, level, pos) -> false).strength(20.0F, 1200.0F).sound(SoundType.STONE),
                     "secure_access_door"
             ));
 
@@ -862,7 +871,7 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .requiresCorrectToolForDrops()
                             .noOcclusion()
-                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 1000.0F).sound(SoundType.STONE),
+                            .isViewBlocking((state, level, pos) -> false).strength(10.0F, 600.0F).sound(SoundType.STONE),
                     "vault_door"
             ));
 
@@ -1018,6 +1027,15 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.of()
                     .sound(SoundType.STONE)
                     .requiresCorrectToolForDrops().strength(5.0F, 6.0F)));
+
+    public static final RegistrySupplier<Block> BRDM_WRECK = registerBlock("brdm_wreck",
+            () -> new com.hbm_m.block.decorations.BrdmWreckBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(6.0F, 12.0F)
+                            .sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
 
     public static final RegistrySupplier<Block> DECO_RUSTY_STEEL = registerBlock("deco_rusty_steel",
             () -> new Block(BlockBehaviour.Properties.of()
@@ -2489,7 +2507,7 @@ public class ModBlocks {
     /** R7n: 1:1 BlastDoor. */
     public static final RegistrySupplier<Block> BLAST_DOOR = registerBlockWithoutItem("blast_door",
             com.hbm_m.util.CompletionStatus.COMPLETE,
-            () -> new com.hbm_m.block.decorations.BlastDoorBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(10.0F, 1000.0F).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.STONE), "blast_door"));
+            () -> new com.hbm_m.block.decorations.BlastDoorBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(10.0F, 600.0F).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.STONE), "blast_door"));
     // dummy_block_blast упразднён: рама blast door — universal_machine_part (см. BlastDoorBlockEntity.placeDummy).
     /** Original block_aluminium = Materialblock ALUMINUM (Registry-ID block_aluminium, siehe MaterialShape.itemId). */
     public static final RegistrySupplier<Block> BLOCK_ALUMINIUM = INGOT_BLOCKS.get(com.hbm_m.item.material.ModMaterials.ALUMINUM);
@@ -3288,7 +3306,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> SAND_URANIUM = registerBlock("sand_uranium", () -> new com.hbm_m.block.generic.BlockHazardFalling(BlockHooks.copy(Blocks.SAND)));
     /** R6d: 1:1 BlockSandbags. */
     public static final RegistrySupplier<Block> SANDBAGS = registerBlock("sandbags",
-            () -> new com.hbm_m.block.generic.R6dBlocks.Sandbags(BlockHooks.copy(Blocks.DIRT).strength(5.0F, 18.0F).sound(SoundType.STONE).noOcclusion()));
+            () -> new com.hbm_m.block.generic.R6dBlocks.Sandbags(BlockHooks.copy(Blocks.DIRT).strength(5.0F, 18.0F).sound(SoundType.STONE).noOcclusion()
+                    // Recompute connections after worldgen has placed the neighbouring structure pieces.
+                    .hasPostProcess((state, level, pos) -> true)));
     public static final RegistrySupplier<Block> SAT_DOCK = registerBlock("sat_dock", com.hbm_m.util.CompletionStatus.COMPLETE, () -> new com.hbm_m.block.machines.MachineSatDockBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.STONE)));
     // tile.sat_foeq / tile.sat_scanner deco blocks removed: in 1.7.10 they are ignoreMappings
     // legacy leftovers (MainRegistry.java:1491-1493), never usable blocks.

@@ -1,5 +1,13 @@
 package com.hbm_m.worldgen;
 
+import com.hbm_m.interfaces.IMultiblockController;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+
+import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +86,14 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
             StructureTemplate.StructureBlockInfo info1,
             StructureTemplate.StructureBlockInfo info2,
             StructurePlaceSettings settings) {
+        Block block = info2.state().getBlock();
+        if (level instanceof net.minecraft.world.level.LevelAccessor accessor
+                && (block instanceof com.hbm_m.block.generic.BlockHazard
+                        || block instanceof com.hbm_m.block.generic.BarrelYellowBlock
+                        || block instanceof com.hbm_m.block.generic.BlockHazardFalling
+                        || block instanceof com.hbm_m.block.generic.BlockOreRad)) {
+            accessor.scheduleTick(info2.pos(), block, 20);
+        }
         if (!info2.state().is(CONNECTABLES)) {
             return info2;
         }
@@ -91,6 +107,52 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         return info2;
     }
 
+    // Jigsaw supplies transformed positions but rotates states only after processors finish.
+    @Override
+    public List<StructureBlockInfo> finalizeProcessing(net.minecraft.world.level.ServerLevelAccessor level, BlockPos origin, BlockPos pivot,
+            List<StructureBlockInfo> original, List<StructureBlockInfo> placed, StructurePlaceSettings settings) {
+        if (placed.stream().noneMatch(i -> i.state().getBlock() instanceof DoorBlock
+                || i.state().getBlock() instanceof IMultiblockController)) return placed;
+
+        Map<BlockPos, StructureBlockInfo> cells = new LinkedHashMap<>();
+        for (var info : placed) cells.put(info.pos(), info);
+        for (var info : placed) {
+            BlockState state = info.state();
+            BlockPos core = info.pos();
+            if (cells.get(core) != info) continue;
+            if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
+                BlockPos above = core.above();
+                var old = cells.get(above);
+                if (old == null || old.state().isAir() || (old.state().is(state.getBlock())
+                        && old.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER)) {
+                    cells.put(above, new StructureBlockInfo(above, state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), null));
+                }
+                continue;
+            }
+            var facingKey = HorizontalDirectionalBlock.FACING;
+            if (!(state.getBlock() instanceof IMultiblockController controller) || !state.hasProperty(facingKey)) continue;
+            var helper = controller.getStructureHelper();
+            if (helper == null) continue;
+            var facing = state.getValue(facingKey);
+            var rotation = settings.getRotation();
+            var rotated = rotation.rotate(facing);
+            if (state.rotate(rotation).getValue(facingKey) != rotated) {
+                cells.put(core, new StructureBlockInfo(core, state.setValue(facingKey, rotated), info.nbt()));
+            }
+            BlockState part = helper.createPhantomState(facing);
+            if (part.rotate(rotation).getValue(facingKey) != rotated) part = part.setValue(facingKey, rotated);
+            for (BlockPos grid : helper.getStructureMap().keySet()) {
+                BlockPos pos = helper.getRotatedPos(core, grid, rotated);
+                if (pos.equals(core)) continue;
+                var old = cells.get(pos);
+                if (old != null && !old.state().isAir()) continue;
+                CompoundTag tag = new CompoundTag();
+                tag.putLong("LocalOffset", grid.subtract(helper.getControllerOffset()).asLong());
+                cells.put(pos, new StructureBlockInfo(pos, part, tag));
+            }
+        }
+        return new ArrayList<>(cells.values());
+    }
     /** Enqueues a placed connectable block for deferred neighbor-shape connection fix on server tick. */
     public static void enqueue(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         ResourceKey<Level> dim = level instanceof net.minecraft.world.level.ServerLevelAccessor sla

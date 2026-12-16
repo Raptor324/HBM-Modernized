@@ -36,6 +36,8 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
             "com.hbm_m.mixin.client.MixinIrisRenderingPipelinePreComposite";
     private static final String IRIS_SHADOW_MIXIN =
             "com.hbm_m.mixin.client.MixinIrisShadowRenderer";
+    private static final String SBW_HUD_MIXIN =
+            "com.hbm_m.mixin.client.MixinSbwVehicleHudOverlay";
     /**
      * NeoForge-специфичные стабы: на 1.20.1 (Forge) таргет-класса
      * {@code ClientPayloadHandler} не существует, а стабы - пустые
@@ -109,6 +111,18 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         *///?}
     }
 
+    private static boolean sbwLoaded() {
+        //? if forge {
+        var loading = net.minecraftforge.fml.loading.FMLLoader.getLoadingModList();
+        return loading != null && loading.getModFileById("superbwarfare") != null;
+        //?} elif neoforge {
+        /*var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
+        return loading != null && loading.getModFileById("superbwarfare") != null;
+        *///?} else {
+        /*return false;
+        *///?}
+    }
+
     @Override
     public void onLoad(String mixinPackage) {}
 
@@ -145,6 +159,9 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         // реальном наличии мода (без него @Pseudo-цель всё равно отсутствует).
         if (IRIS_PIPELINE_MIXIN.equals(mixinClassName) || IRIS_SHADOW_MIXIN.equals(mixinClassName)) {
             return irisOrOculusLoaded();
+        }
+        if (SBW_HUD_MIXIN.equals(mixinClassName)) {
+            return sbwLoaded();
         }
         return true;
     }

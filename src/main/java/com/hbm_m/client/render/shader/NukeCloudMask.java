@@ -84,9 +84,8 @@ public final class NukeCloudMask {
     private static final int[] DRAW_BUFFERS = {GL30.GL_COLOR_ATTACHMENT0};
 
     private static VertexBuffer vbo;
-    //? if < 1.21.1 {
-    private static BufferBuilder maskBuilder;
-    //?}
+    private static final com.hbm_m.platform.RenderHooks.MeshScratch MASK_SCRATCH =
+            new com.hbm_m.platform.RenderHooks.MeshScratch();
 
     private static final FloatBuffer mvBuf = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder()).asFloatBuffer();
     private static final FloatBuffer projBuf = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -144,32 +143,19 @@ public final class NukeCloudMask {
         }
 
         // Build cloudlet geometry before touching GL state
-        //? if < 1.21.1 {
-        if (maskBuilder == null) {
-            maskBuilder = new BufferBuilder(4096);
-        }
-        maskBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        boolean drewAny = ParticleEngineNT.INSTANCE.renderNukeTorexForMask(
-                maskBuilder, camera, partialTick, splitSq, filterByDistance, renderFar);
-        if (!drewAny || maskBuilder.isCurrentBatchEmpty()) {
-            maskBuilder.endOrDiscardIfEmpty();
-            return;
-        }
-        BufferBuilder.RenderedBuffer rendered = maskBuilder.end();
-        //?} else {
-        /*com.mojang.blaze3d.vertex.ByteBufferBuilder byteBuf = new com.mojang.blaze3d.vertex.ByteBufferBuilder(4096);
-        BufferBuilder builder = new BufferBuilder(byteBuf, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder builder = MASK_SCRATCH.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR, 4096);
         boolean drewAny = ParticleEngineNT.INSTANCE.renderNukeTorexForMask(
                 builder, camera, partialTick, splitSq, filterByDistance, renderFar);
-        if (!drewAny) {
-            byteBuf.close();
+        //? if < 1.21.1 {
+        if (!drewAny || builder.isCurrentBatchEmpty()) {
+            builder.endOrDiscardIfEmpty();
             return;
         }
+        BufferBuilder.RenderedBuffer rendered = builder.end();
+        //?} else {
+        /*if (!drewAny) return;
         com.mojang.blaze3d.vertex.MeshData rendered = builder.build();
-        if (rendered == null) {
-            byteBuf.close();
-            return;
-        }
+        if (rendered == null) return;
         *///?}
 
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -275,8 +261,7 @@ public final class NukeCloudMask {
                 rendered.release();
             }
             //?} else {
-            /*rendered.close();
-            byteBuf.close();
+            /*if (!uploaded) rendered.close();
             *///?}
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFbo);
@@ -405,9 +390,7 @@ public final class NukeCloudMask {
             vbo.close();
             vbo = null;
         }
-        //? if < 1.21.1 {
-        maskBuilder = null;
-        //?}
+        MASK_SCRATCH.close();
         clearedThisFrame = false;
         maskValidThisFrame = false;
         failed = false;

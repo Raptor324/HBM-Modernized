@@ -65,8 +65,8 @@ public class BlockAllocatorGlyphidDig implements IBlockAllocator {
 
                             if (!block.isAir()) {
                                 float blockResistance = explosion.exploder != null
-                                        ? explosion.exploder.getBlockExplosionResistance(explosion.compat, world, pos, block, world.getFluidState(pos), block.getBlock().getExplosionResistance())
-                                        : block.getBlock().getExplosionResistance();
+                                        ? explosion.exploder.getBlockExplosionResistance(explosion.compat, world, pos, block, world.getFluidState(pos), com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(block))
+                                        : com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(block);
                                 if (this.maximum < blockResistance || isGlyphidSpawner(block)) {
                                     break;
                                 }

@@ -91,6 +91,10 @@ public class ModWorldGen {
             CONNECTION_FIX_PROCESSOR = PROCESSORS.register("connection_fix_processor",
             () -> () -> StructureConnectionFixProcessor.CODEC);
 
+    public static final RegistrySupplier<StructureProcessorType<ReconOutpostProcessor>>
+            RECON_OUTPOST_PROCESSOR = PROCESSORS.register("recon_outpost_processor",
+            () -> () -> ReconOutpostProcessor.CODEC);
+
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> OILCLASTER_SURROUNDED =
             FEATURES.register("oilclaster_surrounded", () -> new OilClasterSurroundedFeature(NoneFeatureConfiguration.CODEC));
 
@@ -114,6 +118,10 @@ public class ModWorldGen {
     /** 1:1 BiomeDecoratorNoMansLand: Sellafit-Flecken des Bioms No Man's Land. */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> NO_MANS_LAND_SPOTS =
             FEATURES.register("no_mans_land_spots", () -> new NoMansLandSpotsFeature(NoneFeatureConfiguration.CODEC));
+    /** Wrapper that rejects placements over water / uneven ground before delegating to a jigsaw. */
+    public static final RegistrySupplier<net.minecraft.world.level.levelgen.structure.StructureType<SafeSurfaceStructure>> SAFE_SURFACE_TYPE =
+            STRUCTURE_TYPES.register("safe_surface", SafeSurfaceStructure::structureType);
+
     /** R9: 1:1 Ereignis-Generatoren aus MainRegistry (Gneisschiefer, Erzhoehlen, Erzlagen). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> HBM_STRATA =
             FEATURES.register("hbm_strata", () -> new HbmWorldGenFeature(NoneFeatureConfiguration.CODEC, true));

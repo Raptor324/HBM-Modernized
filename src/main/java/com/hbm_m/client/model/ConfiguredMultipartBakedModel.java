@@ -51,11 +51,6 @@ public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel i
 
     private final String[] cachedPartNames;
     private List<BakedQuad> cachedItemQuads;
-    private boolean itemQuadsCached;
-    /** itemSideQuads[0] = null-side, [1..6] = Direction.ordinal()+1. Кэш отфильтрованных списков. */
-    @SuppressWarnings("unchecked")
-    private final List<BakedQuad>[] itemSideQuads = new List[7];
-
     public ConfiguredMultipartBakedModel(Map<String, BakedModel> parts, ItemTransforms transforms, String modelKey) {
         super(parts, transforms);
         this.modelKey = modelKey;
@@ -148,32 +143,27 @@ public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel i
     *///?}
 
     private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand) {
-        int idx = side == null ? 0 : side.ordinal() + 1;
-        List<BakedQuad> cached = itemSideQuads[idx];
-        if (cached != null) {
-            return cached;
-        }
-        if (!itemQuadsCached) {
+        // ItemRenderer requests all six sides and the unculled list. We flatten
+        // every part into the latter, so returning directional copies draws twice.
+        if (side != null) return List.of();
+        if (cachedItemQuads == null) {
             List<BakedQuad> allQuads = new ArrayList<>();
             for (String partName : getItemRenderPartNames()) {
                 BakedModel part = parts.get(partName);
                 if (part == null) continue;
+                // Item lighting already uses the vertex normals. Keep material colour
+                // without the directional world lighting baked by smooth_shade.
+                if (part instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel mesh) {
+                    part = mesh.withShading(false, mesh.useAmbientOcclusion());
+                }
                 for (Direction dir : Direction.values()) {
                     allQuads.addAll(RenderHooks.getModelQuads(part, null, dir, rand, null));
                 }
                 allQuads.addAll(RenderHooks.getModelQuads(part, null, null, rand, null));
             }
             this.cachedItemQuads = allQuads.isEmpty() ? List.of() : List.copyOf(allQuads);
-            this.itemQuadsCached = true;
         }
-        List<BakedQuad> result = cachedItemQuads;
-        if (side != null) {
-            result = cachedItemQuads.stream()
-                .filter(quad -> quad.getDirection() == side)
-                .toList();
-        }
-        itemSideQuads[idx] = result;
-        return result;
+        return cachedItemQuads;
     }
 
     //? if forge {
@@ -194,8 +184,6 @@ public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel i
     @Override
     public void clearCaches() {
         super.clearCaches();
-        this.itemQuadsCached = false;
         this.cachedItemQuads = null;
-        java.util.Arrays.fill(itemSideQuads, null);
     }
 }

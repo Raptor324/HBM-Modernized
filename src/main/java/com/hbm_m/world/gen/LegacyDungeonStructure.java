@@ -134,7 +134,8 @@ public class LegacyDungeonStructure extends Structure {
         ChunkPos chunk = ctx.chunkPos();
         Random rand = new Random(ctx.seed() ^ ((long) chunk.x * 341873128712L + (long) chunk.z * 132897987541L) ^ kind.salt);
 
-        if (rand.nextInt(freq) != 0) return Optional.empty();
+        // Spawn-Haeufigkeit wird ueber das structure_set (spacing = sqrt(freq)) gesteuert;
+        // eine zweite rand.nextInt(freq)-Pruefung wuerde die Rate auf 1/(spacing^2 * freq) druecken und /locate aufhaengen.
 
         int i = chunk.getMinBlockX();
         int j = chunk.getMinBlockZ();

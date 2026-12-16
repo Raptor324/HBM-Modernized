@@ -290,20 +290,20 @@ public class PlayerHandler {
             player.hurt(player.damageSources().magic(), ModClothConfig.get().radDamage);
         }
         if (rads > ModClothConfig.get().radBlindness) {
-            player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 220, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.BLINDNESS, 220, 0));
         }
         if (rads > ModClothConfig.get().radConfusion) {
             // Тошнота (CONFUSION): усиленный порог, как confusion 5*30 у мобов при eRad >= 400
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 150, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.CONFUSION, 150, 0));
         }
         if (rads > ModClothConfig.get().radWater) {
-            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 220, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.WEAKNESS, 220, 2));
         }
         if (rads > ModClothConfig.get().radSickness) {
             // radSickness = порог тошноты (CONFUSION в MC); hunger/poison — доп. симптомы
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 220, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.POISON, 220, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.HUNGER, 220, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.POISON, 220, 0));
         }
     }
     

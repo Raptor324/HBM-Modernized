@@ -30,6 +30,8 @@ import com.hbm_m.world.gen.nbt.selector.BiomeBlockSelector;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -433,8 +435,7 @@ public class NBTStructure {
      * {@code universal_machine_part}. Hier werden die Teile nach der HBM-Schablone des Steuerblocks
      * ({@link MultiblockStructureHelper}) gesetzt: jedes Teil bekommt {@code facing} und den drehungsunabhaengigen
      * {@code LocalOffset}; Steuerblock-Position, Rolle und Seiten setzt das Teil beim ersten Tick selbst
-     * ({@code relinkOrphanedPartDeterministic}). Nur Steuerbloecke, an denen die Struktur schon Teile hat, werden
-     * erweitert (alte Strukturen ohne {@code universal_machine_part} bleiben unveraendert). Uebrige Teile ohne
+     * ({@code relinkOrphanedPartDeterministic}). Auch Kerne ohne Dummy-Bloecke werden erweitert. Uebrige Teile ohne
      * Steuerblock werden Luft.
      */
     private void normalizeDoors() {
@@ -443,25 +444,17 @@ public class NBTStructure {
                 for (int z = 0; z < sizeZ; z++) {
                     StructBlockState low = blockArray[x][y][z];
                     StructBlockState up = blockArray[x][y + 1][z];
-                    if (low == null || up == null || low.definition == null || up.definition == null) continue;
-                    if (!(low.definition.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) continue;
-                    if (!up.definition.is(low.definition.getBlock())) continue;
-                    var Half = net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
-                    if (low.definition.getValue(net.minecraft.world.level.block.DoorBlock.HALF) != Half
-                            || up.definition.getValue(net.minecraft.world.level.block.DoorBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
-                        continue;
+                    if (low == null || !(low.definition.getBlock() instanceof DoorBlock)) continue;
+                    if (low.definition.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;
+                    BlockState lower = low.definition;
+                    if (up != null && !up.definition.isAir()) {
+                        if (!up.definition.is(lower.getBlock())) continue;
+                        if (up.definition.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+                            lower = lower.setValue(DoorBlock.HINGE, up.definition.getValue(DoorBlock.HINGE));
+                        }
                     }
-                    var facing = low.definition.getValue(net.minecraft.world.level.block.DoorBlock.FACING);
-                    var open = low.definition.getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
-                    var powered = low.definition.getValue(net.minecraft.world.level.block.DoorBlock.POWERED);
-                    var hinge = up.definition.getValue(net.minecraft.world.level.block.DoorBlock.HINGE);
-                    blockArray[x][y][z] = new StructBlockState(
-                            low.definition.setValue(net.minecraft.world.level.block.DoorBlock.HINGE, hinge));
-                    blockArray[x][y + 1][z] = new StructBlockState(
-                            up.definition
-                                    .setValue(net.minecraft.world.level.block.DoorBlock.FACING, facing)
-                                    .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, open)
-                                    .setValue(net.minecraft.world.level.block.DoorBlock.POWERED, powered));
+                    blockArray[x][y][z] = new StructBlockState(lower);
+                    blockArray[x][y + 1][z] = new StructBlockState(lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
                 }
             }
         }
@@ -469,13 +462,6 @@ public class NBTStructure {
 
     private void expandMultiblocks() {
         mbControllers = mbParts = mbAdded = mbDropped = mbBlocked = 0;
-        boolean any = false;
-        for (int x = 0; x < sizeX && !any; x++)
-            for (int y = 0; y < sizeY && !any; y++)
-                for (int z = 0; z < sizeZ && !any; z++)
-                    if (isPart(blockArray[x][y][z])) any = true;
-        if (!any) return;
-
         boolean[][][] claimed = new boolean[sizeX][sizeY][sizeZ];
         for (int x = 0; x < sizeX; x++) {
             for (int y = 0; y < sizeY; y++) {
@@ -489,14 +475,11 @@ public class NBTStructure {
                     BlockPos ctrl = new BlockPos(x, y, z);
 
                     List<BlockPos[]> cells = new ArrayList<>(); // {Strukturposition, LocalOffset}
-                    boolean hasPart = false;
                     for (BlockPos grid : helper.getStructureMap().keySet()) {
                         BlockPos p = helper.getRotatedPos(ctrl, grid, facing);
                         if (p.equals(ctrl)) continue;
                         cells.add(new BlockPos[] { p, grid.subtract(helper.getControllerOffset()) });
-                        if (inside(p) && isPart(blockArray[p.getX()][p.getY()][p.getZ()])) hasPart = true;
                     }
-                    if (!hasPart) continue;
                     mbControllers++;
 
                     BlockState phantom = helper.createPhantomState(facing);
@@ -504,6 +487,7 @@ public class NBTStructure {
                         BlockPos p = cell[0];
                         if (!inside(p)) { mbBlocked++; continue; }
                         StructBlockState old = blockArray[p.getX()][p.getY()][p.getZ()];
+                        if (claimed[p.getX()][p.getY()][p.getZ()]) { mbBlocked++; continue; }
                         if (old != null && !old.definition.isAir() && !isPart(old)) { mbBlocked++; continue; }
                         if (!isPart(old)) mbAdded++;
                         StructBlockState part = new StructBlockState(phantom);

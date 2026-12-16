@@ -72,6 +72,16 @@ public class AirstrikeItem extends Item implements ITooltipProvider {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (level.dimension() != Level.OVERWORLD) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(
+                        Component.translatable("message.hbm_m.airstrike.overworld_only")
+                                .withStyle(ChatFormatting.RED),
+                        true
+                );
+            }
+            return InteractionResultHolder.fail(stack);
+        }
         if (!level.isClientSide) {
             BlockHitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
             BlockPos targetPos = hitResult.getBlockPos();

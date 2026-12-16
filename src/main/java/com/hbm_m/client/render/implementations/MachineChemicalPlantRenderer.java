@@ -264,14 +264,6 @@ public final class MachineChemicalPlantRenderer {
         ResourceLocation.fromNamespaceAndPath("hbm_m", "block/machine/chemical_plant_fluid");
 
     /**
-     * Isolated immediate BufferSource for the fluid. One endBatch() per frame --
-     * NOT the shared mc.renderBuffers().bufferSource(): endBatch(translucent) on the
-     * shared one would prematurely flush someone else's pending translucent geometry.
-     */
-    private static final MultiBufferSource.BufferSource FLUID_BUFFER_SOURCE =
-            RenderHooks.immediateBufferSource(262144);
-
-    /**
      * Draws the fluid accumulated during the frame. Called from
      * {@code InstancedRenderFrame.presentAfterBlockEntities} after closePersistentIfActive
      * and the instanced flush. depthMask(false) -- the fluid does not write depth (like
@@ -288,10 +280,10 @@ public final class MachineChemicalPlantRenderer {
                     poseStack.pushPose();
                     poseStack.last().pose().set(e.pose);
                     drawChemplantFluidBaked(e.model, e.state, e.anim, poseStack,
-                            FLUID_BUFFER_SOURCE, e.packedLight, e.packedOverlay, e.visual);
+                            RenderHooks.PrivateBuffer.CHEMPLANT_FLUID.get(), e.packedLight, e.packedOverlay, e.visual);
                     poseStack.popPose();
                 }
-                FLUID_BUFFER_SOURCE.endBatch();
+                RenderHooks.PrivateBuffer.CHEMPLANT_FLUID.get().endBatch();
             } finally {
                 RenderSystem.depthMask(depthMaskWas);
             }

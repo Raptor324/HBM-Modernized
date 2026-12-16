@@ -123,6 +123,7 @@ final class ProfilerFrameState {
     }
 
     // Wall-clock & CPU timings (microseconds)
+    boolean hasPrevFrame;
     long dtUs, inRenderUs, outsideRenderUs, clientTickUs;
     int ticksRun;
     long shadowTotalUs, shadowCollectUs, shadowFlushTotalUs;
@@ -165,6 +166,7 @@ final class ProfilerFrameState {
     List<Map<String, Object>> gpuResolved;
 
     void reset() {
+        hasPrevFrame = false;
         dtUs = inRenderUs = outsideRenderUs = 0L;
         // Note: clientTickUs & ticksRun are drained/reset at frame emit so ticks between frames attach to the next frame
         shadowTotalUs = shadowCollectUs = shadowFlushTotalUs = 0L;
@@ -203,9 +205,17 @@ final class ProfilerFrameState {
         unaccountedRenderUs = Math.max(0L, inRenderUs - accounted);
 
         Map<String, Object> t = new LinkedHashMap<>(36);
-        addT(t, summary, "dtUs", dtUs, true);
+        if (hasPrevFrame) {
+            addT(t, summary, "dtUs", dtUs, true);
+        } else {
+            t.put("dtUs", dtUs);
+        }
         addT(t, summary, "inRenderUs", inRenderUs, true);
-        addT(t, summary, "outsideRenderUs", outsideRenderUs, true);
+        if (hasPrevFrame) {
+            addT(t, summary, "outsideRenderUs", outsideRenderUs, true);
+        } else {
+            t.put("outsideRenderUs", outsideRenderUs);
+        }
         addT(t, summary, "clientTickUs", clientTickUs, clientTickUs > 0);
         if (ticksRun > 0) t.put("ticksRun", ticksRun);
         addT(t, summary, "shadowTotalUs", shadowTotalUs, shadowTotalUs > 0);

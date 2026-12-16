@@ -210,6 +210,15 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     @Override
     public synchronized void setControllerPos(BlockPos pos) {
         this.controllerPos = pos;
+        if (level != null && !level.isClientSide && pos != null && level.hasChunkAt(pos)) {
+            Block owner = level.getBlockState(pos).getBlock();
+            if ((owner instanceof com.hbm_m.block.decorations.DoorBlock
+                    || owner instanceof com.hbm_m.block.machines.TransitionSealBlock)
+                    && !getBlockState().is(UniversalMachinePartBlock.doorPart(owner).getBlock())) {
+                pendingRelinkCheck = true;
+            }
+            syncDoorResistance(owner);
+        }
         setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -245,6 +254,14 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         return r == PartRole.FLUID_CONNECTOR || r == PartRole.UNIVERSAL_CONNECTOR;
     }
 
+    private void syncDoorResistance(Block controller) {
+        BlockState state = getBlockState();
+        BlockState updated = UniversalMachinePartBlock.withDoorResistance(state, controller);
+        if (updated != state && level.getBlockState(worldPosition) == state) {
+            level.setBlock(worldPosition, updated, Block.UPDATE_CLIENTS);
+        }
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, UniversalMachinePartBlockEntity be) {
         if (level.isClientSide) {
             return;
@@ -272,6 +289,28 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
                 if (!stale) {
                     BlockState ctrlState = level.getBlockState(be.controllerPos);
                     stale = !(ctrlState.getBlock() instanceof com.hbm_m.interfaces.IMultiblockController);
+                    if (!stale) {
+                        Block owner = ctrlState.getBlock();
+                        if (owner instanceof com.hbm_m.block.decorations.DoorBlock
+                                || owner instanceof com.hbm_m.block.machines.TransitionSealBlock) {
+                            BlockState target = UniversalMachinePartBlock.doorPart(owner);
+                            if (!state.is(target.getBlock())) {
+                                // Upgrade legacy parts without losing ownership, orientation or open state.
+                                CompoundTag saved = new CompoundTag();
+                                be.writeNbtData(saved, level.registryAccess());
+                                target = target.setValue(UniversalMachinePartBlock.FACING, state.getValue(UniversalMachinePartBlock.FACING))
+                                        .setValue(UniversalMachinePartBlock.PASSABLE, state.getValue(UniversalMachinePartBlock.PASSABLE));
+                                if (level.setBlock(pos, target, Block.UPDATE_CLIENTS)
+                                        && level.getBlockEntity(pos) instanceof UniversalMachinePartBlockEntity replacement) {
+                                    replacement.readNbtData(saved, level.registryAccess());
+                                    replacement.setChanged();
+                                    level.sendBlockUpdated(pos, target, target, Block.UPDATE_CLIENTS);
+                                }
+                                return;
+                            }
+                        }
+                        be.syncDoorResistance(owner);
+                    }
                 }
                 if (!stale) {
                     // Здоровая часть — самолечение завершено.

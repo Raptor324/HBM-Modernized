@@ -366,25 +366,8 @@ public abstract class DoorDecl {
     }
 
     /**
-     * Целевой хук клип-плоскостей для DAE-партов ("dae/&lt;node&gt;"): плоскости
-     * {@code {A,B,C,D}} (конвенция «+D») в ЛОКАЛЬНОЙ СК узла .dae; инверсию в локальную
-     * СК rest-геометрии выполняет резолвер (doorDaeClipPlanes: та же цепочка
-     * applyDaeRootOffset + mulPoseChain с тем же {@code time}, что у аниматора узла).
-     * <p>
-     * НЕ путать с {@link #getClippingPlanes(String, float, DoorModelSelection)}: тот
-     * матчит doPartTransform-имена ("LeftLock"), а фактическое имя DAE-парта —
-     * "dae/LeftLock" — буквальное equals НИКОГДА не совпадало, именные override'ы были
-     * недостижимы, и все DAE-узлы получали generic OBJ-слэб (sliding_blast:
-     * SLIDING_BLAST_SLAB {0,0,±1,2.5} из OBJ-анимационной математики: ход ±2.125,
-     * lock pivot 1.8125), посаженный в СК узла, где он резал видимую геометрию.
-     * Корень старой поломки задокументирован здесь; плоскости хука — по фактическим
-     * экстентам мешей .dae, БЕЗ OBJ-чисел (см. переопределение в sliding_blast_door).
-     * <p>
-     * Базовая реализация — null (клип DAE отключён: вся геометрия узла, дыр нет).
-     *
-     * @param nodeName имя узла БЕЗ префикса "dae/" (doorLeft/DoorCircleLeft/...)
-     * @param node     узел .dae (com.hbm_m.client.loader.dae.DaeNode)
-     * @param time     время анимации (сек), то же, что у аниматора узла
+     * Half-spaces (n dot p + D >= 0) in the DAE scene before block placement.
+     * The renderer transforms them into mesh space using the animated node chain.
      */
     public double[][] getDaeClippingPlanes(String nodeName, @Nullable com.hbm_m.client.loader.dae.DaeNode node,
                                            float time) {
@@ -1241,38 +1224,19 @@ public abstract class DoorDecl {
             return super.getClippingPlanes(partName, openTicks, selection);
         }
 
-        // ==================== DAE-хук: плоскости в локальной СК узла .dae ====================
-
-        /** Слэб листьев: z ∈ [-0.3, 0.3] — фактический экстент Cube_007 (DoorLeft) / Cube_016 (DoorRight). */
-        private final double[][] DAE_LEAF_SLAB = {
-                { 0, 0, 1, 0.3 }, { 0, 0, -1, 0.3 }
-        };
-        /** Слэб замков: z ∈ [-0.32, 0.32] — экстент Cube_008 (DoorCircleLeft) / Cube_017 (DoorCircleRight) z[-0.3176, 0.2827] с запасом. */
-        private final double[][] DAE_LOCK_SLAB = {
-                { 0, 0, 1, 0.32 }, { 0, 0, -1, 0.32 }
+        // In the DAE scene the leaves slide along X. The frame covers the pockets
+        // beyond the five-block opening. The window and locks move with the leaves.
+        private final double[][] daeOpening = {
+                { 1, 0, 0, 2.5 }, { -1, 0, 0, 2.5 }
         };
 
-        /**
-         * DAE-плоскости по фактическим z-экстентам узлов .dae (замер позиций мешей:
-         * DoorLeft Cube_007 x[-0.15,2.5] z[-0.3,0.3]; DoorRight Cube_016 x[-2.5,0]
-         * z[-0.3,0.3]; замки Cube_008/017 z[-0.3176,0.2827]) — НЕ OBJ-числа 2.5 /
-         * 1.8125 / 2.125, которые через старый путь decl.getClippingPlanes("dae/...")
-         * доставались всем DAE-узлам (именной override "LeftLock" недостижим для
-         * "dae/LeftLock" — буквальное equals) и резали видимую геометрию. Для
-         * вращающихся замков (DoorCircle*, transform-канал — матрица поворота) слэб
-         * в локальной СК узла срезает качающиеся из кармана части; для листьев
-         * (трансляция вдоль X) слэб по собственному z-экстенту — no-op по построению:
-         * числовая эффективность скрытия листьев «в карман» требует игровой валидации
-         * (приёмка DAE-створок на open=0/24 — вне статической проверки).
-         */
         @Override
         public double[][] getDaeClippingPlanes(String nodeName, @Nullable com.hbm_m.client.loader.dae.DaeNode node,
                                                float time) {
-            switch (nodeName) {
-                case "DoorLeft", "DoorRight" -> { return DAE_LEAF_SLAB; }
-                case "DoorCircleLeft", "DoorCircleRight" -> { return DAE_LOCK_SLAB; }
-                default -> { return null; } // DoorFrame / Window / уникализированные имена — без клипа
-            }
+            return switch (nodeName) {
+                case "DoorLeft", "DoorRight", "DoorCircleLeft", "DoorCircleRight", "Window" -> daeOpening;
+                default -> null;
+            };
         }
 
         @Override

@@ -83,13 +83,13 @@ public final class ModConsumables {
             HbmLivingProps.setBlackLung(player, Math.min(HbmLivingProps.getBlackLung(player), HbmLivingProps.maxBlackLung / 5));
             PlayerHandler.setPlayerRads(player, Math.max(0, PlayerHandler.getPlayerRads(player) - 100F));
 
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 6000, 2));
-            player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 6000, 2));
-            player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.WEAKNESS, 6000, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 6000, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.POISON, 100, 2));
 
             // Original: eigene Uebelkeit von 10 Minuten, die die kurze von oben ueberschreibt.
-            EffectHooks.addEffect(player, ModEffects.POTION_SICKNESS, 10 * 60 * 20, 0);
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(EffectHooks.of(ModEffects.POTION_SICKNESS), 10 * 60 * 20, 0));
 
             ModSounds.RADAWAY_USE.ifPresent(sound ->
                     player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -163,7 +163,7 @@ public final class ModConsumables {
         //?} elif neoforge {
         /*eff.getCures().clear();
         *///?}
-        entity.addEffect(eff);
+        com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, eff);
     }
 
     /** Original: {@code VersatileConfig.hasPotionSickness}. */

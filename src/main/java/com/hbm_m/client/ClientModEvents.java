@@ -127,6 +127,69 @@ public class ClientModEvents {
             lines.add(status.getTooltip());
         }
 
+        if (stack.is(com.hbm_m.block.ModBlocks.BRDM_WRECK.get().asItem())) {
+            lines.add(Component.translatable("tooltip.hbm_m.brdm_wreck")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        } else {
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if ("superbwarfare".equals(itemId.getNamespace())
+                    && ("container".equals(itemId.getPath()) || "small_container".equals(itemId.getPath()))) {
+                net.minecraft.nbt.CompoundTag beTag = com.hbm_m.platform.BlockEntityItemData.read(stack);
+                if (beTag != null && "hbm_m:brdm_2".equals(beTag.getString("EntityType"))) {
+                    lines.add(Component.translatable("tooltip.hbm_m.brdm2.nbc_1")
+                            .withStyle(net.minecraft.ChatFormatting.GREEN));
+                    lines.add(Component.translatable("tooltip.hbm_m.brdm2.nbc_2")
+                            .withStyle(net.minecraft.ChatFormatting.GOLD));
+                    if (beTag.contains("Entity", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                        net.minecraft.nbt.CompoundTag entityTag = beTag.getCompound("Entity");
+                        if (entityTag.contains("BrdmFuelAmount")) {
+                            int fuelAmt = entityTag.getInt("BrdmFuelAmount");
+                            String fluidId = entityTag.getString("BrdmFuelFluid");
+                            ResourceLocation rl = fluidId.isEmpty() ? null : ResourceLocation.tryParse(fluidId);
+                            net.minecraft.world.level.material.Fluid f = rl != null
+                                    ? BuiltInRegistries.FLUID.get(rl)
+                                    : net.minecraft.world.level.material.Fluids.EMPTY;
+                            if (fuelAmt > 0 && f != net.minecraft.world.level.material.Fluids.EMPTY) {
+                                Component fName = com.hbm_m.inventory.fluid.FluidType.forFluid(f).getLocalizedName();
+                                lines.add(Component.translatable("tooltip.hbm_m.brdm2.fuel", fName, fuelAmt, 16000)
+                                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+                            } else {
+                                lines.add(Component.translatable("hud.hbm_m.brdm.no_fuel")
+                                        .withStyle(net.minecraft.ChatFormatting.RED));
+                            }
+                        }
+                    }
+                    if (Screen.hasShiftDown()) {
+                        List<Component> shiftLines = java.util.List.of(
+                                Component.translatable("tooltip.hbm_m.brdm2.shift_1")
+                                        .withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC),
+                                Component.translatable("tooltip.hbm_m.brdm2.shift_2")
+                                        .withStyle(net.minecraft.ChatFormatting.DARK_GRAY),
+                                Component.translatable("tooltip.hbm_m.brdm2.shift_3")
+                                        .withStyle(net.minecraft.ChatFormatting.YELLOW),
+                                Component.empty(),
+                                Component.translatableWithFallback("info.hbm_m.mod_id", "HBM-Modernized")
+                                        .withStyle(net.minecraft.ChatFormatting.ITALIC, net.minecraft.ChatFormatting.AQUA)
+                        );
+                        int promptIdx = -1;
+                        for (int i = 0; i < lines.size(); i++) {
+                            if (lines.get(i).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                                    && "des.superbwarfare.container.info".equals(tc.getKey())) {
+                                promptIdx = i;
+                                break;
+                            }
+                        }
+                        if (promptIdx >= 0) {
+                            lines.remove(promptIdx);
+                            lines.addAll(promptIdx, shiftLines);
+                        } else {
+                            lines.addAll(Math.min(1, lines.size()), shiftLines);
+                        }
+                    }
+                }
+            }
+        }
+
         // Версионно-независимые предметные тултипы.
         if (stack.getItem() instanceof ITooltipProvider provider) {
             provider.appendHbmTooltip(stack, level, lines, flag);
@@ -223,11 +286,8 @@ public class ClientModEvents {
             com.hbm_m.client.render.world.RenderNTMSkybox.renderAfterSky(event.getPoseStack(),
                     com.hbm_m.platform.RenderHooks.getPartialTickRaw());
             com.hbm_m.client.compat.dh.DhClientState.onAfterSky();
-            // Захват чистой ванильной проекции кадра (FOV/zoom/bob) — из неё
-            // строится проекция дальнего И ближнего NT-проходов.
-            com.hbm_m.client.compat.dh.DhClientCompat.captureVanillaProjection(
-                    com.hbm_m.platform.RenderHooks.getPartialTickRaw());
             MissileTrackClient.beginRenderFrame();
+            com.hbm_m.client.render.entity.NucleusEntityPartVbo.beginEntities();
             com.hbm_m.client.render.implementations.RebarRenderer.beginFrame();
             logShadowBerDiagnostics();
             if (profT0 != 0L) {
@@ -246,6 +306,7 @@ public class ClientModEvents {
             }
             ModClothConfig cfg = ModClothConfig.get();
             Minecraft mc = Minecraft.getInstance();
+            com.hbm_m.client.render.entity.NucleusEntityPartVbo.finishEntities();
             // Level pose basis (R_cam*bob on 1.20.1): records are built bob-stripped,
             // the bob is re-applied at draw time via FrameViewState.viewMatrix() -
             // without this the roster asserts / bake memcmp freeze records at a
@@ -256,8 +317,10 @@ public class ClientModEvents {
                     ? event.getFrustum() : null;
             boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
             long profBeforeBeT0 = prof ? System.nanoTime() : 0L;
+            // Match the live projection used by buffered BER overlays, including
+            // view bob and any shader-pack projection adjustments.
             InstancedRenderFrame.onBeforeBlockEntities(
-                    event.getProjectionMatrix(), cameraPos, frustum);
+                    com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix(), cameraPos, frustum);
             if (profBeforeBeT0 != 0L) {
                 com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainBeforeBeUs((System.nanoTime() - profBeforeBeT0) / 1000L);
             }
@@ -294,7 +357,7 @@ public class ClientModEvents {
             // - collect is gated off for that pass).
             if (!com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()) {
                 long profPresentT0 = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording() ? System.nanoTime() : 0L;
-                InstancedRenderFrame.presentAfterBlockEntities(event.getProjectionMatrix(), cameraPos);
+                InstancedRenderFrame.presentAfterBlockEntities(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix(), cameraPos);
                 if (profPresentT0 != 0L) {
                     com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainPresentTotalUs((System.nanoTime() - profPresentT0) / 1000L);
                 }
@@ -446,6 +509,132 @@ public class ClientModEvents {
     public static void onClientLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel) {
             com.hbm_m.client.render.NucleusDispatcherBypass.clearPresence();
+        }
+    }
+    *///?}
+
+    private static boolean brdmPlayerScaled = false;
+
+    private static boolean isWearingPowerArmor(net.minecraft.world.entity.player.Player player) {
+        for (net.minecraft.world.item.ItemStack stack : player.getArmorSlots()) {
+            if (!stack.isEmpty() && stack.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void applyBrdmPlayerPose(net.minecraft.world.entity.player.Player player,
+                                            com.mojang.blaze3d.vertex.PoseStack ps,
+                                            float partialTicks) {
+        net.minecraft.world.entity.Entity vehicle = player.getVehicle();
+        double offX = 0.0D;
+        double offZ = 0.0D;
+        boolean powerArmor = isWearingPowerArmor(player);
+        float scale = 0.78F;
+        double liftY = 0.24D;
+        if (vehicle != null) {
+            double dx = vehicle.getX() - player.getX();
+            double dz = vehicle.getZ() - player.getZ();
+            float rad = (float) Math.toRadians(vehicle.getYRot());
+            double fwdX = -Math.sin(rad);
+            double fwdZ = Math.cos(rad);
+            double rightX = Math.cos(rad);
+            double rightZ = Math.sin(rad);
+            double sideSign = Math.signum(dx * rightX + dz * rightZ);
+            double inward = powerArmor ? 0.14D : 0.12D;
+            double back = powerArmor ? 0.20D : 0.22D;
+            offX = rightX * sideSign * inward - fwdX * back;
+            offZ = rightZ * sideSign * inward - fwdZ * back;
+        }
+        ps.pushPose();
+        if (vehicle != null) {
+            com.hbm_m.compat.sbw.SbwCompat.applyBrdmPassengerPoseTransform(vehicle, player, partialTicks, ps);
+        }
+        ps.translate(offX, liftY, offZ);
+        ps.scale(scale, scale, scale);
+        brdmPlayerScaled = true;
+    }
+
+    private static boolean isSbwVehicleSightOverlay(ResourceLocation id) {
+        if (id == null || !"superbwarfare".equals(id.getNamespace())) {
+            return false;
+        }
+        String path = id.getPath();
+        return path.endsWith("vehicle_crosshair")
+                || path.endsWith("vehicle_main_weapon_hud");
+    }
+
+    //? if forge {
+    @SubscribeEvent
+    public static void onRenderPlayerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
+        if (!event.isCanceled() && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())) {
+            applyBrdmPlayerPose(event.getEntity(), event.getPoseStack(), event.getPartialTick());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderPlayerPost(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {
+        if (brdmPlayerScaled) {
+            event.getPoseStack().popPose();
+            brdmPlayerScaled = false;
+        }
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void onRenderGuiOverlayHotbar(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || !com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(mc.player)
+                || com.hbm_m.client.compat.sbw.Brdm2ClientHelper.isLocalAimActive()) {
+            return;
+        }
+        if (event.getOverlay() == net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.type()) {
+            event.setCanceled(false);
+        } else if (isSbwVehicleSightOverlay(event.getOverlay().id())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onComputeCameraAngles(
+            //? if forge {
+            net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event
+            //?} elif neoforge {
+            /*net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles event
+            *///?}
+    ) {
+        float roll = com.hbm_m.compat.sbw.SbwCompat.getBrdmCameraRoll((float) event.getPartialTick());
+        if (Math.abs(roll) > 0.001F) {
+            event.setRoll(event.getRoll() + roll);
+        }
+    }
+    //?} elif neoforge {
+    /*@SubscribeEvent
+    public static void onRenderPlayerPre(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
+        if (!event.isCanceled() && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())) {
+            applyBrdmPlayerPose(event.getEntity(), event.getPoseStack(), event.getPartialTick());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderPlayerPost(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post event) {
+        if (brdmPlayerScaled) {
+            event.getPoseStack().popPose();
+            brdmPlayerScaled = false;
+        }
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void onRenderGuiLayerHotbar(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || !com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(mc.player)
+                || com.hbm_m.client.compat.sbw.Brdm2ClientHelper.isLocalAimActive()) {
+            return;
+        }
+        if (event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR)) {
+            event.setCanceled(false);
+        } else if (isSbwVehicleSightOverlay(event.getName())) {
+            event.setCanceled(true);
         }
     }
     *///?}

@@ -62,6 +62,7 @@ public class StructureLootProcessor extends StructureProcessor {
 
     private static final ResourceLocation DESH_TABLE = rl("crates/desh_crate");
     private static final ResourceLocation TUNGSTEN_TABLE = rl("crates/tungsten_crate");
+    private static final ResourceLocation FILING_CABINET_TABLE = rl("crates/filing_cabinet");
 
     private static ResourceLocation rl(String path) {
         return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, path);
@@ -110,6 +111,9 @@ public class StructureLootProcessor extends StructureProcessor {
         }
         if (block == ModBlocks.CRATE_TUNGSTEN.get()) {
             return TUNGSTEN_TABLE;
+        }
+        if (block instanceof com.hbm_m.block.decorations.FileCabinetBlock) {
+            return FILING_CABINET_TABLE;
         }
         return null;
     }

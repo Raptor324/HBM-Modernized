@@ -129,6 +129,7 @@ public class ModPacketHandler {
     public static final ResourceLocation RADIO_TORCH_CONTROL    = id("radio_torch_control");
     public static final ResourceLocation NBT_CONTROL            = id("nbt_control");
     public static final ResourceLocation ITEM_BOBMAZON          = id("item_bobmazon");
+    public static final ResourceLocation BRDM2_TURRET_CONTROL   = id("brdm2_turret_control");
 
 
     // ══════════════════════════ Регистрация ═══════════════════════════════════
@@ -497,6 +498,10 @@ public class ModPacketHandler {
         registerC2S(ITEM_BOBMAZON,
                 ItemBobmazonPacket::decode,
                 ItemBobmazonPacket::handle);
+
+        registerC2S(BRDM2_TURRET_CONTROL,
+                Brdm2TurretControlPacket::decode,
+                Brdm2TurretControlPacket::handle);
     }
 
     // ══════════════════════ Вспомогательные методы ════════════════════════════
