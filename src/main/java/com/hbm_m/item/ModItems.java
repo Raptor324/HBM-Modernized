@@ -1871,6 +1871,27 @@ public class ModItems {
     /** Ka-52 Kampfhubschrauber, platziert die Entity. */
     public static final RegistrySupplier<Item> KA52 = ITEMS.register("ka52",
             () -> new com.hbm_m.item.tool.ItemKa52(new Item.Properties().stacksTo(1)));
+
+    // Fahrzeuge
+    public static final RegistrySupplier<Item> AH64 = ITEMS.register("ah64",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.AH64.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> SU47 = ITEMS.register("su47",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.SU47.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> LEOPARD_2A8 = ITEMS.register("leopard2a8",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.LEOPARD_2A8.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> NASAMS3_RADAR = ITEMS.register("nasams3_radar",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.NASAMS3_RADAR.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> NASAMS3_LAUNCHER = ITEMS.register("nasams3_launcher",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.NASAMS3_LAUNCHER.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> DESERT_DEFENDER = ITEMS.register("desert_defender",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.DESERT_DEFENDER.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> MOBILE_RADAR_COMMAND_VEHICLE = ITEMS.register("mobile_radar_command_vehicle",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.MOBILE_RADAR_COMMAND_VEHICLE.get(), new Item.Properties().stacksTo(1)));
+
+    /** AIM-120: fuer NASAMS-3-Werfer, Radar-Kommandofahrzeug und Su-47. */
+    public static final RegistrySupplier<Item> MISSILE_AMRAAM = ITEMS.register("missile_amraam",
+            () -> new MissileItem(MissileItem.MissileFormFactor.AMRAAM, MissileItem.MissileTier.TIER1));
+
     public static final RegistrySupplier<Item> MISSILE_SHUTTLE = ITEMS.register("missile_shuttle",
             () -> new MissileItem(MissileItem.MissileFormFactor.OTHER, MissileItem.MissileTier.TIER3,
                     MissileItem.MissileFuel.KEROSENE_PEROXIDE));

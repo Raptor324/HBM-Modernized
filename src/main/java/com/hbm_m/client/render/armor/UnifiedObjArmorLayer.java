@@ -101,6 +101,9 @@ public class UnifiedObjArmorLayer<T extends LivingEntity, M extends HumanoidMode
         if (bone.zRot != 0.0F || bone.yRot != 0.0F || bone.xRot != 0.0F) {
             poseStack.mulPose(new Quaternionf().rotationZYX(bone.zRot, bone.yRot, bone.xRot));
         }
+        //? if >=26.1 {
+        /*poseStack.scale(bone.xScale, bone.yScale, bone.zScale); // Babys: LegacyLivingLayer setzt die Groesse am Modellteil
+        *///?}
         poseStack.translate(-binding.bone().restX * PX, -binding.bone().restY * PX, -binding.bone().restZ * PX);
 
         if (binding.offsetX() != 0.0F || binding.offsetY() != 0.0F || binding.offsetZ() != 0.0F) {

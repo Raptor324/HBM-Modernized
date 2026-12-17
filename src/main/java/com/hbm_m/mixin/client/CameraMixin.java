@@ -23,11 +23,17 @@ public abstract class CameraMixin {
     //? if < 1.21.1 {
     @ModifyArg(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(D)D"), require = 0)
     private double hbm_m$helicopterDistance(double distance) {
+        if (this.entity != null && this.entity.getVehicle() instanceof com.hbm_m.entity.vehicle.VehicleEntity vehicle) {
+            return vehicle.cameraDistance();
+        }
         return this.entity != null && (this.entity.getVehicle() instanceof EntityKa52 || this.entity.getVehicle() instanceof com.hbm_m.entity.logic.EntityPantsir) ? com.hbm_m.client.Ka52Client.cameraDistance() : distance;
     }
     //?} else {
     /*@ModifyArg(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"), require = 0)
     private float hbm_m$helicopterDistance(float distance) {
+        if (this.entity != null && this.entity.getVehicle() instanceof com.hbm_m.entity.vehicle.VehicleEntity vehicle) {
+            return vehicle.cameraDistance();
+        }
         return this.entity != null && (this.entity.getVehicle() instanceof EntityKa52 || this.entity.getVehicle() instanceof com.hbm_m.entity.logic.EntityPantsir) ? com.hbm_m.client.Ka52Client.cameraDistance() : distance;
     }
     *///?}

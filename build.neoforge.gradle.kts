@@ -267,6 +267,10 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/client/compat/itemtransformhelper/**",
 	// Jade für 26.x hat eine neue Plugin-API (FluidView/registerFluidStorage/usePickedResult) -> später portieren.
 	"com/hbm_m/compat/jade/**",
+	// Roh-OpenGL-Pässe auf entfernten APIs (VertexBuffer, EntityRenderDispatcher#render) -> platform/legacy RawGlStubs26.
+	"com/hbm_m/client/render/shader/RawThermalVision.java",
+	"com/hbm_m/client/render/shader/HeadlampMobLayer.java",
+	"com/hbm_m/client/render/shader/NukeCloudMask.java",
 )
 val isMc26 = stonecutter.eval(stonecutter.current.version, ">=26.1")
 

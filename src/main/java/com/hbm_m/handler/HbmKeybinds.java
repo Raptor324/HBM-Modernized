@@ -123,7 +123,8 @@ public final class HbmKeybinds {
     private static boolean pilotKey(KeyMapping key) {
         Player player = Minecraft.getInstance().player;
         return player != null && (player.getVehicle() instanceof com.hbm_m.entity.logic.EntityKa52
-                || player.getVehicle() instanceof com.hbm_m.entity.logic.EntityPantsir) && key.isDown();
+                || player.getVehicle() instanceof com.hbm_m.entity.logic.EntityPantsir
+                || player.getVehicle() instanceof com.hbm_m.entity.vehicle.VehicleEntity) && key.isDown();
     }
 
     /**

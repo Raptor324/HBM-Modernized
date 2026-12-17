@@ -9,6 +9,42 @@
       "resource": "hbm_m:models/machines/pantsir_s1"
     },
     {
+      "type": "single",
+      "resource": "hbm_m:models/machines/ah64"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/su47"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/leopard2a8"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/nasams3_radar"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/nasams3_launcher"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/desert_defender"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/mobile_radar_command_vehicle"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/topol_chassis"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/topol_parts"
+    },
+    {
       "type": "directory",
       "source": "block/fluids",
       "prefix": "block/fluids/"

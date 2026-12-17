@@ -4822,6 +4822,14 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.TOPOL_LAUNCH_PAD.get()));
         add.accept(new ItemStack(ModItems.PANTSIR_S1.get()));
         add.accept(new ItemStack(ModItems.KA52.get()));
+        add.accept(new ItemStack(ModItems.AH64.get()));
+        add.accept(new ItemStack(ModItems.SU47.get()));
+        add.accept(new ItemStack(ModItems.LEOPARD_2A8.get()));
+        add.accept(new ItemStack(ModItems.NASAMS3_RADAR.get()));
+        add.accept(new ItemStack(ModItems.NASAMS3_LAUNCHER.get()));
+        add.accept(new ItemStack(ModItems.DESERT_DEFENDER.get()));
+        add.accept(new ItemStack(ModItems.MOBILE_RADAR_COMMAND_VEHICLE.get()));
+        add.accept(new ItemStack(ModItems.MISSILE_AMRAAM.get()));
         add.accept(new ItemStack(ModItems.MISSILE_9M723.get()));
         add.accept(new ItemStack(ModItems.MISSILE_9M723_BUSTER.get()));
         add.accept(new ItemStack(ModItems.MISSILE_TOPOL.get()));

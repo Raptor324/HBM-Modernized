@@ -457,6 +457,10 @@ public class ModMenuTypes {
     public static final RegistrySupplier<MenuType<LaunchPadLargeMenu>> LAUNCH_PAD_LARGE_MENU =
             MENUS.register("launch_pad_large_menu", () -> MenuRegistry.ofExtended(LaunchPadLargeMenu::new));
 
+    /** Tank und Munition aller Fahrzeuge. */
+    public static final RegistrySupplier<MenuType<VehicleMenu>> VEHICLE_MENU =
+            MENUS.register("vehicle_menu", () -> MenuRegistry.ofExtended(VehicleMenu::new));
+
     public static final RegistrySupplier<MenuType<LaunchPadRustedMenu>> LAUNCH_PAD_RUSTED_MENU =
             MENUS.register("launch_pad_rusted_menu", () -> MenuRegistry.ofExtended(LaunchPadRustedMenu::new));
 

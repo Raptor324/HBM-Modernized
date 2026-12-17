@@ -1553,6 +1553,30 @@ stonecutter parameters {
 		replace("""\bdev\.architectury\.impl\.NetworkAggregator\.S2C_TYPE\.containsKey\(""", """com.hbm_m.platform.legacy.RawNetwork.hasType(""", """\bcom\.hbm_m\.platform\.legacy\.RawNetwork\.hasType\(""", """dev.architectury.impl.NetworkAggregator.S2C_TYPE.containsKey(""")
 		replace("""\breturn NetworkManager\.toPacket\(NetworkManager\.Side\.S2C, id, buf\);""", """return com.hbm_m.platform.legacy.RawNetwork.toPacket(NetworkManager.Side.S2C, id, buf, helper.getLevel().getServer().registryAccess());""", """\breturn com\.hbm_m\.platform\.legacy\.RawNetwork\.toPacket\(NetworkManager\.Side\.S2C, id, buf, helper\.getLevel\(\)\.getServer\(\)\.registryAccess\(\)\);""", """return NetworkManager.toPacket(NetworkManager.Side.S2C, id, buf);""")
 	}
+	// Merge von machines (Dez. 2026): Rüstungs-Layer, Helmlampe, WIAJ-Darsteller, Tests.
+	replacements.regex(is26, "!mc26_raw_gl_stubs") {
+		replace("""(?<![\w.])(?:com\.hbm_m\.client\.render\.shader\.)?(HeadlampMobLayer|NukeCloudMask|RawThermalVision)(?=\.\w+\(|::)""", """com.hbm_m.platform.legacy.client.render.RawGlStubs26.$1""", """(?!)""", """$0""")
+	}
+	replacements.regex(is26, "!mc26_machines_merge") {
+		replace("""\b(m|parentModel|getParentModel\(\))\.young\b""", """com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer.young($1)""", """(?!)""", """$0""")
+		replace("""(?<!\w)EntityRenderer<\?>""", """EntityRenderer<?, ?>""", """(?!)""", """$0""")
+		replace("""\bimport net\.minecraft\.client\.resources\.PlayerSkin;""", """import net.minecraft.world.entity.player.PlayerModelType;""", """(?!)""", """$0""")
+		replace("""(?<![\w.])PlayerSkin\.Model\b""", """PlayerModelType""", """(?!)""", """$0""")
+		replace("""\bent\.getType\(\)\.is\(""", """ent.typeHolder().is(""", """(?!)""", """$0""")
+		replace("""\bent\.getTags\(\)""", """ent.entityTags()""", """(?!)""", """$0""")
+		replace("""\bcase KEYSYM ->""", """case KEYBOARD ->""", """(?!)""", """$0""")
+		replace("""\bo\.graphicsMode\(\)\.get\(\)""", """com.hbm_m.platform.legacy.client.GraphicsStatus.current(o)""", """(?!)""", """$0""")
+		replace("""\btransform\.apply\(leftHand, ps\)""", """transform.apply(leftHand, ps.last())""", """(?!)""", """$0""")
+		replace("""\.getBlockPosition\(\)""", """.blockPosition()""", """(?!)""", """$0""")
+		replace("""\bnet\.minecraft\.util\.Mth\.lerp\(pt, pl\.oBob, pl\.bob\)""", """(pl instanceof net.minecraft.client.player.AbstractClientPlayer acp ? acp.avatarState().getInterpolatedBob(pt) : 0.0F)""", """(?!)""", """$0""")
+		replace("""\bhp\.getX\(\)""", """hp.x()""", """(?!)""", """$0""")
+		replace("""\bhp\.getY\(\)""", """hp.y()""", """(?!)""", """$0""")
+		replace("""\bhp\.getZ\(\)""", """hp.z()""", """(?!)""", """$0""")
+		replace("""\bres\.getResult\(\) == InteractionResult\.SUCCESS""", """res instanceof InteractionResult.Success""", """(?!)""", """$0""")
+		replace("""\bmc\.tell\(mc::stop\)""", """mc.schedule(mc::stop)""", """(?!)""", """$0""")
+		replace("""\bRenderType (XRAY_QUADS|DEPTH_QUADS) = RenderType\.create\(""", """RenderType $1 = create(""", """(?!)""", """$0""")
+		replace("""\? dispatcher\.getRenderer\(this\.fakeBe\) : null;""", """? (com.hbm_m.platform.legacy.client.LegacyBer<BlockEntity>) (Object) dispatcher.getRenderer (this.fakeBe) : null;""", """(?!)""", """$0""")
+	}
 	// Wärmebild-Vollshader (alte PostChain-API) -> Platzhalter in platform/legacy/client.
 	replacements.string(is26, "!mc26_thermal") {
 		replace("import com.hbm_m.powerarmor.overlay.HbmThermalHandler;", "import com.hbm_m.platform.legacy.client.HbmThermalHandler;")

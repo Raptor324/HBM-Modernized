@@ -1,71 +1,81 @@
 package com.hbm_m.client.render.implementations;
 
 import java.util.List;
-import java.util.Map;
 
+import com.hbm_m.blockentity.machines.TopolLaunchDebris;
 import com.hbm_m.blockentity.machines.TopolLaunchPadBlockEntity;
 import com.hbm_m.client.render.HbmBerBounds;
+import com.hbm_m.client.render.MeshRenderCache;
+import com.hbm_m.client.render.SingleMeshVboRenderer;
 import com.hbm_m.client.render.missile.MissileRenderData;
 import com.hbm_m.client.render.missile.MissileRenderRegistry;
+import com.hbm_m.client.render.raptorpath.ObjAtlasMesh;
+import com.hbm_m.entity.logic.EntityTopol;
 import com.hbm_m.item.missile.MissileItem;
 import com.hbm_m.lib.RefStrings;
-import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 /**
  * Renders the Topol-M launcher: stationary chassis, rotating launch canister.
  *
- * <p>Both parts use separate OBJ models and textures due to relative motion. In the model,
+ * <p>Both parts use separate OBJ models due to relative motion but share one texture. In the model,
  * the canister extends longitudinally toward +Z with its origin at the elevation hinge;
  * elevation is achieved by rotating around the X axis up to -90 degrees.
  *
- * <p>Rendered directly with model UVs rather than block atlas: vehicle texture is 1024x1024
- * and belongs in its own texture sheet.
+ * <p>Die Textur liegt im Blockatlas (atlases/blocks.json), damit das Netz mit rund 50 000 Dreiecken als
+ * VBO gezeichnet wird und nicht jedes Bild ueber die CPU laeuft.
  */
 @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class TopolLauncherRenderer implements HbmBerBounds<TopolLaunchPadBlockEntity> {
 
-    private static final String CHASSIS_OBJ = "models/machines/topol_chassis.obj";
-    private static final String CANISTER_OBJ = "models/machines/topol_canister.obj";
+    private static final ResourceLocation SPRITE = ResourceLocation.fromNamespaceAndPath(
+            RefStrings.MODID, "models/machines/topol_chassis");
+    private static final ObjAtlasMesh CHASSIS = ObjAtlasMesh.groups(
+            "models/machines/topol_chassis.obj", SPRITE, "topol_launcher_chassis", "chassis");
+    private static final ResourceLocation PARTS_SPRITE = ResourceLocation.fromNamespaceAndPath(
+            RefStrings.MODID, "models/machines/topol_parts");
+    private static final String PARTS_OBJ = "models/machines/topol_parts.obj";
 
-    /**
-     * Die Schiene oben am Behaelter liegt als eigene Gruppe in der Fahrzeugdatei, weil sie die
-     * Fahrzeugtextur nutzt. Gezeichnet wird sie aber mit dem Behaelter, sonst bleibt sie beim
-     * Aufrichten waagerecht in der Luft haengen.
-     */
-    private static final String RAIL_GROUP = "topol_rail";
+    /** Offener Behaelter samt Rohrinnerem; der Deckel ist ein eigenes Teil. */
+    private static final ObjAtlasMesh CANISTER = ObjAtlasMesh.of("topol_launcher_canister", b -> {
+        b.group("models/machines/topol_canister.obj", "canister", SPRITE);
+        b.group(PARTS_OBJ, "tube", PARTS_SPRITE);
+    });
+    private static final ObjAtlasMesh CAP = ObjAtlasMesh.of("topol_launcher_cap", b -> {
+        b.group("models/machines/topol_cap.obj", "cap", SPRITE);
+        b.group(PARTS_OBJ, "cap_inside", PARTS_SPRITE);
+    });
+    private static final ObjAtlasMesh RING_HALF = ObjAtlasMesh.groups(
+            PARTS_OBJ, PARTS_SPRITE, "topol_launcher_ring_half", "ring_half");
+    private static final ObjAtlasMesh BASE_PLATE = ObjAtlasMesh.groups(
+            PARTS_OBJ, PARTS_SPRITE, "topol_launcher_base_plate", "base_plate");
 
-    private static final ResourceLocation TEX_CHASSIS = ResourceLocation.fromNamespaceAndPath(
-            RefStrings.MODID, "textures/models/machines/topol_chassis.png");
-    private static final ResourceLocation TEX_CANISTER = ResourceLocation.fromNamespaceAndPath(
-            RefStrings.MODID, "textures/models/machines/topol_canister.png");
+    /** Mitte des Deckels: so viel liegt sie ueber der Muendung. */
+    private static final double CAP_CENTER = 0.7D;
 
-    /** Lateral offset of elevation hinge; chassis is slightly asymmetric. */
+    private static final ObjAtlasMesh WHEEL = ObjAtlasMesh.groups(
+            "models/machines/topol_chassis.obj", SPRITE, "topol_launcher_wheel", "wheel");
+    /** Mitte eines Rads: seitlich und ueber dem Boden. Im Modell liegt sie im Ursprung. */
+    private static final double WHEEL_X = 1.75D;
+    private static final double WHEEL_Y = 0.98D;
+
+    /** Lateral offset of elevation hinge. */
     private static final float PIVOT_X = (float) TopolLaunchPadBlockEntity.PIVOT_LATERAL;
-
-    /** Position of missile tail inside tube, measured from elevation hinge along canister axis. */
-    private static final float EJECT_START = 0.5F;
-
-    /**
-     * Target position of tail at end of ejection: half a block past the muzzle, exactly where
-     * the missile entity spawns.
-     */
-    private static final float EJECT_END =
-            (float) TopolLaunchPadBlockEntity.CANISTER_LENGTH + 0.5F;
 
     public TopolLauncherRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -73,11 +83,7 @@ public class TopolLauncherRenderer implements HbmBerBounds<TopolLaunchPadBlockEn
     @Override
     public void render(TopolLaunchPadBlockEntity be, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        Map<String, List<float[]>> chassis = RBMKColumnRenderer.getObj(CHASSIS_OBJ);
-        Map<String, List<float[]>> canister = RBMKColumnRenderer.getObj(CANISTER_OBJ);
-        if (chassis.isEmpty() && canister.isEmpty()) {
-            return;
-        }
+        renderDebris(be, partialTicks, poseStack, buffer, packedLight);
 
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
@@ -93,13 +99,8 @@ public class TopolLauncherRenderer implements HbmBerBounds<TopolLaunchPadBlockEn
             default -> { }
         }
 
-        VertexConsumer chassisBuffer = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX_CHASSIS));
-        Matrix4f chassisMatrix = poseStack.last().pose();
-        chassis.forEach((group, triangles) -> {
-            if (!RAIL_GROUP.equals(group)) {
-                drawTriangles(chassisBuffer, chassisMatrix, triangles, packedLight);
-            }
-        });
+        draw(CHASSIS, poseStack, packedLight, be, buffer);
+        drawWheels(poseStack, packedLight, be.getBlockPos(), buffer, 0.0F, 0.0F);
 
         poseStack.pushPose();
         // Rotation pivot lies forward of tube end; canister is shifted back accordingly beforehand.
@@ -112,17 +113,13 @@ public class TopolLauncherRenderer implements HbmBerBounds<TopolLaunchPadBlockEn
             poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F * progress));
         }
         poseStack.translate(0.0D, 0.0D, -TopolLaunchPadBlockEntity.HINGE_OFFSET);
-        drawMesh(buffer.getBuffer(RenderType.entityCutoutNoCull(TEX_CANISTER)),
-                poseStack.last().pose(), canister, packedLight);
-
-        // Die Schiene ist in Fahrzeugkoordinaten modelliert, darum zuerst zurueck auf deren Ursprung.
-        poseStack.pushPose();
-        poseStack.translate(-TopolLaunchPadBlockEntity.PIVOT_LATERAL,
-                -TopolLaunchPadBlockEntity.PIVOT_HEIGHT,
-                TopolLaunchPadBlockEntity.PIVOT_FORWARD);
-        drawTriangles(buffer.getBuffer(RenderType.entityCutoutNoCull(TEX_CHASSIS)),
-                poseStack.last().pose(), chassis.get(RAIL_GROUP), packedLight);
-        poseStack.popPose();
+        draw(CANISTER, poseStack, packedLight, be, buffer);
+        if (!be.isCapOff()) {
+            poseStack.pushPose();
+            enterTube(poseStack, TopolLaunchPadBlockEntity.CANISTER_LENGTH + CAP_CENTER);
+            draw(CAP, poseStack, packedLight, be, buffer);
+            poseStack.popPose();
+        }
 
         // Ejection: loaded missile travels along canister axis out of the tube. Rendered in canister
         // coordinate system so it follows elevation angle.
@@ -132,16 +129,46 @@ public class TopolLauncherRenderer implements HbmBerBounds<TopolLaunchPadBlockEn
         poseStack.popPose();
     }
 
+    /** Das Fahrzeug mit liegendem Behaelter, Ursprung am Boden in der Mitte, Kabine nach +Z. */
+    public static void renderVehicle(PoseStack poseStack, int light, BlockPos pos, MultiBufferSource buffer,
+                                     float steer, float spin, boolean capOff) {
+        draw(CHASSIS, poseStack, light, pos, buffer);
+        drawWheels(poseStack, light, pos, buffer, steer, spin);
+        poseStack.pushPose();
+        poseStack.translate(PIVOT_X, TopolLaunchPadBlockEntity.PIVOT_HEIGHT, -TopolLaunchPadBlockEntity.PIVOT_FORWARD);
+        draw(CANISTER, poseStack, light, pos, buffer);
+        if (!capOff) {
+            enterTube(poseStack, TopolLaunchPadBlockEntity.CANISTER_LENGTH + CAP_CENTER);
+            draw(CAP, poseStack, light, pos, buffer);
+        }
+        poseStack.popPose();
+    }
+
+    /** Ein Rad, sechzehnmal gezeichnet. Rechts steht es um 180 Grad gedreht, damit die Nabe aussen liegt. */
+    private static void drawWheels(PoseStack poseStack, int light, BlockPos pos, MultiBufferSource buffer,
+                                   float steer, float spin) {
+        for (int axle = 0; axle < EntityTopol.AXLES.length; axle++) {
+            float turn = EntityTopol.axleSteer(axle, steer);
+            for (int side = -1; side <= 1; side += 2) {
+                poseStack.pushPose();
+                poseStack.translate(side * WHEEL_X, WHEEL_Y, EntityTopol.AXLES[axle]);
+                poseStack.mulPose(Axis.YP.rotationDegrees(side > 0 ? turn : turn + 180.0F));
+                poseStack.mulPose(Axis.XP.rotationDegrees(side * spin));
+                draw(WHEEL, poseStack, light, pos, buffer);
+                poseStack.popPose();
+            }
+        }
+    }
+
     /**
-     * Renders missile during ejection sequence.
-     *
-     * <p>Travel distance scales quadratically with time: gas generator acceleration increases
-     * speed as ejection progresses. Missile remains inside tube until reaching muzzle at ~25% progress.
+     * Renders the missile until its engine ignites: in the tube, then coasting above it, with the guide rings and
+     * the base plate that have not separated yet. The motion itself is defined by
+     * {@link TopolLaunchPadBlockEntity#ejectTailOffset}, because the server ignites at the same spot.
      */
     private static void drawEjectingMissile(TopolLaunchPadBlockEntity be, float partialTicks,
                                             PoseStack poseStack, MultiBufferSource buffer, int light) {
-        float progress = be.getEjectProgress(partialTicks);
-        if (progress < 0.0F) {
+        float ticks = be.getEjectTicks(partialTicks);
+        if (ticks < 0.0F) {
             return;
         }
 
@@ -154,44 +181,88 @@ public class TopolLauncherRenderer implements HbmBerBounds<TopolLaunchPadBlockEn
             return;
         }
 
-        // Accelerated travel without excessive quadratic snapping at end of motion.
-        float eased = (float) Math.pow(progress, 1.4D);
-        float offset = Mth.lerp(eased, EJECT_START, EJECT_END);
-
         poseStack.pushPose();
-        // Offset to tube centerline: canister origin lies at its bottom edge.
-        poseStack.translate(0.0D, TopolLaunchPadBlockEntity.CANISTER_RADIUS, offset);
-        // Missile model stands upright on Y axis; in canister space axis points to +Z.
-        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+        enterTube(poseStack, TopolLaunchPadBlockEntity.ejectTailOffset(ticks));
         data.render(poseStack, light, be.getBlockPos(), buffer, be);
+
+        if (be.hasSabot()) {
+            if (be.isBasePlateAttached()) {
+                poseStack.pushPose();
+                poseStack.translate(0.0D, -0.25D, 0.0D);
+                draw(BASE_PLATE, poseStack, light, be, buffer);
+                poseStack.popPose();
+            }
+            for (int ring = 0; ring < TopolLaunchPadBlockEntity.ringCount(); ring++) {
+                if (!be.isRingAttached(ring)) {
+                    continue;
+                }
+                poseStack.pushPose();
+                poseStack.translate(0.0D, TopolLaunchPadBlockEntity.ringHeight(ring), 0.0D);
+                draw(RING_HALF, poseStack, light, be, buffer);
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+                draw(RING_HALF, poseStack, light, be, buffer);
+                poseStack.popPose();
+            }
+        }
         poseStack.popPose();
     }
 
-    /**
-     * Like {@code RBMKColumnRenderer.renderObjGroup}, but without atlas sprite: model UVs pass
-     * through unchanged, with only V inverted.
-     */
-    private static void drawMesh(VertexConsumer vc, Matrix4f matrix,
-                                 Map<String, List<float[]>> obj, int light) {
-        for (List<float[]> triangles : obj.values()) {
-            drawTriangles(vc, matrix, triangles, light);
+    /** From canister space to upright parts on the tube centerline: Y then points towards the muzzle. */
+    private static void enterTube(PoseStack poseStack, double distance) {
+        // Canister origin lies at hinge height.
+        poseStack.translate(0.0D, TopolLaunchPadBlockEntity.CANISTER_AXIS_HEIGHT, distance);
+        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+    }
+
+    /** Parts that already fell off. They move in world axes, independent of the vehicle. */
+    private static void renderDebris(TopolLaunchPadBlockEntity be, float partialTicks, PoseStack poseStack,
+                                     MultiBufferSource buffer, int packedLight) {
+        Level level = be.getLevel();
+        for (TopolLaunchDebris piece : be.getDebris()) {
+            double x = piece.x(partialTicks);
+            double y = piece.y(partialTicks);
+            double z = piece.z(partialTicks);
+            BlockPos at = be.getBlockPos().offset(Mth.floor(x), Mth.floor(y + 0.5D), Mth.floor(z));
+            int light = level == null ? packedLight : LevelRenderer.getLightColor(level, at);
+
+            poseStack.pushPose();
+            poseStack.translate(x, y, z);
+            poseStack.mulPose(new Quaternionf().rotationAxis(
+                    (float) Math.toRadians(piece.angle(partialTicks)), piece.axisX, 0.0F, piece.axisZ));
+            poseStack.mulPose(Axis.YP.rotationDegrees(piece.yaw));
+            draw(switch (piece.kind) {
+                case CAP -> CAP;
+                case RING_HALF -> RING_HALF;
+                case BASE_PLATE -> BASE_PLATE;
+            }, poseStack, light, be, buffer);
+            poseStack.popPose();
         }
     }
 
-    private static void drawTriangles(VertexConsumer vc, Matrix4f matrix, List<float[]> triangles, int light) {
-        if (triangles == null) {
+    /** The launch happens up to 65 blocks above the vehicle, often with the block itself out of view. */
+    @Override
+    public boolean shouldRenderOffScreen(TopolLaunchPadBlockEntity be) {
+        return true;
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 256;
+    }
+
+    private static void draw(ObjAtlasMesh mesh, PoseStack pose, int light, TopolLaunchPadBlockEntity be,
+                             MultiBufferSource buffer) {
+        draw(mesh, pose, light, be.getBlockPos(), buffer);
+    }
+
+    private static void draw(ObjAtlasMesh mesh, PoseStack pose, int light, BlockPos pos, MultiBufferSource buffer) {
+        List<BakedQuad> quads = mesh.quads();
+        if (quads.isEmpty()) {
             return;
         }
-        for (float[] tri : triangles) {
-            for (int pass = 0; pass < 4; pass++) {   // vierter Durchlauf doppelt den dritten
-                int base = Math.min(pass, 2) * 8;
-                RenderHooks.vertexFull(vc, matrix,
-                        tri[base], tri[base + 1], tri[base + 2],
-                        255, 255, 255, 255,
-                        tri[base + 3], 1.0F - tri[base + 4],
-                        OverlayTexture.NO_OVERLAY, light,
-                        tri[base + 5], tri[base + 6], tri[base + 7]);
-            }
+        SingleMeshVboRenderer renderer = MeshRenderCache.getOrCreateRendererFromQuadList(mesh.cacheKey(), quads);
+        if (renderer != null) {
+            renderer.render(pose, light, pos, null, buffer);
         }
     }
 }

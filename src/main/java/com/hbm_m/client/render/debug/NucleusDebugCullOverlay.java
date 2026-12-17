@@ -103,7 +103,7 @@ public final class NucleusDebugCullOverlay {
         snapshotTotalVisible = Math.max(0, readBuf.getInt(8));
         snapshotCount = count;
         for (int i = 0; i < count * RECORD_FLOATS; i++) {
-            snapshotData[i] = readBuf.getFloat(HEADER_BYTES + i * 4);
+            snapshotData[i] = readBuf.getFloat(i * 4 + HEADER_BYTES);
         }
     }
 

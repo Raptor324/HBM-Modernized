@@ -149,11 +149,21 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MISSILES.put(ModItems.MISSILE_DOOMSDAY_RUSTED.get(), ModEntities.MISSILE_DOOMSDAY_RUSTED.get());
     }
 
+    /** Rakete zu einem Raketen-Gegenstand, noch ohne Startpunkt und Ziel. Fuer Startfahrzeuge ohne Rampe. */
+    @Nullable
+    public static MissileBaseEntity createMissile(ServerLevel server, Item item) {
+        EntityType<? extends MissileBaseEntity> type = MISSILES.get(item);
+        return type == null ? null : type.create(server);
+    }
+
     @Nullable
     public static Item getLaunchItemFor(EntityType<?> entityType) {
         // Bewusst nicht in MISSILES: die 57E6 startet nur aus dem Pantsir, nicht von einer Rampe.
         if (entityType == ModEntities.MISSILE_PANTSIR.get()) {
             return ModItems.MISSILE_57E6.get();
+        }
+        if (entityType == ModEntities.MISSILE_AMRAAM.get()) {
+            return ModItems.MISSILE_AMRAAM.get();
         }
         for (Map.Entry<Item, EntityType<? extends MissileBaseEntity>> entry : MISSILES.entrySet()) {
             if (entry.getValue() == entityType) {

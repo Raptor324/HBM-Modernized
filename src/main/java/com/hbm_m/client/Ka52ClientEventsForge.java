@@ -43,6 +43,7 @@ public final class Ka52ClientEventsForge {
     public static void onHud(RenderGuiEvent.Post event) {
         Ka52Client.renderHud(event.getGuiGraphics(), event.getPartialTick());
         PantsirClient.renderHud(event.getGuiGraphics());
+        VehicleClient.renderHud(event.getGuiGraphics());
     }
 }
 //?}

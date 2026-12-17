@@ -53,7 +53,9 @@ public class GuiWorldInAJar extends Screen {
 
 	public GuiWorldInAJar(WiajScript script, String title, ItemStack icon, CanneryBase... seeAlso) {
 		super(Component.literal(title));
+		//? if < 26.1 {
 		this.font = com.hbm_m.wiaj.actor.WiajFonts.font();
+		//?}
 
 		this.jarScript = script;
 		this.icon = icon;

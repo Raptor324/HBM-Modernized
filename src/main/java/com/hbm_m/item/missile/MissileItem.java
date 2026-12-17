@@ -112,6 +112,8 @@ public class MissileItem extends Item implements ITooltipProvider {
         TOPOL(MissileFuel.JETFUEL_LOXY),
         /** 57E6 des Pantsir-S1: 3,2 Bloecke lang, zweistufig. */
         PANTSIR(MissileFuel.SOLID),
+        /** AIM-120: 3,7 Bloecke lang. */
+        AMRAAM(MissileFuel.SOLID),
         ATLAS(MissileFuel.JETFUEL_LOXY),
         OTHER(MissileFuel.KEROSENE_PEROXIDE);
 

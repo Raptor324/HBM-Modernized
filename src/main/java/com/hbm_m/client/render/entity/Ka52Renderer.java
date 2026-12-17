@@ -53,13 +53,13 @@ public class Ka52Renderer extends EntityRenderer<EntityKa52> {
     private static final ObjAtlasMesh GUN_MOUNT = mesh("gun_mount");
     private static final ObjAtlasMesh GUN_BARREL = mesh("gun_barrel");
 
-    /** Fahrwerk 1:1-Modell: Drehpunkt, Achse (Einheitsvektor) und Winkel je Gruppe, laut Titans Uebergabe. */
+    /** Fahrwerk: Drehpunkt, Achse (Einheitsvektor) und Winkel je Gruppe. */
     private static final float GEAR_NOSE_FOLD = 74.0F;
     private static final float GEAR_MAIN_FOLD = 64.8F;
     private static final float GEAR_MAIN_AX = 0.9578F;
     private static final float GEAR_MAIN_AY = 0.2062F;
     private static final float GEAR_MAIN_AZ = -0.2002F;
-    private static final double ROTOR_HUB_Y = 3.10D;
+    private static final double ROTOR_HUB_Y = 3.85D;
     /** Mehr als 0.15 kippt die Scheibe ueber 3 Grad nach hinten, dann schlagen die Blaetter ins Leitwerk. */
     private static final float ROTOR_LEAN = 0.15F;
     private static final double GUN_RECOIL = 0.18D;
@@ -113,16 +113,16 @@ public class Ka52Renderer extends EntityRenderer<EntityKa52> {
         pose.popPose();
 
         float retraction = entity.getGearRetraction();
-        gear(GEAR_NOSE, 0.0D, 1.00D, 3.84D, 1.0F, 0.0F, 0.0F, retraction * GEAR_NOSE_FOLD, pose, light, pos, buffer);
-        gear(GEAR_LEFT, 0.930D, 1.671D, -0.830D, GEAR_MAIN_AX, GEAR_MAIN_AY, GEAR_MAIN_AZ,
+        gear(GEAR_NOSE, 0.0D, 1.00D, 4.72D, 1.0F, 0.0F, 0.0F, retraction * GEAR_NOSE_FOLD, pose, light, pos, buffer);
+        gear(GEAR_LEFT, 1.15D, 1.70D, -0.85D, GEAR_MAIN_AX, GEAR_MAIN_AY, GEAR_MAIN_AZ,
                 retraction * GEAR_MAIN_FOLD, pose, light, pos, buffer);
-        gear(GEAR_RIGHT, -0.930D, 1.671D, -0.830D, GEAR_MAIN_AX, -GEAR_MAIN_AY, -GEAR_MAIN_AZ,
+        gear(GEAR_RIGHT, -1.15D, 1.70D, -0.85D, GEAR_MAIN_AX, -GEAR_MAIN_AY, -GEAR_MAIN_AZ,
                 retraction * GEAR_MAIN_FOLD, pose, light, pos, buffer);
 
         pose.pushPose();
-        pose.translate(0.0D, 0.63D, 4.33D);
+        pose.translate(0.02D, 0.85D, 5.24D);
         pose.mulPose(Axis.YP.rotationDegrees(Mth.sin((entity.tickCount + partialTick) * 0.03F) * 50.0F));
-        pose.translate(0.0D, -0.63D, -4.33D);
+        pose.translate(-0.02D, -0.85D, -5.24D);
         draw(SENSOR, pose, light, pos, buffer);
         pose.popPose();
 

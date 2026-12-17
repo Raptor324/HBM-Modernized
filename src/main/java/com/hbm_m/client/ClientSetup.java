@@ -432,7 +432,15 @@ public class ClientSetup {
         registerFluidClientExtensions(event);
     }
 
-    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+    *///?}
+
+    //? if >=26.1 {
+    /*// [26.x] Texturen und Tönung stehen im FluidModel (platform/legacy/client/render/LegacyFluidModels).
+    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {}
+    *///?}
+
+    //? if neoforge && <26.1 {
+    /*private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
             if (key != null && key.getNamespace().equals(MainRegistry.MOD_ID)) {
@@ -690,6 +698,7 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.REFINERY_MENU.get(), GUIMachineRefinery::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCH_PAD_LARGE_MENU.get(), GUILaunchPadLarge::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCH_PAD_RUSTED_MENU.get(), GUILaunchPadRusted::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.VEHICLE_MENU.get(), com.hbm_m.inventory.gui.GUIVehicle::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_FAT_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeFatMan::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_THIN_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeThinMan::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_PROTOTYPE_MENU.get(), com.hbm_m.inventory.gui.GUINukePrototype::new);
@@ -1760,7 +1769,16 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.MISSILE_9M723_BUSTER, MissileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.MISSILE_PANTSIR, MissileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.KA52, com.hbm_m.client.render.entity.Ka52Renderer::new);
+        EntityRendererRegistry.register(ModEntities.AH64, com.hbm_m.client.render.entity.Ah64Renderer::new);
+        EntityRendererRegistry.register(ModEntities.SU47, com.hbm_m.client.render.entity.Su47Renderer::new);
+        EntityRendererRegistry.register(ModEntities.LEOPARD_2A8, com.hbm_m.client.render.entity.LeopardRenderer::new);
+        EntityRendererRegistry.register(ModEntities.NASAMS3_RADAR, com.hbm_m.client.render.entity.NasamsRadarRenderer::new);
+        EntityRendererRegistry.register(ModEntities.NASAMS3_LAUNCHER, com.hbm_m.client.render.entity.NasamsLauncherRenderer::new);
+        EntityRendererRegistry.register(ModEntities.DESERT_DEFENDER, com.hbm_m.client.render.entity.DesertDefenderRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MOBILE_RADAR_COMMAND_VEHICLE, com.hbm_m.client.render.entity.RadarCommandRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MISSILE_AMRAAM, MissileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.PANTSIR, com.hbm_m.client.render.entity.PantsirRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TOPOL_M, com.hbm_m.client.render.entity.TopolRenderer::new);
         EntityRendererRegistry.register(ModEntities.MISSILE_TOPOL, MissileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHLORINE_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "chlorine"));
         EntityRendererRegistry.register(ModEntities.ORANGE_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "orange"));
