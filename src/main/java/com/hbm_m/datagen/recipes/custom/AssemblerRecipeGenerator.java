@@ -524,14 +524,6 @@ public final class AssemblerRecipeGenerator {
                 .save(writer, "su47");
 
         AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.LEOPARD_2A8.get(), 1), 700, 700)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 64)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 16)
-                .addIngredient(ModItems.MOTOR.get(), 12)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 12)
-                .save(writer, "leopard2a8");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
                         new ItemStack(ModItems.NASAMS3_RADAR.get(), 1), 300, 400)
                 .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 16)
                 .addIngredient(ModItems.MOTOR.get(), 4)

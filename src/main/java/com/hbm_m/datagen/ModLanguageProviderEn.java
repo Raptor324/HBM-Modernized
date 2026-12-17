@@ -386,9 +386,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("item.hbm_m.su47", "Su-47 Berkut");
         add("entity.hbm_m.su47", "Su-47 Berkut");
         add("entity.hbm_m.su47.controls", "W/S throttle, look to steer, A/D taxi, jump afterburner, sprint airbrake, primary gun, secondary missile");
-        add("item.hbm_m.leopard2a8", "Leopard 2A8");
-        add("entity.hbm_m.leopard2a8", "Leopard 2A8");
-        add("entity.hbm_m.leopard2a8.controls", "W/S drive, A/D turn, look to aim, primary cannon, secondary machine gun");
         add("item.hbm_m.nasams3_radar", "NASAMS-3 Radar Vehicle");
         add("entity.hbm_m.nasams3_radar", "NASAMS-3 Radar Vehicle");
         add("entity.hbm_m.nasams3_radar.controls", "W/S drive, A/D steer, secondary starts or stops the radar");

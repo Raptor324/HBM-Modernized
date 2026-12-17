@@ -976,15 +976,6 @@ public class ModEntities {
                             .updateInterval(1)
                             .build("su47"));
 
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityLeopard2>> LEOPARD_2A8 =
-            ENTITY_TYPES.register("leopard2a8",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityLeopard2>of(
-                                    com.hbm_m.entity.logic.EntityLeopard2::new, MobCategory.MISC)
-                            .sized(3.6F, 2.9F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("leopard2a8"));
-
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityNasamsRadar>> NASAMS3_RADAR =
             ENTITY_TYPES.register("nasams3_radar",
                     () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityNasamsRadar>of(

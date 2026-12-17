@@ -5,7 +5,6 @@ import java.util.List;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.logic.EntityAh64;
 import com.hbm_m.entity.logic.EntityDesertDefender;
-import com.hbm_m.entity.logic.EntityLeopard2;
 import com.hbm_m.entity.logic.EntityNasamsLauncher;
 import com.hbm_m.entity.logic.EntityNasamsRadar;
 import com.hbm_m.entity.logic.EntityRadarCommand;
@@ -55,11 +54,10 @@ public final class VehicleGameTest {
         *///?}
     }
 
-    private static <T extends VehicleEntity> T spawn(GameTestHelper helper, EntityType<T> type, double height, double aside) {
+    private static <T extends VehicleEntity> T spawn(GameTestHelper helper, BlockPos start, EntityType<T> type, double aside) {
         T vehicle = type.create(helper.getLevel());
         check(vehicle != null, "laesst sich nicht erzeugen");
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        vehicle.moveTo(pos.getX() + 0.5D + aside, pos.getY() + height, pos.getZ() + 0.5D, 0.0F, 0.0F);
+        vehicle.moveTo(start.getX() + 0.5D + aside, start.getY(), start.getZ() + 0.5D, 0.0F, 0.0F);
         vehicle.setFuel(vehicle.fuelCapacity());
         helper.getLevel().addFreshEntity(vehicle);
         return vehicle;
@@ -82,7 +80,7 @@ public final class VehicleGameTest {
     @GameTest(template = "empty3x3x3", batch = "vehicle_basics")
     public static void everyVehicleSavesAndHasARecipe(GameTestHelper helper) {
         List<EntityType<? extends VehicleEntity>> types = List.of(ModEntities.AH64.get(), ModEntities.SU47.get(),
-                ModEntities.LEOPARD_2A8.get(), ModEntities.NASAMS3_RADAR.get(), ModEntities.NASAMS3_LAUNCHER.get(),
+                ModEntities.NASAMS3_RADAR.get(), ModEntities.NASAMS3_LAUNCHER.get(),
                 ModEntities.DESERT_DEFENDER.get(), ModEntities.MOBILE_RADAR_COMMAND_VEHICLE.get());
         for (EntityType<? extends VehicleEntity> type : types) {
             ResourceLocation id = EntityType.getKey(type);
@@ -99,60 +97,17 @@ public final class VehicleGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty3x3x3", batch = "vehicle_tank", timeoutTicks = 300)
-    public static void tankDrivesTurnsAndFires(GameTestHelper helper) {
-        BlockPos track = TestTrack.lay(helper);
-        EntityLeopard2 tank = spawn(helper, ModEntities.LEOPARD_2A8.get(), 0.0D, 0.0D);
-        tank.moveTo(track.getX() + 0.5D, track.getY(), track.getZ() + 0.5D, 0.0F, 0.0F);
-        load(tank, 0, ModItems.AMMO_SHELL.get(), 4);
-        Player driver = makePlayer(helper);
-        HbmPlayerProps keys = board(helper, tank, driver);
-        Vec3 from = tank.position();
-        helper.startSequence()
-                .thenIdle(20)
-                .thenExecute(() -> keys.setKeyPressed(EnumKeybind.HELI_FORWARD, true))
-                .thenIdle(40)
-                .thenExecute(() -> {
-                    check(tank.getZ() - from.z > 3.0D, "faehrt nicht: " + tank.position().subtract(from));
-                    check(tank.getFuel() < tank.fuelCapacity(), "verbraucht nichts");
-                    keys.setKeyPressed(EnumKeybind.HELI_FORWARD, false);
-                    keys.setKeyPressed(EnumKeybind.HELI_LEFT, true);
-                })
-                .thenIdle(30)
-                .thenExecute(() -> {
-                    check(tank.getYRot() < -10.0F, "dreht nicht nach links: " + tank.getYRot());
-                    keys.setKeyPressed(EnumKeybind.HELI_LEFT, false);
-                    driver.setYRot(tank.getYRot() + 90.0F);
-                    driver.setYHeadRot(driver.getYRot());
-                    driver.setXRot(-5.0F);
-                })
-                .thenIdle(60)
-                .thenExecute(() -> {
-                    check(Math.abs(net.minecraft.util.Mth.degreesDifference(tank.getYRot() + tank.getTurretYaw(1.0F), driver.getYRot())) < 5.0F,
-                            "Turm folgt dem Blick nicht: " + tank.getTurretYaw(1.0F) + " Wanne " + tank.getYRot());
-                    keys.setKeyPressed(EnumKeybind.GUN_PRIMARY, true);
-                })
-                .thenIdle(5)
-                .thenExecute(() -> {
-                    keys.setKeyPressed(EnumKeybind.GUN_PRIMARY, false);
-                    int left = tank.getInventory().getStackInSlot(tank.firstSlot(0)).getCount();
-                    check(left == 3, "Kanone hat nicht genau einmal geschossen, Rest " + left);
-                    check(tank.getHealth() == tank.maxHealth(), "Panzer trifft sich selbst: " + tank.getHealth());
-                    tank.discard();
-                    TestTrack.clear(helper, track);
-                })
-                .thenSucceed();
-    }
-
     @GameTest(template = "empty3x3x3", batch = "vehicle_heli", timeoutTicks = 500)
     public static void apacheClimbsFliesAndShoots(GameTestHelper helper) {
-        EntityAh64 heli = spawn(helper, ModEntities.AH64.get(), 0.0D, 0.0D);
+        BlockPos start = TestTrack.lay(helper, TestTrack.HELI);
+        EntityAh64 heli = spawn(helper, start, ModEntities.AH64.get(), 0.0D);
         load(heli, 0, ModItems.AMMO_DGK.get(), 1);
         Player pilot = makePlayer(helper);
         HbmPlayerProps keys = board(helper, heli, pilot);
         Vec3 from = heli.position();
         keys.setKeyPressed(EnumKeybind.HELI_UP, true);
         helper.startSequence()
+                .thenWaitUntil(() -> TestTrack.awaitTicking(helper, start))
                 .thenWaitUntil(() -> check(heli.getY() - from.y > 15.0D, "steigt nicht: " + (heli.getY() - from.y)
                         + " Rotor " + heli.getPower()))
                 .thenExecute(() -> {
@@ -168,18 +123,21 @@ public final class VehicleGameTest {
                     check(heli.getAmmo(0) > 0 && heli.getAmmo(0) < 100, "Kanone schiesst nicht: " + heli.getAmmo(0));
                     check(heli.getHealth() == heli.maxHealth(), "nimmt beim Fliegen Schaden: " + heli.getHealth());
                     heli.discard();
+                    TestTrack.clear(helper, start);
                 })
                 .thenSucceed();
     }
 
     @GameTest(template = "empty3x3x3", batch = "vehicle_jet", timeoutTicks = 400)
     public static void berkutRollsAndKeepsFlying(GameTestHelper helper) {
-        EntitySu47 jet = spawn(helper, ModEntities.SU47.get(), 0.0D, 0.0D);
+        BlockPos start = TestTrack.lay(helper, TestTrack.JET);
+        EntitySu47 jet = spawn(helper, start, ModEntities.SU47.get(), 0.0D);
         Player pilot = makePlayer(helper);
         HbmPlayerProps keys = board(helper, jet, pilot);
         Vec3 from = jet.position();
         keys.setKeyPressed(EnumKeybind.HELI_FORWARD, true);
         helper.startSequence()
+                .thenWaitUntil(() -> TestTrack.awaitTicking(helper, start))
                 .thenIdle(40)
                 .thenExecute(() -> {
                     check(jet.getZ() - from.z > 3.0D, "rollt nicht an: " + jet.position().subtract(from));
@@ -197,6 +155,7 @@ public final class VehicleGameTest {
                     check(jet.getGearRetraction() > 0.0F, "Fahrwerk bleibt draussen");
                     check(jet.getHealth() == jet.maxHealth(), "nimmt beim Fliegen Schaden: " + jet.getHealth());
                     jet.discard();
+                    TestTrack.clear(helper, start);
                 })
                 .thenSucceed();
     }
@@ -204,26 +163,29 @@ public final class VehicleGameTest {
     /** Das Radar fuehrt den Werfer, der die anfliegende Rakete abfaengt. */
     @GameTest(template = "empty3x3x3", batch = "vehicle_nasams", timeoutTicks = 900)
     public static void nasamsInterceptsWithRadarLink(GameTestHelper helper) {
-        EntityNasamsRadar radar = spawn(helper, ModEntities.NASAMS3_RADAR.get(), 0.0D, 12.0D);
-        EntityNasamsLauncher launcher = spawn(helper, ModEntities.NASAMS3_LAUNCHER.get(), 0.0D, 0.0D);
+        BlockPos start = TestTrack.lay(helper, TestTrack.NASAMS);
+        EntityNasamsRadar radar = spawn(helper, start, ModEntities.NASAMS3_RADAR.get(), 12.0D);
+        EntityNasamsLauncher launcher = spawn(helper, start, ModEntities.NASAMS3_LAUNCHER.get(), 0.0D);
         radar.setDeployed(true);
-        intercept(helper, launcher, true, radar);
+        intercept(helper, start, launcher, true, radar);
     }
 
     /** Das Kommandofahrzeug hat Radar und Raketen an Bord. */
     @GameTest(template = "empty3x3x3", batch = "vehicle_command", timeoutTicks = 900)
     public static void radarCommandDefendsItself(GameTestHelper helper) {
-        EntityRadarCommand command = spawn(helper, ModEntities.MOBILE_RADAR_COMMAND_VEHICLE.get(), 0.0D, 0.0D);
-        intercept(helper, command, false, command);
+        BlockPos start = TestTrack.lay(helper, TestTrack.COMMAND);
+        EntityRadarCommand command = spawn(helper, start, ModEntities.MOBILE_RADAR_COMMAND_VEHICLE.get(), 0.0D);
+        intercept(helper, start, command, false, command);
     }
 
-    private static void intercept(GameTestHelper helper, SamVehicle launcher, boolean turns, VehicleEntity radar) {
+    private static void intercept(GameTestHelper helper, BlockPos start, SamVehicle launcher, boolean turns, VehicleEntity radar) {
         load(launcher, 0, ModItems.MISSILE_AMRAAM.get(), 1);
         launcher.getInventory().setStackInSlot(launcher.firstSlot(0) + 1, new ItemStack(ModItems.MISSILE_AMRAAM.get()));
         launcher.setDeployed(true);
         MissileBaseEntity[] enemy = new MissileBaseEntity[1];
         AABB sky = new AABB(launcher.blockPosition()).inflate(400.0D);
         helper.startSequence()
+                .thenWaitUntil(() -> TestTrack.awaitTicking(helper, start))
                 .thenWaitUntil(() -> check(launcher.isReady(), "wird nicht fertig aufgebaut"))
                 .thenExecute(() -> {
                     check(launcher.getFuel() > 0 && radar.getFuel() > 0, "Generator ohne Treibstoff");
@@ -248,6 +210,7 @@ public final class VehicleGameTest {
                     check(!launcher.isRemoved() && launcher.getHealth() == launcher.maxHealth(), "Werfer beschaedigt: " + launcher.getHealth());
                     radar.discard();
                     launcher.discard();
+                    TestTrack.clear(helper, start);
                 })
                 .thenSucceed();
     }
@@ -255,13 +218,15 @@ public final class VehicleGameTest {
     /** Startet nur aufgebaut und mit Ziel, und zwar aus dem stehenden Rohr. */
     @GameTest(template = "empty3x3x3", batch = "vehicle_desert", timeoutTicks = 400)
     public static void desertDefenderLaunchesAtTheDesignator(GameTestHelper helper) {
-        EntityDesertDefender truck = spawn(helper, ModEntities.DESERT_DEFENDER.get(), 0.0D, 0.0D);
+        BlockPos start = TestTrack.lay(helper, TestTrack.DESERT);
+        EntityDesertDefender truck = spawn(helper, start, ModEntities.DESERT_DEFENDER.get(), 0.0D);
         load(truck, 0, ModItems.MISSILE_9M723.get(), 1);
         Player player = makePlayer(helper);
         player.moveTo(truck.getX(), truck.getY(), truck.getZ(), 0.0F, 0.0F);
         check(!truck.launch(helper.getLevel(), player), "startet in Fahrstellung");
         truck.setDeployed(true);
         helper.startSequence()
+                .thenWaitUntil(() -> TestTrack.awaitTicking(helper, start))
                 .thenWaitUntil(() -> check(truck.isReady(), "wird nicht fertig aufgebaut"))
                 .thenExecute(() -> {
                     check(!truck.launch(helper.getLevel(), player), "startet ohne Ziel");
@@ -280,6 +245,7 @@ public final class VehicleGameTest {
                     check(!truck.getInventory().getStackInSlot(truck.firstSlot(1)).isEmpty(), "Designator verbraucht");
                     flying.get(0).discard();
                     truck.discard();
+                    TestTrack.clear(helper, start);
                 })
                 .thenSucceed();
     }

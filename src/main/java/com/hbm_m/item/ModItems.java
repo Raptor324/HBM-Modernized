@@ -1877,8 +1877,6 @@ public class ModItems {
             () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.AH64.get(), new Item.Properties().stacksTo(1)));
     public static final RegistrySupplier<Item> SU47 = ITEMS.register("su47",
             () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.SU47.get(), new Item.Properties().stacksTo(1)));
-    public static final RegistrySupplier<Item> LEOPARD_2A8 = ITEMS.register("leopard2a8",
-            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.LEOPARD_2A8.get(), new Item.Properties().stacksTo(1)));
     public static final RegistrySupplier<Item> NASAMS3_RADAR = ITEMS.register("nasams3_radar",
             () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.NASAMS3_RADAR.get(), new Item.Properties().stacksTo(1)));
     public static final RegistrySupplier<Item> NASAMS3_LAUNCHER = ITEMS.register("nasams3_launcher",

@@ -73,7 +73,7 @@ public final class TopolLaunchGameTest {
     /** Werfer wird Fahrzeug, faehrt eine Kurve, wird wieder Werfer. Rakete, Energie und Tanks muessen mitfahren. */
     @GameTest(template = "empty3x3x3", batch = "topol_drive", timeoutTicks = 500)
     public static void drivesAndKeepsItsLoad(GameTestHelper helper) {
-        BlockPos start = TestTrack.lay(helper);
+        BlockPos start = TestTrack.lay(helper, TestTrack.TOPOL_DRIVE);
         helper.getLevel().setBlock(start, ModBlocks.TOPOL_LAUNCH_PAD.get().defaultBlockState(), Block.UPDATE_ALL);
         TopolLaunchPadBlockEntity be = launcherAt(helper, start);
         supply(be);
@@ -102,6 +102,7 @@ public final class TopolLaunchGameTest {
         float yaw = vehicle.getYRot();
 
         helper.startSequence()
+                .thenWaitUntil(() -> TestTrack.awaitTicking(helper, start))
                 .thenIdle(10)
                 .thenExecute(() -> {
                     tanked[0] = vehicle.getFuel();
@@ -152,7 +153,7 @@ public final class TopolLaunchGameTest {
             check(step >= 0.0D && step < 1.05D, "Sprung im Auswurf bei Tick " + t + ": " + step);
         }
 
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos pos = TestTrack.lay(helper, TestTrack.TOPOL_LAUNCH);
         helper.getLevel().setBlock(pos, ModBlocks.TOPOL_LAUNCH_PAD.get().defaultBlockState(), Block.UPDATE_ALL);
         check(helper.getLevel().getBlockEntity(pos) instanceof TopolLaunchPadBlockEntity, "keine Werfer-Blockentitaet");
         TopolLaunchPadBlockEntity be = (TopolLaunchPadBlockEntity) helper.getLevel().getBlockEntity(pos);
@@ -162,6 +163,7 @@ public final class TopolLaunchGameTest {
                 + TopolLaunchPadBlockEntity.ejectTailOffset(TopolLaunchPadBlockEntity.EJECT_TICKS);
 
         helper.startSequence()
+                .thenWaitUntil(() -> TestTrack.awaitTicking(helper, pos))
                 .thenWaitUntil(() -> check(be.launchToCoordinate(pos.getX() + 2000, pos.getZ()), "Start nicht angenommen: gueltig=" + be.isMissileValid()
                         + " treibstoff=" + be.hasFuel()))
                 .thenWaitUntil(() -> check(be.getEjectTicks(1.0F) >= 0.0F, "Auswurf beginnt nicht"))
@@ -171,7 +173,8 @@ public final class TopolLaunchGameTest {
                 })
                 .thenIdle(TopolLaunchPadBlockEntity.EJECT_TICKS - 10)
                 .thenExecute(() -> check(missiles(helper, pos).isEmpty(), "Rakete vor der Zuendung in der Welt"))
-                .thenWaitUntil(() -> check(!missiles(helper, pos).isEmpty(), "keine Rakete nach der Zuendung"))
+                .thenWaitUntil(() -> check(!missiles(helper, pos).isEmpty(), "keine Rakete nach der Zuendung: Auswurf "
+                        + be.getEjectTicks(1.0F) + " geladen=" + be.isMissileValid() + " startklar=" + be.canLaunch()))
                 .thenExecute(() -> {
                     MissileTopolEntity missile = missiles(helper, pos).get(0);
                     double y = missile.getY();
@@ -185,6 +188,7 @@ public final class TopolLaunchGameTest {
                 .thenExecute(() -> {
                     be.getInventory().setStackInSlot(LaunchPadBaseBlockEntity.SLOT_MISSILE, ItemStack.EMPTY);
                     helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    TestTrack.clear(helper, pos);
                 })
                 .thenSucceed();
     }

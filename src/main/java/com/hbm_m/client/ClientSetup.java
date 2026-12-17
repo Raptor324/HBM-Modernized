@@ -1771,7 +1771,6 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.KA52, com.hbm_m.client.render.entity.Ka52Renderer::new);
         EntityRendererRegistry.register(ModEntities.AH64, com.hbm_m.client.render.entity.Ah64Renderer::new);
         EntityRendererRegistry.register(ModEntities.SU47, com.hbm_m.client.render.entity.Su47Renderer::new);
-        EntityRendererRegistry.register(ModEntities.LEOPARD_2A8, com.hbm_m.client.render.entity.LeopardRenderer::new);
         EntityRendererRegistry.register(ModEntities.NASAMS3_RADAR, com.hbm_m.client.render.entity.NasamsRadarRenderer::new);
         EntityRendererRegistry.register(ModEntities.NASAMS3_LAUNCHER, com.hbm_m.client.render.entity.NasamsLauncherRenderer::new);
         EntityRendererRegistry.register(ModEntities.DESERT_DEFENDER, com.hbm_m.client.render.entity.DesertDefenderRenderer::new);

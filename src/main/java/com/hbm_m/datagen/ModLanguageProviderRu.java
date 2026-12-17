@@ -342,9 +342,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("item.hbm_m.su47", "Су-47 «Беркут»");
         add("entity.hbm_m.su47", "Су-47 «Беркут»");
         add("entity.hbm_m.su47.controls", "W/S тяга, взгляд управление, A/D руление, прыжок форсаж, бег тормоз, ЛКМ пушка, ПКМ ракета");
-        add("item.hbm_m.leopard2a8", "Леопард 2A8");
-        add("entity.hbm_m.leopard2a8", "Леопард 2A8");
-        add("entity.hbm_m.leopard2a8.controls", "W/S движение, A/D поворот, взгляд наводка, ЛКМ пушка, ПКМ пулемёт");
         add("item.hbm_m.nasams3_radar", "Радар NASAMS-3");
         add("entity.hbm_m.nasams3_radar", "Радар NASAMS-3");
         add("entity.hbm_m.nasams3_radar.controls", "W/S движение, A/D руль, ПКМ включить или выключить радар");

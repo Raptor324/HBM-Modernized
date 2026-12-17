@@ -1104,7 +1104,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         withExistingParent("ka52", "item/generated").texture("layer0", modLoc("item/ka52"));
         withExistingParent("ah64", "item/generated").texture("layer0", modLoc("item/ah64"));
         withExistingParent("su47", "item/generated").texture("layer0", modLoc("item/su47"));
-        withExistingParent("leopard2a8", "item/generated").texture("layer0", modLoc("item/leopard2a8"));
         withExistingParent("nasams3_radar", "item/generated").texture("layer0", modLoc("item/nasams3_radar"));
         withExistingParent("nasams3_launcher", "item/generated").texture("layer0", modLoc("item/nasams3_launcher"));
         withExistingParent("desert_defender", "item/generated").texture("layer0", modLoc("item/desert_defender"));

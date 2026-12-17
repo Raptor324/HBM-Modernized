@@ -18,10 +18,6 @@
     },
     {
       "type": "single",
-      "resource": "hbm_m:models/machines/leopard2a8"
-    },
-    {
-      "type": "single",
       "resource": "hbm_m:models/machines/nasams3_radar"
     },
     {
