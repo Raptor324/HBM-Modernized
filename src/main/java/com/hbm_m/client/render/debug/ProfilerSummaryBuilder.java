@@ -123,9 +123,11 @@ final class ProfilerSummaryBuilder {
         gpuScopes.computeIfAbsent(name, PhaseAccum::new).add(us);
     }
 
-    void recordFrameMeta(long dtUs, boolean spike, List<String> frameCauses) {
+    void recordFrameMeta(long dtUs, boolean hasDt, boolean spike, List<String> frameCauses) {
         totalFrames++;
-        totalDtUs += Math.max(0L, dtUs);
+        if (hasDt) {
+            totalDtUs += Math.max(0L, dtUs);
+        }
         if (spike) spikeFrames++;
         if (frameCauses != null) {
             for (String c : frameCauses) {

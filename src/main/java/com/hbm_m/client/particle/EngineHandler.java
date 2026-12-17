@@ -117,10 +117,7 @@ public class EngineHandler {
             return;
         }
 
-        // ЧИСТЫЕ ванильные матрицы кадра ДО любого extended-pass: под DH
-        // beginVanillaExtendedPass подменяет проекцию на удлинённую (far=8e6),
-        // а RawScreenSpaceLight в сценариях A/B обязан разворачивать uDepthTex0
-        // именно ВАНИЛЬНОЙ проекцией (той, которой растеризованы чанки).
+        // Snapshot terrain matrices before extending depth for the particle pass.
         org.joml.Matrix4f vanillaProj = new org.joml.Matrix4f(event.getProjectionMatrix());
         //? if < 1.21.1 {
         org.joml.Matrix4f vanillaMv = new org.joml.Matrix4f(event.getPoseStack().last().pose());
@@ -131,23 +128,9 @@ public class EngineHandler {
         com.hbm_m.client.render.shader.RawHeadlampLight.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
         com.hbm_m.client.render.shader.RawThermalVision.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
 
-        // Матрица поворота камеры кадра (frustumMatrix): на ней строятся ВСЕ
-        // camera-relative вершины прохода. Больше НЕ полагаемся на ambient
-        // RenderSystem model-view (к флашу батчей он может быть сброшен
-        // чужими хуками DH/Iris → «гриб улетает при движении камеры»).
-        //? if < 1.21.1 {
-        org.joml.Matrix4f levelRotation = new org.joml.Matrix4f(event.getPoseStack().last().pose());
-        //?} else {
-        /*org.joml.Matrix4f levelRotation = new org.joml.Matrix4f(event.getModelViewMatrix());
-        *///?}
-        com.hbm_m.platform.RenderHooks.pushLevelModelView(levelRotation);
-        // Точная проекция кадра (та же, которой пак/ваниль рисовали террейн):
-        // база для cleanExtendedProjection — иначе под Iris частицы строили
-        // приближённую перспективу и «отлетали» при изменении FOV (ускорение).
-        com.hbm_m.client.compat.dh.DhClientCompat.offerFrameProjection(
-                new org.joml.Matrix4f(event.getProjectionMatrix()));
+        com.hbm_m.platform.RenderHooks.pushLevelModelView(vanillaMv);
         try {
-            renderAfterWeather(event);
+            renderAfterWeather(event, vanillaProj);
         } finally {
             com.hbm_m.platform.RenderHooks.popLevelModelView();
         }
@@ -196,7 +179,8 @@ public class EngineHandler {
         com.hbm_m.client.render.shader.NtDirectPass.run(null);
     }
 
-    private static void renderAfterWeather(RenderLevelStageEvent event) {        // РАДИКАЛЬНАЯ СТРАХОВКА: если рисовать нечего (DH не рендерит, NT-частиц
+    private static void renderAfterWeather(RenderLevelStageEvent event, org.joml.Matrix4f frameProjection) {
+        // РАДИКАЛЬНАЯ СТРАХОВКА: если рисовать нечего (DH не рендерит, NT-частиц
         // нет, треков ракет нет) — НЕ ТРОГАЕМ НИЧЕГО в кадре вообще. Любая наша
         // манипуляция состоянием/FBO в этом окне — чистый риск для ванильного
         // рендера; на пустом проходе она и была источником артефактов.
@@ -259,142 +243,136 @@ public class EngineHandler {
         // лямбды-предикаты с захватом camPos/splitSq аллоцировали 4 объекта
         // на кадр — чистый GC churn в горячем пути.
 
-        if (dhRenderedThisFrame) {
-            // ПОРЯДОК: far -> near -> flash (painter's algorithm).
-            // Облачные квады пишут только цвет (COLOR_WRITE, без глубины),
-            // поэтому межбатчевое перекрытие решается порядком отрисовки.
-            // Разбиение near/far идёт по дистанции от камеры: вдоль любого
-            // луча ближний контент ВСЕГДА впереди дальнего, так что
-            // «сначала дальний» корректно для любой комбинации взрывов —
-            // иначе дальний гриб накладывался бы поверх ближнего.
+        RenderSystem.backupProjectionMatrix();
+        try {
+            RenderSystem.setProjectionMatrix(com.hbm_m.client.compat.dh.DhClientCompat.extendedProjection(frameProjection),
+                    com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+            if (dhRenderedThisFrame) {
+                // ПОРЯДОК: far -> near -> flash (painter's algorithm).
+                // Облачные квады пишут только цвет (COLOR_WRITE, без глубины),
+                // поэтому межбатчевое перекрытие решается порядком отрисовки.
+                // Разбиение near/far идёт по дистанции от камеры: вдоль любого
+                // луча ближний контент ВСЕГДА впереди дальнего, так что
+                // «сначала дальний» корректно для любой комбинации взрывов —
+                // иначе дальний гриб накладывался бы поверх ближнего.
 
-            // 1. Дальний контент: рисуем ЗДЕСЬ, в главный FBO (композит DH уже
-            // отработал — мы поверх, небо не помеха). Проекция удлинённая
-            // (клипа за far plane нет), окклюзия против LOD — в шейдере
-            // nuke_cloud сэмплированием DH depth-текстуры.
-            com.hbm_m.client.compat.dh.DhClientCompat.beginVanillaExtendedPass(partialTick);
-            // Чужие батчи флашим ДО биндинга DH depth в Sampler1, иначе они
-            // улетели бы в GPU с нашей depth-текстурой вместо их сэмплеров.
-            buffer.endBatch();
-            flushNtBatches();
-            try {
-                // ОККЛЮЗИЯ ПРОТИВ LOD:
-                //  - без Iris: копия DH-глубины в главный z-buffer (композит DH
-                //    переносит только цвет, глубина там = небо).
-                //  - под Iris: DH-глубина живёт в ОТДЕЛЬНОЙ DEPTH32F текстуре
-                //    (Iris рендерит LOD'ы через override-программы в свои FB),
-                //    а кастомные ShaderInstance маскируются disableDepthColor.
-                //    Поэтому применяем ExtendedShader контента (он биндит целевой
-                //    FB пайплайна) и копируем DH-глубину туда СЫРОЙ GL-программой
-                //    (RawDhDepthCopy) — маскирование на неё не действует.
-                boolean irisActive = com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive();
-                // ГЕЙТ КОПИИ ГЛУБИНЫ: копия нужна при ЛЮБОМ дальнем контенте
-                // (частицы ИЛИ меши), в обеих ветках. Историческая разветвление
-                // было рассчитано на окклюзию nuke_cloud сэмплированием DH
-                // DEPTH32F прямо в шейдере (Sampler1) — но тот путь давно
-                // вырезан: shader-side discard «vDhWinZ > lodDepth» убрали
-                // (сравнение window-Z разных конвенций резало гриб по невидимым
-                // источникам глубины), и теперь ВСЁ дальнее окклюдится ТОЛЬКО
-                // нативным depth-тестом против скопированной глубины. Без Iris
-                // гейт оставался farMeshes — и гриб без дальних ракет вообще
-                // не получал копии глубины (DH 3.3.1: «гриб сквозь блоки»
-                // без шейдеров; под шейдерами гейт (hasParticles||farMeshes)
-                // и потому «работало»).
-                boolean farMeshes = com.hbm_m.client.missile.track.MissileTrackWorldRender
-                        .hasTrackInBucket(partialTick, splitSq, true);
-                boolean needDepthCopy = hasParticles || farMeshes;
-                if (needDepthCopy) {
-                    if (irisActive) {
-                        try {
-                            net.minecraft.client.renderer.ShaderInstance contentShader =
-                                    com.hbm_m.client.render.shader.ModShaders.resolveTexColor();
-                            if (contentShader != null) {
-                                // PROGRAM CACHE DESYNC PROTECTION: same lastApplied skip guard as DhDepthCopy:76.
-                                com.hbm_m.client.render.shader.ShaderBindResync.ensureFreshBind(contentShader);
-                                contentShader.apply(); // биндит целевой FB пайплайна
+                // 1. Дальний контент: рисуем ЗДЕСЬ, в главный FBO (композит DH уже
+                // отработал — мы поверх, небо не помеха). Проекция удлинённая
+                // (клипа за far plane нет), окклюзия против LOD — в шейдере
+                // nuke_cloud сэмплированием DH depth-текстуры.
+                // Чужие батчи флашим ДО биндинга DH depth в Sampler1, иначе они
+                // улетели бы в GPU с нашей depth-текстурой вместо их сэмплеров.
+                buffer.endBatch();
+                flushNtBatches();
+                try {
+                    // ОККЛЮЗИЯ ПРОТИВ LOD:
+                    //  - без Iris: копия DH-глубины в главный z-buffer (композит DH
+                    //    переносит только цвет, глубина там = небо).
+                    //  - под Iris: DH-глубина живёт в ОТДЕЛЬНОЙ DEPTH32F текстуре
+                    //    (Iris рендерит LOD'ы через override-программы в свои FB),
+                    //    а кастомные ShaderInstance маскируются disableDepthColor.
+                    //    Поэтому применяем ExtendedShader контента (он биндит целевой
+                    //    FB пайплайна) и копируем DH-глубину туда СЫРОЙ GL-программой
+                    //    (RawDhDepthCopy) — маскирование на неё не действует.
+                    boolean irisActive = com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive();
+                    // ГЕЙТ КОПИИ ГЛУБИНЫ: копия нужна при ЛЮБОМ дальнем контенте
+                    // (частицы ИЛИ меши), в обеих ветках. Историческая разветвление
+                    // было рассчитано на окклюзию nuke_cloud сэмплированием DH
+                    // DEPTH32F прямо в шейдере (Sampler1) — но тот путь давно
+                    // вырезан: shader-side discard «vDhWinZ > lodDepth» убрали
+                    // (сравнение window-Z разных конвенций резало гриб по невидимым
+                    // источникам глубины), и теперь ВСЁ дальнее окклюдится ТОЛЬКО
+                    // нативным depth-тестом против скопированной глубины. Без Iris
+                    // гейт оставался farMeshes — и гриб без дальних ракет вообще
+                    // не получал копии глубины (DH 3.3.1: «гриб сквозь блоки»
+                    // без шейдеров; под шейдерами гейт (hasParticles||farMeshes)
+                    // и потому «работало»).
+                    boolean hasFarParticles = ParticleEngineNT.INSTANCE.hasParticlesInBucket(event.getCamera(), splitSq, true);
+                    boolean farMeshes = com.hbm_m.client.missile.track.MissileTrackWorldRender
+                            .hasTrackInBucket(partialTick, splitSq, true);
+                    boolean needDepthCopy = hasFarParticles || farMeshes;
+                    if (needDepthCopy) {
+                        if (irisActive) {
+                            try {
+                                net.minecraft.client.renderer.ShaderInstance contentShader =
+                                        com.hbm_m.client.render.shader.ModShaders.resolveTexColor();
+                                if (contentShader != null) {
+                                    // PROGRAM CACHE DESYNC PROTECTION: same lastApplied skip guard as DhDepthCopy:76.
+                                    com.hbm_m.client.render.shader.ShaderBindResync.ensureFreshBind(contentShader);
+                                    contentShader.apply(); // биндит целевой FB пайплайна
+                                }
+                                com.hbm_m.client.render.shader.RawDhDepthCopy.copyIntoBoundFramebuffer(
+                                        com.hbm_m.client.compat.dh.DhClientState.dhNear(),
+                                        com.hbm_m.client.compat.dh.DhClientState.dhFar(),
+                                        com.hbm_m.client.compat.dh.DhOcclusionGpu.getDhActiveDepthTextureId());
+                            } catch (Throwable t) {
+                                com.hbm_m.main.MainRegistry.LOGGER.info("HBM iris depth copy failed: {}", t.toString());
                             }
-                            com.hbm_m.client.render.shader.RawDhDepthCopy.copyIntoBoundFramebuffer(
+                        } else {
+                            com.hbm_m.client.compat.dh.DhDepthCopy.copyToMain(
                                     com.hbm_m.client.compat.dh.DhClientState.dhNear(),
-                                    com.hbm_m.client.compat.dh.DhClientState.dhFar(),
-                                    com.hbm_m.client.compat.dh.DhOcclusionGpu.getDhActiveDepthTextureId());
-                        } catch (Throwable t) {
-                            com.hbm_m.main.MainRegistry.LOGGER.info("HBM iris depth copy failed: {}", t.toString());
+                                    com.hbm_m.client.compat.dh.DhClientState.dhFar());
                         }
-                    } else {
-                        com.hbm_m.client.compat.dh.DhDepthCopy.copyToMain(
-                                com.hbm_m.client.compat.dh.DhClientState.dhNear(),
-                                com.hbm_m.client.compat.dh.DhClientState.dhFar());
                     }
+
+                    // Дальние меши ракет: расширенная проекция (нет клипа far plane),
+                    // пишут глубину — полупрозрачный контент позади них отсекается.
+                    // ВАЖНО: рисуем ДО биндинга DH depth в Sampler1 — стандартные
+                    // entity-шейдеры используют слот 1 как overlay-маску, и получили
+                    // бы глубину вместо неё (тинт на корпусе ракеты).
+                    MissileTrackWorldRender.renderFiltered(partialTick, splitSq, true);
+
+                    setDhShaderFarMode(1.0F,
+                            com.hbm_m.client.compat.dh.DhClientState.dhProjection());
+                    com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
+                        ParticleEngineNT.INSTANCE.renderFiltered(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack(), splitSq, true);
+                    });
+                    buffer.endBatch();
+                    com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, splitSq, true, true);
+                } finally {
+                    // Сброс Sampler1 сразу после флаша: RenderSystem.shaderTextures —
+                    // глобальное состояние, следующее чужое дро не должно получить
+                    // DH depth-текстуру как сэмплер.
+                    com.hbm_m.client.render.shader.RawDhDepthCopy.restoreBoundDepth();
+                    com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(1, 0);
+                    setDhShaderFarMode(0.0F, null);
                 }
 
-                // Дальние меши ракет: расширенная проекция (нет клипа far plane),
-                // пишут глубину — полупрозрачный контент позади них отсекается.
-                // ВАЖНО: рисуем ДО биндинга DH depth в Sampler1 — стандартные
-                // entity-шейдеры используют слот 1 как overlay-маску, и получили
-                // бы глубину вместо неё (тинт на корпусе ракеты).
-                MissileTrackWorldRender.renderFiltered(partialTick, splitSq, true);
-
-                setDhShaderFarMode(1.0F,
-                        com.hbm_m.client.compat.dh.DhClientState.dhProjection());
+                // 2. Near content uses the same projection after restoring terrain depth.
+                setDhShaderFarMode(0.0F, null);
+                MissileTrackWorldRender.renderFiltered(partialTick, splitSq, false);
                 com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
-                    ParticleEngineNT.INSTANCE.renderFiltered(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack(), splitSq, true);
+                    ParticleEngineNT.INSTANCE.renderFiltered(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack(), splitSq, false);
                 });
                 buffer.endBatch();
-                com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, splitSq, true, true);
-            } finally {
-                // Сброс Sampler1 сразу после флаша: RenderSystem.shaderTextures —
-                // глобальное состояние, следующее чужое дро не должно получить
-                // DH depth-текстуру как сэмплер.
-                com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(1, 0);
+                com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, splitSq, true, false);
+
+            } else {
+                // DH не рендерит: полный проход, тоже на захваченной матрице.
+                // ЕДИНСТВЕННЫЙ источник отрисовки мешей ракет (дубль в
+                // ClientModEvents на AFTER_ENTITIES удалён): painter-порядок
+                // «меши пишут глубину → NT-частицы» внутри одного прохода.
                 setDhShaderFarMode(0.0F, null);
-                com.hbm_m.client.compat.dh.DhClientCompat.endVanillaExtendedPass();
+                MissileTrackWorldRender.renderFiltered(partialTick, Double.NaN, false);
+                com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
+                    ParticleEngineNT.INSTANCE.render(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack());
+                });
+                buffer.endBatch();
+                com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, Double.NaN, false, false);
+                // ФИКС «чёрного экрана» при совместном рендере меш+частицы:
+                // диаг fsp показала, что после флаша NT-батчей физические бинды
+                // TU1/TU2 уезжают в ноль ([0/0/0]), а кеш GlStateManager продолжает
+                // считать свет/оверлей живыми — следующий управляемый бинд но-опится,
+                // террейн следующих кадров сэмплирует пустоту (чёрный экран).
+                // Восстанавливаем управляемо лайтмап и оверлей, возвращаем active TU0.
+                com.hbm_m.client.render.shader.ShaderBindResync.restoreVanillaTextureBindings();
             }
-
-            // 2. Ближний контент поверх дальнего: сначала меши ракет (пишут
-            // глубину), затем NT-частицы. САДИМСЯ НА ЗАХВАЧЕННУЮ матрицу кадра:
-            // ambient к этому моменту может быть загрязнён поздними фазами
-            // (см. ambient-proj диагностику) — а захваченная матрица в точности
-            // та, которой террейн писал свой z-buffer (глубина корректна).
-            com.hbm_m.client.compat.dh.DhClientCompat.beginCapturedVanillaPass(partialTick);
-            setDhShaderFarMode(0.0F, null);
-            MissileTrackWorldRender.renderFiltered(partialTick, splitSq, false);
-            com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
-                ParticleEngineNT.INSTANCE.renderFiltered(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack(), splitSq, false);
-            });
-            buffer.endBatch();
-            com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, splitSq, true, false);
-            com.hbm_m.client.compat.dh.DhClientCompat.endVanillaExtendedPass();
-
-            // 3. Вспышка — оверлей поверх всего.
             com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
                 ParticleEngineNT.INSTANCE.renderFlashOnly(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack());
             });
             buffer.endBatch();
-        } else {
-            // DH не рендерит: полный проход, тоже на захваченной матрице.
-            // ЕДИНСТВЕННЫЙ источник отрисовки мешей ракет (дубль в
-            // ClientModEvents на AFTER_ENTITIES удалён): painter-порядок
-            // «меши пишут глубину → NT-частицы» внутри одного прохода.
-            com.hbm_m.client.compat.dh.DhClientCompat.beginCapturedVanillaPass(partialTick);
-            setDhShaderFarMode(0.0F, null);
-            MissileTrackWorldRender.renderFiltered(partialTick, Double.NaN, false);
-            com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
-                ParticleEngineNT.INSTANCE.render(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack());
-            });
-            buffer.endBatch();
-            com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, Double.NaN, false, false);
-            // ФИКС «чёрного экрана» при совместном рендере меш+частицы:
-            // диаг fsp показала, что после флаша NT-батчей физические бинды
-            // TU1/TU2 уезжают в ноль ([0/0/0]), а кеш GlStateManager продолжает
-            // считать свет/оверлей живыми — следующий управляемый бинд но-опится,
-            // террейн следующих кадров сэмплирует пустоту (чёрный экран).
-            // Восстанавливаем управляемо лайтмап и оверлей, возвращаем active TU0.
-            com.hbm_m.client.render.shader.ShaderBindResync.restoreVanillaTextureBindings();
-            com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
-                ParticleEngineNT.INSTANCE.renderFlashOnly(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack());
-            });
-            buffer.endBatch();
-            com.hbm_m.client.compat.dh.DhClientCompat.endVanillaExtendedPass();
+        } finally {
+            RenderSystem.restoreProjectionMatrix();
         }
 
         // Восстанавливаем GL state как было до нас: depthMask — значение,

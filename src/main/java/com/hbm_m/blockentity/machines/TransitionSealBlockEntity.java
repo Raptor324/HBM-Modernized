@@ -28,7 +28,10 @@ import net.minecraft.world.phys.AABB;
  * clip runs exactly 24 seconds, i.e. 480 ticks, with the frame ring spaced around the
  * core.
  */
-public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILockableTile, ILockable {
+public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILockableTile, ILockable, com.hbm_m.interfaces.ProjectileDamageableDoor {
+    private int projectileHits;
+    @Override public int hbm$getProjectileHits() { return projectileHits; }
+    @Override public void hbm$setProjectileHits(int hits) { projectileHits = hits; setChanged(); }
 
     /** Original TileEntityDoorGeneric extends TileEntityLockableBase: Stiftschloss der Tuer. */
     public final LockState lockState = new LockState();
@@ -292,6 +295,7 @@ public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILo
     @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
+        if (projectileHits > 0) tag.putInt("SbwProjectileHits", projectileHits);
         tag.putFloat("animTicks", animTicks);
         tag.putBoolean("prevPowered", prevPowered);
         tag.putBoolean("opening", opening);
@@ -302,6 +306,7 @@ public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILo
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
+        projectileHits = tag.getInt("SbwProjectileHits");
         animTicks = tag.getFloat("animTicks");
         prevPowered = tag.getBoolean("prevPowered");
         opening = tag.getBoolean("opening");

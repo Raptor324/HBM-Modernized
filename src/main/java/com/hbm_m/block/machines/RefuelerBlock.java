@@ -2,22 +2,16 @@ package com.hbm_m.block.machines;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.RefuelerBlockEntity;
-import com.hbm_m.interfaces.IItemFluidIdentifier;
-import com.hbm_m.inventory.fluid.FluidType;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -29,16 +23,15 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockRefueler}: wandmontierte Betankungsstation (4 Pixel tief an der Rueckwand). Mit Fluessigkeitskennung
- * wird der Tanktyp umgestellt ("Changed type to ...!").
+ * Настенная заправочная станция (глубина 4 пикселя от задней стены).
+ * Подключение трубы только с тыльной стороны (паритет 1.7.10 {@code TileEntityRefueler.getPorts}).
+ * Работает напрямую от подключённой трубы без внутреннего буфера и без жидкостного идентификатора.
  */
-public class RefuelerBlock extends BaseEntityBlock {
+public class RefuelerBlock extends BaseEntityBlock implements IFluidConnectorBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
@@ -91,37 +84,10 @@ public class RefuelerBlock extends BaseEntityBlock {
         return createTickerHelper(type, ModBlockEntities.REFUELER_BE.get(), RefuelerBlockEntity::tick);
     }
 
-    //? if < 1.21.1 {
     @Override
-    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-    //?} else {
-    /*@Override
-    protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
-        return hbmUse(state, world, pos, player, InteractionHand.MAIN_HAND, hit);
-    }
-    private InteractionResult hbmUse(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-    *///?}
-        if (!world.isClientSide && !player.isShiftKeyDown()) {
-            ItemStack held = player.getItemInHand(hand);
-            if (!held.isEmpty() && held.getItem() instanceof IItemFluidIdentifier id) {
-
-                if (!(world.getBlockEntity(pos) instanceof RefuelerBlockEntity refueler))
-                    return InteractionResult.FAIL;
-
-                Fluid type = id.getType(world, pos, held);
-                refueler.tank.setTankType(type);
-                refueler.setChanged();
-                world.sendBlockUpdated(pos, state, state, 3);
-                player.sendSystemMessage(Component.literal("Changed type to ").withStyle(ChatFormatting.YELLOW)
-                        .append(FluidType.forFluid(type).getLocalizedName()).append(Component.literal("!")));
-
-                return InteractionResult.SUCCESS;
-            }
-
-            return InteractionResult.PASS;
-        } else {
-            return InteractionResult.SUCCESS;
-        }
+    public boolean canConnect(Fluid fluid, LevelReader level, BlockPos pos, Direction dir) {
+        BlockState state = level.getBlockState(pos);
+        return dir != null && state.hasProperty(FACING) && dir == state.getValue(FACING).getOpposite();
     }
 
     //? if >1.20.1 {

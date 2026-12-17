@@ -1,14 +1,14 @@
 {
   "structures": [
     {
-      "structure": "hbm_m:cinnabarclaster",
+      "structure": "hbm_m:pyramid",
       "weight": 1
     }
   ],
   "placement": {
-    "type": "hbm_m:hbm_spread",
+    "type": "minecraft:random_spread",
     "salt": 97567377,
-    "spacing": 36,
-    "separation": 9
+    "spacing": 63,
+    "separation": 16
   }
 }

@@ -187,7 +187,7 @@ public final class GlShaderUtil {
         }
         GLCapabilities caps = GL.getCapabilities();
         if (caps != null && caps.glCopyImageSubData != 0L) {
-            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+            for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) { /* clear stale */ }
             GL43.glCopyImageSubData(srcTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
                     dstTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
             if (GL11.glGetError() == GL11.GL_NO_ERROR) {
@@ -211,7 +211,7 @@ public final class GlShaderUtil {
             if (scissorWasEnabled) {
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
             }
-            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+            for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) { /* clear stale */ }
 
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, copyReadFbo);
             GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, srcTex, 0);

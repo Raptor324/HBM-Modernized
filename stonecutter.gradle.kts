@@ -778,7 +778,7 @@ stonecutter parameters {
 	// StructureProcessor#processBlock: 26.x übergibt statt (original, current) die Original-Position + current.
 	// "original" wird aus Position und aktuellem Zustand nachgebaut (Original-Zustand gibt es nicht mehr; Näherung).
 	replacements.regex(is26, "!mc26_process_block") {
-		replace("""\bprocessBlock\(\s*LevelReader (\w+),\s*BlockPos (\w+),\s*BlockPos (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*StructurePlaceSettings (\w+)\)\s*\{""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, BlockPos hbm_mOriginalPos, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $5, StructurePlaceSettings $6) { net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $4 = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo(hbm_mOriginalPos, $5.state(), $5.nbt());""", """\bprocessBlock\(LevelReader (\w+), BlockPos (\w+), BlockPos (\w+), BlockPos hbm_mOriginalPos, net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+), StructurePlaceSettings (\w+)\) \{ net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+) = [^;]*;""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, StructureTemplate.StructureBlockInfo $6, StructureTemplate.StructureBlockInfo $4, StructurePlaceSettings $5) {""")
+		replace("""\bprocessBlock\(\s*LevelReader (\w+),\s*BlockPos (\w+),\s*BlockPos (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*StructurePlaceSettings (\w+)\s*\)\s*\{""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, BlockPos hbm_mOriginalPos, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $5, StructurePlaceSettings $6) { net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $4 = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo(hbm_mOriginalPos, $5.state(), $5.nbt());""", """\bprocessBlock\(LevelReader (\w+), BlockPos (\w+), BlockPos (\w+), BlockPos hbm_mOriginalPos, net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+), StructurePlaceSettings (\w+)\) \{ net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+) = [^;]*;""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, StructureTemplate.StructureBlockInfo $6, StructureTemplate.StructureBlockInfo $4, StructurePlaceSettings $5) {""")
 	}
 	// Restfehler Runde 11: MobEffect#applyEffectTick(+ServerLevel), entfallene Overrides (Minecart-Typ, Effekt-Icons).
 	replacements.regex(is26, "!mc26_misc11") {
@@ -1557,7 +1557,20 @@ stonecutter parameters {
 	replacements.regex(is26, "!mc26_raw_gl_stubs") {
 		replace("""(?<![\w.])(?:com\.hbm_m\.client\.render\.shader\.)?(HeadlampMobLayer|NukeCloudMask|RawThermalVision)(?=\.\w+\(|::)""", """com.hbm_m.platform.legacy.client.render.RawGlStubs26.$1""", """(?!)""", """$0""")
 	}
+	replacements.regex(is26, "!mc26_sbw_stubs") {
+		replace("""(?<![\w.])(?:com\.hbm_m\.(?:client\.)?compat\.sbw\.)?(SbwEntityRegistrar|SbwBulletCompat|SbwClientRegistrar|Brdm2NucleusRenderer)(?=\.\w+\()""", """com.hbm_m.platform.legacy.SbwStubs26.$1""", """(?!)""", """$0""")
+	}
 	replacements.regex(is26, "!mc26_machines_merge") {
+		replace("""\bnearest\.value\(\)\.getPrecipitationAt\(center\)""", """nearest.value().getPrecipitationAt(center, level.getSeaLevel())""", """(?!)""", """$0""")
+		replace("""\bnew BufferBuilder\(storage, mode, format\)""", """new BufferBuilder(storage, mode.topology(), format)""", """(?!)""", """$0""")
+		replace("""\bvar (silo|set) = sets\.get\(""", """var $1 = sets.getValue(""", """(?!)""", """$0""")
+		replace("""\binitial\.hasPostProcess\(level, absolute\)""", """initial.getPostProcessPos(level, absolute) != null""", """(?!)""", """$0""")
+		replace("""\bnet\.minecraft\.world\.entity\.player\.Player player, boolean willHarvest\b""", """net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack hbm_mTool, boolean willHarvest""", """(?!)""", """$0""")
+		replace("""\.hasPostProcess\(\(state, level, pos\) -> true\)""", """.postProcess((state, level, pos) -> pos)""", """(?!)""", """$0""")
+		replace("""\bPlayerInteractEvent\.EntityInteractSpecific event\b""", """PlayerInteractEvent.EntityInteract event""", """(?!)""", """$0""")
+		replace("""\bp == camera\.getEntity\(\)""", """p == camera.entity()""", """(?!)""", """$0""")
+		replace("""\bmain\.viewWidth\b""", """main.width""", """(?!)""", """$0""")
+		replace("""\bmain\.viewHeight\b""", """main.height""", """(?!)""", """$0""")
 		replace("""\b(m|parentModel|getParentModel\(\))\.young\b""", """com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer.young($1)""", """(?!)""", """$0""")
 		replace("""(?<!\w)EntityRenderer<\?>""", """EntityRenderer<?, ?>""", """(?!)""", """$0""")
 		replace("""\bimport net\.minecraft\.client\.resources\.PlayerSkin;""", """import net.minecraft.world.entity.player.PlayerModelType;""", """(?!)""", """$0""")

@@ -426,7 +426,7 @@ public class BlockExplosionDefense {
      */
     public static float getBlastResistance(BlockState state) {
         if (state == null) return 0.0F;
-        return state.getBlock().getExplosionResistance();
+        return com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state);
     }
 
     /**

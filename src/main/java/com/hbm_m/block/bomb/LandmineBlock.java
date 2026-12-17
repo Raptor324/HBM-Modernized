@@ -240,6 +240,7 @@ public class LandmineBlock extends Block implements EntityBlock, IBomb {
                 vnt.setPlayerProcessor(new PlayerProcessorStandard());
                 vnt.setSFX(new ExplosionEffectWeapon(5, 1F, 0.5F));
                 vnt.explode();
+                com.hbm_m.compat.sbw.SbwCompat.damageVehiclesFromMine(world, pos, 3.5F, 25F);
             } else if (this == ModBlocks.MINE_HE.get()) {
                 ExplosionVNT vnt = new ExplosionVNT(world, x + 0.5, y + 0.5, z + 0.5, 4F);
                 vnt.setBlockAllocator(new BlockAllocatorStandard());
@@ -248,12 +249,14 @@ public class LandmineBlock extends Block implements EntityBlock, IBomb {
                 vnt.setPlayerProcessor(new PlayerProcessorStandard());
                 vnt.setSFX(new ExplosionEffectWeapon(15, 3.5F, 1.25F));
                 vnt.explode();
+                com.hbm_m.compat.sbw.SbwCompat.damageVehiclesFromMine(world, pos, 5.0F, 220F);
             } else if (this == ModBlocks.MINE_SHRAP.get()) {
                 ExplosionVNT vnt = new ExplosionVNT(world, x + 0.5, y + 0.5, z + 0.5, 3F);
                 vnt.setEntityProcessor(new EntityProcessorCrossSmooth(0.5, cfg.mineShrapDamage));
                 vnt.setPlayerProcessor(new PlayerProcessorStandard());
                 vnt.setSFX(new ExplosionEffectWeapon(5, 1F, 0.5F));
                 vnt.explode();
+                com.hbm_m.compat.sbw.SbwCompat.damageVehiclesFromMine(world, pos, 3.5F, 20F);
 
                 ExplosionLarge.spawnShrapnelShower(world, x + 0.5, y + 0.5, z + 0.5, 0, 1D, 0, 45, 0.2D);
                 ExplosionLarge.spawnShrapnels(world, x + 0.5, y + 0.5, z + 0.5, 5);
@@ -265,6 +268,7 @@ public class LandmineBlock extends Block implements EntityBlock, IBomb {
                 vnt.setPlayerProcessor(new PlayerProcessorStandard());
                 vnt.setSFX(new ExplosionEffectWeapon(10, 1F, 0.5F));
                 vnt.explode();
+                com.hbm_m.compat.sbw.SbwCompat.damageVehiclesFromMine(world, pos, 10.0F, 400F);
 
                 ExplosionLarge.spawnParticlesRadial(world, x + 0.5, y + 2, z + 0.5, 30);
                 ExplosionLarge.spawnRubble(world, x + 0.5, y + 0.5, z + 0.5, 5);
@@ -280,6 +284,7 @@ public class LandmineBlock extends Block implements EntityBlock, IBomb {
                 vnt.setEntityProcessor(new EntityProcessorCrossSmooth(2, cfg.mineNukeDamage).withRangeMod(1.5F));
                 vnt.setPlayerProcessor(new PlayerProcessorStandard());
                 vnt.explode();
+                com.hbm_m.compat.sbw.SbwCompat.damageVehiclesFromMine(world, pos, 12.0F, 900F);
 
                 ExplosionNukeGeneric.incrementRad(world, x, y, z, 1.5F);
                 if (world instanceof ServerLevel server) {

@@ -2,7 +2,7 @@ package com.hbm_m.interfaces;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.item.ItemKey;
+import com.hbm_m.item.tool.ItemKey;
 import com.hbm_m.item.ItemKeyPin;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.platform.PlatformHooks;

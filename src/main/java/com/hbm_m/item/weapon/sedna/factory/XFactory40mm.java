@@ -133,14 +133,28 @@ public class XFactory40mm {
     public static Consumer<Entity> LAMBDA_SPAWN_C130_WEAPONS = (entity) -> { spawnPlane(entity, C130PayloadType.WEAPONS); };
 
     public static void spawnPlane(Entity entity, C130PayloadType payload) {
-        if (!entity.level().isClientSide && entity.tickCount == 40) {
+        if (!entity.level().isClientSide && entity.tickCount == 40
+                && entity.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
             EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) entity;
             if (bullet.getThrower() != null) Lego.playSound(bullet.getThrower(), "hbm:item.techBleep", 1.0F, 1.0F);
             EntityC130 c130 = new EntityC130(ModEntities.C130.get(), bullet.level());
             int x = (int) Math.floor(bullet.getX());
             int z = (int) Math.floor(bullet.getZ());
             int y = bullet.level().getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            int brdmSkin = 0;
+            java.util.UUID brdmCallerUuid = null;
+            if (payload == C130PayloadType.WEAPONS
+                    && bullet.level() instanceof net.minecraft.server.level.ServerLevel sl
+                    && bullet.getThrower() instanceof net.minecraft.server.level.ServerPlayer player
+                    && com.hbm_m.compat.sbw.SbwCompat.shouldTriggerBrdmDrop(sl, player)) {
+                payload = C130PayloadType.BRDM2;
+                brdmSkin = com.hbm_m.compat.sbw.SbwCompat.selectBrdmSkin(sl, player.blockPosition()).ordinal();
+                brdmCallerUuid = player.getUUID();
+                com.hbm_m.compat.sbw.SbwCompat.recordBrdmDropCooldown(sl, player);
+            }
             c130.fac(bullet.level(), x, y, z, payload);
+            c130.brdmSkin = brdmSkin;
+            c130.brdmCallerUuid = brdmCallerUuid;
             WorldUtil.loadAndSpawnEntityInWorld(c130);
             // Original TrackerUtil.setTrackingRange(250): der Entity-Typ C130 hat bereits Tracking 1000
         }

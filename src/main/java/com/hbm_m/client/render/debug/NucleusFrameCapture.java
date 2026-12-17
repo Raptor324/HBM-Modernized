@@ -26,11 +26,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GL40;
 import org.lwjgl.system.MemoryStack;
 
@@ -69,6 +72,8 @@ public final class NucleusFrameCapture {
 
     private static FrameReport currentReport;
     private static GlSnapshot prevSnapshot;
+    private static boolean awaitingSwap = false;
+    private static ByteBuffer colorRowBuf;
     private static String lastWriterEvent = "NONE";
     private static String lastBlendMutatorEvent = "NONE";
 
@@ -79,7 +84,6 @@ public final class NucleusFrameCapture {
     private static boolean reflInitialized = false;
     private static Field fBlendLastApplied;
     private static Field fBlendOpaque, fBlendSrcColor, fBlendDstColor, fBlendSrcAlpha, fBlendDstAlpha;
-    private static Field fShaderLastProgramId;
     private static Field fGsmBlend, fGsmBlendEnabled, fGsmBlendSrcRgb, fGsmBlendDstRgb, fGsmBlendSrcA, fGsmBlendDstA;
     private static Field fGsmDepth, fGsmDepthEnabled, fGsmDepthMask, fGsmDepthFunc;
     private static Field fGsmCull, fGsmCullEnabled;
@@ -122,6 +126,9 @@ public final class NucleusFrameCapture {
 
     /** Called at the start of a render frame (RenderTickEvent.START on 1.20.1 / RenderFrameEvent.Pre on 1.21.1). */
     public static void onFrameStart() {
+        if (state == CaptureState.CAPTURING) {
+            finishCaptureSession();
+        }
         if (!isDebugAllowed()) {
             state = CaptureState.IDLE;
             return;
@@ -152,6 +159,7 @@ public final class NucleusFrameCapture {
             currentReport.renderConfig = NucleusRenderProfiler.captureRenderConfigMap();
         } catch (Throwable ignored) {}
         prevSnapshot = null;
+        awaitingSwap = false;
         lastWriterEvent = "FRAME_START";
         lastBlendMutatorEvent = "FRAME_START";
         recordEvent("FRAME_START", "Frame begin", null);
@@ -161,13 +169,158 @@ public final class NucleusFrameCapture {
     public static void onFrameEnd() {
         if (state != CaptureState.CAPTURING) return;
         recordEvent("FRAME_END", "Frame end", null);
+        // Keep capture open through mainRenderTarget.blitToScreen() -> Window.updateDisplay()
+        // so post-RenderFrameEvent.Post blits and the actual FBO=0 backbuffer are captured.
+        awaitingSwap = true;
+    }
+
+    /** Called at HEAD/RETURN of RenderTarget._blitToScreen(int, int, boolean). */
+    public static void onBlitToScreen(com.mojang.blaze3d.pipeline.RenderTarget target,
+                                      int width, int height, boolean disableBlend, boolean isPost) {
+        if (state != CaptureState.CAPTURING || !RenderSystem.isOnRenderThread()) return;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        boolean isMain = target == main;
+        if (!isMain && !awaitingSwap) return;
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("glError", drainGlErrorString());
+        extra.put("shaderColor", formatShaderColor());
+        captureBlitDiagnostics(extra, target.getColorTextureId());
+        String details = String.format(Locale.ROOT,
+                "main=%s rtFbo=%d rtColor=%d size=%dx%d disableBlend=%s",
+                isMain, target.frameBufferId, target.getColorTextureId(), width, height, disableBlend);
+        recordEvent(isPost ? "BLIT_POST" : "BLIT_PRE", details, extra);
+    }
+
+    /** Called at HEAD of Window.updateDisplay(), right before glfwSwapBuffers. */
+    public static void onSwapBuffersPre() {
+        if (state != CaptureState.CAPTURING || !RenderSystem.isOnRenderThread()) return;
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("glError", drainGlErrorString());
+        extra.put("shaderColor", formatShaderColor());
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        captureBlitDiagnostics(extra, main != null ? main.getColorTextureId() : 0);
+        recordEvent("SWAP_PRE", "Before glfwSwapBuffers", extra);
+        finishCaptureSession();
+    }
+
+    private static void captureBlitDiagnostics(Map<String, Object> extra, int colorTexId) {
+        int drawBuf = GL11.glGetInteger(GL11.GL_DRAW_BUFFER);
+        extra.put("glDrawBuffer", glDrawBufferName(drawBuf));
+
+        boolean scissorEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer sb = stack.mallocInt(4);
+            GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, sb);
+            extra.put("glScissor", String.format(Locale.ROOT, "enabled=%s box=%d,%d %dx%d",
+                    scissorEnabled, sb.get(0), sb.get(1), sb.get(2), sb.get(3)));
+        }
+
+        boolean stencilEnabled = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
+        if (stencilEnabled) {
+            int sFunc = GL11.glGetInteger(GL11.GL_STENCIL_FUNC);
+            int sRef = GL11.glGetInteger(GL11.GL_STENCIL_REF);
+            int sMask = GL11.glGetInteger(GL11.GL_STENCIL_VALUE_MASK);
+            extra.put("glStencil", String.format(Locale.ROOT, "enabled=true func=0x%X ref=%d mask=0x%X", sFunc, sRef, sMask));
+        } else {
+            extra.put("glStencil", "enabled=false");
+        }
+
+        extra.put("glLogicOp", GL11.glIsEnabled(GL11.GL_COLOR_LOGIC_OP));
+        extra.put("glRasterDiscard", GL11.glIsEnabled(GL30.GL_RASTERIZER_DISCARD));
+
+        if (colorTexId > 0) {
+            int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, colorTexId);
+            try {
+                int minF = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
+                int magF = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
+                int baseLvl = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL);
+                int maxLvl = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL);
+                int cmpMode = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE);
+                int swR = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_R);
+                int swG = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_G);
+                int swB = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_B);
+                int swA = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_A);
+                int tw = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+                int th = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+                int fmt = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT);
+                String swizzle = (swR == GL11.GL_RED && swG == GL11.GL_GREEN && swB == GL11.GL_BLUE && swA == GL11.GL_ALPHA)
+                        ? "RGBA"
+                        : String.format(Locale.ROOT, "0x%X,0x%X,0x%X,0x%X", swR, swG, swB, swA);
+                extra.put("rtColorParams", String.format(Locale.ROOT,
+                        "tex=%d %dx%d fmt=0x%X min=%s mag=%s lvl=%d..%d cmp=0x%X swizzle=%s",
+                        colorTexId, tw, th, fmt, glFilterName(minF), glFilterName(magF),
+                        baseLvl, maxLvl, cmpMode, swizzle));
+            } finally {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
+            }
+        }
+    }
+
+    private static String glDrawBufferName(int buf) {
+        return switch (buf) {
+            case GL11.GL_NONE -> "GL_NONE (0x0)";
+            case GL11.GL_FRONT -> "GL_FRONT (0x404)";
+            case GL11.GL_BACK -> "GL_BACK (0x405)";
+            case GL11.GL_FRONT_AND_BACK -> "GL_FRONT_AND_BACK (0x408)";
+            case GL30.GL_COLOR_ATTACHMENT0 -> "GL_COLOR_ATTACHMENT0 (0x8CE0)";
+            default -> String.format(Locale.ROOT, "0x%X", buf);
+        };
+    }
+
+    private static String glFilterName(int f) {
+        return switch (f) {
+            case GL11.GL_NEAREST -> "NEAREST";
+            case GL11.GL_LINEAR -> "LINEAR";
+            case GL11.GL_NEAREST_MIPMAP_NEAREST -> "NEAREST_MIPMAP_NEAREST";
+            case GL11.GL_LINEAR_MIPMAP_NEAREST -> "LINEAR_MIPMAP_NEAREST";
+            case GL11.GL_NEAREST_MIPMAP_LINEAR -> "NEAREST_MIPMAP_LINEAR";
+            case GL11.GL_LINEAR_MIPMAP_LINEAR -> "LINEAR_MIPMAP_LINEAR";
+            default -> String.format(Locale.ROOT, "0x%X", f);
+        };
+    }
+
+    private static void finishCaptureSession() {
         state = CaptureState.IDLE;
+        awaitingSwap = false;
         FrameReport report = currentReport;
         currentReport = null;
         prevSnapshot = null;
         if (report != null) {
             exportReport(report);
         }
+    }
+
+    private static String drainGlErrorString() {
+        int err = GL11.glGetError();
+        if (err == GL11.GL_NO_ERROR) return "NONE";
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        while (err != GL11.GL_NO_ERROR && count < 8) {
+            if (count > 0) sb.append(", ");
+            sb.append(glErrorName(err)).append(String.format(Locale.ROOT, " (0x%X)", err));
+            err = GL11.glGetError();
+            count++;
+        }
+        return sb.toString();
+    }
+
+    private static String glErrorName(int err) {
+        return switch (err) {
+            case GL11.GL_INVALID_ENUM -> "GL_INVALID_ENUM";
+            case GL11.GL_INVALID_VALUE -> "GL_INVALID_VALUE";
+            case GL11.GL_INVALID_OPERATION -> "GL_INVALID_OPERATION";
+            case GL11.GL_STACK_OVERFLOW -> "GL_STACK_OVERFLOW";
+            case GL11.GL_STACK_UNDERFLOW -> "GL_STACK_UNDERFLOW";
+            case GL11.GL_OUT_OF_MEMORY -> "GL_OUT_OF_MEMORY";
+            case GL30.GL_INVALID_FRAMEBUFFER_OPERATION -> "GL_INVALID_FRAMEBUFFER_OPERATION";
+            default -> "GL_ERROR";
+        };
+    }
+
+    private static String formatShaderColor() {
+        float[] c = RenderSystem.getShaderColor();
+        return String.format(Locale.ROOT, "(%.2f, %.2f, %.2f, %.2f)", c[0], c[1], c[2], c[3]);
     }
 
     /**
@@ -193,6 +346,16 @@ public final class NucleusFrameCapture {
             }
 
             detectAnomalies(ev);
+            if (phaseOrHook.startsWith("LIGHT_PASS_") || phaseOrHook.startsWith("GUI_")
+                    || phaseOrHook.startsWith("HAND_RENDER_") || phaseOrHook.equals("FRAME_END")
+                    || phaseOrHook.equals("BLIT_PRE") || phaseOrHook.equals("SWAP_PRE")
+                    || phaseOrHook.endsWith("after_entities") || phaseOrHook.endsWith("after_particles")
+                    || phaseOrHook.endsWith("after_weather") || phaseOrHook.endsWith("after_level")) {
+                inspectMainColor(ev);
+            }
+            if (phaseOrHook.equals("BLIT_POST") || phaseOrHook.equals("SWAP_PRE")) {
+                inspectBackColor(ev);
+            }
 
             currentReport.events.add(ev);
             prevSnapshot = ev.gl;
@@ -200,6 +363,159 @@ public final class NucleusFrameCapture {
         } catch (Throwable t) {
             currentReport.anomalies.add("Capture exception at " + phaseOrHook + ": " + t);
         }
+    }
+
+    // Capture only. Read nine scanlines rather than copying the whole 4K framebuffer.
+    // Always sample MAIN_RT, even when the pass has a private draw FBO bound.
+    private static void inspectMainColor(EventRecord ev) {
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        ev.extra = ev.extra == null ? new LinkedHashMap<>() : new LinkedHashMap<>(ev.extra);
+        if (main == null || main.frameBufferId <= 0 || main.viewWidth <= 0 || main.viewHeight <= 0) {
+            ev.extra.put("colorSkipped", "No main target");
+            return;
+        }
+        int width = main.viewWidth, height = main.viewHeight;
+        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int pack = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
+        int rowLength = GL11.glGetInteger(GL11.GL_PACK_ROW_LENGTH);
+        int skipRows = GL11.glGetInteger(GL11.GL_PACK_SKIP_ROWS);
+        int skipPixels = GL11.glGetInteger(GL11.GL_PACK_SKIP_PIXELS);
+        int alignment = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        int readBuffer = GL11.glGetInteger(GL11.GL_READ_BUFFER);
+        try {
+            if (GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
+                ev.extra.put("colorSkipped", "Incomplete main target");
+                return;
+            }
+            GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+            if (pack != 0) GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            ByteBuffer row = ensureColorRowBuf(width * 4);
+            final int cols = 17, rows = 9, samples = cols * rows;
+            int black = 0, peak = 0;
+            double sum = 0;
+            for (int y = 0; y < rows; y++) {
+                row.clear();
+                GL11.glReadPixels(0, (2 * y + 1) * height / (2 * rows), width, 1,
+                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, row);
+                for (int x = 0; x < cols; x++) {
+                    int i = 4 * ((2 * x + 1) * width / (2 * cols));
+                    int r = row.get(i) & 255, g = row.get(i + 1) & 255, b = row.get(i + 2) & 255;
+                    int max = Math.max(r, Math.max(g, b));
+                    if (max <= 3) black++;
+                    peak = Math.max(peak, max);
+                    sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                }
+            }
+            double mean = Math.round(sum * 100 / samples) / 100.0;
+            ev.extra.put("mainColorTex", main.getColorTextureId());
+            ev.extra.put("mainView", width + "x" + height);
+            ev.extra.put("meanLuma255", mean);
+            ev.extra.put("peakChannel255", peak);
+            ev.extra.put("nearBlackPct", Math.round(1000.0 * black / samples) / 10.0);
+            if (black >= samples * 0.95 && mean <= 4) {
+                for (int i = currentReport.events.size() - 1; i >= 0; i--) {
+                    EventRecord prior = currentReport.events.get(i);
+                    if (prior.extra == null || !(prior.extra.get("meanLuma255") instanceof Number before)) continue;
+                    if (before.doubleValue() >= 12) {
+                        flagAnomaly(ev, "[MAIN_COLOR_DROP] #" + prior.index + " " + prior.name
+                                + " -> " + ev.name + " luma " + before + " -> " + mean);
+                    }
+                    break;
+                }
+            }
+        } catch (RuntimeException ex) {
+            ev.extra.put("colorSkipped", ex.toString());
+        } finally {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, alignment);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, skipPixels);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, skipRows);
+            GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, rowLength);
+            if (pack != 0) GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pack);
+            GL11.glReadBuffer(readBuffer);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+        }
+    }
+
+    // Capture only. Sample the default window backbuffer (FBO=0, GL_BACK) after blitToScreen / before swap.
+    private static void inspectBackColor(EventRecord ev) {
+        var window = Minecraft.getInstance().getWindow();
+        ev.extra = ev.extra == null ? new LinkedHashMap<>() : new LinkedHashMap<>(ev.extra);
+        if (window == null || window.getWidth() <= 0 || window.getHeight() <= 0) {
+            ev.extra.put("backColorSkipped", "No window");
+            return;
+        }
+        int width = window.getWidth(), height = window.getHeight();
+        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int pack = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
+        int rowLength = GL11.glGetInteger(GL11.GL_PACK_ROW_LENGTH);
+        int skipRows = GL11.glGetInteger(GL11.GL_PACK_SKIP_ROWS);
+        int skipPixels = GL11.glGetInteger(GL11.GL_PACK_SKIP_PIXELS);
+        int alignment = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, 0);
+        int readBuffer = GL11.glGetInteger(GL11.GL_READ_BUFFER);
+        try {
+            GL11.glReadBuffer(GL11.GL_BACK);
+            if (pack != 0) GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            ByteBuffer row = ensureColorRowBuf(width * 4);
+            final int cols = 17, rows = 9, samples = cols * rows;
+            int black = 0, peak = 0;
+            double sum = 0;
+            for (int y = 0; y < rows; y++) {
+                row.clear();
+                GL11.glReadPixels(0, (2 * y + 1) * height / (2 * rows), width, 1,
+                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, row);
+                for (int x = 0; x < cols; x++) {
+                    int i = 4 * ((2 * x + 1) * width / (2 * cols));
+                    int r = row.get(i) & 255, g = row.get(i + 1) & 255, b = row.get(i + 2) & 255;
+                    int max = Math.max(r, Math.max(g, b));
+                    if (max <= 3) black++;
+                    peak = Math.max(peak, max);
+                    sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                }
+            }
+            double mean = Math.round(sum * 100 / samples) / 100.0;
+            ev.extra.put("backView", width + "x" + height);
+            ev.extra.put("backMeanLuma255", mean);
+            ev.extra.put("backPeakChannel255", peak);
+            ev.extra.put("backNearBlackPct", Math.round(1000.0 * black / samples) / 10.0);
+            if (black >= samples * 0.95 && mean <= 4) {
+                for (int i = currentReport.events.size() - 1; i >= 0; i--) {
+                    EventRecord prior = currentReport.events.get(i);
+                    if (prior.extra == null || !(prior.extra.get("meanLuma255") instanceof Number before)) continue;
+                    if (before.doubleValue() >= 12) {
+                        flagAnomaly(ev, "[BACK_COLOR_DROP] FBO=0 (GL_BACK) is black (" + mean
+                                + ") at " + ev.name + " while MAIN_RT was " + before + " at #" + prior.index + " " + prior.name);
+                    }
+                    break;
+                }
+            }
+        } catch (RuntimeException ex) {
+            ev.extra.put("backColorSkipped", ex.toString());
+        } finally {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, alignment);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, skipPixels);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, skipRows);
+            GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, rowLength);
+            if (pack != 0) GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pack);
+            GL11.glReadBuffer(readBuffer);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+        }
+    }
+
+    private static ByteBuffer ensureColorRowBuf(int bytes) {
+        if (colorRowBuf == null || colorRowBuf.capacity() < bytes) {
+            colorRowBuf = ByteBuffer.allocateDirect(bytes);
+        }
+        return colorRowBuf;
     }
 
     /**
@@ -357,6 +673,8 @@ public final class NucleusFrameCapture {
             boolean isMainRt = mainRt != null && s.glDrawFbo == mainRt.frameBufferId;
             s.glFboAttachments = String.format("FBO=%d (%s) color0=%d depth=%d",
                     s.glDrawFbo, isMainRt ? "MAIN_RT" : "PACK/CUSTOM", cId, dId);
+        } else {
+            s.glFboAttachments = "FBO=0 (DEFAULT/BACK)";
         }
 
         s.glBlendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -402,9 +720,9 @@ public final class NucleusFrameCapture {
         s.rsShader = rsShader != null ? (rsShader.getName() + "#" + rsShader.getId() + " [" + rsShader.getClass().getSimpleName() + "]") : "null";
 
         try {
-            if (fShaderLastProgramId != null) {
-                s.mojangLastProgramId = fShaderLastProgramId.getInt(null);
-            }
+            //? if < 26.1 {
+            s.mojangLastProgramId = com.hbm_m.mixin.client.ShaderInstanceAccessor.hbm$getLastProgramId();
+            //?}
             if (fBlendLastApplied != null) {
                 Object bm = fBlendLastApplied.get(null);
                 if (bm == null) {
@@ -678,7 +996,26 @@ public final class NucleusFrameCapture {
             sb.append("\n");
         }
 
-        sb.append("## 2. Frame Event Timeline (").append(r.events.size()).append(" events)\n\n");
+        sb.append("## 2. Main color samples\n\n");
+        sb.append("17 x 9 grid, RGB 0-255. Near black means all channels <= 3.\n\n");
+        sb.append("| Event | Target | View | Texture | Mean luma | Peak channel | Near black |\n");
+        sb.append("|---|---|---|---:|---:|---:|---:|\n");
+        for (EventRecord ev : r.events) {
+            if (ev.extra == null) continue;
+            if (ev.extra.containsKey("meanLuma255")) {
+                sb.append("| #").append(ev.index).append(" `").append(ev.name).append("` | MAIN_RT | ")
+                  .append(ev.extra.get("mainView")).append(" | ").append(ev.extra.get("mainColorTex"))
+                  .append(" | ").append(ev.extra.get("meanLuma255")).append(" | ").append(ev.extra.get("peakChannel255"))
+                  .append(" | ").append(ev.extra.get("nearBlackPct")).append("% |\n");
+            }
+            if (ev.extra.containsKey("backMeanLuma255")) {
+                sb.append("| #").append(ev.index).append(" `").append(ev.name).append("` | FBO=0 (BACK) | ")
+                  .append(ev.extra.get("backView")).append(" | 0")
+                  .append(" | ").append(ev.extra.get("backMeanLuma255")).append(" | ").append(ev.extra.get("backPeakChannel255"))
+                  .append(" | ").append(ev.extra.get("backNearBlackPct")).append("% |\n");
+            }
+        }
+        sb.append("\n## 3. Frame Event Timeline (").append(r.events.size()).append(" events)\n\n");
         for (EventRecord ev : r.events) {
             GlSnapshot g = ev.gl;
             sb.append("### #").append(ev.index).append(" `").append(ev.name).append("`");
@@ -749,13 +1086,6 @@ public final class NucleusFrameCapture {
                     else if ("dstColorFactor".equals(n) || "f_85502_".equals(n)) fBlendDstColor = f;
                     else if ("srcAlphaFactor".equals(n) || "f_85501_".equals(n)) fBlendSrcAlpha = f;
                     else if ("dstAlphaFactor".equals(n) || "f_85503_".equals(n)) fBlendDstAlpha = f;
-                }
-            }
-            for (Field f : ShaderInstance.class.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) && f.getType() == int.class) {
-                    f.setAccessible(true);
-                    fShaderLastProgramId = f;
-                    break;
                 }
             }
             for (Field f : GlStateManager.class.getDeclaredFields()) {

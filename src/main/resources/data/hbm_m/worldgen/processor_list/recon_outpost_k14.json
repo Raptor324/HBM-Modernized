@@ -1,0 +1,13 @@
+{
+  "processors": [
+    {
+      "processor_type": "hbm_m:recon_outpost_processor"
+    },
+    {
+      "processor_type": "hbm_m:loot_processor"
+    },
+    {
+      "processor_type": "hbm_m:connection_fix_processor"
+    }
+  ]
+}

@@ -212,7 +212,8 @@ public abstract class EntityThrowableNT extends Entity
             if (!this.level().isClientSide && this.doesImpactEntities()) {
 
                 Entity hitEntity = null;
-                List<Entity> list = this.level().getEntities(this, this.getBoundingBox().expandTowards(motion.x * motionMult(), motion.y * motionMult(), motion.z * motionMult()).inflate(1.0D));
+                double searchExpand = com.hbm_m.compat.sbw.SbwCompat.isLoaded() ? 4.0D : 1.0D;
+                List<Entity> list = this.level().getEntities(this, this.getBoundingBox().expandTowards(motion.x * motionMult(), motion.y * motionMult(), motion.z * motionMult()).inflate(searchExpand));
                 double nearest = 0.0D;
                 LivingEntity thrower = this.getThrower();
                 Vec3 nonPenImpact = null;
@@ -220,9 +221,14 @@ public abstract class EntityThrowableNT extends Entity
                 for (Entity entity : list) {
 
                     if (entity.isPickable() && (entity != thrower || this.ticksInAir >= this.selfDamageDelay()) && entity.isAlive()) {
-                        double hitbox = 0.3F;
-                        AABB aabb = entity.getBoundingBox().inflate(hitbox);
-                        Optional<Vec3> hitMop = aabb.clip(pos, nextPos);
+                        Optional<Vec3> hitMop;
+                        if (com.hbm_m.compat.sbw.SbwCompat.isObbVehicle(entity)) {
+                            hitMop = Optional.ofNullable(com.hbm_m.compat.sbw.SbwCompat.clipObbVehicle(this, entity, pos, nextPos));
+                        } else {
+                            double hitbox = 0.3F;
+                            AABB aabb = entity.getBoundingBox().inflate(hitbox);
+                            hitMop = aabb.clip(pos, nextPos);
+                        }
 
                         if (hitMop.isPresent()) {
 

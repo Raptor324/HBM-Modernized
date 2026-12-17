@@ -164,7 +164,6 @@ public final class NucleusDispatcherBypass {
     private static boolean mainCollected = false;
     private static boolean inShadowBypassLoop = false;
     private static final PoseStack NEWCOMER_POSE_SCRATCH = new PoseStack();
-    private static final Matrix4f NEWCOMER_BASE_SCRATCH = new Matrix4f();
     private static final Matrix3f NORMAL_SCRATCH = new Matrix3f();
     private static final Matrix4f BASE_SCRATCH = new Matrix4f();
     private static final PoseStack POSE_SCRATCH = new PoseStack();
@@ -520,7 +519,9 @@ public final class NucleusDispatcherBypass {
         }
         NEWCOMER_POSE_SCRATCH.last().pose().identity();
         NEWCOMER_POSE_SCRATCH.last().normal().identity();
-        collectOne(be, partialTick, NEWCOMER_POSE_SCRATCH, buffers, bypassBase(poseStack));
+        // mainCollected guarantees the original level basis is available. Zeroing
+        // dispatcher translation also removes view bob from the first cached pose.
+        collectOne(be, partialTick, NEWCOMER_POSE_SCRATCH, buffers, BASE_SCRATCH);
         return true;
     }
 
@@ -621,12 +622,6 @@ public final class NucleusDispatcherBypass {
             }
         }
         mainCollected = true;
-    }
-
-    private static Matrix4f bypassBase(PoseStack dispatcherPose) {
-        NEWCOMER_BASE_SCRATCH.set(dispatcherPose.last().pose());
-        NEWCOMER_BASE_SCRATCH.m30(0f).m31(0f).m32(0f);
-        return NEWCOMER_BASE_SCRATCH;
     }
 
     private static boolean isManaged(BlockEntity be) {

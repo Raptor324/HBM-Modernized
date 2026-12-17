@@ -112,6 +112,7 @@ public class FileCabinetBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (!player.isShiftKeyDown() && cabinet.canAccess(player)) {
+            cabinet.unpackLootTable(player);
             MenuRegistry.openExtendedMenu((ServerPlayer) player, cabinet, buf -> buf.writeBlockPos(pos));
             return InteractionResult.SUCCESS;
         }

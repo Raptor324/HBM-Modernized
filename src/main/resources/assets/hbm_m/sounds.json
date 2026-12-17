@@ -1,4 +1,13 @@
 {
+  "vehicle.brdm_skid": {
+    "sounds": ["hbm_m:vehicle/brdm_skid"]
+  },
+  "vehicle.brdm_chains": {
+    "sounds": [{ "name": "minecraft:block.chain.step", "type": "event" }]
+  },
+  "vehicle.brdm_roof_rain": {
+    "sounds": ["hbm_m:vehicle/brdm_roof_rain"]
+  },
   "alarm.amssiren": {
     "category": "blocks",
     "sounds": [

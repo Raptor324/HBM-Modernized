@@ -81,6 +81,9 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
         try {
             DhApiRenderParam rp = param.value;
             if (rp == null) return;
+            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isRenderingShadowPass()) {
+                return;
+            }
             if (!firedOnce) {
                 firedOnce = true;
                 MainRegistry.LOGGER.info("HBM: DH bridge event firing, pass={}, proj={}",
@@ -102,28 +105,33 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
             // композит apply.frag («чёрная земля»). Задача моста — фиксировать
             // факт DH-кадра и его проекцию; весь дальний контент рисует
             // EngineHandler (AFTER_WEATHER) в главный FBO.
-            boolean irisLod = isIrisLodOverrideActive();
-            boolean reverseDepth = isReverseZDepthActive(rp);
-            // Клип-плоскости декода: нативный рендер — точная репликация
-            // RenderUtil.setDhProjectionMatrix (с клампом near до 7.5 без
-            // height-override); под Iris-override — сырые rp-значения (Iris
-            // строит перспективу из них без клампа).
-            float[] nativePlanes = irisLod ? null : resolveNativeRenderPlanes();
-            float near, far;
-            if (nativePlanes != null) {
-                near = nativePlanes[0];
-                far = nativePlanes[1];
+            // API 7.3 supplies the raster projection and its render definition together.
+            Boolean direction = reverseZFromEventParam(rp);
+            boolean reverseDepth = direction != null
+                    ? logDepthConvention(direction, "eventParam.renderDefinition")
+                    : legacyReverseDepth();
+            float near = rp.nearClipPlane;
+            float far = rp.farClipPlane;
+            if (direction == null) {
+                // Older API events can carry a forward matrix with unclamped planes.
+                float[] planes = isIrisLodOverrideActive() ? null : resolveNativeRenderPlanes();
+                if (planes != null) {
+                    near = planes[0];
+                    far = planes[1];
+                }
+                if (!(near > 0 && far > near)) return;
+                dhProj.m22(reverseDepth ? near / (far - near) : (far + near) / (near - far))
+                        .m32(reverseDepth ? far * near / (far - near) : 2 * far * near / (near - far));
             } else {
-                near = rp.nearClipPlane;
-                far = rp.farClipPlane;
+                near = dhProj.m32() / (reverseDepth ? dhProj.m22() + 1 : dhProj.m22() - 1);
             }
-            DhClientState.beginDhPass(dhProj, near, far, irisLod, reverseDepth);
+            DhClientState.beginDhPass(dhProj, near, far, reverseDepth);
             DhClientState.endDhPass();
             if (++clipDiagCounter % 600 == 1) {
                 MainRegistry.LOGGER.debug(
-                        "HBM DH depth clips: rp=(near={}, far={}), nativePlanes={}, reverseZ={}, decode=(near={}, far={})",
+                        "HBM DH depth clips: rp=(near={}, far={}), eventProjection={}, reverseZ={}, decode=(near={}, far={})",
                         String.format("%.2f", rp.nearClipPlane), String.format("%.2f", rp.farClipPlane),
-                        nativePlanes != null,
+                        direction != null,
                         reverseDepth,
                         String.format("%.2f", near), String.format("%.2f", far));
             }
@@ -262,11 +270,7 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
      * реверс-глубина декодировалась форвард-формулой — вся копия глубины
      * уходила под fade-маску («гриб сквозь блоки», DH 3.3.1 без пака).
      */
-    private static boolean isReverseZDepthActive(DhApiRenderParam rp) {
-        Boolean fromParam = reverseZFromEventParam(rp);
-        if (fromParam != null) {
-            return logDepthConvention(fromParam, "eventParam.renderDefinition");
-        }
+    private static boolean legacyReverseDepth() {
         Boolean fromStatic = reverseZFromRenderUtilStatic();
         if (fromStatic != null) {
             return logDepthConvention(fromStatic, "RenderUtil.RENDER_DEF");

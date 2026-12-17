@@ -159,7 +159,7 @@ public class HbmJeiPlugin implements IModPlugin {
         // Все остальные машины — data-driven (JSON), читаем напрямую через кросс-версионный RecipeHooks.
         // Секретные чертежи (пул "secret.") скрыты, как в оригинальном NEI (ClientConfig.NEI_HIDE_SECRETS).
         registration.addRecipes(AssemblerJeiCategory.RECIPE_TYPE, RecipeHooks.getAllRecipes(level, AssemblerRecipe.Type.INSTANCE).stream()
-                .filter(recipe -> !AssemblerJeiCategory.isSecretPool(recipe))
+                .filter(AssemblerJeiCategory::isVisible)
                 .toList());
         registration.addRecipes(CentrifugeJeiCategory.RECIPE_TYPE, RecipeHooks.getAllRecipes(level, CentrifugeRecipe.Type.INSTANCE));
         registration.addRecipes(ChemicalPlantJeiCategory.RECIPE_TYPE, RecipeHooks.getAllRecipes(level, ChemicalPlantRecipe.Type.INSTANCE));

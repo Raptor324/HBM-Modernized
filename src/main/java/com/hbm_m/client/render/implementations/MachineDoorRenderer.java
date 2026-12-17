@@ -377,9 +377,6 @@ public final class MachineDoorRenderer {
                 // Per-part CPU clipping of DAE nodes. IMPORTANT: call BEFORE declaring part - builder
                 // captures resolver eagerly during dynamicPart. Without resolver, DAE skins
                 // did not hide door leaves in "pockets" (RenderDoorGeneric parity was violated).
-                // Resolver is DAE counterpart to doorPartClipPlanes: same pose-space convention
-                // of DoorDecl, inverting DAE animator delta (applyDaeRootOffset + localMatrix chain)
-                // instead of doPartTransform.
                 door.clipPlanes("dae/" + np.name(), (be, partialTick) ->
                         doorDaeClipPlanes(be, partialTick, declF, modelF, npF.chain(), npF.name()));
                 door.dynamicPart(
@@ -752,7 +749,8 @@ public final class MachineDoorRenderer {
     /** Scratch stack for inverting pose delta of doPartTransform (rendering is single-threaded). */
     private static final PoseStack CLIP_POSE = new PoseStack();
     /** Reusable result scratch (door parts have at most 2 planes). */
-    private static final float[][] CLIP_SCRATCH = new float[2][4];
+    private static final float[][] SINGLE_CLIP = new float[1][4];
+    private static final float[][] DOUBLE_CLIP = new float[2][4];
 
     /**
      * Resolver of per-part clip planes for door OBJ parts (planes {A,B,C,D} in
@@ -766,7 +764,7 @@ public final class MachineDoorRenderer {
      * Otherwise: {@code decl.getClippingPlanes(partName, open, selection)} in pose space, then
      * inverts pose delta of doPartTransform ({@code p = R·v + c}, {@code c = R·t + (I-R)·o})
      * and converts to "+D" convention: {@code {R^T·n, n·c + D}}. For pure translation -
-     * {@code d_local = d - n·t}.
+     * {@code d_local = d + n·t}.
      * <p>
      * Child parts require compositing the parent's delta ("door") - currently dead
      * (spinny_* have no planes), returning null for them.
@@ -813,33 +811,27 @@ public final class MachineDoorRenderer {
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22();
         float cx = m.m30(), cy = m.m31(), cz = m.m32();
 
-        float[][] out = planes.length <= CLIP_SCRATCH.length ? CLIP_SCRATCH
-                : new float[planes.length][];
+        // Every returned row participates in AABB rejection, even an all-zero row.
+        float[][] out = switch (planes.length) {
+            case 1 -> SINGLE_CLIP;
+            case 2 -> DOUBLE_CLIP;
+            default -> new float[planes.length][4];
+        };
         for (int i = 0; i < planes.length; i++) {
             double[] p = planes[i];
             float nx = (float) p[0], ny = (float) p[1], nz = (float) p[2];
-            float lx = m00 * nx + m10 * ny + m20 * nz;
-            float ly = m01 * nx + m11 * ny + m21 * nz;
-            float lz = m02 * nx + m12 * ny + m22 * nz;
+            // JOML indexes columns first. Each column gives one component of M^T n.
+            float lx = m00 * nx + m01 * ny + m02 * nz;
+            float ly = m10 * nx + m11 * ny + m12 * nz;
+            float lz = m20 * nx + m21 * ny + m22 * nz;
             float dLocal = (float) (nx * cx + ny * cy + nz * cz + p[3]);
-            float[] row = out[i] != null && out[i].length == 4 ? out[i] : new float[4];
+            float[] row = out[i];
             row[0] = lx; row[1] = ly; row[2] = lz; row[3] = dLocal;
-            out[i] = row;
         }
         return out;
     }
 
-    /**
-     * Resolver of per-part clip planes for DAE parts (skin dynamicPart "dae/&lt;node&gt;").
-     * Counterpart of {@link #doorPartClipPlanes} for DAE pipeline: gate is inverted (only
-     * when DAE model is active), and pose matches node animator composition
-     * ({@code applyDaeRootOffset} + localMatrix chain from {@code mulPoseChain} with same
-     * time). Planes are retrieved from decl hook {@link DoorDecl#getDaeClippingPlanes} -
-     * NOT from {@code getClippingPlanes(partName, ...)}, which matches doPartTransform names
-     * ("LeftLock") rather than "dae/LeftLock". The hook returns planes in LOCAL space of the
-     * .dae node; inversion to rest geometry local space uses applyDaeRootOffset + mulPoseChain +
-     * invertPosePlanes. Log "dae-invert" restores observability of inverted planes in debug dumps.
-     */
+    /** Pull DAE scene planes back to mesh space through the animated parent and node matrices. */
     private static float[][] doorDaeClipPlanes(DoorBlockEntity be, float partialTick, DoorDecl decl,
                                                DaeModel model, List<DaeNode> chain, String partName) {
         boolean cfg = com.hbm_m.config.ModClothConfig.get().doorPartCulling && DOOR_PART_CULLING_FLAG;
@@ -859,8 +851,7 @@ public final class MachineDoorRenderer {
 
         CLIP_POSE.pushPose();
         try {
-            // Same pose as node animator (animateDaeNode), with same time.
-            applyDaeRootOffset(CLIP_POSE, decl);
+            // The aperture and the mesh share applyDaeRootOffset, so it cancels here.
             mulPoseChain(CLIP_POSE, model, chain, time);
             float[][] inverted = invertPosePlanes(planes);
             if (debugDoorClip()) {

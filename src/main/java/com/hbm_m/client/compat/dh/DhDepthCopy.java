@@ -52,13 +52,14 @@ public final class DhDepthCopy {
             return;
         }
 
-        // Снимок ЧИСТОЙ ванильной глубины ДО перезаписи DH-слоем: с активным
-        // взрывом RawScreenSpaceLight копирует main depth-текстуру, чтобы
-        // разворачивать ванильную геометрию без гибридной проекции.
-        com.hbm_m.client.render.shader.RawScreenSpaceLight.onBeforeDhDepthBlit();
-
         Minecraft mc = Minecraft.getInstance();
         mc.getMainRenderTarget().bindWrite(false);
+
+        // Snapshot clean vanilla depth before blitting DH depth; fall back to
+        // RawScreenSpaceLight.onBeforeDhDepthBlit() only if snapshot fails.
+        if (!com.hbm_m.client.render.shader.RawDhDepthCopy.snapshotBoundDepth()) {
+            com.hbm_m.client.render.shader.RawScreenSpaceLight.onBeforeDhDepthBlit();
+        }
 
         // Цвет не пишем — только глубина. DepthFunc LESS: если в пикселе уже
         // есть более близкая ванильная геометрия, её глубина сохраняется.
@@ -68,7 +69,8 @@ public final class DhDepthCopy {
         RenderSystem.depthFunc(GL11.GL_LESS);
         RenderSystem.setShader(() -> shader);
         RenderSystem.setShaderTexture(0, texId);
-        shader.safeGetUniform("DhNear").set(dhNear);
+        var row = DhClientState.depthRow();
+        shader.safeGetUniform("DhDepthRow").set(row.x(), row.y(), row.z(), row.w());
         shader.safeGetUniform("DhFar").set(dhFar);
         // Конвенция глубины DH (DH 3.3.1+ без пака = REVERSE_Z): ветка декода
         // и порог discard неба в dh_depth_blit.fsh.

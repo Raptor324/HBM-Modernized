@@ -20,7 +20,6 @@
     "BlockFacingRotationMixin",
     "LevelChunkSectionMixin",
     "ThreadedLevelLightEngineMixin",
-    "ChunkMapMixin",
     "ChunkMapSaveMixin",
     "ChunkMapAccessor",
     "compat.sable.SubLevelMoveWindowMixin",
@@ -34,7 +33,8 @@
     "GameTestServerMassSaveMixin",
     "compat.flashback.IdMapperMixin",
     "compat.flashback.MappedRegistryMixin",
-    "compat.flashback.ReplayServerMixin"
+    "compat.flashback.ReplayServerMixin",
+    "compat.flashback.ReplayConfigurationPacketHandlerMixin"
   ],
   "server": [],
   "client": [
@@ -71,7 +71,15 @@
     "client.LevelRendererImpactMixin",
     "client.CameraMixin",
     "client.HoneyGlueSelectionExpansionMixin",
-    "client.LoadingScreenTipMixin"
+    "client.LoadingScreenTipMixin",
+    "client.ScreenTitleAccessor",
+    "client.DeathScreenMixin",
+    "client.RenderTargetBlitCaptureMixin",
+    "client.WindowSwapCaptureMixin",
+    "client.ChannelAccessor",
+    "client.ChannelDestroyMixin",
+    "client.SoundEngineMixin",
+    "client.MixinSbwVehicleHudOverlay"
   ],
   "injectors": {
     "defaultRequire": 1

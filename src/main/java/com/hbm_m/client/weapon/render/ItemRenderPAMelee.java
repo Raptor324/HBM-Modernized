@@ -63,7 +63,7 @@ public class ItemRenderPAMelee extends ItemRenderWeaponBase {
 		GunGL.rotate(135, 0, 1, 0);
 		GunGL.translate(0, -5.5, 0);
 		GunGL.translate(-3.5, 0, 0);
-		GunGL.renderPart(WeaponResources.armor_ncr, "Leftarm");
+		GunGL.renderPart(WeaponResources.armor_ncr, "LeftArm");
 		GunGL.translate(7, 1, -1);
 		GunGL.renderPart(WeaponResources.armor_ncr, "RightArm");
 		GunGL.popMatrix();
@@ -84,7 +84,7 @@ public class ItemRenderPAMelee extends ItemRenderWeaponBase {
 		GunGL.rotate(90, 1, 0, 0);
 		GunGL.translate(0, -5.5, 0);
 		GunGL.translate(-2, 0, 0);
-		GunGL.renderPart(WeaponResources.armor_ncr, "Leftarm");
+		GunGL.renderPart(WeaponResources.armor_ncr, "LeftArm");
 		GunGL.translate(4, 0, 0);
 		GunGL.renderPart(WeaponResources.armor_ncr, "RightArm");
 		GunGL.popMatrix();

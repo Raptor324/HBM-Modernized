@@ -6,11 +6,8 @@ import com.hbm_m.recipe.ElectrolyserFluidRecipe;
 
 import dev.architectury.fluid.FluidStack;
 //? if forge {
-import mezz.jei.api.forge.ForgeTypes;
 import dev.architectury.hooks.fluid.forge.FluidStackHooksForge;
-//?} elif neoforge {
-/*import mezz.jei.api.neoforge.NeoForgeTypes;
-*///?}
+//?}
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -104,11 +101,11 @@ public class ElectrolyserFluidJeiCategory extends JeiGenericRecipeCategory<Elect
         addItemSlot(builder, role, x, y)
                 .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
                 //? if forge {
-                .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid));
+                .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                .addIngredient(JeiTypes.FLUID, FluidStackHooksForge.toForge(fluid));
                 //?} elif neoforge {
-                /*.setCustomRenderer(NeoForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                .addIngredient(NeoForgeTypes.FLUID_STACK, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
+                /*.setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
                 *///?}
     }
 

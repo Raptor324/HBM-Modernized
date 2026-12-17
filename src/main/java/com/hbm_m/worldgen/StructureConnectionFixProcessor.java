@@ -1,5 +1,13 @@
 package com.hbm_m.worldgen;
 
+import com.hbm_m.interfaces.IMultiblockController;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+
+import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +86,14 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
             StructureTemplate.StructureBlockInfo info1,
             StructureTemplate.StructureBlockInfo info2,
             StructurePlaceSettings settings) {
+        Block block = info2.state().getBlock();
+        if (level instanceof net.minecraft.world.level.LevelAccessor accessor
+                && (block instanceof com.hbm_m.block.generic.BlockHazard
+                        || block instanceof com.hbm_m.block.generic.BarrelYellowBlock
+                        || block instanceof com.hbm_m.block.generic.BlockHazardFalling
+                        || block instanceof com.hbm_m.block.generic.BlockOreRad)) {
+            accessor.scheduleTick(info2.pos(), block, 20);
+        }
         if (!info2.state().is(CONNECTABLES)) {
             return info2;
         }
@@ -91,6 +107,68 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         return info2;
     }
 
+    /**
+     * Alle Bloecke eines Stuecks kommen hier zusammen an: Positionen schon gedreht, Zustaende noch nicht.
+     *
+     * <p><b>Tueren</b> (Issue #250/#253): Der Konverter hat jede Haelfte einzeln aus ihrer 1.7.10-Meta uebersetzt. Unten
+     * steht nur Ausrichtung/offen, oben nur Scharnier (Bit 0) und powered (Bit 1); in den NBT ist die untere Haelfte
+     * deshalb immer {@code hinge=left}, die obere zufaellig ausgerichtet. Wie {@code DoorBlock.updateShape} bekommt jede
+     * Haelfte Ausrichtung/offen von unten und Scharnier/powered von oben. Fehlt die obere Haelfte, wird sie ergaenzt.</p>
+     *
+     * <p><b>Mehrbloecke</b>: Ausrichtung des Kerns nachdrehen und fehlende Teile setzen.</p>
+     */
+    @Override
+    public List<StructureBlockInfo> finalizeProcessing(net.minecraft.world.level.ServerLevelAccessor level, BlockPos origin, BlockPos pivot,
+            List<StructureBlockInfo> original, List<StructureBlockInfo> placed, StructurePlaceSettings settings) {
+        if (placed.stream().noneMatch(i -> i.state().getBlock() instanceof DoorBlock
+                || i.state().getBlock() instanceof IMultiblockController)) return placed;
+
+        Map<BlockPos, StructureBlockInfo> cells = new LinkedHashMap<>();
+        for (var info : placed) cells.put(info.pos(), info);
+        for (var info : placed) {
+            BlockState state = info.state();
+            BlockPos core = info.pos();
+            if (cells.get(core) != info) continue;
+            if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
+                BlockPos above = core.above();
+                var old = cells.get(above);
+                if (old != null && old.state().is(state.getBlock())) {
+                    if (old.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+                        state = state.setValue(DoorBlock.HINGE, old.state().getValue(DoorBlock.HINGE))
+                                .setValue(DoorBlock.POWERED, old.state().getValue(DoorBlock.POWERED));
+                        cells.put(core, new StructureBlockInfo(core, state, info.nbt()));
+                    }
+                } else if (old != null && !old.state().isAir()) {
+                    continue; // ueber der Tuer steht ein anderer Block - nichts anfassen
+                }
+                cells.put(above, new StructureBlockInfo(above, state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), null));
+                continue;
+            }
+            var facingKey = HorizontalDirectionalBlock.FACING;
+            if (!(state.getBlock() instanceof IMultiblockController controller) || !state.hasProperty(facingKey)) continue;
+            var helper = controller.getStructureHelper();
+            if (helper == null) continue;
+            var facing = state.getValue(facingKey);
+            var rotation = settings.getRotation();
+            var rotated = rotation.rotate(facing);
+            if (state.rotate(rotation).getValue(facingKey) != rotated) {
+                cells.put(core, new StructureBlockInfo(core, state.setValue(facingKey, rotated), info.nbt()));
+            }
+            BlockState part = helper.createPhantomState(facing);
+            if (part.rotate(rotation).getValue(facingKey) != rotated) part = part.setValue(facingKey, rotated);
+            for (BlockPos grid : helper.getStructureMap().keySet()) {
+                BlockPos pos = helper.getRotatedPos(core, grid, rotated);
+                if (pos.equals(core)) continue;
+                var old = cells.get(pos);
+                if (old != null && !old.state().isAir()) continue;
+                CompoundTag tag = new CompoundTag();
+                tag.putLong("LocalOffset", grid.subtract(helper.getControllerOffset()).asLong());
+                cells.put(pos, new StructureBlockInfo(pos, part, tag));
+            }
+        }
+        return new ArrayList<>(cells.values());
+    }
+
     /** Enqueues a placed connectable block for deferred neighbor-shape connection fix on server tick. */
     public static void enqueue(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         ResourceKey<Level> dim = level instanceof net.minecraft.world.level.ServerLevelAccessor sla
@@ -98,70 +176,6 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
                 : Level.OVERWORLD;
         PENDING.computeIfAbsent(dim, k -> new ConcurrentLinkedQueue<>())
                 .add(new PendingPos(pos.immutable(), 0));
-    }
-
-    /**
-     * Issue #250/#253: Tueren aus den konvertierten 1.7.10-Vorlagen reparieren.
-     *
-     * <p>Der Konverter hat jede Tuerhaelfte einzeln aus ihrer Meta uebersetzt. In 1.7.10 steht in der unteren
-     * Haelfte nur Ausrichtung/offen, in der oberen nur Scharnier (Bit 0) und powered (Bit 1). Ergebnis in den NBT:
-     * untere Haelfte immer {@code hinge=left}, obere mit zufaelliger Ausrichtung - Doppeltueren oeffnen deshalb zur
-     * selben Seite. Manche Vorlagen (Silo) enthalten nur die untere Haelfte (1x1-Tueren).</p>
-     *
-     * <p>Hier kommen alle Bloecke eines Stuecks zusammen an, also auch beide Haelften. Wie Vanillas
-     * {@code DoorBlock.updateShape} bekommt jede Haelfte Ausrichtung/offen von unten und Scharnier/powered von oben;
-     * fehlt die obere Haelfte und ist dort Luft (oder nichts), wird sie ergaenzt. Die Zustaende sind hier noch
-     * unrotiert, das Gleichsetzen der Haelften ist aber drehungsunabhaengig.</p>
-     */
-    @Override
-    public List<StructureTemplate.StructureBlockInfo> finalizeProcessing(
-            net.minecraft.world.level.ServerLevelAccessor level, BlockPos offset, BlockPos pos,
-            List<StructureTemplate.StructureBlockInfo> original,
-            List<StructureTemplate.StructureBlockInfo> processed,
-            StructurePlaceSettings settings) {
-        Map<BlockPos, Integer> index = null;
-        List<StructureTemplate.StructureBlockInfo> out = null;
-
-        for (int i = 0; i < processed.size(); i++) {
-            StructureTemplate.StructureBlockInfo lowerInfo = processed.get(i);
-            BlockState lower = lowerInfo.state();
-            if (!(lower.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) continue;
-            if (lower.getValue(net.minecraft.world.level.block.DoorBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) continue;
-
-            if (index == null) {
-                index = new java.util.HashMap<>();
-                for (int k = 0; k < processed.size(); k++) index.put(processed.get(k).pos(), k);
-                out = new ArrayList<>(processed);
-            }
-
-            BlockPos upPos = lowerInfo.pos().above();
-            Integer upIdx = index.get(upPos);
-            BlockState up = upIdx != null ? out.get(upIdx).state() : null;
-
-            BlockState upper;
-            if (up != null && up.is(lower.getBlock())
-                    && up.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
-                lower = lower
-                        .setValue(net.minecraft.world.level.block.DoorBlock.HINGE, up.getValue(net.minecraft.world.level.block.DoorBlock.HINGE))
-                        .setValue(net.minecraft.world.level.block.DoorBlock.POWERED, up.getValue(net.minecraft.world.level.block.DoorBlock.POWERED));
-                upper = lower.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
-            } else if (up == null || up.isAir()) {
-                // nur die untere Haelfte in der Vorlage: obere ergaenzen
-                upper = lower.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
-            } else {
-                continue; // ueber der Tuer steht ein anderer Block - nichts anfassen
-            }
-
-            out.set(i, new StructureTemplate.StructureBlockInfo(lowerInfo.pos(), lower, lowerInfo.nbt()));
-            StructureTemplate.StructureBlockInfo upperInfo = new StructureTemplate.StructureBlockInfo(upPos, upper, null);
-            if (upIdx != null) {
-                out.set(upIdx, upperInfo);
-            } else {
-                index.put(upPos, out.size());
-                out.add(upperInfo);
-            }
-        }
-        return out != null ? out : processed;
     }
 
     /**

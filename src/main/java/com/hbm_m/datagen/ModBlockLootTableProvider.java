@@ -291,6 +291,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropEmptyTable(ModBlocks.CRATE_TEMPLATE.get());
         // Фантомные части мультиблока не должны дропаться отдельно.
         dropEmptyTable(ModBlocks.UNIVERSAL_MACHINE_PART.get());
+        for (var part : ModBlocks.DOOR_PARTS) dropEmptyTable(part.get());
         // LaunchPadRusted.getItemDropped (1.7.10) возвращает null — ржавая пусковая
         // установка не дропается (добывается только из силоса/worldgen).
         dropEmptyTable(ModBlocks.LAUNCH_PAD_RUSTED.get());

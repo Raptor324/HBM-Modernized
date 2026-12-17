@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "hbm_m:bedrockoiltest",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "hbm_m:hbm_spread",
+    "salt": 1878543711,
+    "spacing": 36,
+    "separation": 9
+  }
+}

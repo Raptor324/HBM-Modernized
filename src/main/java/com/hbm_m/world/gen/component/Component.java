@@ -1041,14 +1041,12 @@ public abstract class Component extends StructurePiece {
 
     /**
      * Kernblock eines Mehrblock-Bauwerks (BlockDummyable). 'dir' zeigt zum Spieler (Gegenrichtung der Blickrichtung).
-     * Port: Kern mit FACING; die Teile setzt die Selbstreparatur der Port-Mehrblocklogik beim Laden des Chunks.
+     * Each chunk builds its own slice of the footprint, even when the core is outside it.
      */
     protected void placeCore(LevelAccessor world, BoundingBox box, LB block, ForgeDirection dir, int x, int y, int z) {
         int posX = getXWithOffset(x, z);
         int posZ = getZWithOffset(x, z);
         int posY = getYWithOffset(y);
-
-        if (!box.isInside(posX, posY, posZ)) return;
 
         if (dir == null)
             dir = ForgeDirection.NORTH;
@@ -1060,18 +1058,25 @@ public abstract class Component extends StructurePiece {
         } else if (state.hasProperty(BlockStateProperties.FACING) && dir.toDirection() != null) {
             state = state.setValue(BlockStateProperties.FACING, dir.toDirection());
         }
-        L.setState(world, posX, posY, posZ, state, 2);
-    }
+        BlockPos core = new BlockPos(posX, posY, posZ);
+        if (box.isInside(core)) L.setState(world, posX, posY, posZ, state, 2);
+        if (!(state.getBlock() instanceof com.hbm_m.interfaces.IMultiblockController controller)
+                || !state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return;
 
-    /**
-     * Original: {@code MultiblockHandlerXR.fillSpace} innerhalb des Rahmens. Port: entfaellt - die Port-Mehrbloecke
-     * ergaenzen ihre Teile selbst ({@code attemptAutoRepair} beim Laden des Kerns).
-     */
-    protected void fillSpace(LevelAccessor world, BoundingBox box, int x, int y, int z, int[] dim, LB block, ForgeDirection dir) {
-    }
-
-    /** Original: {@code BlockDummyable.makeExtra}. Port: entfaellt (Anschlusszellen kennt der Port-Mehrblock selbst). */
-    public void makeExtra(LevelAccessor world, BoundingBox box, LB block, int x, int y, int z) {
+        // The helper includes the extra cells marked by makeExtra in 1.7.10.
+        var helper = controller.getStructureHelper();
+        if (helper == null) return;
+        var facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        BlockState phantom = helper.createPhantomState(facing);
+        for (BlockPos grid : helper.getStructureMap().keySet()) {
+            BlockPos pos = helper.getRotatedPos(core, grid, facing);
+            if (pos.equals(core) || !box.isInside(pos)) continue;
+            L.setState(world, pos.getX(), pos.getY(), pos.getZ(), phantom, 2);
+            if (L.getTileEntity(world, pos.getX(), pos.getY(), pos.getZ()) instanceof com.hbm_m.interfaces.IMultiblockPart part) {
+                // As in NBTStructure, relink from the local offset after chunk load.
+                part.setLocalOffsetFromController(grid.subtract(helper.getControllerOffset()));
+            }
+        }
     }
 
     // ================================ Block-Selektoren ================================

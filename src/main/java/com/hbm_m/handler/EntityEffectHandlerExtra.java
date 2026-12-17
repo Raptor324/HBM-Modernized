@@ -194,12 +194,12 @@ public final class EntityEffectHandlerExtra {
             }
 
             // one hour in, add rare and subtle screen fuckery
-            if (contagion < 2 * hour && rand.nextInt(1000) == 0) entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 20, 0));
+            if (contagion < 2 * hour && rand.nextInt(1000) == 0) com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 20, 0));
 
             // two hours in, give 'em the full blast
             if (contagion < 1 * hour && rand.nextInt(100) == 0) {
-                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 60, 0));
-                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 4));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.CONFUSION, 60, 0));
+                com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(entity, new MobEffectInstance(MobEffects.WEAKNESS, 300, 4));
             }
 
             // T-30 minutes, take damage every 20 seconds

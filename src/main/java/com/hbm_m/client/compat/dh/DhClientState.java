@@ -18,21 +18,15 @@ public final class DhClientState {
 
     private static volatile boolean dhFboActive = false;
     private static volatile Matrix4f dhProjection = null;
+    private static final org.joml.Vector4f depthRow = new org.joml.Vector4f();
+    private static final Matrix4f depthProjection = new Matrix4f();
+
+    public static org.joml.Vector4fc depthRow() { return depthRow; }
     /** Клип-плоскости проекции DH (блоки) — для линеаризации их DEPTH32F
      *  при копировании глубины в главный буфер (DhDepthCopy). */
     private static volatile float dhNear = 0.05F;
     private static volatile float dhFar = 4096.0F;
-    /**
-     * Конвенция глубины DH-кадра. DH 3.3.1 перевёл GL-движок на REVERSE_Z
-     * (GlDhRenderApiDefinition: getRenderDepth(), в 3.3.2 переименован в
-     * getDepthDirection() — без активного Iris-пака DEPTH32F чистится в 0 (небо=0, близко=1), террейн растеризуется
-     * реверс-матрицей (setClipPlanes(mat, far, near, true)). DH <= 3.2.x и
-     * форвард-Z паки — FORWARD_Z. Приходит параметром в {@link #beginDhPass}
-     * из DhRenderBridge.isReverseZDepthActive() (рефлексия RENDER_DEF — сам
-     * DH матрицу события реверсной НЕ отдаёт, детект по знаку m32 ложно
-     * срабатывал). Читают копирующие проходы (DhDepthCopy/RawDhDepthCopy)
-     * для ветки декодирования.
-     */
+    // Depth clear convention for the active render definition.
     private static volatile boolean dhReverseZ = false;
     /** Время последнего реального DH-кадра: защита от «залипшего» флага,
      *  если DH перестал рендерить (настройка/выгрузка), пока мод установлен. */
@@ -44,26 +38,16 @@ public final class DhClientState {
     private DhClientState() {}
 
     /** Called from DhRenderBridge BEFORE applyToMcTexture (DH FBO still bound). */
-    public static void beginDhPass(Matrix4f proj, float near, float far, boolean irisLodOverrideActive, boolean reverseDepth) {
+    public static void beginDhPass(Matrix4f proj, float near, float far, boolean reverseDepth) {
         dhProjection = proj != null ? new Matrix4f(proj) : null;
-        // Конвенция глубины приходит из самого DH (RenderUtil.RENDER_DEF
-        // .getRenderDepth(), см. DhRenderBridge.isReverseZDepthActive).
-        // МАТРИЦА ИЗ СОБЫТИЯ для этого непригодна: в 3.3.1 это форвард-копия
-        // с сырыми значениями, реальную реверс-матрицу DH строит отдельно.
         dhReverseZ = reverseDepth;
-        // КЛИП-ПЛОСКОСТИ декода приходят ГОТОВЫМИ из моста:
-        //  - нативный рендер — репликация RenderUtil.setDhProjectionMatrix
-        //    (R-формула + кламп min(near, 7.5) без height-override);
-        //  - под Iris-override — сырые rp-значения (Iris строит перспективу
-        //    из них без клампа).
-        // Матрица события НЕ используется: в 3.3.1 это форвард-копия с сырыми
-        // значениями — кламп в ней не виден, и декод по rp.near при rd≥3
-        // кодировал LOD-глубину в разы дальше реальной («гриб перед горами,
-        // чем больше RD тем ближе»). В 3.2.x спасало то, что событие отдавало
-        // мутнутый (клампнутый) матрикс — регресс именно 3.3.1.
-        if (near > 0.0F && far > near) {
+        depthRow.zero();
+        if (proj != null && near > 0.0F && far > near) {
             dhNear = near;
             dhFar = far;
+            // For either depth convention, row 3 maps (ndc, 1) to 1 / clipW.
+            depthProjection.set(proj).invert().getRow(3, depthRow);
+            if (!depthRow.isFinite()) depthRow.zero();
         }
         dhFboActive = true;
         renderedThisFrame = true;

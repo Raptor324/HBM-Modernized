@@ -48,6 +48,9 @@ public class OverlayRadiationVisuals {
         if (!config.radiationPixelEffect.enableRadiationPixelEffect || player == null || player.isCreative() || player.isSpectator()) {
         } else {
             float incomingRadiation = OverlayGeiger.clientTotalEnvironmentRadiation;
+            if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(player)) {
+                incomingRadiation *= com.hbm_m.util.ContaminationUtil.calculateRadiationMod(player);
+            }
             float threshold = config.radiationPixelEffect.radiationPixelEffectThreshold; 
 
             if (incomingRadiation >= threshold) {

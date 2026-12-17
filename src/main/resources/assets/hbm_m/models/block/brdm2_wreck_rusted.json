@@ -1,0 +1,9 @@
+{
+  "loader": "hbm_m:nmesh_obj",
+  "model": "hbm_m:models/block/brdm2_wreck.obj",
+  "texture": "hbm_m:block/brdm2_wreck_rusted",
+  "flip_v": true,
+  "smooth_shade": true,
+  "ao": false,
+  "render_type": "minecraft:cutout"
+}

@@ -20,7 +20,6 @@ import org.lwjgl.opengl.GL44;
 import org.lwjgl.opengl.GL45;
 import org.lwjgl.system.MemoryUtil;
 
-import com.hbm_m.client.render.shader.IrisBufferHelper;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -416,7 +415,7 @@ public final class IrisCompanionMesh {
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
 
-        try {
+        try (var scratch = new RenderHooks.MeshScratch()) {
             if (nmeshModel != null && !nmeshModel.isEmpty()) {
                 if (buildFromNMesh()) {
                     return true;
@@ -434,7 +433,7 @@ public final class IrisCompanionMesh {
             computeObjBboxAndWeights();
 
             // Begin with NEW_ENTITY; Iris mixin extends to IrisVertexFormats.ENTITY when loaded.
-            BufferBuilder builder = IrisBufferHelper.create(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY, quads.size() * 256);
+            BufferBuilder builder = scratch.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY, quads.size() * 256);
 
             PoseStack.Pose neutralPose = new PoseStack().last();
             // Bake max sky+block light into UV2 so shader packs that read the
@@ -635,8 +634,8 @@ public final class IrisCompanionMesh {
 
     private static synchronized void ensureIrisFormat() {
         if (cachedIrisFormat != null) return;
-        try {
-            BufferBuilder dummy = IrisBufferHelper.create(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY, 256);
+        try (var scratch = new RenderHooks.MeshScratch()) {
+            BufferBuilder dummy = scratch.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY, 256);
             //? if < 1.21.1 {
             for (int i = 0; i < 3; i++) {
                 dummy.vertex(0, 0, 0).color(255, 255, 255, 255).uv(0, 0).overlayCoords(0, 10).uv2(0, 0).normal(0, 1, 0).endVertex();

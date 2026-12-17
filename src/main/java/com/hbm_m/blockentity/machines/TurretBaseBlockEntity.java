@@ -260,7 +260,8 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         if (probeDue(5)) {
             cachedTarget = findTarget(level, pos);
         }
-        if (cachedTarget != null && (!cachedTarget.isAlive() || cachedTarget.isRemoved())) {
+        if (cachedTarget != null && (!cachedTarget.isAlive() || cachedTarget.isRemoved()
+                || (cachedTarget instanceof Player p && p.isSpectator()))) {
             cachedTarget = null;
         }
         LivingEntity target = cachedTarget;
@@ -1080,6 +1081,10 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
             this.stattrak++;
         }
 
+        if (this.target != null && (this.target instanceof Player p && (p.isSpectator() || (stats.isDamaged() && p.isCreative())))) {
+            this.target = null;
+        }
+
         if (this.target != null) {
             if (!this.entityInLOS(this.target)) {
                 this.target = null;
@@ -1229,10 +1234,11 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     /** Original {@code entityAcceptableTarget}: Kompatibilitaetslisten, KI-Chip-Freundesliste, Zielkategorien. */
     public boolean entityAcceptableTarget(Entity e) {
         if (!e.isAlive()) return false;
+        if (e instanceof Player player && player.isSpectator()) return false;
 
         // TileEntityTurretSentryDamaged/HowardDamaged: will fire at any living entity
         if (stats.isDamaged()) {
-            if (e instanceof Player player && player.getAbilities().instabuild)
+            if (e instanceof Player player && player.isCreative())
                 return false;
             return e instanceof LivingEntity;
         }

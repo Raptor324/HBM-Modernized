@@ -3,6 +3,7 @@ package com.hbm_m.client.render.shader;
 import com.hbm_m.client.compat.dh.DhClientState;
 import com.hbm_m.client.compat.dh.DhOcclusionGpu;
 import com.hbm_m.client.render.GlVaoSafety;
+import com.hbm_m.client.render.debug.NucleusFrameCapture;
 import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -35,7 +36,7 @@ public final class RawScreenSpaceLight {
     private static int program = -1, fbo = -1;
     private static int nearestSampler = -1;
     private static int uDepthTex0Loc = -1, uDhDepthTexLoc = -1, uDhReverseZLoc = -1, uDhPresentLoc = -1;
-    private static int uDhNearLoc = -1, uDhFarLoc = -1, uDhFadeDistLoc = -1, uProjLoc = -1;
+    private static int uDhDepthRowLoc = -1, uDhFarLoc = -1, uDhFadeDistLoc = -1, uProjLoc = -1;
     private static int uModelViewLoc = -1, uModelViewInvLoc = -1, uCamPosLoc = -1, uSourcesLoc = -1;
     private static int uSourceCountLoc = -1, uSrcRadiusLoc = -1, uVanillaFarLoc = -1, uIntensityLoc = -1;
     private static int uHaloStrengthLoc = -1;
@@ -114,7 +115,9 @@ public final class RawScreenSpaceLight {
                 MainRegistry.LOGGER.info("RawScreenSpaceLight: state frame #{}: drawn={} skipped={} lastSkip={} sources={} src0={} cam=({}, {}, {}) camDist={} radius0={} snap={} dh=(tex={}, near={}, far={}, revZ={}, present={})",
                         frameCounter, framesDrawn, framesSkipped, lastSkipReason, sourceCount, NukeLightTracker.src0String(), camX, camY, camZ, NukeLightTracker.camDist0(camX, camY, camZ), NukeLightTracker.getSrcRadius()[0], headSnapshotValid, inputs.dhTexture(), inputs.dhNear(), inputs.dhFar(), inputs.dhReverseZ(), inputs.dhTexture() > 0);
             }
+            NucleusFrameCapture.recordEvent("LIGHT_PASS_SCREEN_PRE", null, null);
             draw(inputs);
+            NucleusFrameCapture.recordEvent("LIGHT_PASS_SCREEN_POST", null, null);
             lastDrawnRenderFrame = currentRenderFrame;
             framesDrawn++; consecutiveFailures = 0;
         } catch (Throwable t) {
@@ -353,6 +356,7 @@ public final class RawScreenSpaceLight {
         }
 
         boolean depthBindingsActive = false;
+        int prevSampler0 = 0, prevSampler1 = 0;
         try {
             RenderSystem.disableCull();
             RenderSystem.disableDepthTest();
@@ -377,7 +381,7 @@ public final class RawScreenSpaceLight {
             GL20.glUniformMatrix4fv(uModelViewLoc, false, modelViewBuf); GL20.glUniformMatrix4fv(uModelViewInvLoc, false, modelViewInvBuf);
             GL20.glUniform3f(uCamPosLoc, camX, camY, camZ);
             GL20.glUniform4fv(uSourcesLoc, NukeLightTracker.getSources());
-            GL20.glUniform1iv(uSourceCountLoc, new int[]{NukeLightTracker.getSourceCount()});
+            GL20.glUniform1i(uSourceCountLoc, NukeLightTracker.getSourceCount());
             GL20.glUniform1fv(uSrcRadiusLoc, NukeLightTracker.getSrcRadius());
             GL20.glUniform2fv(uSrcShockLoc, NukeLightTracker.getSrcShock());
             GL20.glUniform4fv(uSrcExtraLoc, NukeLightTracker.getSrcExtra());
@@ -403,23 +407,27 @@ public final class RawScreenSpaceLight {
 
             if (in.dhTexture() > 0) {
                 GL20.glUniform1i(uDhPresentLoc, 1); GL20.glUniform1i(uDhReverseZLoc, in.dhReverseZ() ? 1 : 0);
-                GL20.glUniform1f(uDhNearLoc, in.dhNear()); GL20.glUniform1f(uDhFarLoc, in.dhFar());
+                var row = DhClientState.depthRow();
+                GL20.glUniform4f(uDhDepthRowLoc, row.x(), row.y(), row.z(), row.w());
+                GL20.glUniform1f(uDhFarLoc, in.dhFar());
                 // Dither-fade ring of DH ("Fade Nearby DH LODs"): inside it the
                 // DEPTH32F is stochastic noise - excluded from the DH layer
                 // (normals/shadows/shell must not read it). 0 = not determined.
                 GL20.glUniform1f(uDhFadeDistLoc, DhOcclusionGpu.ditherFadeMaskDistance());
             } else {
                 GL20.glUniform1i(uDhPresentLoc, 0); GL20.glUniform1i(uDhReverseZLoc, 0);
-                GL20.glUniform1f(uDhNearLoc, 0.05F); GL20.glUniform1f(uDhFarLoc, 4096.0F); GL20.glUniform1f(uDhFadeDistLoc, 0.0F);
+                GL20.glUniform1f(uDhFarLoc, 4096.0F); GL20.glUniform1f(uDhFadeDistLoc, 0.0F);
             }
 
             int sampler = ensureNearestSampler();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            prevSampler0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
             GlStateManager._bindTexture(in.depthTexture());
             GL33.glBindSampler(0, sampler);
 
             if (in.dhTexture() > 0) {
                 GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+                prevSampler1 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
                 GlStateManager._bindTexture(in.dhTexture());
                 GL33.glBindSampler(1, sampler);
             }
@@ -437,9 +445,9 @@ public final class RawScreenSpaceLight {
             RawFullscreenQuad.render();
         } finally {
             if (depthBindingsActive) {
-                GL33.glBindSampler(0, 0);
+                GL33.glBindSampler(0, prevSampler0);
                 if (in.dhTexture() > 0) {
-                    GL33.glBindSampler(1, 0);
+                    GL33.glBindSampler(1, prevSampler1);
                 }
             }
             GlStateManager._activeTexture(GL13.GL_TEXTURE0); GlStateManager._bindTexture(prevUnit0Tex);
@@ -575,7 +583,7 @@ public final class RawScreenSpaceLight {
         uDhDepthTexLoc = GL20.glGetUniformLocation(program, "uDhDepthTex");
         uDhReverseZLoc = GL20.glGetUniformLocation(program, "uDhReverseZ");
         uDhPresentLoc = GL20.glGetUniformLocation(program, "uDhPresent");
-        uDhNearLoc = GL20.glGetUniformLocation(program, "uDhNear");
+        uDhDepthRowLoc = GL20.glGetUniformLocation(program, "uDhDepthRow");
         uDhFarLoc = GL20.glGetUniformLocation(program, "uDhFar");
         uDhFadeDistLoc = GL20.glGetUniformLocation(program, "uDhFadeDist");
         uProjLoc = GL20.glGetUniformLocation(program, "uProj");

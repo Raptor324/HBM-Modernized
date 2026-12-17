@@ -48,9 +48,6 @@ public class CaffeineSodiumWorldRendererMixin {
             net.minecraft.client.player.LocalPlayer player,
             @Coerce Object isGlowing,
             CallbackInfo ci) {
-        if (blockEntity == null) {
-            return;
-        }
         if (blockEntity == null || !NucleusDispatcherBypass.isManagedType(blockEntity.getType())) {
             return;
         }

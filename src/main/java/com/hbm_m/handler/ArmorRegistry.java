@@ -78,6 +78,9 @@ public final class ArmorRegistry {
      * 0 = ботинки, 1 = штаны, 2 = нагрудник, 3 = шлем.
      */
     public static boolean hasProtection(LivingEntity entity, int slot, HazardClass clazz) {
+        if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(entity)) {
+            return true;
+        }
         EquipmentSlot eq = switch (slot) {
             case 0 -> EquipmentSlot.FEET;
             case 1 -> EquipmentSlot.LEGS;

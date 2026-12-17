@@ -1,14 +1,14 @@
 {
   "structures": [
     {
-      "structure": "hbm_m:buraxclaster",
+      "structure": "hbm_m:desert_atom",
       "weight": 1
     }
   ],
   "placement": {
-    "type": "hbm_m:hbm_spread",
-    "salt": 9806773710,
-    "spacing": 36,
-    "separation": 9
+    "type": "minecraft:random_spread",
+    "salt": 1806773710,
+    "spacing": 22,
+    "separation": 6
   }
 }

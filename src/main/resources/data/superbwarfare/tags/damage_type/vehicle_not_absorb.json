@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "hbm_m:radiation", "required": false },
+    { "id": "hbm_m:digamma", "required": false },
+    { "id": "hbm_m:asbestos", "required": false },
+    { "id": "hbm_m:blacklung", "required": false },
+    { "id": "hbm_m:monoxide", "required": false },
+    { "id": "hbm_m:lead", "required": false },
+    { "id": "hbm_m:overdose", "required": false },
+    { "id": "hbm_m:mku", "required": false },
+    { "id": "hbm_m:euthanized", "required": false },
+    { "id": "hbm_m:suicide", "required": false }
+  ]
+}

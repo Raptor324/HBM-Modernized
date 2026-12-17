@@ -21,6 +21,7 @@ import org.lwjgl.system.MemoryUtil;
 public final class GlDebugMarkers {
 
     public static final boolean ENABLED = Boolean.getBoolean("hbm.glDebug");
+    public static final boolean SYNC = Boolean.getBoolean("hbm.glDebugSync");
 
     private static boolean supportedChecked = false;
     private static boolean supported = false;
@@ -42,7 +43,9 @@ public final class GlDebugMarkers {
                     if (supported && !debugOutputInitialized) {
                         try {
                             GL11.glEnable(GL43.GL_DEBUG_OUTPUT);
-                            GL11.glEnable(GL43.GL_DEBUG_OUTPUT_SYNCHRONOUS);
+                            if (SYNC) {
+                                GL11.glEnable(GL43.GL_DEBUG_OUTPUT_SYNCHRONOUS);
+                            }
                             debugOutputInitialized = true;
                         } catch (Throwable ignored) {
                         }

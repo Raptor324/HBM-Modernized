@@ -103,7 +103,7 @@ public class ArcWelderJeiCategory extends JeiUniversalRecipeCategory<ArcWelderRe
             int[] pos = JeiNeiLayout.getUniversalInputCoords(count)[count - 1];
             builder.addSlot(RecipeIngredientRole.INPUT, pos[0], pos[1])
                     .setBackground(itemSlotBackground, -1, -1)
-                    .setCustomRenderer(JeiFluidTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
                     .addFluidStack(fluid.getFluid(), Math.max(fluid.getAmount(), 1));
         }
     }

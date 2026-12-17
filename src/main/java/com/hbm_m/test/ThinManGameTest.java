@@ -195,6 +195,15 @@ public final class ThinManGameTest {
 
     @GameTest(template = "empty15x7x15", batch = "thin_man_fizzle")
     public static void dirtyChargeFizzles(GameTestHelper helper) {
+        // until its chunk is entity ticking, fresh entities are hidden from lookups (seen on an overloaded server)
+        BlockPos center = helper.absolutePos(new BlockPos(7, 3, 7));
+        helper.startSequence()
+                .thenWaitUntil(() -> check(helper.getLevel().isPositionEntityTicking(center), "chunk never became entity ticking"))
+                .thenExecute(() -> detonateDirty(helper))
+                .thenSucceed();
+    }
+
+    private static void detonateDirty(GameTestHelper helper) {
         BlockPos pos = placeLoaded(helper, 6);
         ServerLevel level = helper.getLevel();
         float before = rad(level, pos);
@@ -212,7 +221,6 @@ public final class ThinManGameTest {
         check(rain.size() == 1, "expected fallout, got " + rain.size());
         check(added >= 200F, "too little radiation: " + added);
         check(level.getBlockState(pos).isAir() && level.getBlockState(pos.south(2)).isAir(), "bomb still there");
-        helper.succeed();
     }
 
     //? if < 1.21.1 {

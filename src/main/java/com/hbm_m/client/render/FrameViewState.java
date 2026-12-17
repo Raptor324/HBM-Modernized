@@ -229,6 +229,11 @@ public final class FrameViewState {
      * {@link #viewMatrix()} / {@link #viewBasisRotation()}.
      */
     public static void noteFrameBasis(Matrix4f levelBasis) {
+        // The serial advances at present. A late query in the previous frame
+        // can therefore have cached its camera under the new serial. Sample
+        // camera and level basis together before collecting persistent records.
+        if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+        invalidate();
         capture();
         // LEVEL_BASIS must be stored too: capture() composes VIEW_BASIS from it
         // (viewMatrix() before noteFrameBasis reads the previous frame's basis,

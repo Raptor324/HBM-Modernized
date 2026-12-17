@@ -33,6 +33,15 @@ public final class RawGlStubs26 {
 
 		public static void beginFrame() {}
 
+		public static boolean isCapturing() {
+			return false;
+		}
+
+		/** Nie gleich dem Startwert {@code -1} von {@code LampState.helmetFrame}. */
+		public static long captureFrame() {
+			return 0L;
+		}
+
 		public static void endCapture() {}
 
 		public static boolean hasBatches() {

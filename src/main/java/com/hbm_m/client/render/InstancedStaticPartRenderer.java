@@ -1875,6 +1875,18 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         // (the freeze hunt of 10-05: params/encoder/VRAM all proved live, only the
         // gate word was dead).
         tmpGrad[3] = (float) rq.jointIndex;
+        // MachinePartRenderer reserves the unused gradient and joint fields for a
+        // clipped door. Copy now, since the plane resolver reuses its scratch rows.
+        if (rq.clipPlanes != null && rq.clipPlanes.length > 0) {
+            float[] first = rq.clipPlanes[0];
+            tmpGrad[0] = -2f;
+            tmpGrad[1] = first[3];
+            tmpGrad[2] = rq.clipPlanes.length == 2 ? rq.clipPlanes[1][3] : 0f;
+            tmpAnimParams[0] = first[0];
+            tmpAnimParams[1] = first[1];
+            tmpAnimParams[2] = first[2];
+            tmpAnimParams[3] = rq.clipPlanes.length;
+        }
 
         // The machine bounds paired with the shared 8-corner light; null = per-part objBbox.
         float[] lightBbox = rq.lightBbox != null ? rq.lightBbox : objBbox;

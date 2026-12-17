@@ -18,6 +18,44 @@ import net.minecraftforge.registries.MissingMappingsEvent;
 
 public final class ForgeMainEvents {
 
+    @SubscribeEvent
+    public void onMobEffectApplicable(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable event) {
+        if (event.getEffectInstance().getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL
+                && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())
+                && !com.hbm_m.compat.sbw.SbwCompat.isApplyingDiseaseEffect(event.getEntity())) {
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        }
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public void onLivingAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.isCanceled()
+                && com.hbm_m.compat.sbw.SbwCompat.isVehicle(event.getEntity().getVehicle())
+                && com.hbm_m.compat.sbw.SbwCompat.shouldBypassVehicleDamage(event.getSource())) {
+            event.setCanceled(false);
+        }
+    }
+
+    @SubscribeEvent
+    public void onEntityInteract(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (!event.getEntity().isShiftKeyDown()
+                && event.getEntity().getMainHandItem().getItem() instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT
+                && com.hbm_m.compat.sbw.SbwCompat.isVehicle(event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
+    @SubscribeEvent
+    public void onEntityInteractSpecific(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event) {
+        if (!event.getEntity().isShiftKeyDown()
+                && event.getEntity().getMainHandItem().getItem() instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT
+                && com.hbm_m.compat.sbw.SbwCompat.isVehicle(event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
     /** Umbenannte Port-IDs, siehe {@link LegacyIds}. */
     private static final Map<String, String> LEGACY_IDS = LegacyIds.MAP;
 

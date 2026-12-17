@@ -146,6 +146,7 @@ public class RenderFallout extends EntityRenderer<EntityFalloutRain> {
         var matrix = pose.last().pose();
 
         int currentTick = camera.tickCount;
+        var roof = com.hbm_m.client.compat.sbw.BrdmRainRoof.current(interp);
 
         for (int relZ = -renderRadius; relZ <= renderRadius; relZ += step) {
             int layerZ = centerZ + relZ;
@@ -196,6 +197,10 @@ public class RenderFallout extends EntityRenderer<EntityFalloutRain> {
                     continue;
                 }
 
+                if (roof != null) {
+                    minHeight = roof.clip(layerX, layerZ, minHeight);
+                    if (minHeight >= maxHeight) continue;
+                }
                 float swayLoop = ((timer & 511) + interp) / 512.0F;
                 int hash = columnHash(layerX, layerZ);
                 float fallVariation = 0.4F + ((hash & 0xFF) / 255.0F) * 0.2F;

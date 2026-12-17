@@ -17,6 +17,10 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform vec4 uColor;
 uniform vec2 uLightUV;
+// Uploaded directly by WeaponPartVboRenderer. 40 * 5 vectors fits GL 3.3.
+uniform bool uEntityBatch;
+uniform mat4 uEntityView[40];
+uniform vec2 uEntityLight[40];
 // 1.0 = apply vanilla-style diffuse shading, 0.0 = fullbright
 // (additive/emissive parts and GunGL fullbright mode)
 uniform float uDiffuse;
@@ -25,16 +29,25 @@ uniform float uDiffuse;
 // its Y axis points downward in view space (level default = lit from above).
 uniform vec3 uLight0;
 uniform vec3 uLight1;
+uniform vec4 uHeatColor;
+uniform vec2 uHeatZRange;
 
 out vec2 texCoord;
 out vec2 lightmapUV;
 out vec4 vColor;
+out float vHeatWeight;
 
 void main() {
-    vec4 viewPos = ModelViewMat * vec4(Position, 1.0);
+    mat4 view = ModelViewMat;
+    lightmapUV = uLightUV;
+    if (uEntityBatch) {
+        view = uEntityView[gl_InstanceID];
+        lightmapUV = uEntityLight[gl_InstanceID];
+    }
+    vec4 viewPos = view * vec4(Position, 1.0);
     gl_Position = ProjMat * viewPos;
 
-    vec3 nRaw = mat3(ModelViewMat) * Normal;
+    vec3 nRaw = mat3(view) * Normal;
     float nLenSq = dot(nRaw, nRaw);
     vec3 viewNormal = nLenSq > 1e-8 ? nRaw * inversesqrt(nLenSq) : vec3(0.0, 1.0, 0.0);
     float diff0 = max(dot(normalize(uLight0), viewNormal), 0.0);
@@ -42,6 +55,14 @@ void main() {
     float diffuse = clamp(0.4 + diff0 * 0.6 + diff1 * 0.6, 0.0, 1.0);
 
     texCoord = UV0;
-    lightmapUV = uLightUV;
     vColor = vec4(uColor.rgb * mix(1.0, diffuse, uDiffuse), uColor.a);
+
+    float heatW = 0.0;
+    if (uHeatColor.a > 0.001) {
+        float zSpan = uHeatZRange.x - uHeatZRange.y;
+        float falloff = abs(zSpan) < 1e-4 ? 1.0 : clamp((Position.z - uHeatZRange.y) / zSpan, 0.0, 1.0);
+        falloff = falloff * falloff * (3.0 - 2.0 * falloff);
+        heatW = uHeatColor.a * falloff;
+    }
+    vHeatWeight = heatW;
 }

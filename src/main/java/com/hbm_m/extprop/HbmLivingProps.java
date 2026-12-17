@@ -28,6 +28,8 @@ public final class HbmLivingProps {
     private static final String NBT_RADIATION = "radiation";
     private static final String NBT_RAD_ENV = "radEnv";
     private static final String NBT_RAD_BUF = "radBuf";
+    private static final String NBT_AMBIENT_RAD_ENV = "geigerAmbientRadEnv";
+    private static final String NBT_AMBIENT_RAD_BUF = "geigerAmbientRadBuf";
     private static final String NBT_ASBESTOS = "asbestos";
     private static final String NBT_BLACK_LUNG = "blackLung";
     private static final String NBT_DIGAMMA = "digamma";
@@ -93,6 +95,25 @@ public final class HbmLivingProps {
 
     public static void setRadBuf(LivingEntity entity, float rad) {
         livingTag(entity).putFloat(NBT_RAD_BUF, rad);
+    }
+
+    public static void recordGeigerAmbientRadiation(LivingEntity entity, float amount) {
+        CompoundTag tag = livingTag(entity);
+        tag.putFloat(NBT_AMBIENT_RAD_ENV, tag.getFloat(NBT_AMBIENT_RAD_ENV) + amount);
+    }
+
+    public static void bufferGeigerAmbientRadiation(LivingEntity entity) {
+        CompoundTag tag = livingTag(entity);
+        tag.putFloat(NBT_AMBIENT_RAD_BUF, tag.getFloat(NBT_AMBIENT_RAD_ENV));
+        tag.putFloat(NBT_AMBIENT_RAD_ENV, 0F);
+    }
+
+    public static float getGeigerSoundRadiation(LivingEntity entity) {
+        float rad = getRadBuf(entity);
+        if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(entity)) {
+            rad = Math.max(0F, rad - livingTag(entity).getFloat(NBT_AMBIENT_RAD_BUF));
+        }
+        return rad;
     }
 
     // ── Space-API (W-R4b-2): Neutronenaktivierung des Koerpers, Original NTM Space HbmLivingProps.activation ──

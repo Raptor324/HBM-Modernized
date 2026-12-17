@@ -81,7 +81,15 @@ public class BlastDoorBlockEntity extends DoorBlockEntity {
      * tryPick (взлом). Запертая дверь без ключа не переключается.
      */
     public boolean tryToggle(@Nullable Player player) {
-        if (isLocked() && (player == null || !canAccess(player))) return false;
+        if (isLocked()) {
+            if (player == null) return false;
+            if (!canAccess(player)) {
+                if (level != null && !level.isClientSide) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.hbm_m.door_locked"), true);
+                }
+                return false;
+            }
+        }
         if (canOpen()) {
             open();
             openNeigh();

@@ -331,7 +331,7 @@ public final class PackAdditiveQueue {
             com.mojang.blaze3d.platform.GlStateManager._glBindVertexArray(vao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
             setGlActiveTexture(GL13.GL_TEXTURE0);
-            while (GL11.glGetError() != GL11.GL_NO_ERROR) {
+            for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) {
                 sweptStaleErrors++;
             }
             int maxBatchQuads = 0;

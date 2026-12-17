@@ -18,4 +18,9 @@ public interface ShaderInstanceAccessor {
 
     @Accessor("programId")
     int hbm$getProgramId();
+
+    @Accessor("lastProgramId")
+    static int hbm$getLastProgramId() {
+        throw new AssertionError();
+    }
 }

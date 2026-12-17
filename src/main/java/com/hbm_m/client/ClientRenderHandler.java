@@ -691,7 +691,7 @@ public class ClientRenderHandler {
      * Проверяет, осиротел ли фантомный блок (потерял связь с контроллером).
      */
     private static boolean isOrphaned(Level level, BlockPos pos) {
-        if (!level.getBlockState(pos).is(ModBlocks.UNIVERSAL_MACHINE_PART.get())) {
+        if (!(level.getBlockState(pos).getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock)) {
             return false;
         }
 
@@ -778,7 +778,7 @@ public class ClientRenderHandler {
                             BlockPos checkPos = new BlockPos(x, y, z);
                             
                             // Быстрая проверка: является ли блок фантомной частью
-                            if (!level.getBlockState(checkPos).is(ModBlocks.UNIVERSAL_MACHINE_PART.get())) {
+                            if (!(level.getBlockState(checkPos).getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock)) {
                                 continue;
                             }
                             
@@ -801,7 +801,7 @@ public class ClientRenderHandler {
         
         // Также проверяем уже известные фантомные блоки (на случай, если они изменили статус)
         knownPhantomBlocks.keySet().removeIf(pos -> {
-            if (!level.isLoaded(pos) || !level.getBlockState(pos).is(ModBlocks.UNIVERSAL_MACHINE_PART.get())) {
+            if (!level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock)) {
                 orphanedPhantomBlocks.remove(pos);
                 return true; // Удаляем из кэша
             }
@@ -831,15 +831,8 @@ public class ClientRenderHandler {
      * on a private source so it can never disturb other mods' pending shared-builder
      * geometry. See {@link #onRenderWorldLate}.
      */
-    private static volatile net.minecraft.client.renderer.MultiBufferSource.BufferSource highlightBufferSource;
-
     private static net.minecraft.client.renderer.MultiBufferSource.BufferSource highlightBufferSource() {
-        net.minecraft.client.renderer.MultiBufferSource.BufferSource bs = highlightBufferSource;
-        if (bs == null) {
-            bs = com.hbm_m.platform.RenderHooks.createPlainBufferSource(CustomRenderTypes.HIGHLIGHT_BOX_FILL.bufferSize());
-            highlightBufferSource = bs;
-        }
-        return bs;
+        return com.hbm_m.platform.RenderHooks.PrivateBuffer.HIGHLIGHT.get();
     }
 
     /**
@@ -903,7 +896,7 @@ public class ClientRenderHandler {
             if (level != null) {
                 orphanedPhantomBlocks.entrySet().removeIf(entry -> {
                     BlockPos pos = entry.getKey();
-                    if (!level.getBlockState(pos).is(com.hbm_m.block.ModBlocks.UNIVERSAL_MACHINE_PART.get())) {
+                    if (!(level.getBlockState(pos).getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock)) {
                         return true;
                     }
 

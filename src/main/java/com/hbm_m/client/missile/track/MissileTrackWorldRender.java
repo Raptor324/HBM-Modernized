@@ -41,18 +41,8 @@ public final class MissileTrackWorldRender {
      * behind the door. Isolating missile geometry onto a private source makes the
      * flush-all safe even when missiles are actually launching.
      */
-    private static volatile MultiBufferSource.BufferSource missileBufferSource;
-
     private static MultiBufferSource.BufferSource missileBufferSource() {
-        MultiBufferSource.BufferSource bs = missileBufferSource;
-        if (bs == null) {
-            // PlainBufferSource, а НЕ MultiBufferSource.immediate(): под
-            // ImmediatelyFast фабрика подменяет источник на BatchableBufferSource,
-            // падающий на пустых sortOnUpload-батчах (см. PlainBufferSource).
-            bs = com.hbm_m.platform.RenderHooks.createPlainBufferSource(256);
-            missileBufferSource = bs;
-        }
-        return bs;
+        return com.hbm_m.platform.RenderHooks.PrivateBuffer.MISSILE_TRACK.get();
     }
 
     public static void render(float partialTick, PoseStack poseStack) {

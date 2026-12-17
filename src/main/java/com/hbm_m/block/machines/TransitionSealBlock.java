@@ -52,7 +52,7 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         this.structureHelper = defineStructure();
     }
 
-    private static MultiblockStructureHelper defineStructure() {
+    private MultiblockStructureHelper defineStructure() {
         // 26 wide x 24 tall x 1 deep slab, controller anchored at the bottom-center.
         // Bottom layer must be 26 wide too (12 O + C + 13 O) or the wall gets a stray block.
         String bottom = "OOOOOOOOOOOOCOOOOOOOOOOOOO";
@@ -66,7 +66,7 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         return MultiblockStructureHelper.createFromLayersWithRoles(
                 layers,
                 Map.of(),
-                () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
+                () -> com.hbm_m.block.UniversalMachinePartBlock.doorPart(this),
                 Map.of('O', PartRole.DEFAULT, 'C', PartRole.CONTROLLER),
                 null,
                 null
@@ -121,9 +121,7 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         }
 
         for (net.minecraft.world.item.ItemStack held : new net.minecraft.world.item.ItemStack[] { player.getMainHandItem(), player.getOffhandItem() }) {
-            if (!held.isEmpty() && (held.getItem() instanceof com.hbm_m.item.ItemLock
-                    || held.getItem() instanceof com.hbm_m.item.ItemCounterfeitKeys
-                    || held.getItem() instanceof com.hbm_m.item.tool.ItemLock
+            if (!held.isEmpty() && (held.getItem() instanceof com.hbm_m.item.tool.ItemLock
                     || held.getItem() instanceof com.hbm_m.item.tool.ItemCounterfeitKeys)) {
                 return net.minecraft.world.InteractionResult.PASS;
             }
@@ -159,6 +157,23 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+    }
+
+    @Override
+    public void onProjectileHit(Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        com.hbm_m.compat.sbw.SbwCompat.onDoorHit(level, hit.getBlockPos(), projectile);
+    }
+
+    // BlockDummyable.onBlockHarvested also drops the door with an unsuitable tool.
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (removed && !level.isClientSide && !willHarvest && !player.getAbilities().instabuild) {
+            Block.dropResources(state, level, pos);
+        }
+        return removed;
     }
 
     @Override

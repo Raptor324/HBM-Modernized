@@ -817,6 +817,10 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     }
 
     public short getMode() { return mode; }
+    public void setMode(short mode) {
+        this.mode = (short) Math.floorMod(mode, MODES);
+        setChanged();
+    }
     public FluidTank getFluidTank() { return fluidTank; }
     public com.hbm_m.platform.ModItemStackHandler getItemHandler() { return itemHandler; }
 

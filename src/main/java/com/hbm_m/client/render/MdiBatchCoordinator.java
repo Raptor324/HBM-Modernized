@@ -1628,13 +1628,18 @@ public final class MdiBatchCoordinator {
                         long now = System.currentTimeMillis();
                         if (now - lastGpuCullLogTimeMs >= 3000L) {
                             lastGpuCullLogTimeMs = now;
-                            MainRegistry.LOGGER.info("[HBM-M GPU Cull] Inactive: eligible={}, targetNull={}, depthTexId={}, mode={}, gpuSupported={}, shadowPass={}",
-                                    gpuCullEligible,
-                                    target == null,
-                                    target != null ? target.getDepthTextureId() : -1,
-                                    ModClothConfig.get().getEffectiveOcclusionCullingMode(),
-                                    GpuCullingCapability.isSupported(),
-                                    ShaderCompatibilityDetector.isRenderingShadowPass());
+                            // Steady-state diagnostics, not an incident: console output
+                            // only when MDI debug logging is enabled (same gate as the
+                            // "Active" line). The F3 overlay keeps tracking regardless.
+                            if (MdiRenderDiag.isDebugEnabled()) {
+                                MainRegistry.LOGGER.info("[HBM-M GPU Cull] Inactive: eligible={}, targetNull={}, depthTexId={}, mode={}, gpuSupported={}, shadowPass={}",
+                                        gpuCullEligible,
+                                        target == null,
+                                        target != null ? target.getDepthTextureId() : -1,
+                                        ModClothConfig.get().getEffectiveOcclusionCullingMode(),
+                                        GpuCullingCapability.isSupported(),
+                                        ShaderCompatibilityDetector.isRenderingShadowPass());
+                            }
                             NucleusDebug.recordGpuCull(false, nCmd, 0, 0);
                         }
                     }

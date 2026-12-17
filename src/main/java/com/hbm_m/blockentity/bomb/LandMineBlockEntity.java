@@ -49,7 +49,9 @@ public class LandMineBlockEntity extends BaseHbmBlockEntity {
             height *= 2;
         }
 
-        if (!level.isEmptyBlock(pos.above())) return;
+        if (!level.isEmptyBlock(pos.above())
+                && !(landmine == com.hbm_m.block.ModBlocks.MINE_NAVAL.get()
+                        && level.getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER))) return;
 
         AABB searchBox = new AABB(
                 pos.getX() - range, pos.getY() - height, pos.getZ() - range,
@@ -67,7 +69,7 @@ public class LandMineBlockEntity extends BaseHbmBlockEntity {
                     be.setChanged();
                     return;
                 }
-            } else if (entity instanceof LivingEntity) {
+            } else if (entity instanceof LivingEntity || com.hbm_m.compat.sbw.SbwCompat.isVehicle(entity)) {
                 if (be.isPrimed) {
                     landmine.explode(level, pos);
                 }

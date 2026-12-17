@@ -1412,6 +1412,7 @@ public class ModEntities {
                             .build("entity_ntm_siege_tunneler"));
 
     public static void init() {
+        com.hbm_m.compat.sbw.SbwCompat.registerEntities();
         ENTITY_TYPES.register();
     }
 }

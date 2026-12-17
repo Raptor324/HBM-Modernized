@@ -1,16 +1,12 @@
 package com.hbm_m.mixin.client;
 
 import com.hbm_m.compat.create.GlueOutlineCompat;
-import com.hbm_m.compat.create.MultiblockExpander;
-import com.hbm_m.interfaces.IMultiblockController;
-import com.hbm_m.interfaces.IMultiblockPart;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,8 +16,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * Визуальное выделение полного мультиблока HBM при выделении МЕДОКЛЕЕМ
@@ -65,31 +59,7 @@ public abstract class HoneyGlueSelectionExpansionMixin {
                 return;
             }
 
-            // Тот же бокс, что рисует сам simulated (encapsulatingFullBlocks,
-            // но вручную — метод отсутствует на 1.20.1).
-            BlockPos p1 = selectedPos;
-            BlockPos p2 = bhr.getBlockPos();
-
-            // Сиды: части/контроллеры HBM внутри бокса (с ограничением объёма скана).
-            // betweenClosed(p1, p2) сам берёт min/max включительно; прежний вариант
-            // сContaining(max+1).offset(1,1,1) сканировал на 2 блока дальше рамки
-            // по +X/+Y/+Z и подсвечивал нетронутые мультиблоки.
-            Set<BlockPos> seeds = null;
-            int scanned = 0;
-            for (BlockPos pos : BlockPos.betweenClosed(p1, p2)) {
-                if (++scanned > 16384) break;
-                BlockEntity be = clientLevel.getBlockEntity(pos);
-                if (be instanceof IMultiblockPart || be instanceof IMultiblockController) {
-                    if (seeds == null) seeds = new HashSet<>();
-                    seeds.add(pos.immutable());
-                }
-            }
-            if (seeds == null || seeds.isEmpty()) {
-                return;
-            }
-
-            Set<BlockPos> expanded = MultiblockExpander.expandToFullMultiblock(clientLevel, seeds);
-            GlueOutlineCompat.showCluster(GlueOutlineCompat.HBM_CLUSTER_SLOT, expanded);
+            GlueOutlineCompat.showMultiblockClusterIn(clientLevel, selectedPos, bhr.getBlockPos());
         } catch (Throwable ignored) {
             // Подсветка не должна ломать выделение медоклеем.
         }

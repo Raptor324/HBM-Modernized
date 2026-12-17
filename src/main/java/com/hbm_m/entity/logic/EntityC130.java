@@ -2,11 +2,13 @@ package com.hbm_m.entity.logic;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 import org.jetbrains.annotations.NotNull;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.compat.sbw.SbwCompat;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.item.EntityParachuteCrate;
 import com.hbm_m.inventory.fluid.ModFluids;
@@ -30,6 +32,8 @@ import net.minecraft.world.phys.Vec3;
 public class EntityC130 extends EntityPlaneBase {
 
     public C130PayloadType payload = C130PayloadType.SUPPLIES;
+    public int brdmSkin = 0;
+    public UUID brdmCallerUuid = null;
 
     public EntityC130(EntityType<? extends EntityC130> type, Level world) {
         super(type, world);
@@ -39,13 +43,29 @@ public class EntityC130 extends EntityPlaneBase {
     @Override
     public void tick() {
         super.tick();
+        if (this.isRemoved()) {
+            return;
+        }
 
         if (level().isClientSide) {
             com.hbm_m.client.sound.ChopperSoundClient.tickPlane(this, "hbm:entity.bomberLoop");
         }
 
+        if (!level().isClientSide && this.payload == C130PayloadType.BRDM2 && this.health > 0) {
+            int dropTick = this.getLifetime() / 2;
+            if (this.tickCount == dropTick - 28 || this.tickCount == dropTick - 22
+                    || this.tickCount == dropTick - 16 || this.tickCount == dropTick - 10
+                    || this.tickCount == dropTick - 4) {
+                fireCountermeasureFlares();
+            }
+        }
+
         if (!level().isClientSide && this.tickCount == this.getLifetime() / 2 && this.health > 0) {
             Vec3 m = getDeltaMovement();
+            if (this.payload == C130PayloadType.BRDM2 && level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                SbwCompat.spawnAirdroppedBrdm(sl, getX() - m.x * 7, getY() - 10, getZ() - m.z * 7, this.brdmSkin, this.brdmCallerUuid);
+                return;
+            }
             EntityParachuteCrate crate = new EntityParachuteCrate(ModEntities.PARACHUTE_CRATE.get(), level());
             crate.setPos(getX() - m.x * 7, getY() - 10, getZ() - m.z * 7);
 
@@ -68,12 +88,18 @@ public class EntityC130 extends EntityPlaneBase {
         super.readAdditionalSaveData(nbt);
         int i = nbt.getInt("payload");
         this.payload = C130PayloadType.values()[Math.max(0, Math.min(i, C130PayloadType.values().length - 1))];
+        this.brdmSkin = nbt.getInt("brdmSkin");
+        this.brdmCallerUuid = nbt.hasUUID("brdmCallerUuid") ? nbt.getUUID("brdmCallerUuid") : null;
     }
 
     @Override
     protected void addAdditionalSaveData(@NotNull CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
         nbt.putInt("payload", this.payload.ordinal());
+        nbt.putInt("brdmSkin", this.brdmSkin);
+        if (this.brdmCallerUuid != null) {
+            nbt.putUUID("brdmCallerUuid", this.brdmCallerUuid);
+        }
     }
 
     public void fac(Level world, double x, double y, double z, C130PayloadType payload) {
@@ -95,10 +121,43 @@ public class EntityC130 extends EntityPlaneBase {
         this.rotation();
     }
 
+    private void fireCountermeasureFlares() {
+        Vec3 m = getDeltaMovement();
+        Vec3 perp = new Vec3(-m.z, 0.0D, m.x);
+        if (perp.lengthSqr() < 1.0E-6D) {
+            perp = new Vec3(1.0D, 0.0D, 0.0D);
+        } else {
+            perp = perp.normalize();
+        }
+        double fx = getX() - m.x * 4.0D;
+        double fy = getY() - 2.0D;
+        double fz = getZ() - m.z * 4.0D;
+        for (int side = -1; side <= 1; side += 2) {
+            var flare = new com.hbm_m.entity.projectile.EntityBulletBaseMK4(
+                    com.hbm_m.entity.ModEntities.BULLET_MK4.get(), level());
+            flare.config = com.hbm_m.item.weapon.sedna.factory.XFactory40mm.g26_flare;
+            flare.setPos(fx + perp.x * side * 1.5D, fy, fz + perp.z * side * 1.5D);
+            double vx = m.x * 0.4D + perp.x * side * (0.50D + random.nextDouble() * 0.15D);
+            double vy = -0.22D - random.nextDouble() * 0.10D;
+            double vz = m.z * 0.4D + perp.z * side * (0.50D + random.nextDouble() * 0.15D);
+            flare.setDeltaMovement(vx, vy, vz);
+            level().addFreshEntity(flare);
+        }
+        var decoySound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT
+                .getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        SbwCompat.SBW_MOD_ID, "decoy_release"))
+                .orElse(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH);
+        level().playSound(null, getX(), getY(), getZ(),
+                decoySound,
+                net.minecraft.sounds.SoundSource.AMBIENT,
+                20.0F, 0.95F + random.nextFloat() * 0.1F);
+    }
+
     public enum C130PayloadType {
         SUPPLIES,
         WEAPONS,
-        A_FUCKING_FUEL_TRUCK
+        A_FUCKING_FUEL_TRUCK,
+        BRDM2
     }
 
     // ─── ItemPoolsC130 ────────────────────────────────────────────────────────

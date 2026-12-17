@@ -36,7 +36,7 @@ public class ItemDosimeter extends Item {
             return;
         }
 
-        float x = HbmLivingProps.getRadBuf((LivingEntity) entity);
+        float x = HbmLivingProps.getGeigerSoundRadiation((LivingEntity) entity);
 
         if (world.getGameTime() % 5 == 0) {
             // E11 (Fork, nur mit Space-Addon): Knacken zufaellig gedrosselt (rand.nextFloat() > x -> still)
