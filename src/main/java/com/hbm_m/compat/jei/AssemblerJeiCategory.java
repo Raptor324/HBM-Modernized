@@ -39,16 +39,8 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
         return pool != null && pool.startsWith("secret.");
     }
 
-    /**
-     * Rezeptmenge wie im Original-NEI: {@code AssemblyMachineRecipeHandler} enumeriert ausschliesslich
-     * {@code AssemblyMachineRecipes.INSTANCE} (AssemblyMachineRecipeHandler.java:13). Im Port ist das
-     * 1:1-Set von {@code AssemblyMachineRecipeGenerator} (+ die dynamischen package_/unpackage_-Rezepte
-     * aus {@code RestRecipeGenerator}) an den Rezept-IDs unter {@code hbm_m:assembler/} erkennbar; die
-     * Port-Notbehelfe ({@code AssemblerRecipeGenerator} u.a.) liegen ausserhalb dieser Ebene und bleiben
-     * außen vor — sie bleiben aber voll craftbar (Maschinen/GUI-Auswahl unveraendert).
-     */
+    // Port and datapack recipes can also live outside the assembler/ path.
     public static boolean isVisible(AssemblerRecipe recipe) {
-        if (!recipe.getRecipeId().getPath().startsWith("assembler/")) return false;
         if (isSecretPool(recipe)) return false;
         // Original NEIGenericRecipeHandler versteckt Rezepte mit ModItems.excludeNEI-Zutaten
         // (NEIGenericRecipeHandler.java:216-218/246-249; Liste: item_secret + Meteoritenschwerter).
@@ -65,7 +57,7 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
     private static Set<Item> excludeNei() {
         Set<Item> set = excludeNeiCache;
         if (set == null) {
-            set = Set.of(
+            set = Set.copyOf(List.of(
                     ModItems.ITEM_SECRET_CANISTER.get(),
                     ModItems.ITEM_SECRET_CONTROLLER.get(),
                     ModItems.ITEM_SECRET_SELENIUM_STEEL.get(),
@@ -81,7 +73,7 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
                     ModItems.METEORITE_SWORD_BRED.get(),
                     ModItems.METEORITE_SWORD_IRRADIATED.get(),
                     ModItems.METEORITE_SWORD_FUSED.get(),
-                    ModItems.METEORITE_SWORD_BALEFUL.get());
+                    ModItems.METEORITE_SWORD_BALEFUL.get()));
             excludeNeiCache = set;
         }
         return set;
@@ -143,12 +135,12 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
     private static void addFluidSlot(IRecipeSlotBuilder slot, dev.architectury.fluid.FluidStack fluid) {
         //? if forge {
         slot.setFluidRenderer(4_000, false, 16, 16)
-                .setCustomRenderer(mezz.jei.api.forge.ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                .addIngredient(mezz.jei.api.forge.ForgeTypes.FLUID_STACK, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
+                .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
         //?} elif neoforge {
         /*slot.setFluidRenderer(4_000, false, 16, 16)
-                .setCustomRenderer(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                .addIngredient(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
+                .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
         *///?}
     }
 

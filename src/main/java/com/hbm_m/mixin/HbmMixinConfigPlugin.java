@@ -73,12 +73,16 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
     }
 
     private static boolean createLoaded() {
+        return modLoaded("create");
+    }
+
+    private static boolean modLoaded(String id) {
         //? if forge {
         var loading = net.minecraftforge.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && loading.getModFileById("create") != null;
+        return loading != null && loading.getModFileById(id) != null;
         //?} elif neoforge {
         /*var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && loading.getModFileById("create") != null;
+        return loading != null && loading.getModFileById(id) != null;
         *///?} else {
         /*return false;
         *///?}
@@ -133,6 +137,11 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        // Alternative chunk schedulers own the save queue and holder lifecycle.
+        if ("com.hbm_m.mixin.ChunkMapSaveMixin".equals(mixinClassName)
+                && (modLoaded("moonrise") || modLoaded("c2me"))) {
+            return false;
+        }
         if (mixinClassName.startsWith(CLIENT_PACKAGE) && dedicatedServer()) {
             return false;
         }

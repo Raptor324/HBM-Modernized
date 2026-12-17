@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -26,11 +27,12 @@ public abstract class SoundEngineMixin {
     @Final
     private Map<SoundInstance, ChannelAccess.ChannelHandle> instanceToChannel;
 
-    @Inject(method = "play",
-            at = @At(value = "INVOKE",
-                    target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-                    ordinal = 1,
-                    shift = At.Shift.AFTER))
+    // Queue the filter before even a cached buffer can enqueue playback.
+    @Inject(method = "play", require = 0,
+            slice = @Slice(from = @At(value = "FIELD", opcode = org.objectweb.asm.Opcodes.GETFIELD,
+                    target = "Lnet/minecraft/client/sounds/SoundEngine;instanceToChannel:Ljava/util/Map;")),
+            at = @At(value = "INVOKE", ordinal = 0,
+                    target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V"))
     private void hbm_m$onSoundPlay(SoundInstance sound, CallbackInfo ci) {
         VehicleCabinSoundEngine.onSoundPlayed(sound, this.instanceToChannel.get(sound));
     }

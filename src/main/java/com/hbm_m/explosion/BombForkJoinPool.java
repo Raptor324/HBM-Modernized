@@ -154,7 +154,14 @@ public final class BombForkJoinPool {
     private static int computeWorkers() {
         int processors = Runtime.getRuntime().availableProcessors();
         int configured = ModClothConfig.get().bombMaxThreads;
-        int workers = configured <= 0 ? Math.max(1, processors + configured) : Math.min(configured, processors);
+        int workers;
+        if (configured <= 0) {
+            // Default (-1 / 0): cap to half of (cpus - 2), max 8, so MK5 workers do not starve
+            // the Server thread, worldgen pool, light engine, and integrated client render thread.
+            workers = Math.max(1, Math.min(8, (processors - 2) / 2));
+        } else {
+            workers = Math.min(configured, processors);
+        }
         return Math.max(1, workers);
     }
 

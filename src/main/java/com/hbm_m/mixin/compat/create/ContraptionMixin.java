@@ -134,7 +134,7 @@ public abstract class ContraptionMixin {
                 // Ручной put в обход addBlock не расширяет AABB контрапшена - без
                 // этого Create ошибается во фрустум-куллинге и коллизиях захваченных
                 // частей мультиблока.
-                net.minecraft.world.phys.AABB partBox = new net.minecraft.world.phys.AABB(partWorldPos);
+                net.minecraft.world.phys.AABB partBox = new net.minecraft.world.phys.AABB(localPart);
                 this.bounds = this.bounds == null ? partBox : this.bounds.minmax(partBox);
 
                 // Также нужно добавить в storage если есть инвентарь

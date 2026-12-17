@@ -22,6 +22,7 @@ import it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -67,18 +68,29 @@ public class ExplosionNukeRayParallelized
         return ++nextCacheEpoch;
     }
 
-    /**
-     * Кап числа лучей под доступную память, а не фиксированный 1.5M. Жёсткий кап
-     * резал плотность: при strength 1178 формула даёт ~10.9M лучей, а 1.5M — лишь
-     * 0.34 луча/блок на кромке кратера (r=589) → внешняя половина кратера
-     * «решето» из пропусков. Бюджет ~52 байта/луч (48 пауза-стейт + 4 rayOrder);
-     * 20% кучи на лучи достаточно и не душит остальной взрыв. При исчерпании
-     * кучи (мелкие -Xmx) кап деградирует мягко — кратер лишь чуть шумнее на краю.
-     */
     static int rayMemoryCap() {
-        long budget = Runtime.getRuntime().maxMemory() / 5L; // 20% кучи
-        long byMemory = budget / 52L;
-        long cap = Math.max(1_500_000L, byMemory);
+        return rayMemoryCap(0, 0);
+    }
+
+    /**
+     * Кап числа лучей под реально доступную кучу (с резервом под клиент/сервер и
+     * структуры чанков). После сжатия pausedRays до 16 байт/луч (2 long) + 4 байта
+     * rayOrder + ~4 байта waitingRoom один луч стоит ~24 байта.
+     */
+    static int rayMemoryCap(int estimatedChunkCount, int bitsetSize) {
+        Runtime rt = Runtime.getRuntime();
+        long maxMem = rt.maxMemory();
+        long usedMem = Math.max(0L, rt.totalMemory() - rt.freeMemory());
+        long available = Math.max(0L, maxMem - usedMem);
+        // Берём не больше 35% реально свободной памяти и не больше 20% всей кучи,
+        // чтобы оставить запас клиенту (рендер/моды), серверу и GC.
+        long explosionBudget = Math.min((available * 35L) / 100L, maxMem / 5L);
+        long bitsetBytes = (((long) bitsetSize + 63L) >>> 6) * 8L;
+        long perChunkBytes = bitsetBytes + 16_384L; // ConcurrentBitSet + ChunkResistanceSnapshot
+        long chunkReserve = Math.min(explosionBudget / 2L, (long) estimatedChunkCount * perChunkBytes);
+        long rayBudget = Math.max(0L, explosionBudget - chunkReserve);
+        long byMemory = rayBudget / 24L;
+        long cap = Math.max(500_000L, byMemory);
         return (int) Math.min(Integer.MAX_VALUE - 8L, cap);
     }
 
@@ -100,7 +112,8 @@ public class ExplosionNukeRayParallelized
     static final double PROCESSING_EPSILON = 1e-9;
     static final float MIN_EFFECTIVE_DIST_FOR_ENERGY_CALC = 0.01f;
 
-    static final int PAUSED_RAY_WORDS = 6;
+    /** 2 long (16 байт) на запаркованный луч: [0]=(float energy << 32 | float pos), [1]=BlockPos.asLong(x,y,z). */
+    static final int PAUSED_RAY_WORDS = 2;
 
     static final int EMPTY_CACHE_SHIFT = 7;
     static final ThreadLocal<EmptySubMaskCache> TL_EMPTY_CACHE =
@@ -172,6 +185,7 @@ public class ExplosionNukeRayParallelized
     final int subchunkPerChunk;
     final NonBlockingHashMapLong<ConcurrentBitSet> destructionMap;
     final NonBlockingHashMapLong<ChunkAgg> aggMap;
+    final NonBlockingHashMapLong<ChunkResistanceSnapshot> resistanceCache;
     final NonBlockingHashMapLong<MpscIntArrayListCollector> waitingRoom;
     final NonBlockingHashMapLong<ConcurrentLinkedQueue<ResumeItem>> postLoadQueues;
     final MpscLongQueue chunkLoadQueue;
@@ -180,8 +194,6 @@ public class ExplosionNukeRayParallelized
     private final LongOpenHashSet publishedChunks = new LongOpenHashSet();
 
     private final LongArrayList deferredFluidWakes = new LongArrayList();
-    private final Long2ObjectOpenHashMap<CompletableFuture<?>> lightingByChunk =
-            new Long2ObjectOpenHashMap<>();
     final int algorithm;
     final int rayCount;
 
@@ -190,8 +202,14 @@ public class ExplosionNukeRayParallelized
 
     private final LongArrayList ticketsPendingFlush = new LongArrayList();
 
-    private final LongOpenHashSet ticketedChunks = new LongOpenHashSet();
+    /** Рефкаунт активных BLAST_LOAD тикетов этого взрыва (строго на серверном потоке). */
+    private final Long2IntOpenHashMap ticketedChunks = new Long2IntOpenHashMap();
+    /** Чанки, удерживающие load-тикет до завершения harvestLoadedChunks (идемпотентность). */
+    private final LongOpenHashSet loadTicketed = new LongOpenHashSet();
     private final LongOpenHashSet readinessLoads = new LongOpenHashSet();
+    private volatile long[] carveKeys;
+    private int carveCursor;
+    private int activeCarveChunks;
     private volatile boolean notificationTicketsPendingFlush;
     private volatile int notificationAdmissionVersion;
     volatile int[] rayOrder;
@@ -242,26 +260,27 @@ public class ExplosionNukeRayParallelized
         this.subchunkPerChunk = worldHeight >> 4;
         this.bitsetSize = 16 * worldHeight * 16;
 
-        int rayMemoryCap = rayMemoryCap();
+        int estimatedChunkCount = Math.max(16, count(false));
+        int rayMemoryCap = rayMemoryCap(estimatedChunkCount, bitsetSize);
         rayCount = Math.min(
                 rayMemoryCap, Math.max(0, (int) (2.5 * Math.PI * strength * strength * RESOLUTION_FACTOR)));
         if (rayCount == rayMemoryCap) {
+            Runtime rt = Runtime.getRuntime();
+            long usedMB = Math.max(0L, rt.totalMemory() - rt.freeMemory()) >> 20;
             MainRegistry.LOGGER.warn(
-                    "[NUKE MK5 ENGINE] ray count capped to {} by heap budget ({} MB); crater rim may be coarser",
-                    rayCount, Runtime.getRuntime().maxMemory() >> 20);
+                    "[NUKE MK5 ENGINE] ray count capped to {} by heap budget (used={}/{} MB, craterChunks~{}); crater rim may be coarser",
+                    rayCount, usedMB, rt.maxMemory() >> 20, estimatedChunkCount);
         }
         invRayIndexScale = rayCount > 1 ? 1.0 / (rayCount - 1) : 0.0;
         pendingRays = rayCount;
 
-        int estimatedChunkCount = Math.max(16, count(false));
-        int chunkCap = capFor(estimatedChunkCount * 2);
-        int subChunkCap = capFor(Math.max(16, count(true)));
-
-        destructionMap = new NonBlockingHashMapLong<>(chunkCap);
-        aggMap = new NonBlockingHashMapLong<>(chunkCap);
-        waitingRoom = new NonBlockingHashMapLong<>(subChunkCap);
-        postLoadQueues = new NonBlockingHashMapLong<>(subChunkCap);
-        sectionMaskByChunk = new Long2LongOpenHashMap(estimatedChunkCount);
+        int initialChunkCap = Math.min(4096, capFor(estimatedChunkCount));
+        destructionMap = new NonBlockingHashMapLong<>(initialChunkCap);
+        aggMap = new NonBlockingHashMapLong<>(algorithm == 2 ? initialChunkCap : 16);
+        resistanceCache = new NonBlockingHashMapLong<>(initialChunkCap);
+        waitingRoom = new NonBlockingHashMapLong<>(Math.min(4096, initialChunkCap));
+        postLoadQueues = new NonBlockingHashMapLong<>(256);
+        sectionMaskByChunk = new Long2LongOpenHashMap(Math.min(4096, estimatedChunkCount));
         sectionMaskByChunk.defaultReturnValue(0L);
 
         chunkLoadQueue = new MpscLongQueue();
@@ -581,6 +600,7 @@ public class ExplosionNukeRayParallelized
         U.putIntVolatile(this, OFF_COLLECT_FINISHED, 1);
         rayOrder = null;
         pausedRays = null;
+        resistanceCache.clear();
         if (U.compareAndSwapInt(this, OFF_CONSOLIDATION_STARTED, 0, 1)) {
             ForkJoinPool p = pool;
             if (p != null && !p.isShutdown()) submitWorker(p, this::runConsolidation);
@@ -630,6 +650,23 @@ public class ExplosionNukeRayParallelized
         }
     }
 
+    private void acquireTicket(long ck) {
+        if (ticketedChunks.addTo(ck, 1) == 0) {
+            BlastChunkUtil.addBlastTicket(world, ck);
+        }
+    }
+
+    private void releaseTicket(long ck) {
+        int prev = ticketedChunks.get(ck);
+        if (prev <= 0) return;
+        if (prev == 1) {
+            ticketedChunks.remove(ck);
+            BlastChunkUtil.releaseChunkAsync(world, ck);
+        } else {
+            ticketedChunks.put(ck, prev - 1);
+        }
+    }
+
     private void loadMissingChunksUntilInner(long deadline) {
         int inFlightCap = chunksInFlightCap();
         while (System.nanoTime() < deadline
@@ -637,7 +674,11 @@ public class ExplosionNukeRayParallelized
             Long ck = chunkLoadQueue.relaxedPoll();
             if (ck == null) break;
             if (chunksInFlight.containsKey(ck) || ticketsPendingFlush.contains(ck)) continue;
-            if (ticketedChunks.add(ck)) BlastChunkUtil.addBlastTicket(world, ck);
+            // Во время трассировки лучей чанк, уже снятый в resistanceCache, повторно грузить не нужно.
+            if (collectFinished == 0 && resistanceCache.get(ck) != null && postLoadQueues.get(ck) == null) {
+                continue;
+            }
+            if (loadTicketed.add(ck)) acquireTicket(ck);
             ticketsPendingFlush.add(ck);
         }
         if ((!ticketsPendingFlush.isEmpty() || notificationTicketsPendingFlush)
@@ -675,18 +716,26 @@ public class ExplosionNukeRayParallelized
             LevelChunk chunk = future.join();
             if (chunk != null) chunk = BlastChunkUtil.liveChunkNow(world, ck);
             if (chunk == null) {
+                if (loadTicketed.remove(ck)) releaseTicket(ck);
                 queueChunkLoad(ck);
                 continue;
             }
             processChunkLoadRequest(ck, chunk);
+            // Снимаем load-тикет сразу после снятия компактного resistance-снапшота:
+            // лучи дальше читают resistanceCache, а чанк может спокойно выгрузиться.
+            // В фазе carve чанк дополнительно удерживается своим carve-тикетом.
+            if (loadTicketed.remove(ck)) releaseTicket(ck);
 
             if (destroyFinished != 0 || failure != null || System.nanoTime() >= deadlineNanos) return;
         }
     }
 
     void releaseChunkTickets() {
-        for (long ck : ticketedChunks) BlastChunkUtil.releaseChunkAsync(world, ck);
+        for (var it = ticketedChunks.keySet().iterator(); it.hasNext(); ) {
+            BlastChunkUtil.releaseChunkAsync(world, it.nextLong());
+        }
         ticketedChunks.clear();
+        loadTicketed.clear();
         ticketsPendingFlush.clear();
         readinessLoads.clear();
         notificationTicketsPendingFlush = false;
@@ -701,9 +750,26 @@ public class ExplosionNukeRayParallelized
         progressOps++;
         readinessLoads.remove(chunkPos);
 
-        if (mirror != null) mirror.put(chunkPos, chunk);
+        if (collectFinished == 0) {
+            if (resistanceCache.get(chunkPos) == null) {
+                resistanceCache.put(chunkPos, ChunkResistanceSnapshot.fromChunk(chunk, subchunkPerChunk));
+            }
+        } else if (mirror != null) {
+            mirror.put(chunkPos, chunk);
+        }
         if ((chunksLoadedCounter++ % 500) == 0) {
-            MainRegistry.LOGGER.info("[NUKE MK5 ENGINE] chunks loaded into crater: {}", chunksLoadedCounter);
+            Runtime rt = Runtime.getRuntime();
+            long usedMB = Math.max(0L, rt.totalMemory() - rt.freeMemory()) >> 20;
+            MainRegistry.LOGGER.info(
+                    "[NUKE MK5 ENGINE] chunks loaded: {} (tickets={}, inFlight={}, resCache={}, mirror={}, masks={}, heap={}/{} MB)",
+                    chunksLoadedCounter,
+                    ticketedChunks.size(),
+                    chunksInFlight.size(),
+                    resistanceCache.size(),
+                    mirror != null ? mirror.size() : 0,
+                    destructionMap.size(),
+                    usedMB,
+                    rt.maxMemory() >> 20);
         }
 
         ForkJoinPool p = pool;
@@ -826,7 +892,6 @@ public class ExplosionNukeRayParallelized
             CraterResendScheduler.schedule(world, e.getLongKey(), e.getLongValue());
         }
         sectionMaskByChunk.clear();
-        lightingByChunk.clear();
     }
 
     @Override
@@ -946,6 +1011,8 @@ public class ExplosionNukeRayParallelized
         admissionDeadline = deadline;
         int admittedVersion;
         do {
+            pumpCarveWindow(deadline);
+            if (destroyFinished != 0 || failure != null) return;
             if (sectionUpdates != null) sectionUpdates.drain(deadline);
             if (destroyFinished != 0 || failure != null) return;
             loadMissingChunksUntil(deadline);
@@ -984,6 +1051,7 @@ public class ExplosionNukeRayParallelized
                 + waitingRoom.size() * 23L
                 + postLoadQueues.size() * 29L
                 + ticketsPendingFlush.size() * 31L
+                + activeCarveChunks * 37L
                 + ((sectionUpdates != null && sectionUpdates.hasPending()) ? 101L : 0L);
         boolean stalled = false;
         if (signature == watchdogSignature) {
@@ -993,14 +1061,15 @@ public class ExplosionNukeRayParallelized
             watchdogStallChecks = 0;
         }
 
-        if ((progressTickCounter++ % 100) != 0) return;
         if (stalled) {
             watchdogStallChecks = 0;
             fail(new java.util.concurrent.TimeoutException(
                     "MK5 engine stalled for 60s without progress (progressOps=" + progressOps
                             + ", chunksInFlight=" + chunksInFlight.size()
+                            + ", tickets=" + ticketedChunks.size()
                             + ", carvePending=" + (sectionUpdates != null && sectionUpdates.hasPending())
                             + ") — aborting to keep the server alive"));
+            return;
         }
 
         int stuckQueue = chunkLoadQueue.isEmpty() ? 0 : 1;
@@ -1011,13 +1080,19 @@ public class ExplosionNukeRayParallelized
                 && chunksInFlight.isEmpty()
                 && ticketsPendingFlush.isEmpty()
                 && stuckQueue == 0;
+        Runtime rt = Runtime.getRuntime();
+        long usedMB = Math.max(0L, rt.totalMemory() - rt.freeMemory()) >> 20;
+        long[] cKeys = carveKeys;
+        int carveRem = cKeys != null ? Math.max(0, cKeys.length - carveCursor) : 0;
         MainRegistry.LOGGER.info(
-                "[NUKE MK5 ENGINE] pendingRays={}, workers={}, collect={}, consolidate={}, destroy={}, waitingChunks={}, postLoadChunks={}, chunksInFlight={}, queue={}, tickets={}, masks={}, aggs={}, carvePending={}{}",
+                "[NUKE MK5 ENGINE] pendingRays={}, workers={}, collect={}, consolidate={}, destroy={}, tickets={}, inFlight={}, resCache={}, mirror={}, waitingChunks={}, postLoad={}, masks={}, aggs={}, carveActive={}, carveRem={}, heap={}/{} MB{}",
                 pendingRays, activeWorkerTasks, collectFinished, consolidationFinished, destroyFinished,
-                waitingRoom.size(), postLoadQueues.size(), chunksInFlight.size(),
-                stuckQueue, ticketsPendingFlush.size(),
+                ticketedChunks.size(), chunksInFlight.size(), resistanceCache.size(),
+                mirror != null ? mirror.size() : 0,
+                waitingRoom.size(), postLoadQueues.size(),
                 destructionMap.size(), aggMap.size(),
-                sectionUpdates != null && sectionUpdates.hasPending(),
+                activeCarveChunks, carveRem,
+                usedMB, rt.maxMemory() >> 20,
                 wedged ? " | WEDGED: rays lost — no pending work but rays incomplete" : "");
     }
 
@@ -1036,7 +1111,6 @@ public class ExplosionNukeRayParallelized
                 if (!BlastChunkUtil.serverShuttingDown(world)) secondPass();
             } finally {
                 sectionMaskByChunk.clear();
-                lightingByChunk.clear();
                 releasePoolIfHeld();
                 if (U.getAndSetInt(this, OFF_MAP_ACQUIRED, 0) != 0) BlastChunkUtil.releaseMirrorMap(world);
                 releaseChunkTickets();
@@ -1076,6 +1150,8 @@ public class ExplosionNukeRayParallelized
 
         rayOrder = null;
         pausedRays = null;
+        carveKeys = null;
+        if (resistanceCache != null) resistanceCache.clear();
         if (destructionMap != null) destructionMap.clear();
         if (aggMap != null) aggMap.clear();
         if (chunkLoadQueue != null) chunkLoadQueue.clear();
@@ -1091,25 +1167,71 @@ public class ExplosionNukeRayParallelized
     void runConsolidation() {
         MainRegistry.LOGGER.info(
                 "[NUKE MK5 ENGINE] consolidation: masks={}, aggs={}", destructionMap.size(), aggMap.size());
-        if (algorithm == 2) {
-            long[] keys = aggMap.keySetLong();
-            ChunkAgg[] aggregates = new ChunkAgg[keys.length];
-            for (int i = 0; i < keys.length; i++) {
-                aggregates[i] = aggMap.remove(keys[i]);
-            }
-            if (keys.length != 0) {
-                int thresh = computeKeyTaskGrain(keys.length);
-                new ConsolidateAggTask(keys, aggregates, 0, keys.length, thresh).invoke();
-            }
-        } else {
-            long[] keys = destructionMap.keySetLong();
-            if (keys.length != 0) {
-                int thresh = computeKeyTaskGrain(keys.length);
-                new ConsolidateMaskTask(keys, 0, keys.length, thresh).invoke();
-            }
-        }
+        long[] keys = (algorithm == 2) ? aggMap.keySetLong() : destructionMap.keySetLong();
+        this.carveKeys = keys;
         U.putIntVolatile(this, OFF_CONSOLIDATION_FINISHED, 1);
         maybeFinish();
+    }
+
+    /**
+     * Скользящее окно вырезания (32–64 чанка одновременно):
+     * извлекает запись из destructionMap/aggMap, вешает carve-тикет, передаёт на
+     * carve; по завершении публикации тикет и 3×3 тикеты соседей сразу снимаются.
+     */
+    private void pumpCarveWindow(long deadlineNanos) {
+        if (consolidationFinished == 0 || destroyFinished != 0 || failure != null) return;
+        long[] keys = carveKeys;
+        if (keys == null || carveCursor >= keys.length) return;
+        int windowCap = Math.min(64, Math.max(16, chunksInFlightCap() / 2));
+        ForkJoinPool p = pool;
+        boolean poolActive = (p != null && !p.isShutdown());
+        if (!poolActive) return;
+
+        while (carveCursor < keys.length && activeCarveChunks < windowCap && System.nanoTime() < deadlineNanos) {
+            long cpLong = keys[carveCursor++];
+            if (algorithm == 2) {
+                ChunkAgg agg = aggMap.remove(cpLong);
+                if (agg == null) continue;
+                activeCarveChunks++;
+                acquireTicket(cpLong);
+                boolean loaded = BlastChunkUtil.liveChunkNow(world, cpLong) != null;
+                submitPostLoadWork(
+                        p,
+                        () -> {
+                            agg.drainUnlocked();
+                            if (loaded) applyAggregate(cpLong, agg);
+                            else enqueueForMissingChunk(cpLong, new ResumeItem(agg));
+                        },
+                        agg::clear);
+            } else {
+                ConcurrentBitSet bits = destructionMap.remove(cpLong);
+                if (bits == null || bits.isEmpty()) continue;
+                activeCarveChunks++;
+                acquireTicket(cpLong);
+                boolean loaded = BlastChunkUtil.liveChunkNow(world, cpLong) != null;
+                submitPostLoadWork(
+                        p,
+                        () -> {
+                            Int2ObjectOpenHashMap<BitMask> masks = splitBySubchunk(bits);
+                            if (masks.isEmpty()) {
+                                world.getServer().execute(() -> {
+                                    releaseTicket(cpLong);
+                                    if (activeCarveChunks > 0) activeCarveChunks--;
+                                });
+                                return;
+                            }
+                            boolean transferred = false;
+                            try {
+                                if (loaded) applyCarve(cpLong, masks);
+                                else enqueueForMissingChunk(cpLong, new ResumeItem(masks));
+                                transferred = true;
+                            } finally {
+                                if (!transferred) freeMasks(masks);
+                            }
+                        },
+                        () -> {});
+            }
+        }
     }
 
     void maybeFinish() {
@@ -1117,6 +1239,9 @@ public class ExplosionNukeRayParallelized
         boolean doneConsolidate = (consolidationFinished != 0);
         boolean doneDestroy = (destroyFinished != 0);
         if (!doneCollect || !doneConsolidate || doneDestroy) return;
+        long[] keys = carveKeys;
+        if (keys != null && carveCursor < keys.length) return;
+        if (activeCarveChunks > 0) return;
         if (sectionUpdates != null && sectionUpdates.hasPending()) return;
         if (pendingPostLoadWork != 0) return;
         if (!waitingRoom.isEmpty()) return;
@@ -1160,6 +1285,8 @@ public class ExplosionNukeRayParallelized
         private final Long2LongOpenHashMap neighborMask = LONG2LONG_POOL.borrow();
         private long selfMask;
         private boolean transferred;
+        /** 9-битная маска 3×3 соседей, для которых этот carve-юнит взял BLAST_LOAD тикет. */
+        private int neighborTicketMask;
 
         NukeCarveWork(long chunkPos, Int2ObjectOpenHashMap<BitMask> masks) {
             super(chunkPos);
@@ -1221,12 +1348,23 @@ public class ExplosionNukeRayParallelized
 
         @Override
         protected void published(LevelChunk chunk) {
-            if (selfMask != 0) chunkFixup(chunkPos, modified, neighbors, selfMask, neighborMask);
+            try {
+                if (selfMask != 0) chunkFixup(chunkPos, modified, neighbors, selfMask, neighborMask);
+            } finally {
+                releaseNeighborhoodTickets(chunkPos, neighborTicketMask);
+                neighborTicketMask = 0;
+                releaseTicket(chunkPos);
+                if (activeCarveChunks > 0) activeCarveChunks--;
+            }
         }
 
         @Override
         protected boolean readyToPublish(LevelChunk chunk) {
-            return (modified.isEmpty() && neighbors.isEmpty()) || notificationNeighborhoodReady(chunkPos);
+            if (modified.isEmpty() && neighbors.isEmpty()) return true;
+            int updatedMask = notificationNeighborhoodReady(chunkPos, neighborTicketMask);
+            boolean ready = (updatedMask & (1 << 16)) != 0;
+            neighborTicketMask = updatedMask & 0x1FF;
+            return ready;
         }
 
         @Override
@@ -1263,12 +1401,17 @@ public class ExplosionNukeRayParallelized
         }
     }
 
-    boolean notificationNeighborhoodReady(long chunkPos) {
+    /**
+     * Проверяет 3×3 окрестность чанка перед публикацией. Возвращает обновлённую 9-битную
+     * маску взятых тикетов в младших битах + флаг готовности в бите 16.
+     */
+    int notificationNeighborhoodReady(long chunkPos, int heldMask) {
         int cx = ChunkPos.getX(chunkPos);
         int cz = ChunkPos.getZ(chunkPos);
         boolean ready = true;
+        int bit = 0;
         for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
+            for (int dz = -1; dz <= 1; dz++, bit++) {
                 if (!isValidChunk(cx + dx, cz + dz)) continue;
                 long neighbor = ChunkPos.asLong(cx + dx, cz + dz);
                 if (BlastChunkUtil.liveChunkNow(world, neighbor) == null) {
@@ -1277,14 +1420,32 @@ public class ExplosionNukeRayParallelized
                         queueChunkLoad(neighbor);
                         notificationAdmissionVersion++;
                     }
-                } else if (ticketedChunks.add(neighbor)) {
-                    BlastChunkUtil.addBlastTicket(world, neighbor);
-                    notificationTicketsPendingFlush = true;
-                    notificationAdmissionVersion++;
+                } else if ((heldMask & (1 << bit)) == 0) {
+                    heldMask |= (1 << bit);
+                    boolean fresh = !ticketedChunks.containsKey(neighbor);
+                    acquireTicket(neighbor);
+                    if (fresh) {
+                        notificationTicketsPendingFlush = true;
+                        notificationAdmissionVersion++;
+                    }
                 }
             }
         }
-        return ready && !notificationTicketsPendingFlush;
+        return (ready && !notificationTicketsPendingFlush) ? (heldMask | (1 << 16)) : heldMask;
+    }
+
+    private void releaseNeighborhoodTickets(long chunkPos, int heldMask) {
+        if (heldMask == 0) return;
+        int cx = ChunkPos.getX(chunkPos);
+        int cz = ChunkPos.getZ(chunkPos);
+        int bit = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++, bit++) {
+                if ((heldMask & (1 << bit)) != 0) {
+                    releaseTicket(ChunkPos.asLong(cx + dx, cz + dz));
+                }
+            }
+        }
     }
 
     private static boolean isValidChunk(int cx, int cz) {
@@ -1350,11 +1511,7 @@ public class ExplosionNukeRayParallelized
             air.updateNeighbourShapes(world, p, Block.UPDATE_CLIENTS);
         }
         if (selfChunk != null) {
-            CompletableFuture<?> lighting = BlastChunkUtil.updateLight(world, selfChunk, lightChanges, selfMask);
-            CompletableFuture<?> earlier = lightingByChunk.put(cpLong, lighting);
-            if (earlier != null && earlier != lighting) {
-                lightingByChunk.put(cpLong, CompletableFuture.allOf(earlier, lighting));
-            }
+            BlastChunkUtil.updateLight(world, selfChunk, lightChanges, selfMask);
         }
     }
 
@@ -1464,18 +1621,14 @@ public class ExplosionNukeRayParallelized
             int y,
             int z,
             double energy,
-            double position,
-            double maxX,
-            double maxY,
-            double maxZ) {
+            double position) {
         long[] states = pausedRays();
         int offset = index * PAUSED_RAY_WORDS;
-        states[offset] = Double.doubleToRawLongBits(energy);
+        int eBits = Float.floatToRawIntBits((float) energy);
+        if (eBits == 0) eBits = 1; // гарантируем ненулевой маркер паузы при energy > 0
+        int pBits = Float.floatToRawIntBits((float) position);
+        states[offset] = (((long) eBits) << 32) | (pBits & 0xFFFF_FFFFL);
         states[offset + 1] = BlockPos.asLong(x, y, z);
-        states[offset + 2] = Double.doubleToRawLongBits(position);
-        states[offset + 3] = Double.doubleToRawLongBits(maxX);
-        states[offset + 4] = Double.doubleToRawLongBits(maxY);
-        states[offset + 5] = Double.doubleToRawLongBits(maxZ);
     }
 
     boolean traceSingle(int dirIndex, LocalAgg agg) {
@@ -1514,21 +1667,26 @@ public class ExplosionNukeRayParallelized
         long[] states = pausedRays;
         int stateOffset = dirIndex * PAUSED_RAY_WORDS;
 
-        if (states != null && states[stateOffset] != 0) {
-            energy = Double.longBitsToDouble(states[stateOffset]);
-            long packed = states[stateOffset + 1];
-            x = BlockPos.getX(packed);
-            y = BlockPos.getY(packed);
-            z = BlockPos.getZ(packed);
-            currentRayPosition = Double.longBitsToDouble(states[stateOffset + 2]);
-            tMaxX = Double.longBitsToDouble(states[stateOffset + 3]);
-            tMaxY = Double.longBitsToDouble(states[stateOffset + 4]);
-            tMaxZ = Double.longBitsToDouble(states[stateOffset + 5]);
-            states[stateOffset] = 0;
+        if (states != null) {
+            long packedState = states[stateOffset];
+            if (packedState != 0L) {
+                energy = Float.intBitsToFloat((int) (packedState >>> 32));
+                currentRayPosition = Float.intBitsToFloat((int) packedState);
+                long packed = states[stateOffset + 1];
+                x = BlockPos.getX(packed);
+                y = BlockPos.getY(packed);
+                z = BlockPos.getZ(packed);
+                tMaxX = (stepX == 0) ? Double.POSITIVE_INFINITY : ((stepX > 0 ? (x + 1 - px) : (px - x)) * tDeltaX);
+                tMaxY = (stepY == 0) ? Double.POSITIVE_INFINITY : ((stepY > 0 ? (y + 1 - py) : (py - y)) * tDeltaY);
+                tMaxZ = (stepZ == 0) ? Double.POSITIVE_INFINITY : ((stepZ > 0 ? (z + 1 - pz) : (pz - z)) * tDeltaZ);
+                states[stateOffset] = 0L;
+            }
         }
 
         long cachedCPLong = 0L;
+        ChunkResistanceSnapshot resSnap = null;
         LevelChunkSection[] sections = null;
+        int sectionCount = 0;
         int lastCX = Integer.MIN_VALUE, lastCZ = Integer.MIN_VALUE;
         int chunkMinX = 0, chunkMaxX = 0, chunkMinZ = 0, chunkMaxZ = 0;
         long emptySubMask = 0;
@@ -1560,11 +1718,20 @@ public class ExplosionNukeRayParallelized
 
                 if (cx != lastCX || cz != lastCZ) {
                     cachedCPLong = ChunkPos.asLong(cx, cz);
-                    sections = BlastChunkUtil.getLoadedSections(mirror, cachedCPLong);
-                    if (sections == null) {
-                        pauseRay(dirIndex, x, y, z, energy, currentRayPosition, tMaxX, tMaxY, tMaxZ);
-                        handleMissingChunk(agg, cachedCPLong, dirIndex);
-                        return false;
+                    resSnap = resistanceCache.get(cachedCPLong);
+                    if (resSnap != null) {
+                        sections = null;
+                        sectionCount = resSnap.sections.length;
+                        emptySubMask = resSnap.emptySubMask;
+                    } else {
+                        sections = BlastChunkUtil.getLoadedSections(mirror, cachedCPLong);
+                        if (sections == null) {
+                            pauseRay(dirIndex, x, y, z, energy, currentRayPosition);
+                            handleMissingChunk(agg, cachedCPLong, dirIndex);
+                            return false;
+                        }
+                        sectionCount = sections.length;
+                        emptySubMask = emptySubMask(emptyCache, sections);
                     }
                     lastCX = cx;
                     lastCZ = cz;
@@ -1572,7 +1739,6 @@ public class ExplosionNukeRayParallelized
                     chunkMaxX = chunkMinX + 16;
                     chunkMinZ = cz << 4;
                     chunkMaxZ = chunkMinZ + 16;
-                    emptySubMask = emptySubMask(emptyCache, sections);
                     if (!useAggDamage && bitsetCPLong != cachedCPLong) {
                         currentBits = getOrCreateDestructionBitSet(cachedCPLong);
                         bitsetCPLong = cachedCPLong;
@@ -1580,7 +1746,7 @@ public class ExplosionNukeRayParallelized
                 }
 
                 int subY = (y - worldMinY) >> 4;
-                if (subY < 0 || subY >= sections.length) break;
+                if (subY < 0 || subY >= sectionCount) break;
                 boolean subIsEmpty = ((emptySubMask >>> subY) & 1) != 0;
                 if (subIsEmpty) {
                     double minYd = (subY << 4) + worldMinY;
@@ -1618,14 +1784,19 @@ public class ExplosionNukeRayParallelized
                                     : ((stepZ > 0 ? (z + 1 - pz) : (pz - z)) * tDeltaZ);
                     continue;
                 }
-                LevelChunkSection storage = sections[subY];
-                if (storage != lastStorage) {
-                    decoded = resolveDecoded(resCache, storage);
-                    lastStorage = storage;
-                }
-
                 int xLocal = x & 0xF, yLocal = y & 0xF, zLocal = z & 0xF;
-                float resistance = decoded.resistanceAt(xLocal, yLocal, zLocal);
+                float resistance;
+                if (resSnap != null) {
+                    SectionRes sr = resSnap.sections[subY];
+                    resistance = sr == null ? -1f : sr.resistanceAt(xLocal, yLocal, zLocal);
+                } else {
+                    LevelChunkSection storage = sections[subY];
+                    if (storage != lastStorage) {
+                        decoded = resolveDecoded(resCache, storage);
+                        lastStorage = storage;
+                    }
+                    resistance = decoded.resistanceAt(xLocal, yLocal, zLocal);
+                }
 
                 double tExitVoxel = Math.min(tMaxX, Math.min(tMaxY, tMaxZ));
                 double segLen = tExitVoxel - currentRayPosition;
@@ -2246,6 +2417,147 @@ public class ExplosionNukeRayParallelized
                         new ResumeBatchTask(indices, start, mid, threshold),
                         new ResumeBatchTask(indices, mid, end, threshold));
             }
+        }
+    }
+
+    /**
+     * Компактный неизменяемый снапшот взрывостойкости одного чанка (~10–18 КБ
+     * вместо ~300 КБ живого LevelChunk + light engine). Позволяет снять BLAST_LOAD
+     * тикет сразу после загрузки чанка без повторных перезагрузок во время трассировки.
+     */
+    static final class ChunkResistanceSnapshot {
+        final long emptySubMask;
+        final SectionRes[] sections;
+
+        private ChunkResistanceSnapshot(long emptySubMask, SectionRes[] sections) {
+            this.emptySubMask = emptySubMask;
+            this.sections = sections;
+        }
+
+        static ChunkResistanceSnapshot fromChunk(LevelChunk chunk, int subchunkPerChunk) {
+            LevelChunkSection[] chunkSections = chunk.getSections();
+            int len = Math.min(chunkSections.length, subchunkPerChunk);
+            SectionRes[] out = new SectionRes[len];
+            long emptyMask = 0L;
+            for (int subY = 0; subY < len; subY++) {
+                LevelChunkSection sec = chunkSections[subY];
+                if (sec == null || sec.hasOnlyAir()) {
+                    emptyMask |= (1L << subY);
+                    continue;
+                }
+                SectionRes sr = SectionRes.fromSection(sec);
+                if (sr == null) {
+                    emptyMask |= (1L << subY);
+                } else {
+                    out[subY] = sr;
+                }
+            }
+            return new ChunkResistanceSnapshot(emptyMask, out);
+        }
+    }
+
+    static final class SectionRes {
+        private final float singleRes;
+        private final float[] uniqueRes;
+        private final byte[] nibbles; // 2048 B при <= 16 уникальных сопротивлениях
+        private final byte[] bytes;   // 4096 B при 17..256 уникальных сопротивлениях
+        private final float[] raw;    // 16384 B редкий фолбэк при > 256 уникальных
+
+        private SectionRes(float singleRes, float[] uniqueRes, byte[] nibbles, byte[] bytes, float[] raw) {
+            this.singleRes = singleRes;
+            this.uniqueRes = uniqueRes;
+            this.nibbles = nibbles;
+            this.bytes = bytes;
+            this.raw = raw;
+        }
+
+        static SectionRes uniform(float r) {
+            return r < 0f ? null : new SectionRes(r, null, null, null, null);
+        }
+
+        static SectionRes fromSection(LevelChunkSection sec) {
+            PalettedContainer<BlockState> container = sec.getStates();
+            PalettedContainer.Data<BlockState> data = container.data;
+            BitStorage bits = data.storage();
+            Palette<BlockState> palette = data.palette();
+            if (bits.getBits() == 0 || palette instanceof SingleValuePalette<?>) {
+                return uniform(DecodedSection.resistanceOf(palette.valueFor(0)));
+            }
+
+            int palSize = palette.getSize();
+            float[] unique = new float[16];
+            int uniqueCount = 0;
+
+            if (palSize <= DecodedSection.MAX_LUT) {
+                int[] palToUnique = new int[palSize];
+                boolean overflow = false;
+                for (int pi = 0; pi < palSize; pi++) {
+                    float r = DecodedSection.resistanceOf(palette.valueFor(pi));
+                    int found = -1;
+                    for (int ui = 0; ui < uniqueCount; ui++) {
+                        if (Float.floatToRawIntBits(unique[ui]) == Float.floatToRawIntBits(r)) {
+                            found = ui;
+                            break;
+                        }
+                    }
+                    if (found < 0) {
+                        if (uniqueCount >= 256) {
+                            overflow = true;
+                            break;
+                        }
+                        if (uniqueCount == unique.length) unique = Arrays.copyOf(unique, unique.length << 1);
+                        found = uniqueCount++;
+                        unique[found] = r;
+                    }
+                    palToUnique[pi] = found;
+                }
+                if (!overflow) {
+                    if (uniqueCount == 0) return null;
+                    if (uniqueCount == 1) return uniform(unique[0]);
+                    float[] trimmed = Arrays.copyOf(unique, uniqueCount);
+                    if (uniqueCount <= 16) {
+                        byte[] nib = new byte[2048];
+                        for (int i = 0; i < 4096; i += 2) {
+                            int lo = palToUnique[bits.get(i)] & 0xF;
+                            int hi = palToUnique[bits.get(i + 1)] & 0xF;
+                            nib[i >>> 1] = (byte) (lo | (hi << 4));
+                        }
+                        return new SectionRes(0f, trimmed, nib, null, null);
+                    } else {
+                        byte[] b = new byte[4096];
+                        for (int i = 0; i < 4096; i++) {
+                            b[i] = (byte) palToUnique[bits.get(i)];
+                        }
+                        return new SectionRes(0f, trimmed, null, b, null);
+                    }
+                }
+            }
+
+            // Прямая палитра или > 256 уникальных сопротивлений: фолбэк в float[4096].
+            float[] raw = new float[4096];
+            boolean allAir = true;
+            for (int i = 0; i < 4096; i++) {
+                float r = DecodedSection.resistanceOf(palette.valueFor(bits.get(i)));
+                raw[i] = r;
+                if (r >= 0f) allAir = false;
+            }
+            return allAir ? null : new SectionRes(0f, null, null, null, raw);
+        }
+
+        float resistanceAt(int xLocal, int yLocal, int zLocal) {
+            if (nibbles != null) {
+                int idx = (yLocal << 8) | (zLocal << 4) | xLocal;
+                int b = nibbles[idx >>> 1];
+                int ui = ((idx & 1) == 0) ? (b & 0xF) : ((b >>> 4) & 0xF);
+                return uniqueRes[ui];
+            }
+            if (bytes != null) {
+                return uniqueRes[bytes[(yLocal << 8) | (zLocal << 4) | xLocal] & 0xFF];
+            }
+            if (raw != null) {
+                return raw[(yLocal << 8) | (zLocal << 4) | xLocal];
+            }
+            return singleRes;
         }
     }
 }

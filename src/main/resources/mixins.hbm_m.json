@@ -20,7 +20,6 @@
     "BlockFacingRotationMixin",
     "LevelChunkSectionMixin",
     "ThreadedLevelLightEngineMixin",
-    "ChunkMapMixin",
     "ChunkMapSaveMixin",
     "ChunkMapAccessor",
     "compat.sable.SubLevelMoveWindowMixin",
