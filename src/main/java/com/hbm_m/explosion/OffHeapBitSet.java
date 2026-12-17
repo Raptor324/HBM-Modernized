@@ -62,6 +62,18 @@ public final class OffHeapBitSet implements BitMask, Cloneable, AutoCloseable {
         return U.getLong(wordAddr(index));
     }
 
+    void loadSection(ConcurrentBitSet source, int section) {
+        ensureOpen();
+        if (wordCountLocal != 64 || section < 0 || section >= source.logicalSize() / 4096)
+            throw new IllegalArgumentException("Invalid section");
+        bitCount = 0;
+        for (int i = 0; i < 64; i++) {
+            long word = source.closedWord(section * 64 + i);
+            setWord(i, word);
+            bitCount += Long.bitCount(word);
+        }
+    }
+
     private void setWord(int index, long v) {
         U.putLong(wordAddr(index), v);
     }

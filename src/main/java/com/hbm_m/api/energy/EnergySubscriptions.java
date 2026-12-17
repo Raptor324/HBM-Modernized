@@ -79,10 +79,11 @@ public final class EnergySubscriptions {
             if (conductor) continue;
             if (!(be instanceof IEnergyReceiver) && !(be instanceof IEnergyProvider)) continue;
 
-            // Чанк машины не тикает (выгружен/не готов): update() ходит getBlockEntity
-            // по соседям и может синхронно загрузить чанк обратно — пропускаем,
-            // подписка восстановится, когда чанк снова начнет тикать машину.
-            if (!be.getLevel().isLoaded(be.getBlockPos())) continue;
+            // Чанк машины не тикает (выгружен/не готов): update() ходит по соседям и мог
+            // синхронно загрузить чанк обратно — пропускаем, подписка восстановится, когда
+            // чанк снова начнет тикать машину. isLoaded блокировал бы поток на недогенерированном
+            // держателе, поэтому строго неблокирующая проверка.
+            if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(be.getLevel(), be.getBlockPos())) continue;
 
             if (be instanceof com.hbm_m.blockentity.BaseMachineBlockEntity machine) {
                 machine.ensureNetworkInitialized();
@@ -232,13 +233,13 @@ public final class EnergySubscriptions {
         boolean any = false;
         for (Direction dir : Direction.values()) {
             BlockPos p = center.relative(dir);
-            if (!level.hasChunkAt(p)) continue;
+            if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
             any |= rec.trySubscribe(level, p.getX(), p.getY(), p.getZ(), dir);
         }
         for (BlockPos pos : extra) {
             for (Direction dir : Direction.values()) {
                 BlockPos p = pos.relative(dir);
-                if (!level.hasChunkAt(p)) continue;
+                if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
                 any |= rec.trySubscribe(level, p.getX(), p.getY(), p.getZ(), dir);
             }
         }
@@ -249,13 +250,13 @@ public final class EnergySubscriptions {
         boolean any = false;
         for (Direction dir : Direction.values()) {
             BlockPos p = center.relative(dir);
-            if (!level.hasChunkAt(p)) continue;
+            if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
             any |= prov.tryProvide(level, p.getX(), p.getY(), p.getZ(), dir);
         }
         for (BlockPos pos : extra) {
             for (Direction dir : Direction.values()) {
                 BlockPos p = pos.relative(dir);
-                if (!level.hasChunkAt(p)) continue;
+                if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
                 any |= prov.tryProvide(level, p.getX(), p.getY(), p.getZ(), dir);
             }
         }

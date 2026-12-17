@@ -54,24 +54,31 @@ public final class BulkSectionUpdates implements AutoCloseable {
     public boolean drain(long deadlineNanos) {
         boolean progressed = false;
         int deferred = 0;
+        int waiting = 0;
         while (System.nanoTime() < deadlineNanos) {
             Work work;
             synchronized (this) {
                 work = deferred < completed.size() ? completed.pollFirst() : null;
-                if (work == null && retainedSnapshots < maxInFlight) work = captures.pollFirst();
+                if (work == null && retainedSnapshots < maxInFlight && waiting < captures.size())
+                    work = captures.pollFirst();
             }
             if (work == null) return progressed;
             boolean submitted = false;
             try {
                 if (work.failure != null) throw work.failure;
                 LevelChunk current = BlastChunkUtil.liveChunkNow(level, work.chunkPos);
-                if (current == null) {
-                    work.missing();
-                } else if (work.snapshot != null && !work.readyToPublish(current)) {
+                // The caller already owns a carve ticket. Wait for its holder
+                // without competing for the ray loader's in-flight slots.
+                if (current == null || (work.snapshot != null && !work.readyToPublish(current))) {
                     synchronized (this) {
-                        completed.addLast(work);
+                        if (work.snapshot == null) {
+                            captures.addLast(work);
+                            waiting++;
+                        } else {
+                            completed.addLast(work);
+                            deferred++;
+                        }
                         submitted = true;
-                        deferred++;
                     }
                     continue;
                 } else if (work.snapshot != null && work.snapshot.publish()) {
@@ -164,8 +171,6 @@ public final class BulkSectionUpdates implements AutoCloseable {
         }
 
         protected abstract void published(LevelChunk chunk);
-
-        protected abstract void missing();
 
         protected abstract void clearAttempt();
 

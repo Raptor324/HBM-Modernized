@@ -21,28 +21,36 @@ public class NonBlockingHashMapLong<T> {
         this.defaultReturnValue = null;
     }
 
+    // Long.hashCode(ChunkPos.asLong(x,z)) == x ^ z. Around the origin that
+    // puts thousands of nearby chunks into just a few dozen tree bins.
+    // XOR leaves z unchanged, so the same operation decodes iterated keys.
+    private static long mix(long key) {
+        int z = (int) (key >>> 32);
+        return key ^ Integer.toUnsignedLong(z * 0x9E3779B9);
+    }
+
     public T get(long key) {
-        return backing.get(key);
+        return backing.get(mix(key));
     }
 
     public T put(long key, T value) {
-        return backing.put(key, value);
+        return backing.put(mix(key), value);
     }
 
     public T putIfAbsent(long key, T value) {
-        return backing.putIfAbsent(key, value);
+        return backing.putIfAbsent(mix(key), value);
     }
 
     public T remove(long key) {
-        return backing.remove(key);
+        return backing.remove(mix(key));
     }
 
     public T computeIfAbsent(long key, LongFunction<? extends T> mapping) {
-        return backing.computeIfAbsent(key, (Long k) -> mapping.apply(k));
+        return backing.computeIfAbsent(mix(key), ignored -> mapping.apply(key));
     }
 
     public boolean containsKey(long key) {
-        return backing.containsKey(key);
+        return backing.containsKey(mix(key));
     }
 
     public boolean isEmpty() {
@@ -59,14 +67,11 @@ public class NonBlockingHashMapLong<T> {
 
     /** Копия набора ключей; порядок произвольный. */
     public long[] keySetLong() {
-        long[] out = new long[backing.size()];
-        int i = 0;
-        for (Long k : backing.keySet()) out[i++] = k;
-        return out;
+        return backing.keySet().stream().mapToLong(NonBlockingHashMapLong::mix).toArray();
     }
 
     public Iterable<Long> keySet() {
-        return backing.keySet();
+        return () -> backing.keySet().stream().mapToLong(NonBlockingHashMapLong::mix).iterator();
     }
 
     public T defaultReturnValue() {

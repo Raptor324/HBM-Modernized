@@ -117,7 +117,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     private static int getMk5BudgetMs() {
         try {
-            return ModClothConfig.get().mk5TickTimeMs;
+            return Math.min(4, ModClothConfig.get().mk5TickTimeMs);
         } catch (Exception e) {
             return 10;
         }
@@ -578,12 +578,13 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             if (y > minY && distPercent < 65) {
                 apiPos.set(x, y, z);
                 float hardness = state.getDestroySpeed(level, apiPos);
-                if (hardness >= 0F && hardness <= HARDNESS_BOUND && ed.getState(x, y - 1, z).isAir()) {
+                if (hardness >= 0F && hardness <= HARDNESS_BOUND && state.getFluidState().isEmpty()
+                        && ed.getState(x, y - 1, z).isAir()) {
                     for (int i = 0; i <= depth; i++) {
                         int yy = y + i;
                         if (yy > maxY) break;
                         BlockState colState = ed.getState(x, yy, z);
-                        if (colState.isAir()) continue;
+                        if (colState.isAir() || colState.hasBlockEntity() || !colState.getFluidState().isEmpty()) continue;
                         float h = colState.getDestroySpeed(level, apiPos.set(x, yy, z));
                         if (h >= 0F && h <= HARDNESS_BOUND) {
                             spawnFalling.add(BlockPos.asLong(x, yy, z));
@@ -621,7 +622,26 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             long lp = positions.getLong(i);
             BlockPos pos = BlockPos.of(lp);
             BlockState state = ed.getState(pos.getX(), pos.getY(), pos.getZ());
-            if (state.isAir()) continue;
+            if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) continue;
+            // Common terrain falls vertically through air. Resolve it in the same
+            // column instead of creating thousands of overlapping collision queries.
+            if (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DIRT)
+                    || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
+                    || state.is(Blocks.GRAVEL) || state.is(Blocks.SANDSTONE) || state.is(Blocks.COBBLESTONE)
+                    || state.is(Blocks.ANDESITE) || state.is(Blocks.DIORITE) || state.is(Blocks.GRANITE)
+                    || state.is(Blocks.TUFF) || state.is(Blocks.CLAY)) {
+                int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+                int bottom = level.getMinBuildHeight();
+                while (y > bottom && ed.getState(x, y - 1, z).isAir()) y--;
+                if (y > bottom && ed.getState(x, y - 1, z).isFaceSturdy(level,
+                        new BlockPos(x, y - 1, z), Direction.UP)) {
+                    if (y != pos.getY()) {
+                        ed.set(x, pos.getY(), z, Blocks.AIR.defaultBlockState());
+                        ed.set(x, y, z, state);
+                    }
+                    continue;
+                }
+            }
             if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
                 state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, Boolean.FALSE);
             }

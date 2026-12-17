@@ -135,6 +135,9 @@ public abstract class ChunkMapSaveMixin {
         ChunkHolder holder = this.visibleChunkMap.get(pos.toLong());
         // ГВАРД ПОТОКОБЕЗОПАСНОСТИ: тикающий чанк сериализуем синхронно, как ванилла.
         if (holder == null || holder.getTicketLevel() <= 31) return;
+        // Saving a pending block entity may instantiate it and register a ticker
+        // in Level. Never run this path concurrently with tickBlockEntities.
+        if (!chunk.getBlockEntitiesPos().isEmpty()) return;
 
         if (!chunk.isUnsaved()) {
             cir.setReturnValue(false);

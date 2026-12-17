@@ -30,6 +30,7 @@
     "ImpactSinglePoolElementMixin",
     "ImpactConfiguredFeatureMixin",
     "GameTestServerMassSaveMixin",
+    "MinecraftServerAutosaveMixin",
     "compat.flashback.IdMapperMixin",
     "compat.flashback.MappedRegistryMixin",
     "compat.flashback.ReplayServerMixin",

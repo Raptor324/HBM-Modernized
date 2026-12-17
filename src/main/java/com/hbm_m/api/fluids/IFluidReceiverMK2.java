@@ -62,8 +62,9 @@ public interface IFluidReceiverMK2 extends IFluidUserMK2 {
      * @param dirFromMeToPipe направление от этой машины к трубе
      */
     default void trySubscribe(Fluid fluid, Level level, BlockPos pipePos, Direction dirFromMeToPipe) {
-        // Координатный вариант делегирует BE-варианту; здесь один getBlockEntity на вызов.
-        trySubscribe(fluid, level.getBlockEntity(pipePos), level, pipePos, dirFromMeToPipe);
+        // Координатный вариант делегирует BE-варианту; сосед берётся без загрузки чанка
+        // (подписка идёт каждый тик, Level.getBlockEntity ставил бы ticket "unknown").
+        trySubscribe(fluid, com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pipePos), level, pipePos, dirFromMeToPipe);
     }
 
     /**
@@ -93,7 +94,7 @@ public interface IFluidReceiverMK2 extends IFluidUserMK2 {
 
         if (type == Fluids.EMPTY || type == ModFluids.NONE.getSource()) {
             if (!tank.isEmpty()) return;
-            if (!(level.getBlockEntity(pipePos) instanceof IFluidPipeMK2 pipe)) return;
+            if (!(com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pipePos) instanceof IFluidPipeMK2 pipe)) return;
             type = pipe.getFluidType();
             if (type == Fluids.EMPTY || type == ModFluids.NONE.getSource() || !tank.isFluidValid(type)) return;
         }

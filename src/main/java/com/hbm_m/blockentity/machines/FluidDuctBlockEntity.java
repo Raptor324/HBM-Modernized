@@ -190,6 +190,12 @@ public class FluidDuctBlockEntity extends BaseHbmBlockEntity implements IFluidPi
         if (level instanceof ServerLevel serverLevel) {
             ensureNode(serverLevel);
 
+            // Пересчёт соединений читает соседей и дёргает updateNeighbors. onLoad приходит и при
+            // ленивом продвижении BE во время сохранения выгружаемого чанка — там это синхронно
+            // грузило чанк и соседей обратно (managedBlock на серверном потоке). В этом случае
+            // остаётся только узел сети: соединения пересчитает onLoad при следующей загрузке.
+            if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(serverLevel, worldPosition)) return;
+
             if (getBlockState().getBlock() instanceof FluidDuctBlock duct) {
                 BlockState current = getBlockState();
                 BlockState updated = duct.getConnectionState(serverLevel, worldPosition);

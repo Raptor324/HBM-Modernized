@@ -191,7 +191,8 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
 
     private boolean allowsDownConnections() {
         if (level == null || controllerPos == null) return false;
-        BlockEntity ctrl = level.getBlockEntity(controllerPos);
+        // canConnect зовётся сетями по сохранённым позициям: без загрузки чанка контроллера.
+        BlockEntity ctrl = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, controllerPos);
         return ctrl instanceof CompactLauncherBlockEntity
                 || ctrl instanceof com.hbm_m.blockentity.machines.albion.CooledMachineBlockEntity;
     }
@@ -947,8 +948,11 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         super.onLoad();
         // При загрузке мира роль восстанавливается из NBT, минуя setPartRole.
         // Уведомляем соседей, чтобы трубы/провода обновили визуальные соединения.
-        if (level != null && !level.isClientSide() &&
-                (isFluidConnector(role) || role.canReceiveEnergy() || role.canSendEnergy())) {
+        // Только для чанка в памяти: при ленивом продвижении BE во время сохранения
+        // выгружаемого чанка updateNeighbors синхронно грузил его и соседей обратно.
+        if (level != null && !level.isClientSide()
+                && com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, worldPosition)
+                && (isFluidConnector(role) || role.canReceiveEnergy() || role.canSendEnergy())) {
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         }
         // Клиент: после перезахода трубы могут визуально "не увидеть" коннектор до первого апдейта.

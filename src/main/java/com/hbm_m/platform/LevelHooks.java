@@ -160,6 +160,35 @@ public final class LevelHooks {
         }
     }
 
+    /**
+     * Chunk lookup without loading, blocking or ticketing: true only for a FULL chunk that is
+     * already in memory. {@code Level.hasChunkAt}/{@code isLoaded} do not add tickets either,
+     * but they still block the server thread on a chunk that has a holder mid-generation.
+     */
+    public static boolean isChunkLoadedNow(Level level, net.minecraft.core.BlockPos pos) {
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            return serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+        }
+        return level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    /**
+     * Block entity lookup for anything that runs outside a block change (network tickers,
+     * global SERVER_POST handlers, queued positions). Never use {@code Level.getBlockEntity}
+     * there: it resolves to {@code getChunk(FULL, true)}, which blocks the server thread on
+     * a missing chunk and adds a vanilla "unknown" ticket that lives for one tick, so a
+     * per-tick poll of one position keeps that chunk and the 624 chunks of its ticket
+     * pyramid loaded forever.
+     */
+    public static net.minecraft.world.level.block.entity.BlockEntity getLoadedBlockEntity(Level level, net.minecraft.core.BlockPos pos) {
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            net.minecraft.world.level.chunk.LevelChunk chunk =
+                    serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            return chunk == null ? null : chunk.getBlockEntity(pos);
+        }
+        return level.getBlockEntity(pos);
+    }
+
     /** Removes a chunk loading region ticket via the server chunk cache. */
     public static <T> void removeChunkTicket(Level level, net.minecraft.server.level.TicketType<T> type, net.minecraft.world.level.ChunkPos pos, int radius, T value) {
         if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {

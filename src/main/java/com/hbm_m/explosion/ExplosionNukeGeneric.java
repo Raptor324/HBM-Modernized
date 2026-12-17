@@ -84,6 +84,12 @@ public class ExplosionNukeGeneric {
 
         for (Entity entity : entities) {
             if (entity.isRemoved()) continue;
+            // A FULL blast ticket need not tick entities. Applying an impulse every
+            // server tick to suspended debris accumulates an unbounded swept AABB
+            // when the chunk becomes entity-ticking again.
+            if (!(entity instanceof LivingEntity)
+                    && level instanceof net.minecraft.server.level.ServerLevel server
+                    && !server.isPositionEntityTicking(entity.blockPosition())) continue;
 
             if (entity instanceof LivingEntity l) {
                 if (!l.isAlive() || l.invulnerableTime > 10) {
@@ -113,7 +119,11 @@ public class ExplosionNukeGeneric {
                         double knockZ = entZ - z;
 
                         Vec3 knock = new Vec3(knockX, knockY, knockZ).normalize().scale(0.2D);
-                        entity.setDeltaMovement(entity.getDeltaMovement().add(knock));
+                        Vec3 velocity = entity.getDeltaMovement();
+                        if (!(entity instanceof net.minecraft.world.entity.item.FallingBlockEntity)
+                                || velocity.lengthSqr() < 4.0 || velocity.dot(knock) < 0.0) {
+                            entity.setDeltaMovement(velocity.add(knock));
+                        }
                     }
                 }
             }
@@ -159,9 +169,15 @@ public class ExplosionNukeGeneric {
 
         // 2. Never clip into an unloaded chunk - it would load it from the tick thread. Compat and
         // not level.hasChunk: on the client that one always returns true.
-        if (!com.hbm_m.util.Compat.isPositionLoaded(level, (int) a, (int) c)) {
+        if (!com.hbm_m.util.Compat.isPositionLoaded(level, (int) Math.floor(a), (int) Math.floor(c))) {
             return true;
         }
+        // The target may be loaded across a gap in the moving blast window.
+        // Check the whole XZ path at chunk resolution before vanilla block clipping.
+        if (net.minecraft.world.level.BlockGetter.traverseBlocks(
+                new Vec3(x / 16.0, 0, z / 16.0), new Vec3(a / 16.0, 0, c / 16.0), level,
+                (world, pos) -> com.hbm_m.util.Compat.getLoadedChunkAt(world, pos.getX(), pos.getZ()) == null
+                        ? Boolean.TRUE : null, world -> Boolean.FALSE)) return true;
 
         // 3. Вызываем быстрый clip. ВНИМАНИЕ: на 1.21.1+ в ClipContext передаётся
         // CollisionContext и null там НЕДОПУСТИМ (CollisionContext.of -> NPE в

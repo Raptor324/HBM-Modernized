@@ -71,6 +71,8 @@ public class NukeProfileGameTest {
      * где baseline снят ДО детонации.
      */
     private static final long UNLOAD_SETTLE_BUDGET_MS = 600_000;
+    /** Размах счётчика чанков за минуту, который считается плато (утечка), а не выгрузкой. */
+    private static final int PLATEAU_JITTER = 16;
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new GameTestAssertException(message);
@@ -91,13 +93,139 @@ public class NukeProfileGameTest {
         int peakChunks;
         long settleStartMs;
         boolean settled;
+        boolean dumpedTickets;
+        boolean sampledStuckLoads;
         int finalChunks;
+        long windowStartMs;
+        int windowMin;
+        int windowMax;
+        boolean plateau;
         long lastLogMs = System.currentTimeMillis();
         double msptSum;
         double msptMax;
         int samples;
-        boolean profilerStopped;
+        volatile boolean profilerStopped;
         long graceUntil;
+        volatile long lastPost = System.nanoTime();
+        final int[] intervals = new int[2001];
+        long longestUs;
+        int ticks, over50, over100;
+
+        void recordInterval() {
+            long now = System.nanoTime();
+            long us = (now - lastPost) / 1000;
+            lastPost = now;
+            longestUs = Math.max(longestUs, us);
+            ticks++;
+            if (us > 50_000) over50++;
+            if (us > 100_000) over100++;
+            intervals[(int) Math.min(2000, (us + 999) / 1000)]++;
+        }
+
+        int percentile(int permille) {
+            long seen = 0;
+            for (int i = 0; i < intervals.length; i++) {
+                seen += intervals[i];
+                if (seen * 1000 >= (long) ticks * permille) return i;
+            }
+            return 2000;
+        }
+
+        void watch(Thread server) {
+            Thread watcher = new Thread(() -> {
+                long gapKey = 0, gapStart = 0;
+                java.util.Map<String, Integer> stacks = null;
+                int samples = 0;
+                while (active == this && server.isAlive()) {
+                    java.util.concurrent.locks.LockSupport.parkNanos(100_000_000L);
+                    long now = System.nanoTime();
+                    long last = lastPost;
+                    if (last != gapKey) {
+                        // Серверный поток снова тикает: раскладываем закрывшуюся паузу по всем
+                        // снимкам — один снимок на паузу не показывал, чем она была заполнена.
+                        if (stacks != null && !stacks.isEmpty() && (now - gapStart) / 1_000_000 >= 250) {
+                            long total = (now - gapStart) / 1_000_000;
+                            MainRegistry.LOGGER.warn("[HBM NUKE-PROFILE] server stall {}ms ending at t={}ms, samples={}",
+                                    total, System.currentTimeMillis() - startMs, samples);
+                            stacks.entrySet().stream()
+                                    .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
+                                    .limit(3)
+                                    .forEach(e -> MainRegistry.LOGGER.warn("[HBM NUKE-PROFILE]   x{} {}", e.getValue(), e.getKey()));
+                        }
+                        gapKey = last;
+                        gapStart = now;
+                        stacks = new java.util.LinkedHashMap<>();
+                        samples = 0;
+                        continue;
+                    }
+                    if (profilerStopped || (now - gapStart) / 1_000_000 < 250) continue;
+                    StackTraceElement[] frames = server.getStackTrace();
+                    if (lastPost != last) continue;
+                    int end = Math.min(frames.length, 26);
+                    for (int i = 0; i < frames.length && i < 26; i++) {
+                        if (frames[i].getClassName().startsWith("com.hbm_m") && !frames[i].getClassName().contains(".test.")) {
+                            end = i + 1;
+                            break;
+                        }
+                    }
+                    samples++;
+                    stacks.merge(java.util.Arrays.toString(java.util.Arrays.copyOfRange(frames, 0, end)), 1, Integer::sum);
+                }
+            }, "MK5 test stall sampler");
+            watcher.setDaemon(true);
+            watcher.start();
+        }
+
+        /**
+         * Одноразовый семплер на случай, когда чанки после взрыва перестали
+         * выгружаться: синхронный getChunk(x, z) на серверном потоке ставит
+         * ванильный ticket "unknown" (1 тик жизни) и держит вокруг себя 625
+         * чанков. Ловим стек серверного потока прямо во время загрузки.
+         */
+        void sampleStuckChunkLoads(Thread server) {
+            Thread sampler = new Thread(() -> {
+                java.util.Map<String, Integer> callers = new java.util.HashMap<>();
+                int loads = 0, samples = 0, bursts = 0, burstsWithLoads = 0;
+                // Bursts: the loader may not be busy in every window, keep sampling while the
+                // test is still settling and stop once two bursts have caught it.
+                while (active == this && server.isAlive() && bursts++ < 8 && burstsWithLoads < 2) {
+                    long until = System.nanoTime() + 2_000_000_000L;
+                    int before = loads;
+                    while (System.nanoTime() < until && active == this && server.isAlive()) {
+                        samples++;
+                        StackTraceElement[] frames = server.getStackTrace();
+                        for (int i = 0; i < frames.length; i++) {
+                            if (!frames[i].getMethodName().startsWith("getChunk")
+                                    || !frames[i].getClassName().endsWith("ServerChunkCache")) continue;
+                            loads++;
+                            int end = i;
+                            while (end < frames.length && end < i + 18
+                                    && (frames[end].getClassName().startsWith("net.minecraft")
+                                        || frames[end].getClassName().startsWith("com.hbm_m"))) {
+                                end++;
+                                if (frames[end - 1].getClassName().startsWith("com.hbm_m")
+                                        && !frames[end - 1].getClassName().contains(".test.")) break;
+                            }
+                            String key = java.util.Arrays.toString(java.util.Arrays.copyOfRange(frames, i, end));
+                            callers.merge(key, 1, Integer::sum);
+                            break;
+                        }
+                        java.util.concurrent.locks.LockSupport.parkNanos(100_000L);
+                    }
+                    if (loads > before) burstsWithLoads++;
+                    java.util.concurrent.locks.LockSupport.parkNanos(1_000_000_000L);
+                }
+                MainRegistry.LOGGER.warn("[HBM NUKE-PROFILE] stuck-load sampler: {} sync chunk loads in {} samples over {} bursts",
+                        loads, samples, bursts);
+                callers.entrySet().stream()
+                        .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
+                        .limit(4)
+                        .forEach(e -> MainRegistry.LOGGER.warn("[HBM NUKE-PROFILE] stuck-load caller x{}: {}",
+                                e.getValue(), e.getKey()));
+            }, "MK5 stuck-load sampler");
+            sampler.setDaemon(true);
+            sampler.start();
+        }
 
         Monitor(GameTestHelper helper, ServerLevel level, EntityNukeExplosionMK5 nuke,
                 BlockPos[] markers, int baselineChunks) {
@@ -114,6 +242,7 @@ public class NukeProfileGameTest {
     public static void serverTick(MinecraftServer server) {
         Monitor m = active;
         if (m == null) return;
+        if (!m.profilerStopped) m.recordInterval();
         long now = System.currentTimeMillis();
         boolean nukeAlive = m.nuke != null && !m.nuke.isRemoved();
         int fallout = countFallout(m.level);
@@ -141,11 +270,43 @@ public class NukeProfileGameTest {
         boolean settled = false;
         boolean settleBudgetOut = false;
         if (!nukeAlive && fallout == 0) {
-            if (m.settleStartMs == 0) m.settleStartMs = now;
+            if (m.settleStartMs == 0) {
+                m.settleStartMs = now;
+                m.windowStartMs = now;
+                m.windowMin = chunks;
+                m.windowMax = chunks;
+            }
+            // Утечка — это плато с дрожью в несколько чанков (выгрузка/догрузка одного и
+            // того же чанка), поэтому сравниваем размах за минуту, а не точное значение.
+            if (now - m.windowStartMs >= 60_000L) {
+                if (m.windowMax - m.windowMin <= PLATEAU_JITTER) m.plateau = true;
+                m.windowStartMs = now;
+                m.windowMin = chunks;
+                m.windowMax = chunks;
+            } else {
+                m.windowMin = Math.min(m.windowMin, chunks);
+                m.windowMax = Math.max(m.windowMax, chunks);
+            }
             int threshold = m.baselineChunks + Math.max(256, m.peakChunks / 25);
             m.finalChunks = chunks;
             settled = chunks <= threshold;
-            settleBudgetOut = now - m.settleStartMs > UNLOAD_SETTLE_BUDGET_MS;
+            if (!settled && !m.dumpedTickets && now - m.settleStartMs > 15_000) {
+                m.dumpedTickets = true;
+                try {
+                    var path = java.nio.file.Files.createTempDirectory(java.nio.file.Path.of("."), "mk5-tickets-");
+                    m.level.saveDebugReport(path);
+                    MainRegistry.LOGGER.info("[HBM NUKE-PROFILE] Ticket report {}", path);
+                } catch (java.io.IOException e) {
+                    MainRegistry.LOGGER.warn("[HBM NUKE-PROFILE] Cannot save ticket report", e);
+                }
+            }
+            if (!settled && !m.sampledStuckLoads && now - m.settleStartMs > 20_000) {
+                m.sampledStuckLoads = true;
+                m.sampleStuckChunkLoads(Thread.currentThread());
+            }
+            // Плато после первого полноценного окна (отчёт и семплеры уже отработали):
+            // дальнейшее ожидание до UNLOAD_SETTLE_BUDGET_MS ничего не даст.
+            settleBudgetOut = now - m.settleStartMs > UNLOAD_SETTLE_BUDGET_MS || m.plateau;
             m.settled = settled;
         }
 
@@ -154,6 +315,9 @@ public class NukeProfileGameTest {
         if (!cycleDone && !budgetExceeded) return;
 
         if (!m.profilerStopped) {
+            MainRegistry.LOGGER.info("[HBM NUKE-PROFILE] SERVER_POST intervals ticks={} p50={}ms p95={}ms p99={}ms p999={}ms max={}us over50={} over100={}",
+                    m.ticks, m.percentile(500), m.percentile(950), m.percentile(990), m.percentile(999),
+                    m.longestUs, m.over50, m.over100);
             // Фаза 1: остановить профайлер и дать ему время выгрузить профиль на viewer —
             // сервер умирает сразу после заключения теста, ссылка не успевает уйти в лог.
             stopSpark(m.level.getServer());
@@ -167,14 +331,20 @@ public class NukeProfileGameTest {
         if (cycleDone) {
             finish(m);
         } else {
-            try {
-                m.helper.fail("explosion cycle did not complete within budget (nukeAlive="
-                        + nukeAlive + ", fallout=" + fallout + ") — engine wedged or too slow");
-            } catch (RuntimeException ignored) {
-                // fail() бросает GameTestAssertException как control flow — глотаем,
-                // чтобы не рвать цепочку SERVER_POST-листенеров
-            }
+            failLater(m.helper, "explosion cycle did not complete within budget (nukeAlive="
+                    + nukeAlive + ", fallout=" + fallout + ") — engine wedged or too slow");
         }
+    }
+
+    /**
+     * {@link GameTestHelper#fail(String)} только бросает GameTestAssertException, и
+     * гейт-фреймворк ловит её лишь внутри тела теста и его runAtTickTime-задач.
+     * Монитор живёт в SERVER_POST: там исключение глотает MainRegistry, тест остаётся
+     * «идущим» до таймаута в timeoutTicks (часы пустого лога [_]). Поэтому провал
+     * раскладываем в собственный контекст теста — на текущий тик самого теста.
+     */
+    private static void failLater(GameTestHelper helper, String message) {
+        helper.runAtTickTime(helper.getTick(), () -> helper.fail(message));
     }
 
     /** Сброс (сервер остановился). */
@@ -229,6 +399,8 @@ public class NukeProfileGameTest {
         check(nuke != null, "explosion entity must spawn");
 
         active = new Monitor(helper, level, nuke, markers, baselineChunks);
+        MainRegistry.LOGGER.info("[HBM NUKE-PROFILE] seed={}", level.getSeed());
+        active.watch(Thread.currentThread());
         // Тест завершит монитор через helper.succeed()/fail() на серверном тике.
     }
 
@@ -250,17 +422,16 @@ public class NukeProfileGameTest {
 
         for (BlockPos marker : m.markers) {
             if (!m.level.getBlockState(marker).isAir()) {
-                m.helper.fail("crater did not form: marker at " + marker.toShortString() + " is not air"
+                failLater(m.helper, "crater did not form: marker at " + marker.toShortString() + " is not air"
                         + " — carve/publish pipeline is broken (SectionSnapshot.changed regression?)");
                 return;
             }
         }
 
         if (!m.settled) {
-            m.helper.fail("crater chunks did not unload after explosion: peak=" + m.peakChunks
+            failLater(m.helper, "crater chunks did not unload after explosion: peak=" + m.peakChunks
                     + " final=" + m.finalChunks + " baseline=" + m.baselineChunks
-                    + " — leaked generation refs keep chunks in the unload queue forever"
-                    + " (memory leak / OOM regression)");
+                    + " — leaked tickets/refs keep chunks resident (memory leak / OOM regression)");
             return;
         }
 

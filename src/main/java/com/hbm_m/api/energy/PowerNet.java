@@ -56,7 +56,9 @@ public class PowerNet extends NodeNet<IEnergyReceiver, IEnergyProvider, Nodespac
         }
         for (Direction dir : Direction.values()) {
             BlockPos p = conductorPos.relative(dir);
-            BlockEntity neighbor = level.getBlockEntity(p);
+            // Проводник мог остаться в сети после выгрузки соседа: загрузка чанка здесь
+            // возвращала бы его в память и ставила ванильный ticket "unknown".
+            BlockEntity neighbor = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, p);
             // Наша энерго-семья подключается нативно (подписки), чужая — через endpoint.
             if (neighbor == null || neighbor instanceof IEnergyConnector || neighbor instanceof PowerConductor) continue;
             ForeignEnergyEndpoint ep = findEndpoint(p, dir.getOpposite());

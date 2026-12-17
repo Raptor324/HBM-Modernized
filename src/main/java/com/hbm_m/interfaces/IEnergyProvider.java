@@ -39,15 +39,18 @@ public interface IEnergyProvider extends IEnergyConnector {
     default boolean tryProvide(ServerLevel level, int x, int y, int z, Direction dir) {
 
         boolean any = false;
-        BlockEntity neighbor = level.getBlockEntity(new BlockPos(x, y, z));
+        // Без загрузки чанка: прямой провайдер ретраит каждый тик, а Level.getBlockEntity
+        // каждый раз ставит ванильный ticket "unknown" и может синхронно грузить соседа.
+        BlockPos pos = new BlockPos(x, y, z);
+        BlockEntity neighbor = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pos);
 
         // Ветка 1: подписка на сеть проводника
         if (neighbor instanceof PowerConductor con && con.canConnectEnergy(dir.getOpposite())) {
-            Nodespace.PowerNode node = Nodespace.getNode(level, new BlockPos(x, y, z));
+            Nodespace.PowerNode node = Nodespace.getNode(level, pos);
             if (node != null && node.net != null && node.net.isValid()) {
                 node.net.addProvider(this);
                 // Заодно сеть сканирует грани проводника на чужие FE-хранилища.
-                node.net.refreshForeign(level, new BlockPos(x, y, z));
+                node.net.refreshForeign(level, pos);
                 any = true;
             }
         }

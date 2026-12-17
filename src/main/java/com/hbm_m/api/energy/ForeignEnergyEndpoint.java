@@ -92,7 +92,11 @@ final class ForeignEnergyEndpoint implements IEnergyReceiver, IEnergyProvider, N
 
     @Override
     public boolean isLoaded() {
-        return !be.isRemoved();
+        // Чанк соседа тоже должен быть в памяти: иначе снятая подписка удерживает BE
+        // выгруженного чанка, а refresh() продолжает крутить его в сети каждый тик.
+        return !be.isRemoved()
+                && be.getLevel() != null
+                && com.hbm_m.platform.LevelHooks.isChunkLoadedNow(be.getLevel(), be.getBlockPos());
     }
 
     // --- IEnergyConnector ---

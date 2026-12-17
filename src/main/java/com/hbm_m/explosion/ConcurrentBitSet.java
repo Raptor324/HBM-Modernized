@@ -167,6 +167,10 @@ public class ConcurrentBitSet implements BitMask {
         return (int) Math.min(((long) wordCount) << 6, Integer.MAX_VALUE);
     }
 
+    long closedWord(int index) {
+        return U.getLongVolatile(words, offLong(index));
+    }
+
     @Override
     public int logicalSize() {
         return logicalSize;

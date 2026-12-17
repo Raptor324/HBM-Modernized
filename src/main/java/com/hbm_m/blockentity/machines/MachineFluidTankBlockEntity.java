@@ -76,6 +76,8 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
                 com.hbm_m.api.tile.IRepairable {
 
     public static final int SLOT_ID_IN = 0;
+    /** Серверный пересчёт соединений труб вокруг мультиблока, отложенный из {@link #onLoad()} до первого тика. */
+    private boolean ductRefreshPending;
     public static final int SLOT_ID_OUT = 1;
     public static final int SLOT_LOAD_IN = 2;
     public static final int SLOT_LOAD_OUT = 3;
@@ -192,7 +194,16 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
         // Важно: при загрузке чанка load(NBT) может отработать до установки level у BE,
         // поэтому refreshAdjacentFluidDuctConnections() там иногда пропускается.
         // Дёргаем повторно здесь, чтобы визуальные соединения труб всегда пересчитались после перезахода.
-        refreshAdjacentFluidDuctConnections();
+        if (level == null) return;
+        if (level.isClientSide) {
+            refreshAdjacentFluidDuctConnections();
+            return;
+        }
+        // Сервер: onLoad приходит и при ленивом продвижении BE во время СОХРАНЕНИЯ чанка
+        // (ChunkSerializer.write -> promotePendingBlockEntity), когда чанк уже выгружается.
+        // getBlockState/updateNeighborsAt там синхронно возвращали его и соседей в память
+        // (managedBlock на серверном потоке). Пересчёт отложен до первого тика машины.
+        ductRefreshPending = true;
     }
 
     // =====================================================================================
@@ -316,6 +327,11 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineFluidTankBlockEntity entity) {
         if (level.isClientSide) return;
+
+        if (entity.ductRefreshPending) {
+            entity.ductRefreshPending = false;
+            entity.refreshAdjacentFluidDuctConnections();
+        }
 
         entity.updateTilt();
 
@@ -486,6 +502,8 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
             Direction facing = st.getValue(MachineFluidTankBlock.FACING);
             MultiblockStructureHelper helper = tankBlock.getStructureHelper();
             for (BlockPos p : helper.getAllPartPositions(worldPosition, facing)) {
+                // Часть мультиблока за границей незагруженного чанка: без загрузки чанка.
+                if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
                 Block at = level.getBlockState(p).getBlock();
                 level.updateNeighborsAt(p, at);
             }

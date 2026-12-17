@@ -80,6 +80,7 @@ public class ClientModEvents {
         });
 
         ClientTickEvent.CLIENT_POST.register(client -> {
+            if (client.getSingleplayerServer() == null) com.hbm_m.client.render.CraterGpu.tick(false);
             try {
                 // Порт onClientTickLast (1.7.10): Leitstern-Raycast alle 200 мс, только Обызвездный мир.
                 if (client.level != null && client.level.dimension() == Level.OVERWORLD) {
@@ -377,6 +378,10 @@ public class ClientModEvents {
             com.hbm_m.client.render.shader.ShaderBindResync.forceIrisDepthColorEnabled();
             InstancedRenderFrame.onRenderSliceEnd();
             com.hbm_m.client.compat.dh.DhClientState.onAfterLevel();
+            if (net.minecraft.client.Minecraft.getInstance().getSingleplayerServer() != null
+                    && !ShaderCompatibilityDetector.isRenderingShadowPass()) {
+                com.hbm_m.client.render.CraterGpu.tick(true);
+            }
             if (profAfterLevelT0 != 0L) {
                 com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainAfterLevelUs((System.nanoTime() - profAfterLevelT0) / 1000L);
             }

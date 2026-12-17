@@ -53,26 +53,30 @@ public interface IEnergyReceiver extends IEnergyConnector {
 
     /** Подписаться на сеть соседнего проводника (аналог trySubscribe из 1.7.10). */
     default boolean trySubscribe(ServerLevel level, int x, int y, int z, Direction dir) {
+        BlockPos pos = new BlockPos(x, y, z);
 
-        if (!(level.getBlockEntity(new BlockPos(x, y, z)) instanceof PowerConductor con)) return false;
+        // Только уже загруженный сосед: Level.getBlockEntity ставит ванильный ticket "unknown"
+        // (живёт 1 тик) и синхронно грузит чанк — регулярная подписка навсегда прикалывала
+        // чанк машины вместе с 624 соседями её ticket-пирамиды.
+        if (!(com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pos) instanceof PowerConductor con)) return false;
         if (!con.canConnectEnergy(dir.getOpposite())) return false;
 
-        Nodespace.PowerNode node = Nodespace.getNode(level, new BlockPos(x, y, z));
+        Nodespace.PowerNode node = Nodespace.getNode(level, pos);
 
         if (node != null && node.net != null && node.net.isValid()) {
             node.net.addReceiver(this);
             // Заодно сеть сканирует грани проводника на чужие FE-хранилища.
-            node.net.refreshForeign(level, new BlockPos(x, y, z));
+            node.net.refreshForeign(level, pos);
             return true;
         }
         return false;
     }
 
     default void tryUnsubscribe(ServerLevel level, int x, int y, int z) {
+        BlockPos pos = new BlockPos(x, y, z);
+        if (!(com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pos) instanceof PowerConductor)) return;
 
-        if (!(level.getBlockEntity(new BlockPos(x, y, z)) instanceof PowerConductor)) return;
-
-        Nodespace.PowerNode node = Nodespace.getNode(level, new BlockPos(x, y, z));
+        Nodespace.PowerNode node = Nodespace.getNode(level, pos);
 
         if (node != null && node.net != null) {
             node.net.removeReceiver(this);

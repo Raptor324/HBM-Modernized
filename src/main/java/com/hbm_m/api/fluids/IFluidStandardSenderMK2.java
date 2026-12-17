@@ -34,8 +34,9 @@ public interface IFluidStandardSenderMK2 extends IFluidProviderMK2 {
     }
 
     default void tryProvide(Fluid fluid, int pressure, Level level, BlockPos pipePos, Direction dirFromMeToPipe) {
-        // Координатный вариант делегирует BE-варианту; здесь один getBlockEntity на вызов.
-        tryProvide(fluid, pressure, level.getBlockEntity(pipePos), level, pipePos, dirFromMeToPipe);
+        // Координатный вариант делегирует BE-варианту; сосед берётся без загрузки чанка
+        // (вызов идёт каждый тик, Level.getBlockEntity ставил бы ticket "unknown").
+        tryProvide(fluid, pressure, com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pipePos), level, pipePos, dirFromMeToPipe);
     }
 
     /**

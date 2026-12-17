@@ -232,7 +232,8 @@ public final class BlastChunkUtil {
             SectionSnapshot snapshot,
             BitMask localMask,
             LongCollection edgeOut,
-            it.unimi.dsi.fastutil.longs.Long2ObjectMap<BlockState> modifiedOut) {
+            it.unimi.dsi.fastutil.longs.Long2ObjectMap<BlockState> modifiedOut,
+            int[] highestRemoved, LongList lightChanges) {
         LevelChunkSection src = snapshot.sections[subY];
         if (src == null || src.hasOnlyAir()) return false;
 
@@ -247,6 +248,7 @@ public final class BlastChunkUtil {
 
         int[] carved = TL_CARVED.get();
         int carvedCount = 0;
+        int lightStart = lightChanges.size();
         for (int idx = localMask.nextSetBit(0); idx >= 0 && idx < 4096; idx = localMask.nextSetBit(idx + 1)) {
             int xLocal = idx & 0xF;
             int yLocal = (idx >>> 8) & 0xF;
@@ -256,7 +258,16 @@ public final class BlastChunkUtil {
             if (old.isAir()) continue;
 
             long packedPos = BlockPos.asLong(xBase | xLocal, yBase | yLocal, zBase | zLocal);
-            modifiedOut.put(packedPos, old);
+            // Inert opaque cubes contribute to all four heightmaps.
+            if (old.is(Blocks.STONE) || old.is(Blocks.DEEPSLATE) || old.is(Blocks.DIRT)
+                    || old.is(Blocks.GRANITE) || old.is(Blocks.ANDESITE) || old.is(Blocks.DIORITE)
+                    || old.is(Blocks.TUFF) || old.is(Blocks.SANDSTONE) || old.is(Blocks.NETHERRACK)) {
+                int column = idx & 255;
+                highestRemoved[column] = Math.max(highestRemoved[column], yBase + yLocal);
+                lightChanges.add(packedPos);
+            } else {
+                modifiedOut.put(packedPos, old);
+            }
 
             if (old.hasBlockEntity()) continue;
 
@@ -275,6 +286,7 @@ public final class BlastChunkUtil {
             int idx = carved[i];
             src.setBlockState(idx & 0xF, (idx >>> 8) & 0xF, (idx >>> 4) & 0xF, AIR_DEFAULT_STATE, false);
         }
+        if (src.hasOnlyAir()) lightChanges.size(lightStart);
         return true;
     }
 
@@ -374,12 +386,10 @@ public final class BlastChunkUtil {
         if (level.getBlockState(at).hasBlockEntity()) {
             BlockEntity blockEntity = level.getBlockEntity(at);
 
-            // на 1.20.1 setLootTable(ResourceLocation) нет — там достаточно очистить содержимое
-            //? if < 1.21.1 {
-            //?} else {
-            /*if (blockEntity instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity loot)
-                loot.setLootTable(null);
-            *///?}
+            // clearContent can unpack untouched explorer maps and synchronously
+            // generate distant terrain. Clear the loot source before inventory access.
+            if (blockEntity instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity loot)
+                loot.setLootTable(null, 0L);
             if (blockEntity instanceof net.minecraft.world.Container container) container.clearContent();
         }
         level.setBlock(at, state, flags);

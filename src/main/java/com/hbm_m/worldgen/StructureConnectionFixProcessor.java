@@ -187,11 +187,13 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         Queue<PendingPos> queue = PENDING.get(level.dimension());
         if (queue == null || queue.isEmpty()) return;
         List<PendingPos> remaining = new ArrayList<>();
-        // Drain-паттерн: poll до пустой очереди, неготовые — возвращаем в хвост.
+        // Bound both the retry list and the time spent while generators keep appending.
+        long deadline = System.nanoTime() + 1_000_000L;
+        int budget = 512;
         // Новые записи, добавленные воркерами во время обработки, просто обработаются
         // на следующем тике; clear()/итерация по списку под нагрузкой не используется.
         PendingPos entry;
-        while ((entry = queue.poll()) != null) {
+        while (budget-- > 0 && System.nanoTime() < deadline && (entry = queue.poll()) != null) {
             BlockPos pos = entry.pos();
             // getChunkNow отдаёт только готовый FULL-чанк, без генерации и без ожидания
             LevelChunk chunk = level.getChunkSource()
@@ -204,6 +206,14 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
             }
             BlockState current = chunk.getBlockState(pos);
             if (current.getBlock() instanceof CrossCollisionBlock) {
+                // updateFromNeighbourShapes reads through Level, including across chunk
+                // borders. The subsequent neighbour notification can reach one cell farther.
+                if (!readyForUpdate(level, pos)) {
+                    if (entry.attempts() < MAX_ATTEMPTS) {
+                        remaining.add(new PendingPos(pos, entry.attempts() + 1));
+                    }
+                    continue;
+                }
                 BlockState fixed = Block.updateFromNeighbourShapes(current, level, pos);
                 if (fixed != current) {
                     level.setBlock(pos, fixed, 3);
@@ -211,5 +221,17 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
             }
         }
         queue.addAll(remaining);
+    }
+
+    private static boolean readyForUpdate(ServerLevel level, BlockPos pos) {
+        int x = pos.getX(), z = pos.getZ();
+        int cx = x >> 4, cz = z >> 4;
+        for (int i = (x - 2) >> 4; i <= (x + 2) >> 4; i++) {
+            for (int j = (z - 2) >> 4; j <= (z + 2) >> 4; j++) {
+                if ((i != cx || j != cz) && level.getChunkSource().getChunkNow(i, j) == null)
+                    return false;
+            }
+        }
+        return true;
     }
 }

@@ -53,7 +53,8 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
                                     Direction sideOfNeighborFacingDuct, Fluid targetFluid) {
         this.level = level;
         this.targetFluid = targetFluid;
-        BlockEntity neighborBe = level.getBlockEntity(neighborPos);
+        // Без загрузки: адаптер создаётся сетью при взгляде на соседа через грань трубы.
+        BlockEntity neighborBe = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, neighborPos);
         if (neighborBe instanceof IMultiblockPart part
                 && part.getControllerPos() != null
                 && part.getPartRole() == PartRole.FLUID_CONNECTOR) {
@@ -69,7 +70,9 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
 
     @Override
     public boolean isLoaded() {
-        BlockEntity be = level.getBlockEntity(machinePos);
+        // Запись живёт, только пока чанк машины в памяти: Level.getBlockEntity здесь грузил
+        // чанк и ставил ванильный ticket "unknown", отвечая "да" на каждый тик сети.
+        BlockEntity be = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, machinePos);
         return be != null && !be.isRemoved();
     }
 
@@ -199,7 +202,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
      */
     @Override
     public ConnectionPriority getFluidPriority() {
-        BlockEntity be = level.getBlockEntity(machinePos);
+        BlockEntity be = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, machinePos);
         if (be instanceof MachineFluidTankBlockEntity tank
                 && !tank.hasExploded
                 && tank.getMode() == 1) {
@@ -254,7 +257,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
 
     @Nullable
     private IFluidHandler getForgeHandler() {
-        BlockEntity be = level.getBlockEntity(machinePos);
+        BlockEntity be = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, machinePos);
         if (be == null || be.isRemoved()) return null;
         return be.getCapability(ForgeCapabilities.FLUID_HANDLER, sideOfMachineFacingDuct)
                 .orElse(null);
@@ -262,7 +265,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
 
     @SuppressWarnings("removal")
     private boolean hasInfiniteBarrel(boolean wantSource) {
-        BlockEntity be = level.getBlockEntity(machinePos);
+        BlockEntity be = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, machinePos);
         if (be == null || be.isRemoved()) return false;
         IItemHandler items = be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
         if (items == null) return false;
@@ -282,7 +285,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
     //? if neoforge {
     /*/^* Паритет с Forge {@code hasInfiniteBarrel}: скан инвентаря контроллера на бочку {@link com.hbm_m.item.liquids.InfiniteFluidItem#isInstantNetwork()}. ^/
     private boolean hasInfiniteBarrel(boolean wantSource) {
-        BlockEntity be = level.getBlockEntity(machinePos);
+        BlockEntity be = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, machinePos);
         if (be == null || be.isRemoved()) return false;
         BlockState st = level.getBlockState(machinePos);
         IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, machinePos, st, be, null);
@@ -301,7 +304,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
     /^* Паритет с Forge {@code getForgeHandler}: NeoForge FluidHandler.BLOCK через level.getCapability (1.21.1). ^/
     @Nullable
     private IFluidHandler getNeoForgeHandler() {
-        BlockEntity be = level.getBlockEntity(machinePos);
+        BlockEntity be = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, machinePos);
         if (be == null || be.isRemoved()) return null;
         BlockState st = level.getBlockState(machinePos);
         return level.getCapability(Capabilities.FluidHandler.BLOCK, machinePos, st, be, sideOfMachineFacingDuct);
