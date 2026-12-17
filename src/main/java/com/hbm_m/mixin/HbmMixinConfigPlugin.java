@@ -19,6 +19,7 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
     /** Compat-миксины, применяемые только при наличии целевого мода в рантайме. */
     private static final String SABLE_COMPAT_PACKAGE = "com.hbm_m.mixin.compat.sable.";
     private static final String CREATE_COMPAT_PACKAGE = "com.hbm_m.mixin.compat.create.";
+    private static final String FLASHBACK_COMPAT_PACKAGE = "com.hbm_m.mixin.compat.flashback.";
     /**
      * Create-миксины вне compat-пакета: клиентский оутлайн-хелпер в client-пакете
      * (там его держит серверный гейт) тоже требует Create в рантайме.
@@ -81,6 +82,18 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         *///?}
     }
 
+    private static boolean flashbackLoaded() {
+        //? if forge {
+        var loading = net.minecraftforge.fml.loading.FMLLoader.getLoadingModList();
+        return loading != null && loading.getModFileById("flashback") != null;
+        //?} elif neoforge {
+        /*var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
+        return loading != null && loading.getModFileById("flashback") != null;
+        *///?} else {
+        /*return false;
+        *///?}
+    }
+
     private static boolean irisOrOculusLoaded() {
         // Как в sableLoaded(): shouldApplyMixin вызывается до построения ModList,
         // LoadingModList доступен сразу после discovery. Iris на NeoForge/Fabric
@@ -124,6 +137,9 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.startsWith(CREATE_COMPAT_PACKAGE) || SUPER_GLUE_OUTLINE_MIXIN.equals(mixinClassName)) {
             return createLoaded();
+        }
+        if (mixinClassName.startsWith(FLASHBACK_COMPAT_PACKAGE)) {
+            return flashbackLoaded();
         }
         // Iris/Oculus опциональны: миксин в их пайплайн применяется только при
         // реальном наличии мода (без него @Pseudo-цель всё равно отсутствует).

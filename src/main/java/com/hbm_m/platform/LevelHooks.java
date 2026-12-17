@@ -64,7 +64,7 @@ public final class LevelHooks {
 
     /**
      * Block-collider ray context без сущности. Конструктор 1.20.1 принимает nullable Entity;
-     * в 1.21.1 есть перегрузка с CollisionContext, из-за которого голый {@code null} неоднозначен.
+     * в 1.21.1 {@code CollisionContext.of(null)} кидает NPE — берём {@code CollisionContext.empty()}.
      */
     public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
                                                                     net.minecraft.world.level.ClipContext.Fluid fluid) {

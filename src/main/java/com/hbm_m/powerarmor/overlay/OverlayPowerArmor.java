@@ -23,110 +23,102 @@ public class OverlayPowerArmor {
 
     public static void render(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
+        int defaultLeftHeight = (mc.player != null && !mc.player.isCreative()) ? 39 : 26;
+        renderWithLeftHeight(guiGraphics, partialTick, screenWidth, screenHeight, defaultLeftHeight);
+    }
+
+    private static final EquipmentSlot[] SLOTS = {
+            EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
+    };
+
+    private record Bar(float value, int color) {}
+
+    private static void addBars(java.util.List<Bar> bars, ItemStack stack, boolean hasFsbPower, boolean isHev) {
+        if (!isHev && hasFsbPower && stack.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSBPowered powered) {
+            long max = powered.getMaxCharge(stack);
+            if (max > 0) {
+                float charge = net.minecraft.util.Mth.clamp((float) powered.getCharge(stack) / (float) max, 0F, 1F);
+                bars.add(new Bar(charge, 0x00FF00));
+            }
+        }
+        if (stack.getItem() instanceof com.hbm_m.armormod.item.JetpackFueledBase jetpack && jetpack.maxFuel > 0) {
+            float fuel = net.minecraft.util.Mth.clamp(
+                    (float) com.hbm_m.armormod.item.JetpackFueledBase.getFuel(stack) / (float) jetpack.maxFuel, 0F, 1F);
+            bars.add(new Bar(fuel, com.hbm_m.inventory.fluid.FluidType.forFluid(jetpack.fuel.get()).getColor()));
+        }
+    }
+
+    public static int renderWithLeftHeight(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight, int leftHeight) {
+        Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-    
-        if (player == null || mc.options.hideGui) {
-            return;
+
+        if (player == null || mc.options.hideGui || player.isCreative() || player.isSpectator()) {
+            return 0;
         }
-    
-        if (!ModPowerArmorItem.hasFSBArmor(player)) {
-            return;
+
+        boolean hasFsbPower = com.hbm_m.powerarmor.ModArmorFSB.hasFSBArmorIgnoreCharge(player);
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        boolean isHev = chest.getItem() == com.hbm_m.item.ModItems.HEV_PLATE.get();
+
+        java.util.List<java.util.List<Bar>> barsList = new java.util.ArrayList<>(4);
+        for (EquipmentSlot slot : SLOTS) {
+            java.util.List<Bar> bars = new java.util.ArrayList<>();
+            ItemStack stack = player.getItemBySlot(slot);
+            if (!stack.isEmpty()) {
+                addBars(bars, stack, hasFsbPower, isHev);
+                if (com.hbm_m.armormod.util.ArmorModificationHelper.hasMods(stack)) {
+                    for (ItemStack mod : com.hbm_m.armormod.util.ArmorModificationHelper.pryMods(stack)) {
+                        if (!mod.isEmpty()) {
+                            addBars(bars, mod, hasFsbPower, isHev);
+                        }
+                    }
+                }
+            }
+            barsList.add(bars);
         }
-    
-        ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestplate.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB armorItem)) {
-            return;
-        }
-    
-        ItemStack[] armorPieces = new ItemStack[] {
-            player.getItemBySlot(EquipmentSlot.HEAD),
-            player.getItemBySlot(EquipmentSlot.CHEST),
-            player.getItemBySlot(EquipmentSlot.LEGS),
-            player.getItemBySlot(EquipmentSlot.FEET)
-        };
-    
-        boolean noHelmet = armorItem.noHelmet;
-        int piecesToShow = noHelmet ? 3 : 4;
-    
-        // Базовая позиция слева (центр - 91)
+
         int left = screenWidth / 2 - 91;
-        int topAnchor;
-        
-        //ЛОГИКА ПОЗИЦИОНИРОВАНИЯ
-        if (player.isCreative()) {
-            // Креатив: фиксированная позиция над хотбаром
-            left += 1; 
-            topAnchor = screenHeight - 26;
-        } else {
-            // Выживание:
-            // На Forge мы можем корректно стакаться по gui.leftHeight.
-            // На Fabric этого поля нет, поэтому используем фиксированный якорь над хотбаром.
-            left += 1;
-            topAnchor = screenHeight - 39;
-        }
-        
-        int height = topAnchor;
-    
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-    
-        Tesselator tessellator = Tesselator.getInstance();
-        BufferBuilder buffer = com.hbm_m.platform.RenderHooks.beginTesselator(tessellator, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-    
-        for (int i = 0; i < piecesToShow; i++) {
-            ItemStack stack = armorPieces[i];
-            if (!(stack.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSBPowered pieceArmor)) {
-                continue;
+        int rows = 0;
+
+        for (java.util.List<Bar> bars : barsList) {
+            if (bars.isEmpty()) continue;
+
+            int top = screenHeight - leftHeight + 7;
+
+            for (int i = 0; i < bars.size(); i++) {
+                float val = bars.get(i).value();
+                int hstart, hend;
+
+                if (i == 0) {
+                    hstart = left;
+                    hend = hstart + (bars.size() == 1 ? 81 : 40);
+                } else {
+                    int bl = (int) Math.ceil(40F / (bars.size() - 1));
+                    hstart = left + 41 + bl * (i - 1);
+                    hend = (i == bars.size() - 1) ? left + 81 : hstart + bl;
+                    if (i != 1) hstart += 1;
+                }
+
+                guiGraphics.fill(hstart, top - 1, hend, top + 2, 0xFF404040);
+                int valx = (int) (hstart + (hend - hstart - 1) * val);
+                if (valx > hstart + 1) {
+                    guiGraphics.fill(hstart + 1, top, valx, top + 1, 0xFF000000 | (bars.get(i).color() & 0xFFFFFF));
+                }
             }
-    
-            long currentEnergy = pieceArmor.getCharge(stack);
-            long maxEnergy = pieceArmor.getMaxCharge(stack); 
-    
-            if (maxEnergy <= 0) continue;
-    
-            float energyPercent = (float) currentEnergy / maxEnergy;
-    
-            int top = height - (piecesToShow - 1 - i) * 3;
-    
-            // Фон
-            com.hbm_m.platform.RenderHooks.vertexColor(buffer, left - 0.5, top - 0.5, 0, 64, 64, 64, 255);
-            com.hbm_m.platform.RenderHooks.vertexColor(buffer, left - 0.5, top + 1.5, 0, 64, 64, 64, 255);
-            com.hbm_m.platform.RenderHooks.vertexColor(buffer, left + 81.5, top + 1.5, 0, 64, 64, 64, 255);
-            com.hbm_m.platform.RenderHooks.vertexColor(buffer, left + 81.5, top - 0.5, 0, 64, 64, 64, 255);
-    
-            // Полоска
-            if (energyPercent > 0) {
-                int red = (int) ((1.0f - energyPercent) * 255.0f);
-                int green = (int) (energyPercent * 255.0f);
-    
-                com.hbm_m.platform.RenderHooks.vertexColor(buffer, left, top, 0, red, green, 0, 255);
-                com.hbm_m.platform.RenderHooks.vertexColor(buffer, left, top + 1, 0, red, green, 0, 255);
-                com.hbm_m.platform.RenderHooks.vertexColor(buffer, left + 81.0 * energyPercent, top + 1, 0, red, green, 0, 255);
-                com.hbm_m.platform.RenderHooks.vertexColor(buffer, left + 81.0 * energyPercent, top, 0, red, green, 0, 255);
-            }
+
+            leftHeight += 4;
+            rows++;
         }
-    
-        com.hbm_m.platform.RenderHooks.drawWithShader(buffer);
-        RenderSystem.disableBlend();
+
+        return rows * 4;
     }
 
     //? if forge {
     public static void onRenderOverlay(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
-        render(guiGraphics, partialTick, screenWidth, screenHeight);
-        // В выживании увеличиваем leftHeight, чтобы СЛЕДУЮЩИЕ элементы (например, воздух)
-        // рисовались над нашими полосками.
-        if (gui != null) {
-            Minecraft mc = Minecraft.getInstance();
-            LocalPlayer player = mc.player;
-            if (player != null && !player.isCreative()) {
-                ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-                if (chestplate.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB armorItem) {
-                    boolean noHelmet = armorItem.noHelmet;
-                    int piecesToShow = noHelmet ? 3 : 4;
-                    gui.leftHeight += (piecesToShow * 3) + 2;
-                }
-            }
+        int leftHeight = gui != null ? gui.leftHeight : 39;
+        int added = renderWithLeftHeight(guiGraphics, partialTick, screenWidth, screenHeight, leftHeight);
+        if (gui != null && added > 0) {
+            gui.leftHeight += added;
         }
     }
 
@@ -134,16 +126,11 @@ public class OverlayPowerArmor {
     //?} elif neoforge {
     /*/^* NeoForge-Gegenstueck zu onRenderOverlay: leftHeight liegt an Minecraft.gui. ^/
     public static void renderNeo(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
-        render(guiGraphics, partialTick, screenWidth, screenHeight);
         Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player != null && !player.isCreative()) {
-            ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-            if (chestplate.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB armorItem) {
-                boolean noHelmet = armorItem.noHelmet;
-                int piecesToShow = noHelmet ? 3 : 4;
-                mc.gui.leftHeight += (piecesToShow * 3) + 2;
-            }
+        int leftHeight = mc.gui != null ? mc.gui.leftHeight : 39;
+        int added = renderWithLeftHeight(guiGraphics, partialTick, screenWidth, screenHeight, leftHeight);
+        if (mc.gui != null && added > 0) {
+            mc.gui.leftHeight += added;
         }
     }
     *///?}

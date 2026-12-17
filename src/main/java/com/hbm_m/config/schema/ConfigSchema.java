@@ -271,6 +271,8 @@ public final class ConfigSchema {
         // «graphicEffects.<поле>» (миграция старых верхнеуровневых - HbmConfigStore).
         reg(ConfigField.builder("graphicEffects.thermalRenderMode", ConfigField.FieldType.ENUM).client().live()
                 .category("rendering").parent("graphicEffects").build());
+        reg(ConfigField.builder("graphicEffects.headlampQuality", ConfigField.FieldType.ENUM).client().live()
+                .category("rendering").parent("graphicEffects").build());
         reg(ConfigField.boolNested("graphicEffects.screenSpaceLightFill", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects"));
         reg(ConfigField.floatNested("graphicEffects.nukeLightIntensity", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 50F));
         reg(ConfigField.floatNested("graphicEffects.nukeLightRadiusScale", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0.1F, 8F));
@@ -296,7 +298,8 @@ public final class ConfigSchema {
         // ── CLIENT: отладка (читается только клиентом) ──────────────
         reg(ConfigField.floatNum("debugRenderTextSize", ConfigSide.CLIENT, ApplyMode.LIVE, "debug", 0.05F, 5F));
         reg(ConfigField.integer("debugRenderDistance", ConfigSide.CLIENT, ApplyMode.LIVE, "debug", 1, 20));
-        reg(ConfigField.bool("glDebugOutput", ConfigSide.CLIENT, ApplyMode.LIVE, "debug"));
+        reg(ConfigField.builder("glDebugOutput", ConfigField.FieldType.BOOLEAN)
+                .client().requiresRestart().category("debug").resetOnUpgrade().build());
         reg(ConfigField.bool("debugAnimCacheLog", ConfigSide.CLIENT, ApplyMode.LIVE, "debug"));
 
         // These were missing from the schema entirely. HbmConfigStore writes and reads the JSON
@@ -359,6 +362,12 @@ public final class ConfigSchema {
         reg(ConfigField.integer("polaroidOverride", ConfigSide.SERVER, ApplyMode.LIVE, "general", 0, 18).withComment("1-18 forces the polaroid number, 0 = random [Original: generalOverride]"));
         reg(ConfigField.bool("dropCrys", ConfigSide.SERVER, ApplyMode.LIVE, "weapons").withComment("Whether xen crystals should move blocks when dropped [Original: 10.04_dropCrys]"));
         reg(ConfigField.bool("dropDead", ConfigSide.SERVER, ApplyMode.LIVE, "weapons").withComment("Whether dead man's explosives should explode when dropped [Original: 10.05_dropDead]"));
+        // ── SERVER: compat (мосты с чужими модами) ──────────────────
+        reg(ConfigField.bool("taczBridge", ConfigSide.SERVER, ApplyMode.LIVE, "compat")
+                .visibleWhen(com.hbm_m.compat.tacz.TaczBridgeCompat::isLoaded)
+                .withComment("Runtime master switch for the hbm_tacz addon (TACZ weapon bridge). "
+                        + "Off = vanilla SEDNA rendering/physics; TACZ modules on weapons are stashed and restored on re-enable. "
+                        + "Only shown in the GUI when hbm_tacz is in the modlist."));
         // (enableExtendedLogging, netherAmbientRad, basaltDeltasRadMult, enablePollution,
         // enableLeadFromBlocks, enableLeadPoisoning, enablePoison, buffMobThreshold,
         // pollutionMult — уже зарегистрированы выше (machines-вариант); дубликаты FFA опущены.)
@@ -399,20 +408,24 @@ public final class ConfigSchema {
         return out;
     }
 
-    /** Категории заданной стороны в порядке регистрации (без дубликатов). */
+    /**
+     * Категории заданной стороны в порядке регистрации (без дубликатов).
+     * Категории, все поля которых сейчас невидимы (например, мост с чужим модом, которого нет
+     * в сборке), не попадают в список — вкладка в GUI не создаётся.
+     */
     public static List<String> categories(ConfigSide side) {
         Set<String> seen = new LinkedHashSet<>();
         for (ConfigField f : FIELDS.values()) {
-            if (f.getSide() == side) seen.add(f.getCategory());
+            if (f.getSide() == side && f.isVisible()) seen.add(f.getCategory());
         }
         return new ArrayList<>(seen);
     }
 
-    /** Поля категории заданной стороны в порядке регистрации. */
+    /** Поля категории заданной стороны в порядке регистрации (невидимые поля пропускаются). */
     public static List<ConfigField> byCategory(ConfigSide side, String category) {
         List<ConfigField> out = new ArrayList<>();
         for (ConfigField f : FIELDS.values()) {
-            if (f.getSide() == side && f.getCategory().equals(category)) out.add(f);
+            if (f.getSide() == side && f.getCategory().equals(category) && f.isVisible()) out.add(f);
         }
         return out;
     }

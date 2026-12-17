@@ -104,7 +104,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ORE_BASALT_SULFUR.get(), ModBlocks.ORE_BASALT_FLUORITE.get(),
                 ModBlocks.ORE_BASALT_ASBESTOS.get(), ModBlocks.ORE_BASALT_GEM.get(),
                 ModBlocks.ORE_BASALT_MOLYSITE.get(), // CE BlockOreBasalt (BlockEnumMeta) — без harvest level
-                ModBlocks.RESOURCE_ASBESTOS.get(), ModBlocks.RESOURCE_BAUXITE.get(),
+                ModBlocks.RESOURCE_ASBESTOS.get(),
                 ModBlocks.RESOURCE_HEMATITE.get(), ModBlocks.RESOURCE_LIMESTONE.get(),
                 ModBlocks.RESOURCE_MALACHITE.get(), ModBlocks.RESOURCE_SULFUR.get(),
                 ModBlocks.STONE_RESOURCE_ASBESTOS.get(), ModBlocks.STONE_RESOURCE_BAUXITE.get(),
@@ -211,8 +211,20 @@ public class ModBlockTagProvider extends BlockTagsProvider {
 
         // Д. Блоки, добываемые ЛЮБОЙ киркой (без needs-тега): broadcaster_pc в оригинале —
         // Material.iron без setHarvestLevel (уровень 0); NEXT не задаёт для него needs_*.
+        // rbmk_debris* тоже: оригинальный pribris-фэмили (Material.iron, hardness 50) не задаёт
+        // harvest level — любую кирку достаточно (audit4-правило ниже).
         Set<Block> anyPickaxeBlocks = Set.of(
-                ModBlocks.BROADCASTER_PC.get()
+                ModBlocks.BROADCASTER_PC.get(),
+                ModBlocks.RBMK_DEBRIS.get(),
+                ModBlocks.RBMK_DEBRIS_BURNING.get(),
+                ModBlocks.RBMK_DEBRIS_DIGAMMA.get(),
+                ModBlocks.RBMK_DEBRIS_RADIATING.get(),
+                ModBlocks.CONVEYOR.get(),
+                ModBlocks.CONVEYOR_DOUBLE.get(),
+                ModBlocks.CONVEYOR_EXPRESS.get(),
+                ModBlocks.CONVEYOR_TRIPLE.get(),
+                ModBlocks.CONVEYOR_LIFT.get(),
+                ModBlocks.CONVEYOR_CHUTE.get()
         );
 
         // audit4: Werkzeugtyp nach Original-Material (rock/iron/anvil -> Spitzhacke, wood -> Axt,
@@ -298,6 +310,14 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 .add(ModBlocks.FENCE_METAL.get())
                 .add(ModBlocks.FENCE_METAL_POST.get());
 
+        this.tag(BlockTags.DOORS)
+                .add(ModBlocks.METAL_DOOR.get())
+                .add(ModBlocks.DOOR_OFFICE.get())
+                .add(ModBlocks.DOOR_BUNKER.get())
+                .add(ModBlocks.DOOR_RED_BLOCK.get());
+        this.tag(BlockTags.TRAPDOORS)
+                .add(ModBlocks.TRAPDOOR_STEEL.get());
+
         // ============ ТЕГ ДЛЯ OCCLUSION CULLING ============
         // Блоки, через которые можно видеть (не блокируют рендеринг машин)
                 this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "non_occluding")))
@@ -361,7 +381,9 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 .add(Blocks.GREEN_STAINED_GLASS_PANE)
                 .add(Blocks.RED_STAINED_GLASS_PANE)
                 .add(Blocks.BLACK_STAINED_GLASS_PANE)
-                .add(ModBlocks.REINFORCED_GLASS_PANE.get());
+                .add(ModBlocks.REINFORCED_GLASS_PANE.get())
+                .add(ModBlocks.FENCE_METAL.get())
+                .add(ModBlocks.FENCE_METAL_POST.get());
 
         // ============ CP-1 PILE NEUTRON TAGS (hbm_m namespace, port of NEXT data/hbm/tags/block/pile) =====
 

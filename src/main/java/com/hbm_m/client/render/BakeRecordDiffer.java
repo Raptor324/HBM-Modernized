@@ -1,6 +1,7 @@
 package com.hbm_m.client.render;
 
 import com.hbm_m.client.render.debug.GlDebugMarkers;
+import com.hbm_m.client.render.debug.NucleusRenderProfiler;
 import com.hbm_m.main.MainRegistry;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL15;
@@ -60,7 +61,16 @@ public final class BakeRecordDiffer {
      * quantized on both sides (see {@link #quantizeCmpBits}); all other words
      * exact. Bitwise-equal words short-circuit before any canonicalization.
      */
+    /** Last uploaded byte count (read by NucleusGpuBaker for profiler telemetry). */
+    static long lastUploadBytes = 0L;
+
     public static int diffRecords(ModeCache mc, FloatBuffer records, int count, int mode) {
+        return diffRecords(mc, records, count, mode, mode);
+    }
+
+    public static int diffRecords(ModeCache mc, FloatBuffer records, int count, int mode, int profilerMode) {
+        boolean prof = NucleusRenderProfiler.isRecording();
+        long t0 = prof ? System.nanoTime() : 0L;
         int stride = InstancedStaticPartRenderer.INSTANCE_DATA_SIZE;
         int floats = count * stride;
         if (mc.recordCopy == null || mc.recordCopy.length < floats) {
@@ -137,6 +147,10 @@ public final class BakeRecordDiffer {
         }
         mc.hasTrackedJoints = sawTrackedJoint;
         mc.dirtyCount = n;
+        if (prof) {
+            NucleusRenderProfiler.recordBakeDiff(profilerMode, count, stride, sawTrackedJoint,
+                    (System.nanoTime() - t0) / 1000L);
+        }
         return n;
     }
 
@@ -175,6 +189,7 @@ public final class BakeRecordDiffer {
         try {
             records.limit(pos + floats);
             GL15.glBufferSubData(GL43.GL_SHADER_STORAGE_BUFFER, 0L, records);
+            lastUploadBytes = (long) floats * 4L;
         } finally {
             records.limit(lim).position(pos);
             GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
@@ -237,6 +252,7 @@ public final class BakeRecordDiffer {
             i = j + 1;
         }
 
+        long uploadedBytes = 0L;
         int base = records.position();
         int limit = records.limit();
         GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, mc.recordSsbo);
@@ -250,7 +266,9 @@ public final class BakeRecordDiffer {
                 records.position(from).limit(from + floatLen);
                 GL15.glBufferSubData(GL43.GL_SHADER_STORAGE_BUFFER,
                         (long) rStart * stride * 4L, records);
+                uploadedBytes += (long) floatLen * 4L;
             }
+            lastUploadBytes = uploadedBytes;
         } finally {
             records.position(base).limit(limit);
             GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);

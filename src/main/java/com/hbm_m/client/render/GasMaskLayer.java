@@ -90,10 +90,14 @@ public class GasMaskLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
             PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         if (variant == ArmorGasMaskItem.Variant.GAS_MASK) {
             poseStack.pushPose();
+            if (getParentModel().young) {
+                poseStack.translate(0.0F, 0.75F, 0.0F);
+                poseStack.scale(0.75F, 0.75F, 0.75F);
+            }
             getParentModel().head.translateAndRotate(poseStack);
             poseStack.scale(1.15F, 1.15F, 1.15F);
             gasMaskRoot.render(poseStack, buffer.getBuffer(
-                    RenderType.armorCutoutNoCull(texture(variant.modelTexture))), packedLight, 1);
+                    RenderType.armorCutoutNoCull(texture(variant.modelTexture))), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
             poseStack.popPose();
         } else {
             renderM65(entity, variant.modelTexture, withFilter, poseStack, buffer, packedLight);
@@ -103,14 +107,18 @@ public class GasMaskLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
     private void renderM65(T entity, String texture, boolean withFilter,
             PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
+        if (getParentModel().young) {
+            poseStack.translate(0.0F, 0.75F, 0.0F);
+            poseStack.scale(0.75F, 0.75F, 0.75F);
+        }
         getParentModel().head.translateAndRotate(poseStack);
         // 1.7.10: scale 18/16, then x1.01
         float s = 1.125F * 1.01F;
         poseStack.scale(s, s, s);
         RenderType rt = RenderType.armorCutoutNoCull(texture(texture));
-        m65Mask.render(poseStack, buffer.getBuffer(rt), packedLight, 1);
+        m65Mask.render(poseStack, buffer.getBuffer(rt), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         if (withFilter) {
-            m65Filter.render(poseStack, buffer.getBuffer(rt), packedLight, 1);
+            m65Filter.render(poseStack, buffer.getBuffer(rt), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         }
         poseStack.popPose();
     }

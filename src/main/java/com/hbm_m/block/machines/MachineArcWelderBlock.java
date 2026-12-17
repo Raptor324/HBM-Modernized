@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineArcWelderBlockEntity;
@@ -38,7 +39,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
-public class MachineArcWelderBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineArcWelderBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -209,5 +210,10 @@ public class MachineArcWelderBlock extends BaseEntityBlock implements IMultibloc
             {1, 0, -1, Direction.EAST.get3DDataValue()},
             {-1, 0, -1, Direction.WEST.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir != Direction.UP && dir != Direction.DOWN;
     }
 }

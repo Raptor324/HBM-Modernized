@@ -85,30 +85,30 @@ public class CannerySILEX extends CanneryBase {
 		fel.putInt("length", 11);
 		scene0.add(new ActionCreateActor(0, new ActorTileEntity(new ActorFEL(), fel).smoothPlace()));
 
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, 15, -5, new Object[][] {{resolveKey("cannery.silex.0")}}, 100)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 15, -5, new Object[][] {{resolveKey("cannery.silex.0")}}, 100)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 
 		scene0.add(new ActionWait(80));
 		scene0.add(new ActionRemoveActor(3));
 		scene0.add(new ActionWait(10));
 
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_CO2.get())}}, 0)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_CO2.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionUpdateActor(0, "mode", 1));
 		scene0.add(new ActionWait(20));
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_BISMUTH.get())}}, 0)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_BISMUTH.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionUpdateActor(0, "mode", 2));
 		scene0.add(new ActionWait(20));
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_CMB.get())}}, 0)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_CMB.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionUpdateActor(0, "mode", 3));
 		scene0.add(new ActionWait(20));
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_DNT.get())}}, 0)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_DNT.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionUpdateActor(0, "mode", 4));
 		scene0.add(new ActionWait(20));
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_DIGAMMA.get())}}, 0)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{new ItemStack(ModItems.LASER_CRYSTAL_DIGAMMA.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionUpdateActor(0, "mode", 5));
 		scene0.add(new ActionWait(20));
@@ -124,7 +124,7 @@ public class CannerySILEX extends CanneryBase {
 			scene0.add(new ActionWait(5));
 		}
 
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{resolveKey("cannery.silex.1")}}, 150)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{resolveKey("cannery.silex.1")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionUpdateActor(0, "mode", 3));
 		scene0.add(new ActionUpdateActor(0, "length", 4));
@@ -148,7 +148,7 @@ public class CannerySILEX extends CanneryBase {
 			scene0.add(new ActionWait(5));
 		}
 
-		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{resolveKey("cannery.silex.2")}}, 150)
+		scene0.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{resolveKey("cannery.silex.2")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene0.add(new ActionWait(40));
 		scene0.add(new ActionRemoveActor(3));
@@ -178,17 +178,17 @@ public class CannerySILEX extends CanneryBase {
 
 		scene1.add(new ActionWait(20));
 
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, 42, -18, new Object[][] {{resolveKey("cannery.silex.3")}}, 150)
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 42, -18, new Object[][] {{resolveKey("cannery.silex.3")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene1.add(new ActionWait(80));
 
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, 60, 32, new Object[][] {{resolveKey("cannery.silex.4")}}, 150)
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 60, 32, new Object[][] {{resolveKey("cannery.silex.4")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 
 		scene1.add(new ActionWait(60));
 
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, 12, 32, new Object[][] {{resolveKey("cannery.silex.5")}}, 150)
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 12, 32, new Object[][] {{resolveKey("cannery.silex.5")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 
 		scene1.add(new ActionWait(60));
@@ -234,17 +234,17 @@ public class CannerySILEX extends CanneryBase {
 		scene1.add(new ActionUpdateActor(0, "mode", 3));
 		scene1.add(new ActionWait(10));
 
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, 42, -18, new Object[][] {{resolveKey("cannery.silex.6")}}, 150)
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 42, -18, new Object[][] {{resolveKey("cannery.silex.6")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene1.add(new ActionWait(80));
 
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, 42, -18, new Object[][] {{resolveKey("cannery.silex.7")}}, 150)
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 42, -18, new Object[][] {{resolveKey("cannery.silex.7")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene1.add(new ActionWait(60));
 
-		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(Minecraft.getInstance().font, -7, -15, new Object[][] {{resolveKey("cannery.silex.8")}}, 150)
+		scene1.add(new ActionCreateActor(3, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -7, -15, new Object[][] {{resolveKey("cannery.silex.8")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene1.add(new ActionWait(60));
@@ -288,7 +288,7 @@ public class CannerySILEX extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/** A fluid duct state with explicit connections and the matching render shape. */
@@ -314,7 +314,13 @@ public class CannerySILEX extends CanneryBase {
 	 * The fake BE lives at virtual coordinates offset far beyond the world border, so its
 	 * {@code BlockPos.asLong()} roster/cache keys can never collide with a real machine.
 	 */
-	public static class ActorFEL implements ITileActorRenderer {
+	public static class ActorFEL implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.FEL.get().defaultBlockState();
+		}
+
 
 		/** Original wave index (1-5) → modern {@link EnumWavelengths} (XRAY inserted at 4). */
 		static final EnumWavelengths[] MODE_MAP = {
@@ -386,7 +392,13 @@ public class CannerySILEX extends CanneryBase {
 	 * (see {@link ActorFEL}). Rotation codes map through {@code applySilexTransform} (E:0°, N:90°,
 	 * W:180°, S:270°) to reproduce the original net yaw per code.
 	 */
-	public static class ActorSILEX implements ITileActorRenderer {
+	public static class ActorSILEX implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.SILEX.get().defaultBlockState();
+		}
+
 
 		static final net.minecraft.core.Direction[] FACING_MAP = {
 				net.minecraft.core.Direction.NORTH,
@@ -437,7 +449,13 @@ public class CannerySILEX extends CanneryBase {
 	 * so the barrel aligns precisely with the duct at (6, 1, 0) instead of being shifted
 	 * diagonally by the uncentered block model.
 	 */
-	public static class ActorBarrel implements ITileActorRenderer {
+	public static class ActorBarrel implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.BARREL_TCALLOY.get().defaultBlockState();
+		}
+
 
 		private final net.minecraft.world.level.material.Fluid fluid;
 		private BarrelTcalloyBlockEntity barrel;

@@ -30,7 +30,7 @@ import net.minecraft.world.level.material.Fluid;
  * ({@code CrackingRecipes}). Kein GUI im Original, nur das Blick-Overlay. Eingaenge an allen acht Anschlusszellen jeden
  * Tick, Ausgaenge alle 10 Ticks.
  */
-public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
+public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, com.hbm_m.interfaces.IFluidCopiable {
 
     public final FluidTank[] tanks = new FluidTank[] {
             new FluidTank(ModFluids.BITUMEN.getSource(), 4000),
@@ -93,8 +93,8 @@ public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity impl
                 new DirPos(p.relative(dir, -4).relative(rot, 1), dir.getOpposite()),
                 new DirPos(p.relative(dir, -4).relative(rot, -2), dir.getOpposite()),
                 new DirPos(p.relative(dir, 2).relative(rot, 3), rot),
-                new DirPos(p.relative(dir, 2).relative(rot, -4), rot),
-                new DirPos(p.relative(dir, -2).relative(rot, 3), rot.getOpposite()),
+                new DirPos(p.relative(dir, 2).relative(rot, -4), rot.getOpposite()),
+                new DirPos(p.relative(dir, -2).relative(rot, 3), rot),
                 new DirPos(p.relative(dir, -2).relative(rot, -4), rot.getOpposite())
         };
     }

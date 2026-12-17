@@ -39,16 +39,17 @@ public class MachineCompressorCompactBlockEntity extends MachineCompressorBaseBl
     @Override
     public DirPos[] getConPos() {
         Direction dir = dir();
-        Direction rot = dir.getClockWise(); // Original: dir.getRotation(UP)
+        Direction rot = dir.getClockWise(); // Original: TilePortShapes.condenser -> dir.getRotation(UP)
         BlockPos p = worldPosition.above();
 
+        // 1:1 TilePortShapes.condenser: Seiten +rot*3, Front/Back dir*1 +- rot*1, alle auf y+1
         return new DirPos[] {
-                new DirPos(p.relative(rot, 4), rot),
-                new DirPos(p.relative(rot, -4), rot.getOpposite()),
-                new DirPos(p.relative(dir, 2).relative(rot, -1), dir),
-                new DirPos(p.relative(dir, 2).relative(rot, 1), dir),
-                new DirPos(p.relative(dir, -2).relative(rot, -1), dir.getOpposite()),
-                new DirPos(p.relative(dir, -2).relative(rot, 1), dir.getOpposite())
+                new DirPos(p.relative(rot, 3), rot),
+                new DirPos(p.relative(rot, -3), rot.getOpposite()),
+                new DirPos(p.relative(dir, 1).relative(rot, -1), dir),
+                new DirPos(p.relative(dir, 1).relative(rot, 1), dir),
+                new DirPos(p.relative(dir, -1).relative(rot, -1), dir.getOpposite()),
+                new DirPos(p.relative(dir, -1).relative(rot, 1), dir.getOpposite())
         };
     }
 

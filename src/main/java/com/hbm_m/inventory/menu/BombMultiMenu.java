@@ -11,15 +11,16 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Меню многоцелевой бомбы: 4 заряда по углам + 2 модификатора в центре.
+ * Меню многоцелевой бомбы — 1:1 {@code ContainerBombMulti}: обычные слоты без
+ * ограничений вставки (сетка 3x2: заряды ТНТ в слотах 0, 1, 3, 4, модификаторы
+ * в слотах 2 и 5), shift-click переносит только из бомбы в инвентарь.
  */
 public class BombMultiMenu extends AbstractContainerMenu {
 
     public final BombMultiBlockEntity be;
 
     public BombMultiMenu(int id, Inventory playerInv, FriendlyByteBuf extraData) {
-        this(id, playerInv, extraData == null ? null
-                : (BombMultiBlockEntity) playerInv.player.level().getBlockEntity(extraData.readBlockPos()));
+        this(id, playerInv, extraData != null && playerInv.player.level().getBlockEntity(extraData.readBlockPos()) instanceof BombMultiBlockEntity bm ? bm : null);
     }
 
     public BombMultiMenu(int id, Inventory inventory, BombMultiBlockEntity blockEntity) {
@@ -47,6 +48,7 @@ public class BombMultiMenu extends AbstractContainerMenu {
         return be.stillValid(player);
     }
 
+    /** Оригинал {@code transferStackInSlot}: только слоты бомбы -> инвентарь. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack var3 = ItemStack.EMPTY;

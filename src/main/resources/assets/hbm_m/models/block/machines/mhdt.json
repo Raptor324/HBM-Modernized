@@ -8,13 +8,14 @@
 			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/mhdt_static.obj",
 			"flip_v": true,
+			"automatic_culling": false,
 			"render_type": "minecraft:cutout",
 			"textures": {
 				"default": "hbm_m:block/machine/mhdt"
 			}
 		}
 	},
-	"transform": {"origin": "corner", "translation": [0.5, 0, 0.5], "rotation": [0, 90, 0], "scale": 1.0},
+	"transform": {"translation": [0.5, 0, 0.5], "rotation": [0, 0, 0], "scale": 1.0},
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [

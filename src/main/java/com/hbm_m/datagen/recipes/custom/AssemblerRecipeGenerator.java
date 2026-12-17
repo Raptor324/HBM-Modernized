@@ -243,16 +243,6 @@ public final class AssemblerRecipeGenerator {
                 .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 3)
                 .save(writer, "grenade_nuc");
 
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.TURBINE.get(), 1), 160, 250)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 8)
-                .addIngredient(ModMaterialItems.item(ModMaterials.BIORUBBER, MaterialShape.INGOT), 4)
-                .addIngredient(ModItems.TURBINE_TITANIUM.get(), 2)
-                .addIngredient(ModMaterialItems.item(ModMaterials.GOLD, MaterialShape.WIRE_DENSE), 4)
-                .addIngredient(ModItems.PIPE_COPPER.get(), 4)
-                .addIngredient(ModItems.INTEGRATED_CIRCUIT.get(), 1)
-                .save(writer, "turbine");
-
         // machine_large_turbine — no ass.machineLargeTurbine recipe existed in the original 1.7.10 either; invented here.
         AssemblerRecipeBuilder.assemblerRecipe(
                         new ItemStack(ModBlocks.MACHINE_LARGE_TURBINE.get(), 1), 320, 500)

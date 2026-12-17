@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineSolarBoilerBlockEntity;
@@ -16,6 +17,7 @@ import com.hbm_m.util.BobMathUtil;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.level.Level;
@@ -30,7 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * mittig auf Hoehe 2. Kein GUI, nur die Anzeige beim Hinsehen (Tanks, "Too cold!" ohne Spiegelhitze).
  * Gezeichnet vom {@code SolarBoilerRenderer} samt Lichtstrahlen der Spiegel.
  */
-public class MachineSolarBoilerBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
+public class MachineSolarBoilerBlock extends DummyableMachineBlock implements IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
 
     public MachineSolarBoilerBlock(Properties properties) {
         super(properties);
@@ -88,4 +90,18 @@ public class MachineSolarBoilerBlock extends DummyableMachineBlock implements co
     /*public static final com.mojang.serialization.MapCodec<MachineSolarBoilerBlock> CODEC = simpleCodec(MachineSolarBoilerBlock::new);
     @Override protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() { return CODEC; }
     *///?}
+
+    // Verbatim port of the original MachineSolarBoiler.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {0, 2, 0, Direction.UP.get3DDataValue()},
+            {0, 0, 0, Direction.DOWN.get3DDataValue()},
+        }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir == Direction.DOWN;
+    }
 }

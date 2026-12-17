@@ -147,6 +147,7 @@ public final class LightSampleCache {
     private static final float[] PRECHECK_UV = new float[2];
 
     private static final int PRUNE_EVERY = 600;
+    private static long lastPruneTick = Long.MIN_VALUE;
 
     private LightSampleCache() {}
 
@@ -182,7 +183,8 @@ public final class LightSampleCache {
         if (level != null) {
             currentTick = level.getGameTime();
         }
-        if ((currentTick % PRUNE_EVERY) == 0) {
+        if (currentTick - lastPruneTick >= PRUNE_EVERY || currentTick < lastPruneTick) {
+            lastPruneTick = currentTick;
             CACHE.long2ObjectEntrySet().removeIf(e ->
                 currentTick - e.getValue().lastTick > LIGHT_TTL_TICKS);
             // CACHE8 keys include the renderer's identityHashCode, which changes
@@ -380,6 +382,22 @@ public final class LightSampleCache {
         lastFastTick = Long.MIN_VALUE;
     }
 
+    /** Evicts cached light entries for a single machine position (e.g. on place/remove/replace). */
+    public static void invalidatePosition(long posKey) {
+        CACHE.remove(posKey);
+        PACKED_CACHE.remove(posKey);
+        LongArrayList keys = machine2Cache8Keys.remove(posKey);
+        if (keys != null) {
+            for (int i = 0; i < keys.size(); i++) {
+                CACHE8.remove(keys.getLong(i));
+            }
+        }
+        if (lastQueriedBE != null && lastQueriedBE.getBlockPos().asLong() == posKey) {
+            lastQueriedBE = null;
+            lastFastTick = Long.MIN_VALUE;
+        }
+    }
+
     // ========================================================================
     // 8-corner trilinear sampling (for per-vertex gradient inside machine mesh)
     // ========================================================================
@@ -430,8 +448,11 @@ public final class LightSampleCache {
         }
         int minSecX = (net.minecraft.util.Mth.floor(bounds.minX) - 1) >> 4;
         int maxSecX = (net.minecraft.util.Mth.floor(bounds.maxX) + 1) >> 4;
-        int minSecY = Math.max(-4, (net.minecraft.util.Mth.floor(bounds.minY) - 1) >> 4);
-        int maxSecY = Math.min(20, (net.minecraft.util.Mth.floor(bounds.maxY) + 1) >> 4);
+        var level = Minecraft.getInstance().level;
+        int worldMinSecY = (level != null) ? level.getMinSection() : -4;
+        int worldMaxSecY = (level != null) ? (level.getMaxSection() - 1) : 20;
+        int minSecY = Math.max(worldMinSecY, (net.minecraft.util.Mth.floor(bounds.minY) - 1) >> 4);
+        int maxSecY = Math.min(worldMaxSecY, (net.minecraft.util.Mth.floor(bounds.maxY) + 1) >> 4);
         int minSecZ = (net.minecraft.util.Mth.floor(bounds.minZ) - 1) >> 4;
         int maxSecZ = (net.minecraft.util.Mth.floor(bounds.maxZ) + 1) >> 4;
         for (int sx = minSecX; sx <= maxSecX; sx++) {
@@ -766,6 +787,7 @@ public final class LightSampleCache {
             int wx = bpx + Mth.floor(CORNER_TMP.x);
             int wy = bpy + Mth.floor(CORNER_TMP.y);
             int wz = bpz + Mth.floor(CORNER_TMP.z);
+            int sampledY = wy;
             SAMPLE_POS_8.set(wx, wy, wz);
 
             int packed = -1;
@@ -781,24 +803,29 @@ public final class LightSampleCache {
                         state = level.getBlockState(SAMPLE_POS_8);
                         if (!state.isSolidRender(level, SAMPLE_POS_8)) {
                             packed = LevelRenderer.getLightColor(level, SAMPLE_POS_8);
+                            sampledY = bpy;
                         }
                     }
                     // Candidate 3: relax X axis 1 block towards machine interior
                     if (packed < 0) {
                         int rx = wx + (CORNER_TMP.x > 0.0f ? -1 : 1);
-                        SAMPLE_POS_8.set(rx, (!isMaxY || wy < bpy) ? bpy : wy, wz);
+                        int ry = (!isMaxY || wy < bpy) ? bpy : wy;
+                        SAMPLE_POS_8.set(rx, ry, wz);
                         state = level.getBlockState(SAMPLE_POS_8);
                         if (!state.isSolidRender(level, SAMPLE_POS_8)) {
                             packed = LevelRenderer.getLightColor(level, SAMPLE_POS_8);
+                            sampledY = ry;
                         }
                     }
                     // Candidate 4: relax Z axis 1 block towards machine interior
                     if (packed < 0) {
                         int rz = wz + (CORNER_TMP.z > 0.0f ? -1 : 1);
-                        SAMPLE_POS_8.set(wx, (!isMaxY || wy < bpy) ? bpy : wy, rz);
+                        int ry = (!isMaxY || wy < bpy) ? bpy : wy;
+                        SAMPLE_POS_8.set(wx, ry, rz);
                         state = level.getBlockState(SAMPLE_POS_8);
                         if (!state.isSolidRender(level, SAMPLE_POS_8)) {
                             packed = LevelRenderer.getLightColor(level, SAMPLE_POS_8);
+                            sampledY = ry;
                         }
                     }
                     // Candidate 5: probe the machine's actual corner block cell (e.g. UniversalMachinePart or DoorBlock)
@@ -808,19 +835,23 @@ public final class LightSampleCache {
                         float cz = isMaxZ ? (maxZ - 0.5f) : (minZ + 0.5f);
                         CORNER_TMP.set(cx, cy, cz, 1.0f);
                         localPose.transform(CORNER_TMP);
-                        SAMPLE_POS_8.set(bpx + Mth.floor(CORNER_TMP.x), bpy + Mth.floor(CORNER_TMP.y), bpz + Mth.floor(CORNER_TMP.z));
+                        int cyCell = bpy + Mth.floor(CORNER_TMP.y);
+                        SAMPLE_POS_8.set(bpx + Mth.floor(CORNER_TMP.x), cyCell, bpz + Mth.floor(CORNER_TMP.z));
                         state = level.getBlockState(SAMPLE_POS_8);
                         if (!state.isSolidRender(level, SAMPLE_POS_8)) {
                             packed = LevelRenderer.getLightColor(level, SAMPLE_POS_8);
+                            sampledY = cyCell;
                         }
                     }
                 }
             } catch (Throwable t) {
                 packed = packedLightFallback;
+                sampledY = bpy;
             }
 
             if (packed < 0) {
                 packed = packedLightFallback;
+                sampledY = bpy;
             }
 
             int blockU = packed & 0xFFFF;
@@ -829,7 +860,7 @@ public final class LightSampleCache {
             // Non-darkening invariant: sky light must never collapse below fallback sky light
             // when the machine is exposed to sky
             int fallbackSky = (packedLightFallback >>> 16) & 0xFFFF;
-            if (fallbackSky > 0 && skyV < fallbackSky && (isMaxY || wy >= bpy)) {
+            if (fallbackSky > 0 && skyV < fallbackSky && (isMaxY || sampledY >= bpy)) {
                 skyV = Math.max(skyV, fallbackSky);
             }
 

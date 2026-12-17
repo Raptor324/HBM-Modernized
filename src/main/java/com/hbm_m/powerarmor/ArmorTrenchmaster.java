@@ -59,7 +59,8 @@ public class ArmorTrenchmaster extends ModArmorFSB {
 
             if (ModArmorFSB.hasFSBArmor(player)) {
 
-                if (event.source.is(DamageTypeTags.IS_EXPLOSION) && event.source.getDirectEntity() == player) {
+                if (event.source.is(DamageTypeTags.IS_EXPLOSION)
+                && (event.source.getEntity() == player || event.source.getDirectEntity() == player)) {
                     event.amount = 0;
                     return;
                 }

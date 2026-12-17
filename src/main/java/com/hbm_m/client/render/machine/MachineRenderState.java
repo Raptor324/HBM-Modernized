@@ -52,26 +52,31 @@ final class MachineRenderState {
     private boolean rosterFlagsComputed;
     private boolean allStaticAsserted;
     private boolean allEpochAsserted;
+    private boolean hasEpochParts;
 
     void computeRosterFlags() {
         if (rosterCategory == null || rosterCategory.length == 0 || rosterRenderers == null) {
             allStaticAsserted = false;
             allEpochAsserted = false;
+            hasEpochParts = false;
             rosterFlagsComputed = true;
             return;
         }
         boolean stat = true;
         boolean ep = true;
+        boolean hasEp = false;
         for (int i = 0; i < rosterCategory.length; i++) {
             byte cat = rosterCategory[i];
+            int slot = rosterSlots != null ? rosterSlots[i] : -1;
             if (cat == ASSERT) {
-                if (rosterRenderers[i] == null) {
+                if (rosterRenderers[i] == null || slot == -1) {
                     stat = false;
                     ep = false;
                     break;
                 }
             } else if (cat == ASSERT_EPOCH) {
-                if (rosterRenderers[i] == null) {
+                hasEp = true;
+                if (rosterRenderers[i] == null || slot == -1) {
                     ep = false;
                 }
             } else {
@@ -82,6 +87,7 @@ final class MachineRenderState {
         }
         allStaticAsserted = stat;
         allEpochAsserted = ep;
+        hasEpochParts = hasEp;
         rosterFlagsComputed = true;
     }
 
@@ -90,6 +96,13 @@ final class MachineRenderState {
             computeRosterFlags();
         }
         return epochParts ? allEpochAsserted : allStaticAsserted;
+    }
+
+    boolean hasEpochParts() {
+        if (!rosterFlagsComputed) {
+            computeRosterFlags();
+        }
+        return hasEpochParts;
     }
 
     /**
@@ -101,6 +114,7 @@ final class MachineRenderState {
         rosterCategory = null;
         rosterRenderers = null;
         rosterSlots = null;
+        hasEpochParts = false;
         rosterFlagsComputed = false;
     }
 

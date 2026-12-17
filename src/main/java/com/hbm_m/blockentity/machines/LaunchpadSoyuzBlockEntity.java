@@ -1,27 +1,25 @@
 package com.hbm_m.blockentity.machines;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.api.item.IDesignatorItem;
-import com.hbm_m.api.tile.IControlReceiver;
-import com.hbm_m.block.machines.DummyableMachineBlock;
+import com.hbm_m.api.fluids.IFluidStandardReceiverMK2;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.missile.SoyuzEntity;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.LaunchpadSoyuzMenu;
-import com.hbm_m.item.ISatChip;
 import com.hbm_m.item.ModItems;
-import com.hbm_m.item.special.ItemSoyuz;
+import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
+import com.hbm_m.platform.ModItemStackHandler;
+import com.hbm_m.platform.StackNbt;
+import com.hbm_m.sound.HbmSoundsNT;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -29,26 +27,25 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityLaunchpadSoyuz}: grosse Soyuz-Startrampe mit Versorgungsturm. 27 Slots (Rakete, Zielgeraet,
- * Satellit, Landemodul, Kerosin rein/raus, Sauerstoff rein/raus, Batterie, 18 Frachtslots), zwei Tanks zu je
- * 128.000 mB (reformiertes Kerosin, Sauerstoff), 10.000 HE pro Tick fuer die Mechanik.
- *
- * <p>Ablauf ({@link SoyuzStatus}): Ist eine Rakete eingelegt, faehrt der Transportwagen auf den Schienen zur Rampe,
- * der Rotor richtet die Rakete auf, die fuenf Turmstreben legen an, dann wird 15 Sekunden betankt. Danach ist sie
- * startbereit; der Startknopf loest einen 30-Sekunden-Countdown aus, bei dem Wagen und Rotor zurueckfahren. Der Start
- * kostet je 100.000 mB und schickt einen {@link SoyuzEntity} los (Satellit oder Fracht zu einem Zielgeraet).</p>
- *
- * <p>Zwoelf Anschluesse fuer Strom und Fluide an den Raendern der Rampe.</p>
+ * 1:1 {@code TileEntityLaunchpadSoyuz}: Startrampe mit fahrbarer Katze (Carriage), fuenf Streben,
+ * Rotor und Aufnahme (Mount), Zustandsmaschine {@link SoyuzStatus} (ABSENT/LOADING/FUELING/READY/
+ * LAUNCHING), 15 s Tankphase, 30 s Countdown, Startposition auf dem Supporting-Tower
+ * ({@code -dir*4 -rot*4, y+4}). Zwölf Anschlusszellen ({@code makeExtra}) abonnieren Energie und
+ * beide Treibstoffleitungen. Persistiert Positionen/Geschwindigkeiten/Ziele wie im Original
+ * ({@code p/s/t0..7}); der Abschuss spawnt {@link SoyuzEntity} (Port von {@code EntityRocketSoyuz}).
  */
-public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, IControlReceiver {
+public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider,
+        com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     public static final int SLOT_ROCKET = 0;
     public static final int SLOT_DESIGNATOR = 1;
@@ -59,28 +56,52 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     public static final int SLOT_OXIDIZER_IN = 6;
     public static final int SLOT_OXIDIZER_OUT = 7;
     public static final int SLOT_BATTERY = 8;
-    public static final int SLOT_CARGO_START = 9;
+    public static final int CARGO_START = 9;
+    public static final int CARGO_END = 26;
     public static final int SLOT_COUNT = 27;
 
-    public static final long MAX_POWER = 1_000_000;
-    public static final long CONSUMPTION = 10_000;
-    public static final int FUEL_PER_LAUNCH = 100_000;
-
-    public static final int INDEX_STRUT1 = 0; // Streben 1-5 am Versorgungsturm
+    public static final int INDEX_STRUT1 = 0;
     public static final int INDEX_STRUT2 = 1;
     public static final int INDEX_STRUT3 = 2;
     public static final int INDEX_STRUT4 = 3;
     public static final int INDEX_STRUT5 = 4;
-    public static final int INDEX_CARRIAGE = 5; // Transportwagen
-    public static final int INDEX_ROTOR = 6;    // Aufrichter
-    public static final int INDEX_TILT = 7;     // Wagen kippt nach dem Anschlag am Prellbock
+    public static final int INDEX_CARRIAGE = 5;
+    public static final int INDEX_ROTOR = 6;
+    public static final int INDEX_TILT = 7;
+    public static final int POSITION_COUNT = 8;
 
-    public float[] positions = new float[8];
-    public float[] prevPositions = new float[8];
-    public float[] speed = new float[8];
-    public float[] target = new float[8];
-    public float[] syncPositions = new float[8];
+    public static final long MAX_POWER = 1_000_000L;
+    /** Original {@code maxPower}; Verbindung pusht bis {@code maxPower - power} (kein Eigenlimit). */
+    private static final long MAX_RECEIVE = MAX_POWER;
+    public static final int CONSUMPTION = 10_000;
+    public static final int TANK_CAPACITY_MB = 128_000;
+    /** Original {@code FUEL_DURATION}: 15 Sekunden. */
+    public static final int FUEL_DURATION = 15 * 20;
+    public static final int COUNTDOWN_DURATION = 600;
 
+    public enum SoyuzStatus {
+        ABSENT,     // no rocket is present, return all components to null position
+        LOADING,    // rocket is moved to launch pad
+        FUELING,    // rocket is on the launch pad, cooldown is active
+        READY,      // rocket is ready to launch
+        LAUNCHING   // countdown is active
+    }
+
+    public enum ComponentStatus {
+        DEPLOY, RETRACT
+    }
+
+    private final FluidTank[] tanks = new FluidTank[] {
+            new FluidTank(ModFluids.KEROSENE_REFORM.getSource(), TANK_CAPACITY_MB),
+            new FluidTank(ModFluids.OXYGEN.getSource(), TANK_CAPACITY_MB)
+    };
+
+    public final float[] positions = new float[POSITION_COUNT];
+    public final float[] prevPositions = new float[POSITION_COUNT];
+    public final float[] speed = new float[POSITION_COUNT];
+    public final float[] target = new float[POSITION_COUNT];
+    /** Client-only: Werte des letzten Sync-Pakets (Original {@code syncPositions}). */
+    public final float[] syncPositions = new float[POSITION_COUNT];
     protected int turnProgress;
 
     public SoyuzStatus soyuzStatus = SoyuzStatus.ABSENT;
@@ -91,291 +112,482 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     public boolean cargoMode = false;
     public int loadedType = -1;
     public int fuelCountdown = 0;
-    public static final int FUEL_DURATION = 15 * 20;
+    public int countdown = 0;
 
-    public static final int COUNTDOWN_DURATION = 600;
-    public int countdown;
+    @Nullable
+    private Integer targetX;
+    @Nullable
+    private Integer targetZ;
 
-    public final FluidTank[] tanks = new FluidTank[] {
-            new FluidTank(ModFluids.KEROSENE_REFORM.getSource(), 128_000),
-            new FluidTank(ModFluids.OXYGEN.getSource(), 128_000)
-    };
+    /** Client-only Sound-Ticker (3 Loops, wie im Original {@code AudioWrapper[3]}). */
+    @Nullable
+    private com.hbm_m.interfaces.IClientTicker padClientTicker;
 
-    /** Client: laufende Schleifentoene (Countdown, Wagen, Rotor), siehe {@code LaunchpadSoyuzClient}. */
-    public final Object[] audios = new Object[3];
-
-    public LaunchpadSoyuzBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.LAUNCHPAD_SOYUZ_BE.get(), pos, state, SLOT_COUNT, MAX_POWER, MAX_POWER);
-    }
-
-    public Direction facing() {
-        return getBlockState().hasProperty(DummyableMachineBlock.FACING) ? getBlockState().getValue(DummyableMachineBlock.FACING) : Direction.NORTH;
-    }
-
-    /** Original {@code getPorts}: zwoelf Anschluesse auf Hoehe +1, je mit der Richtung, in die sie zeigen. */
-    private record Port(BlockPos pos, Direction dir) {}
-
-    private Port[] getPorts() {
-        Direction dir = facing();
-        Direction rot = dir.getClockWise();
-        Direction back = dir.getOpposite();
-        Direction left = rot.getOpposite();
-        BlockPos c = worldPosition.above();
-        return new Port[] {
-                new Port(c.relative(dir, 2).relative(rot, 1), dir),
-                new Port(c.relative(dir, 2).relative(rot, -1), dir),
-                new Port(c.relative(dir, 2).relative(rot, -7), dir),
-                new Port(c.relative(dir, 2).relative(rot, -9), dir),
-                new Port(c.relative(dir, -10).relative(rot, 1), back),
-                new Port(c.relative(dir, -10).relative(rot, -1), back),
-                new Port(c.relative(dir, -10).relative(rot, -7), back),
-                new Port(c.relative(dir, -10).relative(rot, -9), back),
-                new Port(c.relative(dir, 1).relative(rot, -10), left),
-                new Port(c.relative(dir, -1).relative(rot, -10), left),
-                new Port(c.relative(dir, -7).relative(rot, -10), left),
-                new Port(c.relative(dir, -9).relative(rot, -10), left),
-        };
-    }
-
-    /** Mitte der Rampe, auf der die Rakete steht: {@code - dir * 4 - rot * 4}. */
-    public Vec3 padCenter() {
-        Direction dir = facing();
-        Direction rot = dir.getClockWise();
-        return new Vec3(worldPosition.getX() + 0.5 - dir.getStepX() * 4 - rot.getStepX() * 4, worldPosition.getY(),
-                worldPosition.getZ() + 0.5 - dir.getStepZ() * 4 - rot.getStepZ() * 4);
-    }
-
-    public static void tick(Level level, BlockPos pos, BlockState state, LaunchpadSoyuzBlockEntity be) {
-        if (level instanceof ServerLevel server) be.serverTick(server);
-        else be.clientTick();
-    }
-
-    private void serverTick(ServerLevel world) {
-
-        for (Port port : getPorts()) {
-            BlockPos con = port.pos().relative(port.dir());
-            this.trySubscribe(world, con.getX(), con.getY(), con.getZ(), port.dir());
-            this.trySubscribe(tanks[0].getTankType(), world, con, port.dir());
-            this.trySubscribe(tanks[1].getTankType(), world, con, port.dir());
+    protected final ContainerData data = new ContainerData() {
+        @Override
+        public int get(int index) {
+            return switch (index) {
+                case 0 -> (int) (energy & 0xFFFFFFFFL);
+                case 1 -> (int) (energy >>> 32);
+                case 2 -> cargoMode ? 1 : 0;
+                case 3 -> countdown;
+                case 4 -> soyuzStatus.ordinal();
+                case 5 -> loadedType;
+                default -> 0;
+            };
         }
 
-        chargeFromBatterySlot(SLOT_BATTERY);
+        @Override
+        public void set(int index, int value) {
+            // Client-side read-only; server owns the state.
+        }
 
-        ItemStack[] slots = new ItemStack[SLOT_COUNT];
-        for (int i = 0; i < SLOT_COUNT; i++) slots[i] = inventory.getStackInSlot(i);
-        tanks[0].loadTank(SLOT_FUEL_IN, SLOT_FUEL_OUT, slots);
-        tanks[1].loadTank(SLOT_OXIDIZER_IN, SLOT_OXIDIZER_OUT, slots);
-        for (int i = SLOT_FUEL_IN; i <= SLOT_OXIDIZER_OUT; i++) inventory.setStackInSlot(i, slots[i]);
+        @Override
+        public int getCount() {
+            return 6;
+        }
+    };
 
-        if (!hasRocketLoaded()) {
+    public LaunchpadSoyuzBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.LAUNCHPAD_SOYUZ_BE.get(), pos, state, SLOT_COUNT, MAX_POWER, MAX_RECEIVE);
+    }
+
+    // ─── Ports (Original getPorts: die 12 makeExtra-Zellen) ────────────────────
+
+    @Nullable
+    private java.util.List<Object[]> cachedPorts;
+    @Nullable
+    private Direction cachedPortFacing;
+
+    /** Port = {BlockPos, Direction subscribe}, Weltkoordinaten; Original {@code getPorts()}. */
+    private java.util.List<Object[]> getPorts() {
+        Direction facing = getBlockState().hasProperty(com.hbm_m.block.machines.LaunchpadSoyuzBlock.FACING)
+                ? getBlockState().getValue(com.hbm_m.block.machines.LaunchpadSoyuzBlock.FACING)
+                : Direction.NORTH;
+        if (cachedPorts != null && facing == cachedPortFacing) {
+            return cachedPorts;
+        }
+
+        Direction rot = facing.getClockWise(); // Original: dir.getRotation(ForgeDirection.UP)
+        java.util.List<Object[]> ports = new java.util.ArrayList<>();
+        int x = worldPosition.getX();
+        int y = worldPosition.getY();
+        int z = worldPosition.getZ();
+
+        // 4 Ports an der Vorderkante (dir*2), Richtung dir
+        ports.add(new Object[] { pos(x, y, z, facing, rot, 2, 1), facing });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, 2, -1), facing });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, 2, -7), facing });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, 2, -9), facing });
+        // 4 Ports am Heck (dir*-10), Richtung dir.getOpposite()
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -10, 1), facing.getOpposite() });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -10, -1), facing.getOpposite() });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -10, -7), facing.getOpposite() });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -10, -9), facing.getOpposite() });
+        // 4 Ports seitlich (rot*-10), Richtung rot.getOpposite()
+        ports.add(new Object[] { pos(x, y, z, facing, rot, 1, -10), rot.getOpposite() });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -1, -10), rot.getOpposite() });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -7, -10), rot.getOpposite() });
+        ports.add(new Object[] { pos(x, y, z, facing, rot, -9, -10), rot.getOpposite() });
+
+        cachedPorts = ports;
+        cachedPortFacing = facing;
+        return ports;
+    }
+
+    /** Original: {@code xCoord + dir*fwd + rot*side, yCoord + 1}. */
+    private static BlockPos pos(int x, int y, int z, Direction dir, Direction rot, int fwd, int side) {
+        return new BlockPos(
+                x + dir.getStepX() * fwd + rot.getStepX() * side,
+                y + 1,
+                z + dir.getStepZ() * fwd + rot.getStepZ() * side);
+    }
+
+    // ─── Server tick (Original updateEntity, Serverzweig) ──────────────────────
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchpadSoyuzBlockEntity be) {
+        if (level.isClientSide) {
+            return;
+        }
+
+        // Original: Port-Module jede Sekunde (Port-Konvention: %20-Throttle wie beim Legacy-Tisch)
+        if (level.getGameTime() % 20 == 0 && level instanceof ServerLevel server) {
+            for (Object[] port : be.getPorts()) {
+                BlockPos at = (BlockPos) port[0];
+                Direction dir = (Direction) port[1];
+                BlockPos adj = at.relative(dir);
+                be.trySubscribe(server, adj.getX(), adj.getY(), adj.getZ(), dir);
+                be.trySubscribe(be.tanks[0].getTankType(), server, adj, dir);
+                be.trySubscribe(be.tanks[1].getTankType(), server, adj, dir);
+            }
+        }
+
+        // Original: Library.chargeTEFromItems(slots, 8, power, maxPower)
+        be.chargeFromBatterySlot(SLOT_BATTERY);
+
+        // One slot snapshot per tick, shared by both tank loads and the write-back
+        // (loadTank mutates the array in place for the in/out pair - like the legacy table).
+        be.cachedSlots = be.slotArray();
+        be.tanks[0].loadTank(SLOT_FUEL_IN, SLOT_FUEL_OUT, be.cachedSlots);
+        be.tanks[1].loadTank(SLOT_OXIDIZER_IN, SLOT_OXIDIZER_OUT, be.cachedSlots);
+        be.writeBackTankSlots();
+        be.cachedSlots = null;
+
+        if (!be.hasRocketLoaded()) {
+            be.loadedType = -1;
             boolean isMoving = false;
-            for (int i = 0; i < positions.length; i++) {
-                if (!finishedMoving(i)) {
+            for (int i = 0; i < POSITION_COUNT; i++) {
+                if (!be.finishedMoving(i)) {
                     isMoving = true;
                     break;
                 }
             }
-            // stehen alle Teile still, zurueck auf ABSENT und neuen Ladevorgang vorbereiten
-            if (!isMoving) this.soyuzStatus = SoyuzStatus.ABSENT;
-            this.loadedType = -1;
+            if (!isMoving) {
+                be.soyuzStatus = SoyuzStatus.ABSENT;
+            }
         } else {
-            this.loadedType = ItemSoyuz.skinOf(inventory.getStackInSlot(SLOT_ROCKET));
+            be.loadedType = be.getRocketType();
         }
 
-        if (this.energy >= CONSUMPTION) {
-            this.updateStates(world);
-            this.move();
-            this.energy -= CONSUMPTION;
+        if (be.getEnergyStored() >= CONSUMPTION) {
+            be.updateStates();
+            be.move();
+            be.setEnergyStored(be.getEnergyStored() - CONSUMPTION);
         }
 
-        for (int i = 0; i <= INDEX_STRUT5; i++) {
-            if (finishedMoving(i) && wasMoving(i)) {
-                Direction dir = facing();
+        for (int i = INDEX_STRUT1; i <= INDEX_STRUT5; i++) {
+            if (be.finishedMoving(i) && be.wasMoving(i)) {
+                Direction dir = be.getFacing();
                 Direction rot = dir.getClockWise();
-                double x = worldPosition.getX() + 0.5 - dir.getStepX() * 4 + rot.getStepX() * 2;
-                double z = worldPosition.getZ() + 0.5 - dir.getStepZ() * 4 + rot.getStepZ() * 2;
-                world.playSound(null, x, worldPosition.getY() + 25, z, com.hbm_m.sound.HbmSoundsNT.get("hbm:door.sliding_seal_stop"), SoundSource.BLOCKS, 35F, 0.75F);
+                double x = pos.getX() + 0.5 - dir.getStepX() * 4 + rot.getStepX() * 2;
+                double z = pos.getZ() + 0.5 - dir.getStepZ() * 4 + rot.getStepZ() * 2;
+                level.playSound(null, x, pos.getY() + 25, z,
+                        HbmSoundsNT.get("hbm:door.sliding_seal_stop"), SoundSource.BLOCKS, 35F, 0.75F);
             }
         }
 
-        setChanged();
-        sendUpdateToClient();
+        // Sync: kompletter rendrierbarer Zustand inkl. aller 8 Positionen (Original networkPackNT(300))
+        long sig = be.stateSignature();
+        be.syncIfStateChanged(sig, sig2(be));
     }
 
-    private void clientTick() {
+    private static long sig2(LaunchpadSoyuzBlockEntity be) {
+        long h = 0L;
+        for (int i = 0; i < POSITION_COUNT; i++) {
+            h = h * 31L + Float.floatToIntBits(be.positions[i]);
+        }
+        return h;
+    }
 
-        for (int i = 0; i < this.positions.length; i++) {
-            this.prevPositions[i] = this.positions[i];
-            if (this.turnProgress > 0) {
-                this.positions[i] = this.positions[i] + ((this.syncPositions[i] - this.positions[i]) / (float) this.turnProgress);
+    private long stateSignature() {
+        long stacks = StackNbt.fingerprint(inventory.getStackInSlot(SLOT_ROCKET))
+                ^ StackNbt.fingerprint(inventory.getStackInSlot(SLOT_DESIGNATOR))
+                ^ StackNbt.fingerprint(inventory.getStackInSlot(SLOT_SATELLITE))
+                ^ StackNbt.fingerprint(inventory.getStackInSlot(SLOT_LANDER));
+        return com.hbm_m.recipe.index.CachedRecipeResolver.sign(1L,
+                soyuzStatus.ordinal(), cargoMode ? 1L : 0L, countdown, fuelCountdown,
+                energy, tanks[0].getFill(), tanks[1].getFill(), loadedType, stacks);
+    }
+
+    /** Cached slot snapshot for the tank load loops; rebuilt each tick it is needed. */
+    @Nullable
+    private ItemStack[] cachedSlots;
+
+    private ItemStack[] slotArray() {
+        ItemStack[] slots = new ItemStack[SLOT_COUNT];
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            slots[i] = inventory.getStackInSlot(i);
+        }
+        return slots;
+    }
+
+    /** loadTank mutiert das Snapshot-Array; die vier Tank-Item-Slots zurueckschreiben. */
+    private void writeBackTankSlots() {
+        // push the mutated in/out pairs of both tank loads back into the inventory
+        ItemStack[] slots = this.cachedSlots != null ? this.cachedSlots : slotArray();
+        inventory.setStackInSlot(SLOT_FUEL_IN, slots[SLOT_FUEL_IN]);
+        inventory.setStackInSlot(SLOT_FUEL_OUT, slots[SLOT_FUEL_OUT]);
+        inventory.setStackInSlot(SLOT_OXIDIZER_IN, slots[SLOT_OXIDIZER_IN]);
+        inventory.setStackInSlot(SLOT_OXIDIZER_OUT, slots[SLOT_OXIDIZER_OUT]);
+    }
+
+    public Direction getFacing() {
+        BlockState state = getBlockState();
+        return state.hasProperty(com.hbm_m.block.machines.LaunchpadSoyuzBlock.FACING)
+                ? state.getValue(com.hbm_m.block.machines.LaunchpadSoyuzBlock.FACING)
+                : Direction.NORTH;
+    }
+
+    // ─── Client tick (Original updateEntity, Clientzweig) ──────────────────────
+
+    public static void clientTick(Level level, BlockPos pos, BlockState state, LaunchpadSoyuzBlockEntity be) {
+        for (int i = 0; i < POSITION_COUNT; i++) {
+            be.prevPositions[i] = be.positions[i];
+            if (be.turnProgress > 0) {
+                be.positions[i] = be.positions[i] + ((be.syncPositions[i] - be.positions[i]) / (float) be.turnProgress);
             } else {
-                this.positions[i] = this.syncPositions[i];
+                be.positions[i] = be.syncPositions[i];
             }
         }
-        if (this.turnProgress > 0) --this.turnProgress;
+        if (be.turnProgress > 0) {
+            be.turnProgress--;
+        }
 
-        try {
-            Class.forName("com.hbm_m.client.sound.LaunchpadSoyuzClient").getMethod("tick", LaunchpadSoyuzBlockEntity.class).invoke(null, this);
-        } catch (ReflectiveOperationException ignored) { }
+        Direction dir = be.getFacing();
+        Direction rot = dir.getClockWise();
+
+        double x = pos.getX() + 0.5 - dir.getStepX() * 4 - rot.getStepX() * 4;
+        double z = pos.getZ() + 0.5 - dir.getStepZ() * 4 - rot.getStepZ() * 4;
+
+        // Turmdampf waehrend Tankphase/Bereitschaft/Countdown (Original: type "tower")
+        if ((be.soyuzStatus == SoyuzStatus.FUELING || be.soyuzStatus == SoyuzStatus.READY
+                || be.soyuzStatus == SoyuzStatus.LAUNCHING)
+                && be.hasOxidizer()
+                && be.nearbyPlayerWithin(level, pos, 100)) {
+
+            for (int i = 0; i < 3; i++) {
+                CompoundTag data = new CompoundTag();
+                data.putString("type", "tower");
+                data.putFloat("lift", 0F);
+                data.putFloat("base", 0.5F);
+                data.putFloat("max", 2F);
+                data.putInt("life", 70 + level.random.nextInt(30));
+                data.putDouble("posX", x + level.random.nextGaussian() * 0.75);
+                data.putDouble("posZ", z + level.random.nextGaussian() * 0.75);
+                data.putDouble("posY", pos.getY() + 4);
+                data.putBoolean("noWind", true);
+                data.putFloat("alphaMod", 2F);
+                data.putFloat("strafe", 0.075F);
+                com.hbm_m.particle.helper.ParticleEffectClient.effectNT(data);
+            }
+        }
+
+        java.util.List<SoyuzEntity> entities = level.getEntitiesOfClass(SoyuzEntity.class,
+                new AABB(x - 1, pos.getY() + 4, z - 1, x + 1, pos.getY() + 14, z + 1));
+
+        if (!entities.isEmpty() || (be.soyuzStatus == SoyuzStatus.LAUNCHING && be.countdown <= 20)) {
+            CompoundTag data = new CompoundTag();
+            data.putString("type", "smoke");
+            data.putString("mode", "shockRand");
+            data.putInt("count", 50);
+            data.putDouble("strength", level.random.nextGaussian() * 3 + 6);
+            data.putDouble("posX", x);
+            data.putDouble("posY", pos.getY() + 1);
+            data.putDouble("posZ", z);
+            com.hbm_m.particle.helper.ParticleEffectClient.effectNT(data);
+        }
+
+        // 3 Loop-Sounds (Original AudioWrapper[3]); Ticker client-only, NOOP auf dem Server
+        if (be.padClientTicker == null || be.padClientTicker == com.hbm_m.interfaces.IClientTicker.NOOP) {
+            be.padClientTicker = com.hbm_m.util.ClientTickerRegistry.create(be);
+            if (be.padClientTicker == null) {
+                be.padClientTicker = com.hbm_m.interfaces.IClientTicker.NOOP;
+            }
+        }
+        com.hbm_m.interfaces.IClientTicker.tick(be.padClientTicker);
     }
 
-    public void updateStates(ServerLevel world) {
+    /** Original: {@code MainRegistry.proxy.me().getDistanceSq(...) <= 100*100} (Client-Spieler). */
+    private boolean nearbyPlayerWithin(Level level, BlockPos pos, double range) {
+        for (net.minecraft.world.entity.player.Player p : level.players()) {
+            if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5) <= range * range) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (padClientTicker != null && padClientTicker != com.hbm_m.interfaces.IClientTicker.NOOP) {
+            padClientTicker.onRemoved();
+        }
+    }
+
+    // ─── Zustandsmaschine (Original updateStates) ──────────────────────────────
+
+    public void updateStates() {
 
         if (this.soyuzStatus == SoyuzStatus.ABSENT) {
 
-            /// Ruecklauf ///
+            /// RETURN BEHAVIOR ///
 
-            // Streben einfahren
+            // retract all struts
             if (this.strutStatus == ComponentStatus.DEPLOY) {
                 this.strutStatus = ComponentStatus.RETRACT;
-                for (int i = 0; i <= INDEX_STRUT5; i++) {
-                    setTarget(i, false, 60 + world.random.nextInt(21)); // 3-4 Sekunden
+
+                for (int i = INDEX_STRUT1; i <= INDEX_STRUT5; i++) {
+                    setTarget(i, false, 60 + level.random.nextInt(21)); // 3-4 seconds
                 }
             }
 
-            // zuerst den Wagen wegschicken
+            // first send away the carriage
             if (this.carriageStatus == ComponentStatus.DEPLOY) {
                 this.carriageStatus = ComponentStatus.RETRACT;
-                setTarget(INDEX_CARRIAGE, false, 100); // 5 Sekunden
+                setTarget(INDEX_CARRIAGE, false, 100); // 5 seconds
             }
 
-            // steht der Wagen, kippen, dann den Rotor einfahren
-            if (this.carriageStatus == ComponentStatus.RETRACT && finishedMoving(INDEX_CARRIAGE)) {
-                // Wagen hat den Prellbock erreicht: kippen
+            // once carriage has stopped, tilt, then retract rotor
+            if (this.carriageStatus == ComponentStatus.RETRACT && this.finishedMoving(INDEX_CARRIAGE)) {
+                // if the carriage has hit the buffer stops, tilt
                 if (wasMoving(INDEX_CARRIAGE)) setTarget(INDEX_TILT, true, 3);
 
-                // nach dem Zurueckkippen
+                // after tilt has returned
                 if (this.target[INDEX_TILT] == 0 && this.rotorStatus == ComponentStatus.DEPLOY) {
                     this.rotorStatus = ComponentStatus.RETRACT;
-                    setTarget(INDEX_ROTOR, false, 100); // 5 Sekunden
+                    setTarget(INDEX_ROTOR, false, 100); // 5 seconds
                 }
             }
 
-            // Kippen zuruecknehmen
-            if (this.target[INDEX_TILT] > 0 && finishedMoving(INDEX_TILT)) {
+            // return tilt
+            if (this.target[INDEX_TILT] > 0 && this.finishedMoving(INDEX_TILT)) {
                 setTarget(INDEX_TILT, false, 3);
             }
 
-            /// Beladen ///
+            /// DEPLOY BEHAVIOR ///
 
-            // starten, wenn eine Rakete da ist und Wagen und Rotor ganz eingefahren sind
-            if (hasRocketLoaded()
-                    && this.carriageStatus == ComponentStatus.RETRACT && finishedMoving(INDEX_CARRIAGE)
-                    && this.rotorStatus == ComponentStatus.RETRACT && finishedMoving(INDEX_ROTOR)) {
+            // start if rocket is loaded and all relevant components are fully retracted
+            if (this.hasRocketLoaded()
+                    && this.carriageStatus == ComponentStatus.RETRACT && this.finishedMoving(INDEX_CARRIAGE)
+                    && this.rotorStatus == ComponentStatus.RETRACT && this.finishedMoving(INDEX_ROTOR)) {
 
+                // deploy carriage
                 this.carriageStatus = ComponentStatus.DEPLOY;
-                setTarget(INDEX_CARRIAGE, true, 200); // 10 Sekunden
+                setTarget(INDEX_CARRIAGE, true, 200); // 10 seconds
 
                 this.soyuzStatus = SoyuzStatus.LOADING;
-                return; // bei Statuswechsel immer abbrechen
+                return; // always return on status change
             }
         }
 
         if (this.soyuzStatus == SoyuzStatus.LOADING) {
 
-            // ist der Wagen angekommen, Rotor starten und die Rakete auf die Rampe heben
-            if (this.rotorStatus == ComponentStatus.RETRACT && finishedMoving(INDEX_CARRIAGE)) {
+            // once carriage has returned, start rotor and lift the rocket onto the launch pad
+            if (this.rotorStatus == ComponentStatus.RETRACT && this.finishedMoving(INDEX_CARRIAGE)) {
                 this.rotorStatus = ComponentStatus.DEPLOY;
-                setTarget(INDEX_ROTOR, true, 200); // 10 Sekunden
+                setTarget(INDEX_ROTOR, true, 200); // 10 seconds
             }
 
-            if (this.carriageStatus == ComponentStatus.DEPLOY && finishedMoving(INDEX_CARRIAGE)
-                    && this.rotorStatus == ComponentStatus.DEPLOY && finishedMoving(INDEX_ROTOR)) {
+            if (this.carriageStatus == ComponentStatus.DEPLOY && this.finishedMoving(INDEX_CARRIAGE)
+                    && this.rotorStatus == ComponentStatus.DEPLOY && this.finishedMoving(INDEX_ROTOR)) {
 
-                // Wagen und Rotor in Stellung: Streben ausfahren
+                // once carriage and rotor are deployed, extend struts
                 if (this.strutStatus == ComponentStatus.RETRACT) {
                     this.strutStatus = ComponentStatus.DEPLOY;
-                    for (int i = 0; i <= INDEX_STRUT5; i++) {
-                        setTarget(i, true, 60 + world.random.nextInt(21)); // 3-4 Sekunden
+
+                    for (int i = INDEX_STRUT1; i <= INDEX_STRUT5; i++) {
+                        setTarget(i, true, 60 + level.random.nextInt(21)); // 3-4 seconds
                     }
                 } else {
-                    // Streben angelegt: Rakete steht, betanken
+
+                    // if struts are fully deployed, the rocket is in place, start fueling
                     boolean strutsDeployed = true;
-                    for (int i = 0; i <= INDEX_STRUT5; i++) {
-                        if (!finishedMoving(i)) strutsDeployed = false;
+                    for (int i = INDEX_STRUT1; i <= INDEX_STRUT5; i++) {
+                        if (!this.finishedMoving(i)) strutsDeployed = false;
                     }
+
                     if (strutsDeployed) {
                         this.fuelCountdown = FUEL_DURATION;
                         this.soyuzStatus = SoyuzStatus.FUELING;
-                        return;
+                        return; // always return on status change
                     }
                 }
             }
         }
 
         if (this.soyuzStatus == SoyuzStatus.FUELING) {
-            if (hasAllFuel()) {
+
+            if (this.hasAllFuel()) {
                 if (this.fuelCountdown > 0) {
                     this.fuelCountdown--;
                 } else {
                     this.soyuzStatus = SoyuzStatus.READY;
-                    return;
+                    return; // always return on status change
                 }
             }
         }
 
         if (this.soyuzStatus == SoyuzStatus.READY) {
-            // fehlt der Treibstoff wieder, zurueck zum Betanken
-            if (!hasAllFuel()) {
+
+            // should the fuel somehow not be present during this phase, reset phase back to fueling
+            if (!this.hasAllFuel()) {
                 this.fuelCountdown = FUEL_DURATION;
                 this.soyuzStatus = SoyuzStatus.FUELING;
-                return;
+                return; // always return on status change
             }
         }
 
         if (this.soyuzStatus == SoyuzStatus.LAUNCHING) {
 
-            // Wagen zurueck
+            // return carriage
             if (this.carriageStatus == ComponentStatus.DEPLOY) {
                 this.carriageStatus = ComponentStatus.RETRACT;
-                setTarget(INDEX_CARRIAGE, false, 100); // 5 Sekunden
+                this.setTarget(INDEX_CARRIAGE, false, 100); // 5 seconds
             }
 
-            // Rotor zurueck
-            if (this.carriageStatus == ComponentStatus.RETRACT && finishedMoving(INDEX_CARRIAGE)) {
+            if (this.carriageStatus == ComponentStatus.RETRACT && this.finishedMoving(INDEX_CARRIAGE)) {
                 if (wasMoving(INDEX_CARRIAGE)) setTarget(INDEX_TILT, true, 3);
 
                 if (this.target[INDEX_TILT] == 0 && this.rotorStatus == ComponentStatus.DEPLOY) {
                     this.rotorStatus = ComponentStatus.RETRACT;
-                    setTarget(INDEX_ROTOR, false, 100); // 5 Sekunden
+                    setTarget(INDEX_ROTOR, false, 100); // 5 seconds
                 }
             }
 
-            if (this.target[INDEX_TILT] > 0 && finishedMoving(INDEX_TILT)) {
+            if (this.target[INDEX_TILT] > 0 && this.finishedMoving(INDEX_TILT)) {
                 setTarget(INDEX_TILT, false, 3);
             }
 
             if (this.countdown > 0) {
                 this.countdown--;
 
-                if (this.countdown % 100 == 0 && this.countdown > 0)
-                    world.playSound(null, worldPosition, com.hbm_m.sound.HbmSoundsNT.get("hbm:alarm.hatch"), SoundSource.BLOCKS, 100F, 1.1F);
-                if (this.countdown == 20)
-                    world.playSound(null, worldPosition, com.hbm_m.sound.HbmSoundsNT.get("hbm:entity.soyuzTakeoff"), SoundSource.BLOCKS, 100F, 1.1F);
+                if (countdown % 100 == 0 && countdown > 0) {
+                    level.playSound(null, worldPosition, HbmSoundsNT.get("hbm:alarm.hatch"), SoundSource.BLOCKS, 100F, 1.1F);
+                }
+
+                if (countdown == 20) {
+                    level.playSound(null, worldPosition, HbmSoundsNT.get("hbm:entity.soyuzTakeoff"), SoundSource.BLOCKS, 100F, 1.1F);
+                }
 
             } else {
 
                 if (canLaunch()) {
                     this.soyuzStatus = SoyuzStatus.ABSENT;
-                    this.liftOff(world);
+                    this.liftOff();
                 } else {
                     this.soyuzStatus = SoyuzStatus.READY;
                 }
 
-                for (int i = 0; i <= INDEX_STRUT5; i++) {
-                    setTarget(i, false, 18 + world.random.nextInt(8)); // rund 1 Sekunde
+                for (int i = INDEX_STRUT1; i <= INDEX_STRUT5; i++) {
+                    setTarget(i, false, 18 + level.random.nextInt(8)); // 1 second
                 }
             }
         }
     }
 
-    public boolean hasRocketLoaded() { return inventory.getStackInSlot(SLOT_ROCKET).getItem() instanceof ItemSoyuz; }
+    // ─── Bewegung (Original move/setTarget/...) ────────────────────────────────
+
+    public boolean hasRocketLoaded() {
+        return !inventory.getStackInSlot(SLOT_ROCKET).isEmpty()
+                && inventory.getStackInSlot(SLOT_ROCKET).getItem() instanceof com.hbm_m.item.special.ItemSoyuz;
+    }
+
+    /** Original {@code getType()}: Skin der Rakete oder -1. */
+    public int getRocketType() {
+        ItemStack rocket = inventory.getStackInSlot(SLOT_ROCKET);
+        return rocket.isEmpty() ? -1 : com.hbm_m.item.special.ItemSoyuz.skinOf(rocket);
+    }
+
     public boolean finishedMoving(int index) { return this.positions[index] == this.target[index]; }
     public boolean wasMoving(int index) { return this.positions[index] != this.prevPositions[index]; }
 
-    public boolean hasAllFuel() { return hasJetFuel() && hasOxidizer(); }
-    public boolean hasJetFuel() { return this.tanks[0].getFill() >= FUEL_PER_LAUNCH; }
-    public boolean hasOxidizer() { return this.tanks[1].getFill() >= FUEL_PER_LAUNCH; }
+    public boolean hasAllFuel() {
+        return hasJetFuel() && hasOxidizer();
+    }
+
+    public boolean hasJetFuel() { return this.tanks[0].getFill() >= 100_000; }
+    public boolean hasOxidizer() { return this.tanks[1].getFill() >= 100_000; }
 
     public void setTarget(int index, boolean deploy, int duration) {
         this.target[index] = deploy ? 1F : 0F;
@@ -383,7 +595,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     }
 
     public void move() {
-        for (int i = 0; i < this.positions.length; i++) {
+        for (int i = 0; i < POSITION_COUNT; i++) {
             this.prevPositions[i] = this.positions[i];
             if (Math.abs(this.positions[i] - this.target[i]) <= this.speed[i]) {
                 this.positions[i] = this.target[i];
@@ -395,154 +607,246 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         }
     }
 
+    /** Original {@code getInterpPos}: Render-Interpolation. */
     public float getInterpPos(int index, float interp) {
         return prevPositions[index] + (positions[index] - prevPositions[index]) * interp;
     }
 
+    // ─── Start (Original canLaunch/liftOff) ────────────────────────────────────
+
     public boolean canLaunch() {
 
-        // Voraussetzungen fuer beide Modi
+        // prerequisites for all modes
         if (this.loadedType < 0) return false;
-        if (!hasAllFuel()) return false;
-        if (this.energy < CONSUMPTION) return false;
+        if (!this.hasAllFuel()) return false;
+        if (this.getEnergyStored() < CONSUMPTION) return false;
 
-        // Fracht: Zielgeraet und mindestens ein belegter Frachtslot
+        // at least one cargo slot must be occupied
         if (this.cargoMode) {
-            if (inventory.getStackInSlot(SLOT_DESIGNATOR).isEmpty()) return false;
-            for (int i = SLOT_CARGO_START; i < SLOT_COUNT; i++) {
-                if (!inventory.getStackInSlot(i).isEmpty()) return true;
+            if (confirmTarget()) {
+                for (int i = CARGO_START; i <= CARGO_END; i++) {
+                    if (!inventory.getStackInSlot(i).isEmpty()) return true;
+                }
             }
             return false;
-        }
 
-        // Satellit, wo noetig mit Landemodul
-        if (orbital() == 1) return false;
-        return !inventory.getStackInSlot(SLOT_SATELLITE).isEmpty();
+            // checks for satellite and optional orbital module
+        } else {
+            if (this.orbital() == 1) return false;
+            if (inventory.getStackInSlot(SLOT_SATELLITE).isEmpty()) return false;
+            return true;
+        }
     }
 
-    public void liftOff(ServerLevel world) {
+    /** Original {@code launch()}-Gatter (GUI-Button): nur aus READY. */
+    public void launch() {
+        if (this.soyuzStatus == SoyuzStatus.READY && canLaunch()) {
+            this.soyuzStatus = SoyuzStatus.LAUNCHING;
+            this.countdown = COUNTDOWN_DURATION;
+            setChanged();
+        }
+    }
 
-        SoyuzEntity soyuz = ModEntities.SOYUZ.get().create(world);
-        if (soyuz == null) return;
-        Vec3 c = padCenter();
-        soyuz.initLaunch(c.x, worldPosition.getY() + 4, c.z, this.cargoMode ? 1 : 0);
-        soyuz.setSkin(this.loadedType);
+    /** GUI-Modusumschaltung (Original receiveControl "cargo"). */
+    public void setCargoMode(boolean cargo) {
+        this.cargoMode = cargo;
+        setChanged();
+    }
 
-        tanks[0].setFill(tanks[0].getFill() - FUEL_PER_LAUNCH);
-        tanks[1].setFill(tanks[1].getFill() - FUEL_PER_LAUNCH);
+    private boolean confirmTarget() {
+        ItemStack designator = inventory.getStackInSlot(SLOT_DESIGNATOR);
+        if (!designator.isEmpty()
+                && designator.getItem() instanceof IDesignatorItem item
+                && level != null) {
+            Vec3 coords = item.getCoords(level, designator, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+            this.targetX = (int) Math.floor(coords.x);
+            this.targetZ = (int) Math.floor(coords.z);
+            return true;
+        }
 
-        if (!this.cargoMode) {
-            List<ItemStack> sat = new ArrayList<>();
-            sat.add(inventory.getStackInSlot(SLOT_SATELLITE));
-            soyuz.setPayload(sat);
-            if (orbital() == 2) inventory.setStackInSlot(SLOT_LANDER, ItemStack.EMPTY);
-            inventory.setStackInSlot(SLOT_SATELLITE, ItemStack.EMPTY);
+        return this.targetX != null && this.targetZ != null;
+    }
 
-        } else {
+    public void liftOff() {
 
-            List<ItemStack> payload = new ArrayList<>();
-            for (int i = SLOT_CARGO_START; i < SLOT_COUNT; i++) {
+        Direction dir = getFacing();
+        Direction rot = dir.getClockWise();
+
+        double x = worldPosition.getX() + 0.5 - dir.getStepX() * 4 - rot.getStepX() * 4;
+        double y = worldPosition.getY() + 4;
+        double z = worldPosition.getZ() + 0.5 - dir.getStepZ() * 4 - rot.getStepZ() * 4;
+
+        SoyuzEntity soyuz = com.hbm_m.entity.ModEntities.SOYUZ.get().create(level);
+        if (soyuz == null) {
+            return;
+        }
+        soyuz.initLaunch(x, y, z, cargoMode ? 1 : 0);
+        soyuz.setSkin(loadedType);
+        level.addFreshEntity(soyuz);
+
+        tanks[0].drainMb(100_000);
+        tanks[1].drainMb(100_000);
+
+        if (cargoMode) {
+            java.util.List<ItemStack> payload = new java.util.ArrayList<>();
+            for (int i = CARGO_START; i <= CARGO_END; i++) {
                 payload.add(inventory.getStackInSlot(i));
                 inventory.setStackInSlot(i, ItemStack.EMPTY);
             }
             soyuz.setPayload(payload);
 
-            // Original liest xCoord/zCoord aus dem NBT des Zielgeraets; im Port liefert IDesignatorItem die Koordinaten
-            ItemStack designatorStack = inventory.getStackInSlot(SLOT_DESIGNATOR);
-            int targetX = worldPosition.getX();
-            int targetZ = worldPosition.getZ();
-            if (designatorStack.getItem() instanceof IDesignatorItem designator
-                    && designator.isReady(world, designatorStack, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ())) {
-                Vec3 coords = designator.getCoords(world, designatorStack, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
-                targetX = (int) Math.floor(coords.x);
-                targetZ = (int) Math.floor(coords.z);
+            if (rorTargetX != null && rorTargetZ != null) {
+                soyuz.setTarget(rorTargetX, rorTargetZ);
+            } else if (confirmTarget() && targetX != null && targetZ != null) {
+                soyuz.setTarget(targetX, targetZ);
             }
-            soyuz.setTarget(targetX, targetZ);
+            this.rorTargetX = null;
+            this.rorTargetZ = null;
+            this.targetX = null;
+            this.targetZ = null;
+        } else {
+            ItemStack sat = inventory.getStackInSlot(SLOT_SATELLITE);
+            java.util.List<ItemStack> satPayload = new java.util.ArrayList<>();
+            satPayload.add(sat);
+            soyuz.setPayload(satPayload);
+
+            if (orbital() == 2) {
+                inventory.setStackInSlot(SLOT_LANDER, ItemStack.EMPTY);
+            }
+            inventory.setStackInSlot(SLOT_SATELLITE, ItemStack.EMPTY);
         }
 
-        world.addFreshEntity(soyuz);
         inventory.setStackInSlot(SLOT_ROCKET, ItemStack.EMPTY);
         setChanged();
     }
 
-    /** 0 = kein Landemodul noetig, 1 = noetig und fehlt, 2 = noetig und eingelegt. */
+    /** Returns 0 if no orbital module is required, 1 if it is and it's missing and 2 if the orbital module is required and loaded */
     public int orbital() {
         if (this.cargoMode) return 0;
-        if (needsOrbiter(inventory.getStackInSlot(SLOT_SATELLITE))) {
-            return inventory.getStackInSlot(SLOT_LANDER).is(ModItems.MISSILE_SOYUZ_LANDER.get()) ? 2 : 1;
+
+        ItemStack sat = inventory.getStackInSlot(SLOT_SATELLITE);
+        if (needsOrbiter(sat)) {
+            ItemStack lander = inventory.getStackInSlot(SLOT_LANDER);
+            if (!lander.isEmpty() && lander.is(ModItems.MISSILE_SOYUZ_LANDER.get())) return 2;
+            return 1;
         }
         return 0;
     }
 
-    /** Original: Gerald und der Mondbergbau brauchen das Landemodul. */
     public static boolean needsOrbiter(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(ModItems.SAT_GERALD.get()) || stack.is(ModItems.SAT_LUNAR_MINER.get()));
     }
 
-    // ==================== Steuerung ====================
-
-    /** Original {@code getUseRange}: 50 Bloecke. */
-    @Override
-    public boolean hasPermission(Player player) {
-        return player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 50 * 50;
-    }
+    // ─── Slots (Original isItemValidForSlot/getAccessibleSlotsFromSide) ─────────
 
     @Override
-    public void receiveControl(CompoundTag data) {
-        if (data.contains("cargo")) {
-            this.cargoMode = data.getBoolean("cargo");
-            setChanged();
-        }
-        if (data.contains("launch")) {
-            if (this.soyuzStatus == SoyuzStatus.READY && canLaunch()) {
-                this.soyuzStatus = SoyuzStatus.LAUNCHING;
-                this.countdown = COUNTDOWN_DURATION;
-                setChanged();
-            }
-        }
-    }
-
-    // ==================== Slots / Fluide ====================
-
-    @Override
-    protected boolean isItemValidForSlot(int slot, @NotNull ItemStack stack) {
-        if (slot == SLOT_ROCKET) return stack.getItem() instanceof ItemSoyuz;
+    public boolean isItemValidForSlot(int slot, @NotNull ItemStack stack) {
+        if (slot == SLOT_ROCKET) return stack.getItem() instanceof com.hbm_m.item.special.ItemSoyuz;
         if (slot == SLOT_DESIGNATOR) return stack.getItem() instanceof IDesignatorItem;
-        if (slot == SLOT_SATELLITE) return stack.getItem() instanceof ISatChip && !cargoMode;
+        if (slot == SLOT_SATELLITE) return stack.getItem() instanceof com.hbm_m.item.ISatChip && !cargoMode;
         if (slot == SLOT_LANDER) return stack.is(ModItems.MISSILE_SOYUZ_LANDER.get()) && !cargoMode;
-        if (slot == SLOT_FUEL_OUT || slot == SLOT_OXIDIZER_OUT) return false;
-        if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack);
-        if (slot >= SLOT_CARGO_START) {
+        if (slot == SLOT_FUEL_IN) return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack, tanks[0].getTankType());
+        if (slot == SLOT_FUEL_OUT) return false;
+        if (slot == SLOT_OXIDIZER_IN) return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack, tanks[1].getTankType());
+        if (slot == SLOT_OXIDIZER_OUT) return false;
+        if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack) || stack.getItem() instanceof ItemCreativeBattery;
+        if (slot > SLOT_BATTERY) {
             if (!cargoMode) return false;
-            // nur, was nicht in die Slots 0-3 gehoert
-            for (int i = SLOT_ROCKET; i <= SLOT_LANDER; i++) if (isItemValidForSlot(i, stack)) return false;
+            // only allow items not compatible with slots 0-3
+            for (int i = SLOT_ROCKET; i <= SLOT_LANDER; i++) {
+                if (isItemValidForSlot(i, stack)) return false;
+            }
             return true;
         }
         return true;
     }
 
+    /** Original {@code getAccessibleSlotsFromSide}: {0, 2, 3, 9..26}. */
+    private static final int[] ACCESSIBLE_SLOTS;
+
+    static {
+        ACCESSIBLE_SLOTS = new int[] { 0, 2, 3, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26 };
+    }
+
+    @Override
+    protected ModItemStackHandler getAutomationItemHandler() {
+        return new ModItemStackHandler(ACCESSIBLE_SLOTS.length) {
+            private int teSlot(int slot) {
+                return (slot >= 0 && slot < ACCESSIBLE_SLOTS.length) ? ACCESSIBLE_SLOTS[slot] : 0;
+            }
+
+            @Override public int getSlots() { return ACCESSIBLE_SLOTS.length; }
+
+            @Override
+            public @NotNull ItemStack getStackInSlot(int slot) {
+                return inventory.getStackInSlot(teSlot(slot));
+            }
+
+            @Override
+            public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+                inventory.setStackInSlot(teSlot(slot), stack);
+            }
+
+            @Override
+            public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+                return inventory.isItemValid(teSlot(slot), stack);
+            }
+
+            @Override
+            public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+                return inventory.insertItem(teSlot(slot), stack, simulate);
+            }
+
+            @Override
+            public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return inventory.extractItem(teSlot(slot), amount, simulate);
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return inventory.getSlotLimit(teSlot(slot));
+            }
+        };
+    }
+
+    // ─── Fluids/Energie API ────────────────────────────────────────────────────
+
+    public FluidTank[] getTanks() {
+        return tanks;
+    }
+
     @Override public FluidTank[] getAllTanks() { return tanks; }
     @Override public FluidTank[] getReceivingTanks() { return tanks; }
 
+    // ─── Menu/NBT/Sync ─────────────────────────────────────────────────────────
+
     @Override
-    public boolean canConnect(Fluid fluid, Direction fromDir) {
-        return fromDir != null;
+    protected Component getDefaultName() {
+        // Original "container.launchpadSoyuz"
+        return Component.translatable("container.hbm_m.launchpad_soyuz");
+    }
+
+    public Component getDisplayName() {
+        return getDefaultName();
     }
 
     @Override
-    public boolean isLoaded() {
-        return level != null && !isRemoved() && level.isLoaded(worldPosition);
+    public AbstractContainerMenu createMenu(int containerId, Inventory inv, Player player) {
+        return new LaunchpadSoyuzMenu(containerId, inv, this, data);
     }
 
-    // ==================== NBT ====================
+    @Override
+    public AABB getRenderBoundingBox() {
+        // Original: INFINITE_EXTENT_AABB - das Modell ist ~60 Block breit und ~50 hoch
+        BlockPos p = this.getBlockPos();
+        return new AABB(p.getX() - 62, p.getY() - 8, p.getZ() - 62,
+                p.getX() + 62, p.getY() + 56, p.getZ() + 62);
+    }
 
     @Override
-    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    protected void writeNbtData(CompoundTag tag, @Nullable Provider registries) {
         super.writeNbtData(tag, registries);
-        tag.putLong("power", energy);
-        tanks[0].writeToNBT(tag, "tank0");
-        tanks[1].writeToNBT(tag, "tank1");
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < POSITION_COUNT; i++) {
             tag.putFloat("p" + i, positions[i]);
             tag.putFloat("s" + i, speed[i]);
             tag.putFloat("t" + i, target[i]);
@@ -555,133 +859,132 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         tag.putInt("fuelCountdown", fuelCountdown);
         tag.putInt("countdown", countdown);
         tag.putInt("loadedType", loadedType);
+        tanks[0].writeToNBT(tag, "tank0");
+        tanks[1].writeToNBT(tag, "tank1");
     }
 
     @Override
-    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    protected void readNbtData(CompoundTag tag, @Nullable Provider registries) {
+        readMachineState(tag, registries, false);
+    }
+
+    @Override
+    protected void applyClientUpdate(@NotNull CompoundTag tag, @Nullable Provider registries) {
+        readMachineState(tag, registries, true);
+    }
+
+    /**
+     * Gemeinsamer Reader: Weltnutzlast (toSync=false, Original readFromNBT) laedt Positionen direkt;
+     * Sync-Paket (toSync=true, Original deserialize) fuellt {@code syncPositions} + {@code turnProgress}.
+     */
+    private void readMachineState(CompoundTag tag, @Nullable Provider registries, boolean toSync) {
         super.readNbtData(tag, registries);
-        if (!tag.contains("power")) return;
-        energy = tag.getLong("power");
-        tanks[0].readFromNBT(tag, "tank0");
-        tanks[1].readFromNBT(tag, "tank1");
-        for (int i = 0; i < 8; i++) {
-            positions[i] = tag.getFloat("p" + i);
-            speed[i] = tag.getFloat("s" + i);
-            target[i] = tag.getFloat("t" + i);
+        if (toSync) {
+            for (int i = 0; i < POSITION_COUNT; i++) {
+                float newSync = tag.getFloat("p" + i);
+                if (this.syncPositions[i] != newSync) {
+                    this.syncPositions[i] = newSync;
+                    this.turnProgress = 3;
+                }
+            }
+        } else {
+            for (int i = 0; i < POSITION_COUNT; i++) {
+                positions[i] = tag.getFloat("p" + i);
+                speed[i] = tag.getFloat("s" + i);
+                target[i] = tag.getFloat("t" + i);
+                syncPositions[i] = positions[i];
+            }
+            this.turnProgress = 0;
         }
-        soyuzStatus = byOrdinal(SoyuzStatus.values(), tag.getInt("soyuzStatus"));
-        strutStatus = byOrdinal(ComponentStatus.values(), tag.getInt("strutStatus"));
-        carriageStatus = byOrdinal(ComponentStatus.values(), tag.getInt("carriageStatus"));
-        rotorStatus = byOrdinal(ComponentStatus.values(), tag.getInt("rotorStatus"));
+        soyuzStatus = grabEnumSafely(SoyuzStatus.values(), tag.getInt("soyuzStatus"), SoyuzStatus.ABSENT);
+        strutStatus = grabEnumSafely(ComponentStatus.values(), tag.getInt("strutStatus"), ComponentStatus.RETRACT);
+        carriageStatus = grabEnumSafely(ComponentStatus.values(), tag.getInt("carriageStatus"), ComponentStatus.RETRACT);
+        rotorStatus = grabEnumSafely(ComponentStatus.values(), tag.getInt("rotorStatus"), ComponentStatus.RETRACT);
         cargoMode = tag.getBoolean("cargoMode");
         fuelCountdown = tag.getInt("fuelCountdown");
         countdown = tag.getInt("countdown");
-        loadedType = tag.contains("loadedType") ? tag.getInt("loadedType") : -1;
+        loadedType = tag.getInt("loadedType");
+        tanks[0].readFromNBT(tag, "tank0");
+        tanks[1].readFromNBT(tag, "tank1");
     }
 
-    private static <E> E byOrdinal(E[] values, int ordinal) {
-        return values[Math.max(0, Math.min(values.length - 1, ordinal))];
-    }
-
-    /** Original {@code deserialize}: neue Positionen werden ueber drei Ticks angefahren statt gesprungen. */
     @Override
-    protected void applyClientUpdate(@NotNull CompoundTag tag) {
-        float[] current = positions.clone();
-        super.applyClientUpdate(tag);
-        for (int i = 0; i < positions.length; i++) {
-            float newSync = positions[i];
-            positions[i] = current[i];
-            if (syncPositions[i] != newSync) {
-                syncPositions[i] = newSync;
-                turnProgress = 3;
-            }
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        var ports = getPorts();
+        BlockPos[] out = new BlockPos[ports.size()];
+        for (int i = 0; i < ports.size(); i++) {
+            out[i] = (BlockPos) ports.get(i)[0];
         }
-    }
-
-    // ==================== Sonstiges ====================
-
-    @Override
-    protected Component getDefaultName() {
-        return Component.translatable("container.hbm_m.launchpad_soyuz");
-    }
-
-    @Override
-    public @NotNull Component getDisplayName() {
-        return getDefaultName();
+        return out;
     }
 
     @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new LaunchpadSoyuzMenu(containerId, playerInventory, this);
-    }
-
-    /** Original: unendlich; hier die ganze Anlage samt 58 Bloecke langer Schienen und Turm. */
-    //? if forge {
-    @Override
-    //?}
-    public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition.getX() - 60, worldPosition.getY() - 2, worldPosition.getZ() - 60,
-                worldPosition.getX() + 61, worldPosition.getY() + 70, worldPosition.getZ() + 61);
-    }
-
-    public enum SoyuzStatus {
-        ABSENT,    // keine Rakete: alle Teile zurueck in Grundstellung
-        LOADING,   // Rakete wird zur Rampe gebracht
-        FUELING,   // Rakete steht, Betankung laeuft
-        READY,     // startbereit
-        LAUNCHING  // Countdown laeuft
-    }
-
-    public enum ComponentStatus {
-        DEPLOY, RETRACT
-    }
-
-    //? if forge {
-    /** Original {@code getAccessibleSlotsFromSide}: Rakete, Satellit, Landemodul und Fracht. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(Direction side) { return ACCESSIBLE; }
-                @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return false; }
-            });
+    private Integer rorTargetX;
+    @Nullable
+    private Integer rorTargetZ;
 
     @Override
-    public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "state",
+                PREFIX_VALUE + "countdown",
+                PREFIX_VALUE + "power",
+                PREFIX_VALUE + "fuel",
+                PREFIX_VALUE + "oxidizer",
+                PREFIX_VALUE + "canlaunch",
+                PREFIX_VALUE + "cargomode",
+                PREFIX_FUNCTION + "launch",
+                PREFIX_FUNCTION + "launch" + NAME_SEPARATOR + "x" + PARAM_SEPARATOR + "z",
+                PREFIX_FUNCTION + "setcargomode" + NAME_SEPARATOR + "on/off"
+        };
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*/^* Original {@code getAccessibleSlotsFromSide}: Rakete, Satellit, Landemodul und Fracht. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(Direction side) { return ACCESSIBLE; }
-                @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return false; }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "state").equals(name)) return soyuzStatus.name();
+        if ((PREFIX_VALUE + "countdown").equals(name)) return "" + countdown;
+        if ((PREFIX_VALUE + "power").equals(name)) return "" + getEnergyStored();
+        if ((PREFIX_VALUE + "fuel").equals(name)) return "" + tanks[0].getFill();
+        if ((PREFIX_VALUE + "oxidizer").equals(name)) return "" + tanks[1].getFill();
+        if ((PREFIX_VALUE + "canlaunch").equals(name)) return canLaunch() ? "1" : "0";
+        if ((PREFIX_VALUE + "cargomode").equals(name)) return cargoMode ? "1" : "0";
+        return null;
     }
 
     @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
+    public String runRORFunction(String name, String[] params) {
+        if ((PREFIX_FUNCTION + "launch").equals(name)) {
+            if (params.length == 2 && cargoMode && soyuzStatus == SoyuzStatus.READY) {
+                this.rorTargetX = com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0]);
+                this.rorTargetZ = com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[1]);
+                this.soyuzStatus = SoyuzStatus.LAUNCHING;
+                this.countdown = COUNTDOWN_DURATION;
+                this.setChanged();
+                return null;
+            }
+            if (canLaunch() && soyuzStatus == SoyuzStatus.READY) {
+                this.soyuzStatus = SoyuzStatus.LAUNCHING;
+                this.countdown = COUNTDOWN_DURATION;
+                this.setChanged();
+            }
+            return null;
+        }
+        if ((PREFIX_FUNCTION + "setcargomode").equals(name) && params.length == 1) {
+            this.cargoMode = "1".equals(params[0]) || Boolean.parseBoolean(params[0]) || "on".equalsIgnoreCase(params[0]);
+            this.setChanged();
+            return null;
+        }
+        return null;
     }
-    *///?}
 
-    private static final int[] ACCESSIBLE = {
-            SLOT_ROCKET, SLOT_SATELLITE, SLOT_LANDER,
-            9, 10, 11, 12, 13, 14, 15, 16, 17,
-            18, 19, 20, 21, 22, 23, 24, 25, 26
-    };
+    /** Original {@code EnumUtil.grabEnumSafely} - kleinste Glue, da die Util-Klasse nicht mitportiert wurde. */
+    private static <E extends Enum<E>> E grabEnumSafely(E[] values, int ordinal, E fallback) {
+        return ordinal >= 0 && ordinal < values.length ? values[ordinal] : fallback;
+    }
+
+    @Override
+    public boolean isLoaded() {
+        return level != null && !isRemoved() && level.isLoaded(worldPosition);
+    }
 }

@@ -234,7 +234,8 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
 
         if (held.getItem() == ModItems.SCREWDRIVER.get()) {
             ItemStack removed = press.removeStamp();
-            if (!removed.isEmpty() && !player.getInventory().add(removed)) {
+            if (removed.isEmpty()) return InteractionResult.PASS;
+            if (!player.getInventory().add(removed)) {
                 player.drop(removed, false);
             }
             return InteractionResult.CONSUME;
@@ -259,7 +260,8 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
 
         if (held.getItem() == ModItems.SCREWDRIVER.get()) {
             ItemStack removed = press.removeStamp();
-            if (!removed.isEmpty() && !player.getInventory().add(removed)) {
+            if (removed.isEmpty()) return InteractionResult.PASS;
+            if (!player.getInventory().add(removed)) {
                 player.drop(removed, false);
             }
             return InteractionResult.CONSUME;
@@ -298,5 +300,17 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
     /*public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext hbmTooltipCtx, java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
     *///?}
         com.hbm_m.util.StandardInfo.add(list, getDescriptionId() + ".desc");
+    }
+
+    // Verbatim port of the original MachineConveyorPress.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {0, 0, 0, Direction.EAST.get3DDataValue()},
+            {0, 0, 0, Direction.WEST.get3DDataValue()},
+            {0, 0, 0, Direction.SOUTH.get3DDataValue()},
+            {0, 0, 0, Direction.NORTH.get3DDataValue()},
+            {0, 0, 0, Direction.DOWN.get3DDataValue()}
+        }, facing);
     }
 }

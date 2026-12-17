@@ -63,6 +63,7 @@ public final class SupersededRecipes {
             "hbm_m:crafting/geiger2",
             "hbm_m:crafting/geiger3",
             "hbm_m:crafting/inf_water",
+            "hbm_m:crafting/ladder_copper",
             "hbm_m:crafting/lamp_tritium_blue_off",
             "hbm_m:crafting/lamp_tritium_green_off",
             "hbm_m:crafting/laser_crystal_co2",

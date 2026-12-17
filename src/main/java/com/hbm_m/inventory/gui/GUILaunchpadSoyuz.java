@@ -1,151 +1,195 @@
 package com.hbm_m.inventory.gui;
 
 import com.hbm_m.blockentity.machines.LaunchpadSoyuzBlockEntity;
-import com.hbm_m.blockentity.machines.LaunchpadSoyuzBlockEntity.SoyuzStatus;
-import com.hbm_m.client.GuiCompat;
 import com.hbm_m.inventory.menu.LaunchpadSoyuzMenu;
 import com.hbm_m.lib.RefStrings;
-import com.hbm_m.network.NBTControlPacket;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.hbm_m.network.LaunchpadSoyuzControlPacket;
+import com.hbm_m.network.ModPacketHandler;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUILaunchpadSoyuz}: Tanks fuer Kerosin und Sauerstoff, Energiesaeule, drei Bereitschafts-LEDs, Schalter
- * Fracht/Satellit, Statuslampen fuer Rakete, Satellit, Landemodul und Zielgeraet, Startknopf und Statusanzeige
- * (Leerlauf, Laden, Betanken, Bereit oder Countdown).
+ * Screen of the Soyuz launch pad - pixel-faithful port of legacy {@code GUILaunchpadSoyuz}
+ * (original {@code textures/gui/machine/gui_launchpad_soyuz.png}, 194x244, UVs 1:1).
+ * Status label via {@code drawConstrainedLabel}, launch button only from READY.
  */
-public class GUILaunchpadSoyuz extends GuiInfoScreen<LaunchpadSoyuzMenu> {
+@OnlyIn(Dist.CLIENT)
+public class GUILaunchpadSoyuz extends AbstractContainerScreen<LaunchpadSoyuzMenu> {
 
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/machine/gui_launchpad_soyuz.png");
 
-    private final LaunchpadSoyuzBlockEntity launcher;
-
-    public GUILaunchpadSoyuz(LaunchpadSoyuzMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        this.launcher = menu.getBlockEntity();
+    public GUILaunchpadSoyuz(LaunchpadSoyuzMenu menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
         this.imageWidth = 194;
         this.imageHeight = 244;
+        this.inventoryLabelX = 17;
+        this.inventoryLabelY = this.imageHeight - 96 + 2;
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        GuiCompat.renderBackground(this, g, mouseX, mouseY, partialTick);
-        super.render(g, mouseX, mouseY, partialTick);
+    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+        LaunchpadSoyuzBlockEntity be = menu.getBlockEntity();
+        // тайл может отсутствовать в реплее Flashback
+        if (be == null) return;
 
-        if (launcher != null) {
-            launcher.tanks[0].renderTankInfo(g, this.font, mouseX, mouseY, leftPos + 152, topPos + 44, 16, 52);
-            launcher.tanks[1].renderTankInfo(g, this.font, mouseX, mouseY, leftPos + 170, topPos + 44, 16, 52);
-            drawElectricityInfo(g, mouseX, mouseY, 134, 44, 16, 52, launcher.getEnergyStored(), LaunchpadSoyuzBlockEntity.MAX_POWER);
+        guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-            drawCustomInfoStat(g, mouseX, mouseY, 79, 52, 18, 18, mouseX, mouseY, resolveKeyArray("desc.gui.soyuz.cargo"));
-            drawCustomInfoStat(g, mouseX, mouseY, 97, 52, 18, 18, mouseX, mouseY, resolveKeyArray("desc.gui.soyuz.satellite"));
+        int power = (int) (menu.getEnergyStored() * 52 / LaunchpadSoyuzBlockEntity.MAX_POWER);
+        if (power > 0) {
+            guiGraphics.blit(TEXTURE, leftPos + 134, topPos + 96 - power, 194, 52 - power, 16, power);
         }
 
-        this.renderTooltip(g, mouseX, mouseY);
-    }
+        // Modus-Indikator (Original: cargoMode schiebt die Markierung eine Zelle nach links)
+        boolean cargoMode = menu.isCargoMode();
+        guiGraphics.blit(TEXTURE, leftPos + 97 - (cargoMode ? 18 : 0), topPos + 52,
+                228 - (cargoMode ? 18 : 0), 26, 18, 18);
 
-    @Override
-    public boolean mouseClicked(double x, double y, int button) {
-        if (launcher != null) {
-            CompoundTag data = null;
-            int mx = (int) x, my = (int) y;
+        blitLed(guiGraphics, leftPos + 157, topPos + 31, be.hasJetFuel());
+        blitLed(guiGraphics, leftPos + 175, topPos + 31, be.hasOxidizer());
+        blitLed(guiGraphics, leftPos + 139, topPos + 31, menu.getEnergyStored() >= LaunchpadSoyuzBlockEntity.CONSUMPTION);
 
-            if (isPointInRect(79, 52, 18, 18, mx, my)) {
-                data = new CompoundTag();
-                data.putBoolean("cargo", true);
-            }
-            if (isPointInRect(97, 52, 18, 18, mx, my)) {
-                data = new CompoundTag();
-                data.putBoolean("cargo", false);
-            }
-            if (isPointInRect(88, 97, 18, 18, mx, my) && launcher.soyuzStatus == SoyuzStatus.READY) {
-                data = new CompoundTag();
-                data.putBoolean("launch", true);
-            }
-
-            if (data != null) {
-                playClickSound();
-                NBTControlPacket.sendToServer(launcher.getBlockPos(), data);
-                return true;
-            }
+        int l = be.orbital();
+        if (l > 0) {
+            guiGraphics.blit(TEXTURE, leftPos + 79, topPos + 25, 210 + (l - 1) * 18, 8, 18, 18);
         }
-        return super.mouseClicked(x, y, button);
-    }
 
-    @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        String name = this.title.getString();
-        g.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2, 4, 0xffffff, false);
-        g.drawString(this.font, this.playerInventoryTitle, 17, this.imageHeight - 96 + 2, 4210752, false);
-        if (launcher == null) return;
-
-        if (launcher.soyuzStatus == SoyuzStatus.LAUNCHING) {
-            int countdown = launcher.countdown;
-            String secs = "" + countdown / 20;
-            String cents = "" + (countdown % 20) * 5;
-            if (secs.length() == 1) secs = "0" + secs;
-            if (cents.length() == 1) cents += "0";
-            g.drawString(this.font, secs + ":" + cents, 85, 121, 0xff0000, false);
-        } else if (launcher.soyuzStatus == SoyuzStatus.ABSENT) {
-            drawConstrainedLabel(g, Component.translatable("desc.gui.soyuz.idle").getString(), 97, 125, 0xff0000);
-        } else if (launcher.soyuzStatus == SoyuzStatus.LOADING) {
-            drawConstrainedLabel(g, Component.translatable("desc.gui.soyuz.loading").getString(), 97, 125, 0xff8000);
-        } else if (launcher.soyuzStatus == SoyuzStatus.FUELING) {
-            drawConstrainedLabel(g, Component.translatable("desc.gui.soyuz.fueling").getString(), 97, 125, 0xffff00);
-        } else if (launcher.soyuzStatus == SoyuzStatus.READY) {
-            drawConstrainedLabel(g, Component.translatable("desc.gui.soyuz.ready").getString(), 97, 125, 0x00ff00);
-        }
-    }
-
-    /** Original {@code drawConstrainedLabel}: auf hoechstens 22 px Breite verkleinert, um (x, y) zentriert. */
-    private void drawConstrainedLabel(GuiGraphics g, String label, int x, int y, int color) {
-        int width = Math.max(1, this.font.width(label));
-        float scale = Math.min(1F, 22F / width);
-        g.pose().pushPose();
-        g.pose().scale(scale, scale, 1F);
-        g.drawString(this.font, label, (int) (x / scale - width / 2F), (int) (y / scale - this.font.lineHeight / 2F), color, false);
-        g.pose().popPose();
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        g.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        if (launcher == null) return;
-
-        int power = (int) (launcher.getEnergyStored() * 52 / LaunchpadSoyuzBlockEntity.MAX_POWER);
-        g.blit(TEXTURE, leftPos + 134, topPos + 96 - power, 194, 52 - power, 16, power);
-
-        g.blit(TEXTURE, leftPos + 97 - (launcher.cargoMode ? 18 : 0), topPos + 52, 228 - (launcher.cargoMode ? 18 : 0), 26, 18, 18);
-
-        g.blit(TEXTURE, leftPos + 157, topPos + 31, launcher.hasJetFuel() ? 210 : 216, 0, 6, 8);
-        g.blit(TEXTURE, leftPos + 175, topPos + 31, launcher.hasOxidizer() ? 210 : 216, 0, 6, 8);
-        g.blit(TEXTURE, leftPos + 139, topPos + 31, launcher.getEnergyStored() >= LaunchpadSoyuzBlockEntity.CONSUMPTION ? 210 : 216, 0, 6, 8);
-
-        int l = launcher.orbital();
-        if (l > 0) g.blit(TEXTURE, leftPos + 79, topPos + 25, 210 + (l - 1) * 18, 8, 18, 18);
-
-        g.blit(TEXTURE, leftPos + 97, topPos + 79, launcher.loadedType == -1 ? 210 : 228, 8, 18, 18);
-
-        var inv = launcher.getInventory();
-        if (!launcher.cargoMode) {
-            g.blit(TEXTURE, leftPos + 97, topPos + 25, inv.getStackInSlot(LaunchpadSoyuzBlockEntity.SLOT_SATELLITE).isEmpty() ? 210 : 228, 8, 18, 18);
+        // Raketen-Steckplatz-Markierung (Original: loadedType)
+        if (menu.getLoadedType() == -1) {
+            guiGraphics.blit(TEXTURE, leftPos + 97, topPos + 79, 210, 8, 18, 18);
         } else {
-            g.blit(TEXTURE, leftPos + 79, topPos + 79, inv.getStackInSlot(LaunchpadSoyuzBlockEntity.SLOT_DESIGNATOR).isEmpty() ? 210 : 228, 8, 18, 18);
+            guiGraphics.blit(TEXTURE, leftPos + 97, topPos + 79, 228, 8, 18, 18);
         }
 
-        if (launcher.soyuzStatus == SoyuzStatus.LAUNCHING)
-            g.blit(TEXTURE, leftPos + 88, topPos + 97, 210, 44, 18, 18);
+        if (!cargoMode) {
+            boolean satPresent = !be.getInventory().getStackInSlot(LaunchpadSoyuzBlockEntity.SLOT_SATELLITE).isEmpty();
+            guiGraphics.blit(TEXTURE, leftPos + 97, topPos + 25, satPresent ? 228 : 210, 8, 18, 18);
+        } else {
+            boolean designatorPresent = !be.getInventory().getStackInSlot(LaunchpadSoyuzBlockEntity.SLOT_DESIGNATOR).isEmpty();
+            guiGraphics.blit(TEXTURE, leftPos + 79, topPos + 79, designatorPresent ? 228 : 210, 8, 18, 18);
+        }
 
-        launcher.tanks[0].renderTank(g, leftPos + 152, topPos + 96 - 52, 16, 52);
-        launcher.tanks[1].renderTank(g, leftPos + 170, topPos + 96 - 52, 16, 52);
+        if (menu.getStatus() == LaunchpadSoyuzBlockEntity.SoyuzStatus.LAUNCHING) {
+            guiGraphics.blit(TEXTURE, leftPos + 88, topPos + 97, 210, 44, 18, 18);
+        }
+
+        // Оригинал: renderTank(x, y НИЗ бака) рисует вверх; порт принимает ВЕРХ области.
+        be.getTanks()[0].renderTank(guiGraphics, leftPos + 152, topPos + 44, 16, 52);
+        be.getTanks()[1].renderTank(guiGraphics, leftPos + 170, topPos + 44, 16, 52);
+    }
+
+    private void blitLed(GuiGraphics guiGraphics, int x, int y, boolean on) {
+        guiGraphics.blit(TEXTURE, x, y, on ? 210 : 216, 0, 6, 8);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        // Оригинал: имя по центру на y=4, инвентарь на x=17.
+        String name = this.title.getString();
+        guiGraphics.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2, 4, 0xFFFFFF, false);
+        guiGraphics.drawString(this.font, Component.translatable("container.inventory"),
+                this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+
+        LaunchpadSoyuzBlockEntity.SoyuzStatus status = menu.getStatus();
+
+        if (status == LaunchpadSoyuzBlockEntity.SoyuzStatus.LAUNCHING) {
+            // Original: Sekunden:Centesimal (20 Ticks = 1 s)
+            int countdown = Math.max(0, menu.getCountdown());
+            String secs = String.valueOf(countdown / 20);
+            String cents = String.valueOf((countdown % 20) * 5);
+            if (secs.length() == 1) secs = "0" + secs;
+            if (cents.length() == 1) cents = "0" + cents;
+            guiGraphics.drawString(this.font, secs + ":" + cents, 85, 121, 0xFF0000, false);
+        } else if (status == LaunchpadSoyuzBlockEntity.SoyuzStatus.ABSENT) {
+            drawConstrainedLabel(guiGraphics, Component.translatable("desc.gui.soyuz.idle").getString(), 97, 125, 0xFF0000);
+        } else if (status == LaunchpadSoyuzBlockEntity.SoyuzStatus.LOADING) {
+            drawConstrainedLabel(guiGraphics, Component.translatable("desc.gui.soyuz.loading").getString(), 97, 125, 0xFF8000);
+        } else if (status == LaunchpadSoyuzBlockEntity.SoyuzStatus.FUELING) {
+            drawConstrainedLabel(guiGraphics, Component.translatable("desc.gui.soyuz.fueling").getString(), 97, 125, 0xFFFF00);
+        } else if (status == LaunchpadSoyuzBlockEntity.SoyuzStatus.READY) {
+            drawConstrainedLabel(guiGraphics, Component.translatable("desc.gui.soyuz.ready").getString(), 97, 125, 0x00FF00);
+        }
+    }
+
+    /** Original {@code GuiInfoContainer.drawConstrainedLabel}: Skalierung auf 22 px Breite, zentriert. */
+    private void drawConstrainedLabel(GuiGraphics guiGraphics, String label, int x, int y, int color) {
+        float scale = Math.min(1F, 22F / (float) this.font.width(label));
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().scale(scale, scale, 1F);
+        guiGraphics.drawString(this.font, label,
+                (int) (x / scale - this.font.width(label) / 2F),
+                (int) (y / scale - (float) this.font.lineHeight / 2F), color, false);
+        guiGraphics.pose().popPose();
+    }
+
+    @Override
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+
+        LaunchpadSoyuzBlockEntity be = menu.getBlockEntity();
+        if (be != null) {
+            be.getTanks()[0].renderTankInfo(guiGraphics, this.font, mouseX, mouseY, leftPos + 152, topPos + 44, 16, 52);
+            be.getTanks()[1].renderTankInfo(guiGraphics, this.font, mouseX, mouseY, leftPos + 170, topPos + 44, 16, 52);
+            renderAreaTooltip(guiGraphics, mouseX, mouseY, 134, 44, 16, 52,
+                    Component.literal(menu.getEnergyStored() + " / " + menu.getMaxEnergyStored() + " HE"));
+        }
+
+        renderAreaTooltip(guiGraphics, mouseX, mouseY, 79, 52, 18, 18, Component.translatable("desc.gui.soyuz.cargo"));
+        renderAreaTooltip(guiGraphics, mouseX, mouseY, 97, 52, 18, 18, Component.translatable("desc.gui.soyuz.satellite"));
+
+        renderTooltip(guiGraphics, mouseX, mouseY);
+    }
+
+    private void renderAreaTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y, int w, int h, Component text) {
+        int sx = leftPos + x;
+        int sy = topPos + y;
+        if (mouseX >= sx && mouseX < sx + w && mouseY >= sy && mouseY < sy + h) {
+            guiGraphics.renderTooltip(font, java.util.List.of(text), java.util.Optional.empty(), mouseX, mouseY);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean result = super.mouseClicked(mouseX, mouseY, button);
+
+        // тайл может отсутствовать в реплее Flashback
+        LaunchpadSoyuzBlockEntity clickBe = menu.getBlockEntity();
+        if (clickBe == null) return result;
+        var pos = clickBe.getBlockPos();
+
+        // Оригинальные клик-регионы: (79,52) cargo=true, (97,52) cargo=false, (88,97) launch (nur READY).
+        if (inRegion(mouseX, mouseY, 79, 52)) {
+            playClick();
+            ModPacketHandler.sendToServer(ModPacketHandler.LAUNCHPAD_SOYUZ_CONTROL,
+                    LaunchpadSoyuzControlPacket.setCargo(pos, true));
+        } else if (inRegion(mouseX, mouseY, 97, 52)) {
+            playClick();
+            ModPacketHandler.sendToServer(ModPacketHandler.LAUNCHPAD_SOYUZ_CONTROL,
+                    LaunchpadSoyuzControlPacket.setCargo(pos, false));
+        } else if (inRegion(mouseX, mouseY, 88, 97)
+                && menu.getStatus() == LaunchpadSoyuzBlockEntity.SoyuzStatus.READY) {
+            playClick();
+            ModPacketHandler.sendToServer(ModPacketHandler.LAUNCHPAD_SOYUZ_CONTROL,
+                    LaunchpadSoyuzControlPacket.launch(pos));
+        }
+
+        return result;
+    }
+
+    private boolean inRegion(double mouseX, double mouseY, int x, int y) {
+        return mouseX >= leftPos + x && mouseX < leftPos + x + 18
+                && mouseY >= topPos + y && mouseY < topPos + y + 18;
+    }
+
+    private void playClick() {
+        this.minecraft.getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 }

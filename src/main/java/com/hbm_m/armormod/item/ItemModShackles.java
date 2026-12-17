@@ -22,7 +22,12 @@ import net.minecraft.world.level.Level;
 public class ItemModShackles extends ItemArmorMod {
 
     public ItemModShackles() {
-        super(new Properties().stacksTo(1), ArmorModificationHelper.extra, false, false, true, false);
+        super(new Properties().durability(10000), ArmorModificationHelper.extra, false, false, true, false);
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return false;
     }
 
     @Override

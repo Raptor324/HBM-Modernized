@@ -242,8 +242,19 @@ public class XFactoryEnergy {
 
     public static BiConsumer<ItemStack, LambdaContext> LAMBDA_RECOIL_ENERGY = (stack, ctx) -> { };
 
+    private static Player getClientPlayer() {
+        if (dev.architectury.platform.Platform.getEnvironment() != dev.architectury.utils.Env.CLIENT) return null;
+        return ClientHolder.clientPlayer();
+    }
+
+    private static final class ClientHolder {
+        static Player clientPlayer() {
+            return com.hbm_m.client.weapon.GunClientHooks.clientPlayer();
+        }
+    }
+
     @SuppressWarnings("incomplete-switch") public static BiFunction<ItemStack, GunAnimation, BusAnimation> LAMBDA_TESLA_ANIMS = (stack, type) -> {
-        Player me = com.hbm_m.client.weapon.GunClientHooks.clientPlayer();
+        Player me = getClientPlayer();
         int amount = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, me != null ? me.getInventory() : null);
         switch (type) {
             case EQUIP: return new BusAnimation()

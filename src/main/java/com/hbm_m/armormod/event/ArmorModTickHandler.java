@@ -36,7 +36,7 @@ public class ArmorModTickHandler {
     }
 
     private static void tickArmorMods(LivingEntity entity) {
-        if (entity.level().isClientSide) return;
+        boolean isServer = !entity.level().isClientSide;
 
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack armor = entity.getItemBySlot(slot);
@@ -46,7 +46,9 @@ public class ArmorModTickHandler {
                 if (mod != null && !mod.isEmpty() && mod.getItem() instanceof ItemArmorMod armorMod) {
                     armorMod.modUpdate(entity, armor);
                     // Original ModEventHandler.onLivingUpdate: Mods tragen ihre eigenen Hazards.
-                    com.hbm_m.hazard.HazardSystem.applyHazards(mod, entity);
+                    if (isServer) {
+                        com.hbm_m.hazard.HazardSystem.applyHazards(mod, entity);
+                    }
                 }
             }
         }

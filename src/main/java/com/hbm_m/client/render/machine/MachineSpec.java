@@ -1255,6 +1255,29 @@ public final class MachineSpec<T extends BlockEntity> {
         return dynamicKey == null ? NULL_DYN_KEY : dynamicKey;
     }
 
+    /** Part name -> static culling sweep (min deltas, max deltas) of a GPU-animated part; see PartEnqueueRequest#cullSweep. */
+    private volatile Map<String, float[]> cullSweeps = Map.of();
+    private volatile Map<String, Function<T, float[]>> dynamicCullSweeps = Map.of();
+
+    void setCullSweeps(Map<String, float[]> sweeps, Map<String, Function<T, float[]>> dynamicSweeps) {
+        this.cullSweeps = sweeps == null ? Map.of() : Map.copyOf(sweeps);
+        this.dynamicCullSweeps = dynamicSweeps == null ? Map.of() : Map.copyOf(dynamicSweeps);
+    }
+
+    @Nullable
+    public float[] cullSweep(String partName) {
+        return cullSweeps.get(partName);
+    }
+
+    @Nullable
+    public float[] cullSweep(String partName, T be) {
+        Function<T, float[]> fn = dynamicCullSweeps.get(partName);
+        if (fn != null) {
+            return fn.apply(be);
+        }
+        return cullSweeps.get(partName);
+    }
+
     private ConcurrentHashMap<String, MachinePartRenderer> dynMap(PartDef<T> part) {
         return dynPartRenderers.computeIfAbsent(part.name(), n -> new ConcurrentHashMap<>());
     }
@@ -1429,6 +1452,32 @@ public final class MachineSpec<T extends BlockEntity> {
             }
         }
         return null;
+    }
+
+    @Nullable BakedModel mergedStaticModel(PartDef<T> part, T be) {
+        String mpn = part.modelPartName();
+        if (part.dynamic() || mpn.indexOf(',') < 0 || be == null) {
+            return null;
+        }
+        try {
+            BakedModel rawModel = modelResolver != null ? modelResolver.apply(be) : null;
+            rawModel = com.hbm_m.client.render.AbstractPartBasedRenderer.unwrapFabricForwardingModels(rawModel);
+            if (!(rawModel instanceof com.hbm_m.client.model.AbstractMultipartBakedModel mp)) {
+                return null;
+            }
+            List<com.hbm_m.client.model.nmesh.NMeshPartBakedModel> nmeshes = new ArrayList<>();
+            for (String sub : mpn.split(",")) {
+                BakedModel subModel = mp.getPart(sub);
+                if (subModel == null) continue;
+                if (!(subModel instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nm)) {
+                    return null;
+                }
+                nmeshes.add(nm);
+            }
+            return com.hbm_m.client.model.nmesh.NMeshPartBakedModel.tryMerge(nmeshes);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     @Nullable List<net.minecraft.client.renderer.block.model.BakedQuad> mergedStaticQuads(PartDef<T> part, T be) {
@@ -1613,14 +1662,26 @@ public final class MachineSpec<T extends BlockEntity> {
         return partRendererLazy(-1, part, partModel, be, dynamicKey);
     }
 
+    private void ensureRendererBuilt(MachinePartRenderer renderer, PartDef<T> part,
+                                     @Nullable BakedModel partModel, T be) {
+        if (part.dynamic()) {
+            renderer.ensureBuilt(partModel, dynamicQuads(part, be));
+            return;
+        }
+        BakedModel mergedModel = mergedStaticModel(part, be);
+        if (mergedModel != null) {
+            renderer.ensureBuilt(mergedModel, null);
+            return;
+        }
+        renderer.ensureBuilt(partModel, mergedStaticQuads(part, be));
+    }
+
     MachinePartRenderer partRendererLazy(int partIdx, PartDef<T> part, @Nullable BakedModel partModel,
                                          T be, @Nullable String dynamicKey) {
         MachinePartRenderer existing = findExistingRenderer(partIdx, part, dynamicKey);
         if (existing != null) {
             if (!existing.isAttempted()) {
-                List<net.minecraft.client.renderer.block.model.BakedQuad> quads =
-                        part.dynamic() ? dynamicQuads(part, be) : mergedStaticQuads(part, be);
-                existing.ensureBuilt(partModel, quads);
+                ensureRendererBuilt(existing, part, partModel, be);
             }
             return existing;
         }
@@ -1634,9 +1695,7 @@ public final class MachineSpec<T extends BlockEntity> {
                 staticRendererMemo.put(part, raced);
             }
             if (!raced.isAttempted()) {
-                List<net.minecraft.client.renderer.block.model.BakedQuad> quads =
-                        part.dynamic() ? dynamicQuads(part, be) : mergedStaticQuads(part, be);
-                raced.ensureBuilt(partModel, quads);
+                ensureRendererBuilt(raced, part, partModel, be);
             }
             return raced;
         }
@@ -1645,9 +1704,7 @@ public final class MachineSpec<T extends BlockEntity> {
             staticRenderers[partIdx] = created;
             staticRendererMemo.put(part, created);
         }
-        List<net.minecraft.client.renderer.block.model.BakedQuad> quads =
-                part.dynamic() ? dynamicQuads(part, be) : mergedStaticQuads(part, be);
-        created.ensureBuilt(partModel, quads);
+        ensureRendererBuilt(created, part, partModel, be);
         return created;
     }
 

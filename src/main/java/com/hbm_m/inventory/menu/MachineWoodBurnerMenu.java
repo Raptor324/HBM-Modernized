@@ -121,19 +121,19 @@ public class MachineWoodBurnerMenu extends AbstractContainerMenu {
             } else {
 
                 if (isChargeableItem(slotStack)) {
-                    if (!this.moveItemStackTo(slotStack, SLOT_BATTERY, SLOT_BATTERY + 1, false)) {
+                    if (!this.moveItemStackTo(slotStack, 5, 6, false)) {
                         return ItemStack.EMPTY;
                     }
                 } else if (slotStack.getItem() instanceof IItemFluidIdentifier) {
-                    if (!this.moveItemStackTo(slotStack, SLOT_FLUID_ID, SLOT_FLUID_ID + 1, false)) {
+                    if (!this.moveItemStackTo(slotStack, 2, 3, false)) {
                         return ItemStack.EMPTY;
                     }
                 } else if (ModuleBurnTime.getBaseBurnTime(slotStack) > 0) {
-                    if (!this.moveItemStackTo(slotStack, SLOT_FUEL, SLOT_FUEL + 1, false)) {
+                    if (!this.moveItemStackTo(slotStack, 0, 1, false)) {
                         return ItemStack.EMPTY;
                     }
                 } else {
-                    if (!this.moveItemStackTo(slotStack, SLOT_FLUID_IN, SLOT_FLUID_IN + 1, false)) {
+                    if (!this.moveItemStackTo(slotStack, 3, 4, false)) {
                         return ItemStack.EMPTY;
                     }
                 }

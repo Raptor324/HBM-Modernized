@@ -353,7 +353,10 @@
   "block.transition_seal_open": {
     "subtitle": "sounds.hbm_m.subtitle.transition_seal_open",
     "sounds": [
-      "hbm_m:block/door/transition_seal_open"
+      {
+        "name": "hbm_m:block/door/transition_seal_open",
+        "stream": true
+      }
     ]
   },
   "block.vault_scrape": {
@@ -3605,7 +3608,7 @@
     "category": "record",
     "sounds": [
       {
-        "name": "hbm_m:music/recordglass",
+        "name": "hbm_m:music/record_glass",
         "stream": true
       }
     ]
@@ -3687,6 +3690,12 @@
     "category": "player",
     "sounds": [
       "hbm_m:weapon/reload/tubefwoomp"
+    ]
+  },
+  "bomb.freaky_alien": {
+    "category": "blocks",
+    "sounds": [
+      "hbm_m:bomb/freaky_theme"
     ]
   }
 }

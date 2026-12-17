@@ -165,8 +165,6 @@ public class ModMenuTypes {
             MENUS.register("supercomputer_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.MachineSuperComputerMenu::new));
     public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.LaunchpadLambdaMenu>> LAUNCHPAD_LAMBDA_MENU =
             MENUS.register("launchpad_lambda_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.LaunchpadLambdaMenu::new));
-    public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.LaunchpadSoyuzMenu>> LAUNCHPAD_SOYUZ_MENU =
-            MENUS.register("launchpad_soyuz_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.LaunchpadSoyuzMenu::new));
     public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.MachineTapeDriveMenu>> TAPE_DRIVE_MENU =
             MENUS.register("tape_drive_menu", () -> MenuRegistry.ofExtended(com.hbm_m.inventory.menu.MachineTapeDriveMenu::new));
     public static final RegistrySupplier<MenuType<com.hbm_m.inventory.menu.MachineRockMillMenu>> ROCKMILL_MENU =
@@ -277,6 +275,10 @@ public class ModMenuTypes {
 
     public static final RegistrySupplier<MenuType<SoyuzLauncherMenu>> SOYUZ_LAUNCHER_MENU =
             MENUS.register("soyuz_launcher_menu", () -> MenuRegistry.ofExtended(SoyuzLauncherMenu::new));
+
+    /** Original ContainerLaunchpadSoyuz. */
+    public static final RegistrySupplier<MenuType<LaunchpadSoyuzMenu>> LAUNCHPAD_SOYUZ_MENU =
+            MENUS.register("launchpad_soyuz_menu", () -> MenuRegistry.ofExtended(LaunchpadSoyuzMenu::new));
 
     public static final RegistrySupplier<MenuType<MachineSatLinkerMenu>> MACHINE_SATLINKER_MENU =
             MENUS.register("machine_satlinker_menu", () -> MenuRegistry.ofExtended(MachineSatLinkerMenu::new));
@@ -439,9 +441,6 @@ public class ModMenuTypes {
 
     public static final RegistrySupplier<MenuType<MachineSilexMenu>> SILEX_MENU =
             MENUS.register("silex_menu", () -> MenuRegistry.ofExtended(MachineSilexMenu::new));
-
-    public static final RegistrySupplier<MenuType<MachineTurbineMenu>> TURBINE_MENU =
-            MENUS.register("turbine_menu", () -> MenuRegistry.ofExtended(MachineTurbineMenu::new));
 
     public static final RegistrySupplier<MenuType<MachineSteamTurbineMenu>> STEAM_TURBINE_MENU =
             MENUS.register("steam_turbine_menu", () -> MenuRegistry.ofExtended(MachineSteamTurbineMenu::new));

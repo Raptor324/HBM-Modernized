@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nucleus Render Engine — Схемы и документация</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --color-paper: #f3f4ed;
+      --color-paper-2: #e7eadc;
+      --color-ink: #1d241e;
+      --color-muted: #2d3b2e;
+      --color-soft: #3f5241;
+      --color-rule: rgba(29,36,30,0.14);
+      --color-rule-solid: #b3bda8;
+      --color-accent: #2d6a2e;
+      --color-accent-tint: rgba(45,106,46,0.09);
+      --color-link: #8a6800;
+      --color-link-tint: rgba(138,104,0,0.09);
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--color-ink);
+      background: var(--color-paper);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--color-rule-solid);
+      background: var(--color-paper-2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      justify-content: space-between;
+    }
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--color-soft);
+      font: 600 11px/1.4 var(--font-mono);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font: 400 28px/1.15 var(--font-serif);
+      color: var(--color-ink);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--color-rule-solid);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--color-paper);
+    }
+    .seg-btn {
+      padding: 9px 14px;
+      border: 0;
+      background: transparent;
+      color: var(--color-ink);
+      font: 600 13px/1 var(--font-sans);
+      cursor: pointer;
+    }
+    .seg-btn + .seg-btn { border-left: 1px solid var(--color-rule-solid); }
+    .seg-btn:hover { background: var(--color-accent-tint); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--color-accent);
+      color: var(--color-paper);
+    }
+
+    /* Diagrams View */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 276px 1fr;
+      min-height: 0;
+    }
+    .layout[hidden], .docs-view[hidden] { display: none !important; }
+    nav {
+      border-right: 1px solid var(--color-rule-solid);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--color-paper);
+    }
+    .nav-item {
+      text-align: left;
+      padding: 12px 14px;
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item:hover { border-color: var(--color-accent); }
+    .nav-item.active {
+      background: var(--color-accent-tint);
+      border-color: var(--color-accent);
+    }
+    .nav-num {
+      font: 600 10px/1 var(--font-mono);
+      color: var(--color-accent);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .nav-title {
+      font: 600 14px/1.3 var(--font-sans);
+      color: var(--color-ink);
+    }
+    .nav-desc {
+      font: 400 12px/1.4 var(--font-mono);
+      color: var(--color-muted);
+    }
+    .stage-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--color-paper);
+    }
+    .stage-bar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--color-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font: 600 13px/1.4 var(--font-mono);
+      color: var(--color-muted);
+    }
+    .stage-links { display: flex; gap: 16px; }
+    .stage-links a { color: var(--color-link); text-decoration: none; font-weight: 600; }
+    .stage-links a:hover { text-decoration: underline; }
+    iframe {
+      flex: 1;
+      width: 100%;
+      min-height: 700px;
+      border: 0;
+      background: var(--color-paper);
+    }
+
+    /* Formatted Docs View */
+    .docs-view {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      gap: 36px;
+    }
+    .docs-toc {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      padding: 16px;
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule-solid);
+      border-radius: 8px;
+    }
+    .docs-toc h3 {
+      margin: 0 0 12px;
+      font: 600 11px/1.4 var(--font-mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+    }
+    .docs-toc a {
+      display: block;
+      padding: 6px 0;
+      color: var(--color-ink);
+      text-decoration: none;
+      font: 500 13px/1.35 var(--font-sans);
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .docs-toc a:last-child { border-bottom: 0; }
+    .docs-toc a:hover { color: var(--color-accent); }
+
+    .docs-article { min-width: 0; max-width: 920px; }
+    .docs-article section {
+      margin-bottom: 44px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--color-rule-solid);
+    }
+    .docs-article h2 {
+      margin: 0 0 14px;
+      font: 400 28px/1.2 var(--font-serif);
+      color: var(--color-ink);
+    }
+    .docs-article h3 {
+      margin: 20px 0 8px;
+      font: 600 16px/1.3 var(--font-sans);
+      color: var(--color-accent);
+    }
+    .docs-article p, .docs-article li {
+      font: 400 15px/1.65 var(--font-sans);
+      color: var(--color-ink);
+    }
+    .docs-article ul, .docs-article ol { padding-left: 22px; margin: 10px 0; }
+    .docs-article li { margin-bottom: 6px; }
+    .docs-article code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--color-paper-2);
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--color-rule);
+    }
+    .term-link {
+      color: var(--color-link);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+      font-weight: 500;
+    }
+    .term-link:hover { color: var(--color-accent); }
+    .callout {
+      padding: 14px 18px;
+      background: var(--color-accent-tint);
+      border-left: 4px solid var(--color-accent);
+      border-radius: 4px;
+      margin: 16px 0;
+      font: 400 14px/1.55 var(--font-sans);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border: 1px solid var(--color-rule-solid);
+    }
+    th {
+      background: var(--color-paper-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-soft);
+    }
+    .doc-figure {
+      margin: 20px 0 8px;
+      padding: 14px;
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule-solid);
+      border-radius: 8px;
+    }
+    .doc-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid var(--color-rule);
+    }
+    .doc-figure-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .doc-figure-cap {
+      font: 500 12px/1.4 var(--font-mono);
+      color: var(--color-muted);
+    }
+    .open-diag-btn {
+      padding: 7px 12px;
+      border: 1px solid var(--color-accent);
+      border-radius: 4px;
+      background: var(--color-accent);
+      color: var(--color-paper);
+      font: 600 12px/1 var(--font-sans);
+      cursor: pointer;
+    }
+    .open-diag-btn:hover { opacity: .9; }
+
+    @media (max-width: 960px) {
+      .layout, .docs-view { grid-template-columns: 1fr; }
+      nav { border-right: 0; border-bottom: 1px solid var(--color-rule-solid); max-height: 280px; }
+      .docs-toc { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow" id="hub-eyebrow">HBM-Modernized · Рендер-движок Nucleus</p>
+      <h1 id="hub-title">Интерактивные схемы и документация</h1>
+    </div>
+    <div class="header-actions">
+      <div class="seg-group" role="group" aria-label="View mode">
+        <button type="button" class="seg-btn" id="mode-diagrams" aria-pressed="true">Схемы (9)</button>
+        <button type="button" class="seg-btn" id="mode-docs" aria-pressed="false">Документация</button>
+      </div>
+      <div class="seg-group" role="group" aria-label="Language">
+        <button type="button" class="seg-btn" id="btn-ru" aria-pressed="true">RU</button>
+        <button type="button" class="seg-btn" id="btn-en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Diagrams View -->
+  <div class="layout" id="view-diagrams">
+    <nav id="diagram-list" aria-label="Выбор схемы"></nav>
+    <main class="stage-main">
+      <div class="stage-bar">
+        <span id="stage-caption">01 · Общий конвейер рендеринга</span>
+        <div class="stage-links">
+          <a id="link-standalone" href="ru/01-full-pipeline-overview.html" target="_blank" rel="noopener">Открыть отдельно ↗</a>
+          <a id="link-png" href="png/ru/01-full-pipeline-overview.png" target="_blank" rel="noopener">Открыть PNG ↗</a>
+        </div>
+      </div>
+      <iframe id="diagram-frame" src="ru/01-full-pipeline-overview.html" title="Интерактивная схема Nucleus"></iframe>
+    </main>
+  </div>
+
+  <!-- Formatted Documentation View -->
+  <div class="docs-view" id="view-docs" hidden>
+    <aside class="docs-toc">
+      <h3 id="toc-title">Содержание</h3>
+      <div id="toc-links"></div>
+    </aside>
+    <article class="docs-article" id="docs-content"></article>
+  </div>
+
+  <script>
+    const UI = {
+      ru: {
+        eyebrow: 'HBM-Modernized · Рендер-движок Nucleus',
+        title: 'Интерактивные схемы и документация',
+        modeDiagrams: 'Схемы (9)',
+        modeDocs: 'Документация',
+        standalone: 'Открыть отдельно ↗',
+        png: 'Открыть PNG ↗',
+        tocTitle: 'Содержание',
+        openDiag: 'Открыть интерактивную схему →'
+      },
+      en: {
+        eyebrow: 'HBM-Modernized · Nucleus Render Engine',
+        title: 'Interactive Diagrams & Documentation',
+        modeDiagrams: 'Diagrams (9)',
+        modeDocs: 'Documentation',
+        standalone: 'Open standalone ↗',
+        png: 'Open PNG ↗',
+        tocTitle: 'Contents',
+        openDiag: 'Open interactive diagram →'
+      }
+    };
+
+    const DIAGRAMS = [
+      {
+        slug: '01-full-pipeline-overview',
+        num: '01',
+        ru: { title: 'Общий конвейер рендеринга', desc: 'Ассеты и DSL → RetainedGraph → Куллинг → MDI / Iris Bake / Tier 2' },
+        en: { title: 'End-to-End Render Pipeline', desc: 'Assets & DSL → RetainedGraph → Culling → MDI / Iris Bake / Tier 2' }
+      },
+      {
+        slug: '02-frame-lifecycle',
+        num: '02',
+        ru: { title: 'Жизненный цикл одного кадра', desc: 'Shadow → AFTER_ENTITIES → AFTER_BLOCK_ENTITIES → DH → AFTER_LEVEL' },
+        en: { title: 'Chronological Frame Lifecycle', desc: 'Shadow → AFTER_ENTITIES → AFTER_BLOCK_ENTITIES → DH → AFTER_LEVEL' }
+      },
+      {
+        slug: '03-asset-nmesh-atlas',
+        num: '03',
+        ru: { title: 'Ассеты: .obj → .nmesh v4 и Атлас', desc: 'Компилятор сборки, zero-quad загрузка, 28 B вершины и общий атлас' },
+        en: { title: '.obj → .nmesh v4 & MdiGeometryAtlas', desc: 'Build-time compiler, zero-quad loading, 28 B vertices & shared atlas' }
+      },
+      {
+        slug: '04-machineber-dsl-kinematics',
+        num: '04',
+        ru: { title: 'Обход диспетчера, MachineBer и суставы', desc: 'Fast-assert пропуск, GPU-суставы NucleusJointSpecs vs CPU PartAnimator' },
+        en: { title: 'Dispatcher Bypass, MachineBer & Joints', desc: 'Fast-assert frozen skip, NucleusJointSpecs GPU rigs vs CPU PartAnimator' }
+      },
+      {
+        slug: '05-retained-graph-lighting',
+        num: '05',
+        ru: { title: 'Retained Graph, сдвиг якоря и свет', desc: 'Битовый аллокатор, ребейз 256 блоков, 8-угловой +0.1 сэмплинг света' },
+        en: { title: 'Retained Graph, Anchor & Lighting', desc: 'Bitmap slots, 256-block origin rebasing, 8-corner +0.1 light probing' }
+      },
+      {
+        slug: '06-tiers-upload-mdi',
+        num: '06',
+        ru: { title: 'Уровни железа, 128 B diff и MDI', desc: 'HardwareTierManager, GpuSpanUploader, scatter/ring, RenderStateGuard' },
+        en: { title: 'Tiers, 128 B Span-Diff & MDI', desc: 'HardwareTierManager, GpuSpanUploader, scatter/ring, RenderStateGuard' }
+      },
+      {
+        slug: '07-culling-hiz',
+        num: '07',
+        ru: { title: 'Куллинг, пирамида Hi-Z и DH', desc: 'GpuCullCoverage, 2-проходный SPD Hi-Z, DH Reverse-Z, ballot 32/64' },
+        en: { title: 'Culling, Hi-Z Pyramid & DH Blit', desc: 'GpuCullCoverage, 2-stage SPD Hi-Z, DH Reverse-Z, 32/64-lane ballot' }
+      },
+      {
+        slug: '08-shaders-iris-compute-bake',
+        num: '08',
+        ru: { title: 'Шейдеры и Iris GPU Compute Bake', desc: 'block_lit_instanced vs bake_expand/cull 48 B вершины и PassPool MDIC' },
+        en: { title: 'Core Shaders & Iris Compute Bake', desc: 'block_lit_instanced vs bake_expand/cull 48 B verts & PassPool MDIC' }
+      },
+      {
+        slug: '09-weapons-debug-lifecycle',
+        num: '09',
+        ru: { title: 'Оружие, профилировщик и кэши', desc: 'WeaponKinematics, F3/Profiler/GpuTimerRing, 7-шаговый RenderCacheManager' },
+        en: { title: 'Weapons, Profiling & Cache Teardown', desc: 'WeaponKinematics, F3/Profiler/GpuTimerRing, RenderCacheManager 7-step' }
+      }
+    ];
+
+    const DOCS = {
+      ru: [
+        {
+          id: 'sec-1',
+          title: '1. Общая картина: зачем нужен Nucleus',
+          diag: 0,
+          html: `<p><strong>Аналогия «на пальцах»:</strong> представьте, что вам нужно 60 раз в секунду нарисовать завод из 500 вращающихся станков.</p>
+          <ul>
+            <li><strong>Обычный Minecraft (Immediate Mode)</strong> — как художник, который после каждого кадра выбрасывает чертёж. 60 раз в секунду CPU обходит все 500 станков, заново считает каждый треугольник, тащит их по шине (PCIe) на видеокарту и кричит <em>«Нарисуй этот!»</em> 500+ раз подряд. Видеокарта простаивает, а CPU закипает.</li>
+            <li><strong>Nucleus (Retained Mode + MDI)</strong> — как штамповочный завод. 3D-форма каждой детали загружается на GPU <strong>один раз</strong> в общий атлас. Каждый станок получает постоянный <strong>128-байтный «паспорт»</strong> в памяти видеокарты. Если станок не двигался, CPU его вообще не трогает (<strong>0 пересчётов и 0 загрузок</strong>).</li>
+          </ul>
+          <div class="callout"><strong>Мини-словарь терминов:</strong><br>
+          • <strong>Draw Call</strong> — одна команда от CPU к видеокарте «нарисуй эту кучу треугольников». Тысячи мелких команд в кадр душат процессор.<br>
+          • <strong>Instancing</strong> — загрузка 3D-формы 1 раз + список координат, где поставить её копии.<br>
+          • <strong>MDI (Multi-Draw Indirect)</strong> — видеокарта сама составляет итоговый список видимых деталей и рисует весь завод <strong>одной</strong> командой (<code>glMultiDrawElementsIndirect</code>).<br>
+          • <strong>Compute Bake</strong> — программа на GPU (<code>bake_expand.comp</code>) разворачивает 128-байтные паспорта в 48-байтные вершины Iris, чтобы шейдерпаки (Iris/Oculus) работали нативно.</div>`
+        },
+        {
+          id: 'sec-2',
+          title: '2. Анатомия одного кадра',
+          diag: 1,
+          html: `<p>Один кадр рендера — это строгая последовательность шагов. Если поменять их местами, картинка сломается:</p>
+          <ol>
+            <li><strong>Shadow Pass (только Iris/Oculus)</strong>: виртуальная камера солнца рисует тени от машин до того, как начнёт рисовать основная камера. <em>Если пропустить:</em> машины не отбрасывают тени или тени отстают на кадр.</li>
+            <li><strong><code>AFTER_ENTITIES</code> (Подготовка и сбор)</strong>: сразу после мобов, но <strong>до</strong> ванильного цикла BER, <code>FrameViewState</code> проверяет сдвиг якоря (256 блоков), сбрасываются очереди света и <code>NucleusDispatcherBypass.collectMain()</code> собирает машины по чанкам. <em>Если позже:</em> ваниль успеет нарисовать машины медленным способом.</li>
+            <li><strong><code>AFTER_BLOCK_ENTITIES</code> (Основной вывод)</strong>: сначала рисуются все <strong>твёрдые (opaque)</strong> машины (<code>NucleusGpuBaker</code> или <code>MdiBatchCoordinator</code>), затем строго после них — <strong>затухающие вдали (Phase 2)</strong>, и в конце ставится GPU-фенс (<code>PersistentUploadStaging.endFrame()</code>). <em>Если Phase 2 пустить раньше:</em> полупрозрачные части запишут глубину и «вырежут дыры» в твёрдых машинах. Без фенса CPU перезапишет буфер, который ещё читает GPU.</li>
+            <li><strong><code>AFTER_WEATHER</code> (Distant Horizons)</strong>: <code>RawDhDepthCopy</code> переносит глубину дальних гор DH в основной буфер. <em>Если пропустить:</em> далёкие ракеты будут рисоваться <strong>поверх</strong> гор вместо того, чтобы прятаться за ними.</li>
+            <li><strong><code>AFTER_LEVEL</code> (Финал)</strong>: сброс масок записи Iris (<code>ShaderBindResync</code>) и закрытие батча до рендера рук от первого лица и HUD.</li>
+          </ol>`
+        },
+        {
+          id: 'sec-3',
+          title: '3. Конвейер ассетов: .obj → .nmesh v4 → MdiGeometryAtlas',
+          diag: 2,
+          html: `<p><strong>Зачем нужен <code>.nmesh</code> v4:</strong> текстовый <code>.obj</code> — это как рецепт словами («возьми 1.250000 стакана...»), который игре приходится долго парсить при запуске. При сборке в Gradle <code>NucleusMeshCompiler.kt</code> заранее переводит <code>.obj/.mtl</code> в бинарный <code>.nmesh</code> v4: режет многоугольники на треугольники (<em>ear-clipping</em>, как нарезка пиццы) и сваривает дублирующиеся углы (<em>vertex welding</em>). Сырые <code>.obj/.mtl</code> в JAR не попадают.</p>
+          <p><strong>Zero-Quad загрузка:</strong> в рантайме <code>NMeshPartBakedModel</code> не создаёт тысячи Java-объектов <code>BakedQuad</code> (как «пакетики для каждой детальки Lego») — вершины идут прямо в GPU. При привязке (<code>bindBakedModels</code>) из иконок в инвентаре автоматически вырезается внешняя рамка <code>"Frame"</code>, чтобы иконка была чёткой. А <code>"smooth_shade": true</code> убирает «эффект диско-шара» (диагональные грани) на круглых трубах.</p>
+          <p><strong>Что такое «шаг 28 байт»:</strong> это одна строка в таблице вершин GPU, где лежат 4 поля для каждого 3D-угла:</p>
+          <table><thead><tr><th>Loc</th><th>Поле</th><th>Тип</th><th>Размер</th><th>Зачем нужно простыми словами</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td><code>Position</code></td><td><code>3 × GL_FLOAT</code></td><td>12 B</td><td>Координаты угла в 3D (X, Y, Z)</td></tr>
+            <tr><td>1</td><td><code>Normal</code></td><td><code>3 × GL_BYTE</code> + 1 B</td><td>4 B</td><td>Куда смотрит поверхность (для света и теней)</td></tr>
+            <tr><td>2</td><td><code>UV0</code></td><td><code>2 × GL_FLOAT</code></td><td>8 B</td><td>Координаты на 2D-текстуре (какой пиксель натянуть)</td></tr>
+            <tr><td>3</td><td><code>BoneId</code></td><td><code>1 × GL_INT</code></td><td>4 B</td><td>Номер анимированной кости/сустава (если есть)</td></tr>
+          </tbody></table>
+          <p><strong>Единый атлас (<code>MdiGeometryAtlas</code>):</strong> вместо 500 отдельных буферов (как 500 разных шкафов в библиотеке) все детали на Tier 1 (GL 4.3+) склеены в <strong>один общий GPU-буфер</strong>. На старых GL 3.2 (Tier 2) отдельные VBO создаются лениво как резерв.</p>`
+        },
+        {
+          id: 'sec-4',
+          title: '4. Декларативный DSL, MachineBer и кинематика',
+          diag: 3,
+          html: `<p><strong>Экспресс-автобус вместо стука в 5000 дверей:</strong> обычно Minecraft, Sodium и Embeddium обходят каждый станок по отдельности. Миксины Nucleus (<code>MixinBlockEntityRenderDispatcher</code>, <code>SodiumWorldRendererMixin</code>, <code>EmbeddiumWorldRendererMixin</code>, <code>CaffeineSodiumWorldRendererMixin</code>) отменяют этот поштучный обход, и <code>NucleusDispatcherBypass</code> собирает машины группами по чанкам (<code>ChunkBucket</code>).</p>
+          <p><strong>3-скоростная воронка <code>MachineRenderState</code>:</strong></p>
+          <ul>
+            <li><strong>Быстрая проверка (<code>tryFastAssertRender</code>)</strong> — <em>«Ничего не двигалось, штампуем OK за O(1)»</em>: 0 пересборок. Невидимые условные и далёкие анимированные детали помечаются <code>slot == -2</code> и проверяются вместе с <code>rends[i] != null</code> до обращения к рендереру.</li>
+            <li><strong>Патч параметров (<code>tryFastParametricRosterUpdate</code>)</strong> — <em>«Повернулась только шестерёнка»</em>: обновляет только 4 float в хвосте <code>AnimParams</code>.</li>
+            <li><strong>Полный сбор (<code>collectRender</code>)</strong> — пересобирает карточку через пул <code>ThreadLocal&lt;PartEnqueueRequest&gt;</code>.</li>
+          </ul>
+          <p><strong>Кинематика и Shadow Prebake Dedup:</strong> для вращения/поршней (цепочки ≤8 суставов) рецепт лежит в 1D-текстуре <code>NucleusJointSpecs</code> (<code>RGBA32F</code> юнит 4), а инстанс передаёт лишь 8 <code>HalfFloat</code>-углов — вершины двигает сам GPU. CPU <code>PartAnimator</code> / <code>DoorPartClipper</code> нужен только для обрезки створок дверей. В тенях Iris <code>IrisShadowBatchCollector</code> переиспользует данные основного прохода (<em>как ксерокопия списка посещаемости</em>): неактивные хуки больше не отменяют prebake, а fallback-сбор пропускает уже покрытые детали (исправлено дублирование <code>5000 → 10000</code>).</p>`
+        },
+        {
+          id: 'sec-5',
+          title: '5. Retained Scene Graph, сдвиг якоря и внешний свет',
+          diag: 4,
+          html: `<p><strong>Почтовый ящик мастерской (<code>RetainedInstanceGraph</code>):</strong> Minecraft грузит чанки в фоновых потоках, а OpenGL разрешает трогать GPU только главному рендер-потоку. Поэтому фоновые потоки бросают «заметки» в lock-free очередь <code>handoffQueue</code> (до 64 задач/кадр). А раз в <strong>128 кадров</strong> проходит «ночная уборка» — удаляет осиротевшие слоты-призраки (если блок исчез тихо через <code>/fill</code>).</p>
+          <p><strong>Парковка у самого входа (<code>InstanceSlotAllocator</code>):</strong> вместо того чтобы ставить новые машины в конец очереди (FIFO), аллокатор через <code>BitSet.nextClearBit(0)</code> всегда занимает <strong>ближайшее пустое место к началу</strong>, а <code>highWaterMark</code> сжимается при освобождении хвоста.</p>
+          <p><strong>Перенос линейки вместо завода (<code>FrameViewState</code>):</strong> на координатах <code>X = 50 000</code> точность <code>float32</code> падает, и модели начинают дрожать. Nucleus ставит локальный якорь (<code>anchorOrigin</code>) и при уходе камеры дальше <strong>256 блоков</strong> сдвигает позиции прямо в буфере (<code>pos -= delta</code>) без пересборки мешей. Время анимации разделено на <code>uAnimTicks</code> + <code>uPartialTick</code>.</p>
+          <p><strong>Выглядывание из стальной коробки (<code>LightSampleCache</code>):</strong> корпус машины непрозрачен, поэтому ванильный свет в центре блока равен 0. Nucleus зондирует <strong>+0.1 блока наружу</strong> от 8 углов AABB (с 5-шаговой релаксацией от стен), чтобы факелы честно освещали станки.</p>`
+        },
+        {
+          id: 'sec-6',
+          title: '6. Уровни железа, 128-байтная запись и MDI',
+          diag: 5,
+          html: `<p><strong>Автоматическая коробка передач (<code>HardwareTierManager</code>):</strong> при старте проверяет 6 возможностей OpenGL 4.3+. Если видеокарта старая, это macOS (лимит GL 4.1) или старая Intel iGPU — движок мягко переключается на пониженную передачу (<code>Tier 1 MDI</code> → <code>Tier 2 GL 3.2 Instanced</code> → <code>Per-BE VBO</code> → <code>Immediate</code>). При ошибке в рантайме <code>triggerRuntimeDegradation()</code> очищает стейт и без краша уводит сессию на Tier 2.</p>
+          <p><strong>Вычитка только правок (<code>GpuSpanUploader</code>):</strong> 64-битный <code>diffUpload()</code> сравнивает 128-байтный <a class="term-link" href="#sec-1">паспорт детали</a> с теневой копией на CPU по 2 слова за раз (0 байт, если статика). А быстрый путь <code>diffUploadAnimTailOnly()</code> при анимациях проверяет <strong>только последние 4 слова</strong> (<code>AnimParams</code>) — в 8 раз меньше сканирования. Дальше срабатывает каскад из 3 дорог: <code>upload_scatter.comp</code> (GL 4.3+, ≥16 спанов), 32 MiB кольцо <code>PersistentUploadStaging</code> (GL 4.4+) или прямой <code>glBufferSubData</code> (GL 3.2+).</p>
+          <p><strong>Мега-вызов + квитанция из химчистки (<code>MdiBatchCoordinator</code>):</strong> выдаёт деталям стабильные окна в <a class="term-link" href="#sec-3">общем атласе</a> и рисует всё одним <code>glMultiDrawElementsIndirect</code>. Статистика куллинга <code>mdiCull</code> читается раз в 250 мс через неблокирующий <code>GL32.glFenceSync</code> (без остановки GPU). <code>RenderStateGuard</code> и <code>GlVaoSafety</code> возвращают чистый стейт OpenGL через <code>RenderSystem</code>.</p>
+          <table><thead><tr><th>Loc</th><th>Имя</th><th>Float</th><th>Тип</th><th>Назначение простыми словами</th></tr></thead>
+          <tbody>
+            <tr><td>4</td><td><code>InstPos</code></td><td>0..2</td><td><code>3×GL_FLOAT</code></td><td>Позиция относительно <a class="term-link" href="#sec-5">якоря</a></td></tr>
+            <tr><td>5</td><td><code>InstRot</code></td><td>3..4</td><td><code>4×GL_SHORT</code></td><td>Поворот (упакованный <code>snorm16</code> кватернион)</td></tr>
+            <tr><td>6..7</td><td><code>InstBbox</code></td><td>5..11</td><td><code>7×GL_FLOAT</code></td><td>Плотный <code>objBbox</code> детали (+ динамический <code>cullSweep</code>) + режим затухания</td></tr>
+            <tr><td>8..11</td><td><code>InstLightC01..67</code></td><td>12..15</td><td><code>4×GL_UNSIGNED_BYTE</code></td><td>Свет в 8 углах (от <a class="term-link" href="#sec-5">LightSampleCache</a>)</td></tr>
+            <tr><td>12..15</td><td><code>UV/Color/Grad/Anim</code></td><td>16..31</td><td><code>16×GL_FLOAT</code></td><td>UV, оттенок+тепло, градиент, 8× fp16 <a class="term-link" href="#sec-4">суставов</a></td></tr>
+          </tbody></table>`
+        },
+        {
+          id: 'sec-7',
+          title: '7. Куллинг, пирамида Hi-Z и Distant Horizons',
+          diag: 6,
+          html: `<p><strong>Фейсконтроль на входе (<code>GpuCullCoverage</code>):</strong> на GL 4.3+ без Iris и теней видимость считает GPU; под внешними шейдерами с <code>NucleusGpuBaker</code> <code>MachineBer</code> также отключает CPU-фрустум и subpixel-отсечение, передавая их в <code>bake_cull.comp</code>. Иначе работает CPU-резерв (6 плоскостей <code>CpuFrustumCuller</code> + 100-шаговый луч DDA <code>OcclusionCullingHelper</code>).</p>
+          <p><strong>Пирамида глубин (<code>HiZDepthPyramid</code>):</strong> 2-проходный SPD-даунсэмпл использует точный <code>texelFetch</code>-цикл для NPOT-экранов и clamp краёв в <code>downsample_second.comp</code>, сохраняя самую дальнюю глубину (<code>max</code>) и небо (<code>1.0</code>). Для <strong>Distant Horizons</strong> (<code>RawDhDepthCopy</code>) в <code>AFTER_WEATHER</code> декодируется Reverse-Z (небо <code>&lt;= 0.5</code> отбрасывается).</p>
+          <p><strong>Два забора дальности под шейдерами:</strong> во всех тирах (<code>nucleus_cull.comp</code>, <code>bake_cull.comp</code>, <code>block_lit_instanced_iris.vsh</code>, Tier 3) теперь честно работают <code>modelStaticRenderDistance</code> и <code>modelUpdateDistance</code> (включая <code>0</code>) — далёкие детали не залипают.</p>
+          <p><strong>Голосование 32/64 рабочих (<code>nucleus_cull.comp</code>):</strong> поток находит свой батч бинарным поиском, проверяет дистанцию, фрустум, субпиксельный размер (<code>&lt;0.75/1.35 px</code>), проецирует AABB через <code>uClipMat</code> в Hi-Z (бюджет <code>&le; 48</code> текселей), а для высоких объектов при наклоне камеры делает <strong>2–4× вертикальный split-тест</strong>. Выжившие голосуют через <code>subgroupBallot</code>, и <strong>один капитан</strong> делает <code>atomicAdd</code>.</p>`
+        },
+        {
+          id: 'sec-8',
+          title: '8. Core-шейдеры, Iris/Oculus и GPU Compute Bake',
+          diag: 7,
+          html: `<p><strong>Почему шейдерпаки не понимают ванильный инстансинг:</strong> это как пытаться воткнуть кабель USB-C в проприетарный студийный пульт. Шейдерпаки Iris/Oculus (BSL, Photon, Complementary) ожидают стандартные <strong>48-байтные вершины Iris</strong> и ничего не знают о <a class="term-link" href="#sec-6">128-байтном паспорте</a> Nucleus.</p>
+          <p><strong>Инстансинг без инстансинга (<code>NucleusGpuBaker</code>):</strong> <code>BakeRecordDiffer</code> отбирает только изменившиеся машины, <code>bake_expand.comp</code> на самой видеокарте вычисляет <a class="term-link" href="#sec-4">GPU-суставы</a> и 64-костный скиннинг и штампует 48-байтные вершины прямо в VRAM. Затем <code>bake_cull.comp</code> отсекает невидимое (<a class="term-link" href="#sec-7">Hi-Z</a> / тени), и <code>PassPool</code> рисует всё <strong>одним</strong> <code>glMultiDrawElementsIndirectCount</code> нативным шейдером пака.</p>
+          <p><strong>Три пула и разгон 45 → 100+ FPS:</strong> раньше два прохода дрались за один буфер (<em>как два повара на одной разделочной доске</em>), вызывая <code>SHADOW_MAIN_COUNT_PINGPONG</code> и перезаливку ~19 ГБ/43 с. Разделение на <code>POOL_MAIN</code>, <code>POOL_SHADOW</code> и <code>POOL_SHADOW_SHARED</code> плюс рост <code>LRU_FRAME_LIMIT</code> с 24 до <strong>300 кадров</strong> убрали фризы. Статистика F3 (<code>avgVis</code>/<code>occlInst</code>) читается через неблокирующий <code>GL32.glFenceSync</code>. После отрисовки <code>presentMainBatch()</code> возвращает матрицы <code>RenderSystem</code> (<em>как вернуть штатив на уровень глаз</em>), чтобы не пропадали руки от первого лица, а при смене шейдерпака кэши поз сбрасываются (убран сдвиг <code>Base</code>/<code>Frame</code>).</p>`
+        },
+        {
+          id: 'sec-9',
+          title: '9. Оружие, Mini RenderDoc и 7-шаговый RenderCacheManager',
+          diag: 8,
+          html: `<p><strong>Почему оружие без MDI (<code>WeaponRenderRegistry</code>, <code>WeaponKinematics</code>):</strong> станки на базе — как парковка из 500 машин, а пушка в руках — как <strong>одна шарнирная кукла</strong> прямо перед камерой. Для 1–2 стволов проще и быстрее считать <code>PoseStack</code> на CPU и рисовать части через <code>WeaponPartVboRenderer</code> + <code>weapon_lit</code> (без 1-кадровой задержки куллинга).</p>
+          <p><strong>Набор диагноста:</strong> <code>F3</code> (<code>NucleusDebug</code>) — приборная панель; <code>/nucleus</code> (<code>NucleusDebugCullOverlay</code>) — 2D-оверлей AABB, <code>objMinZ</code>/<code>hizMaxZ</code>/<code>mip</code> и полные GPU-счётчики <code>debugPad0/1</code>; <code>Ctrl+F9</code> / <code>/nucleus profile</code> — <strong>Mini RenderDoc</strong> (<code>NucleusRenderProfiler</code>: <code>.jsonl</code> + <code>_summary.json</code>, <code>GpuTimerRing</code>, дифф <code>CONFIG_CHANGE</code> и 13 авто-классификаторов лагов); <code>F9</code> — снимок 1 кадра (<code>NucleusFrameCapture</code>). <em>Важно:</em> <code>glDebugOutput</code> помечен <code>REQUIRES_RESTART</code>, так как синхронные коллбэки драйвера сильно роняют FPS.</p>
+          <div class="callout"><strong>7 шагов <code>RenderCacheManager.invalidateAll()</code> (строго по порядку):</strong><br>
+          Память OpenGL (VBO, SSBO, текстуры, шейдеры) <strong>не чистится сборщиком мусора Java</strong> — она живёт до явного <code>glDelete*</code>. При <code>F3+T</code>, смене шейдерпака или выходе из мира каждый шаг выполняется на рендер-потоке в своём <code>try/catch</code>, чтобы сбой одного кэша не вызвал утечку остальных:<br>
+          <strong>1. Кадровое состояние</strong> (<code>InstancedRenderFrame.clear</code>) — останавливает текущие MDI-ссылки до удаления буферов.<br>
+          <strong>2. Общий атлас MDI</strong> (<code>MdiGeometryAtlas.resetForResourceLifecycle</code>) — сбрасывает сессии мега-буфера геометрии.<br>
+          <strong>3. Граф сцены</strong> (<code>RetainedInstanceGraph.clear</code>) — удаляет высокоуровневые хендлы машин.<br>
+          <strong>4. Кэши рендереров</strong> (<code>MachineRenderRegistry.clearAll</code>, <code>MachineDoorRenderer</code>) — освобождает инстансеры и DAE-кэши дверей.<br>
+          <strong>5. Зарегистрированные хуки</strong> (<code>HOOKS</code>) — чистит внешние модули и кастомные рендереры.<br>
+          <strong>6. Общие кэши движка</strong> (<code>MeshRenderCache</code>, <a class="term-link" href="#sec-5">LightSampleCache</a>, <code>OcclusionCullingHelper</code>, броня) — удаляет общие CPU/VBO-кэши.<br>
+          <strong>7. Низкоуровневый GL и Compute</strong> (<code>NucleusGpuBaker</code>, <code>PersistentUploadStaging</code>, <code>HiZDepthPyramid</code>, <code>NucleusGpuCuller</code>, шейдеры Iris/DH) — сносит фундамент OpenGL последним, когда сверху уже никто не ссылается на эти ресурсы.</div>`
+        }
+      ],
+      en: [
+        {
+          id: 'sec-1',
+          title: '1. Overview & Mental Model',
+          diag: 0,
+          html: `<p><strong>Simple Analogy:</strong> Imagine drawing a factory floor with 500 spinning machines 60 times every second.</p>
+          <ul>
+            <li><strong>Vanilla Minecraft (Immediate Mode)</strong> is like an artist who throws away the blueprint after every frame: 60 times a second, the CPU walks all 500 machines, recalculates triangles by hand, carries them across PCIe to the GPU, and yells <em>"Draw this!"</em> 500+ times.</li>
+            <li><strong>Nucleus (Retained Mode + MDI)</strong> is a stamping factory: each 3D part is uploaded <strong>once</strong> into a shared atlas, and each machine gets a permanent <strong>128-byte ID card</strong> on the GPU. Unchanged machines cost <strong>0 CPU rebuilds and 0 uploads</strong>.</li>
+          </ul>
+          <div class="callout"><strong>Plain-Language Glossary:</strong><br>
+          • <strong>Draw Call</strong> — one "hey GPU, draw this pile of triangles" command from the CPU.<br>
+          • <strong>Instancing</strong> — uploading a 3D shape once + a list of positions/rotations for copies.<br>
+          • <strong>MDI (Multi-Draw Indirect)</strong> — the GPU itself builds the final draw list and executes the entire factory in <strong>1</strong> CPU call (<code>glMultiDrawElementsIndirect</code>).<br>
+          • <strong>Compute Bake</strong> — a GPU compute shader (<code>bake_expand.comp</code>) expands 128 B ID cards into 48 B Iris vertices so shaderpacks work natively.</div>`
+        },
+        {
+          id: 'sec-2',
+          title: '2. Anatomy of a Single Frame',
+          diag: 1,
+          html: `<p>Each client frame follows a strict order. Reordering any step breaks visuals:</p>
+          <ol>
+            <li><strong>Shadow Pass (Iris/Oculus)</strong>: The sun's virtual camera draws machine shadows before the main camera. <em>If skipped:</em> machines cast no shadows.</li>
+            <li><strong><code>AFTER_ENTITIES</code> (Prep &amp; Gather)</strong>: Before vanilla's BER loop, <code>FrameViewState</code> checks 256-block anchor drift, light/handoff queues drain, and <code>NucleusDispatcherBypass.collectMain()</code> gathers visible machines. <em>If later:</em> vanilla would double-draw them slowly.</li>
+            <li><strong><code>AFTER_BLOCK_ENTITIES</code> (Main Present)</strong>: Draws <strong>solid (opaque)</strong> machines first (<code>NucleusGpuBaker</code> or <code>MdiBatchCoordinator</code>), then <strong>fading parts (Phase 2)</strong> strictly after, then inserts a GPU fence (<code>PersistentUploadStaging.endFrame()</code>). <em>If Phase 2 ran first:</em> translucent parts would punch depth holes in solid machines.</li>
+            <li><strong><code>AFTER_WEATHER</code> (Distant Horizons)</strong>: <code>RawDhDepthCopy</code> blits DH <code>DEPTH32F</code> into the active depth buffer so far missiles hide behind distant mountains.</li>
+            <li><strong><code>AFTER_LEVEL</code> (Cleanup)</strong>: Resets Iris depth/color masks (<code>ShaderBindResync</code>) and closes persistent batches before first-person hands and HUD.</li>
+          </ol>`
+        },
+        {
+          id: 'sec-3',
+          title: '3. Asset Pipeline: .obj → .nmesh v4 → MdiGeometryAtlas',
+          diag: 2,
+          html: `<p><strong>Why <code>.nmesh</code> v4:</strong> Raw <code>.obj</code> text files are like a recipe written in full sentences. At build time, <code>NucleusMeshCompiler.kt</code> pre-compiles <code>.obj/.mtl</code> into binary <code>.nmesh</code> v4—slicing polygons into triangles (<em>ear-clipping</em>) and merging duplicate corners (<em>vertex welding</em>). Raw <code>.obj/.mtl</code> never ship in the JAR.</p>
+          <p><strong>Zero-Quad Loading:</strong> <code>NMeshPartBakedModel</code> skips creating thousands of Java <code>BakedQuad</code> objects for world blocks. <code>bindBakedModels()</code> strips outer <code>"Frame"</code> parts from inventory icons, and <code>"smooth_shade": true</code> turns faceted "disco-ball" pipes into smooth metal.</p>
+          <table><thead><tr><th>Loc</th><th>Attribute</th><th>Type</th><th>Bytes</th><th>Plain-Language Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td><code>Position</code></td><td><code>3 × GL_FLOAT</code></td><td>12 B</td><td>Where this 3D corner sits (X, Y, Z)</td></tr>
+            <tr><td>1</td><td><code>Normal</code></td><td><code>3 × GL_BYTE</code> + 1 B</td><td>4 B</td><td>Which direction the surface faces (for lighting)</td></tr>
+            <tr><td>2</td><td><code>UV0</code></td><td><code>2 × GL_FLOAT</code></td><td>8 B</td><td>2D texture coordinates (which pixel to paint)</td></tr>
+            <tr><td>3</td><td><code>BoneId</code></td><td><code>1 × GL_INT</code></td><td>4 B</td><td>Which animated joint/bone moves this corner</td></tr>
+          </tbody></table>`
+        },
+        {
+          id: 'sec-4',
+          title: '4. Declarative DSL, MachineBer & Kinematics',
+          diag: 3,
+          html: `<p><strong>Express Tour Bus vs. Knocking on 5,000 Doors:</strong> Mixins (<code>MixinBlockEntityRenderDispatcher</code>, <code>SodiumWorldRendererMixin</code>, <code>EmbeddiumWorldRendererMixin</code>, <code>CaffeineSodiumWorldRendererMixin</code>) cancel slow per-machine BER loops once <code>NucleusDispatcherBypass.collectMain()</code> runs, grouping machines by <code>ChunkBucket</code>.</p>
+          <p><strong>3-Speed Funnel (<code>MachineRenderState</code>):</strong></p>
+          <ul>
+            <li><strong>Fast Assert (<code>tryFastAssertRender</code>)</strong> — <em>"Nothing moved, stamp OK in O(1)"</em>. Distant animated &amp; invisible conditional parts use <code>slot == -2</code> and are checked alongside <code>rends[i] != null</code> before dereferencing.</li>
+            <li><strong>Param Patch (<code>tryFastParametricRosterUpdate</code>)</strong> — <em>"Only a gear turned"</em>: overwrites only the 4-float <code>AnimParams</code> tail.</li>
+            <li><strong>Full Collect (<code>collectRender</code>)</strong> — rebuilds via <code>ThreadLocal&lt;PartEnqueueRequest&gt;</code>.</li>
+          </ul>
+          <p><strong>Kinematics &amp; Shadow Prebake Dedup:</strong> GPU joint recipes live in 1D <code>RGBA32F</code> texture <code>NucleusJointSpecs</code> (unit 4, ≤8-node chains) driven by 8 <code>HalfFloat</code> angles. CPU <code>PartAnimator</code> / <code>DoorPartClipper</code> handles clipped doors. Under Iris shadows, <code>IrisShadowBatchCollector</code> reuses main-pass prebakes (inactive hooks no longer cancel prebake, and fallback collection skips already-covered parts, fixing <code>5000 → 10000</code> duplication).</p>`
+        },
+        {
+          id: 'sec-5',
+          title: '5. Retained Scene Graph, Origin Rebasing & Exterior Lighting',
+          diag: 4,
+          html: `<p><strong>Mailroom Drop-Box (<code>RetainedInstanceGraph</code>):</strong> Background chunk threads drop notes into lock-free <code>handoffQueue</code> (64 tasks/frame) for the render thread. A <strong>128-frame ghost sweep</strong> cleans up orphaned slots.</p>
+          <p><strong>Front-Row Parking Lot (<code>InstanceSlotAllocator</code>):</strong> <code>BitSet.nextClearBit(0)</code> always fills the lowest free slot, shrinking <code>highWaterMark</code> when tail cars leave.</p>
+          <p><strong>Moving the Ruler, Not the Factory (<code>FrameViewState</code>):</strong> Past <strong>256 blocks</strong> of camera drift, native buffer positions shift in-place (<code>pos -= delta</code>) to eliminate <code>float32</code> far-world jitter without re-baking. <code>LightSampleCache</code> peeks <strong>+0.1 blocks outward</strong> from 8 AABB corners (with 5-step solid relaxation) so opaque casings never zero torch light.</p>`
+        },
+        {
+          id: 'sec-6',
+          title: '6. Hardware Tiers, 128-Byte Instance Record & MDI',
+          diag: 5,
+          html: `<p><strong>Automatic Gearbox (<code>HardwareTierManager</code>):</strong> Probes 6 GL 4.3+ features at startup; macOS (GL 4.1 cap) and legacy Intel iGPUs shift down smoothly (<code>Tier 1 MDI</code> → <code>Tier 2 GL 3.2</code> → <code>Per-BE VBO</code> → <code>Immediate</code>). Runtime faults trigger <code>triggerRuntimeDegradation()</code> with zero crash.</p>
+          <p><strong>Proofreading Only Changes (<code>GpuSpanUploader</code>):</strong> 64-bit <code>diffUpload()</code> compares the 128 B <a class="term-link" href="#sec-1">part card</a> against a CPU shadow 2 floats at a time, and <code>diffUploadAnimTailOnly()</code> checks <strong>only the last 4 <code>AnimParams</code> floats</strong> when only animations ticked. Spans flow via <code>upload_scatter.comp</code> (GL 4.3+, ≥16 spans), 32 MiB <code>PersistentUploadStaging</code> (GL 4.4+), or direct <code>glBufferSubData</code> (GL 3.2+).</p>
+          <p><strong>1 Mega-Draw + Dry-Cleaning Ticket (<code>MdiBatchCoordinator</code>):</strong> Assigns stable windows in the <a class="term-link" href="#sec-3">shared atlas</a> and fires one <code>glMultiDrawElementsIndirect</code>. <code>mdiCull</code> stats are read back every 250 ms via non-blocking <code>GL32.glFenceSync</code> (zero GPU stall). <code>RenderStateGuard</code> &amp; <code>GlVaoSafety</code> restore clean GL state via <code>RenderSystem</code>.</p>
+          <table><thead><tr><th>Loc</th><th>Name</th><th>Float Off</th><th>Type</th><th>Plain-Language Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>4</td><td><code>InstPos</code></td><td>0..2</td><td><code>3×GL_FLOAT</code></td><td>Position relative to <a class="term-link" href="#sec-5">anchor</a></td></tr>
+            <tr><td>5</td><td><code>InstRot</code></td><td>3..4</td><td><code>4×GL_SHORT</code></td><td>Rotation (packed <code>snorm16</code> quat)</td></tr>
+            <tr><td>6..7</td><td><code>InstBbox</code></td><td>5..11</td><td><code>7×GL_FLOAT</code></td><td>Tight per-part <code>objBbox</code> (+ dynamic <code>cullSweep</code>) + fade mode</td></tr>
+            <tr><td>8..11</td><td><code>InstLightC01..67</code></td><td>12..15</td><td><code>4×GL_UNSIGNED_BYTE</code></td><td>8-corner light (<a class="term-link" href="#sec-5">LightSampleCache</a>)</td></tr>
+            <tr><td>12..15</td><td><code>UV/Color/Grad/Anim</code></td><td>16..31</td><td><code>16×GL_FLOAT</code></td><td>UV, tint+heat, gradient, 8× fp16 <a class="term-link" href="#sec-4">joints</a></td></tr>
+          </tbody></table>`
+        },
+        {
+          id: 'sec-7',
+          title: '7. Culling, Hi-Z Depth Pyramid & Distant Horizons',
+          diag: 6,
+          html: `<p><strong>Bouncer Switch (<code>GpuCullCoverage</code>):</strong> On GL 4.3+ without Iris/shadows, GPU owns visibility; under external shaders with <code>NucleusGpuBaker</code>, <code>MachineBer</code> also skips CPU frustum/subpixel culling so <code>bake_cull.comp</code> owns it. Otherwise CPU runs 6-plane frustum (<code>CpuFrustumCuller</code>) + 100-step DDA ray-march (<code>OcclusionCullingHelper</code>).</p>
+          <p><strong>Sky-Aware <code>HiZDepthPyramid</code>:</strong> 2-stage SPD compute uses exact <code>texelFetch</code> NPOT loops and clamped <code>reduce_load_mip_0</code> coords while keeping farthest depth (<code>max</code>) and sky (<code>1.0</code>). For <strong>Distant Horizons</strong>, <code>RawDhDepthCopy</code> decodes Reverse-Z <code>DEPTH32F</code> and discards sky (<code>d &lt;= 0.5</code>).</p>
+          <p><strong>Per-Instance Distance Culling Under Shaders:</strong> Both <code>modelStaticRenderDistance</code> and <code>modelUpdateDistance</code> (including <code>0</code>) are enforced per-instance in <code>nucleus_cull.comp</code>, <code>bake_cull.comp</code>, <code>block_lit_instanced_iris.vsh</code>, and Tier 3.</p>
+          <p><strong>32/64-Lane Ballot Compaction (<code>nucleus_cull.comp</code>):</strong> Binary-searches command offsets, tests distance/frustum/subpixel, projects via <code>uClipMat</code> into Hi-Z (<code>&le; 48</code> texel budget) with a <strong>2–4× vertical split fallback</strong> for tall non-sky boxes, then 32/64 threads vote via <code>subgroupBallot</code> so <strong>one team captain</strong> runs <code>atomicAdd</code>.</p>`
+        },
+        {
+          id: 'sec-8',
+          title: '8. Core Shaders, Iris/Oculus Interop & GPU Compute Bake',
+          diag: 7,
+          html: `<p><strong>Why Shaderpacks Can't Use Vanilla Instancing:</strong> Like plugging USB-C into a proprietary studio mixer, Iris/Oculus packs expect standard <strong>48-byte Iris vertices</strong> and cannot read Nucleus's <a class="term-link" href="#sec-6">128-byte part card</a>.</p>
+          <p><strong>Instancing Without Instancing (<code>NucleusGpuBaker</code>):</strong> <code>BakeRecordDiffer</code> uploads only changed machines, <code>bake_expand.comp</code> evaluates <a class="term-link" href="#sec-4">GPU joints</a> and 64-bone skinning to stamp 48-byte Iris vertices into VRAM, <code>bake_cull.comp</code> runs <a class="term-link" href="#sec-7">Hi-Z</a>/shadow culling, and <code>PassPool</code> draws everything in <strong>one</strong> <code>glMultiDrawElementsIndirectCount</code> under the pack's native shader.</p>
+          <p><strong>3-Pool Split (45 → 100+ FPS):</strong> Splitting <code>POOL_MAIN</code>, <code>POOL_SHADOW</code>, and <code>POOL_SHADOW_SHARED</code> (plus raising <code>LRU_FRAME_LIMIT</code> from 24 to <strong>300 frames</strong>) eliminated <code>SHADOW_MAIN_COUNT_PINGPONG</code> (~19 GB / 43s VRAM thrashing). F3 stats (<code>avgVis</code>/<code>occlInst</code>) use non-blocking <code>GL32.glFenceSync</code>. <code>presentMainBatch()</code> restores <code>RenderSystem</code> matrices for first-person hands, and shaderpack switches reset pose/prebake caches.</p>`
+        },
+        {
+          id: 'sec-9',
+          title: '9. Weapon Pipeline, Mini RenderDoc & 7-Step RenderCacheManager',
+          diag: 8,
+          html: `<p><strong>Why Weapons Skip MDI (<code>WeaponRenderRegistry</code>, <code>WeaponKinematics</code>):</strong> Factory machines are a 500-car parking lot; a held gun is a single articulated puppet right in front of the camera. CPU <code>PoseStack</code> + <code>WeaponPartVboRenderer</code> + <code>weapon_lit</code> is simpler and avoids 1-frame culling lag.</p>
+          <p><strong>Diagnostic Toolkit:</strong> <code>F3</code> (<code>NucleusDebug</code>) live dashboard; <code>/nucleus</code> (<code>NucleusDebugCullOverlay</code>) 2D AABB overlay with <code>objMinZ</code>/<code>hizMaxZ</code>/<code>mip</code> &amp; uncapped <code>debugPad0/1</code> totals; <code>Ctrl+F9</code> / <code>/nucleus profile</code> <strong>Mini RenderDoc</strong> (<code>NucleusRenderProfiler</code> <code>.jsonl</code> + <code>_summary.json</code>, <code>GpuTimerRing</code>, <code>CONFIG_CHANGE</code> diffs, 13 lag spike classifiers); <code>F9</code> (<code>NucleusFrameCapture</code>). Note: <code>glDebugOutput</code> is marked <code>REQUIRES_RESTART</code> because synchronous GL callbacks tank FPS.</p>
+          <div class="callout"><strong>The 7-Step <code>RenderCacheManager.invalidateAll()</code> Teardown (Exact Order):</strong><br>
+          OpenGL VRAM is <strong>never garbage-collected</strong>; each step runs on the render thread inside its own <code>try/catch</code> so one failure never leaks the rest:<br>
+          <strong>1. Per-Frame States</strong> (<code>InstancedRenderFrame.clear</code>) — stops in-flight MDI references first.<br>
+          <strong>2. MDI GPU Atlas</strong> (<code>MdiGeometryAtlas.resetForResourceLifecycle</code>) — tears down shared geometry atlas sessions.<br>
+          <strong>3. Retained Scene Graph</strong> (<code>RetainedInstanceGraph.clear</code>) — drops high-level machine handles.<br>
+          <strong>4. Renderer Caches</strong> (<code>MachineRenderRegistry.clearAll</code>, <code>MachineDoorRenderer</code>) — releases per-machine instancers &amp; DAE door caches.<br>
+          <strong>5. Registered Hooks</strong> (<code>HOOKS</code>) — cleans external modules &amp; custom renderers.<br>
+          <strong>6. Shared Engine Caches</strong> (<code>MeshRenderCache</code>, <a class="term-link" href="#sec-5">LightSampleCache</a>, <code>OcclusionCullingHelper</code>, armor) — wipes shared CPU/VBO caches.<br>
+          <strong>7. Raw GPU-Compute &amp; Shaders</strong> (<code>NucleusGpuBaker</code>, <code>PersistentUploadStaging</code>, <code>HiZDepthPyramid</code>, <code>NucleusGpuCuller</code>, Iris/DH shaders) — destroys low-level GL foundation objects last.</div>`
+        }
+      ]
+    };
+
+    let lang = 'ru';
+    let mode = 'diagrams';
+    let current = 0;
+
+    const listEl = document.getElementById('diagram-list');
+    const frameEl = document.getElementById('diagram-frame');
+    const captionEl = document.getElementById('stage-caption');
+    const linkStandalone = document.getElementById('link-standalone');
+    const linkPng = document.getElementById('link-png');
+
+    const viewDiagrams = document.getElementById('view-diagrams');
+    const viewDocs = document.getElementById('view-docs');
+    const modeDiagBtn = document.getElementById('mode-diagrams');
+    const modeDocsBtn = document.getElementById('mode-docs');
+    const btnRu = document.getElementById('btn-ru');
+    const btnEn = document.getElementById('btn-en');
+
+    const tocLinks = document.getElementById('toc-links');
+    const docsContent = document.getElementById('docs-content');
+
+    function renderUiStrings() {
+      const u = UI[lang];
+      document.documentElement.lang = lang;
+      document.getElementById('hub-eyebrow').textContent = u.eyebrow;
+      document.getElementById('hub-title').textContent = u.title;
+      modeDiagBtn.textContent = u.modeDiagrams;
+      modeDocsBtn.textContent = u.modeDocs;
+      linkStandalone.textContent = u.standalone;
+      linkPng.textContent = u.png;
+      document.getElementById('toc-title').textContent = u.tocTitle;
+    }
+
+    function renderList() {
+      listEl.innerHTML = '';
+      DIAGRAMS.forEach((d, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nav-item' + (idx === current ? ' active' : '');
+        btn.innerHTML = `<span class="nav-num">${d.num}</span><span class="nav-title">${d[lang].title}</span><span class="nav-desc">${d[lang].desc}</span>`;
+        btn.addEventListener('click', () => selectDiagram(idx));
+        listEl.appendChild(btn);
+      });
+    }
+
+    function selectDiagram(idx) {
+      current = idx;
+      const d = DIAGRAMS[idx];
+      const htmlPath = `${lang}/${d.slug}.html`;
+      const pngPath = `png/${lang}/${d.slug}.png`;
+      frameEl.src = htmlPath;
+      captionEl.textContent = `${d.num} · ${d[lang].title}`;
+      linkStandalone.href = htmlPath;
+      linkPng.href = pngPath;
+      renderList();
+    }
+
+    function renderDocs() {
+      const sections = DOCS[lang];
+      tocLinks.innerHTML = sections.map(s => `<a href="#${s.id}">${s.title}</a>`).join('');
+      docsContent.innerHTML = sections.map(s => {
+        const d = DIAGRAMS[s.diag];
+        const pngPath = `png/${lang}/${d.slug}.png`;
+        return `<section id="${s.id}">
+          <h2>${s.title}</h2>
+          ${s.html}
+          <div class="doc-figure">
+            <img src="${pngPath}" alt="${d[lang].title}" loading="lazy">
+            <div class="doc-figure-bar">
+              <span class="doc-figure-cap">${d.num} · ${d[lang].title}</span>
+              <button type="button" class="open-diag-btn" data-open-diag="${s.diag}">${UI[lang].openDiag}</button>
+            </div>
+          </div>
+        </section>`;
+      }).join('');
+
+      docsContent.querySelectorAll('[data-open-diag]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.openDiag);
+          setMode('diagrams');
+          selectDiagram(idx);
+        });
+      });
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const isDiag = mode === 'diagrams';
+      viewDiagrams.hidden = !isDiag;
+      viewDocs.hidden = isDiag;
+      modeDiagBtn.setAttribute('aria-pressed', String(isDiag));
+      modeDocsBtn.setAttribute('aria-pressed', String(!isDiag));
+    }
+
+    function setLang(nextLang) {
+      lang = nextLang;
+      btnRu.setAttribute('aria-pressed', String(lang === 'ru'));
+      btnEn.setAttribute('aria-pressed', String(lang === 'en'));
+      renderUiStrings();
+      selectDiagram(current);
+      renderDocs();
+    }
+
+    modeDiagBtn.addEventListener('click', () => setMode('diagrams'));
+    modeDocsBtn.addEventListener('click', () => setMode('docs'));
+    btnRu.addEventListener('click', () => setLang('ru'));
+    btnEn.addEventListener('click', () => setLang('en'));
+
+    function openDocSection(secId) {
+      setMode('docs');
+      const el = document.getElementById(secId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'open-doc' && event.data.sec) {
+        openDocSection(event.data.sec);
+      }
+    });
+
+    const urlParams = new URLSearchParams(location.search);
+    const initLang = urlParams.get('lang') === 'en' ? 'en' : 'ru';
+    setLang(initLang);
+    if (location.hash && location.hash.startsWith('#docs:')) {
+      openDocSection(location.hash.slice('#docs:'.length));
+    } else {
+      setMode('diagrams');
+    }
+  </script>
+</body>
+</html>

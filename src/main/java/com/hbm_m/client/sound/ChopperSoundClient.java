@@ -40,7 +40,7 @@ public final class ChopperSoundClient {
 
     private static final Map<Entity, LoopSound> PLANE = new WeakHashMap<>();
 
-    /** Original {@code EntityC130}: AudioWrapper {@code entity.bomberLoop} (Lautstaerke 2, 250 Bloecke), solange es lebt. */
+    /** Original {@code EntityC130} / {@code EntityBomber}: AudioWrapper range 250 blocks, volume 2. */
     public static void tickPlane(com.hbm_m.entity.logic.EntityPlaneBase plane, String key) {
         if (plane.getSyncedHealth() <= 0) return;
         LoopSound sound = PLANE.get(plane);
@@ -51,8 +51,7 @@ public final class ChopperSoundClient {
 
         SoundEvent ev = HbmSoundsNT.get(key);
         if (ev == null) return;
-        sound = new LoopSound(ev, plane, e -> ((com.hbm_m.entity.logic.EntityPlaneBase) e).getSyncedHealth() <= 0);
-        sound.setVolume(2.0F);
+        sound = new LoopSound(ev, plane, e -> ((com.hbm_m.entity.logic.EntityPlaneBase) e).getSyncedHealth() <= 0, 2.0F, 250.0F);
         PLANE.put(plane, sound);
         Minecraft.getInstance().getSoundManager().play(sound);
     }
@@ -70,7 +69,7 @@ public final class ChopperSoundClient {
 
         SoundEvent ev = HbmSoundsNT.get(key);
         if (ev == null) return;
-        sound = new LoopSound(ev, entity, stopIf);
+        sound = new LoopSound(ev, entity, stopIf, 10.0F, 0.0F);
         map.put(entity, sound);
         Minecraft.getInstance().getSoundManager().play(sound);
     }
@@ -79,21 +78,28 @@ public final class ChopperSoundClient {
 
         private final Entity entity;
         private final Predicate<Entity> stopIf;
+        private final float baseVolume;
+        private final float customRange;
 
-        LoopSound(SoundEvent ev, Entity entity, Predicate<Entity> stopIf) {
+        LoopSound(SoundEvent ev, Entity entity, Predicate<Entity> stopIf, float baseVolume, float customRange) {
             super(ev, SoundSource.HOSTILE, SoundInstance.createUnseededRandom());
             this.entity = entity;
             this.stopIf = stopIf;
+            this.baseVolume = baseVolume;
+            this.customRange = customRange;
             this.looping = true;
             this.delay = 0;
-            this.volume = 10.0F;
+            this.volume = baseVolume;
             this.pitch = 1.0F;
             this.x = entity.getX();
             this.y = entity.getY();
             this.z = entity.getZ();
+            // Vanilla LINEAR attenuation hard-cuts at 16 * volume (32 blocks at volume=2),
+            // silencing high-flying planes (y+50). Custom distance rolloff matches 1.7.10 AudioWrapper.
+            if (customRange > 0.0F) {
+                this.attenuation = Attenuation.NONE;
+            }
         }
-
-        void setVolume(float v) { this.volume = v; }
 
         @Override
         public void tick() {
@@ -104,6 +110,15 @@ public final class ChopperSoundClient {
             this.x = entity.getX();
             this.y = entity.getY();
             this.z = entity.getZ();
+            if (customRange > 0.0F) {
+                Player player = Minecraft.getInstance().player;
+                if (player == null) {
+                    this.volume = 0.0F;
+                } else {
+                    float dist = (float) Math.sqrt(player.distanceToSqr(entity));
+                    this.volume = dist >= customRange ? 0.0F : baseVolume * (1.0F - dist / customRange);
+                }
+            }
         }
     }
 }

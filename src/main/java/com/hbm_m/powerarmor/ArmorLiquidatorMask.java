@@ -34,18 +34,37 @@ public class ArmorLiquidatorMask extends ArmorLiquidator implements IGasMask {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown()) {
             ItemStack stack = player.getItemInHand(hand);
-            ItemStack filter = GasMaskUtil.takeFilter(stack);
-            if (!filter.isEmpty()) {
-                if (!level.isClientSide) {
+            if (!level.isClientSide) {
+                ItemStack filter = GasMaskUtil.takeFilter(stack);
+                if (!filter.isEmpty()) {
                     if (!player.getInventory().add(filter)) {
                         player.drop(filter, true);
                     }
+                    return InteractionResultHolder.sidedSuccess(stack, false);
                 }
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            } else if (com.hbm_m.item.gasmask.IGasMask.hasFilter(stack)) {
+                return InteractionResultHolder.sidedSuccess(stack, true);
             }
         }
         return super.use(level, player, hand);
     }
+
+    //? if < 1.21.1 {
+    @Override
+    public boolean canEquip(ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.world.entity.Entity entity) {
+        return super.canEquip(stack, slot, entity)
+                && (slot != net.minecraft.world.entity.EquipmentSlot.HEAD
+                    || !(entity instanceof net.minecraft.world.entity.LivingEntity living)
+                    || com.hbm_m.compat.curios.CuriosCompat.getFaceMask(living).isEmpty());
+    }
+    //?} else {
+    /*@Override
+    public boolean canEquip(ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.world.entity.LivingEntity entity) {
+        return super.canEquip(stack, slot, entity)
+                && (slot != net.minecraft.world.entity.EquipmentSlot.HEAD
+                    || com.hbm_m.compat.curios.CuriosCompat.getFaceMask(entity).isEmpty());
+    }
+    *///?}
 
     /** Original: nur der Masken-Tooltip, ohne FSB-Block. */
     @Override

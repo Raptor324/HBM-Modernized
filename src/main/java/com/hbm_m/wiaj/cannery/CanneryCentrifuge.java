@@ -117,7 +117,7 @@ public class CanneryCentrifuge extends CanneryBase {
 			scene0.add(new ActionWait(2));
 		}
 
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -15, -50, new Object[][] {{resolveKey("cannery.centrifuge.0")}}, 200)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -15, -50, new Object[][] {{resolveKey("cannery.centrifuge.0")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
@@ -125,7 +125,7 @@ public class CanneryCentrifuge extends CanneryBase {
 
 		WiajScene scene1 = new WiajScene(script);
 
-		scene1.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -15, 10, new Object[][] {{resolveKey("cannery.centrifuge.1")}}, 200)
+		scene1.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -15, 10, new Object[][] {{resolveKey("cannery.centrifuge.1")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 
 		scene1.add(new ActionWait(60));
@@ -133,7 +133,7 @@ public class CanneryCentrifuge extends CanneryBase {
 
 		scene1.add(new ActionSetZoom(4, 20));
 
-		scene1.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, 0, 40, new Object[][] {{resolveKey("cannery.centrifuge.2")}}, 150)
+		scene1.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 40, new Object[][] {{resolveKey("cannery.centrifuge.2")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
 
 		scene1.add(new ActionWait(60));
@@ -145,14 +145,14 @@ public class CanneryCentrifuge extends CanneryBase {
 		scene1.add(new ActionCreateActor(1, new ActorTileEntity(new ActorGasCent(), c2).smoothPlace()));
 		scene1.add(new ActionWait(10));
 
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, 0, new Object[][] {{resolveKey("cannery.centrifuge.3")}}, 200)
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 0, new Object[][] {{resolveKey("cannery.centrifuge.3")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 
 		scene1.add(new ActionWait(100));
 		scene1.add(new ActionRemoveActor(2));
 		scene1.add(new ActionSetZoom(-2, 20));
 
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, 0, new Object[][] {{resolveKey("cannery.centrifuge.4")}}, 200)
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 0, new Object[][] {{resolveKey("cannery.centrifuge.4")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 
 		scene1.add(new ActionWait(60));
@@ -165,7 +165,7 @@ public class CanneryCentrifuge extends CanneryBase {
 		scene1.add(new ActionCreateActor(3, new ActorTileEntity(new ActorGasCent(), c4).smoothPlace()));
 		scene1.add(new ActionWait(10));
 
-		scene1.add(new ActionCreateActor(4, new ActorFancyPanel(Minecraft.getInstance().font, 0, 0, new Object[][] {{resolveKey("cannery.centrifuge.5")}}, 200)
+		scene1.add(new ActionCreateActor(4, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, 0, new Object[][] {{resolveKey("cannery.centrifuge.5")}}, 200)
 				.setColors(colorCopper).setOrientation(Orientation.CENTER)));
 
 		scene1.add(new ActionWait(60));
@@ -173,10 +173,10 @@ public class CanneryCentrifuge extends CanneryBase {
 
 		// The original 1.7.10 nugget_u238 / nugget_u235 items map to the material system's
 		// nugget_u238 / nugget_u235 (same ids, registered from ModMaterials.URANIUM238/235).
-		scene1.add(new ActionCreateActor(4, new ActorFancyPanel(Minecraft.getInstance().font, 28, -30, new Object[][] {{new ItemStack(ModItems.UPGRADE_GC_SPEED.get())}}, 0)
+		scene1.add(new ActionCreateActor(4, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 28, -30, new Object[][] {{new ItemStack(ModItems.UPGRADE_GC_SPEED.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
-		scene1.add(new ActionCreateActor(5, new ActorFancyPanel(Minecraft.getInstance().font, 45, 35, new Object[][] {{" = ",
+		scene1.add(new ActionCreateActor(5, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 45, 35, new Object[][] {{" = ",
 				ModMaterialItems.stack(ModMaterials.URANIUM238, MaterialShape.NUGGET, 11),
 				ModMaterialItems.stack(ModMaterials.URANIUM235, MaterialShape.NUGGET, 1)}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.LEFT)));
@@ -187,7 +187,7 @@ public class CanneryCentrifuge extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/** A fluid duct state with explicit connections and the matching render shape. */
@@ -216,7 +216,13 @@ public class CanneryCentrifuge extends CanneryBase {
 	 * border, so its {@code BlockPos.asLong()} roster/cache keys can never collide with a
 	 * real machine.
 	 */
-	public static class ActorGasCent implements ITileActorRenderer {
+	public static class ActorGasCent implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.MACHINE_GASCENT.get().defaultBlockState();
+		}
+
 
 		/** Original rotation code (3:0°, 5:90°, 2:180°, 4:270°) → yaw in degrees; other codes drew unrotated. */
 		static final int[] YAW_MAP = {0, 0, 180, 0, 270, 90};

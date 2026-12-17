@@ -475,7 +475,10 @@ public final class BugfixEuropaGameTest {
     @GameTest(template = "empty15x7x15", batch = "bugfix_europa_soyuz", timeoutTicks = 200)
     public static void soyuzLauncherPlacesAndTicks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos floor = helper.absolutePos(new BlockPos(7, 0, 7));
+        // Die volle Struktur ragt bis zu 2 Bloecke ueber die 15x15-Flaeche hinaus; am Boden steht dort unter
+        // 1.21.1 der Testrahmen im Weg. Deshalb auf einem eigenen Block hoch ueber der Testflaeche setzen.
+        BlockPos floor = helper.absolutePos(new BlockPos(7, 12, 7));
+        level.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
         Player player = makePlayer(helper);
         ItemStack item = new ItemStack(ModItems.SOYUZ_LAUNCHER.get());
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
@@ -492,6 +495,7 @@ public final class BugfixEuropaGameTest {
         helper.runAfterDelay(60, () -> {
             check(level.getBlockEntity(c) instanceof com.hbm_m.blockentity.machines.SoyuzLauncherBlockEntity, "Launcher nach 60 Ticks weg");
             level.destroyBlock(c, false);
+            level.removeBlock(floor, false);
             helper.succeed();
         });
     }

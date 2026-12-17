@@ -94,12 +94,12 @@ public class CanneryFirebox extends CanneryBase {
 
 		scene0.add(new ActionWait(10));
 
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, 0, -10, new Object[][] {{resolveKey("cannery.firebox.0")}}, 150)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -10, new Object[][] {{resolveKey("cannery.firebox.0")}}, 150)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
 
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, 0, -10, new Object[][] {{resolveKey("cannery.firebox.1")}}, 250)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -10, new Object[][] {{resolveKey("cannery.firebox.1")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
@@ -110,19 +110,19 @@ public class CanneryFirebox extends CanneryBase {
 
 		scene0.add(new ActionUpdateActor(0, "isOn", true));
 
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -50, 40, new Object[][] {{new ItemStack(Items.COAL)}}, 0)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 40, new Object[][] {{new ItemStack(Items.COAL)}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene0.add(new ActionWait(10));
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -50, 40, new Object[][] {{new ItemStack(ModItems.COAL_COKE.get())}}, 0)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 40, new Object[][] {{new ItemStack(ModItems.COAL_COKE.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene0.add(new ActionWait(10));
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -50, 40, new Object[][] {{new ItemStack(ModItems.SOLID_FUEL.get())}}, 0)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 40, new Object[][] {{new ItemStack(ModItems.SOLID_FUEL.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene0.add(new ActionWait(10));
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -50, 40, new Object[][] {{new ItemStack(ModItems.ROCKET_FUEL.get())}}, 0)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 40, new Object[][] {{new ItemStack(ModItems.ROCKET_FUEL.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene0.add(new ActionWait(10));
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, -50, 40, new Object[][] {{new ItemStack(ModItems.SOLID_FUEL_BF.get())}}, 0)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), -50, 40, new Object[][] {{new ItemStack(ModItems.SOLID_FUEL_BF.get())}}, 0)
 				.setColors(colorCopper).setOrientation(Orientation.RIGHT)));
 		scene0.add(new ActionWait(10));
 		scene0.add(new ActionRemoveActor(1));
@@ -130,12 +130,12 @@ public class CanneryFirebox extends CanneryBase {
 		scene0.add(new ActionUpdateActor(0, "open", false));
 		scene0.add(new ActionWait(30));
 
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, 0, -10, new Object[][] {{resolveKey("cannery.firebox.2")}}, 250)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -10, new Object[][] {{resolveKey("cannery.firebox.2")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(80));
 
-		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(Minecraft.getInstance().font, 0, -10, new Object[][] {{resolveKey("cannery.firebox.3")}}, 250)
+		scene0.add(new ActionCreateActor(1, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -10, new Object[][] {{resolveKey("cannery.firebox.3")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 
 		scene0.add(new ActionWait(60));
@@ -154,7 +154,7 @@ public class CanneryFirebox extends CanneryBase {
 		scene1.add(new ActionUpdateActor(1, "speed", 0F));
 
 		scene1.add(new ActionWait(10));
-		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(Minecraft.getInstance().font, 0, -45, new Object[][] {{resolveKey("cannery.firebox.4")}}, 250)
+		scene1.add(new ActionCreateActor(2, new ActorFancyPanel(com.hbm_m.wiaj.actor.WiajFonts.font(), 0, -45, new Object[][] {{resolveKey("cannery.firebox.4")}}, 250)
 				.setColors(colorCopper).setOrientation(Orientation.BOTTOM)));
 		scene1.add(new ActionWait(60));
 		scene1.add(new ActionRemoveActor(2));
@@ -189,7 +189,7 @@ public class CanneryFirebox extends CanneryBase {
 
 	/** Original {@code I18nUtil.resolveKey}: resolves the key immediately for the panel lines. */
 	private static String resolveKey(String key) {
-		return net.minecraft.client.resources.language.I18n.get(key);
+		return net.minecraft.locale.Language.getInstance().getOrDefault(key);
 	}
 
 	/** A red cable state with explicit connections and the matching center visual (see {@code CannerySILEX#duct}). */
@@ -224,7 +224,13 @@ public class CanneryFirebox extends CanneryBase {
 	 * The fake BE lives at virtual coordinates offset far beyond the world border, so its
 	 * {@code BlockPos.asLong()} roster/cache keys can never collide with a real machine.
 	 */
-	public static class ActorFirebox implements ITileActorRenderer {
+	public static class ActorFirebox implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.FIREBOX.get().defaultBlockState();
+		}
+
 
 		/** X offset isolating the fake BE's pos-keyed Nucleus state (roster slots, caches) from real machines. */
 		static final int GUI_POS_OFFSET = 30_000_000;
@@ -312,7 +318,13 @@ public class CanneryFirebox extends CanneryBase {
 	 * (normal/steel) maps to two separate blocks in Modernized; this scene only uses the normal
 	 * {@code STIRLING} block ({@code getGeatMeta()} 0).
 	 */
-	public static class ActorStirling implements ITileActorRenderer {
+	public static class ActorStirling implements ITileActorRenderer, com.hbm_m.wiaj.actor.IWiajMachineInfo {
+		/** Layout verifier support: the machine's block, without touching the render state. */
+		@Override
+		public net.minecraft.world.level.block.state.BlockState machineState(net.minecraft.core.Direction facing) {
+			return ModBlocks.STIRLING.get().defaultBlockState();
+		}
+
 
 		private MachineStirlingBlockEntity stirling;
 		private int lastRotation = -1;

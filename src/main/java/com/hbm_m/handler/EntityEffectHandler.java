@@ -42,11 +42,12 @@ public final class EntityEffectHandler {
     }
 
     public static void onUpdate(LivingEntity entity) {
+        EntityEffectHandlerExtra.handleDashing(entity);
+        EntityEffectHandlerExtra.handlePlinking(entity);
+
         if (entity.level().isClientSide()) {
             // Original: die Kraterbiome zeigen dem eigenen Spieler "townaura"-Staub.
             if (entity instanceof Player player) EntityEffectHandlerExtra.clientTick(player);
-            EntityEffectHandlerExtra.handleDashing(entity);
-            EntityEffectHandlerExtra.handlePlinking(entity);
             if (entity instanceof Player player) EntityEffectHandlerExtra.handleFauxLadder(player);
             return;
         }

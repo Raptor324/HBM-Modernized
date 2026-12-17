@@ -100,6 +100,9 @@ public final class HbmNeoForgeEvents {
 
     @SubscribeEvent
     public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        // CE RBMKDials.createDials ran at FMLServerStartingEvent: dialSaveDials=false resets the
+        // RBMK dial gamerules to their defaults (RBMKGameRules.resetDialsOnWorldStart).
+        com.hbm_m.handler.rbmk.RBMKGameRules.resetDialsOnWorldStart(event.getServer());
         injectCustomMachineRecipes(event.getServer());
     }
 
@@ -149,6 +152,8 @@ public final class HbmNeoForgeEvents {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         if (ShadyUtil.is(player, ShadyUtil.Dr_Nostalgia, "Dr_Nostalgia")) {
+            if (!player.getInventory().hasAnyOf(Set.of(ModItems.HAT.get())))
+                player.getInventory().add(new ItemStack(ModItems.HAT.get()));
             if (!player.getInventory().hasAnyOf(Set.of(ModItems.BETA.get())))
                 player.getInventory().add(new ItemStack(ModItems.BETA.get()));
         }
@@ -337,17 +342,18 @@ public final class HbmNeoForgeEvents {
 
     // ---------------------------------------------------------------- Schaden
 
-    // Forge: LivingAttackEvent (onEntityAttacked, onEntityAttackedResistance), danach LivingHurtEvent
-    // (onEntityDamagedResistance, onEntityDamaged). NeoForge 21.1 fasst beide in LivingIncomingDamageEvent zusammen.
+    // Forge: LivingAttackEvent + LivingHurtEvent. NeoForge 21.1: LivingIncomingDamageEvent (pre-armor, cancelable).
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         onEntityAttacked(event);
         if (!event.isCanceled() && DamageResistanceHandler.onEntityAttacked(event.getEntity(), event.getSource(), event.getAmount()))
             event.setCanceled(true);
-        if (event.isCanceled()) return;
-
-        event.setAmount(DamageResistanceHandler.onEntityDamaged(event.getEntity(), event.getSource(), event.getAmount()));
-        onEntityDamaged(event);
+        if (!event.isCanceled()) {
+            onEntityDamaged(event);
+        }
+        if (!event.isCanceled()) {
+            event.setAmount(DamageResistanceHandler.onEntityDamaged(event.getEntity(), event.getSource(), event.getAmount()));
+        }
     }
 
     private static void onEntityAttacked(LivingIncomingDamageEvent event) {
@@ -597,9 +603,11 @@ public final class HbmNeoForgeEvents {
     private static void onPlayerTick(Player player, boolean start) {
         Level level = player.level();
 
-        ItemStack fsbPlate = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!fsbPlate.isEmpty() && fsbPlate.getItem() instanceof ModArmorFSB fsb)
-            fsb.handleTick(player);
+        if (!start) {
+            ItemStack fsbPlate = player.getItemBySlot(EquipmentSlot.CHEST);
+            if (!fsbPlate.isEmpty() && fsbPlate.getItem() instanceof ModArmorFSB fsb)
+                fsb.handleTick(player);
+        }
 
         if (start) {
             BlockPos pos = BlockPos.containing(player.getX(), player.getY() - 0.01, player.getZ());
@@ -691,7 +699,7 @@ public final class HbmNeoForgeEvents {
 
     @SubscribeEvent
     public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
-        if (!(event.getEntity() instanceof Player player)) return;
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) return;
         ItemStack stack = event.getItem();
 
         if (!stack.isEmpty() && ItemHooks.isEdible(stack) && StackNbt.has(stack)) {

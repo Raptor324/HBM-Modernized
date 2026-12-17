@@ -133,6 +133,17 @@ public class ArmorModificationHelper {
         onPoweredArmorModsChanged(armor);
     }
 
+    /** Lightweight NBT-only update for an already-installed mod (e.g. jetpack fuel tick) without rebuilding attributes/caps. */
+    public static void updateModStack(ItemStack armor, ItemStack mod) {
+        if (armor.isEmpty() || mod.isEmpty() || !(mod.getItem() instanceof ItemArmorMod modItem)) {
+            return;
+        }
+        CompoundTag modsTag = StackNbt.getCompound(armor, MOD_COMPOUND_KEY);
+        CompoundTag modTag = StackNbt.save(mod, new CompoundTag(), PlatformHooks.bestEffortProvider());
+        modsTag.put(MOD_SLOT_KEY_PREFIX + modItem.type, modTag);
+        StackNbt.put(armor, MOD_COMPOUND_KEY, modsTag);
+    }
+
     /**
      * Удаляет модификацию из указанного слота
      * @param armor Броня
@@ -403,12 +414,13 @@ public class ArmorModificationHelper {
         // empty. Writing the component below therefore replaced the piece's own armour with just the
         // mod modifiers, so installing any mod dropped the armour to 0. The 1.20.1 branch above
         // re-adds the defaults in exactly this case; this one never did.
+        ItemAttributeModifiers baseDefaults = armorItem.getDefaultAttributeModifiers(armorStack);
         if (current.modifiers().isEmpty()) {
-            current = armorItem.getDefaultAttributeModifiers(armorStack);
+            current = baseDefaults;
         }
         ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
         for (ItemAttributeModifiers.Entry entry : current.modifiers()) {
-            if (!isHbmModAttribute(entry)) {
+            if (!isHbmModAttribute(entry) || baseDefaults.modifiers().contains(entry)) {
                 builder.add(entry.attribute(), entry.modifier(), entry.slot());
             }
         }

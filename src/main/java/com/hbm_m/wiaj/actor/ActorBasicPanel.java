@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  * <p>
  * Port of {@code com.hbm.wiaj.actors.ActorBasicPanel} (1.7.10).
  */
-public class ActorBasicPanel implements ISpecialActor {
+public class ActorBasicPanel implements ISpecialActor, IWiajUiPanel {
 
 	int x;
 	int y;
@@ -33,8 +33,39 @@ public class ActorBasicPanel implements ISpecialActor {
 	}
 
 	@Override
+	public int[] computeScreenRect(int screenW, int screenH) {
+		net.minecraft.client.gui.Font font = WiajFonts.font();
+		int height = 0;
+		int longest = 0;
+		for (Object[] line : lines) {
+			int lw = 0;
+			boolean hasStack = false;
+			for (Object o : line) {
+				if (o instanceof String s) lw += font != null ? font.width(s) : s.length() * 6;
+				else { lw += 18; hasStack = true; }
+			}
+			height += hasStack ? 18 : 10;
+			if (lw > longest) longest = lw;
+		}
+		int minX = screenW / 2 + x + 12;
+		int minY = screenH / 2 + y - 12;
+		return new int[] { minX - 4, minY - 4, minX + longest + 4, minY + height + 4 };
+	}
+
+	@Override
+	public List<String> getRenderedStrings() {
+		List<String> out = new ArrayList<>();
+		for (Object[] line : lines) {
+			for (Object o : line) {
+				if (o instanceof String s) out.add(s);
+			}
+		}
+		return out;
+	}
+
+	@Override
 	public void drawForegroundComponent(GuiGraphics gui, int w, int h, int ticks, float interp) {
-		drawStackText(gui, lines, x, y, Minecraft.getInstance().font, w, h);
+		drawStackText(gui, lines, x, y, com.hbm_m.wiaj.actor.WiajFonts.font(), w, h);
 	}
 
 	@Override

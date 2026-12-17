@@ -61,6 +61,7 @@ public final class IrisShadowBatchCollector {
         public FloatBuffer data;
         public int count;
         public FloatBuffer prebakeDirectView = null;
+        public boolean seededFromPrebake = false;
         public long mutationEpoch = -1L;
 
         public FloatBuffer activeBuffer() {
@@ -186,6 +187,10 @@ public final class IrisShadowBatchCollector {
         return anchorSpaceShadowActive;
     }
 
+    public static int shadowAnchorX() { return shadowAnchorX; }
+    public static int shadowAnchorY() { return shadowAnchorY; }
+    public static int shadowAnchorZ() { return shadowAnchorZ; }
+
     public static void buildShadowModelView(Matrix4f outMv, float camX, float camY, float camZ) {
         if (anchorSpaceShadowActive && stashShadowMvValid) {
             outMv.set(stashShadowMv).translate(
@@ -227,8 +232,10 @@ public final class IrisShadowBatchCollector {
             e.prebakeDirectView = s.records;
             e.count = s.count;
             e.mutationEpoch = s.bakedMutationEpoch;
+            e.seededFromPrebake = true;
             noteShadowRecord();
             NucleusDebug.recordShadowRecord(s.count);
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowPrebakeDirectEntry();
         }
     }
 
@@ -347,6 +354,7 @@ public final class IrisShadowBatchCollector {
             e.data.position(floats);
             e.prebakeDirectView = null;
             e.mutationEpoch = -1L;
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowCopyOnAppendEntry();
         } else if ((e.count + 1) * FLOATS_PER_INSTANCE > e.data.capacity()) {
             FloatBuffer grown = MemoryUtil.memAllocFloat(e.data.capacity() * 2);
             e.data.flip();
@@ -377,6 +385,7 @@ public final class IrisShadowBatchCollector {
         writeRecordFloats(e, SCRATCH_POS, SCRATCH_ROT, bboxMin, SCRATCH_LIGHT_WORDS, uvRect, tint, grad);
         e.count++;
         com.hbm_m.client.render.NucleusDebug.recordShadowRecord(1);
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowFallbackAppended();
     }
 
     /**
@@ -735,6 +744,23 @@ public final class IrisShadowBatchCollector {
                 && s.anchorX == shadowAnchorX && s.anchorY == shadowAnchorY && s.anchorZ == shadowAnchorZ;
     }
 
+    /**
+     * Returns true iff anchor-space direct prebakes are active, the collector entry
+     * for {@code renderer} was seeded from prebake in this shadow pass, and the
+     * snapshot holds a fresh contiguous record run for {@code posKey}.
+     * <p>
+     * {@code e.seededFromPrebake} stays true even if a genuinely unprebaked machine
+     * later triggers copy-on-append on that entry, so already-prebaked positions are
+     * never duplicated when a machine falls back to its shadow BER.
+     */
+    public static boolean isCoveredByDirectPrebake(InstancedStaticPartRenderer renderer, long posKey) {
+        if (!anchorSpaceShadowActive || renderer == null) {
+            return false;
+        }
+        Entry e = BY_RENDERER.get(renderer);
+        return e != null && e.seededFromPrebake && hasFreshPrebake(renderer, posKey);
+    }
+
     /** Whether the shadow basis is calibrated for the CURRENT shadow pass (or anchor-space prebakes are active). */
     public static boolean prebakeCalibrated() {
         return anchorSpaceShadowActive || (prebakeCalibrated && prebakeCalibFrame == renderFrame);
@@ -949,6 +975,8 @@ public final class IrisShadowBatchCollector {
         }
         if (count < 0) {
             e.count = 0;
+            e.prebakeDirectView = null;
+            e.seededFromPrebake = false;
             ENTRIES.remove(e);
         } else {
             e.count = count;
@@ -999,8 +1027,10 @@ public final class IrisShadowBatchCollector {
                             stashCamX, stashCamY, stashCamZ);
                 }
                 if (baked) {
-                    NucleusDebug.recordDraw(1, totalInstances(), "GPU bake shadow flush");
-                    NucleusDebug.recordShadowFlush("GPU bake", ENTRIES.size(), totalInstances());
+                    int totalInst = totalInstances();
+                    NucleusDebug.recordDraw(1, totalInst, "GPU bake shadow flush");
+                    NucleusDebug.recordShadowFlush("GPU bake", ENTRIES.size(), totalInst);
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowFlushSummary("GPU bake", ENTRIES.size(), totalInst);
                     return;
                 }
                 NucleusDebug.recordShadowFlush("bake skipped", 0, 0);
@@ -1013,6 +1043,7 @@ public final class IrisShadowBatchCollector {
                         stashCamX, stashCamY, stashCamZ);
                 NucleusDebug.recordDraw(walk.drawCalls, walk.total, "Iris shadow instanced");
                 NucleusDebug.recordShadowFlush("instanced", walk.drawCalls, walk.total);
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowFlushSummary("instanced", ENTRIES.size(), walk.total);
             } else {
                 // Tier 3 Fallback: per-record drawCompanion via IrisRenderBatch
                 int calls = drawEntriesViaCompanionBatch(ENTRIES, shadowProj,
@@ -1021,8 +1052,10 @@ public final class IrisShadowBatchCollector {
                     disableBatching("shadow pack shader unavailable");
                     return;
                 }
-                NucleusDebug.recordDraw(calls, totalInstances(), "Iris shadow batch");
-                NucleusDebug.recordShadowFlush("companion", calls, totalInstances());
+                int totalInst = totalInstances();
+                NucleusDebug.recordDraw(calls, totalInst, "Iris shadow batch");
+                NucleusDebug.recordShadowFlush("companion", calls, totalInst);
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowFlushSummary("companion", ENTRIES.size(), totalInst);
             }
         } catch (Throwable t) {
             MainRegistry.LOGGER.error("[HBM-M] Iris shadow batch flush failed", t);
@@ -1068,6 +1101,11 @@ public final class IrisShadowBatchCollector {
     private static Tier2Walk drawEntriesInstanced(List<Entry> entries, ShaderInstance ours,
                                                   ShaderInstance packShadow, Matrix4f shadowProj,
                                                   float camX, float camY, float camZ) {
+        long profT0 = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording() ? System.nanoTime() : 0L;
+        if (profT0 != 0L) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER2_DRAW);
+        }
         Tier2Walk walk = new Tier2Walk();
         try (IrisPhaseGuard guard = IrisPhaseGuard.pushBlockEntities()) {
             for (int i = 0; i < entries.size(); i++) {
@@ -1086,6 +1124,12 @@ public final class IrisShadowBatchCollector {
             if (packShadow != null) {
                 GlStateManager._glUseProgram(packShadow.getId());
             }
+        } finally {
+            if (profT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER2_DRAW);
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowTier2Us((System.nanoTime() - profT0) / 1000L);
+            }
         }
         return walk;
     }
@@ -1098,6 +1142,11 @@ public final class IrisShadowBatchCollector {
      */
     private static int drawEntriesViaCompanionBatch(List<Entry> entries, Matrix4f shadowProj,
                                                     float camX, float camY, float camZ) {
+        long profT0 = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording() ? System.nanoTime() : 0L;
+        if (profT0 != 0L) {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.beginGpuScope(
+                    com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER3_DRAW);
+        }
         int drawCalls = 0;
         try (IrisRenderBatch batch = IrisRenderBatch.begin(true, shadowProj)) {
             if (batch == null) {
@@ -1106,6 +1155,11 @@ public final class IrisShadowBatchCollector {
             final Matrix4f recordPose = new Matrix4f();
             final Vector3f pos = new Vector3f();
             final Quaternionf rot = new Quaternionf();
+            final float staticMaxDistSq = RenderDistanceHelper.gpuStaticMaxDistSq();
+            final float animMaxDistSq = RenderDistanceHelper.gpuAnimMaxDistSq();
+            final float relCamX = camX - (float) shadowAnchorX;
+            final float relCamY = camY - (float) shadowAnchorY;
+            final float relCamZ = camZ - (float) shadowAnchorZ;
             for (int i = 0; i < entries.size(); i++) {
                 Entry e = entries.get(i);
                 if (e.count <= 0) {
@@ -1118,14 +1172,23 @@ public final class IrisShadowBatchCollector {
                 FloatBuffer buf = e.activeBuffer();
                 for (int r = 0; r < e.count; r++) {
                     int base = r * FLOATS_PER_INSTANCE;
+                    float fadeMode = buf.get(base + InstancedStaticPartRenderer.FADE_FLOAT_OFFSET);
                     if (anchorSpaceShadowActive && stashShadowMvValid) {
                         pos.set(buf.get(base + 0),
                                 buf.get(base + 1),
                                 buf.get(base + 2));
+                        if (RenderDistanceHelper.isCulledByDistance(
+                                pos.x - relCamX, pos.y - relCamY, pos.z - relCamZ,
+                                fadeMode, staticMaxDistSq, animMaxDistSq)) {
+                            continue;
+                        }
                         decodeRecordQuat(buf, base, rot);
                         buildShadowModelView(recordPose, camX, camY, camZ);
                         recordPose.translate(pos).rotate(rot);
                     } else {
+                        if (fadeMode < 0.0f) {
+                            continue;
+                        }
                         pos.set(buf.get(base + 0) - camX,
                                 buf.get(base + 1) - camY,
                                 buf.get(base + 2) - camZ);
@@ -1135,6 +1198,12 @@ public final class IrisShadowBatchCollector {
                     batch.drawCompanion(companion, recordPose, 0);
                     drawCalls++;
                 }
+            }
+        } finally {
+            if (profT0 != 0L) {
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
+                        com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER3_DRAW);
+                com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowTier3Us((System.nanoTime() - profT0) / 1000L);
             }
         }
         return drawCalls;
@@ -1197,6 +1266,7 @@ public final class IrisShadowBatchCollector {
         clearEntries();
         clearStash();
         NucleusDebug.recordShadowFlush("off", 0, 0);
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowFlushSummary("off", 0, 0);
         if (batchingEnabled) {
             batchingEnabled = false;
             disabledAtGeneration = IrisExtendedShaderAccess.getPipelineGeneration();
@@ -1231,6 +1301,7 @@ public final class IrisShadowBatchCollector {
             Entry e = ENTRIES.get(i);
             e.count = 0;
             e.prebakeDirectView = null;
+            e.seededFromPrebake = false;
             e.mutationEpoch = -1L;
             if (e.data != null) {
                 e.data.clear();

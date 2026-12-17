@@ -15,7 +15,7 @@ import com.hbm_m.interfaces.ILookOverlay;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -84,8 +84,8 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
     //?} else {
     /*public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext hbmTooltipCtx, List<Component> list, TooltipFlag flag) {
     *///?}
-        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
-            for (String s : I18n.get("item.hbm_m.conveyor_wand.desc").split("\\$")) {
+        if (com.hbm_m.util.StandardInfo.isShiftDown()) {
+            for (String s : Language.getInstance().getOrDefault("item.hbm_m.conveyor_wand.desc").split("\\$")) {
                 list.add(Component.literal(s).withStyle(ChatFormatting.YELLOW));
             }
             if (hasSnakesAndLadders(getType(stack))) {
@@ -167,6 +167,10 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
                         count += inventoryStack.getCount();
                     }
                 }
+                ItemStack offhand = player.getOffhandItem();
+                if (!offhand.isEmpty() && offhand.getItem() == this) {
+                    count += offhand.getCount();
+                }
             }
 
             nbt.putInt("count", count);
@@ -188,14 +192,18 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
                     int toRemove = construct(world, (p, s) -> world.setBlock(p, s, 3), type, player, start, sSide, pos, side, count);
 
                     if (!player.getAbilities().instabuild) {
+                        if (ctx.getHand() == net.minecraft.world.InteractionHand.OFF_HAND) {
+                            int removing = Math.min(toRemove, stack.getCount());
+                            stack.shrink(removing);
+                            toRemove -= removing;
+                        }
                         for (ItemStack inventoryStack : player.getInventory().items) {
+                            if (toRemove <= 0) break;
                             if (!inventoryStack.isEmpty() && inventoryStack.getItem() == this) {
                                 int removing = Math.min(toRemove, inventoryStack.getCount());
                                 inventoryStack.shrink(removing);
                                 toRemove -= removing;
                             }
-
-                            if (toRemove <= 0) break;
                         }
 
                         player.inventoryMenu.broadcastChanges();
@@ -222,7 +230,8 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
         if (!(entity instanceof Player player)) return;
 
         boolean isHeld = player.getMainHandItem() == stack || player.getOffhandItem() == stack;
-        if (!isHeld && StackNbt.has(stack)) {
+        boolean sameTypeHeld = player.getMainHandItem().getItem() == this || player.getOffhandItem().getItem() == this;
+        if (!isHeld && !sameTypeHeld && StackNbt.has(stack)) {
             StackNbt.set(stack, null);
             if (world.isClientSide) com.hbm_m.client.render.ConveyorWandPreview.clear();
         }

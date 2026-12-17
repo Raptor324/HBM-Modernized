@@ -106,7 +106,7 @@ public final class PressRecipeGenerator {
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.COPPER, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(Items.COPPER_INGOT)
+                .material(OreDictIngredients.oreTag("oredict/ingot/copper"))
                 .save(writer, "plate_copper");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.GOLD, MaterialShape.PLATE, 1))
@@ -169,7 +169,7 @@ public final class PressRecipeGenerator {
     private static void generateWires(Consumer<FinishedRecipe> writer) {
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.COPPER, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(Items.COPPER_INGOT)
+                .material(OreDictIngredients.oreTag("oredict/ingot/copper"))
                 .save(writer, "wire_copper");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.GOLD, MaterialShape.WIRE, 8))

@@ -62,6 +62,11 @@ public class OverlayGeiger {
         if (!hasGeigerCached || player == null || mc.options.hideGui) {
             return;
         }
+        if (com.hbm_m.powerarmor.ModArmorFSB.hasFSBArmor(player)
+                && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB fsb
+                && fsb.customGeiger) {
+            return;
+        }
 
         // GIT RenderScreenOverlay: иконки/текст — изменение накопленной дозы игрока за последнюю секунду (RAD/s).
         float environmentRad = lastPlayerRadSample - prevPlayerRadSample;

@@ -52,11 +52,7 @@ public final class ArmorRegistry {
         boolean has = own.contains(clazz);
 
         if (stack.getItem() instanceof IGasMask mask) {
-            // Чёрный список маски ветирует даже фильтр (например, mono не защищает от газов).
-            if (mask.getBlacklist().contains(clazz)) {
-                return false;
-            }
-            if (!has && IGasMask.hasFilter(stack)) {
+            if (!has && !mask.getBlacklist().contains(clazz) && IGasMask.hasFilter(stack)) {
                 Item filter = IGasMask.getFilterItem(IGasMask.getFilterId(stack));
                 if (filter != null && getProtection(filter).contains(clazz)) {
                     has = true;

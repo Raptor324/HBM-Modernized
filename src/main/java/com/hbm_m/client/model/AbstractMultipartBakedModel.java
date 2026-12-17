@@ -27,6 +27,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
 
     protected final Map<String, BakedModel> parts;
     protected final ItemTransforms transforms;
+    private final boolean ambientOcclusion;
     private TextureAtlasSprite cachedParticleIcon;
     /**
      * Спрайт "particle" из JSON модели (инжектируется загрузчиком семейства
@@ -45,11 +46,12 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
      * 1..6 = {@link Direction} ordinals.
      */
     @SuppressWarnings("unchecked")
-    private List<BakedQuad>[] sideQuadsCache;
+    private volatile List<BakedQuad>[] sideQuadsCache;
 
     protected AbstractMultipartBakedModel(Map<String, BakedModel> parts, ItemTransforms transforms) {
         this.parts = parts;
         this.transforms = transforms;
+        this.ambientOcclusion = parts.isEmpty() || parts.values().stream().allMatch(BakedModel::useAmbientOcclusion);
     }
 
     public BakedModel getPart(String name) {
@@ -380,7 +382,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
 
     @Override
     public boolean useAmbientOcclusion() {
-        return true;
+        return this.ambientOcclusion;
     }
 
     @Override
@@ -426,5 +428,6 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
 
     public void clearCaches() {
         cachedParticleIcon = null;
+        sideQuadsCache = null;
     }
 }

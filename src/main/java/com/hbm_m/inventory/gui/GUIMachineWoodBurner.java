@@ -27,9 +27,7 @@ import net.minecraft.world.inventory.Slot;
  * (46,37) 30×14 — смена режима твёрдое/жидкое ({@code receiveControl("switch")}),
  * оба с {@code gui.button.press}. Тултипы: энергия, бонусы топлива
  * ({@code burnModule.getDesc()} по пустому слоту топлива), бак (жидкий режим),
- * статус ON/OFF. Шкала горения рисуется как полный индикатор, пока {@code isBurning()}:
- * точное {@code burnTime}/{@code maxBurnTime} недоступны клиенту (приватные поля BE,
- * меню не синхронизирует ContainerData).
+ * статус ON/OFF, остаток времени горения.
  */
 public class GUIMachineWoodBurner extends GuiInfoScreen<MachineWoodBurnerMenu> {
 
@@ -65,10 +63,10 @@ public class GUIMachineWoodBurner extends GuiInfoScreen<MachineWoodBurnerMenu> {
         int p = maxPower > 0 ? (int) (burner.getEnergyStored() * 34 / maxPower) : 0;
         if (p > 0) guiGraphics.blit(TEXTURE, leftPos + 143, topPos + 52 - p, 176, 52 - p, 16, p);
 
-        // Оригинал: burnTime/maxBurnTime 4x52. Клиенту недоступны (см. класс-комментарий) —
-        // рисуем полный индикатор, пока топливо горит.
-        if (burner.isBurning() && !burner.liquidBurn) {
-            guiGraphics.blit(TEXTURE, leftPos + 17, topPos + 18, 192, 0, 4, 52);
+        int maxBurn = burner.getMaxBurnTime();
+        if (maxBurn > 0 && !burner.liquidBurn) {
+            int b = burner.getBurnTime() * 52 / maxBurn;
+            if (b > 0) guiGraphics.blit(TEXTURE, leftPos + 17, topPos + 70 - b, 192, 52 - b, 4, b);
         }
 
         if (burner.liquidBurn) {
@@ -107,6 +105,12 @@ public class GUIMachineWoodBurner extends GuiInfoScreen<MachineWoodBurnerMenu> {
         if (burner.liquidBurn) {
             burner.tank.renderTankInfo(guiGraphics, this.font, mouseX, mouseY,
                     this.leftPos + 80, this.topPos + 18, 16, 52);
+        }
+
+        if (!burner.liquidBurn && isMouseOver(mouseX, mouseY, 16, 17, 8, 54)) {
+            guiGraphics.renderTooltip(this.font,
+                    Component.literal((burner.getBurnTime() / 20) + "s"),
+                    mouseX, mouseY);
         }
 
         if (isMouseOver(mouseX, mouseY, 53, 17, 16, 15)) {

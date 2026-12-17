@@ -91,17 +91,32 @@ public final class GpuSpanUploader {
         int spanCount = 0;
         int runStart = -1;
         int runEnd = -1;
-        for (int i = 0; i < valid; i++) {
+        int validEven = valid & ~1;
+        for (int i = 0; i < validEven; i += 2) {
             long byteOff = (long) i * 4L;
-            boolean changed = MemoryUtil.memGetInt(srcBaseAddr + byteOff) != MemoryUtil.memGetInt(shdBaseAddr + byteOff);
+            boolean changed = MemoryUtil.memGetLong(srcBaseAddr + byteOff) != MemoryUtil.memGetLong(shdBaseAddr + byteOff);
             if (changed) {
                 if (runStart < 0) {
                     runStart = i;
                 }
-                runEnd = i + 1;
+                runEnd = i + 2;
             } else if (runStart >= 0 && (i - runEnd) >= COALESCE_GAP_FLOATS) {
                 spanCount = recordSpan(spanCount, runStart, runEnd - runStart);
                 runStart = -1;
+            }
+        }
+        if (validEven < valid) {
+            long byteOff = (long) validEven * 4L;
+            boolean changed = MemoryUtil.memGetInt(srcBaseAddr + byteOff) != MemoryUtil.memGetInt(shdBaseAddr + byteOff);
+            if (changed) {
+                if (runStart >= 0 && (validEven - runEnd) >= COALESCE_GAP_FLOATS) {
+                    spanCount = recordSpan(spanCount, runStart, runEnd - runStart);
+                    runStart = -1;
+                }
+                if (runStart < 0) {
+                    runStart = validEven;
+                }
+                runEnd = valid;
             }
         }
         if (runStart >= 0) {
@@ -114,6 +129,58 @@ public final class GpuSpanUploader {
             return;
         }
 
+        dispatchDiffSpans(src, srcFloatOffset, shadow, shadowFloatOffset, destFloatOffset, destVbo, spanCount);
+    }
+
+    /**
+     * Fast span-diff upload when only the 4-float {@code AnimParams} tail of each
+     * instance record may have changed since the last synced upload: scans only
+     * two 64-bit words per instance slot instead of the full 32-float record.
+     * Falls back to {@link #diffUpload} whenever the shadow does not fully cover
+     * the window or {@code floatCount} is not a whole multiple of {@code instanceStride}.
+     */
+    public static void diffUploadAnimTailOnly(FloatBuffer shadow, int shadowFloatOffset, int shadowValidFloats,
+                                              FloatBuffer src, int srcFloatOffset,
+                                              int destFloatOffset, int floatCount, int destVbo,
+                                              int instanceStride, int animFloatOffset) {
+        if (floatCount <= 0) {
+            return;
+        }
+        if (shadow == null
+                || shadowFloatOffset < 0
+                || shadow.capacity() < shadowFloatOffset + floatCount
+                || shadowValidFloats < floatCount
+                || instanceStride <= 0
+                || animFloatOffset < 0
+                || animFloatOffset + 4 > instanceStride
+                || (floatCount % instanceStride) != 0) {
+            diffUpload(shadow, shadowFloatOffset, shadowValidFloats,
+                    src, srcFloatOffset, destFloatOffset, floatCount, destVbo);
+            return;
+        }
+
+        long srcBaseAddr = MemoryUtil.memAddress0(src) + (long) srcFloatOffset * 4L;
+        long shdBaseAddr = MemoryUtil.memAddress0(shadow) + (long) shadowFloatOffset * 4L;
+        int instanceCount = floatCount / instanceStride;
+        int spanCount = 0;
+        for (int slot = 0; slot < instanceCount; slot++) {
+            int animBase = slot * instanceStride + animFloatOffset;
+            long byteOff = (long) animBase * 4L;
+            if (MemoryUtil.memGetLong(srcBaseAddr + byteOff) != MemoryUtil.memGetLong(shdBaseAddr + byteOff)
+                    || MemoryUtil.memGetLong(srcBaseAddr + byteOff + 8L) != MemoryUtil.memGetLong(shdBaseAddr + byteOff + 8L)) {
+                spanCount = recordSpan(spanCount, animBase, 4);
+            }
+        }
+        if (spanCount == 0) {
+            return;
+        }
+
+        dispatchDiffSpans(src, srcFloatOffset, shadow, shadowFloatOffset, destFloatOffset, destVbo, spanCount);
+    }
+
+    private static void dispatchDiffSpans(FloatBuffer src, int srcFloatOffset,
+                                          FloatBuffer shadow, int shadowFloatOffset,
+                                          int destFloatOffset, int destVbo, int spanCount) {
         PersistentUploadStaging staging = PersistentUploadStaging.getOrCreate();
         if (spanCount >= SCATTER_MIN_SPANS && staging != null
                 && tryScatterUpload(staging, src, srcFloatOffset, shadow, shadowFloatOffset,

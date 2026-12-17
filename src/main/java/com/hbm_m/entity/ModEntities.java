@@ -79,12 +79,16 @@ public class ModEntities {
             ENTITY_TYPES.register("airstrike",
                     () -> EntityType.Builder.<AirstrikeEntity>of(AirstrikeEntity::new, MobCategory.MISC)
                             .sized(2.0F, 1.0F)
+                            .clientTrackingRange(256)
+                            .updateInterval(1)
                             .build("airstrike")
             );
     public static final RegistrySupplier<EntityType<AirstrikeNukeEntity>> AIRSTRIKE_NUKE_ENTITY =
             ENTITY_TYPES.register("airstrikenuke",
                     () -> EntityType.Builder.<AirstrikeNukeEntity>of(AirstrikeNukeEntity::new, MobCategory.MISC)
                             .sized(2.0F, 1.0F)
+                            .clientTrackingRange(256)
+                            .updateInterval(1)
                             .build("airstrikenuke"));
 
     // Both heavy and agent used to be constructed with AIRSTRIKE_ENTITY: after a reload the game
@@ -93,12 +97,16 @@ public class ModEntities {
             ENTITY_TYPES.register("airstrikeheavy",
                     () -> EntityType.Builder.<AirstrikeHeavyEntity>of(AirstrikeHeavyEntity::new, MobCategory.MISC)
                             .sized(2.0F, 1.0F)
+                            .clientTrackingRange(256)
+                            .updateInterval(1)
                             .build("airstrikeheavy"));
 
     public static final RegistrySupplier<EntityType<AirstrikeAgentEntity>> AIRSTRIKE_AGENT_ENTITY =
             ENTITY_TYPES.register("airstrikeagent",
                     () -> EntityType.Builder.<AirstrikeAgentEntity>of(AirstrikeAgentEntity::new, MobCategory.MISC)
                             .sized(2.0F, 1.0F)
+                            .clientTrackingRange(256)
+                            .updateInterval(1)
                             .build("airstrikeagent"));
 
     public static final RegistrySupplier<EntityType<AirBombProjectileEntity>> AIRBOMB_PROJECTILE =
@@ -1113,6 +1121,22 @@ public class ModEntities {
                             .sized(0.25F, 0.25F).fireImmune()
                             .clientTrackingRange(64).updateInterval(1)
                             .build("chemthrower_splash"));
+
+    /** Joke: the giant freaky alien face over a freaky_alien_block custom nuke detonation (no 1.7.10 analog). */
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.effect.EntityFreakyAlienFace>> FREAKY_ALIEN_FACE =
+            ENTITY_TYPES.register("freaky_alien_face",
+                    () -> EntityType.Builder.<com.hbm_m.entity.effect.EntityFreakyAlienFace>of(com.hbm_m.entity.effect.EntityFreakyAlienFace::new, MobCategory.MISC)
+                            .sized(1.0F, 1.0F).fireImmune()
+                            .clientTrackingRange(128).updateInterval(10)
+                            .build("freaky_alien_face"));
+
+    /** Joke: UFO that flies in, fires a laser beam into the ground, and flies away. */
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.effect.EntityFreakyUfo>> FREAKY_UFO =
+            ENTITY_TYPES.register("freaky_ufo",
+                    () -> EntityType.Builder.<com.hbm_m.entity.effect.EntityFreakyUfo>of(com.hbm_m.entity.effect.EntityFreakyUfo::new, MobCategory.MISC)
+                            .sized(2.0F, 2.0F).fireImmune()
+                            .clientTrackingRange(128).updateInterval(1)
+                            .build("freaky_ufo"));
 
     /** 1:1 port of {@code EntityMaskMan}: 2x5 boss, 1000 HP. */
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.mob.EntityMaskMan>> MASKMAN =

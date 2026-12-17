@@ -102,6 +102,11 @@ public class EngineHandler {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            com.hbm_m.client.render.shader.HeadlampMobLayer.beginFrame();
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            com.hbm_m.client.render.shader.HeadlampMobLayer.endCapture();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             // Fabulous (useShaderTransparency): transparencyChain.process()
             // композитит weather/particle таргеты в main только ПОСЛЕ
@@ -123,6 +128,8 @@ public class EngineHandler {
         /*org.joml.Matrix4f vanillaMv = new org.joml.Matrix4f(event.getModelViewMatrix());
         *///?}
         com.hbm_m.client.render.shader.RawScreenSpaceLight.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
+        com.hbm_m.client.render.shader.RawHeadlampLight.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
+        com.hbm_m.client.render.shader.RawThermalVision.captureVanillaFrameMatrices(vanillaProj, vanillaMv);
 
         // Матрица поворота камеры кадра (frustumMatrix): на ней строятся ВСЕ
         // camera-relative вершины прохода. Больше НЕ полагаемся на ambient
@@ -152,6 +159,8 @@ public class EngineHandler {
         if (!com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
                 && !Minecraft.useShaderTransparency()) {
             com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+            com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
+            com.hbm_m.client.render.shader.RawThermalVision.drawIfReady();
             Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
         }
     }
@@ -168,6 +177,7 @@ public class EngineHandler {
             return;
         }
         com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+        com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
         Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
     }
 
@@ -193,6 +203,7 @@ public class EngineHandler {
         if (!com.hbm_m.client.compat.dh.DhClientState.isActive() && !hasParticles && !hasTracks) {
             return;
         }
+        com.hbm_m.client.render.shader.NukeCloudMask.beginFrame();
 
         // Честный блендинг перед нашими кастомными отрисовками: страхуемся от
         // залипших факторов кеша (см. ShaderBindResync.forceHonestBlendState).
@@ -326,6 +337,7 @@ public class EngineHandler {
                     ParticleEngineNT.INSTANCE.renderFiltered(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack(), splitSq, true);
                 });
                 buffer.endBatch();
+                com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, splitSq, true, true);
             } finally {
                 // Сброс Sampler1 сразу после флаша: RenderSystem.shaderTextures —
                 // глобальное состояние, следующее чужое дро не должно получить
@@ -347,6 +359,7 @@ public class EngineHandler {
                 ParticleEngineNT.INSTANCE.renderFiltered(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack(), splitSq, false);
             });
             buffer.endBatch();
+            com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, splitSq, true, false);
             com.hbm_m.client.compat.dh.DhClientCompat.endVanillaExtendedPass();
 
             // 3. Вспышка — оверлей поверх всего.
@@ -366,15 +379,14 @@ public class EngineHandler {
                 ParticleEngineNT.INSTANCE.render(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack());
             });
             buffer.endBatch();
+            com.hbm_m.client.render.shader.NukeCloudMask.capturePass(event.getCamera(), partialTick, Double.NaN, false, false);
             // ФИКС «чёрного экрана» при совместном рендере меш+частицы:
             // диаг fsp показала, что после флаша NT-батчей физические бинды
             // TU1/TU2 уезжают в ноль ([0/0/0]), а кеш GlStateManager продолжает
             // считать свет/оверлей живыми — следующий управляемый бинд но-опится,
             // террейн следующих кадров сэмплирует пустоту (чёрный экран).
             // Восстанавливаем управляемо лайтмап и оверлей, возвращаем active TU0.
-            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
-            com.mojang.blaze3d.systems.RenderSystem.activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+            com.hbm_m.client.render.shader.ShaderBindResync.restoreVanillaTextureBindings();
             com.hbm_m.client.render.shader.NtDirectPass.run(() -> {
                 ParticleEngineNT.INSTANCE.renderFlashOnly(ParticleEngineNT.buffer(), event.getCamera(), partialTick, event.getPoseStack());
             });
@@ -390,9 +402,7 @@ public class EngineHandler {
         // (аддитив/альфа из JSON) — следующий ванильный opaque-шейдер молча
         // выключит блендинг (чёрная виньетка/солнце/GUI). Сбрасываем кеш.
         com.hbm_m.client.render.shader.ShaderBindResync.invalidateBlendModeCache();
-        Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-        Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
-        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        com.hbm_m.client.render.shader.ShaderBindResync.restoreVanillaTextureBindings();
         // ГЛАВНЫЙ фикс-кандидат «чёрного экрана»: если Oculus-миксин пометил
         // кадр маскировкой depth/color на apply() наших кастомных шейдеров,
         // презент кадра уйдёт через пустой композит Iris при полностью

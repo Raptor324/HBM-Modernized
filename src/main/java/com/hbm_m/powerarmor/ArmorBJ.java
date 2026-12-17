@@ -23,7 +23,8 @@ public class ArmorBJ extends ModPowerArmorItem {
     protected void armorTick(ItemStack itemStack, Level world, Player player) {
         super.armorTick(itemStack, world, player);
 
-        if (this == ModItems.BJ_HELMET.get() && ModArmorFSB.hasFSBArmorIgnoreCharge(player) && !ModArmorFSB.hasFSBArmor(player)) {
+        if (!world.isClientSide() && this == ModItems.BJ_HELMET.get()
+                && ModArmorFSB.hasFSBArmorIgnoreCharge(player) && !ModArmorFSB.hasFSBArmor(player)) {
 
             ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
 

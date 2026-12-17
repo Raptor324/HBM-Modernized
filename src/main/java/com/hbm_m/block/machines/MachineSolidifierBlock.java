@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineSolidifierBlockEntity;
@@ -12,6 +13,7 @@ import com.hbm_m.multiblock.MultiblockStructureHelper;
 
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -32,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * 1:1 {@code MachineSolidifier}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; Anschlusszellen oben auf der
  * Saeule und an den vier Seiten in der zweiten Ebene. Gezeichnet vom {@code SolidifierRenderer}.
  */
-public class MachineSolidifierBlock extends DummyableMachineBlock {
+public class MachineSolidifierBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 
     public MachineSolidifierBlock(Properties properties) {
         super(properties);
@@ -101,4 +103,22 @@ public class MachineSolidifierBlock extends DummyableMachineBlock {
     /*public static final com.mojang.serialization.MapCodec<MachineSolidifierBlock> CODEC = simpleCodec(MachineSolidifierBlock::new);
     @Override protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() { return CODEC; }
     *///?}
+
+    // Verbatim port of the original MachineSolidifier.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {0, 3, 0, Direction.UP.get3DDataValue()},
+            {0, 0, 0, Direction.DOWN.get3DDataValue()},
+            {1, 1, 0, Direction.EAST.get3DDataValue()},
+            {-1, 1, 0, Direction.WEST.get3DDataValue()},
+            {0, 1, 1, Direction.SOUTH.get3DDataValue()},
+            {0, 1, -1, Direction.NORTH.get3DDataValue()}
+        }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir == Direction.DOWN;
+    }
 }

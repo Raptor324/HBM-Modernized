@@ -166,7 +166,7 @@ public class GUIArmorTable extends AbstractContainerScreen<ArmorTableMenu> {
         super.renderTooltip(guiGraphics, mouseX, mouseY);
         
         // Если мы навели на пустой слот, который умеет давать подсказку...
-        if (this.hoveredSlot != null && !this.hoveredSlot.hasItem() && this.hoveredSlot instanceof IHasTooltip slotWithTooltip) {
+        if (this.menu.getCarried().isEmpty() && this.hoveredSlot != null && !this.hoveredSlot.hasItem() && this.hoveredSlot instanceof IHasTooltip slotWithTooltip) {
             // ...то мы просто просим у него эту подсказку и отрисовываем ее.
             guiGraphics.renderTooltip(this.font, slotWithTooltip.getEmptyTooltip(), mouseX, mouseY);
         }

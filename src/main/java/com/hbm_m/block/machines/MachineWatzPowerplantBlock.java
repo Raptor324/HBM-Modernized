@@ -2,6 +2,7 @@ package com.hbm_m.block.machines;
 
 import javax.annotation.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineWatzPowerplantBlockEntity;
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * elemente, 3x64 HSS-Bolzen, 36 Reaktionskammern, 26 Superkuehler, 1 Kernbauteil) heraus; der Block selbst droppt nicht.
  * Gebaut wird er ueber {@code struct_watz_core}.
  */
-public class MachineWatzPowerplantBlock extends DummyableMachineBlock {
+public class MachineWatzPowerplantBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 
     /** Original: {@code Watz.drop}. */
     public static boolean drop = true;
@@ -69,7 +70,7 @@ public class MachineWatzPowerplantBlock extends DummyableMachineBlock {
         if (!state.is(newState.getBlock()) && !level.isClientSide && drop) {
             double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
             level.addFreshEntity(new ItemEntity(level, x, y, z, new ItemStack(ModBlocks.WATZ_END.get(), 48)));
-            for (int j = 0; j < 3; j++) level.addFreshEntity(new ItemEntity(level, x, y, z, new ItemStack(ModItems.BOLT_HIGHSPEED_STEEL.get(), 64)));
+            for (int j = 0; j < 3; j++) level.addFreshEntity(new ItemEntity(level, x, y, z, new ItemStack(ModItems.BOLT_DURA_STEEL.get(), 64)));
             level.addFreshEntity(new ItemEntity(level, x, y, z, new ItemStack(ModBlocks.WATZ_ELEMENT.get(), 36)));
             level.addFreshEntity(new ItemEntity(level, x, y, z, new ItemStack(ModBlocks.WATZ_COOLER.get(), 26)));
             level.addFreshEntity(new ItemEntity(level, x, y, z, new ItemStack(ModBlocks.STRUCT_WATZ_CORE.get(), 1)));
@@ -132,5 +133,10 @@ public class MachineWatzPowerplantBlock extends DummyableMachineBlock {
             {0, 2, 0, Direction.UP.get3DDataValue()},
             {0, 0, 0, Direction.DOWN.get3DDataValue()}
         }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir == Direction.DOWN;
     }
 }

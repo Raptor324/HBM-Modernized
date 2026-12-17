@@ -98,6 +98,12 @@ public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements
     }
 
     @Override
+    protected void writeClientSyncTag(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (lockState.isLocked) lockState.writePublic(tag);
+        if (hasSpiders) tag.putBoolean("spiders", true);
+    }
+
+    @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
         if (this.lootTable != null) {
@@ -188,24 +194,10 @@ public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements
     *///?}
 
     public void saveToItem(ItemStack stack) {
-        //? if < 1.21.1 {
-        CompoundTag tag = new CompoundTag();
-        this.saveAdditional(tag);
+        CompoundTag tag = com.hbm_m.platform.BlockHooks.saveWithoutMetadata(this);
         if (!tag.isEmpty()) {
-            stack.addTagElement("BlockEntityTag", tag);
-        }
-        //?} else {
-        /*// 1.21.1: addTagElement/saveAdditional(CompoundTag) удалены — сохраняем через DataComponents.
-        // level.holderLookup() без аргументов и HolderLookup.direct() удалены в 1.21.1 —
-        // берём registryAccess() из level (this.level всегда доступен у размещённого BE).
-        net.minecraft.core.HolderLookup.Provider registries = this.level.registryAccess();
-        CompoundTag tag = this.saveWithoutMetadata(registries);
-        if (!tag.isEmpty()) {
-            // Ohne "id" lehnt der Codec von BLOCK_ENTITY_DATA den Stack beim Speichern ab
-            // ("Missing id for entity", Issue #220) - BlockEntityItemData.write setzt sie.
             com.hbm_m.platform.BlockEntityItemData.write(stack, this.getType(), tag);
         }
-        *///?}
     }
 
     // Upstream TileEntityCrateBase is an ISidedInventory open on every side; the port dropped the

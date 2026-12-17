@@ -68,7 +68,9 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
                     specs.put(entry.getKey(), new PartSpec(group,
                             texture != null ? ResourceLocation.tryParse(texture) : null));
                 }
-                return new ObjPartGeometry<>(modelRl, specs.keySet(), flipV(json), this, specs);
+                boolean smoothShade = GsonHelper.getAsBoolean(json, "smooth_shade", false);
+                @Nullable Boolean aoOverride = json.has("ao") ? GsonHelper.getAsBoolean(json, "ao") : null;
+                return new ObjPartGeometry<>(modelRl, specs.keySet(), flipV(json), this, smoothShade, aoOverride, specs);
             }
             return new MultiObjGeometry<>(parsePartDefs(json), flipV(json), this::createMultiObjModel);
         }

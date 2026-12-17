@@ -37,7 +37,12 @@ public class MixinIrisShadowRenderer {
             expect = 0,
             require = 0)
     private void nucleus$flushGlobalShadowBatch(CallbackInfo ci) {
-        com.hbm_m.client.render.IrisShadowBatchCollector.flushGlobalShadowBatch();
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.onShadowFlushStart();
+        try {
+            com.hbm_m.client.render.IrisShadowBatchCollector.flushGlobalShadowBatch();
+        } finally {
+            com.hbm_m.client.render.debug.NucleusRenderProfiler.onShadowFlushEnd();
+        }
     }
 
     /**
@@ -48,6 +53,7 @@ public class MixinIrisShadowRenderer {
      */
     @Inject(method = "renderShadows", at = @At("HEAD"), remap = false, expect = 0, require = 0)
     private void nucleus$onShadowPassStart(CallbackInfo ci) {
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.onShadowPassStart();
         com.hbm_m.client.render.NucleusDebug.onShadowPassStart();
         com.hbm_m.client.render.shader.ShaderCompatibilityDetector.setRenderingShadowPass(true);
         // 1.21.1 only: nobody installs a shadow BlockEntityRenderFunction there,
@@ -59,5 +65,6 @@ public class MixinIrisShadowRenderer {
     @Inject(method = "renderShadows", at = @At("RETURN"), remap = false, expect = 0, require = 0)
     private void nucleus$onShadowPassEnd(CallbackInfo ci) {
         com.hbm_m.client.render.shader.ShaderCompatibilityDetector.setRenderingShadowPass(false);
+        com.hbm_m.client.render.debug.NucleusRenderProfiler.onShadowPassEnd();
     }
 }

@@ -128,7 +128,7 @@ public final class CentrifugeRecipeGenerator {
     private static void registerBedrockRecipes(Consumer<FinishedRecipe> writer) {
         // Light
         addBedrockPhase(writer, "light", ModItems.BEDROCK_ORE_BASE_LIGHT.get(), ModItems.BEDROCK_ORE_PRIMARY_LIGHT.get(), stack(Items.RAW_IRON, 9), stack(Items.RAW_COPPER, 9), ModItems.BEDROCK_ORE_SULFURIC_BYPRODUCT_LIGHT.get(), ModItems.BEDROCK_ORE_SOLVENT_BYPRODUCT_LIGHT.get(), ModItems.BEDROCK_ORE_RAD_BYPRODUCT_LIGHT.get(), ModItems.BEDROCK_ORE_CRUMBS_LIGHT.get());
-        itemRecipe(writer, "bedrock_sulfuric_washed_light", ModItems.BEDROCK_ORE_SULFURIC_WASHED_LIGHT.get(), stack(ModItems.TITANIUM_RAW.get(), 6), stack(ModBlocks.RESOURCE_BAUXITE.get(), 9), stack(ModItems.CRYOLITE.get(), 3));
+        itemRecipe(writer, "bedrock_sulfuric_washed_light", ModItems.BEDROCK_ORE_SULFURIC_WASHED_LIGHT.get(), stack(ModItems.TITANIUM_RAW.get(), 6), stack(ModBlocks.STONE_RESOURCE_BAUXITE.get(), 9), stack(ModItems.CRYOLITE.get(), 3));
         itemRecipe(writer, "bedrock_solvent_washed_light", ModItems.BEDROCK_ORE_SOLVENT_WASHED_LIGHT.get(), stack(ModItems.POWDER_CHLOROCALCITE.get(), 5), stack(ModItems.BEDROCK_ORE_FRAGMENT_LITHIUM.get(), 5), stack(ModItems.POWDER_SODIUM.get(), 3));
         itemRecipe(writer, "bedrock_rad_washed_light", ModItems.BEDROCK_ORE_RAD_WASHED_LIGHT.get(), stack(ModItems.POWDER_CHLOROCALCITE.get(), 6), stack(ModItems.BEDROCK_ORE_FRAGMENT_LITHIUM.get(), 6), stack(ModItems.POWDER_SODIUM.get(), 6));
 

@@ -56,12 +56,12 @@ public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRO
         if (level instanceof ServerLevel server) {
             this.connected = false;
 
-            boolean canConnect = server.getHeight(Heightmap.Types.MOTION_BLOCKING, worldPosition.getX(), worldPosition.getZ()) <= worldPosition.getY();
+            boolean canConnect = server.getHeight(Heightmap.Types.MOTION_BLOCKING, worldPosition.getX(), worldPosition.getZ()) <= worldPosition.getY() + 7;
             if (canConnect) {
-                this.connected = SatelliteManager.get(server).isFreqTaken(freq);
+                this.connected = SatelliteManager.get(server, worldPosition.getX(), worldPosition.getZ()).isFreqTaken(freq);
             }
 
-            this.updateInfo(server, canConnect);
+            this.updateInfo(server, this.connected);
             this.networkPackNT(server, 150);
         } else {
             this.prevRot = this.rot;
@@ -89,7 +89,7 @@ public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRO
             this.info = java.util.List.of();
             return;
         }
-        Satellite sat = SatelliteManager.get(server).getSatFromFreq(freq);
+        Satellite sat = SatelliteManager.get(server, worldPosition.getX(), worldPosition.getZ()).getSatFromFreq(freq);
         if (sat != null) this.info = sat.getInfo(server);
     }
 
@@ -110,7 +110,7 @@ public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRO
     }
 
     @Override
-    protected void applyClientUpdate(@NotNull CompoundTag tag) {
+    protected void applyClientUpdate(@NotNull CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         if (tag.contains("connected")) this.connected = tag.getBoolean("connected");
         if (tag.contains("freq")) this.freq = tag.getInt("freq");
         if (tag.contains("info")) {
@@ -145,20 +145,28 @@ public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRO
         return new String[] {
                 PREFIX_VALUE + "connected",
                 PREFIX_VALUE + "freq",
+                PREFIX_VALUE + "type",
                 PREFIX_VALUE + "rx",
                 PREFIX_FUNCTION + "setfreq" + NAME_SEPARATOR + "freq",
-                PREFIX_FUNCTION + "tx" + NAME_SEPARATOR + "payload"
+                PREFIX_FUNCTION + "tx" + NAME_SEPARATOR + "payload",
+                PREFIX_FUNCTION + "txrx" + NAME_SEPARATOR + "return freq" + IRORInteractive.PARAM_SEPARATOR + "payload"
         };
     }
 
     @Override
     public String provideRORValue(String name) {
-        // Original vergleicht hier mit PREFIX_VALUE + connected (dem Wahrheitswert), nicht mit "connected"
-        if (name.equals(PREFIX_VALUE + connected)) {
+        if (name.equals(PREFIX_VALUE + "connected")) {
             return this.connected ? "TRUE" : "FALSE";
         }
         if (name.equals(PREFIX_VALUE + "freq")) {
             return "" + this.freq;
+        }
+        if (name.equals(PREFIX_VALUE + "type") && level instanceof ServerLevel server) {
+            Satellite sat = SatelliteManager.get(server).getSatFromFreq(this.freq);
+            if (sat != null) {
+                return sat.getType();
+            }
+            return "";
         }
         if (name.equals(PREFIX_VALUE + "rx") && level instanceof ServerLevel server) {
             Satellite sat = SatelliteManager.get(server).getSatFromFreq(this.freq);
@@ -178,11 +186,27 @@ public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRO
             this.setChanged();
         }
 
-        if (name.equals(PREFIX_FUNCTION + "tx") && level instanceof ServerLevel server) {
+        if (name.equals(PREFIX_FUNCTION + "tx") && params.length > 0 && level instanceof ServerLevel server) {
             Satellite sat = SatelliteManager.get(server).getSatFromFreq(this.freq);
             String[] cmd = String.join(IRORInteractive.PARAM_SEPARATOR, params).split(" ");
             if (sat != null) {
                 sat.onCommand(server, cmd);
+                SatelliteManager.get(server).setDirty();
+            }
+            RayScanEvents.reportEvent(server, worldPosition, RayScanEvents.INFO_RADIO, 300);
+            this.setChanged();
+        }
+
+        if (name.equals(PREFIX_FUNCTION + "txrx") && params.length > 1 && level instanceof ServerLevel server) {
+            Satellite sat = SatelliteManager.get(server).getSatFromFreq(this.freq);
+
+            String[] args = new String[params.length - 1];
+            System.arraycopy(params, 1, args, 0, args.length);
+            String[] cmd = String.join(IRORInteractive.PARAM_SEPARATOR, args).split(" ");
+
+            if (sat != null) {
+                sat.onCommand(server, cmd);
+                com.hbm_m.blockentity.network.radio.RTTYNetwork.broadcast(server, params[0], sat.tx);
                 SatelliteManager.get(server).setDirty();
             }
             RayScanEvents.reportEvent(server, worldPosition, RayScanEvents.INFO_RADIO, 300);

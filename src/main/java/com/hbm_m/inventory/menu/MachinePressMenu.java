@@ -126,10 +126,19 @@ public class MachinePressMenu extends AbstractContainerMenu {
         ItemStack copyOfSourceStack = sourceStack.copy();
 
         if (index < VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT) {
-            if (!moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX, TE_INVENTORY_FIRST_SLOT_INDEX
-                    + TE_INSERTABLE_SLOT_COUNT, false)
-                    && !moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + TE_STORAGE_FIRST_SLOT,
-                            TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT, false)) {
+            boolean moved;
+            if (isFuelItem(sourceStack)) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 1, false);
+            } else if (isStampItem(sourceStack)) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + 1,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 2, false);
+            } else {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + 2,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 3, false);
+            }
+            if (!moved && !moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + TE_STORAGE_FIRST_SLOT,
+                    TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT, false)) {
                 return ItemStack.EMPTY;
             }
         } else if (index < TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT) {
@@ -171,6 +180,15 @@ public class MachinePressMenu extends AbstractContainerMenu {
         }
     }
 
+    private static boolean isFuelItem(ItemStack stack) {
+        if (isStampItem(stack)) return false;
+        return stack.is(ModItems.LIGNITE.get()) || com.hbm_m.platform.ItemHooks.getFuelBurnTime(stack) > 0;
+    }
+
+    private static boolean isStampItem(ItemStack stack) {
+        return stack.getItem() instanceof ItemStamp || stack.getItem().toString().contains("stamp");
+    }
+
     // Слоты с ограничениями
     private static class FuelSlot extends Slot {
         public FuelSlot(net.minecraft.world.Container itemHandler, int index, int xPosition, int yPosition) {
@@ -179,12 +197,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            net.minecraft.world.item.Item item = stack.getItem();
-            // Разрешаем кастомное топливо
-            if (item == ModItems.LIGNITE.get()) return true;
-
-            // Ванильная таблица топлива (кросс-лоадер)
-            return AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0) > 0;
+            return isFuelItem(stack);
         }
     }
 
@@ -195,12 +208,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            // Проверяем, является ли предмет штампом через класс
-            if (stack.getItem() instanceof ItemStamp) {
-                return true;
-            }
-            // Оставляем старую проверку для совместимости
-            return stack.getItem().toString().contains("stamp");
+            return isStampItem(stack);
         }
     }
 
@@ -211,8 +219,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            String itemName = stack.getItem().toString();
-            return itemName.contains("ingot") || itemName.contains("metal");
+            return true;
         }
     }
 

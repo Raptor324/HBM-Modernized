@@ -28,8 +28,8 @@ import java.util.Map;
  */
 public class BomberRenderer extends EntityRenderer<EntityBomber> {
 
-    private static final String DORNIER = "models/planes/dornier.obj";
-    private static final String B29     = "models/planes/b29.obj";
+    private static final String DORNIER = "models/block/dornier.obj";
+    private static final String B29     = "models/block/b29.obj";
 
     public BomberRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -56,6 +56,16 @@ public class BomberRenderer extends EntityRenderer<EntityBomber> {
         // The slow roll that makes it look like it is actually flying rather than sliding.
         ps.mulPose(Axis.XP.rotationDegrees(
                 (float) Math.sin((bomber.tickCount + partialTick) * 0.05) * 10F));
+
+        // 1:1 RenderBomber: Dornier is scaled 5x and rotated -90 Y; B-29 is scaled 30/3.1 and rotated 180 Y.
+        if (heavy) {
+            float scale = 30F / 3.1F;
+            ps.scale(scale, scale, scale);
+            ps.mulPose(Axis.YP.rotationDegrees(180F));
+        } else {
+            ps.scale(5F, 5F, 5F);
+            ps.mulPose(Axis.YP.rotationDegrees(-90F));
+        }
 
         for (List<float[]> mesh : obj.values()) {
             RBMKColumnRenderer.renderObjGroup(buffer.getBuffer(RenderType.entityCutoutNoCull(

@@ -65,7 +65,11 @@ final class ForeignEnergyEndpoint implements IEnergyReceiver, IEnergyProvider, N
             roomHe = 0;
             return;
         }
-        long insertableFe = view.canReceive() ? Math.max(0, view.getMaxEnergyStored() - view.getEnergyStored()) : 0;
+        // AE2 EnergyAcceptor има max=0/stored=0, но принимает энергию: при нулевом буфере
+        // считаем приём неограниченным, фактический лимит вернёт receiveEnergy при вставке.
+        long insertableFe = view.canReceive()
+                ? (view.getMaxEnergyStored() > 0 ? Math.max(0, view.getMaxEnergyStored() - view.getEnergyStored()) : Integer.MAX_VALUE)
+                : 0;
         long extractableFe = view.canExtract() ? Math.max(0, view.getEnergyStored()) : 0;
         boolean canInsert = insertableFe > 0;
         boolean canExtract = extractableFe > 0;

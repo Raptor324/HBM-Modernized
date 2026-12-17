@@ -1,10 +1,7 @@
 package com.hbm_m.item.grenades_and_activators;
 
+import com.hbm_m.entity.logic.EntityBomber;
 import com.hbm_m.item.ITooltipProvider;
-import com.hbm_m.entity.grenades.AirstrikeAgentEntity;
-import com.hbm_m.entity.grenades.AirstrikeEntity;
-import com.hbm_m.entity.grenades.AirstrikeHeavyEntity;
-import com.hbm_m.entity.grenades.AirstrikeNukeEntity;
 import com.hbm_m.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -25,13 +22,13 @@ import java.util.List;
 
 public class AirstrikeItem extends Item implements ITooltipProvider {
 
-    private static final int MAX_RANGE = 256;
+    private static final int MAX_RANGE = 500;
 
     public enum AirstrikeType {
-        NORMAL("normal", AirstrikeEntity::new),
-        HEAVY("heavy", AirstrikeHeavyEntity::new),
-        AGENT("agent", AirstrikeAgentEntity::new),
-        NUKE("nuke", AirstrikeNukeEntity::new);
+        NORMAL("normal", (level, player, pos) -> EntityBomber.carpet(level, pos.getX(), pos.getY(), pos.getZ())),
+        HEAVY("heavy", (level, player, pos) -> EntityBomber.napalm(level, pos.getX(), pos.getY(), pos.getZ())),
+        AGENT("agent", (level, player, pos) -> EntityBomber.orange(level, pos.getX(), pos.getY(), pos.getZ())),
+        NUKE("nuke", (level, player, pos) -> EntityBomber.aBomb(level, pos.getX(), pos.getY(), pos.getZ()));
 
         private final String name;
         private final AirstrikeEntityFactory factory;
@@ -77,47 +74,26 @@ public class AirstrikeItem extends Item implements ITooltipProvider {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
             BlockHitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
+            BlockPos targetPos = hitResult.getBlockPos();
 
-            if (hitResult.getType() == HitResult.Type.BLOCK) {
-                BlockPos targetPos = hitResult.getBlockPos();
+            EntityBomber airplane = (EntityBomber) type.getFactory().create(level, player, targetPos);
+            level.addFreshEntity(airplane);
 
-                if (!level.isLoaded(targetPos)) {
-                    player.displayClientMessage(
-                            Component.translatable("message.hbm_m.airstrike.not_loaded").withStyle(ChatFormatting.RED),
-                            true
-                    );
-                    return InteractionResultHolder.fail(stack);
-                }
+            player.displayClientMessage(
+                    Component.translatable("message.hbm_m.airstrike.called", targetPos.getX(), targetPos.getY(), targetPos.getZ())
+                            .withStyle(ChatFormatting.GREEN),
+                    true
+            );
 
-                // Создаем сущность самолета через фабрику
-                Object airplane = type.getFactory().create(level, player, targetPos);
-                if (airplane instanceof net.minecraft.world.entity.Entity entity) {
-                    level.addFreshEntity(entity);
-                }
+            ModSounds.TOOL_TECH_BLEEP.ifPresent(soundEvent ->
+                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            soundEvent, player.getSoundSource(), 1.0F, 1.0F)
+            );
 
-                player.displayClientMessage(
-                        Component.translatable("message.hbm_m.airstrike.called", targetPos.getX(), targetPos.getY(), targetPos.getZ())
-                                .withStyle(ChatFormatting.GREEN),
-                        true
-                );
-
-                ModSounds.TOOL_TECH_BLEEP.ifPresent(soundEvent ->
-                        level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                                soundEvent, player.getSoundSource(), 1.0F, 1.0F)
-                );
-
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-
-            } else {
-                player.displayClientMessage(
-                        Component.translatable("message.hbm_m.airstrike.no_target").withStyle(ChatFormatting.RED),
-                        true
-                );
-                return InteractionResultHolder.fail(stack);
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
             }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
         return InteractionResultHolder.pass(stack);
     }

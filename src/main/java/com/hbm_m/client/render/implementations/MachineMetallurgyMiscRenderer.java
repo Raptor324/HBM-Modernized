@@ -59,7 +59,7 @@ public final class MachineMetallurgyMiscRenderer {
         MachineRenderers.machine("rockmill", ModBlockEntities.ROCKMILL_BE.get(),
                 MachineRockMillBlockEntity.class)
             .part("Base")
-            .conditionalPart("Frame", be -> be.frame)
+            .conditionalPart("Frame", be -> com.hbm_m.multiblock.MultiblockFrameHelper.isFrameVisible(be.getBlockState()))
             .rotateY("Wheel", 0.5f, 0.5f, (be, pt) -> -(Mth.lerp(pt, be.prevRotation, be.rotation)))
             .blockTransform(MachineMetallurgyMiscRenderer::applyRockMillTransform)
             .itemParts("Base", "Wheel")

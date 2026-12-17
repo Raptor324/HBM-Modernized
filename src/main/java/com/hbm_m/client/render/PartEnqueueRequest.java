@@ -61,6 +61,7 @@ public final class PartEnqueueRequest {
         fadeMode = InstancedStaticPartRenderer.FADE_MODE_STATIC;
         staticPose = false;
         lightBbox = null;
+        cullSweep = null;
         clipPlanes = null;
     }
 
@@ -98,6 +99,12 @@ public final class PartEnqueueRequest {
     public boolean staticPose;
     /** Machine physical bounds paired with {@link #sharedCornerUV8} for spatial lighting; null = objBbox. */
     public @Nullable float[] lightBbox;
+
+    /**
+     * Static GPU-animation sweep added to the record bbox (min dx,dy,dz then max dx,dy,dz); null = none.
+     * Parametric parts move in the vertex shader only, so the culling bbox must cover the full travel.
+     */
+    public @Nullable float[] cullSweep;
 
     /**
      * Sets the PACKED joint chain parameters (parametric GPU animation).

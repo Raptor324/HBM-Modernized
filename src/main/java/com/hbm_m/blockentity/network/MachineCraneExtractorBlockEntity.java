@@ -108,7 +108,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
             boolean hasSent = false;
 
             //? if forge {
-            IItemHandler inv = CraneInventoryUtil.inventoryAt(level, pos.relative(inputSide), inputSide.getOpposite());
+            IItemHandler inv = CraneInventoryUtil.inventoryAt(level, pos.relative(inputSide), inputSide.getOpposite(), true);
 
             /* aus einem angeschlossenen Inventar senden */
             if (inv != null) {
@@ -140,7 +140,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
                 }
             }
             //?} elif neoforge {
-            /*net.minecraftforge.items.IItemHandler inv = CraneInventoryUtil.inventoryAt(level, pos.relative(inputSide), inputSide.getOpposite());
+            /*net.minecraftforge.items.IItemHandler inv = CraneInventoryUtil.inventoryAt(level, pos.relative(inputSide), inputSide.getOpposite(), true);
 
             /^ aus einem angeschlossenen Inventar senden ^/
             if (inv != null) {
@@ -194,7 +194,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
             }
         }
 
-        sendUpdateToClient();
+        if (probeDue(20)) sendUpdateToClient();
     }
 
     /** Original: {@code InventoryUtil.tryAddItemToInventory(slots, 9, 17, stack)}. */
@@ -230,7 +230,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
     public void nextMode(int i) {
         this.matcher.nextMode(i, inventory.getStackInSlot(i));
         setChanged();
-        sendUpdateToClient();
+        if (probeDue(20)) sendUpdateToClient();
     }
 
     @Override public int[] getFilterSlots() { return new int[] { 0, 9 }; }
@@ -245,7 +245,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
         if (data.contains("maxEject")) this.maxEject = !this.maxEject;
         if (data.contains("slot")) setFilterContents(data);
         setChanged();
-        sendUpdateToClient();
+        if (probeDue(20)) sendUpdateToClient();
     }
 
     @Override
@@ -267,7 +267,9 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
     /** Original: {@code isItemValidForSlot} - nur Puffer (9-17) fuer Automatisierung. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return slot > 8 && slot < 18;
+        if (slot <= 8 || slot >= 18) return false;
+        boolean match = matchesFilter(stack);
+        return (isWhitelist && match) || (!isWhitelist && !match);
     }
 
     @Override protected boolean canExtractItem(int slot, ItemStack stack) { return slot > 8 && slot < 18; }

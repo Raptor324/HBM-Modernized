@@ -13,6 +13,7 @@ import com.hbm_m.item.ModItems;
 import com.hbm_m.item.material.MaterialShape;
 import com.hbm_m.item.material.ModMaterialItems;
 import com.hbm_m.item.material.ModMaterials;
+import com.hbm_m.item.weapon.sedna.WeaponItems;
 import com.hbm_m.lib.RefStrings;
 
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -78,6 +79,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModMaterialItems.item(ModMaterials.BBRONZE, MaterialShape.PLATE_CAST), "Cast Bismuth Bronze Plate");
         add(ModMaterialItems.item(ModMaterials.STAR_METAL, MaterialShape.PLATE_CAST), "Cast Starmetal Plate");
         add(ModMaterialItems.item(ModMaterials.ALLOY, MaterialShape.PLATE_CAST), "Cast Advanced Alloy Plate");
+        add(ModMaterialItems.item(ModMaterials.DEMOMAT, MaterialShape.PLATE_CAST), "Cast Custom Metal Demo Plate");
         // Сварные пластины (ориг. plate_welded, 4532; формат ориг. "Welded %s Plate")
         add(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE_WELDED), "Welded Steel Plate");
         add(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE_WELDED), "Welded Titanium Plate");
@@ -90,6 +92,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.PLATE_WELDED), "Welded Copper Plate");
         add(ModMaterialItems.item(ModMaterials.ALUMINIUM, MaterialShape.PLATE_WELDED), "Welded Aluminium Plate");
         add(ModMaterialItems.item(ModMaterials.CMB, MaterialShape.PLATE_WELDED), "Welded Combine Steel Plate");
+        add(ModMaterialItems.item(ModMaterials.DEMOMAT, MaterialShape.PLATE_WELDED), "Welded Custom Metal Demo Plate");
     }
 
     /** Выделено из addTranslations: метод упирался в лимит 64КБ байткода. */
@@ -210,6 +213,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         addConfigTranslations();
         addTranslationsPart2();
         addCanneryTranslations();
+        addCanneryOilTranslations();
 
         // Автоматическая локализация слитков
         for (ModMaterials mat : ModMaterials.values()) {
@@ -746,12 +750,12 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.BATTERY.get(), "Battery");
 
         // Большие батареи-паки (бэкпорт оригинала)
-        add(ModItems.BATTERY_PACK_REDSTONE.get(), "Redstone Battery");
-        add(ModItems.BATTERY_PACK_LEAD.get(), "Lead-Acid Battery");
-        add(ModItems.BATTERY_PACK_LITHIUM.get(), "Lithium-Ion Battery");
-        add(ModItems.BATTERY_PACK_SODIUM.get(), "Sodium-Iron Battery");
-        add(ModItems.BATTERY_PACK_SCHRABIDIUM.get(), "Schrabidium Battery");
-        add(ModItems.BATTERY_PACK_QUANTUM.get(), "Quantum Battery");
+        add(ModItems.BATTERY_PACK_BATTERY_REDSTONE.get(), "Redstone Battery");
+        add(ModItems.BATTERY_PACK_BATTERY_LEAD.get(), "Lead-Acid Battery");
+        add(ModItems.BATTERY_PACK_BATTERY_LITHIUM.get(), "Lithium-Ion Battery");
+        add(ModItems.BATTERY_PACK_BATTERY_SODIUM.get(), "Sodium-Iron Battery");
+        add(ModItems.BATTERY_PACK_BATTERY_SCHRABIDIUM.get(), "Schrabidium Battery");
+        add(ModItems.BATTERY_PACK_BATTERY_QUANTUM.get(), "Quantum Battery");
         add(ModItems.BATTERY_PACK_CAPACITOR_COPPER.get(), "Copper Capacitor");
         add(ModItems.BATTERY_PACK_CAPACITOR_GOLD.get(), "Gold Capacitor");
         add(ModItems.BATTERY_PACK_CAPACITOR_NIOBIUM.get(), "Niobium Capacitor");
@@ -822,6 +826,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModMaterialItems.item(ModMaterials.GOLD, MaterialShape.WIRE_DENSE), "Dense Gold Wire");
         add(ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.WIRE_DENSE), "Dense Copper Wire");
         add(ModMaterialItems.item(ModMaterials.ALUMINIUM, MaterialShape.WIRE_DENSE), "Dense Aluminium Wire");
+        add(ModMaterialItems.item(ModMaterials.DEMOMAT, MaterialShape.WIRE_DENSE), "Dense Custom Metal Demo Wire");
         addPlateTranslations();
 
         add(ModItems.STAMP_STONE_FLAT.get(), "Stone Flat Stamp");
@@ -1666,6 +1671,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("fluid.hbm_m.estradiol", "Estradiol");
         add("fluid.hbm_m.pheromone", "Pheromone");
         add("fluid.hbm_m.pheromone_m", "Male Pheromone");
+        add("fluid.hbm_m.custom_demo", "Custom Fluid Demo");
         add("fluid.hbm_m.seedslurry", "Seed Slurry");
         add("fluid.hbm_m.enderjuice", "Ender Juice");
         add("fluid.hbm_m.xpjuice", "XP Juice");
@@ -1717,6 +1723,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.BEDROCK_ORE_FRAGMENT_REDSTONE.get(), "Redstone Bedrock Ore Fragment");
         add(ModItems.BEDROCK_ORE_FRAGMENT_BAUXITE.get(), "Bauxite Bedrock Ore Fragment");
         add(ModItems.BEDROCK_ORE_FRAGMENT_CRYOLITE.get(), "Cryolite Bedrock Ore Fragment");
+        add(ModItems.BEDROCK_ORE_FRAGMENT_ILMENITE.get(), "Ilmenite Bedrock Ore Fragment");
         add(ModItems.BEDROCK_ORE_FRAGMENT_URANIUM.get(), "Uranium Bedrock Ore Fragment");
         add(ModItems.BEDROCK_ORE_FRAGMENT_U238.get(), "Uranium-238 Bedrock Ore Fragment");
         add(ModItems.BEDROCK_ORE_FRAGMENT_PO210.get(), "Polonium-210 Bedrock Ore Fragment");
@@ -1761,8 +1768,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.CRYOLITE_CHUNK.get(), "Cryolite Chunk"); // item.chunk_ore.cryolite.name оригинала
         add(ModItems.BALL_TNT.get(), "TNT Ball");
         add(ModItems.BOLT_STEEL.get(), "Steel Bolt");
-        add(ModItems.BOLT_HIGHSPEED_STEEL.get(), "High-Speed Steel Bolt");
-        add(ModItems.INGOT_HIGHSPEED_STEEL.get(), "High-Speed Steel Ingot"); // item.ingot_dura_steel.name оригинала
+        add(ModItems.BOLT_DURA_STEEL.get(), "High-Speed Steel Bolt");
+        add(ModItems.INGOT_DURA_STEEL.get(), "High-Speed Steel Ingot"); // item.ingot_dura_steel.name оригинала
         add(ModItems.INGOT_TUNGSTEN_CARBIDE.get(), "Tungsten Carbide Ingot");
         add(ModItems.BOLT_LEAD.get(), "Lead Bolt");
         add(ModItems.BOLT_TUNGSTEN.get(), "Tungsten Bolt");
@@ -2043,6 +2050,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("hud.hbm_m.thermal.off", "Thermal Vision: OFF");
         add("hud.hbm_m.thermal.warning", "Warning: the shader thermal vision mode is experimental and may be unstable. If problems occur, switch to a simpler mode in the config (Alt + 0, Rendering tab). To enable thermal vision, press again. This message will not be shown again for this world.");
         add("hud.hbm_m.dash.perform", "Dash Performed");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality", "Mining Helmet Light Quality");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.@Tooltip", "Low supports 2 lamps without bounce light. Medium supports 4 with first-person bounce light. High supports 8 with full-resolution lighting and bounce from all lamps.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.LOW", "Low");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.MEDIUM", "Medium");
+        add("text.autoconfig.hbm_m.option.graphicEffects.headlampQuality.HIGH", "High");
         add("text.autoconfig.hbm_m.option.graphicEffects.thermalRenderMode", "Thermal Vision Render Mode");
         add("text.autoconfig.hbm_m.option.graphicEffects.thermalRenderMode.@Tooltip", "Choose how thermal vision is rendered.");
         // FFA merge loss restore: подписи значений enum для настроек
@@ -2388,7 +2400,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.punch_laser.stamp", "The stamp is not consumed");
         add("gui.hbm_m.punch_laser.gas", "Per part: %s mB nitrogen, %s mB CO2");
         add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station (WIP)");
-        add(ModBlocks.MIXER.get(), "Industrial Mixer (WIP)");
+        add(ModBlocks.MIXER.get(), "Industrial Mixer");
         add(ModBlocks.CHEMICAL_PLANT.get(), "Chemical Plant");
         add(ModBlocks.MACHINE_CENTRIFUGE.get(), "Centrifuge");
         add(ModBlocks.FLUID_TANK.get(), "Tank");
@@ -2410,7 +2422,19 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("sounds.hbm_m.techbleep", "Tech bleep");
         add("msg.hbm_m.rbmk_console.no_console_found", "No RBMK console found nearby");
         add("msg.hbm_m.rbmk_tool.stored", "Stored position: %s, %s, %s");
+        add("msg.hbm_m.rbmk_tool.set", "RBMK linked!");
         add("msg.hbm_m.rbmk_tool.no_position", "No column linked yet - right-click a column first");
+        add("upgrade.acid", "Acid required %s");
+        add("upgrade.burn", "Burn %smb/t for %sHE");
+        add("upgrade.consumption", "Consumption %s");
+        add("upgrade.coolantConsumption", "Coolant Consumption %s");
+        add("upgrade.delay", "Process time %s");
+        add("upgrade.efficiency", "Efficiency %s");
+        add("upgrade.fortune", "Fortune %s");
+        add("upgrade.overheatChance", "Overheat chance %s");
+        add("upgrade.productivity", "Productivity %s");
+        add("upgrade.range", "Range %s");
+        add("upgrade.speed", "Process speed %s");
         add("tooltip.hbm_m.rbmk_tool.stored", "Linked position: %s, %s, %s");
         add("tooltip.hbm_m.rbmk_tool.empty", "No position stored");
         add(ModBlocks.RBMK_ROD.get(), "RBMK Fuel Channel");
@@ -2466,10 +2490,10 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.RBMK_PELLET_MOX.get(), "RBMK Pellet MOX");
         add(ModBlocks.FLARE_STACK.get(), "Flare Stack (WIP)");
         add(ModBlocks.PUMPJACK.get(), "Pumpjack (WIP)");
-        add(ModBlocks.RADAR.get(), "Radar (WIP)");
-        add(ModBlocks.LARGE_RADAR.get(), "Large Radar (WIP)");
+        add(ModBlocks.RADAR.get(), "Radar");
+        add(ModBlocks.LARGE_RADAR.get(), "Large Radar");
         add(ModBlocks.RADAR_SCREEN.get(), "Radar Screen");
-        add(ModBlocks.CRACKING_TOWER.get(), "Cracking Tower (WIP)");
+        add(ModBlocks.CRACKING_TOWER.get(), "Catalytic Cracking Tower");
         add(ModBlocks.FRACTION_TOWER.get(), "Fraction Tower (WIP)");
         add(ModBlocks.MINING_DRILL.get(), "Large Mining Drill");
         add(ModBlocks.FEL.get(), "FEL");
@@ -2517,7 +2541,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
             add("desc.hbm_m.turbofan.efficiency", "Fuel efficiency:");
             add("desc.hbm_m.turbofan.aviation", "-Aviation: 100%");
             add(ModBlocks.INDUSTRIAL_TURBINE.get(), "Industrial Turbine");
-        add(ModBlocks.TURBINE.get(), "Turbine (WIP)");
         add(ModBlocks.SUBSTATION.get(), "Substation (WIP)");
 
         // --- WIP Machines (3D OBJ models) ---
@@ -2607,17 +2630,14 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.mining_laser.depth", "Depth: %d");
         add(ModBlocks.OILBURNER.get(), "Oil Burner");
         add("container.hbm_m.oilburner", "Oil Burner");
-        add(ModBlocks.OILBURNER_HP.get(), "Oil Burner HP");
         add(ModBlocks.ORBUS.get(), "Orbus (WIP)");
         add(ModBlocks.ORE_SLOPPER.get(), "Ore Slopper");
         add("container.hbm_m.ore_slopper", "Ore Slopper");
         add(ModBlocks.PLASMA_FORGE.get(), "Plasma Forge");
         add(ModBlocks.PYROOVEN.get(), "Pyrolysis Oven");
         add(ModBlocks.QUADRUPOLE.get(), "Quadrupole Magnet");
-        add(ModBlocks.RADGEN.get(), "Radioisotope Generator (WIP)");
         add(ModBlocks.RADIOLYSIS.get(), "Radiolysis Chamber");
         add("container.hbm_m.radiolysis", "Radiolysis Chamber");
-        add(ModBlocks.REACTOR_SMALL.get(), "Small Reactor (WIP)");
         add(ModBlocks.RFC.get(), "Radio Frequency Cavity");
         add(ModBlocks.ROTARY_FURNACE.get(), "Rotary Furnace");
         add("container.hbm_m.rotary_furnace", "Rotary Furnace");
@@ -2871,7 +2891,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.AIRSTRIKE_AGENT.get(), "Airstrike Designator");
         add(ModItems.AIRSTRIKE_NUKE.get(), "Airstrike Designator");
         add(ModBlocks.RESOURCE_ASBESTOS.get(), "Asbestos Cluster");
-        add(ModBlocks.RESOURCE_BAUXITE.get(), "Bauxite");
         add(ModBlocks.RESOURCE_HEMATITE.get(), "Hematite");
         add(ModBlocks.RESOURCE_LIMESTONE.get(), "Limestone");
         add(ModBlocks.RESOURCE_MALACHITE.get(), "Malachite");
@@ -2949,6 +2968,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.waste_grass", "Dead Grass");
         add("block.hbm_m.waste_leaves", "Dead Leaves");
         add("block.hbm_m.freaky_alien_block", "Freaky Allien Block");
+        add("fluid.hbm_m.unstable_sanity", "Unstable Sanity");
+        add("hbmfluid.trait.sanity", "(hmm, smells like piss, weird)");
         add("block.hbm_m.reinforced_stone", "Reinforced Stone");
         add("block.hbm_m.reinforced_stone_slab", "Reinforced Stone Slab");
         add("block.hbm_m.reinforced_stone_stairs", "Reinforced Stone Stairs");
@@ -3016,7 +3037,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("container.hbm_m.vacuum_distill", "Vacuum Distill");
         add("container.hbm_m.turbofan", "Turbofan");
         add("container.hbm_m.industrial_turbine", "Industrial Turbine");
-        add("container.hbm_m.radar", "Radar (WIP)");
+        add("container.hbm_m.radar", "Radar");
         add("chat.radar.tolow", "Radar must be placed higher up!");
         add("gui.hbm_m.radar.scan_missiles", "Scan missiles");
         add("gui.hbm_m.radar.scan_players", "Scan players");
@@ -3035,7 +3056,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.radar.contact.coords", "X/Y/Z: %s / %s / %s");
         add("gui.hbm_m.radar.contact.alt", "Alt.: %s");
         add("gui.hbm_m.radar.slots", "Slots");
-        add("gui.hbm_m.radar.tooltip.show_map", "Show Map (WIP, can be buggy)");
+        add("gui.hbm_m.radar.tooltip.show_map", "Show Map");
 
         flushDeferredLangKeys();
     }
@@ -3043,6 +3064,25 @@ public class ModLanguageProviderEn extends LanguageProvider {
     private void addTranslationsPart2() {
         add("gui.hbm_m.radar.tooltip.toggle_gui", "Switch View");
         add("gui.hbm_m.radar.tooltip.clear_map", "Clear Map");
+        add("radar.target.abm", "Anti-Ballistic Missile");
+        add("radar.target.custom10", "Size 10 Custom Missile");
+        add("radar.target.custom1015", "Size 10/15 Custom Missile");
+        add("radar.target.custom15", "Size 15 Custom Missile");
+        add("radar.target.custom1520", "Size 15/20 Custom Missile");
+        add("radar.target.custom20", "Size 20 Custom Missile");
+        add("radar.target.custom", "Custom Missile");
+        add("radar.target.doomsday", "Doomsday Missile");
+        add("radar.target.dropship", "Cargo Dropship");
+        add("radar.target.meteor", "Meteor");
+        add("radar.target.shuttle", "Reliant Robin Space Shuttle");
+        add("radar.target.tier0", "Tier 0 Missile");
+        add("radar.target.tier1", "Tier 1 Missile");
+        add("radar.target.tier2", "Tier 2 Missile");
+        add("radar.target.tier3", "Tier 3 Missile");
+        add("radar.target.tier4", "Tier 4 Missile");
+        add("radar.target.mirvlet", "Mirvlet");
+        add("radar.target.player", "Player");
+        add("radar.target.artillery", "Artillery Shell");
         add("gui.hbm_m.jei.rbmk_disassembly", "RBMK Rod Disassembly");
         add("gui.hbm_m.jei.rbmk_outgasser", "RBMK Neutron Activation");
         add("gui.hbm_m.jei.rbmk_waste_decay", "Nuclear Waste Decay");
@@ -3050,7 +3090,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("tooltip.hbm_m.radar_linker.not_linked", "Not linked. RMB a launch pad.");
         add("message.hbm_m.radar_linker.linked", "Launch pad linked to radar");
         add("container.hbm_m.fraction_tower", "Fraction Tower (WIP)");
-        add("container.hbm_m.turbine", "Turbine (WIP)");
         add("container.hbm_m.substation", "Substation (WIP)");
         add("container.hbm_m.heating_oven", "Heating Oven");
         add("container.hbm_m.advanced_assembly_machine", "Assembly Machine");
@@ -3124,6 +3163,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("door.skin.hbm_m.qe_containment_door.trefoil", "Radiation");
         add("door.skin.hbm_m.qe_containment_door.trefoil_yellow", "Radiation 2");
         add("door.skin.hbm_m.vault_door.default", "Vault 101");
+        add("door.skin.hbm_m.vault_door.skin_87", "Vault 87");
         add("door.skin.hbm_m.vault_door.skin_106", "Vault 106");
         add("door.skin.hbm_m.vault_door.skin_2", "Vault 2");
         add("door.skin.hbm_m.vault_door.skin_99", "Vault 99");
@@ -3150,6 +3190,10 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.recipe.input", "Input");
         add("gui.recipe.output", "Output");
         add("gui.recipe.atPressure", "at");
+        add("gui.recipe.plasmaIn", "Plasma Input Energy");
+        add("gui.recipe.fusionIn", "Klystron Input Energy");
+        add("gui.recipe.fusionOut", "Plasma Output Energy");
+        add("gui.recipe.fusionFlux", "Output Neutron Flux");
         add("gui.hbm_m.fluid.empty", "Empty");
 
         add("tooltip.hbm_m.battery.stored", "Stored energy:");
@@ -3407,6 +3451,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("config.hbm_m.restart.message", "Some changes require a game restart or resource reload (F3+T) to take effect. Apply anyway?");
         add("config.hbm_m.reset", "Reset");
         add("config.hbm_m.reset.all", "Reset All");
+        add("config.hbm_m.search", "Search");
+        add("config.hbm_m.search.hint", "Search...");
         add("config.hbm_m.reset.title", "Reset settings?");
         add("config.hbm_m.reset.message", "Reset all values of the current side to their defaults? Changes apply after saving.");
 
@@ -3494,6 +3540,10 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("config.hbm_m.field.doorClipDebug.tooltip", "One-shot per-part log dump ([HBM-M][DoorClipDebug]) of the door clip pipeline: which gate disabled the clip and which sprites/UVs actually reach the clipped tier. For diagnosing door culling artifacts.");
         add("text.autoconfig.hbm_m.option.doorClipDebug", "Door Clip Debug Dump");
         add("text.autoconfig.hbm_m.option.doorClipDebug.@Tooltip", "One-shot per-part log dump of the door clip pipeline. For diagnosing door culling artifacts.");
+        add("config.hbm_m.field.doddRbmkDiagnostic", "RBMK DODD Diagnostic");
+        add("config.hbm_m.field.doddRbmkDiagnostic.tooltip", "The green Dump of Ordered Data Diagnostic (DODD) overlay when looking at an RBMK column. As in 1.7.10, this toggle also gates the whole crosshair look-overlay system (ILookOverlay).");
+        add("text.autoconfig.hbm_m.option.doddRbmkDiagnostic", "RBMK DODD Diagnostic");
+        add("text.autoconfig.hbm_m.option.doddRbmkDiagnostic.@Tooltip", "The green Dump of Ordered Data Diagnostic (DODD) overlay when looking at an RBMK column. As in 1.7.10, this toggle also gates the whole crosshair look-overlay system (ILookOverlay).");
         add("config.hbm_m.group.graphicEffects", "Graphic Effects");
         add("text.autoconfig.hbm_m.option.graphicEffects", "Graphic Effects");
         add("config.hbm_m.field.graphicEffects.screenSpaceLightFill", "Nuke Explosion Light");
@@ -3887,6 +3937,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.RADIO_TORCH_COUNTER.get(), "Radio Torch (Counter)");
         add("container.hbm_m.radio_torch_counter", "Radio Torch (Counter)");
         add(ModBlocks.DUCRETE.get(), "Ducrete Tile");
+        add(ModBlocks.DUCRETE_SLAB.get(), "Ducrete Slab");
+        add(ModBlocks.DUCRETE_TILE_SLAB.get(), "Ducrete Tile Slab");
         add(ModBlocks.DYNAMITE.get(), "Dynamite");
         add(ModBlocks.FACTORY_ADVANCED_HULL.get(), "Factory Block");
         add(ModBlocks.FACTORY_TITANIUM_HULL.get(), "Factory Block");
@@ -3982,6 +4034,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.GLASS_TRINITITE.get(), "Trinity Glass");
         add(ModBlocks.GLASS_URANIUM.get(), "Uranium Glass");
         add(ModBlocks.GLYPHID_BASE.get(), "Glyphid Hive Block");
+        add(ModBlocks.GLYPHID_BASE_INFESTED.get(), "Glyphid Hive Block (Infested)");
+        add(ModBlocks.GLYPHID_BASE_RADIOACTIVE.get(), "Glyphid Hive Block (Radioactive)");
+        add(ModBlocks.GLYPHID_SPAWNER.get(), "Glyphid Hive Spawner");
+        add(ModBlocks.GLYPHID_SPAWNER_INFESTED.get(), "Glyphid Hive Spawner (Infested)");
+        add(ModBlocks.GLYPHID_SPAWNER_RADIOACTIVE.get(), "Glyphid Hive Spawner (Radioactive)");
         add(ModBlocks.GRAVEL_DIAMOND.get(), "Diamond Gravel");
         add(ModBlocks.GRAVEL_OBSIDIAN.get(), "Crushed Obsidian");
         add(ModBlocks.HADRON_COIL_ALLOY.get(), "Dense Superconducting Coil");
@@ -4032,7 +4089,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.icf.laser", "Laser: %s%% of peak");
         add("gui.hbm_m.icf.heat", "Heat: %s%% of maximum");
         add("gui.hbm_m.icf_press.muon", "Muon charges: %s / %s");
-        add(ModBlocks.ITER.get(), "Fusion Reactor");
         add(ModBlocks.LADDER_ALUMINIUM.get(), "Aluminium Ladder");
         add(ModBlocks.LADDER_COBALT.get(), "Cobalt Ladder");
         add(ModBlocks.LADDER_COPPER.get(), "Copper Ladder");
@@ -4070,20 +4126,22 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.MACHINE_MISSILE_ASSEMBLY.get(), "Missile Assembly Station");
         add(ModBlocks.MACHINE_SUPERCOMPUTER.get(), "Supercomputer");
         add("container.hbm_m.machine_supercomputer", "Supercomputer");
-        add("block.hbm_m.launchpad_soyuz", "Soyuz Launch Pad");
-        add("block.hbm_m.network_separator", "Network Separator");
-        add("block.hbm_m.flow_control_pump", "Flow Control Pump");
+        add(ModBlocks.LAUNCHPAD_SOYUZ.get(), "Soyuz Launch Pad");
+        add(ModBlocks.NETWORK_SEPARATOR.get(), "Network Separator");
+        add(ModBlocks.FLOW_CONTROL_PUMP.get(), "Flow Control Pump");
+        add(ModBlocks.MACHINE_CONVERTER_HE_RF.get(), "HE to RF Converter");
+        add(ModBlocks.MACHINE_CONVERTER_RF_HE.get(), "RF to HE Converter");
         add("block.hbm_m.deco_computer", "IBM Personal Computer 300PL");
         add(ModBlocks.LAUNCHPAD_LAMBDA.get(), "Lambda Launch Pad");
         add("container.hbm_m.launchpad_lambda", "Lambda Launch Pad");
+        add("container.hbm_m.launchpad_soyuz", "Soyuz Launch Pad");
+        add("desc.gui.soyuz.idle", "Idle");
+        add("desc.gui.soyuz.loading", "Loading");
+        add("desc.gui.soyuz.fueling", "Fueling");
+        add("desc.gui.soyuz.ready", "Ready");
         add(ModItems.MISSILE_LAMBDA.get(), "Lambda-98");
         add("desc.gui.lambda.auto", "§4Auto Mode$Starts the countdown$automatically if possible.");
         add("desc.gui.lambda.manual", "§4Manual Mode$Rocket launch has to be$started via button.");
-        add("desc.gui.soyuz.idle", "Idle");
-        add("desc.gui.soyuz.loading", "Loading");
-        add("desc.gui.soyuz.ready", "Ready");
-        add("container.hbm_m.launchpad_soyuz", "Soyuz Launch Pad");
-        add("desc.gui.soyuz.fueling", "Fueling");
         add(ModBlocks.MACHINE_TAPE_DRIVE.get(), "Drive Enclosure");
         add("container.hbm_m.machine_tape_drive", "Drive Enclosure");
         add(ModItems.SATELLITE_SCIENCE.get(), "Space Laboratory");
@@ -4098,6 +4156,12 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("satellite.progress", "Assembly progress: %s");
         add("satellite.queue", "Recipes queued: %s");
         add("satellite.ready", "READY");
+        add("satellite.minerprogress", "Mining progress: %s");
+        add("satellite.spent", "SPENT");
+        add("tile.machine_satlink.freq", "Freq");
+        add("tile.machine_satlink.connected", "Connected");
+        add("tile.machine_satlink.yes", "Yes");
+        add("tile.machine_satlink.no", "No");
         add("satellite.sensors", "Sensor Relays installed: %s");
         add(ModBlocks.MACHINE_ROCKMILL.get(), "Rock Mill");
         add("container.hbm_m.machine_rockmill", "Rock Mill");
@@ -4226,6 +4290,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.RED_PYLON_MEDIUM_STEEL.get(), "Medium Electricity Pylon (Steel)");
         add(ModBlocks.RED_PYLON_LARGE.get(), "Large Electricity Pylon");
         add(ModBlocks.RED_WIRE_COATED.get(), "Coated Red Copper Cable");
+        add(ModBlocks.WIRE_COATED.get(), "Coated Wire");
         add(ModBlocks.REINFORCED_BRICK.get(), "Reinforced Stone");
         add(ModBlocks.REINFORCED_DUCRETE.get(), "Reinforced Ducrete");
         add(ModBlocks.REINFORCED_GLASS_PANE.get(), "Reinforced Glass Pane");
@@ -4246,8 +4311,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.SAND_URANIUM.get(), "Uranium Sand");
         add(ModBlocks.SANDBAGS.get(), "Sandbags");
         add(ModBlocks.SAT_DOCK.get(), "Cargo Landing Pad");
-        add(ModBlocks.SAT_FOEQ.get(), "PEAF - Mk.I FOEQ Duna Probe with experimental Nuclear Propulsion (Deco Block)");
-        add(ModBlocks.SAT_SCANNER.get(), "Satellite with Depth-Resource Scanning Module (Deco Block)");
         add(ModBlocks.SEAL_CONTROLLER.get(), "Silo Hatch Opener");
         add(ModBlocks.SEAL_FRAME.get(), "Silo Hatch Frame");
         add(ModBlocks.SEAL_HATCH.get(), "Silo Hatch");
@@ -5138,7 +5201,15 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.GLYPHID_MEAT_GRILLED.get(), "Grilled Glyphid Meat");
         add(ModItems.GOGGLES.get(), "Protection Goggles");
         add(com.hbm_m.item.weapon.grenade.GrenadeItems.GRENADE_UNIVERSAL.get(), "Grenade");
+        // Milestone 5: Energy & Special Weapons
         add(ModItems.GUN_B92.get(), "§9B92 Energy Pistol§r");
+        add(ModItems.GUN_B92_AMMO.get(), "§9B92 Energy Cell§r");
+        add(WeaponItems.gun("gun_tau"), "Tau Cannon");
+        add(WeaponItems.gun("gun_coilgun"), "Coilgun");
+        add(WeaponItems.gun("gun_n_i_4_n_i"), "N I 4 N I");
+        add(WeaponItems.gun("gun_folly"), "Folly");
+        add(WeaponItems.gun("gun_aberrator"), "Aberrator");
+        add(WeaponItems.gun("gun_aberrator_eott"), "Eyes Of The Tempest");
         add(ModItems.GUN_FLIEGERFAUST.get(), "HIMRAAL");
         add(ModItems.NUGGET_TITANIUM.get(), "Titanium Nugget");
         add(ModItems.NUGGET_COPPER.get(), "Copper Nugget");
@@ -5148,7 +5219,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.NUGGET_LITHIUM.get(), "Lithium Nugget");
         add(ModItems.NUGGET_SODIUM.get(), "Sodium Nugget");
         add(ModItems.NUGGET_STRONTIUM.get(), "Strontium Nugget");
-        add(ModItems.POWDER_FIRE.get(), "Red Phosphorus");
         add(ModItems.DEMOSHAPE_IRON.get(), "Iron Custom Shape Demo");
         add(ModItems.DEMOSHAPE_STEEL.get(), "Steel Custom Shape Demo");
         add(ModItems.DEMOSHAPE_CUSTOM.get(), "Custom Metal Demo Custom Shape Demo");
@@ -5857,8 +5927,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("tile.rbmk.dodd.t1_max", "PFM Capacity");
         add("tile.rbmk.dodd.t1_type", "PFM Type");
         add("tile.rbmk.dodd.t1_p", "PFM Pressure");
-        add("tile.rbmk.dodd.lidState", "Lid State");
-        add("tile.rbmk.dodd.explodeOnBroken", "Explodes when broken");
 
     }
 
@@ -5960,6 +6028,235 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("cannery.cargo_elevator.ror.1", "Attach a Radio Torch Controller to the shaft to receive wireless Redstone Over Radio (ROR) commands.");
         add("cannery.cargo_elevator.ror.2", "Command 'setextension!5' sends the platform to the 2nd floor, stopping flush with the intermediate mezzanine deck!");
         add("cannery.cargo_elevator.ror.3", "Next, 'setextension!10' sends the platform up to the 3rd floor. ROR enables full multi-floor call station systems!");
+
+        add("cannery.pa_basics", "Particle Accelerator: Basics & GUI");
+        add("cannery.pa_coils", "Particle Accelerator: Coils & Crashes");
+        add("cannery.pa_synchrotron", "Particle Accelerator: Ring & Dipoles");
+        add("cannery.pa_cascade", "Particle Accelerator: Dual-Ring Cascade & Upgrade");
+
+        add("item.hbm_m.pa_coil.quad_range", "Quadrupole operational range");
+        add("item.hbm_m.pa_coil.dipole_range", "Dipole operational range");
+        add("item.hbm_m.pa_coil.min_side", "Dipole minimum side length");
+        add("item.hbm_m.pa_coil.warn_penalty", "Minimums not met result in a power draw penalty!");
+        add("item.hbm_m.pa_coil.warn_max", "Maximums exceeded result in the particle crashing!");
+        add("item.hbm_m.pa_coil.warn_double", "Particles will crash in dipoles if both penalties take effect!");
+
+        add("gui.hbm_m.pa.last_momentum", "Last momentum");
+        add("gui.hbm_m.pa.cancel", "Cancel operation");
+        add("gui.hbm_m.pa.player_orientation", "Player orientation");
+        add("gui.hbm_m.pa.output_orientation", "Output orientation");
+        add("gui.hbm_m.pa.momentum", "Momentum");
+
+        add("cannery.pa.hud.momentum", "Momentum");
+        add("cannery.pa.hud.defocus", "Defocus");
+        add("cannery.pa.hud.crash", "CRASH");
+
+        add("cannery.pa.intro.source", "§bParticle Source§r: fires §e2 reactants§r into the beam and returns empty capsules.");
+        add("cannery.pa.intro.beamline", "§eBeamline§r: vacuum pipe (length 3) at axis §bY+1§r. Needs no §epower§r or cooling.");
+        add("cannery.pa.intro.rfc", "§bRF Cavity§r: accelerates the particle (§a+100 Momentum§r), but adds §c+100 Defocus§r.");
+        add("cannery.pa.intro.quadrupole", "§aQuadrupole§r: with a coil installed, removes §a-100 Defocus§r while keeping Momentum.");
+        add("cannery.pa.intro.dipole", "§eDipole§r: bends the beam §b90°§r and routes it by Momentum threshold.");
+        add("cannery.pa.intro.detector", "§aParticle Detector§r: accepts the beam at §aDefocus = 0§r and outputs the result.");
+
+        add("cannery.pa.0.intro", "The §bmodular accelerator§r consists of a §eSource§r, §eBeamlines§r, §eRF Cavities§r, §eQuadrupoles§r, §eDipoles§r, and a §eDetector§r.");
+        add("cannery.pa.0.beamline_height", "The beam axis runs §e1 block ABOVE§r the floor! §bBeamlines§r (length 3) sit in mid-air at axis level and need no §epower§r or cooling.");
+        add("cannery.pa.0.rfc", "The §bRF Cavity§r (length 9) adds §a+100 Momentum§r and §e+100 Defocus§r. At §c1,000 Defocus§r, the particle will crash!");
+        add("cannery.pa.0.quadrupole", "The §aQuadrupole§r (with a coil) removes §a-100 Defocus§r while keeping Momentum. The Detector §cONLY§r accepts particles with §aDefocus = 0§r!");
+        add("cannery.pa.0.detector_mismatch", "§cWatch out!§r The Detector is §e5 blocks tall§r, so on the same floor its intake sits §c1 block ABOVE§r the beam axis!");
+        add("cannery.pa.0.detector_pit", "Dig a §a9x5x1 pit§r under the Detector (or raise the rest of the accelerator by 1 block) — now the §aaxes align§r!");
+        add("cannery.pa.1.linear_run", "Linear cycle: Source (0) -> RF (§a+100 M§r, §e+100 D§r) -> Quadrupole (§a-100 D§r) -> Detector (§aD=0, success!§r).");
+        add("cannery.pa.1.linear_limit", "Simple recipes (§e300 M§r) only need 3 RF Cavities and 3 Quadrupoles in a line. For high energies (§b2,500–70,000 M§r), close the track into a §aring with Dipoles§r!");
+        add("cannery.pa.2.coolant_chain", "Coolant is §bCold Perfluoromethyl (-150°C)§r. Base fluid is made in an §eIndustrial Mixer§r and compressed in §b2 Compressors§r in series (0 PU -> 1 PU -> -150°C).");
+        add("cannery.pa.2.ports_and_draw", "Each active module draws §e5 mB/tick§r (100 mB/s) §cCONSTANTLY§r! Return warm Perfluoromethyl to Compressor #1. Connect 3 lines: §bCold§r, §7Return§r, and §ePower§r.");
+        add("cannery.pa.3.cooling_leds", "Wait for §aALL modules§r to cool from §c293K§r to §b123K§r and receive §epower§r — both temperature and power LEDs must turn §aGREEN§r.");
+        add("cannery.pa.3.source_slots", "Place §e2 reactants§r in the top Source slots. §bEmpty capsules§r are returned to the bottom slots — extract them!");
+        add("cannery.pa.3.source_buttons", "The §bblue button§r shows current momentum and status. The §cred 'X' button§r force-cancels a stuck run.");
+        add("cannery.pa.3.detector_capsules", "§cCRITICAL!§r Load §eEmpty Particle Capsules§r into the top Detector slots — without them, reactants and output will be lost!");
+
+        add("cannery.pa.coils.tier.gold", "§eGold: §f0–2,200 | Side ≥ 15");
+        add("cannery.pa.coils.tier.nbti", "§dNbTi: §f1,500–8,400 | Side ≥ 21");
+        add("cannery.pa.coils.tier.bscco", "§bBSCCO: §f7,500–15,000 | Side ≥ 27");
+        add("cannery.pa.coils.tier.chlorophyte", "§aChlorophyte: §f14,500–75,000 | Side ≥ 51");
+
+        add("cannery.pa.coils.penalty_length", "§eLength penalty:§r a side shorter than the coil's minimum (§c9 < 15§r for Gold) multiplies Dipole §epower§r draw by §c10x§r!");
+        add("cannery.pa.coils.penalty_momentum", "§eLow momentum penalty:§r entering below the coil's minimum (§c400 < 1,500§r for NbTi) also applies a §c10x power§r draw penalty!");
+        add("cannery.pa.coils.crash_double", "If §cBOTH minimums§r are violated in a Dipole (short side AND low momentum), the §c100x§r draw overloads the buffer -> §cparticle CRASH!§r");
+        add("cannery.pa.coils.crash_max", "§cThe coil ceiling is strict:§r exceeding max momentum (§c> 2,200§r for Gold) §cALWAYS§r crashes the particle immediately!");
+        add("cannery.pa.coils.crash_defocus", "§cDefocus >= 1,000§r in flight (or §c> 0§r entering the Detector) also destroys the particle — use §aQuadrupoles§r!");
+
+        add("cannery.pa.sync.0.ring_math", "§bRing #1 (Gold, min side 15)§r: RF(9)+2xBeam = 15; Quad(3)+4xBeam = 15; empty sides 5xBeam = 15. Always place the Detector §aAFTER the Quadrupole§r!");
+        add("cannery.pa.sync.1.dipole_compass", "§eDipole GUI quirk:§r arrows rotate §bRELATIVE to the player's view§r! Hover over a button to check the exact cardinal direction.");
+        add("cannery.pa.sync.1.dipole_threshold", "§aExit Dipole #3 (threshold 400):§r top arrow (< 400) loops back; middle arrow (>= 400) exits to §aDetector§r! Keep threshold 0 on other corners.");
+        add("cannery.pa.sync.2.four_laps", "Over 4 laps momentum reaches §a400§r, and Dipole #3 routes the beam into the Detector. Recipes require §eAT LEAST§r the listed momentum (>=).");
+        add("cannery.pa.sync.2.threshold_tip", "Threshold §a400§r covers both Antimatter (300) and Antischrabidium (400). At threshold 300, Antischrabidium fails — set threshold to the §ehighest recipe§r!");
+
+        add("cannery.pa.cascade.0.redstone_switch", "Route §cRedstone-over-Radio§r UNDER Dipoles #3 and #4. With §aLever=ON§r, Dipole #3 (400) bypasses the Detector, and Dipole #4 at §b1,500§r switches into Ring #2!");
+        add("cannery.pa.cascade.1.lever_on", "§dRing #2 with NbTi:§r §e21-block§r sides, exit threshold §a6,500§r (Muon, Tachyon, Higgs Boson). One lever toggles both modes!");
+        add("cannery.pa.cascade.2.upgrade_3x", "§aTriple the speed:§r place §b3 RF Cavities§r (+300 M/lap) and §a3 Quadrupoles§r (-300 D) right BEFORE the exit Dipole!");
+        add("cannery.pa.cascade.2.checklist", "§eChecklist:§r\n1) All blocks §b123K§r + §epower§r;\n2) Empty capsules in Detector;\n3) Detector in pit;\n4) Coils & sides 15/21/27/51;\n5) Stuck? Press 'X' in Source!");
+
+        add("cannery.pa.note.src_to_rfc", "Source -> RF Cavity");
+        add("cannery.pa.note.rfc_gain", "RF Cavity: +100 M, +100 D");
+        add("cannery.pa.note.quad_focus", "Quadrupole: -100 D (Focused!)");
+        add("cannery.pa.note.det_success", "Detector: D == 0 -> SUCCESS!");
+        add("cannery.pa.note.dipole3_loop", "Dipole #3: < 400 -> Loop!");
+        add("cannery.pa.note.dipole3_det", "Dipole #3: 400 >= 400 -> DETECTOR! (Success)");
+        add("cannery.pa.note.cascade_enter", "Dipole #4 (Lever ON): 1,500 -> Ring #2!");
+        add("cannery.pa.note.cascade_det2", "Dipole #7: 6,500 >= 6,500 -> DETECTOR #2!");
+        add("cannery.pa.note.penalty_len", "Length 9 < 15 -> x10 power draw!");
+        add("cannery.pa.note.penalty_mom", "NbTi: M 400 < 1,500 -> x10 power!");
+        add("cannery.pa.note.crash_double", "DOUBLE PENALTY -> CRASH IN DIPOLE!");
+
+        add("cannery.rbmk_intro", "RBMK: Column Guide");
+        add("cannery.rbmk_basics", "RBMK: Basics & Physics");
+        add("cannery.rbmk_starter", "RBMK: First Reactor (4 Rods)");
+        add("cannery.rbmk_advanced", "RBMK: 16-Rod MEP & Reprocessing");
+
+        add("cannery.rbmk.intro.fuel", "§eFuel Channel§r: holds §afuel rods§r and emits §6fast neutrons§r up to §b5 blocks§r in 4 directions. Use a §bglass lid§r to watch Cherenkov glow!");
+        add("cannery.rbmk.intro.fuel_mod", "§eModerated Fuel Channel§r: built-in §bgraphite moderator§r slows outgoing neutrons right inside the channel, saving core space.");
+        add("cannery.rbmk.intro.moderator", "§bGraphite Moderator§r: slows §6fast neutrons§r into §bthermal (slow) neutrons§r required by most uranium and plutonium fuels.");
+        add("cannery.rbmk.intro.reflector", "§eNeutron Reflector§r: bounces escaping neutrons §aback into the core§r, boosting efficiency. Place around the perimeter (except for Digamma!).");
+        add("cannery.rbmk.intro.absorber", "§cBoron Neutron Absorber§r: completely §cblocks neutron flux§r without generating heat. Used as shielding or to isolate fuel zones.");
+        add("cannery.rbmk.intro.control", "§eManual Control Rod§r: throttles neutrons between §c0%% (blocked)§r and §a100%% (full pass)§r. Assign §bcolor groups§r to control banks from the Console.");
+        add("cannery.rbmk.intro.control_auto", "§bAuto Control Rod§r: automatically lowers or raises based on §ecore temperature§r. Always click §aSAVE§r after editing thresholds!");
+        add("cannery.rbmk.intro.boiler", "§dSteam Channel (Boiler)§r: absorbs heat from neighbors and boils §9water§r into §dsteam§r. Connect water + §eSteam Connector§r underneath.");
+        add("cannery.rbmk.intro.outgasser", "§dIrradiation Channel§r: uses passing neutrons to §atransmute items§r (e.g. Gold -> Gold-198). Consumes a share of reactor flux.");
+        add("cannery.rbmk.intro.cooler", "§bRBMK Cooler§r: actively vents excess heat using §9cryogel/water§r to prevent §coverheating§r in high-power cores.");
+        add("cannery.rbmk.intro.blank", "§7Structural Column§r: inert placeholder column that §aconducts heat§r between neighbors without blocking neutrons.");
+
+        add("cannery.rbmk.hud.flux", "Flux");
+        add("cannery.rbmk.note.mod_refl", "§bModerator§r slows neutrons, §eReflector§r bounces them back into fuel!");
+        add("cannery.rbmk.note.meltdown", "§cMELTDOWN!§r Column §c> 1500°C§r or fuel skin overheat!");
+        add("cannery.rbmk.note.need_source", "§cFlux = 0!§r Insert a §aRa-226-Be§r neutron source to kickstart!");
+        add("cannery.rbmk.note.running", "§aChain reaction active§r — swap back to your working fuel rod!");
+
+        add("cannery.rbmk.gui.control", "Control Rod");
+        add("cannery.rbmk.gui.auto", "Auto Control");
+        add("cannery.rbmk.gui.save", "SAVE!");
+        add("cannery.rbmk.gui.console", "RBMK Console");
+        add("cannery.rbmk.gui.funcs", "Fuel Functions");
+        add("cannery.rbmk.gui.cycle", "Fuel Reprocessing");
+
+        add("cannery.rbmk.basics.0.neutrons", "A §eFuel Column§r emits §6fast neutrons§r in §b4 cardinal directions (N/S/E/W)§r up to §a5 blocks§r. Without neighbors, they fly off into empty space.");
+        add("cannery.rbmk.basics.1.mod_refl_abs", "§bGraphite§r moderates neutrons (needed by most fuels), §eReflectors§r bounce them back, §cAbsorbers§r block the beam, and §dOutgassers§r breed rare isotopes.");
+        add("cannery.rbmk.basics.2.control_manual", "§eManual Control Rod§r: §c0%%§r blocks neutrons completely, §a100%%§r lets flux pass. §bColors§r group rods together for the §eRBMK Console§r.");
+        add("cannery.rbmk.basics.2.control_auto", "§bAuto Control Rod§r lowers itself as temperature rises. §cIMPORTANT:§r after entering min/max values, always click §aSAVE!§r");
+        add("cannery.rbmk.basics.2.covers", "Always cap every column with §elids§r (concrete or §bradiation-safe glass§r), otherwise neutron flux escapes upward and §cirradiates your base§r!");
+        add("cannery.rbmk.basics.3.functions", "Check the §efuel reactivity curve§r: §aSigmoid/Euler (Thorium)§r are safe, §eLog/Sqrt§r are medium risk, §cLinear§r is dangerous, §dDigamma§r hates reflectors!");
+        add("cannery.rbmk.basics.3.meltdown", "If fuel skin exceeds its melting point or a column exceeds §c1500°C§r, §cmeltdown§r occurs and scatters corium. Keep a §aRadiation Absorber§r nearby!");
+
+        add("cannery.rbmk.starter.0.core_layout", "Starter §e4-rod RBMK§r: fuel channels spaced §b3 blocks§r apart, with §eControl Rod + Moderator + Boiler§r between them. Outer §bModerators§r, §eReflectors§r, and §aLids§r complete the core.");
+        add("cannery.rbmk.starter.1.steam_connector", "§bBottom plumbing§r: §9Water duct§r right under the boiler, §eSteam Connector (RBMK Loader)§r one block below, and §dSteam duct§r underneath. §aTop lids stay clear!§r");
+        add("cannery.rbmk.starter.2.turbine_loop", "Place §eturbines side-by-side§r in cascade (§dUltra-Dense -> Super-Dense -> Dense -> Steam§r) — exhaust passes directly. Spent steam goes to §bCooling Tower§r, §9water loops back§r!");
+        add("cannery.rbmk.starter.3.console_link", "Link the §eConsole§r with §bLinker§r (§eShift+RMB§r on core center -> §eRMB§r on console, §a15x15 max§r). Here you switch §dsteam density§r and hit §cAZ-5§r!");
+        add("cannery.rbmk.starter.3.kickstart", "Most uranium/plutonium rods §cwon't self-start§r. Temporarily insert a §aRa-226-Be neutron source§r, raise rods to §e20%%§r — once flux rises, swap your §bfuel rod§r back in!");
+
+        add("cannery.rbmk.adv.0.mep16", "Symmetric §e16-rod MEP-239 RBMK§r (§b11x11 diamond§r): §d12 diagonal boilers§r, moderators, and a sealed §ereflector perimeter§r. §a~1000°C (safe)§r, up to §a~30 MHE/s§r!");
+        add("cannery.rbmk.adv.1.spent_pool", "Extract hot depleted rods (§c>25%%§r) with the §eCrane§r and cool them in a §bSpent Fuel Pool Drum§r surrounded by §9water on all 4 sides§r. Craft into §epellets§r and run in §aSILEX (IR)§r!");
+        add("cannery.rbmk.adv.2.checklist", "§ePRE-STARTUP CHECKLIST:§r\n1. §aLids§r on all columns.\n2. §9Water§r filled & looped via §bCooling Tower§r.\n3. Boiler §dsteam density§r matches 1st turbine.\n4. Control rods at §c0%%§r before loading fuel.\n5. §aRa-226-Be§r source ready for kickstart.\n6. §eConsole (AZ-5)§r & §aRadiation Absorber§r placed.");
+        add("cannery.pa.note.crash_max", "EXCEEDED MAX RANGE -> INSTANT CRASH!");
+        add("cannery.pa.note.crash_defocus", "DEFOCUS 1,000 -> BEAM LOST!");
+
+        add("cannery.pa.tip.last_momentum_300", "Last momentum: 300 (Running)");
+        add("cannery.pa.tip.player_s", "Player: S -> Output: NORTH");
+        add("cannery.pa.tip.player_e", "Player: E -> Output: NORTH");
+        add("cannery.pa.tip.dipole_400", ">= 400 -> Output: SOUTH (Detector)");
+        add("cannery.pa.tip.cascade_1500", ">= 1,500 + Redstone -> Loop 2 (NbTi)!");
+
+        add("gui.hbm_m.radio_autocal.docs", String.join("\n", com.hbm_m.inventory.gui.radio.GUIRadioAutocal.DOCS));
+        add("gui.hbm_m.reactor_research.flux", "Flux");
+        add("gui.hbm_m.reactor_research.heat", "Heat");
+        add("gui.hbm_m.reactor_research.control", "Control");
+        add("gui.hbm_m.reactor_research.info.submerged.0", "The reactor has to be submerged");
+        add("gui.hbm_m.reactor_research.info.submerged.1", "in water on its sides to cool.");
+        add("gui.hbm_m.reactor_research.info.submerged.2", "The neutron flux is provided to");
+        add("gui.hbm_m.reactor_research.info.submerged.3", "adjacent breeding reactors.");
+        add("gui.hbm_m.reactor_research.info.fuel.0", "This reactor is fueled with plate fuel.");
+        add("gui.hbm_m.reactor_research.info.fuel.1", "The reaction needs a neutron source to start.");
+
+        add("cannery.conveyor", "Conveyors & Item Logistics");
+        add("cannery.conveyor.0.tiers", "Four belt tiers: Regular (1 lane), Double (2 lanes), Triple (3 lanes), and Express (3x speed - launches items farther off the end).");
+        add("cannery.conveyor.1.wand_route", "Right-click belts with a Screwdriver to rotate or bend them 90°, or use a Conveyor Wand to auto-route a full line.");
+        add("cannery.conveyor.1.wand_upgrade", "Use an Express, Double, or Triple Wand to auto-route high-speed or multi-lane conveyor lines.");
+        add("cannery.conveyor.2.vertical", "Move items vertically without slopes: Chain Lifts carry items upward, while Chutes drop them straight onto a lower belt.");
+        add("cannery.conveyor.3.io_splitter", "Ejectors (red arrow) pull items from chests and machines; Inserters (green arrow) push them in. Splitters alternate items evenly across two belts.");
+        add("cannery.conveyor.4.boxer", "Heavy item streams can clog large factories. Boxers pack full stacks into a single crate, and Unboxers unpack them at the destination.");
+        add("cannery.conveyor.5.sorter", "Conveyor Sorters filter items by color-coded faces (whitelist & OreDict), letting one main bus feed multiple machines.");
+        add("cannery.conveyor.sorter_gui.title", "Sorter Filters");
+
+        add("cannery.conveyor_press", "Conveyor Press");
+        add("cannery.conveyor_press.0", "The Conveyor Press is a 3-block-tall automated press that mounts directly into a conveyor line.");
+        add("cannery.conveyor_press.1", "Its middle section acts as an active conveyor belt, so items pass straight through without hoppers or inserters.");
+        add("cannery.conveyor_press.2", "Right-click the press with any Stamp to install it. Supply HE power to the base block (any side except the bottom).");
+        add("cannery.conveyor_press.3", "Right-click with a Screwdriver to remove the installed stamp.");
+        add("cannery.conveyor_press.4", "Single items passing through the press are automatically stamped on the fly!");
+    }
+    /** WIAJ oil & petrochemistry demo texts (new; no 1.7.10 analog - the original had no oil jars). */
+    private void addCanneryOilTranslations() {
+        add("cannery.oil_extraction", "Oil: Finding & Extraction");
+        add("cannery.oil_refinery_t1", "Refinery (Tier 1): Basics");
+        add("cannery.oil_cracking_t2", "Refinery (Tier 2): Cracking & Coking");
+        add("cannery.oil_endgame_t3", "Refinery (Tier 3): Reformate");
+        add("cannery.oil.card.derrick", "Oil Derrick (Tier 1)");
+        add("cannery.oil.card.derrick.0", "2,000 HE/s");
+        add("cannery.oil.card.derrick.1", "Every 2.5s: 500 mB oil");
+        add("cannery.oil.card.derrick.2", "+ 100-500 mB gas");
+        add("cannery.oil.card.pumpjack", "Pumpjack (Tier 2)");
+        add("cannery.oil.card.pumpjack.0", "4,000 HE/s (x2)");
+        add("cannery.oil.card.pumpjack.1", "Speed x2 | Oil +50%");
+        add("cannery.oil.card.pumpjack.2", "Gas -50% | longer life");
+        add("cannery.oil.card.fracking", "Fracking Tower (Tier 3)");
+        add("cannery.oil.card.fracking.0", "100,000 HE/s + 10 mB frack fluid");
+        add("cannery.oil.card.fracking.1", "Normal deposit: 1,000 mB/s");
+        add("cannery.oil.card.fracking.2", "Bedrock oil: 100 mB/s (INF)");
+        add("cannery.oil.card.t1_fractions", "Refinery outputs");
+        add("cannery.oil.card.t1_fractions.0", "Light oil (desh)");
+        add("cannery.oil.card.t1_fractions.1", "Petroleum gas (polymers)");
+        add("cannery.oil.card.t1_fractions.2", "Naphtha & heavy oil (fuel)");
+        add("cannery.oil.card.t1_fractions.3", "+ sulfur (item)");
+        add("cannery.oil.card.t1_main", "Tier 1 goals");
+        add("cannery.oil.card.t1_main.0", "Light oil + desh blend + Hg -> DESH");
+        add("cannery.oil.card.t1_main.1", "  (Hg: cinnabar / redstone centrifuge)");
+        add("cannery.oil.card.t1_main.2", "Petroleum gas + coal + fluorite -> POLYMERS");
+        add("cannery.oil.card.t2_crack", "Cracking + steam");
+        add("cannery.oil.card.t2_crack.0", "Oil + 200 mB steam -> cracked oil + gas");
+        add("cannery.oil.card.t2_crack.1", "Outputs 2 mB spent steam (vent it!)");
+        add("cannery.oil.card.t2_crack.2", "Aromatics + petroleum gas -> BAKELITE");
+        add("cannery.oil.card.t2_crack.3", "Unsaturateds + sulfur -> RUBBER");
+        add("cannery.oil.card.t2_priority", "Flow priority at a branch");
+        add("cannery.oil.card.t2_priority.0", "GREEN: tank for the desh craft - HIGH");
+        add("cannery.oil.card.t2_priority.1", "YELLOW: tower for fuel - LOW");
+        add("cannery.oil.card.t2_priority.2", "The tank fills first, the rest burns");
+        add("cannery.oil.card.t2_coker", "Coker unit");
+        add("cannery.oil.card.t2_coker.0", "Heavy oil / heating oil -> coker oil");
+        add("cannery.oil.card.t2_coker.1", "-> tower -> cracked oil -> 2nd refinery");
+        add("cannery.oil.card.t2_coker.2", "Wood oil -> charcoal + coke gas");
+        add("cannery.oil.card.t3_vac", "Vacuum fractions");
+        add("cannery.oil.card.t3_vac.0", "Vac. light -> tower -> kerosene + reform gas");
+        add("cannery.oil.card.t3_vac.1", "Vac. heavy -> coker -> reformate (fast!)");
+        add("cannery.oil.card.t3_vac.2", "Alt: tower -> cracking -> reform gas");
+        add("cannery.oil.ext.0.find", "Dead dirt with a 1x1 oil hole means an oil pocket below (3x more common in deserts!). Dead dirt without a hole means bedrock oil. Search with Oil Detector (10-block radius) or Survey Scanner.");
+        add("cannery.oil.ext.0.no_pickaxe", "Do NOT mine oil ore with a pickaxe - it only drops tar! Place a derrick on top to pump liquid oil.");
+        add("cannery.oil.ext.1.derrick", "Place the oil derrick over the deposit and feed 2,000 HE/s. It lowers its pipe and pumps crude oil + natural gas.");
+        add("cannery.oil.ext.2.pumpjack", "With desh, upgrade to a pumpjack: 4,000 HE/s, 2x speed, +50% oil, -50% gas, and half the drain chance!");
+        add("cannery.oil.ext.3.fracking", "Fracking Tower (100,000 HE/s + 10 mB FrackSol) taps bedrock oil forever! It corrodes terrain 3-4 blocks down, leaving deep tunnels intact.");
+        add("cannery.oil.t1.0.core", "Tier 1: Firebox heats the Boiler (crude -> hot oil), then pipe hot oil into a powered Refinery for 4 fractions (light oil, petroleum gas, naphtha, heavy oil) + sulfur.");
+        add("cannery.oil.t1.1.desh_polymer", "Chemical Plants: Light oil + desh blend + mercury = DESH. Petroleum gas + coal + fluorite = POLYMERS.");
+        add("cannery.oil.t1.2.self_heat", "Fraction Tower (no power/heat) splits naphtha -> diesel + heating oil. Pipe heating oil into an Oilburner under the Boiler to self-heat!");
+        add("cannery.oil.t1.3.flare_drain", "Burn excess natural gas in a Gas Flare. A Drain voids heavy oil only as a last resort - pollution draws nibblers!");
+        add("cannery.oil.t2.0.boiler", "Tier 2: swap to an Industrial Boiler (never explodes!) and remove the gas flare — process everything!");
+        add("cannery.oil.t2.0.towers", "Stack Fraction Tower segments: taller columns process faster.");
+        add("cannery.oil.t2.1.cracking", "Cracking Tower (+200 mB steam, vents spent steam) cracks oil into cracked oil + petroleum gas for Bakelite and Rubber.");
+        add("cannery.oil.t2.2.priority", "Buffer light oil in a Fluid Tank for desh so fuel towers never starve your crafts.");
+        add("cannery.oil.t2.3.coker", "Coker (needs heat below!): heavy oil -> petroleum coke + coker oil -> Fraction Tower -> cracked oil -> Boiler -> 2nd Refinery.");
+        add("cannery.oil.t3.0.sour_trap", "Vacuum Refinery (200k HE/s, 2 Compressors) outputs heavy/light vacuum oil, reformate, and sour gas (useful for TATB/Sulfur/H2SO4).");
+        add("cannery.oil.t3.0.hydro_ok", "Hydrotreater (400k HE/s, Catalytic Converter + 1 PU H2) desulfurizes crude so Vacuum Refinery yields reform gas instead of sour gas!");
+        add("cannery.oil.t3.1.vac_fractions", "Vacuum light oil -> Fraction Tower (kerosene + reform gas). Vacuum heavy oil -> heated Coker (petroleum coke + reformate).");
+        add("cannery.oil.t3.2.reformer", "Catalytic Reformer (400k HE/s, converter, 1 input tank): chain 2 in series (heating oil -> naphtha -> reformate + H2)!");
+        add("cannery.oil.t3.2.summary.0", "Tier 1 (boiler + refinery): light oil -> DESH, gas -> POLYMERS, heating oil -> boiler.");
+        add("cannery.oil.t3.2.summary.1", "Tier 2 (cracking + coker): industrial boiler, bitumen -> BAKELITE, nat. gas -> RUBBER.");
+        add("cannery.oil.t3.2.summary.2", "Priority: tank + fluid valves, so fuel never starves a craft.");
+        add("cannery.oil.t3.2.summary.3", "Tier 3 (reformate): hydrotreater + 2 compressors -> vacuum distiller, OR a reformer.");
     }
 }
 //?}

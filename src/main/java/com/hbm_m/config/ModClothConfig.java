@@ -68,6 +68,14 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     // Original ServerConfig (1.7.10, JSON-Konfiguration hbmServer.json)
     // ════════════════════════════════════════════════════════════════
+    /**
+     * Runtime master switch for the TACZ bridge ({@code hbm_tacz} addon), category "compat".
+     * Only visible in the config GUI when the addon is in the modlist (see ConfigSchema).
+     * {@code false} = weapons render and behave through the vanilla SEDNA pipeline exactly as
+     * if the addon were absent; TACZ modules already installed on weapons are stashed in the
+     * stack NBT and come back when the bridge is re-enabled.
+     */
+    public boolean taczBridge = true;
     /** Original: ServerConfig.DAMAGE_COMPATIBILITY_MODE. */
     public boolean damageCompatibilityMode = false;
     /** Original: ServerConfig.MINE_AP_DAMAGE / HE / SHRAP / NUKE / NAVAL. */
@@ -485,7 +493,7 @@ public class ModClothConfig {
      * рисоваться целиком всю анимацию.
      * Флаг: {@code -Dhbm.doorPartCulling=false}.
      */
-    public boolean doorPartCulling = true;
+    public boolean doorPartCulling = false;
 
     /**
      * Графические эффекты - вложенный объект группы «Графические эффекты»
@@ -494,8 +502,27 @@ public class ModClothConfig {
      */
     public GraphicEffectsSettings graphicEffects = new GraphicEffectsSettings();
 
+    public enum HeadlampQuality {
+        LOW(16, 16.0F, 2),
+        MEDIUM(24, 28.0F, 4),
+        HIGH(32, 38.0F, 8);
+
+        public final int gridSize;
+        public final float range;
+
+        public final int maxLights;
+
+        HeadlampQuality(int gridSize, float range, int maxLights) {
+            this.gridSize = gridSize;
+            this.range = range;
+            this.maxLights = maxLights;
+        }
+    }
+
     /** Поля группы «Графические эффекты»; ключи схемы - graphicEffects.<имя поля>. */
     public static class GraphicEffectsSettings {
+        public HeadlampQuality headlampQuality = HeadlampQuality.MEDIUM;
+
         /**
          * Позиционный свет ядерного взрыва (RawScreenSpaceLight: экранный пасс
          * поверх картинки шейдерпака, инъекция в Iris/Oculus finalizeLevelRendering).
@@ -717,7 +744,7 @@ public class ModClothConfig {
      * GL debug callback (KHR_debug): HIGH/MEDIUM сообщения драйвера в лог.
      * Вступает в силу после перезапуска. Флаг: {@code -Dhbm.glDebug=0} или env HBM_GL_DEBUG=0.
      */
-    public boolean glDebugOutput = true;
+    public boolean glDebugOutput = false;
 
     /** Периодический лог статистики кэша анимаций Nucleus (раз в 5 с, при включённом). */
     public boolean debugAnimCacheLog = false;

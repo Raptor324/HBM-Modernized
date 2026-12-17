@@ -101,7 +101,10 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
         // OreDictManager: "ore" + EnumBedrockOre.oreName -> ore_enriched (Thorium232 = forge:ores/thorium)
         this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/iron"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_iron").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/copper"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_copper").get());
+        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/copper")))
+                .add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_copper").get())
+                .add(ModBlocks.ORE_COPPER.get().asItem())
+                .add(ModBlocks.GNEISS_COPPER_ORE.get().asItem());
         this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/borax"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_borax").get());
         this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/asbestos"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_asbestos").get());
         this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/niobium"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_niobium").get());

@@ -196,7 +196,13 @@ public class FluidTank implements Cloneable {
             Fluid configured = getConfiguredFluid();
             if (configured != Fluids.EMPTY && configured != ModFluids.NONE.getSource()) target = configured;
         }
+        int before = getFluidAmountMb();
         setFluid(target, Mth.clamp(amount, 0, capacity));
+        // Forge-шаблонный backend.setFluid НЕ вызывает onContentsChanged (в отличие от fill/drain).
+        // Loader-путь бочек (FluidLoaderRegistry/FluidLoaderFillableItem) мутирует бак только через
+        // setFill — без этого хука BE-флаги вида tanksDirty не ставятся и клиент-синк не уходит.
+        // NBT-чтение идёт через backend.readNBT/setFluid напрямую и этот хук не задевает.
+        if (getFluidAmountMb() != before) onContentsChanged();
     }
     public void fill(int amount) { setFill(amount); }
 
@@ -299,6 +305,24 @@ public class FluidTank implements Cloneable {
         CompoundTag subTag = new CompoundTag();
         this.writeNBT(subTag);
         tag.put(key, subTag);
+        return tag;
+    }
+
+    /**
+     * Плоская NBT-схема, 1:1 с оригинальным {@code FluidTank.writeToNBT(NBTTagCompound, String)}
+     * (1.7.10): ключи {@code s}, {@code s_max}, {@code s_type}, {@code s_p} поверх тега. Нужна
+     * RBMK-оверлею DODD ({@code RBMKColumnBlock#printHook}), который локализует ключи дампа как
+     * {@code tile.rbmk.dodd.<key>} — вложенный сабтаг из writeToNBT(CompoundTag, String) выше в
+     * дамп не годится. Давление в порте не моделируется (сорта пара — отдельные флюиды), поэтому
+     * {@code _p} пишется как 0 — оригинал для нереасимовских баков показывал то же значение.
+     */
+    public CompoundTag writeToNBTFlat(CompoundTag tag, String prefix) {
+        tag.putInt(prefix, getFill());
+        tag.putInt(prefix + "_max", getMaxFill());
+        Fluid type = getConfiguredFluid();
+        tag.putString(prefix + "_type", type == Fluids.EMPTY
+                ? "" : BuiltInRegistries.FLUID.getKey(type).toString());
+        tag.putShort(prefix + "_p", (short) 0);
         return tag;
     }
 

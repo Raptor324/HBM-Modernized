@@ -28,6 +28,8 @@
     "hbm_m:cmb",
     "hbm_m:sub_atomic",
     "hbm_m:euthanized",
-    "hbm_m:laser"
+    "hbm_m:laser",
+    "hbm_m:digamma",
+    "hbm_m:hardlanding_smash"
   ]
 }

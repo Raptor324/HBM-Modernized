@@ -45,6 +45,7 @@ import com.hbm_m.client.render.effect.RenderCloudFleija;
 import com.hbm_m.client.render.effect.RenderFallout;
 import com.hbm_m.client.render.effect.RubbleEntityRenderer;
 import com.hbm_m.client.render.implementations.AirBombProjectileEntityRenderer;
+import com.hbm_m.client.render.implementations.MachinePrecAssRenderer;
 import com.hbm_m.client.render.implementations.ZirnoxDebrisRenderer;
 import com.hbm_m.client.render.implementations.AirNukeBombProjectileEntityRenderer;
 import com.hbm_m.client.render.implementations.AirstrikeEntityRenderer;
@@ -61,6 +62,7 @@ import com.hbm_m.client.render.implementations.MachinePetrochemRenderer;
 import com.hbm_m.client.render.implementations.MachineTankRenderer;
 import com.hbm_m.client.render.implementations.MachineSolidifierRenderer;
 import com.hbm_m.client.render.implementations.MachineEngineRenderer;
+import com.hbm_m.client.render.implementations.MachineWoodBurnerRenderer;
 import com.hbm_m.client.render.implementations.MachineTurbineRenderer;
 import com.hbm_m.client.render.implementations.MachineBoilerRenderer;
 import com.hbm_m.client.render.implementations.MachinePowerRenderer;
@@ -156,7 +158,6 @@ import com.hbm_m.inventory.gui.GUIMachineSilex;
 import com.hbm_m.inventory.gui.GUIMachineSolderingStation;
 import com.hbm_m.inventory.gui.GUIMachineSubstation;
 import com.hbm_m.inventory.gui.GUIMachineSteamTurbine;
-import com.hbm_m.inventory.gui.GUIMachineTurbine;
 import com.hbm_m.inventory.gui.GUIMachineZirnox;
 import com.hbm_m.inventory.gui.GUIMachineChemicalPlant;
 import com.hbm_m.inventory.gui.GUIMachineChemicalFactory;
@@ -183,14 +184,10 @@ import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.particle.explosions.basic.CameraShakeHandler;
 import com.hbm_m.platform.PlatformHooks;
 import com.hbm_m.platform.recipe.RecipeHooks;
-import com.hbm_m.powerarmor.PowerArmorSounds;
-import com.hbm_m.powerarmor.PowerArmorStepSoundHandler;
-import com.hbm_m.powerarmor.layer.AbstractObjArmorLayer;
 import com.hbm_m.powerarmor.layer.ModModelLayers;
 import com.hbm_m.powerarmor.layer.PowerArmorEmptyModel;
 import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 import com.hbm_m.powerarmor.overlay.OverlayPowerArmor;
-import com.hbm_m.powerarmor.overlay.PowerArmorHardLandingCameraShakeClient;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -263,6 +260,7 @@ public class ClientSetup {
      * и применяют их на соответствующем событии лоадера на обеих платформах.
      */
     public static void registerCommonClientContent() {
+        OptiFineDetector.abortIfOptiFinePresent();
         // Датаген запускается в client-dist БЕЗ окна (Env/Dist не различает!): Architectury
         // ColorHandlerRegistry сразу тянет Minecraft.getItemColors() → NPE, на dedicated
         // server клиентские классы вообще отсутствуют → NoClassDefFoundError. На реальном
@@ -311,9 +309,7 @@ public class ClientSetup {
         com.hbm_m.util.explosions.nuclear.BlockExplosionDefense.initClientTooltip();
         com.hbm_m.client.missile.track.MissileTrackClientEvents.register();
         CameraShakeHandler.initClient();
-        PowerArmorHardLandingCameraShakeClient.initClient();
-        PowerArmorSounds.register();
-        PowerArmorStepSoundHandler.initClient();
+        // Power armor step/jump/fall sounds are handled via ModArmorFSB in HbmForgeEvents/HbmNeoForgeEvents
 
         // Клиентские тикеры станков фабрики Nucleus (общий механизм без рефлексии:
         // common-BE дергает IClientTicker, рендерер кастует к конкретному классу).
@@ -322,6 +318,10 @@ public class ClientSetup {
                 com.hbm_m.blockentity.ModBlockEntities.ADVANCED_ASSEMBLY_MACHINE_BE.get(),
                 be -> new com.hbm_m.client.machine.AdvancedAssemblerClientTicker(
                         (com.hbm_m.blockentity.machines.MachineAdvancedAssemblerBlockEntity) be));
+        com.hbm_m.util.ClientTickerRegistry.register(
+                com.hbm_m.blockentity.ModBlockEntities.LAUNCHPAD_SOYUZ_BE.get(),
+                be -> new com.hbm_m.client.machine.LaunchpadSoyuzClientTicker(
+                        (com.hbm_m.blockentity.machines.LaunchpadSoyuzBlockEntity) be));
         // Мост клиентских звуков: одна установка вместо рефлексии на каждый вызов
         // (все машины: циклы, дверные звуки, one-shot, танк/турбовентилятор).
         com.hbm_m.sound.ClientSoundBootstrap.install(new com.hbm_m.client.sound.ClientSoundBridge());
@@ -427,14 +427,40 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onRegisterClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
-        // Только powered-комплекты (наследники ModPowerArmorItem — на Forge их расширение
-        // побеждает через override initializeClient). Обычная FSB-броня (DNT, Bismuth)
-        // регистрируется сама через ModArmorFSB.initializeClient — двойная регистрация крашит.
-        var ext = com.hbm_m.powerarmor.ModPowerArmorItem.createNeoForgeClientExtensions();
-        event.registerItem(ext,
-                ModItems.T51_HELMET.get(), ModItems.T51_CHESTPLATE.get(), ModItems.T51_LEGGINGS.get(), ModItems.T51_BOOTS.get(),
-                ModItems.AJR_HELMET.get(), ModItems.AJR_CHESTPLATE.get(), ModItems.AJR_LEGGINGS.get(), ModItems.AJR_BOOTS.get(),
-                ModItems.AJRO_HELMET.get(), ModItems.AJRO_CHESTPLATE.get(), ModItems.AJRO_LEGGINGS.get(), ModItems.AJRO_BOOTS.get());
+        com.hbm_m.client.render.armor.ArmorClientExtensions.registerAllNeoForgeExtensions(event);
+
+        registerFluidClientExtensions(event);
+    }
+
+    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
+            net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
+            if (key != null && key.getNamespace().equals(MainRegistry.MOD_ID)) {
+                try {
+                    net.neoforged.neoforge.fluids.FluidType type = fluid.getFluidType();
+                    if (type != null && !event.isFluidTypeRegistered(type)) {
+                        type.initializeClient(clientExt -> event.registerFluidType(clientExt, type));
+                        if (!event.isFluidTypeRegistered(type)) {
+                            final String name = key.getPath();
+                            final String baseName = name.endsWith("_flowing") ? name.substring(0, name.length() - 8) : name;
+                            final net.minecraft.resources.ResourceLocation still = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_still");
+                            final net.minecraft.resources.ResourceLocation flowing = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_flowing");
+                            final int tint = com.hbm_m.inventory.fluid.ModFluids.getTintColor(baseName);
+                            event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+                                @Override
+                                public net.minecraft.resources.ResourceLocation getStillTexture() { return still; }
+                                @Override
+                                public net.minecraft.resources.ResourceLocation getFlowingTexture() { return flowing; }
+                                @Override
+                                public int getTintColor() { return tint; }
+                            }, type);
+                        }
+                    }
+                } catch (Throwable t) {
+                    MainRegistry.LOGGER.error("Failed to register client extensions for fluid " + key, t);
+                }
+            }
+        }
     }
     *///?}
 
@@ -604,7 +630,6 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.SILEX_MENU.get(), GUIMachineSilex::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.MACHINE_GASCENT_MENU.get(), GUIMachineGasCent::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.INDUSTRIAL_BOILER_MENU.get(), GUIMachineIndustrialBoiler::new);
-        MenuRegistry.registerScreenFactory(ModMenuTypes.TURBINE_MENU.get(), GUIMachineTurbine::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LARGE_TURBINE_MENU.get(), com.hbm_m.inventory.gui.GUIMachineLargeTurbine::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.TURBINEGAS_MENU.get(), com.hbm_m.inventory.gui.GUIMachineTurbineGas::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.STEAM_TURBINE_MENU.get(), GUIMachineSteamTurbine::new);
@@ -659,6 +684,7 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.CHEMICAL_PLANT_MENU.get(), GUIMachineChemicalPlant::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.CHEMICAL_FACTORY_MENU.get(), GUIMachineChemicalFactory::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SOYUZ_LAUNCHER_MENU.get(), com.hbm_m.inventory.gui.GUISoyuzLauncher::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCHPAD_SOYUZ_MENU.get(), com.hbm_m.inventory.gui.GUILaunchpadSoyuz::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.MACHINE_SATLINKER_MENU.get(), com.hbm_m.inventory.gui.GUIMachineSatLinker::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.FRACTURING_TOWER_MENU.get(), GUIMachineFrackingTower::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.REFINERY_MENU.get(), GUIMachineRefinery::new);
@@ -733,7 +759,6 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.CUSTOM_LAUNCHER_MENU.get(), com.hbm_m.inventory.gui.GUICustomLauncher::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.CUSTOM_MACHINE_MENU.get(), com.hbm_m.inventory.gui.GUIMachineCustom::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCHPAD_LAMBDA_MENU.get(), com.hbm_m.inventory.gui.GUILaunchpadLambda::new);
-        MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCHPAD_SOYUZ_MENU.get(), com.hbm_m.inventory.gui.GUILaunchpadSoyuz::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SAT_DOCK_MENU.get(), com.hbm_m.inventory.gui.GUISatDock::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SOYUZ_CAPSULE_MENU.get(), com.hbm_m.inventory.gui.GUISoyuzCapsule::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LEMEGETON_MENU.get(), com.hbm_m.inventory.gui.GUILemegeton::new);
@@ -823,6 +848,7 @@ public class ClientSetup {
         MachineTankRenderer.register();
         MachineSolidifierRenderer.register();
         MachineEngineRenderer.register();
+        MachineWoodBurnerRenderer.register();
         MachineTurbineRenderer.register();
         MachineBoilerRenderer.register();
         MachinePowerRenderer.register();
@@ -852,6 +878,7 @@ public class ClientSetup {
 
         MachineAdvancedAssemblerRenderer.register();
         MachineAssemblerRenderer.register();
+        MachinePrecAssRenderer.register();
         MachineDoorRenderer.register();
         BlockEntityRenderers.register(ModBlockEntities.PEDESTAL_BE.get(), com.hbm_m.client.render.implementations.PedestalRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.DECO_LOOT_BE.get(), com.hbm_m.client.render.implementations.DecoLootRenderer::new);
@@ -864,6 +891,7 @@ public class ClientSetup {
         MachineZirnoxDestroyedRenderer.register();
         MachineHydraulicFrackiningTowerRenderer.register();
         SoyuzLauncherRenderer.register();
+        com.hbm_m.client.render.implementations.LaunchpadSoyuzRenderer.register();
         SoyuzRocketRenderer.register();
         BlockEntityRenderers.register(ModBlockEntities.SOYUZ_CAPSULE_BE.get(), com.hbm_m.client.render.implementations.SoyuzCapsuleRenderer::new);
         HeaterRenderers.register();
@@ -886,9 +914,10 @@ public class ClientSetup {
         MachineFoundryChannelRenderer.register();
         MachineFoundryTankRenderer.register(); // tank melt, Nucleus factory
         // ─── RBMK column renderers ─────
-        // Nucleus: 13 specs (one per column BE type), all sharing the MachineRBMKColumnRenderer
-        // hook that draws the procedural column geometry (flat sides, lid plate, rod cap, OBJ
-        // fuel-channel internals, Cherenkov glow).
+        // Nucleus: 12 column specs (one per column BE type) in MachineRBMKColumnRenderer, with
+        // the geometry as dynamic parts (body quads, OBJ fuel-channel internals, rod cap joint,
+        // per-instance rod tint); the Cherenkov haze stays the one immediate hook. The
+        // rbmk_autoloader spec lives in MachineRbmkControlRenderer (baked parts).
         MachineRBMKColumnRenderer.register();
         // The 7 RTTY panel devices each get their own renderer, ported 1:1 from the original's
         // RenderRBMK* tile entity special renderers.
@@ -920,7 +949,6 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.LANTERN.get(), com.hbm_m.client.render.implementations.LanternRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.LAUNCH_TABLE_BE.get(), com.hbm_m.client.render.implementations.CustomLauncherRenderers.Table::new);
         BlockEntityRenderers.register(ModBlockEntities.LAUNCHPAD_LAMBDA_BE.get(), com.hbm_m.client.render.implementations.LaunchpadLambdaRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.LAUNCHPAD_SOYUZ_BE.get(), com.hbm_m.client.render.implementations.LaunchpadSoyuzRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.LOGIC_BLOCK.get(), com.hbm_m.client.render.implementations.LogicBlockRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.ANNIHILATOR_BE.get(), com.hbm_m.client.render.implementations.AnnihilatorRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.MACHINE_CHUNGUS_BE.get(), com.hbm_m.client.render.implementations.ChungusRenderer::new);
@@ -929,7 +957,6 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.FAN_BE.get(), com.hbm_m.client.render.implementations.FanRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.HEPHAESTUS_BE.get(), com.hbm_m.client.render.implementations.HephaestusRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.INTAKE_BE.get(), com.hbm_m.client.render.implementations.IntakeRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.PRECASS_BE.get(), com.hbm_m.client.render.implementations.MachinePrecAssRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.MACHINE_PUMP_ELECTRIC_BE.get(), com.hbm_m.client.render.implementations.PumpRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.MACHINE_PUMP_STEAM_BE.get(), com.hbm_m.client.render.implementations.PumpRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RADGEN_BE.get(), com.hbm_m.client.render.implementations.RadGenRenderer::new);
@@ -943,20 +970,8 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.PIPE_ANCHOR_PNEUMATIC.get(), ctx -> new com.hbm_m.client.render.implementations.PipeAnchorRenderer<>(ctx, com.hbm_m.client.render.implementations.PipeAnchorRenderer.TEX_PNEUMATIC));
         BlockEntityRenderers.register(ModBlockEntities.PIPE_ANCHOR_EXHAUST.get(), ctx -> new com.hbm_m.client.render.implementations.PipeAnchorRenderer<>(ctx, com.hbm_m.client.render.implementations.PipeAnchorRenderer.TEX_EXHAUST));
         BlockEntityRenderers.register(ModBlockEntities.PISTON_INSERTER_BE.get(), com.hbm_m.client.render.implementations.PistonInserterRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.PNEUMO_TUBE_BE.get(), com.hbm_m.client.render.implementations.PneumoTubeRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.PNEUMO_TUBE_PAINTABLE_BE.get(), com.hbm_m.client.render.implementations.PneumoTubePaintableRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_ABSORBER_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_BLANK_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_BOILER_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_CONTROL_AUTO_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_CONTROL_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_COOLER_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_HEATER_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_MODERATOR_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_OUTGASSER_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_PANEL_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_REFLECTOR_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_ROD_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_STORAGE_BE.get(), com.hbm_m.client.render.implementations.RBMKColumnRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RADIOBOX_BE.get(), com.hbm_m.client.render.implementations.RadioboxRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RAIL_SWITCH.get(), com.hbm_m.client.render.implementations.RailSwitchRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.REBAR_BE.get(), com.hbm_m.client.render.implementations.RebarRenderer::new);
@@ -1111,13 +1126,12 @@ public class ClientSetup {
             if (baked != null && !(baked instanceof com.hbm_m.client.model.ReedsBakedModel)) models.put(loc, new com.hbm_m.client.model.ReedsBakedModel(baked));
         }
         // checkTilt: gekippte Maschinen (Absenkung wie in den Originalrenderern)
-        // BIGASSTANK без wrapTilted: его multipart-модель обязана остаться
-        // ConfiguredMultipartBakedModel для биндинга спеки; наклон применяет хук
-        // в MachineTankRenderer.registerBigAssTank().
+        // BIGASSTANK и ZIRNOX без wrapTilted: их multipart-модель обязана остаться
+        // ConfiguredMultipartBakedModel для биндинга спеки; наклон применяют
+        // MachineTankRenderer.registerBigAssTank() и MachineZirnoxRenderer.
         wrapTilted(models, ModBlocks.MACHINE_BLAST_FURNACE.get(), 0.25D);
         wrapTilted(models, ModBlocks.FLARE_STACK.get(), 0.25D);
         wrapTilted(models, ModBlocks.REFINERY.get(), 0.25D);
-        wrapTilted(models, ModBlocks.ZIRNOX.get(), 0.5D);
 
         //? if forge {
         @SuppressWarnings("unchecked")
@@ -1346,15 +1360,6 @@ public class ClientSetup {
         // Weapon models (Milestone M1)
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.onModelRegisterAdditional(event);
 
-        // Power armor: общие multipart-модели сетов (рендер на entity через OBJ-слои)
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.T51_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.AJR_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.AJRO_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.BISMUTH_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.DNT_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.HAZMAT_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.HAZMAT_RED_MODEL_ID);
-        LoaderHooks.registerItemModel(event, com.hbm_m.powerarmor.render.ClientPowerArmorRender.HAZMAT_GREY_MODEL_ID);
 
         // B92 "Star Blaster": die Icon-Modell-Datei gehoert zu keinem registrierten Item, ohne diese
         // Registrierung gibt es keinen BakedModel-Schluessel (1.20.1 "#inventory", 1.21.1 "#standalone")
@@ -1381,6 +1386,8 @@ public class ClientSetup {
         LoaderHooks.registerAdditionalModel(event, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/machines/arc_furnace_electrodes_hot"));
 
         LoaderHooks.registerAdditionalModel(event, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/deco_soyuz_rocket"));
+        LoaderHooks.registerAdditionalModel(event, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/soyuz_rocket_luna"));
+        LoaderHooks.registerAdditionalModel(event, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/soyuz_rocket_authentic"));
 
         for (String part : new String[] {
                 "chekhov_base", "chekhov_base_friendly", "chekhov_base_rusted", "chekhov_connectors",
@@ -1502,12 +1509,6 @@ public class ClientSetup {
         
         LoaderHooks.registerGeometryLoader(event, "soyuz_rocket_loader", new com.hbm_m.client.loader.SoyuzRocketModelLoader());
 
-        // Power armor OBJ loaders
-        LoaderHooks.registerGeometryLoader(event, "t51_armor_parts", new com.hbm_m.powerarmor.render.T51ArmorModelLoader());
-        LoaderHooks.registerGeometryLoader(event, "ajr_armor_parts", new com.hbm_m.powerarmor.render.AJRArmorModelLoader());
-        LoaderHooks.registerGeometryLoader(event, "bismuth_armor_parts", new com.hbm_m.powerarmor.render.BismuthArmorModelLoader());
-        LoaderHooks.registerGeometryLoader(event, "dnt_armor_parts", new com.hbm_m.powerarmor.render.DNTArmorModelLoader());
-        LoaderHooks.registerGeometryLoader(event, "hazmat_armor_parts", new com.hbm_m.item.hazmat.render.HazmatArmorModelLoader());
 
         MainRegistry.LOGGER.info("Registered geometry loaders successfully");
     }
@@ -1590,6 +1591,17 @@ public class ClientSetup {
             if (tintIndex == 0) return opaqueTint(0xFFFFFF);
             return opaqueTint(com.hbm_m.item.liquids.FluidIdentifierItem.getTintColor(stack));
         }, ModItems.FLUID_IDENTIFIER);
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) ->
+                tintIndex == 0 ? opaqueTint(0xA60000) : opaqueTint(0xFFFFFF),
+                ModBlocks.RBMK_KEYPAD);
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> {
+            int[] colors = com.hbm_m.block.machines.MachineCraneRouterBlock.SIDE_COLORS;
+            return (tintIndex >= 0 && tintIndex < colors.length) ? opaqueTint(colors[tintIndex]) : opaqueTint(0xFFFFFF);
+        }, ModBlocks.CRANE_ROUTER);
+        ColorHandlerRegistry.registerBlockColors((state, level, pos, tintIndex) -> {
+            int[] colors = com.hbm_m.block.machines.MachineCraneRouterBlock.SIDE_COLORS;
+            return (tintIndex >= 0 && tintIndex < colors.length) ? opaqueTint(colors[tintIndex]) : opaqueTint(0xFFFFFF);
+        }, ModBlocks.CRANE_ROUTER);
         // Жидкостные ёмкости (ItemFluidTank: канистры, газовые баллоны, баки, бочки, упакованные контейнеры, распылители)
         ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> {
             if (tintIndex < 0) return opaqueTint(0xFFFFFF);
@@ -1681,7 +1693,7 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_HEAVY_ENTITY, AirstrikeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CLOUD_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "cloud"));
         EntityRendererRegistry.register(ModEntities.PILE_DEBRIS, com.hbm_m.client.render.effect.PileDebrisRenderer::new);
-        EntityRendererRegistry.register(ModEntities.AIRSTRIKE_AGENT_ENTITY, ctx -> new EmptyEntityRenderer<>(ctx));
+        EntityRendererRegistry.register(ModEntities.AIRSTRIKE_AGENT_ENTITY, AirstrikeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.NUKE_FALLOUT_RAIN, RenderFallout::new);
         EntityRendererRegistry.register(ModEntities.NUKE_MK3, ctx -> new EmptyEntityRenderer<>(ctx));
         EntityRendererRegistry.register(ModEntities.SOLINIUM_EXPLOSION, ctx -> new EmptyEntityRenderer<>(ctx));
@@ -1774,6 +1786,8 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.CLOUD_TOM, com.hbm_m.client.render.effect.TomRenderers.CloudTom::new);
         EntityRendererRegistry.register(ModEntities.CYBER_CRAB, com.hbm_m.client.render.mob.CrabRenderers.Cyber::new);
         EntityRendererRegistry.register(ModEntities.CHEMICAL, com.hbm_m.client.render.projectile.ChemicalRenderer::new);
+        EntityRendererRegistry.register(ModEntities.FREAKY_ALIEN_FACE, com.hbm_m.client.render.effect.FreakyAlienFaceRenderer::new);
+        EntityRendererRegistry.register(ModEntities.FREAKY_UFO, com.hbm_m.client.render.effect.FreakyUfoRenderer::new);
         EntityRendererRegistry.register(ModEntities.DEATH_BLAST, com.hbm_m.client.render.effect.OrbitalStrikeRenderer::deathBlast);
         EntityRendererRegistry.register(ModEntities.DUCHESS_GAMBIT, com.hbm_m.client.render.implementations.FallingProjectileRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUCK, com.hbm_m.client.render.mob.DuckRenderer::new);
@@ -1831,7 +1845,7 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.ACID_BOMB, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModEntities.DISPERSER_CANISTER, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModEntities.GRENADE_BOUNCY_GENERIC, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
-        EntityRendererRegistry.register(ModEntities.COIN, EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.COIN, com.hbm_m.client.render.entity.RenderCoin::new);
         EntityRendererRegistry.register(ModEntities.FIRE_LINGERING, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.WAYPOINT, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.TRAIN_BOUNDING_DUMMY, EmptyEntityRenderer::new);
@@ -1894,16 +1908,17 @@ public class ClientSetup {
         MainRegistry.LOGGER.info("Registering GUI overlays...");
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "geiger_counter_hud", OverlayGeiger.GEIGER_HUD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "power_armor_hud", OverlayPowerArmor.POWER_ARMOR_OVERLAY);
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "jetpack_fuel_hud", com.hbm_m.client.overlay.OverlayJetpackFuel.OVERLAY);
         // Original RenderScreenOverlay.renderDashBar / renderShieldBar
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "dash_bar", com.hbm_m.client.overlay.OverlayDashShield.DASH_OVERLAY);
         event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_bar", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
         event.registerAboveAll("info_toast", OverlayInfoToast.OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id(), "tool_ability_indicator", ToolAbilityClient.OVERLAY);
-        // Оверлей маски рисуется ПОД HUD (1.7.10: GuiIngameForge рисует helmet-хов после
-        // виньетки, до прицела и хотбара — хотбар остаётся поверх мутности).
-        event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id(), "gas_mask_overlay", com.hbm_m.client.overlay.OverlayGasMask.OVERLAY);
+        event.registerAboveAll("nucleus_debug_cull", (gui, gfx, partialTick, width, height) ->
+                com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(gfx, width, height));
+        // Оверлей маски рисуется ПОД HUD (сразу после ванильного HELMET, до FROSTBITE/PORTAL/HOTBAR/CROSSHAIR).
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HELMET.id(), "gas_mask_overlay", com.hbm_m.client.overlay.OverlayGasMask.OVERLAY);
+        event.registerAboveAll("thermal_overlay", com.hbm_m.powerarmor.ModEventHandlerClient.THERMAL_OVERLAY);
         MainRegistry.LOGGER.info("GUI overlays registered.");
     }
 
@@ -1932,11 +1947,9 @@ public class ClientSetup {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
                 float tickDelta = deltaTracker.getGameTimeDeltaPartialTick(true);
-                OverlayPowerArmor.render(guiGraphics, tickDelta, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                OverlayPowerArmor.renderNeo(guiGraphics, tickDelta, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             }
         });
-
-        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "jetpack_fuel_hud"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayJetpackFuel.renderNeo(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight()));
         // Original RenderScreenOverlay.renderDashBar / renderShieldBar
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dash_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderDashNeo(guiGraphics, guiGraphics.guiHeight()));
         event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shield_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderShieldNeo(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight()));
@@ -1960,11 +1973,28 @@ public class ClientSetup {
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "tool_ability_indicator"), (guiGraphics, deltaTracker) ->
                 ToolAbilityClient.renderHUD(guiGraphics, Minecraft.getInstance().getWindow().getGuiScaledWidth(), Minecraft.getInstance().getWindow().getGuiScaledHeight()));
 
-        // Оверлей маски рисуется ПОД HUD (1.7.10: после виньетки, до прицела и хотбара).
-        event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "gas_mask_overlay"), (guiGraphics, deltaTracker) -> {
+        // Оверлей маски рисуется ПОД HUD (сразу после CAMERA_OVERLAYS, до CROSSHAIR и HOTBAR).
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CAMERA_OVERLAYS, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "gas_mask_overlay"), (guiGraphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
                 com.hbm_m.client.overlay.OverlayGasMask.render(guiGraphics);
+            }
+        });
+
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "nucleus_debug_cull"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(
+                        guiGraphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            }
+        });
+
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "thermal_overlay"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.powerarmor.ModEventHandlerClient.renderThermalOverlayHud(
+                        guiGraphics, deltaTracker.getGameTimeDeltaPartialTick(true),
+                        mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             }
         });
         

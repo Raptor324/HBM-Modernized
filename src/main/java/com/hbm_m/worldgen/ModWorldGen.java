@@ -127,9 +127,6 @@ public class ModWorldGen {
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> OILCLASTER_SURROUNDED =
             FEATURES.register("oilclaster_surrounded", () -> new OilClasterSurroundedFeature(NoneFeatureConfiguration.CODEC));
 
-    public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> BEDROCK_OIL_ORE =
-            FEATURES.register("bedrock_oil_ore", () -> new BedrockOilOreFeature(NoneFeatureConfiguration.CODEC));
-
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> BEDROCK_ORE =
             FEATURES.register("ore_bedrock_mineral", () -> new BedrockOreFeature(NoneFeatureConfiguration.CODEC));
 
@@ -159,14 +156,6 @@ public class ModWorldGen {
 
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> LANTERN_BEHEMOTH =
             FEATURES.register("lantern_behemoth", () -> new LanternBehemothFeature(NoneFeatureConfiguration.CODEC));
-
-    /** Порт MapGenBubble (каменные нефтяные месторождения). */
-    public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> OIL_DEPOSIT =
-            FEATURES.register("oil_deposit", () -> OilDepositFeature.stone(NoneFeatureConfiguration.CODEC));
-
-    /** Порт песчаных нефтяных месторождения (sandOilBubble). */
-    public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> SAND_OIL_DEPOSIT =
-            FEATURES.register("sand_oil_deposit", () -> OilDepositFeature.sand(NoneFeatureConfiguration.CODEC));
 
     // ===================================================================================== //
     // Пластовые руды (порты SchistStratum / OreCave / OreLayer3D из 1.7.10)
@@ -215,7 +204,7 @@ public class ModWorldGen {
     /** Порт OreLayer3D (боксит): scaleH 0.03, scaleV 0.15, порог 300 → 0.18 (id 1). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_BAUXITE =
             FEATURES.register("ore_layer_bauxite", () -> new OreLayer3DFeature(
-                    ModBlocks.RESOURCE_BAUXITE, 0.03D, 0.15D, 0.18D, 1));
+                    ModBlocks.STONE_RESOURCE_BAUXITE, 0.03D, 0.15D, 0.18D, 1));
 
     /** Порт OreLayer3D (малахит): scaleH 0.1, scaleV 0.15, порог 275 → 0.14 (id 2). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_MALACHITE =

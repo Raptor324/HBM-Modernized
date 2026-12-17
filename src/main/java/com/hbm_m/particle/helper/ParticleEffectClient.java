@@ -208,6 +208,20 @@ public final class ParticleEffectClient {
             case "justTilt" -> tilt(player, data.getInt("time"), data.getInt("time"));
             case "properJolt" -> tilt(player, data.getInt("time"), data.getInt("maxTime"));
 
+            case "bloodvomit" -> {
+                Entity e = world.getEntity(data.getInt("entity"));
+                if (e != null) {
+                    for (int i = 0; i < 6; i++) {
+                        world.addParticle(
+                                new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()),
+                                e.getX() + (world.random.nextDouble() - 0.5) * 0.4,
+                                e.getEyeY() - 0.2,
+                                e.getZ() + (world.random.nextDouble() - 0.5) * 0.4,
+                                (world.random.nextDouble() - 0.5) * 0.2, 0.05, (world.random.nextDouble() - 0.5) * 0.2);
+                    }
+                }
+            }
+
             case "sweat" -> {
                 Entity e = world.getEntity(data.getInt("entity"));
                 BlockState b = blockById(data.getInt("block"));

@@ -272,11 +272,11 @@ public final class MdiGeometryAtlas {
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, VERTEX_STRIDE_BYTES, 0);
             GL20.glEnableVertexAttribArray(1);
-            GL20.glVertexAttribPointer(1, 3, GL11.GL_FLOAT, false, VERTEX_STRIDE_BYTES, 12);
+            GL20.glVertexAttribPointer(1, 3, GL11.GL_BYTE, true, VERTEX_STRIDE_BYTES, 12);
             GL20.glEnableVertexAttribArray(2);
-            GL20.glVertexAttribPointer(2, 2, GL11.GL_FLOAT, false, VERTEX_STRIDE_BYTES, 24);
+            GL20.glVertexAttribPointer(2, 2, GL11.GL_FLOAT, false, VERTEX_STRIDE_BYTES, 16);
             GL30.glEnableVertexAttribArray(3);
-            GL30.glVertexAttribIPointer(3, 1, GL11.GL_INT, VERTEX_STRIDE_BYTES, 32);
+            GL30.glVertexAttribIPointer(3, 1, GL11.GL_INT, VERTEX_STRIDE_BYTES, 24);
 
             // Index buffer.
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, indexEboId);
@@ -732,11 +732,30 @@ public final class MdiGeometryAtlas {
     public void uploadInstanceWindowSpanned(int destFloatOffset, FloatBuffer src,
                                             int srcFloatOffset, int floatCount,
                                             FloatBuffer shadow, int shadowValidFloats) {
+        uploadInstanceWindowSpanned(destFloatOffset, src, srcFloatOffset, floatCount,
+                shadow, shadowValidFloats, false);
+    }
+
+    /**
+     * Span-diff upload of an instance data window; when {@code onlyAnimParams} is true,
+     * restricts the CPU diff to the 4-float {@code AnimParams} tail of each instance record.
+     */
+    public void uploadInstanceWindowSpanned(int destFloatOffset, FloatBuffer src,
+                                            int srcFloatOffset, int floatCount,
+                                            FloatBuffer shadow, int shadowValidFloats,
+                                            boolean onlyAnimParams) {
         if (!ready || floatCount <= 0) return;
         // The shadow is a per-window CPU mirror indexed from 0 (NOT at
         // srcFloatOffset) - it stores exactly this window's floats.
-        GpuSpanUploader.diffUpload(shadow, 0, shadowValidFloats,
-                src, srcFloatOffset, destFloatOffset, floatCount, instanceVboId);
+        if (onlyAnimParams) {
+            GpuSpanUploader.diffUploadAnimTailOnly(shadow, 0, shadowValidFloats,
+                    src, srcFloatOffset, destFloatOffset, floatCount, instanceVboId,
+                    InstancedStaticPartRenderer.INSTANCE_DATA_SIZE,
+                    InstancedStaticPartRenderer.ANIM_FLOAT_OFFSET);
+        } else {
+            GpuSpanUploader.diffUpload(shadow, 0, shadowValidFloats,
+                    src, srcFloatOffset, destFloatOffset, floatCount, instanceVboId);
+        }
     }
 
 

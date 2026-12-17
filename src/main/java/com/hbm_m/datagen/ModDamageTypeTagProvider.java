@@ -62,7 +62,14 @@ public class ModDamageTypeTagProvider extends DamageTypeTagsProvider {
                 ModDamageTypes.LASER,
                 // NEXT data/minecraft/tags/damage_type/bypasses_armor.json:19 — broadcast
                 // is setDamageIsAbsolute().setDamageBypassesArmor() in the 1.7.10 original.
-                ModDamageTypes.BROADCAST
+                ModDamageTypes.BROADCAST,
+                ModDamageTypes.DIGAMMA,
+                ModDamageTypes.BOXCAR,
+                ModDamageTypes.BOAT,
+                ModDamageTypes.BUILDING,
+                ModDamageTypes.BANG,
+                ModDamageTypes.MKU,
+                ModDamageTypes.HARDLANDING_SMASH
         );
 
         // Тег: урон, который обходит эффекты (сопротивление/абсорбция и т.п.).
@@ -70,7 +77,17 @@ public class ModDamageTypeTagProvider extends DamageTypeTagsProvider {
         // DamageTypeTags.BYPASSES_EFFECTS существует уже в 1.20.1 (в отличие от
         // no_knockback ниже), сгенерированный JSON валиден на обеих целях.
         tag(DamageTypeTags.BYPASSES_EFFECTS).add(
-                ModDamageTypes.BROADCAST
+                ModDamageTypes.BROADCAST,
+                ModDamageTypes.LUNAR,
+                ModDamageTypes.DIGAMMA,
+                ModDamageTypes.ELECTRICITY,
+                ModDamageTypes.MICROWAVE,
+                ModDamageTypes.BOXCAR,
+                ModDamageTypes.BOAT,
+                ModDamageTypes.BUILDING,
+                ModDamageTypes.BANG,
+                ModDamageTypes.MKU,
+                ModDamageTypes.HARDLANDING_SMASH
         );
 
         // Тег: Урон, считающийся взрывом
@@ -80,10 +97,6 @@ public class ModDamageTypeTagProvider extends DamageTypeTagsProvider {
                 ModDamageTypes.BANG
         );
 
-        tag(DamageTypeTags.IS_FALL).add(
-                ModDamageTypes.HARDLANDING_SMASH
-        );
-        
         // Тег: Урон, который является снарядом
         // SEDNA: Original setProjectile / setFireDamage / setExplosion je DamageClass
         tag(DamageTypeTags.IS_PROJECTILE).add(ModDamageTypes.SEDNA_PHYSICAL);

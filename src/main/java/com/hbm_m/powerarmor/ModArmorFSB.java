@@ -241,7 +241,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
             ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
             ModArmorFSB chestplate = (ModArmorFSB) plate.getItem();
 
-            if (!chestplate.effects.isEmpty()) {
+            if (!player.level().isClientSide && !chestplate.effects.isEmpty()) {
                 for (MobEffectInstance i : chestplate.effects) {
                     player.addEffect(new MobEffectInstance(i.getEffect(), i.getDuration(), i.getAmplifier(), true, true));
                 }
@@ -258,7 +258,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
      * liegt wie beim Vanilla-{@code nextStep} je eine Einheit {@code moveDist} weiter.
      */
     public static void steppy(Player player, String sound) {
-        var data = player.getPersistentData();
+        var data = com.hbm_m.platform.MobHooks.getPersistentData(player);
         if (data.getFloat("hfr_nextStepDistance") == 0) {
             data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
         }
@@ -268,7 +268,8 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         int pz = Mth.floor(player.getZ());
 
         if (!player.level().getBlockState(new BlockPos(px, py, pz)).isAir() && data.getFloat("hfr_nextStepDistance") <= player.moveDist) {
-            player.playSound(HbmSoundsNT.get(sound), 0.25F, 1.0F);
+            var se = HbmSoundsNT.get(sound);
+            if (se != null) player.playSound(se, 0.25F, 1.0F);
             data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
         } else if (data.getFloat("hfr_nextStepDistance") > player.moveDist + 2) {
             data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
@@ -279,8 +280,16 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         if (ModArmorFSB.hasFSBArmor(player)) {
             ModArmorFSB chestplate = (ModArmorFSB) player.getItemBySlot(EquipmentSlot.CHEST).getItem();
 
-            if (chestplate.jumpSound != null)
-                player.playSound(HbmSoundsNT.get(chestplate.jumpSound), 0.5F, 1.0F);
+            if (chestplate.jumpSound != null) {
+                var se = HbmSoundsNT.get(chestplate.jumpSound);
+                if (se != null) {
+                    if (player.level().isClientSide) {
+                        player.playSound(se, 0.5F, 1.0F);
+                    } else {
+                        player.level().playSound(player, player.getX(), player.getY(), player.getZ(), se, SoundSource.PLAYERS, 0.5F, 1.0F);
+                    }
+                }
+            }
         }
     }
 
@@ -288,7 +297,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         if (ModArmorFSB.hasFSBArmor(player)) {
             ModArmorFSB chestplate = (ModArmorFSB) player.getItemBySlot(EquipmentSlot.CHEST).getItem();
 
-            if (chestplate.hardLanding && player.fallDistance > 10) {
+            if (!player.level().isClientSide && chestplate.hardLanding && player.fallDistance > 10) {
 
                 List<Entity> entities = player.level().getEntities(player, player.getBoundingBox().inflate(3, 0, 3));
 
@@ -301,13 +310,22 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
                     if (vec.length() < 3) {
                         double intensity = 3 - vec.length();
                         e.setDeltaMovement(e.getDeltaMovement().add(vec.x * intensity * -2, 0.1D * intensity, vec.z * intensity * -2));
+                        e.hurtMarked = true;
                         e.hurt(com.hbm_m.damagesource.ModDamageSources.hardlandingSmash(player), (float) (intensity * 10));
                     }
                 }
             }
 
-            if (chestplate.fallSound != null)
-                player.playSound(HbmSoundsNT.get(chestplate.fallSound), 0.5F, 1.0F);
+            if (chestplate.fallSound != null && player.fallDistance > 0.5F) {
+                var se = HbmSoundsNT.get(chestplate.fallSound);
+                if (se != null) {
+                    if (!player.level().isClientSide) {
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), se, SoundSource.PLAYERS, 0.5F, 1.0F);
+                    } else {
+                        player.playSound(se, 0.5F, 1.0F);
+                    }
+                }
+            }
         }
     }
 
@@ -322,6 +340,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
 
     /** Original onArmorTick: Geigerzaehler-Klang der Brustplatte. */
     protected void geigerTick(Level world, Player entity) {
+        if (world.isClientSide) return;
         if (this.getType() != Type.CHESTPLATE) return;
         if (!hasFSBArmor(entity) || !this.hasGeigerSound) return;
         if (entity.getInventory().hasAnyOf(Set.of(ModItems.GEIGER_COUNTER.get(), ModItems.DOSIMETER.get()))) return;
@@ -400,53 +419,31 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
 
     //? if forge {
     @Override
-@SuppressWarnings("removal")
+    @SuppressWarnings("removal")
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        if (isObjArmor()) {
+            com.hbm_m.client.render.armor.ArmorClientExtensions.acceptForge3dArmor(
+                    consumer, ModArmorFSB.this::renderHelmetOverlay);
+            return;
+        }
         consumer.accept(new IClientItemExtensions() {
-            private com.hbm_m.powerarmor.layer.PowerArmorEmptyModel model;
-
             @Override
             public void renderHelmetOverlay(ItemStack stack, Player player, int width, int height, float partialTick) {
                 ModArmorFSB.this.renderHelmetOverlay(stack, player, width, height, partialTick);
-            }
-
-            @Override
-            public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(LivingEntity living, ItemStack stack,
-                    EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {
-                if (!isObjArmor()) return IClientItemExtensions.super.getHumanoidArmorModel(living, stack, slot, original);
-                if (this.model == null) {
-                    this.model = new com.hbm_m.powerarmor.layer.PowerArmorEmptyModel(net.minecraft.client.Minecraft.getInstance()
-                            .getEntityModels().bakeLayer(com.hbm_m.powerarmor.layer.ModModelLayers.POWER_ARMOR));
-                }
-                return com.hbm_m.powerarmor.layer.PowerArmorEmptyModel.prepare(this.model, slot, original);
             }
         });
     }
     //?} elif neoforge {
     /*@Override
-@SuppressWarnings("removal")
+    @SuppressWarnings("removal")
     public void initializeClient(java.util.function.Consumer<net.neoforged.neoforge.client.extensions.common.IClientItemExtensions> consumer) {
-        // Powered-броня (ModPowerArmorItem) на NeoForge регистрирует свои расширения через
-        // RegisterClientExtensionsEvent (ClientSetup.onRegisterClientExtensions) — вторая
-        // регистрация на тот же предмет роняет клиент (Duplicate client extensions).
-        if (this instanceof ModPowerArmorItem) return;
+        // 3D OBJ/powered sets register their client extensions via RegisterClientExtensionsEvent in
+        // ClientSetup.onRegisterClientExtensions — double registration crashes NeoForge.
+        if (this instanceof ModPowerArmorItem || isObjArmor()) return;
         consumer.accept(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
-            private com.hbm_m.powerarmor.layer.PowerArmorEmptyModel model;
-
             @Override
             public void renderHelmetOverlay(ItemStack stack, Player player, net.minecraft.client.gui.GuiGraphics gui, net.minecraft.client.DeltaTracker delta) {
                 ModArmorFSB.this.renderHelmetOverlay(stack, player, gui.guiWidth(), gui.guiHeight(), delta.getGameTimeDeltaPartialTick(true));
-            }
-
-            @Override
-            public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(LivingEntity living, ItemStack stack,
-                    EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {
-                if (!isObjArmor()) return net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.super.getHumanoidArmorModel(living, stack, slot, original);
-                if (this.model == null) {
-                    this.model = new com.hbm_m.powerarmor.layer.PowerArmorEmptyModel(net.minecraft.client.Minecraft.getInstance()
-                            .getEntityModels().bakeLayer(com.hbm_m.powerarmor.layer.ModModelLayers.POWER_ARMOR));
-                }
-                return com.hbm_m.powerarmor.layer.PowerArmorEmptyModel.prepare(this.model, slot, original);
             }
         });
     }

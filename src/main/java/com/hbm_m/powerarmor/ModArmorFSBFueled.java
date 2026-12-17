@@ -45,14 +45,17 @@ public class ModArmorFSBFueled extends ModArmorFSB implements IFillableItem {
     @Override
     public int getFill(ItemStack stack) {
         CompoundTag tag = StackNbt.read(stack);
-        if (tag == null) {
-            setFill(stack, maxFuel);
+        if (tag == null || !tag.contains("fuel")) {
             return maxFuel;
         }
         return tag.getInt("fuel");
     }
 
     public void setFill(ItemStack stack, int fill) {
+        CompoundTag existing = StackNbt.read(stack);
+        if (existing != null && existing.contains("fuel") && existing.getInt("fuel") == fill) {
+            return;
+        }
         // не set(EMPTY)+tag(): на 1.21.1 set() с пустым тегом удаляет компонент и tag() = null
         StackNbt.orCreate(stack).putInt("fuel", fill);
     }
@@ -91,7 +94,7 @@ public class ModArmorFSBFueled extends ModArmorFSB implements IFillableItem {
     }
 
     protected void armorTick(ItemStack stack, Level world, Player player) {
-        if (this.drain > 0 && ModArmorFSB.hasFSBArmor(player) && !player.getAbilities().instabuild && world.getGameTime() % 10 == 0) {
+        if (!world.isClientSide() && this.drain > 0 && ModArmorFSB.hasFSBArmor(player) && !player.getAbilities().instabuild && world.getGameTime() % 10 == 0) {
             this.setFill(stack, Math.max(this.getFill(stack) - this.drain, 0));
         }
     }
@@ -103,12 +106,8 @@ public class ModArmorFSBFueled extends ModArmorFSB implements IFillableItem {
     }
 
     protected static Component fluidName(Fluid fluid) {
-        //? if forge {
-        return Component.translatable(fluid.getFluidType().getDescriptionId());
-        //?} else {
-        /*var key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
+        var key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
         return Component.translatable("fluid." + key.getNamespace() + "." + key.getPath());
-        *///?}
     }
 
     @Override

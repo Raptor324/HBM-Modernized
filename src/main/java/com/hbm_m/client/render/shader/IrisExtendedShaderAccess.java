@@ -128,6 +128,9 @@ public final class IrisExtendedShaderAccess {
                 long gen = pipelineGeneration.incrementAndGet();
                 invalidateShaderCache();
                 IrisRenderBatch.invalidateCaches();
+                com.hbm_m.client.render.NucleusRenderVersion.bump();
+                com.hbm_m.client.render.InstancedStaticPartRenderer.onShaderPipelineChanged();
+                com.hbm_m.client.render.IrisShadowBatchCollector.onRenderOriginChanged();
                 MainRegistry.LOGGER.debug("IrisExtendedShaderAccess: pipeline identity changed, generation bumped to {}",
                         gen);
             }
