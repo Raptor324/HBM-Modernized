@@ -74,6 +74,7 @@ public class RBMKBoilerBlockEntity extends RBMKColumnBlockEntity
     // ─── Tick ────────────────────────────────────────────────────────────────
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKBoilerBlockEntity be) {
+        if (be.isFrozen(level)) return; // Reaktor teilweise in nicht tickenden Chunks: ganz einfrieren
         // TileEntityRBMKBoiler.updateEntity performs the heat-to-steam conversion BEFORE calling
         // super.updateEntity() (moveHeat + boilWater): this tick's converted heat participates in
         // the same tick's column equalization, and equalization never pulls heat away before it
@@ -110,10 +111,11 @@ public class RBMKBoilerBlockEntity extends RBMKColumnBlockEntity
                     be.lastOutput      = steamProduced;
 
                     be.waterTank.setFill(be.waterTank.getFill() - waterUsed);
-                    be.steamTank.setFill(be.steamTank.getFill() + steamProduced);
+                    // setFill klemmt auf die Tankgroesse: den Ueberlauf vorher ausrechnen, sonst wird nie abgeblasen
+                    int steam = be.steamTank.getFill() + steamProduced;
+                    be.steamTank.setFill(Math.min(steam, be.steamTank.getMaxFill()));
 
-                    if (be.steamTank.getFill() > be.steamTank.getMaxFill()) {
-                        be.steamTank.setFill(be.steamTank.getMaxFill());
+                    if (steam > be.steamTank.getMaxFill()) {
                         be.vent(level, pos);
                     }
 

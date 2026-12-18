@@ -126,11 +126,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
             }
         }
 
-        add(ModItems.DUST.get(), "Dust");
-        add(ModItems.DUST_TINY.get(), "Tiny Dust");
-        // 4375 fallout, item.fallout.name оригинала (добавлен сюда: прошлый add лежал
-        // в никогда не вызывавшемся addIngotPowderTranslations — ключа в lang не было).
-        add(ModItems.FALLOUT.get(), "Pile of Fallout");
+        // dust / dust_tiny / fallout: jetzt direkt in addTranslations.
     }
 
     private String buildPowderName(ModMaterials mat, boolean tiny) {
@@ -294,6 +290,22 @@ public class ModLanguageProviderEn extends LanguageProvider {
             }
         }
 
+        // Aus dem nie aufgerufenen addIngotPowderTranslations hierher geholt (Keys fehlten in en_us).
+        add(ModItems.DUST.get(), "Dust");
+        add(ModItems.DUST_TINY.get(), "Tiny Dust");
+        add(ModItems.FALLOUT.get(), "Pile of Fallout");
+        // Items ohne jeden Lang-Eintrag (Issue #263: Anzeige als "item.hbm_m.xyz")
+        add(ModItems.MISSILE_CHIP.get(), "Missile Guidance Chip");
+        add(ModItems.MISSILE_FUSELAGE.get(), "Missile Fuselage");
+        add(ModItems.LOW_DENSITY_ELEMENT.get(), "Low Density Element");
+        add(ModItems.SAT_BASE.get(), "Satellite Base");
+        add(ModItems.SAT_HEAD_MAPPER.get(), "High-Gain Optical Camera");
+        add(ModItems.SAT_HEAD_RADAR.get(), "Radar Dish");
+        add(ModItems.SAT_HEAD_LASER.get(), "Death Ray");
+        add(ModItems.SAT_HEAD_RESONATOR.get(), "Xenium Resonator");
+        add(ModItems.LIMESTONE.get(), "Limestone");
+        add(ModItems.INGOT_PHOSPHORUS.get(), "White Phosphorus Bar");
+
         // DEV / Боеприпасы / Порошки (из старой ветки else)
         // Имена — дословно из en_US.lang оригинала (item.powder_*.name).
         add(ModItems.POWDER_SAWDUST.get(), "Sawdust");
@@ -361,7 +373,63 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.topol_launch_pad", "Topol-M Launcher");
         add("item.hbm_m.topol_launch_pad", "Topol-M Launcher");
         add("container.topolLaunchPad", "Topol-M Launcher");
+        add("item.hbm_m.ka52", "Ka-52 Attack Helicopter");
+        add("entity.hbm_m.ka52", "Ka-52 Attack Helicopter");
+        add("entity.hbm_m.ka52.controls", "W/A/S/D: fly - Jump: climb - Sprint: descend - LMB: cannon - RMB: rockets - Sneak: exit");
+        add("block.hbm_m.pantsir_s1", "Pantsir-S1");
+        add("entity.hbm_m.pantsir_s1", "Pantsir-S1");
+        add("entity.hbm_m.pantsir_s1.controls", "W/S drive, A/D steer, secondary fire: radar on/off, sneak: leave");
+        add("item.hbm_m.pantsir_s1", "Pantsir-S1");
+        add("item.hbm_m.ah64", "AH-64 Apache");
+        add("entity.hbm_m.ah64", "AH-64 Apache");
+        add("entity.hbm_m.ah64.controls", "W/S/A/D tilt, look to turn, jump climb, sprint descend, primary gun, secondary rockets");
+        add("item.hbm_m.su47", "Su-47 Berkut");
+        add("entity.hbm_m.su47", "Su-47 Berkut");
+        add("entity.hbm_m.su47.controls", "W/S throttle, look to steer, A/D taxi, jump afterburner, sprint airbrake, primary gun, secondary missile");
+        add("item.hbm_m.nasams3_radar", "NASAMS-3 Radar Vehicle");
+        add("entity.hbm_m.nasams3_radar", "NASAMS-3 Radar Vehicle");
+        add("entity.hbm_m.nasams3_radar.controls", "W/S drive, A/D steer, secondary starts or stops the radar");
+        add("item.hbm_m.nasams3_launcher", "NASAMS-3 Launcher");
+        add("entity.hbm_m.nasams3_launcher", "NASAMS-3 Launcher");
+        add("entity.hbm_m.nasams3_launcher.controls", "W/S drive, A/D steer, secondary sets up or stows the launcher");
+        add("item.hbm_m.desert_defender", "Desert Defender");
+        add("entity.hbm_m.desert_defender", "Desert Defender");
+        add("entity.hbm_m.desert_defender.controls", "W/S drive, A/D steer, secondary raises or stows the tubes, primary launches at the designator target");
+        add("item.hbm_m.mobile_radar_command_vehicle", "Mobile Radar Command Vehicle");
+        add("entity.hbm_m.mobile_radar_command_vehicle", "Mobile Radar Command Vehicle");
+        add("entity.hbm_m.mobile_radar_command_vehicle.controls", "W/S drive, A/D steer, secondary sets up or stows mast and cells");
+        add("item.hbm_m.missile_amraam", "AIM-120 AMRAAM");
+        add("entity.hbm_m.missile_amraam", "AIM-120 AMRAAM");
+        add("gui.hbm_m.vehicle.setup", "Set up / stow");
+        add("gui.hbm_m.vehicle.launch", "Launch");
+        add("message.hbm_m.vehicle.setup", "Setting up");
+        add("message.hbm_m.vehicle.stowed", "Stowing for travel");
+        add("message.hbm_m.vehicle.moving", "Stop the vehicle first");
+        add("message.hbm_m.vehicle.not_ready", "Not set up yet, or out of fuel");
+        add("message.hbm_m.vehicle.no_target", "No target: put a designator with a target into the vehicle");
+        add("message.hbm_m.vehicle.no_missile", "No missile loaded");
+        add("message.hbm_m.vehicle.launched", "Missile launched");
+        add("message.hbm_m.vehicle.incoming", "Radar: incoming missile, %s m");
+        add("gui.hbm_m.vehicle.deploy", "Set up for launch");
+        add("gui.hbm_m.vehicle.repair", "Right-click with a steel plate to repair");
+        add("message.hbm_m.vehicle.fuel", "Fuel: %s / %s mB");
+        add("message.hbm_m.vehicle.no_fuel", "The tank is empty. Right-click with a full canister, or open the inventory");
+        add("message.hbm_m.vehicle.repaired", "Repaired to %s%%");
+        add("entity.hbm_m.topol_m", "Topol-M Launcher");
+        add("entity.hbm_m.topol_m.controls", "W/S drive, A/D steer, secondary fire: set up for launch, sneak: leave");
+        add("message.hbm_m.topol.busy", "Topol-M: lower the canister first");
+        add("message.hbm_m.topol.deployed", "Topol-M set up, ready for launch orders");
+        add("message.hbm_m.topol.drive_ready", "Topol-M ready to drive: right-click to get in");
+        add("message.hbm_m.topol.moving", "Topol-M: stop first");
+        add("message.hbm_m.topol.no_space", "Topol-M: something is in the way, needs 25 x 5 free blocks");
+        add("message.hbm_m.topol.uneven", "Topol-M: the ground is too uneven");
+        add("message.hbm_m.pantsir.on", "Pantsir-S1 active, missiles: %s/%s, 30 mm: %s/%s");
+        add("message.hbm_m.pantsir.off", "Pantsir-S1 off, missiles: %s/%s, 30 mm: %s/%s");
         add("item.hbm_m.missile_topol", "RT-2PM2 Topol-M Missile");
+        add("item.hbm_m.missile_57e6", "57E6 Interceptor Missile");
+        add("message.hbm_m.pantsir.iff_on", "Pantsir-S1: friend-or-foe identification on");
+        add("message.hbm_m.pantsir.iff_off", "Pantsir-S1: friend-or-foe identification off, engaging everything");
+        add("message.hbm_m.pantsir.loaded", "Pantsir-S1 loaded, missiles: %s/%s, 30 mm: %s/%s");
         add("item.hbm_m.missile_shuttle", "Shuttle Missile");
         add("item.hbm_m.missile_nuclear", "Atlas Nuclear Missile");
         add("item.hbm_m.missile_nuclear_cluster", "Nuclear Cluster Missile");
@@ -474,6 +542,23 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("container.hbm_m.nuke_boy", "Little Boy");
         add("container.hbm_m.nuke_mike", "Ivy Mike");
         add("container.hbm_m.nuke_tsar", "Tsar Bomba");
+        // Thin Man
+        add(ModBlocks.NUKE_THIN_MAN.get(), "Thin Man");
+        add("container.hbm_m.nuke_thin_man", "Thin Man");
+        add("tooltip.hbm_m.nuke_thin_man", "Let's go gambling!");
+        add("gui.hbm_m.nuke_thin_man.requires", "Requires:");
+        add("gui.hbm_m.nuke_thin_man.line_propellant", " * Propellant");
+        add("gui.hbm_m.nuke_thin_man.line_igniter", " * Bomb Igniter");
+        add("gui.hbm_m.nuke_thin_man.line_plutonium", " * 6 Plutonium Billets");
+        add("gui.hbm_m.nuke_thin_man.line_purity", " * The less Pu-240, the better it works");
+        add("gui.hbm_m.nuke_thin_man.empty", "No plutonium loaded");
+        add("gui.hbm_m.nuke_thin_man.pu240", "Pu-240: %s%%");
+        add("gui.hbm_m.nuke_thin_man.fizzle", "Fizzle risk: %s%%");
+        add("advancements.hbm_m.thin_man_fizzle.title", "Aw dang it!");
+        add("advancements.hbm_m.thin_man_fizzle.description", "Witness a Thin Man fizzle");
+        add("advancements.hbm_m.thin_man_jackpot.title", "Jackpot!");
+        add("advancements.hbm_m.thin_man_jackpot.description", "Get a Thin Man to fully detonate");
+        add("message.hbm_m.thin_man_fizzle", "Aw dang it!");
         add(ModItems.EXPLOSIVE_LENSES.get(), "Explosive Lenses");
         add(ModBlocks.NUKE_FLEIJA.get(), "F.L.E.I.J.A.");
         add("container.hbm_m.nuke_fleija", "F.L.E.I.J.A.");
@@ -1542,6 +1627,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("fluid.hbm_m.hydrogen", "Hydrogen");
         add("fluid.hbm_m.oxygen", "Oxygen");
         add("fluid.hbm_m.carbondioxide", "Carbon Dioxide");
+        add("fluid.hbm_m.nitrogen", "Nitrogen");
         add("fluid.hbm_m.oxyhydrogen", "Oxyhydrogen");
         add("fluid.hbm_m.smoke", "Smoke");
         add("fluid.hbm_m.smoke_leaded", "Leaded Smoke");
@@ -2355,6 +2441,10 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.PART_PLUTONIUM.get(), "Plutonium Part");
         add(ModBlocks.ZIRNOX.get(), "Zirnox");
         add(ModBlocks.ARC_WELDER.get(), "Arc Welder");
+        add(ModBlocks.PUNCH_LASER.get(), "PL-5000 Punch Laser");
+        add("gui.hbm_m.punch_laser.cycle", "Cycle: %s / %s ticks");
+        add("gui.hbm_m.punch_laser.stamp", "The stamp is not consumed");
+        add("gui.hbm_m.punch_laser.gas", "Per part: %s mB nitrogen, %s mB CO2");
         add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station (WIP)");
         add(ModBlocks.MIXER.get(), "Industrial Mixer");
         add(ModBlocks.CHEMICAL_PLANT.get(), "Chemical Plant");
@@ -2619,6 +2709,78 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("container.hbm_m.fusion_klystron", "Klystron");
         add("container.hbm_m.fusion_breeder", "Fusion Breeder");
         add("container.hbm_m.plasma_forge", "Plasma Forge");
+        // Untertitel und Plattentext, die im Spiel-Log als fehlend gemeldet wurden
+        add("item.hbm_m.music_disc_bunker", "Music Disc");
+        add("item.hbm_m.music_disc_bunker.desc", "Bunker");
+        add("sounds.hbm_m.bombdet1", "Bomb detonates");
+        add("sounds.hbm_m.bombdet2", "Bomb detonates");
+        add("sounds.hbm_m.bombdet3", "Bomb detonates");
+        add("sounds.hbm_m.bomber1", "Bomber flies over");
+        add("sounds.hbm_m.bomber2", "Bomber flies over");
+        add("sounds.hbm_m.bombwhistle", "Bomb whistles");
+        add("sounds.hbm_m.click", "Click");
+        add("sounds.hbm_m.crateclose", "Crate closes");
+        add("sounds.hbm_m.crateopen", "Crate opens");
+        add("sounds.hbm_m.explosionlargefar", "Distant large explosion");
+        add("sounds.hbm_m.explosionlargenear", "Large explosion");
+        add("sounds.hbm_m.explosionsmallfar1", "Distant explosion");
+        add("sounds.hbm_m.explosionsmallfar2", "Distant explosion");
+        add("sounds.hbm_m.explosionsmallnear1", "Explosion");
+        add("sounds.hbm_m.explosionsmallnear2", "Explosion");
+        add("sounds.hbm_m.explosionsmallnear3", "Explosion");
+        add("sounds.hbm_m.explosiontiny", "Small explosion");
+        add("sounds.hbm_m.grenadetrigger", "Mine arms");
+        add("sounds.hbm_m.missile_takeoff", "Missile launches");
+        add("sounds.hbm_m.mukeexplosion", "Mini nuke explodes");
+        add("sounds.hbm_m.nuclear_explosion", "Nuclear explosion");
+        add("sounds.hbm_m.oldexplosion", "Explosion");
+        add("sounds.hbm_m.subtitle.alarm_6", "Alarm sounds");
+        add("sounds.hbm_m.subtitle.assembler_cut", "Assembler cuts");
+        add("sounds.hbm_m.subtitle.assembler_operate", "Assembler operates");
+        add("sounds.hbm_m.subtitle.assembler_start", "Assembler starts");
+        add("sounds.hbm_m.subtitle.assembler_stop", "Assembler stops");
+        add("sounds.hbm_m.subtitle.assembler_strike", "Assembler strikes");
+        add("sounds.hbm_m.subtitle.boltgun", "Bolt gun fires");
+        add("sounds.hbm_m.subtitle.bounce", "Item bounces");
+        add("sounds.hbm_m.subtitle.chemical_plant", "Chemical plant operates");
+        add("sounds.hbm_m.subtitle.chungus_turbine", "Turbine spins");
+        add("sounds.hbm_m.subtitle.cratebreak1", "Crate breaks");
+        add("sounds.hbm_m.subtitle.cratebreak2", "Crate breaks");
+        add("sounds.hbm_m.subtitle.cratebreak4", "Crate breaks");
+        add("sounds.hbm_m.subtitle.cratebreak5", "Crate breaks");
+        add("sounds.hbm_m.subtitle.door_move_2", "Door moves");
+        add("sounds.hbm_m.subtitle.door_shut_1", "Door shuts");
+        add("sounds.hbm_m.subtitle.door_slide_opened_1", "Sliding door opens");
+        add("sounds.hbm_m.subtitle.door_slide_opening_1", "Sliding door opening");
+        add("sounds.hbm_m.subtitle.door_wgh_big_start", "Large door starts moving");
+        add("sounds.hbm_m.subtitle.door_wgh_big_stop", "Large door stops");
+        add("sounds.hbm_m.subtitle.extract", "Item extracted");
+        add("sounds.hbm_m.subtitle.garage_move", "Garage door moves");
+        add("sounds.hbm_m.subtitle.garage_stop", "Garage door stops");
+        add("sounds.hbm_m.subtitle.large_turbine", "Large turbine spins");
+        add("sounds.hbm_m.subtitle.lever_1", "Lever flips");
+        add("sounds.hbm_m.subtitle.metal_box_close", "Metal box closes");
+        add("sounds.hbm_m.subtitle.metal_box_open", "Metal box opens");
+        add("sounds.hbm_m.subtitle.metal_stop_1", "Metal stops");
+        add("sounds.hbm_m.subtitle.motor", "Motor runs");
+        add("sounds.hbm_m.subtitle.press", "Press stamps");
+        add("sounds.hbm_m.subtitle.repair", "Repairing");
+        add("sounds.hbm_m.subtitle.shredder", "Shredder grinds");
+        add("sounds.hbm_m.subtitle.sliding_door_opened", "Sliding door opened");
+        add("sounds.hbm_m.subtitle.sliding_door_opening", "Sliding door opening");
+        add("sounds.hbm_m.subtitle.sliding_door_shut", "Sliding door shuts");
+        add("sounds.hbm_m.subtitle.sonar_ping", "Sonar pings");
+        add("sounds.hbm_m.subtitle.transition_seal_open", "Transition seal opens");
+        add("sounds.hbm_m.subtitle.vault_scrape", "Vault door scrapes");
+        add("sounds.hbm_m.subtitle.vault_thud", "Vault door thuds");
+        add("sounds.hbm_m.subtitle.wgh_start", "Door starts moving");
+        add("sounds.hbm_m.subtitle.wgh_stop", "Door stops");
+        add("sounds.hbm_m.techboop", "Tech boop");
+        add("subtitle.hbm_m.block.switch.on", "Switch flips on");
+        add("subtitles.hbm_m.soyuz_alarm", "Soyuz alarm");
+        add("subtitles.hbm_m.soyuz_chime", "Soyuz chimes");
+        add("subtitles.hbm_m.soyuz_ready", "Soyuz ready");
+        add("subtitles.hbm_m.soyuz_takeoff", "Soyuz lifts off");
         add("sounds.hbm_m.subtitle.boiler_groan", "Boiler groans");
         add("sounds.hbm_m.subtitle.broadcast", "Corrupted broadcast");
         add("sounds.hbm_m.subtitle.fel", "Klystron hums");
@@ -2941,6 +3103,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.radar.contact.alt", "Alt.: %s");
         add("gui.hbm_m.radar.slots", "Slots");
         add("gui.hbm_m.radar.tooltip.show_map", "Show Map");
+
+        flushDeferredLangKeys();
     }
 
     private void addTranslationsPart2() {
@@ -5839,7 +6003,15 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("tile.rbmk.dodd.t1_type", "PFM Type");
         add("tile.rbmk.dodd.t1_p", "PFM Pressure");
 
-        // Material auto-names: added last, only if the key is not already claimed by an explicit add(...)
+    }
+
+    /**
+     * Material auto-names: added last, only if the key is not already claimed by an explicit add(...).
+     * Muss am Ende von {@link #addTranslations()} laufen - frueher stand das am Ende von
+     * addTranslationsPart2, das VOR den Ingot-/Pulver-Schleifen aufgerufen wird; dadurch fehlten
+     * alle automatisch benannten Ingots/Pulver in en_us (Issues #237, #263).
+     */
+    private void flushDeferredLangKeys() {
         for (Map.Entry<String, String> e : new java.util.LinkedHashMap<>(deferredLangKeys).entrySet()) {
             if (!claimedLangKeys.contains(e.getKey())) {
                 add(e.getKey(), e.getValue());

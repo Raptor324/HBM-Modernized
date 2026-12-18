@@ -55,7 +55,9 @@ import com.hbm_m.platform.StackNbt;
 public class BarrelTankBlock extends BaseEntityBlock
         implements com.hbm_m.interfaces.IMultiblockController, com.hbm_m.block.IPersistentInfoProvider {
 
-    public static final DirectionProperty FACING = DirectionProperty.create("facing", Direction.Plane.HORIZONTAL);
+    // Dieselbe Eigenschaft wie die Mehrblock-Helfer (HorizontalDirectionalBlock.FACING): ab 1.21 vergleicht
+    // der Blockzustand Eigenschaften per Identitaet, eine eigene "facing"-Instanz liesse getValue scheitern.
+    public static final DirectionProperty FACING = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
     /** w16b: Original BlockFluidBarrel.setBlockBoundsBasedOnState: 2/16 .. 14/16 (Einzelfass). */
     private static final VoxelShape SHAPE = Shapes.box(0.125D, 0, 0.125D, 0.875D, 1, 0.875D);

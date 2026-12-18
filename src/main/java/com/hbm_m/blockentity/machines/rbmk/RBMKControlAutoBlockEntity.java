@@ -57,6 +57,7 @@ public class RBMKControlAutoBlockEntity extends RBMKControlBlockEntity implement
     @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) { return new RBMKControlAutoMenu(id, inv, this); }
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKControlAutoBlockEntity be) {
+        if (be.isFrozen(level)) return; // Reaktor teilweise in nicht tickenden Chunks: ganz einfrieren
         baseTick(level, pos, state, be);
         if (!level.isClientSide) {
             be.updatePower(level);

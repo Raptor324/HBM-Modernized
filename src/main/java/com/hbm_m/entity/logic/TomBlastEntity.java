@@ -19,6 +19,9 @@ import net.minecraft.world.level.Level;
  */
 public class TomBlastEntity extends EntityExplosionChunkloading {
 
+    /** Wall-time budget for crater columns per server tick (a tick is 50 ms). */
+    private static final long TICK_BUDGET_NANOS = 20_000_000L;
+
     public int destructionRange;
     public ExplosionTom expl;
     public int speed = 1;
@@ -73,7 +76,15 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
         this.speed += 1;
 
         if (!level().isClientSide) {
+            // The original ramps speed up forever (+1 column per tick, ~1.1M columns at radius 600),
+            // which pins the server thread for seconds per tick late in the blast and generates
+            // chunks synchronously. Cap the work per tick by wall time so the server keeps ticking;
+            // the crater comes out the same, it just takes longer to finish.
+            long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
             for (int i = 0; i < this.speed; i++) {
+                if (i > 0 && System.nanoTime() > deadline) {
+                    break;
+                }
                 if (this.expl.update()) {
                     clearChunkTicket();
                     this.discard();

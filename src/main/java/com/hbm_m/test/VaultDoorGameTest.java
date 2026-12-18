@@ -36,10 +36,10 @@ public final class VaultDoorGameTest {
 
     @GameTest(template = "empty3x3x3", batch = "vault_door", timeoutTicks = 100)
     public static void vaultDoorPropertiesAndParity(GameTestHelper helper) {
-        // 1. Hardness 10.0F, Blast Resistance 1000.0F (1.7.10 parity)
+        // 1. Hardness 10.0F, Blast Resistance 600.0F (1.7.10 parity)
         float resistance = ModBlocks.VAULT_DOOR.get().getExplosionResistance();
-        check(Math.abs(resistance - 1000.0F) < EPS,
-                "Vault Door resistance must be 1000.0F like in 1.7.10, got " + resistance);
+        check(Math.abs(resistance - 600.0F) < EPS,
+                "Vault Door resistance must be 600.0F (1.7.10: setResistance(1000) * 3 / 5), got " + resistance);
 
         float destroySpeed = ModBlocks.VAULT_DOOR.get().defaultDestroyTime();
         check(Math.abs(destroySpeed - 10.0F) < EPS,

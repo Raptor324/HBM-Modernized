@@ -607,6 +607,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.CYCLOTRON);
         customMachineBlock(ModBlocks.ZIRNOX);
         customMachineBlock(ModBlocks.ARC_WELDER);
+        customMachineBlock(ModBlocks.PUNCH_LASER);
         customMachineBlock(ModBlocks.SOLDERING_STATION);
         customMachineBlock(ModBlocks.MIXER);
         customMachineBlock(ModBlocks.DERRICK);
@@ -783,8 +784,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.LAUNCH_PAD_LARGE);
         customMachineBlock(ModBlocks.MOBILE_LAUNCH_PAD);
         customMachineBlock(ModBlocks.TOPOL_LAUNCH_PAD);
+        customMachineBlock(ModBlocks.PANTSIR_S1);
         customMachineBlock(ModBlocks.LAUNCH_PAD_RUSTED);
         registerNukeFatManBlock();
+        customBombBlock(ModBlocks.NUKE_THIN_MAN);
         registerNukeGadgetBlock();  // N:90, E:180, S:270, W:0 (S->meta5->270, W->meta3->180, N->meta4->90, E->meta2->0)
         customBombBlock(ModBlocks.NUKE_BOY);     // N:0, E:90, S:180, W:270 (reversed placement + meta 2=90,5=0 → cancels out)
         registerNukeMikeBlock();    // N:270, E:0, S:90, W:180 (reversed placement + meta 3=0,5=90)
@@ -873,6 +876,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customObjBlockNoFacing(ModBlocks.REBAR);
         // Hand-written OBJ models existed, the blockstates never did: every barbed wire
         // block logged "missing model for variant" and rendered as the missing model.
+        // FACING mitrotieren (Original: N/S und O/W um 90° versetzt), sonst liegt der Draht in Strukturen (Silo) quer
         customObjBlock(ModBlocks.BARBED_WIRE);
         customObjBlock(ModBlocks.BARBED_WIRE_FIRE);
         customObjBlock(ModBlocks.BARBED_WIRE_POISON);
@@ -1227,7 +1231,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.BLOCK_COPPER);
         // BLOCK_RED_COPPER / BLOCK_STARMETAL — алиасы слитковых блоков (auto-loop ниже), тут не конфигурируем.
         // POLE_TOP — рукописный blockstate в assets (FFA-канон); генерация удалена.
-        blockWithItem(ModBlocks.TOXIC_BLOCK);
         grateBlockWithItem(ModBlocks.STEEL_GRATE, "block/steel_grate", "block/steel_grate_end");
         grateBlockWithItem(ModBlocks.STEEL_GRATE_WIDE, "block/steel_grate_wide", "block/steel_grate_wide_end");
 
@@ -6790,7 +6793,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile[] levels = new ModelFile[8];
         for (int i = 0; i < 8; i++) {
             int lo = i * 2, hi = lo + 2;
+            // Issue #236: ohne Parent fehlten die display-Transforms - als Item (Boden/Hand/GUI) in voller
+            // Blockgroesse und im Boden steckend. block/block liefert die Vanilla-Werte.
             var b = models().getBuilder(name + "_h" + i)
+                    .parent(models().getExistingFile(mcLoc("block/block")))
                     .texture("top", modLoc(top))
                     .texture("side", modLoc(side))
                     .texture("particle", modLoc(top))
@@ -6959,8 +6965,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
         builder.part().modelFile(sideAlt).addModel().condition(s2, true).end();
         builder.part().modelFile(side).rotationY(90).addModel().condition(e, true).end();
         builder.part().modelFile(sideAlt).rotationY(90).addModel().condition(w, true).end();
-        // Столб отображается, если POST == true
-        builder.part().modelFile(post).addModel().condition(com.hbm_m.block.generic.BlockMetalFence.POST, true).end();
+        // Столб отображается, если POST == true. Beim fence_metal_post immer: Strukturen setzen den
+        // Block ohne Form-Update mit post=false, dann war der Pfosten unsichtbar (Issue #223).
+        if (block instanceof com.hbm_m.block.generic.BlockMetalFence f && f.isForcePost()) {
+            builder.part().modelFile(post).addModel().end();
+        } else {
+            builder.part().modelFile(post).addModel().condition(com.hbm_m.block.generic.BlockMetalFence.POST, true).end();
+        }
     }
 
     private void axisBlockWithItem(Block block, String side, String end) {
@@ -7168,7 +7179,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // als Partikel-/Fallback-Quelle, der eigentliche Rendern uebernimmt das Fluid.
         simpleBlock(ModBlocks.MUD_BLOCK.get(), models().getBuilder("mud_block").texture("particle", modLoc("block/fluid/mud_still")));
         simpleBlock(ModBlocks.ACID_BLOCK.get(), models().getBuilder("acid_block").texture("particle", modLoc("block/fluid/acid_still")));
-        simpleBlock(ModBlocks.TOXIC_FLUID_BLOCK.get(), models().getBuilder("toxic_fluid_block").texture("particle", modLoc("block/fluid/toxic_still")));
+        simpleBlock(ModBlocks.TOXIC_BLOCK.get(), models().getBuilder("toxic_block").texture("particle", modLoc("block/fluid/toxic_still")));
         simpleBlock(ModBlocks.SCHRABIDIC_BLOCK.get(), models().getBuilder("schrabidic_block").texture("particle", modLoc("block/fluid/schrabidic_acid_still")));
         simpleBlock(ModBlocks.SULFURIC_ACID_BLOCK.get(), models().getBuilder("sulfuric_acid_block").texture("particle", modLoc("block/fluid/sulfuric_acid_still")));
 

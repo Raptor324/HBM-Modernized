@@ -1,5 +1,7 @@
 package com.hbm_m.particle;
 
+import net.minecraft.client.particle.ParticleRenderType;
+//? if <26.1 {
 import com.hbm_m.client.render.shader.IrisBufferHelper;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -7,11 +9,11 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
+//?}
 
 /**
  * Самосветящиеся частицы взрыва — {@link GameRenderer#getPositionTexColorShader()} без lightmap.
@@ -52,7 +54,7 @@ public class FullBrightParticleRenderType implements ParticleRenderType {
 
         IrisBufferHelper.beginWithoutExtending(buffer, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
-    //?} else {
+    //?} elif <26.1 {
     /*// 1.21.1: ParticleRenderType.begin(Tesselator, TextureManager) возвращает BufferBuilder.
     @Override
     public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
@@ -75,6 +77,7 @@ public class FullBrightParticleRenderType implements ParticleRenderType {
     }
     *///?}
 
+    //? if <26.1 {
     private static void disableParticleFog() {
         RenderSystem.setShaderFogStart(NO_FOG_START);
         RenderSystem.setShaderFogEnd(NO_FOG_END);
@@ -92,6 +95,7 @@ public class FullBrightParticleRenderType implements ParticleRenderType {
             fogEnd.set(NO_FOG_END);
         }
     }
+    //?}
 
     //? if < 1.21.1 {
     @Override

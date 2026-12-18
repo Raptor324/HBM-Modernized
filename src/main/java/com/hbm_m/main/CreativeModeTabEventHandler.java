@@ -4242,6 +4242,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.CHEMICAL_FACTORY.get()));
         add.accept(new ItemStack(ModBlocks.PUREX.get()));
         add.accept(new ItemStack(ModItems.ARC_WELDER.get()));
+        add.accept(new ItemStack(ModItems.PUNCH_LASER.get()));
         add.accept(new ItemStack(ModItems.SOLDERING_STATION.get()));
         add.accept(new ItemStack(ModBlocks.ARC_FURNACE.get()));
         add.accept(new ItemStack(ModItems.MIXER.get()));
@@ -4437,6 +4438,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.NUKE_GADGET.get()));
         add.accept(new ItemStack(ModBlocks.NUKE_BOY.get()));
         add.accept(new ItemStack(ModItems.NUKE_FAT_MAN.get()));
+        add.accept(new ItemStack(ModItems.NUKE_THIN_MAN.get()));
         add.accept(new ItemStack(ModBlocks.NUKE_MIKE.get()));
         add.accept(new ItemStack(ModBlocks.NUKE_TSAR.get()));
         add.accept(new ItemStack(ModItems.NUKE_PROTOTYPE.get()));
@@ -4818,9 +4820,19 @@ public final class CreativeModeTabEventHandler {
         // Modernized extras (not present in canonical 1.7.10 tabMissile)
         add.accept(new ItemStack(ModItems.MOBILE_LAUNCH_PAD.get()));
         add.accept(new ItemStack(ModItems.TOPOL_LAUNCH_PAD.get()));
+        add.accept(new ItemStack(ModItems.PANTSIR_S1.get()));
+        add.accept(new ItemStack(ModItems.KA52.get()));
+        add.accept(new ItemStack(ModItems.AH64.get()));
+        add.accept(new ItemStack(ModItems.SU47.get()));
+        add.accept(new ItemStack(ModItems.NASAMS3_RADAR.get()));
+        add.accept(new ItemStack(ModItems.NASAMS3_LAUNCHER.get()));
+        add.accept(new ItemStack(ModItems.DESERT_DEFENDER.get()));
+        add.accept(new ItemStack(ModItems.MOBILE_RADAR_COMMAND_VEHICLE.get()));
+        add.accept(new ItemStack(ModItems.MISSILE_AMRAAM.get()));
         add.accept(new ItemStack(ModItems.MISSILE_9M723.get()));
         add.accept(new ItemStack(ModItems.MISSILE_9M723_BUSTER.get()));
         add.accept(new ItemStack(ModItems.MISSILE_TOPOL.get()));
+        add.accept(new ItemStack(ModItems.MISSILE_57E6.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_RADIUS.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_HEALTH.get()));
         add.accept(new ItemStack(ModItems.ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT.get()));

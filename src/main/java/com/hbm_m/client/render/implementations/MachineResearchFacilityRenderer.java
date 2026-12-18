@@ -60,6 +60,11 @@ public final class MachineResearchFacilityRenderer {
         MachineRenderers.machine("supercomputer",
                 ModBlockEntities.SUPERCOMPUTER_BE.get(),
                 MachineSuperComputerBlockEntity.class)
+            // Teile-Modell hat transform +0.5 (machine_supercomputer.json): ausgleichen, der Lights-Hook schiebt zurueck
+            .blockTransform((be, animator) -> {
+                animator.setupBlockTransform(ObjBerHelper.facing(be));
+                animator.translate(-0.5, 0.0, -0.5);
+            })
             .part("Computer")
             .hook(new MachineRenderHook<MachineSuperComputerBlockEntity>() {
                 @Override
@@ -70,8 +75,11 @@ public final class MachineResearchFacilityRenderer {
                             ? (computer.getLevel().getGameTime() % 20 + pt) / 20F
                             : 0F;
                     VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(SUPERCOMPUTER_SCAN_TEX));
+                    ps.pushPose();
+                    ps.translate(0.5, 0.0, 0.5);
                     SUPERCOMPUTER_MODEL.renderPartShiftedU("Lights", ps, vc,
                             LightTexture.FULL_BRIGHT, c, c, c, -scroll);
+                    ps.popPose();
                 }
 
                 @Override

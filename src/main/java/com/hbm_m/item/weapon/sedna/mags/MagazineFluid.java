@@ -55,6 +55,7 @@ public class MagazineFluid implements IMagazine<Fluid> {
 
     @Override
     public void useUpAmmo(ItemStack stack, @Nullable Container inventory, int amount) {
+        if (IMagazine.isCreative(inventory)) return;
         this.setAmount(stack, this.getAmount(stack, inventory) - amount);
     }
 

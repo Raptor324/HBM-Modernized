@@ -46,7 +46,10 @@ public class TNTPrimedBaseRenderer extends EntityRenderer<EntityTNTPrimedBase> {
         ps.mulPose(Axis.YP.rotationDegrees(-90.0F));
         ps.translate(-0.5F, -0.5F, 0.5F);
         ps.mulPose(Axis.YP.rotationDegrees(90.0F));
+        //? if <26.1 {
         TntMinecartRenderer.renderWhiteSolidBlock(this.blockRenderer, tnt.getBlockState(), ps, buffers, light, fuse / 5 % 2 == 0);
+        //?} else
+        /*this.blockRenderer.renderSingleBlock(tnt.getBlockState(), ps, buffers, light, fuse / 5 % 2 == 0 ? net.minecraft.client.renderer.texture.OverlayTexture.pack(net.minecraft.client.renderer.texture.OverlayTexture.u(1.0F), 10) : net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);*/
         ps.popPose();
         super.render(tnt, yaw, partialTicks, ps, buffers, light);
     }

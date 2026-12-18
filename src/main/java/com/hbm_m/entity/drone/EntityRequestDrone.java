@@ -94,7 +94,7 @@ public class EntityRequestDrone extends EntityDroneBase {
     private BlockEntity raytraceBelow() {
         Vec3 from = position();
         Vec3 to = from.subtract(0, 4, 0);
-        BlockHitResult hit = level().clip(com.hbm_m.platform.LevelHooks.clipContext(from, to, ClipContext.Fluid.NONE));
+        BlockHitResult hit = level().clip(com.hbm_m.platform.LevelHooks.clipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE));
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         return level().getBlockEntity(hit.getBlockPos());
     }

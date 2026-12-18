@@ -399,6 +399,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
                 gasTank.setFill(Math.min(gasTank.getFill() + dep.getSecondaryFluidAmount(), gasTank.getMaxFill()));
             dep.drain(level, orePos, 1D);
             indicator = 0;
+            // Original onSuck: je Foerderung zehn verseuchte Stellen im Umkreis
+            com.hbm_m.world.feature.OilSpot.generateOilSpot(level, worldPosition.getX(), worldPosition.getZ(), destructionRange, 10, false);
             return;
         }
         if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
@@ -425,6 +427,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         if (gas > 0) gasTank.fillMb(ModFluids.GAS.getSource(),       gas);
 
         indicator = 0;
+        // Original onSuck: je Foerderung zehn verseuchte Stellen im Umkreis
+        com.hbm_m.world.feature.OilSpot.generateOilSpot(level, worldPosition.getX(), worldPosition.getZ(), destructionRange, 10, false);
     }
 
     /**
@@ -501,7 +505,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     protected void applyNormalDepositDrain(BlockPos orePos) {
         if (level == null) return;
         if (level.random.nextDouble() < drainChance) {
-            level.setBlockAndUpdate(orePos, Blocks.STONE.defaultBlockState());
+            // Original onSuck: erschoepftes Oelerz wird zu ore_oil_empty (nicht Stein)
+            level.setBlockAndUpdate(orePos, com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
         }
     }
 

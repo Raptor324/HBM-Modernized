@@ -1,0 +1,27 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "hbm_m:uranium_ore",
+    "hbm_m:thorium_ore",
+    "hbm_m:titanium_ore",
+    "hbm_m:sulfur_ore",
+    "hbm_m:aluminum_ore",
+    "hbm_m:fluorite_ore",
+    "hbm_m:niter_ore",
+    "hbm_m:tungsten_ore",
+    "hbm_m:lead_ore",
+    "hbm_m:beryllium_ore",
+    "hbm_m:rareground_ore",
+    "hbm_m:lignite_ore",
+    "hbm_m:asbestos_ore",
+    "hbm_m:cinnabar_ore",
+    "hbm_m:cobalt_ore",
+    "hbm_m:lithium_ore",
+    "hbm_m:coltan_deposit",
+    "hbm_m:sequestrum_ore",
+    "hbm_m:ore_bedrock_mineral",
+    "hbm_m:stone_keyhole"
+  ],
+  "step": "underground_ores"
+}

@@ -3,8 +3,6 @@ package com.hbm_m.block.gas;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.effect.ModEffects;
 import com.hbm_m.extprop.HbmLivingProps;
-import com.hbm_m.handler.ArmorRegistry;
-import com.hbm_m.handler.HazardClass;
 import com.hbm_m.platform.EffectHooks;
 import com.hbm_m.util.ContaminationUtil;
 import com.hbm_m.util.ContaminationUtil.ContaminationType;
@@ -16,7 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
@@ -34,16 +31,11 @@ public class BlockGasRadonTomb extends BlockGasBase {
 
     @Override
     protected void affect(LivingEntity living) {
-        ContaminationUtil.contaminate(living, HazardType.RADIATION, ContaminationType.CREATIVE, 0.5F);
-        living.addEffect(new MobEffectInstance(EffectHooks.of(ModEffects.RADIATION), 60 * 20, 2));
         living.removeEffect(EffectHooks.of(ModEffects.RADAWAY));
         living.removeEffect(EffectHooks.of(ModEffects.RADX));
 
-        if (ArmorRegistry.hasProtection(living, 3, HazardClass.PARTICLE_FINE)) {
-            damageWornFilter(living);
-        } else {
-            HbmLivingProps.incrementAsbestos(living, 5);
-        }
+        ContaminationUtil.contaminate(living, HazardType.RADIATION, ContaminationType.RAD_BYPASS, 0.5F);
+        HbmLivingProps.incrementAsbestos(living, 10);
     }
 
     @Override
@@ -66,7 +58,7 @@ public class BlockGasRadonTomb extends BlockGasBase {
             }
         }
 
-        if (random.nextInt(50) == 0) {
+        if (random.nextInt(600) == 0) {
             level.removeBlock(pos, false);
             return true;
         }

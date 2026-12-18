@@ -171,6 +171,7 @@ public class GUIScreenSlicePrinter extends Screen {
             File dir = new File(printerDir, dirname);
             dir.mkdir();
 
+            //? if <26.1 {
             NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
             for (int iy = 0; iy < image.getHeight(); iy++) {
                 for (int ix = 0; ix < image.getWidth(); ix++) {
@@ -181,6 +182,21 @@ public class GUIScreenSlicePrinter extends Screen {
             }
             image.writeToFile(new File(dir, "slice_" + yIndex + ".png"));
             image.close();
+            //?} else {
+            /*// 26.x: der Screenshot kommt asynchron (GPU-Rücklesen); Magenta (ARGB) wird transparent.
+            final File out = new File(dir, "slice_" + yIndex + ".png");
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (image) {
+                    for (int iy = 0; iy < image.getHeight(); iy++) {
+                        for (int ix = 0; ix < image.getWidth(); ix++) {
+                            if ((image.getPixel(ix, iy) & 0xFFFFFF) == 0xFF00FF) image.setPixel(ix, iy, 0);
+                        }
+                    }
+                    image.writeToFile(out);
+                } catch (Exception ignored) {
+                }
+            });
+            *///?}
         } catch (Exception ignored) {
             // wie im Original: fehlgeschlagene Bilder werden uebersprungen
         }

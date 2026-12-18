@@ -67,7 +67,11 @@ public final class ClientRenderFlags {
         }
         enableOcclusionCulling = cfg.enableOcclusionCulling;
         maxInstances = cfg.maxInstancedInstancesPerPart;
+        //? if >=26.1 {
+        /*forceVanillaImmediate = true; // siehe forceVanillaImmediate()
+        *///?} else {
         forceVanillaImmediate = cfg.forceVanillaImmediatePath;
+        //?}
         mdiCleanFrameReuse = cfg.mdiCleanFrameReuse;
         nucleusDirtySkip = cfg.nucleusRenderDirtySkip && DIRTY_SKIP_FLAG;
         // One Iris API poll per frame - isExternalShaderActive() reads the cache afterwards.
@@ -146,11 +150,17 @@ public final class ClientRenderFlags {
      * Read live (also safe before {@link #onFrameStart}).
      */
     public static boolean forceVanillaImmediate() {
+        //? if >=26.1 {
+        /*// 26.x sammelt BER- und Item-Geometrie ein und zeichnet sie spaeter (mit umgekehrter Tiefe); eigenes GL beim
+        // Einsammeln landet im falschen Ziel. Deshalb dort immer ueber den MultiBufferSource.
+        return true;
+        *///?} else {
         try {
             return ModClothConfig.get().forceVanillaImmediatePath;
         } catch (Throwable ignored) {
             return false;
         }
+        //?}
     }
 
     /**

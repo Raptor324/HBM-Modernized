@@ -51,9 +51,13 @@ public final class StackNbt {
     public static CompoundTag read(ItemStack stack) {
         //? if < 1.21.1 {
         return stack.getTag();
-        //?} else {
+        //?} elif <26.1 {
         /*net.minecraft.world.item.component.CustomData data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         return data == null ? null : data.getUnsafe();
+        *///?} else {
+        /*// 26.x: kein Direktzugriff mehr auf das Tag; Kopie (read ist ohnehin nur lesend).
+        net.minecraft.world.item.component.CustomData data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data == null ? null : data.copyTag();
         *///?}
     }
 
@@ -148,8 +152,13 @@ public final class StackNbt {
      */
     public static String scalarToString(net.minecraft.nbt.Tag tag) {
         if (tag == null) return "";
+        //? if <26.1 {
         if (tag instanceof net.minecraft.nbt.NumericTag num) return num.getAsNumber().toString();
         return tag.getAsString();
+        //?} else {
+        /*if (tag instanceof net.minecraft.nbt.NumericTag num) return num.asNumber().map(Object::toString).orElse("");
+        return tag.asString().orElseGet(tag::toString);
+        *///?}
     }
 
     /** {@code stack.getTagElement(key)} (null, если не существует). Read-only: стек НЕ мутируется
@@ -226,10 +235,15 @@ public final class StackNbt {
         if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
         //? if < 1.21.1 {
         return ItemStack.of(tag);
-        //?} else {
+        //?} elif <26.1 {
         /*net.minecraft.core.HolderLookup.Provider p = provider != null ? provider : PlatformHooks.bestEffortProvider();
         if (p == null) return ItemStack.EMPTY;
         return ItemStack.parseOptional(p, tag);
+        *///?} else {
+        /*net.minecraft.core.HolderLookup.Provider p26 = provider != null ? provider : PlatformHooks.bestEffortProvider();
+        if (p26 == null) return ItemStack.EMPTY;
+        return ItemStack.OPTIONAL_CODEC.parse(p26.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), tag)
+                .result().orElse(ItemStack.EMPTY);
         *///?}
     }
 
@@ -243,7 +257,7 @@ public final class StackNbt {
         if (stack == null || stack.isEmpty()) return tag;
         //? if < 1.21.1 {
         return stack.save(tag);
-        //?} else {
+        //?} elif <26.1 {
         /*net.minecraft.core.HolderLookup.Provider p = provider != null ? provider : PlatformHooks.bestEffortProvider();
         if (p == null) return tag;
         // ItemStack.save(provider, prefix) encodes through NbtOps, which MERGES into a NEW compound
@@ -252,6 +266,14 @@ public final class StackNbt {
         if (saved != tag) {
             tag.merge(saved);
         }
+        return tag;
+        *///?} else {
+        /*net.minecraft.core.HolderLookup.Provider p = provider != null ? provider : PlatformHooks.bestEffortProvider();
+        if (p == null) return tag;
+        // 26.x: ItemStack#save entfällt -> Codec; Ergebnis wie früher in `tag` zusammenführen.
+        net.minecraft.nbt.Tag saved = ItemStack.CODEC.encodeStart(p.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack)
+                .result().orElse(null);
+        if (saved instanceof CompoundTag compound) tag.merge(compound);
         return tag;
         *///?}
     }

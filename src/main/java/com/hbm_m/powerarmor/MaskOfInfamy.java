@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 public class MaskOfInfamy extends ArmorItem {
 
     public MaskOfInfamy(ModArmorMaterials material, Type type, Properties properties) {
-        super(ModArmorMaterialsAccess.holder(material), type, properties);
+        super(ModArmorMaterialsAccess.holder(material), type, ModArmorMaterialsAccess.withDurability(properties, material, type));
     }
 
     //? if forge {

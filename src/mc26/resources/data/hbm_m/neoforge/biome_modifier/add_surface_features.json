@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "hbm_m:glyphid_hive",
+    "hbm_m:lantern_behemoth"
+  ],
+  "step": "surface_structures"
+}

@@ -250,6 +250,8 @@ public class ModFluids {
     public static final FluidEntry HYDROGEN = registerGas("hydrogen", 0x4286f4);
     public static final FluidEntry OXYGEN = registerGas("oxygen", 0x98bdf9);
     public static final FluidEntry CARBONDIOXIDE = registerGas("carbondioxide", 0x404040);
+    /** Stickstoff (Beyond-Erweiterung): Schneidgas der PL-5000, aus Luft in der Chemiefabrik. */
+    public static final FluidEntry NITROGEN = registerGas("nitrogen", 0xA8C4E0);
     public static final FluidEntry OXYHYDROGEN = registerGas("oxyhydrogen", 0x483FC1);
     public static final FluidEntry SMOKE = registerGas("smoke", 0x808080);
     public static final FluidEntry SMOKE_LEADED = registerGas("smoke_leaded", 0x808080);

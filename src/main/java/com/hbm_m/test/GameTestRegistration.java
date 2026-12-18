@@ -65,8 +65,13 @@ public final class GameTestRegistration {
         event.register(SpaceIntegrationGameTest.class);
         event.register(ExternalCompatGameTest.class);
         event.register(BarrelTankGameTest.class);
+        event.register(IntakeGameTest.class);
         event.register(CreativeTabsGameTest.class); // Creative-Tabs bauen (NeoForge-Absturz 2026-10-13)
         event.register(BedrockFragmentRecipeGameTest.class);
+        event.register(ThinManGameTest.class);
+        event.register(LargeNukeLoadingGameTest.class);
+        event.register(FstbmbLoadingGameTest.class);
+        event.register(BugfixEuropaGameTest.class);
         event.register(PrecAssPurexGameTest.class);
         event.register(Armor3dRenderGameTest.class);
         event.register(BatterySocketDropGameTest.class);
@@ -108,8 +113,13 @@ public final class GameTestRegistration {
         event.register(SpaceIntegrationGameTest.class);
         event.register(ExternalCompatGameTest.class);
         event.register(BarrelTankGameTest.class);
+        event.register(IntakeGameTest.class);
         event.register(CreativeTabsGameTest.class); // Creative-Tabs bauen (NeoForge-Absturz 2026-10-13)
         event.register(BedrockFragmentRecipeGameTest.class);
+        event.register(ThinManGameTest.class);
+        event.register(LargeNukeLoadingGameTest.class);
+        event.register(FstbmbLoadingGameTest.class);
+        event.register(BugfixEuropaGameTest.class);
         event.register(PrecAssPurexGameTest.class);
         event.register(Armor3dRenderGameTest.class);
         event.register(BatterySocketDropGameTest.class);

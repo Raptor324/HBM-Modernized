@@ -1,0 +1,8 @@
+{
+  "feature": "hbm_m:glyphid_hive",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

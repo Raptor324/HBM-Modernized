@@ -151,6 +151,23 @@ public class CameraShakeHandler {
     *///?}
     public static final class ShakeHooks {
 
+        /** Ob {@link #onRenderGuiPre} in diesem Frame einen Pose-Push gemacht hat, den Post wieder abraeumen muss. */
+        private static boolean guiPushed = false;
+
+        /**
+         * Vollbild-Overlays (Kuerbis, Gasmaske, Hazmat) liegen im selben PoseStack wie das HUD; verschoben wuerden
+         * ihre Raender freie Bildstreifen zeigen (Issue #252). Dann wackelt nur die Kamera.
+         */
+        private static boolean hasFullscreenOverlay() {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return false;
+            net.minecraft.world.item.ItemStack head = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+            return head.is(net.minecraft.world.item.Items.CARVED_PUMPKIN)
+                    || head.getItem() instanceof com.hbm_m.item.gasmask.ArmorGasMaskItem
+                    || head.getItem() instanceof com.hbm_m.item.hazmat.HazmatArmorItem
+                    || !com.hbm_m.client.compat.curios.CuriosClientCompat.getFaceMask(mc.player).isEmpty();
+        }
+
         /** Применяет смещения yaw/pitch/roll камеры при активной тряске. */
         @SubscribeEvent
         public static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
@@ -164,7 +181,9 @@ public class CameraShakeHandler {
         /** HIGHEST: push PoseStack и сдвиг/наклон GUI до отрисовки элементов. */
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
-            if (shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) {
+            guiPushed = false;
+            if ((shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) && !hasFullscreenOverlay()) {
+                guiPushed = true;
                 var poseStack = event.getGuiGraphics().pose();
                 poseStack.pushPose();
 
@@ -186,7 +205,8 @@ public class CameraShakeHandler {
         /** LOWEST: pop PoseStack после отрисовки всех элементов GUI. */
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void onRenderGuiPost(RenderGuiEvent.Post event) {
-            if (shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) {
+            if (guiPushed) {
+                guiPushed = false;
                 var poseStack = event.getGuiGraphics().pose();
                 poseStack.popPose();
             }

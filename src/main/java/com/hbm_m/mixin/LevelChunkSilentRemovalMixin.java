@@ -12,6 +12,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.Collection;
 import java.util.function.Consumer;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -49,7 +52,8 @@ public abstract class LevelChunkSilentRemovalMixin {
         com.hbm_m.main.MainRegistry.LOGGER.info("[HBM][Mixin] LevelChunkSilentRemovalMixin applied to LevelChunk");
     }
 
-    @Redirect(
+    // WrapOperation statt Redirect: Moving Elevators leitet denselben Aufruf um (Issue #284).
+    @WrapOperation(
         method = "setBlockState",
         at = @At(
             value = "INVOKE",
@@ -57,7 +61,8 @@ public abstract class LevelChunkSilentRemovalMixin {
         )
     )
     private void hbm_m$silentRemovalDuringContraptionMove(BlockState receiver, Level level, BlockPos pos,
-                                                          BlockState otherState, boolean isMoving) {
+                                                          BlockState otherState, boolean isMoving,
+                                                          Operation<Void> original) {
         if (ContraptionAssemblyGuard.isMoving()) {
             // IMultiblockPart is implemented by the part's BlockEntity, not by its Block, so the old
             // test against the Block never matched and only the controller half of this guard worked.
@@ -82,7 +87,7 @@ public abstract class LevelChunkSilentRemovalMixin {
                 return; // Перенос блока движком сборки — разрушение подавляем.
             }
         }
-        receiver.onRemove(level, pos, otherState, isMoving);
+        original.call(receiver, level, pos, otherState, isMoving);
     }
 
     /**

@@ -248,6 +248,7 @@ public final class MainRegistry {
         com.hbm_m.armormod.event.ArmorModificationServerEvents.init();
         com.hbm_m.handler.BossSpawnHandler.init();
         com.hbm_m.config.FalloutConfigJSON.initialize();
+        //? if <26.1 {
         com.hbm_m.inventory.recipes.CustomMachineRecipes.initialize();
         com.hbm_m.config.CustomMachineConfigJSON.initialize();
         com.hbm_m.item.weapon.sedna.factory.GunFactory.init();
@@ -256,12 +257,25 @@ public final class MainRegistry {
         DamageResistanceHandler.init();
         com.hbm_m.blockentity.machines.LaunchPadBaseBlockEntity.registerLaunchables();
         com.hbm_m.satellite.Satellite.register();
+        //?} else {
+        /*// 26.x: diese Schritte bauen ItemStacks; die gehen erst, wenn die Item-Komponenten gebunden sind (Datenpaket-Load).
+        com.hbm_m.platform.legacy.DeferredSetup.runWhenComponentsBound("ItemStack-Setup", () -> {
+            com.hbm_m.inventory.recipes.CustomMachineRecipes.initialize();
+            com.hbm_m.config.CustomMachineConfigJSON.initialize();
+            com.hbm_m.item.weapon.sedna.factory.GunFactory.init();
+            com.hbm_m.item.weapon.sedna.mods.XWeaponModManager.init();
+            com.hbm_m.item.weapon.grenade.GrenadeItems.registerDispenser();
+            DamageResistanceHandler.init();
+            com.hbm_m.blockentity.machines.LaunchPadBaseBlockEntity.registerLaunchables();
+            com.hbm_m.satellite.Satellite.register();
+        });
+        *///?}
         com.hbm_m.satellite.CommandSatellites.init();
         com.hbm_m.commands.CommandCustomize.init();
         com.hbm_m.commands.HbmCommandsNT.init();
 
         // Диагностика загрузки рецептов на 1.21.1 — запускается ПОСЛЕ RegisterEvent.
-        //? if >= 1.21.1 {
+        //? if >= 1.21.1 <26.1 {
         /*com.hbm_m.recipe.ModRecipes.debugRecipeSerializerRegistry();
         *///?}
 

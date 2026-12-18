@@ -52,6 +52,13 @@ public class MapGenBubble extends LegacyMapGenCarver {
         this.sand = sand;
     }
 
+    //? if >=26.1 {
+    /*@Override
+    protected long seedSalt() {
+        return super.seedSalt() + (sand ? 1 : 0);
+    }
+    *///?}
+
     private synchronized void setup() {
         if (ready) return;
         if (!sand) {

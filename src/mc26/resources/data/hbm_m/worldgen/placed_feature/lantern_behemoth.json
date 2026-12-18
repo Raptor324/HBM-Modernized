@@ -1,0 +1,8 @@
+{
+  "feature": "hbm_m:lantern_behemoth",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -139,6 +139,12 @@ repositories {
 dependencies {
 	annotationProcessor("org.spongepowered:mixin:${libs.versions.mixin.get()}:processor")
 
+	// MixinExtras: Forge 1.20.1 bringt es nicht mit (NeoForge schon)
+	compileOnly(libs.mixinextras.common)
+	annotationProcessor(libs.mixinextras.common)
+	implementation(libs.mixinextras.forge)
+	jarJar(libs.mixinextras.forge)
+
 	implementation(libs.moulberry.mixinconstraints)
 	jarJar(libs.moulberry.mixinconstraints)
 
@@ -178,6 +184,9 @@ dependencies {
 	// и пр.) в com.hbm_m.client.compat.dh.DhRenderBridge. Класс моста грузится только при
 	// установленном DH, поэтому отсутствие зависимости в рантайме безопасно.
 	"modCompileOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
+	if (!project.hasProperty("noClientMods")) {
+		"modRuntimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
+	}
 
 //	"modRuntimeOnly"("maven.modrinth:cwoL6CqY:3PEwIAxS") // item transforms helper
 
@@ -196,6 +205,8 @@ dependencies {
 sourceSets {
 	main {
 		resources.srcDir(rootProject.file("src/generated/resources"))
+		// Ersatz für die in NeoForge 26.x entfernten Handler-APIs, nur für 26.x.
+		java.exclude("com/hbm_m/platform/legacy/**")
 	}
 	test {
 		compileClasspath += configurations["compileClasspath"]

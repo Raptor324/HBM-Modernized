@@ -1,0 +1,28 @@
+package com.hbm_m.platform.legacy.client.render;
+
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+
+/**
+ * [26.x] Ersatz für {@code VertexFormat.Mode} (1.21.1). In 26.x heißt das {@link PrimitiveTopology} und hängt an der
+ * {@code RenderPipeline}. Stonecutter schreibt {@code VertexFormat.Mode} hierher um (Regel {@code mc26_vertex_mode}).
+ */
+public enum LegacyVertexMode {
+	LINES(PrimitiveTopology.LINES),
+	LINE_STRIP(PrimitiveTopology.DEBUG_LINE_STRIP),
+	DEBUG_LINES(PrimitiveTopology.DEBUG_LINES),
+	DEBUG_LINE_STRIP(PrimitiveTopology.DEBUG_LINE_STRIP),
+	TRIANGLES(PrimitiveTopology.TRIANGLES),
+	TRIANGLE_STRIP(PrimitiveTopology.TRIANGLE_STRIP),
+	TRIANGLE_FAN(PrimitiveTopology.TRIANGLE_FAN),
+	QUADS(PrimitiveTopology.QUADS);
+
+	private final PrimitiveTopology topology;
+
+	LegacyVertexMode(PrimitiveTopology topology) {
+		this.topology = topology;
+	}
+
+	public PrimitiveTopology topology() {
+		return topology;
+	}
+}

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "minecraft:beach",
+  "features": "hbm_m:soyuz_capsule",
+  "step": "surface_structures"
+}

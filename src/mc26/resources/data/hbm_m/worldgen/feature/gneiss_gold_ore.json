@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:ore",
+  "discard_chance_on_air_exposure": 0.0,
+  "size": 6,
+  "targets": [
+    {
+      "state": "hbm_m:gneiss_gold_ore",
+      "target": {
+        "block": "hbm_m:stone_gneiss",
+        "predicate_type": "minecraft:block_match"
+      }
+    }
+  ]
+}

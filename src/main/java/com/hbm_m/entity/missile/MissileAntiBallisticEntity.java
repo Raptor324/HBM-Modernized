@@ -278,6 +278,12 @@ public class MissileAntiBallisticEntity extends MissileBaseEntity {
      * ABM не использует баллистику к targetX/targetZ — это заглушка initLaunch.
      * {@link #serverTickLogic()} полностью управляет движением.
      */
+    /** Die ABM fliegt ohne ballistische Bahn (decelY bleibt 0) - kein automatischer Start. */
+    @Override
+    protected boolean needsAutoLaunch() {
+        return false;
+    }
+
     @Override
     public void initLaunch(double x, double y, double z, int targetX, int targetZ) {
         this.setPos(x, y, z);

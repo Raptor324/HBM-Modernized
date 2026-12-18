@@ -68,6 +68,12 @@ public final class CrateBlocks {
         world.playSound(null, pos.getX(), pos.getY(), pos.getZ(), sounds.get(world.random.nextInt(sounds.size())).get(), SoundSource.BLOCKS, 0.5F, 1.0F);
     }
 
+    /** Aufhebeln einer Kiste kostet die Brechstange einen Haltbarkeitspunkt (nicht im Kreativmodus). */
+    public static void damageCrowbar(ItemStack crowbar, Player player, InteractionHand hand) {
+        if (player.getAbilities().instabuild) return;
+        com.hbm_m.platform.ItemHooks.hurtAndBreak(crowbar, 1, player, hand);
+    }
+
     // ================================================================================================
 
     /**
@@ -89,23 +95,25 @@ public final class CrateBlocks {
         //? if < 1.21.1 {
         @Override
         public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-            return pry(world, pos, player.getItemInHand(hand));
+            return pry(world, pos, player, hand);
         }
         //?} else {
         /*@Override
         protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-            return pry(world, pos, stack) == InteractionResult.PASS ? net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : net.minecraft.world.ItemInteractionResult.SUCCESS;
+            return pry(world, pos, player, hand) == InteractionResult.PASS ? net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : net.minecraft.world.ItemInteractionResult.SUCCESS;
         }
         public static final com.mojang.serialization.MapCodec<Supply> CODEC = simpleCodec(p -> new Supply(p, Kind.SUPPLY));
         @Override protected com.mojang.serialization.MapCodec<? extends FallingBlock> codec() { return CODEC; }
         *///?}
 
-        private InteractionResult pry(Level world, BlockPos pos, ItemStack held) {
+        private InteractionResult pry(Level world, BlockPos pos, Player player, InteractionHand hand) {
+            ItemStack held = player.getItemInHand(hand);
             if (!held.isEmpty() && held.is(ModItems.CROWBAR.get())) {
                 if (!world.isClientSide) {
                     dropItems(world, pos);
                     world.removeBlock(pos, false);
                     breakSound(world, pos);
+                    damageCrowbar(held, player, hand);
                 }
                 return InteractionResult.sidedSuccess(world.isClientSide);
             }
@@ -233,21 +241,23 @@ public final class CrateBlocks {
         //? if < 1.21.1 {
         @Override
         public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-            return pry(world, pos, player.getItemInHand(hand));
+            return pry(world, pos, player, hand);
         }
         //?} else {
         /*@Override
         protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-            return pry(world, pos, stack) == InteractionResult.PASS ? net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : net.minecraft.world.ItemInteractionResult.SUCCESS;
+            return pry(world, pos, player, hand) == InteractionResult.PASS ? net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : net.minecraft.world.ItemInteractionResult.SUCCESS;
         }
         *///?}
 
-        private InteractionResult pry(Level world, BlockPos pos, ItemStack held) {
+        private InteractionResult pry(Level world, BlockPos pos, Player player, InteractionHand hand) {
+            ItemStack held = player.getItemInHand(hand);
             if (!held.isEmpty() && held.is(ModItems.CROWBAR.get())) {
                 if (!world.isClientSide) {
                     for (ItemStack s : getContents(world.random)) popResource(world, pos, s);
                     world.removeBlock(pos, false);
                     breakSound(world, pos);
+                    damageCrowbar(held, player, hand);
                 }
                 return InteractionResult.sidedSuccess(world.isClientSide);
             }

@@ -46,6 +46,7 @@ public class RBMKCoolerBlockEntity extends RBMKColumnBlockEntity
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKCoolerBlockEntity be) {
+        if (be.isFrozen(level)) return; // Reaktor teilweise in nicht tickenden Chunks: ganz einfrieren
         baseTick(level, pos, state, be);
         if (level.isClientSide) return;
 
@@ -54,7 +55,7 @@ public class RBMKCoolerBlockEntity extends RBMKColumnBlockEntity
             for (int i = 0; i < 25; i++) {
                 int dx = -2 + i / 5;
                 int dz = -2 + i % 5;
-                BlockEntity te = level.getBlockEntity(pos.offset(dx, 0, dz));
+                BlockEntity te = com.hbm_m.util.Compat.getTileStandard(level, pos.offset(dx, 0, dz)); // ohne Nachladen
                 be.neighborCache[i] = te instanceof RBMKColumnBlockEntity c ? c : null;
             }
         } else {

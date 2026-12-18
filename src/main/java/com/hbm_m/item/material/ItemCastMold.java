@@ -92,8 +92,8 @@ public class ItemCastMold extends Item implements ITooltipProvider {
                 case RECEIVER_HEAVY                -> MaterialShapes.HEAVYRECEIVER.q(1); // 648
                 case MECHANISM, STOCK              -> MaterialShapes.MECHANISM.q(1);     // 288
                 case GRIP                          -> MaterialShapes.GRIP.q(1);     // 144
-                case C357                          -> MaterialShapes.INGOT.q(1) / 4;    // 18
-                case CBUCKSHOT                     -> MaterialShapes.INGOT.q(1) / 2;    // 36
+                case C357, C9                      -> MaterialShapes.INGOT.q(1) / 4;    // 18
+                case CBUCKSHOT, C50                -> MaterialShapes.INGOT.q(1) / 2;    // 36
                 default                            -> 0;
             };
         }

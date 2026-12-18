@@ -38,7 +38,7 @@ public final class HbmFluidRegistry {
             ModFluids.THORIUM_SALT_DEPLETED,
             // pure elements, cyogenic gasses
             ModFluids.HYDROGEN, ModFluids.DEUTERIUM, ModFluids.TRITIUM, ModFluids.HELIUM3,
-            ModFluids.HELIUM4, ModFluids.OXYGEN, ModFluids.XENON, ModFluids.CHLORINE,
+            ModFluids.HELIUM4, ModFluids.OXYGEN, ModFluids.NITROGEN, ModFluids.XENON, ModFluids.CHLORINE,
             ModFluids.MERCURY,
             // oils, fuels
             ModFluids.CRUDE_OIL, ModFluids.OIL_DS, ModFluids.CRACKOIL, ModFluids.CRACKOIL_DS,

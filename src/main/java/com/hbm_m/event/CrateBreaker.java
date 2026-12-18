@@ -75,6 +75,7 @@ public class CrateBreaker {
 
             // Ломаем блок без ванильного дропа
             level.destroyBlock(pos, false);
+            com.hbm_m.block.generic.CrateBlocks.damageCrowbar(held, player, hand);
 
             // Случайный звук треска
             RegistrySupplier<SoundEvent> soundObj = CRACK_SOUNDS.get(RANDOM.nextInt(CRACK_SOUNDS.size()));

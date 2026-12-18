@@ -191,8 +191,7 @@ public class HbmJeiPlugin implements IModPlugin {
         // Тигель-литьё: фильтр набора как в оригинальном registerMoldsForNEI
         // (CrucibleRecipes.java:259-262 "if(out != null)") — без него в категорию попадают
         // рецепты с выходным тегом, который не разрешается ни в один предмет (пустой слот выхода).
-        registration.addRecipes(MoldCastingJeiCategory.RECIPE_TYPE,
-                MoldCastingJeiCategory.filter(RecipeHooks.getAllRecipes(level, com.hbm_m.recipe.MoldCastingRecipe.Type.INSTANCE)));
+        registration.addRecipes(MoldCastingJeiCategory.RECIPE_TYPE, MoldCastingJeiCategory.recipes());
         registration.addRecipes(MoltenAlloyJeiCategory.RECIPE_TYPE,
                 RecipeHooks.getAllRecipes(level, com.hbm_m.recipe.MoltenAlloyRecipe.Type.INSTANCE));
         // Тигель-плавка: фильтр как в оригинальном getSmeltingRecipes ("if(!ores.isEmpty())",
@@ -388,6 +387,8 @@ public class HbmJeiPlugin implements IModPlugin {
         // abgestimmt; die neu gebaute Port-GUI (imageHeight 166) hat den Presskolben bei (79,35)-(97,51)
         // (gui_epress.png), daher Area dort registriert.
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineEPress.class, 79, 35, 19, 17, PressJeiCategory.RECIPE_TYPE);
+        // PL-5000: Fortschrittspfeil
+        registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachinePunchLaser.class, 84, 46, 33, 14, JeiExtraCategories.PUNCH_LASER);
         // Shredder: progress arrow area
         registration.addRecipeClickArea(GUIMachineShredder.class, 63, 89, 34, 18, ShredderJeiCategory.RECIPE_TYPE);
         // Electrolyser — 1.7.10 NEI transfer rects (ElectrolyserFluidHandler / ElectrolyserMetalHandler) sind
@@ -484,7 +485,30 @@ public class HbmJeiPlugin implements IModPlugin {
             subtype(registration, pellet, (stack, ctx) -> String.valueOf(com.hbm_m.item.rbmk.RBMKPelletItem.getState(stack)));
         }
 
+        // Uebrige Gegenstaende, die nur durch NBT/Blockzustand verschieden im Kreativmenue stehen (sonst "duplicate items")
+        for (Item item : BuiltInRegistries.ITEM) {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            if (!"hbm_m".equals(id.getNamespace())) continue;
+            if (id.getPath().startsWith("battery_") || VARIANT_ITEMS.contains(id.getPath())) subtype(registration, item, HbmJeiPlugin::variantOf);
+        }
+
         NeiPortJeiCategories.registerSubtypes(registration);
+    }
+
+    private static final java.util.Set<String> VARIANT_ITEMS = java.util.Set.of(
+            "blueprint_folder", "bobblehead", "plushie", "snowglobe", "book_guide", "brick_jungle_glyph", "brick_jungle_trap",
+            "fluid_duct_box", "fluid_duct_exhaust", "red_cable_box", "volcano_core", "volcano_rad_core");
+
+    /** Nur in der Gegenstandsliste unterscheiden; die Rezeptsuche gilt weiter fuer alle Varianten (z. B. jeder Ladestand). */
+    private static String variantOf(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+        if (ctx != mezz.jei.api.ingredients.subtypes.UidContext.Ingredient) return "";
+        var tag = StackNbt.read(stack);
+        String variant = tag == null ? "" : tag.toString();
+        //? if >= 1.21.1 {
+        /*net.minecraft.world.item.component.BlockItemStateProperties bs = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (bs != null && !bs.isEmpty()) variant += "|bs:" + bs.properties();
+        *///?}
+        return variant;
     }
 
     /** Versionsswitch: JEI 15 (1.20.1) kennt nur IIngredientSubtypeInterpreter, JEI 19+ (1.21.1) will das nicht-funktionale ISubtypeInterpreter. */

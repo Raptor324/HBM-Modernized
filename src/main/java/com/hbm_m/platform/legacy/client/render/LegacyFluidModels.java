@@ -1,0 +1,62 @@
+package com.hbm_m.platform.legacy.client.render;
+
+import java.lang.reflect.Field;
+
+import com.hbm_m.lib.RefStrings;
+import com.hbm_m.main.MainRegistry;
+
+import dev.architectury.core.fluid.ArchitecturyFlowingFluid;
+import dev.architectury.core.fluid.ArchitecturyFluidAttributes;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+import net.neoforged.neoforge.client.fluid.FluidTintSources;
+
+/**
+ * [26.x] Meldet für alle Fluide auf Architectury-Basis (Mod und Addons über {@code HbmFluidApi}) ein {@link FluidModel} an.
+ * Architectury 22 wertet Texturen und Farbe seiner Fluid-Attribute auf NeoForge nicht mehr aus; ohne Modell zeichnet
+ * 26.x die Fehltextur. Die Attribute sind in {@link ArchitecturyFlowingFluid} privat, daher der Feldzugriff.
+ */
+@EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
+public final class LegacyFluidModels {
+
+	private LegacyFluidModels() {}
+
+	@SubscribeEvent
+	public static void registerFluidModels(RegisterFluidModelsEvent event) {
+		Field field;
+		try {
+			field = ArchitecturyFlowingFluid.class.getDeclaredField("attributes");
+			field.setAccessible(true);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			MainRegistry.LOGGER.error("[HBM-M] Fluid-Attribute von Architectury nicht lesbar, Fluide ohne Modell", e);
+			return;
+		}
+		for (Fluid fluid : BuiltInRegistries.FLUID) {
+			// Nur die Quellform: register(..) belegt Quelle und Fließform gemeinsam.
+			if (!(fluid instanceof ArchitecturyFlowingFluid.Source source)) {
+				continue;
+			}
+			try {
+				ArchitecturyFluidAttributes attributes = (ArchitecturyFluidAttributes) field.get(source);
+				Identifier still = attributes.getSourceTexture();
+				Identifier flowing = attributes.getFlowingTexture();
+				if (still == null || flowing == null) {
+					continue;
+				}
+				int color = attributes.getColor() | 0xFF000000;
+				event.register(new FluidModel.Unbaked(
+						new net.minecraft.client.resources.model.sprite.Material(still),
+						new net.minecraft.client.resources.model.sprite.Material(flowing),
+						null, FluidTintSources.constant(color)), source.getSource(), source.getFlowing());
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				MainRegistry.LOGGER.error("[HBM-M] Kein Modell für Fluid {}", BuiltInRegistries.FLUID.getKey(fluid), e);
+			}
+		}
+	}
+}

@@ -134,7 +134,7 @@ public enum LargeNukeType {
         };
     }
 
-    /** Разрешённые предметы для слота (используется canPlaceItem). */
+    /** Разрешённые предметы для слота (используется слотами LargeNukeMenu). */
     public boolean canPlace(int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
         return switch (this) {

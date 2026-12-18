@@ -16,9 +16,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 port of {@code GUIMicrowave} (1.7.10 original):
- * Power bar (8,17..51), progress arrow (104,34), speed bar (62,26..60),
- * speed +/- hitboxes at (43,25,18,18) and (43,43,18,18).
+ * 1:1-Port von {@code GUIMicrowave} (1.7.10): 176x168, Energiebalken (8, 17-51), Fortschritt (104, 34),
+ * Geschwindigkeitssaeule (62, 26-60) und die beiden unsichtbaren Schaltflaechen der Textur
+ * (43/25 schneller, 43/43 langsamer). ACHTUNG: Geschwindigkeit 5 (Maximum) laesst die Maschine
+ * explodieren - absichtliches Originalverhalten.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineMicrowave extends GuiInfoScreen<MachineMicrowaveMenu> {
@@ -33,56 +34,49 @@ public class GUIMachineMicrowave extends GuiInfoScreen<MachineMicrowaveMenu> {
         this.blockEntity = menu.getBlockEntity();
         this.imageWidth = 176;
         this.imageHeight = 168;
-        this.inventoryLabelY = this.imageHeight - 96 + 2;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && blockEntity != null) {
-            if (isPointInRect(43, 25, 18, 18, (int) mouseX, (int) mouseY)) {
-                playClickSound();
-                MicrowaveSpeedC2SPacket.sendToServer(blockEntity.getBlockPos(), 1);
-                return true;
-            }
-            if (isPointInRect(43, 43, 18, 18, (int) mouseX, (int) mouseY)) {
-                playClickSound();
-                MicrowaveSpeedC2SPacket.sendToServer(blockEntity.getBlockPos(), -1);
-                return true;
-            }
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (blockEntity == null) return handled; // тайл может отсутствовать в реплее Flashback
+        double x = mouseX, y = mouseY;
+        // Original: guiLeft + 43 <= x < +18, guiTop + 25 < y <= +18 -> AuxButtonPacket 0 (speed++)
+        if (leftPos + 43 <= x && leftPos + 43 + 18 > x && topPos + 25 < y && topPos + 25 + 18 >= y) {
+            MicrowaveSpeedC2SPacket.sendToServer(blockEntity.getBlockPos(), 1);
+            return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        // AuxButtonPacket 1 (speed--)
+        if (leftPos + 43 <= x && leftPos + 43 + 18 > x && topPos + 43 < y && topPos + 43 + 18 >= y) {
+            MicrowaveSpeedC2SPacket.sendToServer(blockEntity.getBlockPos(), -1);
+            return true;
+        }
+        return handled;
     }
 
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        int x = leftPos;
-        int y = topPos;
-        guiGraphics.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight, 256, 256);
+        guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-        if (blockEntity != null) {
-            int powerHeight = (int) blockEntity.getPowerScaled(34);
-            if (powerHeight > 0) {
-                guiGraphics.blit(TEXTURE, x + 8, y + 51 - powerHeight, 176, 34 - powerHeight, 16, powerHeight, 256, 256);
-            }
+        if (blockEntity == null) return;
 
-            int progressWidth = Math.min(blockEntity.getProgressScaled(23), 22);
-            if (progressWidth > 0) {
-                guiGraphics.blit(TEXTURE, x + 104, y + 34, 192, 0, progressWidth, 16, 256, 256);
-            }
+        int i = (int) blockEntity.getPowerScaled(34);
+        guiGraphics.blit(TEXTURE, leftPos + 8, topPos + 51 - i, 176, 34 - i, 16, i);
 
-            int speedHeight = blockEntity.getSpeedScaled(34);
-            if (speedHeight > 0) {
-                guiGraphics.blit(TEXTURE, x + 62, y + 60 - speedHeight, 214, 34 - speedHeight, 4, speedHeight, 256, 256);
-            }
-        }
+        int j = Math.min(blockEntity.getProgressScaled(23), 22);
+        guiGraphics.blit(TEXTURE, leftPos + 104, topPos + 34, 192, 0, j, 16);
+
+        int k = blockEntity.getSpeedScaled(34);
+        guiGraphics.blit(TEXTURE, leftPos + 62, topPos + 60 - k, 214, 34 - k, 4, k);
     }
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(font, title, imageWidth / 2 - font.width(title) / 2, 6, 0x404040, false);
-        guiGraphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0x404040, false);
+        String name = this.title.getString();
+        guiGraphics.drawString(font, name, imageWidth / 2 - font.width(name) / 2, 6, 4210752, false);
+        guiGraphics.drawString(font, playerInventoryTitle, 8, imageHeight - 96 + 2, 4210752, false);
     }
 
     @Override
@@ -90,7 +84,7 @@ public class GUIMachineMicrowave extends GuiInfoScreen<MachineMicrowaveMenu> {
         GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         if (blockEntity != null) {
-            drawElectricityInfo(guiGraphics, mouseX, mouseY, 8, 17, 16, 34,
+            this.drawElectricityInfo(guiGraphics, mouseX, mouseY, 8, 51 - 34, 16, 34,
                     blockEntity.getEnergyStored(), blockEntity.getMaxEnergyStored());
         }
         renderTooltip(guiGraphics, mouseX, mouseY);

@@ -40,7 +40,7 @@ public final class WorldUtil {
         int loadRadius = 2;
         for (int dx = -loadRadius; dx <= loadRadius; dx++) {
             for (int dz = -loadRadius; dz <= loadRadius; dz++) {
-                server.getChunkSource().getChunk(center.x + dx, center.z + dz, true);
+                server.getChunkSource().getChunk((center.getMinBlockX() >> 4) + dx, (center.getMinBlockZ() >> 4) + dz, true);
             }
         }
 

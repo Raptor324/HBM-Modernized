@@ -4,7 +4,9 @@ import com.hbm_m.api.energy.WireBlock;
 import com.hbm_m.api.energy.WireBlockEntity;
 import com.hbm_m.api.energy.WireCenterVisual;
 import com.hbm_m.block.ModBlocks;
-import com.hbm_m.block.network.BoxCableBlock;
+import com.hbm_m.block.network.BoxDuctBlock;
+import com.hbm_m.block.network.BoxDuctGeometry;
+import com.hbm_m.blockentity.network.BoxDuctBlockEntities;
 import com.hbm_m.block.network.RedCablePaintableBlock;
 import com.hbm_m.blockentity.network.RedCablePaintableBlockEntity;
 
@@ -73,7 +75,10 @@ public final class CableGameTest {
     }
 
     private static void checkConn(GameTestHelper helper, BlockPos local, Direction dir, boolean expected, String ctx) {
-        boolean actual = wireState(helper, local).getValue(WireBlock.PROPERTIES_MAP.get(dir));
+        BlockState st = wireState(helper, local);
+        boolean actual = st.getBlock() instanceof BoxDuctBlock
+                ? st.getValue(BoxDuctBlock.prop(dir))
+                : st.getValue(WireBlock.PROPERTIES_MAP.get(dir));
         check(actual == expected, ctx + ": " + dir + " connection expected=" + expected + " actual=" + actual
                 + " at " + local.toShortString());
     }
@@ -81,6 +86,16 @@ public final class CableGameTest {
     private static void checkCenter(GameTestHelper helper, BlockPos local, WireCenterVisual expected, String ctx) {
         WireCenterVisual actual = wireState(helper, local).getValue(WireBlock.CENTER);
         check(actual == expected, ctx + ": center expected=" + expected + " actual=" + actual);
+    }
+
+    /** Kastenkabel mit Groesse 0-4 (1.7.10 PowerCableBox: Metadaten 0-4, ein Block). */
+    private static BlockState box(int size) {
+        return ModBlocks.RED_CABLE_BOX.get().defaultBlockState().setValue(BoxDuctBlock.META, size);
+    }
+
+    private static void placeBox(GameTestHelper helper, BlockPos local, int size) {
+        helper.setBlock(local, box(size));
+        refresh(helper, local);
     }
 
     /** Границы формы по оси (в пикселях 0-16). */
@@ -109,29 +124,20 @@ public final class CableGameTest {
     public static void cable_registration(GameTestHelper helper) {
         check(ModBlocks.RED_CABLE.get() instanceof WireBlock, "red_cable → WireBlock (functional, not decorative)");
         check(ModBlocks.RED_CABLE_CLASSIC.get() instanceof WireBlock, "red_cable_classic → WireBlock");
-        check(ModBlocks.RED_CABLE_BOX.get() instanceof BoxCableBlock, "red_cable_box → BoxCableBlock");
-        check(ModBlocks.RED_CABLE_BOX_1.get() instanceof BoxCableBlock, "red_cable_box_1 → BoxCableBlock");
-        check(ModBlocks.RED_CABLE_BOX_2.get() instanceof BoxCableBlock, "red_cable_box_2 → BoxCableBlock");
-        check(ModBlocks.RED_CABLE_BOX_3.get() instanceof BoxCableBlock, "red_cable_box_3 → BoxCableBlock");
-        check(ModBlocks.RED_CABLE_BOX_4.get() instanceof BoxCableBlock, "red_cable_box_4 → BoxCableBlock");
+        check(ModBlocks.RED_CABLE_BOX.get() instanceof BoxDuctBlock b && b.kind == BoxDuctGeometry.Kind.CABLE,
+                "red_cable_box → BoxDuctBlock(CABLE), like PowerCableBox");
+        check(ModBlocks.RED_CABLE_BOX_4.get() == ModBlocks.RED_CABLE_BOX.get(), "box sizes are metadata of one block");
         check(ModBlocks.RED_CABLE_PAINTABLE.get() instanceof RedCablePaintableBlock, "red_cable_paintable class");
         check(BuiltInRegistries.BLOCK.getKey(ModBlocks.RED_CABLE.get()).getPath().equals("red_cable"), "red_cable id");
-        check(BuiltInRegistries.BLOCK.getKey(ModBlocks.RED_CABLE_BOX_4.get()).getPath().equals("red_cable_box_4"),
-                "box_4 id");
+        check(BuiltInRegistries.BLOCK.getKey(ModBlocks.RED_CABLE_BOX.get()).getPath().equals("red_cable_box"), "box id");
         helper.succeed();
     }
 
     @GameTest(template = "empty3x3x3", batch = "cable", timeoutTicks = 100)
     public static void cable_boxSizes(GameTestHelper helper) {
+        check(((BoxDuctBlock) ModBlocks.RED_CABLE_BOX.get()).maxMeta() == 4, "cable box has sizes 0-4");
         for (int i = 0; i <= 4; i++) {
-            Block b = switch (i) {
-                case 0 -> ModBlocks.RED_CABLE_BOX.get();
-                case 1 -> ModBlocks.RED_CABLE_BOX_1.get();
-                case 2 -> ModBlocks.RED_CABLE_BOX_2.get();
-                case 3 -> ModBlocks.RED_CABLE_BOX_3.get();
-                default -> ModBlocks.RED_CABLE_BOX_4.get();
-            };
-            int got = b.defaultBlockState().getValue(BoxCableBlock.SIZE);
+            int got = box(i).getValue(BoxDuctBlock.META);
             check(got == i, "box size " + i + " expected, got " + got);
         }
         helper.succeed();
@@ -194,7 +200,6 @@ public final class CableGameTest {
         // Y: box (x=0, z=0, y=0..2)
         for (int y = 0; y <= 2; y++) placeWire(helper, new BlockPos(0, y, 0), ModBlocks.RED_CABLE_BOX.get());
         refresh(helper, new BlockPos(0, 1, 0));
-        checkCenter(helper, new BlockPos(0, 1, 0), WireCenterVisual.STRAIGHT_Y, "straight Y middle");
         checkConn(helper, new BlockPos(0, 1, 0), Direction.UP, true, "straight Y");
         checkConn(helper, new BlockPos(0, 1, 0), Direction.DOWN, true, "straight Y");
         checkConn(helper, new BlockPos(0, 1, 0), Direction.EAST, false, "straight Y");
@@ -270,7 +275,7 @@ public final class CableGameTest {
         // Линия восток-запад из всех типов: classic — red_cable — box_2 — wire_coated — box_0
         placeWire(helper, new BlockPos(0, 1, 2), ModBlocks.RED_CABLE_CLASSIC.get());
         placeWire(helper, new BlockPos(1, 1, 2), ModBlocks.RED_CABLE.get());
-        placeWire(helper, new BlockPos(2, 1, 2), ModBlocks.RED_CABLE_BOX_2.get());
+        placeBox(helper, new BlockPos(2, 1, 2), 2);
         placeWire(helper, new BlockPos(3, 1, 2), ModBlocks.WIRE_COATED.get());
         placeWire(helper, new BlockPos(4, 1, 2), ModBlocks.RED_CABLE_BOX.get());
         for (int x = 0; x <= 4; x++) refresh(helper, new BlockPos(x, 1, 2));
@@ -280,7 +285,7 @@ public final class CableGameTest {
             checkConn(helper, p, Direction.EAST, true, "mixed line " + x);
             checkConn(helper, p, Direction.WEST, true, "mixed line " + x);
         }
-        checkCenter(helper, new BlockPos(2, 1, 2), WireCenterVisual.STRAIGHT_X, "mixed line center");
+        checkCenter(helper, new BlockPos(1, 1, 2), WireCenterVisual.STRAIGHT_X, "mixed line red_cable center");
         // крайние: по одному соединению
         checkConn(helper, new BlockPos(0, 1, 2), Direction.EAST, true, "mixed line end0");
         checkConn(helper, new BlockPos(4, 1, 2), Direction.WEST, true, "mixed line end4");
@@ -291,8 +296,8 @@ public final class CableGameTest {
     public static void cable_boxVsRedCableIntersection(GameTestHelper helper) {
         // Перекрёсток: box по X, red_cable по Z, пересекаются в центре
         placeWire(helper, C, ModBlocks.RED_CABLE_BOX.get());
-        placeWire(helper, C.east(), ModBlocks.RED_CABLE_BOX_1.get());
-        placeWire(helper, C.west(), ModBlocks.RED_CABLE_BOX_2.get());
+        placeBox(helper, C.east(), 1);
+        placeBox(helper, C.west(), 2);
         placeWire(helper, C.north(), ModBlocks.RED_CABLE.get());
         placeWire(helper, C.south(), ModBlocks.RED_CABLE.get());
         refresh(helper, C);
@@ -301,8 +306,6 @@ public final class CableGameTest {
         checkConn(helper, C, Direction.NORTH, true, "intersection");
         checkConn(helper, C, Direction.SOUTH, true, "intersection");
         checkConn(helper, C, Direction.UP, false, "intersection");
-        // box с 4 соединениями по двум осям → junction-ветка рендера
-        checkCenter(helper, C, WireCenterVisual.JUNCTION, "intersection center");
         helper.succeed();
     }
 
@@ -316,7 +319,7 @@ public final class CableGameTest {
         refresh(helper, C);
         // размер 0, без соединений: 2..14 px
         checkShapeBox(helper, C, 2, 2, 2, 14, 14, 14, "box0 lone");
-        helper.setBlock(C, ModBlocks.RED_CABLE_BOX_4.get());
+        helper.setBlock(C, box(4));
         refresh(helper, C);
         // размер 4: 6..10 px
         checkShapeBox(helper, C, 6, 6, 6, 10, 10, 10, "box4 lone");
@@ -334,9 +337,10 @@ public final class CableGameTest {
         // Прогон по Y, размер 2 (сжатие 4..12): сначала убираем восточный сосед из X-прогона
         helper.setBlock(C.east(), Blocks.AIR);
         refresh(helper, C);
-        placeWire(helper, C, ModBlocks.RED_CABLE_BOX_2.get());
-        placeWire(helper, C.above(), ModBlocks.RED_CABLE_BOX_2.get());
-        placeWire(helper, C.below(), ModBlocks.RED_CABLE_BOX_2.get());
+        placeBox(helper, C, 2);
+        placeBox(helper, C.above(), 2);
+        placeBox(helper, C.below(), 2);
+        refresh(helper, C);
         checkShapeBox(helper, C, 4, 0, 4, 12, 16, 12, "box2 straight Y");
         helper.succeed();
     }
@@ -369,7 +373,7 @@ public final class CableGameTest {
         };
         Block[] wires = {
                 ModBlocks.RED_CABLE.get(), ModBlocks.RED_CABLE_CLASSIC.get(), ModBlocks.RED_CABLE_BOX.get(),
-                ModBlocks.RED_CABLE_BOX_3.get(), ModBlocks.WIRE_COATED.get(), ModBlocks.RED_WIRE_COATED.get()
+                ModBlocks.RED_CABLE_BOX.get(), ModBlocks.WIRE_COATED.get(), ModBlocks.RED_WIRE_COATED.get()
         };
         for (int i = 0; i < spots.length; i++) {
             helper.setBlock(spots[i], wires[i]);
@@ -377,8 +381,9 @@ public final class CableGameTest {
         helper.succeedWhen(() -> {
             for (int i = 0; i < spots.length; i++) {
                 BlockEntity be = helper.getBlockEntity(spots[i]);
-                check(be instanceof WireBlockEntity,
-                        "wire BE at " + spots[i].toShortString() + " expected WireBlockEntity, got "
+                boolean boxCable = helper.getBlockState(spots[i]).getBlock() instanceof BoxDuctBlock;
+                check(boxCable ? be instanceof BoxDuctBlockEntities.Cable : be instanceof WireBlockEntity,
+                        "wire BE at " + spots[i].toShortString() + " expected " + (boxCable ? "BoxDuct Cable" : "WireBlockEntity") + ", got "
                                 + (be == null ? "null" : be.getClass().getSimpleName()));
             }
         });

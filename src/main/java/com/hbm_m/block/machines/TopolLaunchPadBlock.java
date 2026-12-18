@@ -10,6 +10,7 @@ import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.LaunchPadBaseBlockEntity;
 import com.hbm_m.blockentity.machines.TopolLaunchPadBlockEntity;
+import com.hbm_m.entity.logic.EntityTopol;
 import com.hbm_m.interfaces.IDetonatable;
 import com.hbm_m.interfaces.IMultiblockController;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
@@ -152,12 +153,26 @@ public class TopolLaunchPadBlock extends BaseEntityBlock implements IMultiblockC
     *///?}
 
     private InteractionResult openMenu(Level pLevel, BlockPos pPos, Player pPlayer) {
+        if (pPlayer.isShiftKeyDown()) {
+            return packUp(pLevel, pPos, pPlayer);
+        }
         if (!pLevel.isClientSide()) {
             if (pLevel.getBlockEntity(pPos) instanceof MenuProvider provider) {
                 MenuRegistry.openExtendedMenu((ServerPlayer) pPlayer, provider, buf -> buf.writeBlockPos(pPos));
             }
         }
         return InteractionResult.sidedSuccess(pLevel.isClientSide());
+    }
+
+    /** Schleichen und Rechtsklick macht aus dem Werfer ein Fahrzeug, siehe {@link EntityTopol}. */
+    private static InteractionResult packUp(Level level, BlockPos pos, Player player) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server
+                && level.getBlockEntity(pos) instanceof TopolLaunchPadBlockEntity be) {
+            boolean ready = EntityTopol.packUp(server, pos, be) != null;
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    ready ? "message.hbm_m.topol.drive_ready" : "message.hbm_m.topol.busy"), true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override

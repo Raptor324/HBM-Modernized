@@ -55,7 +55,11 @@ public final class SbwCompat {
 
     public static boolean isLoaded() {
         if (loaded == null) {
+            //? if >=26.1 {
+            /*loaded = false; // [26.x] SuperbWarfare gibt es dort nicht; die Anbindung ist nicht im Build.
+            *///?} else {
             loaded = Platform.isModLoaded(SBW_MOD_ID);
+            //?}
         }
         return loaded;
     }

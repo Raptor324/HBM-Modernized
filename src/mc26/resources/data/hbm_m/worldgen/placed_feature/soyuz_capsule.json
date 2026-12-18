@@ -1,0 +1,8 @@
+{
+  "feature": "hbm_m:soyuz_capsule",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

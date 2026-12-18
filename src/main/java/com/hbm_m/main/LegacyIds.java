@@ -38,6 +38,8 @@ public final class LegacyIds {
             Map.entry("missile_abm", "missile_anti_ballistic"),
             // cinnabar: doppelte Port-ID, Original ModItems.cinnebar (Schreibweise "cinnebar")
             Map.entry("cinnabar", "cinnebar"),
+            // centrifuge: fruehere Port-ID, im Original machine_centrifuge.
+            Map.entry("centrifuge", "machine_centrifuge"),
             // Port-Bloecke concrete_colored_<typ>/concrete_hazard = Original concrete_colored_ext@<TYP>
             Map.entry("concrete_colored_bronze", "concrete_colored_ext_bronze"),
             Map.entry("concrete_colored_indigo", "concrete_colored_ext_indigo"),
@@ -47,6 +49,8 @@ public final class LegacyIds {
             Map.entry("concrete_colored_purple", "concrete_colored_ext_purple"),
             Map.entry("concrete_colored_sand", "concrete_colored_ext_sand"),
             Map.entry("concrete_hazard", "concrete_colored_ext_hazard"),
+            // toxic_fluid_block: Merge-Notname der radioaktiven Fluessigkeit, im Original toxic_block.
+            Map.entry("toxic_fluid_block", "toxic_block"),
             // resource_bauxite: doppelte Port-ID von stone_resource_bauxite (Original stone_resource@BAUXITE).
             Map.entry("resource_bauxite", "stone_resource_bauxite"));
 

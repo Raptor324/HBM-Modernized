@@ -148,8 +148,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
                 setChanged();
             }
             // Паритет NEXT BlockEntityBarrel.canPlaceItem: в слот 0 — только идентификатор
-            // жидкости; в 2 — контейнер с содержимым, которое бак примет; в 4 — контейнер
-            // с местом под жидкость бака; выходы 1/3/5 закрыты всегда.
+            // жидкости; в 2 и 4 — контейнер жидкости; выходы 1/3/5 закрыты всегда.
             @Override
             public boolean isItemValid(int slot, @NotNull ItemStack stack) {
                 return canPlaceItem(slot, stack);
@@ -657,7 +656,9 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
 
     @Override
     public void writeNBT(CompoundTag nbt) {
-        if (fluidTank.getFill() == 0 && !this.hasExploded) return;
+        // Original: nur TileEntityMachineFluidTank merkt sich die Explosion; ein leeres Fass (auch das verrostete) bleibt stapelbar.
+        boolean keepsExplosion = hasExploded && getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineFluidTankBlock;
+        if (fluidTank.getFill() == 0 && !keepsExplosion) return;
         CompoundTag data = new CompoundTag();
         this.fluidTank.writeToNBT(data, "tank");
         data.putShort("mode", mode);
@@ -749,10 +750,19 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.FLAME, worldPosition.getX() + level.random.nextDouble(), worldPosition.getY() + 0.5 + level.random.nextDouble(), worldPosition.getZ() + level.random.nextDouble(), 3, 0.1, 0.1, 0.1, 0.05);
             }
+            // 1.7.10: alle 5 Ticks FluidTrait.onRelease BURN mit der fuenffachen Leckmenge
+            if (level.getGameTime() % 5 == 0) {
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.BURN, amount * 5);
+            }
         } else if (ftype.hasTrait(FT_Gaseous.class) || ftype.hasTrait(FT_Gaseous_ART.class)) {
             // Та же газообразность, что в calculateLeakAmount (FT_Gaseous + FT_Gaseous_ART).
             if (level.getGameTime() % 5 == 0 && level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 5, 0.2, 0.5, 0.2, 0.05);
+            }
+            if (level.getGameTime() % 5 == 0) {
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL, amount * 5);
             }
         }
     }
@@ -837,10 +847,8 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     // и автоматизации (isItemValid handler'а выше).
 
     /**
-     * NEXT canPlaceItem: слот 0 — только идентификатор; слот 2 — контейнер, содержащий
-     * жидкость, которую бак примет (NEXT FluidTankNTM.containerContent, при неустановленном
-     * типе бака — всегда отказ); слот 4 — контейнер с местом под жидкость бака
-     * (NEXT containerRoom). Остальные слоты закрыты.
+     * Слот 0 — только идентификатор; слоты 2/4 — любой контейнер жидкости
+     * ({@link com.hbm_m.api.fluids.FluidItemAccess#isFluidContainer}). Остальные слоты закрыты.
      */
     public boolean canPlaceItem(int slot, @NotNull ItemStack stack) {
         // Взрывной бак/руина (взорванный tank, проржавевшая бочка) предметы НЕ принимает:
@@ -850,34 +858,11 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
         if (hasExploded) return false;
         return switch (slot) {
             case SLOT_ID_IN -> stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier;
-            case SLOT_LOAD_IN -> containerHasContent(stack);
-            case SLOT_UNLOAD_IN -> containerHasRoom(stack);
+            // Wie im Original (ContainerBarrel) auch bei leerem/untypisiertem Tank; FluidItemAccess kennt
+            // zusaetzlich die HBM-Behaelter (FluidContainerRegistry) ohne Plattform-Capability.
+            case SLOT_LOAD_IN, SLOT_UNLOAD_IN -> com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack);
             default -> false;
         };
-    }
-
-    private boolean containerHasContent(@NotNull ItemStack stack) {
-        Fluid type = fluidTank.getTankType();
-        if (!FluidTank.isFluidTypeExplicitlySet(type)) return false;
-        if (com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack, type)) return true;
-        FluidHooks.FluidExtraction sim = FluidHooks.extractFluidFromItem(stack, Integer.MAX_VALUE, true);
-        return sim.amount() > 0 && com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(type, sim.fluid());
-    }
-
-    private boolean containerHasRoom(@NotNull ItemStack stack) {
-        Fluid type = fluidTank.getTankType();
-        if (!FluidTank.isFluidTypeExplicitlySet(type)) return false;
-        if (com.hbm_m.inventory.FluidContainerRegistry.getFullContainer(stack, type) != null) return true;
-        if (stack.getItem() instanceof com.hbm_m.api.fluids.IFillableItem fillable && fillable.acceptsFluid(type, stack)) return true;
-        if (com.hbm_m.armormod.util.ArmorModificationHelper.hasMods(stack)) {
-            ItemStack plateMod = com.hbm_m.armormod.util.ArmorModificationHelper.pryMod(stack, com.hbm_m.armormod.util.ArmorModificationHelper.plate_only);
-            if (plateMod != null && plateMod.getItem() instanceof com.hbm_m.api.fluids.IFillableItem modFillable && modFillable.acceptsFluid(type, plateMod)) {
-                return true;
-            }
-        }
-        // fillItem льёт forVanillaContainerFill(stored) — проверяем место под тот же флюид.
-        Fluid forContainer = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(type);
-        return FluidHooks.insertFluidIntoItem(stack, forContainer, fluidTank.getMaxFill(), true).amountInserted() > 0;
     }
 
     // ═══════════════ Автоматизация (паритет NEXT getSlotsForFace/canTakeItemThroughFace) ═══════════════

@@ -216,5 +216,9 @@ public final class RenderHelperB {
         @Override public VertexConsumer setUv2(int u, int v) { if (cur != null) { cur[11] = u; cur[12] = v; } return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { if (cur != null) { cur[13] = x; cur[14] = y; cur[15] = z; } return this; }
         *///?}
+        //? if >=26.1 {
+        /*@Override public VertexConsumer setUv3(float u, float v) { return this; }
+        @Override public VertexConsumer setColor(int argb) { return setColor((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >>> 24) & 0xFF); }
+        *///?}
     }
 }

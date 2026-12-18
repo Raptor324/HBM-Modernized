@@ -71,16 +71,15 @@ public final class LevelHooks {
         return clipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, fluid);
     }
 
-    /**
-     * Ray context без сущности с настраиваемым {@link net.minecraft.world.level.ClipContext.Block}.
-     */
+    /** Ray context без сущности с произвольным типом формы блока (COLLIDER/OUTLINE/VISUAL). */
     public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
                                                                     net.minecraft.world.level.ClipContext.Block block,
                                                                     net.minecraft.world.level.ClipContext.Fluid fluid) {
         //? if < 1.21.1 {
         return new net.minecraft.world.level.ClipContext(from, to, block, fluid, (net.minecraft.world.entity.Entity) null);
         //?} else {
-        /*return new net.minecraft.world.level.ClipContext(from, to, block, fluid,
+        /*// 1.21.1: CollisionContext.of(null) кидает NPE — нужна перегрузка с CollisionContext.empty().
+        return new net.minecraft.world.level.ClipContext(from, to, block, fluid,
                 net.minecraft.world.phys.shapes.CollisionContext.empty());
         *///?}
     }
@@ -110,8 +109,13 @@ public final class LevelHooks {
             java.util.List<net.minecraft.world.entity.Entity> entities, double size) {
         //? if forge {
         net.minecraftforge.event.ForgeEventFactory.onExplosionDetonate(level, explosion, entities, size);
-        //?} elif neoforge {
+        //?} elif neoforge && <26.1 {
         /*net.neoforged.neoforge.event.EventHooks.onExplosionDetonate(level, explosion, entities, size);
+        *///?} else {
+        /*// 26.x: das Event nimmt nur ServerExplosion und eine Blockliste (die Mod-Explosionen liefern keine).
+        if (explosion instanceof net.minecraft.world.level.ServerExplosion serverExplosion) {
+            net.neoforged.neoforge.event.EventHooks.onExplosionDetonate(level, serverExplosion, entities, new java.util.ArrayList<>());
+        }
         *///?}
     }
 

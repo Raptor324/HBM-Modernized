@@ -217,6 +217,19 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
         this.tanks[0].setType(2, slots);
         setupTanks();
 
+        if (unloadDelay > 0) unloadDelay--;
+
+        // Original: Kuehlmittelquellen liegen oft nicht im selben Chunk, also zwei Chunks Abstand
+        int chunkX = pos.getX() >> 4;
+        int chunkZ = pos.getZ() >> 4;
+        if (!level.hasChunk(chunkX, chunkZ)
+                || !level.hasChunk(chunkX + 2, chunkZ + 2)
+                || !level.hasChunk(chunkX + 2, chunkZ - 2)
+                || !level.hasChunk(chunkX - 2, chunkZ + 2)
+                || !level.hasChunk(chunkX - 2, chunkZ - 2)) {
+            this.unloadDelay = 60;
+        }
+
         if (this.assembled) {
             boolean subscribeDue = level.getGameTime() % 20 == 0;
             for (BlockPos portPos : ports) {
@@ -227,66 +240,72 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
                 }
             }
 
-            loadFuel();
+            // Spaltung erst, wenn die Umgebung lange genug geladen ist
+            if (this.unloadDelay <= 0) {
+                loadFuel();
 
-            double diff = this.rodLevel - this.rodTarget;
-            if (diff < 1 && diff > -1) this.rodLevel = this.rodTarget;
-            else if (this.rodTarget > this.rodLevel) this.rodLevel++;
-            else if (this.rodTarget < this.rodLevel) this.rodLevel--;
+                double diff = this.rodLevel - this.rodTarget;
+                if (diff < 1 && diff > -1) this.rodLevel = this.rodTarget;
+                else if (this.rodTarget > this.rodLevel) this.rodLevel++;
+                else if (this.rodTarget < this.rodLevel) this.rodLevel--;
 
-            double moderatorMultiplier = 1D;
-            FT_PWRModerator moderator = FluidType.getTrait(tanks[0].getTankType(), FT_PWRModerator.class);
-            if (moderator != null) {
-                moderatorMultiplier = moderator.getMultiplier();
-            }
-
-            int newFlux = this.sourceCount * 20;
-
-            if (typeLoaded >= 0 && amountLoaded > 0) {
-                PWRFuelType fuel = fuelType(typeLoaded);
-                double usedRods = getTotalProcessMultiplier();
-                double fluxPerRod = this.rodCount > 0 ? this.flux / this.rodCount : 0D;
-                double outputPerRod = fuel.function != null ? fuel.function.effonix(fluxPerRod) : 0D;
-                double totalOutput = outputPerRod * amountLoaded * usedRods;
-                double totalHeatOutput = totalOutput * fuel.heatEmission;
-                if (tanks[0].getFill() > 0) totalHeatOutput *= moderatorMultiplier;
-
-                this.coreHeat += Math.round(totalHeatOutput);
-                newFlux += totalOutput;
-
-                this.processTime = fuel.yield;
-                this.progress += totalOutput;
-
-                if (this.progress >= this.processTime) {
-                    this.progress -= this.processTime;
-                    produceHotFuel(fuel);
-                    this.amountLoaded--;
-                    setChanged();
+                double moderatorMultiplier = 1D;
+                FT_PWRModerator moderator = FluidType.getTrait(tanks[0].getTankType(), FT_PWRModerator.class);
+                if (moderator != null) {
+                    moderatorMultiplier = moderator.getMultiplier();
                 }
 
-                if (level.getGameTime() % 100 == 0) {
-                    com.hbm_m.satellite.RayScanEvents.reportEvent(level, worldPosition, com.hbm_m.satellite.RayScanEvents.INFO_NUCLEAR, 200);
+                int newFlux = this.sourceCount * 20;
+
+                if (typeLoaded >= 0 && amountLoaded > 0) {
+                    PWRFuelType fuel = fuelType(typeLoaded);
+                    double usedRods = getTotalProcessMultiplier();
+                    double fluxPerRod = this.rodCount > 0 ? this.flux / this.rodCount : 0D;
+                    double outputPerRod = fuel.function != null ? fuel.function.effonix(fluxPerRod) : 0D;
+                    double totalOutput = outputPerRod * amountLoaded * usedRods;
+                    double totalHeatOutput = totalOutput * fuel.heatEmission;
+                    if (tanks[0].getFill() > 0) totalHeatOutput *= moderatorMultiplier;
+
+                    this.coreHeat += Math.round(totalHeatOutput);
+                    newFlux += totalOutput;
+
+                    this.processTime = fuel.yield;
+                    this.progress += totalOutput;
+
+                    if (this.progress >= this.processTime) {
+                        this.progress -= this.processTime;
+                        produceHotFuel(fuel);
+                        this.amountLoaded--;
+                        setChanged();
+                    }
+
+                    if (level.getGameTime() % 100 == 0) {
+                        com.hbm_m.satellite.RayScanEvents.reportEvent(level, worldPosition, com.hbm_m.satellite.RayScanEvents.INFO_NUCLEAR, 200);
+                    }
+
+                    if (this.amountLoaded <= 0) this.typeLoaded = -1;
+                    if (this.amountLoaded > rodCount) this.amountLoaded = rodCount;
                 }
 
-                if (this.amountLoaded <= 0) this.typeLoaded = -1;
-                if (this.amountLoaded > rodCount) this.amountLoaded = rodCount;
-            }
+                double coreCoolingApproachNum = getXOverE((double) this.heatexCount * 5D / getRodCountForCoolant(), 2D) / 2D;
+                long averageHeat = (this.coreHeat + this.hullHeat) / 2;
+                this.coreHeat -= Math.round((this.coreHeat - averageHeat) * coreCoolingApproachNum);
+                this.hullHeat -= Math.round((this.hullHeat - averageHeat) * coreCoolingApproachNum);
 
-            double coreCoolingApproachNum = getXOverE((double) this.heatexCount * 5D / getRodCountForCoolant(), 2D) / 2D;
-            long averageHeat = (this.coreHeat + this.hullHeat) / 2;
-            this.coreHeat -= Math.round((this.coreHeat - averageHeat) * coreCoolingApproachNum);
-            this.hullHeat -= Math.round((this.hullHeat - averageHeat) * coreCoolingApproachNum);
+                updateCoolant();
 
-            updateCoolant();
+                this.coreHeat = Math.round(this.coreHeat * 0.999D);
+                this.hullHeat = Math.round(this.hullHeat * 0.999D);
 
-            this.coreHeat = Math.round(this.coreHeat * 0.999D);
-            this.hullHeat = Math.round(this.hullHeat * 0.999D);
+                this.flux = tanks[0].getFill() > 0 ? newFlux * moderatorMultiplier : newFlux;
 
-            this.flux = tanks[0].getFill() > 0 ? newFlux * moderatorMultiplier : newFlux;
-
-            if (this.coreHeat > this.coreHeatCapacity) {
-                meltDown(level);
-                return;
+                if (this.coreHeat > this.coreHeatCapacity) {
+                    meltDown(level);
+                    return;
+                }
+            } else {
+                this.hullHeat = 0;
+                this.coreHeat = 0;
             }
         }
 

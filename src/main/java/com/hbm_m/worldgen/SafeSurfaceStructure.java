@@ -64,10 +64,22 @@ public class SafeSurfaceStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        //? if >=26.1 {
+        /*// [26.x] generate() verlangt zusaetzlich Holder und Dimension, aber nur fuers JFR-Profiling. Hier derselbe
+        // Ablauf ohne Profiling; der neue Kontext setzt den Zufall wie generate() frisch auf.
+        net.minecraft.world.level.levelgen.structure.StructureStart start = delegate.findValidGenerationPoint(
+                new GenerationContext(context.registryAccess(), context.chunkGenerator(), context.biomeSource(),
+                        context.climateSampler(), context.randomState(), context.structureTemplateManager(),
+                        context.seed(), context.chunkPos(), context.heightAccessor(), context.validBiome()))
+                .map(stub -> new net.minecraft.world.level.levelgen.structure.StructureStart(
+                        delegate, context.chunkPos(), 0, stub.getPiecesBuilder().build()))
+                .orElse(null);
+        *///?} else {
         net.minecraft.world.level.levelgen.structure.StructureStart start = delegate.generate(
                 context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.randomState(),
                 context.structureTemplateManager(), context.seed(), context.chunkPos(), 0,
                 context.heightAccessor(), context.validBiome());
+        //?}
         if (start == null || !start.isValid()) {
             return Optional.empty();
         }

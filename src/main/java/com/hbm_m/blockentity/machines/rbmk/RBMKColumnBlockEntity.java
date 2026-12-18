@@ -82,8 +82,84 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
         }
     }
 
+    // ─── Einfrieren bei nicht tickenden Teilen ──────────────────────────────────────────────
+    //
+    // Im 1.7.10-Original tickten alle geladenen Tile-Entities. Modernes MC hat geladene, aber nicht
+    // tickende Chunks (Rand der Simulationsdistanz). Steht ein Teil des Reaktors dort, floss Waerme in
+    // Kuehler/Kessel/Saeulen, die nicht kuehlten, und Steuerstaebe dort reagierten nicht. Darum friert
+    // der ganze Reaktor ein, solange eine seiner Saeulen nicht tickt: keine Waerme, kein Fluss, kein
+    // Verbrauch, keine Kernschmelze - wie ein ganz ungeladener Reaktor - und laeuft danach mit
+    // denselben Werten weiter. Nur Saeulen an einer Chunkgrenze pruefen ihre Nachbarn (billig); wer
+    // einen nicht tickenden Nachbarn findet, markiert den ganzen Reaktor einmal je Tick (Flutung nur
+    // ueber bereits geladene Bloecke, nie mit Nachladen).
+
+    /** Spielzeit, zu der dieser Reaktor zuletzt als eingefroren markiert wurde. */
+    private long frozenStamp = Long.MIN_VALUE / 2;
+    /** Tick, in dem der Reaktor dieser Saeule zuletzt geprueft wurde. */
+    private long checkedStamp = Long.MIN_VALUE / 2;
+
+    /** Nur fuer GameTests: Positionen, die als "Chunk tickt nicht" gelten. */
+    public static final java.util.Set<BlockPos> TEST_NOT_TICKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * True, wenn diese Saeule in diesem Tick nicht laufen darf. Die erste Saeule eines Reaktors, die in einem Tick
+     * laeuft, prueft den ganzen Reaktor auf einmal; so friert er unabhaengig von der Tick-Reihenfolge ganz ein.
+     */
+    public boolean isFrozen(Level level) {
+        if (level.isClientSide || !participatesInHeatNetwork()) return false;
+        long now = level.getGameTime();
+        if (!TEST_NOT_TICKING.isEmpty() && TEST_NOT_TICKING.contains(getBlockPos())) return true;
+        if (checkedStamp != now) checkReactor(level, now);
+        return frozenStamp == now;
+    }
+
+    private boolean touchesNonTickingColumn(Level level) {
+        BlockPos pos = getBlockPos();
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        for (Direction dir : NEIGHBOR_DIRS) {
+            BlockPos np = pos.relative(dir);
+            boolean forced = !TEST_NOT_TICKING.isEmpty() && TEST_NOT_TICKING.contains(np);
+            if (!forced) {
+                if ((np.getX() >> 4) == cx && (np.getZ() >> 4) == cz) continue; // gleicher Chunk tickt mit
+                if (level.shouldTickBlocksAt(np)) continue;
+            }
+            // nicht tickend: nur einfrieren, wenn dort wirklich eine Reaktorsaeule steht (ohne Nachladen);
+            // ein gar nicht geladener Nachbar-Chunk koennte eine sein
+            if (!level.isLoaded(np)) return true;
+            if (com.hbm_m.util.Compat.getTileStandard(level, np) instanceof RBMKColumnBlockEntity n
+                    && n.participatesInHeatNetwork()) return true;
+        }
+        return false;
+    }
+
+    /** Geht alle verbundenen, geladenen Saeulen durch (ohne Nachladen) und friert alle ein, wenn eine am Rand haengt. */
+    private void checkReactor(Level level, long now) {
+        java.util.ArrayList<RBMKColumnBlockEntity> members = new java.util.ArrayList<>();
+        checkedStamp = now;
+        members.add(this);
+        boolean frozen = false;
+        for (int i = 0; i < members.size(); i++) {
+            RBMKColumnBlockEntity col = members.get(i);
+            if (!frozen && col.touchesNonTickingColumn(level)) frozen = true;
+            BlockPos p = col.getBlockPos();
+            for (Direction dir : NEIGHBOR_DIRS) {
+                BlockPos np = p.relative(dir);
+                if (!level.isLoaded(np)) continue;
+                if (com.hbm_m.util.Compat.getTileStandard(level, np) instanceof RBMKColumnBlockEntity n
+                        && n.participatesInHeatNetwork() && n.checkedStamp != now) {
+                    n.checkedStamp = now;
+                    members.add(n);
+                }
+            }
+        }
+        if (frozen) {
+            for (RBMKColumnBlockEntity col : members) col.frozenStamp = now;
+        }
+    }
+
     protected static void baseTick(Level level, BlockPos pos, BlockState state, RBMKColumnBlockEntity be) {
         if (level.isClientSide) return;
+        if (be.isFrozen(level)) return;
         if (be.craneIndicator > 0) be.craneIndicator--;
         if (be.participatesInHeatNetwork()) {
             be.moveHeat(level);
@@ -136,7 +212,7 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
 
             if (neighbourCache[index] == null) {
                 BlockPos np = getBlockPos().offset(dir.getStepX(), 0, dir.getStepZ());
-                if (level.getBlockEntity(np) instanceof RBMKColumnBlockEntity n && n.participatesInHeatNetwork())
+                if (level.isLoaded(np) && com.hbm_m.util.Compat.getTileStandard(level, np) instanceof RBMKColumnBlockEntity n && n.participatesInHeatNetwork())
                     neighbourCache[index] = n;
             }
 

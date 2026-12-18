@@ -3,15 +3,19 @@ package com.hbm_m.blockentity.machines;
 import com.hbm_m.api.network.NodeDirPos;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.menu.LaunchPadLargeMenu;
+import com.hbm_m.item.ModItems;
+import com.hbm_m.particle.ModExplosionParticles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +27,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Topol-M-Werfer - der MZKT-79221 mit dem Startbehaelter der RT-2PM2.
@@ -35,50 +43,72 @@ import net.minecraft.world.phys.Vec3;
  * Client mit demselben Schritt, uebertragen wird nur die Richtung.
  *
  * <p><b>Der Kaltstart.</b> Anders als bei jeder anderen Rampe der Mod zuendet die Rakete nicht im
- * Rohr. Sobald der Behaelter steht, vergehen {@link #EJECT_TICKS}, in denen der Deckel abgeht und
- * ein Gasgenerator die Rakete aus dem Rohr wirft - erst danach entsteht die Raketenentitaet, und
- * zwar oberhalb der Muendung. Genau so macht es das Vorbild, und deshalb sieht man auf Aufnahmen
- * eines Topol-Starts den Feuerball immer ueber dem Fahrzeug und nie daran.
+ * Rohr. Sobald der Behaelter steht, laeuft der Auswurf ({@link #EJECT_TICKS}): Der Deckel wird abgesprengt, ein
+ * Gasgenerator wirft die Rakete ohne Triebwerk aus dem Rohr, darueber loesen sich die Fuehrungsringe und die
+ * Bodenplatte. Erst am Scheitel, rund 20 Bloecke ueber der Muendung, zuendet die erste Stufe - und erst dort
+ * entsteht die Raketenentitaet. Bis dahin ist die Rakete gezeichnet. Genau so macht es das Vorbild, und deshalb
+ * sieht man auf Aufnahmen eines Topol-Starts den Feuerball immer ueber dem Fahrzeug und nie daran.
  */
 public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
 
     /** Abstand des Aufrichtgelenks von der Blockmitte, in Blickrichtung. Aus dem Modell gemessen. */
-    public static final double PIVOT_FORWARD = 11.877D;
+    public static final double PIVOT_FORWARD = 11.875D;
+
+    /** Seitlicher Versatz der Rohrachse gegenueber der Blockmitte. Das Modell ist symmetrisch. */
+    public static final double PIVOT_LATERAL = 0.0D;
 
     /**
-     * Seitlicher Versatz der Rohrachse gegenueber der Blockmitte. Das Fahrzeug ist nicht ganz
-     * symmetrisch modelliert, der Behaelter sitzt ein gutes Zehntel neben der Mitte.
+     * Hoehe der Rohrachse ueber dem Gelenk: Das Gelenk liegt 0,7 unter der Rohrunterkante, das Rohr hat
+     * rund 1,38 Halbmesser. Aufgerichtet steht die Achse um diesen Betrag weiter vorn.
      */
-    public static final double PIVOT_LATERAL = 0.126D;
-
-    /**
-     * Halbmesser des Behaelters. Der Drehpunkt liegt an seiner *Unterkante*, die Rohrachse also um
-     * diesen Betrag darueber - aufgerichtet heisst das: um diesen Betrag weiter vorn.
-     */
-    public static final double CANISTER_RADIUS = 1.188D;
+    public static final double CANISTER_AXIS_HEIGHT = 2.08D;
 
     /** Hoehe des Aufrichtgelenks ueber dem Boden. */
-    public static final double PIVOT_HEIGHT = 2.275D;
+    public static final double PIVOT_HEIGHT = 2.613D;
 
     /**
      * Versatz des Drehpunkts gegenueber dem hinteren Ende des Behaelters, in Blickrichtung.
      *
-     * <p>Ohne diesen Versatz dreht das Rohr um seine eigene hintere Kante und schwenkt dabei
-     * vollstaendig hinter das Fahrzeug - aufgerichtet stuende es zwischen z = -14,3 und -11,9,
-     * also komplett hinter dem Heck bei -11,8 und ohne alles darunter. Mit 1,6 Bloecken Versatz
-     * sinkt das Rohr beim Aufrichten stattdessen auf die Startplatte herunter (Unterkante y=0,7)
-     * und kommt ueber dem letzten Achspaar zu stehen, so wie beim Vorbild.
+     * <p>Beim Aufrichten senkt sich das Rohrende um diesen Betrag (Unterkante dann y = 0,6). Zusammen mit dem
+     * Gelenk 0,7 unter dem Rohr steht der Behaelter buendig hinter dem Heck (Fahrgestell endet bei 10,6)
+     * und schwenkt dabei nicht durch das Fahrzeug.
      */
-    public static final double HINGE_OFFSET = 1.6D;
+    public static final double HINGE_OFFSET = 2.0D;
 
-    /** Laenge des Startbehaelters. Aufgerichtet liegt die Muendung entsprechend hoch. */
-    public static final double CANISTER_LENGTH = 23.75D;
+    /** Laenge des Startbehaelters ohne Deckel. Aufgerichtet liegt die Muendung entsprechend hoch. */
+    public static final double CANISTER_LENGTH = 22.3D;
 
     /** Dauer des Aufrichtens in Ticks - sieben Sekunden fuer ein Rohr von 24 Metern. */
     public static final int ERECT_TICKS = 140;
 
-    /** Zeit zwischen "Behaelter steht" und dem Verlassen der Rakete - zweieinhalb Sekunden. */
-    public static final int EJECT_TICKS = 50;
+    /** Der Deckel ist ein paar Ticks frueher weg, als sich die Rakete bewegt. */
+    public static final int CAP_LEAD_TICKS = 6;
+
+    /** Zeit im Rohr, gleichmaessig beschleunigt. */
+    public static final int TUBE_TICKS = 45;
+
+    /** Freiflug ohne Triebwerk, endet kurz vor dem Scheitelpunkt mit der Zuendung. */
+    public static final int COAST_TICKS = 36;
+
+    /** Zeit zwischen "Behaelter steht" und der Zuendung - gut vier Sekunden. */
+    public static final int EJECT_TICKS = CAP_LEAD_TICKS + TUBE_TICKS + COAST_TICKS;
+
+    /** Raketenheck im geladenen Zustand, gemessen vom Rohrboden. Darunter sitzt die Bodenplatte. */
+    private static final double TAIL_START = 0.5D;
+
+    /** Raketenheck in dem Moment, in dem auch die Bodenplatte das Rohr verlassen hat. */
+    private static final double TAIL_FREE = CANISTER_LENGTH + 0.5D;
+
+    /** Austrittsgeschwindigkeit in Bloecken/Tick - rund 20 m/s, das reicht fuer 20 Bloecke Hoehe. */
+    private static final double EXIT_SPEED = 2.0D * (TAIL_FREE - TAIL_START) / TUBE_TICKS;
+
+    /**
+     * Hoehe der Fuehrungsringe ueber dem Raketenheck, in der Reihenfolge, in der sie sich loesen. Gewaehlt sind
+     * Stellen, an denen der Rumpf keine Anbauteile hat.
+     */
+    private static final double[] RING_HEIGHTS = {19.3D, 14.7D, 10.5D, 5.7D};
+
+    private static final int PLATE_RELEASE_TICK = CAP_LEAD_TICKS + TUBE_TICKS + 2;
 
     /**
      * Dauer der Rauchentwicklung nach dem Kaltstart.
@@ -101,14 +131,26 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
     private int pendingTargetX;
     private int pendingTargetZ;
 
-    /** Laeuft nach dem Aufrichten herunter; bei 0 verlaesst die Rakete das Rohr. */
+    /** Laeuft nach dem Aufrichten herunter; bei 0 zuendet die Rakete. */
     private int ejectCountdown = -1;
 
     /** Stand des vorigen Ticks, damit der Renderer den Auswurf zwischen zwei Ticks interpoliert. */
     private int lastEjectCountdown = -1;
 
+    /** Deckel abgesprengt. Erst wieder zu, wenn der Behaelter liegt und neu geladen ist. */
+    private boolean capOff;
+
+    /** Bis zu welchem Auswurf-Tick die Effekte schon gelaufen sind, -1 = kein Auswurf. Nur auf dem Client. */
+    private int clientEjectTick = -1;
+
+    /** Abgefallene Teile. Nur auf dem Client. */
+    private final List<TopolLaunchDebris> debris = new ArrayList<>();
+
     /** Laeuft nach dem Auswurf herunter und speist die Rauchwolke. Nur auf dem Server. */
     private int smokeTicks = -1;
+
+    /** Fahrtank und Schaden des Fahrzeugs. Der Block braucht sie nicht, er reicht sie nur bis zur naechsten Fahrt weiter. */
+    private CompoundTag vehicle = new CompoundTag();
 
     public TopolLaunchPadBlockEntity(BlockPos pos, BlockState state) {
         this(ModBlockEntities.TOPOL_LAUNCH_PAD_BE.get(), pos, state);
@@ -121,6 +163,7 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
     public static void tick(Level level, BlockPos pos, BlockState state, TopolLaunchPadBlockEntity be) {
         be.advanceErector();
         if (level.isClientSide) {
+            be.clientTick(level);
             return;
         }
         commonServerTick(level, pos, state, be);
@@ -146,20 +189,176 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
         }
     }
 
-    /**
-     * Fortschritt des Auswurfs, 0 = Rakete steckt noch im Rohr, 1 = sie ist frei. Zwischen zwei
-     * Ticks interpoliert; -1 bedeutet: kein Auswurf im Gange.
-     */
-    public float getEjectProgress(float partialTicks) {
+    /** Vergangene Ticks seit Beginn des Auswurfs, zwischen zwei Ticks interpoliert; -1 = kein Auswurf im Gange. */
+    public float getEjectTicks(float partialTicks) {
         if (this.ejectCountdown < 0) {
             return -1.0F;
         }
-        float now = 1.0F - this.ejectCountdown / (float) EJECT_TICKS;
-        float before = 1.0F - Math.max(0, this.lastEjectCountdown) / (float) EJECT_TICKS;
-        return Mth.lerp(Mth.clamp(partialTicks, 0.0F, 1.0F), before, now);
+        float before = EJECT_TICKS - Math.max(0, this.lastEjectCountdown);
+        return Mth.lerp(Mth.clamp(partialTicks, 0.0F, 1.0F), before, EJECT_TICKS - this.ejectCountdown);
     }
 
+    /**
+     * Abstand des Raketenhecks vom Rohrboden nach so vielen Ticks Auswurf: im Rohr gleichmaessig beschleunigt,
+     * darueber ein senkrechter Wurf.
+     */
+    public static double ejectTailOffset(double ticks) {
+        double inTube = Mth.clamp(ticks - CAP_LEAD_TICKS, 0.0D, TUBE_TICKS);
+        double coast = Mth.clamp(ticks - CAP_LEAD_TICKS - TUBE_TICKS, 0.0D, COAST_TICKS);
+        double tube = inTube / TUBE_TICKS;
+        return TAIL_START + (TAIL_FREE - TAIL_START) * tube * tube
+                + EXIT_SPEED * coast - 0.5D * TopolLaunchDebris.GRAVITY * coast * coast;
+    }
+
+    private static int ringReleaseTick(int ring) {
+        return PLATE_RELEASE_TICK + 2 + 2 * ring;
+    }
+
+    public static int ringCount() {
+        return RING_HEIGHTS.length;
+    }
+
+    public static double ringHeight(int ring) {
+        return RING_HEIGHTS[ring];
+    }
+
+    /** Ob der Ring noch an der Rakete sitzt. Danach zeichnet ihn {@link #getDebris()}. */
+    public boolean isRingAttached(int ring) {
+        return EJECT_TICKS - this.ejectCountdown < ringReleaseTick(ring);
+    }
+
+    public boolean isBasePlateAttached() {
+        return EJECT_TICKS - this.ejectCountdown < PLATE_RELEASE_TICK;
+    }
+
+    /** Behaelter liegt und nichts laeuft: Nur dann darf das Fahrzeug losfahren. */
+    public boolean isStowed() {
+        return !this.erecting && !this.hasPendingLaunch && this.ejectCountdown < 0 && this.erectorProgress <= 0.0F;
+    }
+
+    public boolean isCapOff() {
+        return this.capOff;
+    }
+
+    public List<TopolLaunchDebris> getDebris() {
+        return this.debris;
+    }
+
+    /** Ringe und Bodenplatte passen nur zur Topol-M, andere Raketen fliegen ohne. */
+    public boolean hasSabot() {
+        return getMissilePreviewStack().is(ModItems.MISSILE_TOPOL.get());
+    }
+
+    // -- Darstellung des Auswurfs (Client) ---------------------------------------
+
+    private void clientTick(Level level) {
+        if (this.ejectCountdown < 0) {
+            // Der Server kann dem Client ein paar Ticks voraus sein. Dann fehlt hier noch die Zuendung.
+            if (this.clientEjectTick >= EJECT_TICKS - 10 && this.clientEjectTick < EJECT_TICKS) {
+                ejectEvent(level, EJECT_TICKS);
+            }
+            this.clientEjectTick = -1;
+        } else {
+            int now = EJECT_TICKS - this.ejectCountdown;
+            // Wer erst mittendrin dazukommt, bekommt die verpassten Teile nicht nachgereicht.
+            int from = this.clientEjectTick >= 0 ? this.clientEjectTick + 1 : now <= 5 ? 0 : now;
+            for (int t = from; t <= now; t++) {
+                ejectEvent(level, t);
+            }
+            this.clientEjectTick = Math.max(this.clientEjectTick, now);
+        }
+        this.debris.removeIf(piece -> !piece.tick(level, this.worldPosition));
+    }
+
+    private void ejectEvent(Level level, int tick) {
+        Vec3 base = getCanisterMouth().subtract(0.0D, CANISTER_LENGTH, 0.0D);
+        RandomSource random = level.getRandom();
+        // Vom Fahrzeug weg: Der Behaelter steht hinter dem Heck, in Blickrichtung ist alles frei.
+        Direction away = facing();
+        Direction side = away.getClockWise();
+        float yaw = 180.0F - away.toYRot();
+        double tail = ejectTailOffset(tick - 1.0D);
+        double speed = ejectTailOffset(tick) - tail;
+
+        if (tick == 0) {
+            double drift = (random.nextDouble() - 0.5D) * 0.2D;
+            addDebris(TopolLaunchDebris.Kind.CAP, base.add(0.0D, CANISTER_LENGTH + 0.7D, 0.0D),
+                    away, 0.26D, side, drift, 0.85D, yaw, 7.0F, random);
+            for (int i = 0; i < 40; i++) {
+                double a = random.nextDouble() * Math.PI * 2.0D;
+                double v = 0.15D + random.nextDouble() * 0.25D;
+                puff(level, ParticleTypes.CLOUD, base.x + Math.cos(a) * 1.3D, base.y + CANISTER_LENGTH,
+                        base.z + Math.sin(a) * 1.3D, Math.cos(a) * v, 0.05D + random.nextDouble() * 0.2D, Math.sin(a) * v);
+            }
+        }
+
+        if (hasSabot()) {
+            if (tick == PLATE_RELEASE_TICK) {
+                addDebris(TopolLaunchDebris.Kind.BASE_PLATE, base.add(0.0D, tail - 0.25D, 0.0D),
+                        away, 0.30D, side, (random.nextDouble() - 0.5D) * 0.2D, speed * 0.6D, yaw, 9.0F, random);
+            }
+            for (int ring = 0; ring < RING_HEIGHTS.length; ring++) {
+                if (tick != ringReleaseTick(ring)) {
+                    continue;
+                }
+                Vec3 at = base.add(0.0D, tail + RING_HEIGHTS[ring], 0.0D);
+                for (int half = -1; half <= 1; half += 2) {
+                    // Die gezeichnete Haelfte liegt auf der +X-Seite des Fahrzeugs, die andere ist um 180 Grad gedreht.
+                    addDebris(TopolLaunchDebris.Kind.RING_HALF, at,
+                            away, 0.06D + random.nextDouble() * 0.10D,
+                            side, half * (0.22D + random.nextDouble() * 0.08D), speed * 0.85D,
+                            half > 0 ? yaw : yaw + 180.0F, (8.0F + random.nextFloat() * 8.0F) * half, random);
+                }
+            }
+        }
+
+        if (tick > CAP_LEAD_TICKS && tick < EJECT_TICKS) {
+            boolean inTube = tick <= CAP_LEAD_TICKS + TUBE_TICKS;
+            // Im Rohr quillt das Treibgas aus der Muendung, darueber zieht die Rakete einen Schleier nach.
+            double py = base.y + (inTube ? CANISTER_LENGTH : tail - 0.5D);
+            for (int i = 0; i < (inTube ? 7 : 5); i++) {
+                double a = random.nextDouble() * Math.PI * 2.0D;
+                puff(level, ParticleTypes.CLOUD, base.x + Math.cos(a) * 1.1D, py, base.z + Math.sin(a) * 1.1D,
+                        Math.cos(a) * 0.08D, (inTube ? 0.12D : -0.10D) * random.nextDouble(), Math.sin(a) * 0.08D);
+            }
+        }
+
+        if (tick == EJECT_TICKS) {
+            double py = base.y + ejectTailOffset(EJECT_TICKS);
+            puff(level, (ParticleOptions) ModExplosionParticles.EXPLOSION_FLASH.get(), base.x, py, base.z, 0.0D, 0.0D, 0.0D);
+            for (int i = 0; i < 70; i++) {
+                double a = random.nextDouble() * Math.PI * 2.0D;
+                double v = random.nextDouble() * 0.16D;
+                double down = -0.35D - random.nextDouble() * 0.6D;
+                puff(level, ParticleTypes.FLAME, base.x, py, base.z, Math.cos(a) * v, down, Math.sin(a) * v);
+                puff(level, i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD, base.x, py - 1.0D, base.z,
+                        Math.cos(a) * v * 2.0D, down * 0.7D, Math.sin(a) * v * 2.0D);
+            }
+        }
+    }
+
+    /** Ohne Reichweitengrenze: Die Muendung liegt schon fuer jemanden am Fahrzeug weiter als 32 Bloecke weg. */
+    private static void puff(Level level, ParticleOptions type, double x, double y, double z,
+                             double vx, double vy, double vz) {
+        level.addAlwaysVisibleParticle(type, true, x, y, z, vx, vy, vz);
+    }
+
+    private void addDebris(TopolLaunchDebris.Kind kind, Vec3 at, Direction away, double awaySpeed,
+                           Direction side, double sideSpeed, double up, float yaw, float spin, RandomSource random) {
+        this.debris.add(new TopolLaunchDebris(kind,
+                at.x - this.worldPosition.getX(), at.y - this.worldPosition.getY(), at.z - this.worldPosition.getZ(),
+                away.getStepX() * awaySpeed + side.getStepX() * sideSpeed, up,
+                away.getStepZ() * awaySpeed + side.getStepZ() * sideSpeed, yaw, spin, random));
+    }
+
+    // -- Ablauf (Server) ---------------------------------------------------------
+
     private void serverErectorTick() {
+        if (this.capOff && this.ejectCountdown < 0 && this.erectorProgress <= 0.0F && isMissileValid()) {
+            this.capOff = false;
+            setChanged();
+            sendUpdateToClient();
+        }
         if (this.ejectCountdown == 0) {
             this.ejectCountdown = -1;
             this.hasPendingLaunch = false;
@@ -182,23 +381,34 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
         if (this.erectorProgress >= 1.0F) {
             this.ejectCountdown = EJECT_TICKS;
             this.lastEjectCountdown = EJECT_TICKS;
+            this.capOff = true;
             spawnEjectionEffect();
             setChanged();
             sendUpdateToClient();
         }
     }
 
-    /** Deckel weg, Gasgenerator: eine Rauchwolke an der Muendung, bevor die Rakete kommt. */
+    /** Deckel weg, Gasgenerator an: Knall und Fauchen an der Muendung. Gezeichnet wird das auf dem Client. */
     private void spawnEjectionEffect() {
         if (!(this.level instanceof ServerLevel server)) {
             return;
         }
         Vec3 mouth = getCanisterMouth();
-        server.sendParticles(ParticleTypes.LARGE_SMOKE, mouth.x, mouth.y, mouth.z, 120,
-                1.4D, 1.4D, 1.4D, 0.12D);
         this.smokeTicks = SMOKE_TICKS;
         server.playSound(null, mouth.x, mouth.y, mouth.z,
+                com.hbm_m.sound.ModSounds.EXPLOSION_SMALL_NEAR1.get(), SoundSource.BLOCKS, 8.0F, 1.2F);
+        server.playSound(null, mouth.x, mouth.y, mouth.z,
                 com.hbm_m.sound.ModSounds.MISSILE_TAKEOFF.get(), SoundSource.BLOCKS, 6.0F, 1.6F);
+    }
+
+    /** Zuendung in der Luft: zum Startgeraeusch der Rampe kommt ein tiefer Schlag. */
+    @Override
+    protected void finalizeLaunch(Entity missile) {
+        super.finalizeLaunch(missile);
+        if (this.level instanceof ServerLevel server) {
+            server.playSound(null, missile.getX(), missile.getY(), missile.getZ(),
+                    com.hbm_m.sound.ModSounds.EXPLOSION_SMALL_NEAR2.get(), SoundSource.BLOCKS, 12.0F, 0.6F);
+        }
     }
 
     /**
@@ -287,8 +497,8 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
     private Vec3 getCanisterMouth() {
         Direction f = facing();
         Direction side = f.getClockWise();
-        // Aufgerichtet liegt die Rohrachse um den Halbmesser vor dem Gelenk, nicht darauf.
-        double forward = PIVOT_FORWARD - HINGE_OFFSET + CANISTER_RADIUS;
+        // Aufgerichtet liegt die Rohrachse um CANISTER_AXIS_HEIGHT vor dem Gelenk, nicht darauf.
+        double forward = PIVOT_FORWARD - HINGE_OFFSET + CANISTER_AXIS_HEIGHT;
         return new Vec3(
                 worldPosition.getX() + 0.5D + f.getStepX() * forward + side.getStepX() * PIVOT_LATERAL,
                 worldPosition.getY() + PIVOT_HEIGHT - HINGE_OFFSET + CANISTER_LENGTH,
@@ -323,13 +533,25 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
     }
 
     /**
-     * Die Rakete entsteht an der Muendung, nicht im Rohr - siehe Klassenkommentar. Der halbe Block
-     * Abstand ist genau der Punkt, an dem der gezeichnete Auswurf aufhoert; so geht die Darstellung
-     * ohne Sprung in die echte Entitaet ueber.
+     * Die Rakete entsteht dort, wo der gezeichnete Auswurf aufhoert; so geht die Darstellung ohne Sprung in die
+     * echte Entitaet ueber. Liegt ein Block im Weg, entsteht sie direkt darunter und schlaegt dort ein - sonst
+     * kaeme sie durch ein Dach hindurch.
      */
     @Override
     protected Vec3 getLaunchOrigin() {
-        return getCanisterMouth().add(0.0D, 0.5D, 0.0D);
+        Vec3 mouth = getCanisterMouth();
+        double ignition = mouth.y - CANISTER_LENGTH + ejectTailOffset(EJECT_TICKS);
+        if (this.level != null) {
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+            for (int y = Mth.floor(mouth.y); y <= Mth.floor(ignition); y++) {
+                cursor.set(Mth.floor(mouth.x), y, Mth.floor(mouth.z));
+                VoxelShape shape = this.level.getBlockState(cursor).getCollisionShape(this.level, cursor);
+                if (!shape.isEmpty() && y + shape.min(Direction.Axis.Y) < ignition) {
+                    return new Vec3(mouth.x, y + shape.min(Direction.Axis.Y) - 0.1D, mouth.z);
+                }
+            }
+        }
+        return new Vec3(mouth.x, ignition, mouth.z);
     }
 
     // -- Rahmenkram -------------------------------------------------------------
@@ -368,6 +590,8 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
         tag.putInt("erector_target_x", this.pendingTargetX);
         tag.putInt("erector_target_z", this.pendingTargetZ);
         tag.putInt("erector_eject", this.ejectCountdown);
+        tag.putBoolean("erector_cap_off", this.capOff);
+        tag.put(com.hbm_m.entity.logic.EntityTopol.VEHICLE_TAG, this.vehicle.copy());
     }
 
     @Override
@@ -379,18 +603,28 @@ public class TopolLaunchPadBlockEntity extends LaunchPadBaseBlockEntity {
         this.hasPendingLaunch = tag.getBoolean("erector_pending");
         this.pendingTargetX = tag.getInt("erector_target_x");
         this.pendingTargetZ = tag.getInt("erector_target_z");
-        this.ejectCountdown = tag.contains("erector_eject") ? tag.getInt("erector_eject") : -1;
-        this.lastEjectCountdown = this.ejectCountdown;
+        this.capOff = tag.getBoolean("erector_cap_off");
+        this.vehicle = tag.getCompound(com.hbm_m.entity.logic.EntityTopol.VEHICLE_TAG);
+        int eject = tag.contains("erector_eject") ? tag.getInt("erector_eject") : -1;
+        // Der Client zaehlt selbst. Weicht das Paket nur um die Laufzeit ab, bleibt sein Stand, sonst ruckelt
+        // die Rakete bei jedem Zustandspaket ein Stueck zurueck.
+        boolean keep = this.level != null && this.level.isClientSide
+                && eject > 0 && this.ejectCountdown >= 0 && Math.abs(eject - this.ejectCountdown) <= 5;
+        if (!keep) {
+            this.ejectCountdown = eject;
+            this.lastEjectCountdown = eject;
+        }
     }
 
     /**
-     * Das Fahrzeug ist 24 Bloecke lang und ragt aufgerichtet 26 hoch - mit dem Ein-Block-Standard
-     * waere es weg, sobald der Controllerblock aus dem Bild laeuft.
+     * Das Fahrzeug ist 24 Bloecke lang, die Raketenspitze steht bei der Zuendung 66 Bloecke hoch und die
+     * abgeworfenen Teile fliegen rund 30 Bloecke weit - mit dem Ein-Block-Standard waere alles weg, sobald der
+     * Controllerblock aus dem Bild laeuft.
      */
     //? if forge {
     @Override
     //?}
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(14.0D, 0.0D, 14.0D).expandTowards(0.0D, 30.0D, 0.0D);
+        return new AABB(worldPosition).inflate(44.0D, 4.0D, 44.0D).expandTowards(0.0D, 75.0D, 0.0D);
     }
 }

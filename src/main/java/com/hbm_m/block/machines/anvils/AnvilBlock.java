@@ -56,6 +56,14 @@ public class AnvilBlock extends FallingBlock implements EntityBlock {
         return tier;
     }
 
+    //? if >=26.1 {
+    /*// [26.x] FallingBlock#getDustColor ist abstrakt; Farbe wie beim Vanilla-Amboss.
+    @Override
+    public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getMapColor(level, pos).col;
+    }
+    *///?}
+
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;

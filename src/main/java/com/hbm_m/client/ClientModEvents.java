@@ -613,7 +613,7 @@ public class ClientModEvents {
             event.setRoll(event.getRoll() + roll);
         }
     }
-    //?} elif neoforge {
+    //?} elif neoforge && <26.1 {
     /*@SubscribeEvent
     public static void onRenderPlayerPre(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
         if (!event.isCanceled() && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())) {

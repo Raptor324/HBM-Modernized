@@ -44,23 +44,26 @@ import com.hbm_m.platform.BlockHooks;
 /**
  * Port: Die grossen Bauwerke aus {@code HbmWorldGen.generateSurface} (Wuesten-Kraftwerk {@code DesertAtom001},
  * Raumschiff {@code Spaceship}, Dschungelverlies {@code CellularDungeonFactory.jungle}, Pyramide {@code AncientTomb})
- * passen nicht in das 3x3-Chunkfenster der 1.20-Merkmale. Sie werden je Chunk mit derselben Wahrscheinlichkeit und
- * denselben Biombedingungen wie im Original ausgewuerfelt, einmal vollstaendig in einen {@link VirtualWorld}-Puffer
+ * passen nicht in das 3x3-Chunkfenster der 1.20-Merkmale. Sie liegen auf einem Raster mit derselben Haeufigkeit (je
+ * ein Chunk pro spacing^2) und denselben Biombedingungen wie im Original, werden einmal vollstaendig in einen {@link VirtualWorld}-Puffer
  * gebaut und anschliessend chunkweise in die Welt uebertragen.
  */
 public class LegacyDungeonStructure extends Structure {
 
     public enum Kind {
-        DESERT_ATOM("desert_atom", 1),
-        SPACESHIP("spaceship", 2),
-        JUNGLE_DUNGEON("jungle_dungeon", 3),
-        PYRAMID("pyramid", 4);
+        DESERT_ATOM("desert_atom", 1, 500),
+        SPACESHIP("spaceship", 2, 1000),
+        JUNGLE_DUNGEON("jungle_dungeon", 3, 2000),
+        PYRAMID("pyramid", 4, 4000);
 
         public final String id;
+        /** Standard-Haeufigkeit des Originals (1 in n Chunks); darauf ist das Raster des structure_set ausgelegt. */
+        public final int gridFrequency;
         final long salt;
 
-        Kind(String id, long salt) {
+        Kind(String id, long salt, int gridFrequency) {
             this.id = id;
+            this.gridFrequency = gridFrequency;
             this.salt = salt * 0x9E3779B97F4A7C15L;
         }
 
@@ -136,6 +139,8 @@ public class LegacyDungeonStructure extends Structure {
 
         // Spawn-Haeufigkeit wird ueber das structure_set (spacing = sqrt(freq)) gesteuert;
         // eine zweite rand.nextInt(freq)-Pruefung wuerde die Rate auf 1/(spacing^2 * freq) druecken und /locate aufhaengen.
+        // Nur ein seltener eingestellter WorldConfig-Wert duennt das Raster entsprechend aus.
+        if (freq > kind.gridFrequency && rand.nextInt(freq) >= kind.gridFrequency) return Optional.empty();
 
         int i = chunk.getMinBlockX();
         int j = chunk.getMinBlockZ();

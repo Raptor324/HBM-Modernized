@@ -73,7 +73,8 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     public static final int MAX_FUEL = 38_400;
     public static final int AIR_CAPACITY_MB = 4_000;
     public static final int FLUE_CAPACITY_MB = 1_000;
-    public static final int FLUE_PER_OPERATION = 100;
+    /** 1.7.10 {@code FLUE_GAS}: 8 mB Abgas pro Tick Laufzeit, pro Vorgang also 8 * Dauer / Tempo. */
+    public static final int FLUE_GAS = 8;
 
     private final ModItemStackHandler itemHandler = new ModItemStackHandler(SLOT_COUNT) {
         @Override
@@ -342,7 +343,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         BlastFurnaceRecipe recipe = findRecipe();
         // NTM Space: && breatheAir(1) - ohne Space-Addon immer true
         if (!this.tilted && recipe != null && canProcess(recipe) && breatheAir(1)) {
-            speed = Mth.clamp(0.5D + airTank.getFluidAmountMb() * 8D / AIR_CAPACITY_MB, 0.5D, 5D);
+            speed = Mth.clamp(1D + airTank.getFluidAmountMb() * 8D / AIR_CAPACITY_MB, 1D, 5D);
             progressing = true;
             progress += speed / recipe.getDuration();
             if (progress >= 1D) {
@@ -366,15 +367,6 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
             } else {
                 airTank.setFluid(null, 0);
             }
-        }
-
-        // Переполнение бака газов - выброс через трубу (аналог сброса в оригинале)
-        int overflow = flueTank.getFluidAmountMb() - FLUE_CAPACITY_MB;
-        if (overflow > 0) {
-            flueTank.setFluid(ModFluids.FLUE.getSource(), FLUE_CAPACITY_MB);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE,
-                    pos.getX() + 0.5D, pos.getY() + 7D, pos.getZ() + 0.5D,
-                    Math.max(1, overflow / 20), 0.2D, 0.2D, 0.2D, 0.01D);
         }
 
         if (wasProgressing != progressing) {
@@ -402,7 +394,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
                     pos.getY() + 7.25D,
                     pos.getZ() + 0.25D + level.random.nextDouble() * 0.5D,
                     0D, 0D, 0D);
-            if (flueTank.getFluidAmountMb() >= 100) {
+            if (flueTank.getFluidAmountMb() >= FLUE_CAPACITY_MB) {
                 level.addParticle(ParticleTypes.LARGE_SMOKE,
                         pos.getX() + 0.5D + (level.random.nextDouble() - 0.5D) * 0.25D,
                         pos.getY() + 7D,
@@ -528,12 +520,17 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
 
         fuel -= FUEL_RATE;
 
-        int accepted = flueTank.fillMb(ModFluids.FLUE.getSource(), FLUE_PER_OPERATION, false);
-        if (accepted < FLUE_PER_OPERATION && !level.isClientSide()) {
-            // Бак полон - избыток газа выбрасывается через трубу
+        // 1.7.10: Abgas 8 mB/t ueber die Laufzeit; was nicht in den Tank passt, wird freigesetzt
+        // (FluidTrait.onRelease SPILL -> Russ im Verschmutzungsraster).
+        int flue = flueTank.getFluidAmountMb() + (int) (FLUE_GAS * (recipe.getDuration() / speed));
+        int spill = flue - FLUE_CAPACITY_MB;
+        flueTank.setFluid(ModFluids.FLUE.getSource(), Math.min(flue, FLUE_CAPACITY_MB));
+        if (spill > 0 && !level.isClientSide()) {
+            com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, ModFluids.FLUE.getSource(), flueTank,
+                    com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL, spill);
             ((ServerLevel) level).sendParticles(ParticleTypes.LARGE_SMOKE,
                     worldPosition.getX() + 0.5D, worldPosition.getY() + 7D, worldPosition.getZ() + 0.5D,
-                    Math.max(1, (FLUE_PER_OPERATION - accepted) / 20), 0.2D, 0.2D, 0.2D, 0.01D);
+                    Math.max(1, spill / 20), 0.2D, 0.2D, 0.2D, 0.01D);
         }
 
         setChanged();

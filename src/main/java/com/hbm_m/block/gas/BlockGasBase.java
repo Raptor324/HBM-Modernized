@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -108,6 +109,8 @@ public abstract class BlockGasBase extends Block {
                 .instabreak()
                 .strength(-1.0F, 6000000.0F)
                 .noLootTable()
+                .pushReaction(PushReaction.DESTROY)
+                .randomTicks()
                 .mapColor(MapColor.NONE);
     }
 

@@ -59,6 +59,26 @@ public class RadioTelexBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEnt
         super(ModBlockEntities.RADIO_TELEX_BE.get(), pos, state);
     }
 
+    /**
+     * Wie {@code BaseMachineBlockEntity}: Mehrblock-Selbstreparatur beim Laden. Strukturen (Silo, Stelzenhaus)
+     * setzen beim Worldgen nur den Kern - {@code onPlace} laeuft dort nicht, die Dummyzelle fehlte sonst
+     * (Hitbox 1x1, man lief ins Modell).
+     */
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            BlockPos pos = this.getBlockPos();
+            serverLevel.getServer().tell(new net.minecraft.server.TickTask(serverLevel.getServer().getTickCount() + 1, () -> {
+                if (!serverLevel.isLoaded(pos)) return;
+                BlockState state = serverLevel.getBlockState(pos);
+                if (state.getBlock() instanceof com.hbm_m.interfaces.IMultiblockController controller) {
+                    controller.getStructureHelper().attemptAutoRepair(serverLevel, pos, state, controller);
+                }
+            }));
+        }
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, RadioTelexBlockEntity be) {
         if (level.isClientSide) return;
         RTTYNetwork.tickIfNeeded(level.getGameTime());

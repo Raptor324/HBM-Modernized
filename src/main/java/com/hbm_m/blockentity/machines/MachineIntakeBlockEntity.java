@@ -29,8 +29,9 @@ import net.minecraft.world.phys.AABB;
 public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements IFluidStandardSenderMK2 {
 
     public static final long MAX_POWER = 2_000L;
+    public static final int TANK_CAPACITY = 1_000;
 
-    public final FluidTank compair = new FluidTank(ModFluids.AIR.getSource(), 1_000);
+    public final FluidTank compair = new FluidTank(ModFluids.AIR.getSource(), TANK_CAPACITY);
     public float fan = 0;
     public float prevFan = 0;
 
@@ -59,29 +60,12 @@ public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements 
                 be.setEnergyStored(be.getEnergyStored() - MAX_POWER / 20);
             }
 
-            if (be.compair.getFill() > 0) {
-                Direction facing = state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
-                        ? state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
-                        : Direction.NORTH;
-                Direction rot = facing.getClockWise();
-                BlockPos[] cells = {
-                        pos,
-                        pos.relative(facing.getOpposite()),
-                        pos.relative(rot),
-                        pos.relative(facing.getOpposite()).relative(rot)
-                };
-                for (BlockPos cell : cells) {
-                    for (Direction d : Direction.Plane.HORIZONTAL) {
-                        BlockPos neighbor = cell.relative(d);
-                        boolean internal = false;
-                        for (BlockPos c : cells) {
-                            if (c.equals(neighbor)) { internal = true; break; }
-                        }
-                        if (!internal) {
-                            be.tryProvide(be.compair, level, neighbor, d);
-                        }
-                    }
-                }
+            // Die drei Nebenzellen geben als UNIVERSAL_CONNECTOR selbst ab, die Kernzelle nicht - ohne das hier
+            // bliebe ein Rohr am Kern leer.
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockPos at = pos.relative(dir);
+                if (level.getBlockState(at).is(com.hbm_m.block.ModBlocks.UNIVERSAL_MACHINE_PART.get())) continue;
+                be.tryProvide(be.compair, level, at, dir);
             }
 
             // Original networkPackNT(50)

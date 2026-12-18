@@ -13,6 +13,7 @@ public class RBMKModeratorBlockEntity extends RBMKColumnBlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKModeratorBlockEntity be) {
+        if (be.isFrozen(level)) return; // Reaktor teilweise in nicht tickenden Chunks: ganz einfrieren
         baseTick(level, pos, state, be);
     }
 

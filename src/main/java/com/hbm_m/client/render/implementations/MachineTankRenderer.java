@@ -159,7 +159,17 @@ public final class MachineTankRenderer {
     private static void registerOrbus() {
         MachineRenderers.machine("orbus", ModBlockEntities.ORBUS_BE.get(),
                 OrbusBlockEntity.class)
-            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
+            // Original RenderOrbus: Mitte des 4x4-Blocks liegt auf einer Ecke des Kernblocks, keine Drehung.
+            // orbus.json verschiebt schon um (0.5, 0, 0.5), das wird hier zurueckgenommen.
+            .blockTransform((be, animator) -> {
+                switch (ObjBerHelper.facing(be)) {
+                    case NORTH -> animator.translate(1.0, 0.0, 1.0);
+                    case WEST -> animator.translate(1.0, 0.0, 0.0);
+                    case EAST -> animator.translate(0.0, 0.0, 1.0);
+                    default -> { }
+                }
+                animator.translate(-0.5, 0.0, -0.5);
+            })
             .part("Sphere.002")
             .facing(ObjBerHelper::facing)
             .viewDistance(256)

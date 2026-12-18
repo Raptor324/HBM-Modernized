@@ -206,6 +206,12 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                 this.level);
     }
 
+    /** Original IEnergyReceiverMK2: Ladetempo = Speichergroesse (der Speicher waechst mit dem Rezept). */
+    @Override
+    public long getReceiveSpeed() {
+        return getMaxEnergyStored();
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, MachineChemicalPlantBlockEntity entity) {
         entity.prevAnim = entity.anim;
 

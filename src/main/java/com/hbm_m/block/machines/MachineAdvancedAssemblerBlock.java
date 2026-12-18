@@ -149,8 +149,8 @@ public class MachineAdvancedAssemblerBlock extends DummyableMachineBlock {
 
     /** Original {@code standardOpenBehavior}: geschlichen -> true ohne GUI. */
     private InteractionResult open(Level level, BlockPos pos, Player player) {
-        if (!level.isClientSide() && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
-            MenuRegistry.openExtendedMenu((ServerPlayer) player, provider, buf -> buf.writeBlockPos(pos));
+        if (player instanceof ServerPlayer serverPlayer && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
+            MenuRegistry.openExtendedMenu(serverPlayer, provider, buf -> buf.writeBlockPos(pos));
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

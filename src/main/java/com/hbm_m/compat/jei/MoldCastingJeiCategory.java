@@ -9,7 +9,11 @@ import java.util.Map;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.inventory.material.MaterialStack;
+import com.hbm_m.inventory.material.MaterialType;
+import com.hbm_m.inventory.material.Mats;
+import com.hbm_m.inventory.material.NTMMaterial;
 import com.hbm_m.item.material.ItemCastMold;
+import com.hbm_m.item.material.ItemMold;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.recipe.MoldCastingRecipe;
 
@@ -29,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 
 @OnlyIn(Dist.CLIENT)
 /**
@@ -39,7 +44,7 @@ import net.minecraft.world.item.ItemStack;
  *       @ (48, 24); форма — @ (75, 6); basin — @ (75, 42) (малая форма — {@code foundry_mold},
  *       большая — {@code foundry_basin}, как в оригинальном {@code registerMoldsForNEI}); выход — @ (102, 24);</li>
  *   <li>набор рецептов фильтруется как в оригинальном {@code registerMoldsForNEI} — пары без
- *       разрешаемого выхода и пары материалов вне Mats не регистрируются (см. {@link #filter});
+ *       разрешаемого выхода и пары материалов вне Mats не регистрируются (см. {@link #recipes});
  *       свотч в {@link #draw} остаётся только защитным fallback'ом.</li>
  * </ul>
  */
@@ -139,27 +144,26 @@ public class MoldCastingJeiCategory implements IRecipeCategory<MoldCastingRecipe
     }
 
     /**
-     * Рецептов литья сотни; вытаскиваем их один раз для регистрации.
-     *
-     * <p>Фильтр = набор оригинального NEI ({@code CrucibleRecipes.registerMoldsForNEI},
-     * CrucibleRecipes.java:259-262): пара попадала в хендлер только при
-     * {@code mold.getOutput(material) != null}. В порту этому соответствуют два отбраковочных
-     * правила:</p>
-     * <ul>
-     *   <li>выход не разрешается (JSON ссылается на тег, который не определяет никто —
-     *       {@code getOutput()} даёт {@link ItemStack#EMPTY}; 142 из 463 сгенерированных JSON);</li>
-     *   <li>материал пары без представления в Mats (alloy, nickel — Mats.java:155 оригинала
-     *       MAT_ALLOY закомментирован, MAT_NICKEL не существует): оригинал всегда показывал
-     *       вход как жидкий лом {@code ItemScraps.create(ms, true)}, свотчей в его наборе не было.</li>
-     * </ul>
+     * Набор строится из того же источника, что и сама отливка ({@link ItemMold.Mold#getOutput}), как в
+     * оригинальном {@code registerMoldsForNEI}. JSON {@code mold_casting} здесь не годятся: половина их
+     * тегов ({@code forge:ingots/cmb}, {@code forge:gems/iron}, ...) пуста, и JEI показывал барьер "Empty Tag",
+     * а часть пар машина вообще не льёт.
      */
-    public static List<MoldCastingRecipe> filter(List<MoldCastingRecipe> all) {
-        List<MoldCastingRecipe> out = new ArrayList<>(all.size());
-        for (MoldCastingRecipe recipe : all) {
-            if (recipe.getOutput().isEmpty()) continue;
-            MaterialStack molten = new MaterialStack(recipe.getMaterial(), recipe.getMold().getCost());
-            if (JeiMoltenRendering.liquidScrap(molten).isEmpty()) continue;
-            out.add(recipe);
+    public static List<MoldCastingRecipe> recipes() {
+        List<MoldCastingRecipe> out = new ArrayList<>();
+        for (Map.Entry<ItemCastMold.MoldType, ItemStack> entry : molds().entrySet()) {
+            ItemMold.Mold mold = ItemMold.getMold(entry.getValue());
+            if (mold == null) continue;
+            for (MaterialType type : MaterialType.values()) {
+                NTMMaterial material = Mats.matById.get(type.id);
+                if (material == null || material.smeltable != NTMMaterial.SmeltingBehavior.SMELTABLE) continue;
+                ItemStack result = mold.getOutput(material);
+                if (result == null || result.isEmpty()) continue;
+                if (JeiMoltenRendering.liquidScrap(new MaterialStack(type, entry.getKey().getCost())).isEmpty()) continue;
+                out.add(new MoldCastingRecipe(
+                        ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "jei/mold_casting/" + mold.name + "_" + type.name),
+                        entry.getKey(), type, Ingredient.of(result.getItem()), result.getCount()));
+            }
         }
         return out;
     }

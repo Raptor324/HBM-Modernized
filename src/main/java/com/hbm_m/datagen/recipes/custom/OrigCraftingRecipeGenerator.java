@@ -1985,8 +1985,8 @@ public final class OrigCraftingRecipeGenerator {
         g.shaped(item("hbm_m:gear_large_steel"), 1, p("III", "ICI", "III"), 'I', ore("oredict/plate/steel"), 'C', ore("oredict/ingot/titanium"));
         // PowderRecipes.java:100 (Farbstoff-Schleife, weiss)
         g.shapeless(item("hbm_m:crayon_white"), 4, Ingredient.of(item("hbm_m:chemical_dye_white")), ore("oredict/any/tar"), Ingredient.of(item("minecraft:paper")));
-        // WeaponRecipes.java:318 (crucible, Meta 3)
-        g.shaped(item("hbm_m:crucible"), 1, p("MEM", "YDY", "YCY"), 'M', Ingredient.of(item("hbm_m:meteorite_forged_ingot")), 'E', ore("oredict/ingot/euphemium"),
+        // WeaponRecipes.java:318 (crucible, Meta 3); Port-ID crucible_sword, "crucible" ist der Giesstiegel
+        g.shaped(item("hbm_m:crucible_sword"), 1, p("MEM", "YDY", "YCY"), 'M', Ingredient.of(item("hbm_m:meteorite_forged_ingot")), 'E', ore("oredict/ingot/euphemium"),
                 'Y', Ingredient.of(item("hbm_m:billet_yharonite")), 'D', Ingredient.of(item("hbm_m:demon_core_closed")), 'C', Ingredient.of(item("hbm_m:chainsteel_ingot")));
 
         // CraftingManager.java:876-880 (Kran-Varianten mit dem Foerderband-Block): entfallen, der Port hat das Foerderband nur als Stab-Item
@@ -2029,8 +2029,13 @@ public final class OrigCraftingRecipeGenerator {
                 {"reinforced_brick_stairs", "reinforced_brick"}, {"brick_obsidian_stairs", "brick_obsidian"}, {"brick_light_stairs", "brick_light"},
                 {"brick_compound_stairs", "brick_compound"}, {"brick_asbestos_stairs", "brick_asbestos"}, {"brick_fire_stairs", "brick_fire"},
                 {"lightstone_tile_stairs", "lightstone_tile"}, {"lightstone_bricks_stairs", "lightstone_bricks"},
+                // Issue #238: BlockSpeedyStairs erbt im Original von BlockGenericStairs und bekommt so dasselbe Rezept
+                {"asphalt_stairs", "asphalt"},
         };
         for (String[] s : stairs) g.shaped(item("hbm_m:" + s[0]), 4, p("#  ", "## ", "###"), '#', Ingredient.of(item("hbm_m:" + s[1])));
+
+        // CraftingManager.java:786 (C1): RTTY-Zielmarkierer, ans Ende gestellt, damit die Nummern der anderen Rezepte bleiben
+        g.shaped(item("hbm_m:rtty_designator"), 1, p("R", "C", "T"), 'R', Ingredient.of(item("hbm_m:radio_torch_reader")), 'C', Ingredient.of(item("hbm_m:analog_circuit")), 'T', Ingredient.of(item("hbm_m:rangefinder")));
     }
 
 }

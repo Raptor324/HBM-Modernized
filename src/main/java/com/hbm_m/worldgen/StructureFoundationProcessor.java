@@ -36,7 +36,10 @@ public class StructureFoundationProcessor extends StructureProcessor {
             StructureTemplate.StructureBlockInfo info2,
             StructurePlaceSettings settings
     ) {
-        if (level instanceof WorldGenLevel worldGenLevel && !info2.state().isAir()) {
+        // Vanilla reicht je Chunk das ganze Bauteil durch; nur der eigene Ausschnitt darf beschrieben werden.
+        var box = settings.getBoundingBox();
+        if (level instanceof WorldGenLevel worldGenLevel && !info2.state().isAir()
+                && (box == null || box.isInside(info2.pos()))) {
             fillFoundationBelow(worldGenLevel, info2.pos());
         }
         return info2;

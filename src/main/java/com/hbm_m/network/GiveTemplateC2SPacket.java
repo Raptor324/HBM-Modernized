@@ -62,7 +62,9 @@ public class GiveTemplateC2SPacket implements C2SPacket {
 
     // ── Логика выживания ──────────────────────────────────────────────────────
 
-    private static void handleSurvivalMode(ServerPlayer player, ItemStack recipeOutput) {
+    /** Ueberlebensmodus: nur mit dem Ordner in der Hand, gegen Bezahlung (oeffentlich fuer GameTests). */
+    public static void handleSurvivalMode(net.minecraft.world.entity.player.Player player, ItemStack recipeOutput) {
+        if (recipeOutput == null || recipeOutput.isEmpty()) return;
         boolean holdingFolder = player.getMainHandItem().getItem() instanceof com.hbm_m.item.industrial.ItemTemplateFolder
                 || player.getOffhandItem().getItem() instanceof com.hbm_m.item.industrial.ItemTemplateFolder;
         if (!holdingFolder) return;
@@ -72,7 +74,7 @@ public class GiveTemplateC2SPacket implements C2SPacket {
         else                       handleTemplateCrafting(player, cleanOutput);
     }
 
-    private static void handleStampCrafting(ServerPlayer player, ItemStack recipeOutput) {
+    private static void handleStampCrafting(net.minecraft.world.entity.player.Player player, ItemStack recipeOutput) {
         NonNullList<Ingredient> cost = TemplateCraftingCosts.getCostForStamp(recipeOutput);
         if (cost == null) return;
 
@@ -81,7 +83,7 @@ public class GiveTemplateC2SPacket implements C2SPacket {
         }
     }
 
-    private static void handleTemplateCrafting(ServerPlayer player, ItemStack recipeOutput) {
+    private static void handleTemplateCrafting(net.minecraft.world.entity.player.Player player, ItemStack recipeOutput) {
         NonNullList<Ingredient> cost = TemplateCraftingCosts.getCostForTemplate(recipeOutput);
         if (cost == null) return;
 
@@ -94,7 +96,7 @@ public class GiveTemplateC2SPacket implements C2SPacket {
 
     // ── Вспомогательные методы ────────────────────────────────────────────────
 
-    private static boolean tryConsume(ServerPlayer player, NonNullList<Ingredient> cost) {
+    private static boolean tryConsume(net.minecraft.world.entity.player.Player player, NonNullList<Ingredient> cost) {
         List<ItemStack> simulatedInventory = new ArrayList<>();
         for (ItemStack stack : player.getInventory().items) {
             simulatedInventory.add(stack.copy());

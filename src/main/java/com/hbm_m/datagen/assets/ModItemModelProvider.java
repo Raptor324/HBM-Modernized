@@ -174,11 +174,11 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.WARHEAD_MIRV);
         simpleItem(ModItems.WARHEAD_VOLCANO);
 
-        // Alle Kassetten (Original {@code cassette}: eine Textur, Tracks per Titeldaten) teilen sich die
-        // einzelne portierte "cassette"-Textur (kein pro-Track Overlay-Tint, vereinfacht gegenueber dem
-        // Original mit farbstoff-getintetem Overlay-Layer)
+        // Alle Kassetten (Original {@code cassette}: eine Textur, Tracks per Titeldaten) teilen sich Grundbild
+        // und Overlay; das Overlay faerbt ClientSetup.registerColors in der Trackfarbe ein.
         for (var sup : ModItems.CASSETTES) {
-            simpleItemModelByName(sup.getId().getPath(), "cassette");
+            withExistingParent(sup.getId().getPath(), "item/generated")
+                    .texture("layer0", modLoc("item/cassette")).texture("layer1", modLoc("item/cassette_overlay"));
         }
         simpleItem(ModItems.WARHEAD_NUCLEAR);
         simpleItem(ModItems.THRUSTER_SMALL);
@@ -1074,6 +1074,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent(ModItems.PART_PLUTONIUM.getId().getPath(), "item/generated").texture("layer0", modLoc("item/ingot/part_plutonium"));
         blockItemFromBlockModelMachine(ModBlocks.ZIRNOX);
         blockItemFromBlockModelMachine(ModBlocks.ARC_WELDER);
+        blockItemFromBlockModelMachine(ModBlocks.PUNCH_LASER);
         blockItemFromBlockModelMachine(ModBlocks.SOLDERING_STATION);
         blockItemFromBlockModelMachine(ModBlocks.MIXER);
         blockItemFromBlockModelMachine(ModBlocks.DERRICK);
@@ -1099,8 +1100,17 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         blockItemFromBlockModelMachine(ModBlocks.MOBILE_LAUNCH_PAD);
         // Der Topol-M-Werfer wird nur vom TESR gezeichnet, sein Item bekommt ein flaches Symbol.
         withExistingParent("topol_launch_pad", "item/generated").texture("layer0", modLoc("block/topol_launch_pad"));
+        withExistingParent("pantsir_s1", "item/generated").texture("layer0", modLoc("block/pantsir_s1"));
+        withExistingParent("ka52", "item/generated").texture("layer0", modLoc("item/ka52"));
+        withExistingParent("ah64", "item/generated").texture("layer0", modLoc("item/ah64"));
+        withExistingParent("su47", "item/generated").texture("layer0", modLoc("item/su47"));
+        withExistingParent("nasams3_radar", "item/generated").texture("layer0", modLoc("item/nasams3_radar"));
+        withExistingParent("nasams3_launcher", "item/generated").texture("layer0", modLoc("item/nasams3_launcher"));
+        withExistingParent("desert_defender", "item/generated").texture("layer0", modLoc("item/desert_defender"));
+        withExistingParent("mobile_radar_command_vehicle", "item/generated").texture("layer0", modLoc("item/mobile_radar_command_vehicle"));
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD_RUSTED);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_FAT_MAN);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_THIN_MAN);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_GADGET);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_BOY);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_MIKE);

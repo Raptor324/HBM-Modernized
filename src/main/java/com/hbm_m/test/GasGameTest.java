@@ -545,6 +545,19 @@ public final class GasGameTest {
                 checkBlockIs(helper, CENTER, Blocks.FIRE, "burning entity must ignite flammable gas"));
     }
 
+    /** Feuerquellen in der Hand zuenden das Gas nicht (Original: nur brennende Wesen). */
+    @GameTest(template = "empty5x5x5", batch = "gas", timeoutTicks = 40)
+    public static void gas_flammableIgnoresHeldTorch(GameTestHelper helper) {
+        buildSealedCell(helper, ModBlocks.GAS_FLAMMABLE.get());
+        Pig pig = spawnPig(helper, CENTER);
+        pig.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH));
+        helper.runAfterDelay(9, () -> {
+            checkBlockIs(helper, CENTER, ModBlocks.GAS_FLAMMABLE.get(), "a held torch must not ignite flammable gas");
+            helper.succeed();
+        });
+    }
+
     // ════════════════════════════════════════════════════════════════════════
     //  Группа 4: начисление очков в мировом цикле (свинья в герметичной клетке).
     //  До первого запланированного тика газа (+10) успевает ≥ 9 тиков контакта →

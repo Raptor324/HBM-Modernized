@@ -3,6 +3,7 @@ package com.hbm_m.module;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm_m.block.ModBlocks;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.platform.PlatformHooks;
 
@@ -100,14 +101,16 @@ public class ModuleBurnTime {
 
         Item item = stack.getItem();
         // Идентичность предмета — как в оригинале (solid_fuel / rocket_fuel / *_bf)
-        if (item == ModItems.SOLID_FUEL.get() || item == ModItems.SOLID_FUEL_PRESTO.get()) return FuelCategory.SOLID;
-        if (item == ModItems.SOLID_FUEL_BF.get() || item == ModItems.SOLID_FUEL_PRESTO_BF.get()) return FuelCategory.BALEFIRE;
+        if (item == ModItems.SOLID_FUEL.get() || item == ModItems.SOLID_FUEL_PRESTO.get()
+                || item == ModItems.SOLID_FUEL_PRESTO_TRIPLET.get()) return FuelCategory.SOLID;
+        if (item == ModItems.SOLID_FUEL_BF.get() || item == ModItems.SOLID_FUEL_PRESTO_BF.get()
+                || item == ModItems.SOLID_FUEL_PRESTO_TRIPLET_BF.get()) return FuelCategory.BALEFIRE;
         if (item == ModItems.ROCKET_FUEL.get()) return FuelCategory.ROCKET;
-        if (item == ModItems.COKE_PETROLEUM.get()) return FuelCategory.COKE;
+        // Original: alles mit Oredict-Namen "Coke" (Koks aus Oel, Kohle, Braunkohle und deren Bloecke)
+        if (item == ModItems.COKE_PETROLEUM.get() || item == ModItems.COAL_COKE.get() || item == ModItems.LIGNITE_COKE.get()
+                || item == ModBlocks.BLOCK_COKE_COAL.get().asItem() || item == ModBlocks.BLOCK_COKE_LIGNITE.get().asItem()
+                || item == ModBlocks.BLOCK_COKE_PETROLEUM.get().asItem()) return FuelCategory.COKE;
         if (item == ModItems.LIGNITE.get() || item == ModItems.LIGNITE_POWDER.get()) return FuelCategory.LIGNITE;
-
-        // Примечание: в оригинале кокс определялся по ore-dict "Coke"; в порте
-        // коксовый предмет пока один (coke_petroleum) — см. проверку выше.
 
         if (stack.is(ItemTags.COALS)) return FuelCategory.COAL;
         if (stack.is(ItemTags.LOGS)) return FuelCategory.LOG;

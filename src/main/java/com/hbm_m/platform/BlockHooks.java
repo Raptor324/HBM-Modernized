@@ -50,7 +50,7 @@ public final class BlockHooks {
      * (PASS -> PASS_TO_DEFAULT_BLOCK_INTERACTION, damit Vanilla wie bisher weiterreicht;
      * бывший BlockUseHooks). Muster siehe VERSIONPORT.md.
      */
-    //? if >= 1.21.1 {
+    //? if >= 1.21.1 && <26.1 {
     /*public static net.minecraft.world.ItemInteractionResult useItemResult(net.minecraft.world.InteractionResult r) {
         return switch (r) {
             case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
@@ -59,6 +59,12 @@ public final class BlockHooks {
             case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
             case PASS -> net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         };
+    }
+    *///?}
+    //? if >= 26.1 {
+    /*/^* [26.x] InteractionResult ist ein sealed Interface; ItemInteractionResult gibt es nicht mehr. PASS reicht weiter. ^/
+    public static net.minecraft.world.InteractionResult useItemResult(net.minecraft.world.InteractionResult r) {
+        return r == net.minecraft.world.InteractionResult.PASS ? net.minecraft.world.InteractionResult.TRY_WITH_EMPTY_HAND : r;
     }
     *///?}
 
@@ -107,8 +113,14 @@ public final class BlockHooks {
     public static void saveToItem(net.minecraft.world.level.block.entity.BlockEntity be, net.minecraft.world.item.ItemStack stack) {
         //? if < 1.21.1 {
         be.saveToItem(stack);
-        //?} else {
+        //?} elif < 26.1 {
         /*be.saveToItem(stack, registries(be));
+        *///?} else {
+        /*// [26.x] saveToItem entfernt: BE-Daten als Komponente + gesammelte BE-Komponenten.
+        net.minecraft.core.HolderLookup.Provider provider = registries(be);
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
+                net.minecraft.world.item.component.TypedEntityData.of(be.getType(), be.saveCustomOnly(provider)));
+        stack.applyComponents(be.collectComponents());
         *///?}
     }
 
@@ -227,8 +239,11 @@ public final class BlockHooks {
     public static void loadCustomOnly(net.minecraft.world.level.block.entity.BlockEntity be, net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider provider) {
         //? if < 1.21.1 {
         be.load(tag);
-        //?} else {
+        //?} elif < 26.1 {
         /*be.loadCustomOnly(tag, registriesOr(provider, be));
+        *///?} else {
+        /*be.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registriesOr(provider, be), tag));
         *///?}
     }
 
@@ -255,7 +270,16 @@ public final class BlockHooks {
         net.minecraft.nbt.CompoundTag sub = tag.getCompound(key);
         if (sub.isEmpty()) return null;
         return net.minecraft.nbt.NbtUtils.readBlockPos(sub);
-        //?} else {
+        //?} elif >= 26.1 {
+        /*// [26.x] NbtUtils.readBlockPos entfernt: BlockPos.CODEC (int[3]) + Altformat {X, Y, Z}.
+        java.util.Optional<net.minecraft.core.BlockPos> result = tag.read(key, net.minecraft.core.BlockPos.CODEC);
+        if (result.isPresent()) return result.get();
+        net.minecraft.nbt.CompoundTag sub = tag.getCompoundOrEmpty(key);
+        if (sub.contains("X") && sub.contains("Y") && sub.contains("Z")) {
+            return new net.minecraft.core.BlockPos(sub.getIntOr("X", 0), sub.getIntOr("Y", 0), sub.getIntOr("Z", 0));
+        }
+        return null;
+        *///?} else {
         /*// Attempt 1: 1.21.1 native format (IntArrayTag stored directly under 'key')
         java.util.Optional<net.minecraft.core.BlockPos> result = net.minecraft.nbt.NbtUtils.readBlockPos(tag, key);
         if (result.isPresent()) return result.get();
@@ -272,7 +296,11 @@ public final class BlockHooks {
 
     /** Заменяет {@code tag.put(key, NbtUtils.writeBlockPos(pos))}. */
     public static void writeBlockPos(net.minecraft.nbt.CompoundTag tag, String key, net.minecraft.core.BlockPos pos) {
+        //? if <26.1 {
         tag.put(key, net.minecraft.nbt.NbtUtils.writeBlockPos(pos));
+        //?} else {
+        /*tag.store(key, net.minecraft.core.BlockPos.CODEC, pos);
+        *///?}
     }
 
     // Приватный конструктор FallingBlockEntity (см. newFallingBlock). MethodHandle вместо

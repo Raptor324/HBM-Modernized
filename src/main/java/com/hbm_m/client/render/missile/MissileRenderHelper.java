@@ -141,6 +141,9 @@ public final class MissileRenderHelper {
         if (stack.isEmpty()) {
             return null;
         }
+        //? if >=26.1 {
+        /*return resolveBakedModel(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        *///?} else {
         BakedModel shaperModel = Minecraft.getInstance().getItemRenderer()
                 .getItemModelShaper()
                 .getItemModel(stack);
@@ -149,6 +152,7 @@ public final class MissileRenderHelper {
             return AbstractPartBasedRenderer.unwrapFabricForwardingModels(shaperModel);
         }
         return resolveBakedModel(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        //?}
     }
 
     @Nullable
@@ -156,6 +160,11 @@ public final class MissileRenderHelper {
         if (itemId == null) {
             return null;
         }
+        //? if >=26.1 {
+        /*// 26.x: Teile direkt aus dem Modell-JSON.
+        return com.hbm_m.platform.legacy.client.model.NMeshPartRegistry.model(
+                ResourceLocation.fromNamespaceAndPath(itemId.getNamespace(), "item/" + meshModelId(itemId).getPath()));
+        *///?} else {
         var modelManager = Minecraft.getInstance().getModelManager();
         BakedModel itemModel = modelManager.getModel(new ModelResourceLocation(itemId, "inventory"));
         itemModel = AbstractPartBasedRenderer.unwrapFabricForwardingModels(itemModel);
@@ -171,6 +180,7 @@ public final class MissileRenderHelper {
             }
         }
         return itemModel;
+        //?}
     }
 
     /**

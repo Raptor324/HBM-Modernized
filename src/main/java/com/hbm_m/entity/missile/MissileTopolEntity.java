@@ -17,8 +17,8 @@ import net.minecraft.world.level.Level;
  * Reichweite 11.000 km, <b>ein</b> Gefechtskopf mit rund 800 kt. Der Mehrfachkopf gehoert zur
  * Weiterentwicklung RS-24 Jars - dieselbe Rakete, anderer Bug.
  *
- * <p><b>Was uebernommen ist:</b> die Abmessungen (der Rumpf ist als Rotationskoerper aus dem
- * Laengsschnitt gebaut, 22,5 x 1,9 Bloecke) und der Feststoffantrieb, der sich hier in einer
+ * <p><b>Was uebernommen ist:</b> die Abmessungen (das Modell ist 22,5 Bloecke lang,
+ * der Rumpf 1,9 dick) und der Feststoffantrieb, der sich hier in einer
  * langen Startphase ausdrueckt: {@link #BOOST_TICKS} sind sechs Sekunden bis Reisetempo, gegenueber
  * drei bei der 9M723. Nicht uebernommen ist die Gipfelhoehe - eine echte Topol-M steigt auf ueber
  * 1.000 km, die Welt endet bei y=320.

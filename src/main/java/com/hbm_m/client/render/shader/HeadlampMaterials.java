@@ -160,9 +160,14 @@ final class HeadlampMaterials {
                 int layers = 0;
                 for (var face : faces) {
                     if (face.getDirection() != side || !writeUV(face.getVertices(), side)) continue;
-                    int tint = face.isTinted()
-                            ? mc.getBlockColors().getColor(state, level, pos, face.getTintIndex())
-                            : 0xffffff;
+                    int tint = 0xffffff;
+                    if (face.isTinted()) {
+                        //? if >=26.1 {
+                        /*tint = com.hbm_m.platform.legacy.client.LegacyBlockColors.colorInWorld(state, level, pos, face.getTintIndex());
+                        *///?} else {
+                        tint = mc.getBlockColors().getColor(state, level, pos, face.getTintIndex());
+                        //?}
+                    }
                     data.put(((tint >> 16) & 255) / 255f);
                     data.put(((tint >> 8) & 255) / 255f);
                     data.put((tint & 255) / 255f);

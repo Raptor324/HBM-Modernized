@@ -23,6 +23,8 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
     public static final String KEY_MAG_TYPE = "magtype";
     public static final String KEY_MAG_PREV = "magprev";
     public static final String KEY_MAG_AFTER = "magafter";
+    /** Loaded rounds that did not cost any ammo (creative, infinite ammo bag) and therefore must not be unloaded into real ammo */
+    public static final String KEY_MAG_FREE = "magfree";
 
     public List<BulletConfig> acceptedBullets = new ArrayList<>();
 
@@ -74,6 +76,8 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
 
     @Override
     public void useUpAmmo(ItemStack stack, @Nullable Container inventory, int amount) {
+        // capacity 1 still empties, those launchers rely on the reload cycle (grappling hook, Fat Man)
+        if (IMagazine.isCreative(inventory) && getCapacity(stack) != 1) return;
         if (!IMagazine.shouldUseUpTrenchie(inventory) && getCapacity(stack) != 1) return;
         this.setAmount(stack, this.getAmount(stack, inventory) - amount);
         IMagazine.handleAmmoBag(inventory, this.getType(stack, inventory), amount);
@@ -83,7 +87,7 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
     @Override
     public boolean canReload(ItemStack stack, @Nullable Container inventory) {
         if (this.getAmount(stack, inventory) >= this.getCapacity(stack)) return false;
-        if (inventory == null) return true;
+        if (inventory == null || IMagazine.isCreative(inventory)) return true;
         BulletConfig nextConfig = getFirstConfig(stack, inventory);
         return nextConfig != null;
     }
@@ -103,6 +107,11 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
             BulletConfig config = this.getType(stack, inventory);
             if (config == null) { config = this.acceptedBullets.get(0); this.setType(stack, config); } //fixing broken NBT
             this.setAmount(stack, this.capacity);
+            return;
+        }
+
+        if (IMagazine.isCreative(inventory)) {
+            loadCreative(stack, inventory, loadLimit);
             return;
         }
 
@@ -160,6 +169,7 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
                                         int toLoad = BobMathUtil.min(wantsToLoad, infBag ? 9_999 : bagslot.getCount(), loadLimit);
                                         this.setAmount(stack, Math.min(toLoad * config.ammoReloadCount, this.capacity));
                                         if (!infBag) bag.removeItem(j, toLoad);
+                                        else addFreeRounds(stack, this.getAmount(stack, null));
                                         loadLimit -= toLoad;
                                         break;
                                     }
@@ -176,6 +186,7 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
                                     int toLoad = BobMathUtil.min(wantsToLoad, infBag ? 9_999 : bagslot.getCount(), loadLimit);
                                     this.setAmount(stack, Math.min((toLoad * config.ammoReloadCount) + alreadyLoaded, this.capacity));
                                     if (!infBag) bag.removeItem(j, toLoad);
+                                    else addFreeRounds(stack, this.getAmount(stack, null) - alreadyLoaded);
                                     loadLimit -= toLoad;
                                 }
                             }
@@ -185,6 +196,82 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
                 }
             }
         }
+    }
+
+    /** Issue #242: what a creative player loads - the type already in the mag, else ammo from the inventory, else the last used type, else the gun's default */
+    protected BulletConfig getCreativeConfig(ItemStack stack, Container inventory) {
+        BulletConfig loaded = getLoadedConfig(stack);
+        if (this.getAmount(stack, null) > 0) return loaded != null ? loaded : this.acceptedBullets.get(0);
+
+        BulletConfig first = getFirstConfig(stack, inventory);
+        if (first != null) return first;
+        if (loaded != null) return loaded;
+
+        if (stack.getItem() instanceof ItemGunBaseNT gun) {
+            ItemStack def = gun.getDefaultAmmo();
+            for (BulletConfig config : this.acceptedBullets) if (config.ammo.matchesRecipe(def, true)) return config;
+        }
+        return this.acceptedBullets.get(0);
+    }
+
+    protected void loadCreative(ItemStack stack, Container inventory, int loadLimit) {
+        BulletConfig config = getCreativeConfig(stack, inventory);
+        int before = this.getAmount(stack, null);
+        this.setType(stack, config);
+        this.setAmount(stack, (int) Math.min(before + (long) loadLimit * config.ammoReloadCount, this.getCapacity(stack)));
+        addFreeRounds(stack, this.getAmount(stack, null) - before);
+    }
+
+    @Override
+    public void primeCreative(ItemStack stack, Container inventory) {
+        if (this.getAmount(stack, null) > 0 || this.getCapacity(stack) == 1) return;
+        loadCreative(stack, inventory, this.getCapacity(stack));
+    }
+
+    /** The config saved in the NBT, null if this mag doesn't accept it (broken NBT, never loaded) */
+    @Nullable
+    private BulletConfig getLoadedConfig(ItemStack stack) {
+        int type = getMagType(stack, index);
+        if (type < 0 || type >= BulletConfig.configs.size()) return null;
+        BulletConfig config = BulletConfig.configs.get(type);
+        return acceptedBullets.contains(config) ? config : null;
+    }
+
+    protected int getFreeRounds(ItemStack stack) { return ItemGunBaseNT.getValueInt(stack, KEY_MAG_FREE + index); }
+    protected void addFreeRounds(ItemStack stack, int amount) {
+        if (amount > 0) ItemGunBaseNT.setValueInt(stack, KEY_MAG_FREE + index, getFreeRounds(stack) + amount);
+    }
+
+    /**
+     * Issue #232. Only whole ammo items are returned; a started item (fuel canister, capacitor) remains in the mag,
+     * rounds that were loaded for free are discarded.
+     */
+    @Override
+    public boolean unload(ItemStack stack, Player player) {
+        int amount = this.getAmount(stack, null);
+        BulletConfig config = getLoadedConfig(stack);
+        if (amount <= 0 || config == null) return false;
+
+        int free = Math.min(amount, getFreeRounds(stack));
+        int perItem = Math.max(config.ammoReloadCount, 1);
+        int items = (amount - free) / perItem;
+        int remaining = (amount - free) % perItem;
+        if (items <= 0 && free <= 0) return false;
+
+        ItemGunBaseNT.setValueInt(stack, KEY_MAG_FREE + index, 0);
+        this.setAmount(stack, remaining);
+        this.setAmountBeforeReload(stack, remaining);
+        this.setAmountAfterReload(stack, remaining); // otherwise the next reload would eject casings for these rounds
+
+        while (items > 0) {
+            ItemStack ammo = new ItemStack(config.ammo.getItem());
+            if (ammo.isEmpty()) break;
+            int count = Math.min(items, ammo.getMaxStackSize());
+            ammo.setCount(count);
+            items -= count;
+            player.getInventory().placeItemBackInInventory(ammo); // drops what doesn't fit
+        }
+        return true;
     }
 
     /** Returns the config of the first potential loadable round, either what's already chambered or the first valid one if empty */
@@ -233,7 +320,7 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
 
     @Override public void initNewType(ItemStack stack, @Nullable Container inventory) {
         if (inventory == null) return;
-        BulletConfig nextConfig = getFirstConfig(stack, inventory);
+        BulletConfig nextConfig = IMagazine.isCreative(inventory) ? getCreativeConfig(stack, inventory) : getFirstConfig(stack, inventory);
         if (nextConfig != null) {
             int i = BulletConfig.configs.indexOf(nextConfig);
             setMagType(stack, index, i);
@@ -242,7 +329,11 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
 
     @Override public int getCapacity(ItemStack stack) { return capacity; }
     @Override public int getAmount(ItemStack stack, @Nullable Container inventory) { return getMagCount(stack, index); }
-    @Override public void setAmount(ItemStack stack, int amount) { setMagCount(stack, index, Math.max(amount, 0)); }
+    @Override public void setAmount(ItemStack stack, int amount) {
+        amount = Math.max(amount, 0);
+        setMagCount(stack, index, amount);
+        if (getFreeRounds(stack) > amount) ItemGunBaseNT.setValueInt(stack, KEY_MAG_FREE + index, amount);
+    }
 
     @Override public void setAmountBeforeReload(ItemStack stack, int amount) { ItemGunBaseNT.setValueInt(stack, KEY_MAG_PREV + index, amount); }
     @Override public int getAmountBeforeReload(ItemStack stack) { return ItemGunBaseNT.getValueInt(stack, KEY_MAG_PREV + index); }

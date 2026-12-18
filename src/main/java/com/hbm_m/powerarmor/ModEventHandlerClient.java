@@ -217,13 +217,17 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
+        if (!com.hbm_m.config.ClientConfig.nukeHudShake) return;
         long now = System.currentTimeMillis();
         long remaining = shakeTimestamp + SHAKE_DURATION - now;
         if (remaining <= 0) return;
         double mult = (double) remaining / (double) SHAKE_DURATION * 2.0;
         double horizontal = Mth.clamp(Math.sin(now * 0.02), -0.7, 0.7) * 15.0;
         double vertical = Mth.clamp(Math.sin(now * 0.01 + 2.0), -0.7, 0.7) * 3.0;
+        //? if <26.1 {
         event.getGuiGraphics().pose().translate(horizontal * mult, vertical * mult, 0);
+        //?} else
+        /*event.getGuiGraphics().pose().translate((float) (horizontal * mult), (float) (vertical * mult));*/
     }
 
     //? if forge {
@@ -486,6 +490,8 @@ public class ModEventHandlerClient {
             return;
         }
 
+        com.hbm_m.client.PersistentInfoTooltips.append(stack, event.getToolTip());
+
         // TODO: Добавить сопротивление урону (DamageResistanceHandler.addInfo)
         // TODO: Добавить информацию о радиационной защите (HazmatRegistry)
         // TODO: Добавить информацию о модификациях брони (ArmorModHandler)
@@ -549,7 +555,10 @@ public class ModEventHandlerClient {
 
         // кэшируем объект SplashRenderer: создаём только если изменился текст
         if (hbmmSplashRenderer == null || !modSplashText.equals(hbmmSplashTextCached)) {
+            //? if <26.1 {
             hbmmSplashRenderer = new SplashRenderer(modSplashText);
+            //?} else
+            /*hbmmSplashRenderer = new SplashRenderer(net.minecraft.network.chat.Component.literal(modSplashText));*/
             hbmmSplashTextCached = modSplashText;
         }
 
@@ -728,7 +737,10 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderItemInFrame(RenderItemInFrameEvent event) {
+        //? if <26.1 {
         ItemStack item = event.getItemStack();
+        //?} else
+        /*ItemStack item = ItemStack.EMPTY; // 26.x: nur noch der Render-State (ItemStackRenderState), Stub ohnehin ohne Wirkung*/
         Minecraft mc = Minecraft.getInstance();
 
         // TODO: Реализовать проверку для flame_pony и paper предметов

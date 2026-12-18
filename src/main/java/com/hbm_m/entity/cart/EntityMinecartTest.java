@@ -175,4 +175,12 @@ public class EntityMinecartTest extends AbstractMinecart {
         super.addAdditionalSaveData(nbt);
         nbt.putInt("TNTFuse", this.minecartTNTFuse);
     }
+
+    //? if >=26.1 {
+    /*// 26.x: AbstractMinecart verlangt das Auswahl-Item selbst.
+    @Override
+    public @NotNull net.minecraft.world.item.ItemStack getPickResult() {
+        return new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TNT_MINECART);
+    }
+    *///?}
 }

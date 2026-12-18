@@ -11,59 +11,46 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
-/**
- * Экран многоцелевой бомбы — 1:1 {@code GUIBombMulti}: текстура bombGeneric
- * (в порте — байт-в-байт та же bomb_generic.png), фон 176x166 и значок
- * совместимости модификаторов (слоты 2 и 5) в правом верхнем углу (124, 34).
- */
-@OnlyIn(Dist.CLIENT)
+/** 1:1 {@code GUIBombMulti}: Anzeige des Modultyps (beide gleich) bzw. Mischsymbol bei verschiedenen Modulen. */
 public class GUIBombMulti extends GuiInfoScreen<BombMultiMenu> {
 
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/weapon/bomb_generic.png");
-
-    private final BombMultiBlockEntity be;
+    private static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/weapon/bomb_generic.png");
+    private final BombMultiBlockEntity testNuke;
 
     public GUIBombMulti(BombMultiMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.be = menu.be;
+        this.testNuke = menu.be;
         this.imageWidth = 176;
         this.imageHeight = 166;
     }
 
     @Override
-    public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        GuiCompat.renderBackground(this, g, mouseX, mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
+        this.renderTooltip(g, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, imageWidth, imageHeight);
+    protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        g.blit(texture, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-        // Оригинал GUIBombMulti.drawGuiContainerBackgroundLayer: при совпадающих
-        // модификаторах — иконка их типа (строки 0-5), при разных — иконка «не совпадает»
-        // (строка 7). При пустых модификаторах (оба 0) иконка не рисуется.
-        if (be != null) { // тайл может отсутствовать в реплее Flashback
-            int type2 = be.return2type();
-            int type5 = be.return5type();
-            if (type2 == type5) {
-                if (type2 >= 1 && type2 <= 6) {
-                    guiGraphics.blit(TEXTURE, this.leftPos + 124, this.topPos + 34, 176, (type2 - 1) * 18, 18, 18);
-                }
-            } else {
-                guiGraphics.blit(TEXTURE, this.leftPos + 124, this.topPos + 34, 176, 7 * 18, 18, 18);
-            }
-        }
+        if (testNuke == null) return;
+
+        int t2 = testNuke.return2type();
+        int t5 = testNuke.return5type();
+
+        if (t2 == t5 && t2 >= 1 && t2 <= 6)
+            g.blit(texture, leftPos + 124, topPos + 34, 176, (t2 - 1) * 18, 18, 18);
+
+        if (t2 != t5)
+            g.blit(texture, leftPos + 124, topPos + 34, 176, 7 * 18, 18, 18);
     }
 
     @Override
-    protected void renderLabels(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(this.font, this.title, this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 4210752, false);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 4210752, false);
+    protected void renderLabels(@NotNull GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(this.font, this.title, this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 4210752, false);
+        g.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 4210752, false);
     }
 }

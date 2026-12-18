@@ -78,6 +78,11 @@ public final class FuelHandler {
         BURN.put(ResourceLocation.fromNamespaceAndPath(com.hbm_m.lib.RefStrings.MODID, id), ticks);
     }
 
+    /** Alle NTM-Brennzeiten (Item-ID, Ticks), z. B. fuer die 26.x-Komponente {@code COOKING_FUEL}. */
+    public static void forEachBurnTime(java.util.function.BiConsumer<ResourceLocation, Integer> consumer) {
+        BURN.forEach(consumer);
+    }
+
     /** Original {@code getBurnTime}: 0, wenn der Gegenstand kein NTM-Brennstoff ist. */
     public static int getBurnTime(ItemStack fuel) {
         if (fuel.isEmpty()) return 0;

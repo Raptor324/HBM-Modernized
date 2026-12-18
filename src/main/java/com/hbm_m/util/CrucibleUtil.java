@@ -125,8 +125,7 @@ public class CrucibleUtil {
     @Nullable
     public static ICrucibleAcceptor getPouringTarget(Level world, Vec3 start, Vec3 end, @Nullable BlockHitResult[] mopHolder) {
 
-        BlockHitResult mop = world.clip(com.hbm_m.platform.LevelHooks.clipContext(
-                start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY));
+        BlockHitResult mop = world.clip(com.hbm_m.platform.LevelHooks.clipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY));
 
         if (mopHolder != null) {
             mopHolder[0] = mop;

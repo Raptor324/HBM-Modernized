@@ -63,15 +63,12 @@ public class MachineFunnelBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void serverTick(Level level) {
-        // 1:1 Original: alle 9 Slot-Paare pro Tick durchgehen. Wenn ein Paar verarbeitet
-        // werden konnte, wird sofort der Block getriggert (setChanged) und der Tick fuer
-        // diesen Trichter ist fertig - pro Tick hoechstens eine Verdichtung.
+        // 1:1 Original: jeder Tick verdichtet in allen 9 Slot-Paaren, nicht nur im ersten passenden.
+        boolean changed = false;
         for (int i = 0; i < SLOT_PAIRS; i++) {
-            if (processSlotPair(level, i)) {
-                setChanged();
-                return;
-            }
+            changed |= processSlotPair(level, i);
         }
+        if (changed) setChanged();
     }
 
     private boolean processSlotPair(Level level, int index) {

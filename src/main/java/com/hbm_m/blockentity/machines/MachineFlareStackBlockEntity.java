@@ -158,7 +158,7 @@ public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity impleme
                         world.playSound(null, pos.getX(), pos.getY() + 11, pos.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.5F, 0.5F);
 
                     if (world.getGameTime() % 5 == 0 && eject > 0) {
-                        FT_Polluting.pollute(world, pos, tank.getTankType(), FluidReleaseType.SPILL, eject * 5);
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(world, pos, tank.getTankType(), tank, FluidReleaseType.SPILL, eject * 5);
                     }
 
                     // NTM Space CelestialBody.emitGas - ohne Space-Addon wirkungslos
@@ -200,7 +200,7 @@ public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity impleme
                         world.playSound(null, pos.getX(), pos.getY() + 11, pos.getZ(), com.hbm_m.sound.HbmSoundsNT.get("hbm:weapon.flamethrowerShoot"), SoundSource.BLOCKS, 1.5F, 0.75F);
 
                     if (world.getGameTime() % 5 == 0 && eject > 0) {
-                        FT_Polluting.pollute(world, pos, tank.getTankType(), FluidReleaseType.BURN, eject * 5);
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(world, pos, tank.getTankType(), tank, FluidReleaseType.BURN, eject * 5);
                     }
                 }
             }

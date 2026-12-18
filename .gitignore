@@ -143,6 +143,44 @@ docs/*_2026-*.md
 docs/render_gl_*.md
 
 
+# Blender-Arbeitsordner der Agenten: Vorschaubilder und Notizen nicht auf GitHub
+tools/blender/**/*.md
+tools/blender/**/preview_*.png
+tools/blender/**/compare_*.png
+tools/blender/**/blockout.png
+tools/blender/**/runde*/
+docs/fehlerliste-ffa.md
+
+# Nutzerwunsch: Vorschaubilder, Text- und md-Dateien nicht auf GitHub
+*.md
+*.txt
+**/preview*.png
+**/compare*.png
+!/README.md
+!/README.ru.md
+!/CHANGELOG.md
+!/NOTICE.md
+!/SUPPORT.md
+!/PROJECT.md
+!/.github/**/*.md
+!/tips/*.txt
+!/src/**/*.txt
+!/LICENSE*.txt
+
+# Alte Blender-Versionen und Sicherungen nicht auf GitHub
+tools/blender/punch_laser/
+*.blend1
+
+# Blender-Arbeitsordner (Skripte, .blend, Vorschauen) bleibt lokal; fertige Modelle liegen unter src/
+tools/blender/
+# Nutzerwunsch: Arbeitsdateien der Agenten/KI bleiben lokal
+.claude/
+tools/structure_converter/convert_assets.py
+tools/ammo_tex_audit.py
+tools/inv_compare.py
+tools/restport_lang.py
+tools/restport_sounds.py
+
 # Одноразовый дебаг-мусор (чистка 2026-11-20)
 tmp_check/
 tmp_display/

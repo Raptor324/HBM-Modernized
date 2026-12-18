@@ -83,11 +83,16 @@ public class SmokeTankSet {
         FluidTank tank = tankFor(type);
         if (tank == null) return;
 
-        tank.setFill(tank.getFill() + (int) Math.ceil(amount * 100));
+        // Der Port-Tank klemmt setFill auf seine Groesse; den Ueberlauf deshalb vorher ausrechnen,
+        // sonst ist getFill() nie groesser als getMaxFill() und nichts erreicht das Raster.
+        int total = tank.getFill() + (int) Math.ceil(amount * 100);
 
-        if (tank.getFill() <= tank.getMaxFill()) return;
+        if (total <= tank.getMaxFill()) {
+            tank.setFill(total);
+            return;
+        }
 
-        int overflow = tank.getFill() - tank.getMaxFill();
+        int overflow = total - tank.getMaxFill();
         tank.setFill(tank.getMaxFill());
         PollutionHandler.incrementPollution(level, pos, type, overflow / 100F);
 

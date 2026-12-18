@@ -45,7 +45,7 @@ public final class L {
             net.minecraft.world.level.ChunkPos c = region.getCenter();
             int cx = pos.getX() >> 4;
             int cz = pos.getZ() >> 4;
-            return Math.abs(cx - c.x) <= 1 && Math.abs(cz - c.z) <= 1;
+            return Math.abs(cx - (c.getMinBlockX() >> 4)) <= 1 && Math.abs(cz - (c.getMinBlockZ() >> 4)) <= 1;
         }
         return true;
     }

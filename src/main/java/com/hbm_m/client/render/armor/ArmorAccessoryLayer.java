@@ -250,6 +250,9 @@ public class ArmorAccessoryLayer<T extends LivingEntity, M extends HumanoidModel
         pose.translate(head.x * PX, head.y * PX, head.z * PX);
         if (head.zRot != 0.0F || head.yRot != 0.0F || head.xRot != 0.0F)
             pose.mulPose(new Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot));
+        //? if >=26.1 {
+        /*pose.scale(head.xScale, head.yScale, head.zScale); // Babys: LegacyLivingLayer setzt die Groesse am Modellteil
+        *///?}
         pose.scale(PX, PX, PX);
     }
 

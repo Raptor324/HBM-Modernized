@@ -28,6 +28,10 @@ platform {
 neoForge {
 	version = property("deps.neoforge") as String
 	accessTransformers.from(rootProject.file("src/main/resources/aw/${stonecutter.current.version}.cfg"))
+	// 26.x: entfernte Vanilla-Methoden (z. B. Block#onRemove) als Interface-Default zurückholen,
+	// siehe com.hbm_m.platform.legacy.LegacyBlockRemoval.
+	val interfaceData = rootProject.file("src/main/resources/aw/${stonecutter.current.version}.interfaces.json")
+	if (interfaceData.exists()) interfaceInjectionData.from(interfaceData)
 	validateAccessTransformers = true
 
 	if (hasProperty("deps.parchment")) parchment {
@@ -68,7 +72,9 @@ neoForge {
 		// классы test-методов (тесты берутся из GameTestRegistry.getAllTestFunctions()).
 		// Запуск: ./gradlew :1.21.1-neoforge:runGameTestServer
 		register("gameTestServer") {
-			server()
+			// 26.x: Main startet keinen GameTest-Server mehr über die Systemeigenschaft;
+			// NeoForge 26 hat dafür den eigenen Starttyp gameTestServer (fml.startup.GameTestServer).
+			if (stonecutter.eval(stonecutter.current.version, ">=26.1")) type.set("gameTestServer") else server()
 			// Выделенный gameDir: мир "Test Level" (flat) пересоздаётся каждый прогон —
 			// идентичные условия арен на forge и neoforge (см. комментарий в build.forge.gradle.kts).
 			gameDirectory = file("runGameTest/")
@@ -129,70 +135,269 @@ dependencies {
 	jarJar("dev.architectury:architectury-neoforge:${prop("deps.architectury")}")
 
 	val mcVer = stonecutter.current.version
-	"compileOnly"("com.simibubi.create:create-$mcVer:${prop("deps.create")}:slim") {
-		isTransitive = false
-	}
-	// Sable (экосистема Create Aeronautics): compileOnly только для валидации
-	// строковых таргетов миксинов (@Mixin(targets = "...")) на этапе компиляции.
-	// В рантайм не пакуется; в отсутствие Sable миксины просто не применяются.
-	"compileOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
-	// The modrinth artifact does not expose BoundingBox3ic - it lives in sable-companion,
-	// which SubLevelAssembleExpansionMixin has to name in its handler signature.
-	// compileOnly: nothing is packed into the mod.
-	if (stonecutter.current.version == "1.21.1") {
+	// 26.x: Create/Flywheel/Sable/Distant Horizons gibt es (noch) nicht -> nur 1.21.1.
+	val is1211 = mcVer == "1.21.1"
+	if (is1211) {
+		"compileOnly"("com.simibubi.create:create-$mcVer:${prop("deps.create")}:slim") {
+			isTransitive = false
+		}
+		// Sable (экосистема Create Aeronautics): compileOnly только для валидации
+		// строковых таргетов миксинов (@Mixin(targets = "...")) на этапе компиляции.
+		// В рантайм не пакуется; в отсутствие Sable миксины просто не применяются.
+		"compileOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
+		// The modrinth artifact does not expose BoundingBox3ic - it lives in sable-companion,
+		// which SubLevelAssembleExpansionMixin has to name in its handler signature.
+		// compileOnly: nothing is packed into the mod.
 		"compileOnly"("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0") {
 			isTransitive = false
 		}
-	}
 
-	// Рантайм-зависимости для ручного тестирования интеграции с Create
-	// Aeronautics / Sable в runClient (только 1.21.1 - на других версиях
-	// этих модов нет). Create 6.x тащит Flywheel/Ponder внутри себя (jarJar).
-	// noClientMods (runData / gameTestServer) их выключает: на геймтест-сервере
-	// Sable в отсутствие игроков всё равно тикает свою физику и зависает
-	// навечно в нативном степе Rapier (SubLevelPhysicsSystem.tickPipelinePhysics
-	// -> Rapier3D.step, CPU 100% на Server thread, см. thread dump 2026-10-01).
-	if (stonecutter.current.version == "1.21.1" && !project.hasProperty("noClientMods")) {
-		"runtimeOnly"("maven.modrinth:create:6.0.10+mc1.21.1")
-		"runtimeOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
-		"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.3+mc1.21.1") // bundled: simulated + offroad внутри
+		// Рантайм-зависимости для ручного тестирования интеграции с Create
+		// Aeronautics / Sable в runClient (только 1.21.1 - на других версиях
+		// этих модов нет). Create 6.x тащит Flywheel/Ponder внутри себя (jarJar).
+		// noClientMods (runData / gameTestServer) их выключает: на геймтест-сервере
+		// Sable в отсутствие игроков всё равно тикает свою физику и зависает
+		// навечно в нативном степе Rapier (SubLevelPhysicsSystem.tickPipelinePhysics
+		// -> Rapier3D.step, CPU 100% на Server thread, см. thread dump 2026-10-01).
+		if (!project.hasProperty("noClientMods")) {
+			"runtimeOnly"("maven.modrinth:create:6.0.10+mc1.21.1")
+			"runtimeOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
+			"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.3+mc1.21.1") // bundled: simulated + offroad внутри
+		}
+		// В NeoForge артефакт называется flywheel-neoforge-api
+		"compileOnly"("dev.engine-room.flywheel:flywheel-neoforge-api-$mcVer:${prop("deps.flywheel")}")
+		// Distant Horizons: compileOnly для официального API (см. DhRenderBridge).
+		// Класс моста грузится только при установленном DH.
+		"compileOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
+		if (!project.hasProperty("noClientMods")) {
+			"runtimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
+		}
 	}
-	// В NeoForge артефакт называется flywheel-neoforge-api
-	"compileOnly"("dev.engine-room.flywheel:flywheel-neoforge-api-$mcVer:${prop("deps.flywheel")}")
-	// Distant Horizons: compileOnly для официального API (см. DhRenderBridge).
-	// Класс моста грузится только при установленном DH.
-	"compileOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
 
 	"compileOnly"("maven.modrinth:u6dRKJwZ:${prop("deps.jei")}")
 	"runtimeOnly"("maven.modrinth:u6dRKJwZ:${prop("deps.jei")}")
+	// JEI 31.x (MC 26) braucht zur Laufzeit die Bibliothek MezzConfig (Modrinth 7tEfOcA7).
+	if (!is1211) {
+		"runtimeOnly"("maven.modrinth:7tEfOcA7:${prop("deps.mezz_config")}")
+	}
 
 	// Jade (WAILA fork): плагин com.hbm_m.compat.jade (см. комментарий в build.forge.gradle.kts).
 	// Классы плагина грузит только сканер @WailaPlugin самого Jade — без Jade в рантайме
 	// они никогда не загружаются, поэтому compileOnly-зависимость в прод безопасна.
-	"compileOnly"("maven.modrinth:jade:15.10.6+neoforge")
-	"runtimeOnly"("maven.modrinth:jade:15.10.6+neoforge")
+	if (is1211) {
+		"compileOnly"("maven.modrinth:jade:15.10.6+neoforge")
+		"runtimeOnly"("maven.modrinth:jade:15.10.6+neoforge")
+	} else {
+		"compileOnly"("maven.modrinth:jade:26.3.5+neoforge")
+	}
 
 	// Curios (опционально): API для компиляции, сам мод — в рантайм для тестов.
-	"compileOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api")
-	"runtimeOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1")
-	"compileOnly"("maven.modrinth:superb-warfare:izD7dnxq") // 0.8.9.2-hotfix (1.21.1 NeoForge)
-	if (!project.hasProperty("noClientMods")) {
-		"runtimeOnly"("maven.modrinth:superb-warfare:izD7dnxq")
-		"runtimeOnly"("thedarkcolour:kotlinforforge-neoforge:5.10.0")
+	if (is1211) {
+		"compileOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api")
+		"runtimeOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1")
+		"compileOnly"("maven.modrinth:superb-warfare:izD7dnxq") // 0.8.9.2-hotfix (1.21.1 NeoForge)
+		if (!project.hasProperty("noClientMods")) {
+			"runtimeOnly"("maven.modrinth:superb-warfare:izD7dnxq")
+			"runtimeOnly"("thedarkcolour:kotlinforforge-neoforge:5.10.0")
+		}
+		"runtimeOnly"("maven.modrinth:l6YH9Als:v5qtqRQi") // spark
+		"runtimeOnly"("maven.modrinth:1bokaNcj:JXvcT1hp") // xaeros minimap
+		"runtimeOnly"("maven.modrinth:NcUtCpym:fOv9QzLO") // xaeros world map
 	}
-	"runtimeOnly"("maven.modrinth:l6YH9Als:v5qtqRQi") // spark
-	"runtimeOnly"("maven.modrinth:1bokaNcj:JXvcT1hp") // xaeros minimap
-	"runtimeOnly"("maven.modrinth:NcUtCpym:fOv9QzLO") // xaeros world map
 }
 
 tasks.named("createMinecraftArtifacts") {
 	dependsOn(tasks.named("stonecutterGenerate"))
 }
 
+// Compat-Code für Mods ohne 26.x-Version (Create, Sable, Distant Horizons, Curios).
+// Die Fassaden (CreateCompat, SableCompat, DhCompat, CuriosCompat) bleiben drin und
+// verzweigen per //? if <26.1 nicht mehr in diese Klassen.
+val mc26CompatExcludes = listOf(
+	"com/hbm_m/client/compat/create/**",
+	"com/hbm_m/client/compat/dh/DhRenderBridge.java",
+	"com/hbm_m/compat/create/CreateDoorRegistrar.java",
+	"com/hbm_m/compat/create/HbmDoor*.java",
+	"com/hbm_m/compat/create/HbmMultiblockMovementChecks.java",
+	"com/hbm_m/compat/curios/CuriosAccess.java",
+	"com/hbm_m/compat/curios/CuriosForgeEvents.java",
+	"com/hbm_m/compat/curios/CuriosNeoForgeEvents.java",
+	"com/hbm_m/compat/curios/GasMaskCurio.java",
+	"com/hbm_m/mixin/compat/**",
+	"com/hbm_m/mixin/client/SuperGlueSelectionOutlineMixin.java",
+	// LightTexture gibt es in 26.x nicht mehr (Lightmap: LightmapRenderStateExtractor/Pipeline); Wärmebild-Gamma TODO.
+	"com/hbm_m/mixin/client/LightTextureMixin.java",
+	// Akimbo-Armhaltung/linke Hand: Ziele (PlayerModel#setupAnim, ItemInHandLayer#render) sind in 26.x
+	// Render-State-basiert. TODO(26.x): auf PlayerModel#setupAnim(AvatarRenderState)/ItemInHandLayer#submit umstellen.
+	"com/hbm_m/mixin/client/MixinPlayerModel.java",
+	"com/hbm_m/mixin/client/MixinItemInHandLayer.java",
+	// Ziele gibt es in 26.x nicht mehr (Dimensions-Effekte, ItemInHandRenderer, PlayerRenderer, VertexBuffer, ChunkSerializer).
+	"com/hbm_m/mixin/client/DimensionSpecialEffectsImpactMixin.java",
+	"com/hbm_m/mixin/client/LevelRendererImpactMixin.java",
+	"com/hbm_m/mixin/client/MixinItemInHandRenderer.java",
+	"com/hbm_m/mixin/client/MixinPlayerRendererHide.java",
+	"com/hbm_m/mixin/client/VertexBufferMixin.java",
+	"com/hbm_m/mixin/ChunkMapSaveMixin.java",
+	// BlockEntityRenderDispatcher#render(BE, pt, PoseStack, MultiBufferSource) gibt es in 26.x nicht mehr
+	// (tryExtractRenderState + submit(state, PoseStack, SubmitNodeCollector, CameraRenderState)).
+	// TODO(26.x): Nucleus-Dispatcher-Bypass auf submit/tryExtractRenderState portieren.
+	"com/hbm_m/mixin/client/MixinBlockEntityRenderDispatcher.java",
+	// ChunkMap#getChunks entfernt; ImpactWorldHandler nutzt in 26.x direkt das public Feld visibleChunkMap.
+	"com/hbm_m/mixin/ChunkMapAccessor.java",
+	// Himmels-/Wolkenfarben (getSkyDarken/getStarBrightness/getSkyColor/getCloudColor) laufen in 26.x ueber
+	// Environment-Attribute statt ClientLevel. TODO(26.x): Impact-Himmelsverdunkelung darauf portieren.
+	"com/hbm_m/mixin/client/ClientLevelImpactMixin.java",
+	// Ziele sind in 26.x nur noch Legacy-Platzhalter (platform/legacy ItemRenderer/ShaderInstance), nicht die
+	// echten Vanilla-Klassen. TODO(26.x): Template-Vorschau bzw. Shader-Zugriff auf die neue Render-API portieren.
+	"com/hbm_m/mixin/client/MixinItemRendererTemplatePreview.java",
+	"com/hbm_m/mixin/client/ShaderInstanceAccessor.java",
+	// Zielt auf BlockState#onRemove (gibt es in 26.x nicht); der Contraption-Schutz ist ohne Create/Sable
+	// ohnehin unnötig. TODO(26.x): clearAllBlockEntities-Snapshot (CME-Schutz) separat nachziehen.
+	"com/hbm_m/mixin/LevelChunkSilentRemovalMixin.java",
+	"com/hbm_m/mixin/ImpactConfiguredFeatureMixin.java",
+	// Wärmebild-Vollshader: alte PostChain/RenderTarget-API; Platzhalter platform/legacy/client/HbmThermalHandler.
+	"com/hbm_m/powerarmor/overlay/HbmThermalHandler.java",
+	// Modellsystem „nur NMesh" (26.x): die alten IGeometryLoader/BakedModel-Klassen entfallen,
+	// alle hbm_m-Loader-IDs laufen über platform/legacy/client/model/NMeshModelLoader26.
+	// Nur die Loader selbst; der DAE-Parser (client/loader/dae) ist weitgehend reines Java und wird von den
+	// Tür-Renderern direkt genutzt.
+	"com/hbm_m/client/loader/*.java",
+	// Ausnahme: ConnectedDeco-/Reeds-/Tilted-/BoxDuctBakedModel bleiben drin; sie laufen über die
+	// BakedModelWrapper/ModelData-Brücken und LegacyModelMap als DynamicBlockStateModel.
+	"com/hbm_m/client/model/AbstractMultipartBakedModel.java",
+	"com/hbm_m/client/model/BatteryPackBakedModel.java",
+	"com/hbm_m/client/model/BoxCableBakedModel.java",
+	"com/hbm_m/client/model/ConfiguredMultipartBakedModel.java",
+	"com/hbm_m/client/model/DaeBakedModel.java",
+	"com/hbm_m/client/model/DoorBakedModel.java",
+	"com/hbm_m/client/model/MissileBakedModel.java",
+	"com/hbm_m/client/model/SoyuzRocketBakedModel.java",
+	"com/hbm_m/client/model/TemplateBakedModel.java",
+	"com/hbm_m/client/model/TestBakedModel.java",
+	"com/hbm_m/client/model/MeteorSwordGlintModel.java",
+	"com/hbm_m/client/render/weapon/WeaponMultipartBakedModel.java",
+	"com/hbm_m/item/hazmat/render/HazmatArmorModelLoader.java",
+	"com/hbm_m/powerarmor/render/*ArmorModelLoader.java",
+	"com/hbm_m/powerarmor/render/*BakedModel.java",
+	"com/hbm_m/item/hazmat/render/*BakedModel.java",
+	"com/hbm_m/client/compat/itemtransformhelper/**",
+	// Jade für 26.x hat eine neue Plugin-API (FluidView/registerFluidStorage/usePickedResult) -> später portieren.
+	"com/hbm_m/compat/jade/**",
+	// Roh-OpenGL-Pässe auf entfernten APIs (VertexBuffer, EntityRenderDispatcher#render) -> platform/legacy RawGlStubs26.
+	"com/hbm_m/client/render/shader/RawThermalVision.java",
+	"com/hbm_m/client/render/shader/HeadlampMobLayer.java",
+	"com/hbm_m/client/render/shader/NukeCloudMask.java",
+	// SuperbWarfare (BRDM-2) gibt es für 26.x nicht -> platform/legacy/SbwStubs26, SbwCompat#isLoaded() ist dort false.
+	// BrdmRainRoof, Brdm2Skin und SbwCompat kommen ohne SBW-Klassen aus und bleiben drin.
+	"com/hbm_m/client/compat/sbw/Brdm2*.java",
+	"com/hbm_m/client/compat/sbw/SbwClientRegistrar.java",
+	"com/hbm_m/compat/sbw/Brdm2Entity.java",
+	"com/hbm_m/compat/sbw/BrdmFuelRegistry.java",
+	"com/hbm_m/compat/sbw/SbwBulletCompat.java",
+	"com/hbm_m/compat/sbw/SbwEntityRegistrar.java",
+	"com/hbm_m/mixin/client/MixinSbwVehicleHudOverlay.java",
+	// Nur für die BRDM-2: Kabinenklang (SoundEngine#play/tickNonPaused sind in 26.x anders) und Todesbildschirm-Titel.
+	"com/hbm_m/client/sound/VehicleCabinSoundEngine.java",
+	"com/hbm_m/mixin/client/ChannelAccessor.java",
+	"com/hbm_m/mixin/client/ChannelDestroyMixin.java",
+	"com/hbm_m/mixin/client/SoundEngineMixin.java",
+	"com/hbm_m/mixin/client/DeathScreenMixin.java",
+	"com/hbm_m/mixin/client/ScreenTitleAccessor.java",
+	// F9-Diagnose: RenderTarget#_blitToScreen und Window#updateDisplay gibt es in 26.x nicht. Die Aufnahme endet dort
+	// beim nächsten NucleusFrameCapture#onFrameStart.
+	"com/hbm_m/mixin/client/RenderTargetBlitCaptureMixin.java",
+	"com/hbm_m/mixin/client/WindowSwapCaptureMixin.java",
+)
+val isMc26 = stonecutter.eval(stonecutter.current.version, ">=26.1")
+
 sourceSets {
 	main {
 		java {
 			exclude("com/hbm_m/datagen/**")
+			if (isMc26) mc26CompatExcludes.forEach { exclude(it) }
+			// Ersatz für die in NeoForge 26.x entfernten Handler-APIs (items/fluids.capability/energy).
+			else exclude("com/hbm_m/platform/legacy/**")
+		}
+		// 26.x-Item-Definitionen (assets/hbm_m/items), erzeugt von scripts/gen-mc26-item-definitions.ps1.
+		if (isMc26) resources.srcDir(rootProject.file("src/mc26/resources"))
+	}
+}
+
+// Ausgeschlossene Mixins auch aus der Mixin-Config entfernen (sonst "mixin class not found").
+// Dazu die 26.x-Brücken-Mixins (mixins.hbm_m.mc26.json) als zweite [[mixins]]-Config anmelden.
+if (!isMc26) tasks.named<ProcessResources>("processResources") {
+	exclude("mixins.hbm_m.mc26.json", "aw/*.interfaces.json")
+}
+if (isMc26) tasks.named<ProcessResources>("processResources") {
+	// 26.x: keine Block-Carver mehr; Krater/Ölblasen laufen als Feature (src/mc26/resources: worldgen/feature,
+	// placed_feature, neoforge/biome_modifier/add_ntm_terrain.json). Die alten Carver-Daten hätten unbekannte Typen.
+	// Die übrigen Worldgen-Daten im 26er-Format erzeugt scripts/GenMc26WorldgenData.java nach src/mc26/resources;
+	// die alten Formate (configured_feature, forge/biome_modifier) entfallen, placed_feature/biome/processor_list nur aus mc26.
+	exclude("data/hbm_m/worldgen/configured_carver/**", "data/hbm_m/worldgen/configured_feature/**", "data/hbm_m/forge/biome_modifier/**")
+	val mc26Resources = rootProject.file("src/mc26/resources").toPath()
+	filesMatching(listOf("data/hbm_m/worldgen/placed_feature/**", "data/hbm_m/worldgen/biome/**", "data/hbm_m/worldgen/processor_list/**")) {
+		if (!file.toPath().startsWith(mc26Resources)) exclude()
+	}
+	// FletchingTable baut mixins.hbm_m.json aus der KSP-Liste aller @Mixin-Klassen neu auf. KSP sieht die
+	// sourceSets-Excludes nicht -> ausgeschlossene Mixins landen wieder in der Config ("mixin ... was not found").
+	// Darum nach dem Kopieren alle Einträge entfernen, deren Quelle in mc26CompatExcludes steht.
+	val excludedMixinPatterns = mc26CompatExcludes
+		.filter { it.startsWith("com/hbm_m/") && "mixin/" in it }
+		.map { pattern ->
+			Regex(pattern.split("**").joinToString(".*") { part ->
+				part.split("*").joinToString("[^/]*") { Regex.escape(it) }
+			} + if (pattern.endsWith(".java")) "" else ".*")
+		}
+	doLast {
+		val toml = File(destinationDir, "META-INF/neoforge.mods.toml")
+		if (toml.exists() && !toml.readText().contains("mixins.hbm_m.mc26.json")) {
+			toml.appendText("\n[[mixins]]\nconfig = \"mixins.hbm_m.mc26.json\"\n")
+		}
+
+		// 26.x: minecraft:chain heisst jetzt minecraft:iron_chain (sonst laedt z. B. hbm_m:non_occluding nicht).
+		File(destinationDir, "data").walkTopDown()
+			.filter { it.isFile && it.extension == "json" && it.invariantSeparatorsPath.contains("/tags/") }
+			.forEach { tag ->
+				val text = tag.readText()
+				if (text.contains("\"minecraft:chain\"")) tag.writeText(text.replace("\"minecraft:chain\"", "\"minecraft:iron_chain\""))
+			}
+
+		val mixinConfig = File(destinationDir, "mixins.hbm_m.json")
+		if (mixinConfig.exists()) {
+			@Suppress("UNCHECKED_CAST")
+			val json = groovy.json.JsonSlurper().parse(mixinConfig) as MutableMap<String, Any?>
+			val pkg = json["package"] as? String ?: "com.hbm_m.mixin"
+			fun isExcluded(entry: String): Boolean {
+				// Voll qualifizierte Einträge (z. B. com.hbm_m.platform.legacy.mixin.*) hängt FletchingTable aus
+				// fremden Paketen an; Mixin würde sie relativ zu "package" auflösen -> immer falsch. Die Legacy-Mixins
+				// sind bereits in mixins.hbm_m.mc26.json (eigenes package) registriert.
+				if (entry.startsWith("com.")) return true
+				val fqcn = "$pkg.$entry"
+				val path = fqcn.replace('.', '/') + ".java"
+				return excludedMixinPatterns.any { it.matches(path) }
+			}
+			val removed = sortedSetOf<String>()
+			for (key in listOf("mixins", "client", "server")) {
+				val list = json[key] as? List<*> ?: continue
+				val kept = list.filterIsInstance<String>().filterNot { isExcluded(it).also { ex -> if (ex) removed += it } }.distinct()
+				json[key] = kept
+			}
+			if (removed.isNotEmpty()) {
+				mixinConfig.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
+				logger.lifecycle("[mc26] ${removed.size} ausgeschlossene Mixins aus mixins.hbm_m.json entfernt: ${removed.joinToString()}")
+			}
+		}
+	}
+	filesMatching("mixins.hbm_m.json") {
+		filter { line ->
+			if (line.contains("\"compat.create.") || line.contains("\"compat.sable.")
+				|| line.contains("\"client.SuperGlueSelectionOutlineMixin\"")
+				|| line.contains("\"client.LightTextureMixin\"")
+				|| line.contains("\"client.MixinPlayerModel\"") || line.contains("\"client.MixinItemInHandLayer\"")
+				|| line.contains("\"client.DimensionSpecialEffectsImpactMixin\"") || line.contains("\"client.LevelRendererImpactMixin\"")
+				|| line.contains("\"client.MixinItemInHandRenderer\"") || line.contains("\"client.MixinPlayerRendererHide\"")
+				|| line.contains("\"client.VertexBufferMixin\"") || line.contains("\"ChunkMapSaveMixin\"")
+				|| line.contains("\"LevelChunkSilentRemovalMixin\"") || line.contains("\"ImpactConfiguredFeatureMixin\"")) "" else line
 		}
 	}
 }
@@ -204,7 +409,10 @@ tasks.named<Jar>("jar") {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-	options.compilerArgs.addAll(listOf("-Xmaxerrs", "10000"))
+	// Keep this low: javac's diagnostics are sent back to the Gradle daemon as one
+	// message. With 10k+ errors (26.x port) that message OOMs the daemon and the
+	// build hangs forever in compileJava instead of failing.
+	options.compilerArgs.addAll(listOf("-Xmaxerrs", "500"))
 	options.encoding = "UTF-8"
 	// The forked compiler worker defaults to -Xmx512m, which the mixin annotation
 	// processor can exhaust on large merges (javac OOM "Java heap space").

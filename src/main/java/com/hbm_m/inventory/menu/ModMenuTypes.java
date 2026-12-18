@@ -298,6 +298,9 @@ public class ModMenuTypes {
     public static final RegistrySupplier<MenuType<MachineArcWelderMenu>> ARC_WELDER_MENU =
             MENUS.register("arc_welder_menu", () -> MenuRegistry.ofExtended(MachineArcWelderMenu::new));
 
+    public static final RegistrySupplier<MenuType<MachinePunchLaserMenu>> PUNCH_LASER_MENU =
+            MENUS.register("punch_laser_menu", () -> MenuRegistry.ofExtended(MachinePunchLaserMenu::new));
+
     public static final RegistrySupplier<MenuType<MachineSolderingStationMenu>> SOLDERING_STATION_MENU =
             MENUS.register("soldering_station_menu", () -> MenuRegistry.ofExtended(MachineSolderingStationMenu::new));
 
@@ -454,11 +457,18 @@ public class ModMenuTypes {
     public static final RegistrySupplier<MenuType<LaunchPadLargeMenu>> LAUNCH_PAD_LARGE_MENU =
             MENUS.register("launch_pad_large_menu", () -> MenuRegistry.ofExtended(LaunchPadLargeMenu::new));
 
+    /** Tank und Munition aller Fahrzeuge. */
+    public static final RegistrySupplier<MenuType<VehicleMenu>> VEHICLE_MENU =
+            MENUS.register("vehicle_menu", () -> MenuRegistry.ofExtended(VehicleMenu::new));
+
     public static final RegistrySupplier<MenuType<LaunchPadRustedMenu>> LAUNCH_PAD_RUSTED_MENU =
             MENUS.register("launch_pad_rusted_menu", () -> MenuRegistry.ofExtended(LaunchPadRustedMenu::new));
 
     public static final RegistrySupplier<MenuType<NukeFatManMenu>> NUKE_FAT_MAN_MENU =
             MENUS.register("nuke_fat_man_menu", () -> MenuRegistry.ofExtended(NukeFatManMenu::new));
+
+    public static final RegistrySupplier<MenuType<NukeThinManMenu>> NUKE_THIN_MAN_MENU =
+            MENUS.register("nuke_thin_man_menu", () -> MenuRegistry.ofExtended(NukeThinManMenu::new));
 
     public static final RegistrySupplier<MenuType<NukePrototypeMenu>> NUKE_PROTOTYPE_MENU =
             MENUS.register("nuke_prototype_menu", () -> MenuRegistry.ofExtended(NukePrototypeMenu::new));

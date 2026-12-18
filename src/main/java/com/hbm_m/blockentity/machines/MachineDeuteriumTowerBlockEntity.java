@@ -47,7 +47,7 @@ public class MachineDeuteriumTowerBlockEntity extends BaseMachineBlockEntity imp
     };
 
     public MachineDeuteriumTowerBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.DEUTERIUM_TOWER_BE.get(), pos, state, 0, 100_000L, 10_000L);
+        super(ModBlockEntities.DEUTERIUM_TOWER_BE.get(), pos, state, 0, 100_000L, 100_000L); // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
     }
 
     //? if forge {

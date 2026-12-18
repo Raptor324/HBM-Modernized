@@ -758,6 +758,7 @@ public class MachineTurbofanBlockEntity extends MachinePollutingBlockEntity
     @Override
     protected void readNbtData(CompoundTag tag, HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
+        migrateOldSlotLayout();
         tank.readFromNBT(tag, "fuel");
         blood.readFromNBT(tag, "blood");
         showBlood = tag.getBoolean("showBlood");
@@ -765,6 +766,24 @@ public class MachineTurbofanBlockEntity extends MachinePollutingBlockEntity
         wasOn = tag.getBoolean("wasOn");
         output = Math.max(tag.getInt("output"), 0);
         consumption = Math.max(tag.getInt("consumption"), 0);
+    }
+
+    /**
+     * Welten von vor dem Merge haben die Original-Reihenfolge (2 Aufwertung, 3 Batterie, 4 Fluidkennung).
+     * Erkannt wird das an Gegenstaenden, die in der heutigen Reihenfolge nie in diesem Fach liegen duerfen.
+     */
+    private void migrateOldSlotLayout() {
+        var inv = getInventory();
+        if (inv.getSlots() < INVENTORY_SIZE) return;
+        ItemStack s2 = inv.getStackInSlot(2);
+        ItemStack s3 = inv.getStackInSlot(3);
+        ItemStack s4 = inv.getStackInSlot(4);
+        boolean old = s2.getItem() instanceof ItemMachineUpgrade || s2.is(ModItems.FLAME_PONY.get())
+                || s4.getItem() instanceof IItemFluidIdentifier || isEnergyReceiverItem(s3);
+        if (!old) return;
+        inv.setStackInSlot(SLOT_UPGRADE, s2);
+        inv.setStackInSlot(SLOT_BATTERY, s3);
+        inv.setStackInSlot(SLOT_FLUID_IDENTIFIER, s4);
     }
 
     // ── Upgrades ─────────────────────────────────────────────────────────────

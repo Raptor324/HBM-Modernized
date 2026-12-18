@@ -187,15 +187,13 @@ public final class HeldCrate {
     }
 
     private static void writeBlockEntityTag(ItemStack stack, CompoundTag tag) {
-        if (tag.isEmpty()) {
-            clearBlockEntityTag(stack);
-        } else {
-            //? if < 1.21.1 {
-            stack.addTagElement("BlockEntityTag", tag);
-            //?} else {
-            /*com.hbm_m.platform.BlockEntityItemData.writeBack(stack, tag);
-            *///?}
-        }
+        //? if < 1.21.1 {
+        if (tag.isEmpty()) stack.removeTagKey("BlockEntityTag");
+        else stack.addTagElement("BlockEntityTag", tag);
+        //?} else {
+        /*if (tag.isEmpty()) stack.remove(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        else com.hbm_m.platform.BlockEntityItemData.writeBack(stack, tag); // behaelt die Pflicht-"id" (Issue #220)
+        *///?}
     }
 
     private static void clearBlockEntityTag(ItemStack stack) {

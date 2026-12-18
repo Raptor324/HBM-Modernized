@@ -27,7 +27,7 @@ public class ArmorModel extends ArmorItem {
     private ResourceLocation[] gogglesBlurs;
 
     public ArmorModel(ModArmorMaterials material, Type type, Properties properties) {
-        super(ModArmorMaterialsAccess.holder(material), type, properties);
+        super(ModArmorMaterialsAccess.holder(material), type, ModArmorMaterialsAccess.withDurability(properties, material, type));
     }
 
     //? if forge {

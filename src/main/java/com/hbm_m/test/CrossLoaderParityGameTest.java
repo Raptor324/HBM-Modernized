@@ -295,15 +295,9 @@ public final class CrossLoaderParityGameTest {
         check(tag != null, "precondition: tag present");
         // Mutate the returned tag directly (NOT via editItemTag).
         tag.putLong("energy", 999L);
-        //? if < 1.21.1 {
-        // 1.20.1: live reference — the mutation persists.
-        check(StackNbt.getLong(stack, "energy") == 999L,
-                "1.20.1: getItemTag returns live reference, mutation must persist");
-        //?} else {
-    /*// 1.21.1: copy — the mutation does NOT persist. The value stayed 100.
+        // StackNbt.copy returns a copy on every version - the mutation does NOT persist (use StackNbt.edit).
         check(StackNbt.getLong(stack, "energy") == 100L,
-                "1.21.1: getItemTag returns copy, direct mutation must NOT persist (use editItemTag)");
-        *///?}
+                "StackNbt.copy returns copy, direct mutation must NOT persist (use StackNbt.edit)");
         helper.succeed();
     }
 

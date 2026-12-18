@@ -33,6 +33,25 @@ public final class DoorPartClipper {
     private static final float[] dist = new float[CAPACITY];
     private static final int[] PACKED_SCRATCH = new int[4 * VERTEX_SIZE];
 
+    //? if >=26.1 {
+    /*// 26.x: BakedQuad ist final -> der Scratch-Quad baut pro Aufruf einen echten Quad aus PACKED_SCRATCH.
+    private static final class MutableScratchQuad {
+        private BakedQuad src;
+
+        MutableScratchQuad(int[] vertices) {
+        }
+
+        BakedQuad prepare(BakedQuad src) {
+            if (src != null) this.src = src;
+            return quad();
+        }
+
+        BakedQuad quad() {
+            return new BakedQuad(PACKED_SCRATCH.clone(), this.src.getTintIndex(), this.src.getDirection(),
+                    this.src.getSprite(), this.src.isShade());
+        }
+    }
+    *///?} else {
     private static final class MutableScratchQuad extends BakedQuad {
         private net.minecraft.core.Direction dir = net.minecraft.core.Direction.UP;
         private net.minecraft.client.renderer.texture.TextureAtlasSprite spr = null;
@@ -58,6 +77,7 @@ public final class DoorPartClipper {
         @Override public int getTintIndex() { return this.tint; }
         @Override public boolean isShade() { return this.shadeFlag; }
     }
+    //?}
 
     private static final MutableScratchQuad SCRATCH_QUAD = new MutableScratchQuad(PACKED_SCRATCH);
 

@@ -80,6 +80,20 @@ public class NBTStructure {
     private static final Map<String, String> substitutions = new HashMap<>();
     static {
         substitutions.put("hbm:tile.ore_coal_oil", "minecraft:coal_ore");
+        // Alte Vanilla-Namen in den umgesetzten Dateien (das Bett heisst seit 1.13 nach seiner Farbe)
+        substitutions.put("minecraft:bed", "minecraft:red_bed");
+        //? if >= 1.21.1 {
+        /*substitutions.put("minecraft:grass", "minecraft:short_grass");
+        *///?}
+        // 26.x: die Kette heisst seit den Kupferketten iron_chain (Vorlagen tragen DataVersion 1.20.1, kein Datafixer)
+        //? if >= 26.1 {
+        /*substitutions.put("minecraft:chain", "minecraft:iron_chain");
+        *///?}
+    }
+
+    /** Neuer Blockname fuer einen alten Namen aus einer Strukturdatei (sonst unveraendert). */
+    public static String substitute(String blockName) {
+        return substitutions.getOrDefault(blockName, blockName);
     }
 
     private String name;

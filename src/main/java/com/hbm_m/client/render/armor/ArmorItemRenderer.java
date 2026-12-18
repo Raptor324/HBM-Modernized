@@ -52,7 +52,7 @@ public class ArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
                              MultiBufferSource buffer, int packedLight, int packedOverlay) {
         if (stack.isEmpty() || !(stack.getItem() instanceof ArmorItem armorItem)) return;
 
-        ArmorRenderSpec spec = ArmorRenderRegistry.getSpec(armorItem);
+        ArmorRenderSpec spec = ArmorRenderRegistry.getSpec(stack);
         if (spec == null) return;
 
         EquipmentSlot slot = armorItem.getEquipmentSlot();
@@ -60,7 +60,7 @@ public class ArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (bindings.isEmpty()) return;
 
         ArmorObjModel model = ArmorObjModel.get(spec.modelLocation);
-        ItemLayout layout = LAYOUT_CACHE.computeIfAbsent(armorItem, k -> computeLayout(model, bindings, stack, slot));
+        ItemLayout layout = LAYOUT_CACHE.computeIfAbsent(stack.getItem(), k -> computeLayout(model, bindings, stack, slot));
 
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);

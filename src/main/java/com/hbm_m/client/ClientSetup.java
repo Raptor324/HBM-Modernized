@@ -18,14 +18,17 @@ import dev.architectury.registry.menu.MenuRegistry;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.entity.doors.DoorDeclRegistry;
 import com.hbm_m.blockentity.ModBlockEntities;
+//? if <26.1 {
 import com.hbm_m.client.loader.BoxCableModelLoader;
 import com.hbm_m.client.loader.DoorModelLoader;
 import com.hbm_m.client.loader.DaeModelLoader;
 import com.hbm_m.client.loader.MachinePartsModelLoader;
-import com.hbm_m.client.model.ConfiguredMultipartBakedModel;
-import com.hbm_m.client.render.machine.MachineRenderRegistry;
 import com.hbm_m.client.loader.MissileModelLoader;
 import com.hbm_m.client.loader.TemplateModelLoader;
+import net.minecraft.client.GraphicsStatus;
+//?}
+import com.hbm_m.client.model.ConfiguredMultipartBakedModel;
+import com.hbm_m.client.render.machine.MachineRenderRegistry;
 // import com.hbm_m.client.loader.TestModelLoader;
 import com.hbm_m.client.model.ConnectedDecoBlockBakedModel;
 import com.hbm_m.client.overlay.OverlayGeiger;
@@ -191,7 +194,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
-import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.RenderType;
@@ -263,14 +265,20 @@ public class ClientSetup {
         // ColorHandlerRegistry сразу тянет Minecraft.getItemColors() → NPE, на dedicated
         // server клиентские классы вообще отсутствуют → NoClassDefFoundError. На реальном
         // клиенте оба вызова валидны — поэтому честный try/catch, а не проверка Env.
-        try {
-            ClientParticleHandler.init();
-            registerColors();
-            registerEntityRenderersCommon();
-        } catch (NullPointerException | NoClassDefFoundError e) {
-            MainRegistry.LOGGER.info("Skipping early client content: no client environment (datagen/dedicated server).");
-        }
+        // Jeder Schritt einzeln: scheitert einer (z.B. Farben), duerfen die Entity-Renderer nicht ausfallen -
+        // sonst NPE "renderer is null" beim ersten Rendern einer Mod-Entity.
+        runEarlyClientStep("particles", ClientParticleHandler::init);
+        runEarlyClientStep("colors", ClientSetup::registerColors);
+        runEarlyClientStep("entity renderers", ClientSetup::registerEntityRenderersCommon);
         MainRegistry.LOGGER.info("Registered early client content (particles, colors, entity renderers).");
+    }
+
+    private static void runEarlyClientStep(String name, Runnable step) {
+        try {
+            step.run();
+        } catch (NullPointerException | NoClassDefFoundError e) {
+            MainRegistry.LOGGER.warn("Skipping early client content '{}' (datagen/dedicated server?)", name, e);
+        }
     }
 
     /**
@@ -288,10 +296,12 @@ public class ClientSetup {
         // ВАЖНО: сам класс DhRenderBridge наследует DH-класс — его НЕЛЬЗЯ грузить
         // без DH (упадёт ClassNotFound ещё до проверки внутри tryRegister),
         // поэтому guard строго ДО первого упоминания класса.
+        //? if <26.1 {
         if (com.hbm_m.compat.dh.DhCompat.isModPresent()
                 && com.hbm_m.config.ModClothConfig.get().enableDhRenderBridge) {
             com.hbm_m.client.compat.dh.DhRenderBridge.tryRegister();
         }
+        //?}
         ClientModEvents.init();
         // NT particle engine: Architectury quit/tick вместо loader-обработчиков.
         com.hbm_m.client.particle.EngineHandler.init();
@@ -422,7 +432,15 @@ public class ClientSetup {
         registerFluidClientExtensions(event);
     }
 
-    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+    *///?}
+
+    //? if >=26.1 {
+    /*// [26.x] Texturen und Tönung stehen im FluidModel (platform/legacy/client/render/LegacyFluidModels).
+    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {}
+    *///?}
+
+    //? if neoforge && <26.1 {
+    /*private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
             if (key != null && key.getNamespace().equals(MainRegistry.MOD_ID)) {
@@ -467,6 +485,8 @@ public class ClientSetup {
                     return 1;
                 })
         );
+        // Original ClientCommandHandler: /ntmclient, /dumpthreadsandcrashgame
+        com.hbm_m.commands.HbmClientCommandsNT.register(event.getDispatcher());
     }
 
     // RegisterClientCommandsEvent is a GAME-bus event on Forge 1.20.1; the
@@ -475,8 +495,23 @@ public class ClientSetup {
 
     @SuppressWarnings("removal")
     private static void registerRenderLayers() {
+        // 26.x: der Chunk-Layer folgt aus dem Textur-Material, ItemBlockRenderTypes gibt es nicht mehr.
+        //? if <26.1 {
         net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                 ModBlocks.TRANSITION_SEAL.get(), RenderType.cutout());
+        // Original: BlockGasClorine.getRenderBlockPass() == 1 - Chlorgas ist der einzige Gasblock,
+        // der ueberhaupt gerendert wird, und zwar durchscheinend.
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                ModBlocks.CHLORINE_GAS.get(), RenderType.translucent());
+        // Welt-Fluessigkeiten: BlockFluidBase.getRenderBlockPass() == 1 (durchscheinend), ausser den
+        // Bloecken, die im Original auf Pass 0 ueberschreiben (Schrabidiumsaeure, beide Laven).
+        for (var e : new com.hbm_m.inventory.fluid.WorldFluids.Entry[] {
+                com.hbm_m.inventory.fluid.WorldFluids.MUD, com.hbm_m.inventory.fluid.WorldFluids.ACID,
+                com.hbm_m.inventory.fluid.WorldFluids.TOXIC, com.hbm_m.inventory.fluid.WorldFluids.SULFURIC_ACID }) {
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(e.getSource(), RenderType.translucent());
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(e.getFlowing(), RenderType.translucent());
+        }
+        //?}
     }
 
     private static void registerRadAbsorberItemProperties() {
@@ -553,6 +588,7 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.WATZ_POWERPLANT_MENU.get(), com.hbm_m.inventory.gui.GUIMachineWatzPowerplant::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.PWR_CONTROLLER_MENU.get(), com.hbm_m.inventory.gui.GUIMachinePWRController::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.ARC_WELDER_MENU.get(), GUIMachineArcWelder::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.PUNCH_LASER_MENU.get(), com.hbm_m.inventory.gui.GUIMachinePunchLaser::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.SOLDERING_STATION_MENU.get(), GUIMachineSolderingStation::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.MIXER_MENU.get(), GUIMachineMixer::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.DERRICK_MENU.get(), GUIMachineDerrick::new);
@@ -662,7 +698,9 @@ public class ClientSetup {
         MenuRegistry.registerScreenFactory(ModMenuTypes.REFINERY_MENU.get(), GUIMachineRefinery::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCH_PAD_LARGE_MENU.get(), GUILaunchPadLarge::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LAUNCH_PAD_RUSTED_MENU.get(), GUILaunchPadRusted::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.VEHICLE_MENU.get(), com.hbm_m.inventory.gui.GUIVehicle::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_FAT_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeFatMan::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_THIN_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeThinMan::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_PROTOTYPE_MENU.get(), com.hbm_m.inventory.gui.GUINukePrototype::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.LARGE_NUKE_MENU.get(), com.hbm_m.inventory.gui.GUINukeLarge::new);
         MenuRegistry.registerScreenFactory(ModMenuTypes.NUKE_FLEIJA_MENU.get(), com.hbm_m.inventory.gui.GUINukeFleija::new);
@@ -826,6 +864,7 @@ public class ClientSetup {
 
         // Metallurgy & Chemistry
         MachineWorkbenchRenderer.register();
+        com.hbm_m.client.render.implementations.MachinePunchLaserRenderer.register();
         MachineFurnaceRenderer.register();
         MachinePressGroupRenderer.register();
         MachineFactoryRenderer.register();
@@ -1012,9 +1051,21 @@ public class ClientSetup {
         }
     }
 
+    //? if <26.1 {
+    // 26.x: Blätter-Layer (cutout/solid) folgt aus Material und Grafik-Preset; kein Wrapper nötig.
     @SubscribeEvent
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {
         java.util.Map modelRegistry = event.getModels();
+        if (ModClothConfig.get().renderRebarSimple) {
+            ResourceLocation simpleId = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/rebar_simple");
+            //? if < 1.21.1 {
+            Object simpleKey = simpleId;
+            //?} else {
+            /*Object simpleKey = LoaderHooks.createModelLocation(simpleId, "standalone");
+            *///?}
+            Object simple = modelRegistry.get(simpleKey);
+            if (simple != null) modelRegistry.put(LoaderHooks.createModelLocation(ModBlocks.REBAR.getId(), ""), simple);
+        }
         Object leavesLocation = LoaderHooks.createModelLocation(ModBlocks.WASTE_LEAVES.getId(), "");
         BakedModel originalModel = (BakedModel) modelRegistry.get(leavesLocation);
         
@@ -1030,6 +1081,7 @@ public class ClientSetup {
             }
         }
     }
+    //?}
 
     //? if forge {
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1096,7 +1148,7 @@ public class ClientSetup {
         // 1:1 ItemRendererMeteorSword: eingefaerbter Glanz der Meteoritenschwerter
         com.hbm_m.client.model.MeteorSwordGlintModel.wrapAll(typedModels);
         com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.installDisplayTransformGuards(typedModels);
-        //?} elif neoforge {
+        //?} elif neoforge && <26.1 {
         /*@SuppressWarnings("unchecked")
         Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> typedModels =
                 (Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel>) models;
@@ -1249,8 +1301,12 @@ public class ClientSetup {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onModelBakeBindMachineModels(ModelEvent.ModifyBakingResult event) {
+        // 26.x: Maschinen-/Waffenmodelle liefert NMeshPartRegistry lazy; die gebackene Map enthält sie nicht.
+        // TODO(26.x): Maschinen-Spezifikationen (Item-Teile, Render-Typen) an die NMesh-Modelle binden.
+        //? if <26.1 {
         MachineRenderRegistry.bindBakedModels(event.getModels());
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.bindBakedModels(event.getModels());
+        //?}
     }
 
     private static void wrapConnectedDecoCtTerrainModels(java.util.Map models) {
@@ -1264,6 +1320,31 @@ public class ClientSetup {
                 new CtEntry(ModBlocks.DECO_ALUMINUM, "deco_aluminum"),
                 new CtEntry(ModBlocks.DECO_BERYLLIUM, "deco_beryllium"),
                 new CtEntry(ModBlocks.DECO_LEAD, "deco_lead"),
+                new CtEntry(ModBlocks.GLASS_BORON, "glass_boron"),
+                new CtEntry(ModBlocks.GLASS_LEAD, "glass_lead"),
+                new CtEntry(ModBlocks.GLASS_URANIUM, "glass_uranium"),
+                new CtEntry(ModBlocks.GLASS_TRINITITE, "glass_trinitite"),
+                new CtEntry(ModBlocks.GLASS_POLONIUM, "glass_polonium"),
+                new CtEntry(ModBlocks.GLASS_ASH, "glass_ash"),
+                new CtEntry(ModBlocks.GLASS_QUARTZ, "glass_quartz"),
+                new CtEntry(ModBlocks.GLASS_POLARIZED, "glass_polarized"),
+                new CtEntry(ModBlocks.REINFORCED_LAMINATE, "reinforced_laminate"),
+                new CtEntry(ModBlocks.PLATEMETAL_BASE, "platemetal_base"),
+                new CtEntry(ModBlocks.PLATEMETAL_BLACK, "platemetal_black"),
+                new CtEntry(ModBlocks.PLATEMETAL_WHITE, "platemetal_white"),
+                new CtEntry(ModBlocks.PLATEMETAL_RED, "platemetal_red"),
+                new CtEntry(ModBlocks.PLATEMETAL_GREEN, "platemetal_green"),
+                new CtEntry(ModBlocks.PLATEMETAL_LIGHT_GRAY, "platemetal_light_gray"),
+                new CtEntry(ModBlocks.PLATEMETAL_BLUE, "platemetal_blue"),
+                new CtEntry(ModBlocks.PLATEMETAL_PURPLE, "platemetal_purple"),
+                new CtEntry(ModBlocks.PLATEMETAL_CYAN, "platemetal_cyan"),
+                new CtEntry(ModBlocks.PLATEMETAL_PINK, "platemetal_pink"),
+                new CtEntry(ModBlocks.PLATEMETAL_LIME, "platemetal_lime"),
+                new CtEntry(ModBlocks.PLATEMETAL_YELLOW, "platemetal_yellow"),
+                new CtEntry(ModBlocks.PLATEMETAL_LIGHT_BLUE, "platemetal_light_blue"),
+                new CtEntry(ModBlocks.PLATEMETAL_MAGENTA, "platemetal_magenta"),
+                new CtEntry(ModBlocks.PLATEMETAL_ORANGE, "platemetal_orange"),
+                new CtEntry(ModBlocks.REINFORCED_GLASS, "reinforced_glass"),
                 // Коатированный красномедный провод (1.7.10 WireCoated implements IBlockCT) — соединяется только с собой
                 new CtEntry(ModBlocks.RED_WIRE_COATED, "red_wire_coated"),
         };
@@ -1283,6 +1364,8 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onModelRegisterAdditional(ModelEvent.RegisterAdditional event) {
+        // ClientConfig.RENDER_REBAR_SIMPLE: nur drei Staebe
+        LoaderHooks.registerAdditionalModel(event, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/rebar_simple"));
         // Weapon models (Milestone M1)
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.onModelRegisterAdditional(event);
 
@@ -1392,6 +1475,20 @@ public class ClientSetup {
         MainRegistry.LOGGER.debug("Registered door and missile variant models for loading");
     }
 
+    //? if >=26.1 {
+    /*// 26.x: Nucleus lädt Modelle nur noch über den NMesh-Pfad; alle hbm_m-Loader-IDs zeigen auf
+    // NMeshModelLoader26, die alten IGeometryLoader-Klassen sind auf 26.x nicht im Build.
+    @SubscribeEvent
+    public static void onModelRegister(net.neoforged.neoforge.client.event.ModelEvent.RegisterLoaders event) {
+        MainRegistry.LOGGER.info("DoorDeclRegistry initialized with {} doors", DoorDeclRegistry.getAll().size());
+        com.hbm_m.platform.legacy.client.model.NMeshModelLoader26.register(event);
+        event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "composite"),
+                net.neoforged.neoforge.client.model.CompositeUnbakedModel.Loader.INSTANCE);
+        event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "obj"),
+                net.neoforged.neoforge.client.model.obj.ObjLoader.INSTANCE);
+        MainRegistry.LOGGER.info("Registered NMesh model loaders (26.x)");
+    }
+    *///?} else {
     @SubscribeEvent
     public static void onModelRegister(ModelEvent.RegisterGeometryLoaders event) {
         MainRegistry.LOGGER.info("DoorDeclRegistry initialized with {} doors", DoorDeclRegistry.getAll().size());
@@ -1417,16 +1514,25 @@ public class ClientSetup {
         LoaderHooks.registerGeometryLoader(event, "weapon_obj_parts", weaponLoader);
         LoaderHooks.registerGeometryLoader(event, "weapon_parts_loader", weaponLoader);
 
-        //? if neoforge {
-        /*event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "composite"), net.neoforged.neoforge.client.model.CompositeModel.Loader.INSTANCE);
-        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "obj"), net.minecraftforge.client.model.obj.ObjLoader.INSTANCE);
-        *///?}
+        registerNeoBuiltinAliases(event);
         
         LoaderHooks.registerGeometryLoader(event, "soyuz_rocket_loader", new com.hbm_m.client.loader.SoyuzRocketModelLoader());
 
 
         MainRegistry.LOGGER.info("Registered geometry loaders successfully");
     }
+    //?}
+
+    // Ausgelagert, damit oben keine verschachtelten Stonecutter-Blöcke entstehen.
+    //? if neoforge && <26.1 {
+    /*private static void registerNeoBuiltinAliases(ModelEvent.RegisterGeometryLoaders event) {
+        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "composite"), net.neoforged.neoforge.client.model.CompositeModel.Loader.INSTANCE);
+        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "obj"), net.minecraftforge.client.model.obj.ObjLoader.INSTANCE);
+    }
+    *///?} else if <26.1 {
+    private static void registerNeoBuiltinAliases(ModelEvent.RegisterGeometryLoaders event) {
+    }
+    //?}
 
     // 1.21.1: тинт применяется как полный ARGB (альфа тоже умножается), а HBM-тинты хранятся
     // как RGB без альфы → 0x00RRGGBB делал иконку полностью прозрачной. Форсируем непрозрачную альфу.
@@ -1450,7 +1556,40 @@ public class ClientSetup {
      * FMLClientSetupEvent, а Architectury буферизует supplier'ы и резолвит их на событии лоадера,
      * поэтому здесь нельзя ни вызывать .get(), ни откладывать регистрацию до client setup.
      */
+    @SuppressWarnings("unchecked")
     private static void registerColors() {
+        // Original ItemCassette.getColorFromItemStack: Overlay in Trackfarbe
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> opaqueTint(com.hbm_m.item.machine.ItemCassette.getColor(stack, tintIndex)),
+                ModItems.CASSETTES.toArray(new RegistrySupplier[0]));
+        // Original ItemBookLore.getColorFromItemStack: Schicht 1 Einband, Schicht 2 Titel
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> opaqueTint(com.hbm_m.item.special.ItemBookLore.getColor(stack, tintIndex)), ModItems.BOOK_LORE);
+        // Original ItemKitCustom.getColorFromItemStack: Pass 1/2 aus dem NBT
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> opaqueTint(com.hbm_m.item.special.ItemKitCustom.getRenderColor(stack, tintIndex)), ModItems.KIT_CUSTOM);
+        // R6e: BlockNTMFlower/BlockTallPlant - Tabak und Hanf: im Inventar Grasfarbe (0.5, 1.0), in der Welt Laubfarbe
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> tintIndex == 0 ? opaqueTint(net.minecraft.world.level.GrassColor.get(0.5D, 1.0D)) : opaqueTint(0xFFFFFF),
+                ModBlocks.PLANT_FLOWER_TOBACCO, ModBlocks.PLANT_FLOWER_WEED, ModBlocks.PLANT_TALL_WEED);
+        ColorHandlerRegistry.registerBlockColors((state, level, pos, tintIndex) -> level != null && pos != null
+                ? net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, pos)
+                : net.minecraft.world.level.GrassColor.get(0.5D, 1.0D),
+                ModBlocks.PLANT_FLOWER_TOBACCO, ModBlocks.PLANT_FLOWER_WEED, ModBlocks.PLANT_TALL_WEED);
+        // 1:1 CraneRouter.colorMultiplier: Seite 0-5 rot, orange, gelb, gruen, blau, violett
+        ColorHandlerRegistry.registerItemColors((stack, tintIndex) -> opaqueTint(tintIndex >= 0 && tintIndex < 6
+                ? com.hbm_m.block.machines.MachineCraneRouterBlock.SIDE_COLORS[tintIndex] : 0xFFFFFF), ModBlocks.CRANE_ROUTER);
+        ColorHandlerRegistry.registerBlockColors((state, level, pos, tintIndex) -> tintIndex >= 0 && tintIndex < 6
+                ? com.hbm_m.block.machines.MachineCraneRouterBlock.SIDE_COLORS[tintIndex] : 0xFFFFFF, ModBlocks.CRANE_ROUTER);
+        // R6c: Balefire.colorMultiplier (dunkler mit steigendem Alter)
+        ColorHandlerRegistry.registerBlockColors((state, level, pos, tintIndex) -> com.hbm_m.block.bomb.BalefireBlock.color(state), ModBlocks.BALEFIRE);
+        // R7i: FluidDuctBox.colorMultiplier - weisse Kastenrohre in (aufgehellter) Fluessigkeitsfarbe
+        ColorHandlerRegistry.registerBlockColors((state, level, pos, tintIndex) -> {
+            if (tintIndex != 0 || level == null || pos == null || state.getValue(com.hbm_m.block.network.BoxDuctBlock.META) % 3 != 2) return 0xFFFFFF;
+            if (!(level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.network.PaintableDuctBlockEntity pipe)) return 0xFFFFFF;
+            net.minecraft.world.level.material.Fluid f = pipe.getFluidType();
+            if (f == null || f == net.minecraft.world.level.material.Fluids.EMPTY) f = com.hbm_m.inventory.fluid.ModFluids.NONE.getSource();
+            int c = com.hbm_m.api.fluids.HbmFluidRegistry.getTintColor(f);
+            int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+            r = (int) (r + (255 - r) * 0.25D); g = (int) (g + (255 - g) * 0.25D); b = (int) (b + (255 - b) * 0.25D);
+            return (r << 16) | (g << 8) | b;
+        }, ModBlocks.FLUID_DUCT_BOX);
         // Мета-предметы вкладки Parts (PartTabMetaItems): тинт базовой текстуры цветом
         // материала/красителя (аппроксимация ItemAutogen/ItemChemicalDye оригинала).
         // Двухслойные (dye/crayon) тинтуруются только на layer1 (оверлей).
@@ -1558,6 +1697,11 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.AIRBOMB_PROJECTILE, AirBombProjectileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_NUKE_ENTITY, AirstrikeNukeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_ENTITY, AirstrikeEntityRenderer::new);
+        // Issue #272: diese drei hatten keinen Renderer - der Client stuerzt ab, sobald so ein Entity in
+        // Sicht kommt, und weil es mit der Welt gespeichert wird, bei jedem Laden erneut (Softlock).
+        EntityRendererRegistry.register(ModEntities.AIRSTRIKE_HEAVY_ENTITY, AirstrikeEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.CLOUD_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "cloud"));
+        EntityRendererRegistry.register(ModEntities.PILE_DEBRIS, com.hbm_m.client.render.effect.PileDebrisRenderer::new);
         EntityRendererRegistry.register(ModEntities.AIRSTRIKE_AGENT_ENTITY, AirstrikeEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.NUKE_FALLOUT_RAIN, RenderFallout::new);
         EntityRendererRegistry.register(ModEntities.NUKE_MK3, ctx -> new EmptyEntityRenderer<>(ctx));
@@ -1622,6 +1766,18 @@ public class ClientSetup {
 
         // Renderer registrations restored after merge:
         EntityRendererRegistry.register(ModEntities.MISSILE_9M723, MissileEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MISSILE_9M723_BUSTER, MissileEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MISSILE_PANTSIR, MissileEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.KA52, com.hbm_m.client.render.entity.Ka52Renderer::new);
+        EntityRendererRegistry.register(ModEntities.AH64, com.hbm_m.client.render.entity.Ah64Renderer::new);
+        EntityRendererRegistry.register(ModEntities.SU47, com.hbm_m.client.render.entity.Su47Renderer::new);
+        EntityRendererRegistry.register(ModEntities.NASAMS3_RADAR, com.hbm_m.client.render.entity.NasamsRadarRenderer::new);
+        EntityRendererRegistry.register(ModEntities.NASAMS3_LAUNCHER, com.hbm_m.client.render.entity.NasamsLauncherRenderer::new);
+        EntityRendererRegistry.register(ModEntities.DESERT_DEFENDER, com.hbm_m.client.render.entity.DesertDefenderRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MOBILE_RADAR_COMMAND_VEHICLE, com.hbm_m.client.render.entity.RadarCommandRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MISSILE_AMRAAM, MissileEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.PANTSIR, com.hbm_m.client.render.entity.PantsirRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TOPOL_M, com.hbm_m.client.render.entity.TopolRenderer::new);
         EntityRendererRegistry.register(ModEntities.MISSILE_TOPOL, MissileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHLORINE_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "chlorine"));
         EntityRendererRegistry.register(ModEntities.ORANGE_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "orange"));
@@ -1714,6 +1870,26 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.TRAIN_SEAT_DUMMY, EmptyEntityRenderer::new);
     }
 
+    //? if >=26.1 {
+    /*// [26.x] AddClientReloadListenersEvent: Listener brauchen eine ID; der neue reload(...) hat andere Parameter,
+    // deshalb läuft der Cache-Reset als ResourceManagerReloadListener (Apply-Phase auf dem Render-Thread).
+    @SubscribeEvent
+    public static void onResourceReload(AddClientReloadListenersEvent event) {
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shaders"), new ShaderReloadListener());
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "thermal"), HbmThermalHandler.INSTANCE);
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "door_models"),
+                com.hbm_m.client.model.variant.DoorModelRegistry.getInstance());
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dae_models"),
+                new com.hbm_m.client.loader.dae.DaeModelReloader());
+        event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "render_caches"),
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener) resourceManager -> {
+                    FleijaSphereMesh.reload(resourceManager);
+                    com.hbm_m.client.render.projectile.ClusterSubmunitionMesh.reload(resourceManager);
+                    com.hbm_m.client.render.cache.RenderCacheManager.invalidateAll(
+                            com.hbm_m.client.render.cache.RenderCacheManager.Reason.RESOURCE_RELOAD);
+                });
+    }
+    *///?} else {
     @SubscribeEvent
     public static void onResourceReload(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ShaderReloadListener());
@@ -1732,6 +1908,7 @@ public class ClientSetup {
             }, gameExecutor);
         });
     }
+    //?}
 
     public static void onClientDisconnect(
             //? if forge {
@@ -1749,10 +1926,12 @@ public class ClientSetup {
         MainRegistry.LOGGER.info("Registering GUI overlays...");
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "geiger_counter_hud", OverlayGeiger.GEIGER_HUD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "power_armor_hud", OverlayPowerArmor.POWER_ARMOR_OVERLAY);
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "dash_hud", com.hbm_m.client.overlay.OverlayDashShield.DASH_OVERLAY);
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_hud", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
+        // Original RenderScreenOverlay.renderDashBar / renderShieldBar
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "dash_bar", com.hbm_m.client.overlay.OverlayDashShield.DASH_OVERLAY);
+        event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_bar", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
         event.registerAboveAll("info_toast", OverlayInfoToast.OVERLAY);
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id(), "tool_ability_indicator", ToolAbilityClient.OVERLAY);
         event.registerAboveAll("nucleus_debug_cull", (gui, gfx, partialTick, width, height) ->
                 com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(gfx, width, height));
         // Оверлей маски рисуется ПОД HUD (сразу после ванильного HELMET, до FROSTBITE/PORTAL/HOTBAR/CROSSHAIR).
@@ -1761,6 +1940,15 @@ public class ClientSetup {
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "brdm_fuel_hud",
                 (gui, gfx, partialTick, width, height) -> com.hbm_m.compat.sbw.SbwCompat.renderBrdmFuelHud(gfx, width, height));
         MainRegistry.LOGGER.info("GUI overlays registered.");
+    }
+
+    /** Original ItemRendererHot (Glut) und BrokenItem (Riss): Zusatzbild ueber dem Gegenstand im Inventar. */
+    @SubscribeEvent
+    public static void onRegisterItemDecorations(net.minecraftforge.client.event.RegisterItemDecorationsEvent event) {
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item instanceof com.hbm_m.item.special.ItemHot) event.register(item, HotItemDecorator.INSTANCE);
+        }
+        event.register(ModItems.BROKEN_ITEM.get(), BrokenItemDecorator.INSTANCE);
     }
     //?} elif neoforge {
     /*@SubscribeEvent
@@ -1782,18 +1970,9 @@ public class ClientSetup {
                 OverlayPowerArmor.renderNeo(guiGraphics, tickDelta, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             }
         });
-        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dash_hud"), (guiGraphics, deltaTracker) -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.getWindow() != null) {
-                com.hbm_m.client.overlay.OverlayDashShield.renderDashNeo(guiGraphics, mc.getWindow().getGuiScaledHeight());
-            }
-        });
-        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shield_hud"), (guiGraphics, deltaTracker) -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.getWindow() != null) {
-                com.hbm_m.client.overlay.OverlayDashShield.renderShieldNeo(guiGraphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
-            }
-        });
+        // Original RenderScreenOverlay.renderDashBar / renderShieldBar
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dash_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderDashNeo(guiGraphics, guiGraphics.guiHeight()));
+        event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shield_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderShieldNeo(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight()));
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "brdm_fuel_hud"), (guiGraphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
@@ -1817,6 +1996,9 @@ public class ClientSetup {
             }
         });
         
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "tool_ability_indicator"), (guiGraphics, deltaTracker) ->
+                ToolAbilityClient.renderHUD(guiGraphics, Minecraft.getInstance().getWindow().getGuiScaledWidth(), Minecraft.getInstance().getWindow().getGuiScaledHeight()));
+
         // Оверлей маски рисуется ПОД HUD (сразу после CAMERA_OVERLAYS, до CROSSHAIR и HOTBAR).
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CAMERA_OVERLAYS, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "gas_mask_overlay"), (guiGraphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
@@ -1844,6 +2026,15 @@ public class ClientSetup {
         
         MainRegistry.LOGGER.info("GUI overlays registered.");
     }
+
+    /^* Original ItemRendererHot (Glut) und BrokenItem (Riss): Zusatzbild ueber dem Gegenstand im Inventar. ^/
+    @SubscribeEvent
+    public static void onRegisterItemDecorations(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event) {
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item instanceof com.hbm_m.item.special.ItemHot) event.register(item, HotItemDecorator.INSTANCE);
+        }
+        event.register(ModItems.BROKEN_ITEM.get(), BrokenItemDecorator.INSTANCE);
+    }
     *///?}
     
     @SubscribeEvent
@@ -1851,6 +2042,8 @@ public class ClientSetup {
         event.register(CrateContentsTooltipComponent.class, CrateContentsTooltipComponentRenderer::new);
     }
 
+    // 26.x: RegisterShadersEvent gibt es nicht mehr -> platform/legacy/client/render/ModShaderLoader26.
+    //? if <26.1 {
     @SubscribeEvent
     public static void onRegisterShaders(
             //? if forge {
@@ -2032,7 +2225,9 @@ public class ClientSetup {
         );
         MainRegistry.LOGGER.info("Successfully registered dh_depth_blit shader");
     }
+    //?}
 
+    //? if <26.1 {
     private static class LeavesModelWrapper extends BakedModelWrapper<BakedModel> {
 
         public LeavesModelWrapper(BakedModel originalModel) {
@@ -2048,6 +2243,7 @@ public class ClientSetup {
             return ChunkRenderTypeSet.of(RenderType.solid());
         }
     }
+    //?}
 
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

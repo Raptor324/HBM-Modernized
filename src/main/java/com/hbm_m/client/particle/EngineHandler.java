@@ -142,7 +142,10 @@ public class EngineHandler {
         if (!com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
                 && !Minecraft.useShaderTransparency()) {
             com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
+            // [26.x] Diese Stufe laeuft dort vor dem Zeichnen der Welt -> Helmlampe erst in AFTER_LEVEL.
+            //? if < 26.1 {
             com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
+            //?}
             com.hbm_m.client.render.shader.RawThermalVision.drawIfReady();
             Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
         }

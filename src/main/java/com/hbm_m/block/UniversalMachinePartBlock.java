@@ -527,7 +527,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
 
     private InteractionResult hbmOnUse(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand, BlockHitResult pHit) {
         // Паритет 1.7.10: shift-клик не переключает дверь; PASS отдаёт ход useOn предметов
-        if (pPlayer.isShiftKeyDown()) {
+        if (pPlayer.isShiftKeyDown() && !isDrivable(pLevel, pPos)) {
             return InteractionResult.PASS;
         }
         if (pLevel.getBlockEntity(pPos) instanceof IMultiblockPart part) {
@@ -563,6 +563,12 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
             }
         }
         return InteractionResult.PASS;
+    }
+
+    /** Beim Topol-M schaltet Schleichen und Rechtsklick auf Fahren um, der Kern selbst liegt unter dem Fahrzeug. */
+    private static boolean isDrivable(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof IMultiblockPart part && part.getControllerPos() != null
+                && level.getBlockState(part.getControllerPos()).getBlock() instanceof com.hbm_m.block.machines.TopolLaunchPadBlock;
     }
 
     private static boolean hasScrewdriver(net.minecraft.world.entity.player.Player player) {

@@ -48,6 +48,11 @@ public class HbmFoodItem extends Item {
     @Nullable
     private final Rarity rarityOverride;
     private final boolean desc;
+    // 26.x: FoodProperties traegt keine Effekte mehr -> Effekt wird in finishUsingItem selbst angewendet.
+    @Nullable
+    private final MobEffect eatEffect;
+    private final int eatEffectTicks, eatEffectAmp;
+    private final float eatEffectChance;
 
     protected HbmFoodItem(Builder b) {
         super(b.props.food(b.food()));
@@ -58,6 +63,10 @@ public class HbmFoodItem extends Item {
         this.foil = b.foil;
         this.rarityOverride = b.rarity;
         this.desc = b.desc;
+        this.eatEffect = b.effect;
+        this.eatEffectTicks = b.effectSeconds * 20;
+        this.eatEffectAmp = b.effectAmp;
+        this.eatEffectChance = b.effectChance;
         //? if >= 1.21.1 {
         /*com.hbm_m.platform.ItemComponentHooks.deferRarity(this, () -> this.rarityOverride);
         *///?}
@@ -70,6 +79,13 @@ public class HbmFoodItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack result = super.finishUsingItem(stack, level, entity);
+        //? if >=26.1 {
+        /*if (eatEffect != null && level instanceof net.minecraft.server.level.ServerLevel
+                && level.getRandom().nextFloat() < eatEffectChance) {
+            entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(eatEffect), eatEffectTicks, eatEffectAmp));
+        }
+        *///?}
         if (entity instanceof Player player) {
             if (onEaten != null) onEaten.eaten(stack, level, player);
             if (container != null && !player.getAbilities().instabuild) {

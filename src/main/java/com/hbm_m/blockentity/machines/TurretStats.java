@@ -34,7 +34,7 @@ public enum TurretStats {
             PitchAxis.Z, 1.5D, 0D, 0D, "chekhov_base", "chekhov_carriage", List.of("richard_launcher"), 4.5, 3.0),
     HOWARD(250.0D, 7.0F, 7, 300L, "gui_turret_howard", "container.hbm_m.turret_howard",
             PitchAxis.Z, 2.25D, 0D, 0D, "chekhov_base", "howard_carriage", List.of("howard_body", "howard_barrelstop", "howard_barrelsbottom"), 12.0, 8.0),
-    MAXWELL(22.0D, 7.0F, 7, 300L, "gui_turret_maxwell", "container.hbm_m.turret_maxwell",
+    MAXWELL(64.0D, 7.0F, 7, 300L, "gui_turret_maxwell", "container.hbm_m.turret_maxwell",
             PitchAxis.Z, 1.5D, 0D, 0D, "chekhov_base", "howard_carriage", List.of("maxwell_microwave"), 9.0, 6.0),
     FRITZ(48.0D, 8.0F, 6, 340L, "gui_turret_fritz", "container.hbm_m.turret_fritz",
             PitchAxis.Z, 1.5D, 0D, 0D, "chekhov_base", "chekhov_carriage", List.of("fritz_gun"), 4.5, 3.0),

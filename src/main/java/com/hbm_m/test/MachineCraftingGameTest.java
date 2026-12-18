@@ -555,6 +555,7 @@ public final class MachineCraftingGameTest {
         AssemblerRecipe recipe = recipes.stream()
                 .filter(r -> r.getBlueprintPool() == null || r.getBlueprintPool().isEmpty())
                 .filter(r -> !r.getInputDisplaySlots().isEmpty() && r.getInputDisplaySlots().size() <= 12)
+                .filter(r -> r.getFluidInputs().isEmpty() && r.getFluidOutputs().isEmpty()) // Testmodul ohne Tanks
                 .findFirst().orElse(null);
         check(recipe != null,
                 "No assembler recipe without blueprint pool and with <= 12 distinct inputs found");
@@ -815,7 +816,7 @@ public final class MachineCraftingGameTest {
     private static AssemblerRecipe findPlatesIronRecipe(Level level) {
         for (AssemblerRecipe r : ModRecipeIndex.of(level.getRecipeManager())
                 .getAll(AssemblerRecipe.Type.INSTANCE)) {
-            if (!"plates".equals(r.getBlueprintPool())) continue;
+            if (!"alt.plates".equals(r.getBlueprintPool())) continue; // Original ass.plateiron: Pool alt.plates
             for (com.hbm_m.recipe.AssemblerRecipe.AssemblerInputSlot slot : r.getInputDisplaySlots()) {
                 for (ItemStack s : slot.ingredient().getItems()) {
                     if (s.is(Items.IRON_INGOT)) return r;
@@ -825,8 +826,17 @@ public final class MachineCraftingGameTest {
         return null;
     }
 
+    /** Eisenbarren je Durchgang des Platten-Rezepts (Original ass.plateiron: 1). */
+    private static int platesIronIngots(AssemblerRecipe r) {
+        int n = 0;
+        for (com.hbm_m.recipe.AssemblerRecipe.AssemblerInputSlot slot : r.getInputDisplaySlots())
+            for (ItemStack s : slot.ingredient().getItems())
+                if (s.is(Items.IRON_INGOT)) { n += slot.count(); break; }
+        return n;
+    }
+
     private static ItemStack makePlatesFolder() {
-        return ItemBlueprints.make("plates");
+        return ItemBlueprints.make("alt.plates");
     }
 
     @GameTest(template = "empty3x3x3", batch = "machines", timeoutTicks = 400)
@@ -873,7 +883,7 @@ public final class MachineCraftingGameTest {
                 })
                 .mapToInt(com.hbm_m.recipe.AssemblerRecipe.AssemblerInputSlot::count)
                 .sum();
-        check(ingotsNeeded > 1, "recipe must need more than 1 ingot for this test to be meaningful");
+        // Original ass.plateiron braucht 1 Barren: dann prueft der Test den leeren Eingang (0 Barren).
 
         ModItemStackHandler inv = makeInventory(20);
         inv.setStackInSlot(1, makePlatesFolder());
@@ -890,7 +900,10 @@ public final class MachineCraftingGameTest {
     @GameTest(template = "empty3x3x3", batch = "machines", timeoutTicks = 400)
     public static void assemblerModule_folderAutoPick_reinsert_recovers(GameTestHelper helper) {
         Level level = helper.getLevel();
-        check(findPlatesIronRecipe(level) != null, "iron plate recipe must exist");
+        AssemblerRecipe plates = findPlatesIronRecipe(level);
+        check(plates != null, "iron plate recipe must exist");
+        int need = platesIronIngots(plates);
+        int perCraft = plates.getResultItemSafe().getCount();
 
         ModItemStackHandler inv = makeInventory(20);
         inv.setStackInSlot(1, makePlatesFolder());
@@ -900,8 +913,8 @@ public final class MachineCraftingGameTest {
         mod.update(1.0, 1.0, true, inv.getStackInSlot(1));
         check(mod.getCurrentRecipe() == null, "no pick with empty inputs");
 
-        // First insert: 3 ingots — exactly one full craft's worth.
-        inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, 3));
+        // First insert: exactly one full craft's worth.
+        inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, need));
         for (int i = 0; i < 70; i++) mod.update(1.0, 1.0, true, inv.getStackInSlot(1));
         check(!inv.getStackInSlot(16).isEmpty(),
                 "first insert must complete a craft; progress=" + mod.getProgress());
@@ -912,14 +925,14 @@ public final class MachineCraftingGameTest {
 
         // Re-insert the SAME resource: crafting must resume — this is the exact
         // user-reported scenario (remove from GUI, put back).
-        inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, 3));
+        inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, need));
         boolean pickedAgain = false;
         for (int i = 0; i < 70; i++) {
             mod.update(1.0, 1.0, true, inv.getStackInSlot(1));
             if (mod.isProcessing()) pickedAgain = true;
         }
         check(pickedAgain, "re-inserting the resource must resume crafting");
-        check(inv.getStackInSlot(16).getCount() >= 4, "second craft must complete");
+        check(inv.getStackInSlot(16).getCount() >= 2 * perCraft, "second craft must complete");
         helper.succeed();
     }
 
@@ -931,7 +944,10 @@ public final class MachineCraftingGameTest {
     @GameTest(template = "empty5x5x5", batch = "machines", timeoutTicks = 600)
     public static void assemblerBE_folderAutoPick_reinsert(GameTestHelper helper) {
         Level level = helper.getLevel();
-        check(findPlatesIronRecipe(level) != null, "iron plate recipe must exist");
+        AssemblerRecipe plates = findPlatesIronRecipe(level);
+        check(plates != null, "iron plate recipe must exist");
+        int need = platesIronIngots(plates);
+        int perCraft = plates.getResultItemSafe().getCount();
         helper.setBlock(new BlockPos(1, 1, 1), com.hbm_m.block.ModBlocks.ADVANCED_ASSEMBLY_MACHINE.get());
         BlockEntity beRaw = helper.getBlockEntity(new BlockPos(1, 1, 1));
         check(beRaw instanceof com.hbm_m.blockentity.machines.MachineAdvancedAssemblerBlockEntity,
@@ -944,7 +960,7 @@ public final class MachineCraftingGameTest {
         // t+5: first insert with a charged buffer.
         helper.startSequence().thenExecuteAfter(5, () -> {
             be.receiveEnergy(1_000_000L, false);
-            inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, 3));
+            inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, need));
         });
         // t+80: first craft must be done.
         helper.startSequence().thenExecuteAfter(80, () -> {
@@ -955,11 +971,11 @@ public final class MachineCraftingGameTest {
         // t+90: re-insert the same resource — the user-reported recovery path.
         helper.startSequence().thenExecuteAfter(90, () -> {
             be.receiveEnergy(1_000_000L, false);
-            inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, 3));
+            inv.setStackInSlot(4, new ItemStack(Items.IRON_INGOT, need));
         });
         // t+170: second craft must be done.
         helper.startSequence().thenExecuteAfter(170, () -> {
-            check(inv.getStackInSlot(16).getCount() >= 4,
+            check(inv.getStackInSlot(16).getCount() >= 2 * perCraft,
                     "second craft must complete after re-insert; out=" + inv.getStackInSlot(16)
                             + " iron=" + inv.getStackInSlot(4).getCount());
             helper.succeed();

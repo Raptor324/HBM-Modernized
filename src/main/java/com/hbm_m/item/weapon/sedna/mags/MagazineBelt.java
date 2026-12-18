@@ -33,7 +33,7 @@ public class MagazineBelt implements IMagazine<BulletConfig> {
 
     @Override
     public void useUpAmmo(ItemStack stack, @Nullable Container inventory, int amount) {
-        if (inventory == null) return;
+        if (inventory == null || IMagazine.isCreative(inventory)) return;
         if (!IMagazine.shouldUseUpTrenchie(inventory)) return;
 
         BulletConfig first = this.getFirstConfig(stack, inventory);
@@ -86,6 +86,7 @@ public class MagazineBelt implements IMagazine<BulletConfig> {
     @Override
     public int getAmount(ItemStack stack, @Nullable Container inventory) {
         if (inventory == null) return 1; // for EntityAIFireGun
+        if (IMagazine.isCreative(inventory)) return 9_999;
         BulletConfig first = this.getFirstConfig(stack, inventory);
         int count = 0;
         for (int i = 0; i < inventory.getContainerSize(); i++) {

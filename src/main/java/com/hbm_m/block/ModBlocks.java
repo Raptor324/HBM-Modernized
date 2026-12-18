@@ -506,6 +506,9 @@ public class ModBlocks {
 
     public static final RegistrySupplier<Block> ARC_WELDER = registerBlockWithoutItem("arc_welder",
             () -> new MachineArcWelderBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.STONE)));
+    /** PL-5000 Stanz-Laser-Anlage (15 x 5, Belader + Entladung, Stickstoff/CO2). */
+    public static final RegistrySupplier<Block> PUNCH_LASER = registerBlockWithoutItem("punch_laser",
+            () -> new com.hbm_m.block.machines.MachinePunchLaserBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.METAL)));
 
     public static final RegistrySupplier<Block> SOLDERING_STATION = registerBlockWithoutItem("soldering_station",
             () -> new MachineSolderingStationBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 18.0F).sound(SoundType.STONE)));
@@ -659,6 +662,9 @@ public class ModBlocks {
     /** Topol-M-Werfer (MZKT-79221), 25x5-Grundriss mit Aufrichter - siehe TopolLaunchPadBlock. */
     public static final RegistrySupplier<Block> TOPOL_LAUNCH_PAD = registerBlockWithoutItem("topol_launch_pad",
             () -> new com.hbm_m.block.machines.TopolLaunchPadBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion()));
+    /** Pantsir-S1 auf KamAZ-Fahrgestell, 13x5-Grundriss - siehe PantsirBlock. */
+    public static final RegistrySupplier<Block> PANTSIR_S1 = registerBlockWithoutItem("pantsir_s1",
+            () -> new com.hbm_m.block.machines.PantsirBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion()));
 
     public static final RegistrySupplier<Block> LAUNCH_PAD_RUSTED = registerBlockWithoutItem("launch_pad_rusted", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> new LaunchPadRustedBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().sound(SoundType.STONE)));
@@ -1263,6 +1269,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> NUKE_FAT_MAN = registerBlockWithoutItem("nuke_fat_man",
             () -> new NukeFatManBlock(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
 
+    public static final RegistrySupplier<Block> NUKE_THIN_MAN = registerBlockWithoutItem("nuke_thin_man",
+            () -> new com.hbm_m.block.bomb.NukeThinManBlock(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).noOcclusion()));
+
     public static final RegistrySupplier<Block> NUKE_PROTOTYPE = registerBlockWithoutItem("nuke_prototype",
             () -> new com.hbm_m.block.bomb.NukePrototypeBlock(BlockHooks.copy(Blocks.STONE).noOcclusion().strength(5.0F, 120.0F)));
 
@@ -1837,7 +1846,7 @@ public class ModBlocks {
             () -> new StairBlock(BRICK_DUCRETE.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 450.0F)));
 
     public static final RegistrySupplier<Block> ASPHALT_STAIRS = registerBlock("asphalt_stairs",
-            () -> new StairBlock(ASPHALT.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 72.0F)));
+            () -> new com.hbm_m.block.generic.BlockSpeedy.Stairs(ASPHALT.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 72.0F), 1.5));
 
     public static final RegistrySupplier<Block> BASALT_POLISHED_STAIRS = registerBlock("basalt_polished_stairs",
             () -> new StairBlock(BASALT_POLISHED.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1864,7 +1873,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DEPTH_STONE_SLAB = registerBlock("depth_stone_slab",
             () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> ASPHALT_SLAB = registerBlock("asphalt_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new com.hbm_m.block.generic.BlockSpeedy.Slab(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops(), 1.5));
     public static final RegistrySupplier<Block> BASALT_BRICK_SLAB = registerBlock("basalt_brick_slab",
             () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> BASALT_POLISHED_SLAB = registerBlock("basalt_polished_slab",
@@ -3339,7 +3348,7 @@ public class ModBlocks {
             () -> new com.hbm_m.block.decorations.SoyuzLauncherBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().noLootTable().isSuffocating((st, w, p) -> false).strength(5.0F, 6.0F).sound(SoundType.STONE)));
     /** 1:1 LaunchpadSoyuz (1.7.10): funktionale Soyuz-Startrampe. */
     public static final RegistrySupplier<Block> LAUNCHPAD_SOYUZ = registerBlock("launchpad_soyuz", com.hbm_m.util.CompletionStatus.COMPLETE,
-            () -> new com.hbm_m.block.machines.LaunchpadSoyuzBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).noOcclusion().sound(SoundType.METAL)));
+            () -> new com.hbm_m.block.machines.LaunchpadSoyuzBlock(BlockHooks.copy(Blocks.IRON_BLOCK).isSuffocating((st, w, p) -> false).strength(5.0F, 10.0F).noOcclusion().sound(SoundType.METAL)));
     /** Dekorative Soyuz-Rakete (soyuz.obj, Multi-Material) - platzierbar, ohne Spiellogik.
      *  Rendert ueber BlockEntityRenderer (SoyuzRocketRenderer), da das Modell ueber 50 Bloecke hoch ist
      *  und damit die 16-Bit-Chunk-Mesh-Grenze eines normalen Block-Modells sprengen wuerde. */
@@ -3905,10 +3914,7 @@ public class ModBlocks {
             () -> new com.hbm_m.block.fluid.MudBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.MUD.getSource(), fluidProps(false).lightLevel(s -> 5)));
     public static final RegistrySupplier<LiquidBlock> ACID_BLOCK = BLOCKS.register("acid_block",
             () -> new com.hbm_m.block.fluid.AcidBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.ACID.getSource(), fluidProps(false).lightLevel(s -> 5)));
-    /** FFA-Fluidpipeline: das toxische Abwasser-Fluid benoetigt einen eigenen LiquidBlock, weil der
-     * Registry-Name {@code toxic_block} (maschinen-Konstante, s. {@link #TOXIC_BLOCK} unten) bereits
-     * vom festen Maschinen-Block belegt ist. */
-    public static final RegistrySupplier<LiquidBlock> TOXIC_FLUID_BLOCK = BLOCKS.register("toxic_fluid_block",
+    public static final RegistrySupplier<LiquidBlock> TOXIC_BLOCK = BLOCKS.register("toxic_block",
             () -> new com.hbm_m.block.fluid.RadioactiveFluidBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.TOXIC.getSource(), fluidProps(false).lightLevel(s -> 15), false));
     public static final RegistrySupplier<LiquidBlock> SCHRABIDIC_BLOCK = BLOCKS.register("schrabidic_block",
             () -> new com.hbm_m.block.fluid.RadioactiveFluidBlock(() -> com.hbm_m.inventory.fluid.WorldFluids.SCHRABIDIC.getSource(), fluidProps(false), true));
@@ -4329,7 +4335,6 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RED_CABLE_PAINTABLE_BASE = registerBlockWithoutItem("red_cable_paintable_base", () -> new Block(BlockHooks.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> RED_CABLE_PAINTABLE_VEIL = registerBlockWithoutItem("red_cable_paintable_veil", () -> new Block(BlockHooks.copy(Blocks.STONE)));
 
-    public static final RegistrySupplier<Block> TOXIC_BLOCK = registerBlock("toxic_block", () -> new Block(BlockHooks.copy(Blocks.SLIME_BLOCK).noCollission().strength(0.5F).lightLevel(state -> 1)));
     public static final RegistrySupplier<Block> VINYL_TILE_LARGE = VINYL_TILE;
 
 

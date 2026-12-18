@@ -10,8 +10,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+//? if <26.1 {
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+//?} else {
+/*import net.minecraft.world.level.storage.loot.providers.number.ints.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.ints.UniformGenerator;
+*///?}
 
 /**
  * 1:1 {@code MainRegistry}: {@code ChestGenHooks.addItem(...)} - NTM-Beute in Vanilla-Kisten.
@@ -66,8 +71,10 @@ public final class ChestGenHooksPort {
     public static void init() {
         //? if < 1.21.1 {
         LootEvent.MODIFY_LOOT_TABLE.register((lootDataManager, id, context, builtin) -> inject(id.toString(), context, builtin));
-        //?} else {
+        //?} elif <26.1 {
         /*LootEvent.MODIFY_LOOT_TABLE.register((key, context, builtin) -> inject(key.location().toString(), context, builtin));
+        *///?} else {
+        /*LootEvent.MODIFY_LOOT_TABLE.register((lookup, key, context, builtin) -> inject(key.location().toString(), context, builtin));
         *///?}
     }
 
@@ -78,7 +85,12 @@ public final class ChestGenHooksPort {
             // getCount: countMin < countMax ? countMin + nextInt(countMax - countMin) : countMin
             int max = chest.countMin < chest.countMax ? chest.countMax - 1 : chest.countMin;
             LootPool.Builder pool = LootPool.lootPool()
+                    //? if <26.1 {
                     .setRolls(chest.countMin == max ? ConstantValue.exactly(max) : UniformGenerator.between(chest.countMin, max))
+                    //?} else {
+                    /*.setRolls(net.minecraft.core.Holder.<net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider>direct(chest.countMin == max ? new ConstantValue(max)
+                            : new UniformGenerator(net.minecraft.core.Holder.direct(new ConstantValue(chest.countMin)), net.minecraft.core.Holder.direct(new ConstantValue(max)))))
+                    *///?}
                     .add(EmptyLootItem.emptyItem().setWeight(chest.vanillaWeight));
             for (Entry e : chest.entries) {
                 LootItem.Builder<?> item = LootItem.lootTableItem(e.item.get()).setWeight(e.weight);

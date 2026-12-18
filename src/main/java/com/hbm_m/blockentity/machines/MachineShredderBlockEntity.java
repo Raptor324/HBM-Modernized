@@ -12,7 +12,10 @@ import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.menu.MachineShredderMenu;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.inventory.material.MaterialShapes;
+import com.hbm_m.inventory.material.Mats;
 import com.hbm_m.item.industrial.ItemBlades;
+import com.hbm_m.item.material.ItemScraps;
 import com.hbm_m.item.material.MaterialShape;
 import com.hbm_m.item.material.ModMaterialItems;
 import com.hbm_m.item.material.ModMaterials;
@@ -57,7 +60,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     private static final int BLADE_RIGHT = 28;
 
     public static final long MAX_POWER = 10_000L;
-    private static final long MAX_RECEIVE = 1_000L;
+    private static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
     public static final int PROCESSING_SPEED = 60;
     private static final long ENERGY_PER_TICK = 5L; 
 
@@ -417,8 +420,18 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
                 });
 
         if (recipe != null) {
-            return recipe.getResultItem(level.registryAccess()).copy();
+            ItemStack result = recipe.getResultItem(level.registryAccess()).copy();
+            // Abgenutzte Werkzeuge/Ruestung geben nur den Rest ihres Materials zurueck.
+            if (input.isDamageableItem() && input.getDamageValue() > 0) {
+                int max = input.getMaxDamage();
+                result.setCount(result.getCount() * Math.max(0, max - input.getDamageValue()) / max);
+            }
+            if (!result.isEmpty()) return result;
+            return new ItemStack(ModMaterialItems.item(ModMaterials.SCRAP, MaterialShape.SCRAP), 1);
         }
+
+        ItemStack scrapDust = dustFromScraps(input);
+        if (!scrapDust.isEmpty()) return scrapDust;
 
         if (isDustLike(input)) {
             ItemStack copy = input.copy();
@@ -496,6 +509,19 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         return PROCESSING_SPEED;
     }
 
+
+    /** Tiegelschrott traegt seine Menge im NBT: ganze Barren -> Staub, sonst ganze Nuggets -> kleiner Staub. */
+    private static ItemStack dustFromScraps(ItemStack input) {
+        Mats.MaterialStack mats = ItemScraps.getMats(input);
+        if (mats == null) return ItemStack.EMPTY;
+        int dusts = mats.amount / MaterialShapes.DUST.q(1);
+        Item item = Mats.getItemForShape(mats.material, dusts > 0 ? MaterialShapes.DUST : MaterialShapes.DUSTTINY);
+        int count = dusts > 0 ? dusts : mats.amount / MaterialShapes.DUSTTINY.q(1);
+        if (item == null || count <= 0) return ItemStack.EMPTY;
+        ItemStack out = new ItemStack(item);
+        out.setCount(Math.min(count, out.getMaxStackSize()));
+        return out;
+    }
 
     private boolean isDustLike(ItemStack stack) {
         if (stack.isEmpty()) {

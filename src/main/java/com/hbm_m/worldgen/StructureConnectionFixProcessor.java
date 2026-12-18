@@ -109,7 +109,16 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         return info2;
     }
 
-    // Jigsaw supplies transformed positions but rotates states only after processors finish.
+    /**
+     * Alle Bloecke eines Stuecks kommen hier zusammen an: Positionen schon gedreht, Zustaende noch nicht.
+     *
+     * <p><b>Tueren</b> (Issue #250/#253): Der Konverter hat jede Haelfte einzeln aus ihrer 1.7.10-Meta uebersetzt. Unten
+     * steht nur Ausrichtung/offen, oben nur Scharnier (Bit 0) und powered (Bit 1); in den NBT ist die untere Haelfte
+     * deshalb immer {@code hinge=left}, die obere zufaellig ausgerichtet. Wie {@code DoorBlock.updateShape} bekommt jede
+     * Haelfte Ausrichtung/offen von unten und Scharnier/powered von oben. Fehlt die obere Haelfte, wird sie ergaenzt.</p>
+     *
+     * <p><b>Mehrbloecke</b>: Ausrichtung des Kerns nachdrehen und fehlende Teile setzen.</p>
+     */
     @Override
     public List<StructureBlockInfo> finalizeProcessing(net.minecraft.world.level.ServerLevelAccessor level, BlockPos origin, BlockPos pivot,
             List<StructureBlockInfo> original, List<StructureBlockInfo> placed, StructurePlaceSettings settings) {
@@ -125,10 +134,16 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
             if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
                 BlockPos above = core.above();
                 var old = cells.get(above);
-                if (old == null || old.state().isAir() || (old.state().is(state.getBlock())
-                        && old.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER)) {
-                    cells.put(above, new StructureBlockInfo(above, state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), null));
+                if (old != null && old.state().is(state.getBlock())) {
+                    if (old.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+                        state = state.setValue(DoorBlock.HINGE, old.state().getValue(DoorBlock.HINGE))
+                                .setValue(DoorBlock.POWERED, old.state().getValue(DoorBlock.POWERED));
+                        cells.put(core, new StructureBlockInfo(core, state, info.nbt()));
+                    }
+                } else if (old != null && !old.state().isAir()) {
+                    continue; // ueber der Tuer steht ein anderer Block - nichts anfassen
                 }
+                cells.put(above, new StructureBlockInfo(above, state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), null));
                 continue;
             }
             var facingKey = HorizontalDirectionalBlock.FACING;
@@ -155,6 +170,7 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         }
         return new ArrayList<>(cells.values());
     }
+
     /** Enqueues a placed connectable block for deferred neighbor-shape connection fix on server tick. */
     public static void enqueue(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         ResourceKey<Level> dim = level instanceof net.minecraft.world.level.ServerLevelAccessor sla

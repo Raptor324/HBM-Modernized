@@ -36,7 +36,7 @@ public class BlockGasRadonDense extends BlockGasBase {
         if (!ArmorRegistry.hasProtection(living, 3, HazardClass.PARTICLE_FINE)) {
             ContaminationUtil.contaminate(living, HazardType.RADIATION, ContaminationType.CREATIVE, 0.5F);
             living.addEffect(new MobEffectInstance(EffectHooks.of(ModEffects.RADIATION), 15 * 20, 0));
-            HbmLivingProps.incrementAsbestos(living, 2);
+            HbmLivingProps.incrementAsbestos(living, 5);
         } else {
             damageWornFilter(living);
         }

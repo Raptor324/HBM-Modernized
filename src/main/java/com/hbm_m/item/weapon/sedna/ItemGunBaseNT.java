@@ -61,8 +61,19 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
     public static List<Item> secrets = new ArrayList<>();
     public List<ComparableStack> recognizedMods = new ArrayList<>();
 
-    public ItemStack defaultAmmo = ItemStack.EMPTY;
+    // Lazy: Waffen werden waehrend der Item-Registrierung gebaut, ItemStacks darf man in 26.x aber erst
+    // danach erzeugen ("Components not bound yet"). Darum nur Typ/Menge merken, Stack beim ersten Zugriff.
+    private EnumAmmo defaultAmmoType;
+    private int defaultAmmoAmount;
+    private ItemStack defaultAmmo;
     public boolean isDefaultExpensive = false;
+
+    public ItemStack getDefaultAmmo() {
+        if (defaultAmmo == null) {
+            defaultAmmo = defaultAmmoType == null ? ItemStack.EMPTY : new ItemStack(WeaponItems.ammo(defaultAmmoType), defaultAmmoAmount);
+        }
+        return defaultAmmo;
+    }
 
     public static final DecimalFormatSymbols SYMBOLS_US = new DecimalFormatSymbols(Locale.US);
     public static final DecimalFormat FORMAT_DMG = new DecimalFormat("#.##", SYMBOLS_US);
@@ -160,7 +171,9 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
     }
 
     public ItemGunBaseNT setDefaultAmmo(EnumAmmo ammo, int amount) {
-        this.defaultAmmo = new ItemStack(WeaponItems.ammo(ammo), amount);
+        this.defaultAmmoType = ammo;
+        this.defaultAmmoAmount = amount;
+        this.defaultAmmo = null;
         return this;
     }
 
@@ -261,6 +274,18 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
             GunConfig config = getConfig(stack, i);
             LambdaContext ctx = new LambdaContext(config, entity, inventory, i);
 
+            if (newState && !entity.level().isClientSide) {
+                // Issue #242: Kreativspieler schiessen auch mit leerem Magazin
+                if ((keybind == EnumKeybind.GUN_PRIMARY || keybind == EnumKeybind.GUN_SECONDARY) && IMagazine.isCreative(inventory) && getState(stack, i) == GunState.IDLE) {
+                    for (Receiver rec : config.getReceivers(stack)) rec.getMagazine(stack).primeCreative(stack, inventory);
+                }
+                // Issue #232: Schleichen + Nachladen entlaedt die Waffe
+                if (keybind == EnumKeybind.RELOAD && !getReloadKey(stack, i) && entity.isShiftKeyDown() && entity instanceof Player player && tryUnload(player, stack, config, i)) {
+                    setReloadKey(stack, i, true);
+                    continue;
+                }
+            }
+
             if (keybind == EnumKeybind.GUN_PRIMARY &&	newState && !getPrimary(stack, i)) {	if (config.getPressPrimary(stack) != null)		config.getPressPrimary(stack).accept(stack, ctx);		setPrimary(stack, i, newState);	continue; }
             if (keybind == EnumKeybind.GUN_PRIMARY &&	!newState && getPrimary(stack, i)) {	if (config.getReleasePrimary(stack) != null)		config.getReleasePrimary(stack).accept(stack, ctx);		setPrimary(stack, i, newState);	continue; }
             if (keybind == EnumKeybind.GUN_SECONDARY &&	newState && !getSecondary(stack, i)) {	if (config.getPressSecondary(stack) != null)		config.getPressSecondary(stack).accept(stack, ctx);		setSecondary(stack, i, newState);	continue; }
@@ -270,6 +295,23 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
             if (keybind == EnumKeybind.RELOAD &&		newState && !getReloadKey(stack, i)) {	if (config.getPressReload(stack) != null)		config.getPressReload(stack).accept(stack, ctx);		setReloadKey(stack, i, newState);	continue; }
             if (keybind == EnumKeybind.RELOAD &&		!newState && getReloadKey(stack, i)) {	if (config.getReleaseReload(stack) != null)		config.getReleaseReload(stack).accept(stack, ctx);		setReloadKey(stack, i, newState);	continue; }
         }
+    }
+
+    /** Gibt die geladene Munition aller Magazine dieser Konfiguration zurueck. Nur serverseitig und nur in Ruhe. */
+    private static boolean tryUnload(Player player, ItemStack stack, GunConfig config, int index) {
+        if (getState(stack, index) != GunState.IDLE) return false;
+        boolean unloaded = false;
+        for (Receiver rec : config.getReceivers(stack)) {
+            IMagazine<?> mag = rec.getMagazine(stack);
+            if (mag != null && mag.unload(stack, player)) unloaded = true;
+        }
+        if (unloaded) {
+            setIsAiming(stack, false);
+            setState(stack, index, GunState.DRAWING);
+            setTimer(stack, index, 10);
+            com.hbm_m.item.weapon.sedna.factory.Lego.playSound(player, "hbm:weapon.switchmode1", 1F, 1F);
+        }
+        return unloaded;
     }
 
     public void onEquip(Player player, ItemStack stack) {

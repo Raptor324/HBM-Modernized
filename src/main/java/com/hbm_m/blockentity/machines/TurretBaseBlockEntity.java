@@ -243,6 +243,18 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
             return;
         }
 
+        if (stats == TurretStats.MAXWELL) {
+            refreshMaxwellUpgrades(level);
+            long consumption = getMaxwellConsumption();
+            if (getEnergyStored() < consumption) {
+                cachedTarget = null;
+                hasTarget = false;
+                syncTargetState();
+                return;
+            }
+            setEnergyStored(getEnergyStored() - consumption);
+        }
+
         // 4 Hz re-acquisition (PR-note): full entity query + LOS clips only on probeDue(5);
         // between probes the cached target is reused while alive.
         if (probeDue(5)) {
@@ -466,7 +478,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private LivingEntity findTarget(Level level, BlockPos pos) {
         // Original seekNewTarget(): Suchbox und Abstand ab getTurretPos() zum getEntityPos() des Ziels
         Vec3 turretCenter = turretOrigin(pos);
-        AABB area = new AABB(turretCenter, turretCenter).inflate(stats.range);
+        AABB area = new AABB(turretCenter, turretCenter).inflate(getDetectorRange());
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, area,
                 e -> e.isAlive() && isAcceptableTarget(e));
 
@@ -735,7 +747,8 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                     BulletConfig conf = getFirstConfigLoaded();
                     if (conf != null) {
                         this.cachedCasingConfig = conf.casing;
-                        spawnBullet(level, pos, conf, 10F, null);
+                        // Original XFactoryTurret: TURRET_CHEKHOV_DAMAGE 10, TURRET_FRIENDLY_DAMAGE 5
+                        spawnBullet(level, pos, conf, stats == TurretStats.FRIENDLY ? 5F : 10F, null);
                         conusmeAmmo(conf.ammo);
                         playSoundNT(level, pos, "hbm:turret.chekhov_fire", 2.0F, 1.0F);
 
@@ -1938,17 +1951,35 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private void tickMaxwell(Level level, BlockPos pos, LivingEntity target) {
         if (!isAimed()) return;
 
-        int powerLevel = upgradeLevel(ModItems.UPGRADE_POWER_1.get(), ModItems.UPGRADE_POWER_2.get(), ModItems.UPGRADE_POWER_3.get());
-        int effectLevel = upgradeLevel(ModItems.UPGRADE_EFFECT_1.get(), ModItems.UPGRADE_EFFECT_2.get(), ModItems.UPGRADE_EFFECT_3.get());
+        // Original TileEntityTurretMaxwell.updateFiringTick: demand = getConsumption() * 10
+        long demand = getMaxwellConsumption() * 10L;
+        if (getEnergyStored() < demand) return;
 
-        float damage = (powerLevel * 10 + effectLevel + 1) * 0.25F;
-        long energyCost = stats.energyPerShot * (1 + powerLevel) / 20L;
-        if (energyCost < 1L) energyCost = 1L;
+        if (maxwell5g && target instanceof Player) {
+            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hbm_m.platform.EffectHooks.of(com.hbm_m.effect.ModEffects.DEATH), 30 * 60 * 20, 0, true, true));
+        } else {
+            EntityDamageUtil.attackEntityFromIgnoreIFrame(target, ModDamageSources.microwave(level),
+                    (maxwellBlack * 10 + maxwellRed + 1F) * MAXWELL_BASE_DAMAGE);
+        }
 
-        if (getEnergyStored() < energyCost) return;
+        if (maxwellPink > 0) com.hbm_m.platform.MobHooks.setSecondsOnFire(target, maxwellPink * 3);
 
-        setEnergyStored(getEnergyStored() - energyCost);
-        target.hurt(ModDamageSources.microwave(level), damage);
+        if (!target.isAlive()) {
+            CompoundTag gib = new CompoundTag();
+            gib.putString("type", "giblets");
+            gib.putInt("ent", target.getId());
+            IParticleCreator.sendPacket((net.minecraft.server.level.ServerLevel) level,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 150, gib);
+            if (maxwellScrem) {
+                level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                        com.hbm_m.sound.HbmSoundsNT.get("hbm:block.screm"), SoundSource.BLOCKS, 20.0F, 1.0F);
+            } else {
+                level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                        SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 2.0F, 0.95F + level.random.nextFloat() * 0.2F);
+            }
+        }
+
+        setEnergyStored(getEnergyStored() - demand);
         // Original: shot = true; networkPackNT -> Client setzt beam = 5 (RenderTurretMaxwell)
         tauShots++;
 
@@ -1958,6 +1989,53 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         setChanged();
     }
 
+    /** Original XFactoryTurret.TURRET_MAXWELL_DAMAGE. */
+    private static final float MAXWELL_BASE_DAMAGE = 0.25F;
+    private int maxwellRed, maxwellGreen, maxwellBlue, maxwellBlack, maxwellPink;
+    private boolean maxwell5g, maxwellScrem;
+    private long maxwellLastCheck = -100L; // nicht Long.MIN_VALUE: now - MIN_VALUE laeuft ueber
+
+    /** Original TileEntityTurretMaxwell.updateEntity: alle 20 Ticks die Upgrade-Stufen der Munitionsfaecher aufsummieren. */
+    private void refreshMaxwellUpgrades(Level level) {
+        long now = level.getGameTime();
+        if (now - maxwellLastCheck < 20) return;
+        maxwellLastCheck = now;
+        maxwellRed = maxwellGreen = maxwellBlue = maxwellBlack = maxwellPink = 0;
+        maxwell5g = maxwellScrem = false;
+        for (int i = 0; i < AMMO_SLOT_COUNT; i++) {
+            ItemStack s = inventory.getStackInSlot(i);
+            if (s.isEmpty()) continue;
+            maxwellRed += tier(s, ModItems.UPGRADE_SPEED_1.get(), ModItems.UPGRADE_SPEED_2.get(), ModItems.UPGRADE_SPEED_3.get());
+            maxwellGreen += tier(s, ModItems.UPGRADE_EFFECT_1.get(), ModItems.UPGRADE_EFFECT_2.get(), ModItems.UPGRADE_EFFECT_3.get());
+            maxwellBlue += tier(s, ModItems.UPGRADE_POWER_1.get(), ModItems.UPGRADE_POWER_2.get(), ModItems.UPGRADE_POWER_3.get());
+            maxwellPink += tier(s, ModItems.UPGRADE_AFTERBURN_1.get(), ModItems.UPGRADE_AFTERBURN_2.get(), ModItems.UPGRADE_AFTERBURN_3.get());
+            maxwellBlack += tier(s, ModItems.UPGRADE_OVERDRIVE_1.get(), ModItems.UPGRADE_OVERDRIVE_2.get(), ModItems.UPGRADE_OVERDRIVE_3.get());
+            if (s.is(ModItems.UPGRADE_5G.get())) maxwell5g = true;
+            if (s.is(ModItems.UPGRADE_SCREM.get())) maxwellScrem = true;
+        }
+    }
+
+    private static int tier(ItemStack s, Item lvl1, Item lvl2, Item lvl3) {
+        if (s.is(lvl1)) return 1;
+        if (s.is(lvl2)) return 2;
+        if (s.is(lvl3)) return 3;
+        return 0;
+    }
+
+    /** Original TileEntityTurretMaxwell.getConsumption: 5G ? 10 : 10000 - Power-Stufe * 300. */
+    public long getMaxwellConsumption() {
+        return maxwell5g ? 10L : 10_000L - maxwellBlue * 300L;
+    }
+
+    /** Original getDecetorRange; Maxwell: 64 + 3 je Effekt-Stufe. */
+    public double getDetectorRange() {
+        if (stats == TurretStats.MAXWELL) {
+            if (level != null && !level.isClientSide()) refreshMaxwellUpgrades(level);
+            return stats.range + maxwellGreen * 3;
+        }
+        return stats.range;
+    }
+
     private int tickCountForSound = 0;
 
     /** Schaltet Arty zwischen Artillerie/Kanone/Manuell, Himars zwischen Auto/Manuell (Original handleButtonPacket meta 5). */
@@ -1965,21 +2043,6 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         fireMode = (fireMode + 1) % (stats == TurretStats.HIMARS ? 2 : 3);
         this.artyTPos = null;
         this.targetQueue.clear();
-    }
-
-    private int upgradeLevel(Item lvl1, Item lvl2, Item lvl3) {
-        boolean has1 = false, has2 = false, has3 = false;
-        for (int i = 0; i < AMMO_SLOT_COUNT; i++) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            if (stack.isEmpty()) continue;
-            if (stack.is(lvl1)) has1 = true;
-            else if (stack.is(lvl2)) has2 = true;
-            else if (stack.is(lvl3)) has3 = true;
-        }
-        if (has3) return 3;
-        if (has2) return 2;
-        if (has1) return 1;
-        return 0;
     }
 
     /** Original {@code TileEntityTurretChekhov}: accel +2 bis 45 Grad/Tick mit Ziel, sonst -2. */

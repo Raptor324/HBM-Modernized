@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 public class ModArmor extends ArmorItem {
 
     public ModArmor(ModArmorMaterials material, Type type, Properties properties) {
-        super(ModArmorMaterialsAccess.holder(material), type, properties);
+        super(ModArmorMaterialsAccess.holder(material), type, ModArmorMaterialsAccess.withDurability(properties, material, type));
     }
 
     //? if forge {

@@ -58,17 +58,24 @@ public class ChargerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // Wie das Original: an einer Wand zeigt die Front von der angeklickten Wand weg (Issue #261).
+        net.minecraft.core.Direction clicked = context.getClickedFace();
+        if (clicked.getAxis().isHorizontal()) {
+            return this.defaultBlockState().setValue(FACING, clicked);
+        }
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     private static VoxelShape shapeFor(BlockState state) {
         if (!state.hasProperty(FACING)) return SHAPE_FREE;
 
+        // FACING = Original-Meta (zeigt zum Spieler); der Kasten haengt an der gegenueberliegenden Wand:
+        // Meta 2 (NORTH) -> Suedkante, 3 (SOUTH) -> Nordkante, 4 (WEST) -> Ostkante, 5 (EAST) -> Westkante.
         return switch (state.getValue(FACING)) {
-            case NORTH -> SHAPE_NORTH;
-            case SOUTH -> SHAPE_SOUTH;
-            case EAST  -> SHAPE_EAST;
-            case WEST  -> SHAPE_WEST;
+            case NORTH -> SHAPE_SOUTH;
+            case SOUTH -> SHAPE_NORTH;
+            case EAST  -> SHAPE_WEST;
+            case WEST  -> SHAPE_EAST;
             default    -> SHAPE_FREE;
         };
     }

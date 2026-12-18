@@ -44,7 +44,12 @@ public class ImpactWorldHandler {
             return;
 
         List<LevelChunk> list = new ArrayList<>();
+        //? if <26.1 {
         for (ChunkHolder holder : ((com.hbm_m.mixin.ChunkMapAccessor) serv.getChunkSource().chunkMap).invokeGetChunks()) {
+        //?} else {
+        /*// 26.x: ChunkMap#getChunks gibt es nicht mehr; visibleChunkMap ist public (ChunkMapAccessor entfaellt).
+        for (ChunkHolder holder : serv.getChunkSource().chunkMap.visibleChunkMap.values()) {
+        *///?}
             LevelChunk chunk = holder.getTickingChunk();
             if (chunk != null) list.add(chunk);
         }

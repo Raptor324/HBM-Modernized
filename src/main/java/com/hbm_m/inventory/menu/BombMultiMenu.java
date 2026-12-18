@@ -27,12 +27,10 @@ public class BombMultiMenu extends AbstractContainerMenu {
         super(ModMenuTypes.BOMB_MULTI_MENU.get(), id);
         this.be = blockEntity;
 
-        // Оригинал ContainerBombMulti (слоты 0-5): (44,26) (62,26) (80,26) /
-        // (44,44) (62,44) (80,44) — обычный Slot, предметы кладутся через GUI.
-        net.minecraft.world.Container c = blockEntity != null ? blockEntity : new net.minecraft.world.SimpleContainer(BombMultiBlockEntity.SLOTS);
+        // Original ContainerBombMulti: 2x3-Raster
         int[][] pos = {{44, 26}, {62, 26}, {80, 26}, {44, 44}, {62, 44}, {80, 44}};
         for (int slot = 0; slot < BombMultiBlockEntity.SLOTS; slot++) {
-            addSlot(new Slot(c, slot, pos[slot][0], pos[slot][1]));
+            addSlot(new Slot(be, slot, pos[slot][0], pos[slot][1]));
         }
 
         for (int y = 0; y < 3; y++) {
@@ -54,10 +52,10 @@ public class BombMultiMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack var3 = ItemStack.EMPTY;
-        Slot slot = this.slots.get(index);
+        Slot var4 = this.slots.get(index);
 
-        if (slot.hasItem()) {
-            ItemStack var5 = slot.getItem();
+        if (var4 != null && var4.hasItem()) {
+            ItemStack var5 = var4.getItem();
             var3 = var5.copy();
 
             if (index <= 5) {
@@ -69,9 +67,9 @@ public class BombMultiMenu extends AbstractContainerMenu {
             }
 
             if (var5.isEmpty()) {
-                slot.set(ItemStack.EMPTY);
+                var4.set(ItemStack.EMPTY);
             } else {
-                slot.setChanged();
+                var4.setChanged();
             }
         }
 

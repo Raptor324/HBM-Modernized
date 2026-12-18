@@ -720,7 +720,9 @@ public final class NucleusFrameCapture {
         s.rsShader = rsShader != null ? (rsShader.getName() + "#" + rsShader.getId() + " [" + rsShader.getClass().getSimpleName() + "]") : "null";
 
         try {
+            //? if < 26.1 {
             s.mojangLastProgramId = com.hbm_m.mixin.client.ShaderInstanceAccessor.hbm$getLastProgramId();
+            //?}
             if (fBlendLastApplied != null) {
                 Object bm = fBlendLastApplied.get(null);
                 if (bm == null) {

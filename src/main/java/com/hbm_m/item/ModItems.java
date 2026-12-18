@@ -372,7 +372,8 @@ public class ModItems {
     public static final int BATTERY_CAPACITY = 1_000_000;
 
     public static final RegistrySupplier<Item> STRAWBERRY = ITEMS.register("strawberry",
-            () -> new Item(new Item.Properties().food(ModFoods.STRAWBERRY)));
+            () -> new Item(com.hbm_m.platform.ItemHooks.foodEffect(new Item.Properties().food(ModFoods.STRAWBERRY),
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 200, 0.1f)));
     public static final RegistrySupplier<Item> CANNED_ASBESTOS = ITEMS.register("canned_asbestos",
             () -> new ItemConserve(new Item.Properties(), ItemConserve.EnumFoodType.ASBESTOS));
     public static final RegistrySupplier<Item> CANNED_ASS = ITEMS.register("canned_ass",
@@ -1556,6 +1557,8 @@ public class ModItems {
 
 	public static final RegistrySupplier<Item> ARC_WELDER = ITEMS.register("arc_welder",
         () -> new MultiblockBlockItem(ModBlocks.ARC_WELDER.get(), new Item.Properties()));
+	public static final RegistrySupplier<Item> PUNCH_LASER = ITEMS.register("punch_laser",
+        () -> new MultiblockBlockItem(ModBlocks.PUNCH_LASER.get(), new Item.Properties()));
 
 	public static final RegistrySupplier<Item> SOLDERING_STATION = ITEMS.register("soldering_station",
         () -> new MultiblockBlockItem(ModBlocks.SOLDERING_STATION.get(), new Item.Properties()));
@@ -1750,9 +1753,14 @@ public class ModItems {
 
     public static final RegistrySupplier<Item> TOPOL_LAUNCH_PAD = ITEMS.register("topol_launch_pad",
         () -> new MultiblockBlockItem(ModBlocks.TOPOL_LAUNCH_PAD.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> PANTSIR_S1 = ITEMS.register("pantsir_s1",
+        () -> new com.hbm_m.item.tool.ItemPantsir(ModBlocks.PANTSIR_S1.get(), new Item.Properties()));
 
 	public static final RegistrySupplier<Item> NUKE_FAT_MAN = ITEMS.register("nuke_fat_man",
         () -> new MultiblockBlockItem(ModBlocks.NUKE_FAT_MAN.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<Item> NUKE_THIN_MAN = ITEMS.register("nuke_thin_man",
+        () -> new com.hbm_m.item.bomb.NukeThinManItem(ModBlocks.NUKE_THIN_MAN.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Item> NUKE_GADGET = ITEMS.register("nuke_gadget",
         () -> new MultiblockBlockItem(ModBlocks.NUKE_GADGET.get(), new Item.Properties()));
@@ -1856,6 +1864,32 @@ public class ModItems {
     /** RT-2PM2 Topol-M: eigener Rumpf, 22,5 Bloecke hoch. */
     public static final RegistrySupplier<Item> MISSILE_TOPOL = ITEMS.register("missile_topol",
             () -> new MissileItem(MissileItem.MissileFormFactor.TOPOL, MissileItem.MissileTier.TIER4));
+    /** 57E6: nur fuer den Pantsir-S1, Rechtsklick laedt ihn nach. */
+    public static final RegistrySupplier<Item> MISSILE_57E6 = ITEMS.register("missile_57e6",
+            () -> new MissileItem(MissileItem.MissileFormFactor.PANTSIR, MissileItem.MissileTier.TIER1));
+
+    /** Ka-52 Kampfhubschrauber, platziert die Entity. */
+    public static final RegistrySupplier<Item> KA52 = ITEMS.register("ka52",
+            () -> new com.hbm_m.item.tool.ItemKa52(new Item.Properties().stacksTo(1)));
+
+    // Fahrzeuge
+    public static final RegistrySupplier<Item> AH64 = ITEMS.register("ah64",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.AH64.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> SU47 = ITEMS.register("su47",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.SU47.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> NASAMS3_RADAR = ITEMS.register("nasams3_radar",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.NASAMS3_RADAR.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> NASAMS3_LAUNCHER = ITEMS.register("nasams3_launcher",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.NASAMS3_LAUNCHER.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> DESERT_DEFENDER = ITEMS.register("desert_defender",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.DESERT_DEFENDER.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> MOBILE_RADAR_COMMAND_VEHICLE = ITEMS.register("mobile_radar_command_vehicle",
+            () -> new com.hbm_m.item.tool.ItemVehicle(() -> ModEntities.MOBILE_RADAR_COMMAND_VEHICLE.get(), new Item.Properties().stacksTo(1)));
+
+    /** AIM-120: fuer NASAMS-3-Werfer, Radar-Kommandofahrzeug und Su-47. */
+    public static final RegistrySupplier<Item> MISSILE_AMRAAM = ITEMS.register("missile_amraam",
+            () -> new MissileItem(MissileItem.MissileFormFactor.AMRAAM, MissileItem.MissileTier.TIER1));
+
     public static final RegistrySupplier<Item> MISSILE_SHUTTLE = ITEMS.register("missile_shuttle",
             () -> new MissileItem(MissileItem.MissileFormFactor.OTHER, MissileItem.MissileTier.TIER3,
                     MissileItem.MissileFuel.KEROSENE_PEROXIDE));

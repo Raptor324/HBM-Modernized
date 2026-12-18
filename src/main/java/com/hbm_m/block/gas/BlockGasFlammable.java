@@ -3,13 +3,9 @@ package com.hbm_m.block.gas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,26 +32,6 @@ public class BlockGasFlammable extends BlockGasBase {
                 || state.is(Blocks.JACK_O_LANTERN)
                 || state.is(Blocks.CAMPFIRE)
                 || state.is(Blocks.SOUL_CAMPFIRE);
-    }
-
-    public static boolean isHoldingFireSource(Entity entity) {
-        if (entity instanceof LivingEntity living) {
-            return isFireSourceItem(living.getMainHandItem()) || isFireSourceItem(living.getOffhandItem());
-        }
-        return false;
-    }
-
-    public static boolean isFireSourceItem(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        Item item = stack.getItem();
-        return item == Items.TORCH
-                || item == Items.SOUL_TORCH
-                || item == Items.LAVA_BUCKET
-                || item == Items.FLINT_AND_STEEL
-                || item == Items.FIRE_CHARGE
-                || item == Items.CAMPFIRE
-                || item == Items.SOUL_CAMPFIRE
-                || stack.is(ItemTags.CANDLES);
     }
 
     @Override
@@ -86,7 +62,7 @@ public class BlockGasFlammable extends BlockGasBase {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!level.isClientSide() && (entity.isOnFire() || isHoldingFireSource(entity)) && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && entity.isOnFire() && level instanceof ServerLevel serverLevel) {
             combust(serverLevel, pos);
             return;
         }
@@ -108,7 +84,7 @@ public class BlockGasFlammable extends BlockGasBase {
         return randomHorizontal(random);
     }
 
-    /** Original: zufaellige Verzoegerung 16..20 Ticks vor der Selbstentzuendung. */
+    /** Original: zufaellige Verzoegerung 16..20 Ticks bis zum naechsten Gas-Tick (keine Selbstentzuendung). */
     @Override
     public int getDelay(Level level, RandomSource random) {
         return random.nextInt(5) + 16;

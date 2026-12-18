@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
  * The real geometry for power armor is rendered via {@link AbstractObjArmorLayer} implementations
  * (Forge OBJ pipeline). This model exists only to satisfy vanilla's armor layer expectations.
  */
+//? if <26.1 {
 public class PowerArmorEmptyModel extends HumanoidModel<LivingEntity> {
 
     public PowerArmorEmptyModel(ModelPart root) {
@@ -70,4 +71,22 @@ public class PowerArmorEmptyModel extends HumanoidModel<LivingEntity> {
         // Do nothing. The actual model is rendered via AbstractObjArmorLayer to use Forge's OBJ loader.
     }
     *///?}
+}//?} else {
+/*/^* [26.x] HumanoidModel ist Render-State-basiert und renderToBuffer final: alle Teile bleiben unsichtbar. ^/
+public class PowerArmorEmptyModel extends HumanoidModel<net.minecraft.client.renderer.entity.state.HumanoidRenderState> {
+
+    public PowerArmorEmptyModel(ModelPart root) {
+        super(root);
+    }
+
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition meshdefinition = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
+        return LayerDefinition.create(meshdefinition, 64, 64);
+    }
+
+    public static PowerArmorEmptyModel prepare(PowerArmorEmptyModel model, net.minecraft.world.entity.EquipmentSlot slot, HumanoidModel<?> original) {
+        for (ModelPart part : model.allParts()) part.visible = false;
+        return model;
+    }
 }
+*///?}

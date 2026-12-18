@@ -45,7 +45,7 @@ public class LargeNukeBlockEntity extends NukeBaseBlockEntity {
         return getNukeType().stackLimit();
     }
 
-    /** Original {@code isItemValidForSlot}: immer false - nur per Hand im GUI befuellbar (dort jeder Gegenstand). */
+    /** Original {@code isItemValidForSlot}: immer false - keine Automatisierung. Von Hand im GUI entscheidet {@link LargeNukeType#canPlace}. */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return false;

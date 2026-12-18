@@ -42,11 +42,17 @@ public final class BlockEntityItemData {
     public static CompoundTag read(ItemStack stack) {
         //? if < 1.21.1 {
         return stack.getTagElement(KEY);
-        //?} else {
+        //?} elif <26.1 {
         /*net.minecraft.world.item.component.CustomData data = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
         if (data != null) return data.copyTag();
         CompoundTag custom = StackNbt.read(stack);
         return custom != null && custom.contains(KEY, net.minecraft.nbt.Tag.TAG_COMPOUND) ? custom.getCompound(KEY).copy() : null;
+        *///?} else {
+        /*// 26.x: BLOCK_ENTITY_DATA ist TypedEntityData (Typ + Tag); die alte Kopie samt "id".
+        net.minecraft.world.item.component.TypedEntityData<BlockEntityType<?>> typed = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        if (typed != null) return typed.getUnsafe().copy();
+        CompoundTag custom26 = StackNbt.read(stack);
+        return custom26 != null && custom26.contains(KEY) ? custom26.getCompoundOrEmpty(KEY).copy() : null;
         *///?}
     }
 
@@ -56,7 +62,17 @@ public final class BlockEntityItemData {
 
     /** Nach Aenderung eines mit {@link #read} geholten Tags. 1.20.1: nichts (Tag ist lebend). */
     public static void writeBack(ItemStack stack, CompoundTag tag) {
-        //? if >= 1.21.1 {
+        //? if >= 26.1 {
+        /*net.minecraft.world.item.component.TypedEntityData<BlockEntityType<?>> typed = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        if (typed != null) {
+            CompoundTag t = tag.copy();
+            t.remove("id");
+            stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(typed.type(), t));
+        } else {
+            CompoundTag custom = StackNbt.read(stack);
+            if (custom != null && custom.contains(KEY)) StackNbt.orCreate(stack).put(KEY, tag.copy());
+        }
+        *///?} elif >= 1.21.1 {
         /*net.minecraft.world.item.component.CustomData old = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
         if (old != null) {
             CompoundTag t = tag.copy();
@@ -79,8 +95,12 @@ public final class BlockEntityItemData {
     public static void write(ItemStack stack, BlockEntityType<?> type, CompoundTag tag) {
         //? if < 1.21.1 {
         StackNbt.orCreate(stack).put(KEY, tag);
-        //?} else {
+        //?} elif <26.1 {
         /*net.minecraft.world.item.BlockItem.setBlockEntityData(stack, type, tag);
+        *///?} else {
+        /*CompoundTag t = tag.copy();
+        t.remove("id");
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(type, t));
         *///?}
     }
 }

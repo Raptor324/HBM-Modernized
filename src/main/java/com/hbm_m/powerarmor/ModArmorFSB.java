@@ -67,7 +67,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         //? if forge {
         super(material, type, properties.stacksTo(1));
         //?} elif neoforge {
-        /*super(ModArmorMaterialsAccess.holder(material), type, properties.stacksTo(1));
+        /*super(ModArmorMaterialsAccess.holder(material), type, ModArmorMaterialsAccess.withDurability(properties.stacksTo(1), material, type));
         *///?}
         this.texture = texture;
     }

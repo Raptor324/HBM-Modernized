@@ -63,7 +63,16 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 continue;
             }
             if (block.asItem() != Items.AIR) {
-                this.dropSelf(block);
+                // Stufen: eine Doppelstufe (type=double) muss zwei Stufen droppen, nicht eine.
+                if (block instanceof net.minecraft.world.level.block.SlabBlock) {
+                    this.add(block, this::createSlabItemTable);
+                } else if (block instanceof net.minecraft.world.level.block.DoorBlock) {
+                    // Tueren (Issue #253): bricht eine Haelfte, entfernt updateShape die andere per destroyBlock MIT
+                    // Drops - nur die untere Haelfte darf droppen, sonst gibt es zwei Tueren.
+                    this.add(block, this::createDoorTable);
+                } else {
+                    this.dropSelf(block);
+                }
                 continue;
             }
 
@@ -740,7 +749,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                         .setRolls(ConstantValue.exactly(1.0f))
                         .setBonusRolls(ConstantValue.exactly(0.0f))
                         .when(ExplosionCondition.survivesExplosion())
-                        .when(AnyOfCondition.anyOf(shroudedConditions))
+                        .when(shroudedMeta(block))
                         .add(LootItem.lootTableItem(ModItems.SHELL_ALUMINUM.get())));
         if (inserted != null) {
             table.withPool(LootPool.lootPool()
@@ -750,6 +759,21 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                     .add(LootItem.lootTableItem(inserted)));
         }
         this.add(block, table);
+    }
+
+    /**
+     * Original {@code BlockGraphiteDrilledBase.getDrops}: Schale nur bei {@code (meta & 4) == 4}. Die registrierten
+     * Bloecke ({@code GraphitePileBlocks}) tragen die 1.7.10-Metadaten als {@code meta} (0-15), kein {@code shrouded}.
+     */
+    private static net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder shroudedMeta(Block block) {
+        net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.Builder any =
+                net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.anyOf();
+        for (int meta : new int[] {4, 5, 6, 7, 12, 13, 14, 15}) {
+            any.or(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                    .setProperties(StatePropertiesPredicate.Builder.properties()
+                            .hasProperty(com.hbm_m.block.machines.pile.GraphitePileBlocks.META, meta)));
+        }
+        return any;
     }
 
     private void dropEmptyTable(Block block) {

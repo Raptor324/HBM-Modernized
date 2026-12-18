@@ -5,6 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+//? if <26.1
 import net.minecraft.world.level.biome.AmbientParticleSettings;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
@@ -58,22 +59,7 @@ public final class CraterBiomes {
      * 1.7.10: grass 0x404040/0x303030 → avg 0x383838, sky 0x424A42.
      */
     public static Biome createInnerCraterBiome() {
-        return new Biome.BiomeBuilder()
-                .hasPrecipitation(false)
-                .temperature(0.8F)
-                .downfall(0F)
-                .specialEffects(new BiomeSpecialEffects.Builder()
-                        .skyColor(0x424A42)
-                        .grassColorOverride(0x383838)
-                        .foliageColorOverride(FOLIAGE_COLOR)
-                        .waterColor(WATER_COLOR)
-                        .waterFogColor(0x050510)
-                        .fogColor(0x424A42)
-                        .ambientParticle(new AmbientParticleSettings(ParticleTypes.WHITE_ASH, 0.5F))
-                        .build())
-                .mobSpawnSettings(MobSpawnSettings.EMPTY)
-                .generationSettings(BiomeGenerationSettings.EMPTY)
-                .build();
+        return build(0x424A42, 0x383838, ParticleTypes.WHITE_ASH, 0.5F);
     }
 
     /**
@@ -81,22 +67,7 @@ public final class CraterBiomes {
      * 1.7.10: grass 0x606060/0x505050 → avg 0x585858, sky 0x525A52.
      */
     public static Biome createCraterBiome() {
-        return new Biome.BiomeBuilder()
-                .hasPrecipitation(false)
-                .temperature(0.8F)
-                .downfall(0F)
-                .specialEffects(new BiomeSpecialEffects.Builder()
-                        .skyColor(0x525A52)
-                        .grassColorOverride(0x585858)
-                        .foliageColorOverride(FOLIAGE_COLOR)
-                        .waterColor(WATER_COLOR)
-                        .waterFogColor(0x050510)
-                        .fogColor(0x525A52)
-                        .ambientParticle(new AmbientParticleSettings(ParticleTypes.ASH, 0.3F))
-                        .build())
-                .mobSpawnSettings(MobSpawnSettings.EMPTY)
-                .generationSettings(BiomeGenerationSettings.EMPTY)
-                .build();
+        return build(0x525A52, 0x585858, ParticleTypes.ASH, 0.3F);
     }
 
 	/**
@@ -104,21 +75,52 @@ public final class CraterBiomes {
      * 1.7.10: grass 0x776F59/0x6F6752 → avg 0x736B55, sky 0x6B9189.
      */
     public static Biome createOuterCraterBiome() {
+        return build(0x6B9189, 0x736B55, ParticleTypes.ASH, 0.15F);
+    }
+
+    /** Небо и туман одного цвета ({@code sky}), туман воды 0x050510. */
+    private static Biome build(int sky, int grass, net.minecraft.core.particles.ParticleOptions particle, float chance) {
+        //? if <26.1 {
         return new Biome.BiomeBuilder()
                 .hasPrecipitation(false)
                 .temperature(0.8F)
                 .downfall(0F)
                 .specialEffects(new BiomeSpecialEffects.Builder()
-                        .skyColor(0x6B9189)
-                        .grassColorOverride(0x736B55)
+                        .skyColor(sky)
+                        .grassColorOverride(grass)
                         .foliageColorOverride(FOLIAGE_COLOR)
                         .waterColor(WATER_COLOR)
                         .waterFogColor(0x050510)
-                        .fogColor(0x6B9189)
-                        .ambientParticle(new AmbientParticleSettings(ParticleTypes.ASH, 0.15F))
+                        .fogColor(sky)
+                        .ambientParticle(new AmbientParticleSettings(particle, chance))
                         .build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(BiomeGenerationSettings.EMPTY)
                 .build();
+        //?} else {
+        /*// 26.x: Himmel, Nebel und Partikel sind Umgebungsattribute des Bioms.
+        return new Biome.BiomeBuilder()
+                .hasPrecipitation(false)
+                .temperature(0.8F)
+                .downfall(0F)
+                .specialEffects(new BiomeSpecialEffects.Builder()
+                        .grassColorOverride(grass)
+                        .foliageColorOverride(FOLIAGE_COLOR)
+                        .waterColor(WATER_COLOR)
+                        .build())
+                .setAttribute(net.minecraft.world.attribute.EnvironmentAttributes.SKY_COLOR, rgb(sky))
+                .setAttribute(net.minecraft.world.attribute.EnvironmentAttributes.FOG_COLOR, rgb(sky))
+                .setAttribute(net.minecraft.world.attribute.EnvironmentAttributes.WATER_FOG_COLOR, rgb(0x050510))
+                .setAttribute(net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_PARTICLES, net.minecraft.world.attribute.AmbientParticle.of(particle, chance))
+                .mobSpawnSettings(MobSpawnSettings.EMPTY)
+                .generationSettings(BiomeGenerationSettings.EMPTY)
+                .build();
+        *///?}
     }
+    //? if >=26.1 {
+
+    /*private static org.joml.Vector3fc rgb(int c) {
+        return new org.joml.Vector3f(((c >> 16) & 0xFF) / 255F, ((c >> 8) & 0xFF) / 255F, (c & 0xFF) / 255F);
+    }
+    *///?}
 }

@@ -413,6 +413,10 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("arc_welder_be", () ->
                     BlockEntityType.Builder.of(MachineArcWelderBlockEntity::new, ModBlocks.ARC_WELDER.get()).build(null));
 
+    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.MachinePunchLaserBlockEntity>> PUNCH_LASER_BE =
+            BLOCK_ENTITIES.register("punch_laser_be", () ->
+                    BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.MachinePunchLaserBlockEntity::new, ModBlocks.PUNCH_LASER.get()).build(null));
+
     public static final RegistrySupplier<BlockEntityType<MachineSolderingStationBlockEntity>> SOLDERING_STATION_BE =
             BLOCK_ENTITIES.register("soldering_station_be", () ->
                     BlockEntityType.Builder.of(MachineSolderingStationBlockEntity::new, ModBlocks.SOLDERING_STATION.get()).build(null));
@@ -800,6 +804,11 @@ public class ModBlockEntities {
     public static final RegistrySupplier<BlockEntityType<NukeFatManBlockEntity>> NUKE_FAT_MAN_BE =
             BLOCK_ENTITIES.register("nuke_fat_man_be", () ->
                     BlockEntityType.Builder.of(NukeFatManBlockEntity::new, ModBlocks.NUKE_FAT_MAN.get())
+                            .build(null));
+
+    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.bomb.NukeThinManBlockEntity>> NUKE_THIN_MAN_BE =
+            BLOCK_ENTITIES.register("nuke_thin_man_be", () ->
+                    BlockEntityType.Builder.of(com.hbm_m.blockentity.bomb.NukeThinManBlockEntity::new, ModBlocks.NUKE_THIN_MAN.get())
                             .build(null));
 
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.bomb.NukePrototypeBlockEntity>> NUKE_PROTOTYPE_BE =
@@ -1307,6 +1316,10 @@ public class ModBlockEntities {
         BLOCK_ENTITIES.register("topol_launch_pad_be", () ->
             BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.TopolLaunchPadBlockEntity::new,
                     ModBlocks.TOPOL_LAUNCH_PAD.get()).build(null));
+    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.PantsirBlockEntity>> PANTSIR_S1_BE =
+        BLOCK_ENTITIES.register("pantsir_s1_be", () ->
+            BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.PantsirBlockEntity::new,
+                    ModBlocks.PANTSIR_S1.get()).build(null));
 
 	public static final RegistrySupplier<BlockEntityType<LaunchPadRustedBlockEntity>> LAUNCH_PAD_RUSTED_BE =
 		BLOCK_ENTITIES.register("launch_pad_rusted_be", () ->

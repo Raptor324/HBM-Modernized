@@ -136,11 +136,10 @@ public interface IToolAreaAbility extends IBaseAbility {
             BlockState b = world.getBlockState(p);
             BlockState r = world.getBlockState(ref);
 
+            // Original verglich zusaetzlich die Metadaten - in 1.7.10 die Sorte (Holzart, Wollfarbe ...). Seit
+            // 1.13 sind Sorten eigene Bloecke; im BlockState stehen nur noch Ausrichtung/Haelfte/Verbindungen.
+            // Ein State-Vergleich wuerde nur gleich ausgerichtete Treppen, Staemme, Zaeune ... abbauen (Issue #255).
             if (!isSameBlock(b.getBlock(), r.getBlock()))
-                return;
-
-            // Metadaten-Vergleich des Originals: der Blockzustand ohne den Leucht-Zustand des Redstone-Erzes
-            if (!sameMeta(b, r))
                 return;
 
             if (player.getMainHandItem().isEmpty())
@@ -149,15 +148,6 @@ public interface IToolAreaAbility extends IBaseAbility {
             tool.breakExtraBlock(world, p, player, ref);
 
             recurse(world, p, ref, player, tool, depth, radius);
-        }
-
-        private boolean sameMeta(BlockState a, BlockState b) {
-            if (isRedstoneOre(a.getBlock()) && isRedstoneOre(b.getBlock())) return true;
-            return a.getBlock() != b.getBlock() || a == b;
-        }
-
-        private boolean isRedstoneOre(Block b) {
-            return b == Blocks.REDSTONE_ORE || b == Blocks.DEEPSLATE_REDSTONE_ORE;
         }
 
         private boolean isSameBlock(Block b1, Block b2) {

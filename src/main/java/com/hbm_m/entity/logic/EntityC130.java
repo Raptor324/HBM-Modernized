@@ -226,6 +226,18 @@ public class EntityC130 extends EntityPlaneBase {
     private static ItemStack gun(String name) { return new ItemStack(WeaponItems.gun(name)); }
     private static ItemStack ammo(EnumAmmo type) { return new ItemStack(WeaponItems.ammo(type)); }
 
+    /**
+     * Original {@code ItemPoolsC130.init()}: die drei Pools stehen auch in {@link com.hbm_m.itempool.ItemPool},
+     * denn Loot-Staebe in Strukturen (Flugzeugtraeger, Militaerbasis, Labor ...) nennen POOL_AMMO, POOL_SUPPLIES und
+     * POOL_WEAPONS. Ohne diese Eintraege bekamen deren Kisten den Ersatzpool (Brot und Stoecke).
+     */
+    public static void registerItemPools() {
+        for (String name : new String[] { POOL_SUPPLIES, POOL_WEAPONS, POOL_AMMO }) {
+            com.hbm_m.itempool.ItemPool itemPool = new com.hbm_m.itempool.ItemPool(name);
+            for (Entry e : pool(name)) itemPool.add(e.stack(), e.min(), e.max(), e.weight());
+        }
+    }
+
     /** {@code ItemPool.getStack}: gewichtete Auswahl, Anzahl min..max. */
     public static ItemStack getStack(String name, RandomSource rand) {
         List<Entry> entries = pool(name);

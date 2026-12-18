@@ -60,6 +60,10 @@ public class XFactoryCatapult {
         bullet.setDead();
 
         ExplosionVNT vnt = new ExplosionVNT(bullet.level(), mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 10);
+        // Issue #243 (bewusste Abweichung vom Original, das hier nur Entity-Schaden macht): die normale
+        // Mini-Nuke reisst jetzt einen Krater - wie die Demolition-Variante, aber ohne Feuer.
+        vnt.setBlockAllocator(new BlockAllocatorStandard(64));
+        vnt.setBlockProcessor(new BlockProcessorStandard());
         vnt.setEntityProcessor(new EntityProcessorCrossSmooth(2, bullet.damage).withRangeMod(1.5F));
         vnt.setPlayerProcessor(new PlayerProcessorStandard());
         vnt.explode();

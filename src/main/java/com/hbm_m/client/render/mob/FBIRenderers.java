@@ -34,8 +34,11 @@ public final class FBIRenderers {
 
         public FBI(EntityRendererProvider.Context ctx) {
             super(ctx, new HumanoidModel<>(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 32).bakeRoot()), 0.5F);
+            // 26.x: Rüstung zeichnet LegacyHumanoidMobRenderer.
+            //? if <26.1 {
             this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));
+            //?}
         }
 
         @Override

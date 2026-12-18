@@ -24,6 +24,8 @@ public final class ClientConfig {
     public static boolean renderCableHang = true;
     public static boolean nukeHudFlash = true;
     public static boolean nukeHudShake = true;
+    /** Kamera/HUD wackeln beim harten Aufprall in Power-Armor (Issue #252). */
+    public static boolean powerArmorLandingShake = true;
     public static boolean coolingTowerParticles = true;
     public static int renderHeliostatBeamLimit = 250;
     public static boolean badgesHud = true;

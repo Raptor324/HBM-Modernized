@@ -1,5 +1,9 @@
 package com.hbm_m.particle;
 
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+//? if <26.1 {
 import com.hbm_m.client.render.shader.IrisBufferHelper;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -8,13 +12,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.platform.GlStateManager;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+//?}
 
 /**
  * Additive particle blending: {@code glBlendFunc(GL_SRC_ALPHA, GL_ONE)}, as used by every
@@ -64,7 +66,7 @@ public class AdditiveParticleRenderType implements ParticleRenderType {
 
         IrisBufferHelper.beginWithoutExtending(buffer, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
-    //?} else {
+    //?} elif <26.1 {
     /*// 1.21: begin() bekommt den Tesselator und liefert den BufferBuilder zurueck;
     // einen end()-Hook gibt es nicht mehr - Ruecksetzen in ParticleRenderStateNeoForge (AFTER_PARTICLES).
     @Override
@@ -85,8 +87,15 @@ public class AdditiveParticleRenderType implements ParticleRenderType {
 
         return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
+    *///?} else {
+    /*// 26.x: kein begin() mehr - LegacyParticleGroup zeichnet mit der additiven Pipeline (SRC_ALPHA, ONE).
+    @Override
+    public net.minecraft.client.renderer.rendertype.RenderType legacyRenderType() {
+        return com.hbm_m.platform.legacy.client.particle.LegacyParticleRenderTypes.additive();
+    }
     *///?}
 
+    //? if <26.1 {
     private static void disableParticleFog() {
         RenderSystem.setShaderFogStart(NO_FOG_START);
         RenderSystem.setShaderFogEnd(NO_FOG_END);
@@ -104,6 +113,7 @@ public class AdditiveParticleRenderType implements ParticleRenderType {
             fogEnd.set(NO_FOG_END);
         }
     }
+    //?}
 
     //? if < 1.21.1 {
     @Override

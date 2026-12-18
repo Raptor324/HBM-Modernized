@@ -53,7 +53,9 @@ public class GuiWorldInAJar extends Screen {
 
 	public GuiWorldInAJar(WiajScript script, String title, ItemStack icon, CanneryBase... seeAlso) {
 		super(Component.literal(title));
+		//? if < 26.1 {
 		this.font = com.hbm_m.wiaj.actor.WiajFonts.font();
+		//?}
 
 		this.jarScript = script;
 		this.icon = icon;
@@ -433,6 +435,13 @@ public class GuiWorldInAJar extends Screen {
 
 		@Override
 		public VertexConsumer setUv2(int u, int v) { return this.delegate.setUv2(u, v); }
+		*///?}
+		//? if >=26.1 {
+		/*@Override
+		public VertexConsumer setUv3(float u, float v) { return this.delegate.setUv3(u, v); }
+
+		@Override
+		public VertexConsumer setColor(int argb) { return this.delegate.setColor(argb); }
 		*///?}
 	}
 }

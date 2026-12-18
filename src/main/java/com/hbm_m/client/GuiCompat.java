@@ -35,8 +35,10 @@ public final class GuiCompat {
     public static void renderBackground(Screen screen, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         //? if < 1.21.1 {
         screen.renderBackground(guiGraphics);
-        //?} else {
+        //?} elif <26.1 {
         /*screen.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        *///?} else {
+        /*screen.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         *///?}
     }
 
@@ -83,12 +85,16 @@ public final class GuiCompat {
     public static void renderFlatBlurredBackground(Screen screen, GuiGraphics guiGraphics, float partialTick) {
         //? if < 1.21.1 {
         screen.renderBackground(guiGraphics);
-        //?} else {
+        //?} elif <26.1 {
         /*// Эквивалент protected Screen.renderBlurredBackground, недоступного извне.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         mc.gameRenderer.processBlurEffect(partialTick);
         mc.getMainRenderTarget().bindWrite(false);
         screen.renderTransparentBackground(guiGraphics);
+        *///?} else {
+        /*// 26.x: Blur ist eine Ebene der GUI-Aufträge (blurBeforeThisStratum), danach der Verlauf.
+        if (net.minecraft.client.Minecraft.getInstance().options.getMenuBackgroundBlurriness() >= 1) guiGraphics.blurBeforeThisStratum();
+        screen.extractTransparentBackground(guiGraphics);
         *///?}
     }
 }

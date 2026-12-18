@@ -391,12 +391,33 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         }
     }
 
-    /** Alte KI: Vorwaerts = Geschwindigkeitswert (normiert auf hoechstens 1), Grundfaktor 0,1. */
+    /**
+     * Alte KI (1.7.10): moveForward = Geschwindigkeitswert, moveFlying normiert ihn auf hoechstens 1 und
+     * multipliziert mit 0,1 * 0,16277136 / f^3 - Schritt pro Tick also 0,1 * min(1, attr) * 0,16277136 / f^3
+     * (bei attr 1 etwa Spieler-Gehtempo).
+     *
+     * <p>Modern setzt {@code Mob.setSpeed(s)} zusaetzlich {@code zza = s}; travel/moveRelative rechnet
+     * {@code zza * s * 0,21600002 / f^3}, also quadratisch in s. Fuer denselben Schritt muss deshalb
+     * s = sqrt(0,1 * min(1, attr) * 0,16277136 / 0,21600002) sein. Frueher wurde s = 0,1 gesetzt, was nur
+     * ~10 % des Originaltempos ergab (Issue #256).</p>
+     */
     protected double legacySpeedMod() {
         double attr = this.getAttributeValue(Attributes.MOVEMENT_SPEED);
         if (attr <= 0) return 0;
-        // MoveControl setzt speed = attr * mod; gewuenscht ist 0,1 * min(1, attr) (moveFlying normiert den Vorwaertsanteil)
-        return 0.1D * Math.min(1D, attr) / attr;
+        return legacySpeedMod(attr);
+    }
+
+    /**
+     * 1.7.10 alte KI: Bewegung je Tick = moveForward(attr, auf 1 normiert) * 0,1 * 0,16277136/slip^3.
+     * Modern setzt Mob.setSpeed(s) zugleich zza = s, travel() rechnet zza * s * 0,216/slip^3 - der
+     * Speed wirkt also quadratisch. Gleichsetzen: s = sqrt(0,1 * min(1, attr) * 0,16277136 / 0,216).
+     * Vorher wurde s = 0,1 gesetzt (~7,5x zu langsam, Issue #269 "Maden viel zu langsam").
+     * Rueckgabe ist der Modifikator fuer moveTo (MoveControl: s = attr * mod).
+     */
+    public static double legacySpeedMod(double attr) {
+        if (attr <= 0) return 0;
+        double s = Math.sqrt(0.1D * Math.min(1D, attr) * (0.16277136D / 0.21600002D));
+        return s / attr;
     }
 
     /** Original {@code EntityMob.attackEntity}: Nahkampf unter 2 Bloecken bei Hoehenueberschneidung, alle 20 Ticks. */
@@ -568,7 +589,12 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
 
     /** Provides a direct entrypoint from outside to access the superclass' implementation because otherwise we end up with infinite recursion */
     public boolean attackSuperclass(DamageSource source, float amount) {
+        //? if <26.1 {
         return super.hurt(source, amount);
+        //?} else {
+        /*// [26.x] Schaden nur noch serverseitig (hurtServer mit ServerLevel).
+        return this.level() instanceof net.minecraft.server.level.ServerLevel hbm_mLevel && super.hurtServer(hbm_mLevel, source, amount);
+        *///?}
     }
 
     public boolean doesInfectedSpawnMaggots() {

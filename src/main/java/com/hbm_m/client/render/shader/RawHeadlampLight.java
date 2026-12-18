@@ -206,7 +206,12 @@ public final class RawHeadlampLight {
     }
 
     private static void storeFrameMatrices(Matrix4fc proj, Matrix4fc mv) {
-        hbmProj.set(proj); setMat(projBuf, hbmProj);
+        hbmProj.set(proj);
+        //? if >=26.1 {
+        /*// [26.x] Reverse-Z mit Tiefe 0..1 -> klassische Projektion (-1..1); passend dazu dreht ensureProgram die Tiefe um.
+        hbmProj.set(new Matrix4f(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -2, 0, 0, 0, 1, 1).mul(hbmProj));
+        *///?}
+        setMat(projBuf, hbmProj);
         hbmProj.invert(hbmProjInv); setMat(projInvBuf, hbmProjInv);
         hbmMv.set(mv); setMat(modelViewBuf, hbmMv);
         hbmMvInv.set(mv).invert(); setMat(modelViewInvBuf, hbmMvInv);
@@ -890,6 +895,10 @@ public final class RawHeadlampLight {
         if (program != -1) return true;
         try {
             String fshSource = GlShaderUtil.loadResource(RawHeadlampLight.class, "/assets/hbm_m/shaders/core/headlamp_light.fsh");
+            //? if >=26.1 {
+            /*// [26.x] Der Tiefenpuffer ist umgekehrt (nah = 1, fern = 0), siehe storeFrameMatrices.
+            fshSource = fshSource.replace("return textureLod(uDepthTex0, uv, 0.0).r;", "return 1.0 - textureLod(uDepthTex0, uv, 0.0).r;");
+            *///?}
             int prog = GlShaderUtil.createRasterProgram(
                     GlShaderUtil.loadResource(RawHeadlampLight.class, "/assets/hbm_m/shaders/core/headlamp_light.vsh"),
                     fshSource,

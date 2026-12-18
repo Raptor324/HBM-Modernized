@@ -118,10 +118,17 @@ public final class MachinePowerRenderer {
     private static void registerRTG() {
         MachineRenderers.machine("rtg", ModBlockEntities.MACHINE_RTG_BE.get(),
                 MachineRTGBlockEntity.class)
-            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
             .part("Gen")
             .part("Body")
             .facing(ObjBerHelper::facing)
+            // Issue #283: Original RenderRTG hat keine Ausrichtung - immer T(0.5, 0, 0.5) + 180 Grad. Der
+            // Standard-Blocktransform dreht nach facing (Nord = 90 Grad), wodurch die weltfest berechneten
+            // Connector-Teile unten im Hook 90 Grad (oder mehr) neben dem Kabel lagen.
+            .blockTransform((be, animator) -> {
+                animator.translate(0.5, 0.0, 0.5);
+                animator.rotate(180, 0, 1, 0);
+                animator.translate(-0.5, 0.0, -0.5); // rtg.json verschiebt schon um (0.5, 0, 0.5)
+            })
             .viewDistance(256)
             .itemParts("Gen", "Body")
             .hook(new MachineRenderHook<MachineRTGBlockEntity>() {

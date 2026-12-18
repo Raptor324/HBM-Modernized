@@ -57,6 +57,12 @@ public final class ChemicalPlantRecipeGenerator {
                 .addFluidOutput(ModFluids.OXYGEN.getSource(), 500)
                 .save(writer, "chemplant/oxygen");
 
+        // chem.nitrogen (Erweiterung: Schneidgas fuer die PL-5000)
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 400)
+                .addFluidInput(ModFluids.AIR.getSource(), 8000)
+                .addFluidOutput(ModFluids.NITROGEN.getSource(), 2000)
+                .save(writer, "chemplant/nitrogen");
+
         // chem.xenon
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(300, 1000)
                 .addFluidInput(ModFluids.AIR.getSource(), 16000)

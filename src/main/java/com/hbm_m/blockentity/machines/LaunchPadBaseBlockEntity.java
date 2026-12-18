@@ -60,7 +60,7 @@ import net.minecraft.world.level.material.Fluids;
  * на энерго-/жидкостные сети через {@link #getConPos()} (угловые коннекторы мультиблока).
  */
 public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
-        implements IRadarCommandReceiver, IFluidStandardReceiverMK2,
+        implements com.hbm_m.interfaces.IOwnedMachine, IRadarCommandReceiver, IFluidStandardReceiverMK2,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider,
         com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
@@ -98,7 +98,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     public static final int STATE_READY = 2;
 
     protected static final long MAX_POWER = 100_000L;
-    protected static final long MAX_RECEIVE = 1_000L;
+    protected static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
 
     /** Регистрация ракет: Item -> тип сущности (заполняется в {@link #registerLaunchables()}). */
     protected static final Map<Item, EntityType<? extends MissileBaseEntity>> MISSILES = new HashMap<>();
@@ -149,8 +149,22 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MISSILES.put(ModItems.MISSILE_DOOMSDAY_RUSTED.get(), ModEntities.MISSILE_DOOMSDAY_RUSTED.get());
     }
 
+    /** Rakete zu einem Raketen-Gegenstand, noch ohne Startpunkt und Ziel. Fuer Startfahrzeuge ohne Rampe. */
+    @Nullable
+    public static MissileBaseEntity createMissile(ServerLevel server, Item item) {
+        EntityType<? extends MissileBaseEntity> type = MISSILES.get(item);
+        return type == null ? null : type.create(server);
+    }
+
     @Nullable
     public static Item getLaunchItemFor(EntityType<?> entityType) {
+        // Bewusst nicht in MISSILES: die 57E6 startet nur aus dem Pantsir, nicht von einer Rampe.
+        if (entityType == ModEntities.MISSILE_PANTSIR.get()) {
+            return ModItems.MISSILE_57E6.get();
+        }
+        if (entityType == ModEntities.MISSILE_AMRAAM.get()) {
+            return ModItems.MISSILE_AMRAAM.get();
+        }
         for (Map.Entry<Item, EntityType<? extends MissileBaseEntity>> entry : MISSILES.entrySet()) {
             if (entry.getValue() == entityType) {
                 return entry.getKey();
@@ -588,6 +602,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         // target from there, got an astronomical length, accelXZ ~ 0 and the missile went straight up.
         Vec3 launch = launchPosInWorld();
         missile.initLaunch(launch.x, launch.y, launch.z, targetX, targetZ);
+        missile.setLauncherOwner(this.ownerUuid);
         BlockState padState = level.getBlockState(worldPosition);
         if (padState.hasProperty(HorizontalDirectionalBlock.FACING)) {
             missile.setLaunchFacing(padState.getValue(HorizontalDirectionalBlock.FACING));
@@ -595,12 +610,10 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         return missile;
     }
 
-    /** Launch point (pad centre + launch offset) in world space, see {@link com.hbm_m.compat.sable.SableCompat}. */
+    /** Launch point ({@link #getLaunchOrigin()}) in world space, see {@link com.hbm_m.compat.sable.SableCompat}. */
     private Vec3 launchPosInWorld() {
-        return com.hbm_m.compat.sable.SableCompat.toWorld(level,
-                worldPosition.getX() + 0.5D,
-                worldPosition.getY() + getLaunchOffset(),
-                worldPosition.getZ() + 0.5D);
+        Vec3 origin = getLaunchOrigin();
+        return com.hbm_m.compat.sable.SableCompat.toWorld(level, origin.x, origin.y, origin.z);
     }
 
     /**
@@ -713,9 +726,28 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     // -----------------------
 
     
+    /** Wer die Anlage aufgestellt hat, fuer die Freund-Feind-Erkennung. */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID ownerUuid;
+
+    @Override
+    public void setOwner(java.util.UUID owner) {
+        this.ownerUuid = owner;
+        setChanged();
+    }
+
+    @org.jetbrains.annotations.Nullable
+    @Override
+    public java.util.UUID getOwner() {
+        return this.ownerUuid;
+    }
+
     @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
+        if (this.ownerUuid != null) {
+            tag.putUUID("owner_uuid", this.ownerUuid);
+        }
         tag.putInt("launchpad_state", state);
         tag.putInt("launchpad_redstone", redstonePower);
         tag.putInt("launchpad_prev_redstone", prevRedstonePower);
@@ -729,6 +761,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
+        this.ownerUuid = tag.hasUUID("owner_uuid") ? tag.getUUID("owner_uuid") : null;
         state = tag.getInt("launchpad_state");
         redstonePower = tag.getInt("launchpad_redstone");
         prevRedstonePower = tag.getInt("launchpad_prev_redstone");
