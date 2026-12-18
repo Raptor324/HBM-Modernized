@@ -70,12 +70,24 @@ legacyForge {
 			ideName = "Forge GameTest (${stonecutter.active?.version})"
 			systemProperty("forge.gameTestServer", "true")
 			systemProperty("forge.enableGameTest", "true")
-			jvmArguments.addAll("-Xmx12G", "-Xms2G", "-Dfile.encoding=UTF-8", "-Dconsole.encoding=UTF-8",
+			val craterProfile = project.findProperty("gameTestNamespace") == "mk5_profile"
+			if (craterProfile) {
+				systemProperty("hbm.nukeProfileSeed", project.findProperty("nukeSeed")?.toString() ?: "427132820924048231")
+				project.findProperty("nukeDumpMiB")?.let {
+					systemProperty("hbm.nukeDumpMiB", it.toString())
+					jvmArguments.add("-Xlog:safepoint:file=mk5-safepoint.log")
+					jvmArguments.add("-XX:StartFlightRecording=settings=profile,maxsize=128m,dumponexit=true,filename=mk5-alloc.jfr")
+				}
+				jvmArguments.add("-Xlog:gc:file=mk5-gc.log")
+			}
+			jvmArguments.addAll(if (craterProfile) "-Xmx4G" else "-Xmx12G", "-Xms2G", "-Dfile.encoding=UTF-8", "-Dconsole.encoding=UTF-8",
 				"-Duser.language=en", "-Duser.country=US",
 				// Точечный прогон одного класса: все тесты зарегистрированы в неймспейс hbm_m,
 				// а тяжёлый интеграционный турбины - в tf_integration (см. TurbofanIntegrationGameTest).
-				// Оверрайд неймспейса: -PgameTestNamespace=hbm_m (NukeProfileGameTest и др.)
+				// Оверрайд неймспейса: -PgameTestNamespace=mk5_profile (NukeProfileGameTest и др.)
 				"-Dforge.enabledGameTestNamespaces=${project.findProperty("gameTestNamespace") ?: "hbm_m"}")
+			if (project.hasProperty("nukeStrength")) systemProperty("hbm.nukeProfileStrength", project.property("nukeStrength") as String)
+			if (project.hasProperty("nukeBudget")) systemProperty("hbm.nukeProfileBudgetMinutes", project.property("nukeBudget") as String)
 		}
 
 		register("data") {

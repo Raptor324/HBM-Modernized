@@ -21,6 +21,7 @@
     "LevelChunkSectionMixin",
     "ThreadedLevelLightEngineMixin",
     "ChunkMapSaveMixin",
+    "IOWorkerMixin",
     "ChunkMapAccessor",
     "compat.sable.SubLevelMoveWindowMixin",
     "compat.sable.SubLevelRelocateMixin",

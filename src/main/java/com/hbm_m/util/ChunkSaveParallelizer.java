@@ -56,6 +56,10 @@ public final class ChunkSaveParallelizer {
 
     private ChunkSaveParallelizer() {}
 
+    public static boolean atCapacity() {
+        return IN_FLIGHT.get() >= MAX_IN_FLIGHT;
+    }
+
     public static void acquireMassOp() {
         MASS_OPS.incrementAndGet();
     }
@@ -91,7 +95,7 @@ public final class ChunkSaveParallelizer {
             ServerLevel level, ChunkAccess chunk,
             java.util.function.BiConsumer<CompoundTag, Runnable> onTagReady, Runnable onFailure) {
         if (!isMassOperation() || BlastChunkUtil.serverShuttingDown(level)) return false;
-        if (IN_FLIGHT.get() >= MAX_IN_FLIGHT) return false;
+        if (atCapacity()) return false;
         IN_FLIGHT.incrementAndGet();
         POOL.execute(() -> {
             CompoundTag tag = null;

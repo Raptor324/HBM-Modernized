@@ -1,7 +1,9 @@
 package com.hbm_m.util;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import com.hbm_m.explosion.BlastChunkUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
@@ -25,11 +27,17 @@ public final class SafeRedstone {
 
     /** {@code level.hasNeighborSignal(pos)} without the risk of a synchronous chunk load. */
     public static boolean hasNeighborSignal(Level level, BlockPos pos) {
+        if (level instanceof ServerLevel server && !server.getServer().isSameThread()) return false;
         int cx = pos.getX() >> 4;
         int cz = pos.getZ() >> 4;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (!level.hasChunkAt(cx + dx, cz + dz)) {
+                // hasChunkAt takes block coordinates. Passing chunk indices there
+                // checked a different neighbourhood, often the spawn area.
+                int x = cx + dx, z = cz + dz;
+                if (level instanceof ServerLevel server
+                        ? BlastChunkUtil.liveChunkNow(server, ChunkPos.asLong(x, z)) == null
+                        : !level.hasChunk(x, z)) {
                     return false;
                 }
             }

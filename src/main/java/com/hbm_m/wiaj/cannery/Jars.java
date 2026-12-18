@@ -104,6 +104,12 @@ public class Jars {
 		canneries.put(ModItems.RBMK_FUEL_RA226BE.get(),            rbmkAdvanced);
 		canneries.put(ModItems.RBMK_FUEL_DRX.get(),                rbmkAdvanced);
 
+		// Oil demo scripts (extraction / refinery T1 / cracking T2 / endgame T3).
+		// Not ready yet - disabled: uncomment the call to re-enable.
+		//initOilJars();
+	}
+
+	private static void initOilJars() {
 		CanneryBase oilExtraction = new com.hbm_m.wiaj.cannery.oil.CanneryOilExtraction();
 		CanneryBase oilRefineryT1  = new com.hbm_m.wiaj.cannery.oil.CanneryOilRefineryT1();
 		CanneryBase oilCrackingT2  = new com.hbm_m.wiaj.cannery.oil.CanneryOilCrackingT2();

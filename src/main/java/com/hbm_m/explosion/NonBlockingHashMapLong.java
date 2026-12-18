@@ -13,6 +13,22 @@ import java.util.function.LongFunction;
  */
 public class NonBlockingHashMapLong<T> {
 
+    // Rays revisit the same chunk thousands of times. Cache only immutable
+    // boxed keys, never values: removal and replacement remain visible to readers.
+    private static final ThreadLocal<Long[]> READ_KEYS = ThreadLocal.withInitial(() -> new Long[1024]);
+
+    private static Long readKey(long key) {
+        long mixed = mix(key);
+        Long[] keys = READ_KEYS.get();
+        int slot = Long.hashCode(mixed) & (keys.length - 1);
+        Long boxed = keys[slot];
+        if (boxed == null || boxed.longValue() != mixed) {
+            boxed = mixed;
+            keys[slot] = boxed;
+        }
+        return boxed;
+    }
+
     private final ConcurrentHashMap<Long, T> backing;
     private final T defaultReturnValue;
 
@@ -30,7 +46,7 @@ public class NonBlockingHashMapLong<T> {
     }
 
     public T get(long key) {
-        return backing.get(mix(key));
+        return backing.get(readKey(key));
     }
 
     public T put(long key, T value) {
@@ -50,7 +66,7 @@ public class NonBlockingHashMapLong<T> {
     }
 
     public boolean containsKey(long key) {
-        return backing.containsKey(mix(key));
+        return backing.containsKey(readKey(key));
     }
 
     public boolean isEmpty() {

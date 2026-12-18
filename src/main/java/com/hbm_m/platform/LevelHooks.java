@@ -162,12 +162,15 @@ public final class LevelHooks {
 
     /**
      * Chunk lookup without loading, blocking or ticketing: true only for a FULL chunk that is
-     * already in memory. {@code Level.hasChunkAt}/{@code isLoaded} do not add tickets either,
-     * but they still block the server thread on a chunk that has a holder mid-generation.
+     * in memory AND still holds a ticket level of FULL or lower. {@code Level.hasChunkAt}/
+     * {@code isLoaded} do not add tickets either, but they still block the server thread on a
+     * chunk that has a holder mid-generation. {@code getChunkNow} alone is not enough: a chunk
+     * leaving the ticket graph keeps its LevelChunk until level 45, and ticking machines in
+     * that window re-pins the chunk through their own block reads.
      */
     public static boolean isChunkLoadedNow(Level level, net.minecraft.core.BlockPos pos) {
         if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            return serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+            return com.hbm_m.explosion.BlastChunkUtil.liveChunkNow(serverLevel, chunkKey(pos)) != null;
         }
         return level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
     }
@@ -178,15 +181,19 @@ public final class LevelHooks {
      * there: it resolves to {@code getChunk(FULL, true)}, which blocks the server thread on
      * a missing chunk and adds a vanilla "unknown" ticket that lives for one tick, so a
      * per-tick poll of one position keeps that chunk and the 624 chunks of its ticket
-     * pyramid loaded forever.
+     * pyramid loaded forever. Same liveness rule as {@link #isChunkLoadedNow}.
      */
     public static net.minecraft.world.level.block.entity.BlockEntity getLoadedBlockEntity(Level level, net.minecraft.core.BlockPos pos) {
         if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             net.minecraft.world.level.chunk.LevelChunk chunk =
-                    serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+                    com.hbm_m.explosion.BlastChunkUtil.liveChunkNow(serverLevel, chunkKey(pos));
             return chunk == null ? null : chunk.getBlockEntity(pos);
         }
         return level.getBlockEntity(pos);
+    }
+
+    private static long chunkKey(net.minecraft.core.BlockPos pos) {
+        return net.minecraft.world.level.ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     /** Removes a chunk loading region ticket via the server chunk cache. */

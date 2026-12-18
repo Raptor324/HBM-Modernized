@@ -26,34 +26,14 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Автоматизированный headless-профильный тест ядерного взрыва MK5 на РЕАЛЬНОМ
- * ванильном террейне (неймспейс {@code tf_integration} — тяжёлые интеграционные
- * тесты, только они запускаются конфигом runGameTestServer).
- *
- * <p>Арена гейт-фреймворка ставится ваниллой на фиксированном y=-59 (в обычном
- * мире — под землёй), поэтому детонация и маркеры кратера выносятся на реальную
- * поверхность по heightmap: кратер режет настоящий рельеф. Мир пересоздаётся при
- * каждом запуске (build-скрипт чистит runGameTest/world перед launch).
- *
- * <p>Сценарий: детонация (эквивалент /hbm_m explosion через
- * {@link NuclearExplosionAPI}) → spark profiler start от консоли сервера (spark
- * уже в runtime-classpath гейм-тестов) → монитор на СЕРВЕРНОМ тике (не в тиковой
- * карте гейт-фреймворка: GameTestServer гонит тики без пауз, ~2000+ tps,
- * абсолютные runAtTickTime-метки в прошлом не срабатывают), виталки
- * [HBM NUKE-PROFILE] раз в секунду → после полного завершения (движок +
- * фоллаут-дождь ушли) spark profiler stop (ссылка на профиль падает в лог),
- * проверка, что кратер реально образовался (регрессия на но-оп publish), и
- * завершение теста. Реальный тайм-бюджет 30 минут.
- *
- * <p>Сила по умолчанию 5000 (абсурдная: ~76k чанков кратера — больше инцидента
- * OOM 0927 при 3764); оверрайд {@code -Dhbm.nukeProfileStrength=<N>}.
- *
- * <p>Внимание: все позиции — ЛОКАЛЬНЫЕ координаты арены,
- * {@link GameTestHelper#absolutePos} ровно один раз на границе (см.
- * TurbofanIntegrationGameTest). Время теста ограничено: falloutRangePercent
- * прижат до 20%, иначе фоллаут обрабатывает тысячи чанков часами.
+ * Isolated MK5 profile on a disposable standard overworld. Select with
+ * -PgameTestNamespace=mk5_profile. Forge reads the seed from server.properties.
+ * Monitor elapsed wall time because GameTestServer ticks without sleeping.
+ * Settle verdict: the chunk count must return to the spawn baseline (see SETTLE_TOLERANCE);
+ * -Dhbm.nukeProfileLooseSettle=true restores the old first crossing of a peak-derived
+ * threshold, which reported the unload pipeline mid-flight as "final".
  */
-@GameTestHolder("tf_integration")
+@GameTestHolder("mk5_profile")
 @PrefixGameTestTemplate(false)
 public class NukeProfileGameTest {
 
@@ -62,17 +42,24 @@ public class NukeProfileGameTest {
     private static final long REAL_TIME_BUDGET_MS =
             60_000L * Integer.getInteger("hbm.nukeProfileBudgetMinutes", 60);
     /** Окно между spark profiler stop и заключением теста: загрузка профиля на viewer асинхронная. */
-    private static final long SPARK_UPLOAD_GRACE_MS = 5_000;
+    private static final boolean SPARK = Boolean.getBoolean("hbm.nukeProfileSpark");
+    private static final long SPARK_UPLOAD_GRACE_MS = SPARK ? 5000 : 0;
     /**
      * Бюджет фазы settle: после ухода взрыва и фоллаута чанки кратера обязаны
      * выгрузиться (тикеты сняты -> сейв -> unload). Застревание в unload queue —
-     * утечка генерационных ссылок (ванильный баг 1.21.x), чанки навсегда остаются
-     * в куче и душат GC вплоть до OOM. Порог: baseline + max(256, peak/25),
-     * где baseline снят ДО детонации.
+     * утечка тикетов/ссылок, чанки навсегда остаются в куче и душат GC вплоть до OOM.
+     * Порог: baseline (снят ДО детонации) + SETTLE_TOLERANCE.
      */
     private static final long UNLOAD_SETTLE_BUDGET_MS = 600_000;
     /** Размах счётчика чанков за минуту, который считается плато (утечка), а не выгрузкой. */
     private static final int PLATEAU_JITTER = 16;
+    /**
+     * Допуск над baseline: всё, что выше, - чанки, не вернувшиеся в выгрузку (один
+     * ванильный unknown-тикет держит 625 чанков). Запас на отставание конвейера выгрузки.
+     */
+    private static final int SETTLE_TOLERANCE = 64;
+    /** A/B: старый порог baseline + max(256, peak/25) — первое пересечение mid-flight. */
+    private static final boolean LOOSE_SETTLE = Boolean.getBoolean("hbm.nukeProfileLooseSettle");
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new GameTestAssertException(message);
@@ -106,6 +93,7 @@ public class NukeProfileGameTest {
         int samples;
         volatile boolean profilerStopped;
         long graceUntil;
+        boolean dumpedHeap;
         volatile long lastPost = System.nanoTime();
         final int[] intervals = new int[2001];
         long longestUs;
@@ -264,6 +252,12 @@ public class NukeProfileGameTest {
                     Runtime.getRuntime().maxMemory() >> 20,
                     nukeAlive,
                     fallout);
+            sampleTickQueues(m);
+            long usedMiB = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20;
+            if (!m.dumpedHeap && usedMiB >= Long.getLong("hbm.nukeDumpMiB", Long.MAX_VALUE)) {
+                m.dumpedHeap = true;
+                dumpLiveHeap();
+            }
             m.lastLogMs = now;
         }
 
@@ -287,7 +281,7 @@ public class NukeProfileGameTest {
                 m.windowMin = Math.min(m.windowMin, chunks);
                 m.windowMax = Math.max(m.windowMax, chunks);
             }
-            int threshold = m.baselineChunks + Math.max(256, m.peakChunks / 25);
+            int threshold = m.baselineChunks + (LOOSE_SETTLE ? Math.max(256, m.peakChunks / 25) : SETTLE_TOLERANCE);
             m.finalChunks = chunks;
             settled = chunks <= threshold;
             if (!settled && !m.dumpedTickets && now - m.settleStartMs > 15_000) {
@@ -320,7 +314,7 @@ public class NukeProfileGameTest {
                     m.longestUs, m.over50, m.over100);
             // Фаза 1: остановить профайлер и дать ему время выгрузить профиль на viewer —
             // сервер умирает сразу после заключения теста, ссылка не успевает уйти в лог.
-            stopSpark(m.level.getServer());
+            if (SPARK) stopSpark(m.level.getServer());
             m.profilerStopped = true;
             m.graceUntil = now + SPARK_UPLOAD_GRACE_MS;
             return;
@@ -352,11 +346,16 @@ public class NukeProfileGameTest {
         active = null;
     }
 
-    // @GameTest(template = "empty15x7x15", batch = "nuke_profile", timeoutTicks = 20_000_000) // disabled: takes too long
+    @GameTest(template = "empty15x7x15", batch = "nuke_profile", timeoutTicks = 20_000_000)
     public static void craterFormsAndPerfLogged(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        Long expected = Long.getLong("hbm.nukeProfileSeed");
+        if (expected != null && expected != level.getSeed()) {
+            helper.fail("Unexpected world seed " + level.getSeed() + ", expected " + expected);
+            return;
+        }
         BlockPos anchor = helper.absolutePos(new BlockPos(7, 0, 7));
-        int strength = Integer.getInteger("hbm.nukeProfileStrength", 5000);
+        int strength = Integer.getInteger("hbm.nukeProfileStrength", 2000);
 
         // Детонация на РЕАЛЬНОЙ поверхности: арена ваниллой уходит под землю (y=-59),
         // кратер должен резать настоящий рельеф, а не подземный камень.
@@ -389,8 +388,8 @@ public class NukeProfileGameTest {
 
         MainRegistry.LOGGER.info(
                 "[HBM NUKE-PROFILE] detonating strength={} at ({},{},{}) surfaceY={} falloutRange={}% realBudget=configurable",
-                strength, center.getX(), center.getY(), center.getZ(), FALLOUT_RANGE_PERCENT);
-        startSpark(level.getServer());
+                strength, center.getX(), center.getY(), center.getZ(), surfaceY, FALLOUT_RANGE_PERCENT);
+        if (SPARK) startSpark(level.getServer());
         // ДО детонации: конструктор монитора выполняется уже после start(), когда
         // движок мог успеть начать загрузку чанков кратера
         int baselineChunks = level.getChunkSource().getLoadedChunksCount();
@@ -415,6 +414,32 @@ public class NukeProfileGameTest {
         server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack().withPermission(4), "spark profiler stop");
         MainRegistry.LOGGER.info("[HBM NUKE-PROFILE] spark profiler stop dispatched — grab the viewer link above");
+    }
+
+    private static void sampleTickQueues(Monitor m) {
+        int ticking = 0;
+        long blocks = 0, fluids = 0;
+        var map = (com.hbm_m.mixin.ChunkMapAccessor) m.level.getChunkSource().chunkMap;
+        for (var holder : map.invokeGetChunks()) {
+            var chunk = holder.getTickingChunk();
+            if (chunk == null) continue;
+            ticking++;
+            blocks += chunk.getBlockTicks().count();
+            fluids += chunk.getFluidTicks().count();
+        }
+        MainRegistry.LOGGER.info("[HBM NUKE-PROFILE] ticking={} blockTicks={} fluidTicks={}", ticking, blocks, fluids);
+    }
+
+    // Opt in only on a separate diagnostic run. A live dump forces a full GC.
+    private static void dumpLiveHeap() {
+        try {
+            var path = java.nio.file.Path.of("mk5-" + System.currentTimeMillis() + ".hprof").toAbsolutePath();
+            java.lang.management.ManagementFactory.getPlatformMXBean(
+                    com.sun.management.HotSpotDiagnosticMXBean.class).dumpHeap(path.toString(), true);
+            MainRegistry.LOGGER.info("[HBM NUKE-PROFILE] live heap saved to {}", path);
+        } catch (Exception ex) {
+            MainRegistry.LOGGER.warn("[HBM NUKE-PROFILE] heap dump failed", ex);
+        }
     }
 
     private static void finish(Monitor m) {

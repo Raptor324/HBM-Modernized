@@ -53,6 +53,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     private static final EntityDataAccessor<Integer> SCALE = SynchedEntityData.defineId(EntityFalloutRain.class, EntityDataSerializers.INT);
 
+    private static final int WORK_RADIUS = 0;
+    // Vanilla physics is needed only for columns that cannot be settled directly.
+    private static final TicketType<ChunkPos> FALLING_LOAD =
+            TicketType.create("hbm_m_fallout_physics", Comparator.comparingLong(ChunkPos::toLong), 100);
     private static final TicketType<ChunkPos> FALLOUT_LOAD =
             TicketType.create("hbm_m_fallout_load", Comparator.comparingLong(p -> (long) p.x << 32 ^ p.z));
 
@@ -103,8 +107,8 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     @Override
     protected int getChunkLoadRadius() {
-        int scale = getScale();
-        return Math.min(12, Math.max(super.getChunkLoadRadius(), (scale + 15) >> 4) + 1);
+        // Only the rain entity itself must tick. Work chunks have separate FULL tickets.
+        return 2;
     }
 
     private static int getFalloutDelay() {
@@ -209,7 +213,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
     private boolean processChunkColumns(int chunkPosX, int chunkPosZ, boolean outerRing) {
         if (!(level() instanceof ServerLevel serverLevel)) return true;
 
-        LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(chunkPosX, chunkPosZ);
+        LevelChunk chunk = BlastChunkUtil.liveChunkNow(serverLevel, ChunkPos.asLong(chunkPosX, chunkPosZ));
         if (chunk == null) {
             long packed = ChunkPos.asLong(chunkPosX, chunkPosZ);
             if (!issuedTickets.contains(packed)) {
@@ -220,7 +224,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
                 }
                 issuedTickets.add(packed);
                 ChunkPos cp = new ChunkPos(chunkPosX, chunkPosZ);
-                serverLevel.getChunkSource().addRegionTicket(FALLOUT_LOAD, cp, 2, cp);
+                serverLevel.getChunkSource().addRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
             }
             return false;
         }
@@ -319,7 +323,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
     private void releaseTicket(long packed) {
         if (issuedTickets.remove(packed) && level() instanceof ServerLevel serverLevel) {
             ChunkPos cp = new ChunkPos(packed);
-            serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, 2, cp);
+            serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
         }
     }
 
@@ -618,6 +622,9 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
      * позицию гасим через ChunkEditor — тот же быстрый путь, что и вся вырезка.
      */
     private void spawnFallingBlocks(ServerLevel level, ChunkEditor ed, LongArrayList positions) {
+        ChunkPos cp = ed.chunk.getPos();
+        boolean nearby = level.getNearestPlayer(cp.getMiddleBlockX(), getY(), cp.getMiddleBlockZ(), 96, false) != null;
+        boolean physicsTicket = false;
         for (int i = 0, n = positions.size(); i < n; i++) {
             long lp = positions.getLong(i);
             BlockPos pos = BlockPos.of(lp);
@@ -625,11 +632,12 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) continue;
             // Common terrain falls vertically through air. Resolve it in the same
             // column instead of creating thousands of overlapping collision queries.
-            if (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DIRT)
+            if (!nearby && (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DIRT)
                     || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
                     || state.is(Blocks.GRAVEL) || state.is(Blocks.SANDSTONE) || state.is(Blocks.COBBLESTONE)
                     || state.is(Blocks.ANDESITE) || state.is(Blocks.DIORITE) || state.is(Blocks.GRANITE)
-                    || state.is(Blocks.TUFF) || state.is(Blocks.CLAY)) {
+                    || state.is(Blocks.TUFF) || state.is(Blocks.CLAY)
+                    || state.getBlock().getClass() == Block.class && state.isCollisionShapeFullBlock(level, pos))) {
                 int x = pos.getX(), y = pos.getY(), z = pos.getZ();
                 int bottom = level.getMinBuildHeight();
                 while (y > bottom && ed.getState(x, y - 1, z).isAir()) y--;
@@ -650,6 +658,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
                             level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, state);
             entity.dropItem = false;
             ed.set(pos.getX(), pos.getY(), pos.getZ(), state.getFluidState().createLegacyBlock());
+            if (!physicsTicket) {
+                level.getChunkSource().addRegionTicket(FALLING_LOAD, cp, 2, cp);
+                physicsTicket = true;
+            }
             level.addFreshEntity(entity);
         }
     }
@@ -664,7 +676,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
         if (!issuedTickets.isEmpty() && level() instanceof ServerLevel serverLevel) {
             for (long packed : issuedTickets) {
                 ChunkPos cp = new ChunkPos(packed);
-                serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, 2, cp);
+                serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
             }
             issuedTickets.clear();
         }

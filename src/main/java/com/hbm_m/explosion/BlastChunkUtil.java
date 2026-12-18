@@ -480,7 +480,15 @@ public final class BlastChunkUtil {
 
     /** Either/ChunkResult за гейтом: полный чанк или null. */
     private static LevelChunk joinFullChunk(ChunkHolder holder) {
-        return fullChunkFuture(holder).getNow(null);
+        // A readiness probe must not register another continuation on every
+        // redstone/shape check while the holder is still waiting for FULL.
+        var result = holder.getFullChunkFuture().getNow(null);
+        if (result == null) return null;
+        //? if < 1.21.1 {
+        return result.left().orElse(null);
+        //?} else {
+        /*return result.orElse(null);
+        *///?}
     }
 
     private static CompletableFuture<LevelChunk> fullChunkFuture(ChunkHolder holder) {

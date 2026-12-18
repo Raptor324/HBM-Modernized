@@ -27,6 +27,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(net.minecraft.gametest.framework.GameTestServer.class)
 public abstract class GameTestServerMassSaveMixin {
 
+    //? if neoforge {
+    /*// Neo's GameTestServer ignores server.properties and normally picks a random flat-world site.
+    @org.spongepowered.asm.mixin.injection.Redirect(method = "lambda$create$1", remap = false,
+            at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT:Lnet/minecraft/resources/ResourceKey;"))
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.presets.WorldPreset> hbm$profilePreset() {
+        return Long.getLong("hbm.nukeProfileSeed") == null
+                ? net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT
+                : net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL;
+    }
+
+    @org.spongepowered.asm.mixin.injection.Redirect(method = "lambda$create$1", remap = false,
+            at = @At(value = "FIELD", target = "Lnet/minecraft/gametest/framework/GameTestServer;WORLD_OPTIONS:Lnet/minecraft/world/level/levelgen/WorldOptions;"))
+    private static net.minecraft.world.level.levelgen.WorldOptions hbm$profileOptions() {
+        Long seed = Long.getLong("hbm.nukeProfileSeed");
+        return seed == null ? WORLD_OPTIONS : new net.minecraft.world.level.levelgen.WorldOptions(seed, true, false);
+    }
+
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final
+    private static net.minecraft.world.level.levelgen.WorldOptions WORLD_OPTIONS;
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "startTests", at = @At("STORE"), ordinal = 0)
+    private net.minecraft.core.BlockPos hbm$profileOrigin(net.minecraft.core.BlockPos pos) {
+        return Long.getLong("hbm.nukeProfileSeed") == null ? pos : new net.minecraft.core.BlockPos(0, -59, 0);
+    }
+    *///?}
+
     @Inject(method = "initServer", at = @At("TAIL"))
     private void hbm$parallelizeGameTestWorldSaves(CallbackInfoReturnable<Boolean> cir) {
         ChunkSaveParallelizer.acquireMassOp();

@@ -41,6 +41,15 @@ fun Project.registerDevRuntimeSupport(mcVersion: String) {
 			delete(file("runGameTest/Test Level"))
 			delete(file("runGameTest/world"))
 			file("runGameTest/eula.txt").writeText("eula=true")
+			// Профиль MK5 (-PgameTestNamespace=mk5_profile): Forge берёт мир гейт-тестов из
+			// server.properties, а файл в gitignore - на другой машине сид был бы случайным и
+			// проверка сида в NukeProfileGameTest падает. Пишем сид и обычный мир сами.
+			(this as? JavaExec)?.systemProperties?.get("hbm.nukeProfileSeed")?.let { seed ->
+				val props = file("runGameTest/server.properties")
+				val kept = (if (props.exists()) props.readLines() else emptyList())
+					.filterNot { it.startsWith("level-seed=") || it.startsWith("level-type=") }
+				props.writeText((kept + listOf("level-seed=$seed", "level-type=minecraft\\:normal")).joinToString("\n") + "\n")
+			}
 		}
 	}
 

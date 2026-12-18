@@ -1,5 +1,7 @@
 package com.hbm_m.worldgen;
 
+import com.hbm_m.explosion.BlastChunkUtil;
+import net.minecraft.world.level.ChunkPos;
 import com.hbm_m.interfaces.IMultiblockController;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.DoorBlock;
@@ -180,8 +182,10 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
      * тикета (holder есть), а {@code getBlockState} делает {@code getChunk(FULL, true)}
      * — синхронное managedBlock-ожидание worldgen. После MK5-кратера это вешало
      * серверный поток на 90+ секунд (watchdog: getBlockState -> getChunk ->
-     * managedBlock). {@code getChunkNow} отдаёт чанк только если он уже готов,
-     * иначе позиция просто откладывается.
+     * managedBlock). {@code BlastChunkUtil.liveChunkNow} отдаёт чанк только если он
+     * FULL и всё ещё держит ticket level ≤ 33, иначе позиция просто откладывается.
+     * {@code getChunkNow} для этого слабее: чанк, покидающий тикет-граф, держит свой
+     * LevelChunk до level 45, и setBlock по нему возобновляет каскад апдейтов.
      */
     public static void tick(ServerLevel level) {
         Queue<PendingPos> queue = PENDING.get(level.dimension());
@@ -195,9 +199,8 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         PendingPos entry;
         while (budget-- > 0 && System.nanoTime() < deadline && (entry = queue.poll()) != null) {
             BlockPos pos = entry.pos();
-            // getChunkNow отдаёт только готовый FULL-чанк, без генерации и без ожидания
-            LevelChunk chunk = level.getChunkSource()
-                    .getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            LevelChunk chunk = BlastChunkUtil.liveChunkNow(level,
+                    ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
             if (chunk == null) {
                 if (entry.attempts() < MAX_ATTEMPTS) {
                     remaining.add(new PendingPos(pos, entry.attempts() + 1));
@@ -207,7 +210,7 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
             BlockState current = chunk.getBlockState(pos);
             if (current.getBlock() instanceof CrossCollisionBlock) {
                 // updateFromNeighbourShapes reads through Level, including across chunk
-                // borders. The subsequent neighbour notification can reach one cell farther.
+                // borders. Keep one extra cell for shape implementations reading neighbours.
                 if (!readyForUpdate(level, pos)) {
                     if (entry.attempts() < MAX_ATTEMPTS) {
                         remaining.add(new PendingPos(pos, entry.attempts() + 1));
@@ -216,7 +219,9 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
                 }
                 BlockState fixed = Block.updateFromNeighbourShapes(current, level, pos);
                 if (fixed != current) {
-                    level.setBlock(pos, fixed, 3);
+                    // Every structure connector is queued independently. Propagating
+                    // shape updates here can synchronously load distant chunks.
+                    level.setBlock(pos, fixed, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
             }
         }
@@ -228,7 +233,7 @@ public class StructureConnectionFixProcessor extends StructureProcessor {
         int cx = x >> 4, cz = z >> 4;
         for (int i = (x - 2) >> 4; i <= (x + 2) >> 4; i++) {
             for (int j = (z - 2) >> 4; j <= (z + 2) >> 4; j++) {
-                if ((i != cx || j != cz) && level.getChunkSource().getChunkNow(i, j) == null)
+                if ((i != cx || j != cz) && BlastChunkUtil.liveChunkNow(level, ChunkPos.asLong(i, j)) == null)
                     return false;
             }
         }

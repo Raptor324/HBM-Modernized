@@ -90,6 +90,39 @@ public abstract class ChunkMapSaveMixin {
     @Unique
     private int hbm$saveScanBudget;
 
+    @Unique private static final int HBM_UNLOAD_LIMIT = 32;
+    @Unique private int hbm$unloadBudget = -1;
+
+    // Only the ordinary tick may yield. saveAllChunks(true) calls processUnloads
+    // directly and must drain the queue, including during server shutdown.
+    @Inject(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At("HEAD"))
+    private void hbm$beginUnloadTick(BooleanSupplier hasTime, CallbackInfo ci) {
+        hbm$unloadBudget = ChunkSaveParallelizer.isMassOperation()
+                && !com.hbm_m.explosion.BlastChunkUtil.serverShuttingDown(level) ? HBM_UNLOAD_LIMIT : -1;
+    }
+
+    @Inject(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At("RETURN"))
+    private void hbm$endUnloadTick(BooleanSupplier hasTime, CallbackInfo ci) {
+        hbm$unloadBudget = -1;
+    }
+
+    // Limit admission before scheduleUnload creates futures. Always drain completed
+    // callbacks normally: delaying them retains holders and can multiply callbacks
+    // when the same chunk repeatedly leaves and re-enters the ticket graph.
+    @Redirect(method = "processUnloads", at = @At(value = "INVOKE",
+            target = "Lit/unimi/dsi/fastutil/longs/LongIterator;hasNext()Z", remap = false))
+    private boolean hbm$allowUnload(it.unimi.dsi.fastutil.longs.LongIterator drops) {
+        // Re-check the regime on every admission: a budget left over from an aborted tick
+        // must never throttle the unconditional drain in saveAllChunks(true) or shutdown.
+        if (hbm$unloadBudget >= 0 && ChunkSaveParallelizer.isMassOperation()
+                && !com.hbm_m.explosion.BlastChunkUtil.serverShuttingDown(level)) {
+            if (hbm$unloadBudget == 0) return false;
+            if (hbm$unloadBudget < HBM_UNLOAD_LIMIT && ChunkSaveParallelizer.atCapacity()) return false;
+            hbm$unloadBudget--;
+        }
+        return drops.hasNext();
+    }
+
     @Inject(method = "processUnloads", require = 0, at = @At("HEAD"))
     private void hbm$resetSaveScanBudget(BooleanSupplier hasMoreTime, CallbackInfo ci) {
         hbm$saveScanBudget = 256;
