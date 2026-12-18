@@ -48,20 +48,36 @@ public final class ItemRenderer {
 		return BakedModel.EMPTY;
 	}
 
+	/**
+	 * Stacks, deren Modell gerade aufgelöst oder gezeichnet wird. Ein BEWLR, der für denselben Stack wieder hierher
+	 * zeigt (etwa ein Ersatz-Icon), landete sonst wieder im eigenen BEWLR: StackOverflowError (B92 im Inventar).
+	 */
+	private static final java.util.Set<ItemStack> ACTIVE = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+	private static void guarded(ItemStack stack, Runnable action) {
+		if (!ACTIVE.add(stack)) return;
+		try {
+			action.run();
+		} finally {
+			ACTIVE.remove(stack);
+		}
+	}
+
 	private static void submit(ItemStack stack, ItemDisplayContext context, LivingEntity owner, int light, int overlay,
 			PoseStack poseStack, Level level, int seed) {
+		if (stack != null && ACTIVE.contains(stack)) return;
 		SubmitNodeCollector collector = RecordingBufferSource.currentCollector();
 		boolean gui = collector == null && com.hbm_m.platform.legacy.client.GuiGeometry.active();
 		if ((collector == null && !gui) || stack == null || stack.isEmpty()) {
 			return;
 		}
 		ItemStackRenderState state = new ItemStackRenderState();
-		Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, stack, context, level, owner, seed);
+		guarded(stack, () -> Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, stack, context, level, owner, seed));
 		if (state.isEmpty()) return;
 		if (gui) {
-			com.hbm_m.platform.legacy.client.GuiGeometry.defer(poseStack, (pose, target) -> state.submit(pose, target, light, overlay, 0));
+			com.hbm_m.platform.legacy.client.GuiGeometry.defer(poseStack, (pose, target) -> guarded(stack, () -> state.submit(pose, target, light, overlay, 0)));
 		} else {
-			state.submit(poseStack, collector, light, overlay, 0);
+			guarded(stack, () -> state.submit(poseStack, collector, light, overlay, 0));
 		}
 	}
 }
