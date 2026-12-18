@@ -83,6 +83,7 @@ neoForge {
 			systemProperty("neoforge.enableGameTest", "true")
 			val craterProfile = project.findProperty("gameTestNamespace") == "mk5_profile"
 			if (craterProfile) {
+				if (project.hasProperty("w1Probe")) systemProperty("hbm.w1Probe", "true")
 				systemProperty("hbm.nukeProfileSeed", project.findProperty("nukeSeed")?.toString() ?: "427132820924048231")
 				project.findProperty("nukeDumpMiB")?.let {
 					systemProperty("hbm.nukeDumpMiB", it.toString())

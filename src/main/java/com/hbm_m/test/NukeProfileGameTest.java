@@ -68,6 +68,7 @@ public class NukeProfileGameTest {
     // ── Активный монитор (монитор живёт на серверном тике, не в гейт-фреймворке) ──
 
     private static volatile Monitor active;
+    private static W1ChunkProbe probe;
 
     private static final class Monitor {
         final GameTestHelper helper;
@@ -228,6 +229,25 @@ public class NukeProfileGameTest {
 
     /** Тик из MainRegistry SERVER_POST: виталки и завершение теста. */
     public static void serverTick(MinecraftServer server) {
+        W1ChunkProbe current = probe;
+        if (current != null) {
+            try {
+                if (!current.tick()) return;
+                probe = null;
+                current.release();
+                current.helper.succeed();
+            } catch (Throwable failure) {
+                probe = null;
+                try {
+                    current.release();
+                } catch (Throwable cleanup) {
+                    failure.addSuppressed(cleanup);
+                }
+                MainRegistry.LOGGER.error("[MK5-W1] probe failed", failure);
+                failLater(current.helper, "W1 failed: " + failure);
+            }
+            return;
+        }
         Monitor m = active;
         if (m == null) return;
         if (!m.profilerStopped) m.recordInterval();
@@ -344,6 +364,9 @@ public class NukeProfileGameTest {
     /** Сброс (сервер остановился). */
     public static void reset() {
         active = null;
+        W1ChunkProbe current = probe;
+        probe = null;
+        if (current != null) current.release();
     }
 
     @GameTest(template = "empty15x7x15", batch = "nuke_profile", timeoutTicks = 20_000_000)
@@ -355,6 +378,11 @@ public class NukeProfileGameTest {
             return;
         }
         BlockPos anchor = helper.absolutePos(new BlockPos(7, 0, 7));
+        if (Boolean.getBoolean("hbm.w1Probe")) {
+            if (probe != null) throw new IllegalStateException("W1 probe already active");
+            probe = new W1ChunkProbe(helper, anchor);
+            return;
+        }
         int strength = Integer.getInteger("hbm.nukeProfileStrength", 2000);
 
         // Детонация на РЕАЛЬНОЙ поверхности: арена ваниллой уходит под землю (y=-59),
