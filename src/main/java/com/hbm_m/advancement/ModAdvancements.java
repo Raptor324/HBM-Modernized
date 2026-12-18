@@ -52,6 +52,7 @@ public final class ModAdvancements {
     public static final String RED_BALLOONS  = "red_balloons";
     public static final String MANHATTAN     = "manhattan";
     public static final String THIN_MAN_FIZZLE = "thin_man_fizzle";
+    public static final String THIN_MAN_JACKPOT = "thin_man_jackpot";
     public static final String FOEQ          = "foeq";
     public static final String SOYUZ         = "soyuz";
     public static final String SPACE         = "space";

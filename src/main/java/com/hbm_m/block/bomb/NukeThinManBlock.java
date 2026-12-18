@@ -1,6 +1,8 @@
 package com.hbm_m.block.bomb;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -21,6 +23,7 @@ import com.hbm_m.util.WorldUtil;
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -39,6 +42,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -57,7 +61,8 @@ public class NukeThinManBlock extends BaseEntityBlock implements IMultiblockCont
             // ... but five times the chunk radiation of a medium mini nuke
             .radiationLevel(15F);
     private static final int FIZZLE_FALLOUT_RADIUS = 60;
-    private static final double FIZZLE_WITNESS_RANGE = 150D;
+    /** Igniter and everyone this close get the advancement for the outcome they saw. */
+    private static final double WITNESS_RANGE = 150D;
 
     private final MultiblockStructureHelper structureHelper;
 
@@ -97,28 +102,48 @@ public class NukeThinManBlock extends BaseEntityBlock implements IMultiblockCont
     private BombReturnCode detonate(Level level, BlockPos pos, @Nullable Player igniter) {
         if (level.isClientSide) return BombReturnCode.UNDEFINED;
         if (!(level.getBlockEntity(pos) instanceof NukeThinManBlockEntity bomb)) return BombReturnCode.UNDEFINED;
-        if (!bomb.isReady()) return BombReturnCode.ERROR_MISSING_COMPONENT;
+        return detonate(level, pos, igniter, ThinManCharge.rollFizzle(bomb.getPu240Share(), level.random));
+    }
 
-        boolean fizzle = ThinManCharge.rollFizzle(bomb.getPu240Share(), level.random);
+    /**
+     * Sets off a loaded bomb at its core with a fixed outcome instead of rolling the dice.
+     * Used by {@link #explode}/{@link #onDetonate} after the roll, and by the GameTests.
+     */
+    public BombReturnCode detonate(Level level, BlockPos pos, @Nullable Player igniter, boolean fizzle) {
+        if (level.isClientSide) return BombReturnCode.UNDEFINED;
+        if (!(level.getBlockEntity(pos) instanceof NukeThinManBlockEntity bomb)) return BombReturnCode.UNDEFINED;
+        if (!bomb.isReady()) return BombReturnCode.ERROR_MISSING_COMPONENT;
 
         bomb.clearContent();
         structureHelper.destroyStructure(level, pos, level.getBlockState(pos).getValue(FACING));
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 
         double x = pos.getX() + 0.5D, y = pos.getY() + 0.5D, z = pos.getZ() + 0.5D;
+        // Before the blast, so that it also counts for whoever dies in it
+        String advancement = fizzle ? ModAdvancements.THIN_MAN_FIZZLE : ModAdvancements.THIN_MAN_JACKPOT;
+        if (igniter != null) ModAdvancements.grant(igniter, advancement);
+        ModAdvancements.grantNearby(level, x, y, z, WITNESS_RANGE, advancement);
+
         if (fizzle) {
+            tellWitnesses(level, x, y, z, igniter, Component.translatable("message.hbm_m.thin_man_fizzle"));
             fizzle(level, x, y, z);
-            if (igniter != null) ModAdvancements.grant(igniter, ModAdvancements.THIN_MAN_FIZZLE);
         } else {
             NuclearExplosionAPI.startLargeNuke(level, x, y, z, ThinManCharge.fullRadius());
         }
         return BombReturnCode.DETONATED;
     }
 
-    private static void fizzle(Level level, double x, double y, double z) {
-        // Before the blast, so that it also counts for whoever dies in it
-        ModAdvancements.grantNearby(level, x, y, z, FIZZLE_WITNESS_RANGE, ModAdvancements.THIN_MAN_FIZZLE);
+    /** Chat line for the igniter (wherever they are) and everyone within {@link #WITNESS_RANGE}. */
+    private static void tellWitnesses(Level level, double x, double y, double z, @Nullable Player igniter, Component text) {
+        Set<Player> players = new HashSet<>(level.getEntitiesOfClass(Player.class,
+                new AABB(x, y, z, x, y, z).inflate(WITNESS_RANGE)));
+        if (igniter != null) players.add(igniter);
+        for (Player player : players) {
+            if (player instanceof ServerPlayer serverPlayer) serverPlayer.sendSystemMessage(text);
+        }
+    }
 
+    private static void fizzle(Level level, double x, double y, double z) {
         ExplosionNukeSmall.explode(level, x, y, z, FIZZLE);
 
         EntityFalloutRain fallout = new EntityFalloutRain(ModEntities.NUKE_FALLOUT_RAIN.get(), level);

@@ -1087,7 +1087,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         // Thin Man
         add(ModBlocks.NUKE_THIN_MAN.get(), "Ядерная бомба 'Худыш'");
         add("container.hbm_m.nuke_thin_man", "Ядерная бомба 'Худыш'");
-        add("tooltip.hbm_m.nuke_thin_man", "Не сработала ещё в 1944-м.");
+        add("tooltip.hbm_m.nuke_thin_man", "Let's go gambling!");
         add("gui.hbm_m.nuke_thin_man.requires", "Требует:");
         add("gui.hbm_m.nuke_thin_man.line_propellant", " * Взрывчатка");
         add("gui.hbm_m.nuke_thin_man.line_igniter", " * Воспламенитель");
@@ -1096,8 +1096,11 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("gui.hbm_m.nuke_thin_man.empty", "Плутоний не загружен");
         add("gui.hbm_m.nuke_thin_man.pu240", "Pu-240: %s%%");
         add("gui.hbm_m.nuke_thin_man.fizzle", "Риск хлопка: %s%%");
-        add("advancements.hbm_m.thin_man_fizzle.title", "Где тонко, там и рвётся");
+        add("advancements.hbm_m.thin_man_fizzle.title", "Aw dang it!");
         add("advancements.hbm_m.thin_man_fizzle.description", "Станьте свидетелем хлопка «Худыша»");
+        add("advancements.hbm_m.thin_man_jackpot.title", "Jackpot!");
+        add("advancements.hbm_m.thin_man_jackpot.description", "Добейтесь полного взрыва «Худыша»");
+        add("message.hbm_m.thin_man_fizzle", "Aw dang it!");
         add(ModItems.EXPLOSIVE_LENSES.get(), "Взрывные линзы");
         add(ModBlocks.NUKE_FLEIJA.get(), "Ф.Л.Е.Й.Д.Ж.А.");
         add("container.hbm_m.nuke_fleija", "Ф.Л.Е.Й.Д.Ж.А.");

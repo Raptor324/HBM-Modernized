@@ -545,7 +545,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         // Thin Man
         add(ModBlocks.NUKE_THIN_MAN.get(), "Thin Man");
         add("container.hbm_m.nuke_thin_man", "Thin Man");
-        add("tooltip.hbm_m.nuke_thin_man", "Already didn't work in 1944.");
+        add("tooltip.hbm_m.nuke_thin_man", "Let's go gambling!");
         add("gui.hbm_m.nuke_thin_man.requires", "Requires:");
         add("gui.hbm_m.nuke_thin_man.line_propellant", " * Propellant");
         add("gui.hbm_m.nuke_thin_man.line_igniter", " * Bomb Igniter");
@@ -554,8 +554,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.hbm_m.nuke_thin_man.empty", "No plutonium loaded");
         add("gui.hbm_m.nuke_thin_man.pu240", "Pu-240: %s%%");
         add("gui.hbm_m.nuke_thin_man.fizzle", "Fizzle risk: %s%%");
-        add("advancements.hbm_m.thin_man_fizzle.title", "Spread Too Thin");
+        add("advancements.hbm_m.thin_man_fizzle.title", "Aw dang it!");
         add("advancements.hbm_m.thin_man_fizzle.description", "Witness a Thin Man fizzle");
+        add("advancements.hbm_m.thin_man_jackpot.title", "Jackpot!");
+        add("advancements.hbm_m.thin_man_jackpot.description", "Get a Thin Man to fully detonate");
+        add("message.hbm_m.thin_man_fizzle", "Aw dang it!");
         add(ModItems.EXPLOSIVE_LENSES.get(), "Explosive Lenses");
         add(ModBlocks.NUKE_FLEIJA.get(), "F.L.E.I.J.A.");
         add("container.hbm_m.nuke_fleija", "F.L.E.I.J.A.");
