@@ -85,8 +85,12 @@ public class OverlayGeiger {
 
 
         // ЛОГИКА РЕНДЕРА (Original: 16 + GEIGER_OFFSET_HORIZONTAL, Hoehe - 20 - GEIGER_OFFSET_VERTICAL; Port-Basis x = 3)
+        boolean inBrdm = com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(player);
         int posX = 3 + com.hbm_m.config.ClientConfig.geigerOffsetHorizontal;
-        int posY = screenHeight - 20 - com.hbm_m.config.ClientConfig.geigerOffsetVertical;
+        int posY = inBrdm
+                ? Math.max(14, screenHeight - 106 - com.hbm_m.compat.sbw.SbwCompat.getBrdmPassengerHudLift()
+                        - com.hbm_m.config.ClientConfig.geigerOffsetVertical)
+                : screenHeight - 20 - com.hbm_m.config.ClientConfig.geigerOffsetVertical;
 
         // Рендер фона
         guiGraphics.blit(OVERLAY, posX, posY, 0, 0, 94, 18);
@@ -110,12 +114,13 @@ public class OverlayGeiger {
             }
 
             // Рендер текста (используем environmentRad)
+            int textY = posY - 10;
             if (environmentRad > 1000) {
-                guiGraphics.drawString(mc.font, Component.literal(">1000 RAD/s"), posX, posY - 10, 0xFF0000);
+                guiGraphics.drawString(mc.font, Component.literal(">1000 RAD/s"), posX, textY, 0xFF0000);
             } else if (environmentRad >= 1) {
-                guiGraphics.drawString(mc.font, Component.literal(((int) Math.round(environmentRad)) + " RAD/s"), posX, posY - 10, 0xFFFF00);
+                guiGraphics.drawString(mc.font, Component.literal(((int) Math.round(environmentRad)) + " RAD/s"), posX, textY, 0xFFFF00);
             } else if (environmentRad > 0) {
-                guiGraphics.drawString(mc.font, Component.literal("<1 RAD/s"), posX, posY - 10, 0x00FF00);
+                guiGraphics.drawString(mc.font, Component.literal("<1 RAD/s"), posX, textY, 0x00FF00);
             }
         }
     }

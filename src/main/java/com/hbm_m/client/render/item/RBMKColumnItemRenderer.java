@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -136,28 +137,28 @@ public class RBMKColumnItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** Vanilla minecraft:block/block display fallbacks when a builtin/entity item JSON omits "display". */
-    private static final net.minecraft.client.renderer.block.model.ItemTransform BLOCK_GROUND =
-            new net.minecraft.client.renderer.block.model.ItemTransform(
+    private static final ItemTransform BLOCK_GROUND =
+            new ItemTransform(
                     new org.joml.Vector3f(0F, 0F, 0F),
                     new org.joml.Vector3f(0F, 3F / 16F, 0F),
                     new org.joml.Vector3f(0.25F, 0.25F, 0.25F));
-    private static final net.minecraft.client.renderer.block.model.ItemTransform BLOCK_FIXED =
-            new net.minecraft.client.renderer.block.model.ItemTransform(
+    private static final ItemTransform BLOCK_FIXED =
+            new ItemTransform(
                     new org.joml.Vector3f(0F, 0F, 0F),
                     new org.joml.Vector3f(0F, 0F, 0F),
                     new org.joml.Vector3f(0.5F, 0.5F, 0.5F));
-    private static final net.minecraft.client.renderer.block.model.ItemTransform BLOCK_THIRD_PERSON =
-            new net.minecraft.client.renderer.block.model.ItemTransform(
+    private static final ItemTransform BLOCK_THIRD_PERSON =
+            new ItemTransform(
                     new org.joml.Vector3f(75F, 45F, 0F),
                     new org.joml.Vector3f(0F, 2.5F / 16F, 0F),
                     new org.joml.Vector3f(0.375F, 0.375F, 0.375F));
-    private static final net.minecraft.client.renderer.block.model.ItemTransform BLOCK_FIRST_PERSON_RIGHT =
-            new net.minecraft.client.renderer.block.model.ItemTransform(
+    private static final ItemTransform BLOCK_FIRST_PERSON_RIGHT =
+            new ItemTransform(
                     new org.joml.Vector3f(0F, 45F, 0F),
                     new org.joml.Vector3f(0F, 0F, 0F),
                     new org.joml.Vector3f(0.4F, 0.4F, 0.4F));
-    private static final net.minecraft.client.renderer.block.model.ItemTransform BLOCK_FIRST_PERSON_LEFT =
-            new net.minecraft.client.renderer.block.model.ItemTransform(
+    private static final ItemTransform BLOCK_FIRST_PERSON_LEFT =
+            new ItemTransform(
                     new org.joml.Vector3f(0F, 225F, 0F),
                     new org.joml.Vector3f(0F, 0F, 0F),
                     new org.joml.Vector3f(0.4F, 0.4F, 0.4F));
@@ -165,18 +166,18 @@ public class RBMKColumnItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static void applyDisplayOrBlockDefault(ItemStack stack, ItemDisplayContext ctx, PoseStack ps) {
         net.minecraft.client.resources.model.BakedModel displayModel = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
         boolean leftHand = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-        net.minecraft.client.renderer.block.model.ItemTransform transform =
+        ItemTransform transform =
                 com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.resolveDisplayTransforms(displayModel,
                         com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.unwrapToDelegate(displayModel))
                         .getTransform(ctx);
-        if (transform == net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM) {
+        if (transform == ItemTransform.NO_TRANSFORM) {
             transform = switch (ctx) {
                 case GROUND -> BLOCK_GROUND;
                 case FIXED -> BLOCK_FIXED;
                 case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> BLOCK_THIRD_PERSON;
                 case FIRST_PERSON_RIGHT_HAND -> BLOCK_FIRST_PERSON_RIGHT;
                 case FIRST_PERSON_LEFT_HAND -> BLOCK_FIRST_PERSON_LEFT;
-                default -> net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM;
+                default -> ItemTransform.NO_TRANSFORM;
             };
         }
         ps.translate(0.5F, 0.5F, 0.5F);

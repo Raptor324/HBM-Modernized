@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "hbm_m:recon_outpost_k14",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "hbm_m:hbm_spread",
+    "salt": 741902614,
+    "spacing": 10,
+    "separation": 5,
+    "avoid_range": 2
+  }
+}

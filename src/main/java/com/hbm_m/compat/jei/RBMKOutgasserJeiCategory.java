@@ -97,7 +97,7 @@ public class RBMKOutgasserJeiCategory extends JeiGenericRecipeCategory<RBMKOutga
         // a second result slot at (120, 24) when a solid is present, or the only slot at (102, 24) otherwise.
         if (recipe.hasFluid()) {
             addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[index][0] + outputXOffset, positions[index][1])
-                    .setCustomRenderer(JeiFluidTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
                     .addFluidStack(recipe.fluidType(), Math.max(recipe.fluidAmount(), 1));
         }
     }

@@ -25,6 +25,8 @@ public final class NucleusDebug {
     private static int drawCalls;
     private static int instancesDrawn;
     private static int machinesRendered;
+    private static int brdmModels, brdmDraws, brdmInstances;
+    private static int pendingBrdmModels, pendingBrdmDraws, pendingBrdmInstances;
     private static int machinesCulled;
     private static int uploadSpans;
     private static long uploadBytes;
@@ -195,8 +197,13 @@ public final class NucleusDebug {
     private NucleusDebug() {}
 
     public static void onFrameStart() {
-        drawCalls = 0;
-        instancesDrawn = 0;
+        // Entities have already drawn when AFTER_ENTITIES starts the BE counters.
+        brdmModels = pendingBrdmModels;
+        brdmDraws = pendingBrdmDraws;
+        brdmInstances = pendingBrdmInstances;
+        pendingBrdmModels = pendingBrdmDraws = pendingBrdmInstances = 0;
+        drawCalls = brdmDraws;
+        instancesDrawn = brdmInstances;
         machinesRendered = 0;
         machinesCulled = 0;
         uploadSpans = 0;
@@ -288,6 +295,13 @@ public final class NucleusDebug {
                 modeDirect = true;
                 break;
         }
+    }
+
+    public static void recordBrdm2(int models, int calls, int instances) {
+        if (calls <= 0 || !counting() || com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()) return;
+        pendingBrdmModels += models;
+        pendingBrdmDraws += calls;
+        pendingBrdmInstances += instances;
     }
 
     public static void recordMachineRendered() {
@@ -390,7 +404,8 @@ public final class NucleusDebug {
         // Count of unique part meshes in the atlas (one entry per machine-TYPE part;
         // dynamic parts get a separate entry per variant, e.g. tank per-fluid).
         // Grows lazily as types/variants first appear in a frame.
-        StringBuilder rendering = new StringBuilder("Rendering: §a").append(machinesRendered).append("§r models");
+        StringBuilder rendering = new StringBuilder("Rendering: §a").append(machinesRendered + brdmModels).append("§r models");
+        if (brdmModels > 0) rendering.append(" (Entities: §a").append(brdmModels).append("§r)");
         if (atlasParts > 0) {
             rendering.append(", §7").append(atlasParts).append("§r parts");
         }
@@ -601,6 +616,10 @@ public final class NucleusDebug {
         if (modeDirect) {
             if (modeLine.length() > 0) modeLine.append(" + ");
             modeLine.append("§7Instanced (direct) (vanilla path)");
+        }
+        if (brdmDraws > 0) {
+            if (modeLine.length() > 0) modeLine.append(" + ");
+            modeLine.append(brdmInstances > 0 ? "§bEntity instanced" : "§bEntity VBO");
         }
         out.add("Mode: " + (modeLine.length() > 0 ? modeLine : "§8idle"));
 

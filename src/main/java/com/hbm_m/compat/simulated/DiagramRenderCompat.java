@@ -52,10 +52,10 @@ public final class DiagramRenderCompat {
     // after it is reset (SimpleSubLevelGroupRenderer line ~160). Every capture call site
     // (DiagramScreen, DiagramStickyNote, EndSeaShadowRenderer) builds its projection with
     // Matrix4f#ortho and installs it via GameRenderer#resetProjectionMatrix →
-    // RenderSystem.setProjectionMatrix, restoring the previous matrix in a finally. So while
-    // BEs render inside the capture, RenderSystem's projection is orthographic (m33 == 1);
-    // the main world pass renders machines with the perspective matrix (m33 == 0) and stays
-    // on the deferred paths.
+    // RenderSystem.setProjectionMatrix, restoring the previous matrix in a finally.
+    // Orthographic clip W is constant. A first-person vehicle camera can translate
+    // the perspective projection, making m33 nonzero while W still depends on XYZ.
+    // Misclassifying it here stops the main frame counter and freezes lighting.
     public static boolean isRenderingDiagram() {
         if (flagField == null) {
             // Simulated not installed - no capture can ever run (checked lazily once).
@@ -65,7 +65,7 @@ public final class DiagramRenderCompat {
             }
         }
         org.joml.Matrix4f projection = com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix();
-        boolean projOrtho = projection != null && projection.m33() != 0.0f;
+        boolean projOrtho = projection != null && projection.isAffine();
         boolean shadowPass =
                 com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isRenderingShadowPass();
         long frame = com.hbm_m.client.render.IrisShadowBatchCollector.renderFrame();

@@ -51,6 +51,10 @@ public class FileCabinetBlockEntity extends BaseHbmBlockEntity implements MenuPr
     public float upperExtent = 0;
     public float prevUpperExtent = 0;
 
+    @Nullable
+    private net.minecraft.resources.ResourceLocation lootTable;
+    private long lootTableSeed;
+
     public FileCabinetBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FILE_CABINET.get(), pos, state);
     }
@@ -153,14 +157,58 @@ public class FileCabinetBlockEntity extends BaseHbmBlockEntity implements MenuPr
 
     @Override
     protected void writeNbtData(@NotNull CompoundTag nbt, @Nullable HolderLookup.Provider registries) {
+        if (this.lootTable != null) {
+            nbt.putString("LootTable", this.lootTable.toString());
+            if (this.lootTableSeed != 0L) {
+                nbt.putLong("LootTableSeed", this.lootTableSeed);
+            }
+        }
         nbt.put("items", items.serialize( com.hbm_m.platform.BlockHooks.registriesOr(registries, this)));
         lockState.write(nbt);
     }
 
     @Override
     protected void readNbtData(@NotNull CompoundTag nbt, @Nullable HolderLookup.Provider registries) {
+        if (nbt.contains("LootTable", 8)) {
+            this.lootTable = net.minecraft.resources.ResourceLocation.parse(nbt.getString("LootTable"));
+            this.lootTableSeed = nbt.getLong("LootTableSeed");
+        }
         if (nbt.contains("items")) items.deserialize(nbt.getCompound("items"), com.hbm_m.platform.BlockHooks.registriesOr(registries, this));
         lockState.read(nbt);
+    }
+
+    public void unpackLootTable(@Nullable Player player) {
+        if (this.lootTable == null) {
+            return;
+        }
+        if (this.level == null || this.level.isClientSide() || !(this.level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        //? if < 1.21.1 {
+        net.minecraft.world.level.storage.loot.LootTable table = serverLevel.getServer().getLootData().getLootTable(this.lootTable);
+        //?} else {
+        /*net.minecraft.world.level.storage.loot.LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, this.lootTable));
+        *///?}
+        if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
+            this.lootTable = null;
+            return;
+        }
+        net.minecraft.world.level.storage.loot.LootParams params = new net.minecraft.world.level.storage.loot.LootParams.Builder(serverLevel)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                        net.minecraft.world.phys.Vec3.atCenterOf(this.worldPosition))
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, player)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        net.minecraft.world.SimpleContainer temp = new net.minecraft.world.SimpleContainer(this.items.getSlots());
+        table.fill(temp, params, this.lootTableSeed);
+        for (int i = 0; i < temp.getContainerSize() && i < items.getSlots(); i++) {
+            net.minecraft.world.item.ItemStack stack = temp.getItem(i);
+            if (!stack.isEmpty()) {
+                items.setStackInSlot(i, stack.copy());
+            }
+        }
+        this.lootTable = null;
+        this.setChanged();
     }
 
     public boolean canAccess(Player player) {

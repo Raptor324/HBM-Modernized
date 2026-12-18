@@ -287,7 +287,10 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 } else {
                     // -> КИРКА (По умолчанию для всех машин и прочих блоков)
                     pickaxeTag.add(block);
-                    if (anyPickaxeBlocks.contains(block)) {
+                    if (anyPickaxeBlocks.contains(block) || block == ModBlocks.CRATE_AMMO.get()
+                            || (block instanceof com.hbm_m.block.UniversalMachinePartBlock && block != ModBlocks.UNIVERSAL_MACHINE_PART.get())
+                            || block instanceof com.hbm_m.block.decorations.DoorBlock
+                            || block instanceof com.hbm_m.block.machines.TransitionSealBlock) {
                         // Любая кирка (уровень 0, без needs-тега)
                     } else {
                         ironToolTag.add(block); // Железная (по умолчанию)
@@ -322,6 +325,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // Блоки, через которые можно видеть (не блокируют рендеринг машин)
                 this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "non_occluding")))
                 .add(ModBlocks.UNIVERSAL_MACHINE_PART.get())
+                .add(ModBlocks.DOOR_PART_5.get(), ModBlocks.DOOR_PART_10.get(), ModBlocks.DOOR_PART_20.get())
                 .addTag(Tags.Blocks.GLASS)
                 .addTag(Tags.Blocks.GLASS_PANES)
                 .addTag(BlockTags.FENCES)

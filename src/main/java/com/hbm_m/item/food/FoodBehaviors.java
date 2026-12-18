@@ -207,17 +207,17 @@ public final class FoodBehaviors {
             HbmLivingProps.setAsbestos(player, 0);
             HbmLivingProps.setBlackLung(player, Math.min(HbmLivingProps.getBlackLung(player), HbmLivingProps.maxBlackLung / 5));
             HbmLivingProps.incrementRadiation(player, -100F);
-            eff(player, MobEffects.CONFUSION, 10 * 20, 0);
-            eff(player, MobEffects.WEAKNESS, 10 * 60 * 20, 2);
-            eff(player, MobEffects.DIG_SLOWDOWN, 10 * 60 * 20, 2);
-            eff(player, MobEffects.POISON, 5 * 20, 2);
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.CONFUSION, 10 * 20, 0));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.WEAKNESS, 10 * 60 * 20, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10 * 60 * 20, 2));
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, new MobEffectInstance(MobEffects.POISON, 5 * 20, 2));
             MobEffectInstance e = new MobEffectInstance(EffectHooks.of(ModEffects.POTION_SICKNESS), 10 * 60 * 20);
             //? if < 1.21.1 {
             e.setCurativeItems(new java.util.ArrayList<>());
             //?} else {
             /*e.getCures().clear();
             *///?}
-            player.addEffect(e);
+            com.hbm_m.compat.sbw.SbwCompat.applyDiseaseEffect(player, e);
         }
         if (item == ModItems.XANAX.get()) {
             float digamma = HbmLivingProps.getDigamma(player);

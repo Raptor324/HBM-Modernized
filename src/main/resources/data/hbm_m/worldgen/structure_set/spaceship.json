@@ -1,14 +1,14 @@
 {
   "structures": [
     {
-      "structure": "hbm_m:bedrockoiltest",
+      "structure": "hbm_m:spaceship",
       "weight": 1
     }
   ],
   "placement": {
-    "type": "hbm_m:hbm_spread",
-    "salt": 9878543710,
-    "spacing": 36,
-    "separation": 9
+    "type": "minecraft:random_spread",
+    "salt": 1878543710,
+    "spacing": 32,
+    "separation": 8
   }
 }

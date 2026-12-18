@@ -1,5 +1,6 @@
 package com.hbm_m.client.render.weapon;
 
+import java.nio.FloatBuffer;
 import java.util.List;
 
 import org.joml.Matrix4f;
@@ -13,6 +14,7 @@ import org.lwjgl.opengl.GL30;
 
 import com.hbm_m.client.render.AbstractGpuMesh;
 import com.hbm_m.client.render.GlVaoSafety;
+import com.hbm_m.client.render.InstancedGlCompat;
 import com.hbm_m.client.render.IrisCompanionMesh;
 import com.hbm_m.client.render.RenderFrameLight;
 import com.hbm_m.client.render.RenderStateGuard;
@@ -124,8 +126,25 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
     private static com.mojang.blaze3d.shaders.Uniform cachedUDiffuse;
     private static com.mojang.blaze3d.shaders.Uniform cachedULight0;
     private static com.mojang.blaze3d.shaders.Uniform cachedULight1;
+    private static com.mojang.blaze3d.shaders.Uniform cachedUHeatColor;
+    private static com.mojang.blaze3d.shaders.Uniform cachedUHeatZRange;
     private static int cachedSampler0Loc = -1;
     private static int cachedSampler2Loc = -1;
+    private static int entityBatchLoc, entityViewLoc, entityLightLoc;
+    private static float heatR, heatG, heatB, heatA, heatZFull, heatZZero;
+
+    public static void setHeatGlow(float r, float g, float b, float alpha, float zFull, float zZero) {
+        heatR = r;
+        heatG = g;
+        heatB = b;
+        heatA = alpha;
+        heatZFull = zFull;
+        heatZZero = zZero;
+    }
+
+    public static void clearHeatGlow() {
+        heatA = 0.0F;
+    }
 
     private static void updateWeaponUniformCache(ShaderInstance shader) {
         int progId = shader.getId();
@@ -139,8 +158,47 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
         cachedUDiffuse = shader.getUniform("uDiffuse");
         cachedULight0 = shader.getUniform("uLight0");
         cachedULight1 = shader.getUniform("uLight1");
+        cachedUHeatColor = shader.getUniform("uHeatColor");
+        cachedUHeatZRange = shader.getUniform("uHeatZRange");
         cachedSampler0Loc = GL20.glGetUniformLocation(progId, "Sampler0");
         cachedSampler2Loc = GL20.glGetUniformLocation(progId, "Sampler2");
+        entityBatchLoc = GL20.glGetUniformLocation(progId, "uEntityBatch");
+        entityViewLoc = GL20.glGetUniformLocation(progId, "uEntityView[0]");
+        entityLightLoc = GL20.glGetUniformLocation(progId, "uEntityLight[0]");
+    }
+
+    public static boolean supportsEntityBatch() {
+        ShaderInstance shader = ModShaders.getWeaponLitShader();
+        if (shader == null) return false;
+        updateWeaponUniformCache(shader);
+        return entityBatchLoc >= 0 && entityViewLoc >= 0 && entityLightLoc >= 0;
+    }
+
+    /** Opaque entity parts only. The caller closes the shared state batch after all groups. */
+    public boolean drawEntityBatch(ResourceLocation texture, FloatBuffer views, FloatBuffer lights) {
+        if (!initialized && !initFailed) initVbo();
+        if (!initialized || vaoId <= 0 || eboId <= 0 || indexCount <= 0) return false;
+        ShaderInstance shader = ModShaders.getWeaponLitShader();
+        if (shader == null) return false;
+        if (!batchActive || !texture.equals(batchTexture)) {
+            endWeaponBatch();
+            beginWeaponBatch(shader, texture, 0, 0, true, true, true, false);
+            if (cachedUColor != null) {
+                cachedUColor.set(1F, 1F, 1F, 1F);
+                cachedUColor.upload();
+            }
+        }
+        GlVaoSafety.bindVertexArray(vaoId);
+        GL20.glUniformMatrix4fv(entityViewLoc, false, views);
+        GL20.glUniform2fv(entityLightLoc, lights);
+        GL20.glUniform1i(entityBatchLoc, 1);
+        try {
+            InstancedGlCompat.glDrawElementsInstancedCompat(GL11.GL_TRIANGLES, indexCount,
+                    GL11.GL_UNSIGNED_INT, 0L, views.remaining() / 16);
+        } finally {
+            GL20.glUniform1i(entityBatchLoc, 0);
+        }
+        return true;
     }
 
     @Override
@@ -273,6 +331,14 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
         if (cachedUColor != null) {
             cachedUColor.set(r, g, b, a);
             cachedUColor.upload();
+        }
+        if (cachedUHeatColor != null) {
+            cachedUHeatColor.set(heatR, heatG, heatB, heatA);
+            cachedUHeatColor.upload();
+        }
+        if (cachedUHeatZRange != null) {
+            cachedUHeatZRange.set(heatZFull, heatZZero);
+            cachedUHeatZRange.upload();
         }
 
         GlVaoSafety.bindVertexArray(vaoId);

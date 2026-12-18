@@ -52,6 +52,7 @@ public final class ModDamageSources {
     public static DamageSource shrapnel(Level level) { return create(level, ModDamageTypes.SHRAPNEL); }
     public static DamageSource rubble(Level level) { return create(level, ModDamageTypes.RUBBLE); }
     public static DamageSource blackHole(Level level) { return create(level, ModDamageTypes.BLACK_HOLE); }
+    public static DamageSource brdmAirdrop(Level level) { return create(level, ModDamageTypes.BRDM_AIRDROP); }
     public static DamageSource meteorite(Level level) { return create(level, ModDamageTypes.METEORITE); }
     public static DamageSource building(Level level) { return create(level, ModDamageTypes.BUILDING); }
     public static DamageSource cloud(Level level) { return create(level, ModDamageTypes.CLOUD); }

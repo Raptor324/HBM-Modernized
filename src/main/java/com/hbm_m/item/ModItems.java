@@ -1846,6 +1846,9 @@ public class ModItems {
     public static final RegistrySupplier<Item> MISSILE_DRILL = ITEMS.register("missile_drill",
             () -> new MissileItem(MissileItem.MissileFormFactor.HUGE, MissileItem.MissileTier.TIER3));
 
+    // Iskander-M 9M723. Rumpf und Treibstoff folgen dem Tier-3-Schema des Spiels; die reale
+    // Rakete ist feststoffgetrieben, das waere hier aber eine Tier-3-Rakete ohne Betankung.
+
     public static final RegistrySupplier<Item> MISSILE_SHUTTLE = ITEMS.register("missile_shuttle",
             () -> new MissileItem(MissileItem.MissileFormFactor.OTHER, MissileItem.MissileTier.TIER3,
                     MissileItem.MissileFuel.KEROSENE_PEROXIDE));

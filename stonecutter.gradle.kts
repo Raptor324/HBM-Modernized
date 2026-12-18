@@ -167,6 +167,8 @@ stonecutter parameters {
 	}
 	// Atlanten hängen in 26.x am AtlasManager; FaceInfo.Constants -> Extent-Enum, VertexInfo ist ein Record.
 	replacements.regex(is26, "!mc26_atlas_faceinfo") {
+		// getAtlasOrThrow will die Atlas-Id (minecraft:blocks), nicht den Texturpfad textures/atlas/blocks.png.
+		replace("""(?<=\.getAtlas\(|\.getAtlasOrThrow\()(?:net\.minecraft\.client\.renderer\.texture\.)?TextureAtlas\.LOCATION_BLOCKS(?=\))""", """net.minecraft.data.AtlasIds.BLOCKS""", """(?!)""", """$0""")
 		replace("""\bgetModelManager\(\)(\s*)\.getAtlas\(""", """getAtlasManager()$1.getAtlasOrThrow(""", """\bgetAtlasManager\(\)(\s*)\.getAtlasOrThrow\(""", """getModelManager()$1.getAtlas(""")
 		replace("""\bFaceInfo\.Constants\.(MIN|MAX)_([XYZ])\b""", """FaceInfo.Extent.$1_$2.ordinal()""", """\bFaceInfo\.Extent\.(MIN|MAX)_([XYZ])\.ordinal\(\)""", """FaceInfo.Constants.$1_$2""")
 		replace("""\bvi\.([xyz])Face\b(?!\()""", """vi.$1Face().ordinal()""", """\bvi\.([xyz])Face\(\)\.ordinal\(\)""", """vi.$1Face""")
@@ -778,7 +780,7 @@ stonecutter parameters {
 	// StructureProcessor#processBlock: 26.x übergibt statt (original, current) die Original-Position + current.
 	// "original" wird aus Position und aktuellem Zustand nachgebaut (Original-Zustand gibt es nicht mehr; Näherung).
 	replacements.regex(is26, "!mc26_process_block") {
-		replace("""\bprocessBlock\(\s*LevelReader (\w+),\s*BlockPos (\w+),\s*BlockPos (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*StructurePlaceSettings (\w+)\)\s*\{""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, BlockPos hbm_mOriginalPos, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $5, StructurePlaceSettings $6) { net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $4 = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo(hbm_mOriginalPos, $5.state(), $5.nbt());""", """\bprocessBlock\(LevelReader (\w+), BlockPos (\w+), BlockPos (\w+), BlockPos hbm_mOriginalPos, net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+), StructurePlaceSettings (\w+)\) \{ net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+) = [^;]*;""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, StructureTemplate.StructureBlockInfo $6, StructureTemplate.StructureBlockInfo $4, StructurePlaceSettings $5) {""")
+		replace("""\bprocessBlock\(\s*LevelReader (\w+),\s*BlockPos (\w+),\s*BlockPos (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*(?:StructureTemplate\.)?StructureBlockInfo (\w+),\s*StructurePlaceSettings (\w+)\s*\)\s*\{""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, BlockPos hbm_mOriginalPos, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $5, StructurePlaceSettings $6) { net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo $4 = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo(hbm_mOriginalPos, $5.state(), $5.nbt());""", """\bprocessBlock\(LevelReader (\w+), BlockPos (\w+), BlockPos (\w+), BlockPos hbm_mOriginalPos, net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+), StructurePlaceSettings (\w+)\) \{ net\.minecraft\.world\.level\.levelgen\.structure\.templatesystem\.StructureTemplate\.StructureBlockInfo (\w+) = [^;]*;""", """processBlock(LevelReader $1, BlockPos $2, BlockPos $3, StructureTemplate.StructureBlockInfo $6, StructureTemplate.StructureBlockInfo $4, StructurePlaceSettings $5) {""")
 	}
 	// Restfehler Runde 11: MobEffect#applyEffectTick(+ServerLevel), entfallene Overrides (Minecart-Typ, Effekt-Icons).
 	replacements.regex(is26, "!mc26_misc11") {
@@ -1552,6 +1554,43 @@ stonecutter parameters {
 		replace("""\.withPermission\(4\)""", """.withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER)""", """\.withPermission\(net\.minecraft\.server\.permissions\.LevelBasedPermissionSet\.OWNER\)""", """.withPermission(4)""")
 		replace("""\bdev\.architectury\.impl\.NetworkAggregator\.S2C_TYPE\.containsKey\(""", """com.hbm_m.platform.legacy.RawNetwork.hasType(""", """\bcom\.hbm_m\.platform\.legacy\.RawNetwork\.hasType\(""", """dev.architectury.impl.NetworkAggregator.S2C_TYPE.containsKey(""")
 		replace("""\breturn NetworkManager\.toPacket\(NetworkManager\.Side\.S2C, id, buf\);""", """return com.hbm_m.platform.legacy.RawNetwork.toPacket(NetworkManager.Side.S2C, id, buf, helper.getLevel().getServer().registryAccess());""", """\breturn com\.hbm_m\.platform\.legacy\.RawNetwork\.toPacket\(NetworkManager\.Side\.S2C, id, buf, helper\.getLevel\(\)\.getServer\(\)\.registryAccess\(\)\);""", """return NetworkManager.toPacket(NetworkManager.Side.S2C, id, buf);""")
+	}
+	// Merge von machines (Dez. 2026): Rüstungs-Layer, Helmlampe, WIAJ-Darsteller, Tests.
+	replacements.regex(is26, "!mc26_raw_gl_stubs") {
+		replace("""(?<![\w.])(?:com\.hbm_m\.client\.render\.shader\.)?(HeadlampMobLayer|NukeCloudMask|RawThermalVision)(?=\.\w+\(|::)""", """com.hbm_m.platform.legacy.client.render.RawGlStubs26.$1""", """(?!)""", """$0""")
+	}
+	replacements.regex(is26, "!mc26_sbw_stubs") {
+		replace("""(?<![\w.])(?:com\.hbm_m\.(?:client\.)?compat\.sbw\.)?(SbwEntityRegistrar|SbwBulletCompat|SbwClientRegistrar|Brdm2NucleusRenderer)(?=\.\w+\()""", """com.hbm_m.platform.legacy.SbwStubs26.$1""", """(?!)""", """$0""")
+	}
+	replacements.regex(is26, "!mc26_machines_merge") {
+		replace("""\bnearest\.value\(\)\.getPrecipitationAt\(center\)""", """nearest.value().getPrecipitationAt(center, level.getSeaLevel())""", """(?!)""", """$0""")
+		replace("""\bnew BufferBuilder\(storage, mode, format\)""", """new BufferBuilder(storage, mode.topology(), format)""", """(?!)""", """$0""")
+		replace("""\bvar (silo|set) = sets\.get\(""", """var $1 = sets.getValue(""", """(?!)""", """$0""")
+		replace("""\binitial\.hasPostProcess\(level, absolute\)""", """initial.getPostProcessPos(level, absolute) != null""", """(?!)""", """$0""")
+		replace("""\bnet\.minecraft\.world\.entity\.player\.Player player, boolean willHarvest\b""", """net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack hbm_mTool, boolean willHarvest""", """(?!)""", """$0""")
+		replace("""\.hasPostProcess\(\(state, level, pos\) -> true\)""", """.postProcess((state, level, pos) -> pos)""", """(?!)""", """$0""")
+		replace("""\bPlayerInteractEvent\.EntityInteractSpecific event\b""", """PlayerInteractEvent.EntityInteract event""", """(?!)""", """$0""")
+		replace("""\bp == camera\.getEntity\(\)""", """p == camera.entity()""", """(?!)""", """$0""")
+		replace("""\bmain\.viewWidth\b""", """main.width""", """(?!)""", """$0""")
+		replace("""\bmain\.viewHeight\b""", """main.height""", """(?!)""", """$0""")
+		replace("""\b(m|parentModel|getParentModel\(\))\.young\b""", """com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer.young($1)""", """(?!)""", """$0""")
+		replace("""(?<!\w)EntityRenderer<\?>""", """EntityRenderer<?, ?>""", """(?!)""", """$0""")
+		replace("""\bimport net\.minecraft\.client\.resources\.PlayerSkin;""", """import net.minecraft.world.entity.player.PlayerModelType;""", """(?!)""", """$0""")
+		replace("""(?<![\w.])PlayerSkin\.Model\b""", """PlayerModelType""", """(?!)""", """$0""")
+		replace("""\bent\.getType\(\)\.is\(""", """ent.typeHolder().is(""", """(?!)""", """$0""")
+		replace("""\bent\.getTags\(\)""", """ent.entityTags()""", """(?!)""", """$0""")
+		replace("""\bcase KEYSYM ->""", """case KEYBOARD ->""", """(?!)""", """$0""")
+		replace("""\bo\.graphicsMode\(\)\.get\(\)""", """com.hbm_m.platform.legacy.client.GraphicsStatus.current(o)""", """(?!)""", """$0""")
+		replace("""\btransform\.apply\(leftHand, ps\)""", """transform.apply(leftHand, ps.last())""", """(?!)""", """$0""")
+		replace("""\.getBlockPosition\(\)""", """.blockPosition()""", """(?!)""", """$0""")
+		replace("""\bnet\.minecraft\.util\.Mth\.lerp\(pt, pl\.oBob, pl\.bob\)""", """(pl instanceof net.minecraft.client.player.AbstractClientPlayer acp ? acp.avatarState().getInterpolatedBob(pt) : 0.0F)""", """(?!)""", """$0""")
+		replace("""\bhp\.getX\(\)""", """hp.x()""", """(?!)""", """$0""")
+		replace("""\bhp\.getY\(\)""", """hp.y()""", """(?!)""", """$0""")
+		replace("""\bhp\.getZ\(\)""", """hp.z()""", """(?!)""", """$0""")
+		replace("""\bres\.getResult\(\) == InteractionResult\.SUCCESS""", """res instanceof InteractionResult.Success""", """(?!)""", """$0""")
+		replace("""\bmc\.tell\(mc::stop\)""", """mc.schedule(mc::stop)""", """(?!)""", """$0""")
+		replace("""\bRenderType (XRAY_QUADS|DEPTH_QUADS) = RenderType\.create\(""", """RenderType $1 = create(""", """(?!)""", """$0""")
+		replace("""\? dispatcher\.getRenderer\(this\.fakeBe\) : null;""", """? (com.hbm_m.platform.legacy.client.LegacyBer<BlockEntity>) (Object) dispatcher.getRenderer (this.fakeBe) : null;""", """(?!)""", """$0""")
 	}
 	// Wärmebild-Vollshader (alte PostChain-API) -> Platzhalter in platform/legacy/client.
 	replacements.string(is26, "!mc26_thermal") {

@@ -51,6 +51,7 @@ uniform vec4 LightC45;
 uniform vec4 LightC67;
 
 out vec2 texCoord;
+out vec2 doorDistances;
 // Vanilla lightmap UV: sampled from Sampler2 in block_lit.fsh.
 out vec2 lightmapUV;
 out float vertexDistance;
@@ -108,6 +109,7 @@ vec2 trilinearLightUv(vec3 w, vec4 c01, vec4 c23, vec4 c45, vec4 c67) {
 }
 
 void main() {
+    doorDistances = vec2(1.0);
     mat4 modelView;
     mat4 worldRot = mat4(1.0);
     vec3 bboxMin;

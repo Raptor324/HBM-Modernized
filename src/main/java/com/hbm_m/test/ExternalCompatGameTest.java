@@ -12,7 +12,9 @@ import com.hbm_m.blockentity.machines.MachineSteamCondenserBlockEntity;
 import com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity;
 import com.hbm_m.compat.ContraptionDoorState;
 import com.hbm_m.compat.curios.CuriosCompat;
+//? if < 26.1 {
 import com.hbm_m.compat.jade.HbmFluidStorageProvider;
+//?}
 import com.hbm_m.compat.sable.SableCompat;
 import com.hbm_m.compat.tacz.TaczBridgeCompat;
 import com.hbm_m.explosion.LithiumSectionCompat;
@@ -43,7 +45,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+//? if < 26.1 {
 import snownee.jade.api.view.ViewGroup;
+//?}
 
 /**
  * Server-side GameTests for external mod integrations and fallback behavior:
@@ -133,9 +137,12 @@ public final class ExternalCompatGameTest {
         }
         condenser.getReceivingTanks()[0].fillMb(ModFluids.SPENTSTEAM.getSource(), 100);
 
+        // [26.x] compat/jade ist dort nicht im Build (neue Jade-API); die uebrigen Pruefungen laufen.
+        //? if < 26.1 {
         List<ViewGroup<CompoundTag>> ctrlGroups = HbmFluidStorageProvider.buildGroups(level, condenser);
         check(ctrlGroups != null && !ctrlGroups.isEmpty(),
                 "Jade buildGroups should return fluid groups for IFluidUserMK2 controller");
+        //?}
 
         helper.setBlock(partRel, ModBlocks.UNIVERSAL_MACHINE_PART.get());
         BlockEntity partBe = helper.getBlockEntity(partRel);
@@ -144,14 +151,18 @@ public final class ExternalCompatGameTest {
         }
         part.setControllerPos(helper.absolutePos(ctrlRel));
 
+        //? if < 26.1 {
         List<ViewGroup<CompoundTag>> partGroups = HbmFluidStorageProvider.buildGroups(level, part);
         check(partGroups != null && !partGroups.isEmpty(),
                 "Jade buildGroups should resolve UniversalMachinePartBlockEntity to controller tanks");
+        //?}
 
         helper.setBlock(chestRel, Blocks.CHEST);
         BlockEntity chestBe = helper.getBlockEntity(chestRel);
+        //? if < 26.1 {
         check(HbmFluidStorageProvider.buildGroups(level, chestBe) == null,
                 "Jade buildGroups should return null for non-HBM BlockEntity");
+        //?}
 
         // CompatExternal.getCoreFromPos should also resolve part -> controller
         check(CompatExternal.getCoreFromPos(level, helper.absolutePos(partRel)) == condenser,

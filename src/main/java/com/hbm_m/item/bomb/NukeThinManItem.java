@@ -22,6 +22,6 @@ public class NukeThinManItem extends MultiblockBlockItem {
     @Override
     public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHbmTooltip(stack, level, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.hbm_m.nuke_thin_man").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        tooltip.add(Component.translatable("tooltip.hbm_m.nuke_thin_man").withStyle(ChatFormatting.GRAY));
     }
 }

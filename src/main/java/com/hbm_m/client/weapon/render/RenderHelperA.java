@@ -1,6 +1,8 @@
 package com.hbm_m.client.weapon.render;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.joml.Matrix4f;
@@ -17,6 +19,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -102,46 +105,74 @@ public final class RenderHelperA {
      */
     public static void renderGlintPart(ResourceLocation modelLocation, String part, ResourceLocation tex, float r, float g, float b,
                                        float scale, float rot, float movement) {
-        RenderType type = GlintType.make(tex, r, g, b, scale, rot, movement);
+        RenderType type = GlintType.prepare(tex, r, g, b, scale, rot, movement);
+        MultiBufferSource buffers = GunGL.buffers();
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.renderPartQuads(modelLocation, part, GunGL.pose(),
-                GunGL.buffers().getBuffer(type), GunGL.light(), OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+                buffers.getBuffer(type), GunGL.light(), OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+        if (buffers instanceof MultiBufferSource.BufferSource bs) {
+            bs.endBatch(type);
+        }
     }
 
     public static void renderGlintPart(SimpleObjModel model, String part, ResourceLocation tex, float r, float g, float b,
                                        float scale, float rot, float movement) {
-        RenderType type = GlintType.make(tex, r, g, b, scale, rot, movement);
-        model.renderPartEntity(part, GunGL.pose(), GunGL.buffers().getBuffer(type), GunGL.light(), OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+        RenderType type = GlintType.prepare(tex, r, g, b, scale, rot, movement);
+        MultiBufferSource buffers = GunGL.buffers();
+        model.renderPartEntity(part, GunGL.pose(), buffers.getBuffer(type), GunGL.light(), OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+        if (buffers instanceof MultiBufferSource.BufferSource bs) {
+            bs.endBatch(type);
+        }
     }
 
     private static final class GlintType extends RenderType {
+
+        private static final Map<ResourceLocation, RenderType> CACHE = new HashMap<>();
+        private static final Matrix4f GLINT_MATRIX = new Matrix4f();
+        private static float glintR = 1F, glintG = 1F, glintB = 1F;
+        private static float glintScale = 1F, glintRot = 0F, glintMovement = 0F;
+
+        private static final TransparencyStateShard GLINT_TRANSPARENCY = new TransparencyStateShard("hbm_m_glint_src_color", () -> {
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_COLOR, GlStateManager.DestFactor.ONE);
+        }, () -> {
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+        });
+
+        private static final TexturingStateShard GLINT_TEXTURING = new TexturingStateShard("hbm_m_glint_texturing", () -> {
+            RenderSystem.setTextureMatrix(GLINT_MATRIX.identity()
+                    .scale(glintScale)
+                    .rotateZ((float) Math.toRadians(glintRot))
+                    .translate(0F, glintMovement, 0F));
+            RenderSystem.setShaderColor(glintR, glintG, glintB, 1F);
+        }, () -> {
+            RenderSystem.resetTextureMatrix();
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        });
 
         private GlintType(String n, VertexFormat f, VertexFormat.Mode m, int s, boolean c, boolean so, Runnable a, Runnable b) {
             super(n, f, m, s, c, so, a, b);
         }
 
-        static RenderType make(ResourceLocation tex, float r, float g, float b, float scale, float rot, float movement) {
-            CompositeState state = CompositeState.builder()
-                    .setShaderState(RENDERTYPE_ENTITY_GLINT_SHADER)
-                    .setTextureState(new TextureStateShard(tex, true, false))
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setCullState(NO_CULL)
-                    .setDepthTestState(EQUAL_DEPTH_TEST)
-                    .setTransparencyState(new TransparencyStateShard("hbm_m_glint_src_color", () -> {
-                        RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_COLOR, GlStateManager.DestFactor.ONE);
-                    }, () -> {
-                        RenderSystem.disableBlend();
-                        RenderSystem.defaultBlendFunc();
-                    }))
-                    .setTexturingState(new TexturingStateShard("hbm_m_glint_texturing", () -> {
-                        RenderSystem.setTextureMatrix(new Matrix4f().scale(scale).rotateZ((float) Math.toRadians(rot)).translate(0F, movement, 0F));
-                        RenderSystem.setShaderColor(r, g, b, 1F);
-                    }, () -> {
-                        RenderSystem.resetTextureMatrix();
-                        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-                    }))
-                    .createCompositeState(false);
-            return create("hbm_m_gun_glint", DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 256, false, false, state);
+        static RenderType prepare(ResourceLocation tex, float r, float g, float b, float scale, float rot, float movement) {
+            glintR = r;
+            glintG = g;
+            glintB = b;
+            glintScale = scale;
+            glintRot = rot;
+            glintMovement = movement;
+            return CACHE.computeIfAbsent(tex, t -> {
+                CompositeState state = CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_GLINT_SHADER)
+                        .setTextureState(new TextureStateShard(t, true, false))
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(EQUAL_DEPTH_TEST)
+                        .setTransparencyState(GLINT_TRANSPARENCY)
+                        .setTexturingState(GLINT_TEXTURING)
+                        .createCompositeState(false);
+                return create("hbm_m_gun_glint", DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 256, false, false, state);
+            });
         }
     }
 }

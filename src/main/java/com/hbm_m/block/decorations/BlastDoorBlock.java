@@ -6,8 +6,8 @@ import com.hbm_m.api.bomb.IBomb;
 import com.hbm_m.block.entity.doors.BlastDoorBlockEntity;
 import com.hbm_m.block.entity.doors.DoorBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.item.ItemCounterfeitKeys;
-import com.hbm_m.item.ItemLock;
+import com.hbm_m.item.tool.ItemCounterfeitKeys;
+import com.hbm_m.item.tool.ItemLock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -101,9 +101,7 @@ public class BlastDoorBlock extends DoorBlock implements IBomb {
             return InteractionResult.PASS;
         }
         ItemStack held = player.getItemInHand(hand);
-        if (held.getItem() instanceof ItemLock || held.getItem() instanceof ItemCounterfeitKeys
-                || held.getItem() instanceof com.hbm_m.item.tool.ItemLock
-                || held.getItem() instanceof com.hbm_m.item.tool.ItemCounterfeitKeys) {
+        if (held.getItem() instanceof ItemLock || held.getItem() instanceof ItemCounterfeitKeys) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide) {

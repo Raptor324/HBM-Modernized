@@ -164,7 +164,8 @@ public class EntityBulletBeamBase extends Entity
         if (!level().isClientSide && this.doesImpactEntities()) {
 
             Entity hitEntity = null;
-            List<Entity> list = level().getEntities(this, this.getBoundingBox().expandTowards(this.headingX, this.headingY, this.headingZ).inflate(1.0D));
+            double searchExpand = com.hbm_m.compat.sbw.SbwCompat.isLoaded() ? 4.0D : 1.0D;
+            List<Entity> list = level().getEntities(this, this.getBoundingBox().expandTowards(this.headingX, this.headingY, this.headingZ).inflate(searchExpand));
             double nearest = 0.0D;
             Vec3 nonPenImpact = null;
             Vec3 coinHit = null;
@@ -189,8 +190,13 @@ public class EntityBulletBeamBase extends Entity
 
             for (Entity entity : list) {
                 if (entity.isPickable() && entity != thrower && entity.isAlive()) {
-                    AABB aabb = entity.getBoundingBox().inflate(0.3D);
-                    var hitMop = aabb.clip(pos, nextPos);
+                    java.util.Optional<Vec3> hitMop;
+                    if (com.hbm_m.compat.sbw.SbwCompat.isObbVehicle(entity)) {
+                        hitMop = java.util.Optional.ofNullable(com.hbm_m.compat.sbw.SbwCompat.clipObbVehicle(this, entity, pos, nextPos));
+                    } else {
+                        AABB aabb = entity.getBoundingBox().inflate(0.3D);
+                        hitMop = aabb.clip(pos, nextPos);
+                    }
                     if (hitMop.isPresent()) {
                         double dist = pos.distanceTo(hitMop.get());
                         // if penetration is enabled, run impact for all intersecting entities

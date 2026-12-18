@@ -88,9 +88,9 @@ public abstract class ChunkMapSaveMixin {
      * Итерационный бюджет одного прохода processUnloads в mass-op режиме (см. redirect ниже).
      */
     @Unique
-    private static int hbm$saveScanBudget;
+    private int hbm$saveScanBudget;
 
-    @Inject(method = "processUnloads", at = @At("HEAD"))
+    @Inject(method = "processUnloads", require = 0, at = @At("HEAD"))
     private void hbm$resetSaveScanBudget(BooleanSupplier hasMoreTime, CallbackInfo ci) {
         hbm$saveScanBudget = 256;
     }
@@ -106,7 +106,7 @@ public abstract class ChunkMapSaveMixin {
      * следующего тика.
      */
     @Redirect(
-            method = "processUnloads",
+            method = "processUnloads", require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/server/level/ChunkMap;saveChunkIfNeeded(Lnet/minecraft/server/level/ChunkHolder;)Z"))

@@ -60,9 +60,6 @@ public class SodiumWorldRendererMixin {
             net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher,
             BlockEntity blockEntity,
             CallbackInfo ci) {
-        if (blockEntity == null) {
-            return;
-        }
         if (blockEntity == null || !NucleusDispatcherBypass.isManagedType(blockEntity.getType())) {
             return;
         }

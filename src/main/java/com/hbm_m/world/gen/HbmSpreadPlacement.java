@@ -30,6 +30,9 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
  * Die Ordnung ist streng, also gibt bei zwei Kandidaten immer genau einer nach - deterministisch und unabhaengig von
  * der Generierungsreihenfolge. Andere {@code hbm_spread}-Sets werden nur mit ihrer Grundstreuung geprueft (ohne ihre
  * eigene Ausweichregel), damit sich die Pruefungen nicht kaskadieren.</p>
+ *
+ * <p>Sets, deren Raster nicht groesser ist als der Ausweichbereich (z.B. vergrabene Schaetze und Minen mit spacing 1),
+ * zaehlen nicht: sie haben fast ueberall einen Kandidaten in Reichweite und wuerden HBM-Strukturen ganz verhindern.</p>
  */
 public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
 
@@ -87,6 +90,7 @@ public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
             StructurePlacement other = holder.value().placement();
             if (other == this) continue;
             if (!(other instanceof RandomSpreadStructurePlacement spread)) continue; // z.B. Festungsringe
+            if (spread.spacing() <= 2 * avoidRange) continue; // zu dichtes Raster, Ausweichen unmoeglich
             if (!outranks(spread)) continue;
             if (hasCandidateInRange(state, spread, chunkX, chunkZ)) return false;
         }

@@ -195,7 +195,7 @@ public final class ExplosionLarge {
                     state = Blocks.AIR.defaultBlockState();
                 }
                 if (!state.isAir()) {
-                    if (state.getBlock().getExplosionResistance() > 70) continue;
+                    if (com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state) > 70) continue;
                     RubbleEntity rubble = RubbleEntity.create(world, x0 + 0.5F, y0 + 0.5F, z0 + 0.5F, state);
                     // Original: vec4.normalize() ohne Zuweisung - der Vektor bleibt unnormiert.
                     Vec3 vec4 = new Vec3(posX - rubble.getX(), posY - rubble.getY(), posZ - rubble.getZ());

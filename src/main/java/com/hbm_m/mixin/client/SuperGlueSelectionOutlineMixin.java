@@ -4,7 +4,6 @@ import com.hbm_m.compat.create.GlueOutlineCompat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.AABB;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -41,14 +40,7 @@ public abstract class SuperGlueSelectionOutlineMixin {
             }
             BlockPos p1 = firstPos != null ? firstPos : hoveredPos;
             BlockPos p2 = hoveredPos;
-            AABB box = new AABB(
-                    Math.min(p1.getX(), p2.getX()),
-                    Math.min(p1.getY(), p2.getY()),
-                    Math.min(p1.getZ(), p2.getZ()),
-                    Math.max(p1.getX(), p2.getX()) + 1.0,
-                    Math.max(p1.getY(), p2.getY()) + 1.0,
-                    Math.max(p1.getZ(), p2.getZ()) + 1.0);
-            GlueOutlineCompat.showMultiblockClusterIn(mc.level, box);
+            GlueOutlineCompat.showMultiblockClusterIn(mc.level, p1, p2);
         } catch (Throwable ignored) {
             // The outline must never break glue selection itself.
         }

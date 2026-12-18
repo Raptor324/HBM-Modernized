@@ -113,6 +113,7 @@ repositories {
 	maven("https://maven.caffeinemc.net/releases") { name = "CaffeineMC" }
 	// Sable Companion (dev.ryanhcode) — API-типы для Sable-миксинов, compileOnly
 	maven("https://maven.ryanhcode.dev/releases") { name = "RyanHCode" }
+	strictMaven("https://thedarkcolour.github.io/KotlinForForge/", "thedarkcolour") { name = "Kotlin for Forge" }
 }
 
 dependencies {
@@ -133,7 +134,7 @@ dependencies {
 		// Sable (экосистема Create Aeronautics): compileOnly только для валидации
 		// строковых таргетов миксинов (@Mixin(targets = "...")) на этапе компиляции.
 		// В рантайм не пакуется; в отсутствие Sable миксины просто не применяются.
-		"compileOnly"("maven.modrinth:sable:2.0.5+mc1.21.1")
+		"compileOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
 		// The modrinth artifact does not expose BoundingBox3ic - it lives in sable-companion,
 		// which SubLevelAssembleExpansionMixin has to name in its handler signature.
 		// compileOnly: nothing is packed into the mod.
@@ -150,16 +151,16 @@ dependencies {
 		// -> Rapier3D.step, CPU 100% на Server thread, см. thread dump 2026-10-01).
 		if (!project.hasProperty("noClientMods")) {
 			"runtimeOnly"("maven.modrinth:create:6.0.10+mc1.21.1")
-			"runtimeOnly"("maven.modrinth:sable:2.0.5+mc1.21.1")
-			"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.1+mc1.21.1") // bundled: simulated + offroad внутри
+			"runtimeOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
+			"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.3+mc1.21.1") // bundled: simulated + offroad внутри
 		}
 		// В NeoForge артефакт называется flywheel-neoforge-api
 		"compileOnly"("dev.engine-room.flywheel:flywheel-neoforge-api-$mcVer:${prop("deps.flywheel")}")
 		// Distant Horizons: compileOnly для официального API (см. DhRenderBridge).
 		// Класс моста грузится только при установленном DH.
-		"compileOnly"("maven.modrinth:distanthorizons:3.3.3-1.21.1") // 3.3.3-1.21.1
+		"compileOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
 		if (!project.hasProperty("noClientMods")) {
-			"runtimeOnly"("maven.modrinth:distanthorizons:3.3.3-1.21.1")
+			"runtimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
 		}
 	}
 
@@ -184,6 +185,11 @@ dependencies {
 	if (is1211) {
 		"compileOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api")
 		"runtimeOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1")
+		"compileOnly"("maven.modrinth:superb-warfare:izD7dnxq") // 0.8.9.2-hotfix (1.21.1 NeoForge)
+		if (!project.hasProperty("noClientMods")) {
+			"runtimeOnly"("maven.modrinth:superb-warfare:izD7dnxq")
+			"runtimeOnly"("thedarkcolour:kotlinforforge-neoforge:5.10.0")
+		}
 		"runtimeOnly"("maven.modrinth:l6YH9Als:v5qtqRQi") // spark
 		"runtimeOnly"("maven.modrinth:1bokaNcj:JXvcT1hp") // xaeros minimap
 		"runtimeOnly"("maven.modrinth:NcUtCpym:fOv9QzLO") // xaeros world map
@@ -267,6 +273,30 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/client/compat/itemtransformhelper/**",
 	// Jade für 26.x hat eine neue Plugin-API (FluidView/registerFluidStorage/usePickedResult) -> später portieren.
 	"com/hbm_m/compat/jade/**",
+	// Roh-OpenGL-Pässe auf entfernten APIs (VertexBuffer, EntityRenderDispatcher#render) -> platform/legacy RawGlStubs26.
+	"com/hbm_m/client/render/shader/RawThermalVision.java",
+	"com/hbm_m/client/render/shader/HeadlampMobLayer.java",
+	"com/hbm_m/client/render/shader/NukeCloudMask.java",
+	// SuperbWarfare (BRDM-2) gibt es für 26.x nicht -> platform/legacy/SbwStubs26, SbwCompat#isLoaded() ist dort false.
+	// BrdmRainRoof, Brdm2Skin und SbwCompat kommen ohne SBW-Klassen aus und bleiben drin.
+	"com/hbm_m/client/compat/sbw/Brdm2*.java",
+	"com/hbm_m/client/compat/sbw/SbwClientRegistrar.java",
+	"com/hbm_m/compat/sbw/Brdm2Entity.java",
+	"com/hbm_m/compat/sbw/BrdmFuelRegistry.java",
+	"com/hbm_m/compat/sbw/SbwBulletCompat.java",
+	"com/hbm_m/compat/sbw/SbwEntityRegistrar.java",
+	"com/hbm_m/mixin/client/MixinSbwVehicleHudOverlay.java",
+	// Nur für die BRDM-2: Kabinenklang (SoundEngine#play/tickNonPaused sind in 26.x anders) und Todesbildschirm-Titel.
+	"com/hbm_m/client/sound/VehicleCabinSoundEngine.java",
+	"com/hbm_m/mixin/client/ChannelAccessor.java",
+	"com/hbm_m/mixin/client/ChannelDestroyMixin.java",
+	"com/hbm_m/mixin/client/SoundEngineMixin.java",
+	"com/hbm_m/mixin/client/DeathScreenMixin.java",
+	"com/hbm_m/mixin/client/ScreenTitleAccessor.java",
+	// F9-Diagnose: RenderTarget#_blitToScreen und Window#updateDisplay gibt es in 26.x nicht. Die Aufnahme endet dort
+	// beim nächsten NucleusFrameCapture#onFrameStart.
+	"com/hbm_m/mixin/client/RenderTargetBlitCaptureMixin.java",
+	"com/hbm_m/mixin/client/WindowSwapCaptureMixin.java",
 )
 val isMc26 = stonecutter.eval(stonecutter.current.version, ">=26.1")
 

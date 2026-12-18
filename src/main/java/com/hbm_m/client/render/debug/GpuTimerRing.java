@@ -36,6 +36,7 @@ final class GpuTimerRing {
         int[] endQ = new int[INITIAL_SPANS];
         boolean[] closed = new boolean[INITIAL_SPANS];
         final int[] activeSpanForScope = new int[SCOPE_COUNT];
+        final int[] scopeDepth = new int[SCOPE_COUNT];
         boolean pending = false;
 
         FrameSlot() {
@@ -89,6 +90,7 @@ final class GpuTimerRing {
                 slot.allocatedSpans = INITIAL_SPANS;
                 slot.spanCount = 0;
                 java.util.Arrays.fill(slot.activeSpanForScope, -1);
+                java.util.Arrays.fill(slot.scopeDepth, 0);
                 slot.pending = false;
                 slot.frameIndex = -1L;
             }
@@ -151,6 +153,7 @@ final class GpuTimerRing {
             anyResolved = true;
             slot.spanCount = 0;
             java.util.Arrays.fill(slot.activeSpanForScope, -1);
+            java.util.Arrays.fill(slot.scopeDepth, 0);
             slot.pending = false;
             if (resolved == null) {
                 resolved = new ArrayList<>(2);
@@ -169,6 +172,7 @@ final class GpuTimerRing {
             next.frameIndex = frameIndex;
             next.spanCount = 0;
             java.util.Arrays.fill(next.activeSpanForScope, -1);
+            java.util.Arrays.fill(next.scopeDepth, 0);
             activeSlot = writeCursor;
         }
         return resolved;
@@ -178,7 +182,10 @@ final class GpuTimerRing {
         if (!supported || activeSlot < 0 || scope == null || !RenderSystem.isOnRenderThread()) return;
         int ord = scope.ordinal();
         FrameSlot slot = ring[activeSlot];
-        if (slot.activeSpanForScope[ord] >= 0) return;
+        if (slot.scopeDepth[ord] > 0) {
+            slot.scopeDepth[ord]++;
+            return;
+        }
         if (slot.spanCount >= MAX_SPANS_PER_SLOT) return;
         if (slot.spanCount >= slot.allocatedSpans) {
             int newCap = Math.min(MAX_SPANS_PER_SLOT, Math.max(slot.allocatedSpans * 2, INITIAL_SPANS));
@@ -196,17 +203,19 @@ final class GpuTimerRing {
         slot.spanScope[spanIdx] = ord;
         slot.closed[spanIdx] = false;
         slot.activeSpanForScope[ord] = spanIdx;
+        slot.scopeDepth[ord] = 1;
         if (!queryHealthChecked) {
-            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+            for (int i = 0; i < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) { /* clear stale */ }
         }
         GL33.glQueryCounter(slot.startQ[spanIdx], GL33.GL_TIMESTAMP);
         if (!queryHealthChecked) {
             queryHealthChecked = true;
             int err = GL11.glGetError();
             if (err != GL11.GL_NO_ERROR) {
-                disableBrokenQueries("glQueryCounter(GL_TIMESTAMP) returned GL error 0x" + Integer.toHexString(err));
                 slot.spanCount--;
                 slot.activeSpanForScope[ord] = -1;
+                slot.scopeDepth[ord] = 0;
+                disableBrokenQueries("glQueryCounter(GL_TIMESTAMP) returned GL error 0x" + Integer.toHexString(err));
                 return;
             }
         }
@@ -215,18 +224,33 @@ final class GpuTimerRing {
     private void disableBrokenQueries(String reason) {
         supported = false;
         activeSlot = -1;
+        deleteAllocatedQueries();
+        com.hbm_m.main.MainRegistry.LOGGER.warn("[Nucleus Profiler] Disabling GPU timer queries for this session: {}", reason);
+    }
+
+    private void deleteAllocatedQueries() {
         for (FrameSlot slot : ring) {
-            slot.pending = false;
+            for (int i = 0; i < slot.allocatedSpans; i++) {
+                if (slot.startQ[i] > 0) GL15.glDeleteQueries(slot.startQ[i]);
+                if (slot.endQ[i] > 0) GL15.glDeleteQueries(slot.endQ[i]);
+                slot.startQ[i] = 0;
+                slot.endQ[i] = 0;
+                slot.closed[i] = false;
+            }
+            slot.allocatedSpans = 0;
             slot.spanCount = 0;
             java.util.Arrays.fill(slot.activeSpanForScope, -1);
+            java.util.Arrays.fill(slot.scopeDepth, 0);
+            slot.pending = false;
         }
-        com.hbm_m.main.MainRegistry.LOGGER.warn("[Nucleus Profiler] Disabling GPU timer queries for this session: {}", reason);
     }
 
     void endScope(NucleusRenderProfiler.GpuScope scope) {
         if (!supported || activeSlot < 0 || scope == null || !RenderSystem.isOnRenderThread()) return;
         int ord = scope.ordinal();
         FrameSlot slot = ring[activeSlot];
+        if (slot.scopeDepth[ord] <= 0) return;
+        if (--slot.scopeDepth[ord] > 0) return;
         int spanIdx = slot.activeSpanForScope[ord];
         if (spanIdx < 0 || slot.closed[spanIdx]) return;
         GL33.glQueryCounter(slot.endQ[spanIdx], GL33.GL_TIMESTAMP);
@@ -251,27 +275,14 @@ final class GpuTimerRing {
             slot.spanCount = 0;
         }
         java.util.Arrays.fill(slot.activeSpanForScope, -1);
+        java.util.Arrays.fill(slot.scopeDepth, 0);
         activeSlot = -1;
     }
 
     void releaseGlQueries() {
         if (!initialized) return;
         Runnable task = () -> {
-            if (supported) {
-                for (FrameSlot slot : ring) {
-                    for (int i = 0; i < slot.allocatedSpans; i++) {
-                        if (slot.startQ[i] > 0) GL15.glDeleteQueries(slot.startQ[i]);
-                        if (slot.endQ[i] > 0) GL15.glDeleteQueries(slot.endQ[i]);
-                        slot.startQ[i] = 0;
-                        slot.endQ[i] = 0;
-                        slot.closed[i] = false;
-                    }
-                    slot.allocatedSpans = 0;
-                    slot.spanCount = 0;
-                    java.util.Arrays.fill(slot.activeSpanForScope, -1);
-                    slot.pending = false;
-                }
-            }
+            deleteAllocatedQueries();
             initialized = false;
             activeSlot = -1;
             writeCursor = 0;

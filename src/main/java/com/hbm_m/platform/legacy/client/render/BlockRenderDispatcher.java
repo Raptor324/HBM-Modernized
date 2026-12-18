@@ -99,6 +99,30 @@ public final class BlockRenderDispatcher {
 			}
 		}
 
+		/** {@code renderModel(pose, consumer, state, model, r, g, b, light, overlay)}: alle Quads, RGB nur auf getönte Flächen. */
+		public void renderModel(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, BlockState state, Object model,
+				float r, float g, float b, int light, int overlay) {
+			if (state == null || state.isAir()) return;
+			List<BlockStateModelPart> parts = new ArrayList<>();
+			INSTANCE_DISPATCHER().getBlockStateModel(state).collectParts(RandomSource.create(42L), parts);
+			com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
+			instance.setLightCoords(light);
+			instance.setOverlayCoords(overlay);
+			int tint = net.minecraft.util.ARGB.colorFromFloat(1.0F, r, g, b);
+			for (BlockStateModelPart part : parts) {
+				for (Direction d : Direction.values()) {
+					for (BakedQuad q : part.getQuads(d)) {
+						instance.setColor(q.materialInfo().isTinted() ? tint : -1);
+						consumer.putBakedQuad(pose, q, instance);
+					}
+				}
+				for (BakedQuad q : part.getQuads(null)) {
+					instance.setColor(q.materialInfo().isTinted() ? tint : -1);
+					consumer.putBakedQuad(pose, q, instance);
+				}
+			}
+		}
+
 		private static void put(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, BakedQuad quad, int[] tints,
 				com.mojang.blaze3d.vertex.QuadInstance instance) {
 			int tint = quad.materialInfo().tintIndex();

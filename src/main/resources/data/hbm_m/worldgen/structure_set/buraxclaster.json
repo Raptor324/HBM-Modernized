@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "hbm_m:buraxclaster",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "hbm_m:hbm_spread",
+    "salt": 1806773711,
+    "spacing": 36,
+    "separation": 9
+  }
+}

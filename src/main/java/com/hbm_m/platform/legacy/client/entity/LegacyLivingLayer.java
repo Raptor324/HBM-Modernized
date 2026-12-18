@@ -52,6 +52,27 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 		return (M) super.getParentModel();
 	}
 
+	/**
+	 * {@code model.young}: In 26.x haben Babys eigene Modelle mit schon passenden Drehpunkten; die alte Verschiebung des
+	 * ganzen Modells entfällt. Die Größe setzt {@link #submit} für die Dauer des Layers an den Modellteilen.
+	 */
+	public static boolean young(EntityModel<?> model) {
+		return false;
+	}
+
+	private void scaleParts(float head, float body) {
+		net.minecraft.client.model.HumanoidModel<?> model = (net.minecraft.client.model.HumanoidModel<?>) (Object) getParentModel();
+		setScale(model.head, head);
+		for (net.minecraft.client.model.geom.ModelPart part : new net.minecraft.client.model.geom.ModelPart[] {
+				model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg }) {
+			setScale(part, body);
+		}
+	}
+
+	private static void setScale(net.minecraft.client.model.geom.ModelPart part, float scale) {
+		part.xScale = part.yScale = part.zScale = scale;
+	}
+
 	/** Alter Einstiegspunkt aus 1.21.1. */
 	public abstract void render(PoseStack poseStack, MultiBufferSource buffers, int light, T entity, float limbSwing,
 			float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch);
@@ -75,10 +96,14 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 		RecordingBufferSource buffers = new RecordingBufferSource();
 		SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
 		RecordingBufferSource.setCurrentCollector(collector);
+		boolean baby = state instanceof LivingEntityRenderState s && s.isBaby
+				&& getParentModel() instanceof net.minecraft.client.model.HumanoidModel<?>;
 		try {
+			if (baby) scaleParts(0.75F, 0.5F);
 			render(poseStack, buffers, light, typed, limbSwing, limbSwingAmount, state.partialTick, state.ageInTicks, yRot,
 					xRot);
 		} finally {
+			if (baby) scaleParts(1.0F, 1.0F);
 			buffers.flushTo(collector);
 			RecordingBufferSource.setCurrentCollector(previous);
 		}

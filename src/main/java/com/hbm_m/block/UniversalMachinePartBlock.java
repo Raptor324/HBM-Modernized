@@ -148,16 +148,53 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty PASSABLE = BooleanProperty.create("passable");
 
+    // Section palettes are read off-thread, without access to controller block entities.
+    // Index zero preserves the default state for non-door parts and older chunks.
+    private static final int[] DOOR_RESISTANCES = {0, 30, 60, 450, 600, 1200, 6000};
+    private static final net.minecraft.world.level.block.state.properties.IntegerProperty DOOR_RESISTANCE =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("door_resistance", 0, DOOR_RESISTANCES.length - 1);
+
+    // defaultDestroyTime() belongs to the registered Block singleton, not its state.
+    public static BlockState doorPart(Block controller) {
+        Block block = switch ((int) controller.defaultDestroyTime()) {
+            case 5 -> ModBlocks.DOOR_PART_5.get();
+            case 10 -> ModBlocks.DOOR_PART_10.get();
+            case 20 -> ModBlocks.DOOR_PART_20.get();
+            default -> ModBlocks.UNIVERSAL_MACHINE_PART.get();
+        };
+        return withDoorResistance(block.defaultBlockState(), controller);
+    }
+
+    public static BlockState withDoorResistance(BlockState part, Block controller) {
+        if (!part.hasProperty(DOOR_RESISTANCE)) return part;
+        if (controller instanceof DoorBlock || controller instanceof TransitionSealBlock) {
+            float resistance = controller instanceof com.hbm_m.block.decorations.BlastDoorBlock
+                    ? 6000F : controller.getExplosionResistance();
+            for (int i = 1; i < DOOR_RESISTANCES.length; i++) {
+                if (DOOR_RESISTANCES[i] == resistance) return part.setValue(DOOR_RESISTANCE, i);
+            }
+        }
+        return part.setValue(DOOR_RESISTANCE, 0);
+    }
+
+    public static float snapshotResistance(BlockState state) {
+        if (state.getBlock() instanceof UniversalMachinePartBlock) {
+            int value = DOOR_RESISTANCES[state.getValue(DOOR_RESISTANCE)];
+            if (value != 0) return value;
+        }
+        return state.getBlock().getExplosionResistance();
+    }
+
     public UniversalMachinePartBlock(Properties pProperties) {
         super(pProperties);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(PASSABLE, false));
+                .setValue(PASSABLE, false).setValue(DOOR_RESISTANCE, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> pBuilder) {
-        pBuilder.add(FACING, PASSABLE);
+        pBuilder.add(FACING, PASSABLE, DOOR_RESISTANCE);
     }
 
     @Nullable
@@ -537,6 +574,10 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
 
     @Override
     public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
+        if (pNewState.getBlock() instanceof UniversalMachinePartBlock && !pState.is(pNewState.getBlock())) {
+            super.onRemove(pState, pLevel, pPos, pNewState, pIsMoving);
+            return;
+        }
         if (!pState.is(pNewState.getBlock())) {
             com.hbm_m.multiblock.TeardownTrace.log("part onRemove: {} @ {} -> {} side={} moving={}",
                     pState.getBlock(), pPos.toShortString(), pNewState.getBlock(),
@@ -703,7 +744,9 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
                     com.hbm_m.block.decorations.SoyuzLauncherBlock.setSuppressCreativeDrops(true);
                 }
             }
-            level.destroyBlock(controllerPos, !player.getAbilities().instabuild);
+            // DummyBlockBlast.breakBlock always destroyed its target with drops enabled.
+            level.destroyBlock(controllerPos, !player.getAbilities().instabuild
+                    || controllerState.getBlock() instanceof com.hbm_m.block.decorations.BlastDoorBlock);
         }
     }
 
@@ -746,6 +789,14 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
     *///?}
 
     @Override
+    public void onProjectileHit(Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        if (!level.isClientSide && level.getBlockEntity(hit.getBlockPos()) instanceof IMultiblockPart part) {
+            com.hbm_m.compat.sbw.SbwCompat.onDoorHit(level, part.getControllerPos(), projectile);
+        }
+    }
+
+    @Override
     public float getDestroyProgress(BlockState pState, Player pPlayer, BlockGetter pLevel, BlockPos pPos) {
         if (isOrphaned(pLevel, pPos)) {
             return 1.0f;
@@ -769,6 +820,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
             if (controllerPos != null && !controllerPos.equals(pos)) {
                 BlockState controllerState = level.getBlockState(controllerPos);
                 if (controllerState.getBlock() instanceof IMultiblockController) {
+                    if (controllerState.getBlock() instanceof com.hbm_m.block.decorations.BlastDoorBlock) return 6000F;
                     return controllerState.getBlock().getExplosionResistance(controllerState, level, controllerPos, explosion);
                 }
             }

@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -417,7 +418,7 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
      * light are not carried by the part VBO layout (pos/normal/uv/bone only) -
      * lighting travels per instance in the record, so they are zeroed here.
      */
-    public static net.minecraft.client.renderer.block.model.BakedQuad flatQuad(
+    public static BakedQuad flatQuad(
             TextureAtlasSprite s, net.minecraft.core.Direction dir,
             float x0, float y0, float z0, float x1, float y1, float z1,
             float x2, float y2, float z2, float x3, float y3, float z3) {
@@ -428,11 +429,11 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
         putQuadVertex(data, 1, x1, y1, z1, u1, v1, n);
         putQuadVertex(data, 2, x2, y2, z2, u1, v0, n);
         putQuadVertex(data, 3, x3, y3, z3, u0, v0, n);
-        return new net.minecraft.client.renderer.block.model.BakedQuad(data, -1, dir, s, false);
+        return new BakedQuad(data, -1, dir, s, false);
     }
 
     /** Sub-region variant of {@link #flatQuad} with normalized sprite UV bounds in [0, 1]. */
-    public static net.minecraft.client.renderer.block.model.BakedQuad flatSubQuad(
+    public static BakedQuad flatSubQuad(
             TextureAtlasSprite s, net.minecraft.core.Direction dir,
             float x0, float y0, float z0, float x1, float y1, float z1,
             float x2, float y2, float z2, float x3, float y3, float z3,
@@ -447,11 +448,11 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
         putQuadVertex(data, 1, x1, y1, z1, u1, v1, n);
         putQuadVertex(data, 2, x2, y2, z2, u1, v0, n);
         putQuadVertex(data, 3, x3, y3, z3, u0, v0, n);
-        return new net.minecraft.client.renderer.block.model.BakedQuad(data, -1, dir, s, false);
+        return new BakedQuad(data, -1, dir, s, false);
     }
 
     /** Up-facing sub-region quad matching 1.7.10 RenderBlocks.renderFaceYPos UV mapping (x -> u, z -> v). */
-    public static net.minecraft.client.renderer.block.model.BakedQuad flatTopSubQuad(
+    public static BakedQuad flatTopSubQuad(
             TextureAtlasSprite s, float x0, float y, float z0, float x1, float z1) {
         float u0 = s.getU0() + x0 * (s.getU1() - s.getU0());
         float u1 = s.getU0() + x1 * (s.getU1() - s.getU0());
@@ -463,7 +464,7 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
         putQuadVertex(data, 1, x0, y, z1, u0, v1, n);
         putQuadVertex(data, 2, x1, y, z1, u1, v1, n);
         putQuadVertex(data, 3, x1, y, z0, u1, v0, n);
-        return new net.minecraft.client.renderer.block.model.BakedQuad(data, -1, net.minecraft.core.Direction.UP, s, false);
+        return new BakedQuad(data, -1, net.minecraft.core.Direction.UP, s, false);
     }
 
     private static void putQuadVertex(int[] data, int i, float x, float y, float z,
@@ -489,12 +490,12 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
      * builder drops that degenerate second triangle, exactly like the legacy
      * path's pass-3 duplicate). Positions are offset by (ox, oy, oz).
      */
-    public static List<net.minecraft.client.renderer.block.model.BakedQuad> objGroupQuads(
+    public static List<BakedQuad> objGroupQuads(
             List<float[]> triangles, TextureAtlasSprite sprite, float ox, float oy, float oz) {
         if (triangles == null || triangles.isEmpty() || sprite == null) return List.of();
         float u0 = sprite.getU0(), u1 = sprite.getU1();
         float v0 = sprite.getV0(), v1 = sprite.getV1();
-        List<net.minecraft.client.renderer.block.model.BakedQuad> out = new ArrayList<>(triangles.size());
+        List<BakedQuad> out = new ArrayList<>(triangles.size());
         for (float[] tri : triangles) {
             int[] data = new int[32];
             net.minecraft.core.Direction dir = null;
@@ -513,7 +514,7 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
                 }
                 putQuadVertex(data, pass, x, y, z, au, av, packNormal(nx, ny, nz));
             }
-            out.add(new net.minecraft.client.renderer.block.model.BakedQuad(data, -1, dir, sprite, false));
+            out.add(new BakedQuad(data, -1, dir, sprite, false));
         }
         return out;
     }

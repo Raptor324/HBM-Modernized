@@ -45,5 +45,6 @@ public class HbmJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.usePickedResult(ModBlocks.UNIVERSAL_MACHINE_PART.get());
+        for (var part : ModBlocks.DOOR_PARTS) registration.usePickedResult(part.get());
     }
 }

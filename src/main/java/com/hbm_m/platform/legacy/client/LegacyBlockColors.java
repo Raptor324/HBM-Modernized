@@ -67,6 +67,12 @@ public final class LegacyBlockColors {
 		return (color & 0xFF000000) == 0 ? color | 0xFF000000 : color;
 	}
 
+	/** {@code BlockColors#getColor(state, level, pos, tintIndex)} aus 1.21.1; ohne Farbquelle {@code -1} (weiß). */
+	public static int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos, int tintIndex) {
+		BlockTintSource source = net.minecraft.client.Minecraft.getInstance().getBlockColors().getTintSource(state, tintIndex);
+		return source != null ? source.colorInWorld(state, level, pos) : -1;
+	}
+
 	private static BlockTintSource source(BlockColor color, int tintIndex) {
 		return new BlockTintSource() {
 			@Override

@@ -1,6 +1,7 @@
 package com.hbm_m.client.render.shader;
 
 import com.hbm_m.client.render.GlVaoSafety;
+import com.hbm_m.client.render.debug.NucleusFrameCapture;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -276,7 +277,9 @@ public final class RawThermalVision {
             if (!fillFrameMatrices()) return;
 
             updateDynamicState();
+            NucleusFrameCapture.recordEvent("LIGHT_PASS_THERMAL_PRE", null, null);
             draw(color, depth, width, height);
+            NucleusFrameCapture.recordEvent("LIGHT_PASS_THERMAL_POST", null, null);
             lastDrawnRenderFrame = currentRenderFrame;
             consecutiveFailures = 0;
         } catch (Throwable t) {
@@ -370,6 +373,7 @@ public final class RawThermalVision {
         }
 
         boolean samplerBound = false;
+        int prevSampler0 = 0;
         try {
             // Pass 1: Entity thermal mask into dedicated RGBA16F + Depth24 FBO
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, maskFbo);
@@ -478,6 +482,7 @@ public final class RawThermalVision {
 
             int sampler = ensureNearestSampler();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            prevSampler0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
             GlStateManager._bindTexture(depthTex);
             GL33.glBindSampler(0, sampler);
             samplerBound = true;
@@ -496,7 +501,7 @@ public final class RawThermalVision {
             }
         } finally {
             if (samplerBound) {
-                GL33.glBindSampler(0, 0);
+                GL33.glBindSampler(0, prevSampler0);
             }
             GlStateManager._activeTexture(GL13.GL_TEXTURE0); GlStateManager._bindTexture(prevUnit0Tex);
             GlStateManager._activeTexture(GL13.GL_TEXTURE1); GlStateManager._bindTexture(prevUnit1Tex);
@@ -722,6 +727,12 @@ public final class RawThermalVision {
         if (thermalMaskTex != -1) { GL11.glDeleteTextures(thermalMaskTex); thermalMaskTex = -1; maskW = -1; maskH = -1; }
         if (sceneTex != -1) { GL11.glDeleteTextures(sceneTex); sceneTex = -1; sceneW = -1; sceneH = -1; }
         if (prevThermalTex != -1) { GL11.glDeleteTextures(prevThermalTex); prevThermalTex = -1; prevW = -1; prevH = -1; }
+        latched = false;
+        consecutiveFailures = 0;
+        lastDrawnRenderFrame = -1L;
+        loggedFirstDraw = false;
+        loggedFirstNonZeroVerts = false;
+        loggedCollectError = false;
     }
 
     private static void pushVertex(float x, float y, float z, float nx, float ny, float nz, float u, float v, float heat, float relY) {

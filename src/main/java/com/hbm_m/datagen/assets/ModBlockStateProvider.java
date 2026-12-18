@@ -636,7 +636,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         }
         simpleBlockWithItem(ModBlocks.DEUTERIUM_EXTRACTOR.get(), models().cubeColumn("machine_deuterium_extractor", modLoc("block/deuterium_extractor_side"), modLoc("block/deuterium_extractor_top_water")));
         directionalBlock(ModBlocks.PISTON_INSERTER.get(), models().getBuilder("piston_inserter").texture("particle", modLoc("block/block_steel")));
-        horizontalBlock(ModBlocks.REFUELER.get(), models().getBuilder("refueler").texture("particle", modLoc("block/block_steel")));
+        horizontalBlock(ModBlocks.REFUELER.get(), models().getExistingFile(modLoc("block/machines/refueler")));
         horizontalBlock(ModBlocks.LANTERN_BEHEMOTH.get(), models().getBuilder("lantern_behemoth").texture("particle", modLoc("block/block_rust")));
         {
             // Оригинал Guide.getIcon (1.7.10): фронт-текстура лежит на грани, повёрнутой на 90° CCW от FACING
@@ -947,8 +947,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customObjBlock(ModBlocks.CRATE_CONSERVE);
 
         // Технический блок без визуала; particle нужен, чтобы партиклы разрушения не были missing tex.
-        simpleBlock(ModBlocks.UNIVERSAL_MACHINE_PART.get(), models().getBuilder(ModBlocks.UNIVERSAL_MACHINE_PART.getId().getPath())
-                .texture("particle", modLoc("block/block_steel_machine")));
+        var partModel = models().getBuilder(ModBlocks.UNIVERSAL_MACHINE_PART.getId().getPath())
+                .texture("particle", modLoc("block/block_steel_machine"));
+        simpleBlock(ModBlocks.UNIVERSAL_MACHINE_PART.get(), partModel);
+        for (var part : ModBlocks.DOOR_PARTS) simpleBlock(part.get(), partModel);
         // wire_coated: manual multipart blockstate + OBJ visibility (see assets/hbm_m/blockstates/wire_coated.json)
         // red_* ЛЭП (коннекторы/пилоны): ручные blockstates с OBJ-моделями и поворотами (assets/hbm_m/blockstates).
 
@@ -6732,6 +6734,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     private void ladderBlockWithItem(Block block, String texture) {
         String name = texture.substring("block/".length());
         ModelFile model = models().withExistingParent(name, mcLoc("block/ladder"))
+                .renderType("minecraft:cutout")
                 .texture("texture", modLoc(texture))
                 .texture("particle", modLoc(texture));
         horizontalBlock(block, model);

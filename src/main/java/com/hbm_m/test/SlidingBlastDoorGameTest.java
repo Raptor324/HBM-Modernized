@@ -38,10 +38,10 @@ public final class SlidingBlastDoorGameTest {
 
     @GameTest(template = "empty3x3x3", batch = "sliding_blast_door", timeoutTicks = 100)
     public static void slidingBlastDoorPropertiesAndParity(GameTestHelper helper) {
-        // 1. Hardness 10.0F, Blast Resistance 750.0F (1.7.10 parity)
+        // 1. Hardness 10.0F, Blast Resistance 450.0F (1.7.10 parity)
         float resistance = ModBlocks.SLIDE_DOOR.get().getExplosionResistance();
-        check(Math.abs(resistance - 750.0F) < EPS,
-                "Sliding Blast Door resistance must be 750.0F like in 1.7.10, got " + resistance);
+        check(Math.abs(resistance - 450.0F) < EPS,
+                "Sliding Blast Door resistance must be 450.0F (1.7.10: setResistance(750) * 3 / 5), got " + resistance);
 
         float destroySpeed = ModBlocks.SLIDE_DOOR.get().defaultDestroyTime();
         check(Math.abs(destroySpeed - 10.0F) < EPS,

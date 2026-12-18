@@ -110,15 +110,15 @@ public class PlasmaForgeJeiCategory extends JeiGenericRecipeCategory<PlasmaForge
             addItemSlot(builder, RecipeIngredientRole.INPUT,
                     positions[slotIndex][0] + inputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
-                    .setCustomRenderer(mezz.jei.api.forge.ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(mezz.jei.api.forge.ForgeTypes.FLUID_STACK,
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID,
                             new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
             //?} elif neoforge {
             /*addItemSlot(builder, RecipeIngredientRole.INPUT,
                     positions[slotIndex][0] + inputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
-                    .setCustomRenderer(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK,
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID,
                             new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
             *///?}
             slotIndex++;
@@ -148,15 +148,15 @@ public class PlasmaForgeJeiCategory extends JeiGenericRecipeCategory<PlasmaForge
             addItemSlot(builder, RecipeIngredientRole.OUTPUT,
                     positions[slotIndex][0] + outputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
-                    .setCustomRenderer(mezz.jei.api.forge.ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(mezz.jei.api.forge.ForgeTypes.FLUID_STACK,
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID,
                             new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
             //?} elif neoforge {
             /*addItemSlot(builder, RecipeIngredientRole.OUTPUT,
                     positions[slotIndex][0] + outputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
-                    .setCustomRenderer(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK,
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID,
                             new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
             *///?}
             slotIndex++;

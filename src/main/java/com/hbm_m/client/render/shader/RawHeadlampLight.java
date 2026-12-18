@@ -1,5 +1,7 @@
 package com.hbm_m.client.render.shader;
 
+import com.hbm_m.client.render.debug.NucleusFrameCapture;
+
 import com.hbm_m.client.render.GlVaoSafety;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.config.ModClothConfig.HeadlampQuality;
@@ -47,6 +49,7 @@ public final class RawHeadlampLight {
     private static int uLightPassLoc, uLightBufferLoc;
     private static int lightFbo, lightTexture, lightWidth, lightHeight;
     private static final java.util.List<LivingEntity> candidates = new java.util.ArrayList<>();
+    private static final java.util.List<Entity> vehicles = new java.util.ArrayList<>();
     private static int pendingHandLights;
     private static final double MAX_PLAYER_DIST_SQ = 96.0 * 96.0;
     private static final int[] FBO_DRAW_BUFFERS = {GL30.GL_COLOR_ATTACHMENT0};
@@ -62,9 +65,8 @@ public final class RawHeadlampLight {
         Vec3 lastOrigin;
         Vec3 bounce;
         boolean selected;
-        Vec3 renderedOrigin;
-        Vec3 renderedForward;
-        boolean hasRenderedPose;
+        final Matrix4f helmet = new Matrix4f();
+        long helmetFrame = -1;
         boolean seenThisFrame;
     }
 
@@ -76,7 +78,7 @@ public final class RawHeadlampLight {
     private static int uDepthTex0Loc = -1, uSceneColorLoc = -1;
     private static int uProjLoc = -1, uModelViewLoc = -1, uModelViewInvLoc = -1;
     private static int uCamPosLoc = -1, uResolutionLoc = -1, uVanillaFarLoc = -1;
-    private static int uLightPosLoc = -1, uLightDirLoc = -1, uBouncePosLoc = -1, uLightCountLoc = -1;
+    private static int uLightPosLoc = -1, uLightDirLoc = -1, uBouncePosLoc = -1, uLightStyleLoc = -1, uLightCountLoc = -1;
 
     private static volatile boolean latched = false;
     private static boolean loggedFirstLight = false;
@@ -105,7 +107,70 @@ public final class RawHeadlampLight {
     private static final float[] lightDir = new float[MAX_LIGHTS * 4];
     private static final float[] bouncePos = new float[MAX_LIGHTS * 4];
     private static final float[] bounceColor = new float[MAX_LIGHTS * 3];
+    private static final float[] lightStyle = new float[MAX_LIGHTS * 4];
+    private static int uBlockerLoc;
+    private static final int BLOCKER_STRIDE = 16;
+    private static final float[] blockers = new float[MAX_LIGHTS * BLOCKER_STRIDE];
     private static int uBounceColorLoc;
+
+    private static final int MAX_EXTERNAL_LIGHTS = 32;
+    private static final VehicleBlocker[] extBlockers = new VehicleBlocker[MAX_EXTERNAL_LIGHTS];
+    private static final double[] extPos = new double[MAX_EXTERNAL_LIGHTS * 3];
+    private static final float[] extDir = new float[MAX_EXTERNAL_LIGHTS * 3];
+    private static final float[] extStyle = new float[MAX_EXTERNAL_LIGHTS * 5]; // heat, rangeScale, focusScale, glareScale, tintMode
+    private static int extCount = 0;
+
+    /** Roof rectangle and a capsule parallel to the light axis, in world space. */
+    public record VehicleBlocker(Vec3 center, Vec3 right, float halfWidth, Vec3 forward, float halfLength,
+                                 Vec3 axisStart, float axisLength, float radius) {
+        void write(float[] data, int offset, double x, double y, double z) {
+            data[offset] = (float) (center.x - x);
+            data[offset + 1] = (float) (center.y - y);
+            data[offset + 2] = (float) (center.z - z);
+            data[offset + 3] = axisLength;
+            data[offset + 4] = (float) right.x;
+            data[offset + 5] = (float) right.y;
+            data[offset + 6] = (float) right.z;
+            data[offset + 7] = halfWidth;
+            data[offset + 8] = (float) forward.x;
+            data[offset + 9] = (float) forward.y;
+            data[offset + 10] = (float) forward.z;
+            data[offset + 11] = halfLength;
+            data[offset + 12] = (float) (axisStart.x - x);
+            data[offset + 13] = (float) (axisStart.y - y);
+            data[offset + 14] = (float) (axisStart.z - z);
+            data[offset + 15] = radius;
+        }
+    }
+
+    public static void submitExternalLight(Vec3 worldPos, Vec3 worldDir, float heat,
+                                           float rangeScale, float focusScale, float glareScale, float tintMode) {
+        submitExternalLight(worldPos, worldDir, heat, rangeScale, focusScale, glareScale, tintMode, null);
+    }
+
+    public static void submitExternalLight(Vec3 worldPos, Vec3 worldDir, float heat,
+                                           float rangeScale, float focusScale, float glareScale, float tintMode,
+                                           VehicleBlocker blocker) {
+        if (heat <= 0.01F || extCount >= MAX_EXTERNAL_LIGHTS) {
+            return;
+        }
+        Vec3 dir = worldDir.normalize();
+        int i3 = extCount * 3;
+        int i5 = extCount * 5;
+        extPos[i3] = worldPos.x;
+        extPos[i3 + 1] = worldPos.y;
+        extPos[i3 + 2] = worldPos.z;
+        extDir[i3] = (float) dir.x;
+        extDir[i3 + 1] = (float) dir.y;
+        extDir[i3 + 2] = (float) dir.z;
+        extStyle[i5] = heat;
+        extStyle[i5 + 1] = rangeScale;
+        extStyle[i5 + 2] = focusScale;
+        extStyle[i5 + 3] = glareScale;
+        extStyle[i5 + 4] = tintMode;
+        extBlockers[extCount] = blocker;
+        extCount++;
+    }
 
     private static FloatBuffer directFloats(int floats) {
         return ByteBuffer.allocateDirect(floats * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -141,7 +206,12 @@ public final class RawHeadlampLight {
     }
 
     private static void storeFrameMatrices(Matrix4fc proj, Matrix4fc mv) {
-        hbmProj.set(proj); setMat(projBuf, hbmProj);
+        hbmProj.set(proj);
+        //? if >=26.1 {
+        /*// [26.x] Reverse-Z mit Tiefe 0..1 -> klassische Projektion (-1..1); passend dazu dreht ensureProgram die Tiefe um.
+        hbmProj.set(new Matrix4f(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -2, 0, 0, 0, 1, 1).mul(hbmProj));
+        *///?}
+        setMat(projBuf, hbmProj);
         hbmProj.invert(hbmProjInv); setMat(projInvBuf, hbmProjInv);
         hbmMv.set(mv); setMat(modelViewBuf, hbmMv);
         hbmMvInv.set(mv).invert(); setMat(modelViewInvBuf, hbmMvInv);
@@ -218,53 +288,22 @@ public final class RawHeadlampLight {
         return tag == null || !tag.contains("isOn") || tag.getBoolean("isOn");
     }
 
-    public static void recordRenderedHelmet(LivingEntity entity, net.minecraft.client.model.geom.ModelPart head, boolean young, float pt) {
-        LampState state = lampStates.get(entity.getUUID());
-        if (state == null) {
-            state = new LampState();
-            state.smoothDir = entity.getViewVector(pt).normalize();
-            lampStates.put(entity.getUUID(), state);
-        }
-        float bodyYaw = net.minecraft.util.Mth.rotLerp(pt, entity.yBodyRotO, entity.yBodyRot);
-        Vec3[] pose = new Vec3[2];
-        computeHelmetPose(entity, bodyYaw, head.x, head.y, head.z, head.xRot, head.yRot, head.zRot, young, pt, pose);
-        state.renderedOrigin = pose[0];
-        state.renderedForward = pose[1];
-        state.hasRenderedPose = true;
+    public static void recordRenderedHelmet(LivingEntity entity, Matrix4fc pose) {
+        if (!HeadlampMobLayer.isCapturing() || ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+        LampState state = lampStates.computeIfAbsent(entity.getUUID(), id -> new LampState());
+        state.helmet.set(pose);
+        state.helmetFrame = HeadlampMobLayer.captureFrame();
     }
 
-    /**
-     * Rebuilds the lamp pose from the same model transform chain the renderer uses.
-     * Shared by the live render hook and the culled-entity fallback, so a helmet that
-     * drops out of the frustum keeps its real origin and aim instead of snapping to a
-     * default direction. Head rotations are radians (ModelPart convention).
-     */
-    private static void computeHelmetPose(LivingEntity entity, float bodyYaw,
-                                          float headX, float headY, float headZ,
-                                          float headXRot, float headYRot, float headZRot,
-                                          boolean young, float pt, Vec3[] out) {
-        Vec3 pos = entity.getPosition(pt);
-        double crouchOffset = (entity instanceof Player && entity.isCrouching()) ? -0.125 : 0.0;
-        float modelScale = (entity instanceof Player) ? 0.9375F : 1.0F;
-        Matrix4f mat = new Matrix4f()
-                .rotateY((float) Math.toRadians(180.0F - bodyYaw))
-                .scale(-modelScale, -modelScale, modelScale)
-                .translate(0.0F, -1.501F, 0.0F);
-        if (young) {
-            mat.scale(0.75F, 0.75F, 0.75F);
-            mat.translate(0.0F, 1.0F, 0.0F);
-        }
-        float px = 1.0F / 16.0F;
-        mat.translate(headX * px, headY * px, headZ * px);
-        if (headZRot != 0.0F || headYRot != 0.0F || headXRot != 0.0F) {
-            mat.rotateZYX(headZRot, headYRot, headXRot);
-        }
-        mat.scale(px, px, px);
-
-        org.joml.Vector4f flamePos = new org.joml.Vector4f(0.0F, -9.875F, -7.25F, 1.0F).mul(mat);
-        org.joml.Vector4f fwdVec = new org.joml.Vector4f(0.0F, 0.0F, -1.0F, 0.0F).mul(mat);
-        out[0] = pos.add(flamePos.x, flamePos.y + crouchOffset, flamePos.z);
-        out[1] = new Vec3(fwdVec.x, fwdVec.y, fwdVec.z).normalize();
+    // Only needed outside the frustum, where the stand's yHeadRot is not updated.
+    private static void standPose(net.minecraft.world.entity.decoration.ArmorStand stand, float pt, Matrix4f mat) {
+        float yaw = net.minecraft.util.Mth.rotLerp(pt, stand.yRotO, stand.getYRot());
+        var hp = stand.getHeadPose();
+        float rad = (float) (Math.PI / 180.0);
+        mat.rotationY((180.0F - yaw) * rad).scale(-1, -1, 1).translate(0, -1.501F, 0);
+        if (stand.isSmall()) mat.scale(0.75F).translate(0, 1, 0);
+        mat.translate(0, 1 / 16F, 0).rotateZYX(hp.getZ() * rad, hp.getY() * rad, hp.getX() * rad)
+                .scale(1 / 16F);
     }
 
     static boolean inLampRange(LivingEntity entity) {
@@ -303,15 +342,34 @@ public final class RawHeadlampLight {
         float pt = com.hbm_m.platform.RenderHooks.getPartialTickRaw();
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         int count = 0;
+        java.util.Arrays.fill(blockers, 0.0F);
 
         candidates.clear();
+        vehicles.clear();
+        boolean sbw = com.hbm_m.compat.sbw.SbwCompat.isLoaded();
+        // The local mount must light the road even when the first-person view
+        // omits the vehicle from the world render list. Keep the emitters in world space.
+        Entity mount = sbw && mc.options.getCameraType().isFirstPerson() ? mc.player.getVehicle() : null;
+        int cabinLights = 0;
+        if (mount != null && com.hbm_m.compat.sbw.SbwEntityRegistrar.isBrdm(mount)) {
+            com.hbm_m.client.compat.sbw.Brdm2NucleusRenderer.submitVehicleLights(mount, pt);
+            cabinLights = extCount;
+        }
+        // Reserve the forward lights, leaving room for the helmet before the tail lights.
+        int forwardLights = cabinLights > 0 && extStyle[4] < 2.5F ? Math.min(3, cabinLights) : 0;
+        int helmetLimit = Math.max(1, quality.maxLights - forwardLights);
         for (Entity ent : mc.level.entitiesForRendering()) {
+            // An off-screen vehicle can still illuminate visible terrain.
+            if (sbw && com.hbm_m.compat.sbw.SbwEntityRegistrar.isBrdm(ent)) {
+                if (ent != mount && ent.distanceToSqr(cam) <= MAX_PLAYER_DIST_SQ) vehicles.add(ent);
+                continue;
+            }
             if (!(ent instanceof LivingEntity p)) continue;
             if (p.distanceToSqr(cam) > MAX_PLAYER_DIST_SQ) continue;
             if (p.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof com.hbm_m.powerarmor.ArmorNo9
                     || lampStates.containsKey(p.getUUID())) candidates.add(p);
         }
-        if (candidates.size() > quality.maxLights) {
+        if (candidates.size() > helmetLimit) {
             candidates.sort(java.util.Comparator.comparingDouble(p -> p == mc.player ? -1 : p.distanceToSqr(cam)));
         }
         for (LivingEntity p : candidates) {
@@ -335,83 +393,55 @@ public final class RawHeadlampLight {
                 state.heat = Math.max(0.0F, state.heat - dt / COOLDOWN_SECONDS);
             }
 
-            if (state.heat <= 0.005F || count >= quality.maxLights) {
+            if (state.heat <= 0.005F || count >= helmetLimit) {
                 continue;
             }
 
-            boolean isLocalFirstPerson = (p == mc.player && mc.options.getCameraType().isFirstPerson());
-            float walk = (p instanceof Player pl) ? net.minecraft.util.Mth.lerp(pt, pl.walkDistO, pl.walkDist) : 0.0F;
-            float bob = (p instanceof Player pl) ? net.minecraft.util.Mth.lerp(pt, pl.oBob, pl.bob) : 0.0F;
-            double sinWalk = Math.sin(walk * Math.PI);
-            double absCosWalk = Math.abs(Math.cos(walk * Math.PI));
-
+            var camera = mc.gameRenderer.getMainCamera();
+            boolean isLocalFirstPerson = p == camera.getEntity() && !camera.isDetached() && !p.isSleeping();
+            boolean rendered = state.helmetFrame == HeadlampMobLayer.captureFrame();
             Vec3 origin;
-            Vec3 baseForward;
-            if (!isLocalFirstPerson && state.hasRenderedPose
-                    && !(p instanceof net.minecraft.world.entity.decoration.ArmorStand)) {
-                origin = state.renderedOrigin;
-                baseForward = state.renderedForward;
-            } else if (isLocalFirstPerson) {
-                // First person: the camera IS the head, so anchor the lamp to the
-                // exact screen-center view axis of this frame (view bob included
-                // through the captured matrices) instead of faking head bob with
-                // hand-tuned sway terms. The old heuristic double-applied the bob
-                // and swung the ground spot far more than vanilla's own bob. The
-                // helmet model is not rendered in first person, so there is no
-                // rendered pose to fall back on.
-                Vec3 fwd = screenCenterForward();
-                if (fwd == null) fwd = new Vec3(mc.gameRenderer.getMainCamera().getLookVector());
-                Vec3 refUp = Math.abs(fwd.y) < 0.95 ? new Vec3(0.0, 1.0, 0.0) : new Vec3(1.0, 0.0, 0.0);
-                Vec3 right = fwd.cross(refUp).normalize();
-                Vec3 up = right.cross(fwd).normalize();
-                // Lamp sits on the helmet brow, slightly above the eyes and only a
-                // few centimetres forward: pushing it 0.15 blocks ahead put the
-                // emitter past very close ceilings/walls, so the beam origin could
-                // sit behind the surface it was supposed to light.
-                origin = cam.add(up.scale(0.08)).add(fwd.scale(0.04));
-                baseForward = fwd;
-            } else if (p instanceof net.minecraft.world.entity.decoration.ArmorStand stand) {
-                // An ArmorStand never tick-syncs yHeadRot (it stays 0, i.e. due south), so the
-                // generic mob path below aims the beam the wrong way as soon as the stand leaves
-                // the frustum and the render hook stops feeding us a rendered pose. Rebuild the
-                // pose from its real body yaw plus the head pose instead.
-                float standYaw = net.minecraft.util.Mth.rotLerp(pt, stand.yRotO, stand.getYRot());
-                net.minecraft.core.Rotations hp = stand.getHeadPose();
-                float deg2rad = (float) (Math.PI / 180.0);
-                Vec3[] pose = new Vec3[2];
-                computeHelmetPose(stand, standYaw,
-                        0.0F, 1.0F, 0.0F,
-                        hp.getX() * deg2rad, hp.getY() * deg2rad, hp.getZ() * deg2rad,
-                        stand.isSmall(), pt, pose);
-                origin = pose[0];
-                baseForward = pose[1];
+            Vec3 targetDir;
+            if (isLocalFirstPerson) {
+                targetDir = screenCenterForward();
+                if (targetDir == null) targetDir = new Vec3(camera.getLookVector());
+                // Camera height already follows pose changes and riding. Keep the brow
+                // offset in camera space even when looking straight up or rolling.
+                Vec3 up = new Vec3(camera.getUpVector());
+                origin = cam.add(up.scale(0.08)).add(targetDir.scale(0.04));
+            } else if (rendered || p instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+                Matrix4f helmet = state.helmet;
+                Vec3 anchor;
+                if (rendered) {
+                    // AFTER_ENTITIES has now published this frame's level pose basis.
+                    // Strip it once, retaining all renderer and parent model transforms.
+                    helmet.mulLocal(com.hbm_m.client.render.FrameViewState.poseToWorldRotation());
+                    state.helmetFrame = -1;
+                    anchor = cam;
+                } else {
+                    standPose((net.minecraft.world.entity.decoration.ArmorStand) p, pt, helmet);
+                    anchor = p.getPosition(pt);
+                }
+                // Just beyond the Flame mesh in no9.obj, along local -Z.
+                var lens = helmet.transformPosition(0, -9.875F, -7.25F, new org.joml.Vector3f());
+                origin = anchor.add(lens.x, lens.y, lens.z);
+                targetDir = new Vec3(-helmet.m20(), -helmet.m21(), -helmet.m22()).normalize();
+            } else if (p.isSleeping()) {
+                var bed = p.getBedOrientation();
+                Vec3 crown = bed == null ? Vec3.ZERO : Vec3.atLowerCornerOf(bed.getNormal());
+                origin = p.getPosition(pt).add(crown.scale(0.45)).add(0, 0.44, 0);
+                targetDir = new Vec3(0, 1, 0);
             } else {
-                double yawRad = Math.toRadians(isLocalFirstPerson ? p.getViewYRot(pt) : net.minecraft.util.Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot));
-                double pitchRad = Math.toRadians(p.getViewXRot(pt));
-                double sinY = Math.sin(yawRad), cosY = Math.cos(yawRad);
-                double sinP = Math.sin(pitchRad), cosP = Math.cos(pitchRad);
-                Vec3 headForward = new Vec3(-sinY * cosP, -sinP, cosY * cosP);
-                Vec3 headUp = new Vec3(-sinY * sinP, cosP, cosY * sinP);
-                Vec3 right = headForward.cross(headUp).normalize();
-
-                Vec3 eye = p.getEyePosition(pt);
-                Vec3 neckPivot = new Vec3(eye.x, eye.y - 0.213, eye.z);
-                origin = neckPivot
-                        .add(headUp.scale(0.579 - absCosWalk * bob * 0.45))
-                        .add(headForward.scale(0.44))
-                        .add(right.scale(sinWalk * bob * 0.35));
-                baseForward = headForward;
-            }
-            state.hasRenderedPose = false;
-
-            Vec3 targetDir = baseForward;
-            if (!isLocalFirstPerson && bob > 1.0e-4F) {
-                Vec3 refUp = Math.abs(baseForward.y) < 0.95 ? new Vec3(0.0, 1.0, 0.0) : new Vec3(1.0, 0.0, 0.0);
-                Vec3 right = baseForward.cross(refUp).normalize();
-                Vec3 up = right.cross(baseForward).normalize();
-                double pitchSway = -absCosWalk * bob * 0.28;
-                double yawSway = sinWalk * bob * 0.22;
-                targetDir = baseForward.add(up.scale(pitchSway)).add(right.scale(yawSway)).normalize();
+                // Off-screen wearers have no model matrix. Follow the interpolated
+                // eyes and move the neck forward as the torso becomes horizontal.
+                float yaw = net.minecraft.util.Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot);
+                float pitch = p.getViewXRot(pt);
+                targetDir = Vec3.directionFromRotation(pitch, yaw);
+                Vec3 up = Vec3.directionFromRotation(pitch - 90, yaw);
+                float prone = p.isFallFlying() ? 1 : p.getSwimAmount(pt);
+                Vec3 torso = Vec3.directionFromRotation(0, net.minecraft.util.Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot));
+                origin = p.getEyePosition(pt).add(0, -0.213, 0)
+                        .add(torso.scale(0.55 * prone)).add(up.scale(0.579)).add(targetDir.scale(0.44));
             }
 
             float lagAlpha = 1.0F - (float) Math.exp(-dt * 20.0F);
@@ -433,6 +463,11 @@ public final class RawHeadlampLight {
             lightDir[base + 1] = (float) state.smoothDir.y;
             lightDir[base + 2] = (float) state.smoothDir.z;
             lightDir[base + 3] = isLocalFirstPerson ? 1.0F : 0.0F;
+
+            lightStyle[base] = 1.0F;
+            lightStyle[base + 1] = 1.0F;
+            lightStyle[base + 2] = 1.0F;
+            lightStyle[base + 3] = 0.0F;
 
             boolean bounce = quality == HeadlampQuality.HIGH
                     || (quality == HeadlampQuality.MEDIUM && isLocalFirstPerson);
@@ -481,6 +516,53 @@ public final class RawHeadlampLight {
             }
         }
 
+        if (count + extCount < quality.maxLights && !vehicles.isEmpty()) {
+            if (vehicles.size() > 1) vehicles.sort(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(cam)));
+            for (Entity vehicle : vehicles) {
+                com.hbm_m.client.compat.sbw.Brdm2NucleusRenderer.submitVehicleLights(vehicle, pt);
+                if (count + extCount >= quality.maxLights) break;
+            }
+        }
+        vehicles.clear();
+        if (extCount > 0 && count < quality.maxLights) {
+            for (int e = 0; e < extCount; e++) {
+                if (count >= quality.maxLights) break;
+                int i3 = e * 3;
+                int i5 = e * 5;
+                double ex = extPos[i3];
+                double ey = extPos[i3 + 1];
+                double ez = extPos[i3 + 2];
+                double dx = ex - cam.x;
+                double dy = ey - cam.y;
+                double dz = ez - cam.z;
+                if (dx * dx + dy * dy + dz * dz > MAX_PLAYER_DIST_SQ) continue;
+                int base = count * 4;
+                lightPos[base] = (float) (ex - Math.floor(cam.x));
+                lightPos[base + 1] = (float) (ey - Math.floor(cam.y));
+                lightPos[base + 2] = (float) (ez - Math.floor(cam.z));
+                lightPos[base + 3] = extStyle[i5];
+
+                lightDir[base] = extDir[i3];
+                lightDir[base + 1] = extDir[i3 + 1];
+                lightDir[base + 2] = extDir[i3 + 2];
+                // Vehicle lights use world-space blockers in every camera mode.
+                lightDir[base + 3] = -1.0F;
+
+                lightStyle[base] = extStyle[i5 + 1];
+                lightStyle[base + 1] = extStyle[i5 + 2];
+                lightStyle[base + 2] = extStyle[i5 + 3];
+                lightStyle[base + 3] = extStyle[i5 + 4];
+                if (extBlockers[e] != null) extBlockers[e].write(blockers, count * BLOCKER_STRIDE, ex, ey, ez);
+
+                bouncePos[base] = 0.0F;
+                bouncePos[base + 1] = 0.0F;
+                bouncePos[base + 2] = 0.0F;
+                bouncePos[base + 3] = 0.0F;
+                count++;
+            }
+        }
+        extCount = 0;
+
         return count;
     }
 
@@ -512,7 +594,12 @@ public final class RawHeadlampLight {
             if (!ensureProgram()) { logSkip("program compile failed"); latched = true; return; }
             if (!RawFullscreenQuad.ensureQuad()) { logSkip("fullscreen quad init failed"); latched = true; return; }
 
+            if (NucleusFrameCapture.isCapturing()) {
+                NucleusFrameCapture.recordEvent("LIGHT_PASS_HEADLAMP_PRE",
+                        "lights=" + lightCount + " quality=" + quality + " frame=" + currentRenderFrame, null);
+            }
             draw(color, depth, width, height, lightCount, quality, false);
+            NucleusFrameCapture.recordEvent("LIGHT_PASS_HEADLAMP_POST", null, null);
             lastDrawnRenderFrame = currentRenderFrame;
             if (!ShaderCompatibilityDetector.isExternalShaderActive()
                     && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
@@ -539,8 +626,10 @@ public final class RawHeadlampLight {
         pendingHandLights = 0;
         if (count == 0 || lastDrawnRenderFrame != com.hbm_m.client.render.IrisShadowBatchCollector.renderFrame()) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
+        NucleusFrameCapture.recordEvent("LIGHT_PASS_HAND_PRE", null, null);
         draw(main.getColorTextureId(), main.getDepthTextureId(), main.width, main.height,
                 count, ModClothConfig.get().graphicEffects.headlampQuality, true);
+        NucleusFrameCapture.recordEvent("LIGHT_PASS_HAND_POST", null, null);
     }
 
     private static void draw(int colorTex, int depthTex, int width, int height, int lightCount,
@@ -629,18 +718,23 @@ public final class RawHeadlampLight {
             GL20.glUniform2f(uResolutionLoc, (float) width, (float) height);
             GL20.glUniform1f(uVanillaFarLoc, com.hbm_m.client.compat.dh.DhOcclusionGpu.vanillaFarPlane());
             GL20.glUniform4fv(uLightPosLoc, lightPos);
+            GL20.glUniform4fv(uBlockerLoc, blockers);
             GL20.glUniform4fv(uLightDirLoc, lightDir);
             GL20.glUniform4fv(uBouncePosLoc, bouncePos);
+            if (uLightStyleLoc >= 0) GL20.glUniform4fv(uLightStyleLoc, lightStyle);
             GL20.glUniform3fv(uBounceColorLoc, bounceColor);
             GL20.glUniform1i(uLightCountLoc, lightCount);
 
             int sampler = ensureNearestSampler();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, materials.atlas());
-            GL33.glBindSampler(3, 0);
             GlStateManager._activeTexture(GL13.GL_TEXTURE2);
             materials.bind(quality.gridSize);
             materials.uploadOffset(uGridOffsetLoc);
             GL33.glBindSampler(2, sampler);
+            // Model and tint callbacks in materials.bind may have bound their own textures.
+            int atlas = materials.atlas();
+            GlStateManager._activeTexture(GL13.GL_TEXTURE3);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlas);
+            GL33.glBindSampler(3, 0);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(depthTex);
             GL33.glBindSampler(0, sampler);
@@ -668,6 +762,10 @@ public final class RawHeadlampLight {
             if (inPlace) GL45.glTextureBarrier();
             RawFullscreenQuad.render();
             if (!handPass) {
+                if (NucleusFrameCapture.isCapturing()) {
+                    NucleusFrameCapture.recordEvent("LIGHT_PASS_HEADLAMP_COMPOSITE",
+                            "inPlace=" + inPlace + " reduced=" + reduced + " mobs=" + HeadlampMobLayer.hasBatches(), null);
+                }
                 GlStateManager._activeTexture(GL13.GL_TEXTURE3);
                 HeadlampMobLayer.draw(uMobPassLoc, uMobViewLoc);
             }
@@ -797,6 +895,10 @@ public final class RawHeadlampLight {
         if (program != -1) return true;
         try {
             String fshSource = GlShaderUtil.loadResource(RawHeadlampLight.class, "/assets/hbm_m/shaders/core/headlamp_light.fsh");
+            //? if >=26.1 {
+            /*// [26.x] Der Tiefenpuffer ist umgekehrt (nah = 1, fern = 0), siehe storeFrameMatrices.
+            fshSource = fshSource.replace("return textureLod(uDepthTex0, uv, 0.0).r;", "return 1.0 - textureLod(uDepthTex0, uv, 0.0).r;");
+            *///?}
             int prog = GlShaderUtil.createRasterProgram(
                     GlShaderUtil.loadResource(RawHeadlampLight.class, "/assets/hbm_m/shaders/core/headlamp_light.vsh"),
                     fshSource,
@@ -826,8 +928,10 @@ public final class RawHeadlampLight {
             uResolutionLoc = GL20.glGetUniformLocation(program, "uResolution");
             uVanillaFarLoc = GL20.glGetUniformLocation(program, "uVanillaFar");
             uLightPosLoc = GL20.glGetUniformLocation(program, "uLightPos[0]");
+            uBlockerLoc = GL20.glGetUniformLocation(program, "uBlocker[0]");
             uLightDirLoc = GL20.glGetUniformLocation(program, "uLightDir[0]");
             uBouncePosLoc = GL20.glGetUniformLocation(program, "uBouncePos[0]");
+            uLightStyleLoc = GL20.glGetUniformLocation(program, "uLightStyle[0]");
             uBounceColorLoc = GL20.glGetUniformLocation(program, "uBounceColor[0]");
             uLightCountLoc = GL20.glGetUniformLocation(program, "uLightCount");
             return true;

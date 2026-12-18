@@ -151,9 +151,15 @@ public final class MachinePetrochemRenderer {
                 @Override
                 public void render(RefuelerBlockEntity refueler, float pt, PoseStack ps,
                                    MultiBufferSource buf, int light, int overlay, MachineRenderApi api) {
-                    if (refueler.tank == null || refueler.tank.getFill() <= 0) return;
+                    net.minecraft.world.level.material.Fluid activeFluid = refueler.getActiveFluid();
+                    if (activeFluid == null
+                            || activeFluid == net.minecraft.world.level.material.Fluids.EMPTY
+                            || activeFluid == com.hbm_m.inventory.fluid.ModFluids.NONE.getSource()) {
+                        return;
+                    }
                     double fillLevel = refueler.prevFillLevel + (refueler.fillLevel - refueler.prevFillLevel) * pt;
-                    int color = FluidType.forFluid(refueler.tank.getTankType()).getColor();
+                    if (fillLevel <= 0.001) return;
+                    int color = FluidType.forFluid(activeFluid).getColor();
                     ps.pushPose();
                     ps.translate(0.5, 0.0, 0.5);
                     REFUELER_MODEL.renderPartColorClippedY("Fluid", ps,
@@ -165,7 +171,11 @@ public final class MachinePetrochemRenderer {
 
                 @Override
                 public boolean mayDrawContent(RefuelerBlockEntity be) {
-                    return be.tank != null && be.tank.getFill() > 0;
+                    net.minecraft.world.level.material.Fluid activeFluid = be.getActiveFluid();
+                    return activeFluid != null
+                            && activeFluid != net.minecraft.world.level.material.Fluids.EMPTY
+                            && activeFluid != com.hbm_m.inventory.fluid.ModFluids.NONE.getSource()
+                            && (be.isOperating() || be.fillLevel > 0.001);
                 }
             })
             .register();

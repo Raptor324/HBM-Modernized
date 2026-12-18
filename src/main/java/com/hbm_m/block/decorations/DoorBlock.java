@@ -89,7 +89,7 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController,
         
         DoorDecl decl = DoorDeclRegistry.getById(doorDeclId);
         
-        Supplier<BlockState> phantomSupplier = () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState();
+        Supplier<BlockState> phantomSupplier = () -> com.hbm_m.block.UniversalMachinePartBlock.doorPart(this);
         
         if (decl != null && decl.getStructureDefinition() != null) {
             DoorDecl.DoorStructureDefinition def = decl.getStructureDefinition();
@@ -122,9 +122,9 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController,
            .setValue(OPEN, false));
    }
 
-    private static Map<BlockPos, Supplier<BlockState>> createStructureForDoor(String doorDeclId) {
+    private Map<BlockPos, Supplier<BlockState>> createStructureForDoor(String doorDeclId) {
         Map<BlockPos, Supplier<BlockState>> structureMap = new HashMap<>();
-        Supplier<BlockState> phantomSupplier = () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState();
+        Supplier<BlockState> phantomSupplier = () -> com.hbm_m.block.UniversalMachinePartBlock.doorPart(this);
 
         int[] dimensions = getDoorDimensions(doorDeclId);
         
@@ -410,6 +410,23 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController,
             }
         }
         super.onPlace(state, level, pos, oldState, isMoving);
+    }
+
+    @Override
+    public void onProjectileHit(Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        com.hbm_m.compat.sbw.SbwCompat.onDoorHit(level, hit.getBlockPos(), projectile);
+    }
+
+    // BlockDummyable.onBlockHarvested also drops the door with an unsuitable tool.
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (removed && !level.isClientSide && !willHarvest && !player.getAbilities().instabuild && !(this instanceof BlastDoorBlock)) {
+            Block.dropResources(state, level, pos);
+        }
+        return removed;
     }
 
     @Override

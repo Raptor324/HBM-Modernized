@@ -15,6 +15,9 @@ public class ModSounds {
     
     // Регистрируем звуки счетчика Гейгера
     public static final RegistrySupplier<SoundEvent> ELECTRIC_HUM = registerSoundEvents("block.electric_hum");
+    public static final RegistrySupplier<SoundEvent> BRDM_ROOF_RAIN = registerSoundEvents("vehicle.brdm_roof_rain");
+    public static final RegistrySupplier<SoundEvent> BRDM_SKID = registerSoundEvents("vehicle.brdm_skid");
+    public static final RegistrySupplier<SoundEvent> BRDM_CHAINS = registerSoundEvents("vehicle.brdm_chains");
     public static final RegistrySupplier<SoundEvent> GEIGER_1 = registerSoundEvents("item.geiger1");
     public static final RegistrySupplier<SoundEvent> GEIGER_2 = registerSoundEvents("item.geiger2");
     public static final RegistrySupplier<SoundEvent> GEIGER_3 = registerSoundEvents("item.geiger3");

@@ -37,6 +37,7 @@ public final class HeadlampMobLayer<T extends LivingEntity, M extends EntityMode
     private static FloatBuffer vertices = BufferUtils.createFloatBuffer(4096 * STRIDE);
     private static final Matrix4f modelView = new Matrix4f();
     private static boolean capturing;
+    private static long captureFrame;
     private static int vao, vbo;
     private final LivingEntityRenderer<T, M> renderer;
     private boolean unsupported;
@@ -66,6 +67,7 @@ public final class HeadlampMobLayer<T extends LivingEntity, M extends EntityMode
     }
 
     public static void beginFrame() {
+        captureFrame++;
         batches.clear();
         vertices.clear();
         capturing = true;
@@ -73,6 +75,14 @@ public final class HeadlampMobLayer<T extends LivingEntity, M extends EntityMode
 
     public static void endCapture() {
         capturing = false;
+    }
+
+    static long captureFrame() {
+        return captureFrame;
+    }
+
+    static boolean isCapturing() {
+        return capturing;
     }
 
     @Override

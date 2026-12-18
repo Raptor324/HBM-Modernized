@@ -191,24 +191,8 @@ public class ParticleEngineNT {
      * через общий bufferSource (внутри DH-прохода чужие батчи улетели бы
      * в DH FBO, а с ним — в композит).
      */
-    private static MultiBufferSource.BufferSource ownBuffer;
-
     public static synchronized MultiBufferSource.BufferSource buffer() {
-        if (ownBuffer == null) {
-            // ВАЖНО: НЕ MultiBufferSource.immediate()! Под ImmediatelyFast фабрика
-            // редиректится и подменяет источник на BatchableBufferSource, который
-            // крашится «Sorting state uninitialized» на пустых sortOnUpload-батчах
-            // (наши nuke_clouds/nuke_flash при пустом фильтре). PlainBufferSource —
-            // честный ванильный BufferSource, созданный мимо фабрики.
-            //? if < 1.21.1 {
-            ownBuffer = new com.hbm_m.client.render.PlainBufferSource(
-                    new com.mojang.blaze3d.vertex.BufferBuilder(256));
-            //?} else {
-            /*ownBuffer = new com.hbm_m.client.render.PlainBufferSource(
-                    new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
-            *///?}
-        }
-        return ownBuffer;
+        return com.hbm_m.platform.RenderHooks.PrivateBuffer.PARTICLES.get();
     }
 
     /**
@@ -286,6 +270,26 @@ public class ParticleEngineNT {
      * @param renderFar true = рисовать частицы ДАЛЬЕ границы (d² > splitSq),
      *                  false = БЛИЖЕ (d² <= splitSq)
      */
+    public boolean hasParticlesInBucket(Camera camera, double splitSq, boolean renderFar) {
+        if (camera == null || this.particlesByType.isEmpty()) {
+            return false;
+        }
+        double cx = camera.getPosition().x;
+        double cy = camera.getPosition().y;
+        double cz = camera.getPosition().z;
+        for (List<ParticleNT> list : this.particlesByType.values()) {
+            for (int i = 0, size = list.size(); i < size; i++) {
+                ParticleNT p = list.get(i);
+                double dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
+                boolean near = dx * dx + dy * dy + dz * dz <= splitSq;
+                if (near != renderFar) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public void renderFiltered(MultiBufferSource.BufferSource buffer, Camera camera, float partialTick, PoseStack levelPoseStack, double splitSq, boolean renderFar) {
         double cx = camera.getPosition().x;
         double cy = camera.getPosition().y;

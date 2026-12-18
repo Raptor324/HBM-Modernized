@@ -2,6 +2,7 @@ package com.hbm_m.client.render.shader;
 
 import com.hbm_m.main.MainRegistry;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 
@@ -23,8 +24,8 @@ public final class ShaderBlockIdDisguises {
             {"hbm_m:lamp_demon", "minecraft:soul_torch"},
     };
 
-    /** Identity of the ShaderPack instance the disguises were last applied to. */
-    private static Object lastPack;
+    /** Weak identity of the ShaderPack instance the disguises were last applied to. */
+    private static WeakReference<Object> lastPackRef = new WeakReference<>(null);
 
     private ShaderBlockIdDisguises() {}
 
@@ -35,10 +36,16 @@ public final class ShaderBlockIdDisguises {
         }
         try {
             Object pack = IrisReflectionBridge.getCurrentPack();
-            if (pack == null || pack == lastPack) {
+            if (pack == null) {
+                if (lastPackRef.get() != null) {
+                    lastPackRef = new WeakReference<>(null);
+                }
                 return;
             }
-            lastPack = pack;
+            if (pack == lastPackRef.get()) {
+                return;
+            }
+            lastPackRef = new WeakReference<>(pack);
             Object idMap = IrisReflectionBridge.getIdMap(pack);
             apply(idMap);
         } catch (Throwable t) {

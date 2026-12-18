@@ -84,7 +84,7 @@ public final class DhDepthBlitDiag {
             int sx = Math.max(0, (w - rw) / 2);
             int sy = Math.max(0, (h - rh) / 2);
 
-            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+            for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) { /* clear stale */ }
             scratch = GL11.glGenTextures();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, scratch);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_DEPTH_COMPONENT32F, rw, rh, 0,
@@ -146,7 +146,7 @@ public final class DhDepthBlitDiag {
             }
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex0);
             GlStateManager._activeTexture(prevActive);
-            while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* clear stale */ }
+            for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) { /* clear stale */ }
         }
     }
 }

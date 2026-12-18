@@ -81,13 +81,8 @@ public class DemonLampRenderer implements BlockEntityRenderer<DemonLampBlockEnti
      * BE pass, and no interaction with the shared render-pass source (which
      * Oculus replaces with its batched-entity-rendering machinery).
      */
-    private static MultiBufferSource.BufferSource raysSource;
-
     private static synchronized MultiBufferSource.BufferSource raysSource() {
-        if (raysSource == null) {
-            raysSource = RenderHooks.createPlainBufferSource(256);
-        }
-        return raysSource;
+        return com.hbm_m.platform.RenderHooks.PrivateBuffer.LAMP_RAYS.get();
     }
 
     @Override

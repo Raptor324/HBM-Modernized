@@ -9,6 +9,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 
 import java.nio.FloatBuffer;
@@ -51,7 +54,8 @@ final class HeadlampMaterials {
         int width = size * size;
         int cells = width * size;
         int height = size * 10;
-        if (texture == 0 || this.size != size) {
+        boolean allocate = texture == 0 || this.size != size;
+        if (allocate) {
             if (texture != 0) GL11.glDeleteTextures(texture);
             if (this.size != size) {
                 this.size = size;
@@ -61,9 +65,6 @@ final class HeadlampMaterials {
             }
             texture = GL11.glGenTextures();
             center = null;
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, width, height, 0,
-                    GL11.GL_RGBA, GL11.GL_FLOAT, (FloatBuffer) null);
         }
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         long now = level.getGameTime();
@@ -159,9 +160,14 @@ final class HeadlampMaterials {
                 int layers = 0;
                 for (var face : faces) {
                     if (face.getDirection() != side || !writeUV(face.getVertices(), side)) continue;
-                    int tint = face.isTinted()
-                            ? mc.getBlockColors().getColor(state, level, pos, face.getTintIndex())
-                            : 0xffffff;
+                    int tint = 0xffffff;
+                    if (face.isTinted()) {
+                        //? if >=26.1 {
+                        /*tint = com.hbm_m.platform.legacy.client.LegacyBlockColors.colorInWorld(state, level, pos, face.getTintIndex());
+                        *///?} else {
+                        tint = mc.getBlockColors().getColor(state, level, pos, face.getTintIndex());
+                        //?}
+                    }
                     data.put(((tint >> 16) & 255) / 255f);
                     data.put(((tint >> 8) & 255) / 255f);
                     data.put((tint & 255) / 255f);
@@ -177,16 +183,47 @@ final class HeadlampMaterials {
                 }
             }
         }
-        for (int start = rows.nextSetBit(0); start >= 0; ) {
-            int end = rows.nextClearBit(start);
-            data.limit(end * width * 4).position(start * width * 4);
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, start, width, end - start,
-                    GL11.GL_RGBA, GL11.GL_FLOAT, data);
-            start = rows.nextSetBit(end);
-        }
+        if (!rows.isEmpty()) uploadRows(width, height, allocate);
         tick = now;
         center = eye.immutable();
         if (level != world.get()) world = new java.lang.ref.WeakReference<>(level);
+    }
+
+    private void uploadRows(int width, int height, boolean allocate) {
+        // NativeImage sub-region uploads can leave a stride and skips in the GL
+        // context. Our buffer position already points at the first changed row.
+        int buffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+        int stride = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        int swap = GL11.glGetInteger(GL11.GL_UNPACK_SWAP_BYTES);
+        try {
+            if (buffer != 0) GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+            if (stride != 0) GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            if (skipRows != 0) GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+            if (skipPixels != 0) GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            if (swap != 0) GL11.glPixelStorei(GL11.GL_UNPACK_SWAP_BYTES, 0);
+            // RGBA32F rows are multiples of 16 bytes for any unpack alignment.
+            com.mojang.blaze3d.platform.GlStateManager._activeTexture(GL13.GL_TEXTURE2);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            if (allocate) {
+                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, width, height, 0,
+                        GL11.GL_RGBA, GL11.GL_FLOAT, (FloatBuffer) null);
+            }
+            for (int start = rows.nextSetBit(0); start >= 0; ) {
+                int end = rows.nextClearBit(start);
+                data.limit(end * width * 4).position(start * width * 4);
+                GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, start, width, end - start,
+                        GL11.GL_RGBA, GL11.GL_FLOAT, data);
+                start = rows.nextSetBit(end);
+            }
+        } finally {
+            if (swap != 0) GL11.glPixelStorei(GL11.GL_UNPACK_SWAP_BYTES, swap);
+            if (skipPixels != 0) GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
+            if (skipRows != 0) GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
+            if (stride != 0) GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, stride);
+            if (buffer != 0) GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, buffer);
+        }
     }
 
     private int address(int x, int y, int z) {

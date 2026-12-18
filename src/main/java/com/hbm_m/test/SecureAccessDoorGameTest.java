@@ -37,10 +37,10 @@ public final class SecureAccessDoorGameTest {
 
     @GameTest(template = "empty3x3x3", batch = "secure_access_door", timeoutTicks = 100)
     public static void secureAccessDoorPropertiesAndParity(GameTestHelper helper) {
-        // 1. Hardness 20.0F, Blast Resistance 2000.0F (1.7.10 parity)
+        // 1. Hardness 20.0F, Blast Resistance 1200.0F (1.7.10 parity)
         float resistance = ModBlocks.SECURE_ACCESS_DOOR.get().getExplosionResistance();
-        check(Math.abs(resistance - 2000.0F) < EPS,
-                "Secure Access Door resistance must be 2000.0F like in 1.7.10, got " + resistance);
+        check(Math.abs(resistance - 1200.0F) < EPS,
+                "Secure Access Door resistance must be 1200.0F (1.7.10: setResistance(2000) * 3 / 5), got " + resistance);
 
         float destroySpeed = ModBlocks.SECURE_ACCESS_DOOR.get().defaultDestroyTime();
         check(Math.abs(destroySpeed - 20.0F) < EPS,
@@ -103,10 +103,11 @@ public final class SecureAccessDoorGameTest {
 
         // Retraction progression along Y (axis 1, startY = 1, steps = 4):
         // Thresholds: j=0 (y=1) -> 0/3 = 0.0f; j=1 (y=2) -> 1/3 = 0.3333f; j=2 (y=3) -> 2/3 = 0.6667f; j=3 (y=4) -> 3/3 = 1.0f.
-        // y=0 is outside the range and NEVER retracts
+        // y=0 is outside the range: solid threshold all the way. At 1.0 isPartRetracted only means "use the open shape",
+        // which is a full block there, so check the collision itself.
         check(!decl.isPartRetracted(new BlockPos(0, 0, 0), 0.0f), "At 0.0 progress y=0 not retracted");
         check(!decl.isPartRetracted(new BlockPos(0, 0, 0), 0.5f), "At 0.5 progress y=0 not retracted");
-        check(!decl.isPartRetracted(new BlockPos(0, 0, 0), 1.0f), "At 1.0 progress y=0 never retracted");
+        check(decl.getCollisionShapesAt(1.0f).containsKey(new BlockPos(0, 0, 0)), "At 1.0 progress the y=0 threshold must stay solid");
 
         // Progress 0.0f: nothing in range retracted
         for (int y = 1; y <= 4; y++) {

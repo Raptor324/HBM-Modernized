@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
 
@@ -143,11 +142,12 @@ public final class OilWiajHelpers {
 	// =========================================================================
 
 	/** The block's {@code facing} property set to {@code dir}; the default state if it has none. */
+	@SuppressWarnings("unchecked")
 	public static BlockState facing(Block block, Direction dir) {
 		BlockState state = block.defaultBlockState();
-		for (Property<?> prop : state.getValues().keySet()) {
-			if (prop instanceof DirectionProperty dirProp && "facing".equals(dirProp.getName())) {
-				return state.setValue(dirProp, dir);
+		for (Property<?> prop : state.getProperties()) {
+			if (prop.getValueClass() == Direction.class && "facing".equals(prop.getName())) {
+				return state.setValue((Property<Direction>) prop, dir);
 			}
 		}
 		return state;

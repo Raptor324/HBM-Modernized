@@ -51,12 +51,15 @@ public class GunItemRenderer extends BlockEntityWithoutLevelRenderer {
         ItemRenderWeaponBase renderer = get(stack);
         if (renderer == null) return;
         if (ctx == ItemDisplayContext.GUI && !renderer.hasInventoryModel()) {
+            //? if < 26.1 {
             net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
             net.minecraft.client.resources.model.BakedModel model = itemRenderer.getModel(stack, null, null, 0);
             net.minecraft.client.resources.model.BakedModel guiModel = model.applyTransform(ItemDisplayContext.GUI, new PoseStack(), false);
             itemRenderer.renderModelLists(guiModel, stack, light, overlay, ps,
                     net.minecraft.client.renderer.entity.ItemRenderer.getFoilBufferDirect(
                             buffers, net.minecraft.client.renderer.Sheets.translucentCullBlockSheet(), true, stack.hasFoil()));
+            //?}
+            // [26.x] Das flache Inventarsymbol waehlt schon die Item-Definition (minecraft:select, display_context=gui).
             return;
         }
         boolean firstPerson = ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;

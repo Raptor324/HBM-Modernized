@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "hbm_m:cinnabarclaster",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "hbm_m:hbm_spread",
+    "salt": 97567378,
+    "spacing": 36,
+    "separation": 9
+  }
+}

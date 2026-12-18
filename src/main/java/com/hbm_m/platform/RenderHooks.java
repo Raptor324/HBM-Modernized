@@ -222,20 +222,85 @@ public final class RenderHooks {
         drawWithShader(bb);
     }
 
-    /**
-     * Creates a PlainBufferSource for custom sortable / isolated render types.
-     * Возвращаемый тип — {@link com.hbm_m.client.render.PlainBufferSource} (подкласс
-     * BufferSource): конструктор {@code new PlainBufferSource(new BufferBuilder(...))}
-     * версионно расходится (BufferBuilder vs ByteBufferBuilder) и должен идти через хук.
-     */
-    public static com.hbm_m.client.render.PlainBufferSource createPlainBufferSource(int bufferSize) {
+    /** Owns the backing storage until the caller has finished reading the built mesh. */
+    public static final class MeshScratch implements AutoCloseable {
         //? if < 1.21.1 {
-        return new com.hbm_m.client.render.PlainBufferSource(
-                new com.mojang.blaze3d.vertex.BufferBuilder(bufferSize));
+        private BufferBuilder builder;
         //?} else {
-        /*return new com.hbm_m.client.render.PlainBufferSource(
-                new com.mojang.blaze3d.vertex.ByteBufferBuilder(bufferSize));
+        /*private com.mojang.blaze3d.vertex.ByteBufferBuilder storage;
         *///?}
+
+        public BufferBuilder begin(VertexFormat.Mode mode, VertexFormat format, int capacity) {
+            //? if < 1.21.1 {
+            if (builder == null) builder = new BufferBuilder(capacity);
+            builder.begin(mode, format);
+            return builder;
+            //?} else {
+            /*if (storage == null) storage = new com.mojang.blaze3d.vertex.ByteBufferBuilder(capacity);
+            else storage.clear();
+            return new BufferBuilder(storage, mode, format);
+            *///?}
+        }
+
+        @Override
+        public void close() {
+            //? if < 1.21.1 {
+            builder = null;
+            //?} else {
+            /*if (storage != null) {
+                storage.close();
+                storage = null;
+            }
+            *///?}
+        }
+    }
+
+    /**
+     * Render-thread only. Each pass owns its source across frames. endBatch()
+     * submits geometry but does not release the native backing store.
+     * PlainBufferSource bypasses ImmediatelyFast's immediate() interception.
+     */
+    public enum PrivateBuffer {
+        RADAR_BODY(65536), FUSION_ITEM(65536), FUSION_BEAM(16384),
+        CHEMPLANT_FLUID(262144), PARTICLES(256), LAMP_RAYS(256),
+        MISSILE_TRACK(256), HIGHLIGHT(131072);
+
+        private final int capacity;
+        private com.hbm_m.client.render.PlainBufferSource source;
+        //? if >= 1.21.1 {
+        /*private com.mojang.blaze3d.vertex.ByteBufferBuilder storage;
+        *///?}
+
+        PrivateBuffer(int capacity) {
+            this.capacity = capacity;
+            com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> release());
+        }
+
+        public com.hbm_m.client.render.PlainBufferSource get() {
+            if (source == null) {
+                //? if < 1.21.1 {
+                source = new com.hbm_m.client.render.PlainBufferSource(new BufferBuilder(capacity));
+                //?} else {
+                /*storage = new com.mojang.blaze3d.vertex.ByteBufferBuilder(capacity);
+                try {
+                    source = new com.hbm_m.client.render.PlainBufferSource(storage);
+                } finally {
+                    if (source == null) release();
+                }
+                *///?}
+            }
+            return source;
+        }
+
+        private void release() {
+            source = null;
+            //? if >= 1.21.1 {
+            /*if (storage != null) {
+                storage.close();
+                storage = null;
+            }
+            *///?}
+        }
     }
 
     /**
@@ -270,17 +335,6 @@ public final class RenderHooks {
         return ShardAccess.POSITION_COLOR_TEX;
         //?} else {
         /*return ShardAccess.TEXT_BACKGROUND;
-        *///?}
-    }
-
-    /**
-     * Кросс-версионное создание BufferSource (immediate).
-     */
-    public static net.minecraft.client.renderer.MultiBufferSource.BufferSource immediateBufferSource(int capacity) {
-        //? if < 1.21.1 {
-        return net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.BufferBuilder(capacity));
-        //?} else {
-        /*return net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(capacity));
         *///?}
     }
 
@@ -327,6 +381,17 @@ public final class RenderHooks {
         consumer.vertex(x, y, z).color(r, g, b, a).uv(u, v).endVertex();
         //?} else {
         /*consumer.addVertex(x, y, z).setColor(r, g, b, a).setUv(u, v);
+        *///?}
+    }
+
+    /**
+     * Position-only vertex (e.g. {@link net.minecraft.client.renderer.RenderType#waterMask()}).
+     */
+    public static void vertexPos(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z) {
+        //? if < 1.21.1 {
+        consumer.vertex(matrix, x, y, z).endVertex();
+        //?} else {
+        /*consumer.addVertex(matrix, x, y, z);
         *///?}
     }
 

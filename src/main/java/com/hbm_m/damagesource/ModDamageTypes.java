@@ -63,6 +63,7 @@ public class ModDamageTypes {
     public static final ResourceKey<DamageType> RUBBLE = createKey("rubble");
     public static final ResourceKey<DamageType> SHRAPNEL = createKey("shrapnel");
     public static final ResourceKey<DamageType> BLACK_HOLE = createKey("black_hole");
+    public static final ResourceKey<DamageType> BRDM_AIRDROP = createKey("brdm_airdrop");
     public static final ResourceKey<DamageType> BLENDER = createKey("blender");
     public static final ResourceKey<DamageType> METEORITE = createKey("meteorite");
     public static final ResourceKey<DamageType> BOXCAR = createKey("boxcar");

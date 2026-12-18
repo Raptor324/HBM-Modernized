@@ -1,6 +1,8 @@
 package com.hbm_m.client.render.debug;
 
+import com.hbm_m.client.render.cache.RenderCacheManager;
 import com.hbm_m.config.ModClothConfig;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -41,7 +43,30 @@ public final class NucleusDebugCullOverlay {
     private static int snapshotTotalVisible = 0;
     private static int snapshotCount = 0;
 
+    static {
+        RenderCacheManager.register(reason -> releaseGlResources());
+    }
+
     private NucleusDebugCullOverlay() {}
+
+    public static void releaseGlResources() {
+        Runnable task = () -> {
+            if (ssboId > 0) {
+                GL15.glDeleteBuffers(ssboId);
+                ssboId = -1;
+            }
+            readBuf = null;
+            snapshotTotalCount = 0;
+            snapshotTotalCulled = 0;
+            snapshotTotalVisible = 0;
+            snapshotCount = 0;
+        };
+        if (RenderSystem.isOnRenderThread()) {
+            task.run();
+        } else {
+            RenderSystem.recordRenderCall(task::run);
+        }
+    }
 
     public static void beginFrame() {
         if (!ModClothConfig.isDebugCullRender()) {
@@ -103,7 +128,7 @@ public final class NucleusDebugCullOverlay {
         snapshotTotalVisible = Math.max(0, readBuf.getInt(8));
         snapshotCount = count;
         for (int i = 0; i < count * RECORD_FLOATS; i++) {
-            snapshotData[i] = readBuf.getFloat(HEADER_BYTES + i * 4);
+            snapshotData[i] = readBuf.getFloat(i * 4 + HEADER_BYTES);
         }
     }
 
@@ -116,8 +141,6 @@ public final class NucleusDebugCullOverlay {
         int cy = guiH / 2;
         int bestIdx = -1;
         long bestArea = Long.MAX_VALUE;
-        int culledCount = 0;
-        int visibleCount = 0;
 
         for (int i = 0; i < snapshotCount; i++) {
             int base = i * RECORD_FLOATS;
@@ -126,12 +149,6 @@ public final class NucleusDebugCullOverlay {
             float uvMaxX = snapshotData[base + 2];
             float uvMaxY = snapshotData[base + 3];
             boolean culled = snapshotData[base + 7] > 0.5f;
-
-            if (culled) {
-                culledCount++;
-            } else {
-                visibleCount++;
-            }
 
             int x0 = clamp((int) (uvMinX * guiW), 0, guiW - 1);
             int x1 = clamp((int) (uvMaxX * guiW), 0, guiW - 1);

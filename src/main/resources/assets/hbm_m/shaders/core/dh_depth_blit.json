@@ -8,7 +8,7 @@
     "uniforms": [
         { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
-        { "name": "DhNear", "type": "float", "count": 1, "values": [ 112.0 ] },
+        { "name": "DhDepthRow", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "DhFar", "type": "float", "count": 1, "values": [ 4096.0 ] },
         { "name": "OutNear", "type": "float", "count": 1, "values": [ 0.05 ] },
         { "name": "OutFar", "type": "float", "count": 1, "values": [ 8000000.0 ] },

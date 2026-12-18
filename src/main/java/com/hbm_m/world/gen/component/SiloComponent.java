@@ -199,7 +199,6 @@ public class SiloComponent extends Component {
 		fillWithMetadataBlocks(world, box, 32, 27, 14, 32, 27, 17, MB.concrete_slab, 1);
 		//Methusalem
 		placeCore(world, box, MB.turret_howard_damaged, ForgeDirection.SOUTH, 29, 27, 15);
-		fillSpace(world, box, 29, 27, 15, new int[] { 0, 0, 1, 0, 1, 0 }, MB.turret_howard_damaged, ForgeDirection.SOUTH);
 		//Destroyed platform
 		placeBlockAtCurrentPosition(world, MB.concrete_pillar, 0, 34, 26, 13, box);
 		placeBlockAtCurrentPosition(world, MB.concrete_pillar, 0, 39, 26, 13, box);
@@ -273,7 +272,6 @@ public class SiloComponent extends Component {
 		
 		//Large Silo Hatch
 		placeCore(world, box, MB.silo_hatch_large, ForgeDirection.SOUTH, 19, 26, 14);
-		fillSpace(world, box, 19, 26, 14, new int[] { 0, 0, 3, 3, 3, 3 }, MB.silo_hatch_large, ForgeDirection.SOUTH);
 		placeBlockAtCurrentPosition(world, MB.radio_torch_receiver, 1, 16, 25, 17, box);
 		setRTTYFreq(world, box, 16, 25, 17, freqHatch);
 		
@@ -468,7 +466,6 @@ public class SiloComponent extends Component {
 		placeBlockAtCurrentPosition(world, VB.flower_pot, 0, 25, 22, 2, box);
 		
 		placeCore(world, box, MB.radio_telex, ForgeDirection.WEST, 25, 21, 5);
-		fillSpace(world, box, 25, 21, 5, new int[] {0, 0, 0, 0, 1, 0}, MB.radio_telex, ForgeDirection.WEST);
 		placeBlockAtCurrentPosition(world, MB.radio_torch_sender, 0, 26, 20, 8, box); //Launchpad lever
 		setRTTYFreq(world, box, 26, 20, 8, freq);
 		placeBlockAtCurrentPosition(world, MB.radio_torch_sender, 0, 25, 20, 7, box); //hatch lever
@@ -806,10 +803,6 @@ public class SiloComponent extends Component {
 		fillWithMetadataBlocks(world, box, 21, 2, 16, 21, 4, 16, MB.ladder_steel, decoS);
 		//Launch Pad
 		placeCoreLaunchpad(world, box, MB.launch_pad_rusted, ForgeDirection.SOUTH, 19, 1, 14);
-		fillSpace(world, box, 19, 1, 14, new int[] {0, 0, 1, 1, 1, 1}, MB.launch_pad_rusted, ForgeDirection.SOUTH);
-		for(int i = 0; i <= 2; i += 2)
-			for(int k = 0; k <= 2; k += 2)
-				makeExtra(world, box, MB.launch_pad_rusted, 18 + i, 1, 13 + k);
 		placeBlockAtCurrentPosition(world, MB.radio_torch_receiver, 3, 19, 0, 14, box);
 		setRTTYFreq(world, box, 19, 0, 14, freq);
 		

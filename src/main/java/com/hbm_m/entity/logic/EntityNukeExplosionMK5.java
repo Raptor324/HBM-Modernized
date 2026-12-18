@@ -215,7 +215,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
                         (int) Math.floor(getY() + vec.y * i),
                         (int) Math.floor(getZ() + vec.z * i));
                 BlockState state = level().getBlockState(pos);
-                res += state.getBlock().getExplosionResistance();
+                res += com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state);
             }
 
             if (res < 1) res = 1;

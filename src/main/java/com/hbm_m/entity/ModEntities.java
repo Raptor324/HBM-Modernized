@@ -922,6 +922,7 @@ public class ModEntities {
                     .build("nolo"));
 
     /** 1:1 port of {@code EntityBomber}: the plane a bomb caller brings in. */
+
     /** Original EntityC130 (entity_c130): 8x4, Tracking 1000. */
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityC130>> C130 =
             ENTITY_TYPES.register("entity_c130",
@@ -1293,6 +1294,7 @@ public class ModEntities {
                             .build("entity_ntm_siege_tunneler"));
 
     public static void init() {
+        com.hbm_m.compat.sbw.SbwCompat.registerEntities();
         ENTITY_TYPES.register();
     }
 }

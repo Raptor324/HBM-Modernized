@@ -407,33 +407,64 @@ public final class BugfixEuropaGameTest {
     }
 
     /**
-     * Die grossen Bauwerke aus HbmWorldGen (Wuesten-Kraftwerk, Raumschiff, Dschungelverlies, Pyramide) wuerfeln wie im
-     * Original 1 in n je Chunk. Ihre Platzierung muss daher jeden Chunk anbieten (random_spread, Abstand 1); haengen sie
-     * an einem weit gestreuten Set, kommt die Rasterauswahl noch dazu und /locate sucht endlos.
+     * Die grossen Bauwerke aus HbmWorldGen (Wuesten-Kraftwerk, Raumschiff, Dschungelverlies, Pyramide) behalten die
+     * Haeufigkeit des Originals (1 in n Chunks): spacing^2 = n, je ein eigenes Set. Kein Raster mit Abstand 1, sonst
+     * prueft /locate jeden Chunk.
      */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
-    public static void legacyDungeonsArePlacedPerChunk(GameTestHelper helper) {
+    public static void legacyDungeonsKeepOriginalRate(GameTestHelper helper) {
         var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
         List<String> bad = new ArrayList<>();
-        for (String dungeon : new String[] { "desert_atom", "spaceship", "jungle_dungeon", "pyramid" }) {
+        for (var kind : com.hbm_m.world.gen.LegacyDungeonStructure.Kind.values()) {
+            String dungeon = kind.id;
             int found = 0;
             for (var entry : sets.entrySet()) {
                 var set = entry.getValue();
                 boolean has = set.structures().stream().anyMatch(s -> s.structure().is(ResourceLocation.fromNamespaceAndPath("hbm_m", dungeon)));
                 if (!has) continue;
                 found++;
-                if (!(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement rs) || rs.spacing() != 1)
-                    bad.add(dungeon + " in " + entry.getKey().location() + " not per chunk");
+                if (!(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement rs)
+                        || Math.abs(rs.spacing() * rs.spacing() - kind.gridFrequency) > kind.gridFrequency / 20)
+                    bad.add(dungeon + " in " + entry.getKey().location() + " off the original rate 1/" + kind.gridFrequency);
                 if (set.structures().size() != 1) bad.add(dungeon + " shares " + entry.getKey().location());
             }
             if (found != 1) bad.add(dungeon + " in " + found + " sets");
         }
         check(bad.isEmpty(), bad.toString());
-        // Die Erzvorkommen der alten gemeinsamen Sets bleiben auf ihrem Raster
-        for (String ore : new String[] { "buraxclaster", "multiclaster", "cinnabarclaster", "bedrockoiltest" }) {
+        // Die Erzvorkommen der frueher gemeinsamen Sets haben je ein eigenes Set
+        for (String ore : new String[] { "buraxclaster", "multiclaster", "cinnabarclaster", "bedrockoiltest", "recon_outpost_k14" }) {
             boolean placed = sets.stream().anyMatch(set -> set.structures().stream()
                     .anyMatch(s -> s.structure().is(ResourceLocation.fromNamespaceAndPath("hbm_m", ore))));
             check(placed, ore + " lost its structure set");
+        }
+        // hbm_spread darf sehr dichten Sets (Abstand 1) nicht ausweichen, sonst entsteht keine dieser Strukturen mehr
+        var state = helper.getLevel().getChunkSource().getGeneratorState();
+        var silo = sets.get(ResourceLocation.fromNamespaceAndPath("hbm_m", "silo"));
+        check(silo != null && silo.placement() instanceof com.hbm_m.world.gen.HbmSpreadPlacement, "silo is not on hbm_spread");
+        var spread = (com.hbm_m.world.gen.HbmSpreadPlacement) silo.placement();
+        int placed = 0;
+        for (int cx = 0; cx < 40; cx++)
+            for (int cz = 0; cz < 40; cz++) {
+                var c = spread.getPotentialStructureChunk(state.getLevelSeed(), cx * spread.spacing(), cz * spread.spacing());
+                if (spread.isStructureChunk(state, c.getMinBlockX() >> 4, c.getMinBlockZ() >> 4)) placed++;
+            }
+        check(placed > 0, "hbm_spread places nothing: every silo candidate is avoided");
+        helper.succeed();
+    }
+
+    /** /locate und hbm_spread fragen das NTM-Raster mit Chunk-Koordinaten; die Antwort muss in derselben Zelle liegen. */
+    @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
+    public static void ntmGridAnswersInChunkCoordinates(GameTestHelper helper) {
+        var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var set = sets.get(ResourceLocation.fromNamespaceAndPath("hbm_m", "ntm_structures"));
+        check(set != null && set.placement() instanceof com.hbm_m.world.gen.nbt.NBTStructureGen.GridPlacement, "ntm grid placement is missing");
+        var grid = (com.hbm_m.world.gen.nbt.NBTStructureGen.GridPlacement) set.placement();
+        int size = grid.spacing();
+        for (int[] c : new int[][] { { 0, 0 }, { 100, -100 }, { -1, 1 }, { 4097, 8191 }, { -5000, -333 } }) {
+            var found = grid.getPotentialStructureChunk(42L, c[0], c[1]);
+            check(Math.floorDiv(found.getMinBlockX() >> 4, size) == Math.floorDiv(c[0], size)
+                    && Math.floorDiv(found.getMinBlockZ() >> 4, size) == Math.floorDiv(c[1], size),
+                    "grid chunk " + found + " is outside the cell of " + c[0] + "," + c[1]);
         }
         helper.succeed();
     }

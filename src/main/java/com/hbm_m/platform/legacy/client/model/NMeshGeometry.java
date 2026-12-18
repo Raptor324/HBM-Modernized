@@ -87,19 +87,17 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
                 shadeOverride = fakeLight == 0 && settings.shadeQuads() ? null : Direction.UP;
             }
 
-            float[] v = sm.vertices;
-            int[] idx = sm.indices;
-            for (int i = 0; i + 2 < idx.length; i += 3) {
-                int[] tri = { idx[i], idx[i + 1], idx[i + 2], idx[i + 2] };
+            for (int i = 0, n = sm.indexCount(); i + 2 < n; i += 3) {
+                int[] tri = { sm.index(i), sm.index(i + 1), sm.index(i + 2), sm.index(i + 2) };
                 QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();
                 qb.setSprite(material, transparency);
                 qb.setTintIndex(settings.tintIndex());
                 qb.setLightEmission(fakeLight);
                 qb.setShadeOverride(shadeOverride);
                 for (int c = 0; c < 4; c++) {
-                    int b = tri[c] * 8;
-                    pos.set(v[b], v[b + 1], v[b + 2], 1f);
-                    nrm.set(v[b + 3], v[b + 4], v[b + 5]);
+                    int b = tri[c];
+                    pos.set(sm.posX(b), sm.posY(b), sm.posZ(b), 1f);
+                    nrm.set(sm.normX(b), sm.normY(b), sm.normZ(b));
                     if (hasTransform) {
                         tc.transformPosition(pos);
                         tc.transformNormal(nrm);
@@ -107,8 +105,8 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
                     tx[c] = pos.x; ty[c] = pos.y; tz[c] = pos.z;
                     nx[c] = nrm.x; ny[c] = nrm.y; nz[c] = nrm.z;
                     if (c == 0) qb.setDirection(Direction.getApproximateNearest(nrm.x, nrm.y, nrm.z));
-                    float u = v[b + 6];
-                    float vv = settings.flipV() ? 1f - v[b + 7] : v[b + 7];
+                    float u = sm.u(b);
+                    float vv = settings.flipV() ? 1f - sm.v(b) : sm.v(b);
                     qb.addVertex(pos.x, pos.y, pos.z);
                     qb.setColor(sm.kdR * 255f > 255f ? 255 : (int) (sm.kdR * 255f + .5f),
                             sm.kdG * 255f > 255f ? 255 : (int) (sm.kdG * 255f + .5f),
@@ -155,7 +153,9 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
             float[] uv = mesh.uvs;
             java.util.List<int[]> tris = new java.util.ArrayList<>();
             for (int[] t : mesh.tris) if (t.length >= 9) tris.add(t);
-            float[] verts = new float[tris.size() * 3 * 8];
+            float[] positions = new float[tris.size() * 3 * 3];
+            int[] normals = new int[tris.size() * 3];
+            float[] uvs = new float[tris.size() * 3 * 2];
             int[] idx = new int[tris.size() * 3];
             float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
             float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
@@ -172,19 +172,18 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
                     if (nrm.lengthSquared() > 1.0E-8F) nrm.normalize();
                     float u = uv != null && ui >= 0 && ui + 1 < uv.length ? uv[ui] : 0F;
                     float v = uv != null && ui >= 0 && ui + 1 < uv.length ? uv[ui + 1] : 0F;
-                    int b = vi * 8;
-                    verts[b] = pos.x; verts[b + 1] = pos.y; verts[b + 2] = pos.z;
-                    verts[b + 3] = nrm.x; verts[b + 4] = nrm.y; verts[b + 5] = nrm.z;
-                    verts[b + 6] = u;
-                    verts[b + 7] = flipV ? v : 1F - v;
+                    positions[vi * 3] = pos.x; positions[vi * 3 + 1] = pos.y; positions[vi * 3 + 2] = pos.z;
+                    normals[vi] = NMeshData.SubMesh.packNormal(nrm.x, nrm.y, nrm.z);
+                    uvs[vi * 2] = u;
+                    uvs[vi * 2 + 1] = flipV ? v : 1F - v;
                     minX = Math.min(minX, pos.x); minY = Math.min(minY, pos.y); minZ = Math.min(minZ, pos.z);
                     maxX = Math.max(maxX, pos.x); maxY = Math.max(maxY, pos.y); maxZ = Math.max(maxZ, pos.z);
                     idx[vi] = vi;
                     vi++;
                 }
             }
-            out.add(new NMeshData.SubMesh(node.name, "", "default", minX, minY, minZ, maxX, maxY, maxZ,
-                    vi, verts, new int[vi], idx));
+            out.add(new NMeshData.SubMesh(node.name, "", "default", "", 1F, 1F, 1F, 0F, 0F, 0F,
+                    minX, minY, minZ, maxX, maxY, maxZ, vi, positions, normals, uvs, null, idx));
         }
         for (com.hbm_m.client.loader.dae.DaeNode child : node.children) collectDae(child, m, clip, flipV, out);
     }

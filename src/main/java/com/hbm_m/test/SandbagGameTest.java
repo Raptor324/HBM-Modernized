@@ -55,6 +55,15 @@ public final class SandbagGameTest {
         Level level = helper.getLevel();
         BlockPos pos = new BlockPos(1, 1, 1);
         BlockPos east = pos.east();
+        var initial = ModBlocks.SANDBAGS.get().defaultBlockState();
+        BlockPos absolute = helper.absolutePos(pos);
+        check(initial.hasPostProcess(level, absolute), "Worldgen must schedule sandbag connection updates");
+        level.setBlock(absolute, initial, 18);
+        level.setBlock(absolute.east(), initial, 18);
+        var fixed = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(initial, level, absolute);
+        check(fixed.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST),
+                "Postprocessing must connect sandbags placed without neighbour updates");
+        level.setBlock(absolute.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18);
         helper.setBlock(pos, ModBlocks.SANDBAGS.get());
         // Nachbar danach setzen: updateShape des ersten Sandsacks muss die Ostseite auf 1 ziehen.
         helper.setBlock(east, ModBlocks.SANDBAGS.get());

@@ -432,7 +432,15 @@ public class ClientSetup {
         registerFluidClientExtensions(event);
     }
 
-    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+    *///?}
+
+    //? if >=26.1 {
+    /*// [26.x] Texturen und Tönung stehen im FluidModel (platform/legacy/client/render/LegacyFluidModels).
+    private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {}
+    *///?}
+
+    //? if neoforge && <26.1 {
+    /*private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
             if (key != null && key.getNamespace().equals(MainRegistry.MOD_ID)) {
@@ -1812,6 +1820,7 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.MINECART_TEST, com.hbm_m.client.render.entity.RenderMinecartTest::new);
         EntityRendererRegistry.register(ModEntities.MINER_ROCKET, com.hbm_m.client.render.implementations.MinerRocketRenderer::new);
         EntityRendererRegistry.register(ModEntities.PARACHUTE_CRATE, com.hbm_m.client.render.entity.C130Renderers.ParachuteCrateRenderer::new);
+        com.hbm_m.compat.sbw.SbwCompat.registerClientRenderers();
         EntityRendererRegistry.register(ModEntities.PARASITE_MAGGOT, com.hbm_m.client.render.mob.ParasiteMaggotRenderer::new);
         EntityRendererRegistry.register(ModEntities.PIGEON, com.hbm_m.client.render.mob.MiscMobRenderers.Pigeon::new);
         EntityRendererRegistry.register(ModEntities.PLASTIC_BAG, com.hbm_m.client.render.mob.MiscMobRenderers.PlasticBag::new);
@@ -1911,6 +1920,8 @@ public class ClientSetup {
         // Оверлей маски рисуется ПОД HUD (сразу после ванильного HELMET, до FROSTBITE/PORTAL/HOTBAR/CROSSHAIR).
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HELMET.id(), "gas_mask_overlay", com.hbm_m.client.overlay.OverlayGasMask.OVERLAY);
         event.registerAboveAll("thermal_overlay", com.hbm_m.powerarmor.ModEventHandlerClient.THERMAL_OVERLAY);
+        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "brdm_fuel_hud",
+                (gui, gfx, partialTick, width, height) -> com.hbm_m.compat.sbw.SbwCompat.renderBrdmFuelHud(gfx, width, height));
         MainRegistry.LOGGER.info("GUI overlays registered.");
     }
 
@@ -1945,6 +1956,12 @@ public class ClientSetup {
         // Original RenderScreenOverlay.renderDashBar / renderShieldBar
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dash_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderDashNeo(guiGraphics, guiGraphics.guiHeight()));
         event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.ARMOR_LEVEL, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shield_bar"), (guiGraphics, deltaTracker) -> com.hbm_m.client.overlay.OverlayDashShield.renderShieldNeo(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight()));
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "brdm_fuel_hud"), (guiGraphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getWindow() != null) {
+                com.hbm_m.compat.sbw.SbwCompat.renderBrdmFuelHud(guiGraphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            }
+        });
         
         event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "radiation_pixels"), (guiGraphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();

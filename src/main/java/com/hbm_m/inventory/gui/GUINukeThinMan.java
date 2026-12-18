@@ -95,7 +95,7 @@ public class GUINukeThinMan extends GuiInfoScreen<NukeThinManMenu> {
         float chance = ThinManCharge.fizzleChance(share);
         Component purity = Component.translatable("gui.hbm_m.nuke_thin_man.pu240", Math.round(share * 100F));
         Component risk = Component.translatable("gui.hbm_m.nuke_thin_man.fizzle", Math.round(chance * 100F));
-        int color = chance <= 0F ? 0x206020 : chance < 1F ? 0x805000 : 0x901010;
+        int color = chance < 0.8F ? 0x805000 : 0x901010;
         guiGraphics.drawString(this.font, purity, 8, 97, 4210752, false);
         guiGraphics.drawString(this.font, risk, 168 - this.font.width(risk), 97, color, false);
     }

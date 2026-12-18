@@ -1246,7 +1246,8 @@ public class ModBlockEntities {
 
     public static final RegistrySupplier<BlockEntityType<UniversalMachinePartBlockEntity>> UNIVERSAL_MACHINE_PART_BE =
         BLOCK_ENTITIES.register("universal_machine_part_be", () ->
-			BlockEntityType.Builder.<UniversalMachinePartBlockEntity>of(UniversalMachinePartBlockEntity::new, ModBlocks.UNIVERSAL_MACHINE_PART.get())
+			BlockEntityType.Builder.<UniversalMachinePartBlockEntity>of(UniversalMachinePartBlockEntity::new, ModBlocks.UNIVERSAL_MACHINE_PART.get(),
+                    ModBlocks.DOOR_PART_5.get(), ModBlocks.DOOR_PART_10.get(), ModBlocks.DOOR_PART_20.get())
 				.build(null));
 
 	public static final RegistrySupplier<BlockEntityType<WireBlockEntity>> WIRE_BE =

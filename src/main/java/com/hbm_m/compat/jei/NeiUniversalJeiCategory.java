@@ -119,7 +119,7 @@ public class NeiUniversalJeiCategory implements IRecipeCategory<NeiUniversalJeiC
         IRecipeSlotBuilder b = builder.addSlot(role, x, y);
         if (frame != null) b.setBackground(frame, -1, -1);
         if (slot.fluid() != null) {
-            b.setCustomRenderer(JeiFluidTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
+            b.setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
                     .addFluidStack(slot.fluid(), Math.max(slot.amount(), 1));
         } else {
             b.addItemStacks(slot.items());
