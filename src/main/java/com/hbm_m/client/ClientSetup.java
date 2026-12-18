@@ -963,7 +963,6 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.SATLINK_BE.get(), com.hbm_m.client.render.implementations.SatLinkRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.TAPE_DRIVE_BE.get(), com.hbm_m.client.render.implementations.TapeDriveRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.MISSILE_ASSEMBLY_BE.get(), com.hbm_m.client.render.implementations.MissileAssemblyRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.MOBILE_LAUNCH_PAD_BE.get(), com.hbm_m.client.render.implementations.MobileLaunchPadMissileRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.NUKE_FSTBMB_BE.get(), com.hbm_m.client.render.implementations.NukeFstbmbRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.OBJ_TESTER.get(), com.hbm_m.client.render.implementations.ObjTesterRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.PIPE_ANCHOR.get(), com.hbm_m.client.render.implementations.PipeAnchorRenderer::new);
@@ -982,7 +981,6 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.STRUCT_LAUNCHER_CORE_BE.get(), com.hbm_m.client.render.implementations.CustomLauncherRenderers.Struct::new);
         BlockEntityRenderers.register(ModBlockEntities.STRUCT_WATZ_CORE.get(), com.hbm_m.client.render.implementations.StructWatzCoreRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.STRUCT_TORUS_CORE_BE.get(), com.hbm_m.client.render.implementations.StructTorusCoreRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.TOPOL_LAUNCH_PAD_BE.get(), com.hbm_m.client.render.implementations.TopolLauncherRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.TRINKET.get(), com.hbm_m.client.render.implementations.TrinketRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.VENDING_MACHINE.get(), com.hbm_m.client.render.implementations.VendingMachineRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.WAND_STRUCTURE.get(), com.hbm_m.client.render.implementations.WandStructureRenderer::new);
@@ -1756,12 +1754,6 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.ENTITY_MOB_NUCLEAR_CREEPER, RenderCreeperUniversal::nuclear);
 
         // Renderer registrations restored after merge:
-        EntityRendererRegistry.register(ModEntities.MISSILE_9M723, MissileEntityRenderer::new);
-        EntityRendererRegistry.register(ModEntities.MISSILE_9M723_BUSTER, MissileEntityRenderer::new);
-        EntityRendererRegistry.register(ModEntities.MISSILE_PANTSIR, MissileEntityRenderer::new);
-        EntityRendererRegistry.register(ModEntities.KA52, com.hbm_m.client.render.entity.Ka52Renderer::new);
-        EntityRendererRegistry.register(ModEntities.PANTSIR, com.hbm_m.client.render.entity.PantsirRenderer::new);
-        EntityRendererRegistry.register(ModEntities.MISSILE_TOPOL, MissileEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHLORINE_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "chlorine"));
         EntityRendererRegistry.register(ModEntities.ORANGE_FX, ctx -> new com.hbm_m.client.render.entity.MultiCloudRenderer<>(ctx, "orange"));
         EntityRendererRegistry.register(ModEntities.COG, com.hbm_m.client.render.effect.CogRenderer::new);

@@ -20,7 +20,6 @@ import com.hbm_m.entity.missile.MissileStealthEntity;
 import com.hbm_m.entity.missile.MissileTier0;
 import com.hbm_m.entity.missile.MissileTier1;
 import com.hbm_m.entity.missile.MissileTier2;
-import com.hbm_m.entity.missile.Missile9M723Entity;
 import com.hbm_m.entity.missile.MissileTier3;
 import com.hbm_m.entity.missile.MissileTier4;
 import com.hbm_m.entity.projectile.ZirnoxDebrisEntity;
@@ -325,25 +324,6 @@ public class ModEntities {
     public static final RegistrySupplier<EntityType<MissileTier3.MissileDrill>> MISSILE_DRILL =
             ENTITY_TYPES.register("missile_drill",
                     () -> missileBuilder(MissileTier3.MissileDrill::new).build("missile_drill"));
-
-    // Iskander-M 9M723 - quasiballistisch, gedrueckte Bahn, Mach-6-Reiseprofil
-    public static final RegistrySupplier<EntityType<Missile9M723Entity.HighExplosive>> MISSILE_9M723 =
-            ENTITY_TYPES.register("missile_9m723",
-                    () -> missileBuilder(Missile9M723Entity.HighExplosive::new).build("missile_9m723"));
-
-    public static final RegistrySupplier<EntityType<Missile9M723Entity.Buster>> MISSILE_9M723_BUSTER =
-            ENTITY_TYPES.register("missile_9m723_buster",
-                    () -> missileBuilder(Missile9M723Entity.Buster::new).build("missile_9m723_buster"));
-
-    /** RT-2PM2 Topol-M - ICBM mit einem Gefechtskopf. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.missile.MissileTopolEntity>> MISSILE_TOPOL =
-            ENTITY_TYPES.register("missile_topol",
-                    () -> missileBuilder(com.hbm_m.entity.missile.MissileTopolEntity::new).build("missile_topol"));
-
-    /** 57E6 - Flugkoerper des Pantsir-S1. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.missile.MissilePantsirEntity>> MISSILE_PANTSIR =
-            ENTITY_TYPES.register("missile_57e6",
-                    () -> missileBuilder(com.hbm_m.entity.missile.MissilePantsirEntity::new).build("missile_57e6"));
 
     public static final RegistrySupplier<EntityType<MissileShuttleEntity>> MISSILE_SHUTTLE =
             ENTITY_TYPES.register("missile_shuttle",
@@ -942,26 +922,6 @@ public class ModEntities {
                     .build("nolo"));
 
     /** 1:1 port of {@code EntityBomber}: the plane a bomb caller brings in. */
-    /** Pantsir-S1, fahrbar, siehe EntityPantsir. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityPantsir>> PANTSIR =
-            ENTITY_TYPES.register("pantsir_s1",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityPantsir>of(
-                                    com.hbm_m.entity.logic.EntityPantsir::new, MobCategory.MISC)
-                            .sized(3.2F, 3.0F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("pantsir_s1"));
-
-    /** Ka-52 Kampfhubschrauber, siehe EntityKa52. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityKa52>> KA52 =
-            ENTITY_TYPES.register("ka52",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityKa52>of(
-                                    com.hbm_m.entity.logic.EntityKa52::new, MobCategory.MISC)
-                            .sized(8.0F, 4.0F)
-                            .clientTrackingRange(256)
-                            .updateInterval(1)
-                            .build("ka52"));
-
     /** Original EntityC130 (entity_c130): 8x4, Tracking 1000. */
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityC130>> C130 =
             ENTITY_TYPES.register("entity_c130",

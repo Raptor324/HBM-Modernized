@@ -69,7 +69,6 @@
     "client.ClientLevelImpactMixin",
     "client.DimensionSpecialEffectsImpactMixin",
     "client.LevelRendererImpactMixin",
-    "client.CameraMixin",
     "client.HoneyGlueSelectionExpansionMixin",
     "client.LoadingScreenTipMixin"
   ],

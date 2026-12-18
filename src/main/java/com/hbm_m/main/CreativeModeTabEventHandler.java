@@ -4818,14 +4818,6 @@ public final class CreativeModeTabEventHandler {
         MissileTab.appendExtraItems(add);
 
         // Modernized extras (not present in canonical 1.7.10 tabMissile)
-        add.accept(new ItemStack(ModItems.MOBILE_LAUNCH_PAD.get()));
-        add.accept(new ItemStack(ModItems.TOPOL_LAUNCH_PAD.get()));
-        add.accept(new ItemStack(ModItems.PANTSIR_S1.get()));
-        add.accept(new ItemStack(ModItems.KA52.get()));
-        add.accept(new ItemStack(ModItems.MISSILE_9M723.get()));
-        add.accept(new ItemStack(ModItems.MISSILE_9M723_BUSTER.get()));
-        add.accept(new ItemStack(ModItems.MISSILE_TOPOL.get()));
-        add.accept(new ItemStack(ModItems.MISSILE_57E6.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_RADIUS.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_HEALTH.get()));
         add.accept(new ItemStack(ModItems.ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT.get()));

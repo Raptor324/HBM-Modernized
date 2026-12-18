@@ -1097,11 +1097,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         blockItemFromBlockModelMachine(ModBlocks.BAT9000);
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD);
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD_LARGE);
-        blockItemFromBlockModelMachine(ModBlocks.MOBILE_LAUNCH_PAD);
-        // Der Topol-M-Werfer wird nur vom TESR gezeichnet, sein Item bekommt ein flaches Symbol.
-        withExistingParent("topol_launch_pad", "item/generated").texture("layer0", modLoc("block/topol_launch_pad"));
-        withExistingParent("pantsir_s1", "item/generated").texture("layer0", modLoc("block/pantsir_s1"));
-        withExistingParent("ka52", "item/generated").texture("layer0", modLoc("item/ka52"));
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD_RUSTED);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_FAT_MAN);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_THIN_MAN);

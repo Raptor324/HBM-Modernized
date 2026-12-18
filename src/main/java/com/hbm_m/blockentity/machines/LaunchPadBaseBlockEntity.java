@@ -137,9 +137,6 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MISSILES.put(ModItems.MISSILE_INFERNO.get(), ModEntities.MISSILE_INFERNO.get());
         MISSILES.put(ModItems.MISSILE_RAIN.get(), ModEntities.MISSILE_RAIN.get());
         MISSILES.put(ModItems.MISSILE_DRILL.get(), ModEntities.MISSILE_DRILL.get());
-        MISSILES.put(ModItems.MISSILE_9M723.get(), ModEntities.MISSILE_9M723.get());
-        MISSILES.put(ModItems.MISSILE_9M723_BUSTER.get(), ModEntities.MISSILE_9M723_BUSTER.get());
-        MISSILES.put(ModItems.MISSILE_TOPOL.get(), ModEntities.MISSILE_TOPOL.get());
         MISSILES.put(ModItems.MISSILE_SHUTTLE.get(), ModEntities.MISSILE_SHUTTLE.get());
 
         MISSILES.put(ModItems.MISSILE_NUCLEAR.get(), ModEntities.MISSILE_NUCLEAR.get());
@@ -151,10 +148,6 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
     @Nullable
     public static Item getLaunchItemFor(EntityType<?> entityType) {
-        // Bewusst nicht in MISSILES: die 57E6 startet nur aus dem Pantsir, nicht von einer Rampe.
-        if (entityType == ModEntities.MISSILE_PANTSIR.get()) {
-            return ModItems.MISSILE_57E6.get();
-        }
         for (Map.Entry<Item, EntityType<? extends MissileBaseEntity>> entry : MISSILES.entrySet()) {
             if (entry.getValue() == entityType) {
                 return entry.getKey();

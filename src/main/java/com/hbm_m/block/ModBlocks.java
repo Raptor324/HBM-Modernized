@@ -646,17 +646,6 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> LAUNCH_PAD_LARGE = registerBlock("launch_pad_large", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> new com.hbm_m.block.machines.LaunchPadLargeBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).noOcclusion().sound(SoundType.METAL)));
 
-    /** Mobile Startrampe (Iskander-M TEL), 15x5-Grundriss - siehe MobileLaunchPadBlock. */
-    public static final RegistrySupplier<Block> MOBILE_LAUNCH_PAD = registerBlockWithoutItem("mobile_launch_pad",
-            () -> new com.hbm_m.block.machines.MobileLaunchPadBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion()));
-
-    /** Topol-M-Werfer (MZKT-79221), 25x5-Grundriss mit Aufrichter - siehe TopolLaunchPadBlock. */
-    public static final RegistrySupplier<Block> TOPOL_LAUNCH_PAD = registerBlockWithoutItem("topol_launch_pad",
-            () -> new com.hbm_m.block.machines.TopolLaunchPadBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion()));
-    /** Pantsir-S1 auf KamAZ-Fahrgestell, 13x5-Grundriss - siehe PantsirBlock. */
-    public static final RegistrySupplier<Block> PANTSIR_S1 = registerBlockWithoutItem("pantsir_s1",
-            () -> new com.hbm_m.block.machines.PantsirBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion()));
-
     public static final RegistrySupplier<Block> LAUNCH_PAD_RUSTED = registerBlockWithoutItem("launch_pad_rusted", com.hbm_m.util.CompletionStatus.COMPLETE,
             () -> new LaunchPadRustedBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().sound(SoundType.STONE)));
 

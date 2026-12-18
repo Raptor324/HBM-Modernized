@@ -782,9 +782,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.BREEDER);
         customMachineBlock(ModBlocks.LAUNCH_PAD);
         customMachineBlock(ModBlocks.LAUNCH_PAD_LARGE);
-        customMachineBlock(ModBlocks.MOBILE_LAUNCH_PAD);
-        customMachineBlock(ModBlocks.TOPOL_LAUNCH_PAD);
-        customMachineBlock(ModBlocks.PANTSIR_S1);
         customMachineBlock(ModBlocks.LAUNCH_PAD_RUSTED);
         registerNukeFatManBlock();
         customBombBlock(ModBlocks.NUKE_THIN_MAN);
