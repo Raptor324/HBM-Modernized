@@ -20,20 +20,28 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class W1ProtoCarver {
     private W1ProtoCarver() {}
 
+    enum Rejection { No3x3, Live, NotProto, Status, Light, NeighborLvl, NeighborFeat, Advanced }
+
     public static boolean exclusive(ServerLevel level, ProtoChunk chunk) {
-        if (!level.getServer().isSameThread() || chunk instanceof ImposterProtoChunk
-                || !BlastGenerationHooks.atFeatures(chunk) || chunk.isLightCorrect()) return false;
+        return rejection(level, chunk) == null;
+    }
+
+    static Rejection rejection(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess access) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("Off-thread W1 edit");
+        if (!(access instanceof ProtoChunk chunk) || chunk instanceof ImposterProtoChunk) return Rejection.NotProto;
+        if (!BlastGenerationHooks.atFeatures(chunk)) return Rejection.Status;
+        if (chunk.isLightCorrect()) return Rejection.Light;
         int features = BlastGenerationHooks.featureLevel();
         long key = chunk.getPos().toLong();
         var map = level.getChunkSource().chunkMap;
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             long neighbor = ChunkPos.asLong(ChunkPos.getX(key) + dx, ChunkPos.getZ(key) + dz);
             var holder = map.getVisibleChunkIfPresent(neighbor);
-            if (holder == null || holder.getTicketLevel() != features
-                    || !BlastGenerationHooks.featuresComplete(holder, neighbor == key ? chunk : null)) return false;
-            if (neighbor == key && BlastGenerationHooks.advanced(holder)) return false;
+            if (holder == null || holder.getTicketLevel() != features) return Rejection.NeighborLvl;
+            if (!BlastGenerationHooks.featuresComplete(holder, neighbor == key ? chunk : null)) return Rejection.NeighborFeat;
+            if (neighbor == key && BlastGenerationHooks.advanced(holder)) return Rejection.Advanced;
         }
-        return true;
+        return null;
     }
 
     public static int index(int x, int relativeY, int z) {
@@ -51,6 +59,7 @@ public final class W1ProtoCarver {
         }
         if (mask.isEmpty()) return true;
         int minY = LevelHooks.minY(level);
+        BlastGenerationHooks.removeCarvedEntities(chunk, minY, mask);
         for (BlockPos pos : new ArrayList<>(chunk.getBlockEntitiesPos())) {
             if (mask.get(index(pos.getX(), pos.getY() - minY, pos.getZ()))) chunk.removeBlockEntity(pos);
         }
@@ -66,7 +75,7 @@ public final class W1ProtoCarver {
                         replacements.getOrDefault(bit, Blocks.AIR.defaultBlockState()), false);
             }
             section.recalcBlockCounts();
-            var list = post[s];
+            var list = post == null ? null : post[s];
             if (list == null) continue;
             // ProtoChunk stores x/y/z, unlike the section's x/z/y.
             int keep = 0;

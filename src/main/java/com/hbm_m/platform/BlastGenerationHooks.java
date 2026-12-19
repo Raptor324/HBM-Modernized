@@ -12,6 +12,30 @@ import net.minecraft.world.level.ChunkPos;
 public final class BlastGenerationHooks {
     private BlastGenerationHooks() {}
 
+    public static boolean enabled() {
+        return Boolean.parseBoolean(System.getProperty("hbm.mk5W1", "true"));
+    }
+
+    public static void flushGeneration(ServerLevel level) {
+        //? if neoforge {
+        /*level.getChunkSource().chunkMap.runGenerationTasks();
+        *///?}
+    }
+
+    public static void removeCarvedEntities(net.minecraft.world.level.chunk.ProtoChunk chunk, int minY,
+                                            java.util.BitSet mask) {
+        chunk.getEntities().removeIf(tag -> {
+            var pos = tag.getList("Pos", net.minecraft.nbt.Tag.TAG_DOUBLE);
+            if (pos.size() != 3) return false;
+            int x = net.minecraft.util.Mth.floor(pos.getDouble(0));
+            int y = net.minecraft.util.Mth.floor(pos.getDouble(1)) - minY;
+            int z = net.minecraft.util.Mth.floor(pos.getDouble(2));
+            return y >= 0 && y < chunk.getSections().length * 16
+                    && ChunkPos.asLong(x >> 4, z >> 4) == chunk.getPos().toLong()
+                    && mask.get(com.hbm_m.explosion.W1ProtoCarver.index(x, y, z));
+        });
+    }
+
     /** Test fixture for pending NBT and packed postprocessing, including otherwise empty terrain. */
     public static void seedPending(net.minecraft.world.level.chunk.ProtoChunk chunk, net.minecraft.core.BlockPos pos) {
         //? if <26.1 {
@@ -67,7 +91,8 @@ public final class BlastGenerationHooks {
         return map.getVisibleChunkIfPresent(pos.toLong()) == null
                 && !((com.hbm_m.mixin.ChunkMapAccessor) map).hbm$pendingUnloads().containsKey(pos.toLong());
         //?} else {
-        /*return false;
+        /*var map = level.getChunkSource().chunkMap;
+        return map.getVisibleChunkIfPresent(pos.toLong()) == null && !map.pendingUnloads.containsKey(pos.toLong());
         *///?}
     }
 
@@ -76,30 +101,30 @@ public final class BlastGenerationHooks {
         var result = holder.getFutureIfPresentUnchecked(net.minecraft.world.level.chunk.ChunkStatus.FEATURES).getNow(null);
         var chunk = result == null ? null : result.left().orElse(null);
         return chunk != null && (expected == null || chunk == expected);
-        //?} elif <26.1 {
+        //?} else {
         /*var chunk = holder.getChunkIfPresentUnchecked(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES);
         return chunk != null && (expected == null || chunk == expected);
-        *///?} else {
-        /*return false;
         *///?}
     }
 
     public static boolean advanced(ChunkHolder holder) {
         //? if forge {
         for (var status : net.minecraft.world.level.chunk.ChunkStatus.getStatusList()) {
-            if (status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.INITIALIZE_LIGHT)
-                    && holder.getFutureIfPresentUnchecked(status) != ChunkHolder.UNLOADED_CHUNK_FUTURE) return true;
+            if (!status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.INITIALIZE_LIGHT)) continue;
+            var future = holder.getFutureIfPresentUnchecked(status);
+            // Ticket demotion fills unused slots with distinct completed UNLOADED results.
+            if (future == ChunkHolder.UNLOADED_CHUNK_FUTURE) continue;
+            if (!future.isDone() || future.isCompletedExceptionally()) return true;
+            var result = future.getNow(null);
+            if (result == null || result.left().isPresent()) return true;
         }
         return false;
-        //?} elif <26.1 {
-        /*if (holder.getGenerationRefCount() != 0) return true;
-        for (var entry : holder.getAllFutures()) {
+        //?} else {
+        /*for (var entry : holder.getAllFutures()) {
             if (entry.getFirst().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.INITIALIZE_LIGHT)
                     && entry.getSecond() != null) return true;
         }
         return false;
-        *///?} else {
-        /*return true;
         *///?}
     }
 
@@ -109,11 +134,9 @@ public final class BlastGenerationHooks {
         //? if forge {
         var result = holder.getTickingChunkFuture().getNow(null);
         return result == null ? null : result.left().orElse(null);
-        //?} elif <26.1 {
+        //?} else {
         /*var result = holder.getTickingChunkFuture().getNow(null);
         return result == null ? null : result.orElse(null);
-        *///?} else {
-        /*return null;
         *///?}
     }
 
@@ -134,10 +157,8 @@ public final class BlastGenerationHooks {
     public static int featureLevel() {
         //? if forge {
         return ChunkLevel.byStatus(net.minecraft.world.level.chunk.ChunkStatus.FEATURES);
-        //?} elif <26.1 {
+        //?} else {
         /*return ChunkLevel.byStatus(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES);
-        *///?} else {
-        /*throw new UnsupportedOperationException("W1 probe requires Minecraft 1.20.1 or 1.21.1");
         *///?}
     }
 
@@ -147,26 +168,21 @@ public final class BlastGenerationHooks {
         return holder.getOrScheduleFuture(net.minecraft.world.level.chunk.ChunkStatus.FEATURES, map)
                 .thenApply(result -> result.left().orElseThrow(() ->
                         new IllegalStateException("FEATURES: " + result.right().orElse(null))));
-        //?} elif <26.1 {
+        //?} else {
         /*var future = holder.scheduleChunkGenerationTask(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, map);
-        map.runGenerationTasks();
         return future.thenApply(result -> {
             var chunk = result.orElse(null);
             if (chunk == null) throw new IllegalStateException("FEATURES: " + result.getError());
             return chunk;
         });
-        *///?} else {
-        /*throw new UnsupportedOperationException();
         *///?}
     }
 
     public static boolean atFeatures(ChunkAccess chunk) {
         //? if forge {
         return chunk.getStatus() == net.minecraft.world.level.chunk.ChunkStatus.FEATURES;
-        //?} elif <26.1 {
+        //?} else {
         /*return chunk.getPersistedStatus() == net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES;
-        *///?} else {
-        /*return false;
         *///?}
     }
 }

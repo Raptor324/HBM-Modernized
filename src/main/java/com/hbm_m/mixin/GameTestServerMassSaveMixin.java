@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(net.minecraft.gametest.framework.GameTestServer.class)
 public abstract class GameTestServerMassSaveMixin {
 
-    //? if neoforge {
+    //? if neoforge && <26.1 {
     /*// Neo's GameTestServer ignores server.properties and normally picks a random flat-world site.
     @org.spongepowered.asm.mixin.injection.Redirect(method = "lambda$create$1", remap = false,
             at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT:Lnet/minecraft/resources/ResourceKey;"))
@@ -37,7 +37,18 @@ public abstract class GameTestServerMassSaveMixin {
                 : net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL;
     }
 
-    @org.spongepowered.asm.mixin.injection.Redirect(method = "lambda$create$1", remap = false,
+    *///?} elif neoforge {
+    /*@org.spongepowered.asm.mixin.injection.Redirect(method = "lambda$create$1", remap = false,
+            at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT_ALL_DIMENSIONS:Lnet/minecraft/resources/ResourceKey;"))
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.presets.WorldPreset> hbm$profilePreset() {
+        return Long.getLong("hbm.nukeProfileSeed") == null
+                ? net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT_ALL_DIMENSIONS
+                : net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL;
+    }
+    *///?}
+
+    //? if neoforge {
+    /*@org.spongepowered.asm.mixin.injection.Redirect(method = "lambda$create$1", remap = false,
             at = @At(value = "FIELD", target = "Lnet/minecraft/gametest/framework/GameTestServer;WORLD_OPTIONS:Lnet/minecraft/world/level/levelgen/WorldOptions;"))
     private static net.minecraft.world.level.levelgen.WorldOptions hbm$profileOptions() {
         Long seed = Long.getLong("hbm.nukeProfileSeed");

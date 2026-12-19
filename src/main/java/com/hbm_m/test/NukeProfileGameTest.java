@@ -69,6 +69,9 @@ public class NukeProfileGameTest {
 
     private static volatile Monitor active;
     private static W1ChunkProbe probe;
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> VERIFY =
+            net.minecraft.server.level.TicketType.create("hbm_m_w1_verify",
+                    java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
 
     private static final class Monitor {
         final GameTestHelper helper;
@@ -80,6 +83,39 @@ public class NukeProfileGameTest {
         final long startMs = System.currentTimeMillis();
         int peakChunks;
         long settleStartMs;
+        long verificationStart;
+        boolean verified;
+        net.minecraft.world.level.ChunkPos held;
+
+        void releaseVerification() {
+            if (held == null) return;
+            level.getChunkSource().removeRegionTicket(VERIFY, held, 1, held);
+            held = null;
+        }
+
+        boolean verifyFar(long now, int chunks) {
+            var marker = nuke.carvedDiskMarker();
+            if (marker == null) throw new IllegalStateException("No far W1 surface marker");
+            if (now - verificationStart > 90000) throw new IllegalStateException("W1 reload/settle timed out");
+            var pos = new net.minecraft.world.level.ChunkPos(marker);
+            if (held == null) {
+                if (!com.hbm_m.platform.BlastGenerationHooks.unloaded(level, pos)) return false;
+                if (verified) return chunks <= baselineChunks + SETTLE_TOLERANCE;
+                held = pos;
+                level.getChunkSource().addRegionTicket(VERIFY, pos, 1, pos);
+                return false;
+            }
+            var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(pos.toLong());
+            var chunk = com.hbm_m.platform.BlastGenerationHooks.ticking(holder);
+            if (chunk == null) return false;
+            int sky = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, marker);
+            if (!chunk.getBlockState(marker).isAir() || sky != 15)
+                throw new IllegalStateException("W1 reload " + marker + " state=" + chunk.getBlockState(marker) + " sky=" + sky);
+            MainRegistry.LOGGER.info("[MK5-W1] far BLOCK_TICKING marker={} air=true sky={}", marker, sky);
+            verified = true;
+            releaseVerification();
+            return false;
+        }
         boolean settled;
         boolean dumpedTickets;
         boolean sampledStuckLoads;
@@ -281,6 +317,19 @@ public class NukeProfileGameTest {
             m.lastLogMs = now;
         }
 
+        if (m.verificationStart != 0) {
+            try {
+                if (!m.verifyFar(now, chunks)) return;
+                m.finalChunks = chunks;
+                active = null;
+                finish(m);
+            } catch (RuntimeException error) {
+                active = null;
+                m.releaseVerification();
+                failLater(m.helper, "W1 verification failed: " + error);
+            }
+            return;
+        }
         boolean settled = false;
         boolean settleBudgetOut = false;
         if (!nukeAlive && fallout == 0) {
@@ -341,6 +390,13 @@ public class NukeProfileGameTest {
         }
         if (now < m.graceUntil) return;
 
+        if (cycleDone && settled && com.hbm_m.platform.BlastGenerationHooks.enabled()
+                && Integer.getInteger("hbm.nukeProfileStrength", 2000) >= 2000
+                && ModClothConfig.get().explosionAlgorithm != 0) {
+            m.verificationStart = now;
+            MainRegistry.LOGGER.info("[MK5-W1] initial settle elapsedMs={} chunks={}", now - m.startMs, chunks);
+            return;
+        }
         active = null;
         if (cycleDone) {
             finish(m);
@@ -363,6 +419,7 @@ public class NukeProfileGameTest {
 
     /** Сброс (сервер остановился). */
     public static void reset() {
+        if (active != null) active.releaseVerification();
         active = null;
         W1ChunkProbe current = probe;
         probe = null;
@@ -378,6 +435,15 @@ public class NukeProfileGameTest {
             return;
         }
         BlockPos anchor = helper.absolutePos(new BlockPos(7, 0, 7));
+        if (Boolean.getBoolean("hbm.mk5Smoke")) {
+            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, anchor.getX(), anchor.getZ());
+            MainRegistry.LOGGER.info("[MK5-SMOKE] seed={} anchor={} surface={} heapMiB={} W1={}",
+                    level.getSeed(), anchor, surface, Runtime.getRuntime().maxMemory() >> 20,
+                    com.hbm_m.platform.BlastGenerationHooks.enabled());
+            if (surface <= com.hbm_m.platform.LevelHooks.minY(level) + 10) helper.fail("Expected normal terrain");
+            else helper.succeed();
+            return;
+        }
         if (Boolean.getBoolean("hbm.w1Probe")) {
             if (probe != null) throw new IllegalStateException("W1 probe already active");
             probe = new W1ChunkProbe(helper, anchor);
@@ -447,8 +513,13 @@ public class NukeProfileGameTest {
     private static void sampleTickQueues(Monitor m) {
         int ticking = 0;
         long blocks = 0, fluids = 0;
+        //? if <26.1 {
         var map = (com.hbm_m.mixin.ChunkMapAccessor) m.level.getChunkSource().chunkMap;
         for (var holder : map.invokeGetChunks()) {
+        //?} else {
+        /*// 26.x: ChunkMap#getChunks gibt es nicht mehr; visibleChunkMap ist public (ChunkMapAccessor entfaellt).
+        for (var holder : m.level.getChunkSource().chunkMap.getChunks()) {
+        *///?}
             var chunk = holder.getTickingChunk();
             if (chunk == null) continue;
             ticking++;

@@ -72,6 +72,8 @@ legacyForge {
 			systemProperty("forge.enableGameTest", "true")
 			val craterProfile = project.findProperty("gameTestNamespace") == "mk5_profile"
 			if (craterProfile) {
+				providers.systemProperty("hbm.mk5W1").orNull?.let { systemProperty("hbm.mk5W1", it) }
+				if (project.hasProperty("mk5Smoke")) systemProperty("hbm.mk5Smoke", "true")
 				if (project.hasProperty("w1Probe")) systemProperty("hbm.w1Probe", "true")
 				systemProperty("hbm.nukeProfileSeed", project.findProperty("nukeSeed")?.toString() ?: "427132820924048231")
 				project.findProperty("nukeDumpMiB")?.let {

@@ -55,6 +55,10 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
     private float falloutFactor = 2.5F;
 
     private IExplosionRay explosion;
+
+    public net.minecraft.core.BlockPos carvedDiskMarker() {
+        return explosion instanceof ExplosionNukeRayParallelized engine ? engine.diskMarker() : null;
+    }
     private boolean initialized = false;
 
     /** Снапшот {@link NukeMk5ChunkEater} из NBT, ожидает восстановления в первом тике. */

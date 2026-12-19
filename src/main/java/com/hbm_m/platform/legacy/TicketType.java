@@ -23,6 +23,9 @@ public final class TicketType<T> {
 
 	private static final DeferredRegister<net.minecraft.server.level.TicketType> TYPES =
 			DeferredRegister.create(RefStrings.MODID, Registries.TICKET_TYPE);
+	private static final RegistrySupplier<net.minecraft.server.level.TicketType> FEATURES = TYPES.register("blast_features",
+			() -> new net.minecraft.server.level.TicketType(net.minecraft.server.level.TicketType.NO_TIMEOUT,
+					net.minecraft.server.level.TicketType.FLAG_LOADING));
 	private static final RegistrySupplier<net.minecraft.server.level.TicketType> LEGACY = TYPES.register("legacy",
 			() -> new net.minecraft.server.level.TicketType(net.minecraft.server.level.TicketType.NO_TIMEOUT, FLAGS));
 	private static final RegistrySupplier<net.minecraft.server.level.TicketType> LEGACY_TEMPORARY = TYPES.register("legacy_temporary",
@@ -50,6 +53,7 @@ public final class TicketType<T> {
 	}
 
 	public net.minecraft.server.level.TicketType vanilla() {
+		if ("hbm_m_blast_features".equals(name)) return FEATURES.get();
 		return (temporary ? LEGACY_TEMPORARY : LEGACY).get();
 	}
 

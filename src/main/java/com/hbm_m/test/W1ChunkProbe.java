@@ -156,6 +156,7 @@ final class W1ChunkProbe {
                     throw new IllegalStateException("W1 requires fresh FEATURES terrain at " + pos + " level=" + holder.getTicketLevel() + ", got " + chunk);
             }
         }
+        BlastGenerationHooks.flushGeneration(level);
         return ready;
     }
 
