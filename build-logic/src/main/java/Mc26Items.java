@@ -36,7 +36,9 @@ final class Mc26Items {
             if (!Files.exists(file)) file = fallback.resolve(name);
             JsonObject definition;
             if (Files.exists(file)) {
-                definition = convert("hbm_m:item/" + id, read(file));
+                String iconName = "item/" + id + "_icon.json";
+                boolean icon = Files.exists(models.resolve(iconName)) || Files.exists(fallback.resolve(iconName));
+                definition = convert("hbm_m:item/" + id, read(file), icon);
             } else {
                 String block = "block/" + id + ".json";
                 if (!ids.get(id) || !(Files.exists(models.resolve(block)) || Files.exists(fallback.resolve(block)))) {
@@ -75,12 +77,30 @@ final class Mc26Items {
         return obj;
     }
 
-    private static JsonObject convert(String model, JsonObject source) {
+    private static JsonObject convert(String model, JsonObject source, boolean hasIcon) {
         String parent = source.has("parent") ? source.get("parent").getAsString() : "";
         if (parent.equals("minecraft:builtin/entity") || parent.equals("builtin/entity")) {
             var special = typed("minecraft:special");
             special.addProperty("base", model);
             special.add("model", typed("hbm_m:legacy_bewlr"));
+            if (hasIcon) {
+                // A sibling <id>_icon model is a flat icon for GUI/fixed (a BEWLR there can recurse into itself).
+                var icon = typed("minecraft:model");
+                icon.addProperty("model", model + "_icon");
+                var when = new JsonArray();
+                when.add("gui");
+                when.add("fixed");
+                var entry = new JsonObject();
+                entry.add("when", when);
+                entry.add("model", icon);
+                var cases = new JsonArray();
+                cases.add(entry);
+                var select = typed("minecraft:select");
+                select.addProperty("property", "minecraft:display_context");
+                select.add("cases", cases);
+                select.add("fallback", special);
+                return select;
+            }
             return special;
         }
         var base = plain(model);

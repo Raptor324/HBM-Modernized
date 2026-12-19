@@ -167,6 +167,8 @@ stonecutter parameters {
 	}
 	// Atlanten hängen in 26.x am AtlasManager; FaceInfo.Constants -> Extent-Enum, VertexInfo ist ein Record.
 	replacements.regex(is26, "!mc26_atlas_faceinfo") {
+		// getAtlasOrThrow will die Atlas-Id (minecraft:blocks), nicht den Texturpfad textures/atlas/blocks.png.
+		replace("""(?<=\.getAtlas\(|\.getAtlasOrThrow\()(?:net\.minecraft\.client\.renderer\.texture\.)?TextureAtlas\.LOCATION_BLOCKS(?=\))""", """net.minecraft.data.AtlasIds.BLOCKS""", """(?!)""", """$0""")
 		replace("""\bgetModelManager\(\)(\s*)\.getAtlas\(""", """getAtlasManager()$1.getAtlasOrThrow(""", """\bgetAtlasManager\(\)(\s*)\.getAtlasOrThrow\(""", """getModelManager()$1.getAtlas(""")
 		replace("""\bFaceInfo\.Constants\.(MIN|MAX)_([XYZ])\b""", """FaceInfo.Extent.$1_$2.ordinal()""", """\bFaceInfo\.Extent\.(MIN|MAX)_([XYZ])\.ordinal\(\)""", """FaceInfo.Constants.$1_$2""")
 		replace("""\bvi\.([xyz])Face\b(?!\()""", """vi.$1Face().ordinal()""", """\bvi\.([xyz])Face\(\)\.ordinal\(\)""", """vi.$1Face""")

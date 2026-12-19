@@ -20,7 +20,6 @@ import com.hbm_m.entity.missile.MissileStealthEntity;
 import com.hbm_m.entity.missile.MissileTier0;
 import com.hbm_m.entity.missile.MissileTier1;
 import com.hbm_m.entity.missile.MissileTier2;
-import com.hbm_m.entity.missile.Missile9M723Entity;
 import com.hbm_m.entity.missile.MissileTier3;
 import com.hbm_m.entity.missile.MissileTier4;
 import com.hbm_m.entity.projectile.ZirnoxDebrisEntity;
@@ -325,30 +324,6 @@ public class ModEntities {
     public static final RegistrySupplier<EntityType<MissileTier3.MissileDrill>> MISSILE_DRILL =
             ENTITY_TYPES.register("missile_drill",
                     () -> missileBuilder(MissileTier3.MissileDrill::new).build("missile_drill"));
-
-    // Iskander-M 9M723 - quasiballistisch, gedrueckte Bahn, Mach-6-Reiseprofil
-    public static final RegistrySupplier<EntityType<Missile9M723Entity.HighExplosive>> MISSILE_9M723 =
-            ENTITY_TYPES.register("missile_9m723",
-                    () -> missileBuilder(Missile9M723Entity.HighExplosive::new).build("missile_9m723"));
-
-    public static final RegistrySupplier<EntityType<Missile9M723Entity.Buster>> MISSILE_9M723_BUSTER =
-            ENTITY_TYPES.register("missile_9m723_buster",
-                    () -> missileBuilder(Missile9M723Entity.Buster::new).build("missile_9m723_buster"));
-
-    /** RT-2PM2 Topol-M - ICBM mit einem Gefechtskopf. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.missile.MissileTopolEntity>> MISSILE_TOPOL =
-            ENTITY_TYPES.register("missile_topol",
-                    () -> missileBuilder(com.hbm_m.entity.missile.MissileTopolEntity::new).build("missile_topol"));
-
-    /** 57E6 - Flugkoerper des Pantsir-S1. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.missile.MissilePantsirEntity>> MISSILE_PANTSIR =
-            ENTITY_TYPES.register("missile_57e6",
-                    () -> missileBuilder(com.hbm_m.entity.missile.MissilePantsirEntity::new).build("missile_57e6"));
-
-    /** AIM-120 von NASAMS-3, Radar-Kommandofahrzeug und Su-47. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.missile.MissileAmraamEntity>> MISSILE_AMRAAM =
-            ENTITY_TYPES.register("missile_amraam",
-                    () -> missileBuilder(com.hbm_m.entity.missile.MissileAmraamEntity::new).build("missile_amraam"));
 
     public static final RegistrySupplier<EntityType<MissileShuttleEntity>> MISSILE_SHUTTLE =
             ENTITY_TYPES.register("missile_shuttle",
@@ -947,90 +922,6 @@ public class ModEntities {
                     .build("nolo"));
 
     /** 1:1 port of {@code EntityBomber}: the plane a bomb caller brings in. */
-    /** Pantsir-S1, fahrbar, siehe EntityPantsir. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityPantsir>> PANTSIR =
-            ENTITY_TYPES.register("pantsir_s1",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityPantsir>of(
-                                    com.hbm_m.entity.logic.EntityPantsir::new, MobCategory.MISC)
-                            .sized(3.2F, 3.0F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("pantsir_s1"));
-
-    // Fahrzeuge, alle auf VehicleEntity
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityAh64>> AH64 =
-            ENTITY_TYPES.register("ah64",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityAh64>of(
-                                    com.hbm_m.entity.logic.EntityAh64::new, MobCategory.MISC)
-                            .sized(3.2F, 4.4F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("ah64"));
-
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntitySu47>> SU47 =
-            ENTITY_TYPES.register("su47",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntitySu47>of(
-                                    com.hbm_m.entity.logic.EntitySu47::new, MobCategory.MISC)
-                            .sized(3.6F, 3.8F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("su47"));
-
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityNasamsRadar>> NASAMS3_RADAR =
-            ENTITY_TYPES.register("nasams3_radar",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityNasamsRadar>of(
-                                    com.hbm_m.entity.logic.EntityNasamsRadar::new, MobCategory.MISC)
-                            .sized(2.4F, 2.3F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("nasams3_radar"));
-
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityNasamsLauncher>> NASAMS3_LAUNCHER =
-            ENTITY_TYPES.register("nasams3_launcher",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityNasamsLauncher>of(
-                                    com.hbm_m.entity.logic.EntityNasamsLauncher::new, MobCategory.MISC)
-                            .sized(2.8F, 3.4F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("nasams3_launcher"));
-
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityDesertDefender>> DESERT_DEFENDER =
-            ENTITY_TYPES.register("desert_defender",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityDesertDefender>of(
-                                    com.hbm_m.entity.logic.EntityDesertDefender::new, MobCategory.MISC)
-                            .sized(3.4F, 3.4F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("desert_defender"));
-
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityRadarCommand>> MOBILE_RADAR_COMMAND_VEHICLE =
-            ENTITY_TYPES.register("mobile_radar_command_vehicle",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityRadarCommand>of(
-                                    com.hbm_m.entity.logic.EntityRadarCommand::new, MobCategory.MISC)
-                            .sized(3.2F, 3.1F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("mobile_radar_command_vehicle"));
-
-    /** Topol-M auf der Strasse, siehe EntityTopol. Gestartet wird aus dem Block topol_launch_pad. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityTopol>> TOPOL_M =
-            ENTITY_TYPES.register("topol_m",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityTopol>of(
-                                    com.hbm_m.entity.logic.EntityTopol::new, MobCategory.MISC)
-                            .sized(4.4F, 5.4F)
-                            .clientTrackingRange(128)
-                            .updateInterval(1)
-                            .build("topol_m"));
-
-    /** Ka-52 Kampfhubschrauber, siehe EntityKa52. */
-    public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityKa52>> KA52 =
-            ENTITY_TYPES.register("ka52",
-                    () -> EntityType.Builder.<com.hbm_m.entity.logic.EntityKa52>of(
-                                    com.hbm_m.entity.logic.EntityKa52::new, MobCategory.MISC)
-                            .sized(8.0F, 4.0F)
-                            .clientTrackingRange(256)
-                            .updateInterval(1)
-                            .build("ka52"));
 
     /** Original EntityC130 (entity_c130): 8x4, Tracking 1000. */
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EntityC130>> C130 =

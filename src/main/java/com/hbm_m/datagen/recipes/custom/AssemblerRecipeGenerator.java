@@ -22,7 +22,7 @@ import net.minecraftforge.common.Tags;
  * Port-Notbehelfe fuer die Montagemaschine. Die Originalrezepte stehen 1:1 in {@link AssemblyMachineRecipeGenerator};
  * hier bleiben nur Rezepte fuer Dinge, die das Original NICHT in der Montagemaschine baut (Amboss-Konstruktion,
  * Werkbank, Lichtbogenschweisser), deren Original-Rezeptweg im Port aber noch fehlt - sonst waeren sie im
- * Survival nicht herstellbar - sowie Port-eigene Inhalte (9M723, Topol, mobile Startrampe). Sobald der
+ * Survival nicht herstellbar. Sobald der
  * Original-Weg portiert ist, gehoert das jeweilige Rezept hier entfernt.
  */
 public final class AssemblerRecipeGenerator {
@@ -456,123 +456,6 @@ public final class AssemblerRecipeGenerator {
                 .addIngredient(ModItems.BALL_TNT.get(), 2)
                 .save(writer, "missile_doomsday_rusted");
 
-
-        // ─── Port-eigene Inhalte aus FFA: Iskander-9M723, Topol-M, mobile Startrampe ───
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MISSILE_9M723.get(), 1), 160, 250)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 8)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 6)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 2)
-                .addIngredient(ModItems.BALL_TNT.get(), 4)
-                .save(writer, "missile_9m723");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MISSILE_9M723_BUSTER.get(), 1), 160, 250)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 8)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 6)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 2)
-                .addIngredient(ModItems.DRILL_TITANIUM.get(), 1)
-                .save(writer, "missile_9m723_buster");
-
-        // Mobile Startrampe: Fahrgestell aus Stahl und Titan, dazu die Elektronik der Rampe.
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MOBILE_LAUNCH_PAD.get(), 1), 400, 400)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 24)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 16)
-                .addIngredient(ModItems.MOTOR.get(), 8)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 6)
-                .save(writer, "mobile_launch_pad");
-
-        // Topol-M-Werfer: das groesste Fahrzeug der Mod, entsprechend teuer.
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.TOPOL_LAUNCH_PAD.get(), 1), 600, 600)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 48)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 32)
-                .addIngredient(ModItems.MOTOR.get(), 16)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 12)
-                .save(writer, "topol_launch_pad");
-
-        // Pantsir-S1: kleiner als der Topol, dafuer mehr Elektronik.
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.PANTSIR_S1.get(), 1), 500, 500)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 32)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 24)
-                .addIngredient(ModItems.MOTOR.get(), 12)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 16)
-                .save(writer, "pantsir_s1");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.KA52.get(), 1), 600, 600)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 32)
-                .addIngredient(ModItems.MOTOR.get(), 8)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 12)
-                .save(writer, "ka52");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.AH64.get(), 1), 600, 600)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 32)
-                .addIngredient(ModItems.MOTOR.get(), 8)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 16)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 16)
-                .save(writer, "ah64");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.SU47.get(), 1), 800, 800)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 48)
-                .addIngredient(ModItems.MOTOR.get(), 12)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 24)
-                .save(writer, "su47");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.NASAMS3_RADAR.get(), 1), 300, 400)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 16)
-                .addIngredient(ModItems.MOTOR.get(), 4)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 16)
-                .save(writer, "nasams3_radar");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.NASAMS3_LAUNCHER.get(), 1), 500, 500)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 32)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 16)
-                .addIngredient(ModItems.MOTOR.get(), 8)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 12)
-                .save(writer, "nasams3_launcher");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.DESERT_DEFENDER.get(), 1), 600, 600)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 48)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 24)
-                .addIngredient(ModItems.MOTOR.get(), 12)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 16)
-                .save(writer, "desert_defender");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MOBILE_RADAR_COMMAND_VEHICLE.get(), 1), 600, 700)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 40)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 24)
-                .addIngredient(ModItems.MOTOR.get(), 12)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 32)
-                .save(writer, "mobile_radar_command_vehicle");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MISSILE_AMRAAM.get(), 1), 100, 150)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 4)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 3)
-                .save(writer, "missile_amraam");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MISSILE_57E6.get(), 1), 100, 150)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 6)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 2)
-                .save(writer, "missile_57e6");
-
-        AssemblerRecipeBuilder.assemblerRecipe(
-                        new ItemStack(ModItems.MISSILE_TOPOL.get(), 1), 400, 500)
-                .addIngredient(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 24)
-                .addIngredient(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 16)
-                .addIngredient(ModItems.ANALOG_CIRCUIT.get(), 4)
-                .addIngredient(ModItems.MOTOR.get(), 4)
-                .save(writer, "missile_topol");
 
         registerPile(writer);
     }
