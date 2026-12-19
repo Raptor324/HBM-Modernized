@@ -801,6 +801,10 @@ public class ConfigScreen extends Screen {
             boolean now = !readBool(f);
             pendingEdits.put(f.getKey(), String.valueOf(now));
             btn.setMessage(boolMessage(now));
+            if (searchQuery.isBlank() && switch (f.getKey()) {
+                case "enable528", "enableLBSM", "enableRadFogEffect", "enableMissileNetworkTrack" -> true;
+                default -> false;
+            }) list.rebuild();
         }).bounds(0, 0, BOOL_WIDTH, 20).build();
         return b;
     }
@@ -1070,6 +1074,12 @@ public class ConfigScreen extends Screen {
             String sentinel = "\u0000";
             String prevGroup = sentinel;
             for (ConfigField f : ConfigSchema.byCategory(currentSide, currentCategory)) {
+                String key = f.getKey();
+                if (key.startsWith("enable528") && !key.startsWith("enable528Coltan") && !key.equals("enable528") && !readBool(ConfigSchema.get("enable528"))) continue;
+                if (key.startsWith("enableLBSM") && !key.equals("enableLBSM")
+                        && (!readBool(ConfigSchema.get("enableLBSM")) || readBool(ConfigSchema.get("enable528")))) continue;
+                if ((key.equals("fogRad") || key.equals("fogCh")) && !readBool(ConfigSchema.get("enableRadFogEffect"))) continue;
+                if (key.startsWith("missileTrack") && !readBool(ConfigSchema.get("enableMissileNetworkTrack"))) continue;
                 String parent = f.getParentObject();
                 if (parent != null && !parent.equals(prevGroup)) {
                     addEntry(new CollapsibleRow(parent));

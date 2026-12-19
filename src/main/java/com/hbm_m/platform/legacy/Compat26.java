@@ -94,7 +94,7 @@ public final class Compat26 {
 	private static net.minecraft.world.level.block.entity.BlockEntityType<?> blockEntityType(ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
 		var typed = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
 		if (typed != null) return typed.type();
-		net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(tag.getStringOr("id", ""));
+		net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("id"));
 		if (id != null && net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.containsKey(id)) {
 			return net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(id);
 		}
@@ -111,8 +111,8 @@ public final class Compat26 {
 			net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.ListTag list = tag.getListOrEmpty("Items");
 		for (int i = 0; i < list.size(); i++) {
-			net.minecraft.nbt.CompoundTag entry = list.getCompoundOrEmpty(i);
-			int slot = entry.getByteOr("Slot", (byte) 0) & 255;
+			net.minecraft.nbt.CompoundTag entry = list.getCompound(i);
+			int slot = entry.getByte("Slot") & 255;
 			if (slot < items.size()) items.set(slot, com.hbm_m.platform.StackNbt.parse(entry, registries));
 		}
 	}
@@ -156,10 +156,10 @@ public final class Compat26 {
 		for (net.minecraft.core.BlockPos pos : list) buf.writeBlockPos(pos);
 	}
 
-	/** {@code options.hideGui} (F1): in 26.x {@code Minecraft.gui.hud.isHidden()}. */
+	/** {@code options.hideGui} (F1): in 26.x {@code Minecraft.options.hideGui}. */
 	public static boolean hideGui(net.minecraft.client.Options options) {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-		return mc != null && mc.gui != null && mc.gui.hud != null && mc.gui.hud.isHidden();
+		return mc != null && mc.gui != null && mc.gui.hud != null && mc.options.hideGui;
 	}
 
 	/**

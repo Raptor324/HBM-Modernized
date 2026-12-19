@@ -1206,7 +1206,7 @@ public final class MdiBatchCoordinator {
     // threshold on total MDI instances; below MIN_GPU_CULL_INSTANCES both Hi-Z rebuild
     // and GPU cull dispatch are skipped altogether (direct MDI draw is cheaper than
     // a 4K/1440p SPD downsample + compute cull for a handful of instances).
-    /** Minimum instances for GPU cull + Hi-Z; -Dhbm.gpuCull.minInstances=N overrides Hi-Z threshold. */
+    /** Minimum instances for GPU cull + Hi-Z. Config {@code nucleusGpuCullMinInstances} (0 = built-in default); -Dhbm.gpuCull.minInstances=N overrides it. */
     public static int effectiveGpuCullMinInstances() {
         return Math.max(MIN_GPU_CULL_INSTANCES, occlusionMinInstances());
     }
@@ -1216,7 +1216,7 @@ public final class MdiBatchCoordinator {
         if (flag != null) {
             return Math.max(0, flag);
         }
-        return MIN_GPU_CULL_INSTANCES;
+        return Math.max(0, ModClothConfig.get().nucleusGpuCullMinInstances);
     }
     private static boolean occlusionLatch = false;
     private static long lastOcclusionGateLogMs = 0L;

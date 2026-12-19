@@ -1,13 +1,13 @@
 package com.hbm_m.platform.legacy;
 
 import com.hbm_m.lib.RefStrings;
-import com.hbm_m.platform.legacy.energy.IEnergyStorage;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandler;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandlerItem;
-import com.hbm_m.platform.legacy.items.IItemHandler;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+import net.minecraftforge.items.IItemHandler;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.EntityCapability;
 import net.neoforged.neoforge.capabilities.ItemCapability;
@@ -27,8 +27,8 @@ public final class LegacyCaps {
 
     private LegacyCaps() {}
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_" + path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_" + path);
     }
 
     public static final BlockCapability<IItemHandler, Direction> ITEM_HANDLER_BLOCK =

@@ -2,6 +2,7 @@ package com.hbm_m.platform.legacy.client.model;
 
 import java.io.Reader;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -26,14 +27,21 @@ import com.hbm_m.main.MainRegistry;
 import com.mojang.math.Transformation;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.AtlasIds;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,8 +58,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class NMeshPartRegistry {
 
     private static final String BASE = "Base";
-    private static final Map<Identifier, BakedModel> MODELS = new ConcurrentHashMap<>();
-    private static final Map<Block, Identifier> BLOCK_MODEL_IDS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, BakedModel> MODELS = new ConcurrentHashMap<>();
+    private static final Map<Block, ResourceLocation> BLOCK_MODEL_IDS = new ConcurrentHashMap<>();
 
     static {
         // Sprites hängen am Block-Atlas: bei jedem Cache-Invalidate (Ressourcen-Reload) neu bauen.
@@ -68,24 +76,24 @@ public final class NMeshPartRegistry {
 
     /** Ersatz für {@code getBlockRenderer().getBlockModel(state)}. */
     public static BakedModel blockModel(BlockState state) {
-        Identifier id = BLOCK_MODEL_IDS.computeIfAbsent(state.getBlock(), NMeshPartRegistry::findBlockModelId);
+        ResourceLocation id = BLOCK_MODEL_IDS.computeIfAbsent(state.getBlock(), NMeshPartRegistry::findBlockModelId);
         return model(id);
     }
 
     /** Ersatz für {@code ModelManager.getModel(...)}: {@code ns:block/x}, {@code ns:item/x} usw. */
-    public static BakedModel model(Identifier modelId) {
+    public static BakedModel model(ResourceLocation modelId) {
         return MODELS.computeIfAbsent(modelId, NMeshPartRegistry::build);
     }
 
     // ------------------------------------------------------------------ Blockstate → Modell-ID
 
-    private static Identifier findBlockModelId(Block block) {
-        Identifier key = BuiltInRegistries.BLOCK.getKey(block);
-        Identifier fallback = Identifier.fromNamespaceAndPath(key.getNamespace(), "block/" + key.getPath());
-        JsonObject bs = readJson(Identifier.fromNamespaceAndPath(key.getNamespace(), "blockstates/" + key.getPath() + ".json"));
+    private static ResourceLocation findBlockModelId(Block block) {
+        ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
+        ResourceLocation fallback = ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/" + key.getPath());
+        JsonObject bs = readJson(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "blockstates/" + key.getPath() + ".json"));
         if (bs == null) return fallback;
         String model = firstModel(bs);
-        return model != null ? Identifier.parse(model) : fallback;
+        return model != null ? ResourceLocation.parse(model) : fallback;
     }
 
     private static @Nullable String firstModel(JsonElement e) {
@@ -107,13 +115,13 @@ public final class NMeshPartRegistry {
 
     // ------------------------------------------------------------------ Bau
 
-    private record ModelJson(String loader, @Nullable Identifier mesh, Map<String, String> textures, boolean flipV,
+    private record ModelJson(String loader, @Nullable ResourceLocation mesh, Map<String, String> textures, boolean flipV,
                              Transformation root, @Nullable JsonElement parts) {}
 
-    private static BakedModel build(Identifier modelId) {
+    private static BakedModel build(ResourceLocation modelId) {
         try {
             ModelJson json = resolve(modelId);
-            if (json == null || json.mesh() == null) return BakedModel.EMPTY;
+            if (json == null || json.mesh() == null) return buildFlatItem(modelId);
             NMeshData data = NMeshLoader.load(json.mesh());
             if (data == null) {
                 MainRegistry.LOGGER.warn("[26.x] NMeshPartRegistry: kein Mesh {} für {}", json.mesh(), modelId);
@@ -130,7 +138,144 @@ public final class NMeshPartRegistry {
         }
     }
 
-    private static AbstractMultipartBakedModel create(String loader, Identifier id, Map<String, BakedModel> parts) {
+    // ------------------------------------------------------------------ Flache Item-Modelle
+
+    /**
+     * Ersatz für die alten Client-Item-JSONs ({@code parent: item/generated}, {@code layer0..N}), z. B. das
+     * Icon-Modell des B92 ({@code LoaderHooks.getItemModel}). Geometrie wie beim Vanilla-ItemModelGenerator:
+     * pro Layer Front/Back bei {@code z = 15.5 - i} (Blockteile 0..16) plus die vier 0.5 dicken Ränder.
+     */
+    private static BakedModel buildFlatItem(ResourceLocation modelId) {
+        Map<String, String> textures = new HashMap<>();
+        JsonObject display = null;
+        boolean generated = false;
+        ResourceLocation cur = modelId;
+        for (int depth = 0; cur != null && depth < 16; depth++) {
+            JsonObject o = readJson(ResourceLocation.fromNamespaceAndPath(cur.getNamespace(), "models/" + cur.getPath() + ".json"));
+            if (o == null) break;
+            if (o.has("elements") && o.get("elements").isJsonArray() && !o.getAsJsonArray("elements").isEmpty()) {
+                return BakedModel.EMPTY;
+            }
+            if (o.has("textures") && o.get("textures").isJsonObject()) {
+                for (var e : o.getAsJsonObject("textures").entrySet()) textures.putIfAbsent(e.getKey(), e.getValue().getAsString());
+            }
+            if (display == null && o.has("display") && o.get("display").isJsonObject()) display = o.getAsJsonObject("display");
+            if (!o.has("parent")) break;
+            String parent = o.get("parent").getAsString();
+            generated |= parent.endsWith(":item/generated") || parent.endsWith(":builtin/generated");
+            cur = ResourceLocation.tryParse(parent);
+        }
+        if (!generated) return BakedModel.EMPTY;
+
+        List<TextureAtlasSprite> layers = new ArrayList<>();
+        for (int i = 0; ; i++) {
+            TextureAtlasSprite s = itemSprite(textures, "layer" + i);
+            if (s == null) break;
+            layers.add(s);
+        }
+        if (layers.isEmpty()) return BakedModel.EMPTY;
+        return new FlatItemModel(FlatItemModel.bake(layers), display != null ? parseDisplay(display) : ItemTransforms.NO_TRANSFORMS,
+                layers.get(0));
+    }
+
+    /** Item-Texturen liegen seit 1.21.11 im eigenen Atlas ({@code AtlasIds.ITEMS}); Fallback Block-Atlas. */
+    private static @Nullable TextureAtlasSprite itemSprite(Map<String, String> tex, String key) {
+        String v = tex.get(key);
+        for (int guard = 0; v != null && v.startsWith("#") && guard < 8; guard++) v = tex.get(v.substring(1));
+        if (v == null || v.startsWith("#")) return null;
+        ResourceLocation id = ResourceLocation.tryParse(v);
+        if (id == null) return null;
+        try {
+            TextureAtlasSprite s = Minecraft.getInstance().getModelManager().getAtlas(AtlasIds.ITEMS).getSprite(id);
+            if (s != null && !s.contents().name().equals(MissingTextureAtlasSprite.getLocation())) return s;
+        } catch (RuntimeException ignored) {
+        }
+        return atlasSprite(id);
+    }
+
+    /** {@code display} wie {@code ItemTransforms.Deserializer}: Translation ×1/16, geklemmt ±5; Scale geklemmt ±4. */
+    private static ItemTransforms parseDisplay(JsonObject display) {
+        Map<ItemDisplayContext, ItemTransform> t = new EnumMap<>(ItemDisplayContext.class);
+        for (ItemDisplayContext type : ItemDisplayContext.values()) {
+            if (type.isModded()) continue;
+            JsonElement e = display.get(type.getSerializedName());
+            if (e == null || !e.isJsonObject()) continue;
+            JsonObject o = e.getAsJsonObject();
+            t.put(type, new ItemTransform(vec(o.get("rotation"), 0f), scaledClamped(vec(o.get("translation"), 0f), 0.0625f, 5f),
+                    scaledClamped(vec(o.get("scale"), 1f), 1f, 4f), vec(o.get("right_rotation"), 0f)));
+        }
+        ItemTransform none = ItemTransform.NO_TRANSFORM;
+        return new ItemTransforms(
+                t.getOrDefault(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, none),
+                t.getOrDefault(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, none),
+                t.getOrDefault(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, none),
+                t.getOrDefault(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, none),
+                t.getOrDefault(ItemDisplayContext.HEAD, none),
+                t.getOrDefault(ItemDisplayContext.GUI, none),
+                t.getOrDefault(ItemDisplayContext.GROUND, none),
+                t.getOrDefault(ItemDisplayContext.FIXED, none),
+                t.getOrDefault(ItemDisplayContext.ON_SHELF, none));
+    }
+
+    private static Vector3f scaledClamped(Vector3f v, float factor, float limit) {
+        return new Vector3f(Mth.clamp(v.x * factor, -limit, limit), Mth.clamp(v.y * factor, -limit, limit),
+                Mth.clamp(v.z * factor, -limit, limit));
+    }
+
+    /** Flaches {@code item/generated}-Modell: Front/Back-Quads pro Layer und die {@code display}-Transformationen. */
+    private record FlatItemModel(List<BakedQuad> quads, ItemTransforms transforms, TextureAtlasSprite particle) implements BakedModel {
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return side == null ? quads : List.of();
+        }
+
+        @Override
+        public boolean isGui3d() { return false; }
+
+        @Override
+        public ItemTransforms getTransforms() { return transforms; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return particle; }
+
+        /** Blockraum 0..1; Ecken gegen den Uhrzeigersinn zur Flächennormale (wie Vanille-Blockflächen). */
+        static List<BakedQuad> bake(List<TextureAtlasSprite> layers) {
+            List<BakedQuad> out = new ArrayList<>();
+            for (int i = 0; i < layers.size(); i++) {
+                TextureAtlasSprite s = layers.get(i);
+                float zc = (15.5f - i) / 16f, z0 = (15f - i) / 16f, z1 = (16f - i) / 16f;
+                float u0 = s.getU0(), v0 = s.getV0(), u1 = s.getU1(), v1 = s.getV1();
+                // {x, y, z, u, v}; V wächst nach unten wie im Sprite.
+                out.add(quad(s, Direction.SOUTH, new float[][] {{0, 0, zc, u0, v1}, {1, 0, zc, u1, v1}, {1, 1, zc, u1, v0}, {0, 1, zc, u0, v0}}));
+                out.add(quad(s, Direction.NORTH, new float[][] {{1, 0, zc, u0, v1}, {0, 0, zc, u1, v1}, {0, 1, zc, u1, v0}, {1, 1, zc, u0, v0}}));
+                out.add(quad(s, Direction.WEST, new float[][] {{0, 0, z0, u0, v1}, {0, 0, z1, u0, v1}, {0, 1, z1, u0, v0}, {0, 1, z0, u0, v0}}));
+                out.add(quad(s, Direction.EAST, new float[][] {{1, 0, z1, u0, v1}, {1, 0, z0, u0, v1}, {1, 1, z0, u0, v0}, {1, 1, z1, u0, v0}}));
+                out.add(quad(s, Direction.UP, new float[][] {{0, 1, z1, u0, v0}, {1, 1, z1, u1, v0}, {1, 1, z0, u1, v0}, {0, 1, z0, u0, v0}}));
+                out.add(quad(s, Direction.DOWN, new float[][] {{0, 0, z0, u0, v1}, {1, 0, z0, u1, v1}, {1, 0, z1, u1, v1}, {0, 0, z1, u0, v1}}));
+            }
+            return List.copyOf(out);
+        }
+
+        private static BakedQuad quad(TextureAtlasSprite s, Direction dir, float[][] c) {
+            int[] data = new int[4 * LegacyQuads.STRIDE];
+            int normal = NMeshData.SubMesh.packNormal(dir.getStepX(), dir.getStepY(), dir.getStepZ());
+            for (int v = 0; v < 4; v++) {
+                int o = v * LegacyQuads.STRIDE;
+                data[o] = Float.floatToRawIntBits(c[v][0]);
+                data[o + 1] = Float.floatToRawIntBits(c[v][1]);
+                data[o + 2] = Float.floatToRawIntBits(c[v][2]);
+                data[o + 3] = 0xFFFFFFFF;
+                data[o + 4] = Float.floatToRawIntBits(c[v][3]);
+                data[o + 5] = Float.floatToRawIntBits(c[v][4]);
+                data[o + 6] = 0;
+                data[o + 7] = normal;
+            }
+            return LegacyQuads.of(data, -1, dir, s, false);
+        }
+    }
+
+    private static AbstractMultipartBakedModel create(String loader, ResourceLocation id, Map<String, BakedModel> parts) {
         ItemTransforms t = ItemTransforms.NO_TRANSFORMS;
         if (loader.endsWith(":door")) return new DoorBakedModel(id, parts, t);
         if (loader.endsWith(":missile_loader")) return new MissileBakedModel(id, parts, t);
@@ -185,7 +330,7 @@ public final class NMeshPartRegistry {
                                                 @Nullable String textureOverride) {
         List<NMeshData.SubMesh> subs = data.getSubMeshesForPart(group);
         List<NMeshPartBakedModel.BoundSubMesh> bound = new ArrayList<>(subs.size());
-        TextureAtlasSprite override = textureOverride != null ? atlasSprite(Identifier.parse(textureOverride)) : null;
+        TextureAtlasSprite override = textureOverride != null ? atlasSprite(ResourceLocation.parse(textureOverride)) : null;
         for (NMeshData.SubMesh sm : subs) {
             TextureAtlasSprite sprite = override != null ? override : partSprite(json.textures(), part, sm.materialName);
             bound.add(new NMeshPartBakedModel.BoundSubMesh(sm, sprite));
@@ -214,13 +359,13 @@ public final class NMeshPartRegistry {
         String v = tex.get(key);
         for (int guard = 0; v != null && v.startsWith("#") && guard < 8; guard++) v = tex.get(v.substring(1));
         if (v == null || v.startsWith("#")) return null;
-        Identifier id = Identifier.tryParse(v);
+        ResourceLocation id = ResourceLocation.tryParse(v);
         return id != null ? atlasSprite(id) : null;
     }
 
-    private static @Nullable TextureAtlasSprite atlasSprite(Identifier id) {
+    private static @Nullable TextureAtlasSprite atlasSprite(ResourceLocation id) {
         try {
-            TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+            TextureAtlas atlas = Minecraft.getInstance().getModelManager().getAtlas(AtlasIds.BLOCKS);
             return atlas.getSprite(id);
         } catch (RuntimeException e) {
             return null;
@@ -229,30 +374,30 @@ public final class NMeshPartRegistry {
 
     // ------------------------------------------------------------------ JSON
 
-    private static @Nullable ModelJson resolve(Identifier modelId) {
+    private static @Nullable ModelJson resolve(ResourceLocation modelId) {
         String loader = "";
-        Identifier mesh = null;
+        ResourceLocation mesh = null;
         Map<String, String> textures = new HashMap<>();
         Boolean flipV = null;
         Transformation root = null;
         JsonElement parts = null;
-        Identifier cur = modelId;
+        ResourceLocation cur = modelId;
         for (int depth = 0; cur != null && depth < 16; depth++) {
-            JsonObject o = readJson(Identifier.fromNamespaceAndPath(cur.getNamespace(), "models/" + cur.getPath() + ".json"));
+            JsonObject o = readJson(ResourceLocation.fromNamespaceAndPath(cur.getNamespace(), "models/" + cur.getPath() + ".json"));
             if (o == null) break;
             if (loader.isEmpty() && o.has("loader")) loader = o.get("loader").getAsString();
-            if (mesh == null && o.has("model")) mesh = Identifier.tryParse(o.get("model").getAsString());
+            if (mesh == null && o.has("model")) mesh = ResourceLocation.tryParse(o.get("model").getAsString());
             if (flipV == null && o.has("flip_v")) flipV = o.get("flip_v").getAsBoolean();
             if (root == null && o.has("transform") && o.get("transform").isJsonObject()) root = parseTransform(o.getAsJsonObject("transform"));
             if (parts == null && o.has("parts")) parts = o.get("parts");
             if (o.has("textures") && o.get("textures").isJsonObject()) {
                 for (var e : o.getAsJsonObject("textures").entrySet()) textures.putIfAbsent(e.getKey(), e.getValue().getAsString());
             }
-            cur = o.has("parent") ? Identifier.tryParse(o.get("parent").getAsString()) : null;
+            cur = o.has("parent") ? ResourceLocation.tryParse(o.get("parent").getAsString()) : null;
         }
         if (mesh == null && loader.isEmpty()) return null;
         return new ModelJson(loader, mesh, textures, flipV == null || flipV,
-                root != null ? root : Transformation.IDENTITY, parts);
+                root != null ? root : Transformation.identity(), parts);
     }
 
     private static Transformation parseTransform(JsonObject t) {
@@ -277,7 +422,7 @@ public final class NMeshPartRegistry {
         return new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
     }
 
-    private static @Nullable JsonObject readJson(Identifier location) {
+    private static @Nullable JsonObject readJson(ResourceLocation location) {
         ResourceManager rm = Minecraft.getInstance().getResourceManager();
         Resource res = rm.getResource(location).orElse(null);
         if (res == null) return null;

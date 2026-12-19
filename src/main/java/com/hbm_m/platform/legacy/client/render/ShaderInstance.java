@@ -20,15 +20,15 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.hbm_m.client.render.shader.GlShaderUtil;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.hbm_m.platform.legacy.client.LegacyRenderSystem;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
@@ -69,15 +69,15 @@ public class ShaderInstance implements AutoCloseable {
 	public final Uniform LIGHT1_DIRECTION;
 	public final Uniform FOG_FX;
 
-	public ShaderInstance(ResourceProvider provider, Identifier name, VertexFormat format) throws IOException {
+	public ShaderInstance(ResourceProvider provider, ResourceLocation name, VertexFormat format) throws IOException {
 		this(provider, name, format, List.of());
 	}
 
 	public ShaderInstance(ResourceProvider provider, String name, VertexFormat format) throws IOException {
-		this(provider, Identifier.parse(name), format, List.of());
+		this(provider, ResourceLocation.parse(name), format, List.of());
 	}
 
-	public ShaderInstance(ResourceProvider provider, Identifier name, VertexFormat format, List<String> defines) throws IOException {
+	public ShaderInstance(ResourceProvider provider, ResourceLocation name, VertexFormat format, List<String> defines) throws IOException {
 		this(provider, name, attributeNames(format), defines);
 	}
 
@@ -92,10 +92,10 @@ public class ShaderInstance implements AutoCloseable {
 	}
 
 	/** Attribute in der Reihenfolge der alten {@code VertexFormat}-Definition (Location = Index). */
-	public ShaderInstance(ResourceProvider provider, Identifier name, List<String> attributes, List<String> defines) throws IOException {
+	public ShaderInstance(ResourceProvider provider, ResourceLocation name, List<String> attributes, List<String> defines) throws IOException {
 		this.name = name.toString();
 		JsonObject json;
-		Identifier jsonId = Identifier.fromNamespaceAndPath(name.getNamespace(), "shaders/core/" + name.getPath() + ".json");
+		ResourceLocation jsonId = ResourceLocation.fromNamespaceAndPath(name.getNamespace(), "shaders/core/" + name.getPath() + ".json");
 		try (BufferedReader reader = provider.openAsReader(jsonId)) {
 			json = JsonParser.parseReader(reader).getAsJsonObject();
 		}
@@ -152,8 +152,8 @@ public class ShaderInstance implements AutoCloseable {
 	}
 
 	private static String load(ResourceProvider provider, String stage, String extension, List<String> defines) throws IOException {
-		Identifier id = Identifier.parse(stage);
-		Identifier file = Identifier.fromNamespaceAndPath(id.getNamespace(), "shaders/core/" + id.getPath() + extension);
+		ResourceLocation id = ResourceLocation.parse(stage);
+		ResourceLocation file = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "shaders/core/" + id.getPath() + extension);
 		String source;
 		try (BufferedReader reader = provider.openAsReader(file)) {
 			source = reader.lines().collect(Collectors.joining("\n")) + "\n";
@@ -185,11 +185,11 @@ public class ShaderInstance implements AutoCloseable {
 	}
 
 	private static String readInclude(ResourceProvider provider, String namespace, String include) throws IOException {
-		String path = include.contains(":") ? Identifier.parse(include).getPath() : include;
-		String ns = include.contains(":") ? Identifier.parse(include).getNamespace() : namespace;
-		for (Identifier candidate : List.of(
-				Identifier.fromNamespaceAndPath(ns, "shaders/include/" + path),
-				Identifier.fromNamespaceAndPath("hbm_m", "shaders/include/legacy/" + path))) {
+		String path = include.contains(":") ? ResourceLocation.parse(include).getPath() : include;
+		String ns = include.contains(":") ? ResourceLocation.parse(include).getNamespace() : namespace;
+		for (ResourceLocation candidate : List.of(
+				ResourceLocation.fromNamespaceAndPath(ns, "shaders/include/" + path),
+				ResourceLocation.fromNamespaceAndPath("hbm_m", "shaders/include/legacy/" + path))) {
 			if (provider.getResource(candidate).isPresent()) {
 				try (BufferedReader reader = provider.openAsReader(candidate)) {
 					return reader.lines().collect(Collectors.joining("\n")) + "\n";
@@ -220,7 +220,7 @@ public class ShaderInstance implements AutoCloseable {
 		return uniform != null ? uniform : dummy;
 	}
 
-	/** Wert: GL-Textur-ID ({@code Integer}), {@link Identifier}, {@link AbstractTexture} oder {@link GpuTexture}. */
+	/** Wert: GL-Textur-ID ({@code Integer}), {@link ResourceLocation}, {@link AbstractTexture} oder {@link GpuTexture}. */
 	public void setSampler(String samplerName, Object value) {
 		samplerValues.put(samplerName, value);
 	}
@@ -257,7 +257,7 @@ public class ShaderInstance implements AutoCloseable {
 		if (value instanceof Integer id) {
 			return id;
 		}
-		if (value instanceof Identifier id) {
+		if (value instanceof ResourceLocation id) {
 			value = Minecraft.getInstance().getTextureManager().getTexture(id);
 		}
 		if (value instanceof AbstractTexture texture) {

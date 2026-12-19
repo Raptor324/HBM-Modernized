@@ -45,19 +45,19 @@ public final class BombLifecycleHooks {
         }
     }
     //?} else {
-    /*@net.neoforged.bus.api.SubscribeEvent
+    /*@net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Pre event) {
         CraterResendScheduler.serverTick();
     }
 
-    @net.neoforged.bus.api.SubscribeEvent
+    @net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         CraterResendScheduler.clear();
         BombForkJoinPool.onServerStopped();
         BlastChunkUtil.onServerStopped();
     }
 
-    @net.neoforged.bus.api.SubscribeEvent
+    @net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel server) {
             BombForkJoinPool.onLevelUnload(server);

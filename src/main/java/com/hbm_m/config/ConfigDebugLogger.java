@@ -21,6 +21,9 @@ import java.util.Objects;
  * Значения в логе ничего не раскрывают тем, у кого нет прав: они и так лежат
  * в клиентском синглтоне конфига.
  *
+ * <p>Весь вывод включён только при включённом мастер-переключателе отладки
+ * ({@code enableDebugLogging}); в обычной игре класс ничего не пишет.
+ *
  * <p>Точки вызова:
  * <ul>
  *   <li>{@code SERVER_STARTED} — дамп серверной стороны (dedicated: старт, SP: вход в мир);</li>
@@ -39,6 +42,11 @@ public final class ConfigDebugLogger {
     /** Последний серверный снапшот, полученный клиентом (для диффа повторных синхов). Только клиентский поток. */
     private static Map<String, String> lastSyncedServer;
 
+    /** Включён ли вывод: мастер-переключатель enableDebugLogging из конфига. */
+    private static boolean enabled() {
+        return ModClothConfig.get().enableDebugLogging;
+    }
+
     // ================================================================
     // Дампы (вход в мир)
     // ================================================================
@@ -50,6 +58,7 @@ public final class ConfigDebugLogger {
 
     /** Форматированная таблица: категории в порядке схемы, ключи выровнены в колонку. */
     private static void dumpValues(ConfigSide side, Map<String, String> values) {
+        if (!enabled()) return;
         List<ConfigField> fields = ConfigSchema.bySide(side);
         if (fields.isEmpty()) return;
 
@@ -84,6 +93,7 @@ public final class ConfigDebugLogger {
      * Одна INFO-строка на изменившийся ключ: {@code Config [server] change: key: 'old' -> 'new'}.
      */
     public static void logChanges(ConfigSide side, Map<String, String> before) {
+        if (!enabled()) return;
         for (Map.Entry<String, String> e : ConfigSchema.snapshot(ModClothConfig.get(), side).entrySet()) {
             String old = before.get(e.getKey());
             if (!Objects.equals(old, e.getValue())) {
@@ -97,6 +107,10 @@ public final class ConfigDebugLogger {
      * Первый за сессию — полный дамп, повторные — только изменения.
      */
     public static void onClientSyncReceived(Map<String, String> values) {
+        if (!enabled()) {
+            lastSyncedServer = values;
+            return;
+        }
         Map<String, String> last = lastSyncedServer;
         if (last == null) {
             dumpValues(ConfigSide.SERVER, values);

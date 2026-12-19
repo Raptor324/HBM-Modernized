@@ -9,27 +9,8 @@ public final class WorldConfig {
 
     private WorldConfig() { }
 
-    // 2.Bxx Bedrock-Erz-Gewichte. Im Original liest nur BedrockOre (Nether: Glowstone/Phosphor/Quarz) sie,
-    // die Overworld-Gewichte stammen aus dem alten Bedrock-Erz-System und sind dort tot.
-    public static int bedrockIronSpawn = 100;
-    public static int bedrockCopperSpawn = 200;
-    public static int bedrockBoraxSpawn = 50;
-    public static int bedrockChlorocalciteSpawn = 35;
-    public static int bedrockAsbestosSpawn = 50;
-    public static int bedrockNiobiumSpawn = 50;
-    public static int bedrockNeodymiumSpawn = 50;
-    public static int bedrockTitaniumSpawn = 100;
-    public static int bedrockTungstenSpawn = 100;
-    public static int bedrockGoldSpawn = 50;
-    public static int bedrockUraniumSpawn = 35;
-    public static int bedrockThoriumSpawn = 50;
-    public static int bedrockCoalSpawn = 200;
-    public static int bedrockNiterSpawn = 50;
-    public static int bedrockFluoriteSpawn = 50;
-    public static int bedrockRedstoneSpawn = 50;
-    public static int bedrockRareEarthSpawn = 50;
-    public static int bedrockBauxiteSpawn = 100;
-    public static int bedrockEmeraldSpawn = 50;
+    // 2.Bxx Bedrock-Erz-Gewichte. Im Original liest nur BedrockOre (Nether: Glowstone/Phosphor/Quarz) sie;
+    // die 19 Overworld-Gewichte waren schon dort tot (altes Bedrock-Erz-System) und wurden aus dem Port entfernt.
     public static int bedrockGlowstoneSpawn = 100;
     public static int bedrockPhosphorusSpawn = 50;
     public static int bedrockQuartzSpawn = 100;
@@ -90,12 +71,10 @@ public final class WorldConfig {
     public static int antennaStructure = 250;
     public static int atomStructure = 500;
     public static int dungeonStructure = 64;
-    public static int satelliteStructure = 500;
     public static int dudStructure = 500;
     public static int spaceshipStructure = 1000;
     public static int barrelStructure = 5000;
     public static int geyserChlorine = 3000;
-    public static int geyserVapor = 250;
     public static int capsuleStructure = 100;
     public static int arcticStructure = 500;
     public static int jungleStructure = 2000;

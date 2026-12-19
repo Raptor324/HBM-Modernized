@@ -61,6 +61,13 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     protected static int gasPerBedrockDepositMax = 50;
     protected static int destructionRange = 75;
 
+    // Schema-группа frackingTower (frackingTower.* в server.json). Значения копируются в
+    // статические поля один раз при загрузке класса, поэтому в схеме поля помечены
+    // REQUIRES_RESTART — правка через GUI до перезахода мира не действует.
+    static {
+        loadConfig(com.hbm_m.config.MachineConfig.getFrackingTowerConfig());
+    }
+
     //=====================================================================================//
     // ТАНКИ ЖИДКОСТЕЙ
     //=====================================================================================//

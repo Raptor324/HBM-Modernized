@@ -42,7 +42,7 @@ public class VATSRenderHandler {
     public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?> event) {
         LivingEntity entity = event.getEntity();
     //?} else {
-    /*public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?, ?> event) {
+    /*public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?> event) {
         // 26.x: das Event trägt nur den Render-State; die Entity hängt LegacyLivingLayer an.
         LivingEntity entity = event.getRenderState().getRenderData(com.hbm_m.platform.legacy.client.entity.LegacyLivingLayer.ENTITY);
         if (entity == null) return;

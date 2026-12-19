@@ -1,49 +1,413 @@
 {
-  "_comment": "Авторский военный тайник — оружие, патроны, броня, гранаты (порт POOL_EXPENSIVE + POOL_VERTIBIRD)",
+  "_comment": "1:1 port of 1.7.10 item pool(s) POOL_EXPENSIVE + POOL_VERTIBIRD; rolls kept from the authored structure table",
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": { "min": 5, "max": 8 },
+      "rolls": {
+        "min": 5,
+        "max": 8
+      },
       "entries": [
-        { "type": "item", "name": "hbm_m:gun_b92", "weight": 5 },
-        { "type": "item", "name": "hbm_m:gun_kit_1", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } } ] },
-        { "type": "item", "name": "hbm_m:gun_kit_2", "weight": 3 },
-        { "type": "item", "name": "hbm_m:ammo_standard_p9_sp", "weight": 8, "functions": [ { "function": "minecraft:set_count", "count": { "min": 6, "max": 24 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_standard_p9_fmj", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 6, "max": 24 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_standard_bmg50_sp", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 3, "max": 12 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_standard_r556_sp", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 6, "max": 24 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_standard_r556_fmj", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 6, "max": 24 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_shell", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 4, "max": 12 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_container", "weight": 3 },
-        { "type": "item", "name": "hbm_m:grenade", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "hbm_m:grenadehe", "weight": 4, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } } ] },
-        { "type": "item", "name": "hbm_m:ball_dynamite", "weight": 4, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
-        { "type": "item", "name": "hbm_m:cordite", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 3, "max": 8 } } ] },
-        { "type": "item", "name": "hbm_m:safety_fuse", "weight": 4, "functions": [ { "function": "minecraft:set_count", "count": { "min": 2, "max": 6 } } ] },
-        { "type": "item", "name": "hbm_m:steel_helmet", "weight": 4 },
-        { "type": "item", "name": "hbm_m:steel_plate", "weight": 4 },
-        { "type": "item", "name": "hbm_m:steel_legs", "weight": 3 },
-        { "type": "item", "name": "hbm_m:steel_boots", "weight": 3 },
-        { "type": "item", "name": "hbm_m:asbestos_helmet", "weight": 3 },
-        { "type": "item", "name": "hbm_m:armor_polish", "weight": 4 },
-        { "type": "item", "name": "hbm_m:definitelyfood", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
-        { "type": "item", "name": "hbm_m:bottle_nuka", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "hbm_m:stealth_boy", "weight": 3 },
-        { "type": "item", "name": "hbm_m:airstrike_agent", "weight": 2 },
-        { "type": "item", "name": "hbm_m:airstrike_heavy", "weight": 1 },
-        { "type": "item", "name": "hbm_m:missile_generic", "weight": 1 },
-        { "type": "item", "name": "hbm_m:missile_incendiary", "weight": 1 },
-        { "type": "item", "name": "hbm_m:missile_micro", "weight": 1 },
-        { "type": "item", "name": "hbm_m:gun_light_revolver", "weight": 3 },
-        { "type": "item", "name": "hbm_m:gun_henry", "weight": 3 },
-        { "type": "item", "name": "hbm_m:gun_maresleg", "weight": 3 },
-        { "type": "item", "name": "hbm_m:gun_greasegun", "weight": 3 },
-        { "type": "item", "name": "hbm_m:gun_carbine", "weight": 2 },
-        { "type": "item", "name": "hbm_m:gun_heavy_revolver", "weight": 2 },
-        { "type": "item", "name": "hbm_m:ammo_standard_m357_sp", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 12, "max": 12 } } ] },
-        { "type": "item", "name": "hbm_m:ammo_standard_g12_bp", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 6, "max": 6 } } ] },
-        { "type": "item", "name": "hbm_m:grenade_universal", "weight": 3, "functions": [ { "function": "minecraft:set_nbt", "tag": "{shell:0,filling:1,fuze:0,extra:2}" } ] },
-        { "type": "item", "name": "hbm_m:grenade_universal", "weight": 2, "functions": [ { "function": "minecraft:set_nbt", "tag": "{shell:1,filling:1,fuze:3}" } ] }
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:chlorine_pinwheel",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:vacuum_tube",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:analog_circuit",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:microchip",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gun_kit_1",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gun_kit_2",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gun_panzerschreck",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ammo_standard_rocket_he",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ammo_standard_g26_flare_supply",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ammo_standard_g26_flare_weapon",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:grenade_universal",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{shell:3,filling:10,fuze:1}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:grenade_universal",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{shell:0,filling:5,fuze:1}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:grenade_extra_triplex",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:stealth_boy",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:battery_pack_battery_lithium",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:syringe_awesome",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:fusion_core",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_nuka",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_quantum",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:barrel_red",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:canister_full",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{type:\"hbm_m:diesel\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:canister_full",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{type:\"hbm_m:biofuel\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gas_mask_m65",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 60,
+                "max": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller_napalm",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller_chlorine",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gas_mask_filter",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:launch_code_piece",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gun_double_barrel",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:blueprint_folder_discover",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:t51_helmet",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:t51_plate",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:t51_legs",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:t51_boots",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:fusion_core",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gun_light_revolver",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gun_kit_1",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ammo_standard_m357_fmj",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 24
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ammo_standard_g40_he",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ammo_standard_g26_flare_weapon",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:rod_u235",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:billet_uranium_fuel",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:uranium_fuel_ingot",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_nuka",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_quantum",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:stealth_boy",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gas_mask_m65",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gas_mask_filter",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:grenade_universal",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{shell:3,filling:10,fuze:1}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller_napalm",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller_chlorine",
+          "weight": 2
+        }
       ]
     }
   ]

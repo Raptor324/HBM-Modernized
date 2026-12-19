@@ -44,7 +44,6 @@ public final class MobConfig {
     public static int scoutSwarmSpawnChance() { return c().rampantMode ? 1 : c().scoutSwarmSpawnChance; }
     public static boolean waypointDebug() { return c().waypointDebug; }
     public static int largeHiveChance() { return c().largeHiveChance; }
-    public static int largeHiveThreshold() { return c().largeHiveThreshold; }
     public static int swarmCooldown() { return Math.max(1, c().swarmCooldown * 20); }
     public static int baseSwarmSize() { return c().baseSwarmSize; }
     public static double swarmScalingMult() { return c().swarmScalingMult; }
@@ -55,7 +54,6 @@ public final class MobConfig {
     public static boolean rampantNaturalScoutSpawn() { return c().rampantMode || c().rampantNaturalScoutSpawn; }
     public static double rampantScoutSpawnThresh() { return c().rampantScoutSpawnThresh; }
     public static int rampantScoutSpawnChance() { return Math.max(1, c().rampantScoutSpawnChance); }
-    public static boolean scoutInitialSpawn() { return c().scoutInitialSpawn; }
     public static boolean rampantExtendedTargetting() { return c().rampantMode || c().rampantExtendedTargetting; }
     public static boolean rampantDig() { return c().rampantMode || c().rampantDig; }
     public static boolean rampantGlyphidGuidance() { return c().rampantMode || c().rampantGlyphidGuidance; }

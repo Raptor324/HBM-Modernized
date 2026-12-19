@@ -1,7 +1,7 @@
 package com.hbm_m.platform.legacy.client.entity;
 
 import com.hbm_m.lib.RefStrings;
-import com.hbm_m.platform.legacy.client.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource;
 import com.hbm_m.platform.legacy.client.RecordingBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -12,11 +12,11 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
@@ -35,7 +35,7 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 
 	/** Die Entity des gerade extrahierten Render-States. */
 	public static final ContextKey<LivingEntity> ENTITY =
-			new ContextKey<>(Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_layer_entity"));
+			new ContextKey<>(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_layer_entity"));
 
 	protected LegacyLivingLayer(RenderLayerParent parent) {
 		super(parent);

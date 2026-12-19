@@ -1,8 +1,0 @@
-{
-  "feature": "hbm_m:no_mans_land_spots",
-  "placement": [
-    {
-      "type": "minecraft:biome"
-    }
-  ]
-}

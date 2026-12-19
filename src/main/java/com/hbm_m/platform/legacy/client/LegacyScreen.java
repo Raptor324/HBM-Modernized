@@ -1,6 +1,6 @@
 package com.hbm_m.platform.legacy.client;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -25,15 +25,15 @@ public abstract class LegacyScreen extends net.minecraft.client.gui.screens.Scre
     // ---------------------------------------------------------------- Rendering
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         render(g, mouseX, mouseY, partialTick);
     }
 
-    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
-    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     }
 
     // ---------------------------------------------------------------- Eingabe

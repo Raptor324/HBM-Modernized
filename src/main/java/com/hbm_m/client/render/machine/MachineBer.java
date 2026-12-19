@@ -95,10 +95,10 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     // 90% with live keys - the writes are missing; need to know WHOSE store never landed).
     private static volatile long STORE_SHADOW = 0, STORE_MAIN = 0;
     private static volatile long DELTA_MISS_SHADOW = 0, DELTA_MISS_MAIN = 0;
-    /** Config debugAnimCacheLog; the JVM flag -Dhbm.debugAnimCache forces ON for dev runs. */
+    /** Config enableDebugLogging (master debug switch); the JVM flag -Dhbm.debugAnimCache forces ON for dev runs. */
     private static final boolean DEBUG_ANIM_CACHE_FLAG = Boolean.getBoolean("hbm.debugAnimCache");
     private static boolean debugAnimCacheOn() {
-        return DEBUG_ANIM_CACHE_FLAG || com.hbm_m.config.ModClothConfig.get().debugAnimCacheLog;
+        return DEBUG_ANIM_CACHE_FLAG || com.hbm_m.config.ModClothConfig.get().enableDebugLogging;
     }
     private static volatile long ANIM_LAST_LOG = 0L;
 

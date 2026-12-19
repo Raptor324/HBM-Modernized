@@ -1,6 +1,6 @@
 package com.hbm_m.platform.legacy.client.item;
 
-import com.hbm_m.platform.legacy.client.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.model.geom.EntityModelSet;

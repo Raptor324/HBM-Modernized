@@ -9,6 +9,7 @@ import org.joml.Vector3f;
 
 import com.hbm_m.api.energy.WireBlock;
 import com.hbm_m.block.network.BoxCableBlock;
+import com.hbm_m.platform.RenderHooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -69,19 +70,16 @@ public class BoxCableBakedModel implements BakedModel {
 
     private boolean ensureSprites() {
         if (spritesReady) return true;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.getModelManager() == null) return false;
-        var atlas = mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-        var missing = atlas.getSprite(MissingTextureAtlasSprite.getLocation());
-        straight = atlas.getSprite(TEX_STRAIGHT);
-        junction = atlas.getSprite(TEX_JUNCTION);
-        curveTL = atlas.getSprite(TEX_CURVE_TL);
-        curveTR = atlas.getSprite(TEX_CURVE_TR);
-        curveBL = atlas.getSprite(TEX_CURVE_BL);
-        curveBR = atlas.getSprite(TEX_CURVE_BR);
-        for (int i = 0; i < 5; i++) ends[i] = atlas.getSprite(TEX_END[i]);
+        if (Minecraft.getInstance() == null) return false;
+        straight = RenderHooks.blockAtlasSprite(TEX_STRAIGHT);
+        junction = RenderHooks.blockAtlasSprite(TEX_JUNCTION);
+        curveTL = RenderHooks.blockAtlasSprite(TEX_CURVE_TL);
+        curveTR = RenderHooks.blockAtlasSprite(TEX_CURVE_TR);
+        curveBL = RenderHooks.blockAtlasSprite(TEX_CURVE_BL);
+        curveBR = RenderHooks.blockAtlasSprite(TEX_CURVE_BR);
+        for (int i = 0; i < 5; i++) ends[i] = RenderHooks.blockAtlasSprite(TEX_END[i]);
         particle = straight;
-        spritesReady = straight != null && junction != null && straight != missing;
+        spritesReady = straight != null && junction != null;
         return spritesReady;
     }
 

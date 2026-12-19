@@ -35,7 +35,7 @@ public abstract class ItemPropertiesAutoIdMixin {
 		if (key == null || !RegistrationContext.shouldAssign(this, this.id, key)) return;
 		this.id = key;
 		RegistrationContext.markAutoAssigned(this);
-		if (BuiltInRegistries.BLOCK.containsKey(key.identifier())) {
+		if (BuiltInRegistries.BLOCK.containsKey(key.location())) {
 			useBlockDescriptionPrefix();
 		}
 	}

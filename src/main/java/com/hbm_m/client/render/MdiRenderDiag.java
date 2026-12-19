@@ -29,12 +29,12 @@ public final class MdiRenderDiag {
 
     public static boolean isDebugEnabled() {
         ModClothConfig c = cfg();
-        return c != null && c.mdiDebugLogDispatch;
+        return c != null && c.isMdiDebugLog();
     }
 
     public static boolean isVerboseEnabled() {
         ModClothConfig c = cfg();
-        return c != null && c.mdiVerboseSubdraws;
+        return c != null && c.isMdiVerboseSubdraws();
     }
 
     public static void logBannerOnce() {
@@ -45,6 +45,6 @@ public final class MdiRenderDiag {
             return;
         }
         MainRegistry.LOGGER.info(
-                "[HBM-M MDI] Diagnostics (Cloth -> rendering): mdiDebugLogDispatch, mdiVerboseSubdraws.");
+                "[HBM-M MDI] Diagnostics enabled (config -> debug: mdiDebugLogLevel = " + cfg().mdiDebugLogLevel + ").");
     }
 }

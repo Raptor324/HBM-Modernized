@@ -69,7 +69,7 @@ public final class BarrelTankGameTest {
         return id;
     }
 
-    /** Identifier setzt den Typ, volle Behaelter fuellen, leere Behaelter entleeren. */
+    /** Fluid-Identifier setzt den Typ, volle Behaelter fuellen, leere Behaelter entleeren. */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 200)
     public static void barrelLoadsAndUnloadsItems(GameTestHelper helper) {
         MachineFluidTankBlockEntity be = place(helper, ModBlocks.BARREL_STEEL.get(), new BlockPos(1, 1, 1));
@@ -299,7 +299,7 @@ public final class BarrelTankGameTest {
             for (ItemStack s : full) check(load.mayPlace(s), menu.getClass().getSimpleName() + ": Lade-Slot verweigert " + s);
             for (ItemStack s : empty) check(unload.mayPlace(s), menu.getClass().getSimpleName() + ": Entlade-Slot verweigert " + s);
             check(!load.mayPlace(new ItemStack(net.minecraft.world.item.Items.DIRT)), "Erde im Lade-Slot");
-            // Shift-Klick (Hotbar 0 = Menueslot 33): Identifier in Slot 0, voller Behaelter in den Ladeslot
+            // Shift-Klick (Hotbar 0 = Menueslot 33): Fluid-Identifier in Slot 0, voller Behaelter in den Ladeslot
             var inv = player.getInventory();
             var idSlot = menu.slots.get(MachineFluidTankBlockEntity.SLOT_ID_IN);
             inv.clearContent();

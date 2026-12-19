@@ -56,6 +56,10 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
 
     private IExplosionRay explosion;
 
+    public ExplosionNukeRayParallelized profileEngine() {
+        return explosion instanceof ExplosionNukeRayParallelized engine ? engine : null;
+    }
+
     public net.minecraft.core.BlockPos carvedDiskMarker() {
         return explosion instanceof ExplosionNukeRayParallelized engine ? engine.diskMarker() : null;
     }

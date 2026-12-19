@@ -593,7 +593,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         return super.hurt(source, amount);
         //?} else {
         /*// [26.x] Schaden nur noch serverseitig (hurtServer mit ServerLevel).
-        return this.level() instanceof net.minecraft.server.level.ServerLevel hbm_mLevel && super.hurtServer(hbm_mLevel, source, amount);
+        return this.level() instanceof net.minecraft.server.level.ServerLevel hbm_mLevel && super.hurt(source, amount);
         *///?}
     }
 

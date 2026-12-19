@@ -65,7 +65,7 @@ public final class ClientRenderFlags {
         if (forceVanillaImmediate != cfg.forceVanillaImmediatePath) {
             MdiBatchCoordinator.clearCachedRedraw();
         }
-        enableOcclusionCulling = cfg.enableOcclusionCulling;
+        enableOcclusionCulling = cfg.occlusionCullingMode != ModClothConfig.OcclusionCullingMode.OFF;
         maxInstances = cfg.maxInstancedInstancesPerPart;
         //? if >=26.1 {
         /*forceVanillaImmediate = true; // siehe forceVanillaImmediate()

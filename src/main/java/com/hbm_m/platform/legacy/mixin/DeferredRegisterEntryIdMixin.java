@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.hbm_m.platform.legacy.RegistrationContext;
 
 import dev.architectury.registry.registries.RegistrySupplier;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 /**
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceKey;
 @Mixin(targets = "dev.architectury.registry.registries.DeferredRegister$Entry")
 public abstract class DeferredRegisterEntryIdMixin {
 
-	@Shadow @Final private Identifier id;
+	@Shadow @Final private ResourceLocation id;
 
 	@SuppressWarnings("rawtypes")
 	@Shadow @Final @Mutable private Supplier supplier;
@@ -33,7 +33,7 @@ public abstract class DeferredRegisterEntryIdMixin {
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void hbm_m$attachRegistrationContext(CallbackInfo ci) {
 		Object self = this;
-		Identifier entryId = this.id;
+		ResourceLocation entryId = this.id;
 		this.supplier = RegistrationContext.wrap(this.supplier,
 				() -> ResourceKey.create(ResourceKey.createRegistryKey(((RegistrySupplier<?>) self).getRegistryId()), entryId));
 	}

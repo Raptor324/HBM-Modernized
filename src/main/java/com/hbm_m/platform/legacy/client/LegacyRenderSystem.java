@@ -12,11 +12,11 @@ import org.lwjgl.opengl.GL33;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.fog.FogData;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * [26.x] Ersatz für die Immediate-State-Methoden von {@code RenderSystem} (1.21.1), die es mit den
@@ -58,7 +58,7 @@ public final class LegacyRenderSystem {
     // ---------------------------------------------------------------- Shader-Farbe / -Textur / -Shader
 
     private static final float[] SHADER_COLOR = {1f, 1f, 1f, 1f};
-    private static final Identifier[] SHADER_TEXTURES = new Identifier[12];
+    private static final ResourceLocation[] SHADER_TEXTURES = new ResourceLocation[12];
     private static final int[] SHADER_TEXTURE_IDS = new int[12];
     private static String vanillaShader;
     private static Supplier<?> shader;
@@ -91,16 +91,16 @@ public final class LegacyRenderSystem {
         vanillaShader = null;
     }
 
-    /** Aktueller Shader als Mod-{@link com.hbm_m.platform.legacy.client.render.ShaderInstance} (sonst {@code null}). */
-    public static com.hbm_m.platform.legacy.client.render.ShaderInstance getShaderInstance() {
-        return getShader() instanceof com.hbm_m.platform.legacy.client.render.ShaderInstance s ? s : null;
+    /** Aktueller Shader als Mod-{@link net.minecraft.client.renderer.ShaderInstance} (sonst {@code null}). */
+    public static net.minecraft.client.renderer.ShaderInstance getShaderInstance() {
+        return getShader() instanceof net.minecraft.client.renderer.ShaderInstance s ? s : null;
     }
 
     public static Object getShader() {
         return shader != null ? shader.get() : null;
     }
 
-    public static void setShaderTexture(int unit, Identifier texture) {
+    public static void setShaderTexture(int unit, ResourceLocation texture) {
         if (unit >= 0 && unit < SHADER_TEXTURES.length) {
             SHADER_TEXTURES[unit] = texture;
             SHADER_TEXTURE_IDS[unit] = 0;
@@ -118,7 +118,7 @@ public final class LegacyRenderSystem {
         return unit >= 0 && unit < SHADER_TEXTURE_IDS.length ? SHADER_TEXTURE_IDS[unit] : 0;
     }
 
-    public static Identifier getShaderTextureLocation(int unit) {
+    public static ResourceLocation getShaderTextureLocation(int unit) {
         return unit >= 0 && unit < SHADER_TEXTURES.length ? SHADER_TEXTURES[unit] : null;
     }
 
@@ -516,7 +516,7 @@ public final class LegacyRenderSystem {
      * {@code GameRenderer.getXxxShader()} als Rückfall-Shader: In 26.x gibt es keine globalen Vanilla-Shader-Objekte mehr
      * (Pipelines). Liefert {@code null}; Aufrufer behandeln das wie „Shader noch nicht geladen“. Regel {@code mc26_game_renderer}.
      */
-    public static com.hbm_m.platform.legacy.client.render.ShaderInstance vanillaShaderInstance(String gameRendererGetter) {
+    public static net.minecraft.client.renderer.ShaderInstance vanillaShaderInstance(String gameRendererGetter) {
         return null;
     }
 }

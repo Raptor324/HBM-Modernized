@@ -7,7 +7,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * [26.x] Client-Hilfen mit der API aus 1.21.1, die es so nicht mehr gibt:
@@ -19,7 +19,7 @@ public final class LegacyClient {
 	private LegacyClient() {}
 
 	/** Atlas über seine Texturposition (z. B. {@code textures/atlas/blocks.png}), wie 1.21.1. */
-	public static Function<Identifier, TextureAtlasSprite> getTextureAtlas(Identifier textureLocation) {
+	public static Function<ResourceLocation, TextureAtlasSprite> getTextureAtlas(ResourceLocation textureLocation) {
 		TextureAtlas[] found = new TextureAtlas[1];
 		Minecraft.getInstance().getAtlasManager().forEach((id, atlas) -> {
 			if (found[0] == null && (atlas.location().equals(textureLocation) || id.equals(textureLocation))) {
@@ -79,13 +79,13 @@ public final class LegacyClient {
 	/**
 	 * {@code guiGraphics.bufferSource()} aus 1.21.1. Siehe {@link GuiGeometry}.
 	 */
-	public static MultiBufferSource.BufferSource guiBufferSource(net.minecraft.client.gui.GuiGraphicsExtractor guiGraphics) {
+	public static MultiBufferSource.BufferSource guiBufferSource(net.minecraft.client.gui.GuiGraphics guiGraphics) {
 		return GuiGeometry.source(guiGraphics);
 	}
 
 	/** {@code consumer.putBulkData(pose, quad, r, g, b, a, light, overlay)} aus 1.21.1 → {@code putBakedQuad}. */
 	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
-			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad,
 			float r, float g, float b, float a, int light, int overlay) {
 		com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
 		instance.setColor(((int) (a * 255f) & 0xFF) << 24 | ((int) (r * 255f) & 0xFF) << 16
@@ -97,14 +97,14 @@ public final class LegacyClient {
 
 	/** 1.20.1-Form ohne Alpha ({@code putBulkData(pose, quad, r, g, b, light, overlay)}). */
 	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
-			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad,
 			float r, float g, float b, int light, int overlay) {
 		putBulkData(consumer, pose, quad, r, g, b, 1.0F, light, overlay);
 	}
 
 	/** NeoForge-1.21.1-Form mit {@code readExistingColor}/AO-Flag; das Flag hat in 26.x keine Entsprechung. */
 	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
-			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad,
 			float r, float g, float b, float a, int light, int overlay, boolean flag) {
 		putBulkData(consumer, pose, quad, r, g, b, a, light, overlay);
 	}
@@ -154,10 +154,10 @@ public final class LegacyClient {
 	 * {@code TextureManager#register(String, DynamicTexture)} aus 1.21.1 (in 26.x entfernt): vergibt
 	 * {@code minecraft:dynamic/<präfix>_<n>} wie das Original und meldet die Textur an. Regel {@code mc26_texture_misc}.
 	 */
-	public static Identifier registerDynamic(net.minecraft.client.renderer.texture.TextureManager manager, String prefix,
+	public static ResourceLocation registerDynamic(net.minecraft.client.renderer.texture.TextureManager manager, String prefix,
 			net.minecraft.client.renderer.texture.DynamicTexture texture) {
 		int n = DYNAMIC_COUNTERS.merge(prefix, 1, Integer::sum);
-		Identifier id = Identifier.withDefaultNamespace(String.format(java.util.Locale.ROOT, "dynamic/%s_%d", prefix, n));
+		ResourceLocation id = ResourceLocation.withDefaultNamespace(String.format(java.util.Locale.ROOT, "dynamic/%s_%d", prefix, n));
 		manager.register(id, texture);
 		return id;
 	}

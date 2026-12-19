@@ -8,11 +8,11 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
@@ -29,7 +29,7 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 public final class LegacyParticleRenderTypes {
 
 	public static final RenderPipeline ADDITIVE_PARTICLE_PIPELINE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath(RefStrings.MODID, "pipeline/additive_particle"))
+			.withLocation(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "pipeline/additive_particle"))
 			.withColorTargetState(new ColorTargetState(
 					new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO)))
 			.build();

@@ -4,7 +4,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 
 /**
  * [26.x] Ersatz für {@code com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat}.

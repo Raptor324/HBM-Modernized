@@ -25,10 +25,20 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerAutosaveMixin {
 
+    //? if >=26.1 {
+    /*// 26.x: автосейв вынесен из tickServer в приватный autoSave() (ticksUntilAutosave -> this.autoSave()).
+    @Redirect(method = "autoSave",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;saveEverything(ZZZ)Z"))
+    private boolean hbm$skipAutosaveInMassOp(MinecraftServer server, boolean suppressLog, boolean flush, boolean forced) {
+        if (ChunkSaveParallelizer.isMassOperation()) return true;
+        return server.saveEverything(suppressLog, flush, forced);
+    }
+    *///?} else {
     @Redirect(method = "tickServer",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;saveEverything(ZZZ)Z"))
     private boolean hbm$skipAutosaveInMassOp(MinecraftServer server, boolean suppressLog, boolean flush, boolean forced) {
         if (ChunkSaveParallelizer.isMassOperation()) return true;
         return server.saveEverything(suppressLog, flush, forced);
     }
+    //?}
 }

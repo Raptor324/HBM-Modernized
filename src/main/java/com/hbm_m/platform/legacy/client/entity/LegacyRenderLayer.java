@@ -1,11 +1,11 @@
 package com.hbm_m.platform.legacy.client.entity;
 
-import com.hbm_m.platform.legacy.client.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -25,14 +25,14 @@ public abstract class LegacyRenderLayer<T extends Entity, M extends LegacyEntity
 		return renderer.getModel();
 	}
 
-	protected Identifier getTextureLocation(T entity) {
+	protected ResourceLocation getTextureLocation(T entity) {
 		return renderer.getTextureLocation(entity);
 	}
 
 	public abstract void render(PoseStack poseStack, MultiBufferSource buffers, int light, T entity, float limbSwing,
 			float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch);
 
-	protected static <T extends LivingEntity> void renderColoredCutoutModel(LegacyEntityModel<T> model, Identifier texture,
+	protected static <T extends LivingEntity> void renderColoredCutoutModel(LegacyEntityModel<T> model, ResourceLocation texture,
 			PoseStack poseStack, MultiBufferSource buffers, int light, T entity, int color) {
 		model.renderToBuffer(poseStack, buffers.getBuffer(RenderTypes.entityCutout(texture)), light,
 				LegacyMobRenderer.getOverlayCoords(entity, 0.0F), color);

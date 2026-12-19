@@ -182,7 +182,7 @@ public final class GpuSpanUploader {
                                           FloatBuffer shadow, int shadowFloatOffset,
                                           int destFloatOffset, int destVbo, int spanCount) {
         PersistentUploadStaging staging = PersistentUploadStaging.getOrCreate();
-        if (spanCount >= SCATTER_MIN_SPANS && staging != null
+        if (spanCount >= scatterMinSpans() && staging != null
                 && tryScatterUpload(staging, src, srcFloatOffset, shadow, shadowFloatOffset,
                         destFloatOffset, destVbo, spanCount)) {
             return;
@@ -279,7 +279,13 @@ public final class GpuSpanUploader {
         MemoryUtil.memCopy(srcAddr, dstAddr, (long) floatCount * 4L);
     }
 
+    /** Fallback for config {@code nucleusGpuScatterMinSpans} (used as-is before the config is loaded). */
     private static final int SCATTER_MIN_SPANS = 16;
+
+    /** Config {@code nucleusGpuScatterMinSpans}: below this many changed spans the upload stays sequential. */
+    private static int scatterMinSpans() {
+        return Math.max(2, com.hbm_m.config.ModClothConfig.get().nucleusGpuScatterMinSpans);
+    }
     private static int[] spanStarts = new int[128];
     private static int[] spanLengths = new int[128];
     private static final long[] scatterOps = new long[ComputeScatterUploader.maxOpsPerDispatch() * 3];

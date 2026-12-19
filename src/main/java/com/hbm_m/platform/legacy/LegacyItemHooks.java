@@ -64,7 +64,7 @@ public interface LegacyItemHooks {
 	 * {@code boolean hurtEnemy(stack, target, attacker)} aus 1.21.1 (in 26.x {@code void}). Die alten Overrides werden
 	 * per Regel {@code mc26_hurt_enemy} hierauf umbenannt; {@code ItemLegacyHooksMixin} ruft sie aus {@code Item#hurtEnemy}.
 	 */
-	default boolean hbm_mHurtEnemy(ItemStack stack, net.minecraft.world.entity.LivingEntity target,
+	default boolean hurtEnemy(ItemStack stack, net.minecraft.world.entity.LivingEntity target,
 			net.minecraft.world.entity.LivingEntity attacker) {
 		return false;
 	}

@@ -67,9 +67,9 @@ public interface LegacyEntityHooks {
 	 * {@code InterpolationHandler}; die alten Overrides werden per Regel {@code mc26_lerp_to} hierauf umbenannt und
 	 * kompilieren weiter, werden aber (noch) nicht aufgerufen – es gilt die Vanilla-Interpolation.
 	 */
-	default void hbm_mLerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {}
+	default void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {}
 
-	default void hbm_mLerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
+	default void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
 
 	/** {@code LivingEntity#getArmorSlots()} aus 1.21.1 (Füße … Kopf); in 26.x liegt die Rüstung in {@code EntityEquipment}. */
 	default Iterable<ItemStack> getArmorSlots() {

@@ -1,27 +1,117 @@
 {
-  "_comment": "POOL_VAULT_LAB — лабораторные предметы из бункеров (порт ItemPoolsComponent.POOL_VAULT_LAB из 1.7.10)",
+  "_comment": "1:1 port of 1.7.10 item pool(s) POOL_VAULT_LAB; rolls kept from the authored structure table",
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": { "min": 5, "max": 8 },
+      "rolls": {
+        "min": 5,
+        "max": 8
+      },
       "entries": [
-        { "type": "item", "name": "hbm_m:blowtorch", "weight": 4, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
-        { "type": "item", "name": "hbm_m:screwdriver", "weight": 10 },
-        { "type": "item", "name": "hbm_m:nugget_mercury", "weight": 3 },
-        { "type": "item", "name": "hbm_m:morning_glory", "weight": 1 },
-        { "type": "item", "name": "hbm_m:filter_coal", "weight": 5 },
-        { "type": "item", "name": "hbm_m:dust", "weight": 25, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "minecraft:paper", "weight": 15, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } } ] },
-        { "type": "item", "name": "hbm_m:cell_empty", "weight": 5 },
-        { "type": "item", "name": "minecraft:glass_bottle", "weight": 5 },
-        { "type": "item", "name": "hbm_m:iodine_powder", "weight": 2 },
-        { "type": "item", "name": "hbm_m:cobalt_powder", "weight": 2 },
-        { "type": "item", "name": "hbm_m:neodymium_powder", "weight": 2 },
-        { "type": "item", "name": "hbm_m:boron_powder", "weight": 2 },
-        { "type": "item", "name": "hbm_m:blueprint_folder", "weight": 2 },
-        { "type": "item", "name": "hbm_m:coin_token", "weight": 4 },
-        { "type": "item", "name": "hbm_m:quartz_powder", "weight": 4 },
-        { "type": "item", "name": "hbm_m:thermite_powder", "weight": 3 }
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:blowtorch",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{\"hbm_m:gas\":0}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:chemistry_set",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:screwdriver",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:nugget_mercury",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:morning_glory",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:filter_coal",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:dust",
+          "weight": 25,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 15,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cell_empty",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:glass_bottle",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:iodine_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bromide_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cobalt_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:neodymium_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:boron_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:blueprint_folder_discover",
+          "weight": 1
+        }
       ]
     }
   ]

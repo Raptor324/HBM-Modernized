@@ -755,12 +755,65 @@ public class ExplosionNukeRayParallelized
         resumeWaitingRays(chunkPos);
     }
 
+    private final RayHeights outer = Boolean.getBoolean("hbm.mk5Slice") ? new RayHeights() : null;
+
+    private static final class RayHeights {
+        int chunks, above160, above200, above256;
+        long rays;
+        long[] bins;
+
+        void add(java.util.List<int[]> pages, int minY, int height) {
+            if (bins == null) bins = new long[height];
+            int lowest = Integer.MAX_VALUE;
+            for (int[] page : pages) for (int i = 1; i < page.length; i += RAY_STRIDE) {
+                int y = page[i] >>> 8;
+                bins[y]++;
+                lowest = Math.min(lowest, minY + y);
+                rays++;
+            }
+            if (lowest == Integer.MAX_VALUE) return;
+            chunks++;
+            if (lowest > 160) above160++;
+            if (lowest > 200) above200++;
+            if (lowest > 256) above256++;
+        }
+
+        int quantile(int minY, long rank) {
+            for (int i = 0; i < bins.length; i++) if ((rank -= bins[i]) <= 0) return minY + i;
+            throw new IllegalStateException("Invalid ray sample");
+        }
+
+        String report(int minY) {
+            return "chunks=" + chunks + " rays=" + rays + (rays == 0 ? "" : " minY=" + quantile(minY, 1)
+                    + " p50Y=" + quantile(minY, (rays + 1) / 2) + " maxY=" + quantile(minY, rays)
+                    + " allAbove[160,200,256]=" + above160 + "," + above200 + "," + above256);
+        }
+    }
+
+    public int outerSamples() { return outer == null ? 0 : outer.chunks; }
+
+    public String sliceReport() {
+        RayHeights waiting = new RayHeights();
+        long maxSq = 0;
+        synchronized (waitingRoom) {
+            for (long key : waitingRoom.keySet()) {
+                long d = distanceSq(key);
+                maxSq = Math.max(maxSq, d);
+                if (d > 46 * 46) waiting.add(waitingRoom.get(key), worldMinY, worldHeight);
+            }
+        }
+        return "loads=" + chunksLoadedCounter + " maxWaitingRadius=" + Math.sqrt(maxSq)
+                + " " + (features == null ? "W0" : features.diagnostics())
+                + " outerWaiting " + waiting.report(worldMinY) + " outerResumed " + outer.report(worldMinY);
+    }
+
     private void resumeWaitingRays(long chunkPos) {
         java.util.ArrayList<int[]> pages;
         synchronized (waitingRoom) {
             pages = waitingRoom.remove(chunkPos);
         }
         if (pages == null) return;
+        if (outer != null && distanceSq(chunkPos) > 46 * 46) outer.add(pages, worldMinY, worldHeight);
         ForkJoinPool p = pool;
         if (p == null || p.isShutdown()) {
             if (!cancelling) fail(new IllegalStateException("MK5 worker pool unavailable during ray resume"));

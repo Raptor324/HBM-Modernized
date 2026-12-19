@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-package com.hbm_m.platform.legacy.fluids.capability.templates;
+package net.neoforged.neoforge.fluids.capability.templates;
 
 import java.util.function.Predicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.neoforged.neoforge.fluids.FluidStack;
-import com.hbm_m.platform.legacy.fluids.IFluidTank;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.IFluidTank;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * Flexible implementation of a Fluid Storage object. NOT REQUIRED.

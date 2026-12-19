@@ -139,6 +139,7 @@ public final class CrateBlocks {
                     add(l, "gun_liberator", 2);
                     add(l, "gun_flaregun", 8);
                     add(l, "gun_panzerschreck", 1);
+                    add(l, "gun_fliegerfaust", 2);
                 }
                 case LEAD -> {
                     mat(l, ModMaterials.URANIUM, MaterialShape.INGOT, 10);

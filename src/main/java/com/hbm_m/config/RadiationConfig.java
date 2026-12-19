@@ -13,10 +13,6 @@ public final class RadiationConfig {
     public static int fogRad = 100;
     /** FOG_01_threshold: 1:n Chance je Sekunde (Original setDef 20 bei <= 0). */
     public static int fogCh = 20;
-    /** RADWORLD_01_amount (im Original nirgends gelesen). */
-    public static int worldRad = 10;
-    /** RADWORLD_02_minimum (im Original nirgends gelesen). */
-    public static int worldRadThreshold = 20;
     /** RADIATION_00_enableContamination: Kontamination des Spielers und Strahlenkrankheit. */
     public static boolean enableContamination = true;
 
@@ -26,8 +22,6 @@ public final class RadiationConfig {
     public static boolean disableExplosive = false;
     public static boolean disableHydro = false;
     public static boolean disableBlinding = false;
-    /** HAZ_06_disableFibrosis (im Original nirgends gelesen). */
-    public static boolean disableFibrosis = false;
 
     /** POL_03_enableSootFog: Smog sichtbar. Russwert per PollutionSyncPacket, Nebel in client/SootFogHandler. */
     public static boolean enableSootFog = true;
@@ -35,8 +29,6 @@ public final class RadiationConfig {
     public static double sootFogThreshold = 35D;
     /** POL_07_sootFogDivisor. */
     public static double sootFogDivisor = 120D;
-    /** POL_08_smokeStackSootMult (im Original nirgends gelesen, Rampant nutzt rampantSmokeStackOverride). */
-    public static double smokeStackSootMult = 0.8D;
 
     private RadiationConfig() {
     }

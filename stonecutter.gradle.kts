@@ -265,7 +265,8 @@ stonecutter parameters {
 		replace("""\.getInt\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getIntOr($1, 0)""", """\.getIntOr\(([^(),;]+), 0\)""", """.getInt($1)""")
 	}
 	replacements.regex(is26, "!mc26_nbt_long") {
-		replace("""\.getLong\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getLongOr($1, 0L)""", """\.getLongOr\(([^(),;]+), 0L\)""", """.getLong($1)""")
+		// (?<!Long): java.lang.Long#getLong (System-Property-Lookup) ist kein NBT-Zugriff und hat in 26.x kein LongOr.
+		replace("""(?<!Long)\.getLong\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getLongOr($1, 0L)""", """\.getLongOr\(([^(),;]+), 0L\)""", """.getLong($1)""")
 	}
 	replacements.regex(is26, "!mc26_nbt_double") {
 		replace("""\.getDouble\(([^(),;"]*"[^"]*"[^(),;]*|[A-Z][A-Z0-9_]+(?:\s*\+[^(),;]+)?|\w+\.[A-Z][A-Z0-9_]+|key|name|tagName|nbtKey)\)""", """.getDoubleOr($1, 0.0D)""", """\.getDoubleOr\(([^(),;]+), 0\.0D\)""", """.getDouble($1)""")
@@ -560,7 +561,7 @@ stonecutter parameters {
 	}
 	// Registry ist ab 1.21.2 selbst ein HolderLookup; Marker = Klammern.
 	replacements.regex(is26, "!mc26_aslookup") {
-		replace("""\b(BuiltInRegistries\.\w+)\.asLookup\(\)""", """($1)""", """\((BuiltInRegistries\.\w+)\)""", """$1.asLookup()""")
+		replace("""\b(BuiltInRegistries\.\w+)\.asLookup\(\)""", """($1)""", """(?<![\w.])\((BuiltInRegistries\.\w+)\)""", """$1.asLookup()""")
 	}
 	replacements.regex(is26, "!mc26_nbt_uuid") {
 		replace("""\b(tag|nbt)\.(getUUID|hasUUID|putUUID)\(""", """com.hbm_m.platform.legacy.DataCompat.$2($1, """, """\bcom\.hbm_m\.platform\.legacy\.DataCompat\.(getUUID|hasUUID|putUUID)\((\w+), """, """$2.$1(""")
@@ -748,8 +749,9 @@ stonecutter parameters {
 		replace("""\bGlStateManager\._colorMask\(""", """com.hbm_m.platform.legacy.client.LegacyRenderSystem.colorMask(""", """\bcom\.hbm_m\.platform\.legacy\.client\.LegacyRenderSystem\.colorMask\(""", """GlStateManager._colorMask(""")
 	}
 	// Restfehler Runde 13: hurt() als Bedingung, ListTag-Indexzugriffe, onDestroyedByPlayer(+Werkzeug), Staubpartikel, NBT-contains.
+	// Leave super.hurt to mc26_hurt_super. hurtOrSimulate dispatches back to this.hurtServer.
 	replacements.regex(is26, "!mc26_misc13") {
-		replace("""(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurt\(""", """$1$2.hurtOrSimulate(""", """(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurtOrSimulate\(""", """$1$2.hurt(""")
+		replace("""(\bif \(!?|\breturn |[=&|] )(?!super\.hurt\()((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurt\(""", """$1$2.hurtOrSimulate(""", """(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurtOrSimulate\(""", """$1$2.hurt(""")
 		// Nur NBT-Listen (pos/list/…Tag); z. B. fastutil-Listen („values") haben ein echtes getInt(int).
 		replace("""\b(pos|list|\w+Tag)\.getInt\((\d+)\)""", """$1.getIntOr($2, 0)""", """\b(pos|list|\w+Tag)\.getIntOr\((\d+), 0\)""", """$1.getInt($2)""")
 		replace("""\b(pos|list|\w+Tag)\.getDouble\((\d+)\)""", """$1.getDoubleOr($2, 0.0)""", """\b(pos|list|\w+Tag)\.getDoubleOr\((\d+), 0\.0\)""", """$1.getDouble($2)""")
@@ -1375,8 +1377,6 @@ stonecutter parameters {
 		replace("""\b(o1|o2|cell)\.(x|z)\b(?!\()""", """$1.$2()""", """\b(o1|o2|cell)\.(x|z)\(\)""", """$1.$2""")
 		// SectionSnapshot: der private PalettedContainer-Konstruktor ist weg -> einfache Kopie (Paletten-Reparatur entfällt).
 		replace("""new PalettedContainer<>\(\s+Block\.BLOCK_STATE_REGISTRY,\s+PalettedContainer\.Strategy\.SECTION_STATES,\s+data\.configuration\(\),\s+data\.storage\(\)\.copy\(\),\s+entries\)""", """src.copy()""", """(?!)""", """$0""")
-		// FurnaceFuelBurnTimeEvent gibt es nicht mehr (Brennwerte: Data-Map furnace_fuels) -> Handler entfällt.
-		replace("""@net\.neoforged\.bus\.api\.SubscribeEvent(\s+)public static void onFuelBurnTime\(net\.neoforged\.neoforge\.event\.furnace\.FurnaceFuelBurnTimeEvent event\) \{(\s+)int t = getBurnTime\(event\.getItemStack\(\)\);(\s+)if \(t > 0\) event\.setBurnTime\(t\);""", """private static void onFuelBurnTime() {$2$3""", """(?!)""", """$0""")
 		replace("""(\s)com\.mojang\.blaze3d\.platform\.GlStateManager\._(disable|enable)Blend\(\);""", """$1com.mojang.renderpearl.backend.opengl.GlStateManager._$2Blend(0);""", """(\s)com\.mojang\.renderpearl\.backend\.opengl\.GlStateManager\._(disable|enable)Blend\(0\);""", """$1com.mojang.blaze3d.platform.GlStateManager._$2Blend();""")
 		replace("""Minecraft\.getInstance\(\)\.getBlockEntityRenderDispatcher\(\)(\s+)\.renderItem\(be, poseStack, buffer, packedLight, packedOverlay\);""", """com.hbm_m.platform.legacy.client.LegacyBer.renderDirect(be, 0.0F,$1poseStack, buffer, packedLight, packedOverlay);""", """com\.hbm_m\.platform\.legacy\.client\.LegacyBer\.renderDirect\(be, 0\.0F,(\s+)poseStack, buffer, packedLight, packedOverlay\);""", """Minecraft.getInstance().getBlockEntityRenderDispatcher()$1.renderItem(be, poseStack, buffer, packedLight, packedOverlay);""")
 		// Listeneinträge: render(g, index, top, left, width, height, mx, my, hovered, pt) -> extractContent(g, mx, my, hovered, pt).
@@ -1631,6 +1631,11 @@ stonecutter parameters {
 		replace("""(?:\bnet\.minecraft\.world\.inventory\.)?\bInventoryMenu\.BLOCK_ATLAS\b""", """net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS""", """(?!)""", """$0""")
 	}
 	replacements.regex(is26, "!mc26_identifier") {
-		replace("""\bResourceLocation\b""", "Identifier", """(?<![-\w])Identifier\b""", "ResourceLocation")
+		// Keep Java strings such as "Fluid Identifier" intact on reset. JVM descriptors in
+		// @At targets are type references even though they are inside a quoted string.
+		val outsideString = """(?=(?:[^"\\\r\n]++|\\.|"(?:[^"\\\r\n]++|\\.)*+")*+(?:\r|\n|\z))"""
+		val resourceType = """(?<=net[./]minecraft[./]resources[./])"""
+		replace("""(?:${resourceType}ResourceLocation\b|\bResourceLocation\b$outsideString)""", "Identifier",
+			"""(?:${resourceType}Identifier\b|(?<![-\w])Identifier\b(?!-)$outsideString)""", "ResourceLocation")
 	}
 }

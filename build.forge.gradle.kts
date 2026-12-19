@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import org.gradle.kotlin.dsl.runtimeOnly
 
 plugins {
@@ -73,6 +74,8 @@ legacyForge {
 			val craterProfile = project.findProperty("gameTestNamespace") == "mk5_profile"
 			if (craterProfile) {
 				providers.systemProperty("hbm.mk5W1").orNull?.let { systemProperty("hbm.mk5W1", it) }
+				providers.systemProperty("hbm.mk5WarmCap").orNull?.let { systemProperty("hbm.mk5WarmCap", it) }
+				if (project.hasProperty("mk5Slice")) systemProperty("hbm.mk5Slice", "true")
 				if (project.hasProperty("mk5Smoke")) systemProperty("hbm.mk5Smoke", "true")
 				if (project.hasProperty("w1Probe")) systemProperty("hbm.w1Probe", "true")
 				systemProperty("hbm.nukeProfileSeed", project.findProperty("nukeSeed")?.toString() ?: "427132820924048231")
@@ -224,7 +227,47 @@ tasks.named("createMinecraftArtifacts") {
 // Датаген и GameTest'ы нужны только в dev-ранах (runData / gameTestServer работают
 // из classes-директории, не из jar) — в продакшен-jar они не попадают.
 // reobfJar (публикуемый артефакт) строится поверх этого jar и наследует исключения.
+val dataStatus = rootProject.file(".gradle/hbm/shared-data.status")
+val providerSources = rootProject.file("src/main/java/com/hbm_m/datagen")
+val sharedData = rootProject.file("src/generated/resources")
+fun providerFingerprint(): String {
+	val digest = MessageDigest.getInstance("SHA-256")
+	providerSources.walkTopDown().filter { it.isFile && it.extension == "java" }
+		.sortedBy { it.path }.forEach {
+			digest.update(it.relativeTo(providerSources).invariantSeparatorsPath.toByteArray())
+			digest.update(it.readBytes())
+		}
+	return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+val dataCommand = ":1.20.1-forge:runData -PnoClientMods"
+tasks.register("verifySharedData") {
+	mustRunAfter("runData")
+	doLast {
+		val status = dataStatus.takeIf { it.isFile }?.readText()
+		check(status == providerFingerprint()) {
+			"Forge datagen is missing, incomplete or outdated. Run $dataCommand"
+		}
+		for (dir in listOf("assets/hbm_m/models/item", "data/hbm_m/worldgen/configured_feature",
+			"data/hbm_m/worldgen/placed_feature", "data/hbm_m/forge/biome_modifier", "data/hbm_m/recipes",
+			"data/hbm_m/tags", "data/hbm_m/loot_tables")) {
+			check(sharedData.resolve(dir).walkTopDown().any { it.isFile && it.extension == "json" }) {
+				"Missing generated $dir. Run $dataCommand"
+			}
+		}
+	}
+}
+tasks.matching { it.name == "runData" }.configureEach {
+	doFirst {
+		dataStatus.parentFile.mkdirs()
+		dataStatus.writeText("incomplete")
+	}
+	doLast { dataStatus.writeText(providerFingerprint()) }
+	finalizedBy(":1.21.1-neoforge:generateNeoForgeResources", ":26.3-neoforge:generateNeoForgeResources")
+}
+
 tasks.named<Jar>("jar") {
+	dependsOn("verifySharedData")
 	exclude("com/hbm_m/datagen/**", "com/hbm_m/test/**")
 }
 

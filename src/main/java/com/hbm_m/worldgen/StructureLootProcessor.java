@@ -44,7 +44,12 @@ public class StructureLootProcessor extends StructureProcessor {
     private static final ResourceLocation[] CHEST_TABLES = new ResourceLocation[] {
             rl("chests/generic"), rl("chests/radio_station"), rl("chests/military_cache"),
             rl("chests/nuclear_lab"), rl("chests/vault_rusty"), rl("chests/tech_cache"),
-            rl("chests/supply_drop"), rl("chests/bunker_supplies")
+            rl("chests/supply_drop"), rl("chests/bunker_supplies"),
+            // 1:1-порты пулов 1.7.10 (loot_tables/pools), которых нет в тематических таблицах выше
+            rl("pools/pool_machine_parts"), rl("pools/pool_nuke_fuel"), rl("pools/pool_nuke_trash"),
+            rl("pools/pool_silo"), rl("pools/pool_office_trash"), rl("pools/pool_filing_cabinet"),
+            rl("pools/pool_vault_lab"), rl("pools/pool_vault_lockers"), rl("pools/pool_vault_standard"),
+            rl("pools/pool_vault_reinforced"), rl("pools/pool_vault_unbreakable"), rl("pools/pool_meteorite_treasure")
     };
 
     /** Варианты лута для железных ящиков (порт ItemPools* из 1.7.10). */

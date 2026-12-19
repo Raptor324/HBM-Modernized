@@ -59,8 +59,9 @@ public final class ItemPoolsComponent {
                 .add("nugget_uranium_fuel", 1, 1, 1)
                 .add("rod_zirnox_empty", 1, 3, 3)
                 .add("graphite_ingot", 1, 4, 3)
-                .add("pile_rod_uranium", 2, 5, 3)
-                .add("pile_rod_source", 1, 2, 2)
+                .add("pile_rod_mk2_nu", 1, 1, 3)
+                .add("pile_rod_mk2_ra226be", 1, 1, 2)
+                .add("pile_rod_mk2_waste", 1, 1, 5)
                 .add("reacher", 1, 1, 3)
                 .add("screwdriver", 1, 1, 2)
                 .build();

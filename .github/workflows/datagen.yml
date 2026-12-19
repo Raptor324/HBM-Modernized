@@ -24,20 +24,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up build toolchains
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: |
+            17
+            25
+            21
           distribution: 'temurin'
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Set active stonecutter project
-        run: ./gradlew "Set active project to 1.20.1-forge" -q --console=plain --warning-mode=none
-
       - name: Run Data Generator
-        run: ./gradlew :1.20.1-forge:runData -q --console=plain --warning-mode=none
+        run: ./gradlew :1.20.1-forge:runData -PnoClientMods -q --console=plain --warning-mode=none
 
       # Создаёт PR только если runData что-то изменил. Если diff пустой — шаг no-op.
       - name: Create Pull Request

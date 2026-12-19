@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * [26.x] JEI für 26.x hat {@code IRecipeCategory#getBackground()} entfernt und zeichnet keinen Kategorie-Hintergrund
@@ -19,7 +19,7 @@ public final class LegacyJei {
 
 	private LegacyJei() {}
 
-	public static void drawBackground(Object category, GuiGraphicsExtractor graphics) {
+	public static void drawBackground(Object category, GuiGraphics graphics) {
 		Optional<Method> method = BACKGROUND.computeIfAbsent(category.getClass(), c -> {
 			try {
 				Method m = c.getMethod("getBackground");

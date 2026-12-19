@@ -1,6 +1,6 @@
 package com.hbm_m.platform.legacy.client.particle;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * [26.x] Ersatz für das alte {@code net.minecraft.client.particle.ParticleRenderType}-Interface (1.21.1).

@@ -74,6 +74,24 @@ public class ClientModEvents {
         *///?}
 
         // ModEventHandlerClient.onClientTick (START): Aschezaehler der Digamma-Asche abbauen
+        if ("true".equalsIgnoreCase(System.getenv("HBM_RESOURCE_SMOKE"))) {
+            long deadline = System.nanoTime() + 180_000_000_000L;
+            int[] titleTicks = {0};
+            ClientTickEvent.CLIENT_POST.register(client -> {
+                if (!(client.screen instanceof net.minecraft.client.gui.screens.TitleScreen)) titleTicks[0] = 0;
+                else titleTicks[0]++;
+                if (titleTicks[0] == 100) {
+                    var path = ResourceLocation.tryParse("hbm_m:lang/en_us.json");
+                    if (client.getResourceManager().getResource(path).isEmpty()) {
+                        throw new IllegalStateException("Missing HBM language resource");
+                    }
+                    com.mojang.logging.LogUtils.getLogger().info("HBM resource smoke passed at title screen");
+                    client.stop();
+                } else if (System.nanoTime() > deadline) {
+                    throw new IllegalStateException("Resource smoke timed out before title screen: " + client.screen);
+                }
+            });
+        }
         ClientTickEvent.CLIENT_PRE.register(client -> {
             com.hbm_m.client.render.debug.NucleusRenderProfiler.onClientTickStart();
             if (client.level != null && client.player != null) com.hbm_m.block.generic.BlockAshes.clientTick();
@@ -410,7 +428,7 @@ public class ClientModEvents {
         }
     }
     //?} elif neoforge {
-    /*@SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    /*@SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onItemTooltipLegacyGray(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
         if (com.hbm_m.util.TooltipUtil.isHbmStack(event.getItemStack())) {
             com.hbm_m.util.TooltipUtil.applyLegacyGray(event.getToolTip());
@@ -629,7 +647,7 @@ public class ClientModEvents {
         }
     }
 
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST, receiveCanceled = true)
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
     public static void onRenderGuiLayerHotbar(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player == null || !com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(mc.player)

@@ -40,7 +40,14 @@ public final class NuclearScenarioLaunchers {
     private NuclearScenarioLaunchers() {}
 
     // --- Prototype atomic bomb ---
+    /** Fallback for {@code prototypeRadius} (original 3.05_prototypeRadius = 150), used before the config is loaded. */
     private static final int PROTOTYPE_SPHERE_RADIUS = 150;
+
+    /** Original passes {@code BombConfig.prototypeRadius} to {@code igniteTestBomb}. */
+    private static int prototypeRadius() {
+        int r = com.hbm_m.config.ModClothConfig.get().prototypeRadius;
+        return r > 0 ? r : PROTOTYPE_SPHERE_RADIUS;
+    }
 
     public static void launchPrototype(ServerLevel level, BlockPos pos, ExplosionCommandOptions opt) {
         double x = pos.getX() + 0.5;
@@ -56,7 +63,7 @@ public final class NuclearScenarioLaunchers {
         // Pure sphere removal — no sellafield, no radiation, no fallout
         MinecraftServer server = level.getServer();
         if (server != null && opt.crater()) {
-            int r = Math.round(PROTOTYPE_SPHERE_RADIUS * opt.amplifier());
+            int r = Math.round(prototypeRadius() * opt.amplifier());
             server.tell(new TickTask(server.getTickCount() + 40, () ->
                     excavateSphere(level, pos, r)));
         }

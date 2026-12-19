@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -32,7 +32,7 @@ public abstract class LegacyEntityRenderer<T extends Entity> extends EntityRende
     }
 
     /** Alte Textur-Abfrage; wird von 26.x selbst nicht mehr benutzt. */
-    public Identifier getTextureLocation(T entity) {
+    public ResourceLocation getTextureLocation(T entity) {
         return null;
     }
 

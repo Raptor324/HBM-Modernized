@@ -59,12 +59,12 @@ public class HbmThermalHandler implements ResourceManagerReloadListener {
     /*@SuppressWarnings("removal")
     @net.neoforged.fml.common.EventBusSubscriber(modid = com.hbm_m.lib.RefStrings.MODID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
     public static final class NeoForgeHooks {
-        @net.neoforged.bus.api.SubscribeEvent
-        public static void onRenderLevel(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onRenderLevel(net.minecraftforge.client.event.RenderLevelStageEvent event) {
             if (!HbmThermalHandler.isThermalShaderModeActive()) return;
-            if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
                 HbmThermalHandler.onAfterEntities(event.getPoseStack(), event.getPartialTick().getGameTimeDeltaPartialTick(true));
-            } else if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            } else if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) {
                 HbmThermalHandler.onAfterLevel(event.getPartialTick().getGameTimeDeltaPartialTick(true));
             }
         }

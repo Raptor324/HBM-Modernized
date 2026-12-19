@@ -37,7 +37,8 @@ public class ChunkRadiationDebugRenderer {
         // Объявляем переменную dimension и получаем ее из текущего уровня.
         final ResourceLocation dimension = level.dimension().location();
 
-        if (!ModClothConfig.get().enableDebugRender || !RenderHooks.isDebugScreenVisible()) return;
+        ModClothConfig.RadiationDebugSettings dbg = ModClothConfig.get().radiationDebug;
+        if (dbg.mode == ModClothConfig.RadiationDebugMode.OFF || !RenderHooks.isDebugScreenVisible()) return;
 
         // Если радиация отключена в конфиге, не рендерим ничего.
         // ClientRadiationData может содержать устаревшие значения с прошлого сеанса,
@@ -48,10 +49,10 @@ public class ChunkRadiationDebugRenderer {
         }
 
         boolean isCreativeOrSpectator = player.isCreative() || player.isSpectator();
-        if (!ModClothConfig.get().debugRenderInSurvival && !isCreativeOrSpectator) return;
-        // Используем значения из ClothConfig:
-        int radius = ModClothConfig.get().debugRenderDistance; // Сколько чанков вокруг игрока показывать
-        float scale = ModClothConfig.get().debugRenderTextSize; // Размер текста
+        if (!dbg.showsFor(isCreativeOrSpectator)) return;
+        // Используем значения из группы radiationDebug:
+        int radius = dbg.distance; // Сколько чанков вокруг игрока показывать
+        float scale = dbg.textSize; // Размер текста
 
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
         Font font = mc.font;

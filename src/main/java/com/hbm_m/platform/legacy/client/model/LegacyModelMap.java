@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -81,7 +81,7 @@ public final class LegacyModelMap extends AbstractMap<Object, BakedModel> {
 		if (!(key instanceof ModelResourceLocation loc)) return List.of();
 		String variant = loc.variant();
 		if ("inventory".equals(variant) || "standalone".equals(variant)) return List.of();
-		Identifier id = loc.id();
+		ResourceLocation id = loc.id();
 		Block block = BuiltInRegistries.BLOCK.getValue(id);
 		if (block == Blocks.AIR && !BuiltInRegistries.BLOCK.getKey(Blocks.AIR).equals(id)) return List.of();
 		List<BlockState> out = new ArrayList<>(1);

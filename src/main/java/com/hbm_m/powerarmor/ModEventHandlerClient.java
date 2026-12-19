@@ -140,6 +140,8 @@ public class ModEventHandlerClient {
      * Оптимизировано - проверка видимости перед рендерингом
      */
     public static final IGuiOverlay NUCLEAR_FLASH_OVERLAY = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
+        // ClientConfig.nukeHudFlash (original NUKE_HUD_FLASH)
+        if (!com.hbm_m.config.ClientConfig.nukeHudFlash) return;
         // Быстрая проверка - закончилась ли вспышка
         long currentTime = System.currentTimeMillis();
         if (currentTime - flashTimestamp >= FLASH_DURATION) {

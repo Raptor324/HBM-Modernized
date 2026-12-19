@@ -22,14 +22,10 @@ public final class GeneralConfig {
     public static boolean enableRad = true;
     public static boolean enableVaults = true;
 
-    /** Original 1.22_enableCrosshairs (im Original nirgends gelesen). */
-    public static boolean enableCrosshairs = true;
     /** Original 1.31_enableSkyboxes: {@code RenderNTMSkybox} + {@code LevelRendererImpactMixin}. */
     public static boolean enableSkyboxes = true;
     /** Original 1.32_enableImpactWorldProvider: schaltet die WorldProviderNTM-Entsprechung (Impact-Mixins Licht/Himmel/Sterne/Wolken/Nebel/Morgenrot). */
     public static boolean enableImpactWorldProvider = true;
-    /** Original 1.37_enableGuideBook (Lesestelle im Original auskommentiert). */
-    public static boolean enableGuideBook = true;
     /** Original 1.99_enableExpensiveMode: Rezeptfassungen ueber {@code recipe.condition.ConfigRecipeFlags} ("expensive"), HUD-Plakette. */
     public static boolean enableExpensiveMode = false;
     /** Original 1.35_enableFluidContainerCompat: Fremd-Behaelter oredicten, TrainCraft-Diesel als gueltigen Diesel-Kanister (Compat.registerCompatFluidContainers). */
@@ -44,10 +40,9 @@ public final class GeneralConfig {
     public static boolean enable528PressurizedRecipes = true;
 
     // ── LBSM ── Rezeptvarianten (Ruestung/Werkzeug/Chemie/Zentrifuge/Amboss/Crafting/Medizin) ueber ConfigRecipeFlags.
-    // TODO(port): FullSchrab (Transmutator/ItemSchraranium) hat im Port keine Lesestelle; wirksam ausserdem: ShorterDecay, schrabRate, SafeCrates.
+    // LBSM_fullSchrab (Transmutator) hat im Port keine Lesestelle wie im Original selbst nicht – Feld entfernt.
     /** Original enableLessBullshitMode. */
     public static boolean enableLBSM = false;
-    public static boolean enableLBSMFullSchrab = true;
     public static boolean enableLBSMShorterDecay = true;
     public static boolean enableLBSMSimpleArmorRecipes = true;
     public static boolean enableLBSMSimpleToolRecipes = true;
@@ -106,5 +101,8 @@ public final class GeneralConfig {
      */
     public static void syncFrom(ModClothConfig cfg) {
         enable528 = cfg.enable528;
+        // enableDebugMode (Original 1.00) ist im Port im Master-Schalter enableDebugLogging aufgegangen;
+        // das statische Feld bleibt, weil Space-Modernized es liest.
+        enableDebugMode = cfg.enableDebugLogging;
     }
 }

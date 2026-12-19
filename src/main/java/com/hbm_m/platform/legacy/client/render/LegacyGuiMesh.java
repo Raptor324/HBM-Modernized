@@ -12,19 +12,19 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -33,7 +33,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
  * [26.x] Immediate-Mode-Zeichnen in der GUI: {@link BufferUploader#drawWithShader} gibt das fertige Mesh hier ab,
  * solange ein GUI-Durchgang läuft (HUD über {@code RenderGuiEvent}, Screens über {@code ScreenEvent.Render}).
  * Das Mesh wird ausgelesen (Position, Farbe, UV) und als eigenes {@link GuiElementRenderState} an den
- * {@link GuiGraphicsExtractor} übergeben: mit Textur ({@code setShaderTexture(0, id)}) über
+ * {@link GuiGraphics} übergeben: mit Textur ({@code setShaderTexture(0, id)}) über
  * {@link RenderPipelines#GUI_TEXTURED}, sonst über {@link RenderPipelines#GUI}.
  *
  * <p>Die GUI-Pipelines zeichnen Quads: Dreiecke, Fächer und Streifen werden zu entarteten Quads, Linien zu
@@ -44,7 +44,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyGuiMesh {
 
-	private static @Nullable GuiGraphicsExtractor current;
+	private static @Nullable GuiGraphics current;
 
 	private LegacyGuiMesh() {}
 
@@ -71,11 +71,11 @@ public final class LegacyGuiMesh {
 	}
 
 	/** Setzt den Kontext explizit (z. B. aus {@code GuiCompat.pose(gx)}), falls kein Event ihn gesetzt hat. */
-	public static void use(GuiGraphicsExtractor gx) {
+	public static void use(GuiGraphics gx) {
 		current = gx;
 	}
 
-	public static @Nullable GuiGraphicsExtractor current() {
+	public static @Nullable GuiGraphics current() {
 		return current;
 	}
 
@@ -83,7 +83,7 @@ public final class LegacyGuiMesh {
 
 	/** @return {@code true}, wenn das Mesh als GUI-Element übernommen wurde */
 	public static boolean submit(MeshData mesh) {
-		GuiGraphicsExtractor gx = current;
+		GuiGraphics gx = current;
 		if (gx == null) return false;
 		MeshData.DrawState draw = mesh.drawState();
 		VertexFormat format = draw.format();
@@ -122,7 +122,7 @@ public final class LegacyGuiMesh {
 
 		TextureSetup texture = TextureSetup.noTexture();
 		RenderPipeline pipeline = RenderPipelines.GUI;
-		Identifier texId = LegacyRenderSystem.getShaderTextureLocation(0);
+		ResourceLocation texId = LegacyRenderSystem.getShaderTextureLocation(0);
 		if (uv != null && texId != null) {
 			AbstractTexture tex = Minecraft.getInstance().getTextureManager().getTexture(texId);
 			texture = TextureSetup.singleTexture(tex.getTextureView(), tex.getSampler());

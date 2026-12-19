@@ -5,7 +5,7 @@
 
 package com.hbm_m.platform.legacy.fluids.capability;
 
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.IFluidTank;
 
 /**

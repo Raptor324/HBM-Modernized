@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 
@@ -25,7 +25,7 @@ public final class LegacyKeyMappings {
 	public static KeyMapping.Category category(String legacy) {
 		return CATEGORIES.computeIfAbsent(legacy, name -> {
 			String path = name.toLowerCase(Locale.ROOT).replaceFirst("^key\\.categor(y|ies)\\.", "").replaceAll("[^a-z0-9_./-]", "_");
-			return KeyMapping.Category.register(Identifier.fromNamespaceAndPath("hbm_m", path.isEmpty() ? "general" : path));
+			return KeyMapping.Category.register(ResourceLocation.fromNamespaceAndPath("hbm_m", path.isEmpty() ? "general" : path));
 		});
 	}
 

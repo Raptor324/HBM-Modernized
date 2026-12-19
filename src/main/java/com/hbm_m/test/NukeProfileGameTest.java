@@ -81,6 +81,7 @@ public class NukeProfileGameTest {
         /** Счётчик чанков ДО детонации — передаётся снаружи: конструктор монитора уже после start(). */
         final int baselineChunks;
         final long startMs = System.currentTimeMillis();
+        final Slice slice = Boolean.getBoolean("hbm.mk5Slice") ? new Slice() : null;
         int peakChunks;
         long settleStartMs;
         long verificationStart;
@@ -264,6 +265,79 @@ public class NukeProfileGameTest {
     }
 
     /** Тик из MainRegistry SERVER_POST: виталки и завершение теста. */
+    /** Optional, deliberately incomplete blast. Stop after sampling the first outer annulus. */
+    private static final class Slice {
+        private final java.lang.management.ThreadMXBean threads = java.lang.management.ManagementFactory.getThreadMXBean();
+        private final com.sun.management.OperatingSystemMXBean os =
+                (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        private final java.util.Map<Long, Long> starts = new java.util.HashMap<>();
+        private long cpuStart, processStart;
+        private boolean measured;
+
+        private void startCpu() {
+            if (!threads.isThreadCpuTimeEnabled()) threads.setThreadCpuTimeEnabled(true);
+            cpuStart = System.nanoTime();
+            processStart = os.getProcessCpuTime();
+            for (long id : threads.getAllThreadIds()) starts.put(id, threads.getThreadCpuTime(id));
+        }
+
+        private void endCpu() {
+            double elapsed = System.nanoTime() - cpuStart;
+            double process = (os.getProcessCpuTime() - processStart) / elapsed;
+            int[] n = new int[4];
+            long[] times = new long[4];
+            String other = "";
+            long hottest = 0;
+            for (var info : threads.getThreadInfo(threads.getAllThreadIds())) {
+                if (info == null) continue;
+                long id = info.getThreadId();
+                long time = threads.getThreadCpuTime(id);
+                if (time < 0) continue;
+                long delta = Math.max(0, time - starts.getOrDefault(id, 0L));
+                String name = info.getThreadName();
+                int group = name.startsWith("Worker-Main-") ? 0 : name.equals("Server thread") ? 1
+                        : name.startsWith("ForkJoinPool-") ? 2 : 3;
+                n[group]++;
+                times[group] += delta;
+                if (group == 3 && delta > hottest) {
+                    hottest = delta;
+                    other = name;
+                }
+            }
+            MainRegistry.LOGGER.info(String.format(java.util.Locale.ROOT,
+                    "[MK5-SLICE] seconds=%.3f processors=%d processCores=%.3f workerMain=%d/%.3f server=%d/%.3f forkJoin=%d/%.3f other=%d/%.3f hottestOther=%s/%.3f",
+                    elapsed / 1e9, Runtime.getRuntime().availableProcessors(), process, n[0], times[0] / elapsed,
+                    n[1], times[1] / elapsed, n[2], times[2] / elapsed, n[3], times[3] / elapsed, other, hottest / elapsed));
+        }
+
+        boolean tick(Monitor m, long ms) {
+            if (ms < 25000) return false;
+            var engine = m.nuke.profileEngine();
+            if (engine == null || m.nuke.isRemoved() || engine.hasFailed())
+                throw new IllegalStateException("Profile requires a running parallel blast");
+            if (cpuStart == 0) startCpu();
+            if (!measured && System.nanoTime() - cpuStart >= 10_000_000_000L) {
+                endCpu();
+                measured = true;
+                report(m, ms);
+            }
+            if (!measured || ms < 45000 || (engine.outerSamples() < 512 && ms < 190000)) return false;
+            report(m, ms);
+            // Once, after all timing samples and before releasing any tickets.
+            long before = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+            System.gc();
+            long after = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+            MainRegistry.LOGGER.info("[MK5-SLICE] beforeGC={}MiB afterExplicitGC={}MiB peakChunks={} ending partial blast",
+                    before >> 20, after >> 20, m.peakChunks);
+            return true;
+        }
+
+        private void report(Monitor m, long ms) {
+            MainRegistry.LOGGER.info("[MK5-SLICE] elapsedMs={} {} {}", ms,
+                    com.hbm_m.platform.BlastGenerationHooks.ticketHistogram(m.level), m.nuke.profileEngine().sliceReport());
+        }
+    }
+
     public static void serverTick(MinecraftServer server) {
         W1ChunkProbe current = probe;
         if (current != null) {
@@ -292,6 +366,20 @@ public class NukeProfileGameTest {
         int fallout = countFallout(m.level);
         int chunks = m.level.getChunkSource().getLoadedChunksCount();
         if (chunks > m.peakChunks) m.peakChunks = chunks;
+
+        if (m.slice != null) {
+            try {
+                if (!m.slice.tick(m, now - m.startMs)) return;
+                active = null;
+                m.nuke.discard();
+                m.helper.succeed();
+            } catch (RuntimeException error) {
+                active = null;
+                m.nuke.discard();
+                failLater(m.helper, "MK5 slice failed: " + error);
+            }
+            return;
+        }
 
         if (now - m.lastLogMs >= 1000) {
             m.msptSum += PlatformHooks.averageTickMs(m.level.getServer());

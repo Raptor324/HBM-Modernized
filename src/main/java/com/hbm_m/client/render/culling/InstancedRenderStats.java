@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Lightweight per-frame counters for instanced / MDI diagnostics (Cloth: enableDebugLogging or mdiDebugLogDispatch).
+ * Lightweight per-frame counters for instanced / MDI diagnostics (config: enableDebugLogging or mdiDebugLogLevel).
  */
 @OnlyIn(Dist.CLIENT)
 public final class InstancedRenderStats {
@@ -45,7 +45,7 @@ public final class InstancedRenderStats {
     private static boolean shouldLog() {
         try {
             ModClothConfig c = ModClothConfig.get();
-            return c != null && (c.enableDebugLogging || c.mdiDebugLogDispatch);
+            return c != null && (c.enableDebugLogging || c.isMdiDebugLog());
         } catch (Throwable ignored) {
             return false;
         }

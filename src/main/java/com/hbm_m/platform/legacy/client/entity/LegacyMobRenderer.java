@@ -6,17 +6,17 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.hbm_m.platform.legacy.client.LegacyEntityRenderer;
-import com.hbm_m.platform.legacy.client.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -47,7 +47,7 @@ public abstract class LegacyMobRenderer<T extends LivingEntity, M extends Legacy
 	}
 
 	@Override
-	public abstract Identifier getTextureLocation(T entity);
+	public abstract ResourceLocation getTextureLocation(T entity);
 
 	public final boolean addLayer(LegacyRenderLayer<T, M> layer) {
 		return layers.add(layer);
@@ -104,7 +104,7 @@ public abstract class LegacyMobRenderer<T extends LivingEntity, M extends Legacy
 	}
 
 	protected @Nullable RenderType getRenderType(T entity, boolean visible, boolean translucent, boolean glowing) {
-		Identifier texture = getTextureLocation(entity);
+		ResourceLocation texture = getTextureLocation(entity);
 		if (translucent) return RenderTypes.entityTranslucent(texture);
 		if (visible) return model.renderType(texture);
 		return glowing ? RenderTypes.outline(texture) : null;

@@ -96,6 +96,55 @@ public final class BlastGenerationHooks {
         *///?}
     }
 
+    /** Diagnostic only. Observe an existing generation step without scheduling any work. */
+    public static boolean stageReady(ChunkHolder holder, int stage) {
+        //? if forge {
+        var status = switch (stage) {
+            case 0 -> net.minecraft.world.level.chunk.ChunkStatus.NOISE;
+            case 1 -> net.minecraft.world.level.chunk.ChunkStatus.SURFACE;
+            case 2 -> net.minecraft.world.level.chunk.ChunkStatus.CARVERS;
+            default -> net.minecraft.world.level.chunk.ChunkStatus.FEATURES;
+        };
+        var result = holder.getFutureIfPresentUnchecked(status).getNow(null);
+        return result != null && result.left().isPresent();
+        //?} elif <26.1 {
+        /*var status = switch (stage) {
+            case 0 -> net.minecraft.world.level.chunk.status.ChunkStatus.NOISE;
+            case 1 -> net.minecraft.world.level.chunk.status.ChunkStatus.SURFACE;
+            case 2 -> net.minecraft.world.level.chunk.status.ChunkStatus.CARVERS;
+            default -> net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES;
+        };
+        return holder.getChunkIfPresentUnchecked(status) != null;
+        *///?} else {
+        /*return holder.getChunkIfPresentUnchecked(stage < 3
+                ? net.minecraft.world.level.chunk.status.ChunkStatus.TERRAIN
+                : net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES) != null;
+        *///?}
+    }
+
+    public static String stageTimes(long[] ms) {
+        //? if <26.1 {
+        return " meanReadyMs[noise,surface,carvers,features]=" + java.util.Arrays.toString(ms);
+        //?} else {
+        /*return " meanReadyMs[terrain,features]=" + ms[0] + "," + ms[3];
+        *///?}
+    }
+
+    public static String ticketHistogram(ServerLevel level) {
+        var map = level.getChunkSource().chunkMap;
+        //? if <26.1 {
+        var access = (com.hbm_m.mixin.ChunkMapAccessor) map;
+        var holders = access.invokeGetChunks();
+        int pending = access.hbm$pendingUnloads().size();
+        //?} else {
+        /*var holders = map.visibleChunkMap.values();
+        int pending = map.pendingUnloads.size();
+        *///?}
+        int[] counts = new int[14];
+        for (var holder : holders) counts[Math.max(0, Math.min(13, holder.getTicketLevel() - 33))]++;
+        return "levels[<=33,34..45,>45]=" + java.util.Arrays.toString(counts) + " pendingUnloads=" + pending;
+    }
+
     public static boolean featuresComplete(ChunkHolder holder, ChunkAccess expected) {
         //? if forge {
         var result = holder.getFutureIfPresentUnchecked(net.minecraft.world.level.chunk.ChunkStatus.FEATURES).getNow(null);

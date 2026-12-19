@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#minecraft:is_end",
-  "features": "hbm_m:hbm_worldgen",
-  "step": "top_layer_modification"
-}

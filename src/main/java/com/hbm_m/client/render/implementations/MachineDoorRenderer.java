@@ -103,9 +103,9 @@ public final class MachineDoorRenderer {
     // One-time dump for diagnostics: (a) why resolver returned/omitted planes,
     // (b) which sprites/UVs arrive at clip tier. Logged once per key.
 
-    /** Door clip debug dump enabled via doorClipDebug config. */
+    /** Door clip debug dump — part of the master debug switch (enableDebugLogging). */
     static boolean debugDoorClip() {
-        return com.hbm_m.config.ModClothConfig.get().doorClipDebug;
+        return com.hbm_m.config.ModClothConfig.get().enableDebugLogging;
     }
     /** Keys already logged by clip debug. */
     private static final java.util.Set<String> DEBUG_CLIP_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -977,9 +977,7 @@ public final class MachineDoorRenderer {
         ResourceLocation spriteLocation =
                 ResourceLocation.fromNamespaceAndPath(rawTexture.getNamespace(), cleanPath);
 
-        return Minecraft.getInstance().getModelManager()
-                .getAtlas(TextureAtlas.LOCATION_BLOCKS)
-                .getSprite(spriteLocation);
+        return RenderHooks.blockAtlasSprite(spriteLocation);
     }
 
     private static ResourceLocation resolveDaeTexture(DaeNode node, DoorModelSelection selection,
@@ -1024,9 +1022,7 @@ public final class MachineDoorRenderer {
             if (texture != null) {
                 sealResolvedTexture = texture;
             }
-            TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager()
-                    .getAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .getSprite(texture);
+            TextureAtlasSprite sprite = RenderHooks.blockAtlasSprite(texture);
             if (sprite == null) {
                 return List.of();
             }
@@ -1159,9 +1155,7 @@ public final class MachineDoorRenderer {
         sb.append("\nTexture: ").append(sealResolvedTexture != null ? sealResolvedTexture : "<not loaded>");
         if (Minecraft.getInstance() != null && sealResolvedTexture != null) {
             try {
-                TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager()
-                        .getAtlas(TextureAtlas.LOCATION_BLOCKS)
-                        .getSprite(sealResolvedTexture);
+                TextureAtlasSprite sprite = RenderHooks.blockAtlasSprite(sealResolvedTexture);
                 sb.append("\nSprite present: ").append(sprite != null);
                 if (sprite != null) {
                     var contents = sprite.contents();

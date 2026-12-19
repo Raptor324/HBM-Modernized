@@ -58,7 +58,7 @@ public final class IngredientCompat {
 		var ops = com.hbm_m.platform.recipe.RecipeParseContext.current();
 		java.util.Optional<HolderSet.Named<Item>> set = ops != null
 				? ops.getter(net.minecraft.core.registries.Registries.ITEM).flatMap(getter -> getter.get(tag))
-				: BuiltInRegistries.ITEM.get(tag);
+				: BuiltInRegistries.ITEM.getTag(tag);
 		if (set.isPresent()) {
 			return Ingredient .of(set.get());
 		}

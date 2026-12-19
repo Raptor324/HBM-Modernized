@@ -115,7 +115,7 @@ public final class NucleusGpuCuller {
     private static boolean isDispatchLogEnabled() {
         try {
             ModClothConfig cfg = ModClothConfig.get();
-            return (cfg != null && cfg.mdiDebugLogDispatch) || Boolean.getBoolean("hbm.mdiDebugLogDispatch");
+            return (cfg != null && cfg.isMdiDebugLog()) || Boolean.getBoolean("hbm.mdiDebugLogDispatch");
         } catch (Throwable ignored) {
             return false;
         }

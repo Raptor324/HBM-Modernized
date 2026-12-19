@@ -3,7 +3,7 @@ package com.hbm_m.platform.legacy;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 
 /**
@@ -108,7 +108,7 @@ public class ArmorItem extends Item {
 	 * Rüstungstextur im Stil von NeoForge 1.21.1 ({@code IItemExtension#getArmorTexture}). In 26.x fragt
 	 * {@code LegacyArmorTextures} sie ab (ohne Entity); {@code null} heißt Standardtextur des Materials.
 	 */
-	public net.minecraft.resources.Identifier getArmorTexture(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.Entity entity,
+	public net.minecraft.resources.ResourceLocation getArmorTexture(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.Entity entity,
 			EquipmentSlot slot, Layer layer, boolean innerModel) {
 		return null;
 	}

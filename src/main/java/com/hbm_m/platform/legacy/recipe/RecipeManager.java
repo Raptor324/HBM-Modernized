@@ -9,7 +9,7 @@ import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 
@@ -120,7 +120,7 @@ public final class RecipeManager {
 		return recipes().getRecipesFor(type, input, level).findFirst();
 	}
 
-	public Optional<RecipeHolder<?>> byKey(Identifier id) {
+	public Optional<RecipeHolder<?>> byKey(ResourceLocation id) {
 		return Optional.ofNullable(recipes().byKey(ResourceKey.create(Registries.RECIPE, id)));
 	}
 
@@ -136,7 +136,7 @@ public final class RecipeManager {
 	@SubscribeEvent
 	public static void onDatapackSync(OnDatapackSyncEvent event) {
 		List<RecipeType<?>> types = new ArrayList<>();
-		for (Identifier id : BuiltInRegistries.RECIPE_TYPE.keySet()) {
+		for (ResourceLocation id : BuiltInRegistries.RECIPE_TYPE.keySet()) {
 			if (RefStrings.MODID.equals(id.getNamespace())) {
 				types.add(BuiltInRegistries.RECIPE_TYPE.getValue(id));
 			}

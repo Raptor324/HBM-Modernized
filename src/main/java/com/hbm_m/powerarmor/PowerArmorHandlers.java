@@ -377,7 +377,7 @@ public final class PowerArmorHandlers {
     // LivingDamageEvent.Pre. Without this branch the whole DT/DR system, arrow deflection and fall
     // immunity were dead: register() only hooks the ticks, and the forge handlers do not compile.
     //? if neoforge {
-    /*@net.neoforged.bus.api.SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    /*@net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void onIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide) return;

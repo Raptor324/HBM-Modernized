@@ -10,10 +10,10 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.cuboid.ItemTransforms;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -27,18 +27,18 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
 
     protected final Map<String, BakedModel> parts;
     protected final ItemTransforms transforms;
-    protected final Identifier modelId;
+    protected final ResourceLocation modelId;
     @Nullable private TextureAtlasSprite particle;
     private final String[] partNames;
 
-    protected AbstractMultipartBakedModel(Identifier modelId, Map<String, BakedModel> parts, ItemTransforms transforms) {
+    protected AbstractMultipartBakedModel(ResourceLocation modelId, Map<String, BakedModel> parts, ItemTransforms transforms) {
         this.modelId = modelId;
         this.parts = Collections.unmodifiableMap(new LinkedHashMap<>(parts));
         this.transforms = transforms;
         this.partNames = parts.keySet().stream().sorted().toArray(String[]::new);
     }
 
-    public Identifier getModelId() { return modelId; }
+    public ResourceLocation getModelId() { return modelId; }
 
     public String getModelKey() { return modelId.toString(); }
 

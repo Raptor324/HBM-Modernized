@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-package com.hbm_m.platform.legacy.items.wrapper;
+package net.neoforged.neoforge.items.wrapper;
 
 import com.google.common.base.Preconditions;
 import net.minecraft.world.item.ItemStack;
-import com.hbm_m.platform.legacy.items.IItemHandlerModifiable;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 /**
  * A wrapper that composes another IItemHandlerModifiable, exposing only a range of the composed slots.

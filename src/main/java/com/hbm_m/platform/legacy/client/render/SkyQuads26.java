@@ -25,9 +25,9 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
@@ -45,7 +45,7 @@ public final class SkyQuads26 {
 	public static final RenderPipeline ADDITIVE_CELESTIAL = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
 			.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.PROJECTION)
 			.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.DYNAMIC_TRANSFORMS)
-			.withLocation(Identifier.fromNamespaceAndPath(RefStrings.MODID, "pipeline/additive_celestial"))
+			.withLocation(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "pipeline/additive_celestial"))
 			.withVertexShader("core/position_tex")
 			.withFragmentShader("core/position_tex")
 			.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0)
@@ -70,7 +70,7 @@ public final class SkyQuads26 {
 	 *
 	 * @param pose Himmelsbasis (inverse Kamerarotation) samt lokaler Drehungen
 	 */
-	public static void draw(Identifier texture, Matrix4f pose, float s, float d, float r, float g, float b, float a) {
+	public static void draw(ResourceLocation texture, Matrix4f pose, float s, float d, float r, float g, float b, float a) {
 		RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
 		if (target.getColorTextureView() == null) return;
 		AbstractTexture tex = Minecraft.getInstance().getTextureManager().getTexture(texture);

@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -44,7 +44,7 @@ public interface Tier {
 
 	private static ToolMaterial createToolMaterial(Tier tier) {
 		String name = tier instanceof Enum<?> e ? e.name().toLowerCase(java.util.Locale.ROOT) : "generic";
-		TagKey<Item> repair = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("hbm_m", "repairs_tool/" + name));
+		TagKey<Item> repair = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("hbm_m", "repairs_tool/" + name));
 		return new ToolMaterial(tier.getIncorrectBlocksForDrops(), tier.getUses(), tier.getSpeed(),
 				tier.getAttackDamageBonus(), tier.getEnchantmentValue(), repair);
 	}

@@ -104,7 +104,8 @@ public class RedPylonWireRenderer implements BlockEntityRenderer<PylonBaseBlockE
                                    float cr, float cg, float cb) {
         double dX = x0 - x1, dY = y0 - y1, dZ = z0 - z1;
         double span = Math.sqrt(dX * dX + dY * dY + dZ * dZ);
-        double hang = Math.min(span / 15D, 2.5D);
+        // ClientConfig.renderCableHang (original RENDER_CABLE_HANG): off = straight wire, no sag.
+        double hang = com.hbm_m.config.ClientConfig.renderCableHang ? Math.min(span / 15D, 2.5D) : 0D;
 
         // Original 1.7.10 vector orientation math:
         double hyp = Math.sqrt(dX * dX + dZ * dZ);

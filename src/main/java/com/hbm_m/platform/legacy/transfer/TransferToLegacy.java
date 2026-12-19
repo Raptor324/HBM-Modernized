@@ -1,14 +1,14 @@
 package com.hbm_m.platform.legacy.transfer;
 
-import com.hbm_m.platform.legacy.energy.IEnergyStorage;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandler;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandlerItem;
-import com.hbm_m.platform.legacy.items.IItemHandler;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+import net.minecraftforge.items.IItemHandler;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;

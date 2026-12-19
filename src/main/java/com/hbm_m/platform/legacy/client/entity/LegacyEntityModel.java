@@ -5,9 +5,9 @@ import java.util.function.Function;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -22,17 +22,17 @@ public abstract class LegacyEntityModel<T extends Entity> {
 	public boolean riding;
 	public boolean young = true;
 
-	private final Function<Identifier, RenderType> renderType;
+	private final Function<ResourceLocation, RenderType> renderType;
 
 	protected LegacyEntityModel() {
 		this(RenderTypes::entityCutout);
 	}
 
-	protected LegacyEntityModel(Function<Identifier, RenderType> renderType) {
+	protected LegacyEntityModel(Function<ResourceLocation, RenderType> renderType) {
 		this.renderType = renderType;
 	}
 
-	public final RenderType renderType(Identifier texture) {
+	public final RenderType renderType(ResourceLocation texture) {
 		return renderType.apply(texture);
 	}
 

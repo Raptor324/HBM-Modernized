@@ -9,10 +9,10 @@ import dev.architectury.core.fluid.ArchitecturyFlowingFluid;
 import dev.architectury.core.fluid.ArchitecturyFluidAttributes;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
@@ -44,8 +44,8 @@ public final class LegacyFluidModels {
 			}
 			try {
 				ArchitecturyFluidAttributes attributes = (ArchitecturyFluidAttributes) field.get(source);
-				Identifier still = attributes.getSourceTexture();
-				Identifier flowing = attributes.getFlowingTexture();
+				ResourceLocation still = attributes.getSourceTexture();
+				ResourceLocation flowing = attributes.getFlowingTexture();
 				if (still == null || flowing == null) {
 					continue;
 				}

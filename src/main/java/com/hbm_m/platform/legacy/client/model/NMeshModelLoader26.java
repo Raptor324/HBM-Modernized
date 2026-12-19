@@ -10,7 +10,7 @@ import com.google.gson.JsonParseException;
 import com.hbm_m.client.model.nmesh.NMeshLoader;
 
 import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.GsonHelper;
@@ -39,7 +39,7 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
 
     public static void register(ModelEvent.RegisterLoaders event) {
         for (String id : IDS) {
-            event.register(Identifier.fromNamespaceAndPath("hbm_m", id), INSTANCE);
+            event.register(ResourceLocation.fromNamespaceAndPath("hbm_m", id), INSTANCE);
         }
         // Den Loader gibt es seit 1.21.4 nicht mehr; geladen wird das Grundmodell, die GUI-Ansicht wählt die
         // Item-Definition (minecraft:select über display_context).
@@ -55,8 +55,8 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
             }
             return ctx.deserialize(base, net.minecraft.client.resources.model.UnbakedModel.class);
         };
-        event.register(Identifier.fromNamespaceAndPath("neoforge", "separate_transforms"), separateTransforms);
-        event.register(Identifier.fromNamespaceAndPath("forge", "separate_transforms"), separateTransforms);
+        event.register(ResourceLocation.fromNamespaceAndPath("neoforge", "separate_transforms"), separateTransforms);
+        event.register(ResourceLocation.fromNamespaceAndPath("forge", "separate_transforms"), separateTransforms);
     }
 
     @Override
@@ -76,10 +76,10 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         if (!json.has("model")) {
             return new Model(params, UnbakedGeometry.EMPTY);
         }
-        Identifier model = Identifier.tryParse(GsonHelper.getAsString(json, "model"));
+        ResourceLocation model = ResourceLocation.tryParse(GsonHelper.getAsString(json, "model"));
         if (model == null) throw new JsonParseException("hbm_m: ungültiger 'model'-Pfad");
-        Identifier texture = json.has("texture") && !json.get("texture").isJsonNull()
-                ? Identifier.tryParse(GsonHelper.getAsString(json, "texture")) : null;
+        ResourceLocation texture = json.has("texture") && !json.get("texture").isJsonNull()
+                ? ResourceLocation.tryParse(GsonHelper.getAsString(json, "texture")) : null;
         List<String> parts = null;
         if (json.has("parts") && json.get("parts").isJsonArray()) {
             parts = new ArrayList<>();

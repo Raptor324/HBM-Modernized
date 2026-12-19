@@ -274,9 +274,9 @@ public final class BlockHooks {
         /*// [26.x] NbtUtils.readBlockPos entfernt: BlockPos.CODEC (int[3]) + Altformat {X, Y, Z}.
         java.util.Optional<net.minecraft.core.BlockPos> result = tag.read(key, net.minecraft.core.BlockPos.CODEC);
         if (result.isPresent()) return result.get();
-        net.minecraft.nbt.CompoundTag sub = tag.getCompoundOrEmpty(key);
+        net.minecraft.nbt.CompoundTag sub = tag.getCompound(key);
         if (sub.contains("X") && sub.contains("Y") && sub.contains("Z")) {
-            return new net.minecraft.core.BlockPos(sub.getIntOr("X", 0), sub.getIntOr("Y", 0), sub.getIntOr("Z", 0));
+            return new net.minecraft.core.BlockPos(sub.getInt("X"), sub.getInt("Y"), sub.getInt("Z"));
         }
         return null;
         *///?} else {

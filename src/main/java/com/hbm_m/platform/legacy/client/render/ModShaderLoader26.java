@@ -9,13 +9,13 @@ import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.platform.legacy.client.LegacyRenderSystem;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 /**
  * [26.x] Ersatz für {@code ClientSetup#onRegisterShaders} ({@code RegisterShadersEvent} gibt es in 26.x nicht mehr):
@@ -38,7 +38,7 @@ public final class ModShaderLoader26 implements ResourceManagerReloadListener {
 
 	@SubscribeEvent
 	public static void register(AddClientReloadListenersEvent event) {
-		event.addListener(Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_shaders"), new ModShaderLoader26());
+		event.addListener(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_shaders"), new ModShaderLoader26());
 	}
 
 	@Override
@@ -63,7 +63,7 @@ public final class ModShaderLoader26 implements ResourceManagerReloadListener {
 	private void load(ResourceManager resources, String name, List<String> attributes, List<String> defines,
 			Consumer<ShaderInstance> sink) {
 		try {
-			ShaderInstance shader = new ShaderInstance(resources, Identifier.fromNamespaceAndPath(RefStrings.MODID, name),
+			ShaderInstance shader = new ShaderInstance(resources, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, name),
 					attributes, defines);
 			loaded.add(shader);
 			sink.accept(shader);

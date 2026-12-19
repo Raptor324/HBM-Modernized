@@ -344,7 +344,7 @@ public final class OcclusionCullingHelper {
     // DIAGNOSTICS: Logs to console only when visibility state or reason changes.
     private static void logDecision(BlockPos pos, boolean visible, String reason, CachedResult cached) {
         try {
-            if (ModClothConfig.get().mdiDebugLogDispatch) {
+            if (ModClothConfig.get().isMdiDebugLog()) {
                 if (cached == null || cached.visible != visible || !reason.equals(cached.lastReason)) {
                     MainRegistry.LOGGER.info("[HBM-Cull] BE at {} visibility changed to {}. Reason: {}",
                             pos.toShortString(), visible, reason);

@@ -1,7 +1,7 @@
 package com.hbm_m.platform.legacy.client;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * [26.x] {@code ClientTooltipComponent} im Stil von 1.21.1: {@code getHeight()} ohne Font und
@@ -18,11 +18,11 @@ public interface LegacyClientTooltipComponent extends net.minecraft.client.gui.s
 		return getHeight();
 	}
 
-	default void renderImage(Font font, int x, int y, GuiGraphicsExtractor graphics) {
+	default void renderImage(Font font, int x, int y, GuiGraphics graphics) {
 	}
 
 	@Override
-	default void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics) {
+	default void extractImage(Font font, int x, int y, int width, int height, GuiGraphics graphics) {
 		renderImage(font, x, y, graphics);
 	}
 }

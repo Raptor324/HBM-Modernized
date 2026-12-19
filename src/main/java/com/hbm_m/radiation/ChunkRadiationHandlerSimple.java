@@ -206,7 +206,7 @@ public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
             activeChunksByDimension.put(dimId, nextActiveChunks);
         }
 
-        if (ModClothConfig.get().enableDebugRender) {
+        if (ModClothConfig.get().radiationDebug.mode != ModClothConfig.RadiationDebugMode.OFF) {
             for (ServerLevel level : server.getAllLevels()) {
                 sendDebugPackets(level);
             }
@@ -289,13 +289,13 @@ public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
     }
 
     private void sendDebugPackets(ServerLevel level) {
-        if (!ModClothConfig.get().enableDebugRender) return;
+        if (ModClothConfig.get().radiationDebug.mode == ModClothConfig.RadiationDebugMode.OFF) return;
 
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (player.level() != level) continue;
             
             boolean isCreativeOrSpectator = player.isCreative() || player.isSpectator();
-            if (!ModClothConfig.get().debugRenderInSurvival && !isCreativeOrSpectator) {
+            if (!ModClothConfig.get().radiationDebug.showsFor(isCreativeOrSpectator)) {
                 // Если игрок не в креативе/спектаторе и рендер в выживании выключен, очищаем его кеш
                 // на случай, если он только что вышел из креатива, и пропускаем его.
                 lastSentDebugValues.remove(player.getUUID());

@@ -107,12 +107,14 @@ public final class FuelHandler {
         int t = getBurnTime(event.getItemStack());
         if (t > 0) event.setBurnTime(t);
     }
-    //?} elif neoforge {
-    /*@net.neoforged.bus.api.SubscribeEvent
+    //?} elif neoforge && <26.1 {
+    /*@net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onFuelBurnTime(net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent event) {
         int t = getBurnTime(event.getItemStack());
         if (t > 0) event.setBurnTime(t);
     }
+    *///?} else {
+    /*// 26.x: FuelComponents26 registers COOKING_FUEL instead of a furnace event.
     *///?}
 
     /** Nur damit der Import in der Nicht-Forge-Variante nicht verwaist. */

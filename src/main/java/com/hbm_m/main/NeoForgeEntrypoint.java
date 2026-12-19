@@ -32,7 +32,7 @@ public final class NeoForgeEntrypoint {
         modBus.addListener(NeoForgeMainEvents::onRegister);
         NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onMobEffectApplicable);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, NeoForgeMainEvents::onLivingIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true, NeoForgeMainEvents::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(NeoForgeMainEvents::onEntityInteractSpecific);
         // Worldgen + fluids registration (Architectury DeferredRegister сам резолвит шину).

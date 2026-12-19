@@ -7,8 +7,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -58,7 +58,7 @@ public final class TransferBridge {
 				ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM)), items);
 	}
 
-	private static boolean isOwn(net.minecraft.resources.Identifier id) {
+	private static boolean isOwn(net.minecraft.resources.ResourceLocation id) {
 		return id != null && id.getNamespace().equals(RefStrings.MODID);
 	}
 }

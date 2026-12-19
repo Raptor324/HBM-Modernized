@@ -5,7 +5,7 @@ import com.hbm_m.lib.RefStrings;
 import com.hbm_m.powerarmor.PowerArmorClientState;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.Entity;
@@ -31,7 +31,7 @@ public final class HbmThermalHandler implements ResourceManagerReloadListener {
 	public static final HbmThermalHandler INSTANCE = new HbmThermalHandler();
 
 	/** PostChain unter {@code assets/hbm_m/post_effect/thermal.json}. */
-	public static final Identifier THERMAL_CHAIN = Identifier.fromNamespaceAndPath(RefStrings.MODID, "thermal");
+	public static final ResourceLocation THERMAL_CHAIN = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "thermal");
 
 	private HbmThermalHandler() {
 	}

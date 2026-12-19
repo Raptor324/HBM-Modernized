@@ -11,12 +11,12 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.LightCoordsUtil;
 
 /**
@@ -49,7 +49,7 @@ public final class LegacyWorldMesh {
 		LegacyVertexMode mode = mode(draw.primitiveTopology());
 		if (mode == null) return true;
 
-		Identifier texture = uv != null ? LegacyRenderSystem.getShaderTextureLocation(0) : null;
+		ResourceLocation texture = uv != null ? LegacyRenderSystem.getShaderTextureLocation(0) : null;
 		RenderType type = renderType(texture, uv != null && texture != null, mode);
 
 		int n = draw.vertexCount();
@@ -77,7 +77,7 @@ public final class LegacyWorldMesh {
 		return true;
 	}
 
-	private static RenderType renderType(Identifier texture, boolean textured, LegacyVertexMode mode) {
+	private static RenderType renderType(ResourceLocation texture, boolean textured, LegacyVertexMode mode) {
 		LegacyRenderSystem.ImmediateState s = LegacyRenderSystem.STATE;
 		String shader = LegacyRenderSystem.getVanillaShader();
 		int[] bf = s.blendFunc;

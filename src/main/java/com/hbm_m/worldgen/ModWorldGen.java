@@ -29,6 +29,19 @@ public class ModWorldGen {
             BIOME_MODIFIER_SERIALIZERS.register("add_carvers", () -> AddCarversBiomeModifier.CODEC);
     //?}
 
+    //? if >=26.1 {
+    /*public static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.placement.PlacementModifier>> PLACEMENTS =
+            DeferredRegister.create(RefStrings.MODID, Registries.PLACEMENT_MODIFIER_TYPE);
+    static {
+        PLACEMENTS.register("ore_count", () -> OreCountPlacement.CODEC);
+    }
+    *///?} else {
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>> PLACEMENTS =
+            DeferredRegister.create(RefStrings.MODID, Registries.PLACEMENT_MODIFIER_TYPE);
+    public static final RegistrySupplier<net.minecraft.world.level.levelgen.placement.PlacementModifierType<OreCountPlacement>> ORE_COUNT =
+            PLACEMENTS.register("ore_count", () -> () -> OreCountPlacement.CODEC);
+    //?}
+
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(RefStrings.MODID, Registries.FEATURE);
 
@@ -245,6 +258,7 @@ public class ModWorldGen {
 
     /** Регистрация worldgen DeferredRegister на всех лоадерах. */
     public static void register() {
+        PLACEMENTS.register();
         FEATURES.register();
         PROCESSORS.register();
         STRUCTURE_TYPES.register();

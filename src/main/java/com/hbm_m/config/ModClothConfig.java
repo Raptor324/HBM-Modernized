@@ -76,8 +76,6 @@ public class ModClothConfig {
      * stack NBT and come back when the bridge is re-enabled.
      */
     public boolean taczBridge = true;
-    /** Original: ServerConfig.DAMAGE_COMPATIBILITY_MODE. */
-    public boolean damageCompatibilityMode = false;
     /** Original: ServerConfig.MINE_AP_DAMAGE / HE / SHRAP / NUKE / NAVAL. */
     public float mineApDamage = 10F;
     public float mineHeDamage = 35F;
@@ -204,7 +202,6 @@ public class ModClothConfig {
     public int elementalDelay = 30 * 60 * 60;
     public int elementalChance = 2;
     public int elementalAmount = 10;
-    public int elementalDistance = 32;
     /** Original MobConfig.enableRaids und 12.F*: FBI-Razzien. */
     public boolean enableRaids = false;
     public int raidDelay = 30 * 60 * 60;
@@ -224,20 +221,16 @@ public class ModClothConfig {
     public int scoutSwarmSpawnChance = 3;
     public boolean waypointDebug = false;
     public int largeHiveChance = 5;
-    public int largeHiveThreshold = 20;
     public int swarmCooldown = 120;
     public int baseSwarmSize = 5;
     public float swarmScalingMult = 1.2F;
     public int sootStep = 50;
     public float spawnMax = 50F;
-    public boolean enableInfestation = true;
-    public float baseInfestChance = 5F;
     public float targetingThreshold = 1F;
     public boolean rampantMode = false;
     public boolean rampantNaturalScoutSpawn = false;
     public float rampantScoutSpawnThresh = 13F;
     public int rampantScoutSpawnChance = 1400;
-    public boolean scoutInitialSpawn = false;
     public boolean rampantExtendedTargetting = false;
     public boolean rampantDig = false;
     /** Original MobConfig 12.D02/12.D03: Skelette mit Schusswaffen bei hohem Russ. */
@@ -316,12 +309,6 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     public float maxPlayerRad = 1000F;
     public float radDecay = 0.01F;
-    public float radDamage = 0.05F;
-    public float radDamageThreshold = 200F;
-    public int radSickness = 200;
-    public int radWater = 500;
-    public int radConfusion = 700;
-    public int radBlindness = 900;
 
     // ════════════════════════════════════════════════════════════════
     // Экранные наложения (overlay) — клиент
@@ -353,10 +340,6 @@ public class ModClothConfig {
     // Чанк-радиация
     // ════════════════════════════════════════════════════════════════
     public float maxRad = 100_000F;
-    public float radChunkDecay = 0.1F;
-    public float radChunkSpreadFactor = 0.2F;
-    public float radSpreadThreshold = 0.01F;
-    public float minRadDecayAmount = 0.01F;
     /** GIT ChunkRadiationHandlerSimple has no ambient randomization. */
     public float radRandomizationFactor = 0.0F;
 
@@ -385,13 +368,6 @@ public class ModClothConfig {
     public OcclusionCullingMode occlusionCullingMode = OcclusionCullingMode.GPU;
 
     /**
-     * Legacy boolean preserved for backwards compatibility with existing client.json and external callers.
-     * @deprecated Use {@link #occlusionCullingMode} and {@link #getEffectiveOcclusionCullingMode()} instead.
-     */
-    @Deprecated
-    public boolean enableOcclusionCulling = false;
-
-    /**
      * Resolves the effective occlusion culling mode based on user setting and hardware capabilities.
      * If configured to GPU but hardware does not support OpenGL 4.3 compute shaders, automatically
      * falls back to OFF. Manual CPU selection is always honored.
@@ -414,9 +390,6 @@ public class ModClothConfig {
      */
     public boolean forceVanillaImmediatePath = false;
 
-    /** После каждого MDI-dispatch: одна строка INFO (число sub-draw, инстансов, атлас). */
-    public boolean mdiDebugLogDispatch = false;
-
     /**
      * Отладочный рендер компьют-куллинга: закуленные инстансы не отрезаются,
      * а заливаются ярко-зелёным цветом и рендерятся поверх мира без теста глубины.
@@ -428,8 +401,25 @@ public class ModClothConfig {
         return (INSTANCE != null && INSTANCE.nucleusDebugCullRender) || Boolean.getBoolean("hbm.debugCullRender");
     }
 
-    /** Плюс по строке INFO на каждую MDI-команду (тег части, baseInstance и т.д.). */
-    public boolean mdiVerboseSubdraws = false;
+    /**
+     * Уровень диагностического лога MDI (Nucleus): OFF — тихо, DISPATCH — одна строка INFO
+     * на каждый MDI-dispatch (число sub-draw, инстансов, атлас), VERBOSE — плюс строка
+     * на каждую MDI-команду (тег части, baseInstance и т.д.). Аварийный флаг
+     * {@code -Dhbm.mdiDebugLogDispatch=true} включает уровень DISPATCH.
+     */
+    public enum MdiDebugLogLevel { OFF, DISPATCH, VERBOSE }
+
+    public MdiDebugLogLevel mdiDebugLogLevel = MdiDebugLogLevel.OFF;
+
+    /** Диагностический лог MDI включён (уровень DISPATCH или VERBOSE). */
+    public boolean isMdiDebugLog() {
+        return mdiDebugLogLevel != MdiDebugLogLevel.OFF;
+    }
+
+    /** Посoubорный лог MDI-команд (только уровень VERBOSE). */
+    public boolean isMdiVerboseSubdraws() {
+        return mdiDebugLogLevel == MdiDebugLogLevel.VERBOSE;
+    }
 
     /**
      * Переиспользование чистых MDI-рендереров между кадрами: рендерер, не изменивший
@@ -569,14 +559,6 @@ public class ModClothConfig {
     }
 
     /**
-     * Одноразовый дебаг-дамп клипа дверей в лог ('[HBM-M][DoorClipDebug]'):
-     * почему резолвер вернул/не вернул плоскости и какие спрайты/UV реально
-     * приходят в клип-тир. Для диагностики артефактов скрытия створок.
-     */
-    public boolean doorClipDebug = false;
-
-
-    /**
      * Байпас диспетчера BE: машины фабрики собираются плоским обходом до
      * Sodium/ванильного обхода BlockEntity. Флаг: {@code -Dhbm.dispatcherBypass=false}.
      */
@@ -606,22 +588,15 @@ public class ModClothConfig {
     public boolean nucleusGpuScatter = true;
 
     /**
-     * Прямой glBufferSubData вместо staging-кольца при аплоаде спанов (A/B для
-     * UMA-встроек, где GPU-GPU копия = лишний memcpy). Флаг: {@code -Dhbm.stagingDirect=true}.
-     */
-    public boolean nucleusStagingDirect = false;
-
-    /**
      * Порог общего числа MDI-инстансов, выше которого GPU-culler включает
-     * окклюзию (Hi-Z rebuild фиксированно дорог; гистерезис 2:1).
-     * Флаг: {@code -Dhbm.gpuCull.minInstances=N}.
+     * окклюзию (Hi-Z rebuild фиксированно дорого; гистерезис 2:1). 0 = builtin
+     * минимум (64). Флаг: {@code -Dhbm.gpuCull.minInstances=N}.
      */
     public int nucleusGpuCullMinInstances = 4096;
 
     /**
      * Минимум изменившихся span'ов в окне, при котором аплоад уходит в
      * compute-скаттер вместо последовательных копий.
-     * Флаг: {@code -Dhbm.gpuScatter.minSpans=N}.
      */
     public int nucleusGpuScatterMinSpans = 16;
 
@@ -642,11 +617,8 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     // Машины
     // ════════════════════════════════════════════════════════════════
-    public MachineRadarSettings machineRadar = new MachineRadarSettings();
-
-    public static class MachineRadarSettings {
-        public boolean generateChunks = false;
-    }
+    // machineRadar.generateChunks (Original TileEntityMachineRadarNT) entfällt: der Port lädt
+    // für die Radarkarte absichtlich keine Chanks (Lade-/Entladeschleife, siehe generateHeightmapSlice).
 
     public FrackingTowerSettings frackingTower = new FrackingTowerSettings();
 
@@ -689,12 +661,8 @@ public class ModClothConfig {
     public int n2Radius = 200;
     /** Радиус ядерной боеголовки баллистической ракеты. Ориг. ключ: 3.09_missileRadius = 100 */
     public int missileRadius = 100;
-    /** Радиус РГЧ (cluster MIRV warhead). Ориг. ключ: 3.10_mirvRadius = 100 */
-    public int mirvRadius = 100;
     /** Радиус мини-ядерки (Fat Man launcher). Ориг. ключ: 3.11_fatmanRadius = 35 */
     public int fatmanRadius = 35;
-    /** Радиус взрыва «Nuka» гранаты. Ориг. ключ: 3.12_nukaRadius = 25 */
-    public int nukaRadius = 25;
     /** Радиус взрыва антишрабидиевого снаряда. Ориг. ключ: 3.13_aSchrabRadius = 20 */
     public int aSchrabRadius = 20;
 
@@ -734,10 +702,13 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     // Отладка
     // ════════════════════════════════════════════════════════════════
-    public boolean enableDebugRender = true;
-    public boolean debugRenderInSurvival = false;
-    public float debugRenderTextSize = 0.2F;
-    public int debugRenderDistance = 4;
+
+    /**
+     * Мастер-переключатель всей отладочной диагностики: логи радиации/спавна, дамп клипа
+     * дверей, статистика кэша анимаций Nucleus, лог worldgen-структур (бывший
+     * {@code enableDebugMode} оригинала), дамп конфига при входе в мир. Держите выключенным
+     * в обычной игре — лог очень шумный.
+     */
     public boolean enableDebugLogging = false;
 
     /**
@@ -746,8 +717,34 @@ public class ModClothConfig {
      */
     public boolean glDebugOutput = false;
 
-    /** Периодический лог статистики кэша анимаций Nucleus (раз в 5 с, при включённом). */
-    public boolean debugAnimCacheLog = false;
+    /**
+     * Отладочный оверлей радиации чанков (по F3): числа RAD на чанк вокруг игрока.
+     * Серверная сторона — сервер шлёт данные только когда режим не OFF, поэтому на
+     * выделенном сервере оверлей включает оператор, а не клиент.
+     */
+    public RadiationDebugSettings radiationDebug = new RadiationDebugSettings();
+
+    public enum RadiationDebugMode {
+        /** Оверлей выключен, сервер не шлёт отладочные пакеты. */
+        OFF,
+        /** Только в креативе/спектаторе (поведение по умолчанию). */
+        CREATIVE,
+        /** В любом игровом режиме. */
+        ALWAYS
+    }
+
+    public static class RadiationDebugSettings {
+        public RadiationDebugMode mode = RadiationDebugMode.CREATIVE;
+        /** Размер текста (масштаб). */
+        public float textSize = 0.2F;
+        /** Сколько чанков вокруг игрока показывать. */
+        public int distance = 4;
+
+        /** Показывать ли оверлей игроку в данном режиме игры (creative/spectator). */
+        public boolean showsFor(boolean creativeOrSpectator) {
+            return mode != RadiationDebugMode.OFF && (mode == RadiationDebugMode.ALWAYS || creativeOrSpectator);
+        }
+    }
 
     // ════════════════════════════════════════════════════════════════
     // Singleton + загрузка/сохранение (замена AutoConfig)

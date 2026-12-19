@@ -99,11 +99,9 @@ public final class RenderConfigSnapshot {
         put(flat, modRender, "mod", "missileTrackInterval", cfg.missileTrackInterval);
         put(flat, modRender, "mod", "enableDhRenderBridge", cfg.enableDhRenderBridge);
         put(flat, modRender, "mod", "occlusionCullingMode", String.valueOf(cfg.occlusionCullingMode));
-        put(flat, modRender, "mod", "enableOcclusionCulling_deprecated", cfg.enableOcclusionCulling);
         put(flat, modRender, "mod", "forceVanillaImmediatePath", cfg.forceVanillaImmediatePath);
-        put(flat, modRender, "mod", "mdiDebugLogDispatch", cfg.mdiDebugLogDispatch);
+        put(flat, modRender, "mod", "mdiDebugLogLevel", String.valueOf(cfg.mdiDebugLogLevel));
         put(flat, modRender, "mod", "nucleusDebugCullRender", cfg.nucleusDebugCullRender);
-        put(flat, modRender, "mod", "mdiVerboseSubdraws", cfg.mdiVerboseSubdraws);
         put(flat, modRender, "mod", "mdiCleanFrameReuse", cfg.mdiCleanFrameReuse);
         put(flat, modRender, "mod", "nucleusRenderDirtySkip", cfg.nucleusRenderDirtySkip);
         put(flat, modRender, "mod", "nucleusAnimCache", cfg.nucleusAnimCache);
@@ -112,12 +110,10 @@ public final class RenderConfigSnapshot {
         put(flat, modRender, "mod", "nucleusShadowInstancing", cfg.nucleusShadowInstancing);
         put(flat, modRender, "mod", "nucleusDoorSkinSharing", cfg.nucleusDoorSkinSharing);
         put(flat, modRender, "mod", "doorPartCulling", cfg.doorPartCulling);
-        put(flat, modRender, "mod", "doorClipDebug", cfg.doorClipDebug);
         put(flat, modRender, "mod", "nucleusDispatcherBypass", cfg.nucleusDispatcherBypass);
         put(flat, modRender, "mod", "nucleusGpuBake", cfg.nucleusGpuBake);
         put(flat, modRender, "mod", "nucleusBakeHiZ", cfg.nucleusBakeHiZ);
         put(flat, modRender, "mod", "nucleusGpuScatter", cfg.nucleusGpuScatter);
-        put(flat, modRender, "mod", "nucleusStagingDirect", cfg.nucleusStagingDirect);
         put(flat, modRender, "mod", "nucleusGpuCullMinInstances", cfg.nucleusGpuCullMinInstances);
         put(flat, modRender, "mod", "nucleusGpuScatterMinSpans", cfg.nucleusGpuScatterMinSpans);
         put(flat, modRender, "mod", "nucleusBakeCacheMB", cfg.nucleusBakeCacheMB);
@@ -169,13 +165,11 @@ public final class RenderConfigSnapshot {
 
         // 5. Debug flags
         Map<String, Object> debug = new LinkedHashMap<>(8);
-        put(flat, debug, "debug", "enableDebugRender", cfg.enableDebugRender);
-        put(flat, debug, "debug", "debugRenderInSurvival", cfg.debugRenderInSurvival);
-        put(flat, debug, "debug", "debugRenderTextSize", cfg.debugRenderTextSize);
-        put(flat, debug, "debug", "debugRenderDistance", cfg.debugRenderDistance);
         put(flat, debug, "debug", "enableDebugLogging", cfg.enableDebugLogging);
         put(flat, debug, "debug", "glDebugOutput", cfg.glDebugOutput);
-        put(flat, debug, "debug", "debugAnimCacheLog", cfg.debugAnimCacheLog);
+        put(flat, debug, "debug", "radiationDebug.mode", String.valueOf(cfg.radiationDebug.mode));
+        put(flat, debug, "debug", "radiationDebug.textSize", cfg.radiationDebug.textSize);
+        put(flat, debug, "debug", "radiationDebug.distance", cfg.radiationDebug.distance);
         root.put("debug", debug);
 
         // 6. ClientConfig
@@ -297,11 +291,8 @@ public final class RenderConfigSnapshot {
         if (ModClothConfig.isDebugCullRender()) {
             warnings.add("nucleusDebugCullRender is active (debug green overlay).");
         }
-        if (cfg.mdiDebugLogDispatch || cfg.mdiVerboseSubdraws) {
+        if (cfg.isMdiDebugLog()) {
             warnings.add("Verbose MDI dispatch logging enabled (adds log I/O overhead).");
-        }
-        if (cfg.enableOcclusionCulling != (effOcc == ModClothConfig.OcclusionCullingMode.CPU)) {
-            warnings.add("Deprecated enableOcclusionCulling mirror (" + cfg.enableOcclusionCulling + ") differs from effectiveOcclusionCullingMode (" + effOcc + ").");
         }
         warnings.add("Note: nucleusGpuCullMinInstances and nucleusGpuScatterMinSpans only apply to the non-shaderpack MDI/scatter path.");
         root.put("configWarnings", warnings);

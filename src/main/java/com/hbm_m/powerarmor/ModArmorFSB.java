@@ -260,7 +260,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
     public static void steppy(Player player, String sound) {
         var data = com.hbm_m.platform.MobHooks.getPersistentData(player);
         if (data.getFloat("hfr_nextStepDistance") == 0) {
-            data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
+            data.putFloat("hfr_nextStepDistance", player.walkDist+ 1);
         }
 
         int px = Mth.floor(player.getX());
@@ -270,9 +270,9 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         if (!player.level().getBlockState(new BlockPos(px, py, pz)).isAir() && data.getFloat("hfr_nextStepDistance") <= player.moveDist) {
             var se = HbmSoundsNT.get(sound);
             if (se != null) player.playSound(se, 0.25F, 1.0F);
-            data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
-        } else if (data.getFloat("hfr_nextStepDistance") > player.moveDist + 2) {
-            data.putFloat("hfr_nextStepDistance", player.moveDist + 1);
+            data.putFloat("hfr_nextStepDistance", player.walkDist+ 1);
+        } else if (data.getFloat("hfr_nextStepDistance") > player.walkDist+ 2) {
+            data.putFloat("hfr_nextStepDistance", player.walkDist+ 1);
         }
     }
 

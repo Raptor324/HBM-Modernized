@@ -86,6 +86,8 @@ neoForge {
 				// The NeoForge namespace filter does not exclude vanilla data-driven tests.
 				if (stonecutter.eval(stonecutter.current.version, ">=26.1")) programArgument("--tests=mk5_profile:*")
 				providers.systemProperty("hbm.mk5W1").orNull?.let { systemProperty("hbm.mk5W1", it) }
+				providers.systemProperty("hbm.mk5WarmCap").orNull?.let { systemProperty("hbm.mk5WarmCap", it) }
+				if (project.hasProperty("mk5Slice")) systemProperty("hbm.mk5Slice", "true")
 				if (project.hasProperty("mk5Smoke")) systemProperty("hbm.mk5Smoke", "true")
 				if (project.hasProperty("w1Probe")) systemProperty("hbm.w1Probe", "true")
 				systemProperty("hbm.nukeProfileSeed", project.findProperty("nukeSeed")?.toString() ?: "427132820924048231")
@@ -323,7 +325,7 @@ sourceSets {
 			// Ersatz für die in NeoForge 26.x entfernten Handler-APIs (items/fluids.capability/energy).
 			else exclude("com/hbm_m/platform/legacy/**")
 		}
-		// 26.x-Item-Definitionen (assets/hbm_m/items), erzeugt von scripts/gen-mc26-item-definitions.ps1.
+		// Hand-authored 26.x overrides.
 		if (isMc26) resources.srcDir(rootProject.file("src/mc26/resources"))
 	}
 }
@@ -333,16 +335,29 @@ sourceSets {
 if (!isMc26) tasks.named<ProcessResources>("processResources") {
 	exclude("mixins.hbm_m.mc26.json", "aw/*.interfaces.json")
 }
-if (isMc26) tasks.named<ProcessResources>("processResources") {
-	// 26.x: keine Block-Carver mehr; Krater/Ölblasen laufen als Feature (src/mc26/resources: worldgen/feature,
-	// placed_feature, neoforge/biome_modifier/add_ntm_terrain.json). Die alten Carver-Daten hätten unbekannte Typen.
-	// Die übrigen Worldgen-Daten im 26er-Format erzeugt scripts/GenMc26WorldgenData.java nach src/mc26/resources;
-	// die alten Formate (configured_feature, forge/biome_modifier) entfallen, placed_feature/biome/processor_list nur aus mc26.
-	exclude("data/hbm_m/worldgen/configured_carver/**", "data/hbm_m/worldgen/configured_feature/**", "data/hbm_m/forge/biome_modifier/**")
-	val mc26Resources = rootProject.file("src/mc26/resources").toPath()
-	filesMatching(listOf("data/hbm_m/worldgen/placed_feature/**", "data/hbm_m/worldgen/biome/**", "data/hbm_m/worldgen/processor_list/**")) {
-		if (!file.toPath().startsWith(mc26Resources)) exclude()
+if (isMc26) {
+	val converters = listOf("items", "worldgen").map { kind ->
+		tasks.register<GenerateMc26Resources>("generateMc26" + kind.replaceFirstChar { it.uppercase() }) {
+			dependsOn(":1.20.1-forge:verifySharedData")
+			sources.set(rootProject.layout.projectDirectory.dir("src"))
+			items.set(kind == "items")
+			output.set(layout.buildDirectory.dir("generated/mc26/$kind"))
+			inputsJson.from(rootProject.fileTree("src") {
+				if (kind == "items") {
+					include("generated/resources/assets/hbm_m/lang/en_us.json")
+					for (dir in listOf("main", "generated")) {
+						include("$dir/resources/assets/hbm_m/models/item/*.json", "$dir/resources/assets/hbm_m/models/block/*.json")
+					}
+				} else {
+					include("generated/resources/data/hbm_m/worldgen/**", "generated/resources/data/hbm_m/forge/biome_modifier/**",
+						"main/resources/data/hbm_m/worldgen/biome/**", "main/resources/data/hbm_m/worldgen/processor_list/**")
+				}
+			})
+		}
 	}
+	tasks.register("generateMc26Resources") { dependsOn(converters) }
+}
+if (isMc26) tasks.named<ProcessResources>("processResources") {
 	// FletchingTable baut mixins.hbm_m.json aus der KSP-Liste aller @Mixin-Klassen neu auf. KSP sieht die
 	// sourceSets-Excludes nicht -> ausgeschlossene Mixins landen wieder in der Config ("mixin ... was not found").
 	// Darum nach dem Kopieren alle Einträge entfernen, deren Quelle in mc26CompatExcludes steht.
@@ -355,17 +370,14 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 		}
 	doLast {
 		val toml = File(destinationDir, "META-INF/neoforge.mods.toml")
+		// 26.x: "logoFile" ist deprecated (Warnscreen beim Laden) -> quadratisches Icon als "iconFile".
+		// 1.20.1/1.21.1 kennen nur "logoFile", darum die Umbenennung nur im 26er-Output.
+		if (toml.exists()) {
+			toml.writeText(toml.readText().replace("logoFile=", "iconFile="))
+		}
 		if (toml.exists() && !toml.readText().contains("mixins.hbm_m.mc26.json")) {
 			toml.appendText("\n[[mixins]]\nconfig = \"mixins.hbm_m.mc26.json\"\n")
 		}
-
-		// 26.x: minecraft:chain heisst jetzt minecraft:iron_chain (sonst laedt z. B. hbm_m:non_occluding nicht).
-		File(destinationDir, "data").walkTopDown()
-			.filter { it.isFile && it.extension == "json" && it.invariantSeparatorsPath.contains("/tags/") }
-			.forEach { tag ->
-				val text = tag.readText()
-				if (text.contains("\"minecraft:chain\"")) tag.writeText(text.replace("\"minecraft:chain\"", "\"minecraft:iron_chain\""))
-			}
 
 		val mixinConfig = File(destinationDir, "mixins.hbm_m.json")
 		if (mixinConfig.exists()) {

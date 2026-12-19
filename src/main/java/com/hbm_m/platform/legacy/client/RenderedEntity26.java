@@ -5,12 +5,12 @@ import com.hbm_m.lib.RefStrings;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
 public final class RenderedEntity26 {
 
 	private static final ContextKey<LivingEntity> ENTITY =
-			new ContextKey<>(Identifier.fromNamespaceAndPath(RefStrings.MODID, "rendered_entity"));
+			new ContextKey<>(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "rendered_entity"));
 
 	private RenderedEntity26() {
 	}

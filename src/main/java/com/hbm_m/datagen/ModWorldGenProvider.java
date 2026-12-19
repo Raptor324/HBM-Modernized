@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.hbm_m.block.ModBlocks;
-import com.hbm_m.config.WorldConfig;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.worldgen.ModWorldGen;
 
@@ -191,21 +190,21 @@ public final class ModWorldGenProvider {
         Map<String, PlacementParams> p = new LinkedHashMap<>();
         // Число жил на чанк берётся из WorldConfig (как в оригинале), высоты —
         // осознанная адаптация порта под 1.18+
-        p.put("uranium_ore", PlacementParams.of(WorldConfig.uraniumSpawn, -64, -20));
-        p.put("thorium_ore", PlacementParams.of(WorldConfig.thoriumSpawn, -64, -20));
-        p.put("titanium_ore", PlacementParams.of(WorldConfig.titaniumSpawn, -64, 30));
-        p.put("sulfur_ore", PlacementParams.of(WorldConfig.sulfurSpawn, 0, 60));
-        p.put("aluminum_ore", PlacementParams.of(WorldConfig.aluminiumSpawn, -60, 128));
-        p.put("fluorite_ore", PlacementParams.of(WorldConfig.fluoriteSpawn, 0, 60));
-        p.put("niter_ore", PlacementParams.of(WorldConfig.niterSpawn, -64, -8));
-        p.put("tungsten_ore", PlacementParams.of(WorldConfig.tungstenSpawn, 1, 30));
-        p.put("lead_ore", PlacementParams.of(WorldConfig.leadSpawn, -64, 10));
-        p.put("beryllium_ore", PlacementParams.of(WorldConfig.berylliumSpawn, -64, 30));
-        p.put("rareground_ore", PlacementParams.of(WorldConfig.rareSpawn, -64, 10));
-        p.put("lignite_ore", PlacementParams.of(WorldConfig.ligniteSpawn, 0, 128));
-        p.put("asbestos_ore", PlacementParams.of(WorldConfig.asbestosSpawn, 0, 128));
-        p.put("cinnabar_ore", PlacementParams.of(WorldConfig.cinnebarSpawn, -64, 10));
-        p.put("cobalt_ore", PlacementParams.of(WorldConfig.cobaltSpawn, -64, -20));
+        p.put("uranium_ore", PlacementParams.configured(-64, -20));
+        p.put("thorium_ore", PlacementParams.configured(-64, -20));
+        p.put("titanium_ore", PlacementParams.configured(-64, 30));
+        p.put("sulfur_ore", PlacementParams.configured(0, 60));
+        p.put("aluminum_ore", PlacementParams.configured(-60, 128));
+        p.put("fluorite_ore", PlacementParams.configured(0, 60));
+        p.put("niter_ore", PlacementParams.configured(-64, -8));
+        p.put("tungsten_ore", PlacementParams.configured(1, 30));
+        p.put("lead_ore", PlacementParams.configured(-64, 10));
+        p.put("beryllium_ore", PlacementParams.configured(-64, 30));
+        p.put("rareground_ore", PlacementParams.configured(-64, 10));
+        p.put("lignite_ore", PlacementParams.configured(0, 128));
+        p.put("asbestos_ore", PlacementParams.configured(0, 128));
+        p.put("cinnabar_ore", PlacementParams.configured(-64, 10));
+        p.put("cobalt_ore", PlacementParams.configured(-64, -20));
         p.put("lithium_ore", PlacementParams.of(4, -64, -40));
         p.put("coltan_ore", PlacementParams.of(2, -56, 0));
         p.put("alexandrite_ore", PlacementParams.of(1, -48, -24));
@@ -244,7 +243,7 @@ public final class ModWorldGenProvider {
             PlacementParams v = e.getValue();
             List<PlacementModifier> mods = new ArrayList<>();
             if (v.rarity > 0) mods.add(RarityFilter.onAverageOnceEvery(v.rarity));
-            mods.add(CountPlacement.of(v.count));
+            mods.add(v.count < 0 ? new com.hbm_m.worldgen.OreCountPlacement(e.getKey()) : CountPlacement.of(v.count));
             mods.add(InSquarePlacement.spread());
             mods.add(HeightRangePlacement.triangle(VerticalAnchor.absolute(v.minY), VerticalAnchor.absolute(v.maxY)));
             mods.add(BiomeFilter.biome());
@@ -406,6 +405,10 @@ public final class ModWorldGenProvider {
     // ====================================================================
 
     private record PlacementParams(int count, int minY, int maxY, int rarity) {
+        static PlacementParams configured(int minY, int maxY) {
+            return new PlacementParams(-1, minY, maxY, 0);
+        }
+
         static PlacementParams of(int count, int minY, int maxY) {
             return new PlacementParams(count, minY, maxY, 0);
         }

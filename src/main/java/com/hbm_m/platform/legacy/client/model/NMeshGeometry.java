@@ -12,14 +12,14 @@ import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.platform.Transparency;
 import com.mojang.math.Transformation;
 
-import net.minecraft.client.renderer.block.dispatch.ModelState;
+import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelDebugName;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.context.ContextMap;
 import net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry;
 import net.neoforged.neoforge.client.model.NeoForgeModelProperties;
@@ -39,8 +39,8 @@ import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
  */
 public final class NMeshGeometry implements ExtendedUnbakedGeometry {
 
-    public record Settings(Identifier model, boolean flipV, boolean shadeQuads, boolean automaticCulling,
-                           boolean emissiveAmbient, int tintIndex, @Nullable Identifier textureOverride,
+    public record Settings(ResourceLocation model, boolean flipV, boolean shadeQuads, boolean automaticCulling,
+                           boolean emissiveAmbient, int tintIndex, @Nullable ResourceLocation textureOverride,
                            java.util.@Nullable List<String> parts) {}
 
     private final Settings settings;
@@ -58,7 +58,7 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
             MainRegistry.LOGGER.error("[26.x] NMesh-Modell {} nicht gefunden ({})", settings.model(), debugName.debugName());
             return QuadCollection.EMPTY;
         }
-        Transformation root = props.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
+        Transformation root = props.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.identity());
         ModelState composed = UnbakedElementsHelper.composeRootTransformIntoModelState(state, root);
         Transformation t = composed.transformation();
         boolean hasTransform = !t.isIdentity();
@@ -104,7 +104,7 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
                     }
                     tx[c] = pos.x; ty[c] = pos.y; tz[c] = pos.z;
                     nx[c] = nrm.x; ny[c] = nrm.y; nz[c] = nrm.z;
-                    if (c == 0) qb.setDirection(Direction.getApproximateNearest(nrm.x, nrm.y, nrm.z));
+                    if (c == 0) qb.setDirection(Direction.getNearest(nrm.x, nrm.y, nrm.z));
                     float u = sm.u(b);
                     float vv = settings.flipV() ? 1f - sm.v(b) : sm.v(b);
                     qb.addVertex(pos.x, pos.y, pos.z);
@@ -128,7 +128,7 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
      * des ersten Clips abflachen, ein Teilnetz pro Knoten. V wird so abgelegt, dass das Ergebnis dem
      * alten {@code DaeQuadBaker} (v = 1 - uv) entspricht.
      */
-    private static @Nullable NMeshData fromDae(Identifier model, boolean flipV) {
+    private static @Nullable NMeshData fromDae(ResourceLocation model, boolean flipV) {
         com.hbm_m.client.loader.dae.DaeModel dae;
         try {
             dae = com.hbm_m.client.loader.dae.DaeModel.load(model);
@@ -199,7 +199,7 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
             String ref = mapKd.substring(1);
             if (slots.getMaterial(ref) != null) return materials.resolveSlot(slots, ref, name);
         } else if (!mapKd.isEmpty()) {
-            Identifier tex = Identifier.tryParse(mapKd);
+            ResourceLocation tex = ResourceLocation.tryParse(mapKd);
             if (tex != null) return materials.get(new Material(tex), name);
         }
         for (String key : new String[] { sm.materialName, sm.objectName, sm.groupName, "default", "surface", "texture" }) {

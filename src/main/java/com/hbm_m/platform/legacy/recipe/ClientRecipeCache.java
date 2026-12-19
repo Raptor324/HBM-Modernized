@@ -3,8 +3,8 @@ package com.hbm_m.platform.legacy.recipe;
 import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.world.item.crafting.RecipeMap;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;

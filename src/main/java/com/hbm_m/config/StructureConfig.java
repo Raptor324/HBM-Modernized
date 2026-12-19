@@ -28,8 +28,6 @@ public final class StructureConfig {
 
     public static double lootAmountFactor = 1D;
 
-    public static boolean debugStructures = false;
-
     public static boolean enableRuins = true;
     public static boolean enableOceanStructures = true;
 

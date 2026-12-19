@@ -22,13 +22,13 @@ import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.gametest.GameTestHooks;
+import net.minecraftforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
@@ -50,7 +50,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class LegacyGameTests {
 
-	private record Entry(Identifier id, Method method, GameTest test, Identifier structure) {}
+	private record Entry(ResourceLocation id, Method method, GameTest test, ResourceLocation structure) {}
 
 	private static List<Entry> entries;
 
@@ -71,7 +71,7 @@ public final class LegacyGameTests {
 	public static void registerTests(net.neoforged.neoforge.event. RegisterGameTestsEvent event) {
 		if (entries == null || entries.isEmpty()) return;
 		Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
-				Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_default"), new TestEnvironmentDefinition<?>[0]);
+				ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_default"), new TestEnvironmentDefinition<?>[0]);
 		for (Entry entry : entries) {
 			GameTest test = entry.test();
 			TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment,
@@ -127,8 +127,8 @@ public final class LegacyGameTests {
 				method.setAccessible(true);
 				String templateNamespace = test.templateNamespace().isEmpty() ? namespace : test.templateNamespace();
 				String template = usePrefix ? className + "." + test.template() : test.template();
-				Identifier structure = Identifier.fromNamespaceAndPath(templateNamespace, sanitize(template));
-				Identifier id = Identifier.fromNamespaceAndPath(namespace, sanitize(className + "/" + method.getName()));
+				ResourceLocation structure = ResourceLocation.fromNamespaceAndPath(templateNamespace, sanitize(template));
+				ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, sanitize(className + "/" + method.getName()));
 				found.add(new Entry(id, method, test, structure));
 			}
 		}

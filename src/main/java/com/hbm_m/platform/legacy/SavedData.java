@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
@@ -28,7 +28,7 @@ public abstract class SavedData extends net.minecraft.world.level.saveddata. Sav
 
 	/** {@code SavedDataStorage#computeIfAbsent(Factory, name)} aus 1.21.1. */
 	public static <T extends SavedData> T computeIfAbsent(SavedDataStorage storage, Factory<T> factory, String name) {
-		SavedDataType<T> type = new SavedDataType<>(Identifier.withDefaultNamespace(toValidPath(name)), factory.constructor(),
+		SavedDataType<T> type = new SavedDataType<>(ResourceLocation.withDefaultNamespace(toValidPath(name)), factory.constructor(),
 				CompoundTag.CODEC.xmap(tag -> factory.deserializer().apply(tag, com.hbm_m.platform.PlatformHooks.bestEffortProvider()),
 						data -> data.save(new CompoundTag(), com.hbm_m.platform.PlatformHooks.bestEffortProvider())),
 				factory.type());
@@ -36,7 +36,7 @@ public abstract class SavedData extends net.minecraft.world.level.saveddata. Sav
 	}
 
 	/**
-	 * Alte Namen wie {@code impactData} sind in 26.x als Identifier-Pfad ungueltig (nur {@code [a-z0-9/._-]}).
+	 * Alte Namen wie {@code impactData} sind in 26.x als ResourceLocation-Pfad ungueltig (nur {@code [a-z0-9/._-]}).
 	 * camelCase wird zu snake_case, alles andere Unerlaubte zu {@code _}.
 	 */
 	static String toValidPath(String name) {

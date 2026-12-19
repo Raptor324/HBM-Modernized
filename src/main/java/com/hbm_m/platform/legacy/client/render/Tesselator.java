@@ -2,7 +2,7 @@ package com.hbm_m.platform.legacy.client.render;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
  * [26.x] {@code Tesselator} aus 1.21.1 ({@code getInstance().begin(mode, format)}): liefert einen echten

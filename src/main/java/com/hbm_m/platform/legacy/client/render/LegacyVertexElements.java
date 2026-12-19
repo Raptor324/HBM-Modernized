@@ -1,7 +1,7 @@
 package com.hbm_m.platform.legacy.client.render;
 
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 /**
  * [26.x] Die alten {@code VertexFormatElement.Type}/{@code Usage} (1.21.1). In 26.x besteht ein Vertex-Attribut nur
@@ -97,7 +97,7 @@ public final class LegacyVertexElements {
 	}
 
 	/** Offset des gleichnamigen Attributs in {@code format}, sonst -1. */
-	public static int offset(com.mojang.renderpearl.api.vertex.VertexFormat format, VertexFormatElement element) {
+	public static int offset(com.mojang.blaze3d.vertex.VertexFormat format, VertexFormatElement element) {
 		VertexFormatElement inFormat = format.getElement(element.name());
 		return inFormat != null ? inFormat.offset() : -1;
 	}

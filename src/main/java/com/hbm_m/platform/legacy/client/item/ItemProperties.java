@@ -8,7 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -22,15 +22,15 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ItemProperties {
 
-	private static final Map<Identifier, Map<Item, ClampedItemPropertyFunction>> PROPERTIES = new ConcurrentHashMap<>();
+	private static final Map<ResourceLocation, Map<Item, ClampedItemPropertyFunction>> PROPERTIES = new ConcurrentHashMap<>();
 
 	private ItemProperties() {}
 
-	public static void register(Item item, Identifier name, ClampedItemPropertyFunction function) {
+	public static void register(Item item, ResourceLocation name, ClampedItemPropertyFunction function) {
 		PROPERTIES.computeIfAbsent(name, n -> new ConcurrentHashMap<>()).put(item, function);
 	}
 
-	public static float get(Identifier name, ItemStack stack, ClientLevel level, LivingEntity entity, int seed) {
+	public static float get(ResourceLocation name, ItemStack stack, ClientLevel level, LivingEntity entity, int seed) {
 		Map<Item, ClampedItemPropertyFunction> byItem = PROPERTIES.get(name);
 		ClampedItemPropertyFunction function = byItem == null ? null : byItem.get(stack.getItem());
 		return function == null ? 0.0F : function.unclampedCall(stack, level, entity, seed);
@@ -42,9 +42,9 @@ public final class ItemProperties {
 	}
 
 	/** {@code range_dispatch}-Eigenschaft {@code hbm_m:legacy} mit Feld {@code legacy_property}. */
-	public record LegacyProperty(Identifier property) implements RangeSelectItemModelProperty {
+	public record LegacyProperty(ResourceLocation property) implements RangeSelectItemModelProperty {
 		public static final MapCodec<LegacyProperty> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-				Identifier.CODEC.fieldOf("legacy_property").forGetter(LegacyProperty::property)
+				ResourceLocation.CODEC.fieldOf("legacy_property").forGetter(LegacyProperty::property)
 		).apply(i, LegacyProperty::new));
 
 		@Override

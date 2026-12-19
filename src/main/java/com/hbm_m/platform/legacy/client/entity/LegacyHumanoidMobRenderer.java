@@ -1,8 +1,8 @@
 package com.hbm_m.platform.legacy.client.entity;
 
-import com.hbm_m.platform.legacy.client.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource;
 import com.hbm_m.platform.legacy.client.RecordingBufferSource;
-import com.hbm_m.platform.legacy.client.item.ItemRenderer;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 

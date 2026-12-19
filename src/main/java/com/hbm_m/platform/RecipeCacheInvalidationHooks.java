@@ -45,17 +45,17 @@ public final class RecipeCacheInvalidationHooks {
         ModRecipeIndex.invalidate();
     }
     //?} else {
-    /*@net.neoforged.bus.api.SubscribeEvent
+    /*@net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onAddReloadListeners(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         ModRecipeIndex.invalidate();
     }
 
-    @net.neoforged.bus.api.SubscribeEvent
+    @net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
         ModRecipeIndex.invalidate();
     }
 
-    @net.neoforged.bus.api.SubscribeEvent
+    @net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onTagsUpdated(net.neoforged.neoforge.event.TagsUpdatedEvent event) {
         ModRecipeIndex.invalidate();
     }

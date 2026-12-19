@@ -1,6 +1,6 @@
 package com.hbm_m.platform.legacy.client;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -58,41 +58,41 @@ public abstract class LegacyContainerScreen<T extends AbstractContainerMenu> ext
     // ---------------------------------------------------------------- Rendering
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         render(g, mouseX, mouseY, partialTick);
     }
 
-    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(g, mouseX, mouseY, partialTick);
         renderBg(g, partialTick, mouseX, mouseY);
     }
 
-    protected void renderBg(GuiGraphicsExtractor g, float partialTick, int mouseX, int mouseY) {
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
     }
 
-    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphics g, int mouseX, int mouseY) {
         renderLabels(g, mouseX, mouseY);
     }
 
-    protected void renderLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         super.extractLabels(g, mouseX, mouseY);
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractTooltip(GuiGraphics g, int mouseX, int mouseY) {
         renderTooltip(g, mouseX, mouseY);
     }
 
-    protected void renderTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
         super.extractTooltip(g, mouseX, mouseY);
     }
 

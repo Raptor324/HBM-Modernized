@@ -116,7 +116,6 @@ public final class HbmConfigStore {
                         boolean legacy = Boolean.parseBoolean(map.get("enableOcclusionCulling"));
                         cfg.occlusionCullingMode = legacy ? ModClothConfig.OcclusionCullingMode.CPU : ModClothConfig.OcclusionCullingMode.OFF;
                     }
-                    cfg.enableOcclusionCulling = (cfg.occlusionCullingMode != ModClothConfig.OcclusionCullingMode.OFF);
                     // 0.2.2: тепловизор и свет ядерного взрыва переехали во вложенный
                     // объект graphicEffects (группа «Графические эффекты» во вкладке
                     // rendering). Старые верхнеуровневые ключи client.json переносим.
@@ -135,6 +134,10 @@ public final class HbmConfigStore {
                     }
                 }
 
+                if (side == ConfigSide.SERVER) {
+                    migrateDebug(cfg, map);
+                }
+
                 String currentVersion = currentModVersion();
                 if (!currentVersion.equals(fileVersion)) {
                     List<String> reset = ConfigSchema.resetFlaggedToDefault(cfg, side);
@@ -147,6 +150,75 @@ public final class HbmConfigStore {
             }
         } catch (Exception e) {
             LOGGER.error("[hbm_m] Failed to read config {}: {}", file, e.toString());
+        }
+    }
+
+    /**
+     * Отладочные ключи, слитые в 0.3.0-beta в меньшее число полей: старые значения
+     * переносятся в новые, только если нового ключа в файле ещё нет.
+     * <ul>
+     *   <li>{@code enableDebugRender} + {@code debugRenderInSurvival} → {@code radiationDebug.mode}
+     *       (OFF / CREATIVE / ALWAYS); размер и дистанция переезжают в ту же группу;</li>
+     *   <li>{@code mdiDebugLogDispatch} + {@code mdiVerboseSubdraws} → {@code mdiDebugLogLevel}
+     *       (OFF / DISPATCH / VERBOSE);</li>
+     *   <li>{@code enableDebugMode}, {@code debugAnimCacheLog}, {@code doorClipDebug} →
+     *       мастер-переключатель {@code enableDebugLogging}.</li>
+     * </ul>
+     */
+    private static void migrateDebug(ModClothConfig cfg, Map<String, String> map) {
+        try {
+            if (!map.containsKey("radiationDebug.mode")) {
+                if (map.containsKey("enableDebugRender")) {
+                    boolean on = Boolean.parseBoolean(map.get("enableDebugRender"));
+                    boolean survival = Boolean.parseBoolean(map.get("debugRenderInSurvival"));
+                    cfg.radiationDebug.mode = !on ? ModClothConfig.RadiationDebugMode.OFF
+                            : survival ? ModClothConfig.RadiationDebugMode.ALWAYS
+                            : ModClothConfig.RadiationDebugMode.CREATIVE;
+                }
+                Float textSize = parseFloat(map.get("debugRenderTextSize"));
+                if (!map.containsKey("radiationDebug.textSize") && textSize != null) {
+                    cfg.radiationDebug.textSize = textSize;
+                }
+                Integer distance = parseInt(map.get("debugRenderDistance"));
+                if (!map.containsKey("radiationDebug.distance") && distance != null) {
+                    cfg.radiationDebug.distance = distance;
+                }
+            }
+            if (!map.containsKey("mdiDebugLogLevel")) {
+                if (Boolean.parseBoolean(map.get("mdiVerboseSubdraws"))) {
+                    cfg.mdiDebugLogLevel = ModClothConfig.MdiDebugLogLevel.VERBOSE;
+                } else if (Boolean.parseBoolean(map.get("mdiDebugLogDispatch"))) {
+                    cfg.mdiDebugLogLevel = ModClothConfig.MdiDebugLogLevel.DISPATCH;
+                }
+            }
+            if (Boolean.parseBoolean(map.get("enableDebugMode"))
+                    || Boolean.parseBoolean(map.get("debugAnimCacheLog"))
+                    || Boolean.parseBoolean(map.get("doorClipDebug"))) {
+                cfg.enableDebugLogging = true;
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("[hbm_m] Skipped partial debug-key migration: {}", e.toString());
+        }
+        // Перенесённые значения проходят тот же клэмп по границам схемы, что и applyAll.
+        ConfigSchema.validate(cfg);
+        GeneralConfig.syncFrom(cfg);
+    }
+
+    private static Float parseFloat(String raw) {
+        if (raw == null) return null;
+        try {
+            return Float.parseFloat(raw);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Integer parseInt(String raw) {
+        if (raw == null) return null;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 

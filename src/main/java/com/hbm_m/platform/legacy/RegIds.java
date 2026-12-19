@@ -3,7 +3,7 @@ package com.hbm_m.platform.legacy;
 import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 
@@ -17,7 +17,7 @@ public final class RegIds {
 
     /** Alt: {@code build("name")} bzw. {@code build("hbm_m:name")}. */
     public static ResourceKey<EntityType<?>> entity(String name) {
-        Identifier id = name.indexOf(':') >= 0 ? Identifier.parse(name) : Identifier.fromNamespaceAndPath(RefStrings.MODID, name);
+        ResourceLocation id = name.indexOf(':') >= 0 ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, name);
         return ResourceKey.create(Registries.ENTITY_TYPE, id);
     }
 }

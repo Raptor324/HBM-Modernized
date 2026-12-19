@@ -62,9 +62,9 @@ import net.minecraftforge.fml.common.Mod;
  * Entwickler-Werkzeug (nur mit {@code -Dhbm.barrelTest=true} bzw. {@code HBM_BARREL_TEST=true}, sonst ohne Wirkung):
  * Fass/Tank fuellen ueber den echten Spielerweg. Superflat-Kreativwelt; je Fall wird der Block per Rechtsklick
  * gesetzt, der Fluid-Identifier wie im Identifier-GUI per {@link FluidIdentifierControlPacket} auf Wasser gestellt,
- * die Fass-GUI per Rechtsklick geoeffnet und Identifier, zwei volle Fluessigkeitstanks (Kreativ-Tab-Stack) und ein
+ * die Fass-GUI per Rechtsklick geoeffnet und Fluid-Identifier, zwei volle Fluessigkeitstanks (Kreativ-Tab-Stack) und ein
  * Wassereimer per Slot-Klick-Paket (PICKUP / QUICK_MOVE) eingelegt. Variante "schleichen": Typ per Schleich-Rechtsklick
- * mit dem Identifier. Ergebnis je Fall im Log ({@code [HBM BarrelTest]}), danach beendet sich das Spiel.
+ * mit dem Fluid-Identifier. Ergebnis je Fall im Log ({@code [HBM BarrelTest]}), danach beendet sich das Spiel.
  */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class BarrelFillClientTestHook {
@@ -256,7 +256,7 @@ public final class BarrelFillClientTestHook {
                     return core;
                 }).join();
                 note += "kern=" + core.subtract(origin).toShortString() + " klick=" + front.subtract(origin).toShortString() + " ";
-                mc.player.getInventory().selected = 1; // Identifier in die Hand (MultiPlayerGameMode.tick sendet den Slotwechsel)
+                mc.player.getInventory().selected = 1; // Fluid-Identifier in die Hand (MultiPlayerGameMode.tick sendet den Slotwechsel)
             }
             case 45 -> {
                 // Identifier-GUI: Linksklick auf "Wasser" schickt genau dieses Paket
@@ -284,7 +284,7 @@ public final class BarrelFillClientTestHook {
                 }
             }
             case 72 -> {
-                // GUI oeffnen: normaler Rechtsklick (Identifier in der Hand, nicht geschlichen)
+                // GUI oeffnen: normaler Rechtsklick (Fluid-Identifier in der Hand, nicht geschlichen)
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(front).add(0, 0, -0.5), Direction.NORTH, front, false);
                 note += "oeffnen=" + mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit) + " ";
             }
@@ -292,7 +292,7 @@ public final class BarrelFillClientTestHook {
                 if (mc.player.containerMenu == mc.player.inventoryMenu) { note += "GUI nicht offen (screen=" + mc.screen + ")"; step = 1000; return; }
                 note += "menu=" + mc.player.containerMenu.getClass().getSimpleName() + " ";
                 if (!c.sneakIdentifier()) {
-                    click(mc, hotbar(1), ClickType.PICKUP);           // Identifier aufnehmen
+                    click(mc, hotbar(1), ClickType.PICKUP);           // Fluid-Identifier aufnehmen
                     click(mc, MachineFluidTankBlockEntity.SLOT_ID_IN, ClickType.PICKUP); // ablegen
                 }
             }

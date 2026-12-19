@@ -90,7 +90,7 @@ public class AdditiveParticleRenderType implements ParticleRenderType {
     *///?} else {
     /*// 26.x: kein begin() mehr - LegacyParticleGroup zeichnet mit der additiven Pipeline (SRC_ALPHA, ONE).
     @Override
-    public net.minecraft.client.renderer.rendertype.RenderType legacyRenderType() {
+    public net.minecraft.client.renderer.RenderType legacyRenderType() {
         return com.hbm_m.platform.legacy.client.particle.LegacyParticleRenderTypes.additive();
     }
     *///?}

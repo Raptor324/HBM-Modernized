@@ -14,5 +14,5 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface LegacyStageListener {
 	/** Wie {@code @SubscribeEvent(priority = …)}; wird vom Dispatcher derzeit nicht ausgewertet. */
-	net.neoforged.bus.api.EventPriority priority() default net.neoforged.bus.api.EventPriority.NORMAL;
+	net.minecraftforge.eventbus.api.EventPriority priority() default net.minecraftforge.eventbus.api.EventPriority.NORMAL;
 }

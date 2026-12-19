@@ -7,8 +7,8 @@ package com.hbm_m.platform.legacy.items;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 public interface IItemHandler {
     /**

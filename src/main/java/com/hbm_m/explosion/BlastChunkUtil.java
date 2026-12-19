@@ -199,7 +199,7 @@ public final class BlastChunkUtil {
     }
     //?} else {
     /*public static final class NeoForgeChunkEvents {
-        @net.neoforged.bus.api.SubscribeEvent
+        @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void onChunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
             if (event.getChunk() instanceof LevelChunk chunk
                     && event.getLevel() instanceof ServerLevel server) {
@@ -207,7 +207,7 @@ public final class BlastChunkUtil {
             }
         }
 
-        @net.neoforged.bus.api.SubscribeEvent
+        @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void onChunkUnload(net.neoforged.neoforge.event.level.ChunkEvent.Unload event) {
             if (event.getChunk() instanceof LevelChunk chunk
                     && event.getLevel() instanceof ServerLevel server) {

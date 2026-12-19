@@ -55,7 +55,7 @@ public final class CanneryClient {
         init();
     }
     //?} elif neoforge {
-    /*@net.neoforged.bus.api.SubscribeEvent
+    /*@net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         init();
     }

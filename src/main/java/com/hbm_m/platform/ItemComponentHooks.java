@@ -50,7 +50,7 @@ public final class ItemComponentHooks {
     public static final class Events {
         private Events() {}
 
-        @net.neoforged.bus.api.SubscribeEvent
+        @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void onModifyDefaultComponents(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent event) {
             synchronized (RARITIES) {
                 RARITIES.forEach((item, supplier) -> {

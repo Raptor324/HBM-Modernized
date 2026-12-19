@@ -18,12 +18,12 @@ public interface IClientItemExtensions extends net.neoforged.neoforge.client.ext
 	 * hier nur für den Kopf weitergereicht.
 	 */
 	default void renderHelmetOverlay(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
-			net.minecraft.client.gui.GuiGraphicsExtractor gui, net.minecraft.client.DeltaTracker delta) {
+			net.minecraft.client.gui.GuiGraphics gui, net.minecraft.client.DeltaTracker delta) {
 	}
 
 	@Override
 	default void renderFirstPersonOverlay(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot,
-			net.minecraft.world.entity.player.Player player, net.minecraft.client.gui.GuiGraphicsExtractor gui, net.minecraft.client.DeltaTracker delta) {
+			net.minecraft.world.entity.player.Player player, net.minecraft.client.gui.GuiGraphics gui, net.minecraft.client.DeltaTracker delta) {
 		if (slot == net.minecraft.world.entity.EquipmentSlot.HEAD) renderHelmetOverlay(stack, player, gui, delta);
 	}
 
@@ -37,9 +37,9 @@ public interface IClientItemExtensions extends net.neoforged.neoforge.client.ext
 	}
 
 	@Override
-	default net.minecraft.resources.Identifier getArmorTexture(net.minecraft.world.item.ItemStack stack,
+	default net.minecraft.resources.ResourceLocation getArmorTexture(net.minecraft.world.item.ItemStack stack,
 			net.minecraft.client.resources.model.EquipmentClientInfo.LayerType type,
-			net.minecraft.client.resources.model.EquipmentClientInfo.Layer layer, net.minecraft.resources.Identifier fallback) {
+			net.minecraft.client.resources.model.EquipmentClientInfo.Layer layer, net.minecraft.resources.ResourceLocation fallback) {
 		return LegacyArmorTextures.texture(stack,
 				type == net.minecraft.client.resources.model.EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS, layer);
 	}

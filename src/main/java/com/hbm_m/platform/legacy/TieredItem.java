@@ -47,7 +47,7 @@ public class TieredItem extends Item {
 
 	/** Wie {@code ToolMaterial#applySwordProperties}, aber ohne Attribute. */
 	static Item.Properties swordComponents(Item.Properties properties) {
-		HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
+		HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(net.minecraft.core.registries.BuiltInRegistries.BLOCK);
 		Tool tool = new Tool(List.of(
 				Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
 				Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
@@ -57,7 +57,7 @@ public class TieredItem extends Item {
 
 	/** Wie {@code ToolMaterial#applyToolProperties}, aber ohne Attribute. */
 	static Item.Properties toolComponents(Tier tier, TagKey<Block> mineable, Item.Properties properties) {
-		HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
+		HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(net.minecraft.core.registries.BuiltInRegistries.BLOCK);
 		Tool tool = new Tool(List.of(
 				Tool.Rule.deniesDrops(blocks.getOrThrow(tier.getIncorrectBlocksForDrops())),
 				Tool.Rule.minesAndDrops(blocks.getOrThrow(mineable), tier.getSpeed())), 1.0F, 1, true);

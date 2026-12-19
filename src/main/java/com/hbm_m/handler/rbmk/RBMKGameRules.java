@@ -5,7 +5,7 @@ import net.minecraft.world.level.GameRules;
 //?} else {
 /*import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 *///?}
 
 /**

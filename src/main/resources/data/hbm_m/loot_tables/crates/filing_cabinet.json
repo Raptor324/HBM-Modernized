@@ -1,20 +1,104 @@
 {
+  "_comment": "1:1 port of 1.7.10 item pool(s) POOL_FILING_CABINET; rolls kept from the authored structure table",
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": 4,
+      "rolls": {
+        "min": 4,
+        "max": 4
+      },
       "entries": [
-        { "type": "minecraft:item", "name": "minecraft:paper", "weight": 240, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 12 } } ] },
-        { "type": "minecraft:item", "name": "minecraft:book", "weight": 90, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "minecraft:item", "name": "minecraft:map", "weight": 50 },
-        { "type": "minecraft:item", "name": "minecraft:writable_book", "weight": 30 },
-        { "type": "minecraft:item", "name": "hbm_m:cigarette", "weight": 20, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 16 } } ] },
-        { "type": "minecraft:item", "name": "hbm_m:dust", "weight": 40 },
-        { "type": "minecraft:item", "name": "hbm_m:dust_tiny", "weight": 75, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "minecraft:item", "name": "hbm_m:ink", "weight": 1 },
-        { "type": "minecraft:item", "name": "hbm_m:screwdriver", "weight": 10 },
-        { "type": "minecraft:item", "name": "hbm_m:blueprint_folder", "weight": 5 },
-        { "type": "minecraft:item", "name": "hbm_m:coin_token", "weight": 30 }
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 240,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 90,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:map",
+          "weight": 50
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:writable_book",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cigarette",
+          "weight": 20,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:dust",
+          "weight": 40
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:dust_tiny",
+          "weight": 75,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ink",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:screwdriver",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:blueprint_folder",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:coin_token",
+          "weight": 30
+        }
       ]
     }
   ]

@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.platform.legacy.client.RecordingBufferSource;
@@ -12,6 +13,7 @@ import com.mojang.serialization.MapCodec;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,7 +28,10 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 	public static final LegacyBewlrSpecialRenderer INSTANCE = new LegacyBewlrSpecialRenderer();
 
 	private static final ThreadLocal<ItemDisplayContext> CONTEXT = ThreadLocal.withInitial(() -> ItemDisplayContext.NONE);
+	/** Item, dessen BEWLR gerade auf diesem Thread läuft; {@code null} außerhalb eines BEWLR-Aufrufs. */
+	private static final ThreadLocal<Item> RENDERING = new ThreadLocal<>();
 	private static boolean loggedFailure;
+	private static boolean loggedRecursion;
 
 	public record Argument(ItemStack stack, ItemDisplayContext context) {
 	}
@@ -37,6 +42,11 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 
 	public static ItemDisplayContext currentContext() {
 		return CONTEXT.get();
+	}
+
+	/** Siehe {@link #RENDERING}. */
+	public static @Nullable Item renderingItem() {
+		return RENDERING.get();
 	}
 
 	@Override
@@ -50,21 +60,32 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 		if (argument == null || argument.stack().isEmpty()) {
 			return;
 		}
-		BlockEntityWithoutLevelRenderer renderer = LegacyItemRenderers.rendererFor(argument.stack().getItem());
+		// Derselbe BEWLR noch einmal (z. B. ItemRenderer.render mit dem eigenen Stack): ohne Abbruch Endlos-Rekursion.
+		Item item = argument.stack().getItem();
+		if (RENDERING.get() == item) {
+			if (!loggedRecursion) {
+				loggedRecursion = true;
+				MainRegistry.LOGGER.error("[HBM-M] BEWLR für {} ruft sich selbst auf - abgebrochen", item, new IllegalStateException("BEWLR re-entered"));
+			}
+			return;
+		}
+		BlockEntityWithoutLevelRenderer renderer = LegacyItemRenderers.rendererFor(item);
 		if (renderer == null) {
 			return;
 		}
 		RecordingBufferSource buffers = new RecordingBufferSource();
 		SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
 		RecordingBufferSource.setCurrentCollector(collector);
+		RENDERING.set(item);
 		try {
 			renderer.renderByItem(argument.stack(), argument.context(), poseStack, buffers, light, overlay);
 		} catch (RuntimeException e) {
 			if (!loggedFailure) {
 				loggedFailure = true;
-				MainRegistry.LOGGER.error("[HBM-M] Item-Renderer für {} fehlgeschlagen", argument.stack().getItem(), e);
+				MainRegistry.LOGGER.error("[HBM-M] Item-Renderer für {} fehlgeschlagen", item, e);
 			}
 		} finally {
+			RENDERING.remove();
 			buffers.flushTo(collector);
 			RecordingBufferSource.setCurrentCollector(previous);
 		}

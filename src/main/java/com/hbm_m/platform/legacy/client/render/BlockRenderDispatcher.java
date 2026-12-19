@@ -13,9 +13,9 @@ import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
@@ -88,7 +88,7 @@ public final class BlockRenderDispatcher {
 			INSTANCE_DISPATCHER().getBlockStateModel(state).collectParts(random, parts);
 			int[] tints = tints(state);
 			com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
-			instance.setLightCoords(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT);
+			instance.setLightCoords(LightTexture.FULL_BRIGHT);
 			instance.setOverlayCoords(overlay);
 			for (BlockStateModelPart part : parts) {
 				for (Direction d : Direction.values()) {
@@ -108,7 +108,7 @@ public final class BlockRenderDispatcher {
 			com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
 			instance.setLightCoords(light);
 			instance.setOverlayCoords(overlay);
-			int tint = net.minecraft.util.ARGB.colorFromFloat(1.0F, r, g, b);
+			int tint = FastColor.ARGB32.colorFromFloat(1.0F, r, g, b);
 			for (BlockStateModelPart part : parts) {
 				for (Direction d : Direction.values()) {
 					for (BakedQuad q : part.getQuads(d)) {

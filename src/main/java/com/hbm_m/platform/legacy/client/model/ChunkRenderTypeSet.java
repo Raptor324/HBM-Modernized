@@ -2,7 +2,7 @@ package com.hbm_m.platform.legacy.client.model;
 
 import java.util.List;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * [26.x] Ersatz für NeoForges {@code ChunkRenderTypeSet} (in 26.x entfernt). Der Chunk-Layer ergibt sich in 26.x aus dem

@@ -5,13 +5,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentMap;
 
 import com.google.common.collect.MapMaker;
-import com.hbm_m.platform.legacy.energy.IEnergyStorage;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandler;
-import com.hbm_m.platform.legacy.fluids.capability.IFluidHandler.FluidAction;
-import com.hbm_m.platform.legacy.items.IItemHandler;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.items.IItemHandler;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;

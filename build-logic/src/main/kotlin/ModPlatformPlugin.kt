@@ -24,6 +24,7 @@ import org.gradle.language.jvm.tasks.ProcessResources
 import org.gradle.plugins.ide.idea.model.IdeaModel
 import java.io.File
 import java.util.*
+import java.util.zip.ZipFile
 import javax.inject.Inject
 
 fun Project.prop(name: String): String = (findProperty(name) ?: "") as String
@@ -101,6 +102,29 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 
 		configureFletchingTable()
 		stripForeignMixinEntries()
+		val modern = name.startsWith("26.")
+		tasks.named<Jar>("jar") {
+			doLast {
+				ZipFile(archiveFile.get().asFile).use { zip ->
+					val paths = hashSetOf<String>()
+					for (entry in zip.entries().asSequence()) {
+						if (!entry.isDirectory && (entry.name.startsWith("assets/") || entry.name.startsWith("data/"))) {
+							check(paths.add(entry.name)) { "Duplicate resource: " + entry.name }
+						}
+					}
+					val required = mutableListOf("assets/$modId/lang/en_us.json", "assets/$modId/lang/ru_ru.json",
+						"assets/$modId/models/item/", "assets/$modId/textures/", "assets/$modId/sounds/",
+						"data/$modId/worldgen/placed_feature/", "data/$modId/tags/")
+					for (kind in listOf("recipe", "loot_table")) {
+						required.add("data/$modId/" + kind + (if (isForge) "s/" else "/"))
+					}
+					if (modern) required.addAll(listOf("assets/$modId/items/", "data/$modId/worldgen/feature/"))
+					for (prefix in required) {
+						check(paths.any { it.startsWith(prefix) }) { "Missing packaged resource: $prefix" }
+					}
+				}
+			}
+		}
 		configureJarTask(modId, loader)
 		configureIdea()
 		configureProcessResources(isFabric, isNeoForge, isForge, modId, "$modVersion$channelTag", mcVersion, extension, extension.requiredJava.get())
@@ -142,7 +166,47 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		extension: ModPlatformExtension,
 		requiredJava: JavaVersion
 	) {
+		// All targets share the same Crowdin and generated translations.
+		val languagePath = "assets/$modId/lang/*.json"
+		val shared = rootProject.tasks
+		val languages = if ("prepareLanguages" in shared.names) shared.named("prepareLanguages")
+		else shared.register<org.gradle.api.tasks.Sync>("prepareLanguages") {
+			duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+			includeEmptyDirs = false
+			from(rootProject.file("src/main/resources")) { include(languagePath) }
+			from(rootProject.file("src/generated/resources")) { include(languagePath) }
+			into(rootProject.layout.buildDirectory.dir("generated/languages"))
+			doLast {
+				val langDir = File(destinationDir, "assets/$modId/lang")
+				if (!langDir.isDirectory) return@doLast
+
+				fun parseJson(file: File): Any? = groovy.json.JsonSlurper().parse(file)
+
+				// en_us сортируется первым: всё, что ему структурно идентично,
+				// гарантированно попадёт в дубликаты и будет удалено.
+				val candidates = (langDir.listFiles { f: File -> f.isFile && f.extension == "json" } ?: emptyArray())
+					.sortedBy { if (it.name == "en_us.json") "" else it.name }
+
+				val uniqueContents = mutableListOf<Any?>()
+				var removed = 0
+				for (candidate in candidates) {
+					try {
+						val content = parseJson(candidate)
+						if (uniqueContents.any { it == content }) {
+							if (candidate.delete()) removed++
+						} else {
+							uniqueContents.add(content)
+						}
+					} catch (e: Exception) {
+						logger.warn("Skipping ${candidate.name}: failed to parse JSON (${e.message})")
+					}
+				}
+				if (removed > 0) logger.lifecycle("prepareLanguages: removed $removed duplicate lang files (identical to en_us or to each other)")
+			}
+		}
+		the<SourceSetContainer>().getByName("main").resources.exclude(languagePath)
 		tasks.named<ProcessResources>("processResources") {
+			from(languages)
 			dependsOn(tasks.named("stonecutterGenerate"))
 			// kspKotlin обязателен: это mixin annotation processing (refmap), не «мёртвый» таск.
 			dependsOn("kspKotlin")
@@ -221,37 +285,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 				}
 			}
 
-			// Crowdin присылает все таргет-переводы, включая полностью непереведённые
-			// и дубликаты — файлы, содержимое которых идентично en_us.json или друг другу.
-			// Такие файлы бесполезны и раздувают JAR — вырезаем их из готовых ресурсов
-			// processResources (датаген и исходники не трогаем).
-			doLast {
-				val langDir = File(destinationDir, "assets/$modId/lang")
-				if (!langDir.isDirectory) return@doLast
 
-				fun parseJson(file: File): Any? = groovy.json.JsonSlurper().parse(file)
-
-				// en_us сортируется первым: всё, что ему структурно идентично,
-				// гарантированно попадёт в дубликаты и будет удалено.
-				val candidates = (langDir.listFiles { f: File -> f.isFile && f.extension == "json" } ?: emptyArray())
-					.sortedBy { if (it.name == "en_us.json") "" else it.name }
-
-				val uniqueContents = mutableListOf<Any?>()
-				var removed = 0
-				for (candidate in candidates) {
-					try {
-						val content = parseJson(candidate)
-						if (uniqueContents.any { it == content }) {
-							if (candidate.delete()) removed++
-						} else {
-							uniqueContents.add(content)
-						}
-					} catch (e: Exception) {
-						logger.warn("Skipping ${candidate.name}: failed to parse JSON (${e.message})")
-					}
-				}
-				if (removed > 0) logger.lifecycle("processResources: removed $removed duplicate lang files (identical to en_us or to each other)")
-			}
 		}
 	}
 

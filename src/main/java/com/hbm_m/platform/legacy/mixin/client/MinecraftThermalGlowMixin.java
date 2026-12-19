@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm_m.platform.legacy.client.HbmThermalHandler;
+import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;

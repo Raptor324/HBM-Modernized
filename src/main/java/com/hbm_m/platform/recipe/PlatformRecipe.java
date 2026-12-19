@@ -100,7 +100,7 @@ public abstract class PlatformRecipe implements net.minecraft.world.item.craftin
 
     /^* RecipeHolder#id() ist in 26.x ein ResourceKey. ^/
     public void setRecipeId(net.minecraft.resources.ResourceKey<?> key) {
-        setRecipeId(key.identifier());
+        setRecipeId(key.location());
     }
 
     /^* Alter Zugriff (1.21.1) für Mod-Code; Vanilla fragt ihn nicht mehr ab. ^/

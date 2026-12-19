@@ -11,7 +11,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class RawNetwork {
 
-	private static final Map<Identifier, CustomPacketPayload.Type<RawPayload>> TYPES = new ConcurrentHashMap<>();
+	private static final Map<ResourceLocation, CustomPacketPayload.Type<RawPayload>> TYPES = new ConcurrentHashMap<>();
 
 	private RawNetwork() {
 	}
@@ -32,7 +32,7 @@ public final class RawNetwork {
 	public record RawPayload(CustomPacketPayload.Type<RawPayload> type, byte[] data) implements CustomPacketPayload {
 	}
 
-	private static CustomPacketPayload.Type<RawPayload> type(Identifier id) {
+	private static CustomPacketPayload.Type<RawPayload> type(ResourceLocation id) {
 		return TYPES.computeIfAbsent(id, CustomPacketPayload.Type::new);
 	}
 
@@ -44,33 +44,33 @@ public final class RawNetwork {
 		});
 	}
 
-	public static void registerS2CPayloadType(Identifier id) {
+	public static void registerS2CPayloadType(ResourceLocation id) {
 		CustomPacketPayload.Type<RawPayload> type = type(id);
 		NetworkManager.registerS2CPayloadType(type, codec(type));
 	}
 
-	public static void registerReceiver(NetworkManager.Side side, Identifier id,
+	public static void registerReceiver(NetworkManager.Side side, ResourceLocation id,
 			BiConsumer<RegistryFriendlyByteBuf, NetworkManager.PacketContext> receiver) {
 		CustomPacketPayload.Type<RawPayload> type = type(id);
 		NetworkManager.registerReceiver(side, type, codec(type), (payload, context) -> receiver.accept(
 				new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(payload.data()), context.registryAccess()), context));
 	}
 
-	public static void sendToPlayer(ServerPlayer player, Identifier id, FriendlyByteBuf buf) {
+	public static void sendToPlayer(ServerPlayer player, ResourceLocation id, FriendlyByteBuf buf) {
 		NetworkManager.sendToPlayer(player, new RawPayload(type(id), bytes(buf)));
 	}
 
-	public static void sendToServer(Identifier id, FriendlyByteBuf buf) {
+	public static void sendToServer(ResourceLocation id, FriendlyByteBuf buf) {
 		NetworkManager.sendToServer(new RawPayload(type(id), bytes(buf)));
 	}
 
 	/** Für GameTests: Ist für die Kennung ein Nutzlast-Typ angelegt (registerS2CPayloadType oder Empfänger)? */
-	public static boolean hasType(Identifier id) {
+	public static boolean hasType(ResourceLocation id) {
 		return TYPES.containsKey(id);
 	}
 
 	/** Für GameTests: das Vanilla-Paket, das {@link #sendToPlayer} verschicken würde. */
-	public static net.minecraft.network.protocol.Packet<?> toPacket(NetworkManager.Side side, Identifier id, FriendlyByteBuf buf,
+	public static net.minecraft.network.protocol.Packet<?> toPacket(NetworkManager.Side side, ResourceLocation id, FriendlyByteBuf buf,
 			net.minecraft.core.RegistryAccess access) {
 		return NetworkManager.toPacket(side, new RawPayload(type(id), bytes(buf)), access);
 	}

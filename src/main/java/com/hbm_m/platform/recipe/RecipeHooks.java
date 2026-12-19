@@ -47,7 +47,7 @@ public final class RecipeHooks {
         *///?} else {
         /*// 26.x: leere Zutaten (leere Slots, fehlende Tags) lassen sich nicht als Ingredient dekodieren
         return Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf)
-                .orElse(com.hbm_m.platform.legacy.IngredientCompat.EMPTY);
+                .orElse(Ingredient.EMPTY);
         *///?}
     }
 
@@ -57,7 +57,7 @@ public final class RecipeHooks {
         //?} elif <26.1 {
         /*Ingredient.CONTENTS_STREAM_CODEC.encode((net.minecraft.network.RegistryFriendlyByteBuf) buf, ingredient);
         *///?} else {
-        /*boolean empty = ingredient == null || ingredient == com.hbm_m.platform.legacy.IngredientCompat.EMPTY || ingredient.isEmpty();
+        /*boolean empty = ingredient == null || ingredient == Ingredient.EMPTY || ingredient.isEmpty();
         Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.encode((net.minecraft.network.RegistryFriendlyByteBuf) buf,
                 empty ? java.util.Optional.empty() : java.util.Optional.of(ingredient));
         *///?}
@@ -91,14 +91,14 @@ public final class RecipeHooks {
             for (JsonElement e : json.getAsJsonArray()) {
                 Ingredient child = ingredientFromJson26(e);
                 // Kein isEmpty(): Tags sind beim Registry-Laden noch nicht gebunden, Zugriff darauf wirft
-                if (child != com.hbm_m.platform.legacy.IngredientCompat.EMPTY) children.add(child);
+                if (child != Ingredient.EMPTY) children.add(child);
             }
-            if (children.isEmpty()) return com.hbm_m.platform.legacy.IngredientCompat.EMPTY;
+            if (children.isEmpty()) return Ingredient.EMPTY;
             if (children.size() == 1) return children.get(0);
             return net.neoforged.neoforge.common.crafting.CompoundIngredient.of(children.toArray(Ingredient[]::new));
         }
         if (json != null && json.isJsonPrimitive() && json.getAsString().startsWith("#")) {
-            return com.hbm_m.platform.legacy.IngredientCompat.of(net.minecraft.tags.TagKey.create(
+            return Ingredient.of(net.minecraft.tags.TagKey.create(
                     net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(json.getAsString().substring(1))));
         }
         return Ingredient.CODEC.parse(RecipeParseContext.jsonOps(), json).getOrThrow();

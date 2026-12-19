@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-package com.hbm_m.platform.legacy.items.wrapper;
+package net.neoforged.neoforge.items.wrapper;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import com.hbm_m.platform.legacy.items.IItemHandlerModifiable;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 public class InvWrapper implements IItemHandlerModifiable {
     private final Container inv;

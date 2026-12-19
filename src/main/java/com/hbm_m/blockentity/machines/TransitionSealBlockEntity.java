@@ -222,15 +222,29 @@ public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILo
 
         if (level != null && !level.isClientSide) {
             if (canAccess(player)) {
-                opening = !isOpen();
-                moving = true;
-                setChanged();
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                startMove(!isOpen());
             } else {
                 notifyLocked(player);
             }
         }
         return true;
+    }
+
+    /**
+     * Server-side start of the clip in the given direction. Every start path (hand toggle,
+     * redstone) goes through here, so the mechanical track plays for each of them - in the
+     * original the sound is driven by the CLOSED -> OPENING / OPEN -> CLOSING state change
+     * itself, not by what caused it.
+     */
+    private void startMove(boolean open) {
+        opening = open;
+        moving = true;
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        // 1.7.10 parity: DoorDecl.getCloseSoundStart() defaults to the open
+        // sound - the same long mechanical track plays in both directions. Sound volume 6.0F.
+        // DoorDecl.TRANSITION_SEAL has no open/close end sound (null).
+        level.playSound(null, worldPosition, ModSounds.TRANSITION_SEAL_OPEN.get(), SoundSource.BLOCKS, 6.0F, 1.0F);
     }
 
     public void updateEntity() {
@@ -239,26 +253,18 @@ public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILo
         boolean powered = cachedPowered();
         float prev = animTicks;
         boolean prevOpen = prev >= DURATION_TICKS;
-        boolean wasMoving = moving;
 
         // 1.7.10 TileEntityDoorGeneric parity: level-sensitive redstone control.
         // Signal ON opens a closed door; falling edge (signal OFF) closes an open door.
         // A short pulse (e.g. button) turns off while still opening, so the door stays open.
-        if(!moving && !isLocked()) {
+        // Original tryToggle(-1): a locked door without pins (lock == -1) still answers redstone.
+        if(!moving && !(isLocked() && lockState.lock != -1)) {
             if(powered && !isOpen()) {
-                opening = true;
-                moving = true;
-                if(!level.isClientSide) {
-                    setChanged();
-                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-                }
+                if(!level.isClientSide) startMove(true);
+                else { opening = true; moving = true; }
             } else if(!powered && prevPowered && isOpen()) {
-                opening = false;
-                moving = true;
-                if(!level.isClientSide) {
-                    setChanged();
-                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-                }
+                if(!level.isClientSide) startMove(false);
+                else { opening = false; moving = true; }
             }
         }
         prevPowered = powered;
@@ -275,12 +281,6 @@ public class TransitionSealBlockEntity extends BaseHbmBlockEntity implements ILo
         moving = animTicks > 0F && animTicks < DURATION_TICKS;
 
         if(!level.isClientSide) {
-            if(moving && !wasMoving) {
-                // 1.7.10 parity: DoorDecl.getCloseSoundStart() defaults to the open
-                // sound - the same long mechanical track plays in both directions. Sound volume 6.0F.
-                // DoorDecl.TRANSITION_SEAL has no open/close end sound (null).
-                level.playSound(null, worldPosition, ModSounds.TRANSITION_SEAL_OPEN.get(), SoundSource.BLOCKS, 6.0F, 1.0F);
-            }
             if(animTicks != prev) setChanged();
             if(isOpen() != prevOpen) {
                 updatePartStates();

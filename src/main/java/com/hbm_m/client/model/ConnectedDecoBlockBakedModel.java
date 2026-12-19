@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.platform.RenderHooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -299,10 +300,7 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         return spriteCache.computeIfAbsent(tex, key -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.getModelManager() == null) return null;
-            TextureAtlasSprite sprite = mc.getModelManager()
-                    .getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(key);
-            return sprite == null || sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())
-                    ? null : sprite;
+            return RenderHooks.blockAtlasSprite(key);
         });
     }
 
@@ -314,11 +312,9 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         if (mc == null || mc.getModelManager() == null) {
             return false;
         }
-        var atlas = mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-        var missing = atlas.getSprite(MissingTextureAtlasSprite.getLocation());
-        TextureAtlasSprite full = atlas.getSprite(fullTex);
-        TextureAtlasSprite ct = atlas.getSprite(ctTex);
-        if (full == null || ct == null || full == missing || ct == missing) {
+        TextureAtlasSprite full = RenderHooks.blockAtlasSprite(fullTex);
+        TextureAtlasSprite ct = RenderHooks.blockAtlasSprite(ctTex);
+        if (full == null || ct == null) {
             return false;
         }
         this.fullSprite = full;

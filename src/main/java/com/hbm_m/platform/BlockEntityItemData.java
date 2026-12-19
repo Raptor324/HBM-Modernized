@@ -52,7 +52,7 @@ public final class BlockEntityItemData {
         net.minecraft.world.item.component.TypedEntityData<BlockEntityType<?>> typed = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
         if (typed != null) return typed.getUnsafe().copy();
         CompoundTag custom26 = StackNbt.read(stack);
-        return custom26 != null && custom26.contains(KEY) ? custom26.getCompoundOrEmpty(KEY).copy() : null;
+        return custom26 != null && custom26.contains(KEY) ? custom26.getCompound(KEY).copy() : null;
         *///?}
     }
 

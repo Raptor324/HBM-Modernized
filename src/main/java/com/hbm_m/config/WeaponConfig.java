@@ -12,6 +12,4 @@ public final class WeaponConfig {
     public static int ciwsHitrate = 50;
     /** Original 10.02_dropStar. */
     public static boolean dropStar = true;
-    /** Original 18.00_linearAnimations (im Original nirgends gelesen). */
-    public static boolean linearAnimations = false;
 }

@@ -454,7 +454,7 @@ public class ClientSetup {
                             final net.minecraft.resources.ResourceLocation still = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_still");
                             final net.minecraft.resources.ResourceLocation flowing = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_flowing");
                             final int tint = com.hbm_m.inventory.fluid.ModFluids.getTintColor(baseName);
-                            event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+                            event.registerFluidType(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
                                 @Override
                                 public net.minecraft.resources.ResourceLocation getStillTexture() { return still; }
                                 @Override
@@ -1482,10 +1482,10 @@ public class ClientSetup {
     public static void onModelRegister(net.neoforged.neoforge.client.event.ModelEvent.RegisterLoaders event) {
         MainRegistry.LOGGER.info("DoorDeclRegistry initialized with {} doors", DoorDeclRegistry.getAll().size());
         com.hbm_m.platform.legacy.client.model.NMeshModelLoader26.register(event);
-        event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "composite"),
+        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "composite"),
                 net.neoforged.neoforge.client.model.CompositeUnbakedModel.Loader.INSTANCE);
-        event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "obj"),
-                net.neoforged.neoforge.client.model.obj.ObjLoader.INSTANCE);
+        event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "obj"),
+                net.minecraftforge.client.model.obj.ObjLoader.INSTANCE);
         MainRegistry.LOGGER.info("Registered NMesh model loaders (26.x)");
     }
     *///?} else {

@@ -349,7 +349,7 @@ final class MachinePartRenderer {
             this.quads = nmeshModel.getOrBuildQuads();
         }
         if (quads == null || quads.isEmpty() || bufferSource == null) return;
-        if (com.hbm_m.config.ModClothConfig.get().doorClipDebug) {
+        if (com.hbm_m.config.ModClothConfig.get().enableDebugLogging) {
             debugDumpQuads(uvRect);
         }
         com.hbm_m.client.render.NucleusDebug.recordDraw(1, 1, "Immediate (clipped)");

@@ -3279,7 +3279,7 @@ public final class NucleusGpuBaker {
         } catch (Throwable t) {
             return false;
         }
-        if (cfg == null || (!cfg.enableDebugLogging && !cfg.mdiDebugLogDispatch)) {
+        if (cfg == null || (!cfg.enableDebugLogging && !cfg.isMdiDebugLog())) {
             return false;
         }
         long now = System.currentTimeMillis();

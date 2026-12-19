@@ -3,7 +3,7 @@ package com.hbm_m.platform.legacy;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 
 /**
  * [26.x] {@code level.getGameRules().getBoolean(rule)} aus 1.21.1: In 26.x hat nur noch das {@link ServerLevel}

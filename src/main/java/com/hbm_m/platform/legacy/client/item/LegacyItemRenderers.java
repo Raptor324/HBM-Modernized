@@ -8,11 +8,11 @@ import com.hbm_m.main.MainRegistry;
 import com.hbm_m.platform.legacy.LegacyItemClientHooks;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyItemRenderers {
 
-	public static final Identifier SPECIAL_TYPE = Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_bewlr");
+	public static final ResourceLocation SPECIAL_TYPE = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_bewlr");
 
 	private static final Map<Item, IClientItemExtensions> EXTENSIONS = new ConcurrentHashMap<>();
 
@@ -44,19 +44,19 @@ public final class LegacyItemRenderers {
 
 	@SubscribeEvent
 	public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event) {
-		event.register(Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy"), ItemProperties.LegacyProperty.MAP_CODEC);
+		event.register(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy"), ItemProperties.LegacyProperty.MAP_CODEC);
 	}
 
 	@SubscribeEvent
 	public static void registerTintSources(RegisterColorHandlersEvent.ItemTintSources event) {
-		event.register(Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_color"), ItemColors.LegacyTint.MAP_CODEC);
+		event.register(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_color"), ItemColors.LegacyTint.MAP_CODEC);
 	}
 
 	/** Niedrige Priorität: explizite Anmeldungen (z. B. Power-Armor in {@code ClientSetup}) gehen vor. */
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
 		for (Item item : BuiltInRegistries.ITEM) {
-			Identifier id = BuiltInRegistries.ITEM.getKey(item);
+			ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
 			if (id == null || !RefStrings.MODID.equals(id.getNamespace())) {
 				continue;
 			}
@@ -71,7 +71,7 @@ public final class LegacyItemRenderers {
 					// Schon anderweitig angemeldet; der Renderer bleibt trotzdem über EXTENSIONS erreichbar.
 				}
 			});
-			if (item instanceof com.hbm_m.platform.legacy.ArmorItem && !EXTENSIONS.containsKey(item)) {
+			if (item instanceof net.minecraft.world.item.ArmorItem && !EXTENSIONS.containsKey(item)) {
 				try {
 					event.registerItem(new IClientItemExtensions() {}, item);
 				} catch (IllegalStateException alreadyRegistered) {

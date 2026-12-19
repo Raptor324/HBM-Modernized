@@ -20,7 +20,18 @@ final class BlastFeatureWindow {
     private final LongLinkedOpenHashSet warmFeatures = new LongLinkedOpenHashSet();
     private final Runnable wake;
     private static final int MAX_CLAIMS = 2048;
-    private static final int WARM_LIMIT = 1280;
+    private static final int WARM_LIMIT = Math.max(0, Math.min(MAX_CLAIMS, Integer.getInteger("hbm.mk5WarmCap", 1280)));
+    private static final boolean SAMPLE = Boolean.getBoolean("hbm.mk5Slice");
+    private final long[] stageNs = new long[4];
+    private int sampled, requested;
+
+    String diagnostics() {
+        long[] ms = new long[4];
+        for (int i = 0; i < ms.length; i++) ms[i] = stageNs[i] / Math.max(1, sampled) / 1_000_000;
+        return "claims=" + claims.size() + " peakClaims=" + peakClaims + " warmFeatures=" + warmFeatures.size()
+                + " cap=" + WARM_LIMIT + " evictions=" + evictions + " warmHits=" + warmHits
+                + " coldSamples=" + sampled + (sampled == 0 ? " meanReadyMs=unavailable" : BlastGenerationHooks.stageTimes(ms));
+    }
     private boolean scheduled;
     int peakClaims, warmHits, evictions;
     private final ServerLevel level;
@@ -33,6 +44,9 @@ final class BlastFeatureWindow {
 
     private static final class Claim {
         int refs, retries;
+        long start;
+        long[] times;
+        int stage;
         ChunkHolder holder;
         CompletableFuture<ChunkAccess> future;
     }
@@ -103,9 +117,24 @@ final class BlastFeatureWindow {
             }
             if (claim.holder != holder || claim.future == null) {
                 claim.holder = holder;
+                if (SAMPLE && (requested++ & 15) == 0 && !BlastGenerationHooks.stageReady(holder, 0)) {
+                    claim.start = System.nanoTime();
+                    claim.stage = 0;
+                    claim.times = new long[4];
+                } else claim.times = null;
                 claim.future = BlastGenerationHooks.features(level, holder);
                 scheduled = true;
                 if (!claim.future.isDone()) claim.future.whenComplete((chunk, error) -> wake.run());
+            }
+            if (SAMPLE && claim.times != null) {
+                while (claim.stage < 4 && BlastGenerationHooks.stageReady(holder, claim.stage)) {
+                    claim.times[claim.stage++] = System.nanoTime() - claim.start;
+                }
+                if (claim.stage == 4) {
+                    for (int j = 0; j < 4; j++) stageNs[j] += claim.times[j];
+                    sampled++;
+                    claim.times = null;
+                }
             }
             if (!claim.future.isDone()) {
                 complete = false;

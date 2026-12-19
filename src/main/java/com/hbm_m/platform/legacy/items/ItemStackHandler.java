@@ -159,7 +159,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable {
         setSize(nbt.getIntOr("Size", stacks.size()));
         ListTag tagList = nbt.getListOrEmpty("Items");
         for (int i = 0; i < tagList.size(); i++) {
-            CompoundTag itemTags = tagList.getCompoundOrEmpty(i);
+            CompoundTag itemTags = tagList.getCompound(i);
             int slot = itemTags.getIntOr("Slot", -1);
 
             if (slot >= 0 && slot < stacks.size()) {

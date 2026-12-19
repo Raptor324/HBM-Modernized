@@ -2,7 +2,7 @@ package com.hbm_m.platform.legacy;
 
 import java.util.function.Consumer;
 
-import com.hbm_m.platform.legacy.client.item.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 /**
  * [26.x] {@code Item#initializeClient(Consumer<IClientItemExtensions>)} aus NeoForge 1.21.1 (in 26.x entfernt;

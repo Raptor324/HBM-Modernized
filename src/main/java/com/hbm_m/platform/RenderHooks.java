@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 /**
@@ -532,6 +533,29 @@ public final class RenderHooks {
         //?} else {
         /*return sprite.getU(u);
         *///?}
+    }
+
+    /**
+     * Sprite from the block atlas, {@code null} for unknown textures (including the missing sprite).
+     * 26.x moved the atlas lookup to {@code AtlasManager}, keyed by the atlas id
+     * {@code AtlasIds.BLOCKS} ("blocks") instead of the texture path {@code TextureAtlas.LOCATION_BLOCKS}.
+     */
+    public static TextureAtlasSprite blockAtlasSprite(ResourceLocation sprite) {
+        //? if >=26.1 {
+        /*try {
+            TextureAtlasSprite s = net.minecraft.client.Minecraft.getInstance().getModelManager()
+                    .getAtlas(net.minecraft.data.AtlasIds.BLOCKS).getSprite(sprite);
+            return s != null && !s.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())
+                    ? s : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+        *///?} else {
+        TextureAtlasSprite s = net.minecraft.client.Minecraft.getInstance().getModelManager()
+                .getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).getSprite(sprite);
+        return s != null && !s.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())
+                ? s : null;
+        //?}
     }
 
     /** See {@link #spriteU}. */

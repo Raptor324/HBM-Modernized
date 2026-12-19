@@ -15,13 +15,13 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * [26.x] Nachbau von {@code RenderStateShard}/{@code RenderType.CompositeState} (1.21.1) für die Mod-RenderTypes.
@@ -89,9 +89,9 @@ public class RenderStateShard {
 	}
 
 	public static class TextureStateShard extends Shard {
-		final Identifier texture;
+		final ResourceLocation texture;
 
-		public TextureStateShard(Identifier texture, boolean blur, boolean mipmap) {
+		public TextureStateShard(ResourceLocation texture, boolean blur, boolean mipmap) {
 			super("texture");
 			this.texture = texture;
 		}
@@ -263,9 +263,9 @@ public class RenderStateShard {
 	public static final ShaderStateShard RENDERTYPE_TEXT_BACKGROUND_SHADER = new ShaderStateShard("position_color_lightmap");
 
 	public static final TextureStateShard BLOCK_SHEET_MIPPED = new TextureStateShard(
-			Identifier.withDefaultNamespace("textures/atlas/blocks.png"), false, true);
+			ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png"), false, true);
 	public static final TextureStateShard BLOCK_SHEET = new TextureStateShard(
-			Identifier.withDefaultNamespace("textures/atlas/blocks.png"), false, false);
+			ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png"), false, false);
 	public static final EmptyTextureStateShard NO_TEXTURE = new EmptyTextureStateShard();
 
 	public static final TransparencyStateShard NO_TRANSPARENCY = new TransparencyStateShard("no_transparency", null, true);
@@ -404,7 +404,7 @@ public class RenderStateShard {
 					.withVertexShader("core/position_color").withFragmentShader("core/position_color")
 					.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR);
 		};
-		builder.withLocation(Identifier.fromNamespaceAndPath("hbm_m", "pipeline/legacy/" + sanitize(name)))
+		builder.withLocation(ResourceLocation.fromNamespaceAndPath("hbm_m", "pipeline/legacy/" + sanitize(name)))
 				.withPrimitiveTopology(mode.topology())
 				.withCull(state.cull)
 				.withDepthStencilState(new DepthStencilState(state.depthTest.op, state.writeMask.depth));

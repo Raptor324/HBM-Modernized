@@ -11,16 +11,16 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -34,12 +34,12 @@ public final class GuiGeometry {
 
 	private static final GuiBuffer BUFFER = new GuiBuffer();
 	private static final List<BiConsumer<PoseStack, SubmitNodeCollector>> DEFERRED = new ArrayList<>();
-	private static GuiGraphicsExtractor target;
+	private static GuiGraphics target;
 	private static float alpha = 1.0F;
 
 	private GuiGeometry() {}
 
-	public static MultiBufferSource.BufferSource source(GuiGraphicsExtractor gui) {
+	public static MultiBufferSource.BufferSource source(GuiGraphics gui) {
 		if (target != gui) {
 			// Reste eines anderen Bildes
 			BUFFER.clear();
@@ -71,7 +71,7 @@ public final class GuiGeometry {
 	}
 
 	public static void flush() {
-		GuiGraphicsExtractor gui = target;
+		GuiGraphics gui = target;
 		float opacity = alpha;
 		target = null;
 		alpha = 1.0F;
