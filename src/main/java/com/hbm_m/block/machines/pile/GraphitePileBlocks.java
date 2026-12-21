@@ -106,7 +106,8 @@ public final class GraphitePileBlocks {
             List<ItemStack> drops = new ArrayList<>();
             drops.add(new ItemStack(graphiteIngot(), 8));
             if ((meta & 4) == 4) drops.add(new ItemStack(ModItems.SHELL_ALUMINUM.get()));
-            if (getInsertedItem() != null) drops.add(new ItemStack(getInsertedItem(meta), 1));
+            Item inserted = getInsertedItem(meta);
+            if (inserted != null) drops.add(new ItemStack(inserted));
             return drops;
         }
 

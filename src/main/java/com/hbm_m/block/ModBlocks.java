@@ -728,8 +728,7 @@ public class ModBlocks {
             () -> new FluidDuctBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(2.0f).sound(SoundType.METAL).noOcclusion(),
                     com.hbm_m.block.machines.PipeStyle.SILVER));
     public static final RegistrySupplier<Block> OIL_PIPE = registerBlockWithoutItem("oil_pipe",
-            () -> new FluidDuctBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE),
-                    com.hbm_m.block.machines.PipeStyle.NEO));
+            () -> new Block(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).sound(SoundType.STONE).noLootTable()));
 
     /** R7g: 1:1 FluidValve (von Hand, meta 1 = offen). */
     public static final RegistrySupplier<Block> FLUID_VALVE = registerBlockWithoutItem("fluid_valve",

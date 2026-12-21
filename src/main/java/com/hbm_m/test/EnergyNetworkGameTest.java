@@ -688,9 +688,40 @@ public final class EnergyNetworkGameTest {
             }
         });
     }
+
+    @GameTest(template = "empty15x7x15", batch = "energy_flow", timeoutTicks = 160)
+    public static void miningLaserTopPort(GameTestHelper helper) {
+        checkMachinePort(helper, ModBlocks.MINING_LASER.get(), Direction.UP);
+    }
+
+    @GameTest(template = "empty15x7x15", batch = "energy_flow", timeoutTicks = 160)
+    public static void miningDrillSidePort(GameTestHelper helper) {
+        checkMachinePort(helper, ModBlocks.MINING_DRILL.get(), Direction.EAST);
+    }
+
+    @GameTest(template = "empty15x7x15", batch = "energy_flow", timeoutTicks = 160)
+    public static void pumpjackOffsetPort(GameTestHelper helper) {
+        checkMachinePort(helper, ModBlocks.PUMPJACK.get(), Direction.NORTH);
+    }
+
+    private static void checkMachinePort(GameTestHelper helper, net.minecraft.world.level.block.Block block, Direction side) {
+        var machine = (com.hbm_m.interfaces.IMultiblockController) block;
+        BlockPos core = new BlockPos(7, 3, 7);
+        helper.setBlock(core, block.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH));
+        if (block == ModBlocks.PUMPJACK.get()) helper.setBlock(core.below(), net.minecraft.world.level.block.Blocks.BEDROCK);
+        machine.getStructureHelper().placeStructure(helper.getLevel(), helper.absolutePos(core), Direction.NORTH, machine);
+        for (int[] port : machine.getAllPorts(Direction.NORTH)) {
+            if (port[3] != side.get3DDataValue()) continue;
+            BlockPos wire = core.offset(port[0], port[1], port[2]).relative(side);
+            placeWire(helper, wire);
+            var battery = placeBattery(helper, wire.relative(side), 2, 500_000L);
+            helper.succeedWhen(() -> {
+                check(machineEnergy(helper, core) > 0, "No power through preview port " + side);
+                check(battery.getEnergyStored() < 500_000L, "Battery did not discharge");
+            });
+            return;
+        }
+        helper.fail("No preview port on " + side);
+    }
 }
-
-
-
-
-

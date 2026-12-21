@@ -63,10 +63,8 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
 
     protected Set<BlockPos> trace = new HashSet<>();
 
-    public OilDrillBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        // capacity = Long.MAX_VALUE so chargeFromBatterySlot sees available headroom;
-        // actual energy cap is enforced by getMaxPower() in tick and getMaxEnergyStored().
-        super(type, pos, state, 8, Long.MAX_VALUE, Long.MAX_VALUE, 0);
+    protected OilDrillBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, long maxPower) {
+        super(type, pos, state, 8, maxPower, maxPower, 0);
 
         tanks = new FluidTank[2];
         tanks[0] = new FluidTank(ModFluids.CRUDE_OIL.getSource(), 64_000);
@@ -90,7 +88,7 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        this.energy = tag.getLong("power"); // для обратной совместимости логики
+        this.energy = Math.max(0L, Math.min(getMaxPower(), tag.getLong("power"))); // для обратной совместимости логики
         for (int i = 0; i < this.tanks.length; i++) {
             this.tanks[i].readFromNBT(tag, "t" + i);
         }
@@ -124,24 +122,12 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
         // Зарядка от батарейки (условный метод базы)
         entity.chargeFromBattery();
 
-        // 1.7.10 getConPos() → 1.20.1 MK2: провайдим обе жидкости (нефть/газ) в трубы
-        // по разрешённым направлениям. tryProvide — каждый тик (гейт снят, Pump-паттерн):
-        // его вторая ветка — прямой пуш в соседний приёмник, гейт делит пропускную
-        // способность выкачивания. Обход коннекторов и fill-проверка не выполняются,
-        // пока все баки пусты.
-        boolean anyFluid = false;
-        for (FluidTank t : entity.tanks) {
-            if (t.getFill() > 0) { anyFluid = true; break; }
-        }
-        if (anyFluid) {
-            for (Direction dir : entity.getConPos()) {
-                BlockPos pipePos = pos.relative(dir);
-                net.minecraft.world.level.block.entity.BlockEntity pipeBe = level.getBlockEntity(pipePos);
-                if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
-
-                for (FluidTank t : entity.tanks) {
-                    if (t.getFill() <= 0) continue;
-                    entity.tryProvide(t, level, pipePos, dir);
+        if (entity.tanks[0].getFill() > 0 || entity.tanks[1].getFill() > 0) {
+            for (int[] port : entity.outputPorts()) {
+                Direction dir = Direction.from3DDataValue(port[3]);
+                BlockPos pipe = pos.offset(port[0], port[1], port[2]).relative(dir);
+                for (FluidTank tank : entity.tanks) {
+                    if (tank.getFill() > 0) entity.tryProvide(tank, level, pipe, dir);
                 }
             }
         }
@@ -155,56 +141,15 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
 
             if (level.getGameTime() % entity.getDelayEff() == 0) {
 
-                // Only drill/suck if ORE_OIL actually exists somewhere in the column or adjacent to it
-                boolean oilInColumn = false;
-                outer:
-                for (int y = pos.getY() - 1; y >= entity.getDrillDepth(); y--) {
-                    BlockPos colPos = new BlockPos(pos.getX(), y, pos.getZ());
-                    if (entity.isColumnDeposit(level.getBlockState(colPos).getBlock())) {
-                        oilInColumn = true;
-                        break;
-                    }
-                    for (Direction hDir : Direction.Plane.HORIZONTAL) {
-                        // The column itself sits in the drill's chunk, but horizontal neighbours on
-                        // the border cross into the next one - the scan pulled it in from the tick
-                        // thread.
-                        BlockPos sidePos = colPos.relative(hDir);
-                        if (!level.isLoaded(sidePos)) continue;
-                        if (entity.isColumnDeposit(level.getBlockState(sidePos).getBlock())) {
-                            oilInColumn = true;
-                            break outer;
-                        }
-                    }
-                }
-
-                if (!oilInColumn) {
-                    entity.indicator = 1; // reached bottom / no oil
-                } else {
+                // Advance one layer per cycle. Only depleted deposits lead into a vein.
+                entity.indicator = 1;
+                int bottom = entity.getDrillDepth();
+                for (int y = pos.getY() - 1; y >= bottom; y--) {
+                    BlockPos next = new BlockPos(pos.getX(), y, pos.getZ());
+                    if (level.getBlockState(next).is(ModBlocks.OIL_PIPE.get())) continue;
                     entity.indicator = 0;
-
-                    for (int y = pos.getY() - 1; y >= entity.getDrillDepth(); y--) {
-                        BlockPos checkPos = new BlockPos(pos.getX(), y, pos.getZ());
-                        Block b = level.getBlockState(checkPos).getBlock();
-
-                        if (b == ModBlocks.OIL_PIPE.get()) {
-                            // Pipe already drilled — check horizontal neighbors for accessible oil
-                            boolean sucked = false;
-                            for (Direction hDir : Direction.Plane.HORIZONTAL) {
-                                if (entity.trySuck(checkPos.relative(hDir))) {
-                                    sucked = true;
-                                    break;
-                                }
-                            }
-                            if (sucked) break;
-                        } else {
-                            if (entity.trySuck(checkPos)) {
-                                break;
-                            } else {
-                                entity.tryDrill(checkPos);
-                                break;
-                            }
-                        }
-                    }
+                    if (!entity.trySuck(next)) entity.tryDrill(next);
+                    break;
                 }
             }
         } else {
@@ -272,12 +217,16 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     public int getDrillDepth() {
-        return 5;
+        return level.getMinBuildHeight() + 5;
+    }
+
+    public static boolean canDrill(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock().getExplosionResistance() < 1000 && state.getDestroySpeed(level, pos) >= 0;
     }
 
     public void tryDrill(BlockPos pos) {
-        Block b = level.getBlockState(pos).getBlock();
-        if (b.getExplosionResistance() < 1000) {
+        if (canDrill(level, pos)) {
             onDrill(pos);
             level.setBlockAndUpdate(pos, ModBlocks.OIL_PIPE.get().defaultBlockState());
         } else {
@@ -286,6 +235,26 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     public void onDrill(BlockPos pos) { }
+
+    @org.jetbrains.annotations.Nullable
+    protected Block drillGas(BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        ItemStack ore = new ItemStack(state.getBlock());
+        if (state.is(ModBlocks.URANIUM_ORE.get()) || state.is(ModBlocks.URANIUM_ORE_DEEPSLATE.get())
+                || state.is(ModBlocks.GNEISS_URANIUM_ORE.get()) || state.is(ModBlocks.NETHER_URANIUM_ORE.get())
+                || isDrillOre(ore, "uranium"))
+            return ModBlocks.GAS_RADON_DENSE.get();
+        if (state.is(ModBlocks.ASBESTOS_ORE.get()) || state.is(ModBlocks.ASBESTOS_ORE_DEEPSLATE.get())
+                || state.is(ModBlocks.GNEISS_ASBESTOS_ORE.get()) || state.is(ModBlocks.ORE_BASALT_ASBESTOS.get())
+                || isDrillOre(ore, "asbestos")) return ModBlocks.GAS_ASBESTOS.get();
+        return null;
+    }
+
+    private static boolean isDrillOre(ItemStack stack, String ore) {
+        String path = "ores/" + ore;
+        return stack.is(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", path)))
+                || stack.is(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", path)));
+    }
 
     public boolean trySuck(BlockPos pos) {
         Block b = level.getBlockState(pos).getBlock();
@@ -304,44 +273,33 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
         return (dep != null && !dep.requiresFracking()) || com.hbm_m.api.space.SpaceResources.isEmptyFluidDeposit(b);
     }
 
-    /** Vorpruefung der Bohrsaeule: HBM {@code ore_oil} oder volle Addon-Lagerstaette ohne Fracking (W-R8B-2). */
-    protected boolean isColumnDeposit(Block b) {
-        if (b == ModBlocks.ORE_OIL.get()) return true;
-        com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(b);
-        return dep != null && !dep.requiresFracking();
+    public boolean suckRec(BlockPos pos, int layer) {
+        BlockPos deposit = findDeposit(level, pos, layer, trace, false);
+        if (deposit == null) return false;
+        var addon = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(level.getBlockState(deposit).getBlock());
+        if (addon != null) onSuckDeposit(addon, deposit);
+        else doSuck(deposit);
+        return true;
     }
 
-    public boolean suckRec(BlockPos pos, int layer) {
-        if (trace.contains(pos)) return false;
-        trace.add(pos);
-
-        if (layer > 64) return false;
-
+    /** Follow exhausted ore only, without loading chunks or bypassing the fracking requirement. */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos findDeposit(Level level, BlockPos pos, int layer, Set<BlockPos> visited, boolean fracking) {
+        if (layer > 64 || !level.isLoaded(pos) || !visited.add(pos)) return null;
         Block b = level.getBlockState(pos).getBlock();
-
-        // suck filled oil blocks directly
-        if (b == ModBlocks.ORE_OIL.get() || b == ModBlocks.ORE_BEDROCK_OIL.get()) {
-            doSuck(pos);
-            return true;
-        }
-
-        // NTM Space: jede BlockOreFluid-Lagerstaette (Addon) wird gefoerdert
-        com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(b);
-        if (dep != null) {
-            onSuckDeposit(dep, pos);
-            return true;
-        }
-
-        // spread through already-emptied holes to reach adjacent filled oil
+        if (b == ModBlocks.ORE_OIL.get() || (fracking && (b == ModBlocks.ORE_BEDROCK_OIL.get()
+                || b == ModBlocks.BEDROCK_OIL.get()))) return pos;
+        var dep = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(b);
+        if (dep != null && (fracking || !dep.requiresFracking())) return pos;
         if (b == ModBlocks.ORE_OIL_EMPTY.get() || com.hbm_m.api.space.SpaceResources.isEmptyFluidDeposit(b)) {
             List<Direction> dirs = Arrays.asList(Direction.values());
             Collections.shuffle(dirs);
-
             for (Direction dir : dirs) {
-                if (suckRec(pos.relative(dir), layer + 1)) return true;
+                BlockPos result = findDeposit(level, pos.relative(dir), layer + 1, visited, fracking);
+                if (result != null) return result;
             }
         }
-        return false;
+        return null;
     }
 
     public void doSuck(BlockPos pos) {
@@ -395,7 +353,18 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     public abstract void onSuck(BlockPos pos);
-    public abstract Direction[] getConPos();
+    private BlockState portState;
+    private int[][] ports;
+
+    protected final int[][] outputPorts() {
+        BlockState state = getBlockState();
+        if (portState != state) {
+            var controller = (com.hbm_m.interfaces.IMultiblockController) state.getBlock();
+            ports = controller.getAllPorts(state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+            portState = state;
+        }
+        return ports;
+    }
 
     public Map<ItemMachineUpgrade.UpgradeType, Integer> getValidUpgrades() {
         Map<ItemMachineUpgrade.UpgradeType, Integer> upgrades = new HashMap<>();

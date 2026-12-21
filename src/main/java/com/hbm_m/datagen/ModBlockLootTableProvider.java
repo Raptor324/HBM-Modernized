@@ -3,7 +3,6 @@ package com.hbm_m.datagen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.IntStream;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.machines.pile.GraphitePileBlocks;
@@ -688,7 +687,6 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropPileChannel(ModBlocks.BLOCK_GRAPHITE_DRILLED.get(), null);
         dropPileChannel(ModBlocks.BLOCK_GRAPHITE_ROD.get(), ModItems.PILE_ROD_BORON.get());
         dropPileChannel(ModBlocks.BLOCK_GRAPHITE_DETECTOR.get(), ModItems.PILE_ROD_DETECTOR.get());
-        // Fuel: null inserted-rod pool reproduces NEXT's fuel loot exactly (2 pools only).
         dropPileChannel(ModBlocks.BLOCK_GRAPHITE_FUEL.get(), null);
         // Lithium: 3rd pool drops the inserted lithium rod (NEXT block_graphite_lithium.json).
         dropPileChannel(ModBlocks.BLOCK_GRAPHITE_LITHIUM.get(), ModItems.PILE_ROD_LITHIUM.get());
@@ -731,13 +729,6 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
      * {@code (meta & 4) != 0} (shrouded), Pool 3 (when {@code inserted != null}): the inserted item.
      */
     private void dropPileChannel(Block block, Item inserted) {
-        LootItemCondition.Builder[] shroudedConditions = IntStream.range(0, 16)
-                .filter(m -> (m & 4) != 0)
-                .mapToObj(m -> LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-                        .setProperties(StatePropertiesPredicate.Builder.properties()
-                                .hasProperty(GraphitePileBlocks.META, m)))
-                .toArray(LootItemCondition.Builder[]::new);
-
         LootTable.Builder table = LootTable.lootTable()
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1.0f))
@@ -749,9 +740,16 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                         .setRolls(ConstantValue.exactly(1.0f))
                         .setBonusRolls(ConstantValue.exactly(0.0f))
                         .when(ExplosionCondition.survivesExplosion())
-                        .when(shroudedMeta(block))
+                        .when(pileMetaFlag(block, 4))
                         .add(LootItem.lootTableItem(ModItems.SHELL_ALUMINUM.get())));
-        if (inserted != null) {
+        if (block == ModBlocks.BLOCK_GRAPHITE_FUEL.get()) {
+            table.withPool(LootPool.lootPool()
+                    .setRolls(ConstantValue.exactly(1.0f))
+                    .when(ExplosionCondition.survivesExplosion())
+                    .add(LootItem.lootTableItem(ModItems.PILE_ROD_PU239.get())
+                            .when(pileMetaFlag(block, 8))
+                            .otherwise(LootItem.lootTableItem(ModItems.PILE_ROD_URANIUM.get()))));
+        } else if (inserted != null) {
             table.withPool(LootPool.lootPool()
                     .setRolls(ConstantValue.exactly(1.0f))
                     .setBonusRolls(ConstantValue.exactly(0.0f))
@@ -765,10 +763,11 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
      * Original {@code BlockGraphiteDrilledBase.getDrops}: Schale nur bei {@code (meta & 4) == 4}. Die registrierten
      * Bloecke ({@code GraphitePileBlocks}) tragen die 1.7.10-Metadaten als {@code meta} (0-15), kein {@code shrouded}.
      */
-    private static net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder shroudedMeta(Block block) {
+    private static net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder pileMetaFlag(Block block, int flag) {
         net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.Builder any =
                 net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.anyOf();
-        for (int meta : new int[] {4, 5, 6, 7, 12, 13, 14, 15}) {
+        for (int meta = 0; meta < 16; meta++) {
+            if ((meta & flag) == 0) continue;
             any.or(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
                     .setProperties(StatePropertiesPredicate.Builder.properties()
                             .hasProperty(com.hbm_m.block.machines.pile.GraphitePileBlocks.META, meta)));

@@ -70,10 +70,11 @@ public class AnvilBlockEntity extends BaseHbmBlockEntity implements MenuProvider
         // Slot 2 holds an unpaid preview of the recipe result: updateCrafting() writes it without
         // consuming anything, and only AnvilMenu pays for it when a player takes it. Persisting or
         // dropping it handed out free items, so it is left out of the tag and recomputed on load.
-        ItemStack preview = itemHandler.getStackInSlot(2);
-        itemHandler.setStackInSlot(2, ItemStack.EMPTY);
-        tag.put("inventory", itemHandler.serialize( registries));
-        itemHandler.setStackInSlot(2, preview);
+        // Mutating the live handler here marks the chunk dirty again during save-all flush.
+        ModItemStackHandler snapshot = new ModItemStackHandler.Dummy(3);
+        snapshot.setStackInSlot(0, itemHandler.getStackInSlot(0));
+        snapshot.setStackInSlot(1, itemHandler.getStackInSlot(1));
+        tag.put("inventory", snapshot.serialize(registries));
 
         if (selectedRecipeId != null) {
             tag.putString("SelectedRecipe", selectedRecipeId.toString());

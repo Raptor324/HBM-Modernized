@@ -21,7 +21,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import com.hbm_m.blockentity.OilDrillBaseBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 //? if forge {
@@ -120,10 +120,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         super(ModBlockEntities.HYDRAULIC_FRACKINING_TOWER_BE.get(), pos, state,
               INVENTORY_SIZE, maxPower, consumption * 2, 0L);
         
-        // Инициализация танков - единая инициализация для всех лоадеров
-        // Capacities: oil/gas = 128_000 mB (Forge/NeoForge) / 64_000 mB (Fabric), fracksol = 64_000 mB
-        // Using 128_000 as base capacity - Fabric will handle droplet conversion via FluidTank
-        this.oilTank = new FluidTank(64_000) { // Original 64.000 mB
+        this.oilTank = new FluidTank(ModFluids.CRUDE_OIL.getSource(), 64_000) { // Original 64.000 mB
             @Override
             public boolean isFluidValid(net.minecraft.world.level.material.Fluid fluid) {
                 // Space-Addon: Lagerstaette setzt den Tanktyp (Original setTankType), ohne Addon nur Rohoel
@@ -132,7 +129,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
             }
         };
 
-        this.gasTank = new FluidTank(64_000) { // Original 64.000 mB
+        this.gasTank = new FluidTank(ModFluids.GAS.getSource(), 64_000) { // Original 64.000 mB
             @Override
             public boolean isFluidValid(net.minecraft.world.level.material.Fluid fluid) {
                 return fluid.isSame(ModFluids.GAS.getSource())
@@ -140,7 +137,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
             }
         };
 
-        this.fracksolTank = new FluidTank(64_000) {
+        this.fracksolTank = new FluidTank(ModFluids.FRACKSOL.getSource(), 64_000) {
             @Override
             public boolean isFluidValid(net.minecraft.world.level.material.Fluid fluid) {
                 return fluid.isSame(ModFluids.FRACKSOL.getSource());
@@ -223,27 +220,13 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     }
 
     public int getDelay() {
-        // С учётом апгрейдов скорости
-        int baseDelay = delay;
-        if (speedUpgradeLevel > 0) {
-            baseDelay = (int) (baseDelay * (1.0 - speedUpgradeLevel * 0.25));
-        }
-        if (powerUpgradeLevel > 0) {
-            baseDelay = (int) (baseDelay * (1.0 + powerUpgradeLevel * 0.10));
-        }
-        return Math.max(1, baseDelay / (overdriveUpgradeLevel + 1));
+        return Math.max(1, (delay - delay / 4 * speedUpgradeLevel + delay / 10 * powerUpgradeLevel)
+                / (overdriveUpgradeLevel + 1));
     }
 
     public long getConsumption() {
-        // С учётом апгрейдов
-        long baseConsumption = consumption;
-        if (speedUpgradeLevel > 0) {
-            baseConsumption = (long) (baseConsumption * (1.0 + speedUpgradeLevel * 0.25));
-        }
-        if (powerUpgradeLevel > 0) {
-            baseConsumption = (long) (baseConsumption * (1.0 - powerUpgradeLevel * 0.25));
-        }
-        return baseConsumption * (overdriveUpgradeLevel + 1);
+        return (consumption + consumption / 4 * speedUpgradeLevel - consumption / 4 * powerUpgradeLevel)
+                * (overdriveUpgradeLevel + 1);
     }
 
     //=====================================================================================//
@@ -260,8 +243,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         entity.processFluidContainers();
 
         boolean subscribeDue = level.getGameTime() % 20 == 0;
-        for (Direction d : Direction.values()) {
-            if (d == Direction.UP) continue;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos neighbor = pos.relative(d);
             if (subscribeDue) {
                 entity.trySubscribe(entity.fracksolTank.getTankType(), level, neighbor, d);
@@ -276,33 +258,15 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
 
 
         
-        // Проверка условий для работы
-        if (!entity.canOperate()) {
-            return;
+        // TileEntityOilDrillBase charges every powered tick, even during drilling.
+        long required = entity.getConsumption();
+        if (!entity.canOperate() || entity.energy < required) {
+            entity.indicator = 2;
+        } else {
+            entity.energy -= required;
+            entity.progressTimer = (int) (level.getGameTime() % entity.getDelay());
+            if (entity.progressTimer == 0) entity.performFrackingOperation();
         }
-
-        // Потребление энергии
-        long energyRequired = entity.getConsumption();
-        if (entity.energy < energyRequired) {
-            entity.indicator = 1; // Нет энергии
-            return;
-        }
-
-        // Проверка наличия FrackSol
-        if (entity.fracksolTank.getFluidAmountMb() < solutionRequired) {
-            entity.indicator = 3; // Нет раствора
-            return;
-        }
-
-        // Таймер прогресса
-        entity.progressTimer++;
-        
-        if (entity.progressTimer >= entity.getDelay()) {
-            entity.progressTimer = 0;
-            entity.performFrackingOperation();
-        }
-
-        entity.indicator = 0; // Норма
         entity.syncIfStateChanged(frackSyncLo(entity), frackSyncHi(entity));
     }
 
@@ -364,7 +328,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
      * Проверка возможности работы машины.
      */
     protected boolean canOperate() {
-        return oilTank.getSpaceMb() > 0 || gasTank.getSpaceMb() > 0;
+        return oilTank.getSpaceMb() > 0 && gasTank.getSpaceMb() > 0;
     }
 
     /**
@@ -374,23 +338,10 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     protected void performFrackingOperation() {
         if (level == null || level.isClientSide) return;
 
-        // Потребление энергии
-        long energyRequired = getConsumption();
-        if (energy < energyRequired) return;
-
-        // Потребление FrackSol
-        if (fracksolTank.getFluidAmountMb() < solutionRequired) return;
-
-        // Сначала бурим/прокладываем вертикальную нефтяную трубу вниз,
-        // затем работаем только с достигнутым месторождением.
+        indicator = 0;
         BlockPos orePos = drillAndFindOilDepositBelow();
-        if (orePos == null) {
-            indicator = 2; // Нет руды
-            return;
-        }
+        if (orePos == null) return;
 
-        // Потребление ресурсов
-        energy -= energyRequired;
         fracksolTank.drainMb(solutionRequired);
 
         // Добыча
@@ -439,32 +390,6 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     }
 
     /**
-     * Поиск руды нефти в радиусе действия.
-     */
-    @Nullable
-    protected BlockPos findOilOre() {
-        if (level == null) return null;
-
-        int range = 5; // Радиус поиска
-        
-        for (int y = worldPosition.getY() - 1; y > level.getMinBuildHeight(); y--) {
-            for (int x = worldPosition.getX() - range; x <= worldPosition.getX() + range; x++) {
-                for (int z = worldPosition.getZ() - range; z <= worldPosition.getZ() + range; z++) {
-                    BlockPos checkPos = new BlockPos(x, y, z);
-                    Block block = level.getBlockState(checkPos).getBlock();
-                    String blockName = block.getDescriptionId().toLowerCase(java.util.Locale.ROOT);
-                    
-                    if (blockName.contains("oil") && blockName.contains("ore")) {
-                        return checkPos;
-                    }
-                }
-            }
-        }
-        
-        return null;
-    }
-
-    /**
      * Пробивает вертикальный ствол трубы OIL_PIPE вниз и возвращает достигнутое нефтяное месторождение.
      */
     @Nullable
@@ -479,30 +404,34 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
             if (block == ModBlocks.OIL_PIPE.get()) {
                 continue;
             }
-            if (isAnyOilDeposit(block)) {
-                return checkPos;
+            if (isAnyOilDeposit(block) || block == ModBlocks.ORE_OIL_EMPTY.get()
+                    || com.hbm_m.api.space.SpaceResources.isEmptyFluidDeposit(block)) {
+                if (fracksolTank.getFluidAmountMb() < solutionRequired) {
+                    indicator = 3;
+                    return null;
+                }
+                BlockPos deposit = OilDrillBaseBlockEntity.findDeposit(level, checkPos, 0, new java.util.HashSet<>(), true);
+                if (deposit != null) return deposit;
             }
 
-            if (block.getExplosionResistance() >= 1000.0F) {
-                return null;
+            if (OilDrillBaseBlockEntity.canDrill(level, checkPos)) {
+                level.setBlockAndUpdate(checkPos, ModBlocks.OIL_PIPE.get().defaultBlockState());
+            } else {
+                indicator = 2;
             }
-
-            level.setBlockAndUpdate(checkPos, ModBlocks.OIL_PIPE.get().defaultBlockState());
             return null;
         }
-
+        indicator = 1;
         return null;
     }
 
     protected boolean isAnyOilDeposit(Block block) {
         return com.hbm_m.api.space.SpaceResources.fluidDepositBlock(block) != null
-                || block == ModBlocks.ORE_OIL.get()
-                || block == ModBlocks.ORE_BEDROCK_OIL.get()
-                || block == ModBlocks.BEDROCK_OIL.get();
+                || block == ModBlocks.ORE_OIL.get() || isBedrockOilDeposit(block);
     }
 
     protected boolean isBedrockOilDeposit(Block block) {
-        return block == ModBlocks.ORE_BEDROCK_OIL.get();
+        return block == ModBlocks.ORE_BEDROCK_OIL.get() || block == ModBlocks.BEDROCK_OIL.get();
     }
 
     /**
@@ -550,6 +479,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         oilTank.readNBT(tag.getCompound("oilTank"));
         gasTank.readNBT(tag.getCompound("gasTank"));
         fracksolTank.readNBT(tag.getCompound("fracksolTank"));
+        fracksolTank.setTankType(ModFluids.FRACKSOL.getSource());
         progressTimer = tag.getInt("progressTimer");
         indicator = tag.getInt("indicator");
         speedUpgradeLevel = tag.getInt("speedUpgrade");

@@ -6,7 +6,6 @@ import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.menu.MachineDerrickMenu;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -30,7 +29,7 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
     private static final double DRAIN_CHANCE     = 0.05D;
 
     public MachineDerrickBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.DERRICK_BE.get(), pos, state);
+        super(ModBlockEntities.DERRICK_BE.get(), pos, state, MAX_POWER);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineDerrickBlockEntity blockEntity) {
@@ -52,33 +51,14 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
         return MAX_POWER;
     }
 
-    /**
-     * Original {@code onDrill}: Uran- bzw. Asbesterz im Bohrloch setzt dichtes Radon bzw. Asbestgas 10 Bloecke ueber dem
-     * Bohrturm frei (die Diagonal-Eigenheit des Originals - geprueft bei (j,j), gesetzt bei (k,k) - bleibt erhalten).
-     */
     @Override
     public void onDrill(BlockPos pos) {
-        ItemStack stack = new ItemStack(level.getBlockState(pos).getBlock());
-        int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
-
-        if (stack.is(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")))) {
-            for (int j = -1; j <= 1; j++) {
-                for (int k = -1; k <= 1; k++) {
-                    if (level.getBlockState(new BlockPos(x + j, y + 10, z + j)).canBeReplaced()) {
-                        level.setBlockAndUpdate(new BlockPos(x + k, y + 10, z + k), com.hbm_m.block.ModBlocks.GAS_RADON_DENSE.get().defaultBlockState());
-                    }
-                }
-            }
-        }
-
-        if (stack.is(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "ores/asbestos")))) {
-            for (int j = -1; j <= 1; j++) {
-                for (int k = -1; k <= 1; k++) {
-                    if (level.getBlockState(new BlockPos(x + j, y + 10, z + j)).canBeReplaced()) {
-                        level.setBlockAndUpdate(new BlockPos(x + k, y + 10, z + k), com.hbm_m.block.ModBlocks.GAS_ASBESTOS.get().defaultBlockState());
-                    }
-                }
-            }
+        var gas = drillGas(pos);
+        if (gas == null) return;
+        for (int k = -1; k <= 1; k++) {
+            BlockPos vent = worldPosition.offset(k, 10, k);
+            if (level.isLoaded(vent) && level.getBlockState(vent).canBeReplaced())
+                level.setBlockAndUpdate(vent, gas.defaultBlockState());
         }
     }
 
@@ -102,11 +82,6 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
         if (level.getRandom().nextDouble() < DRAIN_CHANCE) {
             level.setBlockAndUpdate(pos, com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
         }
-    }
-
-    @Override
-    public Direction[] getConPos() {
-        return new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
     }
 
     @Override

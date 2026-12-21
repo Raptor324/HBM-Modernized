@@ -39,7 +39,7 @@ public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
     public float prevRot = 0F;
 
     public MachinePumpjackBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.PUMPJACK_BE.get(), pos, state);
+        super(ModBlockEntities.PUMPJACK_BE.get(), pos, state, MAX_POWER);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachinePumpjackBlockEntity be) {
@@ -73,6 +73,17 @@ public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
     }
 
     @Override
+    public void onDrill(BlockPos pos) {
+        var gas = drillGas(pos);
+        if (gas == null) return;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos vent = worldPosition.relative(side);
+            if (level.isLoaded(vent) && level.getBlockState(vent).canBeReplaced())
+                level.setBlockAndUpdate(vent, gas.defaultBlockState());
+        }
+    }
+
+    @Override
     public void onSuck(BlockPos pos) {
         tanks[0].fillMb(ModFluids.CRUDE_OIL.getSource(), OIL_PER_DEPOSIT);
 
@@ -103,8 +114,14 @@ public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
 
 
     @Override
-    public Direction[] getConPos() {
-        return new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+    protected BlockPos[] getExtraEnergyPorts() {
+        int[][] ports = outputPorts();
+        BlockPos[] positions = new BlockPos[ports.length];
+        for (int i = 0; i < ports.length; i++) {
+            int[] port = ports[i];
+            positions[i] = worldPosition.offset(port[0], port[1], port[2]);
+        }
+        return positions;
     }
 
     @Override
