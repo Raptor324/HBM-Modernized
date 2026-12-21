@@ -11,16 +11,29 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
-/** Server-thread only. Share the physical ticket across explosions, including on 26.x
- * where the vanilla ticket no longer carries an owner. */
-final class BlastFeatureWindow {
+/** Ticket ownership stays on the server thread. Only requested() is read by generation workers. */
+public final class BlastFeatureWindow {
+    public static final java.util.concurrent.atomic.LongAdder parallelSurfaces = new java.util.concurrent.atomic.LongAdder();
+    // Generation workers may only inspect the concurrent view of physical claims.
+    private static final java.util.Map<ServerLevel, java.util.Set<Long>> SURFACES =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    public static boolean requested(ServerLevel level, long pos) {
+        var claims = SURFACES.get(level);
+        if (claims == null || claims.isEmpty()) return false;
+        // FEATURES requests CARVERS (and therefore SURFACE) one chunk past each claim.
+        for (int i = 0; i < 9; i++) if (claims.contains(neighbor(pos, i))) return true;
+        return false;
+    }
     private static final java.util.Map<ServerLevel, Long2IntOpenHashMap> SHARED = new java.util.WeakHashMap<>();
     private static final TicketType<Long> TYPE = TicketType.create("hbm_m_blast_features", Long::compare);
     private final Long2IntOpenHashMap owners;
     private final LongLinkedOpenHashSet warmFeatures = new LongLinkedOpenHashSet();
     private final Runnable wake;
     private static final int MAX_CLAIMS = 2048;
-    private static final int WARM_LIMIT = Math.max(0, Math.min(MAX_CLAIMS, Integer.getInteger("hbm.mk5WarmCap", 1280)));
+    private static final int WARM_LIMIT = Math.max(0, Math.min(MAX_CLAIMS,
+            Integer.getInteger("hbm.mk5WarmCap", CraterPressure.heapBudget(288, 384, 1280))));
+    private static final int PRESSURE_LIMIT = Math.min(WARM_LIMIT, CraterPressure.heapBudget(160, 256, 768));
     private static final boolean SAMPLE = Boolean.getBoolean("hbm.mk5Slice");
     private final long[] stageNs = new long[4];
     private int sampled, requested;
@@ -29,6 +42,7 @@ final class BlastFeatureWindow {
         long[] ms = new long[4];
         for (int i = 0; i < ms.length; i++) ms[i] = stageNs[i] / Math.max(1, sampled) / 1_000_000;
         return "claims=" + claims.size() + " peakClaims=" + peakClaims + " warmFeatures=" + warmFeatures.size()
+                + " parallelSurfacesJvm=" + parallelSurfaces.sum()
                 + " cap=" + WARM_LIMIT + " evictions=" + evictions + " warmHits=" + warmHits
                 + " coldSamples=" + sampled + (sampled == 0 ? " meanReadyMs=unavailable" : BlastGenerationHooks.stageTimes(ms));
     }
@@ -63,7 +77,9 @@ final class BlastFeatureWindow {
 
     void keep(long key) {
         if (warmFeatures.addAndMoveToLast(key)) claims.get(key).refs++;
-        if (warmFeatures.size() > WARM_LIMIT) evict();
+        int limit = CraterPressure.constrained() ? PRESSURE_LIMIT : WARM_LIMIT;
+        // Avoid releasing hundreds of claims on the first pressured tick or overflowing pendingUnloads.
+        for (int i = 0; i < 4 && warmFeatures.size() > limit && !BlastGenerationHooks.unloadBacklog(level); i++) evict();
     }
 
     private void evict() {
@@ -88,8 +104,12 @@ final class BlastFeatureWindow {
                 // Even with no overlap the active windows use at most (128 + 64) * 9 slots.
                 while (claims.size() >= MAX_CLAIMS) evict();
                 claim = new Claim();
-                if (owners.addTo(k, 1) == 0)
+                if (owners.addTo(k, 1) == 0) {
+                    //? if neoforge && <26.1 {
+                    /*SURFACES.computeIfAbsent(level, ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(k);
+                    *///?}
                     level.getChunkSource().addRegionTicket(TYPE, new ChunkPos(k), distance, k);
+                }
                 claims.put(k, claim);
                 peakClaims = Math.max(peakClaims, claims.size());
             } else if (warmFeatures.contains(k)) warmFeatures.addAndMoveToLast(k);
@@ -158,6 +178,9 @@ final class BlastFeatureWindow {
     private void unticket(long key) {
         if (owners.addTo(key, -1) != 1) return;
         owners.remove(key);
+        //? if neoforge && <26.1 {
+        /*SURFACES.get(level).remove(key);
+        *///?}
         level.getChunkSource().removeRegionTicket(TYPE, new ChunkPos(key), distance, key);
     }
 

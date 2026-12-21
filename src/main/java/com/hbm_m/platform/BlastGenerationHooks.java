@@ -12,6 +12,97 @@ import net.minecraft.world.level.ChunkPos;
 public final class BlastGenerationHooks {
     private BlastGenerationHooks() {}
 
+    // In 1.21.1 vanilla last uses this lazily recreated cache in applyCarvers.
+    private static final java.lang.reflect.Field NOISE_CACHE = noiseField();
+
+    private static java.lang.reflect.Field noiseField() {
+        //? if neoforge && <26.1 {
+        /*var mods = net.neoforged.fml.ModList.get();
+        if (mods != null && !mods.isLoaded("moonrise") && !mods.isLoaded("c2me")
+                && !mods.isLoaded("terrablender") && !Boolean.getBoolean("hbm.mk5KeepNoise")) {
+            try {
+                var field = ChunkAccess.class.getDeclaredField("noiseChunk");
+                if (field.getType() == net.minecraft.world.level.levelgen.NoiseChunk.class
+                        && field.trySetAccessible()) return field;
+            } catch (ReflectiveOperationException | SecurityException ignored) {
+                // A missing field disables the experiment.
+            }
+        }
+        *///?}
+        return null;
+    }
+
+    public static boolean releaseNoiseCache(ServerLevel level, net.minecraft.world.level.chunk.ProtoChunk chunk) {
+        if (NOISE_CACHE == null || !level.getServer().isSameThread()) return false;
+        //? if neoforge && <26.1 {
+        /*var generator = level.getChunkSource().getGenerator();
+        if (chunk.getClass() != net.minecraft.world.level.chunk.ProtoChunk.class
+                || generator.getClass() != net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator.class
+                || !((net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) generator).generatorSettings()
+                        .is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD)) return false;
+        *///?}
+        if (!com.hbm_m.explosion.W1ProtoCarver.exclusive(level, chunk)) return false;
+        try {
+            if (NOISE_CACHE.get(chunk) == null) return false;
+            NOISE_CACHE.set(chunk, null);
+            return true;
+        } catch (IllegalAccessException e) {
+            return false;
+        }
+    }
+
+    /** Read-only terrain for DH workers. No live section, tick list or block entity escapes. */
+    public static net.minecraft.world.level.chunk.ProtoChunk lodSnapshot(ServerLevel level, ChunkAccess source) {
+        var sections = source.getSections().clone();
+        for (int i = 0; i < sections.length; i++) {
+            var section = sections[i];
+            //? if >=26.1 {
+            /*sections[i] = section.copy();
+            *///?} else {
+            // Vanilla biome palettes support a deep copy. Keep the read-only interface fallback.
+            if (section.getBiomes() instanceof net.minecraft.world.level.chunk.PalettedContainer<?> palette) {
+                @SuppressWarnings("unchecked")
+                var copied = (net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>) palette.copy();
+                sections[i] = new net.minecraft.world.level.chunk.LevelChunkSection(section.getStates().copy(), copied);
+                continue;
+            }
+            var biomes = section.getBiomes().recreate();
+            for (int k = 0; k < 64; k++) {
+                int x = k & 3, y = k >> 4, z = (k >> 2) & 3;
+                biomes.getAndSetUnchecked(x, y, z, section.getBiomes().get(x, y, z));
+            }
+            sections[i] = new net.minecraft.world.level.chunk.LevelChunkSection(section.getStates().copy(), biomes);
+            //?}
+        }
+        var copy = new net.minecraft.world.level.chunk.ProtoChunk(source.getPos(),
+                net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections,
+                new net.minecraft.world.ticks.ProtoChunkTicks<>(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
+                level,
+                //? if >=26.1 {
+                /*level.palettedContainerFactory(),
+                *///?} else {
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME),
+                //?}
+                null);
+        //? if forge {
+        copy.setStatus(net.minecraft.world.level.chunk.ChunkStatus.FEATURES);
+        //?} else {
+        /*copy.setPersistedStatus(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES);
+        *///?}
+        for (var entry : source.getHeightmaps())
+            copy.setHeightmap(entry.getKey(), entry.getValue().getRawData().clone());
+        return copy;
+    }
+
+    public static boolean unloadBacklog(ServerLevel level) {
+        //? if neoforge && <26.1 {
+        /*return ((com.hbm_m.mixin.ChunkMapAccessor) level.getChunkSource().chunkMap)
+                .hbm$pendingUnloads().size() >= 256;
+        *///?} else {
+        return false;
+        //?}
+    }
+
     public static boolean enabled() {
         return Boolean.parseBoolean(System.getProperty("hbm.mk5W1", "true"));
     }

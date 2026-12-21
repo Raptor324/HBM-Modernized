@@ -92,6 +92,9 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
     }
 
     public static float getNukeResistance(BlockState state) {
+        // Gas uses 6,000,000 to resist ordinary explosions. MK5 must clear the
+        // occupied voxel without casting a bedrock-like shadow behind the cloud.
+        if (state.getBlock() instanceof com.hbm_m.block.gas.BlockGasBase) return 0.0F;
         if (state.liquid()) return 0.1F;
         if (state.is(Blocks.SANDSTONE)) return Blocks.STONE.getExplosionResistance();
         if (state.is(Blocks.OBSIDIAN)) return Blocks.STONE.getExplosionResistance() * 3.0F;

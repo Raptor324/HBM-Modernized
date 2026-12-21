@@ -176,6 +176,7 @@ public class ExplosionNukeRayParallelized
     final int originX, originY, originZ;
     final int radius;
     final int strength;
+    private final CraterGeometryProbe geometry;
     final int worldHeight;
     final int worldMinY;
     final int bitsetSize;
@@ -200,7 +201,24 @@ public class ExplosionNukeRayParallelized
     private int retries;
     private boolean fallbackPhase;
 
+    private static final boolean SECTOR_READS = Boolean.getBoolean("hbm.mk5SectorReads");
+
+    // Order rays around each annulus. A fixed comparator keeps the heap valid as
+    // the frontier moves. Opposite sides of an x tile used to alternate repeatedly.
     private int compareCandidate(long a, long b) {
+        if (SECTOR_READS) {
+            long da = distanceSq(a), db = distanceSq(b);
+            int ring = Long.compare(da >>> 7, db >>> 7);
+            if (ring != 0) return ring;
+            long ax = ChunkPos.getX(a) - (originX >> 4), az = ChunkPos.getZ(a) - (originZ >> 4);
+            long bx = ChunkPos.getX(b) - (originX >> 4), bz = ChunkPos.getZ(b) - (originZ >> 4);
+            if (da == 0 || db == 0) return Long.compare(da, db);
+            boolean lowA = az < 0 || (az == 0 && ax < 0);
+            boolean lowB = bz < 0 || (bz == 0 && bx < 0);
+            if (lowA != lowB) return lowA ? 1 : -1;
+            int angle = Long.compare(az * bx, ax * bz);
+            return angle != 0 ? angle : Long.compare(da, db);
+        }
         int band = Long.compare(distanceSq(a) >>> 7, distanceSq(b) >>> 7);
         if (band != 0) return band;
         int dx = Integer.compare(ChunkPos.getX(a) >> 3, ChunkPos.getX(b) >> 3);
@@ -209,8 +227,47 @@ public class ExplosionNukeRayParallelized
         return dz != 0 ? dz : Long.compare(distanceSq(a), distanceSq(b));
     }
     private long startedNs, firstCarveNs, fallbackNs;
+    private final StringBuilder benchmarkChunks = System.getProperty("hbm.mk5Client") == null ? null : new StringBuilder();
+    private int benchmarkNoiseDrops;
+
+    private void recordBenchmarkChunk(long key, int path) {
+        var observer = captureObserver;
+        if (observer != null) observer.chunk(world, key, path);
+        if (benchmarkChunks != null) benchmarkChunks.append(key).append(',').append(path)
+                .append(',').append(System.currentTimeMillis()).append('\n');
+    }
+
+    public int benchmarkReads() {
+        return features == null ? chunksLoadedCounter : w1Read + w0Read;
+    }
+
+    public String benchmarkChunks() {
+        if (benchmarkChunks != null) MainRegistry.LOGGER.info("[MK5-HEAP] noiseDrops={}", benchmarkNoiseDrops);
+        return benchmarkChunks == null ? "" : benchmarkChunks.toString();
+    }
+
+    public interface CaptureObserver {
+        void chunk(ServerLevel level, long key, int path);
+        void update(ServerLevel level, String stage, int rays, int waiting, int workers, int claims);
+    }
+
+    public static volatile CaptureObserver captureObserver;
+
+    private void captureStage(String stage) {
+        var observer = captureObserver;
+        if (observer != null) observer.update(world, stage, (int)pendingRays, waitingRoom.size(), activeWorkerTasks, ticketedChunks.size());
+    }
     private volatile long collectedNs;
     private int w1Read, w0Read, w1Carved, w0Carved;
+    private static final boolean W2 = Boolean.parseBoolean(System.getProperty("hbm.mk5W2", "true"));
+    private final int[] sampledChunks = new int[6];
+    private final java.util.concurrent.atomic.AtomicIntegerArray contacts = new java.util.concurrent.atomic.AtomicIntegerArray(6);
+    private long snapshotNs, packedBytes, savedBytes;
+
+    private int ring(long key) {
+        long d = distanceSq(key);
+        return d <= 256 ? 0 : d <= 1024 ? 1 : d <= 2116 ? 2 : d <= 2500 ? 3 : d <= 3136 ? 4 : 5;
+    }
     private BlockPos diskMarker;
 
     public BlockPos diskMarker() { return diskMarker; }
@@ -234,6 +291,46 @@ public class ExplosionNukeRayParallelized
     private volatile long[] carveKeys;
     private int carveCursor;
     private int activeCarveChunks;
+    // Server thread. Keep the original closed masks until the async W0 publications arrive.
+    private final Long2ObjectOpenHashMap<ConcurrentBitSet> publishingMasks = new Long2ObjectOpenHashMap<>();
+    private int skippedWater, skippedLava;
+
+    private boolean onlyDoomedFluid(BlockPos pos) {
+        if (algorithm != 1 || features == null) return false;
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        if ((x & 15) != 0 && (x & 15) != 15 && (z & 15) != 0 && (z & 15) != 15) return false;
+        if (y <= worldMinY || y >= worldMinY + worldHeight - 1) return false;
+        long center = ChunkPos.asLong(x >> 4, z >> 4);
+        boolean water = false, lava = false;
+        for (int i = 0; i < 6; i++) {
+            int nx = x + (i == 0 ? -1 : i == 1 ? 1 : 0);
+            int nz = z + (i == 2 ? -1 : i == 3 ? 1 : 0);
+            int ny = y + (i == 4 ? -1 : i == 5 ? 1 : 0);
+            long key = ChunkPos.asLong(nx >> 4, nz >> 4);
+            var chunk = BlastChunkUtil.liveChunkNow(world, key);
+            if (chunk == null) return false;
+            var section = chunk.getSections()[(ny - worldMinY) >> 4];
+            var state = section.getBlockState(nx & 15, ny & 15, nz & 15);
+            // A strip of water/lava along a chunk seam commonly rests on rock.
+            // These inert vanilla neighbours have no shape or neighbour callback.
+            // Keep the normal path for gravity blocks, waterlogging, redstone
+            // and any surviving fluid. A masked fluid is still required below.
+            if (state.isAir() || state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE)
+                    || state.is(Blocks.GRANITE) || state.is(Blocks.DIORITE) || state.is(Blocks.ANDESITE)
+                    || state.is(Blocks.TUFF) || state.is(Blocks.DIRT) || state.is(Blocks.SANDSTONE)
+                    || state.is(Blocks.NETHERRACK)) continue;
+            if (key == center) return false;
+            if (state.is(Blocks.WATER)) water = true;
+            else if (state.is(Blocks.LAVA)) lava = true;
+            else return false;
+            var mask = publishingMasks.get(key);
+            if (mask == null) mask = destructionMap.get(key);
+            if (mask == null || !mask.get(((ny - worldMinY) << 8) | ((nz & 15) << 4) | (nx & 15))) return false;
+        }
+        if (water) skippedWater++;
+        if (lava) skippedLava++;
+        return water || lava;
+    }
     private volatile boolean notificationTicketsPendingFlush;
     private volatile int notificationAdmissionVersion;
     ForkJoinPool pool;
@@ -295,6 +392,7 @@ public class ExplosionNukeRayParallelized
                     rayCount, usedMB, rt.maxMemory() >> 20, estimatedChunkCount);
         }
         invRayIndexScale = rayCount > 1 ? 1.0 / (rayCount - 1) : 0.0;
+        geometry = CraterGeometryProbe.open(x, y, z, worldMinY, rayCount);
         pendingRays = rayCount;
 
         int initialChunkCap = Math.min(4096, capFor(estimatedChunkCount));
@@ -562,6 +660,10 @@ public class ExplosionNukeRayParallelized
             if (features != null && !fallbackPhase) {
                 pumpFeatureReads(deadline);
                 features.flush();
+                if (notificationTicketsPendingFlush) {
+                    BlastChunkUtil.flushChunkTickets(world);
+                    notificationTicketsPendingFlush = false;
+                }
             }
             else loadMissingChunksUntilInner(deadline);
         } catch (RuntimeException error) {
@@ -598,6 +700,8 @@ public class ExplosionNukeRayParallelized
             if (chunk instanceof ProtoChunk && !(chunk instanceof ImposterProtoChunk)
                     && BlastGenerationHooks.atFeatures(chunk)) {
                 features3x3Ready.add(key);
+                if (BlastGenerationHooks.releaseNoiseCache(world, (ProtoChunk) chunk))
+                    benchmarkNoiseDrops++;
                 features.keep(key);
                 w1Read++;
             } else {
@@ -608,7 +712,9 @@ public class ExplosionNukeRayParallelized
             processChunkLoadRequest(key, chunk);
             features.release(key);
         }
-        int limit = Math.min(128, chunksInFlightCap());
+        int limit = Math.min(CraterPressure.constrained() ? 64 : 128, chunksInFlightCap());
+        // Slow admission only. Existing reads, writes and saves must still drain.
+        if (BlastGenerationHooks.unloadBacklog(world)) limit = Math.min(limit, 16);
         while (collectFinished == 0 && candidates.size() < 2048 && System.nanoTime() < deadline) {
             Long next = chunkLoadQueue.relaxedPoll();
             if (next == null) break;
@@ -636,6 +742,7 @@ public class ExplosionNukeRayParallelized
 
     private void loadMissingChunksUntilInner(long deadline) {
         int inFlightCap = chunksInFlightCap();
+        if (CraterPressure.constrained()) inFlightCap = Math.min(32, inFlightCap);
         while (collectFinished == 0 && System.nanoTime() < deadline
                 && chunksInFlight.size() + ticketsPendingFlush.size() < inFlightCap) {
             Long ck = chunkLoadQueue.relaxedPoll();
@@ -732,7 +839,19 @@ public class ExplosionNukeRayParallelized
 
         if (collectFinished == 0 && waitingRoom.get(chunkPos) != null) {
             if (resistanceCache.get(chunkPos) == null) {
-                resistanceCache.put(chunkPos, ChunkResistanceSnapshot.fromChunk(chunk, subchunkPerChunk));
+                long start = System.nanoTime();
+                var snapshot = ChunkResistanceSnapshot.fromChunk(chunk, subchunkPerChunk);
+                sampledChunks[ring(chunkPos)]++;
+                for (var section : snapshot.sections) {
+                    if (section == null) continue;
+                    if (section.nibbles != null) {
+                        packedBytes += section.nibbles.length;
+                        savedBytes += 2048 - section.nibbles.length;
+                    } else if (section.bytes != null) packedBytes += section.bytes.length;
+                    else if (section.raw != null) packedBytes += 4L * section.raw.length;
+                }
+                resistanceCache.put(chunkPos, snapshot);
+                snapshotNs += System.nanoTime() - start;
             }
         } else if (mirror != null && chunk instanceof LevelChunk full) {
             mirror.put(chunkPos, full);
@@ -902,6 +1021,7 @@ public class ExplosionNukeRayParallelized
                 long lp = positions.removeLong(positions.size() - 1);
                 pos.set(BlockPos.getX(lp), BlockPos.getY(lp), BlockPos.getZ(lp));
                 if (!world.getBlockState(pos).isAir()) continue;
+                if (onlyDoomedFluid(pos)) continue;
                 world.updateNeighborsAt(pos, air.getBlock());
                 air.updateNeighbourShapes(world, pos, Block.UPDATE_CLIENTS);
             }
@@ -1027,6 +1147,7 @@ public class ExplosionNukeRayParallelized
     @Override
     public void update(long msBudget) {
         if (destroyFinished != 0 || failure != null) return;
+        captureStage(startedNs == 0 ? "start" : "progress");
         if (startedNs == 0) startedNs = System.nanoTime();
         long deadline = System.nanoTime() + Math.min(msBudget, 4L) * 1_000_000L;
         admissionDeadline = deadline;
@@ -1088,6 +1209,7 @@ public class ExplosionNukeRayParallelized
         }
 
         if (now - lastProgressNanos >= 60_000_000_000L) {
+            captureStage("watchdog");
             fail(new java.util.concurrent.TimeoutException(
                     "MK5 engine stalled for 60s without progress (progressOps=" + progressOps
                             + ", chunksInFlight=" + chunksInFlight.size()
@@ -1126,6 +1248,7 @@ public class ExplosionNukeRayParallelized
 
     @Override
     public void cancel() {
+        captureStage(failure != null ? "failed" : isComplete() ? "complete" : "cancelled");
         cancelling = true;
         U.putIntVolatile(this, OFF_COLLECT_FINISHED, 1);
         U.putIntVolatile(this, OFF_CONSOLIDATION_FINISHED, 1);
@@ -1136,6 +1259,7 @@ public class ExplosionNukeRayParallelized
             try {
                 if (!BlastChunkUtil.serverShuttingDown(world)) drainBoundaries(Long.MAX_VALUE);
                 boundaries.clear();
+        publishingMasks.clear();
             } finally {
                 releasePoolIfHeld();
                 if (U.getAndSetInt(this, OFF_MAP_ACQUIRED, 0) != 0) BlastChunkUtil.releaseMirrorMap(world);
@@ -1242,57 +1366,95 @@ public class ExplosionNukeRayParallelized
         if (!poolActive) return;
 
         while (carveCursor < keys.length && activeCarveChunks < windowCap && System.nanoTime() < deadlineNanos) {
-            long cpLong = keys[carveCursor++];
-            if (algorithm == 2) {
-                ChunkAgg agg = aggMap.remove(cpLong);
-                if (agg == null) continue;
-                activeCarveChunks++;
-                acquireTicket(cpLong);
-                submitPostLoadWork(
-                        p,
-                        () -> {
-                            agg.drainUnlocked();
-                            applyAggregate(cpLong, agg);
-                        },
-                        agg::clear);
-            } else {
-                ConcurrentBitSet bits = destructionMap.remove(cpLong);
-                if (bits == null || bits.isEmpty()) continue;
-                activeCarveChunks++;
-                if (!warmChunks.remove(cpLong)) acquireTicket(cpLong);
-                submitPostLoadWork(
-                        p,
-                        () -> {
-                            Int2ObjectOpenHashMap<BitMask> masks = splitBySubchunk(bits);
-                            if (masks.isEmpty()) {
-                                world.getServer().execute(() -> {
-                                    releaseTicket(cpLong);
-                                    if (activeCarveChunks > 0) activeCarveChunks--;
-                                });
-                                return;
-                            }
-                            boolean transferred = false;
-                            try {
-                                applyCarve(cpLong, masks);
-                                transferred = true;
-                            } finally {
-                                if (!transferred) freeMasks(masks);
-                            }
-                        },
-                        () -> {});
-            }
+            // Leave room for the 64 already admitted W0 publications. Never block the server thread.
+            if (CraterLodUpdates.backlogged()) break;
+            submitFullCarve(keys[carveCursor++], p);
         }
     }
 
-    // Even live W0 chunks request FULL neighbours for notifications. Drain them last.
+    private void submitFullCarve(long cpLong, ForkJoinPool p) {
+        if (algorithm == 2) {
+            ChunkAgg agg = aggMap.remove(cpLong);
+            if (agg == null) return;
+            activeCarveChunks++;
+            acquireTicket(cpLong);
+            submitPostLoadWork(
+                    p,
+                    () -> {
+                        agg.drainUnlocked();
+                        applyAggregate(cpLong, agg);
+                    },
+                    agg::clear);
+        } else {
+            ConcurrentBitSet bits = destructionMap.remove(cpLong);
+            if (bits == null || bits.isEmpty()) return;
+            if (features != null) publishingMasks.put(cpLong, bits);
+            activeCarveChunks++;
+            if (!warmChunks.remove(cpLong)) acquireTicket(cpLong);
+            submitPostLoadWork(
+                    p,
+                    () -> {
+                        Int2ObjectOpenHashMap<BitMask> masks = splitBySubchunk(bits);
+                        if (masks.isEmpty()) {
+                            world.getServer().execute(() -> {
+                                publishingMasks.remove(cpLong);
+                                releaseTicket(cpLong);
+                                if (activeCarveChunks > 0) activeCarveChunks--;
+                            });
+                            return;
+                        }
+                        boolean transferred = false;
+                        try {
+                            applyCarve(cpLong, masks);
+                            transferred = true;
+                        } finally {
+                            if (!transferred) freeMasks(masks);
+                        }
+                    },
+                    () -> {});
+        }
+    }
+
+    // FULL notifications promote a 3x3 area, and LIGHT can touch its outer ring.
+    // Release the centre once that whole 5x5 is behind the ray frontier and no
+    // potential W1 edit remains there. Never chase the advancing FEATURES edge.
+    private long nextInteriorCheck;
+    private int earlyFull;
+
+    private void carveClosedInterior(long deadline) {
+        if (algorithm != 1 || finalWindow || deferred.isEmpty() || closedDistanceSq < 8
+                || activeCarveChunks >= 16 || pool == null || pool.isShutdown()
+                || System.nanoTime() < nextInteriorCheck || CraterLodUpdates.backlogged()) return;
+        if (System.nanoTime() >= deadline) return;
+        nextInteriorCheck = System.nanoTime() + 100_000_000L;
+        long[] keys = deferred.toLongArray();
+        LongArrays.quickSort(keys, (a, b) -> Long.compare(distanceSq(a), distanceSq(b)));
+        candidate: for (long key : keys) {
+            if (activeCarveChunks >= 16 || System.nanoTime() >= deadline) break;
+            int x = ChunkPos.getX(key), z = ChunkPos.getZ(key);
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    long neighbor = ChunkPos.asLong(x + dx, z + dz);
+                    if (distanceSq(neighbor) > closedDistanceSq
+                            || (destructionMap.containsKey(neighbor) && !deferred.contains(neighbor))) continue candidate;
+                }
+            }
+            deferred.remove(key);
+            submitFullCarve(key, pool);
+            earlyFull++;
+        }
+    }
+
     private void defer(long key, Rejection reason) {
         if (deferred.add(key)) rejections[reason.ordinal()]++;
         features.cool(key);
     }
 
     private void pumpFeatureWrites(long deadline) {
+        carveClosedInterior(deadline);
         var writes = features.writes;
         for (var it = writes.iterator(); it.hasNext() && System.nanoTime() < deadline;) {
+            if (CraterLodUpdates.backlogged()) break;
             long key = it.nextLong();
             var chunk = features.ready(key);
             if (chunk == null) continue;
@@ -1367,12 +1529,16 @@ public class ExplosionNukeRayParallelized
                 break;
             }
         }
+        if (geometry != null) geometry.blocks("beforeW1", key, proto.getSections(), mask::get);
         if (!W1ProtoCarver.carve(world, proto, mask, it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap())) return false;
+        if (geometry != null) geometry.blocks("afterW1", key, proto.getSections(), null);
         if (candidate != null) diskMarker = candidate;
         if (algorithm == 2) aggMap.remove(key).clear();
         else destructionMap.remove(key);
         if (firstCarveNs == 0) firstCarveNs = System.nanoTime();
         w1Carved++;
+        recordBenchmarkChunk(key, 1);
+        CraterLodUpdates.schedule(world, proto);
         return true;
     }
 
@@ -1406,8 +1572,12 @@ public class ExplosionNukeRayParallelized
                                     w1Carved, w0Carved, deferred.size(), (collectedNs - startedNs) / 1000000,
                                     firstCarveNs == 0 ? -1 : (firstCarveNs - startedNs) / 1000000,
                                     fallbackNs == 0 ? 0 : (end - fallbackNs) / 1000000, (end - startedNs) / 1000000, diskMarker);
+                            MainRegistry.LOGGER.info("[MK5-FLUID] suppressedWater={} suppressedLava={} publishing={} earlyFull={}", skippedWater, skippedLava, publishingMasks.size(), earlyFull);
+                            MainRegistry.LOGGER.info("[MK5-W2] compact={} snapshotMs={} indexBytes={} savedBytes={} rings=16/32/46/50/56/rest reads={} contacts={}",
+                                    W2, snapshotNs / 1_000_000, packedBytes, savedBytes, Arrays.toString(sampledChunks), contacts);
                             MainRegistry.LOGGER.info("[NUKE MK5 ENGINE] published={} loads={}", publishedCount, chunksLoadedCounter);
                             U.putIntVolatile(this, OFF_DESTROY_FINISHED, 1);
+                            if (geometry != null) geometry.finish();
                             if (sectionUpdates != null) sectionUpdates.close();
                             releasePoolIfHeld();
                             if (U.getAndSetInt(this, OFF_MAP_ACQUIRED, 0) != 0) {
@@ -1475,6 +1645,10 @@ public class ExplosionNukeRayParallelized
         @Override
         protected void calculate(SectionSnapshot snapshot) {
             if (aggregate != null) masks = buildMasksFromAgg(chunkPos, aggregate, snapshot.sections);
+            if (geometry != null) geometry.blocks("beforeW0", chunkPos, snapshot.sections, index -> {
+                var bits = masks.get(index >>> 12);
+                return bits != null && bits.get(index & 4095);
+            });
             int cx = ChunkPos.getX(chunkPos);
             int cz = ChunkPos.getZ(chunkPos);
             Arrays.fill(highestRemoved, Integer.MIN_VALUE);
@@ -1492,7 +1666,14 @@ public class ExplosionNukeRayParallelized
 
         @Override
         protected void published(LevelChunk chunk) {
+            publishingMasks.remove(chunkPos);
+            if (geometry != null) geometry.blocks("afterW0", chunkPos, chunk.getSections(), null);
             w0Carved++;
+            if (distanceSq(chunkPos) == 0) {
+                MainRegistry.LOGGER.info("[MK5-CENTER] publishedMs={} pendingRays={} earlyFull={} fallback={}",
+                        (System.nanoTime() - startedNs) / 1_000_000, pendingRays, earlyFull, fallbackPhase);
+            }
+            recordBenchmarkChunk(chunkPos, 0);
             try {
                 if (selfMask != 0) {
                     chunkFixup(chunkPos, modified, selfMask, highestRemoved, lightChanges);
@@ -1604,10 +1785,8 @@ public class ExplosionNukeRayParallelized
         BlockState air = Blocks.AIR.defaultBlockState();
         LevelChunk selfChunk = world.getChunkSource().getChunkNow(ChunkPos.getX(cpLong), ChunkPos.getZ(cpLong));
         if (selfChunk != null) {
-            // Секции, целиком ставшие воздухом, пересвечиваются целиком через
-            // updateSectionStatus(empty) в световом миксине — per-блочный checkBlock
-            // для их блоков избыточен и только раздувает очереди светового движка
-            // (на кратере r=589 это были миллионы позиций за раз → OOM в очередях).
+            // Empty sections omit per-block work. Rebuild the sky columns after
+            // all replacements below, before publishing the light task.
             LevelChunkSection[] selfSections = selfChunk.getSections();
             for (int i = 0; i < highestRemoved.length; i++) {
                 if (highestRemoved[i] == Integer.MIN_VALUE) continue;
@@ -1642,6 +1821,15 @@ public class ExplosionNukeRayParallelized
         }
         progressOps++;
         if (selfChunk != null) {
+            if (world.dimensionType().hasSkyLight()) {
+                selfChunk.initializeLightSources();
+                var sources = selfChunk.getSkyLightSources();
+                int baseX = ChunkPos.getX(cpLong) << 4, baseZ = ChunkPos.getZ(cpLong) << 4;
+                for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                    int source = Math.max(worldMinY, sources.getLowestSourceY(x, z));
+                    lightChanges.add(BlockPos.asLong(baseX + x, Math.min(source, worldMinY + worldHeight - 1), baseZ + z));
+                }
+            }
             var lighting = BlastChunkUtil.updateLight(world, selfChunk, lightChanges, selfMask);
             CraterResendScheduler.schedule(world, selfChunk, lighting);
         }
@@ -1691,6 +1879,7 @@ public class ExplosionNukeRayParallelized
         double t = GOLDEN_ANGLE * dirIndex;
         double dirX = Math.cos(t) * r;
         double dirZ = Math.sin(t) * r;
+        boolean traceBeam = geometry != null && geometry.beam(dirX, dirY, dirZ);
         double absDirX = Math.abs(dirX);
         int stepX = (absDirX < RAY_DIRECTION_EPSILON) ? 0 : (dirX > 0 ? 1 : -1);
         double tDeltaX = (stepX == 0) ? Double.POSITIVE_INFINITY : 1.0 / absDirX;
@@ -1840,6 +2029,9 @@ public class ExplosionNukeRayParallelized
                 if (clipAtRadius) segLen = remaining;
 
                 if (resistance >= 0 && segLen > PROCESSING_EPSILON) {
+                    if (resSnap != null && !resSnap.touched && ChunkResistanceSnapshot.TOUCHED.compareAndSet(resSnap, false, true))
+                        contacts.incrementAndGet(ring(cachedCPLong));
+                    double before = energy;
                     if (resistance >= NUKE_RESISTANCE_CUTOFF) {
                         energy = 0;
                     } else {
@@ -1862,6 +2054,7 @@ public class ExplosionNukeRayParallelized
                             currentBits.set(bitIndex);
                         }
                     }
+                    if (traceBeam) geometry.step(dirIndex, x, y, z, currentRayPosition, resistance, before, energy);
                 }
 
                 currentRayPosition = tExitVoxel;
@@ -2314,6 +2507,15 @@ public class ExplosionNukeRayParallelized
      * тикет сразу после загрузки чанка без повторных перезагрузок во время трассировки.
      */
     static final class ChunkResistanceSnapshot {
+        private volatile boolean touched;
+        private static final java.lang.invoke.VarHandle TOUCHED;
+        static {
+            try {
+                TOUCHED = java.lang.invoke.MethodHandles.lookup().findVarHandle(ChunkResistanceSnapshot.class, "touched", boolean.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
         final long emptySubMask;
         final SectionRes[] sections;
 
@@ -2403,6 +2605,18 @@ public class ExplosionNukeRayParallelized
                     if (uniqueCount == 0) return null;
                     if (uniqueCount == 1) return uniform(unique[0]);
                     float[] trimmed = Arrays.copyOf(unique, uniqueCount);
+                    if (W2 && uniqueCount <= 4) {
+                        int width = uniqueCount == 2 ? 1 : 2;
+                        int perByte = 8 / width;
+                        byte[] packed = new byte[4096 / perByte];
+                        for (int i = 0, pos = 0; i < packed.length; i++) {
+                            int value = 0;
+                            for (int shift = 0; shift < 8; shift += width)
+                                value |= palToUnique[bits.get(pos++)] << shift;
+                            packed[i] = (byte) value;
+                        }
+                        return new SectionRes(0f, trimmed, packed, null, null);
+                    }
                     if (uniqueCount <= 16) {
                         byte[] nib = new byte[2048];
                         for (int i = 0; i < 4096; i += 2) {
@@ -2435,6 +2649,8 @@ public class ExplosionNukeRayParallelized
         float resistanceAt(int xLocal, int yLocal, int zLocal) {
             if (nibbles != null) {
                 int idx = (yLocal << 8) | (zLocal << 4) | xLocal;
+                if (nibbles.length == 512) return uniqueRes[(nibbles[idx >>> 3] >>> (idx & 7)) & 1];
+                if (nibbles.length == 1024) return uniqueRes[(nibbles[idx >>> 2] >>> ((idx & 3) << 1)) & 3];
                 int b = nibbles[idx >>> 1];
                 int ui = ((idx & 1) == 0) ? (b & 0xF) : ((b >>> 4) & 0xF);
                 return uniqueRes[ui];

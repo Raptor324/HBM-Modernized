@@ -45,7 +45,25 @@ public class MapGenBubble extends LegacyMapGenCarver {
 
     public Predicate<LegacyBiome> canSpawn;
 
-    private boolean ready;
+    private volatile boolean ready;
+
+    // Both oil variants sample the start chunk at exactly (16*x, 64, 16*z).
+    // Up to 17x17 target chunks repeat that sample. Never retain a world or its
+    // RandomState, and publish the coordinates and value together across workers.
+    private record Sample(java.lang.ref.WeakReference<Object> scope, int x, int z, LegacyBiome biome) {}
+    private static final java.util.concurrent.atomic.AtomicReferenceArray<Sample> SAMPLES =
+            new java.util.concurrent.atomic.AtomicReferenceArray<>(128 * 128);
+    private static final boolean CACHE = !Boolean.getBoolean("hbm.disableOilBiomeCache");
+
+    private static LegacyBiome startBiome(Object scope, Function<BlockPos, Holder<Biome>> source, int x, int z) {
+        if (!CACHE || scope == null) return biomeAt(source, x * 16, z * 16);
+        int slot = ((z & 127) << 7) | (x & 127);
+        Sample hit = SAMPLES.get(slot);
+        if (hit != null && hit.x == x && hit.z == z && hit.scope.refersTo(scope)) return hit.biome;
+        LegacyBiome biome = biomeAt(source, x * 16, z * 16);
+        SAMPLES.set(slot, new Sample(new java.lang.ref.WeakReference<>(scope), x, z, biome));
+        return biome;
+    }
 
     public MapGenBubble(Codec<CarverConfiguration> codec, boolean sand) {
         super(codec);
@@ -88,12 +106,12 @@ public class MapGenBubble extends LegacyMapGenCarver {
     }
 
     @Override
-    protected void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ) {
+    protected void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ, Object biomeScope) {
         if (!ready) setup();
         if (frequency <= 0) return;
 
         int effecFreq = frequency;
-        LegacyBiome biome = biomeAt(biomeAccessor, offsetX * 16, offsetZ * 16);
+        LegacyBiome biome = startBiome(biomeScope, biomeAccessor, offsetX, offsetZ);
         if (biome.temperature >= 2 && biome.rainfall < 0.1) effecFreq /= 3;
         if (effecFreq <= 0) effecFreq = 1;
 

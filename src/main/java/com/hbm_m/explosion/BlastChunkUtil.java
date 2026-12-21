@@ -43,6 +43,25 @@ public final class BlastChunkUtil {
 
     private static final TicketType<ChunkPos> BLAST_LOAD = TicketType.create(
             "hbm_m_blast_load", java.util.Comparator.comparingLong(ChunkPos::toLong));
+    private static final TicketType<ChunkPos> PHYSICS_BORDER = TicketType.create(
+            "hbm_m_physics_border", java.util.Comparator.comparingLong(ChunkPos::toLong), 20);
+
+    /** Sable samples the neighbourhood synchronously during LevelChunk.setBlockState.
+     * Request missing border chunks without ticking them. Retry the original edit next tick. */
+    public static boolean physicsBorderReady(ServerLevel level, BlockPos pos) {
+        int x = pos.getX(), z = pos.getZ();
+        boolean ready = true;
+        for (int cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) {
+            for (int cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) {
+                if (cx == (x >> 4) && cz == (z >> 4)) continue;
+                if (liveChunkNow(level, ChunkPos.asLong(cx, cz)) != null) continue;
+                ChunkPos neighbor = new ChunkPos(cx, cz);
+                level.getChunkSource().addRegionTicket(PHYSICS_BORDER, neighbor, 0, neighbor);
+                ready = false;
+            }
+        }
+        return ready;
+    }
 
     private static final BlockState AIR_DEFAULT_STATE = Blocks.AIR.defaultBlockState();
 

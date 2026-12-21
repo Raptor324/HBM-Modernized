@@ -598,6 +598,10 @@ public final class NBTStructureGen {
             int w = box.getXSpan();
             int d = box.getZSpan();
             int step = Math.max(1, (int) Math.ceil(Math.sqrt((double) (w * d) / 256.0D)));
+            //? if neoforge && <26.1 {
+            /*int batched = com.hbm_m.platform.StructureFloor.average(ctx, box, step);
+            if (batched != Integer.MIN_VALUE) return batched;
+            *///?}
 
             long total = 0;
             int iterations = 0;

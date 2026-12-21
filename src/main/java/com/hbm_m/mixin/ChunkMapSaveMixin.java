@@ -79,6 +79,45 @@ public abstract class ChunkMapSaveMixin {
     @Final
     private Long2ObjectLinkedOpenHashMap<ChunkHolder> visibleChunkMap;
 
+    //? if >= 1.21.1 {
+    /*@Shadow @Final private Long2ObjectLinkedOpenHashMap<ChunkHolder> pendingUnloads;
+    @Unique private long hbm$staleUnloads;
+    @Unique private static final boolean HBM_UNLOAD_PROFILE = System.getProperty("hbm.mk5Client") != null;
+    @Unique private long hbm$unloadStart, hbm$unloadNs, hbm$unloadMax;
+    @Unique private int hbm$unloadTicks;
+
+    @Inject(method = "processUnloads", at = @At("RETURN"))
+    private void hbm$measureUnloads(BooleanSupplier hasTime, CallbackInfo ci) {
+        if (!HBM_UNLOAD_PROFILE) return;
+        long ns = System.nanoTime() - hbm$unloadStart;
+        hbm$unloadNs += ns;
+        hbm$unloadMax = Math.max(hbm$unloadMax, ns);
+        if (++hbm$unloadTicks == 200) {
+            MainRegistry.LOGGER.info("[MK5-DRAIN] dim={} meanUs={} maxUs={} stale={} pending={} visible={}",
+                    level.dimension().location(), hbm$unloadNs / 200000, hbm$unloadMax / 1000,
+                    hbm$staleUnloads, pendingUnloads.size(), visibleChunkMap.size());
+            hbm$unloadTicks = 0;
+            hbm$unloadNs = hbm$unloadMax = 0;
+        }
+    }
+
+    // 1.21.1 checks readiness before pendingUnloads.remove(key, holder).
+    // A revived holder can have a completed save future and active generation
+    // references. Retrying it puts another callback straight on the same queue.
+    // A later real drop inserts the holder again before scheduling its own save.
+    @Inject(method = "scheduleUnload(JLnet/minecraft/server/level/ChunkHolder;)V",
+            at = @At("HEAD"), cancellable = true)
+    private void hbm$checkPendingUnload(long key, ChunkHolder holder, CallbackInfo ci) {
+        if (pendingUnloads.get(key) == holder) return;
+        ci.cancel();
+        long count = ++hbm$staleUnloads;
+        if ((count & (count - 1)) == 0 && System.getProperty("hbm.mk5Client") != null) {
+            MainRegistry.LOGGER.info("[MK5-UNLOAD] stale={} generationRefs={} saveDone={}",
+                    count, holder.getGenerationRefCount(), holder.getSaveSyncFuture().isDone());
+        }
+    }
+    *///?}
+
     @Shadow
     private boolean saveChunkIfNeeded(ChunkHolder holder) {
         throw new AssertionError();
@@ -125,6 +164,9 @@ public abstract class ChunkMapSaveMixin {
 
     @Inject(method = "processUnloads", require = 0, at = @At("HEAD"))
     private void hbm$resetSaveScanBudget(BooleanSupplier hasMoreTime, CallbackInfo ci) {
+        //? if >= 1.21.1 {
+        /*if (HBM_UNLOAD_PROFILE) hbm$unloadStart = System.nanoTime();
+        *///?}
         hbm$saveScanBudget = 256;
     }
 

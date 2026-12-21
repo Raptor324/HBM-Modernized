@@ -137,6 +137,25 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".MaterialListMixin") || mixinClassName.endsWith(".SurfaceListMixin")
+                || mixinClassName.endsWith(".OreSectionMixin")) {
+            return !Boolean.getBoolean("hbm.disableWorldgenLists") && !modLoaded("c2me")
+                    && !modLoaded("moonrise") && !modLoaded("lithium");
+        }
+        if (mixinClassName.endsWith(".CraterSurfaceMixin")) {
+            return !"false".equalsIgnoreCase(System.getProperty("hbm.mk5Surface"))
+                    && !modLoaded("moonrise") && !modLoaded("c2me") && !modLoaded("terrablender");
+        }
+        if (mixinClassName.endsWith(".DhChunkHashMixin")) {
+            //? if neoforge && <26.1 {
+            /*var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
+            var mod = loading == null ? null : loading.getModFileById("distanthorizons");
+            return mod != null && mod.getMods().stream().anyMatch(m -> m.getModId().equals("distanthorizons")
+                    && m.getVersion().toString().equals("3.4.1")) && !Boolean.getBoolean("hbm.disableDhHash");
+            *///?} else {
+            return false;
+            //?}
+        }
         // Alternative chunk schedulers own the save queue and holder lifecycle.
         if ("com.hbm_m.mixin.ChunkMapSaveMixin".equals(mixinClassName)
                 && (modLoaded("moonrise") || modLoaded("c2me"))) {

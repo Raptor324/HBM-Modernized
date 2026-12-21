@@ -60,13 +60,16 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
     private static final TicketType<ChunkPos> FALLOUT_LOAD =
             TicketType.create("hbm_m_fallout_load", Comparator.comparingLong(p -> (long) p.x << 32 ^ p.z));
 
-    /**
-     * Лимит одновременно выданных точечных тикетов догрузки. Без него fallout на больших
-     * scale (тысячи/сотни тысяч чанков в очереди) выдавал тикеты на ВСЁ кольцо сразу —
-     * чанк-лоадер грузил гигабайты чанков параллельно и сервер захлёбывался GC.
-     * 64 в полёте ≈ до ~1500 живых чанков (тикет радиуса 2 подтягивает соседей).
-     */
-    private static final int MAX_PENDING_LOAD_TICKETS = 64;
+    // The pending positions stay in the serializable queues until publication.
+    private static final int WINDOW = Math.max(1, Math.min(64, Integer.getInteger("hbm.mk5FalloutWindow", 32)));
+    private static final java.util.Map<ServerLevel, it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap> OWNERS =
+            new java.util.WeakHashMap<>();
+    private int peakTickets, processed, idleTicks, dhWaitTicks;
+    private final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap requestedAt = new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
+    private long loadNs, longestLoadNs;
+    private int loads, physicsSkips, delayTicks, blockedByPhysics;
+    private int misses;
+    private long started, workNs;
 
     /** Глубина stomp-прохода по колонке (паритет stompColumn из NEXT). */
     private static final int MAX_SOLID_DEPTH = 3;
@@ -83,15 +86,22 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
     private final LongList chunksToProcess = new LongArrayList();
     private final LongList outerChunksToProcess = new LongArrayList();
 
-    /**
-     * Переиспользуемые буферы отложенных чанков. Раньше дефер делал add(0, ...) прямо
-     * в основную очередь — O(n) сдвиг массива на КАЖДЫЙ отложенный чанк давал O(n^2)
-     * на один проход бюджета (на очередях в десятки тысяч чанков это были сотни мс,
-     * видимые профилем как self-time tick()). Теперь отложенные копятся в буфер и
-     * добавляются в дальний конец очереди одним батчем после выхода из цикла.
-     */
-    private final LongList deferredInner = new LongArrayList();
-    private final LongList deferredOuter = new LongArrayList();
+    private void prefetch(ServerLevel server, LongList queue, int window) {
+        int added = 0;
+        for (int i = queue.size() - 1; i >= Math.max(0, queue.size() - window) && added < 8; i--) {
+            long key = queue.getLong(i);
+            if (issuedTickets.contains(key) || BlastChunkUtil.liveChunkNow(server, key) != null) continue;
+            issuedTickets.add(key);
+            requestedAt.put(key, System.nanoTime());
+            if (OWNERS.computeIfAbsent(server, ignored -> new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap())
+                    .addTo(key, 1) == 0) {
+                ChunkPos cp = new ChunkPos(key);
+                server.getChunkSource().addRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
+            }
+            added++;
+        }
+        peakTickets = Math.max(peakTickets, issuedTickets.size());
+    }
 
     /** Переиспользуемый буфер кварт 4x4 для смены биомов ([bx * 4 + bz]). */
     @SuppressWarnings("unchecked")
@@ -144,7 +154,8 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
                 com.hbm_m.util.ChunkSaveParallelizer.acquireMassOp();
             }
 
-            long start = System.currentTimeMillis();
+            long start = System.nanoTime();
+            if (firstTick) started = start;
 
             if (firstTick) {
                 if (chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty()) {
@@ -160,74 +171,94 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
                 firstTick = false;
             }
 
-            if (tickDelay == 0) {
-                tickDelay = getFalloutDelay();
-                int budget = getMk5BudgetMs();
-                int deferred = 0;
-
-                deferredInner.clear();
-                deferredOuter.clear();
-
-                while (System.currentTimeMillis() < start + budget) {
-                    boolean outer;
-                    long chunkPos;
-                    if (!chunksToProcess.isEmpty()) {
-                        chunkPos = chunksToProcess.removeLong(chunksToProcess.size() - 1);
-                        outer = false;
-                    } else if (!outerChunksToProcess.isEmpty()) {
-                        chunkPos = outerChunksToProcess.removeLong(outerChunksToProcess.size() - 1);
-                        outer = true;
-                    } else {
-                        clearChunkTicket();
-                        discard();
-                        break;
-                    }
-
-                    if (processChunkColumns(ChunkPos.getX(chunkPos), ChunkPos.getZ(chunkPos), outer)) {
-                        deferred = 0;
-                    } else {
-                        (outer ? deferredOuter : deferredInner).add(chunkPos);
-                        deferred++;
-                        int remaining = chunksToProcess.size() + outerChunksToProcess.size();
-                        if (deferred >= remaining) {
-                            break;
-                        }
-                    }
-                }
-
-                // Отложенные чанки возвращаем в дальний (головной) конец очередей одним
-                // батчем — сохраняется исходная семантика "deferred обрабатываются
-                // последними", но без квадратичного сдвига массива
-                if (!deferredInner.isEmpty()) {
-                    chunksToProcess.addAll(0, deferredInner);
-                }
-                if (!deferredOuter.isEmpty()) {
-                    outerChunksToProcess.addAll(0, deferredOuter);
-                }
+            ServerLevel server = (ServerLevel) level();
+            boolean outer = chunksToProcess.isEmpty();
+            LongList queue = outer ? outerChunksToProcess : chunksToProcess;
+            int window = com.hbm_m.explosion.CraterPressure.falloutWindow(WINDOW);
+            if (com.hbm_m.platform.BlastGenerationHooks.unloadBacklog(server)) window = Math.min(window, 8);
+            // Grow only on repeated FULL misses. Do not speculatively issue more work
+            // while physics, DH, or the end of the explosion is the limiting factor.
+            if (window == 8 && misses >= 2 && processed >= 512) window = Math.min(12, WINDOW);
+            // Prefetch even while DH drains. No snapshot is created until admission.
+            prefetch(server, queue, window);
+            if (com.hbm_m.explosion.CraterLodUpdates.backlogged()) {
+                dhWaitTicks++;
+                return;
             }
-
-            tickDelay--;
+            // Start one window per configured interval. Spread its work over ticks
+            // when loading or the per-tick CPU budget prevents immediate completion.
+            if (tickDelay > 0) tickDelay--;
+            if (tickDelay > 0 && batchLeft == 0) {
+                delayTicks++;
+                return;
+            }
+            if (batchLeft == 0) {
+                batchLeft = Math.min(WINDOW, queue.size());
+                tickDelay = Math.max(1, getFalloutDelay());
+            }
+            long budget = Math.max(1, getMk5BudgetMs()) * 1_000_000L;
+            int before = processed;
+            int skipsBefore = physicsSkips;
+            // A slow chunk must not block a nearly completed batch. Consume any ready slot.
+            int first = Math.max(0, queue.size() - window);
+            for (int i = queue.size() - 1; i >= first && batchLeft > 0; i--) {
+                if (com.hbm_m.explosion.CraterLodUpdates.backlogged()) break;
+                if (processed != before && System.nanoTime() - start >= budget) break;
+                long key = queue.getLong(i);
+                LevelChunk chunk = BlastChunkUtil.liveChunkNow(server, key);
+                if (chunk == null) continue;
+                long requested = requestedAt.remove(key);
+                if (requested != 0) {
+                    long elapsed = System.nanoTime() - requested;
+                    loadNs += elapsed;
+                    longestLoadNs = Math.max(longestLoadNs, elapsed);
+                    loads++;
+                }
+                if (com.hbm_m.compat.sable.SableCompat.isLoaded() && !physicsReady(server, chunk)) {
+                    physicsSkips++;
+                    continue;
+                }
+                processChunkColumns(server, chunk, ChunkPos.getX(key), ChunkPos.getZ(key), outer);
+                queue.removeLong(i);
+                batchLeft--;
+                processed++;
+            }
+            if (before == processed) {
+                idleTicks++;
+                if (physicsSkips > skipsBefore) blockedByPhysics++;
+                misses = physicsSkips == skipsBefore ? misses + 1 : 0;
+            }
+            else {
+                misses = 0;
+                if (System.nanoTime() - start < budget) prefetch(server, queue, window);
+            }
+            workNs += System.nanoTime() - start;
+            if (chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty()) {
+                com.hbm_m.main.MainRegistry.LOGGER.info("[MK5-W3] processed={} window={} peakTickets={} pending={} idleTicks={} dhWaitTicks={} workMs={} elapsedMs={}",
+                        processed, WINDOW, peakTickets, issuedTickets.size(), idleTicks, dhWaitTicks, workNs / 1_000_000, (System.nanoTime() - started) / 1_000_000);
+                com.hbm_m.main.MainRegistry.LOGGER.info("[MK5-W3] loads={} observedReadyAvgMs={} observedReadyMaxMs={} physicsSkips={} delayTicks={} idleNoFull={} idlePhysics={}",
+                        loads, loadNs / Math.max(1, loads) / 1_000_000, longestLoadNs / 1_000_000, physicsSkips,
+                        delayTicks, idleTicks - blockedByPhysics, blockedByPhysics);
+                discard();
+            }
         }
     }
 
-    private boolean processChunkColumns(int chunkPosX, int chunkPosZ, boolean outerRing) {
-        if (!(level() instanceof ServerLevel serverLevel)) return true;
+    private int batchLeft;
 
-        LevelChunk chunk = BlastChunkUtil.liveChunkNow(serverLevel, ChunkPos.asLong(chunkPosX, chunkPosZ));
-        if (chunk == null) {
-            long packed = ChunkPos.asLong(chunkPosX, chunkPosZ);
-            if (!issuedTickets.contains(packed)) {
-                // Лимит одновременных догрузок: чанк останется в очереди и будет
-                // обработан, когда освободится слот — иначе грузим весь кратер разом
-                if (issuedTickets.size() >= MAX_PENDING_LOAD_TICKETS) {
-                    return false;
-                }
-                issuedTickets.add(packed);
-                ChunkPos cp = new ChunkPos(chunkPosX, chunkPosZ);
-                serverLevel.getChunkSource().addRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
-            }
-            return false;
+    private static boolean physicsReady(ServerLevel level, LevelChunk chunk) {
+        // Only BE replacements use the vanilla/Sable write path. Check before editing
+        // the first column so retries cannot apply fallout twice.
+        // Request every missing border together. Early return serializes the neighbours
+        // and can let the first 20-tick ticket expire before the last one arrives.
+        boolean ready = true;
+        for (BlockPos pos : chunk.getBlockEntitiesPos()) {
+            ready &= BlastChunkUtil.physicsBorderReady(level, pos);
         }
+        return ready;
+    }
+
+    private void processChunkColumns(ServerLevel serverLevel, LevelChunk chunk, int chunkPosX, int chunkPosZ, boolean outerRing) {
 
         ChunkEditor ed = new ChunkEditor(serverLevel, chunk);
 
@@ -297,12 +328,12 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
         // (fire-and-forget: light engine разберёт асинхронно, серверный поток не ждёт)
         if (!ed.lightPositions.isEmpty()) {
             BlastChunkUtil.updateLight(serverLevel, chunk, ed.lightPositions, ed.lightSectionsMask);
-            ed.lightPositions.clear();
-            ed.lightSectionsMask = 0;
+            // The async light task owns this list now. The editor is per chunk.
         }
 
 
         modified |= ed.modified;
+        if (modified) com.hbm_m.explosion.CraterLodUpdates.schedule(serverLevel, chunk);
 
         // Тикет снимаем только после полной обработки чанка — иначе чанк успевает
         // выгрузиться до повторной попытки и внешнее кольцо «пропадает»
@@ -313,7 +344,6 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
         }
 
         ChunkRadiationManager.getProxy().recalculateChunkRadiation(chunk);
-        return true;
     }
 
     private ResourceKey<Biome> biomeAt(ServerLevel level, int x, int z) {
@@ -322,6 +352,9 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     private void releaseTicket(long packed) {
         if (issuedTickets.remove(packed) && level() instanceof ServerLevel serverLevel) {
+            var owners = OWNERS.get(serverLevel);
+            if (owners.addTo(packed, -1) != 1) return;
+            owners.remove(packed);
             ChunkPos cp = new ChunkPos(packed);
             serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
         }
@@ -495,7 +528,19 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             int bz = ChunkPos.getZ(b);
             int d1 = (ax - centerChunkX) * (ax - centerChunkX) + (az - centerChunkZ) * (az - centerChunkZ);
             int d2 = (bx - centerChunkX) * (bx - centerChunkX) + (bz - centerChunkZ) * (bz - centerChunkZ);
-            return Integer.compare(d2, d1);
+            if (d1 < 64 || d2 < 64) return Integer.compare(d2, d1);
+            // Keep each radial band spatially coherent. FULL tickets spread far
+            // beyond the working set when a window spans the entire circumference.
+            int band = Integer.compare((int)Math.sqrt(d2) >> 3, (int)Math.sqrt(d1) >> 3);
+            if (band != 0) return band;
+            // Walk around the band instead of jumping between opposite arcs at each tile X.
+            int ux = ax - centerChunkX, uz = az - centerChunkZ;
+            int vx = bx - centerChunkX, vz = bz - centerChunkZ;
+            boolean lowerA = uz < 0 || (uz == 0 && ux < 0);
+            boolean lowerB = vz < 0 || (vz == 0 && vx < 0);
+            if (lowerA != lowerB) return lowerA ? 1 : -1;
+            int angle = Long.compare((long) ux * vz, (long) uz * vx);
+            return angle != 0 ? angle : Integer.compare(d2, d1);
         };
 
         innerTmp.sort(distComp);
@@ -560,7 +605,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
                     double d = distPercent / 100.0D;
                     double chance = 0.1D - Math.pow(d - 0.7D, 2);
                     if (chance >= random.nextDouble()
-                            && BlockFallout.canSurviveOn(level, apiPos.set(x, y, z))) {
+                            && BlockFallout.canSurviveOn(level, apiPos.set(x, y, z), state)) {
                         ed.set(x, upY, z, fallout.defaultBlockState());
                     }
                 }
@@ -682,13 +727,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
             hbm$massOpAcquired = false;
             com.hbm_m.util.ChunkSaveParallelizer.releaseMassOp();
         }
-        if (!issuedTickets.isEmpty() && level() instanceof ServerLevel serverLevel) {
-            for (long packed : issuedTickets) {
-                ChunkPos cp = new ChunkPos(packed);
-                serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
-            }
-            issuedTickets.clear();
-        }
+        for (long key : issuedTickets.toLongArray()) releaseTicket(key);
         super.remove(reason);
     }
 

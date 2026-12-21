@@ -16,6 +16,7 @@ public final class CraterResendScheduler {
     private CraterResendScheduler() {}
 
     static void schedule(ServerLevel level, LevelChunk chunk, CompletableFuture<?> lighting) {
+        CraterLodUpdates.schedule(level, chunk);
         if (level.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false).isEmpty()) return;
         BombLifecycleHooks.ensureRegistered();
         Pending pending = new Pending(level, chunk.getPos().toLong());
@@ -25,10 +26,12 @@ public final class CraterResendScheduler {
     }
 
     public static void clear() {
+        CraterLodUpdates.clear();
         READY.clear();
     }
 
     static void serverTick() {
+        CraterLodUpdates.tick();
         long deadline = System.nanoTime() + 1_000_000L;
         for (int i = 0; i < PER_TICK && !READY.isEmpty() && System.nanoTime() < deadline; i++) {
             var it = READY.iterator();
