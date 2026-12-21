@@ -45,7 +45,7 @@ public class PneumaticPipeAnchorBlock extends PipeAnchorBlock {
     *///?}
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, new ArrayList<>());
     }
 

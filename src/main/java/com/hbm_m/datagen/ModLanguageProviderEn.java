@@ -1455,6 +1455,17 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("tooltip.hbm_m.creative_battery_desc","Provides an infinite amount of power");
         add("tooltip.hbm_m.creative_battery_flavor","To infinity... and beyond!!");
         add("item.hbm_m.blueprint_folder", "Template Folder");
+        add("chem.xenonoxy", "Xenon Gas (Cooled)");
+        add("chem.aggregate", "Instant Aggregate");
+        add("chem.birkeland", "Nitric Acid from Air");
+        add("chem.biooilsolidfuel", "Solid Fuel from Oil and Biomass");
+        add("chem.biosolidfuel", "Solid Fuel from Biomass");
+        add("chem.coallube", "Lubricant from Coal Tar Creosote");
+        add("chem.heavylube", "Lubricant from Heavy Oil");
+        add("chem.oilelectrodes", "Instant Electrodes (Heating Oil)");
+        add("chem.lubeelectrodes", "Instant Electrodes (Lubricant)");
+        add("item.hbm_m.blueprints.copy", "Right-click to copy (requires paper)");
+        add("item.hbm_m.blueprints.secret", "Cannot be copied!");
         add("item.hbm_m.blueprint_folder.named", "Machine Template Folder");
         add("item.hbm_m.blueprint_folder.empty", "Empty folder");
         add("item.hbm_m.blueprint_folder.obsolete", "Folder is Deprecated (Group was removed)");
@@ -5455,6 +5466,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.ITEM_SECRET_SELENIUM_STEEL.get(), "Secret: Selenium Steel");
         add(ModItems.ITEM_SECRET_ABERRATOR.get(), "Secret: Aberrator");
         add(ModItems.ITEM_SECRET_FOLLY.get(), "Secret: Folly");
+        add(ModItems.ITEM_SECRET_GLOB.get(), "███████");
+        add("item.hbm_m.gun_henry_counter", "0");
+        add("item.hbm_m.gun_minigun_hell", "B█ll3t H3LL");
+        add("item.hbm_m.gun_missile_launcher_laser", "Laser█Gun");
+        add("gui.weapon.quality.corrupted", "Corrupted");
         add("advancements.hbm_m.red_room.title", "The Other Side");
         add("advancements.hbm_m.red_room.description", "No key, no entry. Unless it's cracked.");
         add("advancements.hbm_m.acidizer.description", "Craft a Crystallizer");
@@ -5593,7 +5609,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("entity.hbm_m.brdm_2", "BRDM-2");
         add("block.hbm_m.brdm_wreck", "BRDM-2 Wreck");
         add("tooltip.hbm_m.brdm_wreck", "Destroyed BRDM-2 hull. Can be disassembled on an Anvil.");
-        add("tooltip.hbm_m.brdm2.nbc_1", "NBC Sealed Hull: +2.0 NTM Radiation Resistance for all passengers");
+        add("tooltip.hbm_m.brdm2.nbc_1", "NBC Sealed Hull: blocks external radiation up to 15 RAD/s, +2.0 resistance above");
         add("tooltip.hbm_m.brdm2.nbc_2", "Protects passengers from chemical hazards, gases, and harmful potion effects");
         add("tooltip.hbm_m.brdm2.fuel", "Fuel: %1$s (%2$s / %3$s mB)");
         add("hud.hbm_m.brdm.no_fuel", "NO FUEL");

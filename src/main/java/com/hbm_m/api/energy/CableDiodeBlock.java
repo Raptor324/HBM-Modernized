@@ -119,7 +119,7 @@ public class CableDiodeBlock extends BaseEntityBlock implements ILookOverlay {
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof CableDiodeBlockEntity diode)) return;
         List<Component> text = new ArrayList<>();
         text.add(Component.literal("Max.: " + BobMathUtil.getShortNumber(diode.getMaxEnergyStored()) + "HE/t"));

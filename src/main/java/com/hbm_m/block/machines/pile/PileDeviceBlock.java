@@ -54,7 +54,7 @@ public abstract class PileDeviceBlock extends BaseEntityBlock implements com.hbm
      * (в оригинале — имя предмета по метадате).
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity tile = level.getBlockEntity(pos);
 
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();

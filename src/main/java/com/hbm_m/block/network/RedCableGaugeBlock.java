@@ -26,8 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.client.gui.GuiGraphics;
-
 /**
  * Порт BlockCableGauge (1.7.10): цельноблочный кабель с датчиком энергии сети.
  * Направление датчика задаётся при установке (как у поршня); при взгляде на блок
@@ -91,7 +89,7 @@ public class RedCableGaugeBlock extends BaseEntityBlock implements ILookOverlay 
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof RedCableGaugeBlockEntity gauge) {
             List<Component> text = List.of(
                     Component.literal(shortNumber(gauge.deltaTick) + "HE/t"),

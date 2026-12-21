@@ -111,9 +111,9 @@ public interface IRepairable {
     }
 
     /** {@code addGenericOverlay}: "Repair with:" und die Materialliste. */
-    static void addGenericOverlay(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos core, Component title) {
+    static void addGenericOverlay(com.hbm_m.interfaces.LookOverlaySink sink, Level world, BlockPos core, Component title) {
 
-        Player me = com.hbm_m.client.ClientAccess.player();
+        Player me = sink.player();
         if (me == null) return;
         List<RepairStack> materials = getRepairMaterials(world, core, me);
 
@@ -137,6 +137,6 @@ public interface IRepairable {
             }
         }
 
-        com.hbm_m.interfaces.ILookOverlay.printGeneric(g, title, 0xffff00, 0x404000, text);
+        com.hbm_m.interfaces.ILookOverlay.printGeneric(sink, title, 0xffff00, 0x404000, text);
     }
 }

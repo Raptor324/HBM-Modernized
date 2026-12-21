@@ -95,9 +95,9 @@ public class ItemBlueprints extends Item implements ITooltipProvider {
         if (pool == null || pool.isEmpty()) return;
 
         if (poolName.startsWith(BlueprintPools.POOL_PREFIX_SECRET)) {
-            list.add(Component.literal("Cannot be copied!").withStyle(ChatFormatting.RED));
+            list.add(Component.translatable("item.hbm_m.blueprints.secret").withStyle(ChatFormatting.RED));
         } else {
-            list.add(Component.literal("Right-click to copy (requires paper)").withStyle(ChatFormatting.YELLOW));
+            list.add(Component.translatable("item.hbm_m.blueprints.copy").withStyle(ChatFormatting.YELLOW));
         }
 
         list.addAll(pool);
@@ -116,6 +116,12 @@ public class ItemBlueprints extends Item implements ITooltipProvider {
     public static String getBlueprintPool(ItemStack stack) {
         String pool = grabPool(stack);
         return pool == null ? "" : pool;
+    }
+
+    public static void getSubItems(Level level, java.util.function.Consumer<ItemStack> acceptor) {
+        for (String pool : BlueprintPools.getPools(level).keySet()) {
+            if (!pool.startsWith(BlueprintPools.POOL_PREFIX_SECRET)) acceptor.accept(make(pool));
+        }
     }
 
     public static ItemStack make(String pool) {

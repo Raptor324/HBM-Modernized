@@ -24,7 +24,7 @@ public class RadioTorchCounterBlock extends RadioTorchBaseBlock {
 
     /** Original {@code printHook}: je belegtem Kanal Frequenz und letzter Zaehlstand. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof RadioTorchCounterBlockEntity radio)) return;
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         for (int i = 0; i < 3; i++) {

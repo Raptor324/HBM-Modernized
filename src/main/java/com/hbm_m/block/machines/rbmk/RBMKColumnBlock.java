@@ -138,30 +138,27 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock implements com.hbm
      * express this layout and the rendering is done inline, copying printGeneric's structure.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink sink, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof RBMKColumnBlockEntity col)) return;
 
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (!mc.options.getCameraType().isFirstPerson() || mc.options.hideGui) return;
-        if (mc.gameMode != null && mc.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.SPECTATOR) return;
+        if (!sink.isHudVisible()) return;
 
         net.minecraft.nbt.CompoundTag flush = new net.minecraft.nbt.CompoundTag();
         col.getDiagData(flush);
 
-        int pX = mc.getWindow().getGuiScaledWidth() / 2 + 8;
-        int pZ = mc.getWindow().getGuiScaledHeight() / 2;
+        int dy = 0;
 
         java.util.List<String> exceptions = java.util.List.of("x", "y", "z", "items", "id", "muffled");
 
         //Keep the title unlocalized is cool.
         String title = "Dump of Ordered Data Diagnostic (DODD)";
-        guiGraphics.drawString(mc.font, title, pX + 1, pZ - 19, 0x006000, false);
-        guiGraphics.drawString(mc.font, title, pX, pZ - 20, 0x00FF00, false);
+        sink.drawString(title, 1, -19, 0x006000, false);
+        sink.drawString(title, 0, -20, 0x00FF00, false);
 
         String blockName = net.minecraft.network.chat.Component.translatable(getDescriptionId()).getString();
-        guiGraphics.drawString(mc.font, blockName, pX + 1, pZ - 9, 0x606000, false);
-        guiGraphics.drawString(mc.font, blockName, pX, pZ - 10, 0xffff00, false);
+        sink.drawString(blockName, 1, -9, 0x606000, false);
+        sink.drawString(blockName, 0, -10, 0xffff00, false);
 
         String[] ents = flush.getAllKeys().toArray(new String[0]);
         java.util.Arrays.sort(ents);
@@ -187,8 +184,8 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock implements com.hbm
             // Оригинал локализует ключ через tile.rbmk.dodd.<key> (I18nUtil.resolveKey);
             // ключи добавлены в оба lang-файла, неизвестные ключи падают в raw-вид сами.
             String localized = net.minecraft.network.chat.Component.translatable("tile.rbmk.dodd." + key).getString();
-            guiGraphics.drawString(mc.font, localized + ": " + value, pX, pZ, 0xFFFFFF, false);
-            pZ += 10;
+            sink.drawString(localized + ": " + value, 0, dy, 0xFFFFFF, false);
+            dy += 10;
         }
     }
 

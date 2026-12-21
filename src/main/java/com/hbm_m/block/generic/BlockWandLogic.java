@@ -16,7 +16,6 @@ import com.hbm_m.world.gen.util.LogicBlockConditions;
 import com.hbm_m.world.gen.util.LogicBlockInteractions;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -181,7 +180,7 @@ public class BlockWandLogic extends BaseEntityBlock implements ILookOverlay, ITo
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof WandLogicBlockEntity logic)) return;
 
         List<Component> text = new ArrayList<>();

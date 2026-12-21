@@ -595,6 +595,12 @@ public class DamageResistanceHandler {
             dr += res[1];
         }
 
+        var held = entity.getMainHandItem();
+        if (held.getItem() instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT gun
+                && gun.quality == com.hbm_m.item.weapon.sedna.ItemGunBaseNT.WeaponQuality.CORRUPTED) {
+            dt += gun.getConfig(held, 0).getDamageThreshold();
+        }
+
         /// SET HANDLING ///
         Quartet wornSet = new Quartet(
                 itemOrNull(entity.getItemBySlot(EquipmentSlot.HEAD)),

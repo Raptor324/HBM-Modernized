@@ -226,6 +226,7 @@ public final class WeaponResources {
     public static final ResourceLocation henry = henry_loc;
     public static final ResourceLocation henry_lincoln_tex = tex("textures/models/weapons/henry_lincoln.png");
     public static final ResourceLocation henry_tex = tex("textures/models/weapons/henry.png");
+    public static final ResourceLocation henry_counter_tex = tex("textures/models/weapons/henry_counter.png");
     public static final ResourceLocation heretic_tex = tex("textures/models/weapons/sexy_heretic.png");
     public static final ResourceLocation himars_standard_tex = tex("textures/models/projectiles/himars_standard.png");
     public static final Supplier<HashMap<String, BusAnimation>> lag_anim = anim("models/weapons/animations/lag.json");
@@ -256,8 +257,10 @@ public final class WeaponResources {
     public static final ResourceLocation minigun_dual_tex = tex("textures/models/weapons/minigun_dual.png");
     public static final ResourceLocation minigun_lacunae_tex = tex("textures/models/weapons/minigun_lacunae.png");
     public static final ResourceLocation minigun_tex = tex("textures/models/weapons/minigun.png");
+    public static final ResourceLocation minigun_hell_tex = tex("textures/models/weapons/minigun_hell.png");
     public static final ResourceLocation missile_launcher = missile_launcher_loc;
     public static final ResourceLocation missile_launcher_tex = tex("textures/models/weapons/missile_launcher.png");
+    public static final ResourceLocation missile_launcher_laser_tex = tex("textures/models/weapons/missile_launcher_laser.png");
     public static final ResourceLocation mk108 = mk108_loc;
     public static final ResourceLocation mk108_tex = tex("textures/models/weapons/mk108.png");
     public static final ResourceLocation n_i_4_n_i = n_i_4_n_i_loc;

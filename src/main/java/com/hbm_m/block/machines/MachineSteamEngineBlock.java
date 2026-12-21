@@ -84,7 +84,7 @@ public class MachineSteamEngineBlock extends DummyableMachineBlock implements co
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineSteamEngineBlockEntity engine)) return;
 
         List<Component> text = new ArrayList<>();

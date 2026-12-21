@@ -56,14 +56,13 @@ public class ItemBlueprintFolder extends Item {
             if (pool.startsWith(prefix)) pools.add(pool);
         }
 
-        if (!pools.isEmpty()) {
-            stack.shrink(1);
-            String chosen = pools.get(player.getRandom().nextInt(pools.size()));
-            ItemStack blueprint = ItemBlueprints.make(chosen);
-            if (!player.getInventory().add(blueprint))
-                player.drop(blueprint, false);
-        }
+        if (pools.isEmpty()) return InteractionResultHolder.pass(stack);
 
-        return InteractionResultHolder.success(stack);
+        String chosen = pools.get(player.getRandom().nextInt(pools.size()));
+        ItemStack blueprint = ItemBlueprints.make(chosen);
+        // Return the replacement as well: the server applies the use result to the held slot.
+        stack.shrink(1);
+        player.setItemInHand(hand, blueprint);
+        return InteractionResultHolder.success(blueprint);
     }
 }

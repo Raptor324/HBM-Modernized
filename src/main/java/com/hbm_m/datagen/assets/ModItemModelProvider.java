@@ -1461,6 +1461,7 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
                 .texture("layer0", modLoc("item/blueprint_folder"));
         simpleItem(ModItems.BLUEPRINT_FOLDER_DISCOVER);
         simpleItem(ModItems.BLUEPRINT_FOLDER_SECRET);
+        simpleItem(ModItems.ITEM_SECRET_GLOB);
         // ItemBlueprints.getIcon: blau / discover / secret / 528 (Eigenschaft hbm_m:blueprint)
         {
             var bp = withExistingParent("blueprints", "item/generated").texture("layer0", modLoc("item/blueprints"));

@@ -243,6 +243,10 @@ public final class RedRoomGenerator {
             }
         }
 
+        if (center.getY() >= 15) {
+            set(level, center.relative(inward, W).above(2), brick(RedBrickBlock.RedFace.SHAFT));
+        }
+
         // Постаменты: в центре табличка (POOL_BLACK_SLAB), по 4 сторонам с
         // шансом 50% — секреты (POOL_BLACK_PART)
         placePedestal(level, center.offset(0, 1, 0), rollPool(BLACK_SLAB, rand));
@@ -298,6 +302,37 @@ public final class RedRoomGenerator {
                 if (!(skipNearWall && outward == Direction.SOUTH)) set(level, center.offset(j, i, W), wallPosZ);
             }
         }
+    }
+
+    private static final List<Entry> BEYOND_BLACK_ROOM = List.of(
+            new Entry(ModItems.ITEM_SECRET_ABERRATOR::get, 2, 2, 10),
+            new Entry(ModItems.ITEM_SECRET_FOLLY::get, 2, 2, 10),
+            new Entry(ModItems.BLUEPRINT_FOLDER_SECRET::get, 1, 1, 10));
+
+    /** BlockRedBrick.buildShaft, triggered only by a corrupted projectile hitting meta 15. */
+    public static void buildShaft(ServerLevel level, com.hbm_m.util.MovingObjectPosition hit) {
+        if (hit.typeOfHit != com.hbm_m.util.MovingObjectPosition.MovingObjectType.BLOCK) return;
+        BlockPos pos = hit.getBlockPos();
+        if (!level.getBlockState(pos).equals(brick(RedBrickBlock.RedFace.SHAFT))) return;
+        Direction dir = Direction.from3DDataValue(hit.sideHit).getOpposite();
+        if (!dir.getAxis().isHorizontal()) return;
+        BlockPos floor = pos.relative(dir, 4).below(12);
+        BlockState wall = brick(RedBrickBlock.RedFace.NONE);
+        for (int y = 0; y < 15; y++) {
+            for (int x = -4; x <= 4; x++) {
+                for (int z = -4; z <= 4; z++) {
+                    boolean edgeX = Math.abs(x) == 4;
+                    boolean edgeZ = Math.abs(z) == 4;
+                    if (y >= 10 && y < 14 && !(edgeX && edgeZ)
+                            && x * dir.getStepX() + z * dir.getStepZ() == -4) continue;
+                    boolean shell = edgeX || edgeZ || y == 0 || y == 14;
+                    set(level, floor.offset(x, y, z), shell ? wall : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        level.removeBlock(pos.below(), false);
+        level.removeBlock(pos, false);
+        placePedestal(level, floor.above(), rollPool(BEYOND_BLACK_ROOM, level.random));
     }
 
     private static BlockState brick(RedBrickBlock.RedFace face) {

@@ -45,7 +45,7 @@ public class ExhaustPipeAnchorBlock extends PipeAnchorBlock {
     *///?}
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         List<Component> text = new ArrayList<>();
         text.add(Component.literal(HbmFluidRegistry.getFluidName(ModFluids.SMOKE.getSource())));
         text.add(Component.literal(HbmFluidRegistry.getFluidName(ModFluids.SMOKE_LEADED.getSource())));

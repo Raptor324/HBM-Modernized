@@ -22,7 +22,7 @@ public class RBMKAutoloaderBlock extends RBMKColumnBlock {
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         // 1:1 with 1.7.10 RBMKAutoloader: extends BlockDummyable (not RBMKBase), so no DODD overlay.
     }
 

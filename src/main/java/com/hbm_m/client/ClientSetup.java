@@ -3,10 +3,8 @@ package com.hbm_m.client;
 import com.hbm_m.particle.custom.MissileContrailParticle;
 import com.hbm_m.particle.ModParticleTypes;
 import java.io.IOException;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -176,7 +174,7 @@ import com.hbm_m.inventory.menu.ModMenuTypes;
 import com.hbm_m.item.BlockAbsorberItem;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.industrial.ItemAssemblyTemplate;
-import com.hbm_m.item.industrial.ItemBlueprintFolder;
+import com.hbm_m.item.industrial.ItemBlueprints;
 import com.hbm_m.item.tags_and_tiers.ModTags;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
@@ -189,7 +187,7 @@ import com.hbm_m.powerarmor.layer.PowerArmorEmptyModel;
 import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 import com.hbm_m.powerarmor.overlay.OverlayPowerArmor;
 import com.hbm_m.recipe.AssemblerRecipe;
-import com.hbm_m.recipe.ChemicalPlantRecipe;
+
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -1005,34 +1003,15 @@ public class ClientSetup {
                 com.hbm_m.client.render.cache.RenderCacheManager.Reason.SESSION_END);
     }
 
+    public static void addBlueprintsClient(java.util.function.Consumer<ItemStack> acceptor) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) ItemBlueprints.getSubItems(level, acceptor);
+    }
+
     public static void addTemplatesClient(java.util.function.Consumer<ItemStack> acceptor) {
         if (Minecraft.getInstance().level != null) {
             RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
             List<AssemblerRecipe> recipes = RecipeHooks.getAllRecipes(recipeManager, AssemblerRecipe.Type.INSTANCE);
-
-            Set<String> blueprintPools = new HashSet<>();
-            for (AssemblerRecipe recipe : recipes) {
-                String pool = recipe.getBlueprintPool();
-                if (pool != null && !pool.isEmpty()) {
-                    blueprintPools.add(pool);
-                }
-            }
-            for (ChemicalPlantRecipe chem : RecipeHooks.getAllRecipes(recipeManager, ChemicalPlantRecipe.Type.INSTANCE)) {
-                String pool = chem.getBlueprintPool();
-                if (pool != null && !pool.isEmpty()) {
-                    blueprintPools.add(pool);
-                }
-            }
-
-            for (String pool : blueprintPools) {
-                ItemStack folderStack = new ItemStack(ModItems.BLUEPRINT_FOLDER.get());
-                ItemBlueprintFolder.writeBlueprintPool(folderStack, pool);
-                acceptor.accept(folderStack);
-            }
-
-            if (ModClothConfig.get().enableDebugLogging) {
-                MainRegistry.LOGGER.info("Added {} blueprint folders to NTM Templates tab", blueprintPools.size());
-            }
 
             for (AssemblerRecipe recipe : recipes) {
                 ItemStack templateStack = new ItemStack(ModItems.ASSEMBLY_TEMPLATE.get());

@@ -128,7 +128,7 @@ public class MachineFoundryOutletBlock extends BaseEntityBlock implements com.hb
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineFoundryOutletBlockEntity outlet)) return;
         java.util.List<Component> text = new java.util.ArrayList<>();
         if (outlet.filter != null) {

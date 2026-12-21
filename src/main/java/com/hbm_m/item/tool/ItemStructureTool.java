@@ -16,8 +16,6 @@ import com.hbm_m.interfaces.ILookOverlay;
 import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -157,9 +155,9 @@ public abstract class ItemStructureTool extends Item implements ILookOverlay {
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
-        Minecraft mc = Minecraft.getInstance();
-        ItemStack stack = mc.player.getMainHandItem();
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
+        if (guiGraphics.player() == null) return;
+        ItemStack stack = guiGraphics.player().getMainHandItem();
         List<Component> text = new ArrayList<>();
 
         BlockPos anchor = getAnchor(stack);
@@ -181,7 +179,7 @@ public abstract class ItemStructureTool extends Item implements ILookOverlay {
             }
         }
 
-        if (mc.player.isShiftKeyDown()) {
+        if (guiGraphics.player().isShiftKeyDown()) {
             BlockState state = world.getBlockState(pos);
             text.add(Component.literal("B: " + blockName(state) + ", M: " + metaOf(state)));
         }

@@ -19,8 +19,6 @@ import com.hbm_m.platform.PlatformHooks;
 
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -204,8 +202,9 @@ public class ItemCMStructure extends Item implements ILookOverlay, ITooltipProvi
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
-        ItemStack stack = Minecraft.getInstance().player.getMainHandItem();
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
+        if (guiGraphics.player() == null) return;
+        ItemStack stack = guiGraphics.player().getMainHandItem();
         List<Component> text = new ArrayList<>();
 
         BlockPos anchor = getAnchor(stack);

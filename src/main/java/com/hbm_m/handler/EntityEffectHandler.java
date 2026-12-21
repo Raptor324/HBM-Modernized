@@ -259,7 +259,7 @@ public final class EntityEffectHandler {
         }
 
         // CREATIVE = обходит защиту (как в 1.7.10 ContaminationType.CREATIVE).
-        ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, radiation / 20F);
+        applyAmbientRadiation(entity, radiation);
     }
 
     /** Трансформации и летальные/статусные эффекты от накопленной дозы (как в 1.7.10). */
@@ -448,14 +448,24 @@ public final class EntityEffectHandler {
         }
 
         if (rad > 0F) {
-            float effectiveRad = rad;
-            if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(entity)) {
-                effectiveRad *= 0.01F; // BRDM-2 protection level 2.0 (10^-2) applies only to chunk/ambient radiation
-            }
-            float previousRadEnv = HbmLivingProps.getRadEnv(entity);
-            ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, effectiveRad / 20F);
-            HbmLivingProps.recordGeigerAmbientRadiation(entity, HbmLivingProps.getRadEnv(entity) - previousRadEnv);
+            applyAmbientRadiation(entity, rad);
         }
+    }
+
+    private static final float BRDM_EXTERNAL_RAD_CUTOFF = 15F;
+
+    private static void applyAmbientRadiation(LivingEntity entity, float radPerSecond) {
+        float effectiveRad = radPerSecond;
+        if (entity.isPassenger() && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(entity)) {
+            if (effectiveRad <= BRDM_EXTERNAL_RAD_CUTOFF) {
+                return;
+            }
+            // BRDM-2 hull protection: full shielding up to 15 RAD/s, +2.0 absolute resistance (10^-2) above threshold.
+            effectiveRad = (effectiveRad - BRDM_EXTERNAL_RAD_CUTOFF) * 0.01F;
+        }
+        float previousRadEnv = HbmLivingProps.getRadEnv(entity);
+        ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, effectiveRad / 20F);
+        HbmLivingProps.recordGeigerAmbientRadiation(entity, HbmLivingProps.getRadEnv(entity) - previousRadEnv);
     }
 
     /**

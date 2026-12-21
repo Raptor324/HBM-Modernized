@@ -14,7 +14,6 @@ import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.util.BobMathUtil;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -100,7 +99,7 @@ public class NetworkSeparatorBlock extends DummyableMachineBlock implements ILoo
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof NetworkSeparatorBlockEntity separator)) return;
 

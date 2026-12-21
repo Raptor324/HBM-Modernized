@@ -40,7 +40,7 @@ public class MachineIndustrialGeneratorBlock extends BaseEntityBlock implements 
      * "Industrial Generator Memorial" и единственная строка "In memory of all that we have lost".
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         text.add(net.minecraft.network.chat.Component.literal("In memory of all that we have lost"));
         com.hbm_m.interfaces.ILookOverlay.printGeneric(guiGraphics,

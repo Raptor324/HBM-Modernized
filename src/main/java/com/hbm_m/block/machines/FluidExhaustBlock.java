@@ -42,7 +42,7 @@ public class FluidExhaustBlock extends BaseEntityBlock implements com.hbm_m.inte
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(com.hbm_m.inventory.fluid.ModFluids.SMOKE.getSource()).getLocalizedName());
         text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(com.hbm_m.inventory.fluid.ModFluids.SMOKE_LEADED.getSource()).getLocalizedName());

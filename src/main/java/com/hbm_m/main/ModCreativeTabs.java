@@ -58,7 +58,7 @@ public class ModCreativeTabs {
     public static final RegistrySupplier<CreativeModeTab> NTM_TEMPLATE_TAB = CREATIVE_MODE_TABS.register("ntm_template_tab",
             () -> tabBuilderAfter("ntm_control_tab")
                     .title(Component.translatable("itemGroup." + RefStrings.MODID + ".ntm_templates_tab"))
-                    .icon(() -> new ItemStack(ModItems.ASSEMBLY_TEMPLATE.get()))
+                    .icon(() -> new ItemStack(ModItems.BLUEPRINTS.get()))
                     .displayItems((params, output) -> CreativeModeTabEventHandler.populateTemplatesTab(CreativeModeTabEventHandler.deduplicated(output::accept)))
                     .build());
 

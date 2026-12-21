@@ -302,6 +302,9 @@ public class EntityBulletBeamBase extends Entity
 
     protected void onImpact(MovingObjectPosition mop) {
         if (!level().isClientSide) {
+            if (this.config.corrupted && level() instanceof net.minecraft.server.level.ServerLevel server) {
+                com.hbm_m.worldgen.RedRoomGenerator.buildShaft(server, mop);
+            }
             if (this.config.onImpactBeam != null) this.config.onImpactBeam.accept(this, mop);
         }
     }

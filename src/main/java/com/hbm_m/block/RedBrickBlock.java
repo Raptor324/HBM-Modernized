@@ -23,7 +23,8 @@ public class RedBrickBlock extends Block {
         NORTH("north"),
         SOUTH("south"),
         WEST("west"),
-        EAST("east");
+        EAST("east"),
+        SHAFT("shaft");
 
         public static final Codec<RedFace> CODEC = StringRepresentable.fromEnum(RedFace::values);
         private final String name;

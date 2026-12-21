@@ -88,7 +88,7 @@ public class MachineFENSUBlock extends DummyableMachineBlock implements ILookOve
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineFENSUBlockEntity battery)) return;
 
         List<Component> text = new ArrayList<>();

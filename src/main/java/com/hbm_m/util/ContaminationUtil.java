@@ -125,10 +125,13 @@ public final class ContaminationUtil {
 
     public static float calculateRadiationMod(LivingEntity entity) {
         if (entity instanceof Player player) {
-            float koeff = 10.0F;
-            return (float) Math.pow(koeff, -HazmatRegistry.getResistance(player));
+            return radiationMultiplier(HazmatRegistry.getResistance(player));
         }
         return 1F;
+    }
+
+    private static float radiationMultiplier(float resistance) {
+        return (float) Math.pow(10.0D, -resistance);
     }
 
     public static float getRads(Entity e) {
@@ -234,8 +237,13 @@ public final class ContaminationUtil {
                 (int) Math.floor(player.getZ())) * 10)) / 10D;
         double env = ((int) (HbmLivingProps.getRadBuf(player) * 10D)) / 10D;
 
-        double res = ((int) (10000D - calculateRadiationMod(player) * 10000D)) / 100D;
-        double resKoeff = ((int) (HazmatRegistry.getResistance(player) * 100D)) / 100D;
+        // Display the hull rating without applying it to sources inside the cabin.
+        float resistance = HazmatRegistry.getResistance(player);
+        if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(player)) {
+            resistance += 2.0F;
+        }
+        double res = ((int) (10000D - radiationMultiplier(resistance) * 10000D)) / 100D;
+        double resKoeff = Math.round(resistance * 100F) / 100D;
 
         player.sendSystemMessage(Component.literal("===== ☢ ")
                 .append(Component.translatable("geiger.title"))

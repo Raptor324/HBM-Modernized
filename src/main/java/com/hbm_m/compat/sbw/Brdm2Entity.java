@@ -392,6 +392,18 @@ public class Brdm2Entity extends VehicleEntity {
         return new Vec3(d.x, d.y, d.z);
     }
 
+    public float getBarrelRetraction(float partialTicks) {
+        float kick = getSmoothBarrelKick(partialTicks) * 0.14F;
+        return kick > 0.001F ? kick : 0.0F;
+    }
+
+    // Final9 muzzle face centers, in model space before the vehicle scale.
+    public static org.joml.Vector3f muzzleCenter(boolean isPkt, float retraction) {
+        return isPkt
+                ? new org.joml.Vector3f(-1.95F / 32, 69.55F / 32, 28.2F / 32 - retraction)
+                : new org.joml.Vector3f(0.75F / 32, 70F / 32, 43.4F / 32 - retraction);
+    }
+
     private void spawnMuzzleParticles(boolean isPkt) {
         final float scale = 1.30F;
         final float rootY = 1.2F * scale;
@@ -403,15 +415,13 @@ public class Brdm2Entity extends VehicleEntity {
                 .translate(0.0F, -rootY, 0.0F)
                 .scale(scale)
                 .translate(0.0F, 1.9375F, -0.3125F)
-                .rotate(com.mojang.math.Axis.YP.rotationDegrees(this.getTurretYaw(0)))
+                .rotate(com.mojang.math.Axis.YP.rotationDegrees(getSmoothTurretYaw(1.0F)))
                 .translate(0.0F, -1.9375F, 0.3125F)
                 .translate(0.0F, 2.1875F, 0.33125F)
-                .rotate(com.mojang.math.Axis.XP.rotationDegrees(this.getTurretPitch(0)))
+                .rotate(com.mojang.math.Axis.XP.rotationDegrees(getSmoothTurretPitch(1.0F)))
                 .translate(0.0F, -2.1875F, -0.33125F);
 
-        org.joml.Vector3f tipLocal = isPkt
-                ? new org.joml.Vector3f(-0.15F, 2.1875F, 1.22F)
-                : new org.joml.Vector3f(0.0F, 2.1875F, 1.48F);
+        org.joml.Vector3f tipLocal = muzzleCenter(isPkt, getBarrelRetraction(1.0F));
         org.joml.Vector3f tip = aimMat.transformPosition(tipLocal);
         org.joml.Vector3f fwd = aimMat.transformDirection(new org.joml.Vector3f(0.0F, 0.0F, 1.0F)).normalize();
 

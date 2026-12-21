@@ -11,7 +11,6 @@ import com.hbm_m.interfaces.ILookOverlay;
 import com.hbm_m.util.BobMathUtil;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
@@ -47,7 +46,7 @@ public class DeuteriumExtractorBlock extends BaseEntityBlock implements ILookOve
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
 
         if (!(world.getBlockEntity(pos) instanceof DeuteriumExtractorBlockEntity extractor)) return;
 

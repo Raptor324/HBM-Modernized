@@ -46,6 +46,7 @@ public class GunFactoryClient {
         GunItemRenderer.register(WeaponItems.gun("gun_light_revolver_atlas"), new ItemRenderAtlas(WeaponResources.bio_revolver_atlas_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_light_revolver_dani"), new ItemRenderDANI());
         GunItemRenderer.register(WeaponItems.gun("gun_henry"), new ItemRenderHenry(WeaponResources.henry_tex));
+        GunItemRenderer.register(WeaponItems.gun("gun_henry_counter"), new ItemRenderHenry(WeaponResources.henry_counter_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_henry_lincoln"), new ItemRenderHenry(WeaponResources.henry_lincoln_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_greasegun"), new ItemRenderGreasegun());
         GunItemRenderer.register(WeaponItems.gun("gun_maresleg"), new ItemRenderMaresleg(WeaponResources.maresleg_tex));
@@ -85,9 +86,11 @@ public class GunFactoryClient {
         GunItemRenderer.register(WeaponItems.gun("gun_quadro"), new ItemRenderQuadro());
         GunItemRenderer.register(WeaponItems.gun("gun_fliegerfaust"), new ItemRenderFliegerfaust());
         GunItemRenderer.register(WeaponItems.gun("gun_minigun"), new ItemRenderMinigun(WeaponResources.minigun_tex));
+        GunItemRenderer.register(WeaponItems.gun("gun_minigun_hell"), new ItemRenderMinigun(WeaponResources.minigun_hell_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_minigun_lacunae"), new ItemRenderMinigun(WeaponResources.minigun_lacunae_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_minigun_dual"), new ItemRenderMinigunDual());
         GunItemRenderer.register(WeaponItems.gun("gun_missile_launcher"), new ItemRenderMissileLauncher());
+        GunItemRenderer.register(WeaponItems.gun("gun_missile_launcher_laser"), new ItemRenderMissileLauncher(WeaponResources.missile_launcher_laser_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_tesla_cannon"), new ItemRenderTeslaCannon());
         GunItemRenderer.register(WeaponItems.gun("gun_laser_pistol"), new ItemRenderLaserPistol(WeaponResources.laser_pistol_tex));
         GunItemRenderer.register(WeaponItems.gun("gun_laser_pistol_pew_pew"), new ItemRenderLaserPistol(WeaponResources.laser_pistol_pew_pew_tex));
@@ -153,6 +156,9 @@ public class GunFactoryClient {
         m44_fmj.setRenderer(LegoClient.RENDER_STANDARD_BULLET);
         m44_jhp.setRenderer(LegoClient.RENDER_STANDARD_BULLET);
         m44_ap.setRenderer(LegoClient.RENDER_AP_BULLET);
+        com.hbm_m.item.weapon.sedna.factory.XFactoryRocket.laser.setRendererBeam(LegoClient.RENDER_LASER_ORANGE);
+        com.hbm_m.item.weapon.sedna.factory.XFactory762mm.hell_pellet.setRenderer(LegoClient.RENDER_GRENADE);
+        com.hbm_m.item.weapon.sedna.factory.XFactory44.rebar.setRenderer(LegoClient.RENDER_AP_BULLET);
         m44_express.setRenderer(LegoClient.RENDER_EXPRESS_BULLET);
         m44_equestrian_pip.setRenderer(LegoClient.RENDER_LEGENDARY_BULLET);
         m44_equestrian_mn7.setRenderer(LegoClient.RENDER_LEGENDARY_BULLET);
@@ -282,6 +288,7 @@ public class GunFactoryClient {
         ((ItemGunBaseNT) WeaponItems.gun("gun_light_revolver")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_light_revolver_atlas")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_henry")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
+        ((ItemGunBaseNT) WeaponItems.gun("gun_henry_counter")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_henry_lincoln")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_greasegun")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_maresleg")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
@@ -318,8 +325,10 @@ public class GunFactoryClient {
         ((ItemGunBaseNT) WeaponItems.gun("gun_fliegerfaust")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_lag")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_minigun")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
+        ((ItemGunBaseNT) WeaponItems.gun("gun_minigun_hell")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_minigun_lacunae")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_missile_launcher")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
+        ((ItemGunBaseNT) WeaponItems.gun("gun_missile_launcher_laser")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_tesla_cannon")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_laser_pistol")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
         ((ItemGunBaseNT) WeaponItems.gun("gun_laser_pistol_pew_pew")).getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);

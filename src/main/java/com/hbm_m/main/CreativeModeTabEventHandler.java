@@ -3105,10 +3105,9 @@ public final class CreativeModeTabEventHandler {
         Consumer<ItemStack> add = stack -> acceptor.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
 
         // --- CHUNK 1: Items 1-100 (worker_m2_template_c1) ---
-        // 1-10: Blueprints (ItemBlueprints - base item & dynamic recipe pools via ClientSetup)
-        add.accept(new ItemStack(ModItems.BLUEPRINTS.get()));
+        // ItemBlueprints.getSubItems exposes only populated, non-secret blueprints.
         EnvExecutor.runInEnv(Env.CLIENT, () -> () -> {
-            ClientSetup.addTemplatesClient(add);
+            ClientSetup.addBlueprintsClient(add);
         });
 
         // 11-20: Blueprint folders (meta 0 & 1) and Siren Tracks (cassettes 1-7)
@@ -3225,8 +3224,8 @@ public final class CreativeModeTabEventHandler {
         // --- Modernized Extras ---
         // Modernized template & blueprint utility items
         add.accept(new ItemStack(ModItems.ASSEMBLY_TEMPLATE.get()));
+        EnvExecutor.runInEnv(Env.CLIENT, () -> () -> ClientSetup.addTemplatesClient(add));
         add.accept(new ItemStack(ModItems.TEMPLATE_FOLDER.get()));
-        add.accept(new ItemStack(ModItems.BLUEPRINT_FOLDER_SECRET.get()));
 
         // Modernized fluid duct variants (empty base/colored/silver ducts and filled colored/silver styles)
         add.accept(new ItemStack(ModItems.FLUID_DUCT.get()));

@@ -196,7 +196,7 @@ public abstract class BaseCrateBlock extends BaseEntityBlock implements com.hbm_
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof net.minecraft.world.Nameable nameable) || !nameable.hasCustomName()) return;
         net.minecraft.network.chat.Component customName = nameable.getCustomName();

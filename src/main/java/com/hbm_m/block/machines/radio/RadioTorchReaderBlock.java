@@ -27,7 +27,7 @@ public class RadioTorchReaderBlock extends RadioTorchBaseBlock {
 
     /** Original {@code printHook}: alle belegten Kanaele mit ihrem Wertnamen. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof RadioTorchReaderBlockEntity radio)) return;
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         for (int i = 0; i < 8; i++) {

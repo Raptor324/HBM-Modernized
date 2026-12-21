@@ -27,7 +27,7 @@ public class RadioTorchControllerBlock extends RadioTorchBaseBlock {
 
     /** Original {@code printHook}: die Frequenz. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof RadioTorchControllerBlockEntity radio)) return;
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         text.add(net.minecraft.network.chat.Component.literal("Freq: " + radio.channel).withStyle(net.minecraft.ChatFormatting.AQUA));

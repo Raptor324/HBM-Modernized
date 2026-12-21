@@ -122,6 +122,9 @@ public class BulletConfig implements Cloneable {
         return this;
     }
 
+    public boolean corrupted;
+    public BulletConfig setCorrupted(boolean corrupted) { this.corrupted = corrupted; return this; }
+
     public BulletConfig setBeam() {														this.pType = ProjectileType.BEAM; return this; }
     public BulletConfig setChunkloading() {												this.pType = ProjectileType.BULLET_CHUNKLOADING; return this; }
     public BulletConfig setItem(ItemLike ammo) {										this.ammo = new ComparableStack(ammo); return this; }

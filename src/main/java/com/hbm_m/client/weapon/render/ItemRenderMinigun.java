@@ -62,7 +62,13 @@ public class ItemRenderMinigun extends ItemRenderWeaponBase {
 		WeaponRenderRegistry.renderPart(WeaponResources.minigun, "Grip", GunGL.pose());
 
 		WeaponJointRig rig = WeaponRenderRegistry.getRig(WeaponResources.minigun);
+		GunGL.pushMatrix();
+		if (isShort(stack)) {
+			GunGL.translate(0, 0, -2);
+			GunGL.scale(1, 1, 0.5);
+		}
 		WeaponKinematics.renderPartWithJoint(rig, "Barrels", GunGL.pose(), (float) rotate[2]);
+		GunGL.popMatrix();
 
 		double smokeScale = 0.5;
 
@@ -74,7 +80,7 @@ public class ItemRenderMinigun extends ItemRenderWeaponBase {
 		GunGL.popMatrix();
 
 		GunGL.pushMatrix();
-		GunGL.translate(0, 0, 12);
+		GunGL.translate(0, 0, isShort(stack) ? 5 : 12);
 		GunGL.rotate(90, 0, 1, 0);
 
 		if(stack.getItem() == WeaponItems.gun("gun_minigun_lacunae")) {
@@ -97,7 +103,8 @@ public class ItemRenderMinigun extends ItemRenderWeaponBase {
 
 	@Override
 	public void setupInv(ItemStack stack) {
-		setupInv(stack, 0.875D, -0.25, 0.5, 0);
+		if (isShort(stack)) setupInv(stack, 1.125D, -3.5, 0, 0);
+		else setupInv(stack, 0.875D, -0.25, 0.5, 0);
 	}
 
 	@Override
@@ -108,11 +115,18 @@ public class ItemRenderMinigun extends ItemRenderWeaponBase {
 	@Override
 	public void renderOther(ItemStack stack, ItemRenderType type, Object... data) {
 		GunGL.enableLighting();
+		if (type == ItemRenderType.ENTITY && isShort(stack)) GunGL.translate(0, 0, 2);
 
 		GunGL.bindTexture(texture);
 		GunGL.renderPart(WeaponResources.minigun, "Gun");
 		GunGL.renderPart(WeaponResources.minigun, "Grip");
+		GunGL.pushMatrix();
+		if (isShort(stack)) {
+			GunGL.translate(0, 0, -2);
+			GunGL.scale(1, 1, 0.5);
+		}
 		GunGL.renderPart(WeaponResources.minigun, "Barrels");
+		GunGL.popMatrix();
 
 		if(type == ItemRenderType.EQUIPPED) {
 			LivingEntity ent = (LivingEntity) data[1];
@@ -128,7 +142,7 @@ public class ItemRenderMinigun extends ItemRenderWeaponBase {
 			}
 
 			GunGL.pushMatrix();
-			GunGL.translate(0, 0, 12.25);
+			GunGL.translate(0, 0, isShort(stack) ? 5.125 : 12.25);
 			GunGL.rotate(90, 0, 1, 0);
 
 			if(stack.getItem() == WeaponItems.gun("gun_minigun_lacunae")) {
@@ -143,5 +157,9 @@ public class ItemRenderMinigun extends ItemRenderWeaponBase {
 			}
 			GunGL.popMatrix();
 		}
+	}
+
+	private static boolean isShort(ItemStack stack) {
+		return stack.is(WeaponItems.gun("gun_minigun_hell"));
 	}
 }

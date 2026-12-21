@@ -1850,6 +1850,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile brickRedWest = models().cube("block/brick_red_west", bb, bb, bb, bb, bb, red).texture("particle", red);
         VariantBlockStateBuilder brickRedBuilder = getVariantBuilder(ModBlocks.BRICK_RED.get());
         brickRedBuilder.partialState().with(RedBrickBlock.RED_FACE, RedFace.NONE).setModels(ConfiguredModel.builder().modelFile(brickRedNone).build());
+        brickRedBuilder.partialState().with(RedBrickBlock.RED_FACE, RedFace.SHAFT).setModels(ConfiguredModel.builder().modelFile(brickRedNone).build());
         brickRedBuilder.partialState().with(RedBrickBlock.RED_FACE, RedFace.DOWN).setModels(ConfiguredModel.builder().modelFile(brickRedDown).build());
         brickRedBuilder.partialState().with(RedBrickBlock.RED_FACE, RedFace.UP).setModels(ConfiguredModel.builder().modelFile(brickRedUp).build());
         brickRedBuilder.partialState().with(RedBrickBlock.RED_FACE, RedFace.NORTH).setModels(ConfiguredModel.builder().modelFile(brickRedNorth).build());

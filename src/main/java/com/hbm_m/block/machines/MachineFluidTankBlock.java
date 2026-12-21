@@ -271,7 +271,7 @@ public class MachineFluidTankBlock extends BaseEntityBlock implements IMultibloc
      * держит газовую горелку в главной руке и бак взорван; иначе HUD вообще не выводится.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         com.hbm_m.api.tile.IRepairable.addGenericOverlay(guiGraphics, level, pos, net.minecraft.network.chat.Component.translatable(getDescriptionId()));
     }
 

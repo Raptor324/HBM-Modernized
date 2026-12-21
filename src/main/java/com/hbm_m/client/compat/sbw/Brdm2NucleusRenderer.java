@@ -191,9 +191,10 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
 
                 if (steering != null) {
                     ps.pushPose();
-                    ps.translate(0.31875F, 1.275F, 1.545F);
-                    ps.mulPose(new org.joml.Quaternionf().fromAxisAngleDeg(0.0F, 0.969F, -0.248F, steerDeg * 4.0F));
-                    ps.translate(-0.31875F, -1.275F, -1.545F);
+                    // Final9 rim center (9.1, 45.1, 53.6) at 32 model units per block.
+                    ps.translate(0.284375F, 1.409375F, 1.675F);
+                    ps.mulPose(new org.joml.Quaternionf().fromAxisAngleDeg(0.0F, 0.942646F, -0.333794F, steerDeg * 4.0F));
+                    ps.translate(-0.284375F, -1.409375F, -1.675F);
                     draws += draw(steering, ps, tex, packedLight, buffers);
                     ps.popPose();
                 }
@@ -211,8 +212,8 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
                     ps.pushPose();
                     ps.translate(0.0F, 2.1875F, 0.33125F);
                     ps.mulPose(Axis.XP.rotationDegrees(barrelPitch));
-                    float barrelKick = entity.getSmoothBarrelKick(partialTicks) * 0.14F;
-                    if (barrelKick > 0.001F) {
+                    float barrelKick = entity.getBarrelRetraction(partialTicks);
+                    if (barrelKick > 0.0F) {
                         ps.translate(0.0F, 0.0F, -barrelKick);
                     }
                     ps.translate(0.0F, -2.1875F, -0.33125F);
@@ -481,7 +482,7 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
             Vector3f fwdSearch = turretAimMat.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F)).normalize();
             // Closed cabin roof in model units (32 units/block): X +/-25, Y 62, Z -28..48.
             Vector3f roof = bodyMat.transformPosition(new Vector3f(0, 62F / 32, 10F / 32));
-            float kick = entity.getSmoothBarrelKick(partialTicks) * 0.14F;
+            float kick = entity.getBarrelRetraction(partialTicks);
             Vector3f axisStart = turretAimMat.transformPosition(new Vector3f(0.75F / 32, 70F / 32, 12F / 32 - kick));
             var blocker = new RawHeadlampLight.VehicleBlocker(
                     new Vec3(ex + roof.x, ey + roof.y, ez + roof.z),
@@ -515,9 +516,8 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
                     .translate(0.0F, 2.1875F, 0.33125F)
                     .rotate(Axis.XP.rotationDegrees(barrelPitch))
                     .translate(0.0F, -2.1875F, -0.33125F);
-            Vector3f tip = entity.isMuzzleFlashPkt()
-                    ? turretAimMat.transformPosition(new Vector3f(-0.15F, 2.1875F, 1.22F))
-                    : turretAimMat.transformPosition(new Vector3f(0.0F, 2.1875F, 1.48F));
+            Vector3f tip = turretAimMat.transformPosition(Brdm2Entity.muzzleCenter(
+                    entity.isMuzzleFlashPkt(), entity.getBarrelRetraction(partialTicks)));
             Vector3f fwd = turretAimMat.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F)).normalize();
             RawHeadlampLight.submitExternalLight(new Vec3(ex + tip.x, ey + tip.y, ez + tip.z),
                     new Vec3(fwd.x, fwd.y, fwd.z), muzzleFlash * 1.4F, 1.2F, 1.4F, 2.2F, 1.0F);
@@ -547,11 +547,9 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
     private static void renderMuzzleFlash(PoseStack ps, MultiBufferSource buffers,
                                           float intensity, boolean isPkt, float rollDeg) {
         ps.pushPose();
-        if (isPkt) {
-            ps.translate(-0.15F, 2.1875F, 1.22F);
-        } else {
-            ps.translate(0.0F, 2.1875F, 1.48F);
-        }
+        // The barrel pose already includes recoil.
+        Vector3f tip = Brdm2Entity.muzzleCenter(isPkt, 0.0F);
+        ps.translate(tip.x, tip.y, tip.z);
         ps.mulPose(Axis.ZP.rotationDegrees(rollDeg));
 
         float scale = (isPkt ? 0.52F : 1.05F) * (0.55F + 0.45F * intensity);

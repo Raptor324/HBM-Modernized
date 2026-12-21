@@ -184,7 +184,7 @@ public class MachineChemicalFactoryBlock extends BaseEntityBlock implements IMul
      * взгляда, поэтому охлаждающие строки показываются всегда, а IO-строка опущена.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineChemicalFactoryBlockEntity chemfac)) return;
 

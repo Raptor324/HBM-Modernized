@@ -192,7 +192,7 @@ public class MachineIndustrialBoilerBlock extends BaseEntityBlock implements IMu
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineIndustrialBoilerBlockEntity boiler)) return;
 
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();

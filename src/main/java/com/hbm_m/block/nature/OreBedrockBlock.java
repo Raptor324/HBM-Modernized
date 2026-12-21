@@ -34,7 +34,7 @@ public class OreBedrockBlock extends BaseEntityBlock implements com.hbm_m.interf
      * базовым {@code getUpdateTag} (полный NBT).
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, net.minecraft.world.level.Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, net.minecraft.world.level.Level level, BlockPos pos) {
         BlockEntity te = level.getBlockEntity(pos);
         if (!(te instanceof OreBedrockBlockEntity ore)) return;
 

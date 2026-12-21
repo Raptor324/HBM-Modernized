@@ -54,6 +54,19 @@ public class GunFactory {
         return item;
     }
 
+    public static void grantCorruptedItem(net.minecraft.world.entity.player.Player player) {
+        String id = switch (com.hbm_m.handler.Identity.value % 3) {
+            case 0 -> "gun_henry_counter";
+            case 2 -> "gun_minigun_hell";
+            default -> "gun_missile_launcher_laser";
+        };
+        var stack = new net.minecraft.world.item.ItemStack(WeaponItems.gun(id));
+        // Original damage 666, stored separately from durability on component-based versions.
+        ItemGunBaseNT.setValueInt(stack, "corrupted", 666);
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        else player.inventoryMenu.broadcastChanges();
+    }
+
     public static void init() {
         if (initialized) return;
         initialized = true;
@@ -112,6 +125,11 @@ public class GunFactory {
         // Original: static-Bloecke von TileEntityBatterySocket/TileEntityPileCore (feste Reihenfolge fuer die Config-IDs)
         com.hbm_m.blockentity.machines.BatterySocketBlockEntity.initConfigs();
         com.hbm_m.blockentity.machines.pile.PileCoreBlockEntity.initConfigs();
+
+        // Append new configs so existing magazines retain their saved BulletConfig IDs.
+        XFactory44.initCorrupted();
+        XFactory762mm.initCorrupted();
+        XFactoryRocket.initCorrupted();
     }
 
     public static BiConsumer<net.minecraft.world.item.ItemStack, LambdaContext> LAMBDA_DEBUG_DECIDER = (stack, ctx) -> {

@@ -36,7 +36,7 @@ public class MachineElectricHeaterBlock extends DummyableMachineBlock implements
 
     /** w16b: Original {@code HeaterElectric.printHook} (Kern ueber findCore - Dummy-Zellen reichen an den Kern weiter). */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineElectricHeaterBlockEntity heater)) return;
         java.util.List<Component> text = new java.util.ArrayList<>();
         text.add(Component.literal(String.format(java.util.Locale.US, "%,d", heater.getHeatStored()) + " TU"));

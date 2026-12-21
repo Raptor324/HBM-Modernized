@@ -98,7 +98,7 @@ public class PipeAnchorBlock extends BaseEntityBlock implements ILookOverlay {
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof PipeAnchorBlockEntity duct)) return;
         Fluid fluid = duct.getFluidType();
         if (fluid == null || fluid == Fluids.EMPTY) fluid = ModFluids.NONE.getSource();

@@ -3228,6 +3228,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> ITEM_SECRET_SELENIUM_STEEL = ITEMS.register("item_secret_selenium_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ITEM_SECRET_ABERRATOR = ITEMS.register("item_secret_aberrator", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ITEM_SECRET_FOLLY = ITEMS.register("item_secret_folly", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ITEM_SECRET_GLOB = ITEMS.register("item_secret_glob", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DRAX = ITEMS.register("drax", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DRAX_MK2 = ITEMS.register("drax_mk2", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DRAX_MK3 = ITEMS.register("drax_mk3", () -> new Item(new Item.Properties()));

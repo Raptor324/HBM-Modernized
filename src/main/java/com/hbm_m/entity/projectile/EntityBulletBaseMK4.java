@@ -234,6 +234,9 @@ public class EntityBulletBaseMK4 extends EntityThrowableNT
         if (!level().isClientSide) {
             MovingObjectPosition mop = MovingObjectPosition.of(hit);
             if (mop == null) return;
+            if (this.config.corrupted && level() instanceof net.minecraft.server.level.ServerLevel server) {
+                com.hbm_m.worldgen.RedRoomGenerator.buildShaft(server, mop);
+            }
             if (this.config.onImpact != null) this.config.onImpact.accept(this, mop);
             if (this.isRemoved() || this.inGround) return;
             if (this.config.onRicochet != null) this.config.onRicochet.accept(this, mop);

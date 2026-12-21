@@ -12,6 +12,16 @@ import net.minecraft.world.item.ItemStack;
 
 /** 1:1 {@code ItemRenderMissileLauncher}. */
 public class ItemRenderMissileLauncher extends ItemRenderWeaponBase {
+    private final net.minecraft.resources.ResourceLocation texture;
+
+    public ItemRenderMissileLauncher() {
+        this(WeaponResources.missile_launcher_tex);
+    }
+
+    public ItemRenderMissileLauncher(net.minecraft.resources.ResourceLocation texture) {
+        this.texture = texture;
+    }
+
 
 	@Override
 	protected float getTurnMagnitude(ItemStack stack) { return ItemGunBaseNT.getIsAiming(stack) ? 2.5F : -0.5F; }
@@ -33,7 +43,7 @@ public class ItemRenderMissileLauncher extends ItemRenderWeaponBase {
 
 		ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
 		Player player = Minecraft.getInstance().player;
-		GunGL.bindTexture(WeaponResources.missile_launcher_tex);
+		GunGL.bindTexture(texture);
 		double scale = 0.5D;
 		GunGL.scale(scale, scale, scale);
 
@@ -119,7 +129,7 @@ public class ItemRenderMissileLauncher extends ItemRenderWeaponBase {
 	@Override
 	public void renderOther(ItemStack stack, ItemRenderType type, Object... data) {
 		GunGL.enableLighting();
-		GunGL.bindTexture(WeaponResources.missile_launcher_tex);
+		GunGL.bindTexture(texture);
 		ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
 
 		GunGL.renderPart(WeaponResources.missile_launcher, "Launcher");

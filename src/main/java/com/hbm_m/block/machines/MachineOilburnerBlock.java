@@ -109,7 +109,7 @@ public class MachineOilburnerBlock extends DummyableMachineBlock implements com.
 
     /** Port HeaterOilburner.printHook: Brennstoff und Abwaerme in TU/t. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineOilburnerBlockEntity heater)) return;
 

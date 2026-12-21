@@ -83,7 +83,7 @@ public class FluidValveBlock extends BaseEntityBlock implements com.hbm_m.interf
      * в её цвет (та же схема, что у {@link FluidDuctBlock}).
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof FluidValveBlockEntity valve)) return;
         Fluid fluid = valve.getFluidType();

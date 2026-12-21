@@ -477,7 +477,14 @@ public class LegoClient {
 		renderStandardLaser(bullet, interp, 0x15, 0x15, 0x15);
 	};
 
-	public static void renderStandardLaser(EntityBulletBeamBase bullet, float interp, int r, int g, int b) {
+	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_ORANGE = (bullet, interp) ->
+            renderStandardLaser(bullet, interp, 0x20, 0x10, 0, 6, 0.05F);
+
+    public static void renderStandardLaser(EntityBulletBeamBase bullet, float interp, int r, int g, int b) {
+        renderStandardLaser(bullet, interp, r, g, b, 4, 0.025F);
+    }
+
+    public static void renderStandardLaser(EntityBulletBeamBase bullet, float interp, int r, int g, int b, int layers, float thickness) {
 
 		GunGL.fullbright(true);
 		GunGL.pushMatrix();
@@ -487,7 +494,7 @@ public class LegoClient {
 		double age = age(bullet, interp);
 		GunGL.scale(age / 2 + 0.5, 1, age / 2 + 0.5);
 		int colorInner = ((int)(r * age) << 16) | ((int)(g * age) << 8) | (int) (b * age);
-		prontBeam(delta, EnumWaveType.RANDOM, EnumBeamType.SOLID, colorInner, colorInner, bullet.tickCount / 3, (int)(bullet.beamLength / 2 + 1), 0F, 4, 0.025F);
+		prontBeam(delta, EnumWaveType.RANDOM, EnumBeamType.SOLID, colorInner, colorInner, bullet.tickCount / 3, (int)(bullet.beamLength / 2 + 1), 0F, layers, thickness);
 		GunGL.popMatrix();
 		GunGL.fullbright(false);
 	}

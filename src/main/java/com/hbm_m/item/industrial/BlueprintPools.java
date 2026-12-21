@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.hbm_m.item.liquids.FluidIdentifierItem;
 import com.hbm_m.platform.recipe.RecipeHooks;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
@@ -35,8 +36,25 @@ public final class BlueprintPools {
         var access = level.registryAccess();
         for (AssemblerRecipe r : RecipeHooks.getAllRecipes(level, AssemblerRecipe.Type.INSTANCE))
             add(pools, r.getBlueprintPool(), r.getResultItem(access).getHoverName());
-        for (ChemicalPlantRecipe r : RecipeHooks.getAllRecipes(level, ChemicalPlantRecipe.Type.INSTANCE))
-            add(pools, r.getBlueprintPool(), r.getResultItem(access).getHoverName());
+        RecipeHooks.getAllRecipesById(level, ChemicalPlantRecipe.Type.INSTANCE).forEach((id, recipe) -> {
+            String pool = recipe.getBlueprintPool();
+            if (pool == null || pool.isEmpty()) return;
+            // Original GenericRecipe.setupNamed recipes use chem.* instead of the icon item name.
+            if (id.getNamespace().equals("hbm_m") && id.getPath().startsWith("chemplant/")) {
+                String name = id.getPath().substring("chemplant/".length());
+                switch (name) {
+                    case "xenonoxy", "aggregate", "birkeland", "biooilsolidfuel", "biosolidfuel",
+                            "coallube", "heavylube", "oilelectrodes", "lubeelectrodes" -> {
+                        add(pools, pool, Component.translatable("chem." + name));
+                        return;
+                    }
+                }
+            }
+            var icon = recipe.getResultItem(access);
+            add(pools, pool, icon.getItem() instanceof FluidIdentifierItem
+                    ? FluidIdentifierItem.getFluidDisplayName(FluidIdentifierItem.getType(icon, true))
+                    : icon.getHoverName());
+        });
         for (PlasmaForgeRecipe r : RecipeHooks.getAllRecipes(level, PlasmaForgeRecipe.Type.INSTANCE))
             add(pools, r.getBlueprintPool(), r.getResultItem(access).getHoverName());
         for (PurexRecipe r : RecipeHooks.getAllRecipes(level, PurexRecipe.Type.INSTANCE))

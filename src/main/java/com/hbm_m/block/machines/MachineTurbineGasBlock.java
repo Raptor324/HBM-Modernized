@@ -92,12 +92,11 @@ public class MachineTurbineGasBlock extends DummyableMachineBlock implements com
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineTurbineGasBlockEntity turbine)) return;
 
         // Original: die angeschaute Zelle entscheidet, welche Zeile erscheint
-        BlockPos hit = pos;
-        if (net.minecraft.client.Minecraft.getInstance().hitResult instanceof BlockHitResult bhr) hit = bhr.getBlockPos();
+        BlockPos hit = g.aimedPos();
 
         Direction dir = turbine.getBlockState().getValue(FACING);
 

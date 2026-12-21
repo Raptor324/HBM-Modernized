@@ -160,7 +160,7 @@ public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockCo
     *///?}
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineIntakeBlockEntity intake)) return;
 

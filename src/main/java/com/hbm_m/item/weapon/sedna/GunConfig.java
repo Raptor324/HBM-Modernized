@@ -25,6 +25,10 @@ import net.minecraft.world.item.ItemStack;
  * */
 public class GunConfig {
 
+    private float damageThreshold;
+    public GunConfig resistance(float threshold) { this.damageThreshold = threshold; return this; }
+    public float getDamageThreshold() { return damageThreshold; }
+
 	public List<SmokeNode> smokeNodes = new ArrayList<>();
 
 	public static final String O_RECEIVERS =					"O_RECEIVERS";

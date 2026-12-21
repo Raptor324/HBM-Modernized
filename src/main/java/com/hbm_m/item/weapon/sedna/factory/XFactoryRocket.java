@@ -166,6 +166,51 @@ public class XFactoryRocket {
     public static BulletConfig makeML(BulletConfig original) { return original.clone(); }
 
     //this is starting to get messy but we need to put this crap *somewhere* and fragmenting it into a billion classes with two methods each just isn't gonna help
+    public static void initCorrupted() {
+        laser = new BulletConfig().setItem(net.minecraft.world.item.Items.REDSTONE)
+                .setupDamageClass(DamageClass.SUBATOMIC).setBeam().setSpread(0F).setLife(5)
+                .setRenderRotations(false).setDoesPenetrate(true).setOnBeamImpact(LAMBDA_LASER_HIT).setCorrupted(true);
+        GunFactory.reg("gun_missile_launcher_laser", new ItemGunBaseNT(WeaponQuality.CORRUPTED, new GunConfig()
+                .dura(50_000).draw(20).inspect(40).crosshair(Crosshair.L_CIRCUMFLEX).hideCrosshair(false)
+                .rec(new Receiver(0)
+                        .dmg(75F).spreadHipfire(0F).delay(20).reload(48).jam(33).sound("hbm:weapon.rpgShoot", 1.0F, 2.0F)
+                        .mag(new MagazineFullReload(0, 20).addConfigs(laser))
+                        .offset(1, -0.0625 * 1.5, -0.1875D)
+                        .setupStandardFire().recoil(LAMBDA_RECOIL_ROCKET))
+                .setupStandardConfiguration().pp(LAMBDA_MISSILE_LAUNCHER_PRIMARY_PRESS)
+                .anim(LAMBDA_MISSILE_LAUNCHER_ANIMS).orchestra(Orchestras.ORCHESTRA_MISSILE_LAUNCHER)
+                ));
+    }
+
+    public static BulletConfig laser;
+    public static final BiConsumer<com.hbm_m.entity.projectile.EntityBulletBeamBase, MovingObjectPosition> LAMBDA_LASER_HIT = (beam, hit) -> {
+        if (!(beam.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        Vec3 pos = hit.hitVec3();
+        if (hit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
+            var dir = net.minecraft.core.Direction.from3DDataValue(hit.sideHit);
+            pos = pos.add(dir.getStepX() * 0.5, dir.getStepY() * 0.5, dir.getStepZ() * 0.5);
+        }
+        ExplosionVNT explosion = new ExplosionVNT(level, pos.x, pos.y, pos.z, 1F, beam.getThrower());
+        explosion.setEntityProcessor(new EntityProcessorCrossSmooth(1, beam.damage).setDamageClass(beam.config.dmgClass));
+        explosion.setPlayerProcessor(new PlayerProcessorStandard());
+        explosion.explode();
+        level.playSound(null, pos.x, pos.y, pos.z, com.hbm_m.sound.HbmSoundsNT.get("hbm:entity.ufoBlast"),
+                net.minecraft.sounds.SoundSource.PLAYERS, 5F, 0.6F + level.random.nextFloat() * 0.2F);
+        float yaw = level.random.nextFloat() * 180F;
+        for (int i = 0; i < 3; i++) {
+            var data = new net.minecraft.nbt.CompoundTag();
+            data.putString("type", "plasmablast");
+            data.putFloat("r", 1F);
+            data.putFloat("g", 0.25F);
+            data.putFloat("b", 0F);
+            data.putFloat("pitch", -60F + 60F * i);
+            data.putFloat("yaw", yaw);
+            data.putFloat("scale", 2F);
+            com.hbm_m.particle.helper.IParticleCreator.sendPacket(level, pos.x, pos.y, pos.z, 100, data);
+        }
+    };
+
+
     public static void init() {
 
         rocket_template = new BulletConfig[5];
@@ -248,6 +293,7 @@ public class XFactoryRocket {
                 .setupStandardConfiguration().pp(LAMBDA_MISSILE_LAUNCHER_PRIMARY_PRESS)
                 .anim(LAMBDA_MISSILE_LAUNCHER_ANIMS).orchestra(Orchestras.ORCHESTRA_MISSILE_LAUNCHER)
                 ).setDefaultAmmo(EnumAmmo.ROCKET_HEAT, 5));
+
     }
 
     public static BiConsumer<ItemStack, LambdaContext> LAMBDA_STINGER_SECONDARY_PRESS = (stack, ctx) -> { ItemGunStinger.setIsLockingOn(stack, true); };

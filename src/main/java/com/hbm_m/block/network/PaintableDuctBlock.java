@@ -127,7 +127,7 @@ public class PaintableDuctBlock extends BaseEntityBlock implements IToolable, IL
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof PaintableDuctBlockEntity duct)) return;
         if (exhaust) {
             List<Component> t = new ArrayList<>();

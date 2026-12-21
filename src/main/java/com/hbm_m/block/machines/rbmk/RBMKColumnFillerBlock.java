@@ -31,7 +31,7 @@ public class RBMKColumnFillerBlock extends Block implements com.hbm_m.interfaces
      * filler segment, not on the base block. Resolve the base and let the column block draw.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockPos basePos = findBase(level, pos);
         if (basePos == null) return;
         if (level.getBlockState(basePos).getBlock() instanceof com.hbm_m.interfaces.ILookOverlay ilo) {

@@ -173,7 +173,7 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
 
     /** Fadenkreuz-HUD: Port von {@code MachineConveyorPress.printHook} (HE-Puffer + Stempel). */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineConveyorPressBlockEntity press)) return;
 

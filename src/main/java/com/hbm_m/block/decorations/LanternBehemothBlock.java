@@ -74,7 +74,7 @@ public class LanternBehemothBlock extends DummyableMachineBlock implements ITool
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         IRepairable.addGenericOverlay(g, world, pos, Component.translatable(getDescriptionId()));
     }
 

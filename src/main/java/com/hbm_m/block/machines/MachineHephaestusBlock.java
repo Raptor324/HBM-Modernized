@@ -101,7 +101,7 @@ public class MachineHephaestusBlock extends DummyableMachineBlock implements com
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineHephaestusBlockEntity heatex)) return;
 
         List<Component> text = new ArrayList<>();

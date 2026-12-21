@@ -212,7 +212,7 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (kind == BoxDuctGeometry.Kind.CABLE) return;
         List<Component> text = new ArrayList<>();
         if (kind == BoxDuctGeometry.Kind.EXHAUST) {

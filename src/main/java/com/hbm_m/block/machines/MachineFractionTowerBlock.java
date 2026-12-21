@@ -60,7 +60,7 @@ public class MachineFractionTowerBlock extends DummyableMachineBlock implements 
 
     /** Порт {@code MachineFractionTower.printHook}: список баков, первый зелёным {@code "-> "}, остальные красным {@code "<- "}. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineFractionTowerBlockEntity tower)) return;
 

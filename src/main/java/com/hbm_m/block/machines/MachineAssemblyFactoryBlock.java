@@ -240,12 +240,11 @@ public class MachineAssemblyFactoryBlock extends BaseEntityBlock implements IMul
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineAssemblyFactoryBlockEntity assemfac)) return;
 
-        net.minecraft.world.phys.HitResult hit = net.minecraft.client.Minecraft.getInstance().hitResult;
-        BlockPos aimed = hit instanceof BlockHitResult bhr ? bhr.getBlockPos() : pos;
+        BlockPos aimed = guiGraphics.aimedPos();
 
         for (BlockPos coolPos : assemfac.coolantLine()) {
             if (coolPos.equals(aimed)) {

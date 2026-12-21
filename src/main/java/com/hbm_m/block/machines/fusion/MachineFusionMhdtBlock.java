@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class MachineFusionMhdtBlock extends FusionMultiblockBlock implements com.hbm_m.interfaces.ILookOverlay {
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof FusionMhdtBlockEntity turbine)) return;
 
         boolean hasPlasma = turbine.hasMinimumPlasma();

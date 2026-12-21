@@ -161,7 +161,7 @@ public class MachineFoundryBasinBlock extends BaseEntityBlock implements IToolab
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineFoundryCastingBaseBlockEntity cast)) return;
         List<Component> text = new ArrayList<>();
 

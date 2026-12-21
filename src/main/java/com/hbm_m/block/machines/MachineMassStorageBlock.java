@@ -255,7 +255,7 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
      * filter-bearing storage shows the filter's name, the fill count and a green-to-red percentage.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineMassStorageBlockEntity storage)) return;
 

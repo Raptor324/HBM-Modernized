@@ -41,7 +41,7 @@ public class MachineDrainBlock extends com.hbm_m.block.machines.DummyableMachine
 
     /** Порт {@code MachineDrain.printHook}: зелёная подача и содержимое единственного бака. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineDrainBlockEntity drain)) return;
 

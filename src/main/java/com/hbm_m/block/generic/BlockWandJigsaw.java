@@ -10,7 +10,6 @@ import com.hbm_m.blockentity.generic.WandJigsawBlockEntity;
 import com.hbm_m.interfaces.ILookOverlay;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -121,7 +120,7 @@ public class BlockWandJigsaw extends BaseEntityBlock implements ILookOverlay {
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof WandJigsawBlockEntity jigsaw)) return;
 
         List<Component> text = new ArrayList<>();

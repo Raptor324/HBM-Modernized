@@ -26,7 +26,7 @@ public class MachineTeleporterBlock extends BaseEntityBlock implements com.hbm_m
      * строка энергии (зелёная, если хватает на телепорт) и строка назначения.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineTeleporterBlockEntity tele)) return;
 

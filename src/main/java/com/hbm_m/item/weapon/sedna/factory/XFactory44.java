@@ -7,6 +7,7 @@ import java.util.function.Function;
 import com.hbm_m.entity.projectile.EntityBoxcar;
 import com.hbm_m.entity.projectile.EntityBulletBaseMK4;
 import com.hbm_m.item.weapon.sedna.BulletConfig;
+import com.hbm_m.powerarmor.resist.DamageResistanceHandler.DamageClass;
 import com.hbm_m.item.weapon.sedna.BulletConfig.EnumCasingType;
 import com.hbm_m.item.weapon.sedna.Crosshair;
 import com.hbm_m.item.weapon.sedna.GunConfig;
@@ -70,6 +71,24 @@ public class XFactory44 {
         bullet.setDead();
     };
 
+    public static void initCorrupted() {
+        rebar = new BulletConfig().setItem(com.hbm_m.item.ModItems.BOLT_STEEL)
+                .setupDamageClass(DamageClass.EXPLOSIVE).setThresholdNegation(35F)
+                .setArmorPiercing(0.5F).setHeadshot(2.5F).setCorrupted(true).setCasing(EnumCasingType.SMALL_STEEL, 6);
+        GunFactory.reg("gun_henry_counter", new com.hbm_m.item.weapon.sedna.impl.ItemGunCounter(WeaponQuality.CORRUPTED, new GunConfig()
+                .dura(30_000).draw(15).inspect(23).reloadSequential(true).crosshair(Crosshair.L_CIRCUMFLEX).smoke(Lego.LAMBDA_STANDARD_SMOKE)
+                .rec(new Receiver(0)
+                        .dmg(50F).spreadHipfire(0F).delay(20).reload(25, 11, 14, 8).jam(45).sound(GUN_RIFLE_FIRE, 1.0F, 0.75F)
+                        .mag(new MagazineSingleReload(0, 14).addConfigs(rebar))
+                        .offset(0.75, -0.0625, -0.1875D)
+                        .setupStandardFire().recoil(LAMBDA_RECOIL_HENRY))
+                .setupStandardConfiguration().resistance(30F)
+                .anim(LAMBDA_HENRY_ANIMS).orchestra(Orchestras.ORCHESTRA_HENRY)
+                ));
+    }
+
+    public static BulletConfig rebar;
+
     public static void init() {
         SpentCasing casing44 = new SpentCasing(CasingType.STRAIGHT).setColor(SpentCasing.COLOR_CASE_BRASS).setupSmoke(1F, 0.5D, 60, 20);
         m44_bp = new BulletConfig().setItem(EnumAmmo.M44_BP).setCasing(EnumCasingType.SMALL, 12).setDamage(0.75F).setBlackPowder(true)
@@ -99,6 +118,7 @@ public class XFactory44 {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_HENRY_ANIMS).orchestra(Orchestras.ORCHESTRA_HENRY)
                 ).setDefaultAmmo(EnumAmmo.M44_SP, 14));
+
         GunFactory.reg("gun_henry_lincoln", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(300).draw(15).inspect(23).reloadSequential(true).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)

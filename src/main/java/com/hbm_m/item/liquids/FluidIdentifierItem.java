@@ -170,7 +170,7 @@ public class FluidIdentifierItem extends Item implements IItemFluidIdentifier, I
         tooltip.add(Component.literal("   ").append(getFluidDisplayName(getType(stack, false)).copy().withStyle(ChatFormatting.GRAY)));
     }
 
-    private static Component getFluidDisplayName(Fluid fluid) {
+    public static Component getFluidDisplayName(Fluid fluid) {
         if (fluid == null
                 || fluid == net.minecraft.world.level.material.Fluids.EMPTY
                 || fluid == ModFluids.NONE.getSource()) {

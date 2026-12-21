@@ -34,7 +34,7 @@ public class MachineDroneCrateBlock extends BaseEntityBlock implements com.hbm_m
      * naechstes Ziel gesetzt ist, sonst gar kein HUD (wie im Original).
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineDroneCrateBlockEntity crate)) return;
         BlockPos next = crate.getNextTarget();

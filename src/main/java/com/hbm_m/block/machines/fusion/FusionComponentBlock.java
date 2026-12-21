@@ -37,7 +37,7 @@ public class FusionComponentBlock extends Block implements com.hbm_m.interfaces.
      * und der Toruskern nimmt nur die verschweisste Variante an.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         Player player = com.hbm_m.client.ClientAccess.player();
         if (player == null) return;
         if (!isTorch(player.getMainHandItem()) && !isTorch(player.getOffhandItem())) return;

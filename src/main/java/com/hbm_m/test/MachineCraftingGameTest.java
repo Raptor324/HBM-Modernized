@@ -1,6 +1,13 @@
 package com.hbm_m.test;
 
 import com.hbm_m.item.ModItems;
+import com.hbm_m.item.weapon.sedna.ItemGunBaseNT;
+import com.hbm_m.item.weapon.sedna.WeaponItems;
+import com.hbm_m.item.weapon.sedna.factory.XFactory44;
+import com.hbm_m.item.weapon.sedna.factory.XFactory762mm;
+import com.hbm_m.item.weapon.sedna.factory.XFactoryRocket;
+import com.hbm_m.worldgen.RedRoomGenerator;
+import net.minecraft.world.entity.item.ItemEntity;
 import com.hbm_m.item.industrial.ItemBlueprints;
 import com.hbm_m.interfaces.IEnergyReceiver;
 import com.hbm_m.module.machine.MachineModuleAdvancedAssembler;
@@ -17,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -379,6 +387,151 @@ public final class MachineCraftingGameTest {
     // ════════════════════════════════════════════════════════════════════════
     //  Group 5: Blueprint pool — ItemBlueprints, isBlueprintPoolAllowed.
     // ════════════════════════════════════════════════════════════════════════
+
+    @GameTest(template = "empty3x3x3", batch = "machines", timeoutTicks = 100)
+    public static void corruptedWeapons_globReward(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var drop = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(),
+                new ItemStack(WeaponItems.gun("gun_minigun_lacunae")));
+        level.addFreshEntity(drop);
+        level.explode(null, drop.getX(), drop.getY(), drop.getZ(), 1F, Level.ExplosionInteraction.NONE);
+        check(!drop.isAlive(), "Legendary gun survived detonation");
+        var globs = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1),
+                e -> e.getItem().is(ModItems.ITEM_SECRET_GLOB.get()));
+        check(globs.size() == 1, "Expected one glob after explosion");
+        //? if < 1.21.1 {
+        var player = helper.makeMockPlayer();
+        //?} else {
+        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        *///?}
+        var glob = globs.get(0);
+        glob.getItem().setCount(9);
+        glob.playerTouch(player);
+        check(!glob.isAlive() && player.getInventory().isEmpty(), "Nine globs must not grant a gun");
+        for (int i = 0; i < 2; i++) {
+            var next = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(ModItems.ITEM_SECRET_GLOB.get()));
+            next.playerTouch(player);
+            check(!next.isAlive(), "Glob was not collected");
+        }
+        var gun = player.getInventory().getItem(0);
+        check(gun.getItem() instanceof ItemGunBaseNT weapon && weapon.quality == ItemGunBaseNT.WeaponQuality.CORRUPTED
+                && ItemGunBaseNT.getValueInt(gun, "corrupted") == 666, "Missing unlocked corrupted weapon");
+        check(player.getInventory().getItem(1).isEmpty(), "Duplicate glob reward");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty15x7x15", batch = "machines", timeoutTicks = 100)
+    public static void corruptedWeapons_openShaft(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(7, 0, 0));
+        var door = new BlockPos(origin.getX(), level.getMaxBuildHeight() - 10, origin.getZ());
+        while (door.getY() > origin.getY() + 20 && BlockPos.betweenClosedStream(
+                door.offset(-4, -12, 0), door.offset(4, 2, 16)).anyMatch(p -> !level.isEmptyBlock(p))) {
+            door = door.below(16);
+        }
+        check(door.getY() > origin.getY() + 20, "No free space for shaft fixture");
+        var target = door.south(8);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(target),
+                Direction.NORTH, target, false);
+        check(XFactory44.rebar.ammo.getItem() == ModItems.BOLT_STEEL.get()
+                && !XFactory762mm.hell_pellet.ammo.toStack().isEmpty()
+                && XFactoryRocket.laser.ammo.getItem() == Items.REDSTONE, "Missing corrupted ammunition");
+        try {
+            RedRoomGenerator.generateBlackRoom(level, door, Direction.NORTH);
+            var marker = level.getBlockState(target);
+            check(marker.getValue(com.hbm_m.block.RedBrickBlock.RED_FACE) == com.hbm_m.block.RedBrickBlock.RedFace.SHAFT,
+                    "Missing hidden brick");
+            var bullet = new com.hbm_m.entity.projectile.EntityBulletBaseMK4(level) {
+                void strike(com.hbm_m.item.weapon.sedna.BulletConfig ammo) {
+                    setBulletConfig(ammo);
+                    onImpact(hit);
+                }
+            };
+            bullet.strike(XFactory44.m44_sp);
+            check(level.getBlockState(target).equals(marker), "Ordinary bullet opened shaft");
+            bullet.strike(XFactory44.rebar);
+            var reward = target.south(4).below(11);
+            check(level.isEmptyBlock(target) && level.isEmptyBlock(target.below()), "Shaft doorway blocked");
+            check(level.getBlockEntity(reward) instanceof com.hbm_m.blockentity.decorations.PedestalBlockEntity pedestal
+                    && !pedestal.getItem().isEmpty(), "Missing shaft reward");
+            level.setBlock(target, marker, 3);
+            bullet.strike(XFactory762mm.hell_pellet);
+            check(level.isEmptyBlock(target), "Hell pellet failed to open shaft");
+            level.setBlock(target, marker, 3);
+            new com.hbm_m.entity.projectile.EntityBulletBeamBase(level, XFactoryRocket.laser, 75F) {
+                void strike() { onImpact(com.hbm_m.util.MovingObjectPosition.of(hit)); }
+            }.strike();
+            check(level.isEmptyBlock(target), "Laser failed to open shaft");
+        } finally {
+            for (var pos : BlockPos.betweenClosed(door.offset(-4, -12, 0), door.offset(4, 2, 16))) {
+                level.removeBlock(pos, false);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", batch = "machines", timeoutTicks = 100)
+    public static void blueprintBooklets_creativeEntries(GameTestHelper helper) {
+        var pools = com.hbm_m.item.industrial.BlueprintPools.getPools(helper.getLevel());
+        for (var entry : Map.of("alt..birkeland", "chem.birkeland", "alt..xenonoxy", "chem.xenonoxy",
+                "alt..lube", "chem.coallube").entrySet()) {
+            check(pools.getOrDefault(entry.getKey(), List.of()).contains(net.minecraft.network.chat.Component.translatable(entry.getValue())),
+                    "Missing localized blueprint recipe " + entry.getValue());
+        }
+        var seen = new java.util.HashSet<String>();
+        ItemBlueprints.getSubItems(helper.getLevel(), stack -> {
+            String pool = ItemBlueprints.getBlueprintPool(stack);
+            check(!pool.isEmpty() && !pool.startsWith("secret.") && seen.add(pool),
+                    "Empty, secret or duplicate creative blueprint: " + pool);
+        });
+        check(seen.contains("alt.plates") && seen.stream().anyMatch(p -> p.startsWith("discover.")),
+                "Missing public blueprint pools");
+        var booklets = new java.util.ArrayList<net.minecraft.world.item.Item>();
+        com.hbm_m.main.CreativeModeTabEventHandler.populateTemplatesTab((stack, visibility) -> {
+            if (stack.getItem() instanceof com.hbm_m.item.industrial.ItemBlueprintFolder) booklets.add(stack.getItem());
+        });
+        check(booklets.equals(List.of(ModItems.BLUEPRINT_FOLDER.get(), ModItems.BLUEPRINT_FOLDER_DISCOVER.get())),
+                "Unexpected creative booklets: " + booklets);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", batch = "machines", timeoutTicks = 100)
+    public static void blueprintBooklets_openMatchingPools(GameTestHelper helper) {
+        //? if < 1.21.1 {
+        var player = helper.makeMockPlayer();
+        //?} else {
+        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        *///?}
+        var booklets = Map.of(ModItems.BLUEPRINT_FOLDER.get(), "alt.",
+                ModItems.BLUEPRINT_FOLDER_DISCOVER.get(), "discover.",
+                ModItems.BLUEPRINT_FOLDER_SECRET.get(), "secret.");
+        booklets.forEach((item, prefix) -> {
+            for (boolean creative : new boolean[] {false, true}) {
+                player.getAbilities().instabuild = creative;
+                for (InteractionHand hand : InteractionHand.values()) {
+                    player.getInventory().clearContent();
+                    for (int slot = 0; slot < 36; slot++) {
+                        player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+                    }
+                    ItemStack booklet = new ItemStack(item);
+                    player.setItemInHand(hand, booklet);
+                    var result = item.use(helper.getLevel(), player, hand);
+                    ItemStack held = player.getItemInHand(hand);
+                    //? if < 26.1 {
+                    check(result.getObject() == held, "Use result would overwrite the blueprint");
+                    //?}
+                    check(booklet.isEmpty() && held.is(ModItems.BLUEPRINTS.get()) && held.getCount() == 1,
+                            "Expected one blueprint in " + hand + " for " + prefix + ", creative=" + creative);
+                    String pool = ItemBlueprints.getBlueprintPool(held);
+                    check(pool.startsWith(prefix), "Expected " + prefix + " but got " + pool);
+                    check(player.getInventory().countItem(Items.STONE) == (hand == InteractionHand.MAIN_HAND ? 35 : 36) * 64,
+                            "Opening a booklet changed another inventory slot");
+                }
+            }
+        });
+        helper.succeed();
+    }
 
     @GameTest(template = "empty3x3x3", batch = "machines", timeoutTicks = 100)
     public static void blueprintFolder_emptyByDefault(GameTestHelper helper) {

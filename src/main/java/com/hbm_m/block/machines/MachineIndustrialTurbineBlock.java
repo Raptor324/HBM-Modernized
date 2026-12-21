@@ -218,7 +218,7 @@ public class MachineIndustrialTurbineBlock extends BaseEntityBlock implements IM
     private static final String[] OVERLAY_BLOCKS = new String[] {"\u2596 ", "\u2598 ", " \u2598", " \u2596"};
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineIndustrialTurbineBlockEntity turbine)) return;
 

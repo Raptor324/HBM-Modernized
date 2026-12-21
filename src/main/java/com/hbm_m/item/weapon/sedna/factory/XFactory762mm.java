@@ -58,6 +58,26 @@ public class XFactory762mm {
         };
     }
 
+    public static void initCorrupted() {
+        hell_pellet = new BulletConfig().setItem(com.hbm_m.item.material.ModMaterialItems.get(
+                com.hbm_m.item.material.ModMaterials.LEAD, com.hbm_m.item.material.MaterialShape.NUGGET))
+                .setupDamageClass(DamageClass.ELECTRIC).setCasing(EnumCasingType.SMALL_STEEL, 6)
+                .setVel(0.5F).setSpread(0.02F).setThresholdNegation(25F).setArmorPiercing(0.5F)
+                .setCorrupted(true).setLife(200);
+        GunFactory.reg("gun_minigun_hell", new ItemGunBaseNT(WeaponQuality.CORRUPTED, new GunConfig()
+                .dura(500_000).draw(20).inspect(20).crosshair(Crosshair.L_CIRCLE).smoke(LAMBDA_SMOKE)
+                .rec(new Receiver(0)
+                        .dmg(25F).delay(2).auto(true).dry(15).spread(0.01F).sound("hbm:weapon.calShoot", 1.0F, 1.5F)
+                        .mag(new MagazineBelt().addConfigs(hell_pellet))
+                        .offset(1, -0.0625 * 2.5, -0.25D)
+                        .setupStandardFire().recoil(LAMBDA_RECOIL_MINIGUN))
+                .setupStandardConfiguration().resistance(30F)
+                .anim(LAMBDA_MINIGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_MINIGUN)
+                ));
+    }
+
+    public static BulletConfig hell_pellet;
+
     public static void init() {
         SpentCasing casing762 = new SpentCasing(CasingType.BOTTLENECK).setColor(SpentCasing.COLOR_CASE_BRASS);
         r762_sp = new BulletConfig().setItem(EnumAmmo.R762_SP).setCasing(EnumCasingType.SMALL, 6)
@@ -98,6 +118,7 @@ public class XFactory762mm {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_MINIGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_MINIGUN)
                 ).setDefaultAmmo(EnumAmmo.R762_FMJ, 30));
+
         GunFactory.reg("gun_minigun_lacunae", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(50_000).draw(20).inspect(20).crosshair(Crosshair.L_CIRCLE)
                 .rec(new Receiver(0)

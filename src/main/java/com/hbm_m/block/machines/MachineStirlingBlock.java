@@ -169,7 +169,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
 
     /** Original {@code printHook}: Waerme, Leistung, beim nicht-kreativen Motor Auslastung, Ueberdrehzahl, fehlendes Zahnrad. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineStirlingBlockEntity stirling)) return;
 
         List<Component> text = new ArrayList<>();

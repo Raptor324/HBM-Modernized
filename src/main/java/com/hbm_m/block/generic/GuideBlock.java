@@ -97,12 +97,9 @@ public class GuideBlock extends HorizontalDirectionalBlock implements com.hbm_m.
 
     // 1:1 Guide.printHook 1.7.10: «Click to open wiki» правее прицела, тень 0x006000 со смещением (+1; -19), текст 0x00FF00 на (0; -20).
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        int pX = mc.getWindow().getGuiScaledWidth() / 2 + 8;
-        int pZ = mc.getWindow().getGuiScaledHeight() / 2;
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink sink, Level level, BlockPos pos) {
         String title = "Click to open wiki";
-        guiGraphics.drawString(mc.font, title, pX + 1, pZ - 19, 0x006000, true);
-        guiGraphics.drawString(mc.font, title, pX, pZ - 20, 0x00FF00, true);
+        sink.drawString(title, 1, -19, 0x006000, true);
+        sink.drawString(title, 0, -20, 0x00FF00, true);
     }
 }

@@ -80,7 +80,7 @@ public abstract class RadioTorchBaseBlock extends BaseEntityBlock implements com
      * Frequenz und letzter Zustand. Leser, Steuerung und Zaehler ueberschreiben das.
      */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         net.minecraft.world.level.block.entity.BlockEntity te = level.getBlockEntity(pos);
         String channel;
         int lastState;

@@ -9,7 +9,6 @@ import com.hbm_m.blockentity.generic.WandStructureBlockEntity;
 import com.hbm_m.interfaces.ILookOverlay;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -108,7 +107,7 @@ public class BlockWandStructure extends BaseEntityBlock implements ILookOverlay 
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
         if (load) return;
 
         if (!(world.getBlockEntity(pos) instanceof WandStructureBlockEntity structure)) return;

@@ -14,7 +14,6 @@ import com.hbm_m.block.network.ConveyorBlockBase;
 import com.hbm_m.interfaces.ILookOverlay;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.locale.Language;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -466,7 +465,7 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
     }
 
     @Override
-    public void printHook(GuiGraphics guiGraphics, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
         Player player = com.hbm_m.client.ClientAccess.player();
         if (player == null || !player.isShiftKeyDown() || !player.getAbilities().instabuild) return;
 

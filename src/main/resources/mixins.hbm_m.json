@@ -73,7 +73,6 @@
     "client.ClientLevelImpactMixin",
     "client.DimensionSpecialEffectsImpactMixin",
     "client.LevelRendererImpactMixin",
-    "client.HoneyGlueSelectionExpansionMixin",
     "client.LoadingScreenTipMixin",
     "client.ScreenTitleAccessor",
     "client.DeathScreenMixin",

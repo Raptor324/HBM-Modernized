@@ -201,7 +201,7 @@ public class MachineCraneSplitterBlock extends BaseEntityBlock implements IConve
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level world, BlockPos pos) {
         BlockPos core = findCore(world, pos);
         if (core == null) return;
         if (!(world.getBlockEntity(core) instanceof MachineCraneSplitterBlockEntity crane)) return;

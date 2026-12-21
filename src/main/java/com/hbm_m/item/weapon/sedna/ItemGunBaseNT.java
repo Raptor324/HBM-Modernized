@@ -144,7 +144,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
         this.quality = quality;
         this.lastShot = new long[cfg.length];
         for (int i = 0; i < cfg.length; i++) cfg[i].index = i;
-        if (quality == WeaponQuality.LEGENDARY || quality == WeaponQuality.SECRET) secrets.add(this);
+        if (quality == WeaponQuality.LEGENDARY || quality == WeaponQuality.SECRET || quality == WeaponQuality.CORRUPTED) secrets.add(this);
     }
 
     /** Original: A_SIDE, SPECIAL und UTILITY stehen im Waffen-Reiter. */
@@ -159,6 +159,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
         SPECIAL,
         UTILITY,
         SECRET,
+        CORRUPTED,
         DEBUG
     }
 
@@ -243,6 +244,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
             case SPECIAL -> list.add(Component.translatable("gui.weapon.quality.special").withStyle(ChatFormatting.AQUA));
             case UTILITY -> list.add(Component.translatable("gui.weapon.quality.utility").withStyle(ChatFormatting.GREEN));
             case SECRET -> list.add(Component.translatable("gui.weapon.quality.secret").withStyle(BobMathUtil.getBlink() ? ChatFormatting.DARK_RED : ChatFormatting.RED));
+            case CORRUPTED -> list.add(Component.translatable("gui.weapon.quality.corrupted").withStyle(BobMathUtil.getBlink() ? ChatFormatting.DARK_PURPLE : ChatFormatting.LIGHT_PURPLE));
             case DEBUG -> list.add(Component.translatable("gui.weapon.quality.debug").withStyle(BobMathUtil.getBlink() ? ChatFormatting.YELLOW : ChatFormatting.GOLD));
         }
 
@@ -265,6 +267,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver {
 
     public void handleKeybind(LivingEntity entity, @Nullable Container inventory, ItemStack stack, EnumKeybind keybind, boolean newState) {
         if (!ModClothConfig.get().enableGuns) return;
+        if (quality == WeaponQuality.CORRUPTED && getValueInt(stack, "corrupted") != 666) return;
 
         ExternalGunCommonBridge.get().onKeybind(this, entity, inventory, stack, keybind, newState);
 

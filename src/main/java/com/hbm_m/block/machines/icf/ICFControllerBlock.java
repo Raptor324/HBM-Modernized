@@ -107,7 +107,7 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
 
     /** Fadenkreuz-HUD: Port von {@code MachineICFController.printHook} (HE-Puffer des Pults). */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof ICFControllerBlockEntity icf)) return;
 

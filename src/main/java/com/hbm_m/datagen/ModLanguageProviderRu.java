@@ -2453,6 +2453,17 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("item.hbm_m.crystal_xen", "Ксеноновый кристалл");
 
         add("item.hbm_m.blueprint_folder", "Папка шаблонов");
+        add("chem.xenonoxy", "Ксенон (Охлаждённый)");
+        add("chem.aggregate", "Мгновенный агрегат");
+        add("chem.birkeland", "Азотная кислота из воздуха");
+        add("chem.biooilsolidfuel", "Твёрдое топливо из нефти и биомассы");
+        add("chem.biosolidfuel", "Твёрдое топливо из биомассы");
+        add("chem.coallube", "Моторное масло из креозота");
+        add("chem.heavylube", "Моторное масло из тяжёлой нефти");
+        add("chem.oilelectrodes", "Мгновенные электроды (Мазут)");
+        add("chem.lubeelectrodes", "Мгновенные электроды (Моторное масло)");
+        add("item.hbm_m.blueprints.copy", "ПКМ — скопировать (нужна бумага)");
+        add("item.hbm_m.blueprints.secret", "Нельзя скопировать!");
         add("item.hbm_m.blueprint_folder.named", "Папка шаблонов машин");
         add("item.hbm_m.blueprint_folder.empty", "Пустая папка");
         add("item.hbm_m.blueprint_folder.obsolete", "Устаревший шаблон (группа удалена)");
@@ -3967,6 +3978,11 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModItems.ITEM_SECRET_SELENIUM_STEEL.get(), "Секрет: Селеновая сталь");
         add(ModItems.ITEM_SECRET_ABERRATOR.get(), "Секрет: Аберратор");
         add(ModItems.ITEM_SECRET_FOLLY.get(), "Секрет: Глупость");
+        add(ModItems.ITEM_SECRET_GLOB.get(), "███████");
+        add("item.hbm_m.gun_henry_counter", "0");
+        add("item.hbm_m.gun_minigun_hell", "B█ll3t H3LL");
+        add("item.hbm_m.gun_missile_launcher_laser", "Лазер█ное оружие");
+        add("gui.weapon.quality.corrupted", "Искажённое");
         
         add("advancements.hbm_m.red_room.title", "Другая сторона");
         add("advancements.hbm_m.red_room.description", "Без ключа не войдёшь. Хотя бы треснутого.");
@@ -4101,7 +4117,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("entity.hbm_m.brdm_2", "БРДМ-2");
         add("block.hbm_m.brdm_wreck", "Остов БРДМ-2");
         add("tooltip.hbm_m.brdm_wreck", "Подбитый остов БРДМ-2. Можно разобрать на наковальне.");
-        add("tooltip.hbm_m.brdm2.nbc_1", "Герметичный корпус с РХБЗ: +2.0 защиты от радиации NTM всем внутри");
+        add("tooltip.hbm_m.brdm2.nbc_1", "Герметичный корпус с РХБЗ: полная защита от внешней радиации до 15 RAD/s, выше +2.0");
         add("tooltip.hbm_m.brdm2.nbc_2", "Защищает экипаж от химикатов, газов и негативных эффектов зелий");
         add("tooltip.hbm_m.brdm2.fuel", "Топливо: %1$s (%2$s / %3$s mB)");
         add("hud.hbm_m.brdm.no_fuel", "НЕТ ТОПЛИВА");

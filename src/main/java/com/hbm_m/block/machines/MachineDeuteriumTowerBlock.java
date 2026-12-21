@@ -48,7 +48,7 @@ import dev.architectury.registry.menu.MenuRegistry;
 public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
     /** w16b: Original {@code DeuteriumTower.printHook}: Energie (rot unter 1/20 Maximum) und beide Tanks. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof com.hbm_m.blockentity.machines.MachineDeuteriumTowerBlockEntity tower)) return;
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         text.add(net.minecraft.network.chat.Component.literal("Power: " + com.hbm_m.util.BobMathUtil.getShortNumber(tower.getEnergyStored()) + "HE")

@@ -93,7 +93,7 @@ public class MachineBatteryBlock extends BaseEntityBlock implements com.hbm_m.in
 
     /** Порт MachineBattery.printHook: запас HE и процент заряда, окрашенный по уровню. */
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics guiGraphics, Level level, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineBatteryBlockEntity battery)) return;
 

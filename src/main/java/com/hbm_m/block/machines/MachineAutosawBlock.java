@@ -90,7 +90,7 @@ public class MachineAutosawBlock extends BaseEntityBlock implements IToolable, c
     }
 
     @Override
-    public void printHook(net.minecraft.client.gui.GuiGraphics g, Level world, BlockPos pos) {
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineAutosawBlockEntity saw)) return;
         List<Component> text = new ArrayList<>();
         text.add(FluidType.forFluid(saw.tank.getTankType()).getLocalizedName().copy().append(": " + saw.tank.getFill() + "/" + saw.tank.getMaxFill() + "mB"));
