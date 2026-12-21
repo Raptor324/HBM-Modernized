@@ -37,6 +37,9 @@ public class ModLanguageProviderEn extends LanguageProvider {
         claimedLangKeys.add(key);
         deferredLangKeys.remove(key);
         if (!restportActive && RestportLang.has(key)) return;
+        // The legacy laser and Sedna share the same message ID.
+        if (key.equals("death.attack.laser.item")) value = "%1$s was turned into ash by %2$s using %3$s.";
+        DeathMessageTranslations.deferVariants(key, value, deferredLangKeys, false);
         super.add(key, value);
     }
 
@@ -3925,6 +3928,18 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("commands.hbm_m.explosion.unsupported_key", "This explosion type does not support option: %s");
         
         // DEATH ATTACK MESSAGES
+        add("death.attack.tau.item", "%1$s was riddled with negatively charged tauons fired by %2$s using %3$s.");
+        add("death.attack.boxcar.player", "%1$s was smushed by a falling boxcar while fighting %2$s. Oh well.");
+        add("death.attack.cheater.player", "%1$s's intestines turned into oats while fighting %2$s. (???)");
+        add("death.attack.ams.player", "%1$s was bathed in deadly particles while fighting %2$s.");
+        add("death.attack.cloud.player", "%1$s melted like a popsicle in the sun while fighting %2$s.");
+        add("death.attack.flamethrower.item", "%1$s was cremated by %2$s using %3$s.");
+        add("death.attack.revolver_bullet.item", "%1$s was shot in the head by %2$s using %3$s.");
+        add("death.attack.acid_player.unowned", "%1$s was dissolved by acid.");
+        add("death.attack.boil.unowned", "%1$s was boiled alive.");
+        add("death.attack.ice.unowned", "%1$s was turned into a popsicle.");
+        add("death.attack.flamethrower.unowned", "%1$s was cremated.");
+        add("death.attack.plasma.unowned", "%1$s was immolated by plasma.");
         add("death.attack.radiation", "%s died from radiation poisoning");
         add("death.attack.black_hole", "%1$s was spaghettified.");
         add("death.attack.asbestos", "%1$s is now entitled to financial compensation.");
@@ -3949,7 +3964,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("death.attack.cheater", "%1$s's intestines turned into oats. (???)");
         add("death.attack.chopper_bullet", "%1$s was rekt by %2$s.");
         add("death.attack.cloud", "%1$s melted like a popsicle in the sun.");
-        add("death.attack.cmb", "%1$s was fizzeled by %2$s.");
+        add("death.attack.cmb", "%1$s was fizzled by %2$s.");
         add("death.attack.digamma", "%1$s stepped into the abyss.");
         add("death.attack.electricity", "%1$s was electrocuted.");
         add("death.attack.electrified", "%1$s was electrified by %2$s.");
@@ -3975,7 +3990,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("death.attack.spikes", "%1$s got impaled.");
         add("death.attack.sub_atomic", "%1$s's atoms have been destroyed by %2$s.");
         add("death.attack.suicide", "%1$s blew their head off.");
-        add("death.attack.tau", "%1$s was riddeled by %2$s using negatively charged tauons.");
+        add("death.attack.tau", "%1$s was riddled by %2$s using negatively charged tauons.");
         add("death.attack.tau_blast", "%1$s charged the XVL1456 for too long and was blown into pieces.");
         add("death.attack.teleporter", "%1$s was teleported into nothingness.");
 
@@ -5637,6 +5652,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("advancements.hbm_m.brdm_airdrop_crush.description", "Get crushed by your own BRDM-2 airdrop");
         add("deathScreen.hbm_m.brdm_airdrop.title", "Better luck next time!");
         add("death.attack.brdm_airdrop", "%1$s was flattened by an incoming BRDM-2 airdrop");
+        add("death.attack.brdm_airdrop.player", "%1$s was flattened by an incoming BRDM-2 airdrop while fighting %2$s");
 
         add(ModItems.DRAX.get(), "Terra Drill (LEGACY)");
         add(ModItems.DRAX_MK2.get(), "Hardened Terra Drill (LEGACY)");

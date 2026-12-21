@@ -15,7 +15,8 @@ import com.hbm_m.compat.sbw.SbwCompat;
 @Mixin(targets = "com.atsuishio.superbwarfare.client.overlay.VehicleHudOverlay", remap = false)
 public class MixinSbwVehicleHudOverlay {
 
-    @ModifyVariable(method = "renderPassengerInfo", at = @At("HEAD"), argsOnly = true, ordinal = 1, remap = false)
+    @ModifyVariable(require = 0, method = "renderPassengerInfo(Lnet/minecraft/client/gui/GuiGraphics;Lcom/atsuishio/superbwarfare/entity/vehicle/base/VehicleEntity;II)V",
+            at = @At("HEAD"), argsOnly = true, ordinal = 1, remap = false)
     private int hbm$liftPassengerList(int h) {
         int lift = SbwCompat.getBrdmPassengerHudLift();
         return lift > 0 ? h - lift : h;

@@ -39,6 +39,9 @@ public final class SednaDamage {
 
     /** Original {@code BulletConfig.getDamage(null, shooter, class)}: Projektil darf fehlen (Explosionen). */
     public static DamageSource create(net.minecraft.world.level.Level level, @Nullable Entity projectile, @Nullable LivingEntity shooter, DamageClass dmgClass) {
+        if (projectile == null && shooter == null) {
+            return com.hbm_m.damagesource.ModDamageSources.create(level, KEYS.get(dmgClass));
+        }
         var holder = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KEYS.get(dmgClass));
         return new DamageSource(holder, projectile != null ? projectile : shooter, shooter);
     }

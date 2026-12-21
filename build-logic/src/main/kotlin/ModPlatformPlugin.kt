@@ -101,12 +101,19 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		}
 
 		configureFletchingTable()
-		stripForeignMixinEntries()
+		normalizeMixinEntries()
 		val modern = name.startsWith("26.")
 		tasks.named<Jar>("jar") {
+			if (!modern) exclude("mixins.$modId.mc26.json")
 			// Dev runs use the classes directory. Strip test-only resources and hooks only on packaging.
 			exclude("com/hbm_m/platform/legacy/gametest/**", "com/hbm_m/mixin/GameTestServerMassSaveMixin*.class",
-				"data/sbw_trace/**", "data/mk5_profile/**", "data/tf_integration/**")
+				"data/sbw_trace/**", "data/mk5_profile/**", "data/tf_integration/**",
+				"com/hbm_m/client/dev/Mk5ClientBench*.class",
+				"com/hbm_m/client/render/debug/CraterProfiler*.class",
+				"com/hbm_m/client/render/debug/CraterSession*.class",
+				"com/hbm_m/platform/Mk5BenchWorld*.class",
+				"mk5/**",
+				"assets/$modId/compat/hbm_022_registry_dump.json")
 			for (folder in listOf("structure", "structures")) {
 				for (size in listOf("3x3x3", "5x5x5", "15x7x15")) {
 					exclude("data/$modId/$folder/empty$size.nbt")
@@ -117,12 +124,24 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 			}
 			doLast {
 				ZipFile(archiveFile.get().asFile).use { zip ->
+					val mixinTypes = mutableSetOf<String>()
+					verifyMixinConfig(zip, "mixins.$modId.json", mixinTypes)
+					verifyMixinConfig(zip, "mixins.$modId.visual.json", mixinTypes)
+					if (modern) verifyMixinConfig(zip, "mixins.$modId.mc26.json", mixinTypes)
 					val paths = hashSetOf<String>()
 					for (entry in zip.entries().asSequence()) {
 						check(!entry.name.startsWith("com/hbm_m/test/") &&
 							!entry.name.endsWith("GameTest.class") &&
 							!entry.name.contains("GameTestServerMassSaveMixin")) {
 							"GameTest in runtime jar: ${entry.name}"
+						}
+						check(!entry.name.startsWith("mk5/") &&
+							entry.name != "assets/$modId/compat/hbm_022_registry_dump.json" &&
+							!entry.name.contains("Mk5ClientBench") &&
+							!entry.name.contains("Mk5BenchWorld") &&
+							!entry.name.contains("CraterProfiler") &&
+							!entry.name.contains("CraterSession")) {
+							"Dev-only artifact in runtime jar: ${entry.name}"
 						}
 						if (!entry.isDirectory && (entry.name.startsWith("assets/") || entry.name.startsWith("data/"))) {
 							check(paths.add(entry.name)) { "Duplicate resource: " + entry.name }
@@ -166,7 +185,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 			duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 			if (isForge) {
 				manifest.attributes(
-					"MixinConfigs" to prop("mod.mixin_config")
+					"MixinConfigs" to "${prop("mod.mixin_config")},mixins.$modId.visual.json"
 				)
 			}
 		}
@@ -411,7 +430,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 	 * solche Eintraege sind also nie ladbar ("mixin ... was not found") - in jeder Version entfernen.
 	 * Auf 26.x sind die Legacy-Mixins ueber mixins.hbm_m.mc26.json (eigenes package) registriert.
 	 */
-	private fun Project.stripForeignMixinEntries() {
+	private fun Project.normalizeMixinEntries() {
 		val configName = prop("mod.mixin_config").ifEmpty { "mixins.hbm_m.json" }
 		tasks.named<ProcessResources>("processResources") {
 			doLast {
@@ -419,16 +438,38 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 				if (!cfg.exists()) return@doLast
 				@Suppress("UNCHECKED_CAST")
 				val json = groovy.json.JsonSlurper().parse(cfg) as MutableMap<String, Any?>
+				// FletchingTable also appends side-specific classes to the common list.
+				val visual = groovy.json.JsonSlurper().parse(File(destinationDir, "mixins.hbm_m.visual.json")) as Map<*, *>
+				val sided = listOf(json["client"], json["server"], visual["client"])
+					.flatMap { (it as? List<*>).orEmpty() }.toSet()
 				val removed = sortedSetOf<String>()
 				for (key in listOf("mixins", "client", "server")) {
 					val list = json[key] as? List<*> ?: continue
-					val kept = list.filterIsInstance<String>().filterNot { (it.startsWith("com.")).also { ex -> if (ex) removed += it } }
+					val kept = list.filterIsInstance<String>().filterNot { entry ->
+						val remove = entry.startsWith("com.") || (key == "mixins" && entry in sided)
+						if (remove) removed += entry
+						remove
+					}
 					json[key] = kept
 				}
 				if (removed.isNotEmpty()) {
 					cfg.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
-					logger.lifecycle("[mixins] ${removed.size} Fremd-Paket-Mixins aus $configName entfernt")
+					logger.lifecycle("[mixins] Removed ${removed.size} foreign or redundant entries from $configName")
 				}
+			}
+		}
+	}
+
+	private fun verifyMixinConfig(zip: ZipFile, name: String, seen: MutableSet<String>) {
+		val entry = checkNotNull(zip.getEntry(name)) { "Missing mixin config $name" }
+		val config = zip.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) as Map<*, *> }
+		val pkg = config["package"] as String
+		for (side in listOf("mixins", "client", "server")) {
+			for (mixin in (config[side] as? List<*>).orEmpty()) {
+				val type = "$pkg.$mixin"
+				check(seen.add(type)) { "Duplicate mixin $type in $name" }
+				check(side == "client" || !type.startsWith("$pkg.client.")) { "Client mixin $type in $side" }
+				check(zip.getEntry(type.replace('.', '/') + ".class") != null) { "Missing mixin class $type in $name" }
 			}
 		}
 	}

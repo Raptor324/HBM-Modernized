@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Window.class)
 public class WindowSwapCaptureMixin {
 
-    @Inject(method = "updateDisplay()V", at = @At("HEAD"))
+    @Inject(require = 0, method = "updateDisplay()V", at = @At("HEAD"))
     private void hbm_m$onSwapBuffersPre(CallbackInfo ci) {
         if (NucleusFrameCapture.isCapturing()) {
             NucleusFrameCapture.onSwapBuffersPre();

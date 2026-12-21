@@ -14,14 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderTarget.class)
 public class RenderTargetBlitCaptureMixin {
 
-    @Inject(method = "_blitToScreen(IIZ)V", at = @At("HEAD"))
+    @Inject(require = 0, method = "_blitToScreen(IIZ)V", at = @At("HEAD"))
     private void hbm_m$onBlitToScreenPre(int width, int height, boolean disableBlend, CallbackInfo ci) {
         if (NucleusFrameCapture.isCapturing()) {
             NucleusFrameCapture.onBlitToScreen((RenderTarget) (Object) this, width, height, disableBlend, false);
         }
     }
 
-    @Inject(method = "_blitToScreen(IIZ)V", at = @At("RETURN"))
+    @Inject(require = 0, method = "_blitToScreen(IIZ)V", at = @At("RETURN"))
     private void hbm_m$onBlitToScreenPost(int width, int height, boolean disableBlend, CallbackInfo ci) {
         if (NucleusFrameCapture.isCapturing()) {
             NucleusFrameCapture.onBlitToScreen((RenderTarget) (Object) this, width, height, disableBlend, true);

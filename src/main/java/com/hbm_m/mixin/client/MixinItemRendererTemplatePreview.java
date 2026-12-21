@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(ItemRenderer.class)
 public abstract class MixinItemRendererTemplatePreview {
 
-    @ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    @ModifyVariable(require = 0, method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private ItemStack hbm_m$swapAssemblyTemplatePreviewStack(ItemStack stack) {
         // Shift должен работать только в GUI-превьюхе: Screen.hasShiftDown() читает
         // физическую клавишу и в мире, где Shift - это присед. Без проверки screen

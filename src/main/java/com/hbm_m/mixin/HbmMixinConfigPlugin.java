@@ -166,7 +166,8 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         }
         // NeoForge-стабы ClientPayloadHandler*: на Forge (1.20.1) им нечего
         // применять - отключаем всегда.
-        if (mixinClassName.startsWith(NEOFORGE_PAYLOAD_STUBS_PREFIX)) {
+        if (mixinClassName.startsWith(NEOFORGE_PAYLOAD_STUBS_PREFIX)
+                || mixinClassName.equals("com.hbm_m.mixin.client.MixinClientPayloadHandlerMissingTile")) {
             //? if forge {
             return false;
             //?} elif neoforge {

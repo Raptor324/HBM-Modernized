@@ -5,7 +5,9 @@ package com.hbm_m.damagesource;
  * НЕ создавайте экземпляры этого класса. Используйте только статические методы.
  */
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -23,7 +25,19 @@ public final class ModDamageSources {
      * @return      Новый экземпляр DamageSource.
      */
     public static DamageSource create(Level level, ResourceKey<DamageType> key) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));
+        var holder = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key);
+        // These types also occur as attacks. Their original base text needs two names.
+        if (key == ModDamageTypes.BOIL || key == ModDamageTypes.ICE || key == ModDamageTypes.ACID_PLAYER
+                || key == ModDamageTypes.FLAMETHROWER || key == ModDamageTypes.SEDNA_PLASMA || key == ModDamageTypes.PLASMA) {
+            return new DamageSource(holder) {
+                @Override
+                public Component getLocalizedDeathMessage(LivingEntity victim) {
+                    if (victim.getKillCredit() != null) return super.getLocalizedDeathMessage(victim);
+                    return Component.translatable("death.attack." + getMsgId() + ".unowned", victim.getDisplayName());
+                }
+            };
+        }
+        return new DamageSource(holder);
     }
 
     /**

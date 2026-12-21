@@ -25,4 +25,6 @@ ${dependencies}
 # Старый синтаксис mixins=["..."] внутри [[mods]] молча игнорируется — миксины не грузятся.
 [[mixins]]
 config = "${mixin_config}"
+[[mixins]]
+config = "mixins.hbm_m.visual.json"
 

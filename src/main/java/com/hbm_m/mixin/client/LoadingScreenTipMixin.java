@@ -24,7 +24,7 @@ import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 @Mixin({LevelLoadingScreen.class, ReceivingLevelScreen.class, ConnectScreen.class})
 public class LoadingScreenTipMixin {
 
-	@Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("TAIL"))
+	@Inject(require = 0, method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("TAIL"))
 	private void hbm_m$renderTipOfTheDay(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		ClientTipsHandler.render(guiGraphics);
 	}

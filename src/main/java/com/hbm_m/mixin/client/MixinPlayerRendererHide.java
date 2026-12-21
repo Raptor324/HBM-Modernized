@@ -22,7 +22,7 @@ public abstract class MixinPlayerRendererHide {
 
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
 
-    @Inject(method = "setModelProperties", at = @At("TAIL"))
+    @Inject(require = 0, method = "setModelProperties(Lnet/minecraft/client/player/AbstractClientPlayer;)V", at = @At("TAIL"))
     private void hbm_m$hideParts(AbstractClientPlayer player, CallbackInfo ci) {
         PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) (Object) this).getModel();
         if (player.isSpectator()) return;

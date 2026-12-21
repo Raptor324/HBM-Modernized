@@ -384,9 +384,9 @@ public abstract class EntityThrowableNT extends Entity
 
     /** Original {@code getDamage(name)}: mit Werfer {@code EntityDamageSourceIndirect(name, this, thrower)}, sonst ohne Verursacher. */
     protected net.minecraft.world.damagesource.DamageSource getDamage(net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> key) {
-        var holder = this.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(key);
         LivingEntity t = this.getThrower();
-        return t != null ? new net.minecraft.world.damagesource.DamageSource(holder, this, t) : new net.minecraft.world.damagesource.DamageSource(holder);
+        return t != null ? com.hbm_m.damagesource.ModDamageSources.create(t, this, key)
+                : com.hbm_m.damagesource.ModDamageSources.create(this.level(), key);
     }
 
     /* ================================== Additional Getters =====================================*/

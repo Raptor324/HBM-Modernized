@@ -137,6 +137,7 @@ legacyForge {
 mixin {
 	add(sourceSets.main.get(), prop("mod.mixin_refmap"))
 	config(prop("mod.mixin_config"))
+	config("mixins.hbm_m.visual.json")
 }
 
 repositories {

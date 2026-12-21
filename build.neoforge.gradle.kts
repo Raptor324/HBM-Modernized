@@ -414,8 +414,9 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 			toml.appendText("\n[[mixins]]\nconfig = \"mixins.hbm_m.mc26.json\"\n")
 		}
 
-		val mixinConfig = File(destinationDir, "mixins.hbm_m.json")
-		if (mixinConfig.exists()) {
+		for (configName in listOf("mixins.hbm_m.json", "mixins.hbm_m.visual.json")) {
+			val mixinConfig = File(destinationDir, configName)
+			if (!mixinConfig.exists()) continue
 			@Suppress("UNCHECKED_CAST")
 			val json = groovy.json.JsonSlurper().parse(mixinConfig) as MutableMap<String, Any?>
 			val pkg = json["package"] as? String ?: "com.hbm_m.mixin"
@@ -436,7 +437,7 @@ if (isMc26) tasks.named<ProcessResources>("processResources") {
 			}
 			if (removed.isNotEmpty()) {
 				mixinConfig.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
-				logger.lifecycle("[mc26] ${removed.size} ausgeschlossene Mixins aus mixins.hbm_m.json entfernt: ${removed.joinToString()}")
+				logger.lifecycle("[mc26] Removed ${removed.size} excluded mixins from $configName")
 			}
 		}
 	}

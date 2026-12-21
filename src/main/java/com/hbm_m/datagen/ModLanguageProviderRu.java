@@ -37,6 +37,9 @@ public class ModLanguageProviderRu extends LanguageProvider {
         claimedLangKeys.add(key);
         deferredLangKeys.remove(key);
         if (!restportActive && RestportLang.has(key)) return;
+        // The legacy laser and Sedna share the same message ID.
+        if (key.equals("death.attack.laser.item")) value = "%1$s был превращён в пепел %2$s с помощью %3$s.";
+        DeathMessageTranslations.deferVariants(key, value, deferredLangKeys, true);
         super.add(key, value);
     }
 
@@ -4145,6 +4148,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("advancements.hbm_m.brdm_airdrop_crush.description", "Погибнуть под собственным аирдропом");
         add("deathScreen.hbm_m.brdm_airdrop.title", "Повезет в следующий раз!");
         add("death.attack.brdm_airdrop", "%1$s был раздавлен падающим БРДМ-2");
+        add("death.attack.brdm_airdrop.player", "%1$s был раздавлен падающим БРДМ-2 во время боя с %2$s");
         add("gui.hbm_m.solar_boiler.sunlight", "Солнечный свет");
         add("gui.hbm_m.solar_boiler.mirrors", "Активные зеркала: %s");
         add("container.hbm_m.solar_boiler", "Солнечный котел");
@@ -4458,6 +4462,25 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("commands.hbm_m.explosion.unsupported_key", "Этот тип взрыва не поддерживает опцию: %s");
 
         // СООБЩЕНИЯ О СМЕРТИ
+        add("death.attack.tau.item", "%1$s попал под поток отрицательно заряженных тауонов из %3$s в руках %2$s.");
+        add("death.attack.boxcar.player", "%1$s был раздавлен падающим грузовым вагоном во время боя с %2$s. Ну что ж...");
+        add("death.attack.cheater.player", "Во время боя с %2$s внутренности %1$s превратились в овёс. (???)");
+        add("death.attack.ams.player", "Во время боя с %2$s %1$s искупался в смертельных частицах, ещё неизвестных науке.");
+        add("death.attack.cloud.player", "Во время боя с %2$s %1$s растаял, как эскимо на солнце.");
+        add("death.attack.flamethrower.item", "%1$s был кремирован %2$s с помощью %3$s.");
+        add("death.attack.revolver_bullet.item", "%1$s получил пулю в голову от %2$s с помощью %3$s.");
+        add("death.attack.acid_player.unowned", "%1$s растворился в кислоте.");
+        add("death.attack.boil.unowned", "%1$s сварился заживо.");
+        add("death.attack.ice.unowned", "%1$s превратился в эскимо.");
+        add("death.attack.flamethrower.unowned", "%1$s сгорел дотла.");
+        add("death.attack.plasma.unowned", "%1$s испарился в плазме.");
+        add("death.attack.blast", "%1$s разлетелся на куски.");
+        add("death.attack.boltgun", "%1$s был пригвождён выстрелом %2$s.");
+        add("death.attack.cmb", "%1$s был продырявлен %2$s.");
+        add("death.attack.enervation", "%1$s лишился всей энергии.");
+        add("death.attack.nitan", "%1$s недооценил Нитан.");
+        add("death.attack.tau", "%1$s был изрешечён %2$s при помощи отрицательно заряженных тауонов.");
+        add("death.attack.vacuum", "%1$s задохнулся в вакууме.");
         add("death.attack.radiation", "Игрок %s умер от лучевой болезни");
         add("death.attack.asbestos", "%1$s теперь имеет право на финансовую компенсацию.");
         add("death.attack.blacklung", "%1$s умер от болезни чёрных лёгких.");
