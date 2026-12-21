@@ -35,4 +35,17 @@ public class GameRendererMixin {
             cir.setReturnValue(0.85f);
         }
     }
+
+    //? if neoforge && <26.1 {
+    /*// On 1.21.1 NeoForge, SBW's CameraMixin cancels Camera.setup after ComputeCameraAngles (resetting camera.roll to 0)
+    // and applies its piecewise-linear vehicle roll at bobHurt HEAD. Apply the exactRoll - sbwRoll correction at bobHurt TAIL.
+    @Inject(method = "bobHurt(Lcom/mojang/blaze3d/vertex/PoseStack;F)V", at = @At("TAIL"))
+    private void hbm_m$applyBrdmCameraRollCorrection(com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTicks,
+                                                     org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        float rollDelta = com.hbm_m.compat.sbw.SbwCompat.getBrdmCameraRoll(partialTicks);
+        if (Math.abs(rollDelta) > 0.001F) {
+            poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(rollDelta));
+        }
+    }
+    *///?}
 }

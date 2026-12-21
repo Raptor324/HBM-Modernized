@@ -225,16 +225,45 @@ public class Brdm2Entity extends VehicleEntity {
         super.vehicleShoot(living, weaponName, uuid, targetPos);
     }
 
+    private float lastSbwCameraYaw = Float.NaN;
+
+    @Override
+    public boolean useFixedCameraPos(net.minecraft.world.entity.Entity entity) {
+        if (!isWreck()) {
+            return true;
+        }
+        return super.useFixedCameraPos(entity);
+    }
+
+    private org.joml.Quaternionf buildFirstPersonCameraQuat(net.minecraft.world.entity.player.Player player, float partialTicks) {
+        float vehYaw = this.getViewYRot(partialTicks);
+        float hullPitch = this.getPitch(partialTicks) + getSmoothSuspPitch(partialTicks) * 0.80F;
+        float hullRoll = this.getRoll(partialTicks) + getSmoothSuspRoll(partialTicks) * 0.80F;
+        float relYaw = Mth.wrapDegrees(player.getViewYRot(partialTicks) - vehYaw);
+        float relPitch = Mth.clamp(player.getViewXRot(partialTicks), -89.0F, 89.0F);
+        return new org.joml.Quaternionf()
+                .rotateY(-vehYaw * Mth.DEG_TO_RAD)
+                .rotateX(hullPitch * Mth.DEG_TO_RAD)
+                .rotateZ(hullRoll * Mth.DEG_TO_RAD)
+                .rotateY(-relYaw * Mth.DEG_TO_RAD)
+                .rotateX(relPitch * Mth.DEG_TO_RAD);
+    }
+
     @Override
     public @Nullable net.minecraft.world.phys.Vec2 getCameraRotation(float partialTicks, net.minecraft.world.entity.player.Player player, boolean zoom, boolean isFirstPerson) {
         if (isFirstPerson && !zoom && !isWreck()) {
-            float playerYaw = player.getViewYRot(partialTicks);
-            float playerPitch = player.getViewXRot(partialTicks);
-            float hullPitch = 0.80F * (this.getPitch(partialTicks) + getSmoothSuspPitch(partialTicks));
-            float hullRoll = 0.80F * (this.getRoll(partialTicks) + getSmoothSuspRoll(partialTicks));
-            double relRad = Math.toRadians(Mth.wrapDegrees(playerYaw - this.getViewYRot(partialTicks)));
-            float camPitchAdd = (float) (hullPitch * Math.cos(relRad) + hullRoll * Math.sin(relRad));
-            return new net.minecraft.world.phys.Vec2(playerYaw, Mth.clamp(playerPitch + camPitchAdd, -89.0F, 89.0F));
+            // Capture mainCamera's yRot before CameraMixin calls setRotation: on 1.20.1 Forge,
+            // SBW GameRendererMixin ran right before Camera.setup using this exact yaw to apply roll.
+            dev.architectury.utils.EnvExecutor.runInEnv(dev.architectury.utils.Env.CLIENT,
+                    () -> () -> this.lastSbwCameraYaw = com.hbm_m.client.compat.sbw.Brdm2ClientHelper.getMainCameraYaw());
+            org.joml.Quaternionf q = buildFirstPersonCameraQuat(player, partialTicks);
+            org.joml.Vector3f fwd = q.transform(new org.joml.Vector3f(0.0F, 0.0F, 1.0F));
+            float horizSq = fwd.x * fwd.x + fwd.z * fwd.z;
+            float camYaw = horizSq > 1.0E-6F
+                    ? (float) Math.toDegrees(Math.atan2(-fwd.x, fwd.z))
+                    : player.getViewYRot(partialTicks);
+            float camPitch = Mth.clamp((float) Math.toDegrees(Math.asin(Mth.clamp(-fwd.y, -1.0F, 1.0F))), -89.5F, 89.5F);
+            return new net.minecraft.world.phys.Vec2(camYaw, camPitch);
         }
         net.minecraft.world.phys.Vec2 rot = super.getCameraRotation(partialTicks, player, zoom, isFirstPerson);
         if (rot != null && zoom && this.fireRecoil > 0.005F) {
@@ -247,13 +276,6 @@ public class Brdm2Entity extends VehicleEntity {
     @Override
     public @Nullable Vec3 getCameraPosition(float partialTicks, net.minecraft.world.entity.player.Player player, boolean zoom, boolean isFirstPerson) {
         if (isFirstPerson && !zoom && !isWreck()) {
-            Vec3 baseEye = player.getEyePosition(partialTicks);
-            float suspDip = getSmoothSuspHeave(partialTicks) * 0.95F;
-            float suspP = getSmoothSuspPitch(partialTicks) * 0.85F;
-            float suspR = getSmoothSuspRoll(partialTicks) * 0.85F;
-            if (Math.abs(suspDip) < 0.0005F && Math.abs(suspP) < 0.01F && Math.abs(suspR) < 0.01F) {
-                return baseEye;
-            }
             double vx = Mth.lerp(partialTicks, this.xo, this.getX());
             double vy = Mth.lerp(partialTicks, this.yo, this.getY());
             double vz = Mth.lerp(partialTicks, this.zo, this.getZ());
@@ -261,12 +283,28 @@ public class Brdm2Entity extends VehicleEntity {
             float pitch = this.getPitch(partialTicks);
             float roll = this.getRoll(partialTicks);
 
+            // Offset player eye height along the vehicle's tilted up axis (replaces SBW's stale
+            // GameRendererMixin poseStack eye-offset shift, disabled via useFixedCameraPos).
+            Vec3 feet = player.getPosition(partialTicks);
             org.joml.Matrix4f baseMat = new org.joml.Matrix4f()
                     .translate(0.0F, 1.2F * 1.30F, 0.0F)
                     .rotate(com.mojang.math.Axis.YP.rotationDegrees(-yaw))
                     .rotate(com.mojang.math.Axis.XP.rotationDegrees(pitch))
                     .rotate(com.mojang.math.Axis.ZP.rotationDegrees(roll))
                     .translate(0.0F, -1.2F * 1.30F, 0.0F);
+            org.joml.Vector3f upVec = baseMat.transformDirection(0.0F, 1.0F, 0.0F, new org.joml.Vector3f());
+            float eyeHeight = player.getEyeHeight();
+            double eyeX = feet.x + upVec.x * eyeHeight;
+            double eyeY = feet.y + upVec.y * eyeHeight;
+            double eyeZ = feet.z + upVec.z * eyeHeight;
+
+            float suspDip = getSmoothSuspHeave(partialTicks) * 0.95F;
+            float suspP = getSmoothSuspPitch(partialTicks) * 0.85F;
+            float suspR = getSmoothSuspRoll(partialTicks) * 0.85F;
+            if (Math.abs(suspDip) < 0.0005F && Math.abs(suspP) < 0.01F && Math.abs(suspR) < 0.01F) {
+                return new Vec3(eyeX, eyeY, eyeZ);
+            }
+
             org.joml.Vector3f pivotLocal = baseMat.transformPosition(0.0F, 0.65F * 1.30F, 0.0F, new org.joml.Vector3f());
             double pivX = vx + pivotLocal.x;
             double pivY = vy + pivotLocal.y;
@@ -280,11 +318,10 @@ public class Brdm2Entity extends VehicleEntity {
                     .rotate(com.mojang.math.Axis.XP.rotationDegrees(-pitch))
                     .rotate(com.mojang.math.Axis.YP.rotationDegrees(yaw));
             org.joml.Vector3f rel = new org.joml.Vector3f(
-                    (float) (baseEye.x - pivX),
-                    (float) (baseEye.y - pivY),
-                    (float) (baseEye.z - pivZ));
+                    (float) (eyeX - pivX),
+                    (float) (eyeY - pivY),
+                    (float) (eyeZ - pivZ));
             deltaRot.transformPosition(rel);
-            org.joml.Vector3f upVec = baseMat.transformDirection(0.0F, 1.0F, 0.0F, new org.joml.Vector3f());
             return new Vec3(
                     pivX + rel.x + upVec.x * suspDip * 1.30F,
                     pivY + rel.y + upVec.y * suspDip * 1.30F,
@@ -297,11 +334,41 @@ public class Brdm2Entity extends VehicleEntity {
         if (isWreck()) {
             return 0.0F;
         }
-        float playerYaw = player.getViewYRot(partialTicks);
-        float hullPitch = 0.80F * (this.getPitch(partialTicks) + getSmoothSuspPitch(partialTicks));
-        float hullRoll = 0.80F * (this.getRoll(partialTicks) + getSmoothSuspRoll(partialTicks));
-        double relRad = Math.toRadians(Mth.wrapDegrees(playerYaw - this.getViewYRot(partialTicks)));
-        return (float) (-hullPitch * Math.sin(relRad) + hullRoll * Math.cos(relRad));
+        org.joml.Quaternionf q = buildFirstPersonCameraQuat(player, partialTicks);
+        org.joml.Vector3f fwd = q.transform(new org.joml.Vector3f(0.0F, 0.0F, 1.0F));
+        org.joml.Vector3f up = q.transform(new org.joml.Vector3f(0.0F, 1.0F, 0.0F));
+        float horizSq = fwd.x * fwd.x + fwd.z * fwd.z;
+        float camYawRad = horizSq > 1.0E-6F
+                ? (float) Math.atan2(-fwd.x, fwd.z)
+                : player.getViewYRot(partialTicks) * Mth.DEG_TO_RAD;
+        org.joml.Vector3f right0 = new org.joml.Vector3f(-Mth.cos(camYawRad), 0.0F, -Mth.sin(camYawRad));
+        org.joml.Vector3f up0 = new org.joml.Vector3f(right0).cross(fwd);
+        float up0Len = up0.length();
+        if (up0Len > 1.0E-5F) {
+            up0.div(up0Len);
+        }
+        float exactRoll = (float) Math.toDegrees(Math.atan2(up.dot(right0), up.dot(up0)));
+
+        // Subtract the piecewise-linear roll already applied by SBW GameRendererMixin
+        // so total roll equals exactRoll (no 1.8x double-roll and no 1-frame lag).
+        float vehYaw = Mth.lerp(partialTicks, this.yRotO, this.getYRot());
+        //? if forge {
+        float sbwYaw = Float.isNaN(this.lastSbwCameraYaw) ? (float) Math.toDegrees(camYawRad) : this.lastSbwCameraYaw;
+        //?} else {
+        /*float sbwYaw = (float) Math.toDegrees(camYawRad);
+        *///?}
+        float a = Mth.wrapDegrees(sbwYaw - vehYaw);
+        float r = (Mth.abs(a) - 90.0F) / 90.0F;
+        float r2;
+        if (Mth.abs(a) <= 90.0F) {
+            r2 = a / 90.0F;
+        } else if (a < 0.0F) {
+            r2 = -(180.0F + a) / 90.0F;
+        } else {
+            r2 = (180.0F - a) / 90.0F;
+        }
+        float sbwRoll = -r * this.getRoll(partialTicks) - r2 * this.getViewXRot(partialTicks);
+        return Mth.wrapDegrees(exactRoll - sbwRoll);
     }
 
     public float getWaterAnim(float partialTicks) {

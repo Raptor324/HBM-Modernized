@@ -79,6 +79,7 @@ public final class VehicleCabinSoundEngine {
 
     private static volatile float cabinFactor = 0.0F;
     private static float prevCabinFactor = 0.0F;
+    private static volatile int soundEngineGeneration = 0;
     private static WeakReference<Entity> lastBrdmRef = new WeakReference<>(null);
 
     // Audio-thread only state
@@ -117,21 +118,22 @@ public final class VehicleCabinSoundEngine {
         if (source == SoundSource.MUSIC || source == SoundSource.MASTER) {
             return AcousticZone.INTERIOR;
         }
+        ResourceLocation loc = sound.getLocation();
+        String path = loc != null ? loc.getPath() : "";
+
+        if ((source == SoundSource.WEATHER || source == SoundSource.AMBIENT)
+                && path.equals("vehicle.brdm_roof_rain")) {
+            return AcousticZone.RAIN_ROOF;
+        }
         if (source == SoundSource.WEATHER) {
             return AcousticZone.WEATHER_EXTERIOR;
         }
-
-        ResourceLocation loc = sound.getLocation();
-        String path = loc != null ? loc.getPath() : "";
 
         double dx = sound.getX() - brdm.getX();
         double dy = sound.getY() - (brdm.getY() + 1.2);
         double dz = sound.getZ() - brdm.getZ();
         double distSq = dx * dx + dy * dy + dz * dz;
 
-        if (source == SoundSource.AMBIENT && path.equals("vehicle.brdm_roof_rain")) {
-            return AcousticZone.RAIN_ROOF;
-        }
         if (source == SoundSource.AMBIENT && distSq <= 16.0) {
             if (path.equals("vehicle.brdm_chains")) return AcousticZone.CHAINS;
             if (path.equals("vehicle.brdm_skid")) return AcousticZone.WHEELS;
@@ -269,7 +271,12 @@ public final class VehicleCabinSoundEngine {
         }
     }
 
+    public static int getSoundEngineGeneration() {
+        return soundEngineGeneration;
+    }
+
     public static void onSoundEngineDestroy() {
+        soundEngineGeneration++;
         efxInitialized = false;
         efxSupported = true;
         reverbSupported = false;

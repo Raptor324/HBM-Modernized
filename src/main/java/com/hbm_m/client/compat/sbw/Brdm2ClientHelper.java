@@ -24,6 +24,10 @@ public final class Brdm2ClientHelper {
         return ClientEventHandler.zoomVehicle || mc.options.getCameraType() != CameraType.FIRST_PERSON;
     }
 
+    public static float getMainCameraYaw() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getYRot();
+    }
+
     public static float getBrdmCameraRoll(float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.getCameraType() != CameraType.FIRST_PERSON

@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.hbm_m.client.sound.VehicleCabinSoundEngine;
 import com.hbm_m.compat.sbw.Brdm2Entity;
 import com.hbm_m.compat.sbw.Brdm2Skin;
 import com.hbm_m.compat.sbw.SbwCompat;
@@ -30,33 +32,58 @@ public final class Brdm2WaterSoundInstance {
     private static CabinRainRoofLoop activeRainLoop;
     private static final Map<Brdm2Entity, WeakReference<WheelLoop>> WHEEL_LOOPS = new WeakHashMap<>();
     private static final Map<Brdm2Entity, ChainCadence> CHAIN_SOUNDS = new WeakHashMap<>();
+    private static final Map<Brdm2Entity, Integer> ENGINE_SOUND_GEN = new WeakHashMap<>();
+    private static final Map<Brdm2Entity, Boolean> ENGINE_SOUND_MUTED = new WeakHashMap<>();
 
     private Brdm2WaterSoundInstance() { }
 
     public static void tickClientWaterSounds(Brdm2Entity brdm) {
+        tickEngineSoundRecovery(brdm);
         tickCabinRainSound(brdm);
         tickWheelSound(brdm);
         if (brdm.isRemoved() || brdm.isWreck() || brdm.isAirdropping() || !brdm.isInWater()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
+        if (mc.player == null || mc.options.getSoundSourceVolume(SoundSource.AMBIENT) <= 0F) {
             return;
         }
+        var manager = mc.getSoundManager();
         int id = brdm.getId();
         HullSwimLoop swim = SWIM_LOOPS.get(id);
-        if (swim == null || swim.isStopped()) {
+        if (swim == null || swim.isStopped() || !manager.isActive(swim)) {
             swim = new HullSwimLoop(brdm);
             SWIM_LOOPS.put(id, swim);
-            mc.getSoundManager().play(swim);
+            manager.play(swim);
         }
         if (brdm.engineRunning() && brdm.getWaterAnim(1.0F) > 0.4F) {
             WaterjetLoop jet = JET_LOOPS.get(id);
-            if (jet == null || jet.isStopped()) {
+            if (jet == null || jet.isStopped() || !manager.isActive(jet)) {
                 jet = new WaterjetLoop(brdm);
                 JET_LOOPS.put(id, jet);
-                mc.getSoundManager().play(jet);
+                manager.play(jet);
             }
+        }
+    }
+
+    /**
+     * SuperbWarfare only starts {@code VehicleSoundInstance.EngineSound} on the {@code !wasEngineRunning -> engineRunning}
+     * edge. On resource reload (F3+T) or when {@link SoundSource#AMBIENT} transitions from 0 to audible, SoundEngine drops
+     * the loop without flipping {@code engineRunning()}, so re-trigger it here.
+     */
+    private static void tickEngineSoundRecovery(Brdm2Entity brdm) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || brdm.isRemoved() || brdm.isWreck() || !brdm.engineRunning()) {
+            ENGINE_SOUND_GEN.remove(brdm);
+            ENGINE_SOUND_MUTED.remove(brdm);
+            return;
+        }
+        boolean ambientAudible = mc.options.getSoundSourceVolume(SoundSource.AMBIENT) > 0F;
+        int gen = VehicleCabinSoundEngine.getSoundEngineGeneration();
+        Integer prevGen = ENGINE_SOUND_GEN.put(brdm, gen);
+        Boolean wasMuted = ENGINE_SOUND_MUTED.put(brdm, !ambientAudible);
+        if (ambientAudible && ((prevGen != null && prevGen != gen) || Boolean.TRUE.equals(wasMuted))) {
+            VehicleEntity.playEngineSound.accept(brdm);
         }
     }
 
@@ -145,12 +172,14 @@ public final class Brdm2WaterSoundInstance {
         if (mc.player == null || mc.player.getVehicle() != brdm || !mc.options.getCameraType().isFirstPerson()) {
             return;
         }
-        if (!isRainHittingRoof(brdm)) {
+        if (mc.options.getSoundSourceVolume(SoundSource.WEATHER) <= 0F || !isRainHittingRoof(brdm)) {
             return;
         }
-        if (activeRainLoop == null || activeRainLoop.isStopped() || activeRainLoop.brdm != brdm) {
+        var manager = mc.getSoundManager();
+        if (activeRainLoop == null || activeRainLoop.isStopped()
+                || activeRainLoop.brdm != brdm || !manager.isActive(activeRainLoop)) {
             activeRainLoop = new CabinRainRoofLoop(brdm);
-            mc.getSoundManager().play(activeRainLoop);
+            manager.play(activeRainLoop);
         }
     }
 
@@ -260,7 +289,7 @@ public final class Brdm2WaterSoundInstance {
         private int fade = 0;
 
         CabinRainRoofLoop(Brdm2Entity brdm) {
-            super(ModSounds.BRDM_ROOF_RAIN.get(), SoundSource.AMBIENT, brdm.level().getRandom());
+            super(ModSounds.BRDM_ROOF_RAIN.get(), SoundSource.WEATHER, brdm.level().getRandom());
             this.brdm = brdm;
             this.looping = true;
             this.delay = 0;
