@@ -392,37 +392,10 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // ============ CP-1 PILE NEUTRON TAGS (hbm_m namespace, port of NEXT data/hbm/tags/block/pile) =====
 
         // ============ ТЕГИ СОВМЕСТИМОСТИ С ДРУГИМИ МОДАМИ ============
-        //  Storage blocks for every material with a BLOCK form. Only uranium and plutonium were
-        //  listed by hand, so recipes for the other storage_blocks/* matched an empty tag.
-                var storageBlocksTagBuilder = this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks")));
-
-        //  Iterate the registry itself instead of filtering ModMaterials by hand: INGOT_BLOCKS is
-        //  filled exactly on mat.has(BLOCK), so it cannot drift from ModItemTagProvider, which
-        //  copies the same tags.
-        for (var entry : ModBlocks.INGOT_BLOCKS.entrySet()) {
-            Block storageBlock = entry.getValue().get();
-                        this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/" + entry.getKey().getId())))
-                    .add(storageBlock);
-
-            storageBlocksTagBuilder.add(storageBlock);
-        }
-
-
-                this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")))
-                .add(ModBlocks.URANIUM_ORE.get());
-
-        // Все блоки хранения материалов → forge:storage_blocks/<имя MaterialType>
-        // (или ModMaterials.getId(), если материал не плавится). Тег потребляется
-        // mold_casting/block_*.json (выход блочной формы) — раньше был только для
-        // uranium/plutonium, из-за чего ни один модовый блок не отливался.
-        for (com.hbm_m.item.material.ModMaterials mat : com.hbm_m.item.material.ModMaterials.values()) {
-            if (!mat.has(com.hbm_m.item.material.MaterialShape.BLOCK)) continue;
-            if (!ModBlocks.hasIngotBlock(mat)) continue;
-            com.hbm_m.inventory.material.MaterialType mt = com.hbm_m.inventory.material.MaterialType.of(mat);
-            String tagName = mt != null ? mt.name : mat.getId();
-            this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/" + tagName)))
-                    .add(ModBlocks.getIngotBlock(mat).get());
-        }
+        CommonResourceTags.create().forEach((path, blocks) -> {
+            var builder = tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", path)));
+            blocks.forEach(block -> builder.add(block));
+        });
 
         // ============ CONNECTED TEXTURES (CT) ============
         // Только сталь ↔ ржавая сталь как «одна семья»; остальные деко-CT — только с тем же блоком (см. ConnectedDecoBlockBakedModel).

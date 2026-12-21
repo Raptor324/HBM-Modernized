@@ -8,17 +8,16 @@ import org.jetbrains.annotations.NotNull;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.item.PartTabMetaItems;
 import com.hbm_m.item.material.MaterialShape;
 import com.hbm_m.item.material.ModMaterialItems;
 import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.lib.RefStrings;
 
-import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
-import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -36,121 +35,70 @@ public class ModItemTagProvider extends ItemTagsProvider {
         super(packOutput, lookupProvider, blockTagsProvider, RefStrings.MODID, existingFileHelper);
     }
 
+    private void resource(String family, String material, Item item) {
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", family))).add(item);
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", family + "/" + material))).add(item);
+    }
+
+    private void materialTags() {
+        for (ModMaterials mat : ModMaterials.values()) {
+            String id = mat.getId();
+            if (mat.has(MaterialShape.INGOT)) resource("ingots", id, ModMaterialItems.item(mat, MaterialShape.INGOT));
+            if (mat.has(MaterialShape.NUGGET)) resource("nuggets", id, ModMaterialItems.item(mat, MaterialShape.NUGGET));
+            if (mat.has(MaterialShape.PLATE)) resource("plates", id, ModMaterialItems.item(mat, MaterialShape.PLATE));
+            // One fine wire is 9 material units, versus 72 for a dense wire or ingot.
+            if (mat.has(MaterialShape.WIRE)) {
+                resource("wires_fine", mat == ModMaterials.ALUMINIUM ? "aluminum" : id,
+                        ModMaterialItems.item(mat, MaterialShape.WIRE));
+            }
+            if (mat.has(MaterialShape.POWDER)) {
+                Item powder = ModMaterialItems.item(mat, MaterialShape.POWDER);
+                resource("powders", id, powder);
+                // Only interchangeable full portions. Keep nuclear materials and process intermediates local.
+                switch (mat) {
+                    case STEEL, ALUMINUM, LEAD, TITANIUM, COBALT, TUNGSTEN, BERYLLIUM, BISMUTH,
+                            NEODYMIUM, NIOBIUM, CERIUM, CADMIUM, ZIRCONIUM, BORON, SELENIUM, CALCIUM,
+                            IRON, COAL, GOLD, COPPER, DIAMOND, EMERALD, LAPIS, QUARTZ, LITHIUM,
+                            LIMESTONE, ASBESTOS, AUSTRALIUM -> resource("dusts", id, powder);
+                    default -> { }
+                }
+            }
+            if (mat.has(MaterialShape.POWDER_TINY)) {
+                tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + id + "/tiny")))
+                        .add(ModMaterialItems.item(mat, MaterialShape.POWDER_TINY));
+            }
+        }
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders")))
+                .add(ModItems.DUST.get(), ModItems.DUST_TINY.get());
+        resource("dusts", "sulfur", ModItems.SULFUR.get());
+        resource("dusts", "fluorite", ModItems.FLUORITE.get());
+        resource("dusts", "potassium_nitrate", ModItems.NITER.get());
+        resource("dusts", "lignite", ModItems.LIGNITE_POWDER.get());
+        resource("dusts", "coltan", ModItems.POWDER_COLTAN.get());
+        resource("gems", "lignite", ModItems.LIGNITE.get());
+        resource("gems", "volcanic", ModItems.GEM_VOLCANIC.get());
+        resource("gems", "coal_coke", ModItems.COAL_COKE.get());
+        resource("raw_materials", "aluminum", ModItems.ALUMINUM_RAW.get());
+        resource("raw_materials", "beryllium", ModItems.BERYLLIUM_RAW.get());
+        resource("raw_materials", "cobalt", ModItems.COBALT_RAW.get());
+        resource("raw_materials", "lead", ModItems.LEAD_RAW.get());
+        resource("raw_materials", "titanium", ModItems.TITANIUM_RAW.get());
+        resource("raw_materials", "tungsten", ModItems.TUNGSTEN_RAW.get());
+
+        // Enriched bedrock products are not mined blocks and must not be unified with them.
+        var enriched = tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "enriched_ores")));
+        for (var entry : PartTabMetaItems.entries()) {
+            if (entry.id.startsWith("ore_enriched_")) enriched.add(PartTabMetaItems.get(entry.id).get());
+        }
+    }
+
     @Override
     protected void addTags(@NotNull HolderLookup.Provider provider) {
-
-        //  АВТОМАТИЧЕСКАЯ ГЕНЕРАЦИЯ ТЕГОВ ДЛЯ СЛИТКОВ
-                TagsProvider.TagAppender<Item> ingotsTagBuilder = this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ingots")));
-
-
-        for (ModMaterials mat : ModMaterials.values()) {
-            if (!mat.has(MaterialShape.INGOT)) continue;
-            RegistrySupplier<Item> ingotObject = ModMaterialItems.get(mat, MaterialShape.INGOT);
-            //  ПРОВЕРКА НА NULL И НА РЕГИСТРАЦИЮ
-            if (ingotObject != null && ingotObject.isPresent()) {
-                String ingotName = mat.getId();
-                this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ingots/" + ingotName)))
-                        .add(ingotObject.get());
-
-                ingotsTagBuilder.add(ingotObject.getKey());
-            }
+        materialTags();
+        for (String path : CommonResourceTags.create().keySet()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("forge", path);
+            copy(BlockTags.create(id), ItemTags.create(id));
         }
-
-        //  Nugget tags. Without them recipes referencing forge:nuggets/<material> match an empty tag.
-                TagsProvider.TagAppender<Item> nuggetsTagBuilder = this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "nuggets")));
-
-        for (ModMaterials mat : ModMaterials.values()) {
-            if (!mat.has(MaterialShape.NUGGET)) continue;
-            RegistrySupplier<Item> nuggetObject = ModMaterialItems.get(mat, MaterialShape.NUGGET);
-            if (nuggetObject != null && nuggetObject.isPresent()) {
-                String nuggetName = mat.getId();
-                                this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "nuggets/" + nuggetName)))
-                        .add(nuggetObject.get());
-
-                nuggetsTagBuilder.add(nuggetObject.getKey());
-            }
-        }
-
-        //  АВТОМАТИЧЕСКАЯ ГЕНЕРАЦИЯ ТЕГОВ ДЛЯ ПОРОШКОВ
-                TagsProvider.TagAppender<Item> powdersTagBuilder = this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders")));
-
-
-        //  ПОРОШКИ (базовые и из слитков — единый реестр материалов)
-        for (ModMaterials mat : ModMaterials.values()) {
-            if (mat.has(MaterialShape.POWDER)) {
-                RegistrySupplier<Item> powderObject = ModMaterialItems.get(mat, MaterialShape.POWDER);
-                //  ПОЛНАЯ ПРОВЕРКА - ИСПРАВЛЕНА ОСНОВНАЯ ОШИБКА!
-                if (powderObject != null && powderObject.isPresent()) {
-                    String powderName = mat.getId();
-                                    this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + powderName)))
-                            .add(powderObject.get());
-
-                    powdersTagBuilder.add(powderObject.getKey());
-                }
-            }
-
-            //  МАЛЕНЬКИЕ ПОРОШКИ С ПРОВЕРКОЙ
-            if (mat.has(MaterialShape.POWDER_TINY)) {
-                RegistrySupplier<Item> tinyObject = ModMaterialItems.get(mat, MaterialShape.POWDER_TINY);
-                if (tinyObject != null && tinyObject.isPresent()) {
-                                        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + mat.getId() + "/tiny")))
-                            .add(tinyObject.get());
-                }
-            }
-        }
-
-        // OreDictManager: "ore" + EnumBedrockOre.oreName -> ore_enriched (Thorium232 = forge:ores/thorium)
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/iron"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_iron").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/copper")))
-                .add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_copper").get())
-                .add(ModBlocks.ORE_COPPER.get().asItem())
-                .add(ModBlocks.GNEISS_COPPER_ORE.get().asItem());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/borax"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_borax").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/asbestos"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_asbestos").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/niobium"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_niobium").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/titanium"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_titanium").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/tungsten"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_tungsten").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/gold"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_gold").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_uranium").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/thorium"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_thorium").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/chlorocalcite"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_chlorocalcite").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/fluorite"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_fluorite").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/hematite"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_hematite").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/malachite"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_malachite").get());
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/neodymium"))).add(com.hbm_m.item.PartTabMetaItems.get("ore_enriched_neodymium").get());
-
-        //  БАЗОВЫЕ ПОРОШКИ (всегда существуют)
-        powdersTagBuilder.add(ModItems.DUST.getKey());
-        powdersTagBuilder.add(ModItems.DUST_TINY.getKey());
-
-
-        // АВТОМАТИЧЕСКОЕ КОПИРОВАНИЕ ТЕГОВ ИЗ БЛОКОВ
-        //  Все storage_blocks/* сразу — block-теги для них генерирует ModBlockTagProvider.
-                this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks")));
-
-        for (ModMaterials mat : ModMaterials.values()) {
-            if (!mat.has(MaterialShape.BLOCK)) continue;
-            String storageName = "storage_blocks/" + mat.getId();
-                        this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", storageName)),
-                    ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", storageName)));
-        }
-
-                this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")));
-
-        // Зеркало цикла ModBlockTagProvider: предметные forge:storage_blocks/<имя>
-        // для всех блоков хранения материалов (выход mold_casting блочной формы).
-        for (ModMaterials mat : ModMaterials.values()) {
-            if (!mat.has(MaterialShape.BLOCK)) continue;
-            if (!com.hbm_m.block.ModBlocks.hasIngotBlock(mat)) continue;
-            com.hbm_m.inventory.material.MaterialType mt = com.hbm_m.inventory.material.MaterialType.of(mat);
-            String tagName = mt != null ? mt.name : mat.getId();
-            this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/" + tagName)),
-                    ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/" + tagName)));
-        }
-
-
 
         this.tag(ModTags.Items.SLABS_HARD)
                 .add(Items.STONE_SLAB)
@@ -420,9 +368,6 @@ public class ModItemTagProvider extends ItemTagsProvider {
         this.tag(Tags.Items.DYES_RED).add(Items.RED_DYE);
         this.tag(Tags.Items.DYES_BLACK).add(Items.BLACK_DYE);
         this.tag(Tags.Items.DYES_WHITE).add(Items.WHITE_DYE);
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "wires_fine/lead")))
-                .add(ModMaterialItems.item(ModMaterials.CARBON, MaterialShape.WIRE));
-
         // Химические красители и мелки: ванильные теги minecraft:<color>_dyes, чтобы их
         // принимали ванильные/модовые рецепты красителей (16 цветов EnumChemDye оригинала).
         String[][] dyeColors = {

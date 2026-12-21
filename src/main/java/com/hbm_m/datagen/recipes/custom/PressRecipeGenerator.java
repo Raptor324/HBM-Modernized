@@ -101,7 +101,7 @@ public final class PressRecipeGenerator {
     private static void generatePlates(Consumer<FinishedRecipe> writer) {
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.IRON, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(Items.IRON_INGOT)
+                .material(OreDictIngredients.oreTag("oredict/ingot/iron"))
                 .save(writer, "plate_iron");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.COPPER, MaterialShape.PLATE, 1))
@@ -111,17 +111,17 @@ public final class PressRecipeGenerator {
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.GOLD, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(Items.GOLD_INGOT)
+                .material(OreDictIngredients.oreTag("oredict/ingot/gold"))
                 .save(writer, "plate_gold");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.STEEL, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/steel"))
                 .save(writer, "plate_steel");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.LEAD, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(ModMaterialItems.item(ModMaterials.LEAD, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/lead"))
                 .save(writer, "plate_lead");
 
         // ADVANCED_ALLOY bewusst NICHT pressbar: Original PressRecipes hat keinen PLATE-Eintrag
@@ -139,12 +139,12 @@ public final class PressRecipeGenerator {
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.TITANIUM, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/titanium"))
                 .save(writer, "plate_titanium");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.ALUMINUM, MaterialShape.PLATE, 1))
                 .stamp(ModTags.Items.STAMPS_PLATE)
-                .material(ModMaterialItems.item(ModMaterials.ALUMINUM, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/aluminum"))
                 .save(writer, "plate_aluminium");
 
         // GUNSTEEL bewusst NICHT pressbar: ein GUNSTEEL-Material existiert im 1.7.10-Original
@@ -174,12 +174,12 @@ public final class PressRecipeGenerator {
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.GOLD, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(Items.GOLD_INGOT)
+                .material(OreDictIngredients.oreTag("oredict/ingot/gold"))
                 .save(writer, "wire_gold");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.ALUMINIUM, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModMaterialItems.item(ModMaterials.ALUMINUM, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/aluminum"))
                 .save(writer, "wire_aluminium");
 
         // ADVANCED_ALLOY bewusst NICHT zu WIRE verpresst: MAT_ALLOY im Original auskommentiert
@@ -189,13 +189,13 @@ public final class PressRecipeGenerator {
         // (OreDictManager:404) — Eingabe ist der Graphitbarren, nicht Blei.
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.CARBON, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModMaterialItems.item(ModMaterials.GRAPHITE, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/graphite"))
                 .save(writer, "wire_carbon");
 
         // Original PressRecipes Drahtschleife: Pb hat WIRE-Autogen + Barren
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.LEAD, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModMaterialItems.item(ModMaterials.LEAD, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/lead"))
                 .save(writer, "wire_lead");
 
         // Eisen -> WIRE bewusst NICHT portiert: die WIRE-Autogen-Materialien der Original-
@@ -219,17 +219,17 @@ public final class PressRecipeGenerator {
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.TUNGSTEN, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModMaterialItems.item(ModMaterials.TUNGSTEN, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/tungsten"))
                 .save(writer, "wire_tungsten");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.STEEL, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/steel"))
                 .save(writer, "wire_steel");
 
         PressRecipeBuilder.pressRecipe(ModMaterialItems.stack(ModMaterials.ZIRCONIUM, MaterialShape.WIRE, 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModMaterialItems.item(ModMaterials.ZIRCONIUM, MaterialShape.INGOT))
+                .material(OreDictIngredients.oreTag("oredict/ingot/zirconium"))
                 .save(writer, "wire_zirconium");
 
         PressRecipeBuilder.pressRecipe(new ItemStack(ModItems.SILICON_CIRCUIT.get()))

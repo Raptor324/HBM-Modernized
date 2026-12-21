@@ -181,7 +181,7 @@ public final class PlasmaForgeRecipeGenerator {
 
         ex(writer, "steel_plating", 40, 100_000L, 1_000_000L, null, 0)
                 .addIngredient(mi(ModMaterials.STEEL, MaterialShape.PLATE_CAST), 4)
-                .addIngredient(mi(ModMaterials.TITANIUM, MaterialShape.PLATE), 4)
+                .addIngredient(OreDictIngredients.ore("oredict/plate/titanium"), 4)
                 .addIngredient(OreDictIngredients.ore("oredict/bolt/steel"), 16)
                 .save(writer, "plasma_forge/exsteelplating");
         ex(writer, "heavy_frame", 120, 100_000L, 1_000_000L, null, 0)

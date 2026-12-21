@@ -59,7 +59,7 @@ public final class CrystallizerRecipeGenerator {
         ore(writer, "redstone",    "forge:ores/redstone",   ModMaterialItems.item(ModMaterials.REDSTONE, MaterialShape.CRYSTAL));
         ore(writer, "lapis",       "forge:ores/lapis",      ModMaterialItems.item(ModMaterials.LAPIS, MaterialShape.CRYSTAL));
         ore(writer, "diamond",     "forge:ores/diamond",    ModMaterialItems.item(ModMaterials.DIAMOND, MaterialShape.CRYSTAL));
-        ore(writer, "copper",      "forge:ores/copper",     ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.CRYSTAL));
+        ore(writer, "copper",      "hbm_m:oredict/ore/copper",     ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.CRYSTAL));
         ore(writer, "sulfur",      "forge:ores/sulfur",     ModMaterialItems.item(ModMaterials.SULFUR, MaterialShape.CRYSTAL));
         // Оригинал: OreDictStack(KNO.ore()) -> crystal_niter (CrystallizerRecipes:72). Порт-ключ оригинала —
         // hbm_m:oredict/ore/saltpeter (содержит hbm_m:niter_ore); forge:ores/niter не существует.

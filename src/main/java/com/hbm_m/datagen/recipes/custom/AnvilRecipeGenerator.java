@@ -240,7 +240,7 @@ public final class AnvilRecipeGenerator {
                 ItemStack material = (ItemStack) upgrade[2];
                 AnvilRecipeBuilder.anvilRecipe(
                                 ing(stack(base)),
-                                ingCount(material, 10),
+                                name.equals("steel") ? oreInput("ingot/steel", 10) : ingCount(material, 10),
                                 output,
                                 AnvilTier.IRON)
                         .withOrder(nextSmithingOrder())
@@ -282,7 +282,7 @@ public final class AnvilRecipeGenerator {
         // id 2:  ingot        <- IRON.ingot() (любой железный слиток; в порту только ваниль)
         mold(writer, "ingot", ing(new ItemStack(Items.IRON_INGOT)), ModItems.MOLD_INGOT);               // original: AnvilRecipes.java#100
         // id 3:  plate        <- IRON.plate()
-        mold(writer, "plate", ing(matStack(ModMaterials.IRON, MaterialShape.PLATE, 1)), ModItems.MOLD_PLATE); // original: AnvilRecipes.java#101
+        mold(writer, "plate", oreInput("plate/iron", 1), ModItems.MOLD_PLATE); // original: AnvilRecipes.java#101
         // id 19: plateTriple  <- IRON.plateCast()
         mold(writer, "plate_cast", ing(matStack(ModMaterials.IRON, MaterialShape.PLATE_CAST, 1)), ModItems.MOLD_PLATE_CAST); // original: AnvilRecipes.java#102
         // id 13: plateTriple  x3
@@ -307,7 +307,7 @@ public final class AnvilRecipeGenerator {
         // id 10: ingot        x9
         mold(writer, "ingots", ingCount(new ItemStack(Items.IRON_INGOT), 9), ModItems.MOLD_INGOTS);      // original: AnvilRecipes.java#122
         // id 11: plate        x9
-        mold(writer, "plates", ingCount(matStack(ModMaterials.IRON, MaterialShape.PLATE, 1), 9), ModItems.MOLD_PLATES); // original: AnvilRecipes.java#123
+        mold(writer, "plates", oreInput("plate/iron", 9), ModItems.MOLD_PLATES); // original: AnvilRecipes.java#123
         // id 12: block        <- IRON.block()
         mold(writer, "block", ing(new ItemStack(Items.IRON_BLOCK)), ModItems.MOLD_BLOCK);               // original: AnvilRecipes.java#124
         // id 20: wireDense    x1 <- MINGRADE.wireDense()
@@ -1348,14 +1348,12 @@ public final class AnvilRecipeGenerator {
         return new AStack(Ingredient.of(list.toArray(new ItemStack[0])), Math.max(1, count), false);
     }
 
-    /** Алюминиевый слиток: исторический ingot_aluminium + автоген aluminum_ingot. */
+    private static AStack oreInput(String path, int count) {
+        return new AStack(OreDictIngredients.ore("oredict/" + path), count, false);
+    }
+
     private static AStack aluminiumIngot() {
-        ItemStack legacy = stack(ModItems.INGOT_ALUMINIUM);
-        ItemStack autogen = matStackOrNull(ModMaterials.ALUMINUM, MaterialShape.INGOT, 1);
-        if (autogen != null) {
-            return new AStack(Ingredient.of(legacy, autogen), 1, false);
-        }
-        return ing(legacy);
+        return oreInput("ingot/aluminum", 1);
     }
 
     /** Лом (ориг. ModItems.scrap) из таблицы материалов. */

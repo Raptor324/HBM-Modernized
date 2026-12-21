@@ -39,7 +39,7 @@ public final class CentrifugeRecipeGenerator {
         tagRecipeLbsm(writer, "gold_ore", "forge:ores/gold",
                 new ItemStack[] { modPowder(ModMaterials.GOLD), modPowder(ModMaterials.GOLD), modPowder(ModMaterials.GOLD), gravel() },
                 new ItemStack[] { modPowderCount(ModMaterials.GOLD, 2), modPowder(ModMaterials.GOLD), lbsmStack("hbm_m:nugget_bismuth", 1), gravel() });
-        tagRecipeLbsm(writer, "copper_ore", "forge:ores/copper",
+        tagRecipeLbsm(writer, "copper_ore", "hbm_m:oredict/ore/copper",
                 new ItemStack[] { modPowder(ModMaterials.COPPER), modPowder(ModMaterials.COPPER), modPowder(ModMaterials.GOLD), gravel() },
                 new ItemStack[] { modPowderCount(ModMaterials.COPPER, 2), modPowder(ModMaterials.COPPER), modPowder(ModMaterials.GOLD), gravel() });
         tagRecipe(writer, "diamond_ore", "forge:ores/diamond",

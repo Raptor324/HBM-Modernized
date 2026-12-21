@@ -1,4 +1,6 @@
 package com.hbm_m.datagen.recipes.custom;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.inventory.material.MaterialShapes;
 import com.hbm_m.inventory.material.MaterialStack;
 import com.hbm_m.inventory.material.MaterialType;
@@ -85,7 +87,7 @@ public final class CrucibleSmeltingRecipeGenerator {
         oreTagMulti(writer, "byproduct_vanilla_ore_gold",     "forge:ores/gold",      new MaterialStack(MaterialType.GOLD,      MaterialShapes.INGOT.q(2)),
                                                               new MaterialStack(MaterialType.LEAD,      MaterialShapes.NUGGET.q(3)),
                                                               new MaterialStack(MaterialType.STONE,     MaterialShapes.QUART.q(1)));
-        oreTagMulti(writer, "byproduct_vanilla_ore_copper",   "forge:ores/copper",    new MaterialStack(MaterialType.COPPER,    MaterialShapes.INGOT.q(2)),
+        oreTagMulti(writer, "byproduct_vanilla_ore_copper",   "hbm_m:oredict/ore/copper",    new MaterialStack(MaterialType.COPPER,    MaterialShapes.INGOT.q(2)),
                                                               new MaterialStack(MaterialType.STONE,     MaterialShapes.QUART.q(1)));
         oreTagMulti(writer, "byproduct_vanilla_ore_titanium", "forge:ores/titanium",  new MaterialStack(MaterialType.TITANIUM,  MaterialShapes.INGOT.q(2)),
                                                               new MaterialStack(MaterialType.IRON,      MaterialShapes.NUGGET.q(3)),
@@ -324,14 +326,21 @@ public final class CrucibleSmeltingRecipeGenerator {
 
     /** Порт авто-генерации: материал × форма (все объявленные формы предмета). */
     private static void shapeAutogen(Consumer<FinishedRecipe> writer) {
-        for (com.hbm_m.item.material.ModMaterials mat : com.hbm_m.item.material.ModMaterials.values()) {
+        for (ModMaterials mat : ModMaterials.values()) {
             // Общий маппер несоответствий имён (ferrouranium→FERRO, combine_steel→CMB и т.д.)
             MaterialType mt = MaterialType.of(mat);
             if (mt == null || mt.smeltable != MaterialType.SmeltingBehavior.SMELTABLE) continue;
 
-            for (com.hbm_m.item.material.MaterialShape shape : mat.getShapes()) {
+            for (MaterialShape shape : mat.getShapes()) {
                 int quanta = shapeQuanta(shape);
                 if (quanta <= 0) continue;
+                String id = "shape_" + mt.name + "_" + shape.name().toLowerCase(java.util.Locale.ROOT);
+                String family = commonShapeFamily(mat, shape);
+                if (family != null) {
+                    CrucibleSmeltingRecipeBuilder.crucibleSmelting("forge:" + family + "/" + mat.getId(), mt, quanta)
+                            .save(writer, "crucible_smelting/" + id);
+                    continue;
+                }
                 // Блоки хранения не имеют Item-регистрации в ModMaterialItems (их
                 // регистрирует ModBlocks как BlockHazard) — ищем block_<id> в реестре.
                 Item item;
@@ -343,9 +352,24 @@ public final class CrucibleSmeltingRecipeGenerator {
                     item = com.hbm_m.item.material.ModMaterialItems.item(mat, shape);
                     if (item == null) continue;
                 }
-                nuggetItem(writer, "shape_" + mt.name + "_" + shape.name().toLowerCase(java.util.Locale.ROOT), item, mt, quanta);
+                nuggetItem(writer, id, item, mt, quanta);
             }
         }
+    }
+
+    // Only forms with the same material value. Keep isotope and fuel recipes item-specific.
+    @Nullable
+    private static String commonShapeFamily(ModMaterials mat, MaterialShape shape) {
+        return switch (mat) {
+            case STEEL, LEAD, ALUMINUM, TITANIUM, TUNGSTEN, ZIRCONIUM, COBALT, BERYLLIUM, BISMUTH, BORON -> switch (shape) {
+                case BLOCK -> "storage_blocks";
+                case PLATE -> "plates";
+                case POWDER -> "dusts";
+                case WIRE -> "wires_fine";
+                default -> null;
+            };
+            default -> null;
+        };
     }
 
     /** Руда с побочными продуктами (порт MatDistribution.registerOre). */

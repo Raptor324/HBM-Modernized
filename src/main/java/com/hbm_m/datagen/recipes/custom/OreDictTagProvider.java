@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
 
+import com.hbm_m.item.PartTabMetaItems;
 import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.core.HolderLookup;
@@ -52,7 +53,25 @@ public class OreDictTagProvider extends ItemTagsProvider {
                 }
             }
         }
+        // Match equivalent full dusts wherever HBM already uses that material as a pigment.
+        pigment("black", "coal");
+        pigment("brown", "lignite");
+        pigment("blue", "lapis");
+        pigment("light_gray", "titanium");
+        pigment("white", "fluorite");
+        pigment("yellow", "sulfur");
+        pigment("orange", "cadmium");
+
+        // Keep enriched copper usable in the four HBM ore-processing recipes without
+        // exposing this bedrock product to unification with mined copper blocks.
+        tag(OreDictIngredients.oreTag("oredict/ore/copper")).add(PartTabMetaItems.get("ore_enriched_copper").get());
         if (!missing.isEmpty()) throw new IllegalStateException("OreDict-Tags: unbekannte Gegenstaende " + missing);
+    }
+
+    private void pigment(String color, String material) {
+        ResourceLocation dust = ResourceLocation.fromNamespaceAndPath("forge", "dusts/" + material);
+        tag(OreDictIngredients.oreTag("oredict/dye")).addOptionalTag(dust);
+        tag(OreDictIngredients.oreTag("oredict/dye_" + color)).addOptionalTag(dust);
     }
 
     @Override
