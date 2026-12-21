@@ -433,11 +433,14 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		}
 	}
 
+	private fun ModPlatformExtension.releaseJarTaskName(): String =
+		if (loader.get() == "forge") "reobfJar" else jarTask.get()
+
 	private fun Project.registerBuildAndCollectTask(extension: ModPlatformExtension, modVersion: String) {
 		tasks.register<Copy>("buildAndCollect") {
 			group = "build"
 			from(
-				tasks.named(extension.jarTask.get()),
+				tasks.named(extension.releaseJarTaskName()),
 				tasks.named(extension.sourcesJarTask.get()),
 				tasks.named("javadocJar").get()
 			)
@@ -469,14 +472,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 				dryRun = true
 			}
 
-			val isForge = loader == "forge"
-			val targetName = if(isForge) {
-				"reobfJar"
-			} else {
-				ext.jarTask.get()
-			}
-
-			val jarTask = tasks.named(targetName).map { it as Jar }
+			val jarTask = tasks.named(ext.releaseJarTaskName()).map { it as Jar }
 			val srcJarTask = tasks.named(ext.sourcesJarTask.get()).map { it as Jar }
 			// mpp НЕ вайрит зависимости входных файлов сам (PublishModTask просто бросает
 			// FileNotFoundException, если таски не собраны; раньше sourcesJar спасал его
