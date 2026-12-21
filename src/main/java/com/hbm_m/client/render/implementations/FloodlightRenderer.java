@@ -16,8 +16,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderFloodlight}: Sockel nach Befestigungsseite gedreht, Leuchtenkopf um die Neigung, Lampen im Betrieb
- * voll hell, aus mit 25 % Farbe.
+ * 1:1 port of {@code RenderFloodlight}: base rotated to attachment side, lamp head pitched by rotation,
+ * lamps fullbright when powered or tinted to 25% when off.
  */
 public class FloodlightRenderer implements com.hbm_m.client.render.HbmBerBounds<FloodlightBlockEntity> {
 

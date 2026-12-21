@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderRadGen}: Gehaeuse, bei Betrieb drehender Rotor, vollhelle gruene Betriebslampe (gedimmt im
- * Stillstand) und das blaeulich getoente Sichtglas.
+ * 1:1 port of {@code RenderRadGen}: housing, spinning rotor when active, fullbright green status
+ * lamp (dimmed when idle), and blue-tinted sight glass.
  */
 public class RadGenRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineRadGenBlockEntity> {
 
@@ -29,7 +29,7 @@ public class RadGenRenderer implements com.hbm_m.client.render.HbmBerBounds<Mach
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original: Metadaten 2/4/3/5 -> 90/180/270/0 Grad
+        // Legacy metadata 2/4/3/5 -> 90/180/270/0 deg
         switch (radgen.getBlockState().getValue(DummyableMachineBlock.FACING)) {
             case NORTH -> ps.mulPose(Axis.YP.rotationDegrees(90));
             case WEST -> ps.mulPose(Axis.YP.rotationDegrees(180));

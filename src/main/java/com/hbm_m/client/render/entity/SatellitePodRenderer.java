@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderDropship}: Kapsel plus vier Landebeine, die beim Ausfahren um 150 Grad herunterklappen. */
+/** 1:1 port of {@code RenderDropship}: pod hull plus four landing legs folding down 150 degrees on deployment. */
 public class SatellitePodRenderer extends EntityRenderer<SatellitePodEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/dropship.obj"));

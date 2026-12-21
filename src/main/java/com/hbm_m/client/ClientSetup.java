@@ -289,6 +289,8 @@ public class ClientSetup {
         initialized = true;
 
         ModPacketHandler.registerClientReceivers();
+        // com.hbm_m.client.render.debug.CraterProfiler.install();
+        // if (com.hbm_m.client.dev.Mk5ClientBench.ENABLED) com.hbm_m.client.dev.Mk5ClientBench.install();
 
         // Key mappings регистрируются в ModConfigKeybindHandler.init() через Architectury/обвязку.
         ModConfigKeybindHandler.init();
@@ -1900,6 +1902,7 @@ public class ClientSetup {
             /*net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event
             *///?}
     ) {
+        // com.hbm_m.client.render.debug.CraterProfiler.disconnect();
         clearClientCachesDeferred();
     }
 
@@ -1914,6 +1917,8 @@ public class ClientSetup {
         event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_bar", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
         event.registerAboveAll("info_toast", OverlayInfoToast.OVERLAY);
+        // event.registerAboveAll("crater_profiler", (gui, gfx, partialTick, width, height) ->
+        //         com.hbm_m.client.render.debug.CraterProfiler.draw(gfx));
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id(), "tool_ability_indicator", ToolAbilityClient.OVERLAY);
         event.registerAboveAll("nucleus_debug_cull", (gui, gfx, partialTick, width, height) ->
                 com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(gfx, width, height));
@@ -1991,6 +1996,7 @@ public class ClientSetup {
         });
 
         event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "nucleus_debug_cull"), (guiGraphics, deltaTracker) -> {
+            // com.hbm_m.client.render.debug.CraterProfiler.draw(guiGraphics);
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
                 com.hbm_m.client.render.debug.NucleusDebugCullOverlay.renderHud(

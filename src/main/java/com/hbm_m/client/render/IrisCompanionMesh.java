@@ -141,9 +141,10 @@ public final class IrisCompanionMesh {
      * GL buffer holding per-instance per-vertex UV2 values. Laid out as
      * {@code instanceSlots[maxInstanceSlots] × vertexCount × 2 × sizeof(USHORT)}
      * = {@code 4 bytes} per vertex per instance. On the persistent coherent
-     * path (GL 4.4+) the store is ring-sized — {@code LIGHTMAP_RING_DEPTH}
-     * generations × that layout — so each write pass lands in its own region
-     * (audit G1); the non-persistent fallback keeps a single generation.
+     * path (GL 4.4+) the store uses a {@code LIGHTMAP_RING_DEPTH}-generation ring
+     * so each write pass targets its own region without racing in-flight vertex
+     * fetches; the non-persistent fallback keeps a single generation.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      * <p>
      * Bound to {@link #uv2Location} in the VAO after the first
      * {@link #activatePerVertexLightmap()} call. Per-draw the caller rebinds
@@ -170,10 +171,8 @@ public final class IrisCompanionMesh {
     /** True when {@link #lightmapMapped} is active and coherent. */
     private boolean lightmapPersistentMapped = false;
     /**
-     * True when we wrote into the persistent mapped buffer this frame. Kept as
-     * write-tracking state only (audit G2): a coherent persistent mapping needs
-     * no barrier for the GPU to see client writes, so the flag has no consumer
-     * on the persistent path anymore.
+     * Write-tracking state only: coherent persistent mappings need no client
+     * barrier for GPU vertex fetches (shader-write barriers go the other way).
      */
     private boolean lightmapPersistentDirty = false;
     /**
@@ -196,26 +195,15 @@ public final class IrisCompanionMesh {
     private boolean lightmapStagingAvailable = false;
 
     // ------------------------------------------------------------------------
-    // Ring generations for the persistent coherent lightmap store (audit G1).
+    // Ring generations for the persistent coherent lightmap store.
+    // See docs/postmortems/oculus-compat-and-shader-compile.md.
     // ------------------------------------------------------------------------
     //
-    // A persistent COHERENT mapping makes client writes visible to vertex
-    // fetch immediately, so overwriting a slot while an in-flight draw still
-    // vertex-fetches those bytes tears the draw's lighting. A single store has
-    // that window on every rewrite: an LRU-evicted slot can be a frame or two
-    // old — inside typical driver queue latency (capacities run as low as
-    // 1–32 slots). The ring gives each write pass its own generation region:
-    // slot data for generation g lives at (g * capacity + slot) * 4 bytes per
-    // vertex, and per-generation fences gate the reuse of the oldest region.
-    //
-    // Depth 4 in WRITE-PASS units covers 2 frames when a mesh is written in
-    // both the shadow and the main pass, and up to 4 when only the main pass
-    // writes. Correctness does not depend on the depth — before overwriting
-    // any generation the fence poll below skips the write until the GPU has
-    // drained it (never stalling the render thread: zero-timeout poll only).
-    // Only the persistent path (GL 4.4+) uses the ring; the non-persistent
-    // fallback (CPU scratch / staging + its own fence) keeps single-store
-    // layout and behavior unchanged.
+    // A persistent coherent mapping makes client writes immediately visible to
+    // vertex fetch, so overwriting an LRU-evicted slot in a single store races
+    // in-flight draws. Each write pass targets its own ring generation at
+    // (g * capacity + slot) * 4 bytes/vertex, gated by zero-timeout per-generation
+    // fences so unsignaled regions skip writes without stalling the render thread.
     private static final int LIGHTMAP_RING_DEPTH = 4; // power of two
     private static final int LIGHTMAP_RING_MASK = LIGHTMAP_RING_DEPTH - 1;
     /** Generation (0..DEPTH-1) the current write phase targets. */
@@ -324,23 +312,13 @@ public final class IrisCompanionMesh {
 
     /**
      * Small ring buffer of recently-bound shader program IDs. {@link #prepareForShader(int)}
-     * skips its (relatively expensive) work whenever the requested program is
-     * present in this set - the VAO retains the attribute pointers we set the
-     * first time around.
+     * skips attribute resolution when the requested program is already cached, since
+     * the VAO retains its attribute pointers.
      * <p>
-     * <b>Why a ring buffer instead of a single int.</b> When Iris is enabled with
-     * shadow casting, every render frame walks our companion mesh through TWO
-     * different programs: the {@code SHADOW_*} variant during the shadow pass and
-     * the {@code BLOCK_ENTITY} variant during the main pass. A single-slot cache
-     * would miss on every other call (shadow → main → shadow → main) and re-do
-     * the GLSL attribute resolution + VBO pointer rebinds each time, which the
-     * profiler showed accounting for ~5.92% of frame time. A 4-slot ring buffer
-     * gives us room for shadow + main + a couple of extras (HAND, ENTITIES_CUTOUT
-     * fallbacks) without ever evicting the two we hit every frame.
-     * <p>
-     * On F3+T the Iris pipeline is rebuilt and {@code ExtendedShader} is given
-     * fresh program IDs, which invalidates these slots automatically; on the next
-     * draw we re-resolve the linker locations against the new program.
+     * With Iris shadows enabled, each frame alternates between {@code SHADOW_*} and
+     * {@code BLOCK_ENTITY} programs; a 4-slot ring avoids thrashing on every pass
+     * transition (plus extra slots for {@code HAND} / {@code ENTITIES_CUTOUT}).
+     * Paired with {@link #cachedProgramPipelineGeneration} to guard against recycled GL IDs.
      */
     private static final int CACHED_PROGRAM_SLOTS = 4;
     private final int[] cachedProgramIds = new int[CACHED_PROGRAM_SLOTS];
@@ -1085,8 +1063,7 @@ public final class IrisCompanionMesh {
         int perSlotBytes = vertexCount * 4;
         int totalBytes = newCapacity * perSlotBytes;
         // Persistent coherent store holds LIGHTMAP_RING_DEPTH generations of
-        // the slot array (audit G1); the CPU scratch and the staging buffer
-        // stay single-generation — only the mapped path is ring-layout.
+        // the slot array; CPU scratch and staging stay single-generation.
         int ringTotalBytes = LIGHTMAP_RING_DEPTH * totalBytes;
 
         destroyLightmapBuffers();
@@ -1230,10 +1207,8 @@ public final class IrisCompanionMesh {
         lightmapDirtyMinSlot = Integer.MAX_VALUE;
         lightmapDirtyMaxSlot = -1;
 
-        // Reset the ring (audit G1): drop outstanding generation fences and
-        // rewind so the first write phase lands in generation 0. A fresh
-        // buffer has no in-flight readers, so the initial state is fence-free
-        // and immediately writable.
+        // Reset the ring: drop outstanding generation fences and rewind so the
+        // first write phase lands in generation 0 (no in-flight readers yet).
         for (int i = 0; i < LIGHTMAP_RING_DEPTH; i++) {
             if (lightmapRingFences[i] != 0L) {
                 try {
@@ -1345,12 +1320,11 @@ public final class IrisCompanionMesh {
     /**
      * Allocates or reuses a slot for the given lightmap key.
      * <p>
-     * Ring gate (audit G1): when this pass's ring generation is frozen (the
-     * generation fence has not signaled yet), a fresh allocation is returned
-     * <b>unregistered</b> — bit 32 clear but the key is NOT stored. Callers
-     * must treat the subsequent {@link #writeInstanceLightmap} as best-effort
-     * (it is skipped internally) and re-request the key on a later pass; the
-     * draw itself reads the slot's previous, still-coherent content.
+     * Ring gate: when this pass's ring generation is frozen (the generation fence
+     * has not signaled yet), a fresh allocation is returned <b>unregistered</b> —
+     * bit 32 clear and key not stored — so callers retry next pass while draws read
+     * the previous coherent generation.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      *
      * @return packed long: low 32 bits = slot, bit 32 = reused flag (1 means slot already contained key).
      */
@@ -1468,7 +1442,7 @@ public final class IrisCompanionMesh {
     }
 
     // ------------------------------------------------------------------------
-    // Ring generation management (audit G1) — persistent coherent path only.
+    // Ring generation management (persistent coherent path only).
     // ------------------------------------------------------------------------
 
     /**
@@ -1567,14 +1541,9 @@ public final class IrisCompanionMesh {
     public void uploadDirtySlotsIfNeeded() {
         if (!supportsPerVertexLightmap()) return;
         if (lightmapPersistentMapped) {
-            // A coherent persistent mapping makes client writes visible to
-            // subsequent vertex fetches with NO barrier — coherence keeps the
-            // CPU view and the GPU's view in sync automatically.
-            // GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT is the wrong direction: it
-            // orders SHADER writes for CLIENT reads, and nothing writes this
-            // buffer from a shader. (Cross-frame overwrite hazards on this
-            // store are handled by the ring + fence gates inside
-            // writeInstanceLightmap — audit G1.)
+            // Coherent persistent mappings require no barrier for GPU vertex fetch
+            // (GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT orders shader writes for client
+            // reads). Cross-frame hazards are gated by the ring + fences.
             if (lightmapPersistentDirty) {
                 lightmapPersistentDirty = false;
             }
@@ -1607,17 +1576,10 @@ public final class IrisCompanionMesh {
      * on the persistent coherent path; into {@link #lightmapCpuScratch} on
      * the fallback path).
      * <p>
-     * On the persistent path a fenced ring gates the write (audit G1): if the
-     * GPU has not drained the previous generation's draws yet, the write is
-     * skipped entirely this pass rather than overwriting bytes in flight —
-     * the render thread is never stalled. Skipped writes are genuinely
-     * retried: for key-cached callers the matching
-     * {@link #allocLightmapSlot} freezes registrations in the same verdict,
-     * so the key re-allocates and rewrites on a later pass (direct writers
-     * such as the single-instance paths simply write every pass). The
-     * fallback path uploads later in a batch via
-     * {@link #uploadLightmapRange(int, int)} (one {@code glBufferSubData}
-     * per pass is far cheaper than one per instance).
+     * On the persistent path a fenced ring gates writes (skipping the write on
+     * an unsignaled fence rather than stalling the render thread; key-cached callers
+     * retry on a later pass). The fallback path batches uploads via
+     * {@link #uploadLightmapRange(int, int)}.
      *
      * @param slotIndex  0-based slot, must be {@code < lightmapInstanceCapacity}
      * @param corner16   16 floats laid out as
@@ -1642,14 +1604,8 @@ public final class IrisCompanionMesh {
 
         int shortOffset;
         if (lightmapPersistentMapped) {
-            // Ring gate (audit G1): open this pass's write phase — advance to
-            // the next ring generation and fence-check the region being
-            // reused. On an unsignaled fence the write is SKIPPED (zero-
-            // timeout poll, never a stall): this pass's draws keep reading
-            // the previous generation's coherent content. The retry is
-            // guaranteed at the allocation side — allocLightmapSlot refuses
-            // to register keys under the same frozen verdict, so key-cached
-            // callers re-alloc (and rewrite) on a later pass.
+            // Ring gate: advance generation and fence-check before overwriting; on an
+            // unsignaled fence skip this write so draws keep reading coherent data.
             if (!beginLightmapWritePhase()) return;
             if (slotIndex >= lightmapSlotGen.length) return; // defensive; realloc sizes this to capacity
             shortOffset = (lightmapRingGen * lightmapInstanceCapacity + slotIndex) * vertexCount * 2;
@@ -1825,10 +1781,8 @@ public final class IrisCompanionMesh {
     public void activatePerVertexLightmap() {
         if (!supportsPerVertexLightmap()) return;
         if (lightmapVboId == -1) return;
-        // Every caller runs this once per draw pass, right after the write
-        // batch: close the ring write phase so the next writeInstanceLightmap
-        // advances to a fresh ring generation — the draws that follow read
-        // what was just written (audit G1).
+        // Close the ring write phase so the next writeInstanceLightmap advances
+        // to a fresh generation and draws read what was just written.
         lightmapRingPhaseOpen = false;
         if (perVertexLightmapActive) return;
         if (!ensureCompanionVaoBound()) return;
@@ -1869,8 +1823,7 @@ public final class IrisCompanionMesh {
         if (slotIndex < 0 || slotIndex >= lightmapInstanceCapacity) return;
         if (!ensureCompanionVaoBound()) return;
 
-        // Ring-scaled on the persistent path: a slot's content lives in the
-        // generation it was last written in (audit G1).
+        // Ring-scaled on the persistent path to the generation where the slot was written.
         long byteOffset = lightmapSlotByteOffset(slotIndex);
         markRingGenerationRead(slotIndex);
 
@@ -2023,11 +1976,8 @@ public final class IrisCompanionMesh {
      */
     private boolean ensureCompanionVaoBound() {
         if (!built || vaoId <= 0) return false;
-        // Unconditional bind without glGetInteger verification: glGet* in the hot loop
-        // forces a CPU-GPU sync (~1.5% of the frame on the farm). Correctness is not
-        // affected - the bind is always issued (the driver no-ops a matching VAO), and
-        // the "Embeddium may have re-bound via a raw call" concern is covered by the
-        // fact that we always send the bind instead of relying on a cache.
+        // Unconditional bind avoids glGetInteger pipeline syncs while protecting
+        // against Embeddium/Iris rebinding VAO 0 between setup and draw.
         GlStateManager._glBindVertexArray(vaoId);
         return true;
     }
@@ -2257,8 +2207,7 @@ public final class IrisCompanionMesh {
         // buffer + a GLsync fence + a persistently-mapped native ByteBuffer.
         final int lightmapStagingVboToDelete = this.lightmapStagingVboId;
         final long lightmapStagingFenceToDelete = this.lightmapStagingFence;
-        // Ring generation fences (audit G1) — GLsync handles captured for the
-        // render-thread deleter below.
+        // Ring generation fences captured for render-thread deletion.
         final long[] ringFencesToDelete = lightmapRingFences.clone();
         final ByteBuffer scratchToFree = this.lightmapCpuScratch;
         final ByteBuffer mappedToUnmap = this.lightmapMapped;

@@ -59,13 +59,10 @@ public final class PersistentUploadStaging {
     private ArrayDeque<FenceRange> fences = new ArrayDeque<>();
 
     /**
-     * Granularity of intermediate fences (FIFO of short fences - a borrow-list
-     * item of the nucleus_cpu_audit 0925, item 2). One fence per frame forced
-     * a wait on a WRITTEN range to wait for the entire frame: on a weak GPU the
-     * frame tail did not fit into the 17 ms of retries -> the ring stalled and
-     * degraded to glBufferSubData. Short fences every 2 MiB yield a wait on
-     * the exact oldest range (the fence signals as soon as the copies BEFORE it
-     * finish - copies execute on the stream in order).
+     * Granularity of intermediate fences (FIFO of short fences). Issuing one fence per
+     * frame forced a wait for the entire frame tail and degraded to glBufferSubData on
+     * slower GPUs; short fences every 2 MiB free the oldest regions as soon as prior
+     * ordered copies complete. See docs/postmortems/nucleus-0914-1009-investigations.md.
      */
     private static final long FENCE_GRANULARITY_BYTES = 2L * 1024L * 1024L;
     /** Start of the current unfenced write run. */
@@ -200,16 +197,10 @@ public final class PersistentUploadStaging {
         view.limit(srcFloatOffset + floatCount);
         MemoryUtil.memCopy(MemoryUtil.memAddress(view), baseAddr + writePtr, bytes);
 
-        // Destination bounds are validated against the CACHED GL_BUFFER_SIZE of
-        // destVbo instead of the old drain-glGetError-copy-glGetError trio: the
-        // two synchronous error polls per span forced a driver sync on every
-        // tiny copy (1.9 ms/frame in spark on the retained-farm scene), and the
-        // drain-first pattern existed only to keep foreign error storms from
-        // misattributing errors to this copy - with no polling at all there is
-        // nothing to misattribute. The bounds check is the honest equivalent of
-        // the old GL_INVALID_VALUE self-healing: a copy that would overflow the
-        // destination fails CLOSED (caller falls back to glBufferSubData)
-        // instead of silently succeeding and desyncing the CPU shadow.
+        // Validate destination bounds against the cached GL_BUFFER_SIZE of destVbo
+        // instead of synchronous glGetError polls (avoids per-span driver syncs).
+        // Out-of-bounds writes fail closed to glBufferSubData rather than silently
+        // desynchronizing the CPU shadow. See docs/postmortems/nucleus-0914-1009-investigations.md.
         if (destByteOffset < 0) {
             return false;
         }
@@ -235,9 +226,7 @@ public final class PersistentUploadStaging {
             }
         }
 
-        // Rebind only when the target changed: a window diff issues dozens of
-        // copyRegion calls for the SAME destVbo - rebinding per span was 3.16 ms/frame
-        // of pure redundant binds in spark (animated 5000-assembler farm).
+        // Rebind only when the target changes; window diffs bind once via beginWindowCopy().
         if (boundCopyWriteVbo != destVbo) {
             GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, bufferId);
             GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, destVbo);

@@ -19,9 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 
 /**
- * 1:1 {@code BlockRebar.renderRebar} (aus {@code onRenderWorldLastEvent}): zeichnet den Betonstand jeder
- * Rebar rendered as cuboid 0..progress/1000 with {@code concrete_liquid}, clamped to {@code RENDER_REBAR_LIMIT}
- * Bloecke pro Bild.
+ * 1:1 port of {@code BlockRebar.renderRebar} (from {@code onRenderWorldLastEvent}): renders each
+ * rebar's concrete fill as a cuboid {@code 0..progress/1000} using {@code concrete_liquid},
+ * clamped to {@code RENDER_REBAR_LIMIT} blocks per frame.
  */
 public class RebarRenderer implements com.hbm_m.client.render.HbmBerBounds<RebarBlockEntity> {
 
@@ -31,7 +31,7 @@ public class RebarRenderer implements com.hbm_m.client.render.HbmBerBounds<Rebar
 
     public RebarRenderer(BlockEntityRendererProvider.Context context) { }
 
-    /** Zu Beginn jedes Bildes (AFTER_SKY) aufgerufen. */
+    /** Reset per-frame rebar render budget at frame start (AFTER_SKY). */
     public static void beginFrame() {
         renderedThisFrame = 0;
     }
@@ -50,40 +50,40 @@ public class RebarRenderer implements com.hbm_m.client.render.HbmBerBounds<Rebar
         Matrix3f n = pose.last().normal();
         float u0 = sprite.getU0(), u1 = sprite.getU1();
         float v0 = sprite.getV0(), v1 = sprite.getV1();
-        // Seiten: wie renderStandardBlock nur der untere Teil der Textur
+        // Sides: use only the lower portion of the texture, matching renderStandardBlock
         float vh = com.hbm_m.platform.RenderHooks.spriteV(sprite, 1 - h);
 
-        // oben
+        // top
         quad(buf, m, n, light, 0, 1, 0,
                 0, h, 0, u0, v0,
                 0, h, 1, u0, v1,
                 1, h, 1, u1, v1,
                 1, h, 0, u1, v0);
-        // unten
+        // bottom
         quad(buf, m, n, light, 0, -1, 0,
                 0, 0, 0, u0, v0,
                 1, 0, 0, u1, v0,
                 1, 0, 1, u1, v1,
                 0, 0, 1, u0, v1);
-        // Norden (z = 0)
+        // north (z = 0)
         quad(buf, m, n, light, 0, 0, -1,
                 0, 0, 0, u1, v1,
                 0, h, 0, u1, vh,
                 1, h, 0, u0, vh,
                 1, 0, 0, u0, v1);
-        // Sueden (z = 1)
+        // south (z = 1)
         quad(buf, m, n, light, 0, 0, 1,
                 0, 0, 1, u0, v1,
                 1, 0, 1, u1, v1,
                 1, h, 1, u1, vh,
                 0, h, 1, u0, vh);
-        // Westen (x = 0)
+        // west (x = 0)
         quad(buf, m, n, light, -1, 0, 0,
                 0, 0, 0, u0, v1,
                 0, 0, 1, u1, v1,
                 0, h, 1, u1, vh,
                 0, h, 0, u0, vh);
-        // Osten (x = 1)
+        // east (x = 1)
         quad(buf, m, n, light, 1, 0, 0,
                 1, 0, 0, u1, v1,
                 1, h, 0, u1, vh,

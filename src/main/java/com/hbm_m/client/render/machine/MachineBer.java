@@ -59,7 +59,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     // posKey in the same map as the roster/epoch/param state - no slot ring, no
     // collisions by construction.
 
-    // Scratch (rendering is single-threaQTESTded): S/Sinv of the current BE for the
+    // Scratch (rendering is single-threaded): S/Sinv of the current BE for the
     // duration of the parts pass.
     private final Matrix4f animBase = new Matrix4f();
     private final Matrix4f animBaseInv = new Matrix4f();
@@ -86,13 +86,12 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         state.animFrameKey = timeKey;
     }
 
-    // Hit/miss counters of the animation cache (diagnosing "cache not hitting",
-    // profile 0914).
+    // Hit/miss counters for the animation delta cache (diagnostic only).
+    // See docs/postmortems/nucleus-0914-1009-investigations.md.
     private static volatile long ANIM_HITS = 0;
     private static volatile long ANIM_MISSES = 0;
     private static volatile long MISS_OFF = 0, MISS_STATE = 0, MISS_FRAME = 0, MISS_DELTA = 0;
-    // Split by pass: where we write and where we lose (log 0914 03:31: delta misses
-    // 90% with live keys - the writes are missing; need to know WHOSE store never landed).
+    // Split by pass to track where deltas are stored vs missed.
     private static volatile long STORE_SHADOW = 0, STORE_MAIN = 0;
     private static volatile long DELTA_MISS_SHADOW = 0, DELTA_MISS_MAIN = 0;
     /** Config enableDebugLogging (master debug switch); the JVM flag -Dhbm.debugAnimCache forces ON for dev runs. */
@@ -106,9 +105,8 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         long now = System.currentTimeMillis();
         if (now - ANIM_LAST_LOG > 5000L) {
             ANIM_LAST_LOG = now;
-            // Animation cache diagnostics - only via the explicit flag
-            // -Dhbm.debugAnimCache=true (the 0914 investigation is closed; an
-            // autobrief every 5s under shadows pollutes the log).
+            // Emit cache diagnostics only when explicitly enabled via -Dhbm.debugAnimCache=true
+            // or enableDebugLogging to avoid periodic shadow-pass log noise.
             if (debugAnimCacheOn()) {
                 com.hbm_m.main.MainRegistry.LOGGER.info(
                         "[HBM-M] anim cache: hits={} misses={} ({}% hit) | off={} noState={} frame={} "
@@ -162,8 +160,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     private long frameBoundsStamp = -1L;
     private net.minecraft.world.phys.AABB frameBoundsMemo;
     /** Second slot: the collect loop interleaves two machines (assert + collect),
-     * so a single-entry memo missed on EVERY call (3 RenderBoundsCache lookups
-     * per machine per frame, ~1.7% of the frame on the fleet). */
+     * so a single-entry memo missed on every call. */
     private BlockEntity frameBoundsBE2;
     private long frameBoundsStamp2 = -1L;
     private net.minecraft.world.phys.AABB frameBoundsMemo2;
@@ -244,11 +241,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     private int[] shadowPreCountsScratch = new int[32];
 
     // -- Frozen roster walk (partial fast path without hooks) -------------
-    // A partial-asserted machine still pays the FULL part loop every frame:
-    // per-part model lookups (HashMap), renderer resolution, pushPose/popPose,
-    // conditionals - only to reach the roster assert (profile 2000: renderAll
-    // self 10% for machines whose static parts are all asserted). The roster
-    // caches, per machine, which parts are structurally static-assertable and
+    // A partial-asserted machine otherwise pays the full renderAll part loop
+    // (model map lookups, renderer resolution, pose stack, conditionals) every
+    // frame just to reach roster asserts on static parts. The roster caches which
     // their renderers: on a partial frame those parts are confirmed with two
     // tight array passes (validate all -> commit all), and the part loop runs
     // ONLY for rebuild parts (animated/dynamic/parametric). Structural facts
@@ -572,9 +567,8 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     private boolean partJointIdxSized;
 
     // -- Frozen parametric eval-skip: epoch-keyed AnimParams word cache ----
-    // The params() chain lambdas (~5.4% of the frame on assembler farms)
-    // re-run every frame even while the machine's animation epoch is
-    // unchanged. Per the epoch contract (MachineSpecBuilder.animationEpoch)
+    // The params() chain lambdas re-evaluate every frame even when the machine's
+    // animation epoch is unchanged. Per the epoch contract (MachineSpecBuilder.animationEpoch)
     // an epoch unchanged ACROSS TICKS means the pose/params are identical at
     // any partialTick; within the storage tick the lerp still moves the pose
     // between frames (the same reason epochStable carries an epochTick
@@ -715,10 +709,8 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         // entry so the invariant is auditable.
         private final Matrix4f basisInv = new Matrix4f();
         private long basisStamp = -1L;
-        /** Whether ANY hook reported content for THIS machine this frame -
-         * gates the basis capture and every transform save (an idle assembler
-         * fleet's recipe-icon hook is empty: the capture invert + the per-part
-         * saves were 3% of the frame for transforms nobody would read). */
+        /** Whether any hook reported content for this machine this frame;
+         * gates basis capture and per-part transform saves to avoid needless matrix work. */
         boolean hooksDrawContent;
 
         void beginEntry() {
@@ -1467,9 +1459,8 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
 
         if (ShaderCompatibilityDetector.isExternalShaderActive() && !com.hbm_m.client.render.ClientRenderFlags.guiRenderFrame()) {
             boolean shadowPass = ShaderCompatibilityDetector.isRenderingShadowPass();
-            // In shadow, begin(true)+close = apply()/clear() of the pack ON EVERY
-            // BER - on assembler farms that is ~14% of the frame. When the global
-            // shadow batch is on (all parts go into it as records, see
+            // In shadow, begin(true)+close calls apply()/clear() on every BER.
+            // When the global shadow batch is active (all parts enqueue as records),
             // addInstance), the immediate companion draw is not needed and the
             // batch wrapper is not opened. Parts that fell out of the batch
             // degrade correctly to putBulkData (bufferSource) or to a record -
@@ -1608,13 +1599,11 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         }
 
         // -- Parts: static and animated via the VBO pipeline --------------
-        // The cache is ALWAYS ON (no external gate): the isExternalShaderActive()
-        // detector is unstable during Iris shadow re-entry - with the gate the
-        // shadow pass did not write the cache, and every first main read was a
-        // delta miss (hits 3.07M ~ the "second" main draws, delta 3.5M ~ the
-        // "first" ones, log 0914 03:08). Without duplicate passes the write is
-        // simply never read (keyed by frame) - negligible overhead, correctness
-        // does not depend on detector state.
+        // The delta cache runs unconditionally (no external-shader gate):
+        // isExternalShaderActive() can fluctuate during Iris shadow re-entry, which
+        // previously caused shadow passes to skip writes and main passes to miss.
+        // Without duplicate passes the write is harmless (frame-keyed).
+        // See docs/postmortems/nucleus-0914-1009-investigations.md.
         boolean animCacheOn = animCacheOn();
         long timeKey = 0L;
         boolean timeKeyReady = false;
@@ -1717,7 +1706,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             // roster assert confirms the record without resolving the tint, so a
             // heat/tint change with no consumed dirty event (turbofan nozzle glow
             // fading to zero) would freeze the old tint in the buffer. The rebuild
-            // path costs a 46-float compare with skip-write when unchanged.
+            // path costs a 32-float compare with skip-write when unchanged.
             if (part.isConditional() && !part.isVisible(blockEntity)) {
                 if (renderer.instanced() != null && renderer.instanced().hasSlot(rosterKey)) {
                     renderer.instanced().freeSlot(rosterKey);
@@ -1897,10 +1886,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                         rq.clipPlanes = spec.resolveClipPlanes(part, blockEntity, partialTick);
                         renderer.enqueue(rq);
                     } finally {
-                        // A throw in resolveUvRect/resolveTint (evaluated before
-                        // enqueue is entered) leaves the request unread - the next
-                        // obtain() resets it, nothing leaks into an unrelated
-                        // record (the teleport bug class, 10-09).
+                        // A throw in resolveUvRect/resolveTint leaves the request unread;
+                        // the next obtain() resets all fields so nothing leaks across records.
+                        // See docs/postmortems/nucleus-0914-1009-investigations.md.
                         if (hasStaticRigTransform) {
                             poseStack.last().pose().set(partPoseScratch);
                             poseStack.last().normal().set(partNormalScratch);
@@ -1936,7 +1924,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 boolean draw = true;
                 // Partial fast path (machine inside the animation zone): the static
                 // part is already in last frame's instance buffer - confirm it with
-                // a roster-assert instead of a full rebuild (matrix/light/30-float
+                // a roster-assert instead of a full rebuild (matrix/light/32-float
                 // comparison). The record's fade slot holds a static MODE now (the
                 // distance ramp lives on the GPU), so no per-frame fade guard is
                 // needed - the record cannot go stale while the camera moves.
@@ -2092,10 +2080,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                                 ? InstancedStaticPartRenderer.FADE_MODE_MIN_ANIM
                                 : InstancedStaticPartRenderer.FADE_MODE_STATIC;
                     }
-                    // Static-pose skip-put (10-09): mirror the partial fast-path's
-                    // frame-invariance condition - lets addInstance skip the
-                    // convertToWorldRecord multiply + posQuat compare for every
-                    // static part (previously declared only for parametric records).
+                    // Static-pose skip-put: mirror the partial fast-path's frame-invariance
+                    // condition so addInstance skips convertToWorldRecord + posQuat compare
+                    // for static parts. See docs/postmortems/nucleus-0914-1009-investigations.md.
                     rq.staticPose = !part.animated() && !(part.animator() != null && part.dynamic());
                     // Forced part light (fullbright port: InnerBurning furnaces, lightmap 240/240)
                     int partLight = packedLight;
@@ -2115,9 +2102,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                     if (partSharedLight != null) {
                         rq.lightBbox = sharedLightBbox;
                     }
-                    // A throw in resolveUvRect/resolveTint leaves the request
-                    // unread - the next obtain() resets it, nothing leaks into an
-                    // unrelated record (the teleport bug class, 10-09).
+                    // A throw in resolveUvRect/resolveTint leaves the request unread;
+                    // the next obtain() resets all fields so nothing leaks across records.
+                    // See docs/postmortems/nucleus-0914-1009-investigations.md.
                     rq.uvRect = spec.resolveUvRect(part, blockEntity);
                     rq.tint = spec.resolveTint(part, blockEntity);
                     rq.grad = part.tintFalloff();

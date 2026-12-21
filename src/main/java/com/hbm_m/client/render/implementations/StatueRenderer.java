@@ -91,7 +91,7 @@ public class StatueRenderer implements com.hbm_m.client.render.HbmBerBounds<Stat
         pose.translate(0.5F, 1.5F, 0.5F);
         pose.mulPose(Axis.ZP.rotationDegrees(180));
 
-        // Original: Meta 4 -> 90, 2 -> 180, 5 -> 270, 3 -> 0
+        // Legacy: Meta 4 -> 90, 2 -> 180, 5 -> 270, 3 -> 0
         Direction dir = be.getBlockState().hasProperty(StatueBlock.FACING) ? be.getBlockState().getValue(StatueBlock.FACING) : Direction.SOUTH;
         float rot = switch (dir) {
             case WEST -> 90F;
@@ -108,8 +108,8 @@ public class StatueRenderer implements com.hbm_m.client.render.HbmBerBounds<Stat
         pose.translate(0.0F, -2 * g, q);
         pose.mulPose(Axis.ZP.rotationDegrees(180));
 
-        // Uhr (TileEntityDecoBlockAltW/F): EntityItem mit renderInFrame - Groesse 0.5128205, -0.05 tiefer, um 180 Grad
-        // gedreht, das flache Symbol unten bei -0.25 ausgerichtet (renderDroppedItem)
+        // Clock (TileEntityDecoBlockAltW/F): EntityItem in frame mode - scale 0.5128205, -0.05 Y offset,
+        // rotated 180 deg, flat item aligned at -0.25 (renderDroppedItem)
         pose.pushPose();
         pose.scale(0.5128205F, 0.5128205F, 0.5128205F);
         pose.translate(0.0F, -0.05F, 0.0F);
@@ -126,7 +126,7 @@ public class StatueRenderer implements com.hbm_m.client.render.HbmBerBounds<Stat
         pose.translate(-g * 20, g * 4, g * 11);
         pose.mulPose(Axis.ZP.rotationDegrees(-20));
 
-        // Gewehr (TileEntityDecoBlockAltG/F)
+        // Rifle (TileEntityDecoBlockAltG/F)
         gun.render(pose, buffer.getBuffer(RenderType.entityCutout(GUN_TEXTURE)), light, OverlayTexture.NO_OVERLAY);
 
         pose.popPose();

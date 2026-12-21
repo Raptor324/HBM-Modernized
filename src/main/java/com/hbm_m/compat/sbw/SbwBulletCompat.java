@@ -244,6 +244,19 @@ public final class SbwBulletCompat {
         return tmp[0];
     }
 
+    static void armorParticles(net.minecraft.world.level.Level level, Vec3 hitPos, @Nullable BulletConfig config) {
+        if (level instanceof ServerLevel serverLevel) {
+            ParticleTool.sendParticle(serverLevel, ModParticleTypes.FIRE_STAR.get(),
+                    hitPos.x, hitPos.y, hitPos.z, 2, 0.0D, 0.0D, 0.0D, 0.2D, false);
+            ParticleTool.sendParticle(serverLevel, ParticleTypes.SMOKE,
+                    hitPos.x, hitPos.y, hitPos.z, 2, 0.0D, 0.0D, 0.0D, 0.01D, false);
+            if (isThermalOrEnergy(config)) {
+                ParticleTool.sendParticle(serverLevel, ParticleTypes.LAVA,
+                        hitPos.x, hitPos.y, hitPos.z, 3, 0.05D, 0.05D, 0.05D, 0.4D, false);
+            }
+        }
+    }
+
     public static boolean handleVehicleHit(Entity projectile, @Nullable LivingEntity shooter,
                                            @Nullable BulletConfig config, float damage,
                                            Entity target, Vec3 hitPos, boolean canPenetrate) {
@@ -255,14 +268,7 @@ public final class SbwBulletCompat {
             RandomSource rand = serverLevel.random;
             serverLevel.playSound(null, hitPos.x, hitPos.y, hitPos.z,
                     ModSounds.HIT.get(), SoundSource.PLAYERS, 1.0F, 0.95F + rand.nextFloat() * 0.1F);
-            ParticleTool.sendParticle(serverLevel, ModParticleTypes.FIRE_STAR.get(),
-                    hitPos.x, hitPos.y, hitPos.z, 2, 0.0D, 0.0D, 0.0D, 0.2D, false);
-            ParticleTool.sendParticle(serverLevel, ParticleTypes.SMOKE,
-                    hitPos.x, hitPos.y, hitPos.z, 2, 0.0D, 0.0D, 0.0D, 0.01D, false);
-            if (isThermalOrEnergy(config)) {
-                ParticleTool.sendParticle(serverLevel, ParticleTypes.LAVA,
-                        hitPos.x, hitPos.y, hitPos.z, 3, 0.05D, 0.05D, 0.05D, 0.4D, false);
-            }
+            armorParticles(serverLevel, hitPos, config);
         }
 
         RegistryAccess regAccess = projectile.level().registryAccess();

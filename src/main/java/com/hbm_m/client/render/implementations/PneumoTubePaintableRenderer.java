@@ -16,16 +16,14 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port des Zweipass-Renderns aus {@code PneumoTubePaintableBlock.getIcon}.
+ * 1:1 port of two-pass rendering from {@code PneumoTubePaintableBlock.getIcon}.
  *
- * <p>First pass: camouflage block, or - if none set - the unpainted cube of the
- * Rohrs. Zweiter Durchgang: die Seitenmarkierung. Die Einzugsseite und die Ausgabeseite tragen ein
- * eigenes Zeichen, alle uebrigen ein neutrales; der Entschaerfer schaltet den ganzen zweiten
- * Durchgang ab.</p>
+ * <p>First pass: camouflage block, or — if none set — the unpainted tube cube. Second pass:
+ * side markings; insertion and ejection faces have distinct icons while others show a neutral
+ * overlay, and the defuser disables the entire second pass.</p>
  *
- * <p><b>Anmerkung:</b> das Original vertauscht hier Ein- und Ausgabe ({@code overlayIn} liegt auf
- * {@code ejectionDir}). Das ist so uebernommen - sonst saehen bestehende Anlagen anders aus als
- * gewohnt.</p>
+ * <p><b>Note:</b> legacy swaps insertion and ejection overlays ({@code overlayIn} on
+ * {@code ejectionDir}); preserved for visual parity with existing setups.</p>
  */
 public class PneumoTubePaintableRenderer implements com.hbm_m.client.render.HbmBerBounds<PneumoTubePaintableBlockEntity> {
 
@@ -60,7 +58,7 @@ public class PneumoTubePaintableRenderer implements com.hbm_m.client.render.HbmB
         Direction ejection = be.getEjectionDir();
 
         for (Direction dir : Direction.values()) {
-            // Original: overlayIn auf der Ausgabeseite, overlayOut auf der Einzugsseite.
+            // Legacy parity: overlayIn on ejection side, overlayOut on insertion side.
             ResourceLocation tex = dir == ejection ? OVERLAY_IN
                     : dir == insertion ? OVERLAY_OUT : OVERLAY;
             drawFace(ps, buffer, sprite(tex), dir);

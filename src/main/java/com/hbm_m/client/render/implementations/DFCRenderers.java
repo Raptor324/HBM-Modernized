@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code RenderCoreComponent} (Emitter, Injektor, Stabilisator) und {@code RenderCore} (DFC-Kern). */
+/** 1:1 port of {@code RenderCoreComponent} (Emitter, Injector, Stabilizer) and {@code RenderCore} (DFC core). */
 public final class DFCRenderers {
 
     private DFCRenderers() {}
@@ -39,7 +39,7 @@ public final class DFCRenderers {
     static final ResourceLocation INJECTOR_TEX = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/machine/core_injector.png");
     static final ResourceLocation STABILIZER_TEX = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/machine/core_stabilizer.png");
 
-    /** Original-Ausrichtung: erst 90 Grad, dann je Metadate; 0/1 kippen um X. */
+    /** Legacy orientation: initial 90-deg yaw, then per-metadata transform (0/1 pitch around X). */
     static void orient(PoseStack ps, BlockEntity be) {
         ps.translate(0.5, 0, 0.5);
         ObjBerHelper.rotY(ps, 90);
@@ -86,7 +86,7 @@ public final class DFCRenderers {
         @Override public boolean shouldRenderOffScreen(MachineCoreEmitterBlockEntity be) { return true; }
     }
 
-    /** Original: Empfaenger nur Gehaeuse, ausgerichtet wie die anderen Kernbauteile (6 Richtungen). */
+    /** Legacy receiver: housing only, oriented along all 6 directions like other core components. */
     public static class Receiver implements com.hbm_m.client.render.HbmBerBounds<com.hbm_m.blockentity.machines.MachineCoreReceiverBlockEntity> {
         public Receiver(BlockEntityRendererProvider.Context ctx) { }
 
@@ -132,7 +132,7 @@ public final class DFCRenderers {
         public void render(DFCStabilizerBlockEntity stabilizer, float f, PoseStack ps, MultiBufferSource buf, int light, int overlay) {
             ps.pushPose();
             orient(ps, stabilizer);
-            // Original: Injektormodell mit Stabilisatortextur
+            // Legacy: uses injector geometry with stabilizer texture
             INJECTOR.renderAll(ps, buf.getBuffer(RenderType.entityCutout(STABILIZER_TEX)), light);
             ps.translate(0, 0.5, 0);
             int range = stabilizer.getBeam();
@@ -151,8 +151,8 @@ public final class DFCRenderers {
     // ── RenderCore ─────────────────────────────────────────────────────────────────────
 
     /**
-     * DFC-Kern: ohne Hitze die graue Bereitschaftskugel mit gelegentlichen Funken, sonst die pulsierende Kugel in der
-     * Katalysatorfarbe (Groesse nach Fuellstand), beim Durchschmelzen der Strahlenkranz.
+     * DFC core: idle gray sphere with periodic sparks when cold, pulsating catalyst-colored sphere
+     * scaled by fill level when active, or radial flare beams during meltdown.
      */
     public static class Core implements com.hbm_m.client.render.HbmBerBounds<DFCCoreBlockEntity> {
 
@@ -261,7 +261,7 @@ public final class DFCRenderers {
                 float f3 = random.nextFloat() * 2.0F + 5.0F + f2 * 10F;
                 float f4 = random.nextFloat() * 1.0F + 1.0F + f2 * 2.0F;
                 Matrix4f m = ps.last().pose();
-                // Original GL_TRIANGLE_FAN: Mitte + vier Randpunkte -> drei Dreiecke
+                // Legacy GL_TRIANGLE_FAN: center + 4 rim points -> 3 triangles
                 float[][] rim = {
                         { -0.866F * f4, f3, -0.5F * f4 },
                         { 0.866F * f4, f3, -0.5F * f4 },

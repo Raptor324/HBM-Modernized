@@ -754,7 +754,7 @@ public final class WeaponRenderRegistry {
                                         ModelBaker baker,
                                         Function<Material, TextureAtlasSprite> effectiveSpriteGetter,
                                         Map<String, BakedModel> bakedParts) {
-        // [26.x] Keine Forge-OBJ-Geometrie mehr; Waffenmodelle kommen dort aus NMeshPartRegistry.
+        // [26.x] Forge OBJ geometry is no longer used; weapon models come from NMeshPartRegistry.
         //? if <26.1 {
         ObjModel objModel = LoaderHooks.loadObjModel(objLocation, true);
         ModelState identityState = new ModelState() {

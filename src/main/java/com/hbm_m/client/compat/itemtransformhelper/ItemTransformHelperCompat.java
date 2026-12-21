@@ -55,7 +55,7 @@ public final class ItemTransformHelperCompat {
     /**
      * Run on {@link net.minecraftforge.client.event.ModelEvent.BakingCompleted} (LOWEST), after ITH.
      */
-    // Schluesseltyp generisch: 1.20.1 ResourceLocation, 1.21.1 ModelResourceLocation (kein RL mehr).
+    // Generic key type: ResourceLocation on 1.20.1, ModelResourceLocation on 1.21.1.
     public static <K> void installDisplayTransformGuards(Map<K, BakedModel> models) {
         Map<K, BakedModel> replacements = new HashMap<>();
         for (Map.Entry<K, BakedModel> entry : models.entrySet()) {
@@ -148,13 +148,11 @@ public final class ItemTransformHelperCompat {
     }
 
     /**
-     * Истина, если display-трансформ к PoseStack уже применит ПАЙПЛАЙН до {@code renderByItem}.
-     * Случай ITH (Item Transforms Helper): его обёртка {@code ItemModelFlexibleCamera} стоит НАД
-     * нашей {@link HbmItemDisplayWrapper} и НЕ переопределяет {@code applyTransform} — работает
-     * дефолтный, который применяет {@code getTransforms()} (форснутую трансформ ITH) в
-     * {@code handleCameraTransforms}. Наш гвард при этом не вызывается вовсе (он под ITH).
-     * Ручное применение display-трансформа в BEWLR в этом случае дублирует её — предмет
-     * рендерится с квадратом масштаба (0.16^2 в GUI, 0.1^2 в руке — «супер мелкий»).
+     * Returns {@code true} when the pipeline applies display transforms to
+     * {@code PoseStack} prior to {@code renderByItem}. When Item Transform Helper's
+     * {@code ItemModelFlexibleCamera} sits above {@link HbmItemDisplayWrapper}, it
+     * delegates {@code applyTransform} to the default {@code getTransforms()}
+     * handler, so applying transforms again in BEWLR would double-scale the item.
      */
     public static boolean pipelineAppliesDisplayTransforms(@Nullable BakedModel displayModel) {
         if (!isLoaded() || displayModel == null) {

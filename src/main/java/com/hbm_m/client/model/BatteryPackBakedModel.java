@@ -23,10 +23,10 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.model.data.ModelData;
 
 /**
- * Запечённая модель большой батареи-пака: одна OBJ-часть (Battery или Capacitor),
- * ретекстуренная на тир ещё на этапе запекания (texture override в лоадере).
- * Используется только как item-модель — в мире сокет рисует MachineBatterySocketBakedModel.
- * Структура квади-доступа зеркалит {@link MissileBakedModel}.
+ * Baked item-only model for a large battery pack: single OBJ part ({@code Battery} or
+ * {@code Capacitor}) retextured per tier at bake time via loader texture override.
+ * World rendering is handled by {@code MachineBatterySocketBakedModel}. Quad lookup mirrors
+ * {@link MissileBakedModel}.
  */
 @OnlyIn(Dist.CLIENT)
 public class BatteryPackBakedModel extends AbstractMultipartBakedModel implements AbstractMultipartBakedModel.PartNamesProvider {
@@ -80,7 +80,7 @@ public class BatteryPackBakedModel extends AbstractMultipartBakedModel implement
 
     private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand) {
         if (!itemQuadsCached || cachedItemQuads == null) {
-            // Кэш один раз для всех сторон + unsided (см. MissileBakedModel).
+            // Cache all six sides plus unsided quads together (mirrors MissileBakedModel).
             List<BakedQuad> all = new ArrayList<>();
             for (String partName : getItemRenderPartNames()) {
                 BakedModel part = parts.get(partName);
@@ -92,8 +92,8 @@ public class BatteryPackBakedModel extends AbstractMultipartBakedModel implement
                 }
                 all.addAll(com.hbm_m.platform.RenderHooks.getPartQuads(part, null, null, rand));
             }
-            // OBJ занимает X/Z вокруг 0 (-0.938..0.938) и Y в 0.125..1.875 (центр (0, 1, 0)).
-            // ItemRenderer перед рендером сдвигает на (-0.5, -0.5, -0.5), поэтому центрируем модель в (0.5, 0.5, 0.5).
+            // OBJ spans X/Z around 0 (-0.938..0.938) and Y in 0.125..1.875 (centered at (0, 1, 0)).
+            // ItemRenderer shifts by (-0.5, -0.5, -0.5), so center the mesh at (0.5, 0.5, 0.5).
             all = shift(all, 0.5f, -0.5f, 0.5f);
             cachedItemQuads = all;
             itemQuadsCached = true;
@@ -111,7 +111,7 @@ public class BatteryPackBakedModel extends AbstractMultipartBakedModel implement
         return ItemOverrides.EMPTY;
     }
 
-    /** Сдвиг позиций квадов (форм-агностично: stride = длина/4). */
+    /** Shifts quad vertex positions by (dx, dy, dz); format-agnostic via stride = verts.length / 4. */
     private static List<BakedQuad> shift(List<BakedQuad> quads, float dx, float dy, float dz) {
         if (quads.isEmpty() || (dx == 0f && dy == 0f && dz == 0f)) return quads;
         List<BakedQuad> out = new ArrayList<>(quads.size());

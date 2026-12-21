@@ -3706,5 +3706,14 @@
     "sounds": [
       "hbm_m:bomb/freaky_theme"
     ]
+  },
+  "block.metal_joint_break_03": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "hbm_m:block/metal_joint_break_03",
+        "stream": false
+      }
+    ]
   }
 }

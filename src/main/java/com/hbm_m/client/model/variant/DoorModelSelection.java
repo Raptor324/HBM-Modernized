@@ -7,8 +7,8 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.Objects;
 
 /**
- * Выбор модели двери: тип модели + скин.
- * Сохраняется в NBT и синхронизируется между сервером и клиентом.
+ * Door model variant selection: model type + skin.
+ * Serialized to NBT and synchronized between server and client.
  * 
  * @author HBM-M Team
  */
@@ -18,7 +18,7 @@ public class DoorModelSelection {
     private final DoorSkin skin;
     
     /**
-     * Выбор по умолчанию: LEGACY модель, стандартный скин
+     * Default selection: LEGACY model with default skin.
      */
     public static final DoorModelSelection DEFAULT = new DoorModelSelection(DoorModelType.LEGACY, DoorSkin.DEFAULT);
     
@@ -27,37 +27,37 @@ public class DoorModelSelection {
         this.skin = Objects.requireNonNull(skin, "skin cannot be null");
     }
     
-    // ==================== Фабричные методы ====================
+    // ==================== Factory Methods ====================
     
     /**
-     * Создать выбор для LEGACY модели
+     * Creates a LEGACY model selection.
      */
     public static DoorModelSelection legacy() {
         return new DoorModelSelection(DoorModelType.LEGACY, DoorSkin.DEFAULT);
     }
     
     /**
-     * Создать выбор для MODERN модели со скином по умолчанию
+     * Creates a MODERN model selection with the default skin.
      */
     public static DoorModelSelection modern() {
         return new DoorModelSelection(DoorModelType.MODERN, DoorSkin.DEFAULT);
     }
     
     /**
-     * Создать выбор для MODERN модели с указанным скином
+     * Creates a MODERN model selection with the given skin.
      */
     public static DoorModelSelection modern(DoorSkin skin) {
         return new DoorModelSelection(DoorModelType.MODERN, skin);
     }
     
     /**
-     * Создать выбор для MODERN модели по ID скина
+     * Creates a MODERN model selection by skin ID.
      */
     public static DoorModelSelection modern(String skinId) {
         return new DoorModelSelection(DoorModelType.MODERN, DoorSkin.of(skinId));
     }
     
-    // ==================== Геттеры ====================
+    // ==================== Getters ====================
     
     public DoorModelType getModelType() {
         return modelType;
@@ -78,7 +78,7 @@ public class DoorModelSelection {
     // ==================== NBT ====================
     
     /**
-     * Сохранить выбор в NBT
+     * Saves this selection into {@code tag}.
      */
     public CompoundTag save(CompoundTag tag) {
         tag.putString("modelType", modelType.getId());
@@ -87,14 +87,14 @@ public class DoorModelSelection {
     }
     
     /**
-     * Создать NBT с выбором
+     * Serializes this selection into a new {@link CompoundTag}.
      */
     public CompoundTag save() {
         return save(new CompoundTag());
     }
     
     /**
-     * Загрузить выбор из NBT
+     * Loads a selection from NBT without registry resolution.
      */
     public static DoorModelSelection load(CompoundTag tag) {
         if (!tag.contains("modelType")) {
@@ -104,7 +104,7 @@ public class DoorModelSelection {
         DoorModelType type = DoorModelType.fromId(tag.getString("modelType"));
         String skinId = tag.getString("skin");
         
-        // Скин загружаем по ID (полный скин будет получен из реестра)
+        // Load skin by ID (full skin metadata resolved later via registry)
         DoorSkin skin = skinId.isEmpty() || "default".equals(skinId) 
             ? DoorSkin.DEFAULT 
             : DoorSkin.of(skinId);
@@ -113,7 +113,7 @@ public class DoorModelSelection {
     }
     
     /**
-     * Загрузить выбор из NBT с разрешением скина через реестр
+     * Loads a selection from NBT and resolves the skin via {@code registry}.
      */
     public static DoorModelSelection load(CompoundTag tag, DoorModelRegistry registry, String doorId) {
         if (!tag.contains("modelType")) {
@@ -123,7 +123,7 @@ public class DoorModelSelection {
         DoorModelType type = DoorModelType.fromId(tag.getString("modelType"));
         String skinId = tag.getString("skin");
         
-        // Получаем полный скин из реестра
+        // Resolve full skin from registry
         DoorSkin skin = registry.getSkin(doorId, skinId);
         
         return new DoorModelSelection(type, skin);
@@ -149,9 +149,9 @@ public class DoorModelSelection {
     }
     
     /**
-     * Краткое описание для отображения - через локализацию.
-     * LEGACY: door.model_type.{modid}.legacy
-     * MODERN: door.skin.{modid}.{doorId}.{skinId}
+     * Returns the localized display name for this selection:
+     * LEGACY: {@code door.model_type.<modid>.legacy};
+     * MODERN: {@code door.skin.<modid>.<doorId>.<skinId>}.
      */
     public Component getDisplayName(String doorId) {
         if (modelType.isLegacy()) {

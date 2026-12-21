@@ -61,7 +61,7 @@ public final class RenderNTMSkybox {
         ClientLevel world = mc.level;
         if (world == null || mc.player == null) return;
         if (world.dimension() != Level.OVERWORLD) return;
-        if (com.hbm_m.api.space.SpaceApi.overridesSky(world)) return; // Space-Addon zeichnet den Himmel selbst
+        if (com.hbm_m.api.space.SpaceApi.overridesSky(world)) return; // Space addon renders the sky itself
 
         // Sky base (R_cam): on 1.20.1 event pose stack already includes rotation; on 1.21.1 identity.
         com.hbm_m.platform.RenderHooks.applySkyViewBasis(poseStack);

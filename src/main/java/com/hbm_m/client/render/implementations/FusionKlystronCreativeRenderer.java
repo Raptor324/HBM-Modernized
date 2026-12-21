@@ -16,8 +16,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1-Port von {@code RenderFusionKlystronCreative} (1.7.10) - wie das normale Klystron,
- * nur mit der Kreativ-Textur.
+ * 1:1 port of {@code RenderFusionKlystronCreative} (1.7.10): same geometry as the standard klystron,
+ * using the creative texture.
  */
 public class FusionKlystronCreativeRenderer implements com.hbm_m.client.render.HbmBerBounds<FusionKlystronCreativeBlockEntity> {
 

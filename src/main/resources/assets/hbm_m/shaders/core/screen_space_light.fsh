@@ -353,9 +353,8 @@ vec3 shockwave3DShell(vec3 dir, vec2 uv, vec3 sc, float shockR, float shockFade,
     shockColor += vec3(1.4, 1.45, 1.5) * wilsonCloud;
     shockColor += vec3(1.8, 1.7, 1.4) * (camPulse * 0.7);
 
-    // Scaled by uIntensity (HEAD scaled the shockwave band by it): at
-    // nukeLightIntensity=0 the shell goes dark while the refraction
-    // distortion above still applies ("искажение без свечения").
+    // Scaled by uIntensity: at nukeLightIntensity=0 the shell goes dark while
+    // the refraction distortion above still applies (refraction without glow).
     return shockColor * shockFade * uIntensity;
 }
 

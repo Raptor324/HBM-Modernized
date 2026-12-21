@@ -43,7 +43,37 @@ neoForge {
 	runs {
 		register("client") {
 			client()
-			gameDirectory = file("run/")
+			val bench = project.findProperty("mk5Client")?.toString()
+			gameDirectory = file(if (bench == null) "run/" else "build/mk5-client")
+			val zgen = bench != null && providers.environmentVariable("MK5_GC").orNull == "zgen"
+			if (bench != null) {
+				if (zgen) {
+					jvmArguments.addAll("-XX:+UseZGC", "-XX:+ZGenerational")
+				}
+				if (providers.environmentVariable("MK5_RESERVE").orNull == "20") {
+					jvmArguments.add("-XX:G1ReservePercent=20")
+				}
+				if (providers.environmentVariable("MK5_SECTORS").orNull == "1") {
+					jvmArguments.add("-Dhbm.mk5SectorReads=true")
+				}
+				jvmArguments.addAll("-Dhbm.mk5Client=$bench", "-Xlog:gc:file=gc.log:uptime")
+				if (providers.environmentVariable("MK5_SURFACE").orNull == "0") jvmArguments.add("-Dhbm.mk5Surface=false")
+				if (providers.environmentVariable("MK5_VERIFY_FLOOR").orNull == "1") jvmArguments.add("-Dhbm.verifyFloor=true")
+				if (project.hasProperty("mk5Jfr") && !project.hasProperty("mk5Trace")) {
+					jvmArguments.add("-Dhbm.mk5StageJfr=true")
+					jvmArguments.add("-XX:StartFlightRecording=filename=client.jfr,settings=profile,maxsize=256m,dumponexit=true")
+				}
+				if (project.hasProperty("mk5Live")) {
+					jvmArguments.add("-Dhbm.craterAuto=true")
+					if (project.hasProperty("mk5DH")) jvmArguments.add("-javaagent:${rootProject.file("build/mk5-trace/hbm-crater-profiler.jar")}")
+				}
+				if (project.hasProperty("mk5Trace")) {
+					val dir = rootProject.file("build/mk5-trace")
+					jvmArguments.addAll("-javaagent:$dir/agent.jar=$dir/sink.jar",
+						"-XX:StartFlightRecording=filename=client.jfr,settings=profile,maxsize=192m,dumponexit=true")
+				}
+				if (bench != "warm") programArgument("--quickPlaySingleplayer=MK5Bench")
+			}
 			ideName = "NeoForge Client (${stonecutter.current.version})"
 			programArgument("--username=Dev")
 			// UTF-8 для логов + ASCII-локаль (иначе log4j пишет даты «сен.» в
@@ -52,7 +82,7 @@ neoForge {
 			// новых методов/полей, не только тел методов. См. тот же флаг в forge-конфиге.
 			jvmArguments.addAll("-Xmx4G", "-Xms2G", "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints",
 				"-XX:+IgnoreUnrecognizedVMOptions",
-				"-XX:+AllowEnhancedClassRedefinition",
+				if (zgen) "-XX:-AllowEnhancedClassRedefinition" else "-XX:+AllowEnhancedClassRedefinition",
 				"-Dfile.encoding=UTF-8", "-Dconsole.encoding=UTF-8",
 				"-Duser.language=en", "-Duser.country=US")
 		}
@@ -166,7 +196,7 @@ dependencies {
 		// Sable в отсутствие игроков всё равно тикает свою физику и зависает
 		// навечно в нативном степе Rapier (SubLevelPhysicsSystem.tickPipelinePhysics
 		// -> Rapier3D.step, CPU 100% на Server thread, см. thread dump 2026-10-01).
-		if (!project.hasProperty("noClientMods")) {
+		if (!project.hasProperty("noClientMods") || (project.hasProperty("mk5Client") && project.hasProperty("mk5Sable"))) {
 			"runtimeOnly"("maven.modrinth:create:6.0.10+mc1.21.1")
 			"runtimeOnly"("maven.modrinth:sable:2.0.6+mc1.21.1")
 			"runtimeOnly"("maven.modrinth:create-aeronautics:1.3.3+mc1.21.1") // bundled: simulated + offroad внутри
@@ -176,7 +206,7 @@ dependencies {
 		// Distant Horizons: compileOnly для официального API (см. DhRenderBridge).
 		// Класс моста грузится только при установленном DH.
 		"compileOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
-		if (!project.hasProperty("noClientMods")) {
+		if (!project.hasProperty("noClientMods") || project.hasProperty("mk5DH")) {
 			"runtimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
 		}
 	}
@@ -203,7 +233,7 @@ dependencies {
 		"compileOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api")
 		"runtimeOnly"("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1")
 		"compileOnly"("maven.modrinth:superb-warfare:izD7dnxq") // 0.8.9.2-hotfix (1.21.1 NeoForge)
-		if (!project.hasProperty("noClientMods")) {
+		if (!project.hasProperty("noClientMods") || project.findProperty("gameTestNamespace") == "sbw_trace") {
 			"runtimeOnly"("maven.modrinth:superb-warfare:izD7dnxq")
 			"runtimeOnly"("thedarkcolour:kotlinforforge-neoforge:5.10.0")
 		}
@@ -301,6 +331,11 @@ val mc26CompatExcludes = listOf(
 	"com/hbm_m/compat/sbw/Brdm2Entity.java",
 	"com/hbm_m/compat/sbw/BrdmFuelRegistry.java",
 	"com/hbm_m/compat/sbw/SbwBulletCompat.java",
+    "com/hbm_m/compat/sbw/SbwTrace.java",
+    "com/hbm_m/mixin/MixinSbwCrew.java",
+    "com/hbm_m/mixin/MixinSbwMotion.java",
+    "com/hbm_m/mixin/client/MixinSbwWreck.java",
+    "com/hbm_m/test/BrdmBallisticsGameTest.java",
 	"com/hbm_m/compat/sbw/SbwEntityRegistrar.java",
 	"com/hbm_m/mixin/client/MixinSbwVehicleHudOverlay.java",
 	// Nur für die BRDM-2: Kabinenklang (SoundEngine#play/tickNonPaused sind in 26.x anders) und Todesbildschirm-Titel.

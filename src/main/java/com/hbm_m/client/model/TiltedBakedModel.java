@@ -24,10 +24,9 @@ import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelProperty;
 
 /**
- * Gekippte Maschine ({@code checkTilt}) fuer Baked-Modelle - Gegenstueck zu den Zeilen der Originalrenderer
- * {@code if(te.tilted) { glTranslated(0, -drop, 0); glRotated(10, 0, 0, 1); glRotated(5, 0, 1, 0); }}, die dort vor der
- * Ausrichtungsdrehung stehen und damit in Weltachsen um die Blockmitte am Boden wirken. Die fertig gebackenen Flaechen
- * sind bereits ausgerichtet, also wird die Kippung hier in Weltachsen auf die Eckpunkte gelegt.
+ * Tilted machine wrapper ({@code checkTilt}) for baked models, matching legacy renderer calls
+ * {@code if(te.tilted) { glTranslated(0, -drop, 0); glRotated(10, 0, 0, 1); glRotated(5, 0, 1, 0); }}
+ * applied around the block base center in world axes after facing alignment.
  */
 public class TiltedBakedModel extends BakedModelWrapper<BakedModel> {
 
@@ -55,7 +54,7 @@ public class TiltedBakedModel extends BakedModelWrapper<BakedModel> {
     @Override
     public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData data, @Nullable RenderType renderType) {
         if (!Boolean.TRUE.equals(data.get(TILTED))) return super.getQuads(state, side, rand, data, renderType);
-        // gekippt passt keine Flaeche mehr buendig an einen Nachbarn: alles ungecullt ausgeben
+        // When tilted, no face sits flush on block boundaries; emit all quads unculled.
         if (side != null) return List.of();
         List<BakedQuad> out = new ArrayList<>();
         addTilted(out, super.getQuads(state, null, rand, data, renderType));

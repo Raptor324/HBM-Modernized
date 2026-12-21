@@ -15,8 +15,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code RenderSkeletonHolder}: das Skelett ist das statische Blockmodell, hier nur der gehaltene Gegenstand wie
- * {@code RenderItem.renderInFrame} (Rahmendarstellung), Nicht-Bloecke 1.5-fach, 0.125 angehoben.
+ * {@code RenderSkeletonHolder}: the skeleton is a static block model; this BER renders only the held
+ * item in frame mode ({@code RenderItem.renderInFrame}), scaling non-blocks 1.5x and lifting by 0.125.
  */
 public class SkeletonHolderRenderer implements com.hbm_m.client.render.HbmBerBounds<SkeletonHolderBlockEntity> {
 
@@ -38,7 +38,7 @@ public class SkeletonHolderRenderer implements com.hbm_m.client.render.HbmBerBou
         ps.mulPose(Axis.YP.rotationDegrees(90));
         if (!(stack.getItem() instanceof BlockItem)) ps.scale(1.5F, 1.5F, 1.5F);
         ps.translate(0.0D, 0.125D, 0.0D);
-        // EntityItem im Rahmenmodus: halbe Groesse, auf dem Ursprung stehend
+        // EntityItem in frame mode: half scale, resting on origin
         ps.translate(0.0D, 0.25D, 0.0D);
         ps.scale(0.5F, 0.5F, 0.5F);
         Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, te.getLevel(), 0);

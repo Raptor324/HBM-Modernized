@@ -15,9 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
- * 1:1 {@code RenderBoxcar}, Zweige EntityDuchessGambit, EntityBuilding und EntityTorpedo (der Boxcar-Zweig liegt in
- * {@link BoxcarRenderer}). Boot 1 nach hinten versetzt, Gebaeude ohne Rueckseitenausblendung, Torpedo kippt mit
- * 3 Grad pro Tick bis 85 Grad nach vorn.
+ * 1:1 port of {@code RenderBoxcar} for EntityDuchessGambit, EntityBuilding, and EntityTorpedo
+ * (EntityBoxcar lives in {@link BoxcarRenderer}): boat offset -1 along Z, building without culling,
+ * torpedo pitching forward at 3 deg/tick up to 85 deg.
  */
 public class FallingProjectileRenderer<T extends Entity> extends EntityRenderer<T> {
 

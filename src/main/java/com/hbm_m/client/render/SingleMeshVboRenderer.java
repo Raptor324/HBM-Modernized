@@ -614,7 +614,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         for (BakedQuad quad : quads) {
             float shade = 1f;
             //? if >=26.1 {
-            /*shade = RenderHooks.quadShade(quad.getDirection()); // hier der Hauptweg, siehe MachinePartRenderer#renderQuadsFallback
+            /*shade = RenderHooks.quadShade(quad.getDirection()); // primary path on 26.x; see MachinePartRenderer#renderQuadsFallback
             *///?}
             RenderHooks.putBulkData(consumer, pose, quad, shade, shade, shade, fade, packedLight, OverlayTexture.NO_OVERLAY, false);
         }
@@ -649,7 +649,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             renderToBufferSource(poseStack, packedLight, submitQuads, shared);
             shared.endBatch();
         }
-        if (ClientRenderFlags.forceVanillaImmediate()) return; // siehe ClientRenderFlags.forceVanillaImmediate()
+        if (ClientRenderFlags.forceVanillaImmediate()) return; // see ClientRenderFlags.forceVanillaImmediate()
         *///?}
 
         if (ShaderCompatibilityDetector.isExternalShaderActive() && !ClientRenderFlags.guiRenderFrame()) {
@@ -717,11 +717,10 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         try {
             RenderSystem.setShader(() -> shader);
             // Camera rotation source for missile meshes: ambient RenderSystem ModelViewMat
-            // under Oculus (even with shaderpack disabled) can be overwritten with identity
-            // by external bookkeeping inside our push window (vbo.mvm diagnostics:
-            // rsMV=identity in tracking frames). Therefore, in tracking context we take
-            // the captured copy from RenderHooks; where ambient is valid, results are identical.
-            // Machine/door BERs (flag false) continue reading ambient = R_cam of BE phase.
+            // under Oculus (even with shaderpack disabled) can be reset to identity
+            // by external bookkeeping inside our push window during tracking frames.
+            // In tracking context take the captured copy from RenderHooks; where ambient
+            // is valid, results are identical. Machine/door BERs read ambient R_cam.
             org.joml.Matrix4f fullModelView;
             if (entityMissileDepthBias) {
                 org.joml.Matrix4f levelRot =
@@ -1170,7 +1169,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         public final IntBuffer indices;
         /** Object-space AABB of the mesh, computed once while packing vertices. */
         public final float minX, minY, minZ, maxX, maxY, maxZ;
-        /** Vertex stride in byteBuffer: pos(12) + normal(12) + uv(8) + boneId(int32) = 36 bytes. */
+        /** Vertex stride in byteBuffer: pos(12: float3) + normal(4: snorm8x3+pad) + uv(8: float2) + boneId(4: int32) = 28 bytes. */
         public final int bytesPerVertex;
         /** Optional default material tint [r, g, b, fakeLight/a] from MTL diffuse / ambient. */
         @Nullable public final float[] defaultTint;

@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderFallingNuke}: Little-Boy-Huelle mit Baukastentextur, nach Meta gedreht, neigt sich im Fall. */
+/** 1:1 port of {@code RenderFallingNuke}: Little Boy hull with custom-nuke texture, rotated by meta, pitches during fall. */
 public class FallingNukeRenderer extends EntityRenderer<EntityFallingNuke> {
 
     private static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/bomb/nuke_boy.obj"));

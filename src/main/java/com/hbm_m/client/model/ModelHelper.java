@@ -11,7 +11,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-// Утилитарный класс для создания кубоидов с настраиваемыми UV координатами для каждой грани. Необходим для процедурной генерации модели провода.
+// Utility for generating cuboids with per-face UVs and transforming BakedQuads (positions, normals, UVs).
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
@@ -53,7 +53,7 @@ public class ModelHelper {
         float x1 = to.x() / 16f,   y1 = to.y() / 16f,   z1 = to.z() / 16f;
 
         UVBox uv = spec.box();
-        // UVBox в текселях 0..16; getU/getV на 1.21.1 ждут 0..1, поэтому ремапим сами.
+        // UVBox is in 0..16 texels; getU/getV expect 0..1 on 1.21.1+, so lerp across sprite bounds directly.
         float u0 = net.minecraft.util.Mth.lerp(uv.u0() / 16f, sprite.getU0(), sprite.getU1());
         float v0 = net.minecraft.util.Mth.lerp(uv.v0() / 16f, sprite.getV0(), sprite.getV1());
         float u1 = net.minecraft.util.Mth.lerp(uv.u1() / 16f, sprite.getU0(), sprite.getU1());
@@ -83,9 +83,8 @@ public class ModelHelper {
         //?}
 
         //? if neoforge {
-        /*// NeoForge 1.21.1: QuadBakingVertexConsumer — самостоятельный класс (не Buffered),
-        // использует 1.21 VertexConsumer API (addVertex/setUv/setNormal вместо vertex().endVertex()).
-        // Логика полностью зеркальна forge-ветке.
+        /*// NeoForge 1.21.1: QuadBakingVertexConsumer is a standalone class (not Buffered)
+        // using the 1.21 VertexConsumer API (addVertex/setUv/setNormal). Mirrors the Forge branch.
         QuadBakingVertexConsumer builder = new QuadBakingVertexConsumer();
         builder.setSprite(sprite);
         builder.setDirection(direction);
@@ -94,7 +93,7 @@ public class ModelHelper {
         Vector3f normal = direction.step();
         float x0 = from.x() / 16f, y0 = from.y() / 16f, z0 = from.z() / 16f;
         float x1 = to.x() / 16f, y1 = to.y() / 16f, z1 = to.z() / 16f;
-        // UVBox в текселях 0..16; setUv ждёт атласные UV, поэтому ремапим через спрайт.
+        // UVBox is in 0..16 texels; setUv expects atlas UVs, so remap via sprite bounds.
         float u0 = net.minecraft.util.Mth.lerp(spec.box().u0() / 16f, sprite.getU0(), sprite.getU1());
         float u1 = net.minecraft.util.Mth.lerp(spec.box().u1() / 16f, sprite.getU0(), sprite.getU1());
         float v0 = net.minecraft.util.Mth.lerp(spec.box().v0() / 16f, sprite.getV0(), sprite.getV1());
@@ -164,7 +163,7 @@ public class ModelHelper {
     }
     *///?}
 
-    /** Position: первые 3 int (x,y,z). Normal: последний int вершины (Embeddium=8 ints/vertex, Vanilla=9). */
+    /** Position occupies the first 3 ints (x, y, z); normal occupies the last int (stride: Embeddium=8, Vanilla=9). */
     private static final int POSITION_OFFSET = 0;
     private static final int MIN_STRIDE = 8; // Embeddium/Sodium compact format
 
@@ -177,9 +176,9 @@ public class ModelHelper {
     private static final Vector4f TMP_NORM = new Vector4f();
 
     /**
-     * Поворачивает квады вокруг оси Y через центр блока (0.5, 0.5, 0.5).
-     * @param quads исходные квады
-     * @param angleDeg угол в градусах (0=North, 90=East, 180=South, 270=West)
+     * Rotates quads around the Y axis through the block center (0.5, 0.5, 0.5).
+     * @param quads source quads
+     * @param angleDeg rotation angle in degrees (0=North, 90=East, 180=South, 270=West)
      */
     public static List<BakedQuad> transformQuadsByFacing(List<BakedQuad> quads, int angleDeg) {
         if (quads == null || quads.isEmpty() || angleDeg == 0) {
@@ -198,7 +197,7 @@ public class ModelHelper {
                 continue;
             }
             int stride = verts.length / 4;
-            int normalOffset = stride - 1; // normal в последнем int вершины
+            int normalOffset = stride - 1; // Normal is in the last int of each vertex
 
             int[] newVerts = verts.clone();
 
@@ -237,11 +236,10 @@ public class ModelHelper {
     }
 
     /**
-     * Аффинный ремап UV квадов из области спрайта {@code from} в область {@code to}.
-     * Основа дедупликации скинов дверей: каноничные квады запекаются один раз с одним
-     * спрайтом, текстурные варианты получают свои UV ленивым ремапом (скины отличаются
-     * ТОЛЬКО аффинным rect'ом спрайта в атласе).
-     * @return исходный список, если ремап не нужен (from == to / null / пустой список).
+     * Affine UV remap from sprite {@code from} into sprite {@code to}.
+     * Used for door skin deduplication: canonical quads are baked once and texture variants
+     * lazily remap their atlas UV rectangle.
+     * @return the original list if no remap is needed (from == to, null, or empty)
      */
     public static List<BakedQuad> remapQuadUvs(List<BakedQuad> quads, TextureAtlasSprite from, TextureAtlasSprite to) {
         if (quads == null || quads.isEmpty() || from == null || to == null || from == to) {
@@ -254,8 +252,8 @@ public class ModelHelper {
     }
 
     /**
-     * Нормализация UV в sprite-local [0..1] (обратное развёртывание из области {@code sprite}).
-     * Спрайт-метадата квадов сохраняется (потребители типа PartGeometry её не читают).
+     * Normalizes quad UVs into sprite-local [0..1] space by inverting the {@code sprite} atlas rect.
+     * Preserves the existing sprite metadata on each quad.
      */
     public static List<BakedQuad> normalizeQuadUvs(List<BakedQuad> quads, TextureAtlasSprite sprite) {
         if (quads == null || quads.isEmpty() || sprite == null) {
@@ -268,18 +266,14 @@ public class ModelHelper {
     }
 
     /**
-     * Допуск «волосков» при tile-split ({@link #normalizeWithTileSplit}): доли тайла
-     * уже этого размера (в единицах тайла) считаются вырожденными и отбрасываются
-     * (счётчик {@code tileSplitSlivers}). Целые тайлы не теряются никогда.
+     * Minimum UV span tolerance for tile splitting ({@link #normalizeWithTileSplit}): sub-quad
+     * slivers narrower than this (in tile units) are discarded and counted in {@code tileSplitSlivers}.
      */
     public static final float UV_EPS_MIN = 1e-4f;
 
     /**
-     * null-безопасная проверка «identity-rect» {0,0,1,1}: ремап таким rect'ом
-     * математически тождественен отсутствию ремапа. ЕДИНЫЙ guard для
-     * {@code expandQuadUvsUnit}-путей (MachinePartRenderer.renderQuadsFallback) и
-     * клип-тира (DoorPartClipper) — дедупликация бывших двух копий инварианта
-     * «non-identity uvRect».
+     * Null-safe check for the identity UV rect {@code {0, 0, 1, 1}}.
+     * Shared guard for {@code expandQuadUvsUnit} and {@code DoorPartClipper}.
      */
     public static boolean isIdentityRect(@Nullable float[] uvRect) {
         return uvRect == null || uvRect.length < 4
@@ -287,11 +281,8 @@ public class ModelHelper {
     }
 
     /**
-     * Выбор terrain RenderType для immediate-путей партов (клип-тир и fallback):
-     * fade-альфа &lt; 0.99 — translucent (alpha blending), иначе cutout (alpha test
-     * прозрачных текселей стекла/окон; solid не годится — без alpha test прозрачные
-     * тексели выходят чёрными). ЕДИНАЯ точка выбора для бывших двух копий инварианта
-     * (MachinePartRenderer.renderClippedQuads/renderQuadsFallback).
+     * Selects the terrain {@link net.minecraft.client.renderer.RenderType} for immediate part paths:
+     * {@code translucent} when fade alpha &lt; 0.99, otherwise {@code cutout} for alpha-tested texels.
      */
     public static net.minecraft.client.renderer.RenderType clipRenderType(float alpha) {
         return alpha < 0.99f
@@ -299,43 +290,29 @@ public class ModelHelper {
                 : net.minecraft.client.renderer.RenderType.cutout();
     }
 
-    // ==================== Tile-split + нормализация (defense-in-depth) ====================
+    // ==================== Tile-split + normalization (defense-in-depth) ====================
 
-    /** Счётчик отброшенных «волосков» (доли тайла &lt; {@link #UV_EPS_MIN}). */
+    /** Count of degenerate UV slivers discarded by tile splitting (&lt; {@link #UV_EPS_MIN}). */
     private static long tileSplitSlivers;
-    /** One-shot guard warn-лога первого отброшенного «волоска» и срабатывания >64-гейта. */
+    /** One-shot guard for logging the first dropped sliver or &gt;64-tile passthrough. */
     private static boolean tileSplitWarned;
 
-    /** Число отброшенных tile-split'ом вырожденных кусков (диагностика потери геометрии). */
+    /** Returns the count of degenerate slivers discarded by tile splitting. */
     public static long tileSplitSliverCount() {
         return tileSplitSlivers;
     }
 
     /**
-     * Композиция «tile-split → frac → sprite-нормализация» (defense-in-depth против
-     * легаси-тайловых квадов, рев.2 дизайна UV дверей).
+     * Performs {@code tile-split -> frac -> sprite-normalization} as defense-in-depth against
+     * tiled UVs:
      * <ol>
-     *   <li><b>tile-split</b> — Sutherland-Hodgman квада по целочисленным UV-плоскостям
-     *       тайлов (каждый квад режется на подквады, целиком лежащие в одной ячейке
-     *       [tu..tu+1]×[tv..tv+1]);</li>
-     *   <li><b>frac</b> — UV подквада (u−tu, v−tv) ∈ [0..1];</li>
-     *   <li><b>sprite-нормализация</b> подквада СВОИМ спрайтом: (u−u0)/du, (v−v0)/dv —
-     *       именно в этом порядке; frac без (в) уводит текстуру (для атласного входа
-     *       frac ≠ sprite-нормализация).</li>
+     *   <li><b>tile-split</b>: Sutherland-Hodgman clips each quad to integer tile bounds {@code [tu..tu+1] x [tv..tv+1]};</li>
+     *   <li><b>frac</b>: subtracts tile origin {@code (tu, tv)};</li>
+     *   <li><b>sprite-normalization</b>: normalizes by the quad's sprite rect {@code (u - u0)/du, (v - v0)/dv}.</li>
      * </ol>
-     * Для АТЛАСНОГО входа (квад лежит внутри атласного rect'а спрайта, как на текущих
-     * call-site'ах MachineDoorRenderer.resolveDoorPartQuads/bakeDaeNodeQuads —
-     * DaeQuadBaker лерпит raw UV в rect спрайта, OBJ-печка идёт через texture.getU)
-     * split-фаза — no-op: квад не пересекает целочисленные плоскости, и одноячеечный
-     * квад идёт по прямому пути, ТОЖДЕСТВЕННОМУ {@link #normalizeQuadUvsPerQuad}
-     * (включая бит-в-бит формулу (u−u0)/du). «Легаси uv 5.77 → пять подквадов» через
-     * эти call-site'ы недостижим — функция страховка на случай будущих тайловых
-     * источников квадов.
-     * <p>
-     * Отброс «волосков»: после клипа куски с UV-протяжённостью &lt; {@link #UV_EPS_MIN}
-     * по обеим осям отбрасываются (u=1+1e-7 после floorI даёт вырожденный кусок —
-     * допустимы исчезающие волоски, недопустимы потерянные целые тайлы). Guard
-     * патологического UV (&gt;64 тайлов) — passthrough всего квада + однократный warn.
+     * For single-tile atlas inputs, splitting is a no-op and delegates directly to
+     * {@link #normalizeQuadUvsPerQuad}. Quads exceeding 64 tiles pass through unsplit with a one-shot warning;
+     * sub-{@link #UV_EPS_MIN} slivers are discarded.
      */
     public static List<BakedQuad> normalizeWithTileSplit(List<BakedQuad> quads) {
         if (quads == null || quads.isEmpty()) {
@@ -346,10 +323,8 @@ public class ModelHelper {
             BakedQuad quad = quads.get(i);
             List<BakedQuad> pieces = splitQuadTiles(quad);
             if (pieces == null) {
-                // Одноячеечный квад ОБЯЗАН пройти sprite-нормализацию ((u−u0)/du),
-                // как в normalizeQuadUvsPerQuad: вход call-site'ов — атласные UV,
-                // а контракт share-кеша — нормализованные [0..1]. Passthrough без
-                // формулы оставлял в кеше атласные UV → ремап uvRect «протекал» атласом.
+                // Single-tile quads must still undergo sprite normalization ((u - u0) / du)
+                // so the shared cache always stores normalized [0..1] UVs.
                 result.add(normalizeQuadUvsPerQuad(java.util.List.of(quad)).get(0));
             } else {
                 result.addAll(pieces);
@@ -358,25 +333,23 @@ public class ModelHelper {
         return result;
     }
 
-    /** Ёмкость скратч-полигона разбивки (квад × 4 полуплоскости тайла — максимум 8 вершин). */
+    /** Scratch polygon capacity for clipping (4 quad vertices x 4 half-planes <= 8 vertices). */
     private static final int SPLIT_CAP = 8;
-    /** Максимальный поддерживаемый stride вершин в разбивке (BLOCK=8, vanilla=9). */
+    /** Maximum supported vertex stride in tile splitting (BLOCK=8, vanilla=9). */
     private static final int SPLIT_MAX_STRIDE = 9;
-    /** Максимальное число тайлов одного квада (патологический UV — passthrough). */
+    /** Maximum UV tiles per quad before falling back to passthrough. */
     private static final int SPLIT_MAX_TILES = 64;
 
-    // Скратчи разбивки (рендер однопоточный).
+    // Render-thread-only clipping scratch buffers.
     private static final int[][] SPLIT_A = new int[SPLIT_CAP][SPLIT_MAX_STRIDE];
     private static final int[][] SPLIT_B = new int[SPLIT_CAP][SPLIT_MAX_STRIDE];
     private static final float[] SPLIT_DIST = new float[SPLIT_CAP];
-    /** Переиспользуемый выход разбивки одного квада. */
+    /** Reusable per-quad tile-split output list. */
     private static final ArrayList<BakedQuad> SPLIT_TMP = new ArrayList<>();
 
     /**
-     * Разбивает один квад по целочисленным UV-тайлам и нормализует подквады своим
-     * спрайтом. null — квад не нуждается в разбивке (одноячеечный/нецелевой формат —
-     * вызывающий берёт его как есть; одноячеечный путь тождественен
-     * {@link #normalizeQuadUvsPerQuad}).
+     * Splits a quad along integer UV tile boundaries and normalizes sub-quads by their sprite.
+     * Returns {@code null} if the quad stays within a single tile or exceeds {@link #SPLIT_MAX_TILES}.
      */
     @Nullable
     private static List<BakedQuad> splitQuadTiles(BakedQuad quad) {
@@ -396,12 +369,11 @@ public class ModelHelper {
             minU = Math.min(minU, u); maxU = Math.max(maxU, u);
             minV = Math.min(minV, vv); maxV = Math.max(maxV, vv);
         }
-        // floorI(u - UV_EPS): корректен на u=1.0; вырожденный кусок от u=1+1e-7
-        // отсекается послойно отбросом «волосков» < UV_EPS_MIN.
+        // Subtract UV_EPS_MIN before floor so exact u=1.0 stays in tile 0; tiny slivers are dropped later.
         int tu0 = floorI(minU - UV_EPS_MIN), tu1 = floorI(maxU - UV_EPS_MIN);
         int tv0 = floorI(minV - UV_EPS_MIN), tv1 = floorI(maxV - UV_EPS_MIN);
         if (tu0 == tu1 && tv0 == tv1) {
-            return null; // одна ячейка — split-фаза no-op, прямой путь
+            return null; // Single tile: splitting is a no-op
         }
         if ((long) (tu1 - tu0 + 1) * (tv1 - tv0 + 1) > SPLIT_MAX_TILES) {
             if (!tileSplitWarned) {
@@ -410,7 +382,7 @@ public class ModelHelper {
                         "[HBM-M] normalizeWithTileSplit: quad with >{} uv tiles (u[{}, {}] v[{}, {}]) -- passthrough",
                         SPLIT_MAX_TILES, minU, maxU, minV, maxV);
             }
-            return null; // НЕ режем: passthrough, потери нет
+            return null; // Passthrough without splitting
         }
 
         SPLIT_TMP.clear();
@@ -441,8 +413,8 @@ public class ModelHelper {
     }
 
     /**
-     * Режет полигон полуплоскостью в UV-пространстве: внутри = a*u + b*v + c >= 0.
-     * Вершины полного формата ({@code stride} int); t ребра считается по (u,v).
+     * Clips polygon against UV half-plane {@code a*u + b*v + c >= 0}.
+     * Copies full {@code stride}-int vertices; edge parameter {@code t} is computed in (u, v).
      */
     private static int clipUvPlane(int[][] src, int count, int stride, float a, float b, float c, int[][] dst) {
         int out = 0;
@@ -461,8 +433,8 @@ public class ModelHelper {
             if (inI != inJ) {
                 float dI = SPLIT_DIST[i], dJ = SPLIT_DIST[j];
                 float t = Math.abs(dI - dJ) < 1e-9f ? 0.5f : dI / (dI - dJ);
-                // Линейная интерполяция вершины: позиция/uv (0..2, 4..5) — raw float,
-                // цвет (3) — покомпонентно, light/normal (6..) — от внутренней вершины i.
+                // Linear vertex interpolation: pos/uv (0..2, 4..5) as float, color (3) per byte,
+                // light/normal (6..) copied from interior vertex va.
                 int[] va = src[i], vb = src[j], vo = dst[out];
                 for (int k = 0; k < stride; k++) {
                     vo[k] = va[k];
@@ -486,7 +458,7 @@ public class ModelHelper {
         return p + (q - p) * t;
     }
 
-    /** Покомпонентная интерполяция пакованного цвета (r в младшем байте). */
+    /** Per-channel interpolation of packed RGBA color (R in LSB). */
     private static int lerpPackedColor(int p, int q, float t) {
         int r = Math.round(lerpF(p & 0xFF, q & 0xFF, t));
         int g = Math.round(lerpF((p >> 8) & 0xFF, (q >> 8) & 0xFF, t));
@@ -496,16 +468,14 @@ public class ModelHelper {
     }
 
     /**
-     * Собирает подквады фан-триангуляцией: frac (u−tu, v−tv), затем sprite-нормализация
-     * своим спрайтом ((u−u0)/du) — порядок критичен (см. javadoc
-     * {@link #normalizeWithTileSplit}). «Волоски» (&lt; {@link #UV_EPS_MIN} по обеим
-     * осям) отбрасываются со счётчиком.
+     * Fan-triangulates clipped sub-quads: applies {@code frac(u-tu, v-tv)} then normalizes by the
+     * sprite rect {@code (u-u0)/du}. Drops slivers narrower than {@link #UV_EPS_MIN} on both axes.
      */
     private static void emitTile(int[][] poly, int n, int stride, BakedQuad src, TextureAtlasSprite s,
                                  float tu, float tv, float su0, float sv0, float du, float dv,
                                  List<BakedQuad> out) {
         if (n < 3) return;
-        // Отброс вырожденных кусков: UV-протяжённость после клипа.
+        // Drop degenerate slivers based on post-clip UV extent.
         float minU = Float.MAX_VALUE, maxU = -Float.MAX_VALUE;
         float minV = Float.MAX_VALUE, maxV = -Float.MAX_VALUE;
         for (int i = 0; i < n; i++) {
@@ -524,7 +494,7 @@ public class ModelHelper {
             }
             return;
         }
-        // frac -> sprite-нормализация, in-place по скратч-полигону.
+        // Apply frac -> sprite normalization in-place on scratch polygon.
         for (int i = 0; i < n; i++) {
             int[] vt = poly[i];
             float u = Float.intBitsToFloat(vt[4]);
@@ -532,7 +502,7 @@ public class ModelHelper {
             vt[4] = Float.floatToRawIntBits((u - tu - su0) / du);
             vt[5] = Float.floatToRawIntBits((vv - tv - sv0) / dv);
         }
-        // Фан: n==3 квад(0,1,2,2); n==4 как есть; n>=5 квад(0..3) + треугольники (0,k,k+1,k+1).
+        // Fan triangulation: n<=4 -> (0,1,2,n-1); n>=5 -> (0..3) + triangles (0,k,k+1,k+1).
         if (n <= 4) {
             out.add(packTile(poly, new int[] { 0, 1, 2, n - 1 }, stride, src));
             return;
@@ -543,7 +513,7 @@ public class ModelHelper {
         }
     }
 
-    /** Пакует подквад из вершин-индексов {@code idx} скратч-полигона. */
+    /** Packs a sub-quad from scratch polygon vertex indices {@code idx}. */
     private static BakedQuad packTile(int[][] poly, int[] idx, int stride, BakedQuad src) {
         int[] packed = new int[4 * stride];
         for (int i = 0; i < 4; i++) {
@@ -553,9 +523,8 @@ public class ModelHelper {
     }
 
     /**
-     * Нормализация UV в sprite-local [0..1] ПО КАЖДОМУ кваду его собственным спрайтом.
-     * Версия для мешей, где части могут нести разные спрайты (canonical-квады дверей).
-     * Квады без спрайта остаются как есть.
+     * Normalizes each quad's UVs into sprite-local [0..1] using its own {@link TextureAtlasSprite}.
+     * Quads without a valid sprite are left unchanged.
      */
     public static List<BakedQuad> normalizeQuadUvsPerQuad(List<BakedQuad> quads) {
         if (quads == null || quads.isEmpty()) {
@@ -589,8 +558,8 @@ public class ModelHelper {
     }
 
     /**
-     * Развёртывание sprite-local [0..1] UV в область {@code to} (u0,v0 + du,dv).
-     * Обратна {@link #normalizeQuadUvs}.
+     * Expands sprite-local [0..1] UVs into target atlas rect {@code (u0, v0, u0+du, v0+dv)}.
+     * Inverse of {@link #normalizeQuadUvs}.
      */
     public static List<BakedQuad> expandQuadUvsUnit(List<BakedQuad> quads,
                                                     float u0, float v0, float du, float dv,
@@ -601,7 +570,7 @@ public class ModelHelper {
         return remapQuadUvsUnit(quads, 0f, 0f, 1f, 1f, u0, v0, du, dv, spriteMeta);
     }
 
-    /** Общий аффинный ремап: uv' = toOrigin + (uv - fromOrigin)/fromSize * toSize. */
+    /** Generic affine UV remap: {@code uv' = toOrigin + (uv - fromOrigin) / fromSize * toSize}. */
     private static List<BakedQuad> remapQuadUvsUnit(List<BakedQuad> quads,
                                                     float fu0, float fv0, float fdu, float fdv,
                                                     float tu0, float tv0, float tdu, float tdv,
@@ -634,8 +603,8 @@ public class ModelHelper {
     }
 
     /**
-     * Смещение UV всех вершин квада (stride 8 ints: u,v в {@code base+4}, {@code base+5}).
-     * Для текстурной анимации как GL_TEXTURE в 1.7.10.
+     * Offsets quad vertex UVs (at {@code base+4}, {@code base+5}) for texture animation
+     * (analogous to 1.7.10 {@code GL_TEXTURE} matrix translation).
      */
     public static List<BakedQuad> offsetQuadUvs(List<BakedQuad> quads, float du, float dv) {
         if (quads == null || quads.isEmpty() || (du == 0f && dv == 0f)) {
@@ -667,9 +636,9 @@ public class ModelHelper {
     }
 
     /**
-     * Смещение UV с wrap внутри sprite bounds.
-     * du, dv — смещение в нормализованном [0,1] пространстве текстуры (как GL_TEXTURE matrix в 1.7.10).
-     * uMin/uMax/vMin/vMax — bounds спрайта в атласе.
+     * Offsets quad UVs with wrap inside sprite atlas bounds.
+     * {@code du}, {@code dv} are in normalized [0, 1] sprite space; {@code uMin/uMax/vMin/vMax}
+     * are atlas bounds.
      */
     public static List<BakedQuad> offsetQuadUvsWrapped(List<BakedQuad> quads, float du, float dv,
                                                         float uMin, float uMax, float vMin, float vMax) {
@@ -717,7 +686,7 @@ public class ModelHelper {
     }
 
     /**
-     * Смещает квады на (dx, dy, dz). Для выравнивания baked model с BER (translate 0.5, 0, 0.5).
+     * Translates quad positions by {@code (dx, dy, dz)} (e.g., {@code (0.5, 0, 0.5)} for BER alignment).
      */
     public static List<BakedQuad> translateQuads(List<BakedQuad> quads, float dx, float dy, float dz) {
         if (quads == null || quads.isEmpty() || (dx == 0 && dy == 0 && dz == 0)) {
@@ -758,8 +727,7 @@ public class ModelHelper {
     }
 
     /**
-     * Применяет произвольную матрицу 4x4 к вершинам квадов (позиция и нормаль).
-     * Используется для трансформации door panel в open/closed состоянии в BakedModel.
+     * Transforms quad vertex positions and normals by a 4x4 matrix (e.g., door open/closed poses).
      */
     public static List<BakedQuad> transformQuadsByMatrix(List<BakedQuad> quads, Matrix4f matrix) {
         if (quads == null || quads.isEmpty()) {

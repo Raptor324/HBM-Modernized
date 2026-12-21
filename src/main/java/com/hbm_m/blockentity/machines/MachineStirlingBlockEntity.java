@@ -199,9 +199,16 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void explode(ServerLevel level, BlockPos pos) {
-        // Original: newExplosion(..., 5F, false, false) - ohne Feuer und ohne Blockschaden
-        level.explode(null, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5,
-                5.0F, Level.ExplosionInteraction.NONE);
+        double ex = pos.getX() + 0.5;
+        double ey = pos.getY() + 1.0;
+        double ez = pos.getZ() + 0.5;
+        new com.hbm_m.explosion.vanillant.ExplosionVNT(level, ex, ey, ez, 5.0F)
+                .setEntityProcessor(new com.hbm_m.explosion.vanillant.standard.EntityProcessorStandard())
+                .setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard())
+                .explode();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, ex, ey, ez, 1, 0.0, 0.0, 0.0, 0.0);
+        level.playSound(null, ex, ey, ez,
+                com.hbm_m.sound.ModSounds.METAL_JOINT_BREAK.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
 
         // 1:1: das Zahnrad fliegt seitlich heraus - je heisser, desto hoeher.
         net.minecraft.core.Direction facing =

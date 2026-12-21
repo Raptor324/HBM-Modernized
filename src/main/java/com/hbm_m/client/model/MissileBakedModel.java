@@ -83,8 +83,8 @@ public class MissileBakedModel extends AbstractMultipartBakedModel implements Ab
         //?}
 
         //? if neoforge {
-        /*/// neoforge 3-arg — ITEM/BER hot path. WORLD (state != null) → List.of() (VBO owns geometry),
-        /// ITEM → приоритетные части через getItemQuads.
+        /*/// NeoForge 3-arg: ITEM/BER hot path. WORLD (state != null) returns List.of() (VBO owns geometry);
+        /// ITEM returns priority parts via getItemQuads.
         if (state == null) {
             return getItemQuads(side, rand);
         }
@@ -104,11 +104,8 @@ public class MissileBakedModel extends AbstractMultipartBakedModel implements Ab
 
     private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand) {
         if (!itemQuadsCached || cachedItemQuads == null) {
-            // Кэш собираем один раз для ВСЕХ направлений + unsided, иначе первый вызов
-            // с конкретным side затравит кэш только одной стороной и getQuads(null) вернёт
-            // плоский «блин». В item-проходах vanilla перебирает все Direction.values()+null.
-            // Кросс-лоадерный доступ к квадам части — через RenderHooks.getPartQuads
-            // (forge: ModelData+RenderType; neoforge: то же с нео-ModelData; fabric: 3-arg).
+            // Cache all six Direction buckets plus unsided quads together so the first directional
+            // query does not poison the cache. Uses RenderHooks.getPartQuads for cross-loader access.
             List<BakedQuad> all = new ArrayList<>();
             for (String partName : getItemRenderPartNames()) {
                 BakedModel part = parts.get(partName);

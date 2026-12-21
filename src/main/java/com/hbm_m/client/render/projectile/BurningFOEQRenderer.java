@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1 {@code RenderFOEQ}: brennender Satellit 75 Bloecke unter der Entity, darueber zehn additive Flammenstapel
- * (vier Farbstufen, je Bild zufaellig gedreht, aufsummierte Verschiebungen wie im Original).
+ * 1:1 port of {@code RenderFOEQ}: burning satellite 75 blocks below entity origin, topped by ten additive
+ * flame stacks (four color tiers, per-frame random yaw, cumulative offsets matching original).
  */
 public class BurningFOEQRenderer extends EntityRenderer<EntityBurningFOEQ> {
 

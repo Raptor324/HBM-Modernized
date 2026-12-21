@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code RenderLambdaRocket}: Raketenmodell plus Triebwerks-Flare, um einen Block zur Kamera hin versetzt, damit
- * es nicht im Modell steckt.
+ * 1:1 port of {@code RenderLambdaRocket}: rocket model plus thruster flare offset one block toward the camera
+ * to prevent clipping inside the hull.
  */
 public class LambdaRocketRenderer extends EntityRenderer<LambdaRocketEntity> {
 

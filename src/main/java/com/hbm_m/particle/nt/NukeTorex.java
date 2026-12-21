@@ -12,13 +12,11 @@ import org.joml.Vector3f;
 import com.hbm_m.client.ClientRenderHandler;
 import com.hbm_m.client.render.ImmediateVertexWriter;
 import com.hbm_m.lib.RefStrings;
-import com.hbm_m.particle.explosions.basic.CameraShakeHandler;
 import com.hbm_m.sound.ModSounds;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.Camera;
-import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
@@ -49,19 +47,14 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
     public boolean didPlaySound = false;
     public boolean didShake = false;
 
-    /** Жёсткий лимит на общее число cloudlets (зависит от качества). */
-    private static final int MAX_CLOUDLETS_FANCY = 12_000;
-    private static final int MAX_CLOUDLETS_FAST = 6_000;
-
     /**
      * Порядок дальние→ближние по кэшированной дистанции (заполняется в cloudletWrapper
      * одним проходом O(N)). Компаратор static final — раньше лямбда пересчитывала
      * интерполяцию и аллоцировала Vec3 на каждое из N log N сравнений.
      */
     private static final Comparator<Cloudlet> CLOUDLET_DIST = (a, b) -> Double.compare(b.cachedDistSq, a.cachedDistSq);
-    /** Период полной сортировки в кадрах: дым движется медленно, для глаз разницы нет. */
     private static final int SORT_INTERVAL = 3;
-    private int sortCounter = 0;
+    private int sortCounter;
 
         private static final ResourceLocation CLOUDLET = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/particle/particle_base.png");
 
@@ -80,15 +73,13 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         double cs = 1.5;
         int maxAge = this.getMaxAge();
 
-        if (age == 1) this.setScale((float) s, false);
-
         if (lastSpawnY == -1) {
             lastSpawnY = this.y - 3;
         }
 
-        if (age < 100) this.level.setSkyFlashTime(5);
+        if (age < 100) this.level.setSkyFlashTime(2);
 
-        int spawnTarget = level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) x, (int) z) - 3;
+        int spawnTarget = Math.max(level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x), Mth.floor(z)) - 3, level.getMinBuildHeight() + 1);
         double moveSpeed = 0.5;
 
         if (Math.abs(spawnTarget - lastSpawnY) < moveSpeed) {
@@ -100,13 +91,9 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         double range = (torusWidth - rollerSize) * 0.25;
         double simSpeed = getSimulationSpeed();
 
-        // LOD по дистанции до камеры: вдали спавним меньше cloudlets.
-        double lodFactor = getLodFactor();
-        int toSpawn = (int) Math.ceil(10 * simSpeed * simSpeed * lodFactor);
+        int toSpawn = (int) Math.ceil(10 * simSpeed * simSpeed);
         int lifetime = Math.min((age * age) + 200, maxAge - age + 200);
-
-        int maxCloudlets = getMaxCloudletsForQuality();
-        for (int i = 0; i < toSpawn && cloudlets.size() < maxCloudlets; i++) {
+        for (int i = 0; i < toSpawn; i++) {
             double lx = this.x + random.nextGaussian() * range;
             double lz = this.z + random.nextGaussian() * range;
             Cloudlet cloud = new Cloudlet(lx, lastSpawnY, lz, (float) (random.nextDouble() * 2 * Math.PI), 0, lifetime);
@@ -114,14 +101,15 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
             cloudlets.add(cloud);
         }
 
-        if (age < 150 && cloudlets.size() < maxCloudlets) {
+        if (age < 150) {
             int cloudCount = age * 5;
             int shockLife = Math.max(300 - age * 20, 50);
 
-            for (int i = 0; i < cloudCount && cloudlets.size() < maxCloudlets; i++) {
+            for (int i = 0; i < cloudCount; i++) {
+                double distance = (age * 1.5 + random.nextDouble()) * 1.5;
                 float rot = (float) (Math.PI * 2 * random.nextDouble());
-                Vec3 vec = new Vec3((age * 1.5 + random.nextDouble()) * 1.5, 0, 0).yRot(rot);
-                this.cloudlets.add(new Cloudlet(vec.x + this.x, level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) (vec.x + this.x), (int) (vec.z + this.z)), vec.z + this.z, rot, 0, shockLife, TorexType.SHOCK)
+                Vec3 vec = new Vec3(distance, 0, 0).yRot(rot);
+                this.cloudlets.add(new Cloudlet(vec.x + this.x, level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) (vec.x + this.x) + 1, (int) (vec.z + this.z)), vec.z + this.z, rot, 0, shockLife, TorexType.SHOCK)
                         .setScale(7F, 2F)
                         .setMotion(age > 15 ? 0.75 : 0));
             }
@@ -139,18 +127,18 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
             }
         }
 
-        if (age < 130 * s && cloudlets.size() < maxCloudlets) {
+        if (age < 130 * s) {
             int ringLifetime = (int) (lifetime * s);
-            for (int i = 0; i < 2 && cloudlets.size() < maxCloudlets; i++) {
+            for (int i = 0; i < 2; i++) {
                 Cloudlet cloud = new Cloudlet(x, y + coreHeight, z, (float) (random.nextDouble() * 2 * Math.PI), 0, ringLifetime, TorexType.RING);
                 cloud.setScale(1F + this.age * 0.0025F * (float) (cs * cs), 3F * (float) (cs * cs));
                 cloudlets.add(cloud);
             }
         }
 
-        if (age > 130 * s && age < 600 * s && cloudlets.size() < maxCloudlets) {
-            for (int i = 0; i < 20 && cloudlets.size() < maxCloudlets; i++) {
-                for (int j = 0; j < 4 && cloudlets.size() < maxCloudlets; j++) {
+        if (age > 130 * s && age < 600 * s) {
+            for (int i = 0; i < 20; i++) {
+                for (int j = 0; j < 4; j++) {
                     float angle = (float) (Math.PI * 2 * random.nextDouble());
                     Vec3 vec = new Vec3(torusWidth + rollerSize * (5 + random.nextDouble()), 0, 0);
                     vec = vec.zRot((float) (Math.PI / 45 * j)).yRot(angle);
@@ -160,9 +148,9 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
                 }
             }
         }
-        if (age > 200 * s && age < 600 * s && cloudlets.size() < maxCloudlets) {
-            for (int i = 0; i < 20 && cloudlets.size() < maxCloudlets; i++) {
-                for (int j = 0; j < 4 && cloudlets.size() < maxCloudlets; j++) {
+        if (age > 200 * s && age < 600 * s) {
+            for (int i = 0; i < 20; i++) {
+                for (int j = 0; j < 4; j++) {
                     float angle = (float) (Math.PI * 2 * random.nextDouble());
                     Vec3 vec = new Vec3(torusWidth + rollerSize * (3 + random.nextDouble() * 0.5), 0, 0);
                     vec = vec.zRot((float) (Math.PI / 45 * j)).yRot(angle);
@@ -183,22 +171,17 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         convectionHeight = coreHeight + rollerSize;
 
         int maxHeat = (int) (50 * cs);
-        // ВАЖНО: вещественное деление - прежнее (maxHeat * age) / maxAge делило
-        // int'ы НАЦЕЛО (floor(age/18) при scale 1.5), heat ступал раз в ~1-3
-        // секунды и дёргал всё, что от него зависит (свет, ореол, шейдер).
-        heat = maxHeat - (maxHeat * (double) this.age) / (double) maxAge;
+        // Fractional heat avoids visible steps in the cloud lighting.
+        heat = maxHeat - maxHeat * (double) this.age / maxAge;
 
         cloudlets.removeIf(c -> c.isDead);
 
         if (this.age > maxAge) this.remove();
     }
 
-    public NukeTorex setScale(float scale, boolean changeScale) {
-        if (changeScale) this.scale = scale;
-        this.coreHeight = this.coreHeight / 1.5 * scale;
-        this.convectionHeight = this.convectionHeight / 1.5 * scale;
-        this.torusWidth = this.torusWidth / 1.5 * scale;
-        this.rollerSize = this.rollerSize / 1.5 * scale;
+    public NukeTorex setVisualScale(float scale) {
+        // Legacy clients simulate at fixed dimensions and scale the result at render time.
+        this.scale = scale;
         return this;
     }
 
@@ -215,33 +198,6 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         if (life > simStop) return 0;
         if (life > simSlow) return 1.0 - ((double) (life - simSlow) / (double) (simStop - simSlow));
         return 1.0;
-    }
-
-    /** Простой LOD-фактор в зависимости от расстояния до камеры и настроек графики. */
-    private double getLodFactor() {
-        Minecraft mc = Minecraft.getInstance();
-        Camera cam = mc.gameRenderer.getMainCamera();
-        Vec3 camPos = cam.getPosition();
-        double distSq = camPos.distanceToSqr(this.x, this.y, this.z);
-
-        double dist = Math.sqrt(distSq);
-        // Чем дальше взрыв, тем меньше деталей.
-        if (dist < 128) {
-            return 1.0;
-        } else if (dist < 256) {
-            return 0.75;
-        } else if (dist < 384) {
-            return 0.5;
-        } else {
-            return 0.35;
-        }
-    }
-
-    private int getMaxCloudletsForQuality() {
-        Minecraft mc = Minecraft.getInstance();
-        GraphicsStatus graphics = mc.options.graphicsMode().get();
-        boolean fancy = graphics == GraphicsStatus.FANCY || graphics == GraphicsStatus.FABULOUS;
-        return fancy ? MAX_CLOUDLETS_FANCY : MAX_CLOUDLETS_FAST;
     }
 
     public double getScale() { return this.scale; }
@@ -573,14 +529,12 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
 
         long now = System.currentTimeMillis();
         //  Ядерная вспышка и тряска HUD живут в ModEventHandlerClient (кросс-версионный оверлей).
-        //  CameraShakeHandler.addShake() работает на всех лоадерах и даёт ещё и тряску камеры.
         if (this.age < 10 && now - com.hbm_m.powerarmor.ModEventHandlerClient.flashTimestamp > 1_000) {
             com.hbm_m.powerarmor.ModEventHandlerClient.triggerNuclearFlash();
         }
         if (this.didPlaySound && !this.didShake && now - com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp > 1_000) {
             com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp = now;
             this.didShake = true;
-            CameraShakeHandler.addShake(1.0F, 30); //  ~1.5с тряски камеры+GUI, как в оригинале (1500мс)
             Player player = Minecraft.getInstance().player;
             if (player != null) {
                 player.hurtDuration = 15;
@@ -653,9 +607,6 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
             c.interpZ = iz;
             c.cachedDistSq = dx * dx + dy * dy + dz * dz;
         }
-        // Полная сортировка раз в SORT_INTERVAL кадров: TimSort на почти
-        // отсортированном списке почти линеен, порядок трёхкадровой давности
-        // для дыма визуально не отличим.
         if (sortCounter++ % SORT_INTERVAL == 0) {
             this.cloudlets.sort(CLOUDLET_DIST);
         }
@@ -689,7 +640,7 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
     private void renderCloudlet(Matrix4f matrix, VertexConsumer consumer, boolean sodium, float posX, float posY, float posZ, Cloudlet cloud, float partialTicks, Vector3f camLeft, Vector3f camUp, float vScale, double greying) {
         // Окклюзия — попиксельно в шейдере nuke_cloud (DhOcclusionGpu).
         float alpha = cloud.getAlpha();
-        if (alpha <= 0.002F) return;
+        if (alpha <= 0F) return;
         float scale = cloud.getScale() * vScale;
         SCRATCH_LEFT.set(camLeft).mul(scale);
         SCRATCH_UP.set(camUp).mul(scale);

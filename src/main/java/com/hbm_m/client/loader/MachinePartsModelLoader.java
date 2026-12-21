@@ -34,19 +34,15 @@ import net.minecraftforge.client.model.obj.ObjModel;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * ЕДИНЫЙ лоадер OBJ-моделей станков ({@code "loader": "hbm_m:machine_parts_loader"}).
+ * Unified loader for machine OBJ/NMesh models ({@code "loader": "hbm_m:machine_parts_loader"}).
  *
- * <p>Группы частей ОБНАРУЖИВАЮТСЯ САМИ: если в JSON нет {@code "parts"}, запекаются
- * все корневые группы OBJ как отдельные части (доступны BER через
- * {@code AbstractMultipartBakedModel.getPart}). Никаких ручных списков групп.
+ * <p>When {@code "parts"} is omitted, all root OBJ groups are auto-discovered and baked as parts
+ * accessible via {@code AbstractMultipartBakedModel.getPart}. When {@code "parts"} maps part names
+ * to {@code {"model", "texture"}} (e.g., Assembler/Press), each part is baked from its own OBJ.
  *
- * <p>Вариант «каждая часть — свой OBJ» (Assembler/Press): карта
- * {@code "parts": {"Body": {"model": "...", "texture": "..."}}, ...}.
- *
- * <p>Модель результата — {@link ConfiguredMultipartBakedModel}; её поведение
- * (мир в BER / item-части / render types) вливается из спеки станка в конце
- * запекания моделей ({@code MachineRenderRegistry.bindBakedModels}).
- * Подклассы (Press) могут подменить тип модели.
+ * <p>Produces a {@link ConfiguredMultipartBakedModel} whose BER/item/render-type settings are
+ * injected after baking by {@code MachineRenderRegistry.bindBakedModels}. Subclasses may override
+ * the resulting model class.
  */
 @OnlyIn(Dist.CLIENT)
 public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPartModelLoader<T> {
@@ -55,8 +51,7 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
     public ObjPartGeometry<T> read(JsonObject json, JsonDeserializationContext ctx) {
         if (json.has("parts") && json.get("parts").isJsonObject()) {
             JsonObject parts = GsonHelper.getAsJsonObject(json, "parts");
-            // Вариант «одна OBJ, части — группы с алиасами/оверрайдом текстуры»:
-            // записи без "model", но с "group"/"texture" (например, hot/cold варианты одной группы).
+            // Single-OBJ mode with per-part group aliases and/or texture overrides (e.g., hot/cold variants).
             if (isGroupSpec(parts)) {
                 String model = GsonHelper.getAsString(json, "model");
                 ResourceLocation modelRl = ResourceLocation.tryParse(model);
@@ -74,7 +69,7 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
             }
             return new MultiObjGeometry<>(parsePartDefs(json), flipV(json), this::createMultiObjModel);
         }
-        // Одиночный OBJ, части — все корневые группы (авто). Базовый flow.
+        // Single OBJ, all root groups auto-discovered (base loader flow).
         return super.read(json, ctx);
     }
 
@@ -89,7 +84,7 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
 
     @Override
     protected Set<String> getPartNames(JsonObject json) {
-        // АВТО: пустой список = базовый лоадер берёт все корневые группы OBJ.
+        // Auto mode: empty set causes base loader to discover all root OBJ groups.
         return Set.of();
     }
 
@@ -101,7 +96,7 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
         return (T) createConfiguredModel(bakedParts, transforms, modelLocation);
     }
 
-    /** Модель по умолчанию для варианта «части из отдельных OBJ»; подклассы могут переопределить. */
+    /** Default model factory for multi-OBJ mode; subclasses may override. */
     @SuppressWarnings("unchecked")
     protected T createMultiObjModel(HashMap<String, BakedModel> bakedParts,
                                     ItemTransforms transforms,
@@ -131,18 +126,17 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
         return partDefs;
     }
 
-    /** Фабрика итоговой модели из запечённых частей (для подклассов вроде Press). */
+    /** Factory creating the final baked model from baked parts (used by subclasses like Press). */
     @FunctionalInterface
     public interface PartModelFactory<T extends BakedModel> {
         T create(HashMap<String, BakedModel> bakedParts, ItemTransforms transforms, ResourceLocation modelLocation);
     }
 
-    /** @param texture навязанная текстура части; null — материалы разрешаются контекстом (MTL/JSON). */
+    /** @param texture per-part texture override, or {@code null} to resolve materials from MTL/JSON context */
     protected record PartDef(ResourceLocation model, @Nullable ResourceLocation texture) {}
 
     /**
-     * Вариант «каждая часть — свой OBJ с одной текстурой на часть» (Assembler/Press).
-     * Наследует {@link ObjPartGeometry}, чтобы подходить под тип возврата {@link #read}.
+     * Multi-OBJ mode where each part references its own OBJ and texture (e.g., Assembler/Press).
      */
     protected static final class MultiObjGeometry<T extends BakedModel> extends ObjPartGeometry<T> {
         private final Map<String, PartDef> partDefs;
@@ -181,8 +175,7 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
                     IGeometryBakingContext partContext = def.texture() != null
                             ? new PartTextureContext(context, def.texture())
                             : context;
-                    // nmesh-first: запекаем напрямую из .nmesh, если он доступен (весь .obj целиком —
-                    // этот лоадер запекает целые модели, а не срезы по частям).
+                    // nmesh-first: bake directly from .nmesh if available (full-model bake, not per-part slices).
                     com.hbm_m.client.model.nmesh.NMeshData nmesh =
                             com.hbm_m.client.model.nmesh.NMeshLoader.load(def.model());
                     if (nmesh != null) {
@@ -220,7 +213,7 @@ public class MachinePartsModelLoader<T extends BakedModel> extends AbstractObjPa
     }
 
     /**
-     * Контекст запекания, навязывающий всей части одну текстуру.
+     * Baking context that overrides all materials of a part with a single texture.
      */
     private static final class PartTextureContext implements IGeometryBakingContext {
         private final IGeometryBakingContext parent;

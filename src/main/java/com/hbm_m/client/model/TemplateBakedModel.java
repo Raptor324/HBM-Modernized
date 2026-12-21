@@ -50,25 +50,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
-
- * Модель предмета: обычный вид шаблона; при зажатом Shift — иконка выхода рецепта (если есть NBT).
-
- * Реализовано через подкласс {@link ItemOverrides}.
-
+ * Item model wrapper for assembly templates: renders the default template icon normally, or
+ * resolves to the recipe output item model when Shift is held (via {@link ItemOverrides}).
  * <p>
-
- * Forge/NeoForge: только эта цепочка + {@link com.hbm_m.mixin.client.MixinItemRendererTemplatePreview}
-
- * (подмена {@link ItemStack} для BEWLR ракет).
-
+ * Forge/NeoForge: uses this wrapper together with {@link com.hbm_m.mixin.client.MixinItemRendererTemplatePreview}
+ * for BEWLR item substitution.
  * <p>
-
- * Fabric: итоговую модель после {@code resolve} для слота/GUI подменяет mixin
-
- * {@code MixinItemRenderer} (Sodium не рисует путь Fabric BuiltinItemRenderer); JSON {@code assembly_template_base}
-
- * — vanilla generated без {@code template_loader}.
-
+ * Fabric: {@code MixinItemRenderer} substitutes the resolved GUI model because Sodium bypasses
+ * Fabric's {@code BuiltinItemRenderer}; {@code assembly_template_base} uses vanilla {@code generated}.
  */
 
 @OnlyIn(Dist.CLIENT)
@@ -174,7 +163,7 @@ public class TemplateBakedModel implements BakedModel {
 
 
 
-    /** Non-static: нужен доступ к {@link #originalModel} для Fabric без дублирования ссылки и null. */
+    /** Non-static inner class so Fabric can access {@link #originalModel} without duplicate references. */
 
     private final class TemplateItemOverrides extends ItemOverrides {
 

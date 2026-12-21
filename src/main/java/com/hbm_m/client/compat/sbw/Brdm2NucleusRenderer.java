@@ -585,6 +585,26 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
         ps.popPose();
     }
 
+    public static void wreck(PoseStack ps, MultiBufferSource buffers, int light, float pitch) {
+        var tex = com.atsuishio.superbwarfare.client.renderer.TextureBrightnessHandler.INSTANCE
+                .getBrightenedTexture(Brdm2Skin.fromOrdinal(0).getTexture(), 0.3F);
+        ps.pushPose();
+        try {
+            ps.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
+            ps.translate(0, -1.9375F, 0.3125F);
+            draw(WreckParts.TURRET, ps, tex, light, buffers);
+            ps.rotateAround(Axis.XP.rotationDegrees(pitch), 0, 2.1875F, 0.33125F);
+            draw(WreckParts.BARREL, ps, tex, light, buffers);
+        } finally {
+            ps.popPose();
+        }
+    }
+
+    private static class WreckParts {
+        static final NucleusEntityPartVbo TURRET = NucleusEntityPartVbo.loadPart(BRDM2_OBJ, "turret");
+        static final NucleusEntityPartVbo BARREL = NucleusEntityPartVbo.loadPart(BRDM2_OBJ, "barrel");
+    }
+
     private static int draw(NucleusEntityPartVbo part, PoseStack ps, ResourceLocation tex,
                              int light, MultiBufferSource buffers) {
         return part != null && part.render(ps, tex, light, buffers) ? 1 : 0;

@@ -47,7 +47,7 @@ public class GunB92ItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (model == null) model = new ModelB92();
 
         ps.pushPose();
-        ps.translate(0.5, 0.5, 0.5); // ItemRenderer verschiebt vor dem BEWLR um -0.5
+        ps.translate(0.5, 0.5, 0.5); // ItemRenderer shifts by -0.5 before invoking BEWLR
 
         switch (ctx) {
             case GUI -> {

@@ -149,22 +149,22 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         this.add(ModBlocks.PNEUMATIC_STORAGE_CLUTTER.get(), noDrop());
         // audit10: Lastenaufzug - der Spieler-Abbau gibt height+1 Bloecke (CargoElevatorBlock#playerWillDestroy)
         this.add(ModBlocks.CARGO_ELEVATOR.get(), noDrop());
-        // BlockGlyphidSpawner: egg_glyphid, quantityDropped 1 + rand(3) + fortune
+        // Binomial(n = Fortune, p = 1) adds exactly one egg per level.
         this.add(ModBlocks.GLYPHID_SPAWNER.get(), net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(ModItems.EGG_GLYPHID.get())
                                 .apply(net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(1, 3)))
-                                .apply(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.addUniformBonusCount(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE)))));
+                                .apply(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.addBonusBinomialDistributionCount(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, 1F, 0)))));
         this.add(ModBlocks.GLYPHID_SPAWNER_INFESTED.get(), net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(ModItems.EGG_GLYPHID.get())
                                 .apply(net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(1, 3)))
-                                .apply(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.addUniformBonusCount(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE)))));
+                                .apply(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.addBonusBinomialDistributionCount(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, 1F, 0)))));
         this.add(ModBlocks.GLYPHID_SPAWNER_RADIOACTIVE.get(), net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(ModItems.EGG_GLYPHID.get())
                                 .apply(net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(1, 3)))
-                                .apply(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.addUniformBonusCount(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE)))));
+                                .apply(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.addBonusBinomialDistributionCount(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, 1F, 0)))));
         this.add(ModBlocks.FLUID_DUCT_BOX.get(), b -> LootTable.lootTable().withPool(net.minecraft.world.level.storage.loot.LootPool.lootPool()
                 .setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                 .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(b)

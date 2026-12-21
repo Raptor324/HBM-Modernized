@@ -31,9 +31,8 @@ public final class IrisInstancedShaders {
     private static final String[] cachedShaderName = { null, null };
     private static final Object[][] cachedFbPair = { null, null }; // [before, after] GlFramebuffer
 
-    // Cache of CONSTRUCTION FAILURE: without it a failed (e.g. GLSL error) shader
-    // would be retried on EVERY flush of EVERY renderer - shader compilation in a
-    // loop means FPS death + log spam. The failure lives until a pipeline rebuild.
+    // Per-generation construction failure cache; prevents retrying broken GLSL
+    // compilation on every flush until the pipeline rebuilds.
     private static final boolean[] constructionFailed = { false, false };
     private static final long[] failedAtGeneration = { -1L, -1L };
 
@@ -165,9 +164,9 @@ public final class IrisInstancedShaders {
             failedAtGeneration[slot] = generation;
             MainLog.warn("IrisInstancedShaders: ExtendedShader construction failed (slot=" + slot
                     + ") - disabled until pipeline rebuild - legacy path", t);
-            // Oculus 1.8.x's causeException mixin destroys the driver's compile log
-            // (unconditional cancel() on a non-cancellable injection) - recompile the
-            // stages ourselves to recover the real GLSL error (never throws).
+            // Invariant: Oculus 1.8.x cancels non-cancellable compile callbacks and
+            // discards the driver info log; recompile stages directly to recover
+            // GLSL diagnostics. See docs/postmortems/oculus-compat-and-shader-compile.md
             ShaderCompileDiagnostics.reportFailedConstruction(shaderName, shadowPass, t);
             return null;
         }

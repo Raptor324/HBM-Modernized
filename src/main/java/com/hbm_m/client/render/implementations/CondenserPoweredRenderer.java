@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderCondenser}: Gehaeuse und zwei gegenlaeufige Luefter. */
+/** 1:1 port of {@code RenderCondenser}: housing and two counter-rotating fans. */
 public class CondenserPoweredRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineCondenserPoweredBlockEntity> {
 
     public static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/machine/condenser_powered.png");
@@ -27,7 +27,7 @@ public class CondenserPoweredRenderer implements com.hbm_m.client.render.HbmBerB
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original: Metadaten 2/4/3/5 -> 90/180/270/0 Grad
+        // Legacy metadata 2/4/3/5 -> 90/180/270/0 deg
         switch (condenser.getBlockState().getValue(DummyableMachineBlock.FACING)) {
             case NORTH -> ps.mulPose(Axis.YP.rotationDegrees(90));
             case WEST -> ps.mulPose(Axis.YP.rotationDegrees(180));
@@ -35,7 +35,7 @@ public class CondenserPoweredRenderer implements com.hbm_m.client.render.HbmBerB
             default -> { }
         }
 
-        // E9 (Fork, nur mit Space-Addon): beschaedigtes Modell (Modell/Textur liefert das Addon unter hbm_m)
+        // Fork extension (Space addon): damaged variant using addon assets under hbm_m
         if (condenser.damaged) {
             ps.mulPose(Axis.YP.rotationDegrees(180));
             DAMAGED.renderAll(ps, buf.getBuffer(RenderType.entityCutoutNoCull(DAMAGED_TEX)), light);

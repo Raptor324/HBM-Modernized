@@ -31,7 +31,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code RenderBigAssTank}, {@code RenderOrbus} und {@code RenderFluidBarrel}. */
+/** 1:1 port of {@code RenderBigAssTank}, {@code RenderOrbus}, and {@code RenderFluidBarrel}. */
 public final class TankRenderers {
 
     private TankRenderers() {}
@@ -40,7 +40,7 @@ public final class TankRenderers {
         return fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource();
     }
 
-    /** Original {@code FluidType.getTexture()}: Tanktextur der Sorte (Port: textures/block/tank/tank_*.png). */
+    /** Legacy {@code FluidType.getTexture()}: per-fluid tank texture (textures/block/tank/tank_*.png). */
     static ResourceLocation tankTexture(MachineFluidTankBlockEntity be) {
         ResourceLocation loc = be.getTankTextureLocation();
         return ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), "textures/" + loc.getPath() + ".png");
@@ -49,8 +49,8 @@ public final class TankRenderers {
     // ── RenderBigAssTank ───────────────────────────────────────────────────────────────
 
     /**
-     * Grosstank: gekippt wie {@code tilted}, Gefahrenrauten an beiden Enden und zwei Sichtfenster, deren Pegel
-     * ({@code fill * 1.5 / maxFill}) mit der Tanktextur seitlich durchlaeuft.
+     * Bulk tank: tilted when {@code tilted}, hazard diamonds at both ends, and two sight glasses
+     * whose fluid level ({@code fill * 1.5 / maxFill}) scrolls horizontally with the tank texture.
      */
     public static class BigAssTank implements com.hbm_m.client.render.HbmBerBounds<MachineFluidTankBlockEntity> {
 
@@ -92,7 +92,7 @@ public final class TankRenderers {
                 ps.popPose();
             }
 
-            // Pegelfenster: ohne Culling, Blend 770/771, Farbe weiss
+            // Sight-glass windows: culling disabled, blend SRC_ALPHA/ONE_MINUS_SRC_ALPHA, white tint
             VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(tankTexture(bat)));
             Matrix4f m = ps.last().pose();
             int fill = bat.getFluidTank().getFill(), max = Math.max(1, bat.getFluidTank().getMaxFill());
@@ -204,7 +204,7 @@ public final class TankRenderers {
             ps.pushPose();
             ps.translate(0.5, 0.5, 0.5);
 
-            // Original: only plastic/steel/TCA/antimatter bind custom textures
+            // Legacy: only plastic/steel/TCA/antimatter/corroded bind custom textures
             Block block = barrel.getBlockState().getBlock();
             String tex = block == ModBlocks.BARREL_PLASTIC.get() ? "barrel_plastic"
                     : block == ModBlocks.BARREL_STEEL.get() ? "barrel_steel"

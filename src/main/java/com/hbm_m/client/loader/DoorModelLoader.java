@@ -25,18 +25,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.model.obj.ObjModel;
 
 /**
- * Загрузчик дверных OBJ-моделей с ДЕДУПЛИКАЦИЕЙ текстурных скинов.
+ * Door OBJ/NMesh model loader with texture-skin deduplication.
  * <p>
- * Почти все скины двери ссылаются на ОДИН И ТОТ ЖЕ OBJ и отличаются только
- * текстурами ({"textures": {"default": ...}}). Раньше каждый скин запускал
- * полный {@code ObjModel.bake} на каждую часть — ~35 полных копий квадов.
- * Теперь первая запечённая версия части становится canonical (кэш по
- * геометрической идентичности: ObjModel-инстанс + часть + root-transform),
- * остальные скины получают {@link RemappedPartModel} — ленивый аффинный
- * ремап UV из области canonical-спрайта в область спрайта скина. Квады при
- * этом хранятся в одном экземпляре.
+ * Most door skins share the same geometry and differ only in textures; the first baked part
+ * is cached as canonical by {@code (mesh identity, partName, rootTransform)}, while subsequent
+ * skins wrap it in {@link RemappedPartModel} for lazy affine UV remapping without duplicating quads.
  * <p>
- * Кэш чистится на resource reload (см. {@link #clearCanonicalCache}).
+ * Cleared on resource reload via {@link #clearCanonicalCache}.
  */
 @OnlyIn(Dist.CLIENT)
 public class DoorModelLoader extends AbstractObjPartModelLoader<DoorBakedModel> {
@@ -45,12 +40,12 @@ public class DoorModelLoader extends AbstractObjPartModelLoader<DoorBakedModel> 
         "frame", "doorLeft", "doorRight"
     );
 
-    /** Canonical-запекание части: модель + спрайт, которым она запечена, + текстура RL. */
+    /** Canonical part bake: baked model, baked sprite, and texture resource location. */
     private record CanonicalEntry(BakedModel model, TextureAtlasSprite sprite, ResourceLocation texture) {}
 
     private static final ConcurrentHashMap<String, CanonicalEntry> CANONICAL_PARTS = new ConcurrentHashMap<>();
 
-    /** Инвалидация на resource reload — canonical-модели держат спрайты прошлого стича. */
+    /** Invalidates cached canonical bakes on resource reload (previous atlas sprites are stale). */
     public static void clearCanonicalCache() {
         CANONICAL_PARTS.clear();
     }
@@ -87,15 +82,14 @@ public class DoorModelLoader extends AbstractObjPartModelLoader<DoorBakedModel> 
             try {
                 sprite = spriteGetter.apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture));
             } catch (Exception ignored) {
-                // Спрайт не застичен — ремап невозможен, вернём собственный бейк.
+                // Sprite not stitched in atlas; cannot remap UVs, return fresh bake directly.
             }
         }
         if (sprite == null) {
             return fresh;
         }
 
-        // Геометрическая идентичность: один ObjModel-инстанс (= modelLocation + flipV,
-        // LoaderHooks.OBJ_CACHE) + та же группа + тот же root-transform.
+        // Geometric identity key: shared ObjModel instance + part name + root transform.
         String key = System.identityHashCode(model)
                 + "|" + partName
                 + "|" + partContext.getRootTransform().hashCode();
@@ -103,10 +97,10 @@ public class DoorModelLoader extends AbstractObjPartModelLoader<DoorBakedModel> 
         CanonicalEntry prev = CANONICAL_PARTS.putIfAbsent(
                 key, new CanonicalEntry(fresh, sprite, texture));
         if (prev == null) {
-            return fresh; // мы и есть canonical
+            return fresh; // First bake becomes canonical
         }
         if (java.util.Objects.equals(prev.texture(), texture)) {
-            return prev.model; // идентичный вид — шарим модель напрямую
+            return prev.model; // Identical texture: reuse canonical model directly
         }
         return new RemappedPartModel(prev.model, prev.sprite, sprite);
     }

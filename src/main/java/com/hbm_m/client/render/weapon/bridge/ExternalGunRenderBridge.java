@@ -10,78 +10,77 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Client-seitige SPI, mit der ein externer Mod (z.B. ein TACZ-Addon) die Darstellung einzelner
- * {@code ItemGunBaseNT}-Stacks uebernehmen kann, ohne dass HBM-Modernized irgend etwas ueber den
- * externen Mod weiss (Master Spec "PHASE 1: Multiloader ExternalGunRenderBridge SPI").
+ * Client-side SPI allowing an external mod (e.g., a TACZ addon) to take over rendering
+ * of individual {@code ItemGunBaseNT} stacks without HBM-Modernized knowing anything
+ * about the external mod.
  *
- * <p>Der Inhaber des Sets ({@code register}) wird waehrend der Client-Initialisierung des externen
- * Mods gesetzt; {@link #get()} liefert danach nie {@code null}, sondern eine No-Op-Standard-
- * implementierung ({@link None}), solange nichts registriert ist. Dadurch ist das Verhalten ohne
- * registrierte Bruecke bitidentisch zum Verhalten vor der Bruecke.
+ * <p>The external mod registers its implementation during client initialization via
+ * {@link #register(ExternalGunRenderBridge)}; {@link #get()} never returns {@code null}
+ * and defaults to a no-op implementation ({@link None}) when unregistered, keeping
+ * behavior identical to the pre-bridge baseline.
  *
- * <p>Nur Vanilla- und HBM-Typen — keine Loader- (Forge/NeoForge) und keine externen Mod-Imports,
- * damit die Klasse auf beiden Stonecutter-Zielen (1.20.1-forge, 1.21.1-neoforge) kompiliert.
+ * <p>Uses only vanilla and HBM types (no Forge/NeoForge loader or external mod imports)
+ * so this class compiles cleanly across all Stonecutter targets.
  */
 public abstract class ExternalGunRenderBridge {
 
-    /** Registrierte Bruecke; nie {@code null} (Standard: {@link None}). */
+    /** Active bridge instance; never {@code null} (defaults to {@link None}). */
     private static ExternalGunRenderBridge current = None.INSTANCE;
 
-    /** Liefert die registrierte Bruecke oder die No-Op-Standardimplementierung, falls keine registriert ist. */
+    /** Returns the registered bridge, or the no-op default if none is registered. */
     public static ExternalGunRenderBridge get() {
         return current;
     }
 
-    /** Registriert die Bruecke des externen Mods; {@code null} setzt die No-Op-Standardimplementierung zurueck. */
+    /** Registers the external mod's bridge; {@code null} restores the no-op default. */
     public static void register(ExternalGunRenderBridge bridge) {
         current = bridge == null ? None.INSTANCE : bridge;
     }
 
     /**
-     * Liefert {@code true}, wenn der externe Mod fuer diesen HBM-Waffen-Stack ein gueltiges
-     * Display/Modell besitzt und die Darstellungsverantwortung uebernimmt (Renderung, Fadenkreuz,
-     * Zielfernrohr, FOV). Muss fuer beliebige Stacks (auch Nicht-Waffen) sicher {@code false} liefern.
+     * Returns {@code true} if the external mod owns a valid display/model for this
+     * HBM weapon stack and takes over presentation (rendering, crosshair, scope, FOV).
+     * Must safely return {@code false} for arbitrary stacks (including non-weapons).
      */
     public abstract boolean isHandled(ItemStack stack);
 
     /**
-     * Liefert den externen BEWLR ({@code ItemBlockRenderTypes}-Ersatz, der im externen Mod
-     * SBM-{@code IFPGeoItemRenderer} implementiert und bei {@code !isHandled(stack)} an den
-     * {@code fallback} delegiert), oder den {@code fallback}, wenn keine Bruecke registriert ist.
+     * Returns the external BEWLR (which delegates to {@code fallback} when
+     * {@code !isHandled(stack)}), or {@code fallback} when no bridge is registered.
      */
     public abstract BlockEntityWithoutLevelRenderer resolveCustomRenderer(BlockEntityWithoutLevelRenderer fallback);
 
     /**
-     * Optionaler direkter Hook fuer {@code GunItemRenderer.renderByItem} (Third-Person, GUI, Boden,
-     * Item-Rahmen). Liefert {@code true}, wenn der externe Mod den Stack in diesem Kontext gezeichnet
-     * hat und HBM die eigene Darstellung ueberspringen soll.
+     * Optional direct hook for {@code GunItemRenderer.renderByItem} (third-person, GUI,
+     * ground, item frames). Returns {@code true} if the external mod rendered the stack
+     * in this context and HBM should skip its own rendering.
      */
     public abstract boolean renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose, MultiBufferSource buffers, int light, int overlay);
 
     /**
-     * Wird von {@code GunClientHooks.handleAnimationPacket} gefeuert, wenn der Server
-     * {@code HbmAnimationPacket} sendet ({@code CYCLE}, {@code CYCLE_DRY}, {@code RELOAD},
+     * Dispatched by {@code GunClientHooks.handleAnimationPacket} when the server sends
+     * {@code HbmAnimationPacket} ({@code CYCLE}, {@code CYCLE_DRY}, {@code RELOAD},
      * {@code RELOAD_CYCLE}, {@code RELOAD_END}, {@code JAMMED}, {@code INSPECT}, {@code EQUIP}).
-     * Der externe Mod uebersetzt dies in seine eigene Animationspipeline.
+     * The external mod translates this into its own animation pipeline.
      */
     public abstract void onGunAnimation(ItemStack stack, GunAnimation type, int receiverIndex, int gunIndex);
 
     /**
-     * Liefert {@code true}, wenn {@code GunClientHooks.onRenderFrame} den nativen HBM-Kamerarueckstoss
-     * ({@code recoilVertical}/{@code recoilHorizontal}) fuer diesen Stack ueberspringen soll, weil der
-     * externe Mod seinen eigenen Kamerarueckstoss anwendet; {@code false} behaelt den HBM-Kick bei.
+     * Returns {@code true} if {@code GunClientHooks.onRenderFrame} should suppress HBM's
+     * native camera recoil ({@code recoilVertical}/{@code recoilHorizontal}) for this stack
+     * because the external mod applies its own recoil; {@code false} keeps HBM recoil.
      */
     public abstract boolean shouldSuppressNativeRecoil(ItemStack stack);
 
     /**
-     * Liefert {@code true}, wenn {@code WeaponRenderRegistry.bindBakedModels} fuer dieses Waffenmodell
-     * keine nativen {@code WeaponPartVboRenderer}-VBOs vorkompilieren soll (VRAM-Ersparnis, solange der
-     * externe Mod das Modell zeichnet). Musste fuer {@code casings.obj}, Granaten und Nicht-Waffen-
-     * Modelle stets {@code false} liefern.
+     * Returns {@code true} if {@code WeaponRenderRegistry.bindBakedModels} should skip
+     * pre-compiling native {@code WeaponPartVboRenderer} VBOs for this weapon model (saving
+     * VRAM while the external mod draws it). Must always return {@code false} for
+     * {@code casings.obj}, grenades, and non-weapon models.
      */
     public abstract boolean shouldSkipNativeVboBake(ResourceLocation modelLocation);
 
-    /** No-Op-Standard, aktiv bis ein externer Mod eine Bruecke registriert (Verhalten wie vor der Bruecke). */
+    /** No-op default active until an external mod registers a bridge. */
     private static final class None extends ExternalGunRenderBridge {
 
         static final None INSTANCE = new None();

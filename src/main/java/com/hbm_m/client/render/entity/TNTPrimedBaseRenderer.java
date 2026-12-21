@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderTNTPrimedBase}: Block des Sprengkoerpers, zum Ende aufblaehend, alle 5 Ticks weiss blinkend. */
+/** 1:1 port of {@code RenderTNTPrimedBase}: explosive block inflating near detonation and flashing white every 5 ticks. */
 public class TNTPrimedBaseRenderer extends EntityRenderer<EntityTNTPrimedBase> {
 
     private final BlockRenderDispatcher blockRenderer;
@@ -28,7 +28,7 @@ public class TNTPrimedBaseRenderer extends EntityRenderer<EntityTNTPrimedBase> {
     public void render(EntityTNTPrimedBase tnt, float yaw, float partialTicks, PoseStack ps, MultiBufferSource buffers, int light) {
         ps.pushPose();
         ps.translate(0.0F, 0.5F, 0.0F);
-        // E11 (Fork, nur mit Space-Addon): Original RenderTNTPrimedBase dreht um rotationYaw (Y) und rotationPitch (Z)
+        // E11 (fork, space-addon only): original RenderTNTPrimedBase rotates around yaw (Y) and pitch (Z)
         if (com.hbm_m.api.space.SpaceApi.forkActive()) {
             ps.mulPose(Axis.YP.rotationDegrees(-90.0F + tnt.getYRot()));
             ps.mulPose(Axis.ZP.rotationDegrees(tnt.getXRot()));

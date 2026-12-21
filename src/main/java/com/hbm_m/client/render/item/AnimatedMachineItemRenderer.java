@@ -75,8 +75,8 @@ public class AnimatedMachineItemRenderer extends BlockEntityWithoutLevelRenderer
             TurretItemRenderer.render(id, stack, ctx, ps, buf, light);
             return;
         }
-        // Precision assembler: 1:1 RenderPrecAss#getRenderer — корпус + 4 манипулятора renderArm×4
-        // (оригинал 1.7.10 штампует руку 4 раза с поворотом 90°, а не рисует OBJ целиком).
+        // Precision assembler: 1:1 RenderPrecAss#getRenderer — body + 4 arms (renderArm x 4).
+        // Original 1.7.10 stamps the arm 4 times at 90-degree intervals rather than drawing the full OBJ at once.
         if ("machine_precass".equals(id)) {
             com.hbm_m.client.render.implementations.MachinePrecAssRenderer.renderItem(stack, ctx, ps, buf, light);
             return;

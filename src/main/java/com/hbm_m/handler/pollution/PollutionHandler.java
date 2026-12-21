@@ -76,7 +76,7 @@ public class PollutionHandler {
 
         PollutionData data = getOrCreate(serverLevel, x, z);
         data.pollution[type.ordinal()] = Mth.clamp(
-                (float) (data.pollution[type.ordinal()] + amount * ModClothConfig.get().pollutionMult),
+                (float) (data.pollution[type.ordinal()] + amount * com.hbm_m.config.MobConfig.pollutionMult()),
                 0F, MAX_POLLUTION);
     }
 

@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-/** 1:1 {@code ModelHunterChopper} (Techne), automatisch uebersetzt; Geschuetzteile wie im Original nicht gerendert. */
+/** 1:1 port of {@code ModelHunterChopper} (Techne); turret parts omitted, matching original. */
 public class ModelHunterChopper {
 
     public static final int TEX_W = 256, TEX_H = 128;

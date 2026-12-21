@@ -61,6 +61,9 @@ public final class GameTestRegistration {
         event.register(LegacyBlockTableGameTest.class);
         event.register(GrenadeThrowGameTest.class);
         event.register(StingerLockonGameTest.class);
+        //? if <26.1 {
+        if (com.hbm_m.compat.sbw.SbwCompat.isLoaded()) event.register(BrdmBallisticsGameTest.class);
+        //?}
         event.register(SpaceEnvironmentGameTest.class);
         event.register(SpaceIntegrationGameTest.class);
         event.register(ExternalCompatGameTest.class);
@@ -109,6 +112,10 @@ public final class GameTestRegistration {
         event.register(LegacyBlockTableGameTest.class);
         event.register(GrenadeThrowGameTest.class);
         event.register(StingerLockonGameTest.class);
+        //? if <26.1 {
+        if (com.hbm_m.compat.sbw.SbwCompat.isLoaded()) event.register(BrdmBallisticsGameTest.class);
+        //?}
+
         event.register(SpaceEnvironmentGameTest.class);
         event.register(SpaceIntegrationGameTest.class);
         event.register(ExternalCompatGameTest.class);

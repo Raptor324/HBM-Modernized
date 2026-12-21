@@ -48,9 +48,10 @@ public final class RBMKColumnInventoryRender {
         }
     }
 
-    /** GUI pose from renderByItem (T(x+8,y+8) S(16,-16,16) T(-0.5)) -> original position before renderInventoryBlock */
-    /** Input pose/normal matrices (renderByItem); normals computed explicitly from local chain
-     * to avoid normal sign flip on mirrored non-uniform scales in PoseStack#scale */
+    /**
+     * Input pose/normal matrices (from renderByItem, mapping T(x+8,y+8) S(16,-16,16) T(-0.5) to pre-renderInventoryBlock);
+     * normals are computed explicitly from the local chain to avoid normal sign flips on mirrored non-uniform scales in PoseStack#scale.
+     */
     private static final Matrix4f BASE_POSE = new Matrix4f();
     private static final Matrix3f BASE_NORMAL = new Matrix3f();
 
@@ -64,7 +65,7 @@ public final class RBMKColumnInventoryRender {
         ps.translate(0.5F, 0.5F, 0.5F);
         ps.scale(1F / 16F, -1F / 16F, 1F / 16F);
         ps.translate(-8F, -8F, 0F);
-        // RenderItem#renderItemIntoGUI, 3D-Block
+        // RenderItem#renderItemIntoGUI, 3D block
         ps.translate(-2F, 3F, -3F);
         ps.scale(10F, 10F, 10F);
         ps.translate(1F, 0.5F, 1F);
@@ -139,7 +140,7 @@ public final class RBMKColumnInventoryRender {
     private static void box(VertexConsumer vc, PoseStack ps, double x0d, double y0d, double z0d, double x1d, double y1d, double z1d,
                             TextureAtlasSprite up, TextureAtlasSprite down, TextureAtlasSprite side, int light) {
         float x0 = (float) x0d, y0 = (float) y0d, z0 = (float) z0d, x1 = (float) x1d, y1 = (float) y1d, z1 = (float) z1d;
-        float yy0 = y0 - (float) Math.floor(y0d), yy1 = y1 - (float) Math.floor(y0d); // Texturhoehe innerhalb des Blocks
+        float yy0 = y0 - (float) Math.floor(y0d), yy1 = y1 - (float) Math.floor(y0d); // Texture height within the block
         float ox = -0.5F, oz = -0.5F;
         if (up != null) {
             quad(vc, ps, up, light, 0, 1, 0,

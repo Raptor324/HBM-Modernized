@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderThresher}: Sockel, wippender Motor (nur im Betrieb) und der dreigliedrige Arm, dessen Glieder mit
- * {@code 82.5 - angle}, {@code -2x} und wieder {@code +x} um die X-Achse knicken, vorne das drehende Messerrad.
+ * 1:1 port of {@code RenderThresher}: base, oscillating engine (when active), three-segment arm
+ * bending {@code 82.5 - angle}, {@code -2x}, and {@code +x} around X, and rotating front cutter wheel.
  */
 public class ThresherRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineThresherBlockEntity> {
 
@@ -29,7 +29,7 @@ public class ThresherRenderer implements com.hbm_m.client.render.HbmBerBounds<Ma
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original-Metadaten 3/5/2/4 = Port-FACING NORTH/WEST/SOUTH/EAST (FACING = meta.getOpposite())
+        // Legacy metadata 3/5/2/4 = FACING NORTH/WEST/SOUTH/EAST (FACING = meta.getOpposite())
         switch (thresher.getBlockState().getValue(MachineThresherBlock.FACING)) {
             case NORTH -> ps.mulPose(Axis.YP.rotationDegrees(180));
             case WEST -> ps.mulPose(Axis.YP.rotationDegrees(270));

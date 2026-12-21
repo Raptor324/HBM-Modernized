@@ -13,9 +13,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderStirling}: Sockel, grosses Zahnrad (nur mit {@code hasCog}) dreht mit {@code -rot} um Z,
- * kleines Zahnrad mit {@code rot * 2 + 3} um X, Kolben pendelt mit {@code sin(rot * PI / 90) * 0.25 + 0.125}.
- * Textur je Bauart ({@code getGeatMeta}: 0 normal, 1 Stahl, 2 kreativ).
+ * 1:1 port of {@code RenderStirling}: base, large cog (only with {@code hasCog}) rotating {@code -rot} around Z,
+ * small cog rotating {@code rot * 2 + 3} around X, piston oscillating {@code sin(rot * PI / 90) * 0.25 + 0.125}.
+ * Texture selected by tier ({@code getGeatMeta}: 0 standard, 1 steel, 2 creative).
  */
 public class StirlingRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineStirlingBlockEntity> {
 

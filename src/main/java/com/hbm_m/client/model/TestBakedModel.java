@@ -14,12 +14,12 @@
 // import org.jetbrains.annotations.Nullable;
 
 // /**
-//  * Тестовая модель (~2.5 млн полигонов): ВСЯ геометрия живёт в VBO (BER + {@link com.hbm_m.client.render.MeshRenderCache}).
-//  * Квады не отдаются ни для item, ни для чанк-меша — иначе клиент захлебнётся.
+//  * High-poly test model (~2.5M triangles): all geometry is rendered via VBO
+//  * (BER + {@link com.hbm_m.client.render.MeshRenderCache}); no quads are emitted for items or chunks.
 //  */
 // public class TestBakedModel extends AbstractMultipartBakedModel implements AbstractMultipartBakedModel.PartNamesProvider {
 
-//     /** Единственная часть: OBJ содержит только группы {@code g default}, без {@code o}-объектов. */
+//     /** Single part: OBJ contains only {@code g default} groups without {@code o} objects. */
 //     public static final String PART_DEFAULT = "default";
 
 //     private final String[] partNames;

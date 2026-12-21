@@ -10,9 +10,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Java-модели противогазов. Порты Techne-моделей {@link com.hbm.render.model.ModelGasMask}
- * и {@link com.hbm.render.model.ModelM65} (1.7.10): координаты кубов переносятся 1:1,
- * корневая часть "mask"/"filter" наследует позу головы игрока (см. GasMaskLayer).
+ * Java entity models for gas masks, ported 1:1 from 1.7.10 Techne {@code ModelGasMask}
+ * and {@code ModelM65}. Root {@code "mask"} and {@code "filter"} parts copy the player
+ * head pose in {@code GasMaskLayer}.
  */
 @OnlyIn(Dist.CLIENT)
 public final class GasMaskModels {
@@ -20,7 +20,7 @@ public final class GasMaskModels {
     private GasMaskModels() {
     }
 
-    // ── Полная маска (gas_mask), текстура 64x32 ──────────────────────────────
+    // Full mask (gas_mask), 64x32 texture
 
     public static LayerDefinition createGasMask() {
         MeshDefinition mesh = new MeshDefinition();
@@ -49,7 +49,7 @@ public final class GasMaskModels {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
-    // ── M65 (m65 / olde / mono / маски-тряпки), текстура 32x32 ───────────────
+    // M65 (m65 / olde / mono / cloth masks), 32x32 texture
 
     public static LayerDefinition createM65() {
         MeshDefinition mesh = new MeshDefinition();

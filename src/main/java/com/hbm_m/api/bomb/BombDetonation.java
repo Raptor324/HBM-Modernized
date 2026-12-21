@@ -3,7 +3,7 @@ package com.hbm_m.api.bomb;
 import com.hbm_m.interfaces.IDetonatable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -53,10 +53,10 @@ public final class BombDetonation {
      */
     public static void triggerDetonatableLater(ServerLevel level, BlockPos pos, Block expected,
                                                @Nullable Player player, int delayTicks) {
-        level.getServer().tell(new TickTask(delayTicks, () -> {
+        ExplosionDelays.after(level, delayTicks, () -> {
             BlockState now = level.getBlockState(pos);
             if (now.getBlock() != expected || !(now.getBlock() instanceof IDetonatable detonatable)) return;
             detonatable.onDetonate(level, pos, now, player);
-        }));
+        });
     }
 }

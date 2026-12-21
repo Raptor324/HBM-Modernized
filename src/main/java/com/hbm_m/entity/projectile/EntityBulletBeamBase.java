@@ -188,7 +188,21 @@ public class EntityBulletBeamBase extends Entity
                 }
             }
 
+            //? if <26.1 {
+            if (doesPenetrate() && com.hbm_m.compat.sbw.SbwCompat.isLoaded()
+                    && list.stream().anyMatch(com.hbm_m.compat.sbw.SbwCompat::isVehicle)) {
+                Vec3 stop=com.hbm_m.compat.sbw.SbwTrace.beam(this,list,pos,coinHit==null?nextPos:coinHit,this::onImpact);
+                if (stop!=null) {
+                    this.beamLength=pos.distanceTo(stop);
+                    return;
+                }
+                list=java.util.Collections.emptyList();
+            }
+            //?}
             for (Entity entity : list) {
+                //? if <26.1 {
+                if (com.hbm_m.compat.sbw.SbwCompat.isLoaded() && com.hbm_m.compat.sbw.SbwTrace.enclosed(entity)) continue;
+                //?}
                 if (entity.isPickable() && entity != thrower && entity.isAlive()) {
                     java.util.Optional<Vec3> hitMop;
                     if (com.hbm_m.compat.sbw.SbwCompat.isObbVehicle(entity)) {

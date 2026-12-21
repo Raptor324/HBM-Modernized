@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderFan}: Rahmen nach der Ausrichtung gedreht, Fluegel um die eigene Achse. */
+/** 1:1 port of {@code RenderFan}: frame rotated by facing, blades spinning around the local Y axis. */
 public class FanRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineFanBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/fan.obj"));

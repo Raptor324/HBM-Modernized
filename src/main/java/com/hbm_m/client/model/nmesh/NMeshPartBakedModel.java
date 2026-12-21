@@ -94,7 +94,7 @@ public final class NMeshPartBakedModel implements BakedModel {
 
     /**
      * Legacy constructor: shade = true, AO = true, no face culling (all quads in the null bucket),
-     * no tint, block-default render types, no MTL fake-light. Matches the pre-M3 behaviour of
+     * no tint, block-default render types, no MTL fake-light. Matches the legacy behaviour of
      * machine/door/weapon models.
      */
     public NMeshPartBakedModel(List<BoundSubMesh> subMeshes, boolean flipV,
@@ -533,9 +533,9 @@ public final class NMeshPartBakedModel implements BakedModel {
             }
         }
 
-        // Conflicting material colors across submeshes cannot be represented in a single 36-byte unshaded VBO
-        // (which lacks per-vertex color attributes). Return null to trigger the BakedQuad fallback where each quad
-        // carries its submesh's distinct material color.
+        // Conflicting material colors across submeshes cannot be represented in a single 28-byte VBO
+        // (pos(12) + normal(4: snorm8x3+pad) + uv(8) + bone_id(4), lacking per-vertex color attributes).
+        // Return null to trigger the BakedQuad fallback where each quad carries its submesh's material color.
         if (multiMaterialMismatch) {
             return null;
         }

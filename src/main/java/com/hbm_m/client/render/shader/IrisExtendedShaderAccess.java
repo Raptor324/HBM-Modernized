@@ -47,16 +47,12 @@ public final class IrisExtendedShaderAccess {
     private static volatile Object lastResolvedShadowKey = null;
 
     /**
-     * Per-render-pass cache of the resolved {@link ShaderInstance}. The lookup
-     * walks several reflective hops (Iris -> PipelineManager -> ShaderRenderingPipeline
-     * -> ShaderMap -> ShaderKey enum lookup) and was the single largest CPU cost in
-     * the per-part Iris path (~8.78% of frame time per profiler trace) because each
-     * draw of each part of each visible machine repeated the entire chain.
+     * Per-render-pass cache of the resolved {@link ShaderInstance}. Avoids
+     * repeating the multi-hop reflective lookup ({@code Iris -> PipelineManager
+     * -> ShaderRenderingPipeline -> ShaderMap -> ShaderKey}) on every part draw.
      * <p>
-     * The cache is invalidated by an external counter from
-     * {@code ClientModEvents.onRenderLevelStage(AFTER_BLOCK_ENTITIES)} - that hook
-     * fires once per render frame, so within a single frame all draws see the cached
-     * value, and pipeline rebuilds (F3+T, shader pack swap) recover within one frame.
+     * Invalidated once per frame by {@code ClientModEvents.onRenderLevelStage(AFTER_BLOCK_ENTITIES)}
+     * so pipeline rebuilds (F3+T, shader pack swap) recover within one frame.
      */
     private static final AtomicLong currentPassId = new AtomicLong(0L);
     private static volatile long cachedMainPassId = -1L;
@@ -65,26 +61,16 @@ public final class IrisExtendedShaderAccess {
     private static volatile ShaderInstance cachedShadowShader = null;
 
     /**
-     * Monotonically-increasing generation counter that bumps every time the
-     * underlying {@code WorldRenderingPipeline} identity changes (shader-pack
-     * swap, settings-apply, dimension change, F3+T). Consumers that cache
-     * program-ID-dependent state (uniform locations, resolved {@code Uniform}
-     * handles, per-VAO attribute bindings) should store the generation they
-     * were built against and re-resolve whenever the current value differs.
+     * Monotonically-increasing generation counter bumped whenever the underlying
+     * {@code WorldRenderingPipeline} identity changes (shader-pack swap, settings
+     * apply, dimension change, F3+T). Consumers that cache program-ID-dependent
+     * state (uniform locations, {@code Uniform} handles, per-VAO attribute bindings)
+     * must compare against this generation and re-resolve when it changes.
      * <p>
-     * <b>Why a generation counter and not just program-ID compare.</b> Iris
-     * rebuilds the pipeline by calling {@code shader.close()} on every loaded
-     * shader (which hits {@code glDeleteProgram}) and then links fresh
-     * programs. GL drivers - notably nvidia - freely <i>recycle</i> deleted
-     * program IDs, so the post-rebuild program can land on the same integer
-     * ID as one of the programs we had cached. Our cached
-     * {@code cachedShaderProgram == shader.getId()} comparison then false-
-     * matches and we hand stale uniform locations (from the DEAD program) to
-     * {@code glUniformMatrix4fv}, triggering
-     * {@code GL_INVALID_OPERATION: Uniform must be a matrix type in call to
-     * UniformMatrix*} because the new program may have a non-matrix uniform
-     * at that integer location. Identity-comparison via this generation
-     * counter is bullet-proof against ID recycling.
+     * Invariant: GL drivers can recycle deleted program IDs after {@code shader.close()},
+     * so numeric {@code programId == cached} checks alone can false-match a new
+     * program at the same ID and emit {@code GL_INVALID_OPERATION} on uniform uploads.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      */
     private static final AtomicLong pipelineGeneration = new AtomicLong(0L);
 
@@ -211,23 +197,12 @@ public final class IrisExtendedShaderAccess {
     }
 
     /**
-     * Cheap liveness probe for a resolved Iris shader. Programs are destroyed by
-     * pipeline rebuilds and nvidia then recycles the names, but a destroyed
-     * shader object still answers {@code getId()} with the dead name - applying
-     * it binds whatever live program now owns that id and every uniform push becomes
-     * GL_INVALID_OPERATION.
-     *
-     * <p>Two-stage detection. {@code glIsProgram} catches the not-yet-recycled
-     * window (the common one). A recycled id is caught by a program fingerprint
-     * (active uniform/attribute counts - immutable properties of the linked
-     * program object) remembered per shader instance at first sight: a live
-     * program whose fingerprint differs from the one recorded for THIS shader
-     * object is a different program wearing the recycled name. Without this,
-     * the recycled case passed the probe, the numeric match in
-     * {@code ShaderBindResync} then skipped every re-bind, and each flush
-     * pushed the pack's uniforms into the foreign program - a permanent
-     * GL_INVALID_OPERATION storm (tens of thousands per second) with zero
-     * visual artifacts, whenever instances were dirty (i.e. camera movement).</p>
+     * Two-stage liveness probe for a resolved Iris shader. A destroyed shader
+     * still returns its old {@code getId()}, and drivers may recycle that ID to
+     * a newly linked program. {@code glIsProgram} catches unrecycled dead IDs;
+     * comparing the {@code (ACTIVE_UNIFORMS | ACTIVE_ATTRIBUTES << 16)} fingerprint
+     * against the first-seen value catches recycled IDs belonging to a different
+     * program. See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      */
     private static boolean programLive(ShaderInstance shader) {
         try {
@@ -247,7 +222,7 @@ public final class IrisExtendedShaderAccess {
             }
             return known == fingerprint;
         } catch (Exception t) {
-            return true; // no GL context / exotic build - keep old behavior
+            return true; // No GL context or unsupported driver; assume live.
         }
     }
 
@@ -539,7 +514,7 @@ public final class IrisExtendedShaderAccess {
         return trimmed;
     }
 
-    /** One-time DEBUG markers for silent compat fallbacks (catch-narrowing audit). */
+    /** Tracks sites whose silent compatibility fallback has already been logged at DEBUG. */
     private static final java.util.HashSet<String> SILENT_FALLBACK_LOGGED = new java.util.HashSet<>();
 
     private static void logOnceSilentFallback(String site, Throwable t) {

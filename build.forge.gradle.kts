@@ -37,7 +37,21 @@ legacyForge {
 	runs {
 		register("client") {
 			client()
-			gameDirectory = file("run/")
+			val bench = project.findProperty("mk5Client")?.toString()
+			gameDirectory = file(if (bench == null) "run/" else "build/mk5-client")
+			if (bench != null) {
+				jvmArguments.addAll("-Dhbm.mk5Client=$bench", "-Xlog:gc:file=gc.log:uptime")
+				if (project.hasProperty("mk5Live")) {
+					jvmArguments.add("-Dhbm.craterAuto=true")
+					if (project.hasProperty("mk5DH")) jvmArguments.add("-javaagent:${rootProject.file("build/mk5-trace/hbm-crater-profiler.jar")}")
+				}
+				if (project.hasProperty("mk5Trace")) {
+					val dir = rootProject.file("build/mk5-trace")
+					jvmArguments.addAll("-javaagent:$dir/agent.jar=$dir/sink.jar",
+						"-XX:StartFlightRecording=filename=client.jfr,settings=profile,maxsize=192m,dumponexit=true")
+				}
+				if (bench != "warm") programArgument("--quickPlaySingleplayer=MK5Bench")
+			}
 			ideName = "Forge Client (${stonecutter.active?.version})"
 			programArgument("--username=Dev")
 			// user.language=en: локаль по умолчанию даёт русские месяцы в паттерне
@@ -190,7 +204,7 @@ dependencies {
 	// и пр.) в com.hbm_m.client.compat.dh.DhRenderBridge. Класс моста грузится только при
 	// установленном DH, поэтому отсутствие зависимости в рантайме безопасно.
 	"modCompileOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
-	if (!project.hasProperty("noClientMods")) {
+	if (!project.hasProperty("noClientMods") || project.hasProperty("mk5DH")) {
 		"modRuntimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
 	}
 
@@ -203,7 +217,7 @@ dependencies {
 	"modRuntimeOnly"("curse.maven:jade-324717:6855440")
 
 	"modCompileOnly"("maven.modrinth:superb-warfare:81Iyv9ao") // 0.8.9.2 (1.20.1 Forge)
-	if (!project.hasProperty("noClientMods")) {
+	if (!project.hasProperty("noClientMods") || project.findProperty("gameTestNamespace") == "sbw_trace") {
 		"modRuntimeOnly"("maven.modrinth:superb-warfare:81Iyv9ao")
 	}
 }

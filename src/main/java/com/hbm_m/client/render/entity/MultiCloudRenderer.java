@@ -19,8 +19,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code MultiCloudRenderer}: je nach Achtel der Lebenszeit eines der acht Wolkenbilder, fuenfmal leicht
- * versetzt und unterschiedlich gross als zur Kamera gedrehte Tafel (Groesse 3,75).
+ * 1:1 port of {@code MultiCloudRenderer}: selects one of eight cloud textures by age eighth, rendered five times
+ * as jittered, variably scaled camera-facing billboards (base scale 3.75).
  */
 public class MultiCloudRenderer<T extends EntityModFX> extends EntityRenderer<T> {
 

@@ -208,7 +208,7 @@ public final class RawHeadlampLight {
     private static void storeFrameMatrices(Matrix4fc proj, Matrix4fc mv) {
         hbmProj.set(proj);
         //? if >=26.1 {
-        /*// [26.x] Reverse-Z mit Tiefe 0..1 -> klassische Projektion (-1..1); passend dazu dreht ensureProgram die Tiefe um.
+        /*// [26.x] Reverse-Z depth [0, 1] -> standard projection [-1, 1]; ensureProgram flips sampled depth to match.
         hbmProj.set(new Matrix4f(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -2, 0, 0, 0, 1, 1).mul(hbmProj));
         *///?}
         setMat(projBuf, hbmProj);
@@ -896,7 +896,7 @@ public final class RawHeadlampLight {
         try {
             String fshSource = GlShaderUtil.loadResource(RawHeadlampLight.class, "/assets/hbm_m/shaders/core/headlamp_light.fsh");
             //? if >=26.1 {
-            /*// [26.x] Der Tiefenpuffer ist umgekehrt (nah = 1, fern = 0), siehe storeFrameMatrices.
+            /*// [26.x] Depth buffer is reverse-Z (near = 1, far = 0); matches projection transform in storeFrameMatrices.
             fshSource = fshSource.replace("return textureLod(uDepthTex0, uv, 0.0).r;", "return 1.0 - textureLod(uDepthTex0, uv, 0.0).r;");
             *///?}
             int prog = GlShaderUtil.createRasterProgram(

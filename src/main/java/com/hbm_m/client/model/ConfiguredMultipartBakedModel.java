@@ -20,31 +20,26 @@ import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.data.ModelData;
 
 /**
- * Единая multipart-модель станков (лоадер {@code hbm_m:machine_parts_loader}).
- * Части — ВСЕ группы OBJ (автодиско́вер, ручные списки в JSON не нужны).
+ * Unified multipart baked model for machines (loader {@code hbm_m:machine_parts_loader}).
+ * Parts are auto-discovered from OBJ groups without manual JSON lists.
  *
- * <p>По умолчанию ведёт себя как обычная блочная модель: рисует все части и в
- * мире, и в предмете. Фабричные станки ({@code MachineRenderers}) вливают в
- * инстанс свой конфиг в конце запекания моделей —
- * {@link #applyMachineConfig}: мир рисует BER (chunk mesh пуст), item-части —
- * по объявлению спеки. Никаких строк-ключей и внешних реестров.
- *
- * <p>Заменяет пер-станочные подклассы {@link AbstractMultipartBakedModel},
- * отличавшиеся только конфигом. Станкам с собственной логикой модели (Radar,
- * Press, BatterySocket) по-прежнему нужны отдельные классы.
+ * <p>By default renders all parts in both world and item contexts. {@code MachineRenderers}
+ * injects per-machine config via {@link #applyMachineConfig} at the end of model baking
+ * (empty chunk mesh when world rendering uses BER, and explicit item-part filtering).
+ * Machines with custom model logic (Radar, Press, BatterySocket) keep dedicated subclasses.
  */
 public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel implements AbstractMultipartBakedModel.PartNamesProvider {
 
-    /** Путь id модели без namespace; одинаков у ВСЕХ вариантов blockstate и у item-модели. */
+    /** Model path without namespace; shared across all blockstate variants and the item model. */
     private final String modelKey;
 
-    /** Мир — геометрия целиком в BER (выставляется спекой фабрики). */
+    /** When true, world geometry is rendered entirely by BER/VBO (configured by machine spec). */
     private boolean berWorld;
-    /** Части item-рендера (из спеки станка); null = все части. */
+    /** Item-render part names from machine spec; {@code null} renders all parts except {@code Frame}. */
     @Nullable
     private List<String> itemParts;
     //? if forge {
-    /** Render types чанк-пасса; null = дефолт. */
+    /** Chunk-pass render types; {@code null} uses the model default. */
     @Nullable
     private List<RenderType> chunkRenderTypes;
     //?}
@@ -62,9 +57,9 @@ public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel i
     }
 
     /**
-     * Вливание конфига станка (MachineRenderRegistry.bindBakedModels, конец бейка).
+     * Injects machine rendering configuration after model baking ({@code MachineRenderRegistry.bindBakedModels}).
      *
-     * @param itemParts части item-рендера; null = все части модели
+     * @param itemParts item-render part names, or {@code null} for all non-frame parts
      */
     public void applyMachineConfig(@Nullable List<String> itemParts,
                                    @Nullable List<RenderType> chunkRenderTypes) {
@@ -83,7 +78,7 @@ public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel i
 
     @Override
     protected boolean shouldSkipWorldRendering(@Nullable BlockState state) {
-        // Мир — геометрия в BER/VBO (конфиг фабричной спеки).
+        // World geometry is rendered via BER/VBO when configured by machine spec.
         return state != null && berWorld && !com.hbm_m.client.render.ClientRenderFlags.guiRenderFrame();
     }
 
@@ -114,7 +109,7 @@ public class ConfiguredMultipartBakedModel extends AbstractMultipartBakedModel i
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
-        // 3-arg контракт ванили: BER hot path + часть путей item-рендера.
+        // Vanilla 3-arg contract: BER hot path and item-render entry points.
         if (state == null) {
             return getItemQuads(side, rand);
         }

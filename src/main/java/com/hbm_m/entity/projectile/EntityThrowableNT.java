@@ -213,13 +213,22 @@ public abstract class EntityThrowableNT extends Entity
 
                 Entity hitEntity = null;
                 double searchExpand = com.hbm_m.compat.sbw.SbwCompat.isLoaded() ? 4.0D : 1.0D;
-                List<Entity> list = this.level().getEntities(this, this.getBoundingBox().expandTowards(motion.x * motionMult(), motion.y * motionMult(), motion.z * motionMult()).inflate(searchExpand));
+                List<Entity> list = this.level().getEntities(this, this.getBoundingBox().expandTowards(motion.x * motionMult(), motion.y * motionMult(), motion.z * motionMult()).inflate(searchExpand),
+                        e -> e.isPickable() && !e.isSpectator());
+                //? if <26.1 {
+                if (this instanceof EntityBulletBaseMK4 b && com.hbm_m.compat.sbw.SbwCompat.isLoaded()
+                        && com.hbm_m.compat.sbw.SbwTrace.process(b, list, pos, nextPos, this::onImpact, ticksInAir)) return;
+                //?}
                 double nearest = 0.0D;
                 LivingEntity thrower = this.getThrower();
                 Vec3 nonPenImpact = null;
 
                 for (Entity entity : list) {
 
+                    //? if <26.1 {
+                    if (this instanceof EntityBulletBaseNT && com.hbm_m.compat.sbw.SbwCompat.isLoaded()
+                            && com.hbm_m.compat.sbw.SbwTrace.enclosed(entity)) continue;
+                    //?}
                     if (entity.isPickable() && (entity != thrower || this.ticksInAir >= this.selfDamageDelay()) && entity.isAlive()) {
                         Optional<Vec3> hitMop;
                         if (com.hbm_m.compat.sbw.SbwCompat.isObbVehicle(entity)) {

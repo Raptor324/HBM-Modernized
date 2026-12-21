@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderLantern}: Mast mit Textur, Leuchtkoerper untexturiert voll hell und flackernd (0.9-1.0, gelblich). */
+/** 1:1 port of {@code RenderLantern}: textured post with untextured, fullbright flickering yellow light (0.9-1.0). */
 public class LanternRenderer implements com.hbm_m.client.render.HbmBerBounds<LanternBlockEntity> {
 
     public static final SimpleObjModel LANTERN = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/item/lantern_item.obj"));

@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.material.Fluid;
 
-/** 1:1 {@code RenderChungus}: Koerper, Hebel nach Dampfstufe, Laufrad mit dem Rotorwinkel. */
+/** 1:1 port of {@code RenderChungus}: body, steam-tier lever, and spinning rotor blades. */
 public class ChungusRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineChungusBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/chungus.obj"));
@@ -27,7 +27,7 @@ public class ChungusRenderer implements com.hbm_m.client.render.HbmBerBounds<Mac
 
     public ChungusRenderer(BlockEntityRendererProvider.Context ctx) { }
 
-    /** Original {@code FluidType.ordinal()} = ID: Dampf 2, Heissdampf 3, Superheiss 4, Ultraheiss 5. */
+    /** Legacy {@code FluidType.ordinal()} IDs: steam=2, hot steam=3, superhot=4, ultrahot=5. */
     static int steamId(Fluid f) {
         if (f == ModFluids.HOTSTEAM.getSource()) return 3;
         if (f == ModFluids.SUPERHOTSTEAM.getSource()) return 4;
@@ -54,7 +54,7 @@ public class ChungusRenderer implements com.hbm_m.client.render.HbmBerBounds<Mac
 
         ps.translate(0, 0, -3);
 
-        // E9 (Fork, nur mit Space-Addon): zerstoertes Modell (Modell/Textur liefert das Addon unter hbm_m)
+        // Fork extension (Space addon): damaged variant using addon assets under hbm_m
         if (turbine.damaged) {
             MODEL_DESTROYED.renderAll(ps, buf.getBuffer(RenderType.entityCutout(TEX_DESTROYED)), light);
             ps.popPose();

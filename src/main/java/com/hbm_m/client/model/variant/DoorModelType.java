@@ -3,21 +3,19 @@ package com.hbm_m.client.model.variant;
 import java.util.Locale;
 
 /**
- * Тип модели двери.
- * LEGACY - старая модель (одна текстура)
- * MODERN - новая модель (набор текстур/скинов)
+ * Door model type: LEGACY (single fixed texture) or MODERN (supports skins).
  * 
  * @author HBM-M Team
  */
 public enum DoorModelType {
     
     /**
-     * Старая модель двери - одна фиксированная текстура
+     * Legacy door model with a single fixed texture.
      */
     LEGACY("legacy"),
     
     /**
-     * Новая модель двери - поддерживает выбор текстуры/скина
+     * Modern door model supporting selectable textures/skins.
      */
     MODERN("modern");
     

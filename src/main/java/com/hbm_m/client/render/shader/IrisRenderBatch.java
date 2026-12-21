@@ -30,35 +30,15 @@ public final class IrisRenderBatch implements AutoCloseable {
 
     private boolean isOuter;
     /**
-     * True for any "persistent" batch (shadow or main) that intentionally outlives
-     * its caller's try-with-resources scope. Each pass - shadow and main - opens
-     * exactly ONE persistent batch per frame so every dispatched BlockEntity in
-     * that pass shares a single {@code shader.apply()} (framebuffer bind + Iris
-     * CustomUniforms push + every sampler bind). Closed lazily by:
-     * <ul>
-     *   <li>{@link #begin} when the next call's pass differs from the active
-     *       batch's {@link #isShadowPass} - i.e. the shadow->main transition
-     *       inside one frame closes shadow and opens main, the main->shadow
-     *       transition between frames does the inverse, and</li>
-     *   <li>{@link #closePersistentIfActive()} fired from
-     *       {@code RenderLevelStageEvent.AFTER_LEVEL} - the safety net for the
-     *       last batch of the frame (whose pass-change close never gets
-     *       triggered because no follow-up {@link #begin} happens this frame).</li>
-     * </ul>
+     * True for persistent main-pass batches that outlive the caller's
+     * try-with-resources scope so every BlockEntity in the pass shares one
+     * {@code shader.apply()} / {@code clear()} pair. Closed lazily on pass change
+     * in {@link #begin} or at {@code RenderLevelStageEvent.AFTER_LEVEL} via
+     * {@link #closePersistentIfActive()}.
      * <p>
-     * Without this, {@code IrisRenderBatch.begin()} pays {@code apply()/clear()}
-     * on EVERY BE: ~6.5% of frame time per BE under BSL x N visible machines x 2
-     * passes. On a 400-machine farm under BSL that's the dominant cost. With this,
-     * the cost is paid exactly twice per frame regardless of how many BEs render.
-     * <p>
-     * Note: an earlier prototype additionally buffered the per-draw GL inside the
-     * persistent shadow batch and flushed sorted-by-VAO at teardown. That broke
-     * because the lazy teardown paths run AFTER Iris has already swapped its
-     * framebuffer / unbound our shadow shader program, so the deferred
-     * {@code glUniformMatrix4fv} hit {@code GL_INVALID_OPERATION: No active
-     * program} and draws landed on the wrong framebuffer. Each draw is now
-     * executed eagerly inside {@link #drawCompanion}; per-instance caches
-     * (VAO, lightmap) still elide redundant binds for adjacent draws.
+     * Invariant: draws execute eagerly inside {@link #drawCompanion} because
+     * lazy teardown runs after Iris has already swapped framebuffers and unbound
+     * the shader program. See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      */
     private boolean isPersistent;
 
@@ -73,17 +53,10 @@ public final class IrisRenderBatch implements AutoCloseable {
     private IrisPhaseGuard phaseGuard;
 
     /**
-     * Cached per-shader uniform handles. Re-resolved when a different shader is bound
-     * (e.g. main vs shadow pass, or after a pipeline rebuild).
-     * <p>
-     * We key the cache by <b>both</b> the {@code ShaderInstance} identity and
-     * the {@link IrisExtendedShaderAccess#getPipelineGeneration() pipeline
-     * generation} rather than just the program ID, because GL drivers recycle
-     * deleted program IDs: after a pipeline rebuild a fresh program can land
-     * on the same integer as the dead one we had cached, and a plain
-     * {@code programId == cached} check wrongly short-circuits, handing
-     * stale uniform locations to {@code glUniformMatrix4fv}
-     * ({@code GL_INVALID_OPERATION: Uniform must be a matrix type}).
+     * Cached per-shader uniform handles, keyed by both {@code ShaderInstance}
+     * identity and {@link IrisExtendedShaderAccess#getPipelineGeneration()} to
+     * guard against GL program ID recycling across pipeline rebuilds.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      */
     private int cachedShaderProgram = -1;
     private ShaderInstance cachedShaderInstance;
@@ -123,51 +96,24 @@ public final class IrisRenderBatch implements AutoCloseable {
 
     /**
      * Opens a batch session for the given pass. Returns {@code null} if no usable
-     * Iris {@code ExtendedShader} could be resolved (e.g. shader pack disabled, Iris
-     * not loaded, reflection failed) - in which case the caller MUST fall back to
-     * per-call rendering instead of relying on {@link #drawCompanion}.
+     * Iris {@code ExtendedShader} could be resolved, in which case callers must
+     * fall back to per-call rendering.
      * <p>
-     * <b>Both passes batched.</b> Shadow AND main pass each open one persistent
-     * batch per frame. The returned handle is always {@link #NOOP_NESTED} on
-     * success - the caller's try-with-resources is decorative; the underlying
-     * batch outlives it. Subsequent BEs in the same pass piggyback on the same
-     * {@code shader.apply()} via {@link #active()}. The batch is torn down when:
-     * <ul>
-     *   <li>a later {@code begin(...)} call's pass differs from the active
-     *       batch's {@link #isShadowPass} - typical case is the shadow->main
-     *       transition inside one frame, but it also handles the rare
-     *       (debug-paused / single-stepped) main→shadow inverse, or</li>
-     *   <li>{@link #closePersistentIfActive()} fires at {@code AFTER_LEVEL} -
-     *       the safety net for the LAST batch of every frame (which has no
-     *       follow-up begin() this frame to trigger pass-change close).</li>
-     * </ul>
-     * This collapses N × {@code apply()/clear()} pairs into exactly TWO per frame
-     * total (one shadow, one main) regardless of machine count. On a 400-machine
-     * farm under BSL the savings dominate the per-pass CPU budget - Iris's
-     * {@code apply()} is the single most expensive call on this path because it
-     * binds the framebuffer, pushes every CustomUniform, and re-binds every
-     * sampler.
-     * <p>
-     * Per-draw work is still issued eagerly inside {@link #drawCompanion} (see
-     * the field-level note on {@link #isPersistent} for why deferred sort-by-VAO
-     * flushes are unsafe).
+     * Main-pass batches are persistent (one {@code apply()}/{@code clear()} per
+     * frame, torn down on pass change or {@link #closePersistentIfActive()});
+     * shadow-pass batches are scoped to one BER's try-with-resources so state
+     * never leaks across pass boundaries. Draws execute eagerly inside
+     * {@link #drawCompanion}.
      *
      * @param shadowPass        whether we are inside Iris's shadow pass - selects
      *                          {@code SHADOW_*} variants of the entity shader
      * @param projectionMatrix  projection matrix to upload once into the shader
      */
     public static IrisRenderBatch begin(boolean shadowPass, Matrix4f projectionMatrix) {
-        // Shadow pass opens a NON-PERSISTENT batch: it lives strictly within one
-        // BER (the caller's try-with-resources closes it before render() returns).
-        // A persistent shadow batch that previously survived the pass boundary had
-        // its lazy teardown (ExtendedShader.clear() rebinds the MAIN FBO + restores
-        // a stale phase) land at arbitrary points of the main pass - on 1.20.1 that
-        // doubled animated vegetation. Banning all custom GL in shadow fixed that,
-        // but per-part putBulkData cost ~80% of a frame (spark: BufferBuilder.vertex
-        // chains). Compromise: apply()/clear() ONCE for the shadow BE loop (exactly
-        // like vanilla BEs on endBatch), with no instance accumulation and no state
-        // carried across the pass boundary. No-batch fallback is putBulkData via
-        // bufferSource.
+        // Shadow pass uses a non-persistent batch scoped to one BER to amortize
+        // apply()/clear() across its parts without leaking state across pass
+        // boundaries (unlike per-part putBulkData via bufferSource).
+        // See docs/postmortems/oculus-compat-and-shader-compile.md
 
         // Pass-change detection: if the active batch's pass differs from the
         // requested one, tear it down before opening the new one. Covers BOTH
@@ -395,10 +341,7 @@ public final class IrisRenderBatch implements AutoCloseable {
             // for the full rationale.
             int blockU = Math.max(0, Math.min(240, packedLight & 0xFFFF));
             int skyV   = Math.max(0, Math.min(240, (packedLight >>> 16) & 0xFFFF));
-            // Per-BE batching: adjacent parts of one BE share lighting, so this
-            // elides the GL call ~10× per Advanced Assembler / ~5× per Chemical
-            // Plant. LightSampleCache already collapses cross-part lookups, so
-            // the cache hit rate here is essentially 100% within one BE.
+            // Elide redundant attribute updates when adjacent parts share lightmap values.
             if (blockU != lastBlockU || skyV != lastSkyV) {
                 GL30.glVertexAttribI2i(uv2Loc, blockU, skyV);
                 lastBlockU = blockU;
@@ -407,18 +350,8 @@ public final class IrisRenderBatch implements AutoCloseable {
         }
 
         GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
-        // Per-draw VAO/lightmap state is NOT released in a persistent batch:
-        // releasing here forced the next drawCompanionWithPerVertexLight to fully
-        // rebuild its per-vertex lightmap binding (activate/restore ping-pong,
-        // ~10% of a frame). State is handed back in tryRestoreState() at close()
-        // and at explicit vanilla boundaries (detachCompanionVaoForVanillaWork).
-        // A non-persistent (shadow) batch lives strictly
-        // within one BER: no vanilla work can interleave between parts of one
-        // machine, and close()/tryRestoreState() restores the VAO. Per-part VAO
-        // ping-pong (release + rebind + the glGetInteger in
-        // ensureCompanionVaoBound) used to bust the lastBoundVao cache, so
-        // glVertexAttribI2i ran on EVERY part even though all parts of a machine
-        // share the same light.
+        // Keep VAO/lightmap bindings active across draws until close() or an explicit
+        // vanilla boundary (detachCompanionVaoForVanillaWork) to avoid per-part rebind churn.
     }
 
     /**
@@ -470,18 +403,9 @@ public final class IrisRenderBatch implements AutoCloseable {
             return;
         }
 
-        // Shadow pass short-circuit. Shadow maps only care about depth — pack
-        // shadow vertex programs typically ignore vaUV2 entirely. Running the
-        // per-vertex trilinear path here burns the top profiler hotspot
-        // (writeInstanceLightmap 13.79% + uploadLightmapRange 8.83% in the
-        // reported trace) for zero visible output. Worse, the 8-corner
-        // sampling triggered by the caller also poisons LightSampleCache with
-        // values computed under Iris's shadow-camera RenderSystem state — the
-        // main pass then picks those cached values up (same frame, same key),
-        // which manifests as the "blocklight stripe moves sideways when I
-        // pitch the camera up/down" lighting drift the user reported. The
-        // constant-UV2 path is functionally equivalent for shadow and
-        // untouched by the cache.
+        // Shadow pass short-circuit: shadow shaders only consume depth, and
+        // 8-corner sampling during the shadow pass would poison LightSampleCache
+        // with shadow-camera state. See docs/postmortems/oculus-compat-and-shader-compile.md
         if (isShadowPass) {
             drawCompanion(companion, modelView, packedLightFallback);
             return;
@@ -527,12 +451,6 @@ public final class IrisRenderBatch implements AutoCloseable {
         // No per-draw release (see the comment in drawCompanion): VAO and per-vertex
         // lightmap stay active until close()/an explicit vanilla boundary.
     }
-
-    /**
-     * Per-vertex path for tall meshes that use a 2x4x2 world probe lattice.
-     * REMOVED together with the sliced-light system: the mesh per-vertex lightmap
-     * is now 8-corner trilinear only (see {@link #drawCompanionWithPerVertexLight}).
-     */
 
     @Override
     public void close() {

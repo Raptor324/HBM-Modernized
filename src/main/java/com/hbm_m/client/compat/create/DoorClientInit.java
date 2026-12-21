@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Клиентская инициализация render-состояния двери на контрапшене.
+ * Client-side initialization of contraption door render state.
  */
 @OnlyIn(Dist.CLIENT)
 public final class DoorClientInit {
@@ -23,8 +23,8 @@ public final class DoorClientInit {
         try {
             clientContraption = contraption.getClass().getMethod("getOrCreateClientContraptionLazy").invoke(contraption);
         } catch (Throwable t) {
-            // Create API переименовал/убрал метод — рендер-состояние двери на контрапшене
-            // не проинициализируется (до первого S2C-пакета). Не фатально, но видимо в логе.
+            // Create API changed or removed method; contraption door render state
+            // remains uninitialized until the first S2C packet arrives.
             com.hbm_m.main.MainRegistry.LOGGER.debug(
                     "[HBM/Create] DoorClientInit: getOrCreateClientContraptionLazy failed: {}", t.toString());
             return;

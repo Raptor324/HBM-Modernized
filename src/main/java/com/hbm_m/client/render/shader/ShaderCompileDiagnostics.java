@@ -13,30 +13,16 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
 /**
- * Shadow re-compilation of a shader JSON's stages after a failed
- * {@code ExtendedShader} construction - recovers the REAL driver diagnostic.
+ * Re-compiles a shader JSON's stages via raw OpenGL after a failed
+ * {@code ExtendedShader} construction to recover the driver's GLSL info log.
  *
- * <p>Why this exists: Oculus 1.8.x's {@code MixinProgram.iris$causeException}
- * handler fires inside {@code Program.compileShaderInternal} whenever
- * {@code COMPILE_STATUS == 0} and calls {@code CallbackInfo.cancel()}
- * unconditionally - but the injection is registered WITHOUT
- * {@code cancellable = true} (upstream Iris 1.7.2+ marks it cancellable). The
- * thrown {@code CancellationException} ("The call m_166612_ is not
- * cancellable") replaces vanilla's ChainedJsonException and DESTROYS the
- * driver's {@code glGetShaderInfoLog} text, so the actual GLSL error is
- * unrecoverable from the log. Observed in the wild: a deferred main-pass
- * fragment shader failed to compile on NVIDIA Maxwell and Turing (GTX 750 /
- * GTX 1650) while the shadow-pass variant sharing the same vertex stage
- * compiled, and Blackwell accepted it - the driver's exact complaint is what
- * this class prints.</p>
- *
- * <p>How: re-read the same JSON and stage sources the vanilla
- * {@code ShaderInstance} constructor just used and compile them with plain GL
- * (create - source - compile - read COMPILE_STATUS/info log - delete). Our
- * core/iris shaders contain no {@code #moj_import}, so a raw compile is
- * equivalent to vanilla's preprocessed one. The temp shader objects have no
- * bind side effects; everything is wrapped so this can never mask the
- * original failure.</p>
+ * <p>Invariant: Oculus 1.8.x's {@code MixinProgram.iris$causeException} calls
+ * {@code CallbackInfo.cancel()} unconditionally inside a non-cancellable
+ * injection on {@code Program.compileShaderInternal}, throwing
+ * {@code CancellationException} and discarding {@code glGetShaderInfoLog}.
+ * Because our core/iris shaders contain no {@code #moj_import}, compiling the
+ * JSON stage sources directly reproduces the driver diagnostic without side
+ * effects. See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.</p>
  */
 public final class ShaderCompileDiagnostics {
 

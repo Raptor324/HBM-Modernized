@@ -2225,7 +2225,7 @@ public final class NucleusGpuBaker {
      * 54 bytes on 1.21.1 (not a multiple of 4), so every ldWord split into two
      * buffer fetches. Padding each vertex row to a multiple of 4 makes every
      * attribute access single-fetch; strides that are already aligned (56 on
-     * 1.20.1, 36 on bone meshes) bind the mesh VBO directly with no copy.
+     * 1.20.1, 28 on bone meshes) bind the mesh VBO directly with no copy.
      */
     private static void buildAlignedInput(BakedMesh baked) {
         int stride = baked.mesh.getMeshStrideBytes();

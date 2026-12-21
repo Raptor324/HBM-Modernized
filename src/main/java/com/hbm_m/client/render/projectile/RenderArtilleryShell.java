@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderArtilleryShell}: der "Grenade"-Teil aus projectiles.obj, 2,5/5/2,5-fach skaliert. */
+/** 1:1 port of {@code RenderArtilleryShell}: {@code Grenade} part from {@code projectiles.obj}, scaled 2.5 / 5 / 2.5. */
 public class RenderArtilleryShell extends EntityRenderer<EntityArtilleryShell> {
 
     public RenderArtilleryShell(EntityRendererProvider.Context context) {

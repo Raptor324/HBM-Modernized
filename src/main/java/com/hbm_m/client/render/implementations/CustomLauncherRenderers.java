@@ -27,8 +27,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 
 /**
- * 1:1 {@code RenderCompactLauncher}, {@code RenderLaunchTable} und {@code RenderMultiblock} (Bauplanvorschau der
- * beiden Strukturkerne).
+ * 1:1 port of {@code RenderCompactLauncher}, {@code RenderLaunchTable}, and {@code RenderMultiblock}
+ * (structure preview for both launcher cores).
  */
 public final class CustomLauncherRenderers {
 
@@ -45,7 +45,7 @@ public final class CustomLauncherRenderers {
         return s != null ? s : new MissileStruct();
     }
 
-    /** {@code RenderCompactLauncher}: Gestell, Rakete auf 1.0625. */
+    /** {@code RenderCompactLauncher}: frame with missile at y=1.0625. */
     public static class Compact implements com.hbm_m.client.render.HbmBerBounds<CompactLauncherBlockEntity> {
 
         public Compact(BlockEntityRendererProvider.Context ctx) { }
@@ -65,7 +65,7 @@ public final class CustomLauncherRenderers {
         @Override public int getViewDistance() { return 256; }
     }
 
-    /** {@code RenderLaunchTable}: Tisch, Rampe nach Groesse, Geruestturm bis zur Rakete, die Rakete auf 2.0625. */
+    /** {@code RenderLaunchTable}: table, size-matched pad, scaffold tower up to missile, and missile at y=2.0625. */
     public static class Table implements com.hbm_m.client.render.HbmBerBounds<LaunchTableBlockEntity> {
 
         public Table(BlockEntityRendererProvider.Context ctx) { }
@@ -143,8 +143,8 @@ public final class CustomLauncherRenderers {
     }
 
     /**
-     * {@code RenderMultiblock}: Bauplan als durchscheinende Miniwuerfel - der Ring aus Startrampenbloecken, beim
-     * grossen Kern dazu die Geruestsaeule, die jede Sekunde reihum auf eine andere Seite springt.
+     * {@code RenderMultiblock}: blueprint preview as translucent mini-cubes — launch-pad ring, plus
+     * for the large core a scaffold column cycling through the four sides once per second.
      */
     public static class Struct implements com.hbm_m.client.render.HbmBerBounds<StructLauncherCoreBlock.StructBE> {
 

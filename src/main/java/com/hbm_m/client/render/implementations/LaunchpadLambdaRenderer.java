@@ -17,9 +17,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderLaunchpadLambda}: Silo mit zwei Schiebetueren, darunter der Aufrichter mit Rotor, vier
- * Klammerarmen und Kolben. Die {@code GL_CLIP_PLANE0}-Schnitte des Originals (Tueren bei |z| = 6, alles Bewegliche
- * unterhalb y = 0,25) uebernimmt {@link SimpleObjModel#renderPartClipped}.
+ * 1:1 port of {@code RenderLaunchpadLambda}: silo with two sliding doors, underlying erector with rotor,
+ * four clamp arms, and pistons. Legacy {@code GL_CLIP_PLANE0} planes (doors at |z| = 6, moving parts
+ * below y = 0.25) are handled via {@link SimpleObjModel#renderPartClipped}.
  */
 public class LaunchpadLambdaRenderer implements com.hbm_m.client.render.HbmBerBounds<LaunchpadLambdaBlockEntity> {
 
@@ -33,7 +33,7 @@ public class LaunchpadLambdaRenderer implements com.hbm_m.client.render.HbmBerBo
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original: Metadaten 2/4/3/5 -> 90/180/270/0 Grad
+        // Legacy metadata 2/4/3/5 -> 90/180/270/0 deg
         float rotation = switch (pad.getBlockState().getValue(DummyableMachineBlock.FACING)) {
             case NORTH -> 90F;
             case WEST -> 180F;
@@ -65,7 +65,7 @@ public class LaunchpadLambdaRenderer implements com.hbm_m.client.render.HbmBerBo
         MODEL.renderPartClipped("DoorLeft", ps, new Matrix4f().translate(0, 0, doors), vc, light, 0, 0, -1, 6);
         MODEL.renderPartClipped("DoorRight", ps, new Matrix4f().translate(0, 0, -doors), vc, light, 0, 0, 1, 6);
 
-        // ab hier alles unterhalb y = 0,25 abschneiden
+        // Clip everything below y = 0.25 from this point on
         Matrix4f base = new Matrix4f().translate(0, erector, 0);
         clipped("Erector", ps, base, vc, light);
 
@@ -88,7 +88,7 @@ public class LaunchpadLambdaRenderer implements com.hbm_m.client.render.HbmBerBo
         ps.popPose();
     }
 
-    /** Klammerarm: Drehpunkt (px, py) um Z gedreht, Klammer zusaetzlich um {@code piston} entlang X verschoben. */
+    /** Clamp arm: rotated around Z at pivot (px, py), with clamp translated along X by {@code piston}. */
     private static void arm(PoseStack ps, VertexConsumer vc, int light, Matrix4f base, float px, float py, float angle, float piston, String pivot, String clamp) {
         Matrix4f m = new Matrix4f(base).translate(px, py, 0).rotateZ(rad(angle)).translate(-px, -py, 0);
         clipped(pivot, ps, m, vc, light);

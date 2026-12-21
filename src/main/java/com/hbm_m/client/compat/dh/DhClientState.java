@@ -22,17 +22,14 @@ public final class DhClientState {
     private static final Matrix4f depthProjection = new Matrix4f();
 
     public static org.joml.Vector4fc depthRow() { return depthRow; }
-    /** Клип-плоскости проекции DH (блоки) — для линеаризации их DEPTH32F
-     *  при копировании глубины в главный буфер (DhDepthCopy). */
+    /** DH projection clip planes (blocks) used to linearize {@code DEPTH32F} in {@link DhDepthCopy}. */
     private static volatile float dhNear = 0.05F;
     private static volatile float dhFar = 4096.0F;
     // Depth clear convention for the active render definition.
     private static volatile boolean dhReverseZ = false;
-    /** Время последнего реального DH-кадра: защита от «залипшего» флага,
-     *  если DH перестал рендерить (настройка/выгрузка), пока мод установлен. */
+    /** Timestamp of the last real DH frame to expire state if DH stops rendering while installed. */
     private static volatile long lastBridgeMs = 0;
-    /** Факт DH-кадра в ТЕКУЩЕМ кадре: protection from isActive() expiry
-     *  mid-frame during >500ms lag spikes between beginDhPass and AFTER_WEATHER. */
+    /** True if DH rendered in the current frame; prevents mid-frame expiry during lag spikes. */
     private static volatile boolean renderedThisFrame = false;
 
     private DhClientState() {}
@@ -71,22 +68,15 @@ public final class DhClientState {
     }
 
     public static void onAfterSky() {
-        // РАНЬШЕ здесь сбрасывался dhRenderedThisFrame (если !dhFboActive), но
-        // endDhPass() вызывается сразу после beginDhPass() — флаг fboActive к
-        // этому моменту всегда false, поэтому сброс происходил КАЖДЫЙ кадр.
-        // В итоге isActive() на AFTER_WEATHER означало «мост успел выстрелить
-        // раньше этой фазы», что зависело от того, рендерит ли DH до или после
-        // погоды в данном кадре → dhActive мигал окнами по десятки секунд,
-        // дёргая fallback-виртуализацию дальнего контента («гриб улетает»).
-        // Теперь факт DH-кадра определяется ТОЛЬКО свежестью моста в isActive().
+        // Invariant: do not clear renderedThisFrame in onAfterSky(). Because endDhPass()
+        // runs immediately after beginDhPass(), DH render order relative to weather varies
+        // and clearing here caused isActive() to flicker. Freshness is gated by
+        // lastBridgeMs in isActive().
     }
 
     public static boolean isActive() {
         if (!DhCompat.isModPresent()) return false;
-        // Свежесть: флаг ставится каждый DH-кадр; если DH перестал рендерить,
-        // через 500 мс считаем его неактивным. Этого достаточно: мост стреляет
-        // каждый кадр, пока DH реально рисует LOD'ы, независимо от того,
-        // какая фаза ванильного кадра идёт раньше.
+        // Consider DH active if it rendered this frame or within the last 500 ms.
         return renderedThisFrame || (System.currentTimeMillis() - lastBridgeMs < 500);
     }
 
@@ -96,6 +86,6 @@ public final class DhClientState {
 
     public static float dhFar() { return dhFar; }
 
-    /** true — глубина DH-кадра реверсивная (близко=1, небо=0), DH 3.3.1+. */
+    /** Returns {@code true} if the DH frame uses reverse-Z depth (near=1, sky=0; DH 3.3.1+). */
     public static boolean dhReverseZ() { return dhReverseZ; }
 }

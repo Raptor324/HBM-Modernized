@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code RenderVendingMachine}: Teil "Soda" bzw. "Obamna" (Snacks), nur wenn der Oberteil steht, ohne Culling. */
+/** 1:1 port of {@code RenderVendingMachine}: "Soda" or "Obamna" (snacks) part, only when upper block is present, no culling. */
 public class VendingMachineRenderer implements com.hbm_m.client.render.HbmBerBounds<VendingMachineBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/machines/vending_machine.obj"));

@@ -42,7 +42,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Direct GPU VBO renderer for individual weapon parts.
- * Uses 36-byte stride off-heap memory buffers and executes via {@code weapon_lit} core shader.
+ * Uses 28-byte stride off-heap memory buffers (pos 12 + normal snorm8x3+pad 4 + uv 8 + boneId 4)
+ * and executes via {@code weapon_lit} core shader.
  * Preserves all GunGL viewmodel properties: custom FOV projection, depth clear, GunGL modes 0/1/2,
  * color tint, and fullbright / lightmap lighting.
  *
@@ -466,7 +467,7 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
             }
 
             // Oculus particle shader can modify physical glBlendFunc bypassing GlStateManager
-            // cache (see [BLEND_FUNC_DESYNC] before casings.png) - resynchronize state.
+            // cache; resynchronize blend state before drawing.
             ShaderBindResync.forceHonestBlendState();
             if (mode != 0) {
                 RenderSystem.enableBlend();

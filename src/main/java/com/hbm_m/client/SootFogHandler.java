@@ -65,7 +65,7 @@ public final class SootFogHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void thickenFog(ViewportEvent.RenderFog event) {
-        float soot = (float) (renderSoot - RadiationConfig.sootFogThreshold);
+        float soot = (float) (renderSoot - com.hbm_m.config.MobConfig.sootFogThreshold());
         if (soot > 0 && RadiationConfig.enableSootFog) {
 
             float farPlaneDistance = (float) (Minecraft.getInstance().options.renderDistance().get() * 16);
@@ -81,7 +81,7 @@ public final class SootFogHandler {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void tintFog(ViewportEvent.ComputeFogColor event) {
 
-        float soot = (float) (renderSoot - RadiationConfig.sootFogThreshold);
+        float soot = (float) (renderSoot - com.hbm_m.config.MobConfig.sootFogThreshold());
         float sootColor = 0.15F;
         float sootReq = (float) RadiationConfig.sootFogDivisor;
         if (soot > 0 && RadiationConfig.enableSootFog) {

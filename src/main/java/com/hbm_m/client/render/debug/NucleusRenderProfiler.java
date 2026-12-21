@@ -296,6 +296,8 @@ public final class NucleusRenderProfiler {
     // ─── Frame & Tick Boundaries ──────────────────────────────────────────
 
     public static void onFrameStart() {
+        // CraterProfiler.frame();
+        // if (com.hbm_m.client.dev.Mk5ClientBench.ENABLED) com.hbm_m.client.dev.Mk5ClientBench.frame();
         if (!recording) return;
         long now = System.nanoTime();
         FRAME.reset();

@@ -30,9 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Chunk-Modell der Kastenrohre, 1:1 nach {@code RenderBoxDuct}: jeder Teilquader wird wie mit
- * {@code RenderBlocks.renderStandardBlock} gezeichnet - alle sechs Seiten, Textur aus {@code getIcon} und die
- * UV-Drehungen ({@code uvRotateTop/Bottom/East/West/North/South}) der 1.7.10-Flaechenroutinen.
+ * Chunk-mesh baked model for boxed ducts, 1:1 with {@code RenderBoxDuct}: each sub-box emits all six
+ * faces using sprites from {@code getIcon} and legacy {@code uvRotateTop/Bottom/East/West/North/South}.
  */
 public class BoxDuctBakedModel implements BakedModel {
 
@@ -68,7 +67,7 @@ public class BoxDuctBakedModel implements BakedModel {
         return out;
     }
 
-    /** {@code renderInventoryBlock}: gerades Stueck laengs Z, Stirnseiten mit der End-Textur. */
+    /** {@code renderInventoryBlock}: straight segment along Z with end caps. */
     static List<BakedQuad> inventory(Kind kind, int meta) {
         double[] s = BoxDuctGeometry.sizes(kind, meta);
         double lower = s[0], upper = s[1];
@@ -89,7 +88,7 @@ public class BoxDuctBakedModel implements BakedModel {
     }
 
     // ------------------------------------------------------------------------------------------------
-    // RenderBlocks.renderFace*: UV (in Texturpixeln 0-16) und Eckreihenfolge wie in 1.7.10
+    // RenderBlocks.renderFace*: UV (in 0..16 texels) and corner winding matching 1.7.10
 
     static BakedQuad face(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int side, int[] r, TextureAtlasSprite icon, int tint) {
         double[][] v = new double[4][];
@@ -136,7 +135,7 @@ public class BoxDuctBakedModel implements BakedModel {
                 v[2] = new double[] { minX, maxY, minZ, d3, d5 };
                 v[3] = new double[] { minX, maxY, maxZ, d8, d10 };
             }
-            case 2 -> { // ZNeg, uvRotateEast (RenderBlocksNT, Grund-U gespiegelt)
+            case 2 -> { // ZNeg, uvRotateEast (RenderBlocksNT, base U mirrored)
                 dir = Direction.NORTH;
                 double minU = 16 - minX * 16, maxU = 16 - maxX * 16, maxV = 16 - maxY * 16, minV = 16 - minY * 16;
                 double minU2 = minU, maxU2 = maxU, maxV2 = maxV, minV2 = minV;
@@ -220,7 +219,7 @@ public class BoxDuctBakedModel implements BakedModel {
         return bake(dir, sortToFaceInfo(dir, v, minX, minY, minZ, maxX, maxY, maxZ), icon, tint);
     }
 
-    /** Ecken in die Reihenfolge von {@link FaceInfo} bringen, damit die Umgebungsverdeckung die richtigen Ecken trifft. */
+    /** Reorders corners to {@link FaceInfo} order so ambient occlusion samples the matching corners. */
     private static double[][] sortToFaceInfo(Direction dir, double[][] v, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
         double[] bounds = new double[6];
         bounds[FaceInfo.Constants.MIN_X] = minX; bounds[FaceInfo.Constants.MIN_Y] = minY; bounds[FaceInfo.Constants.MIN_Z] = minZ;
@@ -270,7 +269,7 @@ public class BoxDuctBakedModel implements BakedModel {
 
     // ------------------------------------------------------------------------------------------------
 
-    /** Gegenstandsmodell: je Metadaten (BlockStateTag) das Inventar-Stueck. */
+    /** Item model: builds the inventory segment per metadata ({@code BlockStateTag}). */
     public static class Item implements BakedModel {
         private final Kind kind;
         private final BakedModel original;

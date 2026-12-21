@@ -162,12 +162,10 @@ public final class NucleusDebug {
     }
 
     /**
-     * Dispatch-side stamp, called on EVERY successful GPU cull dispatch (the 10-09
-     * "Waiting/No depth" bug: recordGpuCull(true) fired only from the 1 Hz diagnostic
-     * readback, so the F3 freshness gate — which requires the stamp to equal the
-     * current frame — failed ~59 of 60 frames and a fully working culler printed
-     * "Waiting"). Counts stay at the last readback (gpuCullCountsFresh=false) —
-     * the true in/out split needs the glBufferSubData sync and stays rate-limited.
+     * Dispatch-side stamp called on every successful GPU cull dispatch so the F3
+     * freshness gate stays current every frame while the expensive in/out count
+     * readback remains rate-limited at 1 Hz (gpuCullCountsFresh=false until readback).
+     * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
      */
     public static void noteGpuCullDispatch(int commands, int totalIn) {
         if (!counting()) return;
@@ -180,8 +178,8 @@ public final class NucleusDebug {
     }
 
     /** GPU cull was dispatched but failed (guard/compute error) and the indirect
-     *  counts were rewritten to draw ALL instances — a distinct F3 state from
-     *  "culling" and from "no depth" (previously invisible, 10-09). */
+     *  counts were rewritten to draw ALL instances — distinct F3 state from
+     *  "culling" and from "no depth". */
     public static void noteGpuCullFallback(int commands) {
         if (!counting()) return;
         gpuCullActive = false;

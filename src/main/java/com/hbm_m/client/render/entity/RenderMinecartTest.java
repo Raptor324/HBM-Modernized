@@ -58,9 +58,9 @@ public class RenderMinecartTest extends MinecartRenderer<EntityMinecartTest> {
     }
 }
 //?} else {
-/*// 26.x: Minecart-Inhalte laufen über submitMinecartContents mit Render-State (ohne Entity/Zündzeit).
-// TODO(26.x): Little-Boy-Modell und Zünd-Aufblähen über einen eigenen Render-State nachziehen; bis dahin der
-// Vanilla-Inhalt (TNT-Block) des TNT-Minecart-Layers.
+/*// 26.x: Minecart contents go through submitMinecartContents using RenderState (no entity/fuse time).
+// TODO(26.x): Port Little Boy model and fuse inflation via a custom RenderState; meanwhile uses
+// the vanilla TNT-minecart layer contents (TNT block).
 public class RenderMinecartTest extends MinecartRenderer {
 
     public RenderMinecartTest(EntityRendererProvider.Context ctx) {

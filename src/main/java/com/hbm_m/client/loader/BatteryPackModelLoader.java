@@ -19,18 +19,17 @@ import net.minecraft.util.GsonHelper;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Лоадер item-моделей больших батарей-паков (бэкпорт оригинальных "hbm:obj" JSON'ов
- * battery_pack_*.json). Печёт одну OBJ-часть battery-сокета (Battery или Capacitor)
- * с навязанной текстурой тира — ретекстур происходит на этапе запекания.
+ * Model loader for large battery-pack item models (backport of legacy {@code "hbm:obj"}
+ * {@code battery_pack_*.json} definitions). Bakes a single OBJ part ({@code Battery} or
+ * {@code Capacitor}) from the battery socket model with a per-tier texture override applied at bake time.
  *
- * JSON:
- * {@code
+ * <pre>
  * { "loader": "hbm_m:battery_pack_loader",
  *   "model": "hbm_m:models/block/machines/machine_battery_socket.obj",
- *   "part": "Battery",                                  // или "Capacitor"
- *   "texture": "hbm_m:block/machine/battery_redstone",  // спрайт из block-атласа
+ *   "part": "Battery",                                  // or "Capacitor"
+ *   "texture": "hbm_m:block/machine/battery_redstone",  // block-atlas sprite
  *   "flip_v": true }
- * }
+ * </pre>
  */
 @OnlyIn(Dist.CLIENT)
 public class BatteryPackModelLoader extends AbstractObjPartModelLoader<BatteryPackBakedModel> {
@@ -44,7 +43,7 @@ public class BatteryPackModelLoader extends AbstractObjPartModelLoader<BatteryPa
         String part = GsonHelper.getAsString(jsonObject, "part", "Battery");
         String texture = GsonHelper.getAsString(jsonObject, "texture");
         boolean flipV = GsonHelper.getAsBoolean(jsonObject, "flip_v", true);
-        // Map-режим: имя части -> {группа OBJ = та же часть, текстура-оверрайд тира}.
+        // Map mode: partName -> {same OBJ group, tier texture override}.
         return new ObjPartGeometry<>(model, Set.of(), flipV, this,
                 Map.of(part, new PartSpec(null, ResourceLocation.tryParse(texture))));
     }

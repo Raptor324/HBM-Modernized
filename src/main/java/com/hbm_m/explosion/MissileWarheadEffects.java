@@ -23,7 +23,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.TickTask;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -205,9 +204,9 @@ public final class MissileWarheadEffects {
         level.sendParticles(flash, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         ExplosionParticleUtils.spawnCustomExplosion(level, x, y, z, 0.5F,
                 (SimpleParticleType) ModExplosionParticles.EXPLOSION_SPARK.get());
-        level.getServer().tell(new TickTask(2, () ->
+        ExplosionDelays.after(level, 2, () ->
                 ExplosionParticleUtils.spawnCustomExplosion(level, x, y, z, 1.0F,
-                        (SimpleParticleType) ModExplosionParticles.EXPLOSION_SPARK.get())));
+                        (SimpleParticleType) ModExplosionParticles.EXPLOSION_SPARK.get()));
     }
 
     /**
@@ -223,8 +222,8 @@ public final class MissileWarheadEffects {
         SimpleParticleType flash = (SimpleParticleType) ModExplosionParticles.EXPLOSION_FLASH.get();
         level.sendParticles(flash, x, y, z, 2, 0.1D, 0.1D, 0.1D, 0.0D);
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
-        level.getServer().tell(new TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
     }
 
     public static void missileDestroyed(ServerLevel level, Entity source, double x, double y, double z,

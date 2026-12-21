@@ -238,6 +238,9 @@ public class EntityBullet extends Entity {
 
             for (Entity entity1 : list) {
 
+                //? if <26.1 {
+                if (com.hbm_m.compat.sbw.SbwCompat.isLoaded() && com.hbm_m.compat.sbw.SbwTrace.enclosed(entity1)) continue;
+                //?}
                 if (entity1.isPickable() && !(entity1 instanceof LivingEntity living && !living.isAlive()) && (entity1 != this.shootingEntity || this.ticksInAir >= 5)) {
                     float f1 = 0.3F;
                     AABB axisalignedbb1 = entity1.getBoundingBox().inflate(f1, f1, f1);

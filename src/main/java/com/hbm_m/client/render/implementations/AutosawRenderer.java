@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderAutosaw}: Sockel, um die Hochachse drehender Aufbau mit wippendem Motor, dreigliedriger Arm
- * ({@code 80 - pitch}, {@code -2x}, {@code +x} um X) und das liegend drehende Saegeblatt an der Spitze.
+ * 1:1 port of {@code RenderAutosaw}: base, yaw-rotating assembly with oscillating engine, three-segment arm
+ * ({@code 80 - pitch}, {@code -2x}, {@code +x} around X), and horizontally spinning tip sawblade.
  */
 public class AutosawRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineAutosawBlockEntity> {
 

@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code RenderPump}: Sockel, Schwungrad, Pleuel und Kolben der Grundwasserpumpe; die Textur unterscheidet Dampf
- * und Elektro.
+ * 1:1 port of {@code RenderPump}: base, flywheel, connecting arms, and piston of the ground-water pump;
+ * texture selects steam vs electric variant.
  */
 public class PumpRenderer<T extends BlockEntity> implements com.hbm_m.client.render.HbmBerBounds<T> {
 
@@ -33,7 +33,7 @@ public class PumpRenderer<T extends BlockEntity> implements com.hbm_m.client.ren
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original: Metadaten 3/5/2/4 -> 90/180/270/0 Grad
+        // Legacy metadata 3/5/2/4 -> 90/180/270/0 deg
         switch (tile.getBlockState().getValue(DummyableMachineBlock.FACING)) {
             case SOUTH -> ps.mulPose(Axis.YP.rotationDegrees(90));
             case EAST -> ps.mulPose(Axis.YP.rotationDegrees(180));

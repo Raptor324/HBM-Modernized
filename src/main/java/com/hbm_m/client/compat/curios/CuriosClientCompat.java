@@ -6,10 +6,10 @@ import net.minecraft.world.item.ItemStack;
 import com.hbm_m.compat.curios.CuriosCompat;
 
 /**
- * Клиентская точка входа интеграции с Curios: маска в слоте лица
- * для рендера на игроке ({@link com.hbm_m.client.render.GasMaskLayer})
- * и первого лица ({@link com.hbm_m.client.overlay.OverlayGasMask}).
- * Без Curios возвращает EMPTY — вызовы безопасны всегда.
+ * Client entry point for Curios face-slot mask integration, used by
+ * {@link com.hbm_m.client.render.GasMaskLayer} and
+ * {@link com.hbm_m.client.overlay.OverlayGasMask}.
+ * Safe to call when Curios is absent (returns {@link ItemStack#EMPTY}).
  */
 public final class CuriosClientCompat {
 

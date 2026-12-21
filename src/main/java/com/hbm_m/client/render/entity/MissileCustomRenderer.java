@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderMissileCustom}: Gier/Nick wie die festen Raketen, dann {@link MissilePronter#prontMissile}. */
+/** 1:1 port of {@code RenderMissileCustom}: applies yaw/pitch matching fixed missiles, then {@link MissilePronter#prontMissile}. */
 public class MissileCustomRenderer extends EntityRenderer<EntityMissileCustom> {
 
     public MissileCustomRenderer(EntityRendererProvider.Context ctx) {

@@ -25,47 +25,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Per-frame cache for the smoothed lightmap UV pair sampled at the 6 face
- * centres of a BlockEntity's render bounding box.
+ * Per-frame and TTL cache for lightmap UV pairs sampled around a BlockEntity's
+ * render bounding box (both 6-face smoothed UVs and 8-corner trilinear UVs).
  * <p>
- * <b>Why this exists.</b> {@code InstancedStaticPartRenderer.sampleSmoothLightUV}
- * is the most expensive call on the per-machine path under shaders - the
- * profiler attributed roughly 17% of frame time to it on a small Advanced
- * Assembler farm. The work itself (6 × {@code Level.getBlockState} + 6 ×
- * {@code LevelRenderer.getLightColor}) is fundamentally chunky, but it was
- * being repeated <i>per part renderer</i> for the same BlockEntity:
- *
- * <ul>
- *   <li>Advanced Assembler has 11 parts (Base, Frame, 3× Ring, Arm[Bone1..6]).
- *   For each visible machine the BlockEntityRenderer dispatches to 11 different
- *   {@code InstancedStaticPartRenderer.addInstance(...)} calls, each of which
- *   used to sample the lightmap independently for the SAME world-space bbox.</li>
- *   <li>Both the main pass and the shadow pass repeat the dispatch - so the 11×
- *   redundancy doubles to 22× per machine per frame.</li>
- *   <li>For 6 visible machines that adds up to ~792 lightmap lookups per frame
- *   for a single multiblock type, plus the bbox call (which itself can be
- *   non-trivial for dynamic-bbox BEs).</li>
- * </ul>
- *
- * Sharing a single (blockU, skyV) pair across all parts of one BE for the
- * lifetime of one frame collapses that to ~6 lookups per machine per frame -
- * an 11–22× reduction.
- *
- * <p><b>Invalidation strategy.</b> Entries are stamped with the client game
- * time (tick counter) and stay valid for {@link #LIGHT_TTL_TICKS} ticks.
- * The lightmap UV coordinates stored here are raw sky/block light levels —
- * they do NOT change with the day/night cycle (the lightmap texture applies
- * that at draw time), so the only real change driver is block updates around
- * the machine. Resampling each machine's 6+8 positions EVERY frame was pure
- * CPU waste; a ≤0.75 s staleness after placing/breaking a nearby block is the
- * deliberate trade-off. A sample taken during the shadow pass is reused by
- * the main pass of the same frame (and by subsequent frames within the TTL).
- *
- * <p>Periodic pruning drops entries older than the TTL - typical
- * "I walked past a chunk and now it's behind me" case - keeping the cache
- * bounded in long sessions.
- *
- * <p>Single-threaded: lives entirely on the render thread.
+ * <b>Contract:</b> Shares one light sample across all part renderers of a BlockEntity
+ * and across shadow + main passes of the same frame, avoiding redundant
+ * {@code getBlockState}/{@code getLightColor} lookups per part. Entries remain valid
+ * for {@link #LIGHT_TTL_TICKS} ticks, with event-driven invalidation on
+ * {@code ClientChunkCache.onLightUpdate} via {@link #onSectionLightUpdate(long)} and
+ * {@link #drainLightUpdates(Level)}, and periodic pruning on frame start.
+ * <p>
+ * <b>Thread safety:</b> Render-thread only.
+ * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
  */
 
 @OnlyIn(Dist.CLIENT)
@@ -165,12 +136,9 @@ public final class LightSampleCache {
      */
     private static boolean shouldSkipSpatialSampling(@Nullable BlockEntity be, int packedLightFallback) {
         if (be == null) return true;
-        // Never iterate all multiblock part positions here: this "skip check" ran
-        // 20-50 getLightColor calls to save the 8 corner lookups sample8 makes -
-        // 4-6x MORE work than the sampling it guarded (5.13 ms in Spark). The
-        // 8-corner sample is cheap and its result lives in CACHE8; real light
-        // changes invalidate it event-driven (onSectionLightUpdate/drainLightUpdates),
-        // so just always sample.
+        // Invariant: never scan all multiblock part blocks here; 8-corner sampling is
+        // cached in CACHE8 and invalidated event-driven by drainLightUpdates().
+        // See docs/postmortems/nucleus-0914-1009-investigations.md.
         return false;
     }
 
@@ -611,38 +579,11 @@ public final class LightSampleCache {
     }
 
     /**
-     * Distance to pull each corner sample toward the bbox interior before
-     * flooring to a block index.
-     * <p>
-     * <b>Why this exists.</b> OBJ multiblock models routinely have bbox
-     * extents on exact integer grid points (e.g. {@code minX = 0.0},
-     * {@code maxX = 2.0}) because the meshes are modelled in whole-block
-     * units. After {@code localPose.transform(corner)} the resulting world
-     * offset lands <i>exactly</i> on an integer boundary, and any sub-1e-5
-     * float32 drift from the {@code invViewRot * mat} composition (which
-     * scales with camera offset distance) pushes the floored index between
-     * two adjacent blocks from frame to frame. If the block on one side
-     * happens to contain a torch and the block on the other side is air, the
-     * corner's sampled light jumps between ~0 and ~15 every time the camera
-     * so much as twitches - exactly the "models shimmer near a torch when I
-     * move my mouse" symptom.
-     * <p>
-     * Pulling each corner {@code SAMPLE_INSET} units toward the model's
-     * centre:
-     * <ul>
-     *   <li>moves the floored index well clear of the boundary, absorbing
-     *       the entire plausible float drift budget (even at cam ~10^5);</li>
-     *   <li>makes the sample land inside the block the model <i>actually
-     *       occupies</i> on that side (for a 2-block-wide model with
-     *       {@code maxX = 2.0}, floor(2.0) = 2 picks the empty block past
-     *       the model; floor(2 - eps) = 1 picks the last occupied block,
-     *       which is the one we want to read light from);</li>
-     *   <li>at 1/64 of a block (~1.5 cm) is well under the resolution of
-     *       the lightmap (1 block) and produces no visible bias in the
-     *       trilinear interpolation.</li>
-     * </ul>
-     * Clamped per-axis to half the bbox span so zero-thickness parts don't
-     * invert their corner ordering.
+     * Distance (1/64 block) to pull each corner sample toward the bbox interior
+     * before flooring to a block index, preventing float32 boundary drift from
+     * flickering corner light between adjacent blocks. Clamped per-axis to half
+     * the bbox span so zero-thickness parts keep valid corner ordering.
+     * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
      */
     private static final float SAMPLE_INSET = 1.0f / 64.0f;
 
@@ -868,14 +809,8 @@ public final class LightSampleCache {
             out16[i * 2 + 1] = (float) skyV;
         }
 
-        // NOTE: the former per-multiblock part-block aggregation (iterating ALL
-        // structure blocks with getLightColor per corner refresh) is gone: it made
-        // every cache miss 4-6x more expensive than the 8 corner samples it
-        // decorated. Corner samples now come purely from the bbox corner
-        // positions; light changes anywhere in the machine's overlapping chunk
-        // sections invalidate the cache event-driven
-        // (onSectionLightUpdate -> drainLightUpdates, sections registered by
-        // registerMachineSection over the full render bounds).
+        // Corner samples derive strictly from the bbox corners; section-level light
+        // updates invalidate entries via onSectionLightUpdate -> drainLightUpdates.
     }
 
     private static void fillFallback8(int packedLightFallback, float[] out16) {

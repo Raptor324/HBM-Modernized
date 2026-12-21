@@ -226,7 +226,7 @@ public record PartGeometry(List<BakedQuad> solidQuads, boolean standalone, com.h
      * @param partName        part identifier for logging
      * @param perVertexBoneId bone index for vertex layout
      * @param normalizeUv     if true, un-maps quad UVs from atlas sprite coordinates back to [0.0, 1.0]
-     * @return populated off-heap VboData with 36-byte vertex stride, or null if no valid quads
+     * @return populated off-heap VboData with 28-byte vertex stride (pos 12 + normal snorm8x3+pad 4 + uv 8 + boneId 4), or null if no valid quads
      */
     public static SingleMeshVboRenderer.VboData buildVboDataFromQuads(List<BakedQuad> quads, String partName, int perVertexBoneId, boolean normalizeUv) {
         if (quads == null || quads.isEmpty()) {

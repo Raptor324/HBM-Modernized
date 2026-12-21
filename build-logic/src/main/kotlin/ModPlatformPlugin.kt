@@ -104,10 +104,26 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		stripForeignMixinEntries()
 		val modern = name.startsWith("26.")
 		tasks.named<Jar>("jar") {
+			// Dev runs use the classes directory. Strip test-only resources and hooks only on packaging.
+			exclude("com/hbm_m/platform/legacy/gametest/**", "com/hbm_m/mixin/GameTestServerMassSaveMixin*.class",
+				"data/sbw_trace/**", "data/mk5_profile/**", "data/tf_integration/**")
+			for (folder in listOf("structure", "structures")) {
+				for (size in listOf("3x3x3", "5x5x5", "15x7x15")) {
+					exclude("data/$modId/$folder/empty$size.nbt")
+				}
+			}
+			filesMatching(listOf("mixins.$modId.json", "mixins.$modId.refmap.json")) {
+				filter(GameTestMixinFilter::class.java)
+			}
 			doLast {
 				ZipFile(archiveFile.get().asFile).use { zip ->
 					val paths = hashSetOf<String>()
 					for (entry in zip.entries().asSequence()) {
+						check(!entry.name.startsWith("com/hbm_m/test/") &&
+							!entry.name.endsWith("GameTest.class") &&
+							!entry.name.contains("GameTestServerMassSaveMixin")) {
+							"GameTest in runtime jar: ${entry.name}"
+						}
 						if (!entry.isDirectory && (entry.name.startsWith("assets/") || entry.name.startsWith("data/"))) {
 							check(paths.add(entry.name)) { "Duplicate resource: " + entry.name }
 						}
@@ -526,4 +542,19 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		deps.incompatible.forEach { dep -> whenNotNull(dep.curseforge) { incompatible(it) } }
 		deps.embeds.forEach { dep -> whenNotNull(dep.curseforge) { embeds(it) } }
 	}
+}
+
+/** Remove the dev-only mixin from both the runtime mixin list and Forge mapping tables. */
+class GameTestMixinFilter(reader: java.io.Reader) : java.io.FilterReader(
+	java.io.StringReader(stripGameTestMixin(reader))
+)
+
+private fun stripGameTestMixin(reader: java.io.Reader): String {
+	val name = "GameTestServerMassSaveMixin"
+	val key = "com/hbm_m/mixin/$name"
+	val json = groovy.json.JsonSlurper().parse(reader) as Map<*, *>
+	(json["mixins"] as? MutableList<*>)?.remove(name)
+	(json["mappings"] as? MutableMap<*, *>)?.remove(key)
+	(json["data"] as? Map<*, *>)?.values?.forEach { (it as? MutableMap<*, *>)?.remove(key) }
+	return groovy.json.JsonOutput.toJson(json)
 }

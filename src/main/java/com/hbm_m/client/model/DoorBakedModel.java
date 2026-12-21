@@ -39,28 +39,27 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     private final String[] cachedPartNames;
     private final ResourceLocation doorId;
 
-    // Должно быть доступно и на Fabric (не внутри forge-only блоков).
+    // Must remain accessible on Fabric (outside Forge-only blocks).
     private static final String[] STATIC_PART_NAMES = {"frame", "Frame", "DoorFrame", "Base", "base"};
     
-    // Кэш квадов для item рендера
+    // Item-render quad cache
     private List<BakedQuad> cachedItemQuads;
     private boolean itemQuadsCached = false;
-    // Индекс скина, для которого собран кэш (автопрокрутка скинов раз в секунду)
+    // Skin index cached in cachedItemQuads (cycles once per second)
     private int cachedItemSkinIndex = -1;
     
     public DoorBakedModel(Map<String, BakedModel> parts, ItemTransforms transforms, ResourceLocation doorId) {
         super(parts, transforms);
         this.doorId = doorId;
 
-        // Кешируем имена частей из JSON
+        // Cache part names from JSON
         this.cachedPartNames = parts.keySet().toArray(new String[0]);
     }
 
     /**
-     * Ленивый токен геометрии модели: canonical-инстанс первой части (обёртки
-     * {@link com.hbm_m.client.loader.RemappedPartModel} раскрываются в canonical).
-     * Одинаков у всех текстурных скинов одной геометрии — дискриминатор VBO-ключа
-     * при шэринге скинов (см. MachineDoorRenderer.doorPartCacheKey).
+     * Lazy geometry identity token: canonical instance of the first part (unwrapping
+     * {@link com.hbm_m.client.loader.RemappedPartModel}). Identical across all texture skins
+     * sharing the same mesh, used as a VBO cache discriminator.
      */
     public Object geometryToken() {
         Object t = geometryToken;
@@ -89,7 +88,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     
     @Override
     protected boolean shouldSkipWorldRendering(@Nullable BlockState state) {
-        // Геометрия всегда предоставляется BER/VBO системой.
+        // World geometry is always rendered by BER/VBO.
         return state != null;
     }
     
@@ -102,12 +101,12 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
                                      RandomSource rand, ModelData modelData, 
                                      @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        // ITEM RENDER: Рендерим для GUI, руки, земли (state == null)
+        // Item render (GUI, hand, dropped item): state == null
         if (state == null) {
             return getItemQuads(side, rand, modelData, renderType);
         }
         
-        // WORLD RENDER: блокируем запекание в чанк, чтобы не было 2 моделей (рендер идет строго через BER/VBO)
+        // World render: return empty so chunk baking does not duplicate BER/VBO geometry.
         return Collections.emptyList();
     }
     
@@ -131,20 +130,15 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
                                  @Nullable net.minecraft.client.renderer.RenderType renderType, int skinIndex) {
         List<BakedQuad> allQuads = new ArrayList<>();
 
-        // DAE-скины (и любые не-DoorBakedModel варианты): их квадов нет в parts.
-        // Берём запечённую модель из реестра напрямую — как это делает
-        // DoorModelFakeItemRenderer в GUI выбора скина.
+        // DAE skins (and other non-DoorBakedModel variants) have no parts map; fetch directly from registry.
         BakedModel direct = resolveDirectItemModel(skinIndex);
         if (direct != null) {
             for (Direction dir : Direction.values()) {
                 allQuads.addAll(direct.getQuads(null, dir, rand, modelData, renderType));
             }
             allQuads.addAll(direct.getQuads(null, null, rand, modelData, renderType));
-            // Квады из getQuads НЕ несут display-трансформ. Обычный item-пайплайн
-            // применит трансформ САМОЙ двери (this), а в GUI выбора скина эталонный
-            // вид даёт трансформ DAE-модели скина. Подменяем один на другой:
-            // DoorGUI · T(-0.5) · B = SkinGUI · T(-0.5)
-            // => B = T(0.5) · DoorGUI⁻¹ · SkinGUI · T(-0.5)
+            // BakedQuads from getQuads carry no display transform; bake the delta between DoorGUI and SkinGUI:
+            // DoorGUI * T(-0.5) * B = SkinGUI * T(-0.5) => B = T(0.5) * DoorGUI^-1 * SkinGUI * T(-0.5)
             java.util.List<BakedQuad> transformed = applyGuiTransform(allQuads, direct);
             this.cachedItemQuads = transformed;
             return;
@@ -153,8 +147,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         Map<String, BakedModel> partsToUse = getPartsForSkinIndex(skinIndex);
         List<String> itemRenderParts = getItemRenderPartNames();
 
-        // 1.7.10 ItemRenderLibraryDoors: silo_hatch и silo_hatch_large в item-рендере (GUI, рука, земля)
-        // рендерятся с открытой створкой люка и базовыми трансформами из renderCommon()
+        // 1.7.10 ItemRenderLibraryDoors parity: silo_hatch and silo_hatch_large item renders show an open hatch leaf.
         String doorType = extractDoorTypeFromPath(doorId.getPath());
         boolean isSiloHatch = "silo_hatch".equals(doorType);
         boolean isSiloHatchLarge = "silo_hatch_large".equals(doorType);
@@ -202,9 +195,8 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
 
 
     /**
-     * Для варианта (0=LEGACY, 1..N=скины) возвращает запечённую модель напрямую,
-     * если она НЕ DoorBakedModel (DAE и т.п.) — у таких вариантов нет частей.
-     * DoorBakedModel-варианты рендерятся обычным путём через getPartsForSkinIndex.
+     * Returns the baked model directly for variant {@code skinIndex} (0 = LEGACY, 1..N = MODERN skins)
+     * when it is not a {@link DoorBakedModel} (e.g., DAE variants without a parts map).
      */
     @Nullable
     private BakedModel resolveDirectItemModel(int skinIndex) {
@@ -235,13 +227,9 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Подмена display-трансформа: квады DAE-скина будут отрендерены item-пайплайном
-     * с трансформом этой двери ({@code DoorGUI}), а эталонный вид (GUI выбора скина,
-     * {@link com.hbm_m.client.overlay.DoorModelFakeItemRenderer}) даёт трансформ
-     * самой скиновой модели ({@code SkinGUI}). Запекаем разницу в квады:
-     * <pre>DoorGUI · T(-0.5) · B = SkinGUI · T(-0.5)  =>  B = T(0.5) · DoorGUI⁻¹ · SkinGUI · T(-0.5)</pre>
-     * Порядок операций внутри ItemTransform — 1:1 как в ItemTransform.apply(false, pose):
-     * translate(/16) → rotationXYZ → scale.
+     * Re-bases the GUI display transform from {@code DoorGUI} to {@code SkinGUI}:
+     * <pre>DoorGUI * T(-0.5) * B = SkinGUI * T(-0.5)  =>  B = T(0.5) * DoorGUI^-1 * SkinGUI * T(-0.5)</pre>
+     * Operation order matches {@code ItemTransform.apply(false, pose)}: translate(/16), rotateXYZ, scale.
      */
     private java.util.List<BakedQuad> applyGuiTransform(java.util.List<BakedQuad> quads, BakedModel direct) {
         net.minecraft.client.renderer.block.model.ItemTransform doorGui =
@@ -263,7 +251,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return ModelHelper.transformQuadsByMatrix(quads, m);
     }
 
-    /** Матрица ItemTransform — повтор ItemTransform.apply(false, pose). */
+    /** Builds a matrix matching {@code ItemTransform.apply(false, pose)}. */
     private static org.joml.Matrix4f itemTransformMatrix(net.minecraft.client.renderer.block.model.ItemTransform t) {
         org.joml.Matrix4f m = new org.joml.Matrix4f();
         m.translate(t.translation.x / 16f, t.translation.y / 16f, t.translation.z / 16f);
@@ -275,19 +263,18 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Автопрокрутка вариантов в item-рендере — по мотивам 1.7.10 DoorDecl.getCyclingSkins():
-     * индекс = (мс % (кол-во вариантов * 1000)) / 1000, каждый вариант держится одну секунду, по кругу.
-     * Индекс 0 - LEGACY модель, далее default и скины MODERN.
+     * Cycles item-render variants once per second (matching 1.7.10 {@code DoorDecl.getCyclingSkins()}).
+     * Index 0 is LEGACY; indices 1..N are MODERN skins.
      */
     private int getCyclingSkinIndex() {
         String doorType = extractDoorTypeFromPath(doorId.getPath());
-        int count = DoorModelRegistry.getInstance().getSkins(doorType).size() + 1; // +1 за LEGACY
+        int count = DoorModelRegistry.getInstance().getSkins(doorType).size() + 1; // +1 for LEGACY
         if (count <= 1) return 0;
         return (int) ((System.currentTimeMillis() % (count * 1000L)) / 1000L);
     }
 
     /**
-     * Части модели для варианта с указанным индексом: 0 - LEGACY, 1..N - default и скины MODERN.
+     * Returns model parts for variant {@code index}: 0 = LEGACY, 1..N = MODERN skins.
      */
     private Map<String, BakedModel> getPartsForSkinIndex(int index) {
         String doorType = extractDoorTypeFromPath(doorId.getPath());
@@ -331,9 +318,8 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return parts;
     }
     
-    /*
-     * Получает части модели с учётом выбора (legacy/modern/skin).
-     * Если в ModelData есть выбор и реестр имеет конфиг - используем модель из реестра.
+    /**
+     * Resolves model parts for the active {@link DoorModelSelection} in {@code modelData}.
      */
     private Map<String, BakedModel> getPartsForModelData(ModelData modelData) {
         var selection = modelData.get(DoorModelProperties.MODEL_SELECTION_PROPERTY);
@@ -361,9 +347,9 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return parts;
     }
 
-    /*
-     * Возвращает квады только статичных частей (frame) для Iris-пути при движущейся двери.
-     * Подвижные части скрыты - их рендерит BER через putBulkData.
+    /**
+     * Returns quads for static frame parts only (Iris path while door is moving;
+     * moving leaves are rendered by BER).
      */
     private List<BakedQuad> getStaticPartQuads(@Nullable BlockState state, @Nullable Direction side,
                                                 RandomSource rand, ModelData modelData,
@@ -395,9 +381,9 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return result;
     }
     
-    /*
-     * Возвращает квады всех частей для Iris-пути при статичной двери.
-     * Створка (анимированные части) трансформируется в позицию open/closed.
+    /**
+     * Returns quads for all parts (Iris static-door path) with animated leaves transformed
+     * to the open or closed pose.
      */
     private List<BakedQuad> getAllPartQuads(@Nullable BlockState state, @Nullable Direction side,
                                             RandomSource rand, ModelData modelData,
@@ -407,7 +393,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         DoorDecl doorDecl = DoorDeclRegistry.getById(extractDoorTypeFromPath(doorId.getPath()));
         if (doorDecl == null) return Collections.emptyList();
 
-        // OPEN: BlockState обновляется первым, ModelData - при packet BlockEntity
+        // OPEN: BlockState updates first; ModelData arrives via BlockEntity sync packet
         boolean isOpen = state.hasProperty(DoorBlock.OPEN) && state.getValue(DoorBlock.OPEN);
         Boolean openFromData = modelData.get(DoorModelProperties.OPEN_PROPERTY);
         if (openFromData != null) isOpen = openFromData;
@@ -462,13 +448,13 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         } else {
             base = path.substring(Math.max(0, path.lastIndexOf('/') + 1));
         }
-        // Убираем расширение .obj - модель загружается как models/block/doors/fire_door.obj
+        // Strip .obj extension (models are loaded as models/block/doors/<type>.obj)
         int dot = base.lastIndexOf('.');
         return dot > 0 ? base.substring(0, dot) : base;
     }
 
     /**
-     * Угол Y для chunk/Iris квадов двери (отдельная таблица углов + offset из {@link DoorDecl}).
+     * Y-axis rotation in degrees for chunk/Iris door quads (facing table + {@link DoorDecl} offset).
      */
     private int getRotationYForFacing(BlockState state) {
         if (!state.hasProperty(DoorBlock.FACING)) {
@@ -481,8 +467,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Строит матрицу трансформации с учётом иерархии (water_door: spinny_upper/lower - дети door).
-     * Дочерние части умножаются на трансформацию родителя, чтобы двигаться вместе со створкой.
+     * Builds the hierarchical part transform (e.g., water_door spinny_upper/lower children of door).
      */
     @Nullable
     private static Matrix4f buildPartTransformWithParent(DoorDecl doorDecl, String partName,
@@ -517,7 +502,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Строит матрицу трансформации для части двери (по аналогии с doPartTransform в DoorRenderer).
+     * Builds a local part transform matrix matching {@code DoorRenderer.doPartTransform}.
      */
     @Nullable
     private static Matrix4f buildPartTransformMatrix(DoorDecl doorDecl, String partName,
@@ -544,12 +529,12 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return ItemOverrides.EMPTY;
     }
 
-    // В 1.20+ ItemOverrides имеет приватный конструктор, поэтому кастомные overrides недоступны.
+    // ItemOverrides constructor is private in 1.20+, preventing custom overrides.
 
-    // Без ветки neoforge слой падал в solid, и прозрачные участки рисовались непрозрачными.
+    // Without NeoForge branch this fell back to solid, rendering cutout alpha regions opaque.
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        // cutoutMipped для прозрачных текстур (стекло, решётки и т.д.)
+        // cutoutMipped for alpha-tested textures (glass, grates, etc.)
         return ChunkRenderTypeSet.of(RenderType.cutoutMipped());
     }
 

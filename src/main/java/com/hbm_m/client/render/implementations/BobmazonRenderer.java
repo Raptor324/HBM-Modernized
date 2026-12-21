@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderMinerRocket} (Zweig EntityBobmazon): {@code minerRocket.obj} mit Bobmazon-Textur, kopfueber. */
+/** 1:1 port of {@code RenderMinerRocket} (EntityBobmazon branch): {@code minerRocket.obj} with Bobmazon texture, inverted. */
 public class BobmazonRenderer extends EntityRenderer<EntityBobmazon> {
 
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/models/bobmazon.png");

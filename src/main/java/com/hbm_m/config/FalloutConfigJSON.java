@@ -40,6 +40,15 @@ public final class FalloutConfigJSON {
         // slake-правил по инструментальным тегам).
         double woodEffectRange = 65D;
 
+        // Original glyphid_base/spawner meta 2. Keep the block identity and live spawner data.
+        for (Block block : new Block[] { ModBlocks.GLYPHID_BASE.get(), ModBlocks.GLYPHID_BASE_INFESTED.get(),
+                ModBlocks.GLYPHID_BASE_RADIOACTIVE.get(), ModBlocks.GLYPHID_SPAWNER.get(),
+                ModBlocks.GLYPHID_SPAWNER_INFESTED.get(), ModBlocks.GLYPHID_SPAWNER_RADIOACTIVE.get() }) {
+            BlockState normal = block.defaultBlockState();
+            entries.add(new FalloutEntry().mBS(normal).prim(normal.setValue(
+                    com.hbm_m.block.generic.GlyphidBlock.TYPE, 2), 1));
+        }
+
         entries.add(new FalloutEntry().mT(BlockTags.LOGS).prim(state(ModBlocks.WASTE_LOG.get()), 1).max(woodEffectRange).pre("axis"));
         entries.add(new FalloutEntry().mBS(Blocks.MUSHROOM_STEM.defaultBlockState()).prim(state(ModBlocks.WASTE_LOG.get()), 1).max(woodEffectRange));
         entries.add(new FalloutEntry().mBS(Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState()).prim(state(Blocks.AIR), 1).max(woodEffectRange));

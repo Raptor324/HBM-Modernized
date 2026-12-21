@@ -16,7 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code RenderCompressor} und {@code RenderCompressorCompact}. */
+/** 1:1 port of {@code RenderCompressor} and {@code RenderCompressorCompact}. */
 public final class CompressorRenderer {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/compressor.obj"));
@@ -26,7 +26,7 @@ public final class CompressorRenderer {
 
     private CompressorRenderer() {}
 
-    /** Original: Metadaten 3/5/2/4 -> 270/0/90/180 Grad (bei beiden gleich). */
+    /** Legacy metadata 3/5/2/4 -> 270/0/90/180 deg (shared by both variants). */
     private static void rotate(PoseStack ps, BlockState state) {
         Direction dir = state.getValue(DummyableMachineBlock.FACING);
         switch (dir) {

@@ -57,7 +57,7 @@ public final class MachineFusionComplexRenderer {
         MachineRenderers.machine("fusion_torus",
                 ModBlockEntities.FUSION_TORUS_BE.get(),
                 FusionTorusBlockEntity.class)
-            // Original RenderFusionTorus: keine Drehung nach Ausrichtung, gekippt nach dem Unfall
+            // Legacy RenderFusionTorus: no facing rotation; tilted when damaged after meltdown
             .blockTransform((be, animator) -> {
                 animator.translate(0.5, 0.0, 0.5);
                 if (be.tilted) {

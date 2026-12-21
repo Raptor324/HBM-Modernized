@@ -13,7 +13,7 @@ import com.hbm_m.main.MainRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -195,12 +195,12 @@ public class CraterGenerator {
 
             MinecraftServer server = level.getServer();
             if (server != null) {
-                server.tell(new TickTask(5, () -> {
+                ExplosionDelays.after(level, 5, () -> {
                     MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 1.5: Cleaning center sphere...");
                     cleanupCenterSphere(level, groundCenterPos);
 
                     // [ЗАМЕНА ДЛЯ STEP 2]
-                    server.tell(new TickTask(5, () -> {
+                    ExplosionDelays.after(level, 5, () -> {
                         MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 2: Calculating and applying dynamic damage zones SEQUENTIALLY...");
 
                         double zone3Radius = Math.max(terminationData.maxDistance * ZONE_3_RADIUS_MULTIPLIER, 50);
@@ -211,8 +211,8 @@ public class CraterGenerator {
                         // Запускаем цепочку с Зоны 3. Когда она закончится, она сама запустит Зону 4 и так далее.
                         processZone3(level, groundCenterPos, zone3Radius, zone4Radius,
                                 wasteLogBlock, wastePlanksBlock, burnedGrassBlock, deadDirtBlocks, selafitBlocks, random, generationFlags);
-                    }));
-                }));
+                    });
+                });
             }
         });
     }
@@ -404,10 +404,10 @@ public class CraterGenerator {
         }
 
         if (currentRayIndex[0] < TOTAL_RAYS) {
-            server.tell(new TickTask(1, () ->
+            ExplosionDelays.after(level, 1, () ->
                     processRaysBatchSpheric(level, centerPos, craterBlocksSet, rings, terminationData,
                             currentRayIndex, server, debugRays, onComplete)
-            ));
+            );
         } else {
             onComplete.run();
         }
@@ -650,7 +650,7 @@ public class CraterGenerator {
         for (int i = 0; i < totalBatches; i++) {
             final int batchIndex = i;
             // Используем tickCount + задержку для равномерного распределения нагрузки
-            server.tell(new TickTask(server.getTickCount() + i + 1, () -> {
+            ExplosionDelays.after(level, i + 1, () -> {
                 int start = batchIndex * BLOCK_BATCH_SIZE;
                 int end = Math.min(start + BLOCK_BATCH_SIZE, totalBlocks);
 
@@ -700,7 +700,7 @@ public class CraterGenerator {
                         level.removeBlock(pos, false);
                     }
                 }
-            }));
+            });
         }
     }
 
@@ -729,9 +729,9 @@ public class CraterGenerator {
                 wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, () -> {
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 2, () ->
+                        ExplosionDelays.after(level, 2, () ->
                                 processZone4(level, centerPos, r3, r4, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, genFlags)
-                        ));
+                        );
                     }
                 });
     }
@@ -749,9 +749,9 @@ public class CraterGenerator {
                 wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, () -> {
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 2, () ->
+                        ExplosionDelays.after(level, 2, () ->
                                 processZone5(level, centerPos, r3, r4, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, genFlags)
-                        ));
+                        );
                     }
                 });
     }
@@ -768,9 +768,9 @@ public class CraterGenerator {
                 wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, () -> {
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 2, () ->
+                        ExplosionDelays.after(level, 2, () ->
                                 processZone6(level, centerPos, r3, r4, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, genFlags)
-                        ));
+                        );
                     }
                 });
     }
@@ -789,7 +789,7 @@ public class CraterGenerator {
 
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+                        ExplosionDelays.after(level, 1, () -> {
                             MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 3: Finalizing...");
                             if (genFlags.applyBiomes()) {
                                 CraterBiomeHelper.applyBiomesAsync(level, centerPos, r3, r4);
@@ -799,7 +799,7 @@ public class CraterGenerator {
                             }
                             cleanupItems(level, centerPos, r3 + 10);
                             MainRegistry.LOGGER.info("[CRATER_GENERATOR] All steps complete!");
-                        }));
+                        });
                     }
                 });
     }
@@ -914,10 +914,10 @@ public class CraterGenerator {
         offsetRef[0] += stepSize;
 
         if (offsetRef[0] < (endRadius - startRadius)) {
-            server.tell(new TickTask(server.getTickCount() + 1, () ->
+            ExplosionDelays.after(level, 1, () ->
                     processZoneBatchStep(level, center, startRadius, endRadius, offsetRef, stepSize,
                             r3Base, r4Base, zoneType, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, server, onComplete)
-            ));
+            );
         } else {
             onComplete.run();
         }
@@ -1240,9 +1240,9 @@ public class CraterGenerator {
         }
 
         if (endIndex < allChunks.size()) {
-            server.tell(new TickTask(server.getTickCount() + 1, () ->
+            ExplosionDelays.after(level, 1, () ->
                     processDamageChunkBatch(level, centerPos, allChunks, endIndex, z3, z4, random, server)
-            ));
+            );
         }
     }
 

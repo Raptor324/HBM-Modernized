@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderArtilleryRocket}: "RocketStandard"/"RocketSingle" aus turret_himars.obj mit der Typ-Textur. */
+/** 1:1 port of {@code RenderArtilleryRocket}: {@code RocketStandard}/{@code RocketSingle} from {@code turret_himars.obj} with type texture. */
 public class RenderArtilleryRocket extends EntityRenderer<EntityArtilleryRocket> {
 
     public RenderArtilleryRocket(EntityRendererProvider.Context context) {

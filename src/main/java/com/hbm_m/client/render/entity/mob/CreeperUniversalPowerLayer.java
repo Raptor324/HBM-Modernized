@@ -44,7 +44,7 @@ public class CreeperUniversalPowerLayer extends EnergySwirlLayer<Creeper, Creepe
     }
 }
 //?} else {
-/*// 26.x: Layer arbeiten auf dem Render-State; CreeperModel ist nicht mehr generisch.
+/*// 26.x: Layers operate on RenderState; CreeperModel is no longer generic.
 public class CreeperUniversalPowerLayer extends EnergySwirlLayer<net.minecraft.client.renderer.entity.state.CreeperRenderState, CreeperModel> {
 
     private final ResourceLocation armorTexture;

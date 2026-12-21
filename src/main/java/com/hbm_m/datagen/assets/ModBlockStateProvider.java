@@ -2318,14 +2318,22 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // 1.7.10 OBJ: the generator is the block model, the cable connectors are drawn by RtgRenderer.
         simpleBlock(ModBlocks.MACHINE_RTG.get(), models().getExistingFile(modLoc("block/machines/rtg")));
         simpleBlockItem(ModBlocks.MACHINE_RTG.get(), models().getExistingFile(modLoc("block/machines/rtg_item")));
-        simpleBlockWithItem(ModBlocks.GLYPHID_BASE.get(),
-                models().cubeAll(
-                        ModBlocks.GLYPHID_BASE.getId().getPath(),
-                        modLoc("block/glyphid_base")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.GLYPHID_BASE_INFESTED.get(), models().cubeAll("glyphid_base_infested", modLoc("block/glyphid_base_infested")));
-        simpleBlockWithItem(ModBlocks.GLYPHID_BASE_RADIOACTIVE.get(), models().cubeAll("glyphid_base_radioactive", modLoc("block/glyphid_base_rad")));
+        ModelFile[] bases = new ModelFile[3];
+        ModelFile[] alternatives = new ModelFile[3];
+        String[] textures = { "glyphid_base", "glyphid_base_infested", "glyphid_base_rad" };
+        for (int type = 0; type < textures.length; type++) {
+            String name = textures[type];
+            bases[type] = models().cubeAll(type == 2 ? "glyphid_base_radioactive" : name, modLoc("block/" + name));
+            alternatives[type] = models().cubeAll(name + "_alt", modLoc("block/" + name + "_alt"));
+        }
+        for (Block block : new Block[] { ModBlocks.GLYPHID_BASE.get(), ModBlocks.GLYPHID_BASE_INFESTED.get(),
+                ModBlocks.GLYPHID_BASE_RADIOACTIVE.get() }) {
+            getVariantBuilder(block).forAllStates(state -> {
+                int type = state.getValue(com.hbm_m.block.generic.GlyphidBlock.TYPE);
+                return new ConfiguredModel[] { new ConfiguredModel(bases[type]), new ConfiguredModel(alternatives[type]) };
+            });
+            simpleBlockItem(block, bases[block.defaultBlockState().getValue(com.hbm_m.block.generic.GlyphidBlock.TYPE)]);
+        }
         simpleBlockWithItem(ModBlocks.HADRON_COIL_ALLOY.get(), models().getExistingFile(modLoc("block/hadron_coil_alloy")));
         simpleBlockWithItem(ModBlocks.HADRON_COIL_CHLOROPHYTE.get(), models().getExistingFile(modLoc("block/hadron_coil_chlorophyte")));
         simpleBlockWithItem(ModBlocks.HADRON_COIL_GOLD.get(), models().getExistingFile(modLoc("block/hadron_coil_gold")));
@@ -2335,10 +2343,17 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.HADRON_COIL_SCHRABIDATE.get(), models().getExistingFile(modLoc("block/hadron_coil_schrabidate")));
         simpleBlockWithItem(ModBlocks.HADRON_COIL_SCHRABIDIUM.get(), models().getExistingFile(modLoc("block/hadron_coil_schrabidium")));
         simpleBlockWithItem(ModBlocks.HADRON_COIL_STARMETAL.get(), models().getExistingFile(modLoc("block/hadron_coil_starmetal")));
-        // FFA port: glyphid spawner nest (three TYPE variants share the eggs texture here)
-        simpleBlockWithItem(ModBlocks.GLYPHID_SPAWNER.get(), models().cubeAll("glyphid_eggs_alt_block", modLoc("block/glyphid_eggs_alt")));
-        simpleBlockWithItem(ModBlocks.GLYPHID_SPAWNER_INFESTED.get(), models().cubeAll("glyphid_spawner_infested", modLoc("block/glyphid_eggs_infested")));
-        simpleBlockWithItem(ModBlocks.GLYPHID_SPAWNER_RADIOACTIVE.get(), models().cubeAll("glyphid_spawner_radioactive", modLoc("block/glyphid_eggs_rad")));
+        ModelFile[] eggs = {
+                models().cubeAll("glyphid_eggs_alt_block", modLoc("block/glyphid_eggs_alt")),
+                models().cubeAll("glyphid_spawner_infested", modLoc("block/glyphid_eggs_infested")),
+                models().cubeAll("glyphid_spawner_radioactive", modLoc("block/glyphid_eggs_rad"))
+        };
+        for (Block block : new Block[] { ModBlocks.GLYPHID_SPAWNER.get(), ModBlocks.GLYPHID_SPAWNER_INFESTED.get(),
+                ModBlocks.GLYPHID_SPAWNER_RADIOACTIVE.get() }) {
+            getVariantBuilder(block).forAllStates(state -> new ConfiguredModel[] {
+                    new ConfiguredModel(eggs[state.getValue(com.hbm_m.block.generic.GlyphidBlock.TYPE)]) });
+            simpleBlockItem(block, eggs[block.defaultBlockState().getValue(com.hbm_m.block.generic.GlyphidBlock.TYPE)]);
+        }
         // Original RenderBattery: OBJ-Modell battery.obj mit hev_battery-Icon - als handgefertigtes OBJ-Blockmodell
         simpleBlockWithItem(ModBlocks.HEV_BATTERY.get(), models().getExistingFile(modLoc("block/hev_battery")));
         simpleBlockWithItem(ModBlocks.ICF_COMPONENT.get(),

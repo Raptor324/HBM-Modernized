@@ -23,7 +23,7 @@ import java.util.Set;
  * Immutable in-memory representation of a binary {@code .nmesh} file (Version 4, Little-Endian;
  * backward-compatible with Version 3 on read).
  * Contains pre-triangulated, pre-welded sub-meshes with pre-calculated AABBs, MTL
- * diffuse/ambient colors, compact vertex attributes (float32 pos, binary16 UV, snorm8x3 normal),
+ * diffuse/ambient colors, compact vertex attributes (float32 pos, float32 UV, snorm8x3 normal),
  * and material bindings.
  */
 public final class NMeshData {

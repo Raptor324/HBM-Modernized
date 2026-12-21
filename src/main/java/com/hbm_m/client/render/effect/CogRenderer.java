@@ -13,11 +13,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Das fliegende Zahnrad: es zeigt schlicht den Gegenstand, den man danach aufheben kann - im Flug
- * trudelnd, liegend flach auf dem Boden.
+ * Flying gear projectile: renders the pickup item directly, tumbling in flight and lying flat at rest.
  *
- * <p>Das Original hat dafuer ein eigenes Modell; dieser Port nimmt die Gegenstandsgrafik, damit
- * sofort erkennbar ist, was da herumliegt.</p>
+ * <p>Unlike the original custom model, this port uses the item model so the dropped gear is immediately recognizable.</p>
  */
 public class CogRenderer extends EntityRenderer<CogEntity> {
 
@@ -35,10 +33,10 @@ public class CogRenderer extends EntityRenderer<CogEntity> {
         ps.scale(1.5F, 1.5F, 1.5F);
 
         if (entity.isResting()) {
-            // Ausgerollt: es liegt flach.
+            // At rest: lie flat.
             ps.mulPose(Axis.XP.rotationDegrees(90F));
         } else {
-            // Im Flug trudelt es um die eigene Achse.
+            // In flight: tumble around local axes.
             float spin = (entity.tickCount + partialTick) * 20F;
             ps.mulPose(Axis.YP.rotationDegrees(spin));
             ps.mulPose(Axis.ZP.rotationDegrees(spin * 0.5F));

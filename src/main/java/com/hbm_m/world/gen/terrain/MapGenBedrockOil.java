@@ -41,7 +41,7 @@ public class MapGenBedrockOil extends LegacyMapGenCarver {
     }
 
     @Override
-    protected void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ) {
+    protected void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ, Object biomeScope) {
         this.frequency = WorldConfig.bedrockOilSpawn;
         if (frequency <= 0) return;
         if (block == null) block = ModBlocks.ORE_BEDROCK_OIL.get().defaultBlockState();

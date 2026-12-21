@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
-/** 1:1 {@code RenderExplosiveCharge}: gruene Zeitanzeige "mm:ss" auf der Ladung. */
+/** 1:1 port of {@code RenderExplosiveCharge}: green "mm:ss" countdown display on the charge face. */
 public class ChargeRenderer implements com.hbm_m.client.render.HbmBerBounds<ChargeBlockEntity> {
 
     public ChargeRenderer(BlockEntityRendererProvider.Context ctx) { }

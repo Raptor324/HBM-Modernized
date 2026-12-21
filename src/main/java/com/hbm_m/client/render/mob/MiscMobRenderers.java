@@ -39,7 +39,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Chicken;
 
-/** 1:1 {@code RenderPigeon}, {@code RenderPlasticBag}, {@code RenderQuacc}, {@code RenderDummy}, {@code RenderGhost}, {@code RenderBlockSpider}. */
+/** 1:1 port of {@code RenderPigeon}, {@code RenderPlasticBag}, {@code RenderQuacc}, {@code RenderDummy}, {@code RenderGhost}, and {@code RenderBlockSpider}. */
 public final class MiscMobRenderers {
 
     private MiscMobRenderers() { }
@@ -48,14 +48,14 @@ public final class MiscMobRenderers {
         return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, path);
     }
 
-    /** Alter 64x32-Biped ({@code ModelBiped(0.0F)}). */
+    /** Legacy 64x32 biped ({@code ModelBiped(0.0F)}). */
     private static <T extends Mob> HumanoidModel<T> biped() {
         return new HumanoidModel<>(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 32).bakeRoot());
     }
 
-    // ─── Taube ───────────────────────────────────────────────────────────────
+    // ─── Pigeon ──────────────────────────────────────────────────────────────
 
-    /** 1:1 {@code ModelPigeon}: Fluegel haengen an beiden Rumpfvarianten (schlank/dick). */
+    /** 1:1 port of {@code ModelPigeon}: wings attach to both slim and fat torso variants. */
     public static class ModelPigeon extends EntityModel<EntityPigeon> {
 
         private final ModelPart head, beak, body, bodyFat, leftLeg, rightLeg, ass, feathers;
@@ -137,7 +137,7 @@ public final class MiscMobRenderers {
             super(ctx, new ModelPigeon(), 0.3F);
         }
 
-        /** Original {@code handleRotationFloat}: Fluegelschlag aus fallTime/dest. */
+        /** Original {@code handleRotationFloat}: wing flap from fallTime/dest. */
         @Override
         protected float getBob(@NotNull EntityPigeon entity, float interp) {
             float f1 = entity.prevFallTime + (entity.fallTime - entity.prevFallTime) * interp;
@@ -151,7 +151,7 @@ public final class MiscMobRenderers {
         }
     }
 
-    // ─── Plastiktuete ────────────────────────────────────────────────────────
+    // ─── Plastic Bag ─────────────────────────────────────────────────────────
 
     public static class PlasticBag extends EntityRenderer<EntityPlasticBag> {
 
@@ -181,7 +181,7 @@ public final class MiscMobRenderers {
 
     // ─── Quackos ─────────────────────────────────────────────────────────────
 
-    /** {@code RenderQuacc}: Huhnmodell mit Entenhaut, 25-fach, Schatten 7.5. */
+    /** {@code RenderQuacc}: chicken model with duck texture, 25x scale, shadow radius 7.5. */
     public static class Quackos extends ChickenRenderer {
 
         public Quackos(EntityRendererProvider.Context ctx) {
@@ -200,7 +200,7 @@ public final class MiscMobRenderers {
             return DuckRenderer.DUCC;
         }
         //?} else {
-        /*// [26.x] Vanilla-Renderer arbeiten mit dem Render-State.
+        /*// [26.x] Vanilla renderers operate on RenderState.
         @Override
         protected void scale(net.minecraft.client.renderer.entity.state.ChickenRenderState state, PoseStack ps) {
             ps.scale(25, 25, 25);
@@ -213,7 +213,7 @@ public final class MiscMobRenderers {
         *///?}
     }
 
-    // ─── Testpuppe und Geist ─────────────────────────────────────────────────
+    // ─── Dummy and Ghost ─────────────────────────────────────────────────────
 
     public static class Dummy extends HumanoidMobRenderer<EntityDummy, HumanoidModel<EntityDummy>> {
 
@@ -221,7 +221,7 @@ public final class MiscMobRenderers {
 
         public Dummy(EntityRendererProvider.Context ctx) {
             super(ctx, biped(), 0.5F);
-            // 26.x: Rüstung zeichnet LegacyHumanoidMobRenderer.
+            // 26.x: Armor is rendered by LegacyHumanoidMobRenderer.
             //? if <26.1 {
             this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));
@@ -234,7 +234,7 @@ public final class MiscMobRenderers {
         }
     }
 
-    /** {@code RenderGhost}: Biped mit Alphablending (Alpha-Schwelle 0). */
+    /** {@code RenderGhost}: alpha-blended biped (alpha threshold 0). */
     public static class Ghost extends HumanoidMobRenderer<EntityGhost, HumanoidModel<EntityGhost>> {
 
         private static final ResourceLocation TEX = tex("textures/entity/ghost.png");
@@ -254,11 +254,11 @@ public final class MiscMobRenderers {
         }
     }
 
-    // ─── Blockspinne ─────────────────────────────────────────────────────────
+    // ─── Block Spider ────────────────────────────────────────────────────────
 
     private static final SimpleObjModel SPIDER = new SimpleObjModel(tex("models/mobs/blockspider.obj"));
 
-    /** 1:1 {@code ModelBlockSpider}: Beinpaare schwingen gegenlaeufig, der Block sitzt 0.75 hoeher (siehe Schicht). */
+    /** 1:1 port of {@code ModelBlockSpider}: alternating leg pairs, carried block offset +0.75 Y (see layer). */
     public static class ModelBlockSpider extends EntityModel<EntityBlockSpider> {
 
         float rot;

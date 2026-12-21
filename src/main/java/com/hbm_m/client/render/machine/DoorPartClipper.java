@@ -34,7 +34,7 @@ public final class DoorPartClipper {
     private static final int[] PACKED_SCRATCH = new int[4 * VERTEX_SIZE];
 
     //? if >=26.1 {
-    /*// 26.x: BakedQuad ist final -> der Scratch-Quad baut pro Aufruf einen echten Quad aus PACKED_SCRATCH.
+    /*// 26.x: BakedQuad is final -> scratch wrapper builds a real quad from PACKED_SCRATCH per call.
     private static final class MutableScratchQuad {
         private BakedQuad src;
 

@@ -18,7 +18,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code RenderPistonInserter}: Rahmen, ausfahrender Kolben und der eingelegte Gegenstand auf der Kolbenplatte. */
+/** 1:1 port of {@code RenderPistonInserter}: frame, extending piston, and item resting on the piston head. */
 public class PistonInserterRenderer implements com.hbm_m.client.render.HbmBerBounds<PistonInserterBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/piston_inserter_item.obj"));
@@ -58,7 +58,7 @@ public class PistonInserterRenderer implements com.hbm_m.client.render.HbmBerBou
                 ps.mulPose(Axis.XN.rotationDegrees(90));
             }
 
-            // Original: EntityItem im Bilderrahmen-Modus (halbe Groesse)
+            // Legacy: EntityItem rendered in item-frame mode (half scale)
             ps.scale(0.5F, 0.5F, 0.5F);
             Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, piston.getLevel(), 0);
         }

@@ -121,13 +121,12 @@ public final class MachinePowerRenderer {
             .part("Gen")
             .part("Body")
             .facing(ObjBerHelper::facing)
-            // Issue #283: Original RenderRTG hat keine Ausrichtung - immer T(0.5, 0, 0.5) + 180 Grad. Der
-            // Standard-Blocktransform dreht nach facing (Nord = 90 Grad), wodurch die weltfest berechneten
-            // Connector-Teile unten im Hook 90 Grad (oder mehr) neben dem Kabel lagen.
+            // Invariant: Legacy RenderRTG has no facing rotation (always T(0.5, 0, 0.5) + 180 deg). Rotating
+            // by facing would misalign the world-space Connector parts rendered in the hook relative to cables.
             .blockTransform((be, animator) -> {
                 animator.translate(0.5, 0.0, 0.5);
                 animator.rotate(180, 0, 1, 0);
-                animator.translate(-0.5, 0.0, -0.5); // rtg.json verschiebt schon um (0.5, 0, 0.5)
+                animator.translate(-0.5, 0.0, -0.5); // Cancel baked (0.5, 0, 0.5) offset from rtg.json
             })
             .viewDistance(256)
             .itemParts("Gen", "Body")

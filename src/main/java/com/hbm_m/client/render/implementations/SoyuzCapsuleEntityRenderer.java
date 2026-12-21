@@ -31,7 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 *///?}
 public class SoyuzCapsuleEntityRenderer extends EntityRenderer<SoyuzCapsuleEntity> {
 
-    /** FFA-Port: Lander-Mesh + Texturen, gemeinsam vom Cargo-Entity-Renderer und dem gelandeten BER ({@link SoyuzCapsuleRenderer}) genutzt. */
+    /** Lander mesh and textures shared by the cargo entity renderer and landed BER ({@link SoyuzCapsuleRenderer}). */
     public static final SimpleObjModel SOYUZ_LANDER = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/soyuz_capsule_item.obj"));
     public static final ResourceLocation LANDER_TEX = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/soyuz_lander_item.png");
     public static final ResourceLocation LANDER_RUST_TEX = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/models/soyuz_capsule/soyuz_lander_rust.png");

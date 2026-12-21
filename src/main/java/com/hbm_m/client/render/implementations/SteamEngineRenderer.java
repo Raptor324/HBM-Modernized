@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderSteamEngine}: Sockel, Schwungrad, Welle, Pleuel und Kolben mit exakter Kurbelgeometrie. */
+/** 1:1 port of {@code RenderSteamEngine}: base, flywheel, shaft, connecting rod, and piston with exact crank kinematics. */
 public class SteamEngineRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineSteamEngineBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/steam_engine.obj"));
@@ -26,7 +26,7 @@ public class SteamEngineRenderer implements com.hbm_m.client.render.HbmBerBounds
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original: Metadaten 3/5/2/4 -> 90/180/270/0 Grad
+        // Legacy metadata 3/5/2/4 -> 90/180/270/0 deg
         switch (engine.getBlockState().getValue(DummyableMachineBlock.FACING)) {
             case SOUTH -> ps.mulPose(Axis.YP.rotationDegrees(90));
             case EAST -> ps.mulPose(Axis.YP.rotationDegrees(180));

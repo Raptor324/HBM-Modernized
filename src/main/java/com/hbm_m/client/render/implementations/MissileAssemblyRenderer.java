@@ -16,8 +16,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderMissileAssembly}: Das Grundgeruest kommt als Blockmodell, hier folgen die Stuetzstreben (je nach
- * Raketenlaenge jede bzw. jede zweite Einheit links und rechts) und die liegende, halbfertige Rakete auf 1.5 Bloecken.
+ * 1:1 port of {@code RenderMissileAssembly}: base frame is a block model; renders support struts
+ * (spaced every 1 or 2 blocks along missile length on both sides) and the horizontal missile at y=1.5.
  */
 public class MissileAssemblyRenderer implements com.hbm_m.client.render.HbmBerBounds<MissileAssemblyBlockEntity> {
 

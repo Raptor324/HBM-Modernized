@@ -1,6 +1,5 @@
 package com.hbm_m.particle.helper;
 
-import com.hbm_m.particle.nt.NukeExplosionRings;
 import com.hbm_m.particle.nt.NukeTorex;
 import com.hbm_m.particle.nt.ParticleEngineNT;
 import com.hbm_m.util.BobMathUtil;
@@ -60,12 +59,9 @@ public class NukeTorexCreator implements IParticleCreator {
         float clampedScale = tag.contains("vscale")
                 ? Mth.clamp(tag.getFloat("vscale"), 0.5F, 5F)
                 : Mth.clamp((float) BobMathUtil.squirt(scale * 0.01) * 1.5F, 0.5F, 5F);
-        NukeTorex torex = new NukeTorex(level, x, y, z).setScale(clampedScale, true);
+        NukeTorex torex = new NukeTorex(level, x, y, z).setVisualScale(clampedScale);
         if (tag.contains("vlife")) torex.setMaxAgeTicks(tag.getInt("vlife"));
         torex.setType(type);
         ParticleEngineNT.INSTANCE.add(torex);
-
-        NukeExplosionRings rings = new NukeExplosionRings(level, x, y, z).setScale(clampedScale);
-        ParticleEngineNT.INSTANCE.add(rings);
     }
 }

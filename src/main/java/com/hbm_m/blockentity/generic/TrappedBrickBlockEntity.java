@@ -42,6 +42,7 @@ public class TrappedBrickBlockEntity extends BlockEntity {
 
     public static void serverTick(Level world, BlockPos pos, BlockState state, TrappedBrickBlockEntity te) {
         if (te.detector == null) te.setDetector();
+        if (te.detector == null) return; // A border direction is still loading.
         if (!world.getEntitiesOfClass(Player.class, te.detector).isEmpty()) te.trigger();
     }
 
@@ -117,8 +118,17 @@ public class TrappedBrickBlockEntity extends BlockEntity {
         List<Direction> dirs = new ArrayList<>(List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST));
         Collections.shuffle(dirs);
 
+        boolean incomplete = false;
         for (Direction d : dirs) {
-            if (level.getBlockState(worldPosition.relative(d)).isAir()) {
+            BlockPos neighbor = worldPosition.relative(d);
+            if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return;
+            var chunk = com.hbm_m.explosion.BlastChunkUtil.liveChunkNow(server,
+                    net.minecraft.world.level.ChunkPos.asLong(neighbor.getX() >> 4, neighbor.getZ() >> 4));
+            if (chunk == null) {
+                incomplete = true;
+                continue;
+            }
+            if (chunk.getBlockState(neighbor).isAir()) {
                 double minX = x + 0.4, minY = y + 0.4, minZ = z + 0.4, maxX = x + 0.6, maxY = y + 0.6, maxZ = z + 0.6;
                 if (d.getStepX() > 0) maxX += 3; else if (d.getStepX() < 0) minX -= 3;
                 if (d.getStepZ() > 0) maxZ += 3; else if (d.getStepZ() < 0) minZ -= 3;
@@ -127,6 +137,7 @@ public class TrappedBrickBlockEntity extends BlockEntity {
                 return;
             }
         }
+        if (incomplete) return;
         detector = new AABB(x, y, z, x + 1, y + 1, z + 1);
     }
 }

@@ -23,7 +23,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderFBI} (Biped, Arme stets im Bogenanschlag) und {@code RenderDrone} (Quadcopter, Zufallsdrehung). */
+/** 1:1 port of {@code RenderFBI} (biped, arms held in bow pose) and {@code RenderDrone} (quadcopter, random yaw). */
 public final class FBIRenderers {
 
     private FBIRenderers() { }
@@ -34,7 +34,7 @@ public final class FBIRenderers {
 
         public FBI(EntityRendererProvider.Context ctx) {
             super(ctx, new HumanoidModel<>(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 32).bakeRoot()), 0.5F);
-            // 26.x: Rüstung zeichnet LegacyHumanoidMobRenderer.
+            // 26.x: Armor is rendered by LegacyHumanoidMobRenderer.
             //? if <26.1 {
             this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));

@@ -16,7 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 
-/** 1:1 {@code RenderHeatingOven}: Gehaeuse, Schiebeklappe ({@code door * 0.75 / 135}), Glut voll leuchtend wenn an. */
+/** 1:1 port of {@code RenderHeatingOven}: body, sliding door ({@code door * 0.75 / 135}), and fullbright embers when active. */
 public class HeatingOvenRenderer implements com.hbm_m.client.render.HbmBerBounds<HeatingOvenBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/heating_oven.obj"));
@@ -24,7 +24,7 @@ public class HeatingOvenRenderer implements com.hbm_m.client.render.HbmBerBounds
 
     public HeatingOvenRenderer(BlockEntityRendererProvider.Context context) { }
 
-    /** Original: Metadaten 3/5/2/4 -> 0/90/180/270 Grad, danach -90. */
+    /** Legacy metadata 3/5/2/4 -> 0/90/180/270 deg, followed by -90 deg. */
     static void rotate(MachineFireboxBaseBlockEntity tile, PoseStack ps) {
         Direction facing = tile.getBlockState().hasProperty(HorizontalDirectionalBlock.FACING)
                 ? tile.getBlockState().getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;

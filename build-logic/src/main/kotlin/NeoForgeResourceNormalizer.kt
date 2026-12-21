@@ -200,12 +200,21 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 		}
 
 		@Suppress("UNCHECKED_CAST")
-		fun fixAdvancement26(tree: Any?): Boolean {
+		fun fixAdvancement(tree: Any?): Boolean {
 			val map = tree as? MutableMap<String, Any?> ?: return false
 			var changed = false
-			val icon = (map["display"] as? MutableMap<String, Any?>)?.get("icon") as? MutableMap<String, Any?>
+			val display = map["display"] as? MutableMap<String, Any?>
+			val icon = display?.get("icon") as? MutableMap<String, Any?>
 			if (icon != null && icon.containsKey("item") && !icon.containsKey("id")) {
 				icon["id"] = icon.remove("item"); icon.remove("nbt"); changed = true
+			}
+			// Both NeoForge versions require icon.id, but only 26.x changes criteria.
+			if (!isMc26) return changed
+			// ClientAsset.ResourceTexture adds the textures/ prefix and .png suffix.
+			val background = display?.get("background") as? String
+			if (display != null && background != null && background.endsWith(".png") && ":textures/" in background) {
+				display["background"] = background.replace(":textures/", ":").removeSuffix(".png")
+				changed = true
 			}
 			(map["criteria"] as? Map<String, Any?>)?.values?.forEach { c ->
 				val crit = c as? MutableMap<String, Any?> ?: return@forEach
@@ -252,6 +261,13 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 			when (node) {
 				is MutableMap<*, *> -> {
 					val m = node as MutableMap<String, Any?>
+					// 26.3 ignores legacy entry functions. Keep the egg count and Fortune bonus in order.
+					if (m["name"] == "hbm_m:egg_glyphid" && m["functions"] is List<*> && "modifier" !in m) {
+						val functions = m.remove("functions") as List<MutableMap<String, Any?>>
+						for (function in functions) function["type"] = function.remove("function")
+						m["modifier"] = functions
+						changed = true
+					}
 					for ((k, v) in m.entries.toList()) {
 						if (v is MutableMap<*, *> && !v.containsKey("type") && v.containsKey("min") && v.containsKey("max")
 							&& v["min"] is Number && v["max"] is Number && k in setOf("count", "rolls", "bonus_rolls", "levels", "damage", "value")) {
@@ -326,11 +342,11 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 					text = JsonOutput.prettyPrint(JsonOutput.toJson(tree))
 				}
 			}
-			if (isMc26 && (kind == "recipe" || kind == "advancement" || kind == "loot_table")) {
+			if (kind == "advancement" || (isMc26 && (kind == "recipe" || kind == "loot_table"))) {
 				val tree = JsonSlurper().parseText(text)
 				val changed = when (kind) {
 					"recipe" -> fixRecipe26(tree)
-					"advancement" -> fixAdvancement26(tree)
+					"advancement" -> fixAdvancement(tree)
 					else -> fixLoot26(tree)
 				}
 				if (changed) text = JsonOutput.prettyPrint(JsonOutput.toJson(tree))

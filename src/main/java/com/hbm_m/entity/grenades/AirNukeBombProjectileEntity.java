@@ -18,7 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -178,12 +178,12 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
 
         //  Shockwave через 3 тика
-        level.getServer().tell(new TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
 
         //  Mushroom Cloud через 8 тиков
-        level.getServer().tell(new TickTask(8, () ->
-                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+        ExplosionDelays.after(level, 8, () ->
+                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
     }
 
     private void playDetonationSound(ServerLevel level, BlockPos pos) {

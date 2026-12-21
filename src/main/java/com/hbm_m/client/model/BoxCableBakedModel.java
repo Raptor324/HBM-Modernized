@@ -29,12 +29,11 @@ import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Порт RenderBoxDuct (1.7.10) для PowerCableBox: короб рисуется КАК НЕСКОЛЬКО боксов —
- * ядро + рукава к каждому подключению (не один растянутый бокс!), каждая грань — спрайт
- * по 6-битной маске подключений (копия PowerCableBox.getIcon) с uvRotate-поворотами
- * из оригинала (код 1 = 90°, 2 = 270°, 3 = 180°).
- * Грань строго по параметру side; side == null при состоянии блока = пусто (квады уже
- * разложены по сторонам), иначе будет двойная отрисовка.
+ * 1.7.10 {@code RenderBoxDuct} port for {@code PowerCableBox}: emits a core box plus per-connection
+ * arm boxes (not a single stretched box), selecting sprites from the 6-bit connection mask and
+ * applying legacy {@code uvRotate} angles (1 = 90 deg, 2 = 270 deg, 3 = 180 deg).
+ * Faces are strictly bucketed by {@code side}; returns empty for {@code side == null} when a
+ * world {@link BlockState} is present to prevent duplicate rendering.
  */
 @OnlyIn(Dist.CLIENT)
 public class BoxCableBakedModel implements BakedModel {
@@ -92,12 +91,11 @@ public class BoxCableBakedModel implements BakedModel {
 
         if (state == null || !state.hasProperty(BoxCableBlock.SIZE)) {
             if (side != null) return List.of();
-            // Инвентарный вид (RenderBoxDuct.renderInventoryBlock): прогон по Z, торцы = end[size].
-            // ВНИМАНИЕ: в Forge 1.7.10 имена uvRotate-полей НЕ совпадают с гранями
-            // (проверено по байткоду RenderBlocks): uvRotateNorth крутит WEST(XNeg),
-            // uvRotateSouth — EAST(XPos), uvRotateEast — NORTH(ZNeg), uvRotateWest — SOUTH(ZPos).
-            // Оригинал: uvRotateNorth=1, uvRotateSouth=2 → реально WEST=90°, EAST=270°
-            // (те же повороты торцов, что в мировом Z-прогоне).
+            // Inventory view (RenderBoxDuct.renderInventoryBlock): Z-aligned run with end[size] caps.
+            // Note: 1.7.10 RenderBlocks uvRotate field names do not match face names:
+            // uvRotateNorth rotates WEST (XNeg), uvRotateSouth rotates EAST (XPos),
+            // uvRotateEast rotates NORTH (ZNeg), uvRotateWest rotates SOUTH (ZPos).
+            // Original: uvRotateNorth=1, uvRotateSouth=2 -> WEST=90 deg, EAST=270 deg.
             box(out, lower, lower, 0, upper, upper, 1, side, state, 0, 0, 270, 90, 0, 0,
                     (d, st) -> (d == Direction.NORTH || d == Direction.SOUTH) ? ends[size] : straight);
             return out;
@@ -109,22 +107,19 @@ public class BoxCableBakedModel implements BakedModel {
         int mask = BoxCableBlock.connectionMask(state);
         int count = (pX ? 1 : 0) + (nX ? 1 : 0) + (pY ? 1 : 0) + (nY ? 1 : 0) + (pZ ? 1 : 0) + (nZ ? 1 : 0);
 
-        // Копия RenderBoxDuct.renderWorldBlock: ветки + uvRotate (1=90°, 2=270°, 3=180°)
+        // Matches RenderBoxDuct.renderWorldBlock: axis cases + uvRotate (1=90 deg, 2=270 deg, 3=180 deg)
         if ((mask & 0b001111) == 0 && mask > 0) {
-            // Straight along X: длинные грани (top/bottom/N/S) — полоса вдоль провода (поворот 90°
-            // транспонирует окно: вдоль = полный текстурный v без стыков, поперёк = профиль с бортиками).
-            // Торцы E/W — end, повороты как в оригинале (east=2, west=1).
+            // Straight along X: 90 deg rotation aligns long faces (top/bottom/N/S) with wire; E/W caps use end (east=2, west=1).
             box(out, 0, lower, lower, 1, upper, upper, side, state, 90, 90, 270, 90, 90, 90, this::iconFor);
         } else if ((mask & 0b111100) == 0 && mask > 0) {
-            // Straight along Z: длинные грани E/W — 90°, торцы N/S — end (north=1, south=2)
+            // Straight along Z: E/W long faces rotated 90 deg, N/S caps use end (north=1, south=2)
             box(out, lower, lower, 0, upper, upper, 1, side, state, 0, 0, 270, 90, 0, 0, this::iconFor);
         } else if ((mask & 0b110011) == 0 && mask > 0) {
             // Straight along Y
             box(out, lower, 0, lower, upper, 1, upper, side, state, 0, 0, 0, 0, 0, 0, this::iconFor);
         } else if (count == 2) {
-            // Curve: ядро + рукава (РУКАВА РИСУЮТСЯ ЦЕЛИКОМ — их грани не копланарны граням ядра,
-            // ядро 2..14, рукав в полосе до края блока: они только соседствуют рёбрами);
-            // повороты зависят от осей поворота (общие для ядра и рукавов)
+            // Curve: core + full arm boxes (non-coplanar with core faces; only share edges).
+            // Face rotations depend on the bend axes and apply to both core and arms.
             int rotTop = 0, rotBottom = 0, rotN = 0, rotS = 0, rotE = 0, rotW = 0;
             if ((nY || pY) && (pX || nX)) {
                 rotTop = 90;
@@ -143,7 +138,7 @@ public class BoxCableBakedModel implements BakedModel {
             if (nZ) box(out, lower, lower, 0, upper, upper, lower, side, state, rotTop, rotBottom, rotE, rotW, rotN, rotS, this::iconFor);
             if (pZ) box(out, lower, lower, upper, upper, upper, 1, side, state, rotTop, rotBottom, rotE, rotW, rotN, rotS, this::iconFor);
         } else {
-            // Junction: ядро + рукава
+            // Junction: core + arms
             box(out, lower, lower, lower, upper, upper, upper, side, state, 0, 0, 0, 0, 0, 0, this::iconFor);
             if (nY) box(out, lower, 0, lower, upper, lower, upper, side, state, 0, 0, 0, 0, 0, 0, this::iconFor);
             if (pY) box(out, lower, upper, lower, upper, 1, upper, side, state, 0, 0, 0, 0, 0, 0, this::iconFor);
@@ -163,7 +158,7 @@ public class BoxCableBakedModel implements BakedModel {
         return 0.125D + 0.0625D * size;
     }
 
-    /** Один бокс: грань side (или все для side==null в инвентаре) с поворотом UV в градусах по граням (top,bottom,east,west,north,south). */
+    /** Emits quads for one box on {@code side} (or all faces when {@code side == null} in inventory), with per-face UV rotation in degrees. */
     private void box(List<BakedQuad> out, double x0, double y0, double z0, double x1, double y1, double z1,
                      @Nullable Direction side, @Nullable BlockState state,
                      int rotTop, int rotBottom, int rotEast, int rotWest, int rotNorth, int rotSouth,
@@ -171,7 +166,7 @@ public class BoxCableBakedModel implements BakedModel {
         box(out, x0, y0, z0, x1, y1, z1, side, state, rotTop, rotBottom, rotEast, rotWest, rotNorth, rotSouth, null, icons);
     }
 
-    /** Как выше, но с ограничением набора рисуемых граней (для рукавов: исключаем грани, совпадающие с гранями ядра). */
+    /** Same as above, restricted to faces in {@code draw} when non-null (used to omit faces coplanar with the core). */
     private void box(List<BakedQuad> out, double x0, double y0, double z0, double x1, double y1, double z1,
                      @Nullable Direction side, @Nullable BlockState state,
                      int rotTop, int rotBottom, int rotEast, int rotWest, int rotNorth, int rotSouth,
@@ -215,7 +210,7 @@ public class BoxCableBakedModel implements BakedModel {
         };
     }
 
-    /** Точная копия PowerCableBox.getIcon (side-нумерация 1.7.10: 0=down 1=up 2=north 3=south 4=west 5=east). */
+    /** Exact port of {@code PowerCableBox.getIcon} (1.7.10 side ordinals: 0=down, 1=up, 2=north, 3=south, 4=west, 5=east). */
     private TextureAtlasSprite iconFor(Direction dir, BlockState state) {
         boolean nX = state.getValue(WireBlock.WEST), pX = state.getValue(WireBlock.EAST);
         boolean nY = state.getValue(WireBlock.DOWN), pY = state.getValue(WireBlock.UP);
@@ -258,7 +253,7 @@ public class BoxCableBakedModel implements BakedModel {
         return junction;
     }
 
-    // --- Квады: конвенция углов из ConnectedDecoBlockBakedModel (FTL/FTR/FBL/FBR per face) ---
+    // --- Quads: corner convention from ConnectedDecoBlockBakedModel (FTL/FTR/FBL/FBR per face) ---
 
     private void face(List<BakedQuad> out, Direction dir,
                       double x0, double y0, double z0, double x1, double y1, double z1,
@@ -266,11 +261,9 @@ public class BoxCableBakedModel implements BakedModel {
         Vector3f[] c = corners(dir, (float) x0, (float) y0, (float) z0, (float) x1, (float) y1, (float) z1);
         float su0 = sprite.getU0(), su1 = sprite.getU1(), sv0 = sprite.getV0(), sv1 = sprite.getV1();
 
-        // 1:1 с 1.7.10 RenderBlocks: иконка натягивается на ВЕСЬ блок (0..16 текселей),
-        // uvRotate вращает координаты вокруг ЦЕНТРА ГРАНИ БЛОКА (8,8), а не вокруг центра
-        // окна грани — bounds лишь выбирают, какой кусок повернутой текстуры сэмплировать.
-        // Поворот вокруг центра окна (как было раньше) ломает UV на неквадратных гранях
-        // рукавов угловых контактов (например 2x12 текселей у верха X-рукава).
+        // 1:1 with 1.7.10 RenderBlocks: texture spans the full 0..16 texel block face, and uvRotate
+        // rotates around the block-face center (8, 8) rather than the sub-box window center, preserving
+        // correct UVs on non-square arm faces.
         float[][] uv = new float[4][2];
         for (int i = 0; i < 4; i++) {
             Vector3f p = c[i];
@@ -283,7 +276,7 @@ public class BoxCableBakedModel implements BakedModel {
                 case UP -> { u = p.x * 16; v = p.z * 16; }
                 default -> { u = p.x * 16; v = 16 - p.z * 16; } // DOWN
             }
-            // uvRotate (1.7.10): 1=90°, 2=270°, 3=180° — поворот сэмплирования вокруг (8,8)
+            // uvRotate (1.7.10): 90/270/180 deg rotation around (8, 8)
             float ru = u, rv = v;
             switch (rotation) {
                 case 90 -> { ru = v; rv = 16 - u; }
@@ -301,9 +294,8 @@ public class BoxCableBakedModel implements BakedModel {
         putVertex(data, 3, c[3], uv[3][0], uv[3][1], dir); // FBR
         out.add(new BakedQuad(data, -1, dir, sprite, true));
 
-        // Внутренняя поверхность (реверс той же грани): текстуры короба имеют вырезанные поля,
-        // сквозь них должна быть видна стенка короба, а не пустота/небо (в 1.7.10 solid-пасс
-        // шёл с alpha-тестом, и вырезы просвечивали на фоне окружения).
+        // Inner backface (reversed winding): box textures have alpha cutouts, so interior walls must
+        // remain visible through the cutouts rather than seeing void/sky.
         int[] rev = new int[32];
         int[] perm = {0, 3, 2, 1};
         for (int vi = 0; vi < 4; vi++) {
@@ -358,8 +350,7 @@ public class BoxCableBakedModel implements BakedModel {
 
     @Override
     public boolean useAmbientOcclusion() {
-        // Оригинал (RenderBoxDuct) рисовал с плоской яркостью — без AO; AO даёт тёмные полосы
-        // на вогнутых стыках ядро/рукав.
+        // Legacy RenderBoxDuct uses flat brightness without AO; AO causes dark seams on concave core/arm joints.
         return false;
     }
 
@@ -401,9 +392,7 @@ public class BoxCableBakedModel implements BakedModel {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        // CUTOUT: текстуры короба с прозрачными полями, 1.7.10 рендерил их с alpha-тестом
-        // (поля вырезаны, сквозь них просвечивает окружение). Внутренние реверс-квады
-        // (см. face) закрывают вырезы стенками короба.
+        // CUTOUT: duct textures have transparent cutouts; reversed inner quads fill the backing walls.
         return ChunkRenderTypeSet.of(RenderType.cutout());
     }
 }

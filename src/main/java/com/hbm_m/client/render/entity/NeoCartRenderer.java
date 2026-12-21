@@ -18,8 +18,8 @@ import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code RenderNeoCart}: Schienenlage wie die Vanilla-Lore, dann OBJ-Fahrgestell und -Wanne (mit Wackeln),
- * Textur nach Basis, Aufbau je Art (Pulver, Semtex, Zerstoerer).
+ * 1:1 port of {@code RenderNeoCart}: vanilla rail alignment with OBJ carriage and bucket (including damage wobble),
+ * base texture selection, and payload variants (powder, semtex, destroyer).
  */
 public class NeoCartRenderer<T extends AbstractMinecart & INTMCart> extends EntityRenderer<T> {
 

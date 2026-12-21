@@ -18,9 +18,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code RenderDeathBlast} und {@code RenderOrbitalLaser}: zwei achtseitige Strahlen (250 Bloecke hoch, aussen
- * gruen bzw. rot, innen magenta bzw. weiss; der Drehschritt ist wie im Original {@code rotateAroundY(45)} im Bogenmass).
- * Der Todesstrahl zeigt zusaetzlich die schrumpfende gruene Kugel ({@code Sphere.obj}) mit acht Leuchthuellen.
+ * 1:1 port of {@code RenderDeathBlast} and {@code RenderOrbitalLaser}: two octagonal beams (250 blocks tall;
+ * outer green/red, inner magenta/white; 45-radian rotation step per side matching original {@code rotateAroundY(45)}).
+ * Death blast also renders a shrinking green {@code sphere.obj} orb with eight additive glow shells.
  */
 public class OrbitalStrikeRenderer<T extends Entity> extends EntityRenderer<T> {
 

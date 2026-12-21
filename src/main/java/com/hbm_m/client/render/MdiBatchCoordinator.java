@@ -54,8 +54,8 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
  * {@code glDrawElementsInstanced} call. A typical machine BER drives 8-11 part
  * renderers, so the per-frame draw call count on the vanilla path scales as
  * {@code partsPerMachine}. When all part renderers share the same vertex
- * format (pos vec3 / normal vec3 / uv vec2, stride 32) AND the same legacy
- * (unsliced) per-instance layout (loc 3..11), we can collapse those into
+ * format (pos float3 / normal snorm8x3+pad / uv float2 / int32 bone_id, stride 28) AND the same
+ * per-instance layout (loc 4..15), we can collapse those into
  * <b>one</b> indirect-command buffer + either a loop of {@code glDrawElementsIndirect},
  * or (optionally) a single {@code glMultiDrawElementsIndirect} — sharing a single atlas
  * VAO and a unified per-instance VBO.
@@ -234,15 +234,10 @@ public final class MdiBatchCoordinator {
         float minFadeCamX, minFadeCamY, minFadeCamZ;
         /**
          * Records in the snapshot with a distance-faded mode (&lt; FADE_MODE_NONE_DIVIDER),
-         * counted once per dirty submit: 0 lets the camera-move rescan of
-         * computeWindowMinFade short-circuit to 1f without touching the buffer —
-         * walking/strafing otherwise rescans every record of every window each
-         * frame (1.6 ms/frame, spark 10-09). NOTE: FADE_MODE_STATIC (0.9999) is
-         * below the divider, so every normal static-machine window counts as
-         * "fading" — STATIC records can still produce alpha &lt; 1 through the
-         * static-zone distance ramp and MUST go through the full scan. The
-         * short-circuit only fires for windows that are 100% FADE_MODE_NONE
-         * (missiles, contraptions).
+         * counted once per dirty submit: 0 lets computeWindowMinFade short-circuit to 1f
+         * without rescanning every record on camera movement. Note that FADE_MODE_STATIC
+         * (0.9999) sits below the divider and must still be scanned.
+         * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
          */
         int fadingRecords;
         // -- Stable window in the instance atlas -----------------------------
@@ -1476,10 +1471,9 @@ public final class MdiBatchCoordinator {
                         com.hbm_m.client.render.debug.GlDebugMarkers.popGroup();
                     }
 
-                    // Stamp EVERY dispatch (outside the 1 Hz readback gate): the F3
-                    // freshness gate compares against the current frame, and a stamp
-                    // written only by the readback made a working culler print
-                    // "Waiting/No depth" 59 of 60 frames (10-09).
+                    // Stamp every successful cull dispatch outside the 1 Hz readback gate
+                    // so the F3 freshness gate stays current every frame.
+                    // See docs/postmortems/nucleus-0914-1009-investigations.md.
                     if (gpuCulled) {
                         NucleusDebug.noteGpuCullDispatch(nCmd, totalInstances);
                     }

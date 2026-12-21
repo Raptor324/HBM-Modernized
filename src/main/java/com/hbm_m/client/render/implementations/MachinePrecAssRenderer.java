@@ -297,13 +297,11 @@ public final class MachinePrecAssRenderer {
     }
 
     // ------------------------------------------------------------------
-    // Иконка предмета: 1:1 RenderPrecAss#getRenderer (1.7.10, ItemRenderBase).
-    // Как в оригинале, рендерер машины владеет и предметным рендером: класс TESR
-    // реализовывал IItemRendererProvider и возвращал ItemRenderBase с общим renderArm.
-    // Внешняя поза (renderInventory T(0,-2.75,0)·S(4.5) + renderCommon Ry(90)·S(0.75))
-    // берётся из reference (machine_precass) — те же числа, что в 1.7.10. Тело следует
-    // оригиналу: 1.7.10 рисует корпус + ЧЕТЫРЕ манипулятора (renderArm × 4 с поворотом 90°),
-    // а не целой OBJ-моделью.
+    // Item icon: 1:1 port of RenderPrecAss#getRenderer (1.7.10, ItemRenderBase).
+    // Like the legacy TESR (IItemRendererProvider returning ItemRenderBase with shared renderArm),
+    // the external pose (renderInventory T(0,-2.75,0)*S(4.5) + renderCommon Ry(90)*S(0.75)) comes from
+    // DisplayReference ("machine_precass"). The body draws the base + four manipulators (renderArm x 4
+    // at 90-deg steps) rather than the monolithic OBJ mesh.
     // ------------------------------------------------------------------
 
     private static final ResourceLocation ITEM_TEXTURE = ResourceLocation.fromNamespaceAndPath(
@@ -321,8 +319,8 @@ public final class MachinePrecAssRenderer {
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(ITEM_TEXTURE));
 
         model.renderPart("Base", ps, vc, light);
-        // Frame (верхняя секция) в иконку не рисуем: в мире она условная (conditionalPart),
-        // а с ней иконка показывает трёхблочную башню вместо станка.
+        // Exclude Frame (upper scaffold) from item icon; in-world it is a conditionalPart and would
+        // turn the icon into a three-block tower instead of the assembler body.
         model.renderPart("Ring", ps, vc, light);
         model.renderPart("Ring2", ps, vc, light);
 
@@ -333,7 +331,7 @@ public final class MachinePrecAssRenderer {
         }
     }
 
-    /** 1:1 {@code RenderPrecAss.renderArm}, striker заморожен в нуле (инвентарная поза). */
+    /** 1:1 port of {@code RenderPrecAss.renderArm} with striker frozen at 0 (inventory pose). */
     private static void renderArmIcon(PoseStack ps, SimpleObjModel model, VertexConsumer vc,
                                       double[] arm, int light) {
         ps.pushPose();

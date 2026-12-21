@@ -187,3 +187,31 @@ tmp_display/
 tmp_*/
 javac.*.args
 *.class
+
+# AI / local environment
+.codex/
+
+# One-off audit dumps
+docs/branch-audit-*/
+docs/ntm-audit-*/
+
+# Local MK5 trace & benchmark harnesses and local helper scripts
+scripts/mk5_trace/
+scripts/mk5_*.py
+scripts/hbm_check.py
+scripts/dedup_log.py
+scripts/validate_hbm_skills.py
+
+# One-off audit / preview scripts
+tools/brdm_preview/
+tools/display_reference/
+tools/mk5/
+tools/deep_tab_audit_m3.py
+tools/deep_verify_tabs.py
+tools/parse_meta_items.py
+tools/update_matrix_11_20.py
+tools/verify_sequences.py
+tools/test_m3_*.py
+tools/test_m4_*.py
+tools/test_m5_*.py
+tools/tab_sync/verify_*.py

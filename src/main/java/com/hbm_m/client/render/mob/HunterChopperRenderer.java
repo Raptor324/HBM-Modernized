@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderHunterChopper}: Techne-Modell vierfach, kopfueber, Rotoren laufen nach Systemzeit. */
+/** 1:1 port of {@code RenderHunterChopper}: 4x scaled inverted Techne model with time-driven rotor spin. */
 public class HunterChopperRenderer extends EntityRenderer<EntityHunterChopper> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/entity/chopper.png");

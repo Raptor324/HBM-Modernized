@@ -82,8 +82,7 @@ public class SoyuzRocketModelLoader implements IGeometryLoader<SoyuzRocketModelL
                 }
             };
 
-            // nmesh-first: весь меш одной частью, материалы резолвим из внешнего JSON'а модели
-            // (как делал ObjModel.bake через context.getMaterial(materialName)).
+            // nmesh-first: single part containing all sub-meshes, resolving materials from the outer model JSON.
             NMeshData nmesh = NMeshLoader.load(MODEL);
             if (nmesh != null) {
                 java.util.List<NMeshPartBakedModel.BoundSubMesh> bound =
@@ -93,12 +92,12 @@ public class SoyuzRocketModelLoader implements IGeometryLoader<SoyuzRocketModelL
                     TextureAtlasSprite sprite = mat != null ? spriteGetter.apply(mat) : null;
                     bound.add(new NMeshPartBakedModel.BoundSubMesh(sm, sprite));
                 }
-                // flipV=true — паритет со старым LoaderHooks.loadObjModel(MODEL, true).
+                // flipV = true for parity with LoaderHooks.loadObjModel(MODEL, true).
                 BakedModel baked = new NMeshPartBakedModel(
                         bound, true, Transformation.identity(), context.getTransforms());
                 bakedParts.put(SoyuzRocketBakedModel.ROCKET, baked);
             } else {
-                // Fallback: сырой .obj из ресурс-пака (nmesh-данных нет вообще).
+                // Fallback: load raw .obj from resource pack when .nmesh is absent.
                 try {
                     ObjModel objModel = LoaderHooks.loadObjModel(MODEL, true);
                     BakedModel baked = LoaderHooks.bakeObjModel(objModel, context, baker, spriteGetter, identityState, overrides, modelName);

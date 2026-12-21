@@ -26,18 +26,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.model.BakedModelWrapper;
 
 /**
- * 1:1 {@code ItemRendererMeteorSword}: das flache Schwertsymbol plus ein eingefaerbter Glanz in zwei Lagen
- * ({@code glColor4f(r * 0.36, g * 0.36, b * 0.36)}, {@code glDepthFunc(GL_EQUAL)}).
+ * 1:1 port of {@code ItemRendererMeteorSword}: renders the flat sword item sprite plus two
+ * tinted glint layers ({@code r * 0.36, g * 0.36, b * 0.36} with {@code GL_EQUAL} depth test).
  * <ul>
- * <li>Inventar: {@code renderGlintFlat} - Texturkoordinaten {@code (anim + x + y * sizeMultU) / 256}, {@code y / 256}
- * ueber das 16x16-Feld, Lauf 3000 bzw. 4873 ms, Scherung 4 bzw. -1.</li>
- * <li>In der Hand: {@code renderGlint3D} - Texturmatrix {@code glScalef(0.125) * glTranslatef(+-offset) *
- * glRotatef(-50 bzw. 10)} auf {@code renderItemIn2D(0, 0, 1, 1)}.</li>
- * <li>Am Boden ({@code ENTITY}) zeichnet das Original kein Eigenes - dort bleibt das normale Itemmodell.</li>
+ * <li>GUI: {@code renderGlintFlat} with coordinates {@code (anim + x + y * sizeMultU) / 256}, {@code y / 256}
+ * over the 16x16 icon, 3000 / 4873 ms periods and shear 4 / -1.</li>
+ * <li>In hand: {@code renderGlint3D} texture matrix {@code scale(0.125) * translate(+-offset) *
+ * rotate(-50 / 10 deg)} over {@code renderItemIn2D(0, 0, 1, 1)}.</li>
+ * <li>Ground ({@code ENTITY}): uses the standard item model with no custom glint pass.</li>
  * </ul>
- * Die Atlas-UVs der Itemquads werden per Texturmatrix auf 0..1 ueber das Symbol zurueckgerechnet. Mischung
- * {@code SRC_COLOR, ONE} wie in {@code renderGlint3D} (die GUI-Variante {@code 772, 1} haengt am Zielalpha, das es im
- * 1.20-Bildpuffer so nicht gibt).
+ * Atlas UVs are remapped back to [0..1] via texture matrix with {@code SRC_COLOR, ONE} blending.
  */
 public class MeteorSwordGlintModel extends BakedModelWrapper<BakedModel> {
 
@@ -67,7 +65,7 @@ public class MeteorSwordGlintModel extends BakedModelWrapper<BakedModel> {
         };
     }
 
-    /** Ein Durchgang mit dem Grundbild und den beiden Glanzlagen in dieser Reihenfolge. */
+    /** Single render pass containing the base item layer followed by both glint layers. */
     private static final class Pass extends BakedModelWrapper<BakedModel> {
 
         private final List<RenderType> types;
@@ -99,14 +97,14 @@ public class MeteorSwordGlintModel extends BakedModelWrapper<BakedModel> {
         }
 
         static RenderType make(String id, TextureAtlasSprite sprite, float r, float g, float b, boolean flat, int layer) {
-            // Atlas-UV -> 0..1 ueber das Symbol
+            // Atlas UV -> [0..1] icon-local coordinates
             float du = sprite.getU1() - sprite.getU0();
             float dv = sprite.getV1() - sprite.getV0();
             Matrix4f toLocal = new Matrix4f().scale(1F / du, 1F / dv, 1F).translate(-sprite.getU0(), -sprite.getV0(), 0F);
 
             CompositeState state = CompositeState.builder()
                     .setShaderState(RENDERTYPE_GLINT_SHADER)
-                    .setTextureState(new TextureStateShard(MeteorSwordGlintModel.GLINT, true, false)) // qualifiziert: 1.21.1 erbt RenderType.GLINT
+                    .setTextureState(new TextureStateShard(MeteorSwordGlintModel.GLINT, true, false)) // Qualified: 1.21.1 inherits RenderType.GLINT
                     .setWriteMaskState(COLOR_WRITE)
                     .setCullState(NO_CULL)
                     .setDepthTestState(EQUAL_DEPTH_TEST)
@@ -138,7 +136,7 @@ public class MeteorSwordGlintModel extends BakedModelWrapper<BakedModel> {
                     .m11(1F / 16F);
         }
 
-        /** renderGlint3D: scale(0.125) * translate(+-offset) * rotate(-50 bzw. 10), auf renderItemIn2D(0, 0, 1, 1) (u gespiegelt). */
+        /** renderGlint3D: scale(0.125) * translate(+-offset) * rotate(-50 / 10 deg) over renderItemIn2D(0, 0, 1, 1) (U mirrored). */
         private static Matrix4f handMatrix(int j) {
             float scale = 0.125F;
             Matrix4f mat = new Matrix4f().scale(scale, scale, scale);
@@ -154,8 +152,8 @@ public class MeteorSwordGlintModel extends BakedModelWrapper<BakedModel> {
         }
     }
 
-    /** Farben wie in ClientProxy.registerItemRenderer(... new ItemRendererMeteorSword(r, g, b)). */
-    // Schluessel: 1.20.1 ResourceLocation (ModelResourceLocation ist Unterklasse), 1.21.1 ModelResourceLocation
+    /** Colors matching {@code ClientProxy.registerItemRenderer(... new ItemRendererMeteorSword(r, g, b))}. */
+    // Key type: ResourceLocation on 1.20.1 (ModelResourceLocation is a subtype), ModelResourceLocation on 1.21.1
     public static void wrapAll(Map<? super ModelResourceLocation, BakedModel> models) {
         wrap(models, ModItems.METEORITE_SWORD_SEARED, 1.0F, 0.5F, 0.0F);
         wrap(models, ModItems.METEORITE_SWORD_REFORGED, 0.5F, 1.0F, 1.0F);

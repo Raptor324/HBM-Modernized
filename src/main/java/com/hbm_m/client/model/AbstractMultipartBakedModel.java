@@ -30,11 +30,9 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
     private final boolean ambientOcclusion;
     private TextureAtlasSprite cachedParticleIcon;
     /**
-     * Спрайт "particle" из JSON модели (инжектируется загрузчиком семейства
-     * AbstractObjPartModelLoader при запекании). Приоритетнее авто-выбора части,
-     * потому что авто-выбор может взять парт без привязанных спрайтов (пустые
-     * алиасы/"Base"-фолбэки) и выдать missing-спрайт (фиолетовые частицы при
-     * ломании блока).
+     * Particle sprite from the model JSON (injected by {@code AbstractObjPartModelLoader}
+     * after baking). Takes priority over part auto-selection so empty alias/fallback parts
+     * without bound sprites cannot cache {@code MissingTextureAtlasSprite} for break particles.
      */
     @Nullable private TextureAtlasSprite jsonParticleIcon;
 
@@ -64,37 +62,36 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
     
     
     /**
-     * БЕЗОПАСНАЯ ВЕРСИЯ: Получает список названий частей только из подклассов
-     * БЕЗ рефлексии для избежания краша JVM
+     * Returns part names directly from {@link PartNamesProvider} without reflection.
      */
     protected String[] getPartNamesInternal() {
-        // Прямая проверка типа без рефлексии
+        // Direct type check without reflection
         if (this instanceof PartNamesProvider provider) {
             return provider.getPartNames();
         }
         
-        // Fallback: используем ключи Map в алфавитном порядке
+        // Fallback: sorted Map keys
         return parts.keySet().stream()
             .sorted()
             .toArray(String[]::new);
     }
     
     /**
-     * Интерфейс для безопасного получения названий частей
+     * Provides part names without reflection.
      */
     public interface PartNamesProvider {
         String[] getPartNames();
     }
 
-    /** Инжектирует спрайт "particle" из JSON модели (вызывается загрузчиком после запекания). */
+    /** Injects the model JSON {@code "particle"} sprite after baking. */
     public void setParticleIcon(@Nullable TextureAtlasSprite sprite) {
         this.jsonParticleIcon = sprite;
         this.cachedParticleIcon = null;
     }
 
     /**
-     * Спрайт НЕ считается missing-текстурой (фиолетовый/чёрный checkerboard).
-     * contents() бывает null у тестовых моков — тогда считаем спрайт пригодным.
+     * Returns {@code true} if {@code sprite} is non-null and not the missing texture checkerboard.
+     * Mock sprites with null {@code contents()} are treated as usable.
      */
     private static boolean isUsableIcon(@Nullable TextureAtlasSprite sprite) {
         if (sprite == null) {
@@ -105,16 +102,15 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
                 || !net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation()
                     .equals(sprite.contents().name());
         } catch (Throwable t) {
-            // Мок-спрайты без внутренностей: не блокируем выбор.
+            // Mock sprites without contents: allow selection.
             return true;
         }
     }
 
     /**
-     * Общий выбор спрайта частиц: инжектированный "particle" из JSON, затем части
-     * по приоритетным именам, затем остальные части. Кандидаты с null/missing
-     * спрайтом ПРОПУСКАЮТСЯ (раньше первый же кандидат кэшировался даже если это
-     * был missing-спрайт пустой части — источник фиолетовых частиц при ломании).
+     * Resolves the particle sprite in priority order: JSON {@code "particle"}, standard
+     * frame/base part names, {@link #getPartNamesInternal()}, then remaining parts.
+     * Candidates with null or missing sprites are skipped.
      */
     @Nullable
     private TextureAtlasSprite resolveParticleIcon(Function<BakedModel, TextureAtlasSprite> partIcon) {
@@ -122,7 +118,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
             return jsonParticleIcon;
         }
         Set<BakedModel> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        // Сначала стандартные имена частей для иконки.
+        // Standard priority part names for particle icons.
         String[] iconParts = {"Base", "base", "frame", "Frame", "main", "Main"};
         for (String partName : iconParts) {
             BakedModel part = parts.get(partName);
@@ -133,7 +129,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
                 }
             }
         }
-        // Затем приоритетный порядок частей из getPartNames().
+        // Fallback to declared part order from getPartNames().
         for (String partName : getPartNamesInternal()) {
             BakedModel part = parts.get(partName);
             if (part != null && seen.add(part)) {
@@ -143,7 +139,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
                 }
             }
         }
-        // Наконец — любая оставшаяся часть.
+        // Finally, check any remaining part.
         for (BakedModel part : parts.values()) {
             if (part != null && seen.add(part)) {
                 TextureAtlasSprite sprite = partIcon.apply(part);
@@ -157,8 +153,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
 
     @Nullable
     private TextureAtlasSprite missingModelIcon(@Nullable ModelData data) {
-        // getMissingModel() ещё null во время запекания (ModifyBakingResult) — тогда
-        // возвращаем null и попробуем снова при следующем запросе после загрузки.
+        // getMissingModel() is still null during ModifyBakingResult; return null so callers retry later.
         try {
             return Minecraft.getInstance()
                 .getModelManager()
@@ -200,8 +195,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
         ModelData modelData,
         @Nullable RenderType renderType
     ) {
-        // ОПТИМИЗАЦИЯ: Если блок в мире рисуется через BER/VBO, немедленно возвращаем пустой список,
-        // предотвращая аллокации ArrayList во время запекания чанков.
+        // Fast-path: skip chunk-mesh quad list allocation when world rendering is handled by BER/VBO.
         if (state != null && shouldSkipWorldRendering(state)) {
             return Collections.emptyList();
         }
@@ -256,16 +250,15 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
     //?}
 
     //? if neoforge {
-    /*// NeoForge 1.21.1: ванильный BakedModel.getQuads(BlockState, Direction, RandomSource)
-    // остаётся абстрактным методом интерфейса; расширение с ModelData/RenderType — NeoForge-specific.
+    /*// NeoForge 1.21.1: vanilla BakedModel.getQuads(BlockState, Direction, RandomSource)
+    // remains abstract; the ModelData/RenderType overload is NeoForge-specific.
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
-        // 3-arg vanilla контракт: ModelData.EMPTY,без RenderType (см. forge-ветку выше).
+        // 3-arg vanilla contract: ModelData.EMPTY with no RenderType (mirrors forge branch above).
         return getQuadsForModelDataNeo(state, side, rand, ModelData.EMPTY, null);
     }
 
-    // NeoForge 1.21.1: BakedModel.getQuads(BlockState, Direction, RandomSource, ModelData, RenderType)
-    // — расширенная NeoForge-сигнатура. Реализация-делегат зеркалит forge-ветку.
+    // NeoForge 1.21.1: extended BakedModel.getQuads signature; delegates identically to forge branch.
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
                                     RandomSource rand, ModelData modelData, @Nullable RenderType renderType) {
@@ -273,8 +266,8 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
     }
 
     /^*
-     * NeoForge-копия {@code getQuadsForModelData} (forge-ветка): дефолтная реализация
-     * собирает квады из всех частей без ModelData-логики; подклассы могут переопределять.
+     * NeoForge counterpart of {@code getQuadsForModelData}: default implementation collects
+     * quads from all parts without ModelData logic; subclasses may override.
      ^/
     protected List<BakedQuad> getQuadsForModelDataNeo(
         @Nullable BlockState state,
@@ -319,10 +312,8 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
     *///?}
 
     /**
-     * NeoForge 1.21.1 ITEM-render helper: строит квады только из приоритетных
-     * частей ({@link #getItemRenderPartNames()}), а не из всех parts (как
-     * {@code super.getQuads}). Зеркалирует forge/fabric {@code buildItemQuads}.
-     * Возвращает {@code List.of()} если частей нет.
+     * NeoForge 1.21.1 item-render helper: builds quads only from priority parts
+     * ({@link #getItemRenderPartNames()}) rather than all parts. Returns {@code List.of()} when empty.
      */
     //? if neoforge {
     /*protected List<BakedQuad> buildItemQuadsFromRenderParts(@Nullable Direction side, RandomSource rand) {
@@ -355,13 +346,13 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
     protected List<String> getItemRenderPartNames() {
         String[] allPartNames = getPartNamesInternal();
         
-        // Стандартный приоритетный порядок для item рендера
+        // Standard priority order for item rendering
         String[] priorityParts = {"frame", "Frame", "doorLeft", "doorRight", "Base", "base", "main", "Main"};
         
         List<String> result = new java.util.ArrayList<>();
         Set<BakedModel> seenModels = Collections.newSetFromMap(new IdentityHashMap<>());
         
-        // Сначала добавляем приоритетные части в нужном порядке
+        // Add priority parts in order first
         for (String priorityPart : priorityParts) {
             BakedModel model = parts.get(priorityPart);
             if (model != null && seenModels.add(model)) {
@@ -369,7 +360,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
             }
         }
         
-        // Затем добавляем остальные части
+        // Then append remaining parts
         for (String partName : allPartNames) {
             BakedModel model = parts.get(partName);
             if (model != null && !result.contains(partName) && seenModels.add(model)) {
@@ -415,7 +406,7 @@ public abstract class AbstractMultipartBakedModel implements BakedModel {
      * Forge {@code IForgeBakedModel#applyTransform} must stay a no-op for them.
      */
 
-    // NeoForge: gleiche Signatur in IBakedModelExtension
+    // NeoForge: same signature in IBakedModelExtension
     @Override
     public BakedModel applyTransform(ItemDisplayContext transformType, PoseStack poseStack,
                                      boolean applyLeftHandTransform) {

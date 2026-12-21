@@ -24,7 +24,7 @@ public final class MinecraftResourceResolver {
                 var dae = Minecraft.getInstance().getResourceManager().getResource(daePath);
                 if(dae.isPresent()) return dae.get().open();
             }
-            // 26.x: Bei FMLClientSetup ist der Ressourcen-Manager noch leer; dann direkt aus dem Mod-Jar lesen.
+            // 26.x: ResourceManager is still empty during FMLClientSetup; fall back to mod classpath.
             InputStream fromJar = openFromClasspath(resource);
             if(fromJar == null && !daePath.equals(resource)) fromJar = openFromClasspath(daePath);
             if(fromJar != null) return fromJar;

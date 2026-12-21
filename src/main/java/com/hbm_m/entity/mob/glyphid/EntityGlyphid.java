@@ -52,7 +52,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.EquipmentSlot;
+import com.hbm_m.platform.AttributeHooks;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -204,33 +205,16 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
     public int getSubtype() { return this.entityData.get(DW_SUBTYPE); }
     public void setSubtype(int type) {
         this.entityData.set(DW_SUBTYPE, (byte) type);
-        applySubtypeAttributes(type);
     }
 
     private static final java.util.UUID RADIOACTIVE_SPEED_ID = java.util.UUID.fromString("a8e2f301-4c9d-4e7a-9b1f-0d1c2e3f4a5b");
     private static final java.util.UUID RADIOACTIVE_DAMAGE_ID = java.util.UUID.fromString("b9f3a412-5d0e-4f8b-ac20-1e2d3f4a5b6c");
 
-    private void applySubtypeAttributes(int type) {
-        if (this.level().isClientSide) return;
-        boolean radioactive = type == TYPE_RADIOACTIVE;
-        applyRadioactiveMod(this.getAttribute(Attributes.MOVEMENT_SPEED), RADIOACTIVE_SPEED_ID, "Glyphid Radioactive Speed", 1.0D, radioactive);
-        applyRadioactiveMod(this.getAttribute(Attributes.ATTACK_DAMAGE), RADIOACTIVE_DAMAGE_ID, "Glyphid Radioactive Damage", 4.0D, radioactive);
-    }
-
-    private static void applyRadioactiveMod(net.minecraft.world.entity.ai.attributes.AttributeInstance inst, java.util.UUID uuid, String name, double multMinusOne, boolean add) {
-        if (inst == null) return;
-        if (add) {
-            if (!com.hbm_m.platform.AttributeHooks.hasModifier(inst, uuid)) {
-                inst.addPermanentModifier(com.hbm_m.platform.AttributeHooks.modifier(
-                        uuid, name, multMinusOne, com.hbm_m.platform.AttributeHooks.MULTIPLY_BASE));
-            }
-        } else if (com.hbm_m.platform.AttributeHooks.hasModifier(inst, uuid)) {
-            //? if < 1.21.1 {
-            inst.removeModifier(uuid);
-            //?} else {
-            /*inst.removeModifier(com.hbm_m.platform.AttributeHooks.id(uuid));
-            *///?}
-        }
+    // 1.7.10 assigns the watcher after attribute initialization. Retire only the
+    // permanent bonuses written into existing saves by earlier port versions.
+    private void removeLegacyBonuses() {
+        AttributeHooks.removeModifier(getAttribute(Attributes.MOVEMENT_SPEED), RADIOACTIVE_SPEED_ID);
+        AttributeHooks.removeModifier(getAttribute(Attributes.ATTACK_DAMAGE), RADIOACTIVE_DAMAGE_ID);
     }
 
     public StatBundle getStats() {
@@ -332,7 +316,29 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
 
     @Nullable
     protected Player closestVulnerablePlayer(double range) {
-        return level().getNearestPlayer(TargetingConditions.forCombat().range(range).ignoreLineOfSight(), this);
+        // World.getClosestVulnerablePlayer in 1.7.10 uses armor coverage and
+        // a strict range check, with no minimum detection radius or sight test.
+        Player closest = null;
+        double best = Double.MAX_VALUE;
+        for (Player player : level().players()) {
+            if (!player.isAlive() || player.isSpectator() || player.getAbilities().invulnerable) continue;
+            double radius = range;
+            if (player.isCrouching()) radius *= 0.8F;
+            if (player.isInvisible()) {
+                int worn = 0;
+                if (!player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) worn++;
+                if (!player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) worn++;
+                if (!player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()) worn++;
+                if (!player.getItemBySlot(EquipmentSlot.FEET).isEmpty()) worn++;
+                radius *= 0.7F * Math.max(0.1F, worn / 4F);
+            }
+            double distance = distanceToSqr(player);
+            if (distance < radius * radius && distance < best) {
+                best = distance;
+                closest = player;
+            }
+        }
+        return closest;
     }
 
     @Nullable
@@ -353,8 +359,6 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
 
         if (this.attackTime > 0) --this.attackTime;
         if (this.fleeingTick > 0) --this.fleeingTick;
-
-        float f4 = 16.0F;
 
         if (this.entityToAttack == null) {
             Entity found = this.findPlayerToAttack();
@@ -379,6 +383,12 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
             this.updateWanderPath();
         }
 
+        // EntityCreature occasionally abandoned the path before the glyphid
+        // tried its partial route, including when a target was still alive.
+        if (pathToEntity != null && random.nextInt(100) == 0) {
+            pathToEntity = null;
+            getNavigation().stop();
+        }
         this.updateEntityActionState();
 
         if (this.pathToEntity != null && this.getNavigation().getPath() != this.pathToEntity) {
@@ -584,7 +594,14 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() instanceof EntityGlyphid) return false;
-        return GlyphidStats.getStats().handleAttack(this, source, amount);
+        boolean hit = GlyphidStats.getStats().handleAttack(this, source, amount);
+        Entity attacker = source.getEntity();
+        // Legacy EntityMob retaliated only after the damage was accepted.
+        if (hit && !level().isClientSide && attacker != null && attacker != this
+                && attacker != getVehicle() && !hasPassenger(attacker)) {
+            setEntityToAttack(attacker);
+        }
+        return hit;
     }
 
     /** Provides a direct entrypoint from outside to access the superclass' implementation because otherwise we end up with infinite recursion */
@@ -906,7 +923,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         this.entityData.set(DW_ARMOR, nbt.getByte("armor"));
         int subtype = nbt.getByte("subtype");
         this.entityData.set(DW_SUBTYPE, (byte) subtype);
-        applySubtypeAttributes(subtype);
+        removeLegacyBonuses();
 
         this.hasHome = nbt.getBoolean("hasHome");
         this.homeX = nbt.getInt("homeX");

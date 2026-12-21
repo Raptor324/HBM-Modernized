@@ -146,7 +146,16 @@ public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
 
                 if (overspeed > 300) {
                     this.hasBlade = false;
-                    world.explode(null, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 5F, false, Level.ExplosionInteraction.NONE);
+                    double ex = pos.getX() + 0.5;
+                    double ey = pos.getY() + 1.0;
+                    double ez = pos.getZ() + 0.5;
+                    new com.hbm_m.explosion.vanillant.ExplosionVNT(world, ex, ey, ez, 5.0F)
+                            .setEntityProcessor(new com.hbm_m.explosion.vanillant.standard.EntityProcessorStandard())
+                            .setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard())
+                            .explode();
+                    world.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, ex, ey, ez, 1, 0.0, 0.0, 0.0, 0.0);
+                    world.playSound(null, ex, ey, ez,
+                            com.hbm_m.sound.ModSounds.METAL_JOINT_BREAK.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
 
                     Direction dir = facing();
                     SawbladeEntity cog = SawbladeEntity.create(world, pos.getX() + 0.5 + dir.getStepX(), pos.getY() + 1, pos.getZ() + 0.5 + dir.getStepZ(), dir);

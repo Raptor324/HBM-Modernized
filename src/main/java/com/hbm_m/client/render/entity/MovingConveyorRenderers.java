@@ -19,14 +19,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code RenderMovingItem} und {@code RenderMovingPackage}. */
+/** 1:1 port of {@code RenderMovingItem} and {@code RenderMovingPackage}. */
 public final class MovingConveyorRenderers {
 
     private MovingConveyorRenderers() {}
 
     /**
-     * {@code RenderMovingItem}: das Teil liegt als ruhendes Boden-Item auf dem Band, flache Items flach hingelegt; jede
-     * Entitaet hat einen kleinen festen Hoehenversatz aus ihrer ID.
+     * {@code RenderMovingItem}: renders the item resting on the belt (flat items laid horizontally),
+     * with a small deterministic per-entity height offset derived from entity ID.
      */
     public static class Item extends EntityRenderer<MovingConveyorItemEntity> {
         private final ItemRenderer itemRenderer;
@@ -63,7 +63,7 @@ public final class MovingConveyorRenderers {
         public ResourceLocation getTextureLocation(MovingConveyorItemEntity entity) { return TextureAtlas.LOCATION_BLOCKS; }
     }
 
-    /** {@code RenderMovingPackage}: eine Kiste ({@code crate}) als doppelt grosses Boden-Item. */
+    /** {@code RenderMovingPackage}: renders a crate block as a fixed ground item. */
     public static class Package extends EntityRenderer<MovingConveyorPackageEntity> {
         private final ItemRenderer itemRenderer;
         private ItemStack dummy;

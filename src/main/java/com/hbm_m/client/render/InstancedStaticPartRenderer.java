@@ -1703,10 +1703,10 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
     }
 
     /**
-     * Lock-free O(1) slot verification for a frozen roster entry (MachineRenderState): checks that {@code slot} is
-     * still owned by {@code posKey} via a direct array read - no Long2IntOpenHashMap
-     * lookup, no synchronized monitor (the per-frame roster assert path calls this
-     * ~50k times per frame; the map+monitor cost was 12 ms/frame in spark).
+     * Lock-free O(1) slot verification for a frozen roster entry (MachineRenderState):
+     * checks that {@code slot} is still owned by {@code posKey} via a direct array
+     * read instead of a Long2IntOpenHashMap lookup and synchronized monitor.
+     * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
      */
     public boolean canAssertSlot(int slot, long posKey) {
         return initialized && instanceBuffer != null
@@ -1815,7 +1815,8 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
      * (obtained via {@link PartEnqueueRequest#obtain()}); see the request fields
      * for the parameter semantics. There are no overloads and no global pending
      * state: a degraded or throwing enqueue leaves the request unread instead of
-     * leaking armed statics into an unrelated record (the teleport bug, 10-09).
+     * leaking armed statics into an unrelated record.
+     * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
      */
     public void addInstance(PartEnqueueRequest rq) {
         if (!initialized) return;
@@ -1868,12 +1869,9 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             tmpGrad[2] = 0f;
             tmpGrad[3] = -1f;
         }
-        // Parametric joint CHAIN base (GradParams.w): the request's jointIndex
-        // (<0 = no parametrics - the VSH joint block stays off). Written AFTER
-        // the falloff config: the falloff no longer owns the 4th component. Without
-        // this write every record carried -1 and ALL parametric parts froze at rest
-        // (the freeze hunt of 10-05: params/encoder/VRAM all proved live, only the
-        // gate word was dead).
+        // Parametric joint chain base (GradParams.w): set from rq.jointIndex (<0 = off)
+        // AFTER falloff setup, which no longer owns the 4th component.
+        // See docs/postmortems/nucleus-0914-1009-investigations.md.
         tmpGrad[3] = (float) rq.jointIndex;
         // MachinePartRenderer reserves the unused gradient and joint fields for a
         // clipped door. Copy now, since the plane resolver reuses its scratch rows.
@@ -2124,10 +2122,9 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             IrisShadowBatchCollector.buildShadowModelView(SHADOW_WORLD_MV, camX, camY, camZ);
             vanillaHelper.useIrisProgram(shader, proj, SHADOW_WORLD_MV);
             SingleMeshVboRenderer.primeIrisInstancedSamplerMap(shader, Minecraft.getInstance());
-            // Pack shadow distortion - must match the pack's sampler
-            // (IrisShadowDistortion extracts the mode/constants from the pack source).
-            // ALL uniforms are declared "float" - set(int) on a float uniform throws
-            // NPE (Uniform.intValues == null, debug.log 0913 23:41, BSL).
+            // Pack shadow distortion uniforms (all declared float: set(int) throws
+            // NPE because Uniform.intValues is null).
+            // See docs/postmortems/oculus-compat-and-shader-compile.md.
             com.mojang.blaze3d.shaders.Uniform uMode = shader.getUniform("hbmShadowDistortionMode");
             if (uMode != null) { uMode.set((float) com.hbm_m.client.render.shader.IrisShadowDistortion.mode()); uMode.upload(); }
             com.mojang.blaze3d.shaders.Uniform uDist = shader.getUniform("hbmShadowDistortion");

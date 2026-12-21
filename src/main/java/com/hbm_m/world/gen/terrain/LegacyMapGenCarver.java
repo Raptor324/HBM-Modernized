@@ -47,7 +47,7 @@ public abstract class LegacyMapGenCarver extends WorldCarver<CarverConfiguration
     public boolean carve(CarvingContext ctx, CarverConfiguration config, ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor,
             RandomSource random, Aquifer aquifer, ChunkPos startChunk, CarvingMask mask) {
         ChunkPos pos = chunk.getPos();
-        generate(chunk, biomeAccessor, random, startChunk.x, startChunk.z, pos.x, pos.z);
+        generate(chunk, biomeAccessor, random, startChunk.x, startChunk.z, pos.x, pos.z, ctx.randomState());
         return true;
     }
 //?} else {
@@ -85,7 +85,7 @@ public abstract class LegacyMapGenCarver extends com.hbm_m.platform.legacy.world
         for (int sx = pos.x() - RANGE; sx <= pos.x() + RANGE; sx++) {
             for (int sz = pos.z() - RANGE; sz <= pos.z() + RANGE; sz++) {
                 random.setLargeFeatureSeed(level.getSeed() + seedSalt(), sx, sz);
-                if (isStartChunk(ctx.config(), random)) generate(chunk, biomeAccessor, random, sx, sz, pos.x(), pos.z());
+                if (isStartChunk(ctx.config(), random)) generate(chunk, biomeAccessor, random, sx, sz, pos.x(), pos.z(), level.getLevel());
             }
         }
         return true;
@@ -93,7 +93,7 @@ public abstract class LegacyMapGenCarver extends com.hbm_m.platform.legacy.world
 *///?}
 
     /** {@code func_151538_a(world, offsetX, offsetZ, chunkX, chunkZ, blocks)}. */
-    protected abstract void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ);
+    protected abstract void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ, Object biomeScope);
 
     protected static LegacyBiome biomeAt(Function<BlockPos, Holder<Biome>> biomeAccessor, int x, int z) {
         return LegacyBiome.of(biomeAccessor.apply(new BlockPos(x, 64, z)));

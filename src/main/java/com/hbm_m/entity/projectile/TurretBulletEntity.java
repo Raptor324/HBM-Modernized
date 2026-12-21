@@ -79,6 +79,14 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
     }
 
     @Override
+    protected boolean canHitEntity(net.minecraft.world.entity.Entity target) {
+        //? if <26.1 {
+        if (com.hbm_m.compat.sbw.SbwCompat.isLoaded() && com.hbm_m.compat.sbw.SbwTrace.enclosed(target)) return false;
+        //?}
+        return super.canHitEntity(target);
+    }
+
+    @Override
     protected void onHitEntity(EntityHitResult result) {
         if (!this.level().isClientSide) {
             var target = result.getEntity();

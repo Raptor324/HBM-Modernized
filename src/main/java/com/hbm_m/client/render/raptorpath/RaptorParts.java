@@ -13,8 +13,8 @@ import com.hbm_m.client.render.machine.PartAnimator;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Kleine Bausteine fuer die Render-Migration: Teile aus {@link ObjAtlasMesh} an Raptors
- * {@code MachineSpecBuilder.dynamicPart} haengen (Auswahl je BE-Zustand, an/aus), ohne Raptors Klassen zu aendern.
+ * Small helpers for render migration: attach {@link ObjAtlasMesh} parts to Nucleus
+ * {@code MachineSpecBuilder.dynamicPart} (state-dependent selection and toggling) without modifying core classes.
  */
 //? if forge {
 @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
@@ -25,46 +25,46 @@ public final class RaptorParts {
 
     private RaptorParts() {}
 
-    /** Schluessel fuer "nicht zeichnen" (leere Teilgeometrie, kein GPU-Puffer). */
+    /** Key indicating "do not draw" (empty geometry, no GPU buffer). */
     public static final String NONE = "none";
 
-    /** Statisches Teil (zeichnet bis zur statischen Sichtweite). */
+    /** Static part (rendered up to static view distance). */
     public static <T extends BlockEntity> MachineSpecBuilder<T> mesh(MachineSpecBuilder<T> b, String name, ObjAtlasMesh m) {
         return b.dynamicPart(name, be -> m.quads(), be -> m.cacheKey());
     }
 
-    /** Bewegtes Teil (Raptor: nur bis zur Animations-Sichtweite). */
+    /** Animated part (rendered only up to animation view distance). */
     public static <T extends BlockEntity> MachineSpecBuilder<T> mesh(MachineSpecBuilder<T> b, String name, PartAnimator<T> anim, ObjAtlasMesh m) {
         return b.dynamicPart(name, anim, be -> m.quads(), be -> m.cacheKey());
     }
 
-    /** Statisches Teil, Geometrie je Zustand gewaehlt ({@code null} = nichts). */
+    /** Static part with state-selected geometry ({@code null} = hidden). */
     public static <T extends BlockEntity> MachineSpecBuilder<T> select(MachineSpecBuilder<T> b, String name,
                                                                        Function<T, ObjAtlasMesh> sel) {
         return b.dynamicPart(name, be -> quads(sel.apply(be)), be -> key(sel.apply(be)));
     }
 
-    /** Bewegtes Teil, Geometrie je Zustand gewaehlt ({@code null} = nichts). */
+    /** Animated part with state-selected geometry ({@code null} = hidden). */
     public static <T extends BlockEntity> MachineSpecBuilder<T> select(MachineSpecBuilder<T> b, String name, PartAnimator<T> anim,
                                                                        Function<T, ObjAtlasMesh> sel) {
         return b.dynamicPart(name, anim, be -> quads(sel.apply(be)), be -> key(sel.apply(be)));
     }
 
-    /** Statisches Teil nur, wenn {@code cond}. */
+    /** Static part rendered only when {@code cond} holds. */
     public static <T extends BlockEntity> MachineSpecBuilder<T> when(MachineSpecBuilder<T> b, String name, Predicate<T> cond, ObjAtlasMesh m) {
         return select(b, name, be -> cond.test(be) ? m : null);
     }
 
-    /** Bewegtes Teil nur, wenn {@code cond}. */
+    /** Animated part rendered only when {@code cond} holds. */
     public static <T extends BlockEntity> MachineSpecBuilder<T> when(MachineSpecBuilder<T> b, String name, PartAnimator<T> anim,
                                                                      Predicate<T> cond, ObjAtlasMesh m) {
         return select(b, name, anim, be -> cond.test(be) ? m : null);
     }
 
     /**
-     * Teil, das sich nur zeitweise bewegt und in Ruhe exakt in Modelllage steht (Animator = Identitaet, z.B. Rotor
-     * aus, Motor ohne Treibstoff): in Ruhe statisch (bleibt wie vorher bis zur statischen Sichtweite sichtbar),
-     * nur waehrend der Bewegung als bewegtes Teil.
+     * Part that moves intermittently and rests at its exact bind pose (identity animator, e.g., stopped rotor or
+     * unpowered engine): rendered as a static part while idle (preserving static view distance) and as an animated
+     * part only while moving.
      */
     public static <T extends BlockEntity> MachineSpecBuilder<T> idleStatic(MachineSpecBuilder<T> b, String name, PartAnimator<T> anim,
                                                                          Predicate<T> moving, ObjAtlasMesh m) {
@@ -80,7 +80,7 @@ public final class RaptorParts {
         return m == null ? NONE : m.cacheKey();
     }
 
-    /** {@code GL11.glRotatef(deg, 0, 1, 0)} im Blocktransform. */
+    /** {@code GL11.glRotatef(deg, 0, 1, 0)} in block transform. */
     public static void rotY(LegacyAnimator a, float deg) {
         a.rotate(deg, 0, 1, 0);
     }

@@ -20,8 +20,8 @@ import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Лоадер модели box-кабеля (порт PowerCableBox): читает "size" (0-4) и отдаёт
- * {@link BoxCableBakedModel}, рисующий короб с per-face спрайтами по маске подключений.
+ * Geometry loader for boxed cables ({@code PowerCableBox} port): reads {@code "size"} (0..4) and
+ * produces a {@link BoxCableBakedModel}.
  */
 @OnlyIn(Dist.CLIENT)
 public class BoxCableModelLoader implements IGeometryLoader<BoxCableModelLoader.BoxCableGeometry> {

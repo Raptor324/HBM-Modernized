@@ -27,9 +27,9 @@ import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelProperty;
 
 /**
- * 1:1 {@code RenderReeds}: das Schilf zeichnet sich von der Wasseroberflaeche bis zum Grund - oben {@code reeds_top},
- * unten {@code reeds_bottom}, dazwischen {@code reeds_mid}, je als gekreuzte Flaechen mit 75 % Helligkeit. Ist
- * {@code renderReeds} abgeschaltet, nur das oberste Stueck.
+ * 1:1 port of {@code RenderReeds}: renders reeds from the water surface down to the bed using
+ * {@code reeds_top}, {@code reeds_mid}, and {@code reeds_bottom} crossed quads at 75% brightness.
+ * When {@code renderReeds} is disabled, only the top segment is emitted.
  */
 public class ReedsBakedModel extends BakedModelWrapper<BakedModel> {
 
@@ -71,7 +71,7 @@ public class ReedsBakedModel extends BakedModelWrapper<BakedModel> {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/" + name));
     }
 
-    /** RenderBlocks {@code drawCrossedSquares} (Hoehe 1): zwei Diagonalen, jede von beiden Seiten. */
+    /** {@code RenderBlocks.drawCrossedSquares} (height 1): two crossed diagonals, double-sided. */
     private static void crossedSquares(List<BakedQuad> out, TextureAtlasSprite icon, int y) {
         double a = 0.5 - 0.45, b = 0.5 + 0.45;
         double y0 = y, y1 = y + 1;
@@ -83,7 +83,7 @@ public class ReedsBakedModel extends BakedModelWrapper<BakedModel> {
 
     private static void quad(List<BakedQuad> out, TextureAtlasSprite icon, double[][] v) {
         int[] data = new int[32];
-        int gray = 0xBF; // Original: Farbe * 0.75
+        int gray = 0xBF; // Original: color * 0.75
         int color = 0xFF000000 | (gray << 16) | (gray << 8) | gray;
         for (int i = 0; i < 4; i++) {
             int o = i * 8;
@@ -94,7 +94,7 @@ public class ReedsBakedModel extends BakedModelWrapper<BakedModel> {
             data[o + 4] = Float.floatToRawIntBits(com.hbm_m.platform.RenderHooks.spriteU(icon, (float) v[i][3] / 16F));
             data[o + 5] = Float.floatToRawIntBits(com.hbm_m.platform.RenderHooks.spriteV(icon, (float) v[i][4] / 16F));
             data[o + 6] = 0;
-            data[o + 7] = 0x7F00; // Normal nach oben
+            data[o + 7] = 0x7F00; // Upward normal
         }
         out.add(new BakedQuad(data, -1, Direction.UP, icon, false));
     }

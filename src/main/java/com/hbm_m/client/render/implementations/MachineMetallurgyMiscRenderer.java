@@ -108,7 +108,7 @@ public final class MachineMetallurgyMiscRenderer {
                 default -> {}
             }
         }
-        // Teile-Modell hat transform +0.5 (machine_rockmill.json): ausgleichen wie in origin/machines
+        // Part model has +0.5 root transform (machine_rockmill.json); cancel it to match origin/machines
         animator.translate(-0.5, 0.0, -0.5);
     }
 

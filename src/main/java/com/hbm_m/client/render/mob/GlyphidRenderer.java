@@ -22,9 +22,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1 {@code RenderGlyphid} / {@code RenderGlyphidNuclear} mit {@code ModelGlyphid}: das OBJ-Modell mit Panzerplatten
- * nach den Panzerbits, Bein-, Arm- und Kieferanimation aus Laufzyklus und Biss, befallene Glyphiden mit
- * durchscheinender Befallsschicht. Johnson traegt eine Mini-Nuke, blaeht sich beim Tod auf und blitzt weiss.
+ * 1:1 port of {@code RenderGlyphid} / {@code RenderGlyphidNuclear} with {@code ModelGlyphid}: OBJ model with
+ * bitmask-driven armor plates, walk/bite limb animation, and translucent infestation overlay. Nuclear variant
+ * carries a mini-nuke, swells on death, and flashes white.
  */
 public class GlyphidRenderer<T extends EntityGlyphid> extends MobRenderer<T, GlyphidRenderer.ModelGlyphid<T>> {
 
@@ -50,7 +50,7 @@ public class GlyphidRenderer<T extends EntityGlyphid> extends MobRenderer<T, Gly
         super.render(entity, yaw, pt, ps, buf, light);
     }
 
-    /** {@code RenderGlyphidNuclear.preRenderCallback}: Aufblaehen beim Todeszaehler. */
+    /** {@code RenderGlyphidNuclear.preRenderCallback}: death countdown swell. */
     @Override
     protected void scale(T entity, PoseStack ps, float interp) {
         if (entity instanceof EntityGlyphidNuclear nuclear) {
@@ -69,7 +69,7 @@ public class GlyphidRenderer<T extends EntityGlyphid> extends MobRenderer<T, Gly
         }
     }
 
-    /** {@code RenderGlyphidNuclear.getColorMultiplier}: weisser Blitz im Takt. */
+    /** {@code RenderGlyphidNuclear.getColorMultiplier}: periodic white flash. */
     @Override
     protected float getWhiteOverlayProgress(T entity, float interp) {
         if (!(entity instanceof EntityGlyphidNuclear nuclear) || nuclear.deathTicks <= 0) return 0F;
@@ -81,7 +81,7 @@ public class GlyphidRenderer<T extends EntityGlyphid> extends MobRenderer<T, Gly
         return a / 255F;
     }
 
-    /** Original {@code shouldRenderPass}: zweiter Durchgang mit der Befallstextur, durchscheinend. */
+    /** Original {@code shouldRenderPass}: second pass with translucent infestation texture. */
     public static class InfestationLayer<T extends EntityGlyphid> extends RenderLayer<T, ModelGlyphid<T>> {
 
         public InfestationLayer(RenderLayerParent<T, ModelGlyphid<T>> parent) {

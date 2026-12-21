@@ -137,6 +137,9 @@ public final class VehicleCabinSoundEngine {
             if (path.equals("vehicle.brdm_skid")) return AcousticZone.WHEELS;
         }
 
+        if (loc != null && "superbwarfare".equals(loc.getNamespace()) && path.equals("hit")
+                && sound.getPitch() > 1.3F && distSq < 18.0) return AcousticZone.INTERIOR;
+
         if (path.endsWith("_1p") || path.contains("_fire_1p")) {
             if (sound.isRelative() || distSq <= 25.0) {
                 return AcousticZone.OWN_WEAPON_1P;

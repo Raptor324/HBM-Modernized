@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code RenderFileCabinet}: Korpus, untere und obere Schublade je um 0.6875 * Auszug nach vorn. */
+/** 1:1 port of {@code RenderFileCabinet}: body, lower drawer, and upper drawer each shifted forward by {@code 0.6875 * extent}. */
 public class FileCabinetRenderer implements com.hbm_m.client.render.HbmBerBounds<FileCabinetBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/file_cabinet.obj"));
@@ -30,7 +30,7 @@ public class FileCabinetRenderer implements com.hbm_m.client.render.HbmBerBounds
 
         ps.pushPose();
         ps.translate(0.5D, 0.0D, 0.5D);
-        // BlockDecoModel: Meta>>2 0 Nord 180, 1 Sued 0, 2 West 270, 3 Ost 90
+        // BlockDecoModel: (meta >> 2): 0=NORTH 180, 1=SOUTH 0, 2=WEST 270, 3=EAST 90
         switch (state.getValue(FileCabinetBlock.FACING)) {
             case NORTH -> ps.mulPose(Axis.YP.rotationDegrees(180));
             case WEST -> ps.mulPose(Axis.YP.rotationDegrees(270));

@@ -10,18 +10,15 @@ import java.util.WeakHashMap;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Renderer-owned chase-кэш плавной анимации двери на контрапшене.
+ * Renderer-owned chase cache for smooth door animation on Create contraptions.
  *
- * <p>Проблема: toggling OPEN/PASSABLE blockstate на контрапшене вызывает
- * {@code resetClientContraption} — клиентский DoorBlockEntity пересоздаётся из
- * замороженного NBT (state=0), а значит вести анимацию через {@code be.state}
- * нельзя (мерцание/конвульсия). Вместо этого DoorRenderer на контрапшене читает
- * синкаемое OPEN blockstate-свойство и гонит прогресс к таргету (0/1) здесь,
- * в кэше, привязанном к стабильному (level, pos).
- *
- * <p>Level на контрапшене = VirtualRenderWorld (один экземпляр на ClientContraption,
- * переживает resetRenderLevel), на земле = ClientLevel. pos = локальная позиция BE.
- * Оба стабильны между пересозданиями BE.
+ * <p>Toggling {@code OPEN}/{@code PASSABLE} blockstates on a contraption triggers
+ * {@code resetClientContraption}, recreating the client {@code DoorBlockEntity}
+ * from frozen NBT ({@code state=0}). Animating from {@code be.state} therefore
+ * causes flickering; instead, the contraption door renderer reads the synced
+ * {@code OPEN} target from {@link com.hbm_m.compat.ContraptionDoorState} and
+ * interpolates progress {@code [0, 1]} here, keyed by stable {@code (Level, BlockPos)}
+ * ({@code VirtualRenderWorld} persists across {@code resetRenderLevel}).</p>
  */
 @OnlyIn(Dist.CLIENT)
 public final class ContraptionDoorAnimCache {
@@ -31,13 +28,13 @@ public final class ContraptionDoorAnimCache {
     private ContraptionDoorAnimCache() {}
 
     /**
-     * @return прогресс открытия 0..1, плавно догоняющий OPEN-таргет blockstate.
-     * @param openTimeTicks время открытия в тиках (DoorDecl.getOpenTime).
+     * @param openTimeTicks opening duration in ticks ({@code DoorDecl.getOpenTime}).
+     * @return smoothed opening progress in {@code [0, 1]} chasing the synced {@code OPEN} state.
      */
     public static float chase(BlockEntity be, int openTimeTicks) {
         Level level = be.getLevel();
         if (level == null) return 0f;
-        // Open-target из кэша (VirtualRenderWorld на клиенте, populate packet-applier'ом).
+        // Read open target from client cache (populated by packet applier).
         boolean open = com.hbm_m.compat.ContraptionDoorState.getOpen(level, be.getBlockPos());
 
         long now = System.currentTimeMillis();
@@ -61,7 +58,7 @@ public final class ContraptionDoorAnimCache {
         return st.value;
     }
 
-    /** Сбросить кэш двери (напр. при разборке). */
+    /** Clears cached door animation state (e.g. on contraption disassembly). */
     public static void invalidate(BlockEntity be) {
         Level level = be.getLevel();
         if (level == null) return;

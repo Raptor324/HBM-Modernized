@@ -213,6 +213,8 @@ public class ModSounds {
     public static final RegistrySupplier<SoundEvent> SIREN_REGULAR = registerSoundEvents("alarm.regularsiren");
     public static final RegistrySupplier<SoundEvent> SIREN_STRIDER = registerSoundEvents("alarm.stridersiren");
     public static final RegistrySupplier<SoundEvent> SIREN_SWEEP = registerSoundEvents("alarm.sweepsiren");
+
+    public static final RegistrySupplier<SoundEvent> METAL_JOINT_BREAK = registerSoundEvents("block.metal_joint_break_03");
     
     // Вспомогательный метод для регистрации
     private static RegistrySupplier<SoundEvent> registerSoundEvents(String name) {

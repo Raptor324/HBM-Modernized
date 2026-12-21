@@ -101,10 +101,10 @@ public class ItemRenderMissileGeneric extends BlockEntityWithoutLevelRenderer {
 
         poseStack.pushPose();
         if (renderReferencePose(stack, displayContext, poseStack)) {
-            // Позы из reference (1.7.10): фрейм + тело (context-трансформ, GUI-спин, хвост) — ровно то,
-            // что применял legacy-BEWLR 1.7.10. Масштаб ракеты (def.scale оригинала, 1.0/1.5)
-            // уже внутри цепочки — meshScale здесь НЕ применяем, иначе он задваивается. Спец-ракеты
-            // (topol/9m723) без reference остаются на прежнем пути ниже.
+            // Reference poses from 1.7.10 (frame + body chain: context transform, GUI spin, tail) matching
+            // the legacy 1.7.10 BEWLR. The missile scale (1.0 / 1.5) is baked into the reference chain;
+            // do not apply meshScale here or it will double-scale. Port-only missiles (topol/9m723) fall
+            // back to the legacy path below.
             if (displayContext == ItemDisplayContext.GUI) {
                 Lighting.setupFor3DItems();
                 RenderSystem.disableCull();

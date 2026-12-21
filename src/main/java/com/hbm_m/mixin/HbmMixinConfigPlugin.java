@@ -188,7 +188,7 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         if (IRIS_PIPELINE_MIXIN.equals(mixinClassName) || IRIS_SHADOW_MIXIN.equals(mixinClassName)) {
             return irisOrOculusLoaded();
         }
-        if (SBW_HUD_MIXIN.equals(mixinClassName)) {
+        if (SBW_HUD_MIXIN.equals(mixinClassName) || mixinClassName.endsWith("MixinSbwMotion") || mixinClassName.endsWith("MixinSbwCrew") || mixinClassName.endsWith("MixinSbwWreck")) {
             return sbwLoaded();
         }
         return true;

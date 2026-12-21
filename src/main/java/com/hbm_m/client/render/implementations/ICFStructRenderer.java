@@ -16,9 +16,9 @@ import net.minecraft.world.inventory.InventoryMenu;
 import org.joml.Matrix4f;
 
 /**
- * 1:1 {@code RenderICFMultiblock}: zeichnet den Bauplan des ICF als durchscheinende Miniwuerfel
- * ({@code SmallBlockPronter.drawSmolBlockAt}, Deckkraft 0.75) um den Aufbaukern, gedreht nach dessen Ausrichtung.
- * Meta 0 = icf_component, 2 = .vessel_welded, 4 = .structure_bolted (alle Seiten gleich).
+ * 1:1 port of {@code RenderICFMultiblock}: draws the ICF blueprint as translucent mini-cubes
+ * ({@code SmallBlockPronter.drawSmolBlockAt}, alpha 0.75) around the core, rotated by facing.
+ * Meta 0 = icf_component, 2 = vessel_welded, 4 = structure_bolted (all faces identical).
  */
 @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class ICFStructRenderer implements com.hbm_m.client.render.HbmBerBounds<ICFStructBlockEntity> {
@@ -40,7 +40,7 @@ public class ICFStructRenderer implements com.hbm_m.client.render.HbmBerBounds<I
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
 
-        // Original: switch(getBlockMetadata()) 2 -> 270, 4 -> 0, 3 -> 90, 5 -> 180
+        // Legacy: switch(getBlockMetadata()) 2 -> 270, 4 -> 0, 3 -> 90, 5 -> 180
         Direction dir = be.getBlockState().hasProperty(ICFStructBlock.FACING)
                 ? be.getBlockState().getValue(ICFStructBlock.FACING) : Direction.NORTH;
         float rot = switch (dir) {

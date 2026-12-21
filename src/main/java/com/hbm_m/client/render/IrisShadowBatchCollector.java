@@ -100,8 +100,8 @@ public final class IrisShadowBatchCollector {
     }
 
     private static final List<Entry> ENTRIES = new ArrayList<>(64);
-    /** Identity indices over ENTRIES: record() is the hot path (thousands per frame);
-     *  the previous linear scan cost O(entries) per record (audit 0925). */
+    /** Identity indices over ENTRIES for O(1) lookup in record() (replaces O(N) linear scan).
+     *  See docs/postmortems/nucleus-0914-1009-investigations.md. */
     private static final java.util.IdentityHashMap<InstancedStaticPartRenderer, Entry> BY_RENDERER =
             new java.util.IdentityHashMap<>(64);
     private static final java.util.IdentityHashMap<IrisCompanionMesh, Entry> BY_MESH =
@@ -514,7 +514,6 @@ public final class IrisShadowBatchCollector {
     //  3. CALIBRATION (self-proving, no Iris internals). R_shadow / t_shadow
     //     are solved from the fallback records themselves: while uncalibrated,
     //     NO machine is skipped, so the first dispatched machines run their BER
-    //     and tryRecordShadowInstance feeds notePrebakeCalibration. For a
     //     and tryRecordShadowInstance feeds notePrebakeCalibration. For a slot whose
     //     stability was VERIFIED by an actual posQuat compare (slotPosQuatVerified -
     //     roster-assert / skip-write trust does not qualify) the light record is

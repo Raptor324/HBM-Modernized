@@ -17,8 +17,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code RenderCustomMachine}: solange der Bauplan nicht steht, zeigt die Steuerung jedes Bauteil als
- * durchscheinenden Miniwuerfel (SmallBlockPronter); bei mehreren erlaubten Bloecken wechselt die Vorschau sekuendlich.
+ * 1:1 port of {@code RenderCustomMachine}: while the multiblock is incomplete, renders each component
+ * as a translucent mini-cube; when multiple blocks are allowed, cycles the preview every second.
  */
 public class CustomMachineRenderer implements com.hbm_m.client.render.HbmBerBounds<CustomMachineBlockEntity> {
 

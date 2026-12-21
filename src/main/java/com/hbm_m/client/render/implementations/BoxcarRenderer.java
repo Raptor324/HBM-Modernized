@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderBoxcar} (Zweig EntityBoxcar): {@code boxcar.obj} aufrecht stehend, 1.5 nach hinten versetzt. */
+/** 1:1 port of {@code RenderBoxcar} (EntityBoxcar branch): upright {@code boxcar.obj}, offset -1.5 along Z. */
 public class BoxcarRenderer extends EntityRenderer<EntityBoxcar> {
 
     public static final SimpleObjModel BOXCAR = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/boxcar.obj"));

@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderSawblade}: der Teil "Blade" aus {@code sawmill.obj}, nach der Ausrichtung gedreht; solange es
- * fliegt dreht es sich mit der Uhrzeit.
+ * 1:1 port of {@code RenderSawblade}: renders the {@code Blade} part from {@code sawmill.obj},
+ * oriented by facing and spinning by system time while in flight.
  */
 public class SawbladeRenderer extends EntityRenderer<CogEntity> {
 

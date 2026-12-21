@@ -20,9 +20,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code FogRenderer}: 25 zur Kamera gedrehte Nebeltafeln (Skalierung 7.5, fester Zufall 50) in gelbgruen
- * (0.85, 0.9, 0.5), Deckkraft {@code sin(alter * PI / 400) * 0.25}; normale Alphamischung, ohne Licht und ohne
- * Tiefenschreiben.
+ * 1:1 port of {@code FogRenderer}: 25 camera-facing fog billboards (scale 7.5, fixed seed 50) in yellow-green
+ * (0.85, 0.9, 0.5), alpha {@code sin(age * PI / 400) * 0.25}, standard alpha blending, unlit, no depth write.
  */
 public class FogRenderer extends EntityRenderer<EntityFogFX> {
 
@@ -39,7 +38,7 @@ public class FogRenderer extends EntityRenderer<EntityFogFX> {
 
         float alpha = (float) Math.sin(particle.particleAge * Math.PI / (400F)) * 0.25F;
 
-        // entityTranslucentEmissive: Alphamischung, kein Tiefenschreiben, ohne Lichtberechnung
+        // entityTranslucentEmissive: alpha blending, no depth write, unlit
         VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
 
         Random rand = new Random(50);

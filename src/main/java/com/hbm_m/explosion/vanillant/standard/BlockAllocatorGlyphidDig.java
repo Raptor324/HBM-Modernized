@@ -88,9 +88,7 @@ public class BlockAllocatorGlyphidDig implements IBlockAllocator {
         return affectedBlocks;
     }
 
-    /** Original: {@code block == ModBlocks.glyphid_spawner} - der Block folgt mit den Glyphiden. */
     private static boolean isGlyphidSpawner(BlockState state) {
-        var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return key.getNamespace().equals(com.hbm_m.lib.RefStrings.MODID) && key.getPath().equals("glyphid_spawner");
+        return state.getBlock() instanceof com.hbm_m.block.generic.GlyphidSpawnerBlock;
     }
 }

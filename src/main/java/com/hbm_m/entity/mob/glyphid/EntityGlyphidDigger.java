@@ -134,7 +134,10 @@ public class EntityGlyphidDigger extends EntityGlyphid {
                 BlockState b = level().getBlockState(pos);
                 float k = b.getExplosionResistance(level(), pos, null);
 
-                if (k < concrete && b.isRedstoneConductor(level(), pos) && level().getBlockEntity(pos) == null) {
+                if (k < concrete && b.isRedstoneConductor(level(), pos)
+                        && !(b.getBlock() instanceof com.hbm_m.interfaces.IMultiblockController)
+                        && !(b.getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock)
+                        && level().getBlockEntity(pos) == null) {
 
                     RubbleEntity rubble = RubbleEntity.create(level(), pos.getX() + 0.5F, pos.getY() + 2, pos.getZ() + 0.5F, b);
 

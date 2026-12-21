@@ -12,24 +12,15 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
 /**
- * ОДНОКАДРОВАЯ ДИАГНОСТИКА DH-блита глубины (dh_depth_blit.fsh).
+ * Single-frame diagnostic for the DH depth blit ({@code dh_depth_blit.fsh}).
  *
- * Блит - точка безмолвного отказа: когда его декод ошибочен, КАЖДЫЙ фрагмент
- * уходит в discard (небо или fade-маска), главный z-buffer в пикселях LOD
- * остаётся небом (1.0) и окклюзия/подсветка/шокволна против LOD молча
- * ломаются (регресс DH 3.3.x REVERSE_Z: все лоды декодировались в [near, 2*near]
- * блоков - ниже fade-маски - и копия была гарантированным no-op).
- *
- * Класс снимает грубую выборку DEPTH32F текстуры DH (64x64 из центра экрана),
- * прогоняет её через ТОЧНО ту же логику discard/декода, что и шейдер, и
- * считает: небо / fade-маска / будет записано. Запускается ОДИН раз за сессию
- * после первого фактического блита; повтор - через
- * -Dhbm.dhDepthBlitDiag=every (отключить: =off).
- *
- * Срабатывание тревоги: write == 0 при ненулевом числе террейн-текселей -
- * сигнатура «весь террейн ушёл под discard» (старый баг декода); также
- * сообщается, если ВСЕ террейн-тексели декодировались в нереалистично малые
- * дистанции (свернулись к near).
+ * <p>The blit is a silent failure point: if its decode formula or clip planes
+ * mismatch, every terrain fragment is discarded and the main depth buffer stays
+ * at sky depth (1.0). On first execution per session (or every frame with
+ * {@code -Dhbm.dhDepthBlitDiag=every}, disabled via {@code =off}), this class
+ * copies a centered 64x64 patch of DH's {@code DEPTH32F} texture, runs the
+ * shader's decode and discard logic on CPU, and warns if all terrain texels are
+ * discarded or collapse near {@code dhNear}.</p>
  */
 public final class DhDepthBlitDiag {
 
@@ -109,8 +100,8 @@ public final class DhDepthBlitDiag {
                 float d = buf.get(i);
                 float dist;
                 if (reverseZ) {
-                    // Same logic as dh_depth_blit.fsh (fixed): window depth,
-                    // terrain (0.5, 1.0], sky <= 0.5.
+                    // Same decode/discard logic as dh_depth_blit.fsh: window depth,
+                    // terrain in (0.5, 1.0], sky <= 0.5.
                     if (d <= 0.5F) { sky++; continue; }
                     float ndc = d * 2.0F - 1.0F;
                     float denom = dhNear + ndc * (dhFar - dhNear);

@@ -18,9 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Weichenschild der Weichen ({@code rail_large_switch(_flipped)}). Im Original Teil des statischen Blockrenderers
- * ({@code renderWorld}: Teil {@code SignTurn}/{@code SignStraight} je nach Stellung); die Schiene selbst ist hier ein
- * statisches OBJ-Blockmodell, das stellungsabhaengige Schild rendert dieser BER mit denselben Verschiebungen/Drehungen.
+ * Switch indicator sign for large rail switches ({@code rail_large_switch(_flipped)}).
+ * Legacy rendered {@code SignTurn}/{@code SignStraight} in static {@code renderWorld}; here the
+ * track uses a static OBJ block model while this BER renders the state-dependent sign with matching transforms.
  */
 public class RailSwitchRenderer implements com.hbm_m.client.render.HbmBerBounds<RailSwitchBlockEntity> {
 

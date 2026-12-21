@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderLanternBehemoth}: rostige Laterne; kaputt schief (5 Grad um X, 10 um Z) mit rot pulsierendem
- * Licht, repariert gruen pulsierend (0.5-1.0).
+ * 1:1 port of {@code RenderLanternBehemoth}: rusty lantern; tilted when broken (5 deg X, 10 deg Z) with
+ * red pulsing light, or green pulsing (0.5-1.0) when repaired.
  */
 public class LanternBehemothRenderer implements com.hbm_m.client.render.HbmBerBounds<LanternBehemothBlockEntity> {
 

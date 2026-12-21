@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderAnnihilator}: Gehaeuse, drehende Walze und das laufende Band (Texturverschiebung). */
+/** 1:1 port of {@code RenderAnnihilator}: housing, rotating roller, and scrolling belt (UV shift). */
 public class AnnihilatorRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineAnnihilatorBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/annihilator.obj"));
@@ -28,7 +28,7 @@ public class AnnihilatorRenderer implements com.hbm_m.client.render.HbmBerBounds
         ps.translate(0.5D, 0D, 0.5D);
         ps.mulPose(Axis.YP.rotationDegrees(90));
 
-        // Original: Metadaten 2/4/3/5 -> 0/90/180/270 Grad; Port-FACING entspricht dieser Richtung
+        // Legacy metadata 2/4/3/5 -> 0/90/180/270 deg; FACING matches this orientation
         switch (te.getBlockState().getValue(MachineAnnihilatorBlock.FACING)) {
             case WEST -> ps.mulPose(Axis.YP.rotationDegrees(90));
             case SOUTH -> ps.mulPose(Axis.YP.rotationDegrees(180));

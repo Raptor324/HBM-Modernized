@@ -28,10 +28,13 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code RenderPipeAnchor}: Anker nach Anbringseite gedreht, Leitung (in aufgehellter Fluessigkeitsfarbe) nur vom "dominanten" Anker.
- *  <p>Optimiert gegenueber dem 1:1-Port: Segment-Posen/Farben werden pro Anker gecacht (nur Verbindungsliste, Fluessigkeit
- *  und Chunk-Ladezustand der Gegenanker aendern sie), und Koerper wie Segmente werden frustum-/okklusionsgetestet,
- *  statt mit unendlichen Render-Bounds jeden Anker im 256-Block-Radius voll zu emittieren. */
+/**
+ * 1:1 port of {@code RenderPipeAnchor}: anchor rotated to attachment side, with cable/pipe (tinted
+ * toward fluid color) emitted only from the dominant anchor.
+ *
+ * <p>Caches per-anchor segment poses/colors (invalidated only by connection list, fluid, or peer
+ * chunk load state) and applies frustum/occlusion culling instead of infinite render bounds.
+ */
 public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implements HbmBerBounds<T> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/network/pipe_anchor.obj"));
@@ -45,7 +48,7 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
 
     public PipeAnchorRenderer(BlockEntityRendererProvider.Context ctx, ResourceLocation texture) { this.texture = texture; }
 
-    /** Eine gezeichnete Leitung: vorgerechnete Pose + Faerbung + weltfeste AABB fuer den Frustum-Test. */
+    /** Rendered span: precomputed pose, tint, and world-space AABB for frustum culling. */
     private static final class Segment {
         final float rotY, rotX;
         final double length;
@@ -63,7 +66,7 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
 
     private static final class SegmentCache {
         BlockPos[] connections = NO_CONNECTIONS;
-        boolean[] resolved = NO_RESOLVED; // Gegenanker geladen + gleiches Netz (Dominanz wird beim Rebuild entschieden)
+        boolean[] resolved = NO_RESOLVED; // Peer loaded + same network (dominance resolved on rebuild)
         Fluid fluid;
         final List<Segment> segments = new ArrayList<>();
     }
@@ -77,7 +80,7 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
         ps.translate(0.5, 0.5, 0.5);
 
         AABB bodyBounds = bodyBounds(te.getBlockPos());
-        // Frustum immer (billig), Okklusion nur im CPU-Modus - der Helper cached pro Anker.
+        // Always frustum-cull; occlusion culling is CPU-only and cached per anchor by the helper.
         if (OcclusionCullingHelper.passesFrustum(bodyBounds) && OcclusionCullingHelper.shouldRender(te, bodyBounds)) {
             ps.pushPose();
             switch (te.getBlockState().getValue(BlockStateProperties.FACING)) {
@@ -97,8 +100,8 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
         if (!matches(te, cache)) rebuild(te, cache);
 
         for (Segment s : cache.segments) {
-            // Nur Frustum: ein Occlusion-Test ueber den Cache-Schluessel des Gegenankers wuerde mit dessen
-            // Koerper-Test kollidieren (gleicher BlockPos, andere AABB → falsch gecachte Ergebnisse).
+            // Frustum only: an occlusion query keyed by the anchor's BlockPos would collide with the
+            // anchor body's test (same BlockPos, different AABB -> stale cached visibility).
             if (!OcclusionCullingHelper.passesFrustum(s.bounds)) continue;
 
             ps.pushPose();
@@ -121,7 +124,7 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
         ps.popPose();
     }
 
-    /** Cache noch aktuell? Verbindungen, Gegenanker-Ladezustand und Fluessigkeit sind der komplette Input der Geometrie. */
+    /** Checks whether cached geometry is still valid for the current connections, peer state, and fluid. */
     private boolean matches(T te, SegmentCache cache) {
         List<BlockPos> con = te.getConnected();
         if (cache.connections.length != con.size() || cache.fluid != te.getPipelineFluid()) return false;
@@ -160,7 +163,7 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
             float rotX = (float) (90 - Math.toDegrees(Math.atan2(dY, hyp)));
             double length = Math.sqrt(dX * dX + dY * dY + dZ * dZ);
 
-            // Original: nur der Fluessigkeits-Anker faerbt die Leitung, alle anderen bleiben weiss
+            // Legacy: only fluid pipe anchors tint the span; all other anchor types stay white
             Fluid f = te instanceof PipeAnchorBlockEntity fa ? (fa.getFluidType() == Fluids.EMPTY ? ModFluids.NONE.getSource() : fa.getFluidType()) : null;
             int c = f == null ? 0xFFFFFF : HbmFluidRegistry.getTintColor(f);
             float r = (c >> 16 & 255) / 255F, g = (c >> 8 & 255) / 255F, bl = (c & 255) / 255F;
@@ -176,12 +179,12 @@ public class PipeAnchorRenderer<T extends BlockEntity & IPipelineBase> implement
     }
 
     private static AABB bodyBounds(BlockPos pos) {
-        // Ankerkoerper ragt nach Anbringdrehung z.T. aus dem Block heraus - grosszuegig, aber lokal.
+        // Anchor body protrudes slightly outside its block when rotated; keep bounds generous yet local.
         return new AABB(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
                         pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
     }
 
-    /** {@code isDominant}: nur einer der beiden Anker zeichnet die Leitung. */
+    /** {@code isDominant}: ensures only one endpoint of a connected pair draws the span. */
     public static boolean isDominant(Vec3 first, Vec3 second) {
         if (first.x < second.x) return true;
         if (first.x > second.x) return false;

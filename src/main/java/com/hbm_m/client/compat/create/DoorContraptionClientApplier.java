@@ -21,7 +21,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Клиентский приёмник {@code DoorContraptionStatePacket}.
+ * Client-side handler for {@code DoorContraptionStatePacket}.
  */
 @OnlyIn(Dist.CLIENT)
 public final class DoorContraptionClientApplier {
@@ -64,8 +64,8 @@ public final class DoorContraptionClientApplier {
         try {
             return contraption.getClass().getMethod("getOrCreateClientContraptionLazy").invoke(contraption);
         } catch (Throwable t) {
-            // Create API изменился — рендер-уровень (VirtualRenderWorld) недоступен,
-            // анимация двери на этом контрапшене пойдёт через fallback. Не фатально.
+            // Create API changed; VirtualRenderWorld is unavailable, so door
+            // animation falls back to non-cached state.
             com.hbm_m.main.MainRegistry.LOGGER.debug(
                     "[HBM/Create] clientContraptionOf: getOrCreateClientContraptionLazy failed: {}", t.toString());
             return null;

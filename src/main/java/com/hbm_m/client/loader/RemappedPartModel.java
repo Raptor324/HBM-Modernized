@@ -18,14 +18,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Обёртка над canonical-запечённой частью OBJ: отдаёт квады с UV, аффинно
- * ремапнутыми из области исходного спрайта в область спрайта скина.
- * Основа дедупликации текстурных скинов дверей — canonical-квады хранятся в
- * одном экземпляре, варианты не хранят ничего, кроме пары спрайтов.
+ * Wrapper around a canonical baked OBJ/NMesh part that returns quads with UVs affinely
+ * remapped from {@code fromSprite} to {@code toSprite}.
+ * Enables door-skin deduplication so canonical quads are stored once and variants hold only
+ * the sprite pair.
  * <p>
- * Ремап выполняется на каждый вызов {@link #getQuads} БЕЗ кэша: вызовы редкие
- * (одноразовое строительство VBO части, item-квады раз в секунду). Часть
- * отдаёт только квады — методы модели делегируют canonical-части.
+ * Remapping runs per {@link #getQuads} call without caching because calls are infrequent
+ * (one-time VBO build or once-per-second item quad refresh); all other {@link BakedModel}
+ * methods delegate directly to the canonical model.
  */
 @OnlyIn(Dist.CLIENT)
 public final class RemappedPartModel implements BakedModel {
@@ -88,7 +88,7 @@ public final class RemappedPartModel implements BakedModel {
         return canonical.getOverrides();
     }
 
-    // Абстрактен и на Forge 1.20.1, и на NeoForge 1.21.1 — без stonecutter-гейта.
+    // Abstract on both Forge 1.20.1 and NeoForge 1.21.1; no Stonecutter gate needed.
     @Override
     public boolean isCustomRenderer() {
         return canonical.isCustomRenderer();

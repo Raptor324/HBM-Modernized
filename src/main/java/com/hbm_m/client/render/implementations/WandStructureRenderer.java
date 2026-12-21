@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code RenderWandStructure}: weisser Drahtrahmen des Speicherbereichs oberhalb des Speicherblocks. */
+/** 1:1 port of {@code RenderWandStructure}: white wireframe bounding box of the capture region above the block. */
 public class WandStructureRenderer implements com.hbm_m.client.render.HbmBerBounds<WandStructureBlockEntity> {
 
     public WandStructureRenderer(BlockEntityRendererProvider.Context ctx) { }

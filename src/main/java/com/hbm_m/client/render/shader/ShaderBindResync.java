@@ -42,24 +42,16 @@ public final class ShaderBindResync {
     private ShaderBindResync() {}
 
     /**
-     * Set by our code paths that bind programs via raw {@code glUseProgram}
-     * (compute bake/cull/Hi-Z passes, scatter uploads). The next
-     * {@link #ensureFreshBind} consumes the flag and FORCES the direct managed
-     * re-bind even when the numeric program-id compare would pass.
+     * Set by code paths that bind GL programs directly via {@code glUseProgram}
+     * (compute bake/cull/Hi-Z passes, scatter uploads). Consumed by the next
+     * {@link #ensureFreshBind} to force a direct rebind even when numeric IDs
+     * happen to match.
      *
-     * <p>Why the numeric compare alone is not enough: it compares
-     * {@code GL_CURRENT_PROGRAM} with {@code shader.getId()} as plain integers,
-     * but nvidia freely recycles deleted program names. A stale shader object
-     * whose program was destroyed by a pipeline rebuild can numerically match
-     * whatever live program we left bound; the re-bind is then skipped and Iris's
-     * {@code ExtendedShader.apply()} pushes every uniform into the foreign
-     * program (observed under BSL with GPU bake on: ~23k
-     * GL_INVALID_OPERATION per session, machines textured with a compute
-     * program, bake multi-draw dying with GL_INVALID_OPERATION). Recycled ids
-     * are caught by the fingerprint probe in
-     * {@code IrisExtendedShaderAccess#programLive}; this flag covers the
-     * still-live foreign-bind window between our raw binds and the next
-     * apply.</p>
+     * <p>Invariant: numeric ID matching alone cannot detect deleted-and-recycled
+     * GL program IDs across pipeline rebuilds (handled by the fingerprint probe
+     * in {@link IrisExtendedShaderAccess}); this flag closes the window between
+     * raw foreign binds and the next {@code apply()}.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.</p>
      */
     private static volatile boolean foreignProgramSinceLastSync;
 
@@ -74,28 +66,15 @@ public final class ShaderBindResync {
     }
 
     /**
-     * Ensure the shader's next {@code apply()} uploads its uniforms into the
-     * shader's OWN program.
+     * Ensures the shader's next {@code apply()} uploads uniforms into its own
+     * GL program. If {@code GL_CURRENT_PROGRAM} differs from {@code shader.getId()}
+     * (or a foreign raw bind was marked), binds the shader directly via
+     * {@code GlStateManager._glUseProgram}.
      *
-     * <p>Mechanism: when the real {@code GL_CURRENT_PROGRAM} disagrees with
-     * {@code shader.getId()} (or a foreign bind was marked), bind the shader's
-     * program DIRECTLY via {@code GlStateManager._glUseProgram}. A subsequent
-     * {@code apply()} then skips or repeats its internal bind - both branches
-     * leave the correct program bound, so every glUniform lands where it
-     * belongs.</p>
-     *
-     * <p>Why NOT {@code shader.clear()} (the previous approach): vanilla
-     * {@code ShaderInstance.clear()} only resets the VANILLA statics
-     * ({@code lastProgramId}, {@code lastAppliedShader}) and binds program 0 -
-     * verified in bytecode (1.20.1). Iris's {@code ExtendedShader.apply()}
-     * overrides apply entirely and gates its {@code glUseProgram} on the static
-     * {@code ExtendedShader.lastApplied} (object identity), which NEITHER
-     * clear() NOR any Oculus mixin resets (MixinShaderInstance touches only
-     * attrib locations, depth-color locking and log spam). So after any foreign
-     * bind, {@code clear()} followed by {@code apply()} left the WRONG program
-     * bound (0 or ours) and every uniform push failed with GL_INVALID_OPERATION
-     * - zero visual artifacts, pure log storm, every flush while instances were
-     * dirty (i.e. whenever the camera moved).</p>
+     * <p>Invariant: {@code shader.clear()} only resets vanilla {@code ShaderInstance}
+     * statics and binds program 0, leaving Iris's {@code ExtendedShader.lastApplied}
+     * intact so a subsequent {@code apply()} skips rebinding.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.</p>
      */
     public static void ensureFreshBind(ShaderInstance shader) {
         if (shader == null) {
@@ -107,15 +86,8 @@ public final class ShaderBindResync {
             if (force || GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != shader.getId()) {
                 com.mojang.blaze3d.platform.GlStateManager._glUseProgram(shader.getId());
                 if (GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != shader.getId()) {
-                    // Safety net only: on the audited stack (Forge 1.20.1 47.4.10/47.4.20)
-                    // _glUseProgram is an UNCONDITIONAL pass-through - no static program
-                    // cache exists (verified in bytecode and in the 47.4.20 patch set).
-                    // The caches that actually diverge from the real bind
-                    // state are the VANILLA static ShaderInstance.lastProgramId and Iris's
-                    // static ExtendedShader.lastApplied - and a forced real bind here
-                    // satisfies both, because each gate only skips when the REAL program
-                    // already equals the target. This raw fallback can therefore only
-                    // fire on a future build that reintroduces a guard; keep it cheap.
+                    // Safety fallback: GlStateManager._glUseProgram is normally a direct
+                    // pass-through, so this only fires if a loader patch intercepts it.
                     GL20.glUseProgram(shader.getId());
                 }
             } else {
@@ -185,19 +157,13 @@ public final class ShaderBindResync {
     }
 
     /**
-     * Whole-world desync watchdog: if RenderSystem considers some
-     * {@link ShaderInstance} current while the actual GL program is 0 (raw
-     * reset by Oculus with no follow-up bind), the next vanilla
-     * {@code apply()} will skip the honest bind and THE WORLD STOPS
-     * REDRAWING (the screen freezes until any foreign honest apply shows up).
-     * fsp diagnostics showed this directly: prog=0 with a live RS shader
-     * persists across all phase boundaries until another SingleMeshVboRenderer
-     * appears.
+     * Whole-world desync watchdog: if {@code RenderSystem} considers a
+     * {@link ShaderInstance} current while {@code GL_CURRENT_PROGRAM == 0}
+     * (after an unmanaged reset by Oculus), the next vanilla {@code apply()}
+     * would skip binding and stop redrawing the world.
      *
-     * <p>Called on EVERY of our RenderLevelStageEvents (see ClientModEvents /
-     * EngineHandler) - well before the next vanilla apply, so afterwards any
-     * {@code apply()} performs a real glUseProgram and the frame keeps
-     * redrawing even with none of our meshes on screen.</p>
+     * <p>Called on {@code RenderLevelStageEvent} handlers before vanilla
+     * {@code apply()} calls so subsequent draws issue a real {@code glUseProgram}.</p>
      */
     public static void enforceGlProgramConsistency() {
         try {
@@ -274,23 +240,16 @@ public final class ShaderBindResync {
     }
 
     /**
-     * Full invalidation of the static {@code ShaderInstance.lastProgramId} cache
-     * (set to -1 so the NEXT apply() of any shader performs an honest
-     * glUseProgram).
+     * Resets the static {@code ShaderInstance.lastProgramId} cache to {@code -1}
+     * so the next {@code apply()} performs a real {@code glUseProgram}.
      *
-     * <p>Why: the Oculus clobber ({@code _glUseProgram(0)}) arrives at the very
-     * start of the frame, BEFORE the sky is drawn - and the first thing the
-     * world draws is the skyBuffer via position_color. If the previous frame
-     * ended with the same shader (the GUI is full of position_color), the
-     * sky's apply() SKIPS the bind, the sky quad is not rasterized (core
-     * profile, program 0), and the whole frame shows the clear color - in a
-     * world below y&lt;0 that is almost black (2,2,0). Step-by-step px
-     * measurements confirmed the frame is already black at fsp[px.sky]. There
-     * is no Forge stage earlier than the sky, so the only fix point is the END
-     * of the previous frame.</p>
+     * <p>Invariant: Oculus clears GL program 0 at frame start before sky rendering.
+     * If the previous frame ended with {@code position_color}, the sky's
+     * {@code apply()} would skip rebinding and leave the frame at clear color.
+     * Resetting {@code lastProgramId} at end-of-frame forces an honest bind.</p>
      *
-     * <p>The field is located by TYPE (the only static int in ShaderInstance -
-     * lastProgramId), so reflection works under SRG names in production.</p>
+     * <p>Located by static {@code int} field inspection so reflection works under
+     * both Mojang and SRG mappings.</p>
      */
     public static void invalidateStaticProgramCache() {
         try {
@@ -329,17 +288,10 @@ public final class ShaderBindResync {
     private static java.lang.reflect.Field lastProgramIdField;
 
     /**
-     * Restores the standard texture trio via VANILLA managed calls: block atlas
-     * (TU0), overlay (TU1), lightmap (TU2).
-     *
-     * <p>Why: px.pad.* diagnostics showed that in frames under Oculus, by the
-     * start of the BE phase the physical binds of all texture units are 0
-     * (units=[0/0/0]) while the GlStateManager cache considers them live - the
-     * managed binds of vanilla and mods no-op, and everything drawn before the
-     * first "raw" block_lit draw (the launcher with a rocket) gets black
-     * textures. This call puts both the physical state and the cache into a
-     * consistent state - call as early in the frame as possible (the first
-     * RenderLevelStageEvent, before entities).</p>
+     * Restores the standard texture bindings via vanilla managed calls: block
+     * atlas (TU0), overlay (TU1), and lightmap (TU2). Prevents black textures
+     * when Oculus leaves physical texture units at 0 while {@code GlStateManager}'s
+     * cache still considers them bound. Call early in the frame (before entities).
      */
     public static void restoreVanillaTextureBindings() {
         try {
@@ -402,19 +354,12 @@ public final class ShaderBindResync {
     }
 
     /**
-     * Canonical vanilla BlendMode instance - byte-for-byte what
-     * {@code ShaderInstance.parseBlendNode()} builds for position_tex.json /
-     * rendertype_*.json ("blend": {"func": "add", "srcrgb": "srcalpha",
-     * "dstrgb": "1-srcalpha"}, no explicit srcalpha/dstalpha keys).
-     *
-     * <p>Verified against 1.20.1 official-mappings bytecode: parseBlendNode defaults
-     * srcalpha to ONE and dstalpha to ZERO, but since the JSON has NO explicit alpha
-     * keys, it takes the 3-ARG ctor {@code new BlendMode(srcColor, dstColor, blendFunc)}
-     * which yields separateBlend=false, srcAlpha=SRC_ALPHA(770), dstAlpha=ONE_MINUS_SRC_ALPHA(771),
-     * opaque=false. Do NOT build this instance with the 5-arg ctor or (ONE, ZERO) alpha
-     * factors - position_tex.blend would NOT be equals() to it, and its apply() inside
-     * Gui.renderVignette() would clobber the (ZERO, ONE_MINUS_SRC_COLOR) multiply blend
-     * (vignette.png has alpha=1.0 everywhere, so that draws a solid black screen).</p>
+     * Canonical vanilla {@code BlendMode} matching what
+     * {@code ShaderInstance.parseBlendNode()} constructs for {@code position_tex.json}
+     * (3-arg {@code BlendMode(SRC_ALPHA, ONE_MINUS_SRC_ALPHA, FUNC_ADD)}:
+     * {@code separateBlend=false, opaque=false}). Must not use the 5-arg constructor
+     * or {@code (ONE, ZERO)} alpha factors, otherwise {@code position_tex.blend.equals()}
+     * fails inside {@code Gui.renderVignette()} and overwrites the multiply blend.
      */
     private static final com.mojang.blaze3d.shaders.BlendMode VANILLA_DEFAULT_BLEND_MODE =
             new com.mojang.blaze3d.shaders.BlendMode(
@@ -426,17 +371,13 @@ public final class ShaderBindResync {
 
     /**
      * Directly writes Mojang's static {@code BlendMode.lastApplied} (supports both
-     * Mojang names on 1.21.1/dev and 1.20.1 prod SRG {@code f_85499_}, with a
-     * static-{@code BlendMode}-type fallback).
+     * Mojang names and 1.20.1 SRG {@code f_85499_}, with a static-field fallback).
      *
-     * <p>Why direct reflection instead of {@code apply()}: BlendMode.apply() assigns
-     * {@code lastApplied = this} ONLY when {@code lastApplied == null} or the opaque
-     * flag CHANGES (1.20.1 bytecode: {@code if_icmpeq} skips the assignment when both
-     * sides agree on opaque-ness). Calling {@code VANILLA_DEFAULT_BLEND_MODE.apply()}
-     * after a custom non-opaque shader (gun_additive etc.) would therefore silently
-     * LEAVE the foreign blend in the cache while still touching GL factors.</p>
+     * <p>Invariant: {@code BlendMode.apply()} only updates {@code lastApplied} when
+     * {@code lastApplied == null} or the opaque flag changes, so calling {@code apply()}
+     * after another non-opaque custom shader would leave stale blend state cached.</p>
      *
-     * @return true if the field was written, false if reflection failed.
+     * @return {@code true} if the field was written, {@code false} if reflection failed.
      */
     private static boolean forceBlendModeLastApplied(com.mojang.blaze3d.shaders.BlendMode value) {
         try {
@@ -475,17 +416,10 @@ public final class ShaderBindResync {
 
     /**
      * Resets Mojang's static {@code BlendMode.lastApplied} to the exact instance
-     * vanilla itself parses from shader JSONs such as {@code position_tex.json}
-     * (used by {@code Gui.renderVignette()}): {@code opaque=false (SRC_ALPHA ->
-     * ONE_MINUS_SRC_ALPHA)}, separateBlend=false. Frame capture proved those
-     * shaders do NOT have {@code opaque = true} blends.
-     *
-     * <p>If {@code BlendMode.lastApplied} is left as anything else at the end of
-     * first-person hand rendering, {@code position_tex.apply()} inside
-     * {@code Gui.renderVignette()} detects a state change ({@code !this.equals(lastApplied)})
-     * and overwrites the vignette's (ZERO, ONE_MINUS_SRC_COLOR) multiply blend with
-     * (SRC_ALPHA, ONE_MINUS_SRC_ALPHA). Since vignette.png has alpha = 1.0 everywhere,
-     * that rasterizes the vignette as a 100% opaque black fullscreen quad.</p>
+     * parsed from {@code position_tex.json} ({@code opaque=false},
+     * {@code SRC_ALPHA -> ONE_MINUS_SRC_ALPHA}, {@code separateBlend=false}).
+     * Prevents {@code Gui.renderVignette()} from detecting a blend mismatch and
+     * overwriting the vignette multiply blend with opaque alpha blending.
      */
     public static void resetBlendModeToOpaque() {
         try {
@@ -505,9 +439,8 @@ public final class ShaderBindResync {
     }
 
     /**
-     * One-time log for silent probe failures (catch-narrowing audit): DEBUG for
-     * probes whose failure is the expected "mod absent" case, WARN for compat
-     * fixes that would otherwise die silently.
+     * One-time logger for silent probe failures: DEBUG when the target mod is
+     * absent, WARN when an active compatibility fix fails.
      */
     private static final java.util.HashSet<String> PROBE_ISSUE_LOGGED = new java.util.HashSet<>();
 

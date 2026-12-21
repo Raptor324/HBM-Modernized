@@ -18,9 +18,9 @@ import java.util.WeakHashMap;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Клиентский звук двери на контрапшене. Полностью управляется из packet-applier
- * (один вызов {@link #onStart} на toggle), НЕ зависит от behaviour-tick (который
- * был хрупким и вызывал заикивание/бесконечный loop).
+ * Client-side door sound playback on Create contraptions. Driven directly by
+ * the packet applier (one {@link #onStart} call per toggle) rather than
+ * behaviour ticks, avoiding stutter and stuck loops.
  */
 @OnlyIn(Dist.CLIENT)
 public final class ContraptionDoorSoundHelper {
@@ -42,7 +42,7 @@ public final class ContraptionDoorSoundHelper {
 
         float vol = decl.getSoundVolume();
         int openTime = Math.max(1, decl.getOpenTime());
-        long capMs = openTime * 50L; // Ровно столько, сколько идет анимация
+        long capMs = openTime * 50L; // Matches door animation duration in milliseconds.
         
         SoundEvent start = opening ? decl.getOpenSoundStart() : decl.getCloseSoundStart();
         SoundEvent end = opening ? decl.getOpenSoundEnd() : decl.getCloseSoundEnd();
@@ -125,7 +125,7 @@ public final class ContraptionDoorSoundHelper {
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
         Vec3 p = ctx.position;
-        // playLocalSound - воспроизводит 3D звук только для локального игрока (как раз то, что нужно на клиенте)
+        // Play 3D sound locally on the client only.
         level.playLocalSound(p.x, p.y, p.z, endSound, SoundSource.BLOCKS, vol, 1f, false);
     }
 

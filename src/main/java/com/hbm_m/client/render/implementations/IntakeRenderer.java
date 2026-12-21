@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderIntake}: Gehaeuse und der um die Hochachse drehende Luefter ({@code fan/prevFan}). */
+/** 1:1 port of {@code RenderIntake}: housing and yaw-spinning fan ({@code fan/prevFan}). */
 public class IntakeRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineIntakeBlockEntity> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/block/machines/intake.obj"));
@@ -25,7 +25,7 @@ public class IntakeRenderer implements com.hbm_m.client.render.HbmBerBounds<Mach
         ps.pushPose();
         ps.translate(0.5D, 0D, 0.5D);
 
-        // Original: Metadaten 2/4/3/5 -> 90/180/270/0 Grad
+        // Legacy metadata 2/4/3/5 -> 90/180/270/0 deg
         switch (compressor.getBlockState().getValue(MachineIntakeBlock.FACING)) {
             case NORTH -> ps.mulPose(Axis.YP.rotationDegrees(90));
             case WEST -> ps.mulPose(Axis.YP.rotationDegrees(180));
@@ -35,7 +35,7 @@ public class IntakeRenderer implements com.hbm_m.client.render.HbmBerBounds<Mach
 
         ps.translate(-0.5D, 0D, 0.5D);
 
-        // GL_CULL_FACE war aus
+        // Back-face culling disabled in legacy GL_CULL_FACE state
         MODEL.renderPart("Base", ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), light);
 
         float rot = compressor.prevFan + (compressor.fan - compressor.prevFan) * f;

@@ -100,7 +100,7 @@ public class BatteryREDDRenderer implements com.hbm_m.client.render.HbmBerBounds
                             { (float) xOffset, (float) (next[0] * len + next[0] * width), (float) (next[1] * len + next[1] * width), a1 },
                             { (float) xOffset, (float) (next[0] * len - next[0] * width), (float) (next[1] * len - next[1] * width), a1 } };
                     quad(vc, m, q, 0, 1, 2, 3);
-                    quad(vc, m, q, 3, 2, 1, 0); // GL_CULL_FACE war aus
+                    quad(vc, m, q, 3, 2, 1, 0); // Back-face culling disabled in legacy GL_CULL_FACE state
                     v = next;
                 }
             }

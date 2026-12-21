@@ -21,8 +21,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code RenderChemical}: Antimaterie/Blitz als verblassender Strahl entlang der Flugrichtung, Gas als wachsende
- * Wolke in Fluidfarbe, brennendes Gas als Feuerkugel (Farbe von Gelb nach Rot). Fluessigkeiten nur als Partikel.
+ * 1:1 port of {@code RenderChemical}: antimatter/lightning as fading directional beam, gas as expanding
+ * fluid-tinted cloud, burning gas as fireball (yellow-to-red). Liquids spawn particles only.
  */
 public class ChemicalRenderer extends EntityRenderer<EntityChemical> {
 
@@ -112,7 +112,7 @@ public class ChemicalRenderer extends EntityRenderer<EntityChemical> {
         VertexConsumer vc = buf.getBuffer(RenderType.lightning());
         var m = ps.last().pose();
 
-        // je Seite zwei Kanten bei y = 0 (Alpha o) und y = length (Alpha 0)
+        // Two edges per side: y = 0 (alpha o) and y = length (alpha 0)
         com.hbm_m.platform.RenderHooks.vertexColor(vc, m, -size, 0, -size, 1F, 1F, 1F, o);
         com.hbm_m.platform.RenderHooks.vertexColor(vc, m, size, 0, -size, 1F, 1F, 1F, o);
         com.hbm_m.platform.RenderHooks.vertexColor(vc, m, size, length, -size, 1F, 1F, 1F, 0F);

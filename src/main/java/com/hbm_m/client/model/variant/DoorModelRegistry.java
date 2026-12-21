@@ -23,8 +23,8 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Реестр моделей и скинов дверей.
- * Загружает конфигурацию из JSON файлов и предоставляет доступ к моделям и скинам.
+ * Client-side registry of door models and skins.
+ * Loads per-door configuration from JSON files on resource reload.
  * 
  * @author HBM-M Team
  */
@@ -33,15 +33,14 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     
     private static final DoorModelRegistry INSTANCE = new DoorModelRegistry();
     
-    // Путь к конфигам - рядом с моделью
-    // Пример: models/block/doors/large_vehicle_door_config.json
+    // Config files live next to the door models, e.g. models/block/doors/large_vehicle_door_config.json
     private static final String CONFIG_PATH = "models/block/doors/";
     private static final String CONFIG_SUFFIX = "_config.json";
     
-    // Хранилище конфигураций дверей: doorId -> DoorConfig
+    // Registered door configurations: doorId -> DoorConfig
     private final Map<String, DoorConfig> doorConfigs = new LinkedHashMap<>();
     
-    // Настройки по умолчанию: doorId -> DoorModelSelection
+    // Programmatic default selections: doorId -> DoorModelSelection
     private final Map<String, DoorModelSelection> defaultSelections = new LinkedHashMap<>();
     
     private boolean initialized = false;
@@ -52,10 +51,10 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
         return INSTANCE;
     }
     
-    // ==================== Регистрация ====================
+    // ==================== Registration ====================
     
     /**
-     * Регистрирует конфигурацию двери
+     * Registers a door configuration.
      */
     public void register(String doorId, DoorConfig config) {
         doorConfigs.put(doorId, config);
@@ -64,14 +63,14 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     /**
-     * Устанавливает выбор по умолчанию для двери
+     * Sets the default model selection for a door.
      */
     public void setDefaultSelection(String doorId, DoorModelSelection selection) {
         defaultSelections.put(doorId, selection);
     }
     
     /**
-     * Быстрая регистрация двери с минимальной конфигурацией
+     * Registers a door with a minimal configuration.
      */
     public void registerSimple(String doorId, 
                                ResourceLocation legacyModel,
@@ -81,24 +80,24 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
         register(doorId, config);
     }
     
-    // ==================== Получение данных ====================
+    // ==================== Lookup ====================
     
     /**
-     * Проверяет, зарегистрирована ли дверь
+     * Returns {@code true} if {@code doorId} is registered.
      */
     public boolean isRegistered(String doorId) {
         return doorConfigs.containsKey(doorId);
     }
     
     /**
-     * Получает конфигурацию двери
+     * Returns the configuration for {@code doorId}, or {@code null} if absent.
      */
     public DoorConfig getConfig(String doorId) {
         return doorConfigs.get(doorId);
     }
     
     /**
-     * Получает путь к модели для указанного типа
+     * Returns the model path for the given door type.
      */
     public ResourceLocation getModelPath(String doorId, DoorModelType type) {
         DoorConfig config = doorConfigs.get(doorId);
@@ -108,8 +107,9 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     /**
-     * Получает путь к модели с учётом скина (для MODERN - скин может иметь свою модель).
-     * Важно: скин из NBT (DoorSkin.of) имеет modelPath=null - разрешаем через реестр по skinId.
+     * Returns the model path for a door selection (MODERN skins may override the model path).
+     * Skins deserialized from NBT ({@link DoorSkin#of}) have {@code modelPath == null} and are
+     * resolved via the registry by {@code skinId}.
      */
     public ResourceLocation getModelPath(String doorId, DoorModelSelection selection) {
         DoorConfig config = doorConfigs.get(doorId);
@@ -118,12 +118,12 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
         if (selection.getModelType().isLegacy()) {
             return config.getLegacyModel();
         }
-        // MODERN: проверяем modelPath скина (может быть null при загрузке из NBT)
+        // MODERN: check skin-specific modelPath (may be null when loaded from NBT)
         ResourceLocation skinModel = selection.getSkin().getModelPath();
         if (skinModel != null) {
             return skinModel;
         }
-        // Скин загружен из NBT без modelPath - разрешаем через реестр по skinId
+        // Skin loaded from NBT without modelPath: resolve via registry by skinId
         if (!selection.getSkin().isDefault()) {
             DoorSkin resolvedSkin = config.getSkinById(selection.getSkin().getId());
             if (resolvedSkin != null && resolvedSkin.getModelPath() != null) {
@@ -134,7 +134,7 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     /**
-     * Получает список скинов для двери
+     * Returns the skin list for {@code doorId}.
      */
     public List<DoorSkin> getSkins(String doorId) {
         DoorConfig config = doorConfigs.get(doorId);
@@ -145,7 +145,7 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     /**
-     * Получает скин по ID
+     * Returns the skin for {@code skinId}, or {@link DoorSkin#DEFAULT} if missing.
      */
     public DoorSkin getSkin(String doorId, String skinId) {
         if (skinId == null || skinId.isEmpty() || "default".equals(skinId)) {
@@ -161,11 +161,11 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     /**
-     * Получает выбор модели по умолчанию для двери.
-     * ПРИОРИТЕТ:
-     * 1. defaultSelections (установленные через API)
-     * 2. JSON конфиг (default секция)
-     * 3. LEGACY по умолчанию
+     * Returns the default model selection for {@code doorId}.
+     * Priority:
+     * 1. {@code defaultSelections} (API overrides)
+     * 2. JSON config {@code "default"} section
+     * 3. {@link DoorModelSelection#DEFAULT} (LEGACY)
      */
     public DoorModelSelection getDefaultSelection(String doorId) {
         DoorModelSelection custom = defaultSelections.get(doorId);
@@ -182,31 +182,31 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     /**
-     * Получает все зарегистрированные ID дверей
+     * Returns all registered door IDs.
      */
     public Set<String> getRegisteredDoorIds() {
         return Collections.unmodifiableSet(doorConfigs.keySet());
     }
     
-    // ==================== Перезагрузка ресурсов ====================
+    // ==================== Resource Reload ====================
     
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
         MainRegistry.LOGGER.info("Reloading door model configurations...");
 
-        // Canonical-бейки дверных частей держат спрайты прошлого стича атласа.
+        // Canonical door part bakes hold sprites from the previous atlas stitch.
         com.hbm_m.client.loader.DoorModelLoader.clearCanonicalCache();
         com.hbm_m.client.render.implementations.MachineDoorRenderer.clearPartSpriteCache();
 
-        // Сохраняем пользовательские настройки по умолчанию
+        // Preserve programmatic default selections across reload
         Map<String, DoorModelSelection> savedDefaults = new LinkedHashMap<>(defaultSelections);
         
         doorConfigs.clear();
         
-        // Загружаем конфигурации из ресурсов
+        // Load configurations from resource packs
         loadAllConfigs(resourceManager);
         
-        // Восстанавливаем пользовательские настройки
+        // Restore programmatic default selections
         defaultSelections.putAll(savedDefaults);
         
         initialized = true;
@@ -223,8 +223,7 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
         
         for (String namespace : resourceManager.getNamespaces()) {
             for (String doorType : knownDoorTypes) {
-                // Путь к конфигу рядом с моделью
-                // models/block/doors/large_vehicle_door_config.json
+                // Config path next to the model: models/block/doors/<doorType>_config.json
                                 ResourceLocation configPath = ResourceLocation.fromNamespaceAndPath(
                     namespace, 
                     CONFIG_PATH + doorType + CONFIG_SUFFIX
@@ -237,7 +236,7 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
                         loadConfigFromResource(resource.get(), configPath);
                     }
                 } catch (Exception ignored) {
-                    // Конфиг не обязателен - дверь будет использовать LEGACY по умолчанию
+                    // Config is optional; unregistered doors fall back to LEGACY.
                 }
             }
         }
@@ -259,13 +258,13 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
     }
     
     public void clearCache() {
-        // Очистка кэшей при необходимости
+        // Hook for clearing caches if needed
     }
     
-    // ==================== Внутренний класс конфигурации ====================
+    // ==================== Door Configuration ====================
     
     /**
-     * Конфигурация одной двери
+     * Configuration for a single door type.
      */
     public static class DoorConfig {
         private final String doorId;
@@ -284,13 +283,13 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
             this.modernModel = modernModel;
             this.skins = new ArrayList<>(skins);
             
-            // Индекс для быстрого поиска
+            // Fast lookup map by skin ID
             this.skinMap = new LinkedHashMap<>();
             for (DoorSkin skin : skins) {
                 skinMap.put(skin.getId(), skin);
             }
             
-            // По умолчанию LEGACY
+            // Default to LEGACY
             this.defaultSelection = DoorModelSelection.DEFAULT;
         }
         
@@ -309,12 +308,12 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
         }
         
         /**
-         * Парсинг из JSON
+         * Parses a {@link DoorConfig} from JSON.
          */
         public static DoorConfig fromJson(JsonObject json) {
             String doorId = json.get("door_id").getAsString();
             
-            // Модели
+            // Models
             ResourceLocation legacyModel = null;
             if (json.has("legacy_model")) {
                 legacyModel = ResourceLocation.tryParse(json.get("legacy_model").getAsString());
@@ -328,9 +327,9 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
                 }
             }
             
-            // Скины
+            // Skins
             List<DoorSkin> skins = new ArrayList<>();
-            skins.add(DoorSkin.DEFAULT); // Всегда есть default
+            skins.add(DoorSkin.DEFAULT); // Default skin is always included
             
             if (json.has("modern_model")) {
                 JsonObject modern = json.getAsJsonObject("modern_model");
@@ -347,7 +346,7 @@ public class DoorModelRegistry implements ResourceManagerReloadListener {
             
             DoorConfig config = new DoorConfig(doorId, legacyModel, modernModel, skins);
             
-            // Выбор по умолчанию из конфига
+            // Optional default selection from JSON
             if (json.has("default")) {
                 JsonObject def = json.getAsJsonObject("default");
                 DoorModelType type = DoorModelType.fromId(def.get("type").getAsString());

@@ -21,8 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code FluidDuctPaintable} als {@code IBlockMultiPass}: Pass 0 = Anstrich (oder Rohr-Grundtextur),
- * Pass 1 = Markierung auf dem Anstrich (ausser Meta 1) bzw. ohne Anstrich die in Fluessigkeitsfarbe getoente Farbschicht.
+ * 1:1 port of {@code FluidDuctPaintable} ({@code IBlockMultiPass}): pass 0 = camouflage block (or base duct),
+ * pass 1 = camouflage overlay (unless hidden) or fluid-tinted color overlay when unpainted.
  */
 public class PaintableDuctRenderer implements com.hbm_m.client.render.HbmBerBounds<PaintableDuctBlockEntity> {
 
@@ -58,7 +58,7 @@ public class PaintableDuctRenderer implements com.hbm_m.client.render.HbmBerBoun
         Matrix3f n = ps.last().normal();
         float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
         float a = -e, z = 1 + e;
-        // unten, oben, Nord, Sued, West, Ost
+        // down, up, north, south, west, east
         quad(vc, m, n, s, r, g, b, light, overlay, 0, -1, 0, a, a, z, a, a, a, z, a, a, z, a, z);
         quad(vc, m, n, s, r, g, b, light, overlay, 0, 1, 0, a, z, a, a, z, z, z, z, z, z, z, a);
         quad(vc, m, n, s, r, g, b, light, overlay, 0, 0, -1, z, z, a, z, a, a, a, a, a, a, z, a);

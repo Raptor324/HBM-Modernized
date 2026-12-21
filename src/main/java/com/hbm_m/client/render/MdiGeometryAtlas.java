@@ -29,7 +29,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
  * Holds:
  * <ul>
  *   <li>One vertex VBO ({@code GL_ARRAY_BUFFER}) containing the concatenated
- *       per-part vertex bytes (pos vec3 / normal vec3 / uv vec2 / int bone_id, stride 36).</li>
+ *       per-part vertex bytes (pos float3 @ 0 / normal snorm8x3+pad @ 12 / uv float2 @ 16 / int32 bone_id @ 24, stride 28).</li>
  *   <li>One index EBO ({@code GL_ELEMENT_ARRAY_BUFFER}) with the concatenated
  *       per-part {@code GL_UNSIGNED_INT} indices. Per-part draw commands use
  *       {@code baseVertex} (added to each element index) and a <b>byte offset</b>
@@ -59,7 +59,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 @OnlyIn(Dist.CLIENT)
 public final class MdiGeometryAtlas {
 
-    /** Vertex stride in bytes — pos vec3 + normal vec3 + uv vec2 + int bone_id = 36. */
+    /** Vertex stride in bytes: pos(12: float3) + normal(4: snorm8x3+pad) + uv(8: float2) + bone_id(4: int32) = 28. */
     private static final int VERTEX_STRIDE_BYTES = SingleMeshVboRenderer.MACHINE_PART_VERTEX_STRIDE_BYTES;
 
     /** Unsliced instance layout: 32 floats (128 B) per instance (see {@link InstancedStaticPartRenderer}). */

@@ -60,7 +60,7 @@ public final class MachineResearchFacilityRenderer {
         MachineRenderers.machine("supercomputer",
                 ModBlockEntities.SUPERCOMPUTER_BE.get(),
                 MachineSuperComputerBlockEntity.class)
-            // Teile-Modell hat transform +0.5 (machine_supercomputer.json): ausgleichen, der Lights-Hook schiebt zurueck
+            // Part model has baked +0.5 offset (machine_supercomputer.json); cancel it here and re-apply in the Lights hook
             .blockTransform((be, animator) -> {
                 animator.setupBlockTransform(ObjBerHelper.facing(be));
                 animator.translate(-0.5, 0.0, -0.5);

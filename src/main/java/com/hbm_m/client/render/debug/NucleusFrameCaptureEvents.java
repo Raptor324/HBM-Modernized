@@ -38,6 +38,10 @@ public final class NucleusFrameCaptureEvents {
 
     @SubscribeEvent
     public static void onKeyInput(InputEvent.Key event) {
+        // if (event.getAction() == GLFW.GLFW_PRESS && event.getKey() == GLFW.GLFW_KEY_F10
+        //         && Minecraft.getInstance().screen == null) {
+        //     CraterProfiler.key(Screen.hasShiftDown(), Screen.hasControlDown(), Screen.hasAltDown());
+        // }
         if (event.getAction() == GLFW.GLFW_PRESS && event.getKey() == GLFW.GLFW_KEY_F9) {
             if (Minecraft.getInstance().screen == null) {
                 if (Screen.hasControlDown()) {

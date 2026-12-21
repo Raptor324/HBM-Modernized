@@ -55,7 +55,7 @@ public class MapGenCrater extends LegacyMapGenCarver {
 
     // Wird von -range bis +range auf beiden XZ-Achsen durchlaufen.
     @Override
-    protected void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ) {
+    protected void generate(ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomeAccessor, RandomSource rand, int offsetX, int offsetZ, int chunkX, int chunkZ, Object biomeScope) {
         if (!(GeneralConfig.enableRad && WorldConfig.radfreq > 0)) return;
         if (regolith == null) setup();
 

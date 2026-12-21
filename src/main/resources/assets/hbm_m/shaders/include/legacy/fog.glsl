@@ -1,6 +1,6 @@
-// [26.x] Fog-Hilfsfunktionen mit der Signatur aus 1.21.1 für die Mod-Shader, die über die
-// ShaderInstance-Brücke (platform/legacy/client/render) roh per OpenGL kompiliert werden.
-// Die 26.x-fog.glsl arbeitet mit Uniform-Blöcken und passt nicht mehr zu diesen Shadern.
+// [26.x] Fog helper functions matching the 1.21.1 signature for mod shaders
+// compiled directly via OpenGL through the ShaderInstance bridge (platform/legacy/client/render).
+// 26.x fog.glsl uses uniform blocks and is incompatible with these shaders.
 
 vec4 linear_fog(vec4 inColor, float vertexDistance, float fogStart, float fogEnd, vec4 fogColor) {
     if (vertexDistance <= fogStart) {

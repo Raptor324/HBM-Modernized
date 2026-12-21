@@ -49,18 +49,16 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
     protected ResourceLocation mapAtlasForTexture(ResourceLocation texture) { return null; }
 
     /**
-     * Дополнительный transform в пространстве модели для конкретной части
-     * (применяется при запекании через ModelState): сдвиги/повороты, которые
-     * не хочет хранить сам OBJ. По умолчанию — identity.
+     * Additional model-space transform for a specific part applied during baking via {@link ModelState}.
+     * Defaults to {@link Transformation#identity()}.
      */
     protected com.mojang.math.Transformation partTransform(String part) {
         return com.mojang.math.Transformation.identity();
     }
 
     /**
-     * Запекание ОДНОЙ части модели. Дефолт — прямой {@code ObjModel.bake}.
-     * Переопределяется загрузчиками с дедупликацией (двери: текстурные скины
-     * шарят canonical-запекание через {@link DoorModelLoader}).
+     * Bakes a single model part. Defaults to {@link LoaderHooks#bakeObjModel}; overridden by
+     * deduplicating loaders (e.g., {@link DoorModelLoader} sharing canonical bakes across skins).
      */
     protected BakedModel bakePart(ObjModel model, SinglePartBakingContext partContext, ModelBaker baker,
                                   Function<Material, TextureAtlasSprite> spriteGetter, ModelState identityState,
@@ -69,8 +67,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
     }
 
     /**
-     * Запекает одну часть напрямую из данных {@link NMeshData} (nmesh-first путь),
-     * без промежуточного Forge {@link ObjModel}.
+     * Bakes a single part directly from {@link NMeshData} without an intermediate {@link ObjModel}.
      */
     protected BakedModel bakeSingleNMeshPart(NMeshData nmesh,
                                            SinglePartBakingContext partContext,
@@ -80,8 +77,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
     }
 
     /**
-     * Запекает одну часть напрямую из данных {@link NMeshData} (nmesh-first путь),
-     * без промежуточного Forge {@link ObjModel}.
+     * Bakes a single part directly from {@link NMeshData} without an intermediate {@link ObjModel}.
      *
      * @param smoothShade per-vertex smooth shading (loader JSON key "smooth_shade"); kills the
      *        per-quad nearest-cardinal shade that draws triangulation diagonals across
@@ -113,8 +109,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
     }
 
     /**
-     * Запекание ОДНОЙ части модели для NMesh. Переопределяется загрузчиками с дедупликацией
-     * (двери: текстурные скины шарят canonical-запекание через {@link DoorModelLoader}).
+     * Bakes a single {@link NMeshData} part; overridden by deduplicating loaders (e.g., {@link DoorModelLoader}).
      */
     protected BakedModel bakeNMeshPart(NMeshData nmesh,
                                        SinglePartBakingContext partContext,
@@ -136,15 +131,13 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
     }
 
     public static class ObjPartGeometry<T extends BakedModel> implements IUnbakedGeometry<ObjPartGeometry<T>> {
-        /** Часть, добавляемая фолбэком для машин, ожидающих "Base" (см. ensureBasePart). */
+        /** Fallback part name added for machines expecting {@code "Base"} (see {@code ensureBasePart}). */
         private static final String FALLBACK_BASE_PART = "Base";
 
         /**
-         * Ищет уже запечённую часть без учёта регистра: OBJ/nmesh-группы бывают в
-         * другом регистре, чем фолбэк "Base" (blast_door: группа "base"). Без этого
-         * фолбэк запекал ПУСТУЮ часть "Base" без спрайтов — а выбор спрайта частиц
-         * в AbstractMultipartBakedModel берёт "Base" первым, и частицы ломания
-         * двери получали missing-спрайт (фиолетовый/чёрный).
+         * Case-insensitive lookup for an already-baked part: OBJ/nmesh groups may differ in case
+         * from {@code "Base"} (e.g., {@code "base"}), avoiding baking an empty spriteless fallback part
+         * that would cause missing-texture break particles.
          */
         @Nullable
         private static BakedModel findPartIgnoreCase(Map<String, BakedModel> parts, String name) {
@@ -156,7 +149,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
             return null;
         }
 
-        /** Пустая запечённая часть (без меша и квадов) не годится ни для рендера, ни для спрайта частиц. */
+        /** Returns {@code true} if the baked part has no mesh geometry or quads. */
         private static boolean isEffectivelyEmpty(BakedModel model) {
             if (model instanceof com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshPart) {
                 return nmeshPart.isEmpty();
@@ -175,9 +168,8 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         }
 
         /**
-         * Резолвит спрайт "particle" из JSON модели и инжектирует его в multipart-модель:
-         * частицы ломания (BlockModelShaper.getTexture → getParticleIcon) и фолбэки
-         * получают каноничный спрайт даже если авто-выбор части промахнулся.
+         * Resolves the model JSON {@code "particle"} sprite and injects it into multipart models
+         * so break particles receive the canonical sprite even when part auto-selection fails.
          */
         private static BakedModel withJsonParticleIcon(BakedModel model, IGeometryBakingContext context,
                                                        Function<Material, TextureAtlasSprite> spriteGetter) {
@@ -195,13 +187,13 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
                     }
                 }
             } catch (Exception ignored) {
-                // Нет "particle" в JSON или спрайт не застичен — остаётся авто-выбор части.
+                // No "particle" material in JSON or sprite not stitched; keep part auto-selection.
             }
             return model;
         }
 
         private final ResourceLocation modelLocation;
-        /** Пустой set = АВТОрежим: запечь все корневые группы OBJ (обнаруживаются при запекании). */
+        /** Empty set enables auto mode: bake all root OBJ groups discovered at bake time. */
         private final Set<String> partNames;
         private final boolean flipV;
         private final AbstractObjPartModelLoader<T> loader;
@@ -210,9 +202,9 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         @Nullable
         private final Boolean aoOverride;
         /**
-         * Спецификации частей (имя части -> {группа OBJ, текстура-оверрайд}).
-         * Пустая карта = классический режим по {@link #partNames}. Позволяет одной OBJ-группе
-         * выступать несколькими частями с разными текстурами (hot/cold варианты).
+         * Explicit part specs ({@code partName -> {objGroup, textureOverride}}).
+         * Empty map uses {@link #partNames}; non-empty allows one OBJ group to back multiple parts
+         * with distinct texture overrides (e.g., hot/cold variants).
          */
         private final Map<String, PartSpec> partSpecs;
 
@@ -243,7 +235,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
             this.partSpecs = partSpecs;
         }
 
-        // Парсинг OBJ дедуплицируется глобально в LoaderHooks (по modelLocation + flipV)
+        // OBJ parsing is globally deduplicated in LoaderHooks by (modelLocation, flipV)
         private ObjModel getOrLoadObjModel() {
             ObjModel model;
             try {
@@ -273,8 +265,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         *///?}
 
         private BakedModel doBake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides, ResourceLocation modelName) {
-            // nmesh-first: если рядом с .obj лежит скомпилированный .nmesh (или resourcepack-fallback сработал),
-            // запекаем напрямую без Forge ObjModel.
+            // nmesh-first: bake directly from compiled .nmesh if present, bypassing Forge ObjModel.
             NMeshData nmesh = com.hbm_m.client.model.nmesh.NMeshLoader.load(modelLocation);
             if (nmesh != null) {
                 boolean effectiveAo = aoOverride != null ? aoOverride : !smoothShade;
@@ -322,8 +313,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
                 if (!auto && !bakedParts.containsKey(FALLBACK_BASE_PART)) {
                     BakedModel reused = findPartIgnoreCase(bakedParts, FALLBACK_BASE_PART);
                     if (reused != null) {
-                        // Группа "Base" есть в другом регистре ("base") — алиас на ту же запечённую
-                        // часть, чтобы не плодить пустую часть без спрайтов.
+                        // "Base" exists under a different case (e.g. "base"); alias it instead of baking an empty part.
                         bakedParts.put(FALLBACK_BASE_PART, reused);
                     } else {
                         SinglePartBakingContext baseCtx = new SinglePartBakingContext(context, FALLBACK_BASE_PART, loader);
@@ -363,7 +353,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
 
             ObjModel model = getOrLoadObjModel();
 
-            // Режим спецификаций: имена и группы частей заданы картой (возможны алиасы групп).
+            // Part-spec mode: part names and group/texture overrides are specified explicitly.
             if (!partSpecs.isEmpty()) {
                 HashMap<String, BakedModel> specParts = new HashMap<>();
                 for (var entry : partSpecs.entrySet()) {
@@ -384,7 +374,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
                         context, spriteGetter);
             }
 
-            // АВТОрежим: пустой список частей = взять все корневые группы OBJ.
+            // Auto mode: empty part set bakes all root OBJ components.
             boolean auto = partNames.isEmpty();
             Set<String> names = auto ? model.getRootComponentNames() : partNames;
             if (auto && names.isEmpty()) {
@@ -397,7 +387,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
             }
 
             MainRegistry.LOGGER.info("{}: Total baked parts: {}", loader.getClass().getSimpleName(), bakedParts.size());
-            // Диагностика невидимых мешей: сколько квадов запеклось в каждой части.
+            // Diagnostic: log quad counts per baked part to catch empty/invisible meshes.
             var rand = net.minecraft.util.RandomSource.create();
             for (var entry : bakedParts.entrySet()) {
                 int quads = 0;
@@ -426,7 +416,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
 
             MainRegistry.LOGGER.info("{}: Baking {} parts in parallel: {}", loader.getClass().getSimpleName(), names.size(), names);
 
-            // Параллельное запекание геометрии всех составных частей модели
+            // Bake all part geometries in parallel
             names.parallelStream().forEach(partName -> {
                 SinglePartBakingContext partContext = new SinglePartBakingContext(context, partName, loader);
                 BakedModel bakedPart = loader.bakePart(model, partContext, baker, spriteGetter, identityState, overrides, modelName);
@@ -447,7 +437,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
             if (!bakedParts.containsKey(FALLBACK_BASE_PART)) {
                 BakedModel reused = findPartIgnoreCase(bakedParts, FALLBACK_BASE_PART);
                 if (reused != null) {
-                    // Группа "Base" есть в другом регистре ("base") — алиас на ту же часть.
+                    // "Base" exists under a different case (e.g. "base"); alias it.
                     bakedParts.put(FALLBACK_BASE_PART, reused);
                     return;
                 }
@@ -483,7 +473,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         }
     }
 
-    /** Часть в map-режиме "parts": группа OBJ + опциональная навязанная текстура. */
+    /** Part entry in map-mode {@code "parts"}: OBJ group + optional texture override. */
     protected record PartSpec(@org.jetbrains.annotations.Nullable String group,
                               @org.jetbrains.annotations.Nullable ResourceLocation texture) { }
 
@@ -508,7 +498,7 @@ public abstract class AbstractObjPartModelLoader<T extends BakedModel> implement
         }
 
         @Override public String getModelName() { return parent.getModelName(); }
-        /** Имя части (visiblePart), заданное этому контексту запекания. */
+        /** Visible part name assigned to this baking context. */
         public String visiblePartName() { return visiblePart; }
         public String getPartName() { return visiblePart; }
         @Nullable

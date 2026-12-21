@@ -8,8 +8,8 @@ import com.hbm_m.client.render.machine.MachineSpecBuilder;
 import net.minecraft.client.renderer.LightTexture;
 
 /**
- * PL-5000: Sauggreifer holt Tafeln vom Stapel, Stanzen und Schneiden auf dem Tisch, Entlader holt das Fertigteil ab.
- * Ablauf und Wege stehen in {@link PunchLaserMotion}, der Takt kommt aus
+ * PL-5000: suction loader picks sheets from the stack, punches/cuts on the table, and unloader
+ * transfers finished parts. Motion curves are defined in {@link PunchLaserMotion}, driven by
  * {@link MachinePunchLaserBlockEntity#getCycle(float)}.
  */
 public final class MachinePunchLaserRenderer {
@@ -60,8 +60,8 @@ public final class MachinePunchLaserRenderer {
             .lightOverride("Glow", be -> LightTexture.pack(15, 15))
             .part("Glow", (be, pt, t, pose) -> PunchLaserMotion.cutting(be.getCycle(pt)));
 
-        // Blechstapel aus einzelnen Tafeln (Gruppe "LoaderSheet"). Nicht ueber die Skalierung der Gruppe "Stack":
-        // die Instanz-Pipeline uebertraegt nur Position und Drehung.
+        // Sheet stack built from individual plates ("LoaderSheet" group) rather than scaling "Stack",
+        // because the instancing pipeline transmits only position and rotation.
         for (int i = 0; i < PunchLaserMotion.STACK_SHEETS; i++) {
             final int index = i;
             final double y = PunchLaserMotion.STACK_Y + i * PunchLaserMotion.SHEET_THICKNESS - PunchLaserMotion.LOADER_SHEET_Y;
@@ -79,7 +79,7 @@ public final class MachinePunchLaserRenderer {
                     case NORTH -> animator.rotate(180, 0, 1, 0);
                     case EAST -> animator.rotate(90, 0, 1, 0);
                     case WEST -> animator.rotate(270, 0, 1, 0);
-                    default -> { } // SOUTH: Modellfront (+Z) zeigt schon nach Sueden
+                    default -> { } // SOUTH: model front (+Z) already faces south
                 }
             })
             .itemParts("Body", "Laser", "Ram", "Carriage", "Clamps", "Sheet", "Loader", "LoaderLift", "Stack", "Unloader")

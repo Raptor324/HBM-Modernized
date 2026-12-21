@@ -30,24 +30,23 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 
 /**
- * Bruecke vom immediate-OBJ-Pfad der HBM-BERs ({@link SimpleObjModel} bzw. die Dreieckslisten aus
- * {@link RBMKColumnRenderer#getObj}) zu Raptors VBO-Renderpfad ({@code MachineRenderers.dynamicPart}).
+ * Bridge from immediate-mode HBM BER OBJ geometry ({@link SimpleObjModel} or triangle lists from
+ * {@link RBMKColumnRenderer#getObj}) to the Nucleus VBO render path ({@code MachineRenderers.dynamicPart}).
  *
- * <p>Ein {@link Painter} zeichnet die Geometrie genau so wie der alte BER (gleiche Teile, gleiche Reihenfolge,
- * gleiche Spiegelung {@code v -> 1 - v}), aber in einen Erfassungspuffer. Daraus entstehen {@link BakedQuad}s mit
- * Blockatlas-UVs, denn Raptors Shader bindet nur den Blockatlas. Feste Transformationen (Drehungen, Versaetze,
- * auch Skalierungen) koennen in die Geometrie eingebacken werden ({@link Baker#pose}); Raptors Instancing selbst
- * kennt nur Position + Drehung.
+ * <p>A {@link Painter} emits geometry identically to the legacy BER (same parts, order, and {@code v -> 1 - v}
+ * flip) into a capture buffer, producing {@link BakedQuad}s with block-atlas UVs because Nucleus shaders bind
+ * only the block atlas. Static transforms (rotations, translations, scales) can be baked into geometry via
+ * {@link Baker#pose}; instancing supports only position + rotation.</p>
  *
- * <p>Texturen ausserhalb {@code textures/block/**} muessen ueber {@code assets/minecraft/atlases/blocks.json}
- * ("single") im Atlas stehen. UVs werden auf [0, 1] begrenzt (sonst laese der Atlas Nachbarsprites); Modelle mit
- * echter Kachelung bleiben deshalb immediate.
+ * <p>Textures outside {@code textures/block/**} must be registered as {@code "single"} entries in
+ * {@code assets/minecraft/atlases/blocks.json}. UVs are clamped to [0, 1] to avoid bleeding into adjacent
+ * atlas sprites; tiled models must remain immediate-mode.</p>
  *
- * <p>Neuladen: Der Atlas vergibt neue Sprite-Objekte; dann wird neu gebacken und {@link #cacheKey()} bekommt eine
- * neue Generation. Ist ein Modell noch nicht lesbar, liefert der Schluessel hoechstens 30-mal im Sekundenabstand
- * einen neuen "pending"-Wert (kein dauerhaft leerer VBO, aber auch kein unbegrenztes Wachstum von Raptors Cache).
+ * <p>Reloading: atlas reloads allocate new sprite instances, invalidating baked quads and advancing
+ * {@link #cacheKey()} generation. If a model is not yet readable, the key emits up to 30 {@code pending}
+ * revisions at 1-second intervals to avoid permanently empty VBOs or unbounded cache growth.</p>
  *
- * <p>Nur Render-Thread.
+ * <p>@thread RenderThread</p>
  */
 //? if forge {
 @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
@@ -56,7 +55,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 *///?}
 public final class ObjAtlasMesh {
 
-    /** Zeichnet die Teilgeometrie in den {@link Baker} (wie der alte BER, nur ohne Bildschirm). */
+    /** Emits part geometry into {@link Baker} using legacy BER conventions. */
     @FunctionalInterface
     public interface Painter {
         void paint(Baker baker);
@@ -85,38 +84,38 @@ public final class ObjAtlasMesh {
         return new ObjAtlasMesh(key, painter);
     }
 
-    /** Genau diese Gruppen in dieser Reihenfolge ({@code renderPart}). */
+    /** Exact part names in given order ({@code renderPart}). */
     public static ObjAtlasMesh parts(SimpleObjModel model, ResourceLocation texture, String key, String... names) {
         return new ObjAtlasMesh(key, b -> b.obj(model, texture, names));
     }
 
-    /** Alle Gruppen ({@code renderAll}). */
+    /** All model groups ({@code renderAll}). */
     public static ObjAtlasMesh all(SimpleObjModel model, ResourceLocation texture, String key) {
         return new ObjAtlasMesh(key, b -> b.objAll(model, texture));
     }
 
-    /** Gruppen einer {@link RBMKColumnRenderer#getObj}-Datei ({@code renderObjGroup}, Sprite = Atlas-ID). */
+    /** Groups from a {@link RBMKColumnRenderer#getObj} file ({@code renderObjGroup}, sprite = atlas ID). */
     public static ObjAtlasMesh groups(String objPath, ResourceLocation spriteId, String key, String... groups) {
         return new ObjAtlasMesh(key, b -> {
             for (String g : groups) b.group(objPath, g, spriteId);
         });
     }
 
-    /** Teilgeometrie fuer {@code QuadResolver} (leer, solange Modell/Atlas nicht bereit sind). */
+    /** Part geometry for {@code QuadResolver} (empty while model or atlas is not ready). */
     public List<BakedQuad> quads() {
         refresh();
         return quads == null ? List.of() : quads;
     }
 
-    /** Schluessel fuer {@code dynamicPart(..., cacheKeyFn)}. */
+    /** Cache key for {@code dynamicPart(..., cacheKeyFn)}. */
     public String cacheKey() {
         refresh();
         return pending ? pendingKey : readyKey;
     }
 
     /**
-     * Zeichnet die gebackene Geometrie immediate (Hooks, die dasselbe Teil mehrfach oder mit wechselnder
-     * Anzahl brauchen). Blockatlas, {@code RenderType.cutout()}, Licht wie der Aufrufer.
+     * Draws baked geometry in immediate mode (for hooks requiring variable instance counts).
+     * Uses block atlas, {@code RenderType.cutout()}, and caller-supplied packed light.
      */
     public void renderImmediate(PoseStack ps, MultiBufferSource buf, int light) {
         List<BakedQuad> q = quads();
@@ -163,12 +162,12 @@ public final class ObjAtlasMesh {
         }
     }
 
-    // ── Atlas-Generation ───────────────────────────────────────────────────────────────
+    // ── Atlas Generation ───────────────────────────────────────────────────────────────
 
     @Nullable private static TextureAtlasSprite lastMissing;
     private static int generation;
 
-    /** Steigt bei jedem Neuaufbau des Blockatlas (neues Fehlt-Sprite-Objekt). */
+    /** Increments on each block-atlas rebuild (detected via missing-sprite instance change). */
     static int atlasGeneration() {
         TextureAtlasSprite missing = blockAtlas().getSprite(MissingTextureAtlasSprite.getLocation());
         if (missing != lastMissing) {
@@ -183,7 +182,7 @@ public final class ObjAtlasMesh {
         return (TextureAtlas) tex;
     }
 
-    /** {@code ns:textures/x/y.png} -> Atlas-Sprite {@code ns:x/y}; ohne Praefix/Endung unveraendert. */
+    /** {@code ns:textures/x/y.png} -> atlas sprite {@code ns:x/y}; unchanged if prefix/suffix absent. */
     public static ResourceLocation spriteIdOf(ResourceLocation texture) {
         String path = texture.getPath();
         if (path.startsWith("textures/")) path = path.substring("textures/".length());
@@ -191,12 +190,12 @@ public final class ObjAtlasMesh {
         return ResourceLocation.fromNamespaceAndPath(texture.getNamespace(), path);
     }
 
-    // ── Backen ─────────────────────────────────────────────────────────────────────────
+    // ── Baking ─────────────────────────────────────────────────────────────────────────
 
-    /** Erfasst die Zeichenaufrufe eines {@link Painter} als BakedQuads im Blockatlas. */
+    /** Captures {@link Painter} draw calls as block-atlas {@link BakedQuad}s. */
     public static final class Baker {
 
-        /** Backtransformation (Ausgangslage Identitaet); Painter duerfen push/pop/translate/rotate/scale. */
+        /** Bake transform stack (starts at identity); painters may push/pop/translate/rotate/scale. */
         public final PoseStack pose = new PoseStack();
         final List<BakedQuad> out = new ArrayList<>();
         boolean incomplete;
@@ -212,7 +211,7 @@ public final class ObjAtlasMesh {
             return s;
         }
 
-        /** {@code model.renderPart(name)} fuer jede Gruppe in dieser Reihenfolge; Textur = Datei unter textures/. */
+        /** {@code model.renderPart(name)} for each group in order; texture path under {@code textures/}. */
         public void obj(SimpleObjModel model, ResourceLocation texture, String... names) {
             if (model.getPartNames().isEmpty()) { incomplete = true; return; }
             TextureAtlasSprite s = sprite(spriteIdOf(texture));
@@ -230,14 +229,14 @@ public final class ObjAtlasMesh {
             emit(c.vertices, s);
         }
 
-        /** Eine Gruppe aus {@link RBMKColumnRenderer#getObj} ({@code renderObjGroup}, v gespiegelt). */
+        /** Single group from {@link RBMKColumnRenderer#getObj} ({@code renderObjGroup}, V flipped). */
         public void group(String objPath, String group, ResourceLocation spriteId) {
             Map<String, List<float[]>> obj = RBMKColumnRenderer.getObj(objPath);
             if (obj.isEmpty()) { incomplete = true; return; }
             triangles(obj.get(group), sprite(spriteId));
         }
 
-        /** Alle Gruppen einer {@link RBMKColumnRenderer#getObj}-Datei in Dateireihenfolge. */
+        /** All groups from a {@link RBMKColumnRenderer#getObj} file in file order. */
         public void allGroups(String objPath, ResourceLocation spriteId) {
             Map<String, List<float[]>> obj = RBMKColumnRenderer.getObj(objPath);
             if (obj.isEmpty()) { incomplete = true; return; }
@@ -245,7 +244,7 @@ public final class ObjAtlasMesh {
             for (List<float[]> tris : obj.values()) triangles(tris, s);
         }
 
-        /** Dreiecke im Format x,y,z,u,v,nx,ny,nz je Ecke (OBJ-UV, v wird wie ueberall gespiegelt). */
+        /** Triangles in {@code x,y,z,u,v,nx,ny,nz} per vertex format (OBJ UV, V flipped). */
         public void triangles(@Nullable List<float[]> tris, TextureAtlasSprite s) {
             if (tris == null) return;
             Matrix4f m = pose.last().pose();
@@ -265,8 +264,8 @@ public final class ObjAtlasMesh {
         }
 
         /**
-         * Viereck mit bereits fertigen Atlas-UVs (flache RBMK-Saeulenflaechen). Ecken in Zeichenreihenfolge,
-         * je {x, y, z, u, v}; Normale in Modellkoordinaten vor der Backtransformation.
+         * Quad with pre-resolved atlas UVs (flat RBMK column faces). Corners in draw order as
+         * {@code {x, y, z, u, v}}; normal in model coordinates prior to bake transform.
          */
         public void atlasQuad(TextureAtlasSprite s, float[][] corners, float nx, float ny, float nz) {
             Matrix4f m = pose.last().pose();
@@ -327,7 +326,7 @@ public final class ObjAtlasMesh {
                 | (((byte) Math.round(z * 127F) & 0xFF) << 16);
     }
 
-    /** Erfasst x, y, z, u, v, nx, ny, nz je Eckpunkt (SimpleObjModel schreibt Dreiecke als entartete Vierecke). */
+    /** Captures {@code x, y, z, u, v, nx, ny, nz} per vertex ({@link SimpleObjModel} emits triangles as degenerate quads). */
     private static final class Capture implements VertexConsumer {
         final List<float[]> vertices = new ArrayList<>();
         private float[] cur = new float[8];

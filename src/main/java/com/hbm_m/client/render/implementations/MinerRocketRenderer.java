@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderMinerRocket} (Zweig EntityMinerRocket): {@code minerRocket.obj} ohne Rueckseitenausblendung. */
+/** 1:1 port of {@code RenderMinerRocket} (EntityMinerRocket branch): {@code minerRocket.obj} without culling. */
 public class MinerRocketRenderer extends EntityRenderer<EntityMinerRocket> {
 
     public static final SimpleObjModel MODEL = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/miner_rocket.obj"));

@@ -51,6 +51,16 @@ public final class MobConfig {
     public static double spawnMax() { return c().spawnMax; }
     public static double targetingThreshold() { return c().targetingThreshold; }
 
+    // Apply the 1.7.10 load-time overrides on read so live reloads never compound them.
+    public static double pollutionMult() {
+        double multiplier = c().pollutionMult;
+        return c().rampantMode && multiplier == 1D ? 3D : multiplier;
+    }
+
+    public static double sootFogThreshold() {
+        return RadiationConfig.sootFogThreshold * (c().rampantMode ? pollutionMult() : 1D);
+    }
+
     public static boolean rampantNaturalScoutSpawn() { return c().rampantMode || c().rampantNaturalScoutSpawn; }
     public static double rampantScoutSpawnThresh() { return c().rampantScoutSpawnThresh; }
     public static int rampantScoutSpawnChance() { return Math.max(1, c().rampantScoutSpawnChance); }

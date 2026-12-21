@@ -1,32 +1,25 @@
 package com.hbm_m.client.compat.dh;
 
 /**
- * Утилиты DH-совместимости для дальнего прохода EngineHandler.
+ * Distant Horizons compatibility helpers for {@code EngineHandler}'s far pass.
  *
- * История: раньше через мост рисовали геометрию прямо в DH FBO с нативным
- * depth-тестом против LOD (beginFarContentPass/endFarContentPass). Этот путь
- * полностью удалён — запись в их FBO отравляла композит apply.frag. Сейчас
- * класс даёт только два параметра пайплайна:
- *  - {@link #vanillaFarPlane()} — граница near/far разбиения контента;
- *  - {@link #getDhActiveDepthTextureId()} — DEPTH32F текстура DH для
- *    попиксельной окклюзии в шейдере nuke_cloud (Sampler1).
+ * <p>Direct rendering into DH's FBO was removed because writing geometry there
+ * corrupted {@code apply.frag}. This utility now exposes only pipeline boundary
+ * and depth-texture lookups: {@link #vanillaFarPlane()} and
+ * {@link #getDhActiveDepthTextureId()} (for per-pixel occlusion in
+ * {@code nuke_cloud}).</p>
  */
 public final class DhOcclusionGpu {
 
     private DhOcclusionGpu() {}
 
     /**
-     * Граница деления near/far контента в БЛОКАХ (не в квадрате).
+     * Near/far content split distance in blocks (not squared).
      *
-     * Ловушки, обе были в проде:
-     *  1. НЕ читать RenderSystem.getProjectionMatrix(): в момент DH-события
-     *     там проекция Iris/DH (в логе: 433 вместо 7681) — пороги пассов
-     *     расходились, контент рисовался дважды.
-     *  2. Порог = граница ВАНИЛЬНОЙ ГЕОМЕТРИИ (RD*16), НЕ far plane
-     *     проекции (RD*16*40). Если взять far plane, контент между чанками
-     *     и far plane уходит в ближний пасс, где против него нет геометрии
-     *     («всегда перед» горами DH) и вершины клипаются far plane.
-     * +1 чанк запаса на пограничные квады.
+     * <p>Invariants: must not read {@code RenderSystem.getProjectionMatrix()} (which
+     * holds DH/Iris projection during DH events), and must equal the vanilla chunk
+     * geometry boundary ({@code (renderDistance + 1) * 16}) rather than the extended
+     * projection far plane so mid-range content is tested against DH LODs.</p>
      */
     public static float vanillaFarPlane() {
         try {
@@ -37,10 +30,7 @@ public final class DhOcclusionGpu {
         return 1280.0F;
     }
 
-    /** Активная DEPTH32F текстура DH (для Sampler1 шейдера nuke_cloud).
-     *  Field кешируется: дергается несколько раз за кадр, а поиск по строкам
-     *  (Class.forName/getField) — микроаллокации и строковые сравнения
-     *  в горячем цикле рендера. */
+    /** Cached reflective field for DH's active {@code DEPTH32F} texture ID. */
     private static java.lang.reflect.Field dhActiveDepthField;
     private static boolean dhDepthFieldInitialized;
 
@@ -61,31 +51,19 @@ public final class DhOcclusionGpu {
     }
 
     /**
-     * Репликация зоны недостоверной глубины DH — dither-fade «Fade Nearby DH LODs».
+     * Upper bound (in blocks) of DH's stochastic dither-fade ring ("Fade Nearby DH LODs").
      *
-     * КАК РАБОТАЕТ FADE У DH: в фрагментном шейдере террейна фрагменты в
-     * кольце [uClipDistance, 1.5·uClipDistance] отбрасываются стохастически
-     * (bayerMatrix4x4 по gl_FragCoord + smoothstep). Отброшенный фрагмент не
-     * пишет НИ цвета, НИ глубины → внутри кольца DEPTH32F содержит шум:
-     * половина пикселей пустая, половина — с глубиной полурастворённых
-     * склонов. Копировать эту глубину в главный z-buffer нельзя: гриб
-     * получает ту же байерову рябь и ложные срезы, ползущие вместе с камерой.
+     * <p>DH discards terrain fragments stochastically via {@code bayerMatrix4x4} over
+     * {@code [uClipDistance, 1.5 * uClipDistance]}, leaving sparse depth noise in
+     * {@code DEPTH32F} that must be masked out during {@link DhDepthCopy}. Natively,
+     * {@code uClipDistance = RenderUtil.getNearClipPlaneInBlocks() + 16}; under
+     * Iris LOD override ({@link DhRenderBridge#isIrisLodOverrideActive()}), the
+     * {@code +16} offset is omitted.</p>
      *
-     * ИСТОЧНИК uClipDistance (байткод 3.3.1, GlDhTerrainShaderProgram):
-     * uClipDistance = RenderUtil.getNearClipPlaneInBlocks() + 16 (без
-     * lodOnlyMode). Рефлексия даёт точное значение — включая height-based
-     * override и reduceOverdrawWithFastMovement, которые ручная репликация
-     * не покрывала (при высоком игроке R растёт до десятков блоков, и маска
-     * по таблице оставалась маленькой → копировался шум dither-зоны).
-     * Маска = верх dither-зоны = 1.5·uClipDistance; под Iris-оверрайдом
-     * ({@link DhRenderBridge#isIrisLodOverrideActive()}) uClip БЕЗ +16 (аудит
-     * DH-7: +16 только у нативного GlDhTerrainShaderProgram) - иначе маска
-     * 24 блока перекрывает валидную лод-глубину.
-     *
-     * @return дистанция в блоках; 0 = маска не определена (не применять).
+     * @return mask distance in blocks, or {@code 0} if undefined.
      */
     public static float ditherFadeMaskDistance() {
-        // Точный путь: значение из самой DH.
+        // Exact path: query DH directly via reflection.
         try {
             if (nearClipBlocksMethod == null) {
                 nearClipBlocksMethod = Class.forName(
@@ -98,8 +76,7 @@ public final class DhOcclusionGpu {
                 return mask > Float.MAX_VALUE ? Float.MAX_VALUE : mask;
             }
         } catch (Throwable ignored) {}
-        // Фолбэк (DH отсутствует / рефлексия не удалась): ручная репликация
-        // R-формулы по ванильному RD (auto-таблица overdrawPrevention).
+        // Fallback when DH reflection fails: replicate overdrawPrevention table.
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
             int rd = mc.options.getEffectiveRenderDistance();
@@ -138,14 +115,7 @@ public final class DhOcclusionGpu {
     private static java.lang.reflect.Method nearClipBlocksMethod;
 
 
-    /**
-     * Конфиг «Overdraw Prevention» (<0 = авто).
-     *
-     * Рефлексия закеширована, а САМО ЗНАЧЕНИЕ обновляется не чаще раза в
-     * секунду: метод дергается каждый кадр (через ditherFadeMaskDistance →
-     * DhDepthCopy), а конфиг DH игрок меняет крайне редко — обход
-     * graphics.getClass().getMethods() на каждый кадр был чистым оверхедом.
-     */
+    /** Cached reflection and 1 Hz value cache for DH's Overdraw Prevention config ({@code < 0} = auto). */
     private static java.lang.reflect.Method overdrawMethod;
     private static java.lang.reflect.Method overdrawGetValueMethod;
     private static Object overdrawConfigProperty;

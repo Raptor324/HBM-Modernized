@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code RenderEMPBlast}: Ring.obj, horizontal auf {@code scale} gestreckt, unbeleuchtet, ohne Culling. */
+/** 1:1 port of {@code RenderEMPBlast}: {@code ring.obj} scaled horizontally by {@code scale}, unlit, no culling. */
 public class EMPBlastRenderer extends EntityRenderer<EntityEMPBlast> {
 
     public static final SimpleObjModel RING = new SimpleObjModel(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/ring.obj"));

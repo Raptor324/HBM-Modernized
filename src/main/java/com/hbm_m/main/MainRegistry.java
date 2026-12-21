@@ -122,6 +122,8 @@ public final class MainRegistry {
 
         // Common lifecycle hooks
         LifecycleEvent.SETUP.register(MainRegistry::commonSetup);
+        TickEvent.SERVER_POST.register(com.hbm_m.explosion.ExplosionDelays::tick);
+        LifecycleEvent.SERVER_STOPPING.register(com.hbm_m.explosion.ExplosionDelays::clear);
 
         TickEvent.SERVER_POST.register(server -> {
             // The move window lives for exactly one tick: pop() from the mixins can be skipped

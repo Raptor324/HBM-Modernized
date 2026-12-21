@@ -13,9 +13,9 @@ import org.lwjgl.system.MemoryUtil;
  * <p>
  * The caller holds a CPU copy ("shadow") of the GPU buffer contents.
  * {@link #diffUpload} compares the new data window against the shadow copy and uploads
- * only the changed ranges: a static scene with world-space record coordinates
- * (FrameViewState) yields zero uploads, a pure part rotation a 16-byte span
- * instead of the full record (184 bytes at 46 floats, OrientedInstance-equivalent traffic).
+ * only the changed ranges: a static scene with anchor-relative record coordinates
+ * yields zero uploads, while a pure part rotation uploads only its changed span
+ * (e.g. 8 bytes / 2 packed quat words) instead of the full 32-float (128-byte) record.
  * <p>
  * Invariant: skipped spans must already be present in the GPU buffer -
  * orphaning (glBufferData) is FORBIDDEN on these paths; it destroys content

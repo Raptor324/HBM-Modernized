@@ -1,47 +1,47 @@
 package com.hbm_m.client.render.implementations;
 
 /**
- * Bewegungsablauf der PL-5000 ueber einen Durchgang, {@code p} = 0..1 (0 = alles in Ruhelage). Nur Zahlen, kein
- * Minecraft: alle Wege in Bloecken relativ zur Ruhelage im Modell, Achsen wie im Modell (+X = Entladeseite).
+ * PL-5000 motion schedule over one cycle {@code p} in [0, 1] (0 = rest pose). Pure numeric
+ * kinematics in block units relative to model rest positions (+X = unloader side).
  *
- * <p>Ablauf: Sauger senkt sich auf den Stapel, hebt eine Tafel ab, legt sie auf den linken Tischfluegel; die Pratzen
- * ziehen sie unter den Kopf, es wird gestanzt und geschnitten, dann auf den rechten Fluegel geschoben, wo der Entlader
- * sie holt und in die Kiste fallen laesst.</p>
+ * <p>Sequence: suction loader drops onto stack, lifts a sheet, places it onto left table wing;
+ * clamps pull it under the head for punching/cutting, push it to right wing, and unloader drops
+ * it into the output bin.</p>
  */
 final class PunchLaserMotion {
 
-    /** Tafeln im vollen Stapel, Dicke einer Tafel und Unterkante des Stapels im Modell. */
+    /** Sheet count in a full stack, single-sheet thickness, and stack bottom Y in model space. */
     static final int STACK_SHEETS = 9;
     static final double SHEET_THICKNESS = 1 / 16.0;
     static final double STACK_Y = 0.125;
-    /** Unterkante der Tafel am Sauger ("LoaderSheet") im Modell. */
+    /** Bottom Y of the sheet held by the suction loader ("LoaderSheet") in model space. */
     static final double LOADER_SHEET_Y = 1.3125;
 
-    private static final double LOADER_TRAVEL = 2.625;   // Stapel -> linker Tischfluegel
-    private static final double SHEET_IN = -2.875;       // Arbeitsstellung -> linker Tischfluegel
-    private static final double SHEET_OUT = 3.25;        // Arbeitsstellung -> rechter Tischfluegel
+    private static final double LOADER_TRAVEL = 2.625;   // Stack -> left table wing
+    private static final double SHEET_IN = -2.875;       // Work position -> left table wing
+    private static final double SHEET_OUT = 3.25;        // Work position -> right table wing
     private static final double UNLOADER_TRAVEL = 2.6;
-    private static final double DROP = -0.1875;          // Tischhoehe -> Oberkante der Kiste
+    private static final double DROP = -0.1875;          // Table height -> bin top edge
 
-    // Zeitpunkte im Durchgang
+    // Cycle phase timestamps
     private static final double GRAB = 0.08, LIFTED = 0.16, OVER_TABLE = 0.28, RELEASE = 0.32, CLEAR = 0.36;
     private static final double WORK_START = 0.45, WORK_END = 0.77, AT_OUT = 0.86, PICKED = 0.89, HOME = 0.97;
     private static final int STROKES = 6;
 
-    /** Tafeln im Stapel bei {@code count} von {@code max} Blechen; ab einem Blech liegt mindestens eine Tafel da. */
+    /** Visual sheet count in the stack for {@code count} of {@code max} items (at least 1 when non-empty). */
     static int sheets(int count, int max) {
         if (count <= 0 || max <= 0) return 0;
         return Math.min(STACK_SHEETS, (count * STACK_SHEETS + max - 1) / max);
     }
 
-    /** Ab dem Greifen fehlt das Blech, das gerade verarbeitet wird, auf dem Stapel. */
+    /** Once grabbed, the sheet currently being processed is removed from the stack. */
     static boolean sheetTaken(double p) { return p >= GRAB; }
 
     static double loaderX(double p) {
         return LOADER_TRAVEL * (ramp(p, LIFTED, OVER_TABLE) - ramp(p, CLEAR, 0.50));
     }
 
-    /** @param sheets Tafeln im Stapel vor dem Greifen */
+    /** @param sheets sheet count in the stack before grabbing */
     static double loaderY(double p, int sheets) {
         if (p < LIFTED) {
             double depth = 1.25 - Math.max(1, sheets) * SHEET_THICKNESS;
@@ -70,7 +70,7 @@ final class PunchLaserMotion {
                 + SHEET_OUT * (ramp(p, WORK_END, AT_OUT) - ramp(p, PICKED, HOME));
     }
 
-    /** Koordinatenfuehrung quer: Blech pendelt unter dem Werkzeugkopf. */
+    /** Transverse carriage motion: oscillates sheet beneath the tool head. */
     static double carriageZ(double p) {
         return 0.3 * Math.sin(work(p) * Math.PI * 4);
     }
@@ -92,7 +92,7 @@ final class PunchLaserMotion {
 
     private static double work(double p) { return clamp((p - WORK_START) / (WORK_END - WORK_START)); }
 
-    /** 0 vor {@code from}, 1 ab {@code to}, dazwischen weich an- und auslaufend. */
+    /** Smoothstep ramp: 0 before {@code from}, 1 from {@code to} onward. */
     private static double ramp(double p, double from, double to) {
         double q = clamp((p - from) / (to - from));
         return q * q * (3 - 2 * q);

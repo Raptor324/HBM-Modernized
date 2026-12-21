@@ -118,8 +118,8 @@ public final class DaeQuadBaker {
                 data[base + 1] = Float.floatToIntBits(v.y);
                 data[base + 2] = Float.floatToIntBits(v.z);
                 data[base + 3] = 0xFFFFFFFF;
-                // 1.21.1+: getU/getV принимают нормализованные 0..1 UV; на 1.20.1 — тексели 0..16.
-                // getU0/getU1/getV0/getV1 имеют одинаковую семантику на обеих версиях.
+                // 1.21.1+: getU/getV take normalized 0..1 UVs (1.20.1 uses 0..16 texels);
+                // lerping across getU0/getU1/getV0/getV1 has identical semantics on both versions.
                 data[base + 4] = Float.floatToIntBits(net.minecraft.util.Mth.lerp(u, sprite.getU0(), sprite.getU1()));
                 data[base + 5] = Float.floatToIntBits(net.minecraft.util.Mth.lerp(w, sprite.getV0(), sprite.getV1()));
                 data[base + 6] = 0;

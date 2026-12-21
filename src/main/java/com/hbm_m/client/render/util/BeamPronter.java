@@ -14,9 +14,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.render.util.BeamPronter}: Strahl entlang {@code skeleton} aus Segmenten, die spiralfoermig oder
- * zufaellig um die Achse versetzt sind. SOLID zeichnet je Segment {@code layers} Kastenhuellen (von aussen
- * {@code outerColor} nach innen {@code innerColor}, additiv, ohne Culling), LINE eine Linienkette plus Mittellinie.
+ * 1:1 port of {@code com.hbm.render.util.BeamPronter}: segmented beam along {@code skeleton} with spiral or
+ * random radial offsets. {@code SOLID} draws {@code layers} box shells per segment (from {@code outerColor}
+ * to {@code innerColor}, additive, no culling); {@code LINE} draws a polyline plus center axis.
  */
 public final class BeamPronter {
 
@@ -38,7 +38,7 @@ public final class BeamPronter {
         pront(ps, buffers, skeleton, wave, beam, outerColor, innerColor, start, segments, size, layers, thickness, false, 255);
     }
 
-    /** Mit Deckkraft (E11, Space {@code prontBeamwithDepth(..., alpha)}). */
+    /** With alpha (E11, Space {@code prontBeamwithDepth(..., alpha)}). */
     public static void prontBeamwithDepth(PoseStack ps, MultiBufferSource buffers, Vec3 skeleton, EnumWaveType wave, EnumBeamType beam,
                                           int outerColor, int innerColor, int start, int segments, float size, int layers, float thickness, float alpha) {
         pront(ps, buffers, skeleton, wave, beam, outerColor, innerColor, start, segments, size, layers, thickness, true,
@@ -46,14 +46,14 @@ public final class BeamPronter {
     }
 
     /**
-     * E11 (Fork, nur mit Space-Addon): die Maschinenstrahlen (DFC, Emitter, Belichtungskammer, FEL, ICF, Bergbaulaser,
-     * Orbus, Tesla, Maxwell, Tauon) sind im Space-Fork halbtransparent (0.5F). Ohne Addon 1.0 = deckend wie bisher.
+     * E11 (fork, space-addon only): machine beams (DFC, emitter, exposure chamber, FEL, ICF, mining laser,
+     * Orbus, Tesla, Maxwell, Tauon) are translucent (0.5F) in the space fork; 1.0F opaque without the addon.
      */
     public static float forkAlpha() {
         return com.hbm_m.api.space.SpaceApi.forkActive() ? 0.5F : 1.0F;
     }
 
-    /** W-R9b1-2: NTM-Space-Signatur mit Deckkraft (0..1, z.B. {@code RenderAntimatter} 0.5F). */
+    /** W-R9b1-2: NTM-Space signature with alpha (0..1, e.g. {@code RenderAntimatter} 0.5F). */
     public static void prontBeam(PoseStack ps, MultiBufferSource buffers, Vec3 skeleton, EnumWaveType wave, EnumBeamType beam,
                                  int outerColor, int innerColor, int start, int segments, float size, int layers, float thickness, float alpha) {
         pront(ps, buffers, skeleton, wave, beam, outerColor, innerColor, start, segments, size, layers, thickness, false,

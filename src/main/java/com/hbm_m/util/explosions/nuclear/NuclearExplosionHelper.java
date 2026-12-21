@@ -13,7 +13,7 @@ import com.hbm_m.particle.helper.ExplosionCreator;
 import com.hbm_m.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -73,7 +73,7 @@ public class NuclearExplosionHelper {
 
         if (opt.crater() && serverLevel.getServer() != null) {
             CraterGenerationFlags flags = new CraterGenerationFlags(opt.biomes(), opt.damage());
-            serverLevel.getServer().tell(new TickTask(CRATER_GENERATION_DELAY, () ->
+            ExplosionDelays.after(serverLevel, CRATER_GENERATION_DELAY, () ->
                     CraterGenerator.generateCrater(
                             serverLevel,
                             pos,
@@ -86,7 +86,7 @@ public class NuclearExplosionHelper {
                             ModBlocks.BURNED_GRASS.get(),
                             ModBlocks.DEAD_DIRT.get(),
                             flags
-                    )));
+                    ));
         }
     }
 
@@ -117,11 +117,11 @@ public class NuclearExplosionHelper {
 
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
 
-        level.getServer().tell(new TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
 
-        level.getServer().tell(new TickTask(8, () ->
-                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+        ExplosionDelays.after(level, 8, () ->
+                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
     }
 
     /** Звук детонации как у air_standard; для MK5 и командных сценариев без дублирования логики. */

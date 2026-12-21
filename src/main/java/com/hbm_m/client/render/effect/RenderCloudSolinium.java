@@ -11,8 +11,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code com.hbm.render.entity.effect.RenderCloudSolinium}: volle Kugel in 0x27FFDA, Radius = Alter,
- * darueber drei additive Huellen (je x1,025, Alpha 0,125).
+ * 1:1 port of {@code RenderCloudSolinium}: opaque {@code 0x27FFDA} sphere scaled by entity age,
+ * surrounded by three additive shells (1.025x per step, 0.125 alpha).
  */
 public class RenderCloudSolinium extends EntityRenderer<EntityCloudSolinium> {
 
@@ -34,10 +34,10 @@ public class RenderCloudSolinium extends EntityRenderer<EntityCloudSolinium> {
         float scale = cloud.age + interp;
         poseStack.scale(scale, scale, scale);
 
-        // Innere Kugel: undurchsichtig, ohne Licht und Culling
+        // Inner sphere: opaque, unlit, no backface culling
         FleijaSphereMesh.renderSphere(poseStack, buffers.getBuffer(ClientRenderHandler.CustomRenderTypes.BHOLE_SPHERE), r, g, b, 1.0F);
 
-        // Huellen: GL_SRC_ALPHA / GL_ONE
+        // Outer shells: GL_SRC_ALPHA / GL_ONE
         double outerScale = 1.025;
         for (int i = 0; i < 3; i++) {
             poseStack.scale((float) outerScale, (float) outerScale, (float) outerScale);

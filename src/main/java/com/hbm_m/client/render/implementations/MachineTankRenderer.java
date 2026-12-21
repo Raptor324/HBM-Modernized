@@ -159,8 +159,8 @@ public final class MachineTankRenderer {
     private static void registerOrbus() {
         MachineRenderers.machine("orbus", ModBlockEntities.ORBUS_BE.get(),
                 OrbusBlockEntity.class)
-            // Original RenderOrbus: Mitte des 4x4-Blocks liegt auf einer Ecke des Kernblocks, keine Drehung.
-            // orbus.json verschiebt schon um (0.5, 0, 0.5), das wird hier zurueckgenommen.
+            // Legacy RenderOrbus: center of the 4x4 footprint sits on a corner of the core block, no rotation.
+            // Cancel the baked (0.5, 0, 0.5) offset from orbus.json.
             .blockTransform((be, animator) -> {
                 switch (ObjBerHelper.facing(be)) {
                     case NORTH -> animator.translate(1.0, 0.0, 1.0);

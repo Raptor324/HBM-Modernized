@@ -1,10 +1,7 @@
 package com.hbm_m.explosion.command;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
-import java.util.Random;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.interfaces.IDetonatable;
@@ -20,7 +17,7 @@ import com.hbm_m.util.explosions.nuclear.NuclearExplosionHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -35,7 +32,6 @@ import net.minecraft.world.phys.AABB;
  */
 public final class NuclearScenarioLaunchers {
 
-    private static final Random RANDOM = new Random();
 
     private NuclearScenarioLaunchers() {}
 
@@ -64,8 +60,8 @@ public final class NuclearScenarioLaunchers {
         MinecraftServer server = level.getServer();
         if (server != null && opt.crater()) {
             int r = Math.round(prototypeRadius() * opt.amplifier());
-            server.tell(new TickTask(server.getTickCount() + 40, () ->
-                    excavateSphere(level, pos, r)));
+            ExplosionDelays.after(level, 40, () ->
+                    excavateSphere(level, pos, r));
         }
     }
 
@@ -97,9 +93,8 @@ public final class NuclearScenarioLaunchers {
         MinecraftServer server = level.getServer();
         if (server == null) return;
 
-        int baseTick = server.getTickCount() + 40;
-        server.tell(new TickTask(baseTick, () ->
-                processExcavationBatch(level, columns, cx, cy, cz, 0, Integer.MIN_VALUE)));
+        ExplosionDelays.after(level, 40, () ->
+                processExcavationBatch(level, columns, cx, cy, cz, 0, Integer.MIN_VALUE));
     }
 
     private static void processExcavationBatch(ServerLevel level, List<int[]> columns, int cx, int cy, int cz,
@@ -140,8 +135,8 @@ public final class NuclearScenarioLaunchers {
                     if (System.nanoTime() - startTime >= EXCAVATE_TIME_BUDGET_NANOS) {
                         final int nextColumnIndex = columnIndex;
                         final int nextDy = dy;
-                        server.tell(new TickTask(server.getTickCount() + 1, () ->
-                                processExcavationBatch(level, columns, cx, cy, cz, nextColumnIndex, nextDy)));
+                        ExplosionDelays.after(level, 1, () ->
+                                processExcavationBatch(level, columns, cx, cy, cz, nextColumnIndex, nextDy));
                         return;
                     }
                     processedSinceCheck = 0;
@@ -187,25 +182,25 @@ public final class NuclearScenarioLaunchers {
         level.sendParticles((SimpleParticleType) ModExplosionParticles.FLASH.get(), x, y, z, 1, 0, 0, 0, 0);
         MediumNuclearMushroomCloud.spawnBlackSphere(level, x, y, z, level.random);
 
-        server.tell(new TickTask(level.getServer().getTickCount() + 2, () ->
-                MediumNuclearMushroomCloud.spawnShockwaveRing(level, x, y, z, level.random)));
+        ExplosionDelays.after(level, 2, () ->
+                MediumNuclearMushroomCloud.spawnShockwaveRing(level, x, y, z, level.random));
 
         for (int i = 0; i < 10; i++) {
             final int step = i;
-            server.tell(new TickTask(level.getServer().getTickCount() + 5 + i, () -> {
+            ExplosionDelays.after(level, 5 + i, () -> {
                 double currentY = y + (step * 2.0);
                 MediumNuclearMushroomCloud.spawnStemSegment(level, x, currentY, z, level.random);
-            }));
+            });
         }
 
-        server.tell(new TickTask(level.getServer().getTickCount() + 8, () ->
-                MediumNuclearMushroomCloud.spawnMushroomBase(level, x, y, z, level.random)));
+        ExplosionDelays.after(level, 8, () ->
+                MediumNuclearMushroomCloud.spawnMushroomBase(level, x, y, z, level.random));
 
-        server.tell(new TickTask(level.getServer().getTickCount() + 18, () ->
-                MediumNuclearMushroomCloud.spawnMushroomCap(level, x, y, z, level.random)));
+        ExplosionDelays.after(level, 18, () ->
+                MediumNuclearMushroomCloud.spawnMushroomCap(level, x, y, z, level.random));
 
-        server.tell(new TickTask(level.getServer().getTickCount() + 22, () ->
-                MediumNuclearMushroomCloud.spawnCondensationRing(level, x, y + 15, z, level.random)));
+        ExplosionDelays.after(level, 22, () ->
+                MediumNuclearMushroomCloud.spawnCondensationRing(level, x, y + 15, z, level.random));
     }
 
     private static void scheduleCraterGeneration(ServerLevel level, BlockPos pos, int delayTicks, CraterGenerationFlags flags) {
@@ -213,7 +208,7 @@ public final class NuclearScenarioLaunchers {
         if (server == null) {
             return;
         }
-        server.tell(new TickTask(level.getServer().getTickCount() + delayTicks, () ->
+        ExplosionDelays.after(level, delayTicks, () ->
                 CraterGenerator.generateCrater(
                         level, pos,
                         ModBlocks.SELLAFIELD_SLAKED.get(), ModBlocks.SELLAFIELD_SLAKED1.get(),
@@ -221,7 +216,7 @@ public final class NuclearScenarioLaunchers {
                         ModBlocks.WASTE_LOG.get(), ModBlocks.WASTE_PLANKS.get(),
                         ModBlocks.BURNED_GRASS.get(), ModBlocks.DEAD_DIRT.get(),
                         flags
-                )));
+                ));
     }
 
     // --- Dud nuke ---
@@ -248,7 +243,7 @@ public final class NuclearScenarioLaunchers {
             CraterGenerationFlags flags = new CraterGenerationFlags(opt.biomes(), opt.damage());
             MinecraftServer server = serverLevel.getServer();
             if (server != null) {
-                server.tell(new TickTask(server.getTickCount() + DUD_CRATER_DELAY, () ->
+                ExplosionDelays.after(serverLevel, DUD_CRATER_DELAY, () ->
                         CraterGenerator.generateCrater(
                                 serverLevel, pos,
                                 ModBlocks.SELLAFIELD_SLAKED.get(),
@@ -260,7 +255,7 @@ public final class NuclearScenarioLaunchers {
                                 ModBlocks.BURNED_GRASS.get(),
                                 ModBlocks.DEAD_DIRT.get(),
                                 flags
-                        )));
+                        ));
             }
         }
     }
@@ -270,10 +265,10 @@ public final class NuclearScenarioLaunchers {
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
         MinecraftServer server = level.getServer();
         if (server != null) {
-            server.tell(new TickTask(3, () ->
-                    ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
-            server.tell(new TickTask(8, () ->
-                    ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+            ExplosionDelays.after(level, 3, () ->
+                    ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
+            ExplosionDelays.after(level, 8, () ->
+                    ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
         }
     }
 
@@ -311,14 +306,14 @@ public final class NuclearScenarioLaunchers {
             int d = Math.max(1, Math.round(MINE_CRATER_DEPTH * opt.amplifier()));
             MinecraftServer server = serverLevel.getServer();
             if (server != null) {
-                server.tell(new TickTask(server.getTickCount() + 5, () ->
+                ExplosionDelays.after(serverLevel, 5, () ->
                         ShockwaveGenerator.generateCrater(
                                 serverLevel, pos, r, d,
                                 ModBlocks.WASTE_LOG.get(),
                                 ModBlocks.WASTE_PLANKS.get(),
                                 ModBlocks.BURNED_GRASS.get(),
                                 opt.damage()
-                        )));
+                        ));
             }
         }
     }
@@ -396,7 +391,7 @@ public final class NuclearScenarioLaunchers {
             final float amp = opt.amplifier();
             MinecraftServer server = serverLevel.getServer();
             if (server != null) {
-                server.tell(new TickTask(server.getTickCount() + 30, () -> {
+                ExplosionDelays.after(serverLevel, 30, () -> {
                     if (damage) {
                         serverLevel.explode(null, x, y, z, GRENADE_EXPLODE_1 * amp, Level.ExplosionInteraction.NONE);
                     }
@@ -407,7 +402,7 @@ public final class NuclearScenarioLaunchers {
                             ModBlocks.BURNED_GRASS.get(),
                             damage
                     );
-                }));
+                });
             }
         }
     }
@@ -462,14 +457,8 @@ public final class NuclearScenarioLaunchers {
     }
 
     private static void playRandomGrenadeSound(Level level, BlockPos pos) {
-        List<SoundEvent> sounds = Arrays.asList(
-                ModSounds.MUKE_EXPLOSION.orElse(null),
-                ModSounds.MUKE_EXPLOSION.orElse(null),
-                ModSounds.MUKE_EXPLOSION.orElse(null)
-        );
-        sounds.removeIf(Objects::isNull);
-        if (!sounds.isEmpty()) {
-            SoundEvent sound = sounds.get(RANDOM.nextInt(sounds.size()));
+        SoundEvent sound = ModSounds.MUKE_EXPLOSION.orElse(null);
+        if (sound != null) {
             level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     sound, SoundSource.BLOCKS, 4.0F, 1.0F);
         }

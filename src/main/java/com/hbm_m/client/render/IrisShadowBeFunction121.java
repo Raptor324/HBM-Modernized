@@ -9,73 +9,21 @@ import com.hbm_m.main.MainRegistry;
 import net.minecraft.client.renderer.RenderBuffers;
 
 /**
- * 1.21.1 shadow-pass block-entity dispatch for Nucleus machines.
+ * Shadow-pass block-entity dispatch bridge for Minecraft 1.21.1 (Iris + Sodium).
  * <p>
- * <b>Why this exists.</b> On Iris 1.20.1 / Oculus, block entities reach the
- * shadow pass through a {@code BlockEntityRenderFunction} that the shader mod
- * itself installs (or through Embeddium's lists via the vanilla-list path),
- * so our machines - dispatched through Sodium/Embeddium's culled lists in the
- * MAIN pass - simply flow into the shadow dispatcher. On Iris 1.21.1 that
- * integration point vanished: a grep over the Iris 1.21.1 tree proves
- * {@code ShadowRenderingState.setBlockEntityRenderFunction} has ZERO callers
- * (the only reference is the setter itself,
- * {@code common/src/main/java/net/irisshaders/iris/shadows/ShadowRenderingState.java:14}),
- * so the field keeps its initializer value
- * {@code ShadowRenderer::renderBlockEntities} forever, and that method iterates
- * {@code ShadowRenderer.visibleBlockEntities} - a list populated ONLY by
- * {@code MixinPreventRebuildNearInShadowPass} (vanilla {@code LevelRenderer}
- * {@code setupRender} tail), which self-documents that it does not apply when a
- * terrain renderer is installed, and under Sodium the vanilla sections it
- * iterates are never built. Net effect: on 1.21.1 + Iris + Sodium block
- * entities are STRUCTURALLY never dispatched in the shadow pass, and our
- * machines cast no shadows. Iris's own Sodium shadow compat
- * ({@code iris/compat/sodium/mixin/MixinSodiumWorldRenderer.java} +
- * {@code MixinRenderSectionManagerShadow.java}) covers terrain render lists
- * only, no BEs.
+ * <b>Contract:</b> On the first shadow pass ({@link #onShadowPassStart()}),
+ * reflectively installs a {@code Proxy} for Iris's
+ * {@code ShadowRenderingState.BlockEntityRenderFunction} that chains the default
+ * {@code ShadowRenderer::renderBlockEntities} call and then dispatches live Nucleus
+ * machines via {@link NucleusDispatcherBypass#renderShadowBlockEntities}, preserving
+ * the in-place shadow {@code PoseStack} contract.
  * <p>
- * <b>What this does.</b> The first time a shadow pass actually starts (hooked
- * from {@code MixinIrisShadowRenderer.nucleus$onShadowPassStart} - at that
- * point Iris is present, a pack is active and the Iris shadow classes are
- * already loaded and initialized), this class installs a
- * {@code ShadowRenderingState.BlockEntityRenderFunction} implemented as a
- * {@link Proxy} over the Iris interface (resolved reflectively - Iris is a
- * runtime-only dependency, same policy as
- * {@code ShaderCompatibilityDetector}'s IrisApi access; no compile-time Iris
- * types anywhere in this file).
+ * <b>Thread safety &amp; version guard:</b> Render-thread only; inert without Iris or
+ * active Nucleus machines, and compiled to a no-op below 1.21.1 (Oculus 1.20.1 owns
+ * its own shadow BE dispatch). Uses reflection only (no compile-time Iris types).
  * <p>
- * The wrapper preserves the vanilla-list behavior exactly: the previous
- * function is - provably, per the grep above - the method reference
- * {@code ShadowRenderer::renderBlockEntities}, whose target method is
- * {@code public} (ShadowRenderer.java:591) and stateless beyond its arguments,
- * so invoking it reflectively on the passed {@code ShadowRenderer} instance
- * with the passed arguments is byte-for-byte the previous behavior. No
- * accessor mixin is needed to "capture before overwrite": the field has no
- * other writer on 1.21.1, and no
- * code path runs between the initializer and our install that could change
- * it. If a third-party mod (Flywheel/DH) ever DOES install its own function
- * before our first shadow pass, we would overwrite theirs - mitigation is
- * documented in the report; our wrapper chains to
- * {@code ShadowRenderer::renderBlockEntities}, so the vanilla list is never
- * lost either way.
- * <p>
- * After chaining to the vanilla list, the wrapper renders every live Nucleus
- * machine through {@link NucleusDispatcherBypass#renderShadowBlockEntities},
- * mirroring the exact loop contract of
- * {@code ShadowRenderer.renderBlockEntities} (ShadowRenderer.java:591-617):
- * the passed {@code PoseStack} is Iris's shadow MODELVIEW-derived stack and is
- * mutated in place - per BE {@code pushPose → translate(pos − camera) →
- * dispatcher.render(be, tickDelta, poseStack, buffers.bufferSource()) →
- * popPose} - never cleared or replaced. The dispatcher call lands in our
- * BERs, which during the shadow pass record into
- * {@link IrisShadowBatchCollector} - the same Tier 1/2/3 record pipeline the
- * 1.20.1 path uses, untouched.
- * <p>
- * Guards: inert without Iris (never installed - the hook only fires from
- * inside {@code ShadowRenderer.renderShadows}), inert without machines
- * (empty presence buckets return 0 immediately), and compiled to a no-op on
- * 1.20.1 (stonecutter gate below - Oculus 1.20.1 owns its own shadow BE
- * function and must not be replaced). Static field state survives resource
- * reloads (nothing in Iris resets it), so once per session is sufficient.
+ * See {@code docs/postmortems/oculus-compat-and-shader-compile.md} for why Iris 1.21.1
+ * + Sodium skips vanilla block-entity shadow dispatch without this bridge.
  */
 public final class IrisShadowBeFunction121 {
 

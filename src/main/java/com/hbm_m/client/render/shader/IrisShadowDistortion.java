@@ -128,11 +128,10 @@ public final class IrisShadowDistortion {
                     logResult("quartic (Photon-family)", d, s, len);
                     return;
                 }
-                // Iris's IncludeProcessor only expands #include under shaders/include/;
-                // #include "/settings.glsl" (where Photon declares the constants) is
-                // silently dropped - vshLen 29346 instead of 188k, defines absent
-                // (debug.log 0913 23:40, Photon 1.2a). The settings.glsl constants are
-                // not settings sliders - use the Photon family defaults.
+                // Invariant: Iris's IncludeProcessor only expands #include under
+                // shaders/include/; non-include #include directives (such as
+                // /settings.glsl) are omitted, so fall back to quartic defaults.
+                // See docs/postmortems/oculus-compat-and-shader-compile.md
                 mode = 1;
                 distortion = 0.85f;
                 depthScale = 0.2f;
@@ -148,11 +147,10 @@ public final class IrisShadowDistortion {
                     && Pattern.compile("gl_Position\\.z\\s*=\\s*gl_Position\\.z\\s*\\*\\s*0\\.2")
                             .matcher(glsl).find();
             if (linearFormula) {
-                // Pack bias: a #define/const literal, or the BSL-classic formula
-                // "1.0 - <C> / shadowDistance" (the definition itself lives in
-                // lib/settings.glsl, which Iris does NOT expand into the source).
-                // The early default of 0.85 at shadowDistance=256 gave bias 0.9, so
-                // shadows "flew away" from machines (log 0913 23:41, BSL 10.1.1).
+                // Resolve shadowMapBias from a #define/const literal, or compute the
+                // linear formula (1.0 - C / shadowDistance) when its definition lives
+                // in unexpanded lib/settings.glsl.
+                // See docs/postmortems/oculus-compat-and-shader-compile.md
                 float bias;
                 Float literal = extractDefine(glsl, "shadowMapBias");
                 if (literal == null) {

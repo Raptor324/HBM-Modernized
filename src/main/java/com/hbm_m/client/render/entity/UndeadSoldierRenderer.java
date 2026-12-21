@@ -14,9 +14,9 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderUndeadSoldier} (RenderBiped): je nach Typ das Zombie- oder das Skelettmodell mit Vanilla-Textur.
- * {@code ModelSkeletonNT} ist ein Zombiemodell (vorgestreckte Arme) mit duennen 2x12x2-Gliedmassen - genau das ergibt
- * die Skelett-Modellschicht mit der Zombie-Armhaltung.
+ * 1:1 port of {@code RenderUndeadSoldier} (RenderBiped): switches between zombie and skeleton models/textures by type.
+ * {@code ModelSkeletonNT} is a zombie model (outstretched arms) with thin 2x12x2 limbs, matching the skeleton layer
+ * with zombie arm pose.
  */
 public class UndeadSoldierRenderer extends HumanoidMobRenderer<EntityUndeadSoldier, UndeadSoldierRenderer.SoldierModel> {
 
@@ -34,7 +34,7 @@ public class UndeadSoldierRenderer extends HumanoidMobRenderer<EntityUndeadSoldi
         super(ctx, zombie, 0.5F);
         this.modelZombie = zombie;
         this.modelSkeleton = skeleton;
-        // 26.x: Rüstung zeichnet LegacyHumanoidMobRenderer.
+        // 26.x: Armor is rendered by LegacyHumanoidMobRenderer.
         //? if <26.1 {
         this.addLayer(new HumanoidArmorLayer<>(this,
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)),
@@ -45,7 +45,7 @@ public class UndeadSoldierRenderer extends HumanoidMobRenderer<EntityUndeadSoldi
 
     @Override
     public void render(EntityUndeadSoldier living, float yaw, float interp, PoseStack pose, MultiBufferSource buffers, int light) {
-        // preRenderCallback: Modell nach Typ waehlen
+        // preRenderCallback: select model by soldier type
         byte type = living.getSoldierType();
         if (type == EntityUndeadSoldier.TYPE_ZOMBIE) this.model = modelZombie;
         if (type == EntityUndeadSoldier.TYPE_SKELETON) this.model = modelSkeleton;
@@ -59,7 +59,7 @@ public class UndeadSoldierRenderer extends HumanoidMobRenderer<EntityUndeadSoldi
         return textureZombie;
     }
 
-    /** {@code ModelZombie}/{@code ModelSkeletonNT}: Zombie-Armhaltung auf beliebiger Biped-Geometrie. */
+    /** {@code ModelZombie}/{@code ModelSkeletonNT}: zombie arm pose on arbitrary biped geometry. */
     public static class SoldierModel extends AbstractZombieModel<EntityUndeadSoldier> {
 
         public SoldierModel(ModelPart root) {

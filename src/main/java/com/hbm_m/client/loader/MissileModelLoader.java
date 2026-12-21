@@ -16,14 +16,14 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * OBJ loader for missile models (single or multi-part). Textures use {@code models/missile/} sprites
  * in the block atlas ({@code textures/models/missile/}).
- * Части — все корневые группы OBJ (авто), ручные списки не нужны.
+ * Auto-discovers all root OBJ groups without manual part lists.
  */
 @OnlyIn(Dist.CLIENT)
 public class MissileModelLoader extends AbstractObjPartModelLoader<MissileBakedModel> {
 
     @Override
     protected Set<String> getPartNames(JsonObject jsonObject) {
-        return Set.of(); // АВТО: все корневые группы OBJ
+        return Set.of(); // Auto-discover all root OBJ groups
     }
 
     @Override

@@ -15,8 +15,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code RenderTapeDrive}: Gehaeuse, je belegtem Platz ein Laufwerk und eine leuchtende Lampe (rot: fremd oder
- * defekt, orange: leer, gruen: beschrieben).
+ * 1:1 port of {@code RenderTapeDrive}: frame, one drive unit per occupied slot, and status lamp
+ * (red: foreign or damaged, orange: empty tape, green: written tape).
  */
 public class TapeDriveRenderer implements com.hbm_m.client.render.HbmBerBounds<MachineTapeDriveBlockEntity> {
 

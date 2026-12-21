@@ -12,8 +12,8 @@
 // import java.util.stream.Collectors;
 
 // /**
-//  * Лоадер тестовой OBJ-модели: без {@code o}-частей, только группы {@code g default}.
-//  * Одна статическая часть "default", рендер целиком через VBO (BER).
+//  * Loader for the test OBJ model: no {@code o} objects, only {@code g default} groups.
+//  * Single static {@code "default"} part rendered entirely via VBO (BER).
 //  */
 // public class TestModelLoader extends AbstractObjPartModelLoader<TestBakedModel> {
 

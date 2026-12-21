@@ -3,16 +3,14 @@ package com.hbm_m.client.render;
 /**
  * Central cross-frame cache of BlockEntity render bounds.
  *
- * <p>{@code getRenderBoundingBox} on multiblock BEs walks the whole structure map
- * and allocates a fresh AABB on every call (profile AwszOJcOkb: 8.8% of the render
- * thread - Embeddium/Sodium calls it for every BE every frame, our Nucleus collect
- * path and light sampling several more times). The cache sits IN FRONT of the
- * virtual call, so every caller shares one cache and no BE class carries its own.
+ * <p>Sits in front of {@code getRenderBoundingBox} (which on multiblocks walks the
+ * structure map and allocates a fresh {@code AABB} per call) so Embeddium/Sodium,
+ * Nucleus collection, and light sampling share one cached result.
  *
- * <p>Bounds are structural: they only change when the multiblock re-forms, which
- * marks the {@link com.hbm_m.api.render.RenderDirtyTracker} stale; a TTL is the
- * belt-and-braces guard for BEs without a tracker. The map is keyed by identity
- * and cleared on render-world changes; removed BEs are evicted on touch.
+ * <p>Bounds are structural: invalidated by {@link com.hbm_m.api.render.RenderDirtyTracker},
+ * a safety TTL ({@link #TTL_TICKS}), and render-world changes; removed BEs are evicted
+ * on touch or during periodic sweeps. Render-thread only.
+ * See {@code docs/postmortems/nucleus-0914-1009-investigations.md}.
  */
 public final class RenderBoundsCache {
 
@@ -121,10 +119,9 @@ public final class RenderBoundsCache {
             var lvl = net.minecraft.client.Minecraft.getInstance().level;
             frameGameTime = lvl != null ? lvl.getGameTime() : 0L;
             frameStampTick = frame;
-            // Amortize the safety sweep to once every 256 frames: per-frame it
-            // walked all ~5000 IdentityHashMap entries calling hasChunkAt
-            // (0.57 ms/frame in spark). Explicit removal goes through remove(be)
-            // from NucleusDispatcherBypass.removeMachine.
+            // Amortize the safety sweep to once every 256 frames to avoid per-frame
+            // IdentityHashMap chunk-load scans; explicit removal runs via remove(be).
+            // See docs/postmortems/nucleus-0914-1009-investigations.md.
             if ((frame & 255L) == 0L) {
                 sweepUnreferenced();
             }
@@ -140,12 +137,9 @@ public final class RenderBoundsCache {
             }
             return e;
         }
-        // Tracker BEs (every HBM machine/multiblock) recompute immediately on a dirty event;
-        // a dirty state alone is not sufficient as the only staleness guard, though: bounds that
-        // change WITHOUT markRenderDirty (e.g. the cargo elevator's height arriving via a plain
-        // client update) would otherwise pin a first-frame box forever. The 600-tick TTL acts as
-        // a periodic revalidation for all BEs - one AABB rebuild per machine per 30s, versus the
-        // per-frame rebuild the cache exists to avoid (1.13 ms/frame in spark at the old 40-tick TTL).
+        // Tracker BEs recompute immediately on dirty events, while the 600-tick TTL
+        // acts as a periodic safety revalidation for bounds updated without markRenderDirty
+        // (e.g. cargo elevator height). See docs/postmortems/nucleus-0914-1009-investigations.md.
         boolean needsRecompute = (e == null)
                 || (e.worldGen != (int) wg)
                 || (tick - e.stampTick > TTL_TICKS)

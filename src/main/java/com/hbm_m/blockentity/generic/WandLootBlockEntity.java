@@ -64,6 +64,9 @@ public class WandLootBlockEntity extends BaseHbmBlockEntity implements INBTTileE
     public static void tick(Level level, BlockPos pos, BlockState state, WandLootBlockEntity be) {
         if (!level.isClientSide) {
             if (be.triggerReplace) {
+                if (level instanceof net.minecraft.server.level.ServerLevel server
+                        && com.hbm_m.compat.sable.SableCompat.isLoaded()
+                        && !com.hbm_m.explosion.BlastChunkUtil.physicsBorderReady(server, pos)) return;
                 // im ersten Tick durch den eigentlichen Block ersetzen und befuellen
                 be.replace();
             }

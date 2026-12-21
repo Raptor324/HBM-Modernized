@@ -17,7 +17,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderC130} und {@code RenderParachuteCrate}. */
+/** 1:1 port of {@code RenderC130} and {@code RenderParachuteCrate}. */
 public final class C130Renderers {
 
     private C130Renderers() { }

@@ -72,7 +72,7 @@ public final class MachineArcFurnaceRenderer {
     /**
      * 1:1 facing table of {@code RenderArcFurnace} (metadata - 10 = ForgeDirection):
      * NORTH(2) -&gt; 90, SOUTH(3) -&gt; 270, WEST(4) -&gt; 180, EAST(5) -&gt; 0 degrees.
-     * Der Pour-Offset im TE nutzt dieselbe Facing-Richtung wie das Modellfront.
+     * The pour offset in the BE uses the same facing direction as the model front.
      */
     private static void applyBlockTransform(MachineArcFurnaceBlockEntity be, LegacyAnimator animator) {
         Direction facing = be.getBlockState().getValue(MachineArcFurnaceBlock.FACING);

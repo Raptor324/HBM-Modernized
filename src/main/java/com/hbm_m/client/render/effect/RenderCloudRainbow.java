@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 
 /**
- * 1:1 {@code RenderCloudRainbow}: Kugel mit Groesse = Alter, jedes Bild in Zufallsfarben, darueber fuenf additive
- * Schalen (0.6 bis 1.0).
+ * 1:1 port of {@code RenderCloudRainbow}: sphere scaled by entity age with randomized RGB per frame,
+ * surrounded by five additive shells (0.6 to 1.0 scale).
  */
 public class RenderCloudRainbow extends EntityRenderer<EntityCloudFleijaRainbow> {
 

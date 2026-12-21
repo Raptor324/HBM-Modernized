@@ -197,7 +197,7 @@ public class EntityGlyphidScout extends EntityGlyphid {
 
                 BlockState block = level().getBlockState(mop.getBlockPos());
 
-                if (block.is(ModBlocks.GLYPHID_BASE.get())) {
+                if (block.getBlock() instanceof com.hbm_m.block.generic.GlyphidBlock) {
                     setCurrentTask(TASK_IDLE, null);
                     hasTarget = false;
                     return false;
@@ -238,7 +238,7 @@ public class EntityGlyphidScout extends EntityGlyphid {
 
         boolean distanceCheck = new Vec3(nestX - homeX, nestY - homeY, nestZ - homeZ).length() > minDistanceToHive;
 
-        if (distanceCheck && !b.isAir() && b.isRedstoneConductor(level(), below) && !b.is(ModBlocks.GLYPHID_BASE.get())) {
+        if (distanceCheck && !b.isAir() && b.isRedstoneConductor(level(), below) && !(b.getBlock() instanceof com.hbm_m.block.generic.GlyphidBlock)) {
 
             if (b.is(ModBlocks.BASALT.get())) {
                 useLargeHive = true;

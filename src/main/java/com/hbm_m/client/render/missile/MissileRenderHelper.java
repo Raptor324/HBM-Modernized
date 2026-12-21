@@ -161,7 +161,7 @@ public final class MissileRenderHelper {
             return null;
         }
         //? if >=26.1 {
-        /*// 26.x: Teile direkt aus dem Modell-JSON.
+        /*// 26.x: Parts directly from model JSON.
         return com.hbm_m.platform.legacy.client.model.NMeshPartRegistry.model(
                 ResourceLocation.fromNamespaceAndPath(itemId.getNamespace(), "item/" + meshModelId(itemId).getPath()));
         *///?} else {

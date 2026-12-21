@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.render.util.RenderSparks}: Zickzack-Linie aus {@code min + rand(max)} Segmenten in zwei Farben
- * (Original GL_LINE_STRIP Breite 5 und 2, hier als Linien ohne Textur und Licht).
+ * 1:1 port of {@code com.hbm.render.util.RenderSparks}: zigzag line of {@code min + rand(max)} segments in two colors
+ * (original {@code GL_LINE_STRIP} widths 5 and 2; rendered here as unlit, untextured lines).
  */
 public final class RenderSparks {
 

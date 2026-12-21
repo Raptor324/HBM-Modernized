@@ -68,7 +68,7 @@ public final class ClientRenderFlags {
         enableOcclusionCulling = cfg.occlusionCullingMode != ModClothConfig.OcclusionCullingMode.OFF;
         maxInstances = cfg.maxInstancedInstancesPerPart;
         //? if >=26.1 {
-        /*forceVanillaImmediate = true; // siehe forceVanillaImmediate()
+        /*forceVanillaImmediate = true; // see forceVanillaImmediate()
         *///?} else {
         forceVanillaImmediate = cfg.forceVanillaImmediatePath;
         //?}
@@ -151,8 +151,8 @@ public final class ClientRenderFlags {
      */
     public static boolean forceVanillaImmediate() {
         //? if >=26.1 {
-        /*// 26.x sammelt BER- und Item-Geometrie ein und zeichnet sie spaeter (mit umgekehrter Tiefe); eigenes GL beim
-        // Einsammeln landet im falschen Ziel. Deshalb dort immer ueber den MultiBufferSource.
+        /*// 26.x collects BER and item geometry and draws it later (with reverse-Z depth);
+        // issuing raw GL during collection targets the wrong buffer, so route via MultiBufferSource.
         return true;
         *///?} else {
         try {

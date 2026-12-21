@@ -14,13 +14,10 @@ import com.hbm_m.util.MultipartFacingTransforms;
  * <ul>
  *   <li>FACING rotation follows the original table (metadata-10): N -&gt; 90, S -&gt; 270,
  *       W -&gt; 180, E -&gt; 0;</li>
- *   <li>the JSON root transform was rewritten on 2026-10-08 to the repo-wide convention
- *       {@code origin: corner, T(0.5,0,0.5), R(0,90,0)} (same as intact zirnox), so the
- *       block transform is the standard pattern {@code T(0.5,0,0.5) * R(legacy) *
- *       T(-0.5,0,-0.5)} and the net result is {@code T(0.5,0,0.5) * R(90+legacy)} -
- *       exactly the math of the original TESR. The old compensation
- *       {@code translate(-0.5, 0, +1.5)} still described the pre-rewrite JSON and
- *       displaced the model by 2 blocks along the facing axis.</li>
+ *   <li>Invariant: the model JSON uses the repo-wide root transform
+ *       {@code origin: corner, T(0.5,0,0.5), R(0,90,0)} (matching intact zirnox), so the
+ *       block transform applies {@code T(0.5,0,0.5) * R(legacy) * T(-0.5,0,-0.5)}, yielding
+ *       {@code T(0.5,0,0.5) * R(90+legacy)} to match the legacy TESR math.</li>
  * </ul>
  * Culling bounds come from {@code getRenderBoundingBox()} in
  * {@link MachineZirnoxDestroyedBlockEntity} (debris sticks out beyond 5x5x2).

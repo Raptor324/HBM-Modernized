@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Chicken;
 
-/** 1:1 {@code RenderDuck}: Huhnmodell mit Entenhaut. */
+/** 1:1 port of {@code RenderDuck}: chicken model with duck texture. */
 public class DuckRenderer extends ChickenRenderer {
 
     public static final ResourceLocation DUCC = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/entity/duck.png");
@@ -24,7 +24,7 @@ public class DuckRenderer extends ChickenRenderer {
         return DUCC;
     }
     //?} else {
-    /*// [26.x] Vanilla-Renderer arbeiten mit dem Render-State.
+    /*// [26.x] Vanilla renderers operate on RenderState.
     @Override
     public ResourceLocation getTextureLocation(net.minecraft.client.renderer.entity.state.ChickenRenderState state) {
         return DUCC;
