@@ -70,10 +70,13 @@ public final class LegacyGameTests {
 	@SubscribeEvent
 	public static void registerTests(net.neoforged.neoforge.event. RegisterGameTestsEvent event) {
 		if (entries == null || entries.isEmpty()) return;
-		Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
-				ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_default"), new TestEnvironmentDefinition<?>[0]);
+		java.util.Map<String, Holder<TestEnvironmentDefinition<?>>> environments = new java.util.LinkedHashMap<>();
 		for (Entry entry : entries) {
 			GameTest test = entry.test();
+			String batch = test.batch().isBlank() ? "default" : sanitize(test.batch());
+			Holder<TestEnvironmentDefinition<?>> environment = environments.computeIfAbsent(batch,
+					b -> event.registerEnvironment(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_" + b),
+							new TestEnvironmentDefinition<?>[0]));
 			TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment,
 					net.minecraft.world.level.Level.OVERWORLD, entry.structure(), Math.max(1, test.timeoutTicks()),
 					(int) Math.max(0L, test.setupTicks()), test.required(), rotation(test.rotationSteps()), test.manualOnly(),

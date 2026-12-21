@@ -86,21 +86,20 @@ public final class BlockPersistenceGameTest {
 
     @GameTest(template = "empty5x5x5", timeoutTicks = 220)
     public static void derrickThroughWater(GameTestHelper helper) {
-        checkBore(helper, ModBlocks.DERRICK.get());
+        checkBore(helper, ModBlocks.DERRICK.get(), new BlockPos(2, 4, 2));
     }
 
-    @GameTest(template = "empty5x5x5", timeoutTicks = 220)
+    @GameTest(template = "empty15x7x15", timeoutTicks = 220)
     public static void pumpjackThroughWater(GameTestHelper helper) {
-        checkBore(helper, ModBlocks.PUMPJACK.get());
+        checkBore(helper, ModBlocks.PUMPJACK.get(), new BlockPos(8, 4, 7));
     }
 
     @GameTest(template = "empty5x5x5", timeoutTicks = 220)
     public static void frackingThroughWaterWithoutSolution(GameTestHelper helper) {
-        checkBore(helper, ModBlocks.HYDRAULIC_FRACKINING_TOWER.get());
+        checkBore(helper, ModBlocks.HYDRAULIC_FRACKINING_TOWER.get(), new BlockPos(2, 4, 2));
     }
 
-    private static void checkBore(GameTestHelper helper, Block machine) {
-        var core = new BlockPos(2, 4, 2);
+    private static void checkBore(GameTestHelper helper, Block machine, BlockPos core) {
         var pipe = ModBlocks.OIL_PIPE.get();
         helper.setBlock(core.below(4), Blocks.BEDROCK);
         helper.setBlock(core.below(3), Blocks.STONE);
@@ -122,9 +121,9 @@ public final class BlockPersistenceGameTest {
         });
     }
 
-    @GameTest(template = "empty5x5x5", timeoutTicks = 120)
+    @GameTest(template = "empty15x7x15", timeoutTicks = 120)
     public static void pumpjackFollowsDepletedVein(GameTestHelper helper) {
-        var core = new BlockPos(2, 4, 2);
+        var core = new BlockPos(8, 4, 7);
         helper.setBlock(core.below(), ModBlocks.OIL_PIPE.get());
         helper.setBlock(core.below(2), ModBlocks.ORE_OIL_EMPTY.get());
         helper.setBlock(core.below(2).west(), ModBlocks.ORE_OIL.get());
