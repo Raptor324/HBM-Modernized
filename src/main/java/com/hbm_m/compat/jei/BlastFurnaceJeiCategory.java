@@ -1,6 +1,8 @@
 package com.hbm_m.compat.jei;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.blockentity.machines.MachineBlastFurnaceBlockEntity;
+import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.recipe.BlastFurnaceRecipe;
 
@@ -47,7 +49,7 @@ public class BlastFurnaceJeiCategory extends JeiGenericRecipeCategory<BlastFurna
 
     @Override
     protected int getOutputCount(BlastFurnaceRecipe recipe) {
-        return recipe.hasSecondaryOutput() ? 2 : 1;
+        return (recipe.hasSecondaryOutput() ? 2 : 1) + 1;
     }
 
     @Override
@@ -70,14 +72,20 @@ public class BlastFurnaceJeiCategory extends JeiGenericRecipeCategory<BlastFurna
 
     @Override
     protected void addOutputSlots(IRecipeLayoutBuilder builder, BlastFurnaceRecipe recipe, int outputXOffset) {
-        int count = recipe.hasSecondaryOutput() ? 2 : 1;
+        int count = getOutputCount(recipe);
         int[][] positions = JeiNeiLayout.getGenericOutputSlotPositions(count);
-        addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[0][0] + outputXOffset, positions[0][1])
+        int slot = 0;
+        addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[slot][0] + outputXOffset, positions[slot][1])
                 .addItemStack(recipe.getResultItemSafe());
+        slot++;
         if (recipe.hasSecondaryOutput()) {
-            addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[1][0] + outputXOffset, positions[1][1])
+            addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[slot][0] + outputXOffset, positions[slot][1])
                     .addItemStack(recipe.getSecondaryOutputSafe());
+            slot++;
         }
+        int flueMb = Math.max(1, MachineBlastFurnaceBlockEntity.FLUE_GAS * recipe.getDuration());
+        var flueSlot = addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[slot][0] + outputXOffset, positions[slot][1]);
+        JeiFluidSlots.addFluid(flueSlot, ModFluids.FLUE.getSource(), flueMb, MachineBlastFurnaceBlockEntity.FLUE_CAPACITY_MB);
     }
 
     @Override

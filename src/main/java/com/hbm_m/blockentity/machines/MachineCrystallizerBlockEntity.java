@@ -41,12 +41,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.StackNbt;
 import com.hbm_m.platform.ModItemStackHandler;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidUtil;
-//?}
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
 
@@ -105,7 +99,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE, 3);
     private final com.hbm_m.inventory.UpgradeManager upgradeManager = new com.hbm_m.inventory.UpgradeManager();
 
-    private final FluidTank tank = new FluidTank(TANK_CAPACITY) {
+    private final FluidTank tank = new FluidTank(ModFluids.PEROXIDE.getSource(), TANK_CAPACITY) {
         @Override
         public void onContentsChanged() {
             setChanged();
@@ -453,9 +447,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
      * Minecraft frustum-culls the BER when the controller block itself leaves the camera
      * frustum, which makes the spinner and fluid disappear at steep viewing angles.
      */
-    //? if forge {
     @Override
-    //?}
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         if (state.getBlock() instanceof MachineCrystallizerBlock block
@@ -482,8 +474,13 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_INPUT) {
+            if (level == null) return false;
+            Fluid tankType = tank.getTankType();
+            FluidStack tankFluid = (tankType == null || tankType == Fluids.EMPTY || tankType == ModFluids.NONE.getSource())
+                    ? FluidStack.empty()
+                    : FluidStack.create(tankType, 1);
             for (CrystallizerRecipe r : RecipeHooks.getAllRecipes(level, CrystallizerRecipe.Type.INSTANCE)) {
-                if (r.matchesInput(stack) && r.matchesAcid(getTankFluidStack())) {
+                if (r.matchesInput(stack) && r.matchesAcid(tankFluid)) {
                     return true;
                 }
             }
@@ -548,45 +545,13 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         setFluidHandler(tank);
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: Slots {0, 2}; nur der Eingang hinein, nur das Ergebnis heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 2 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0 && isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 2; }
-            });
-
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 2 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0 && isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 2; }
+        };
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*/^* Original {@code ISidedInventory}: Slots {0, 2}; nur der Eingang hinein, nur das Ergebnis heraus. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 2 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0 && isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 2; }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 }

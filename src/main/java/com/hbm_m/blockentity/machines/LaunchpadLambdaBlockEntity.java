@@ -439,55 +439,21 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
     }
 
     /** Original: 15x30x15 um den Kern. */
-    //? if forge {
     @Override
-    //?}
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 7, worldPosition.getY(), worldPosition.getZ() - 7,
                 worldPosition.getX() + 8, worldPosition.getY() + 30, worldPosition.getZ() + 8);
     }
 
-    //? if forge {
     /** Original {@code getAccessibleSlotsFromSide}: nur Rakete und Satellit. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(Direction side) { return new int[] { SLOT_ROCKET, SLOT_SATELLITE }; }
-                @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return false; }
-            });
-
     @Override
-    public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return new int[] { SLOT_ROCKET, SLOT_SATELLITE }; }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return false; }
+        };
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*/^* Original {@code getAccessibleSlotsFromSide}: nur Rakete und Satellit. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(Direction side) { return new int[] { SLOT_ROCKET, SLOT_SATELLITE }; }
-                @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return false; }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 
     @Override
     public String[] getFunctionInfo() {

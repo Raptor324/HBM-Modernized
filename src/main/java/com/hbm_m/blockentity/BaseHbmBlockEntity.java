@@ -332,9 +332,7 @@ public abstract class BaseHbmBlockEntity extends BlockEntity
      * (ванильного BlockEntity#getRenderBoundingBox там нет); на 1.20.1 Forge это @Override.
      * Мультиблоки переопределяют на AABB всей структуры.
      */
-    //? if forge {
     @Override
-    //?}
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition).inflate(0.5D);
     }
@@ -517,10 +515,73 @@ public abstract class BaseHbmBlockEntity extends BlockEntity
     //  Capability Providers (Автоматизация для NeoForge и платформенных адаптеров)
     // ═══════════════════════════════════════════════════════════════════════════════════════════
 
+    // ═══════════════════════════════════════════════════════════════════════════════════════════
+    //  Cross-loader Capability Bridge + SidedItemAccess Template Hooks
+    // ═══════════════════════════════════════════════════════════════════════════════════════════
+
+    private @Nullable SidedItemAccess hbmSidedItems;
+
+    /** Override to expose sided item automation (original {@code ISidedInventory}). */
+    protected @Nullable SidedItemAccess.Rules createSidedItemRules() {
+        return null;
+    }
+
+    /** Override (when not extending {@code BaseMachineBlockEntity}) to supply the backing inventory for {@link #createSidedItemRules()}. */
+    protected @Nullable net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
+        return null;
+    }
+
+    protected final @Nullable SidedItemAccess getOrCreateSidedItems() {
+        if (hbmSidedItems != null) return hbmSidedItems;
+        SidedItemAccess.Rules rules = createSidedItemRules();
+        if (rules == null || getSidedInventorySource() == null) return null;
+        hbmSidedItems = new SidedItemAccess(this::getSidedInventorySource, rules);
+        return hbmSidedItems;
+    }
+
+    @Override
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable net.minecraft.core.Direction side) {
+        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) {
+            SidedItemAccess sided = getOrCreateSidedItems();
+            if (sided != null) return sided.getCap(side).cast();
+        }
+        return com.hbm_m.platform.HbmCapabilityProvider.super.getHbmCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateHbmCaps() {
+        if (hbmSidedItems != null) {
+            hbmSidedItems.invalidate();
+            hbmSidedItems = null;
+        }
+    }
+
+    //? if forge {
+    @Override
+    public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
+        com.hbm_m.platform.HbmCap<T> hbmCap = com.hbm_m.platform.HbmCap.fromForge(cap);
+        if (hbmCap != null) {
+            com.hbm_m.platform.LazyCap<T> res = getHbmCapability(hbmCap, side);
+            if (res.isPresent()) return res.toForge();
+        }
+        return super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        invalidateHbmCaps();
+    }
+    //?}
+
     /**
      * Возвращает IItemHandler (или ModItemStackHandler) для указанной стороны
      */
     public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
+        if (side != null) {
+            SidedItemAccess sided = getOrCreateSidedItems();
+            if (sided != null) return sided.getHandler(side);
+        }
         return null;
     }
 

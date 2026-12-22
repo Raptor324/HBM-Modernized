@@ -31,13 +31,13 @@ public enum PipeRenderShape implements StringRepresentable {
         // (masks 0b100000/0b010000, 0b001000/0b000100, 0b000010/0b000001). A single arm
         // alone looks like a half-block stub — the original never draws that.
         // Only mixed multi-axis connections fall to COMPLEX (arms + corner octants).
-        if (mask == 48 || mask == 32 || mask == 16) { // east and/or west
+        if (mask == 0b110000 || mask == 0b100000 || mask == 0b010000) { // east and/or west (48, 32, 16)
             return THROUGH_X;
         }
-        if (mask == 24 || mask == 8 || mask == 4) { // up and/or down
+        if (mask == 0b001100 || mask == 0b001000 || mask == 0b000100) { // up and/or down (12, 8, 4)
             return THROUGH_Y;
         }
-        if (mask == 3 || mask == 2 || mask == 1) { // north and/or south
+        if (mask == 0b000011 || mask == 0b000010 || mask == 0b000001) { // north and/or south (3, 2, 1)
             return THROUGH_Z;
         }
         return COMPLEX;

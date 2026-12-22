@@ -751,7 +751,7 @@ public final class NMeshPartBakedModel implements BakedModel {
                         quadData[o + 7] = nPacked;
                     }
                     Direction dir = Direction.getNearest(tnx[0], tny[0], tnz[0]);
-                    BakedQuad quad = new BakedQuad(quadData, tintIndex, dir, sprite, effectiveShade);
+                    BakedQuad quad = new BakedQuad(quadData, tintIndex, dir, sprite, effectiveShade, ambientOcclusion);
                     built.add(quad);
                     if (bySide != null) {
                         Direction cull = automaticCullFace(tx, ty, tz, tnx, tny, tnz);

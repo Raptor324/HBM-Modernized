@@ -10,7 +10,6 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.block.machines.MachineAdvancedAssemblerBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.capability.ModCapabilities;
 import com.hbm_m.interfaces.IClientTicker;
 import com.hbm_m.interfaces.IFrameSupportable;
 import com.hbm_m.interfaces.IMultiblockSidedIO;
@@ -49,11 +48,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?}
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
@@ -64,7 +58,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity implements IFrameSupportable, IMultiblockSidedIO,
-        IUpgradeInfoProvider, com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
+        IUpgradeInfoProvider, com.hbm_m.api.fluids.IFluidStandardTransceiverMK2,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     private static final int SLOT_COUNT = 17;
     private static final int ENERGY_SLOT = 0;
@@ -89,12 +84,14 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         @Override
         public void onContentsChanged() {
             setChanged();
+            needsClientSync = true;
         }
-    };
+    }.strictType();
     private final FluidTank outputTank = new FluidTank(4000) {
         @Override
         public void onContentsChanged() {
             setChanged();
+            needsClientSync = true;
         }
     };
 
@@ -182,13 +179,10 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return getDefaultName();
     }
 
-    @Override
-    protected void setupFluidCapability() {
-        //? if forge {
-        // Экспонируем входной бак (inputTank) через базовый fluidHandlerOpt.
-        setFluidHandler(inputTank);
-        //?}
-    }
+    @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { inputTank }; }
+    @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { outputTank }; }
+    @Override public FluidTank[] getAllTanks() { return new FluidTank[] { inputTank, outputTank }; }
+    @Override public boolean isLoaded() { return level != null && !isRemoved() && level.isLoaded(worldPosition); }
 
     // Ограничиваем валидность слотов
     @Override
@@ -219,6 +213,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     // несимметричных структурах и постоянно слегка путало occlusion culler.
     // 1.5-блочный inflate сохранён - дальние Spike-части анимации руки
     // вылезают за статическую footprint structure'ы.
+    @Override
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         if (!(state.getBlock() instanceof MachineAdvancedAssemblerBlock block)) {
@@ -343,6 +338,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
 
             // Original TileEntityMachineAssemblyMachine: maxPower = max(power, recipe.power * 100, 100 000)
             AssemblerRecipe capRecipe = assemblerModule.getCurrentRecipe() != null ? assemblerModule.getCurrentRecipe() : assemblerModule.getPreferredRecipe();
+            assemblerModule.setupTanks(capRecipe);
             long desiredCap = 100_000L;
             if (capRecipe != null) desiredCap = Math.max(desiredCap, capRecipe.getPowerConsumption() * 100L);
             desiredCap = Math.max(desiredCap, getEnergyStored());
@@ -493,8 +489,12 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         this.selectedRecipeId = recipeId;
         this.recipeCacheDirty = true;
         this.cachedRecipe = null;
-        if (assemblerModule != null && level != null) {
+        if (level != null && !level.isClientSide) {
+            if (assemblerModule == null) {
+                assemblerModule = new MachineModuleAdvancedAssembler(0, this, inventory, level).setFluidTanks(inputTank, outputTank);
+            }
             AssemblerRecipe recipe = getCachedRecipe();
+            assemblerModule.setupTanks(recipe);
             assemblerModule.setPreferredRecipe(recipe);
             assemblerModule.resetProgress();
             // Original GUI-Auswahl: setRecipe(selection, false) hebt den RoR-Modus auf
@@ -669,46 +669,8 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     }
 
     // Capability: используем базовые item/energy/fluids, плюс локальные хэндлеры флюидов
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast(); // Original ISidedInventory
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-
-        // === Sided IO для контроллера ===
-        if (side != null) {
-            boolean wantsEnergy =
-                    cap == ModCapabilities.HBM_ENERGY_PROVIDER ||
-                            cap == ModCapabilities.HBM_ENERGY_RECEIVER ||
-                            cap == ModCapabilities.HBM_ENERGY_CONNECTOR ||
-                            cap == ForgeCapabilities.ENERGY;
-            if (wantsEnergy && !allowedEnergySides.isEmpty() && !allowedEnergySides.contains(side)) {
-                return LazyOptional.empty();
-            }
-            if (cap == ForgeCapabilities.FLUID_HANDLER && side != null) {
-                if (fluidSidesFromMultiblockStructure) {
-                    if (!allowedFluidSides.contains(side)) {
-                        return LazyOptional.empty();
-                    }
-                } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) {
-                    return LazyOptional.empty();
-                }
-            }
-        }
-
-        // FLUID_HANDLER для разрешённых сторон отдаёт базовый fluidHandlerOpt (см. setupFluidCapability).
-        return super.getCapability(cap, side);
-    }
-    //?} elif neoforge {
-    /*@Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast(); // Original ISidedInventory
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable Direction side) {
         // === Sided IO для контроллера ===
         if (side != null) {
             boolean wantsEnergy =
@@ -719,7 +681,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             if (wantsEnergy && !allowedEnergySides.isEmpty() && !allowedEnergySides.contains(side)) {
                 return com.hbm_m.platform.LazyCap.empty();
             }
-            if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER && side != null) {
+            if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
                 if (fluidSidesFromMultiblockStructure) {
                     if (!allowedFluidSides.contains(side)) {
                         return com.hbm_m.platform.LazyCap.empty();
@@ -730,10 +692,8 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             }
         }
 
-        // FLUID_HANDLER для разрешённых сторон отдаёт базовый fluidHandlerOpt (см. setupFluidCapability).
         return super.getHbmCapability(cap, side);
     }
-    *///?}
 
 
     @Override
@@ -797,20 +757,6 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         }
     }
 
-    //? if forge {
-    @Override
-    public void invalidateCaps() {
-        sidedItems.invalidate();
-        super.invalidateCaps();
-    }
-    //?} elif neoforge {
-    /*@Override
-    public void invalidateHbmCaps() {
-        sidedItems.invalidate();
-        super.invalidateHbmCaps();
-    }
-    *///?}
-
     @Override
     public void setRemoved() {
         if (level != null && level.isClientSide && clientTicker != null) {
@@ -872,23 +818,15 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return ports.toArray(new BlockPos[0]);
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: Slots {4-16}; Zutaten nach Rezept hinein, Ausgabe 16 und verstopfte Eingaenge heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 16); }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 16 || (assemblerModule != null && assemblerModule.isSlotClogged(slot)); }
-            });
-    //?} elif neoforge {
-    /*/^* Original {@code ISidedInventory}: Slots {4-16}; Zutaten nach Rezept hinein, Ausgabe 16 und verstopfte Eingaenge heraus. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 16); }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 16 || (assemblerModule != null && assemblerModule.isSlotClogged(slot)); }
-            });
-    *///?}
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 16); }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == 16 || (assemblerModule != null && assemblerModule.isSlotClogged(slot)); }
+        };
+    }
 
     // ── Redstone-over-Radio (1:1 TileEntityMachineAssemblyMachine) ──
 
@@ -926,12 +864,6 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             return null;
         }
         return null;
-    }
-
-    @Override
-    public @org.jetbrains.annotations.Nullable Object getItemHandler(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (side == null) return this.inventory;
-        return sidedItems.get(side);
     }
 
     // ==================== Upgrades (1:1 TileEntityMachineAssemblyMachine) ====================

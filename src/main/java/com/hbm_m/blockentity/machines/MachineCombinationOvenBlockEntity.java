@@ -49,7 +49,7 @@ import com.hbm_m.platform.MobHooks;
  * 24000-mB-Tank, dessen Typ sich nach dem Rezept richtet. Alle 20 Ticks werden Fluid und Rauch an allen 3x2 Seiten-
  * und 3x3 Deckzellen angeboten. Waehrend er brennt: Wesen ueber dem Ofen fangen Feuer, Flammenwerfergeraeusch, Russ.
  */
-public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEntity implements com.hbm_m.api.fluids.IFluidStandardTransceiverMK2 {
+public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEntity implements com.hbm_m.api.fluids.IFluidStandardSenderMK2 {
 
     public static final int SLOT_INPUT = 0;
     public static final int SLOT_OUTPUT = 1;
@@ -320,7 +320,6 @@ public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEnti
     // ── Fluid ────────────────────────────────────────────────────────────────
 
     @Override public FluidTank[] getAllTanks() { return new FluidTank[] { tank }; }
-    @Override public FluidTank[] getReceivingTanks() { return new FluidTank[0]; }
     @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { tank, smoke, smokeLeaded, smokePoison }; }
 
     // ── Zugriff ──────────────────────────────────────────────────────────────

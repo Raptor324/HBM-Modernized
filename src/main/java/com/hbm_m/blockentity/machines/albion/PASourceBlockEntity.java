@@ -321,15 +321,14 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     private static final int[] SLOTS_RED = new int[] {1, 3, 4};
     private static final int[] SLOTS_YELLOW = new int[] {2, 3, 4};
 
-    //? if forge {
     /** Original: gelbe Zellen fuehren Slot 2, rote Slot 1, alle anderen nur die Behaelterslots 3/4. */
     @Override
-    public net.minecraftforge.items.IItemHandler getConditionalItemHandler(net.minecraft.core.BlockPos part, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        net.minecraft.world.level.block.state.BlockState state = getBlockState();
-        net.minecraft.core.Direction dir = state.hasProperty(com.hbm_m.block.machines.albion.PAMultiblockBlock.FACING)
-                ? state.getValue(com.hbm_m.block.machines.albion.PAMultiblockBlock.FACING) : net.minecraft.core.Direction.NORTH;
-        net.minecraft.core.Direction rot = dir.getClockWise(); // ForgeDirection.getRotation(UP)
-        net.minecraft.core.BlockPos c = worldPosition;
+    public net.minecraftforge.items.IItemHandler getConditionalItemHandler(BlockPos part, @Nullable Direction side) {
+        BlockState state = getBlockState();
+        Direction dir = state.hasProperty(com.hbm_m.block.machines.albion.PAMultiblockBlock.FACING)
+                ? state.getValue(com.hbm_m.block.machines.albion.PAMultiblockBlock.FACING) : Direction.NORTH;
+        Direction rot = dir.getClockWise(); // ForgeDirection.getRotation(UP)
+        BlockPos c = worldPosition;
 
         if (part.equals(c.relative(dir).relative(rot, -2)) || part.equals(c.relative(dir, -1).relative(rot, 2))) {
             return itemAccess(SLOTS_YELLOW);
@@ -341,60 +340,16 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     }
 
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {
-            net.minecraftforge.items.IItemHandler h = itemAccess(SLOTS_DEFAULT);
-            return net.minecraftforge.common.util.LazyOptional.of(() -> h).cast();
-        }
-        return super.getCapability(cap, side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return SLOTS_DEFAULT; }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return slot == SLOT_INPUT_A || slot == SLOT_INPUT_B; }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == SLOT_CONTAINER_A || slot == SLOT_CONTAINER_B; }
+        };
     }
 
     private net.minecraftforge.items.IItemHandler itemAccess(int[] slots) {
         return com.hbm_m.blockentity.SidedItemAccess.fixed(() -> inventory, slots, (slot, stack) -> slot == SLOT_INPUT_A || slot == SLOT_INPUT_B, (slot, stack) -> slot == SLOT_CONTAINER_A || slot == SLOT_CONTAINER_B);
-    }
-    //?} elif neoforge {
-    /*/^* Original: gelbe Zellen fuehren Slot 2, rote Slot 1, alle anderen nur die Behaelterslots 3/4. ^/
-    @Override
-    public net.minecraftforge.items.IItemHandler getConditionalItemHandler(net.minecraft.core.BlockPos part, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        net.minecraft.world.level.block.state.BlockState state = getBlockState();
-        net.minecraft.core.Direction dir = state.hasProperty(com.hbm_m.block.machines.albion.PAMultiblockBlock.FACING)
-                ? state.getValue(com.hbm_m.block.machines.albion.PAMultiblockBlock.FACING) : net.minecraft.core.Direction.NORTH;
-        net.minecraft.core.Direction rot = dir.getClockWise(); // ForgeDirection.getRotation(UP)
-        net.minecraft.core.BlockPos c = worldPosition;
-
-        if (part.equals(c.relative(dir).relative(rot, -2)) || part.equals(c.relative(dir, -1).relative(rot, 2))) {
-            return itemAccess(SLOTS_YELLOW);
-        }
-        if (part.equals(c.relative(dir, -1).relative(rot, -2)) || part.equals(c.relative(dir).relative(rot, 2))) {
-            return itemAccess(SLOTS_RED);
-        }
-        return itemAccess(SLOTS_DEFAULT);
-    }
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) {
-            net.minecraftforge.items.IItemHandler h = itemAccess(SLOTS_DEFAULT);
-            return com.hbm_m.platform.LazyCap.of(() -> h).cast();
-        }
-        return super.getHbmCapability(cap, side);
-    }
-
-    private net.minecraftforge.items.IItemHandler itemAccess(int[] slots) {
-        return com.hbm_m.blockentity.SidedItemAccess.fixed(() -> inventory, slots, (slot, stack) -> slot == SLOT_INPUT_A || slot == SLOT_INPUT_B, (slot, stack) -> slot == SLOT_CONTAINER_A || slot == SLOT_CONTAINER_B);
-    }
-    *///?}
-
-    @Override
-    public @Nullable Object getItemHandler(@Nullable Direction side) {
-        if (side == null) return this.inventory;
-        //? if forge {
-        return getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).resolve().orElse(null);
-        //?} elif neoforge {
-        /*return getHbmCapability(com.hbm_m.platform.HbmCap.ITEM_HANDLER, side).orElse(null);
-        *///?} else {
-        /*return this.inventory;
-        *///?}
     }
 
     // ── Redstone-over-Radio (1:1 TileEntityPASource) ──

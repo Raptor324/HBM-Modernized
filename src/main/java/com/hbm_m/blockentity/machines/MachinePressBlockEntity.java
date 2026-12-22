@@ -13,13 +13,6 @@ import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import com.hbm_m.platform.ModItemStackHandler;
-//? if forge {
-import com.hbm_m.capability.ModCapabilities;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -122,36 +115,18 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         return false;
     }
 
-    //? if forge {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        // Пресс НЕ является частью энергетической сети и не должен цепляться проводами/заряжаться.
-        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER
-                || cap == ModCapabilities.HBM_ENERGY_RECEIVER
-                || cap == ModCapabilities.HBM_ENERGY_CONNECTOR
-                || cap == ForgeCapabilities.ENERGY) {
-            return LazyOptional.empty();
-        }
-        if (cap == ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
-    }
-
     /** Original: alle Seiten {0, 1, 2, 3}, einfuegen nach isItemValidForSlot, entnehmen nur den Ausgang. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(Direction side) { return new int[] { 0, 1, 2, 3 }; }
-                @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == OUTPUT_SLOT; }
-            });
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return new int[] { 0, 1, 2, 3 }; }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == OUTPUT_SLOT; }
+        };
+    }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*@Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable Direction side) {
         // Пресс НЕ является частью энергетической сети и не должен цепляться проводами/заряжаться.
         if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER
                 || cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER
@@ -159,24 +134,8 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
                 || cap == com.hbm_m.platform.HbmCap.ENERGY) {
             return com.hbm_m.platform.LazyCap.empty();
         }
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
         return super.getHbmCapability(cap, side);
     }
-
-    // Original: alle Seiten {0, 1, 2, 3}, einfuegen nach isItemValidForSlot, entnehmen nur den Ausgang.
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(Direction side) { return new int[] { 0, 1, 2, 3 }; }
-                @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == OUTPUT_SLOT; }
-            });
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 
 
     
@@ -437,34 +396,6 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         return Optional.ofNullable(cached);
     }
     
-    // ─────────────────────────── Автоматизация ───────────────────────────
-
-    /** Оригинал getAccessibleSlotsFromSide {0,1,2,3}: вставка в топливо/штамп/материал, извлечение только из выхода.
-     *  Слоты хранилища (4-12) автоматике недоступны. */
-    private com.hbm_m.platform.ModItemStackHandler automationHandler;
-
-    @Override
-    protected com.hbm_m.platform.ModItemStackHandler getAutomationItemHandler() {
-        if (automationHandler == null) {
-            automationHandler = new com.hbm_m.platform.ModItemStackHandler(SLOT_COUNT) {
-                @Override public int getSlots() { return SLOT_COUNT; }
-                @Override public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
-                @Override public void setStackInSlot(int slot, ItemStack stack) { inventory.setStackInSlot(slot, stack); }
-                @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                    if (slot != FUEL_SLOT && slot != STAMP_SLOT && slot != MATERIAL_SLOT) return stack;
-                    return inventory.insertItem(slot, stack, simulate);
-                }
-                @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                    if (slot != OUTPUT_SLOT) return ItemStack.EMPTY;
-                    return inventory.extractItem(slot, amount, simulate);
-                }
-                @Override public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
-                @Override public boolean isItemValid(int slot, ItemStack stack) { return inventory.isItemValid(slot, stack); }
-            };
-        }
-        return automationHandler;
-    }
-
     // ==================== UTILITY ====================
     
     public int getHeatState() {

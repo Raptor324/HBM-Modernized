@@ -258,8 +258,7 @@ public class GUIMachineAdvancedAssembler extends AbstractContainerScreen<Machine
                         List<Component> tooltip = new ArrayList<>();
                         
                         // РќР°Р·РІР°РЅРёРµ РІС‹С…РѕРґРЅРѕРіРѕ РїСЂРµРґРјРµС‚Р°
-                        ItemStack output = assemblerRecipe.getResultItemSafe();
-                        tooltip.add(output.getHoverName());
+                        tooltip.add(GUIScreenRecipeSelector.recipeName(assemblerRecipe));
                         
                         // Р”РћР‘РђР’Р›РЇР•Рњ РџР РћР”Р’РРќРЈРўР«Р™ РўРЈР›РўРРџ РЎ Р”Р•РўРђР›РЇРњР Р Р•Р¦Р•РџРўРђ
                         com.hbm_m.util.TemplateTooltipUtil.buildRecipeTooltip(assemblerRecipe, tooltip);
@@ -342,7 +341,7 @@ public class GUIMachineAdvancedAssembler extends AbstractContainerScreen<Machine
                 RecipeHooks.getRecipeByKey(this.minecraft.level.getRecipeManager(), selectedRecipeId).ifPresent(recipe -> {
                     if (recipe instanceof AssemblerRecipe assemblerRecipe) {
                         ItemStack icon = assemblerRecipe.getResultItemSafe();
-                        guiGraphics.renderItem(icon, 8, 126);
+                        GUIScreenRecipeSelector.renderRecipeIcon(guiGraphics, assemblerRecipe, icon, 8, 126);
                     }
                 });
             } else {

@@ -45,7 +45,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Refinery - processes crude oil into various petroleum products.
- * Multiblock structure: 3x10x3 (10 слоёв по вертикали, сетка 3x3).
+ * Multiblock structure: 3x9x3 (9 слоёв по вертикали, сетка 3x3).
  */
 import net.minecraft.world.level.Explosion;
 
@@ -188,9 +188,15 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
     *///?}
 
     private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (state.getValue(EXPLODED)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide()) {
-            if (level.getBlockEntity(pos) instanceof MenuProvider provider) {
-                MenuRegistry.openExtendedMenu((ServerPlayer) player, provider, buf -> buf.writeBlockPos(pos));
+            if (level.getBlockEntity(pos) instanceof MachineRefineryBlockEntity refinery) {
+                if (refinery.hasExploded) {
+                    return InteractionResult.PASS;
+                }
+                MenuRegistry.openExtendedMenu((ServerPlayer) player, refinery, buf -> buf.writeBlockPos(pos));
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

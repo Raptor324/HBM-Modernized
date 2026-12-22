@@ -12,6 +12,7 @@ import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.block.machines.MachineGasCentBlock;
 import com.hbm_m.inventory.UpgradeManager;
+import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineGasCentMenu;
 import com.hbm_m.item.industrial.ItemMachineUpgrade;
@@ -63,10 +64,6 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
     private static final int ENERGY_PER_TICK = 200;
     private static final int ENERGY_PER_TICK_HIGH = 300;
 
-    /** Cascade-chain search range: an adjacent centrifuge's controller may be a few blocks away
-     *  once the multiblock footprint is taken into account. */
-    private static final int CASCADE_SEARCH_RANGE = 4;
-
     private static final Map<UpgradeType, Integer> VALID_UPGRADES = Map.of(UpgradeType.SPEED, 1);
 
     private final FluidTank tank;
@@ -101,14 +98,15 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
 
     public MachineGasCentBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MACHINE_GASCENT_BE.get(), pos, state, SLOT_COUNT, MAX_POWER, MAX_POWER);
-        this.tank = new FluidTank(2000) {
+        this.tank = new FluidTank(ModFluids.UF6.getSource(), 2000) {
             @Override
             public boolean isFluidValid(Fluid fluid) {
-                return PseudoFluidType.FLUID_CONVERSIONS.containsKey(fluid);
+                return super.isFluidValid(fluid) && PseudoFluidType.FLUID_CONVERSIONS.containsKey(fluid);
             }
+            @Override public void onContentsChanged() { setChanged(); }
         };
-        this.inputTank = new PseudoFluidTank(PseudoFluidType.NONE, 8000);
-        this.outputTank = new PseudoFluidTank(PseudoFluidType.NONE, 8000);
+        this.inputTank = new PseudoFluidTank(PseudoFluidType.NUF6, 8000);
+        this.outputTank = new PseudoFluidTank(PseudoFluidType.LEUF6, 8000);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineGasCentBlockEntity entity) {
@@ -133,10 +131,10 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
             entity.subscribeToNeighborPipes(level, pos);
         }
 
-        boolean dirty = false;
-
-        entity.refreshTankTypeFromIdentifier();
-        dirty |= entity.attemptConversion();
+        boolean dirty = entity.refreshTankTypeFromIdentifier();
+        if (PseudoFluidType.FLUID_CONVERSIONS.containsValue(entity.inputTank.getTankType())) {
+            dirty |= entity.attemptConversion();
+        }
 
         if (entity.canEnrich()) {
             entity.isProgressing = true;
@@ -171,7 +169,7 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
                 MachineGasCentBlockEntity neighbor = entity.findNeighborCentrifuge(level, pos, facing);
                 boolean transferred = neighbor != null && entity.attemptTransferTo(neighbor);
 
-                if (!transferred && entity.outputTank.getTankType() == PseudoFluidType.LEUF6) {
+                if (!transferred && entity.inputTank.getTankType() == PseudoFluidType.LEUF6) {
                     entity.convertFinalUraniumOutput();
                 }
             }
@@ -191,33 +189,23 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
         return isHighSpeed() ? PROCESSING_SPEED_HIGH : PROCESSING_SPEED;
     }
 
-    /**
-     * Derives the pseudo-fluid stage directly from whatever real fluid is currently piped into
-     * {@link #tank} (UF6/PUF6/WATZ each map 1:1 to a starting stage, so there's no ambiguity to
-     * resolve). The fluid-identifier item in the ID slot is not needed for this - {@link #tank}
-     * auto-conforms to the first fluid it receives on its own.
-     */
-    private void refreshTankTypeFromIdentifier() {
-        Fluid realType = tank.getConfiguredFluid();
-        PseudoFluidType pseudo = PseudoFluidType.FLUID_CONVERSIONS.get(realType);
-        if (pseudo != null && inputTank.getTankType() != pseudo) {
-            inputTank.setTankType(pseudo);
-            outputTank.setTankType(pseudo.getOutputType());
-        }
+    // Keep the stage assigned by the previous centrifuge until the real feed changes.
+    private boolean refreshTankTypeFromIdentifier() {
+        ItemStack stack = inventory.getStackInSlot(SLOT_FLUID_ID);
+        if (!(stack.getItem() instanceof FluidIdentifierItem id)) return false;
+        Fluid type = id.getType(level, worldPosition, stack);
+        if (type == tank.getTankType()) return false;
+        PseudoFluidType pseudo = PseudoFluidType.FLUID_CONVERSIONS.get(type);
+        if (pseudo == null) return false;
+        inputTank.setTankType(pseudo);
+        outputTank.setTankType(pseudo.getOutputType());
+        tank.setTankType(type);
+        return true;
     }
 
-    /**
-     * Subscribes this receiver directly into any adjacent duct's fluid network вЂ” mirrors the
-     * original 1.7.10 {@code TileEntityMachineGasCent#updateConnections()}, which walked its own
-     * exposed neighbor positions and called {@code trySubscribe}. Without this, no duct ever
-     * discovers this machine: only dedicated multiblock connector cells auto-register themselves
-     * in this codebase's fluid network, and this machine has none (it's a single exposed block).
-     */
     private void subscribeToNeighborPipes(Level level, BlockPos pos) {
-        for (Fluid candidate : PseudoFluidType.FLUID_CONVERSIONS.keySet()) {
-            for (Direction dir : Direction.values()) {
-                trySubscribe(candidate, level, pos.relative(dir), dir);
-            }
+        for (Direction dir : Direction.values()) {
+            if (dir != Direction.UP) trySubscribe(tank.getTankType(), level, pos.relative(dir), dir);
         }
     }
 
@@ -308,23 +296,19 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
         int fill = Math.min(neighbor.inputTank.getMaxFill() - neighbor.inputTank.getFill(), this.outputTank.getFill());
         this.outputTank.setFill(this.outputTank.getFill() - fill);
         neighbor.inputTank.setFill(neighbor.inputTank.getFill() + fill);
+        setChanged();
         neighbor.setChanged();
         return true;
     }
 
     @Nullable
     private MachineGasCentBlockEntity findNeighborCentrifuge(Level level, BlockPos controllerPos, Direction facing) {
-        for (int offset = 1; offset <= CASCADE_SEARCH_RANGE; offset++) {
-            BlockEntity be = level.getBlockEntity(controllerPos.relative(facing.getOpposite(), offset));
-            if (be instanceof MachineGasCentBlockEntity other && other != this) {
-                return other;
-            }
-        }
-        return null;
+        // TileEntityMachineGasCent checks only the immediately adjacent column.
+        BlockEntity be = level.getBlockEntity(controllerPos.relative(facing.getOpposite()));
+        return be instanceof MachineGasCentBlockEntity other ? other : null;
     }
 
-    /** Legacy special case: fully-enriched LEUF6 that has nowhere further to cascade to is
-     *  converted directly into usable fuel nuggets once enough has accumulated. */
+    /** Original terminal conversion for a centrifuge processing LEUF6 with no next stage. */
     private void convertFinalUraniumOutput() {
         if (outputTank.getFill() < 600) return;
 
@@ -335,6 +319,7 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
         outputTank.setFill(outputTank.getFill() - 600);
         placeOutputAnySlot(nugget);
         placeOutputAnySlot(fluorite);
+        setChanged();
     }
 
     public void drops() {
@@ -372,10 +357,6 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
             return stack.getItem() instanceof ItemMachineUpgrade upgrade && upgrade.getUpgradeType() == UpgradeType.SPEED;
         }
         return false;
-    }
-
-    @Override
-    protected void setupFluidCapability() {
     }
 
     @Nullable
@@ -441,10 +422,20 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
         tank.readFromNBT(tag, "tank");
         inputTank.readFromNBT(tag, "inputTank");
         outputTank.readFromNBT(tag, "outputTank");
+        if (tank.isEmpty() && !FluidTank.isFluidTypeExplicitlySet(tank.getTankType())) {
+            tank.conform(ModFluids.UF6.getSource());
+        }
+        if (inputTank.getTankType() == PseudoFluidType.NONE && inputTank.getFill() == 0) {
+            PseudoFluidType feed = PseudoFluidType.FLUID_CONVERSIONS.get(tank.getTankType());
+            if (feed != null) {
+                inputTank.setTankType(feed);
+                if (outputTank.getFill() == 0) outputTank.setTankType(feed.getOutputType());
+            }
+        }
     }
 
-    // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
-    // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
+    // Р­РЅРµСЂРіРѕРїРѕСЂС‚С‹ РјСѓР»СЊС‚РёР±Р»РѕРєР°: РїРѕР·РёС†РёРё С„Р°РЅС‚РѕРјРѕРІ СЃС‚СЂСѓРєС‚СѓСЂС‹, СЂР°РЅРµРµ СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РІС€РёРµСЃСЏ Р±Р»РѕРєРѕРј.
+    // РЇРґСЂРѕ (worldPosition) РїРѕРґРїРёСЃС‹РІР°РµС‚СЃСЏ РІ BaseMachineBlockEntity.ensureNetworkInitialized().
     @Override
     protected BlockPos[] getExtraEnergyPorts() {
         if (level == null || level.isClientSide) return new BlockPos[0];
@@ -462,57 +453,13 @@ public class MachineGasCentBlockEntity extends BaseMachineBlockEntity implements
         return ports.toArray(new BlockPos[0]);
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: Slots {0-3}; nichts hinein, Ausgaenge heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 1, 2, 3 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot < 4; }
-            });
-
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 1, 2, 3 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot < 4; }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
-
-    @Override
-    public @org.jetbrains.annotations.Nullable Object getItemHandler(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        //? if forge {
-        if (side == null) return this.inventory;
-        return sidedItems.get(side).resolve().orElse(null);
-        //?} elif neoforge {
-        /*if (side == null) return this.inventory;
-        return sidedItems.get(side).resolve().orElse(null);
-        *///?} else {
-        /*return this.inventory;
-        *///?}
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 1, 2, 3 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot < 4; }
+        };
     }
 }

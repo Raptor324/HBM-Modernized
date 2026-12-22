@@ -134,7 +134,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         for (int i = 0; i < 12; i++) {
             inputTanks[i] = new FluidTank(24_000) {
                 @Override public void onContentsChanged() { setChanged(); tanksDirty = true; }
-            };
+            }.strictType();
             outputTanks[i] = new FluidTank(24_000) {
                 @Override public void onContentsChanged() { setChanged(); tanksDirty = true; }
             };
@@ -247,9 +247,10 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
                 if (out.getPressure() != in.getPressure()) continue;
                 int toMove = BobMathUtil.min(in.getCapacityMb() - in.getFluidAmountMb(), out.getFluidAmountMb(), 50);
                 if (toMove > 0) {
-                    in.fillMb(in.getTankType(), toMove);
-
-                    out.drainMb(toMove);
+                    // Both tanks have already matched type and pressure, including nonzero pressure.
+                    int before = in.getFill();
+                    in.setFill(before + toMove);
+                    out.drainMb(in.getFill() - before);
                 }
             }
         }
@@ -351,7 +352,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
     public class DelegateChemicalFactory implements IFluidStandardTransceiverMK2 {
         @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { water }; }
         @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { lps }; }
-        @Override public FluidTank[] getAllTanks() { return MachineChemicalFactoryBlockEntity.this.getAllTanks(); }
+        @Override public FluidTank[] getAllTanks() { return new FluidTank[] { water, lps }; }
         @Override public boolean isLoaded() { return MachineChemicalFactoryBlockEntity.this.isLoaded(); }
     }
 

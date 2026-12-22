@@ -1364,7 +1364,7 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         blockItemFromBlockModel(ModBlocks.RAREGROUND_ORE);
         blockItemFromBlockModel(ModBlocks.RAREGROUND_ORE_DEEPSLATE);
         blockItemFromBlockModel(ModBlocks.REBAR);
-        blockItemFromBlockModel(ModBlocks.REFINERY);
+        blockItemFromBlockModelReference(ModBlocks.REFINERY);
         blockItemFromBlockModel(ModBlocks.SHREDDER);
         blockItemFromBlockModel(ModBlocks.SMOKE_BOMB);
         blockItemFromBlockModel(ModBlocks.SULFUR_ORE);

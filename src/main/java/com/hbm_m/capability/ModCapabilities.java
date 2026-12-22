@@ -70,10 +70,10 @@ public class ModCapabilities {
                 (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.ITEM_HANDLER, side)
             );
 
-            // 2. Жидкости (FluidHandler)
+            // 2. Жидкости (FluidHandler) — через мост HbmCaps, как и ItemHandler
             event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK, type,
-                (be, side) -> (be instanceof BaseHbmBlockEntity hbm) ? (net.minecraftforge.fluids.capability.IFluidHandler) hbm.getFluidHandler(side) : null
+                (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.FLUID_HANDLER, side)
             );
 
             // 3. Энергия (EnergyStorage)

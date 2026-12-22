@@ -1,19 +1,17 @@
 package com.hbm_m.util;
 
-import com.hbm_m.platform.PlatformHooks;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import com.hbm_m.item.liquids.ItemFluidTank;
+import dev.architectury.fluid.FluidStack;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import com.hbm_m.item.industrial.ItemAssemblyTemplate;
 import com.hbm_m.recipe.AssemblerRecipe;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import com.hbm_m.platform.recipe.RecipeHooks;
@@ -51,28 +49,41 @@ public class TemplateTooltipUtil {
         addRecipeDetails(recipe, output, tooltip);
     }
 
+    private static void addFluids(List<FluidStack> fluids, List<Component> tooltip) {
+        for (FluidStack fluid : fluids) {
+            tooltip.add(Component.literal("  " + fluid.getAmount() + " mB ").withStyle(ChatFormatting.BLUE)
+                    .append(ItemFluidTank.fluidName(fluid.getFluid())));
+        }
+    }
+
     private static void addRecipeDetails(AssemblerRecipe recipe, ItemStack output, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.hbm_m.output").withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD));
         tooltip.add(Component.literal("  " + output.getCount() + "x ").withStyle(ChatFormatting.WHITE)
                 .append(output.getHoverName()));
+        addFluids(recipe.getFluidOutputs(), tooltip);
         
         tooltip.add(Component.translatable("tooltip.hbm_m.input").withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD));
-        NonNullList<Ingredient> ingredients = recipe.getIngredients();
-        Map<Item, Integer> ingredientMap = new HashMap<>();
-        for (Ingredient ing : ingredients) {
-            if (ing.getItems().length > 0) {
-                Item item = ing.getItems()[0].getItem();
-                int count = ing.getItems()[0].getCount();
-                ingredientMap.merge(item, count, Integer::sum);
-            }
+        List<ItemStack> inputs = new ArrayList<>();
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            ItemStack[] variants = ingredient.getItems();
+            if (variants.length == 0) continue;
+            // Some ingredient displays expose only the base item after recipe sync.
+            ItemStack first = variants[0];
+            ItemStack stack = first.is(com.hbm_m.item.ModItems.FLUID_PACK_FULL.get())
+                    && recipe.getFluidOutputs().size() == 1
+                    && ItemFluidTank.getFluid(first) == com.hbm_m.inventory.fluid.ModFluids.NONE.getSource()
+                    ? ItemFluidTank.make(first.getItem(), recipe.getFluidOutputs().get(0).getFluid(), first.getCount())
+                    : first;
+            ItemStack existing = inputs.stream().filter(s -> StackNbt.sameItemSameTags(s, stack)).findFirst().orElse(null);
+            if (existing == null) inputs.add(stack.copy());
+            else existing.grow(stack.getCount());
         }
-        
-        for (Map.Entry<Item, Integer> entry : ingredientMap.entrySet()) {
-            ItemStack ingredientStack = new ItemStack(entry.getKey());
-            tooltip.add(Component.literal("  " + entry.getValue() + "x ").withStyle(ChatFormatting.WHITE)
-                    .append(ingredientStack.getHoverName()));
+        for (ItemStack stack : inputs) {
+            tooltip.add(Component.literal("  " + stack.getCount() + "x ").withStyle(ChatFormatting.WHITE)
+                    .append(stack.getHoverName()));
         }
-        
+        addFluids(recipe.getFluidInputs(), tooltip);
+
         tooltip.add(Component.translatable("tooltip.hbm_m.production_time").withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD));
         int timeInTicks = recipe.getDuration();
         float timeInSeconds = timeInTicks / 20.0f;

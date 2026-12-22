@@ -6489,6 +6489,10 @@ public final class CreativeModeTabEventHandler {
         Collections.sort(types);
         for (String type : types) {
             for (Item item : byType.get(type)) {
+                if (item == ModItems.FLUID_PACK_FULL.get()) {
+                    ((ItemFluidTank) item).getSubItems().forEach(add);
+                    continue;
+                }
                 add.accept(new ItemStack(item));
             }
         }

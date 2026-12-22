@@ -52,7 +52,7 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
     private static final int TANK_CAPACITY = 24_000;
 
     private final FluidTank[] tanks = new FluidTank[] {
-            new FluidTank(TANK_CAPACITY),
+            new FluidTank(ModFluids.STEAM.getSource(), TANK_CAPACITY),
             new FluidTank(ModFluids.SPENTSTEAM.getSource(), TANK_CAPACITY)
     };
 
@@ -67,6 +67,12 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
     public static void tick(Level level, BlockPos pos, BlockState state, MachineSteamTurbineBlockEntity be) {
         if (level.isClientSide()) return;
         be.ensureNetworkInitialized();
+        for (Direction dir : Direction.values()) {
+            if (level.getGameTime() % 10L == 0L) {
+                be.trySubscribe(be.tanks[0].getTankType(), level, pos.relative(dir), dir);
+            }
+            if (!be.tanks[1].isEmpty()) be.tryProvide(be.tanks[1], level, pos.relative(dir), dir);
+        }
 
         // Original TileEntityMachineTurbine: tanks[0].setType(0, 1, slots); tanks[0].loadTank(2, 3, slots);
         // chargeItemsFromTE(slots, 4, ...); ... tanks[1].unloadTank(5, 6, slots) - fehlte im Port ganz.
@@ -139,7 +145,7 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
     }
 
     private boolean processSteam() {
-        FT_Coolable trait = FluidType.getTrait(tanks[0].getStoredFluid(), FT_Coolable.class);
+        FT_Coolable trait = FluidType.getTrait(tanks[0].getTankType(), FT_Coolable.class);
 
         if (trait == null || trait.amountReq <= 0 || trait.amountProduced <= 0) {
             tanks[1].setTankType(ModFluids.NONE.getSource());
@@ -156,8 +162,8 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
 
         int inputOps  = tanks[0].getFill() / trait.amountReq;
         int outputOps = (tanks[1].getMaxFill() - tanks[1].getFill()) / trait.amountProduced;
-        // Original: cap = maxSteamPerTick / amountReq - die Drossel je Tick.
-        int cap       = STEAM_CONSUMPTION_RATE / trait.amountReq;
+        // A cooling operation is indivisible. Even normal steam needs more than 8 mB per cycle.
+        int cap = Math.max(1, STEAM_CONSUMPTION_RATE / trait.amountReq);
         int ops       = Math.min(inputOps, Math.min(outputOps, cap));
         if (ops <= 0) return false;
 
@@ -209,6 +215,9 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
         progress = tag.getInt("progress");
         active = tag.getBoolean("active");
         tanks[0].readFromNBT(tag, "input");
+        if (tanks[0].isEmpty() && !FluidTank.isFluidTypeExplicitlySet(tanks[0].getTankType())) {
+            tanks[0].conform(ModFluids.STEAM.getSource());
+        }
         tanks[1].readFromNBT(tag, "output");
     }
 
@@ -299,19 +308,13 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
 
         @Override
         public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return tank == 0 && be.acceptsAsSteam(stack.getFluid());
+            return tank == 0 && be.acceptsAsSteam(stack.getFluid()) && be.tanks[0].isFluidValid(stack.getFluid());
         }
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !be.acceptsAsSteam(resource.getFluid())) return 0;
-            int space = be.tanks[0].getMaxFill() - be.tanks[0].getFill();
-            int toFill = Math.min(space, resource.getAmount());
-            if (toFill <= 0) return 0;
-            if (action.execute()) {
-                be.tanks[0].fillMb(resource.getFluid(), toFill);
-            }
-            return toFill;
+            if (resource.isEmpty() || !isFluidValid(0, resource)) return 0;
+            return be.tanks[0].fillMb(resource.getFluid(), resource.getAmount(), !action.execute());
         }
 
         @Override
@@ -375,19 +378,13 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
 
         @Override
         public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return tank == 0 && be.acceptsAsSteam(stack.getFluid());
+            return tank == 0 && be.acceptsAsSteam(stack.getFluid()) && be.tanks[0].isFluidValid(stack.getFluid());
         }
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !be.acceptsAsSteam(resource.getFluid())) return 0;
-            int space = be.tanks[0].getMaxFill() - be.tanks[0].getFill();
-            int toFill = Math.min(space, resource.getAmount());
-            if (toFill <= 0) return 0;
-            if (action.execute()) {
-                be.tanks[0].fillMb(resource.getFluid(), toFill);
-            }
-            return toFill;
+            if (resource.isEmpty() || !isFluidValid(0, resource)) return 0;
+            return be.tanks[0].fillMb(resource.getFluid(), resource.getAmount(), !action.execute());
         }
 
         @Override

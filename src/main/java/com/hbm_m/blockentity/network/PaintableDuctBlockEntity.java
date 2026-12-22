@@ -90,6 +90,7 @@ public class PaintableDuctBlockEntity extends BaseHbmBlockEntity implements IFlu
             if (prev != Fluids.EMPTY && prev != fluidType) UniNodespace.destroyNode(sl, worldPosition, FluidNetProvider.forFluid(prev));
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             if (getBlockState().getBlock() instanceof com.hbm_m.block.network.BoxDuctBlock) com.hbm_m.block.network.BoxDuctBlock.refreshAround(level, worldPosition);
+            com.hbm_m.block.machines.FluidDuctBlock.refreshAdjacentDucts(level, worldPosition);
         }
     }
 

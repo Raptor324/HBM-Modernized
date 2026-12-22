@@ -29,18 +29,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?}
+import com.hbm_m.platform.HbmCap;
+import com.hbm_m.platform.LazyCap;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /**
  * Industrial Turbine BlockEntity - converts steam to energy (HE).
- * Kein Inventar/GUI - Dampf kommt ausschließlich über Rohre an den UNIVERSAL_CONNECTOR-
- * Phantomblöcken der Multiblock-Struktur an (gleiches Prinzip wie bei Chungus).
+ * Kein Inventar/GUI - Dampf kommt ausschlieГџlich Гјber Rohre an den UNIVERSAL_CONNECTOR-
+ * PhantomblГ¶cken der Multiblock-Struktur an (gleiches Prinzip wie bei Chungus).
  *
  * Dampfumsatz, Ausgabefluid und Energie kommen wie im Original ({@code TileEntityTurbineBase})
  * aus der {@code FT_Coolable}-Eigenschaft des jeweiligen Dampfes. Der Ausgang ist damit die
@@ -89,11 +86,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     private final FluidTank steamTank;
     private final FluidTank spentSteamTank;
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> lazySpentHandler;
-    //?} elif neoforge {
-    /*private com.hbm_m.platform.LazyCap<net.minecraftforge.fluids.capability.IFluidHandler> lazySpentHandler;
-    *///?}
+    private TurbineFluidHandler ports;
 
 
     private boolean isActive = false;
@@ -104,17 +97,12 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         super(ModBlockEntities.INDUSTRIAL_TURBINE_BE.get(), pos, state,
               0, ENERGY_CAPACITY, 0L, ENERGY_EXTRACT_RATE);
 
-        // Standardmäßig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
-        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen Einfüllen
+        // StandardmГ¤Гџig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
+        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen EinfГјllen
         // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignoriert Tanks ohne Typ).
         this.steamTank = new FluidTank(ModFluids.STEAM.getSource(), STEAM_CAPACITY);
         this.spentSteamTank = new FluidTank(ModFluids.SPENTSTEAM.getSource(), SPENT_STEAM_CAPACITY);
 
-        //? if forge {
-        this.lazySpentHandler = LazyOptional.empty();
-        //?} elif neoforge {
-        /*this.lazySpentHandler = com.hbm_m.platform.LazyCap.empty();
-        *///?}
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineIndustrialTurbineBlockEntity be) {
@@ -202,7 +190,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         // FT_Coolable-Eigenschaft des Dampfes. Der Ausgang ist damit die naechstniedrigere
         // Dampfstufe (coolsTo), nicht pauschal Altdampf - erst so laesst sich eine Turbinenkaskade
         // bauen (Ultraheissdampf -> Superheissdampf -> Heissdampf -> Dampf -> Altdampf).
-        FT_Coolable trait = FluidType.getTrait(steamTank.getStoredFluid(), FT_Coolable.class);
+        FT_Coolable trait = FluidType.getTrait(steamTank.getTankType(), FT_Coolable.class);
         boolean valid = false;
 
         if (trait != null && trait.amountReq > 0 && trait.amountProduced > 0) {
@@ -246,7 +234,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         this.energy = powerBuffer;
 
         isActive = spin > 0;
-        // P6: пакет клиенту только при изменении отрисовываемого состояния (включая баки для ILookOverlay)
+        // P6: РїР°РєРµС‚ РєР»РёРµРЅС‚Сѓ С‚РѕР»СЊРєРѕ РїСЂРё РёР·РјРµРЅРµРЅРёРё РѕС‚СЂРёСЃРѕРІС‹РІР°РµРјРѕРіРѕ СЃРѕСЃС‚РѕСЏРЅРёСЏ (РІРєР»СЋС‡Р°СЏ Р±Р°РєРё РґР»СЏ ILookOverlay)
         long tankHash = (((long) steamTank.getFill() * 31L + steamTank.getMaxFill()) * 31L + steamTank.getTankType().hashCode())
                 ^ (((long) spentSteamTank.getFill() * 31L + spentSteamTank.getMaxFill()) * 31L + spentSteamTank.getTankType().hashCode());
         syncIfStateChanged(powerBuffer,
@@ -288,7 +276,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI - Dampf läuft ausschließlich über Rohrverbindungen.
+        return null; // Kein GUI - Dampf lГ¤uft ausschlieГџlich Гјber Rohrverbindungen.
     }
 
     @Override
@@ -296,7 +284,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return 2; // OUTPUT only, so the energy network treats this as a generator.
     }
 
-    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-Phantomblöcke der Multiblock-Struktur) ---
+    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-PhantomblГ¶cke der Multiblock-Struktur) ---
 
     @Override
     public FluidTank[] getAllTanks() {
@@ -340,7 +328,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
 
     @OnlyIn(Dist.CLIENT)
     private Object createLoopingSoundReflect(SoundEvent sound) {
-        // Клиентская loop-фабрика через звуковой мост (без рефлексии).
+        // РљР»РёРµРЅС‚СЃРєР°СЏ loop-С„Р°Р±СЂРёРєР° С‡РµСЂРµР· Р·РІСѓРєРѕРІРѕР№ РјРѕСЃС‚ (Р±РµР· СЂРµС„Р»РµРєСЃРёРё).
         return com.hbm_m.sound.ClientSoundBootstrap.createTurbineLoop(this, sound);
     }
 
@@ -385,27 +373,29 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
 
     // --- Capabilities ---
 
-    //? if forge {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        // UP = spent output; остальные стороны (steam input) отдаёт базовый fluidHandlerOpt.
-        if (cap == ForgeCapabilities.FLUID_HANDLER && side == Direction.UP) {
-            return lazySpentHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
     @Override
     protected void setupFluidCapability() {
-        // Steam input — обработчик по умолчанию — через базовый fluidHandlerOpt.
-        setFluidHandler(new SteamInputHandler(this));
-        lazySpentHandler = LazyOptional.of(() -> new SpentSteamOutputHandler(this));
+        ports = new TurbineFluidHandler(new SteamInputHandler(this), new SpentSteamOutputHandler(this));
+        setFluidHandler(ports);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        lazySpentHandler.invalidate();
+    public <T> LazyCap<T> getHbmCapability(HbmCap<T> cap, @Nullable Direction side) {
+        if (cap == HbmCap.FLUID_HANDLER && side != null && ports != null) return ports.port(side).cast();
+        return super.getHbmCapability(cap, side);
+    }
+
+    @Override
+    public @Nullable Object getFluidHandler(@Nullable Direction side) {
+        if (side != null && ports != null) return ports.port(side).orElse(null);
+        return super.getFluidHandler(side);
+    }
+
+    @Override
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
+        if (ports != null) ports.invalidate();
+        ports = null;
     }
 
     private static class SteamInputHandler implements IFluidHandler {
@@ -511,133 +501,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
             return drained;
         }
     }
-    //?} elif neoforge {
-    /*@Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        // UP = spent output; остальные стороны (steam input) отдаёт базовый fluidHandlerOpt.
-        if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER && side == Direction.UP) {
-            return lazySpentHandler.cast();
-        }
-        return super.getHbmCapability(cap, side);
-    }
 
-    @Override
-    protected void setupFluidCapability() {
-        // Steam input — обработчик по умолчанию — через базовый fluidHandlerOpt.
-        setFluidHandler(new SteamInputHandler(this));
-        lazySpentHandler = com.hbm_m.platform.LazyCap.of(() -> new SpentSteamOutputHandler(this));
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        lazySpentHandler.invalidate();
-    }
-
-    private static class SteamInputHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
-        private final MachineIndustrialTurbineBlockEntity be;
-
-        SteamInputHandler(MachineIndustrialTurbineBlockEntity be) {
-            this.be = be;
-        }
-
-        @Override
-        public int getTanks() { return 1; }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
-            return new net.minecraftforge.fluids.FluidStack(be.steamTank.getTankType(), be.steamTank.getFill());
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return be.steamTank.getMaxFill();
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return be.acceptsAsSteam(stack.getFluid());
-        }
-
-        @Override
-        public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !be.acceptsAsSteam(resource.getFluid())) return 0;
-            if (be.steamTank.getFill() > 0 && be.steamTank.getTankType() != resource.getFluid()) return 0;
-            int space = be.steamTank.getMaxFill() - be.steamTank.getFill();
-            int toFill = Math.min(space, resource.getAmount());
-            if (toFill <= 0) return 0;
-            if (action.execute()) {
-                be.steamTank.setTankType(resource.getFluid());
-                be.steamTank.fill(be.steamTank.getFill() + toFill);
-            }
-            return toFill;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            return net.minecraftforge.fluids.FluidStack.EMPTY;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            return net.minecraftforge.fluids.FluidStack.EMPTY;
-        }
-    }
-
-    private static class SpentSteamOutputHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
-        private final MachineIndustrialTurbineBlockEntity be;
-
-        SpentSteamOutputHandler(MachineIndustrialTurbineBlockEntity be) {
-            this.be = be;
-        }
-
-        @Override
-        public int getTanks() { return 1; }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
-            return new net.minecraftforge.fluids.FluidStack(be.spentSteamTank.getTankType(), be.spentSteamTank.getFill());
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return be.spentSteamTank.getMaxFill();
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return false;
-        }
-
-        @Override
-        public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            return 0;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || be.spentSteamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            if (resource.getFluid() != be.spentSteamTank.getTankType()) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            int toDrain = Math.min(resource.getAmount(), be.spentSteamTank.getFill());
-            net.minecraftforge.fluids.FluidStack drained = new net.minecraftforge.fluids.FluidStack(be.spentSteamTank.getTankType(), toDrain);
-            if (action.execute()) {
-                be.spentSteamTank.fill(be.spentSteamTank.getFill() - toDrain);
-            }
-            return drained;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (maxDrain <= 0 || be.spentSteamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            int toDrain = Math.min(maxDrain, be.spentSteamTank.getFill());
-            net.minecraftforge.fluids.FluidStack drained = new net.minecraftforge.fluids.FluidStack(be.spentSteamTank.getTankType(), toDrain);
-            if (action.execute()) {
-                be.spentSteamTank.fill(be.spentSteamTank.getFill() - toDrain);
-            }
-            return drained;
-        }
-    }
-    *///?}
 
 
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
@@ -647,8 +511,8 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         );
     }
 
-    // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
-    // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
+    // Р­РЅРµСЂРіРѕРїРѕСЂС‚С‹ РјСѓР»СЊС‚РёР±Р»РѕРєР°: РїРѕР·РёС†РёРё С„Р°РЅС‚РѕРјРѕРІ СЃС‚СЂСѓРєС‚СѓСЂС‹, СЂР°РЅРµРµ СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РІС€РёРµСЃСЏ Р±Р»РѕРєРѕРј.
+    // РЇРґСЂРѕ (worldPosition) РїРѕРґРїРёСЃС‹РІР°РµС‚СЃСЏ РІ BaseMachineBlockEntity.ensureNetworkInitialized().
     @Override
     protected BlockPos[] getExtraEnergyPorts() {
         if (level == null || level.isClientSide) return new BlockPos[0];
@@ -665,7 +529,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         }
         return ports.toArray(new BlockPos[0]);
     }
-    // ── Redstone-over-Radio (1:1 TileEntityMachineIndustrialTurbine) ──
+    // в”Ђв”Ђ Redstone-over-Radio (1:1 TileEntityMachineIndustrialTurbine) в”Ђв”Ђ
 
     @Override
     public String[] getFunctionInfo() {

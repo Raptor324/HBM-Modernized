@@ -101,6 +101,7 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
      * чтобы блок-синх не уходил клиенту со старыми типами до следующего {@link #update}.
      */
     public void syncTankConfigurationToRecipe(Level level) {
+        setLevel(level);
         if (selectedRecipeId == null) {
             lastTankSetupRecipeId = null;
             return;

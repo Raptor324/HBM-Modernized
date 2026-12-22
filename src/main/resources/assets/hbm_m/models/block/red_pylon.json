@@ -19,5 +19,7 @@
     "Pylon": true,
     "Pylon_steel": false
   },
-  "ao": false
+  "ao": false,
+  "smooth_shade": true,
+  "shade_quads": false
 }

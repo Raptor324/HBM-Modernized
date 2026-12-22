@@ -56,10 +56,7 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
     // Инвентарь
     protected final ModItemStackHandler inventory;
-    // neo-pendant: getHbmCapability-Zweig unten (itemHandler/feLow/feHigh als LazyCap)
-    //? if forge {
-    
-    protected LazyOptional<IItemHandler> itemHandler = LazyOptional.empty();//?}
+    protected com.hbm_m.platform.LazyCap<IItemHandler> itemHandler = com.hbm_m.platform.LazyCap.empty();
 
     // Энергия (long для больших значений)
     protected long energy = 0;
@@ -73,19 +70,16 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
     protected boolean networkInitialized = false;
 
-    // Capability провайдеры (Forge)
+    // Cross-loader capability handles
+    private final com.hbm_m.platform.LazyCap<IEnergyProvider> hbmProvider = com.hbm_m.platform.LazyCap.of(() -> this);
+    private final com.hbm_m.platform.LazyCap<IEnergyReceiver> hbmReceiver = com.hbm_m.platform.LazyCap.of(() -> this);
+    private final com.hbm_m.platform.LazyCap<IEnergyConnector> hbmConnector = com.hbm_m.platform.LazyCap.of(() -> this);
+    protected com.hbm_m.platform.LazyCap<net.minecraftforge.fluids.capability.IFluidHandler> fluidHandlerCap = com.hbm_m.platform.LazyCap.empty();
     //? if forge {
-    private final LazyOptional<IEnergyProvider> hbmProvider = LazyOptional.of(() -> this);
-    private final LazyOptional<IEnergyReceiver> hbmReceiver = LazyOptional.of(() -> this);
-    private final LazyOptional<IEnergyConnector> hbmConnector = LazyOptional.of(() -> this);
     private final PackedEnergyCapabilityProvider feCapabilityProvider;
-
-    // Fluid-капабилити (Forge). Подклассы регистрируют обработчик через setFluidHandler().
-    protected LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> fluidHandlerOpt = LazyOptional.empty();
-    //?}
-    //? if neoforge {
-    /*// Fluid-капабилити (NeoForge): без LazyOptional, храним сам объект-обработчик.
-    protected Object fluidHandlerNeo;
+    //?} elif neoforge {
+    /*private final com.hbm_m.platform.LazyCap<IEnergyStorage> fe =
+            com.hbm_m.platform.LazyCap.of(() -> new com.hbm_m.api.energy.LongEnergyWrapper(this));
     *///?}
 
 
@@ -298,22 +292,13 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
      * </ul>
      */
     protected void setFluidHandler(Object handler) {
-        //? if forge {
-        if (handler instanceof com.hbm_m.inventory.fluid.tank.FluidTank tank) {
-            this.fluidHandlerOpt = (net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler>) tank.getCapability();
+        if (handler == null) {
+            this.fluidHandlerCap = com.hbm_m.platform.LazyCap.empty();
+        } else if (handler instanceof com.hbm_m.inventory.fluid.tank.FluidTank tank) {
+            this.fluidHandlerCap = com.hbm_m.platform.LazyCap.ofObj(tank.getCapability());
         } else {
-            this.fluidHandlerOpt = LazyOptional.of(() -> (net.minecraftforge.fluids.capability.IFluidHandler) handler);
+            this.fluidHandlerCap = com.hbm_m.platform.LazyCap.ofObj(handler);
         }
-        //?}
-        //? if neoforge {
-        /*// На NeoForge нет LazyOptional — капабилити это обычный объект.
-        // HBM FluidTank отдаёт свой backend напрямую, иначе храним переданный handler как есть.
-        if (handler instanceof com.hbm_m.inventory.fluid.tank.FluidTank tank) {
-            this.fluidHandlerNeo = tank.getCapability();
-        } else {
-            this.fluidHandlerNeo = handler;
-        }
-        *///?}
     }
 
     protected void setupFluidCapability() {
@@ -360,58 +345,35 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
     // ═══════════════════════════ Capabilities ════════════════════════════════
 
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
-        if (cap == ModCapabilities.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
-        if (cap == ModCapabilities.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();
-        if (cap == ForgeCapabilities.ITEM_HANDLER)        return itemHandler.cast();
-        if (cap == ForgeCapabilities.FLUID_HANDLER && fluidHandlerOpt.isPresent()) return fluidHandlerOpt.cast();
-
-        LazyOptional<T> feCap = feCapabilityProvider.getCapability(cap, side);
-        if (feCap.isPresent()) return feCap;
-
-        return super.getCapability(cap, side);
+    protected @Nullable net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
+        return this.inventory;
     }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        itemHandler = LazyOptional.of(this::getAutomationItemHandler);
-        setupFluidCapability();
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemHandler.invalidate();
-        hbmProvider.invalidate();
-        hbmReceiver.invalidate();
-        hbmConnector.invalidate();
-        feCapabilityProvider.invalidate();
-        fluidHandlerOpt.invalidate();
-    }
-    //?} elif neoforge {
-    /*// Spiegel des Forge-getCapability (ModCapabilities meldet das fuer alle eigenen BE-Typen an).
-    private final com.hbm_m.platform.LazyCap<IEnergyProvider> hbmProvider = com.hbm_m.platform.LazyCap.of(() -> this);
-    private final com.hbm_m.platform.LazyCap<IEnergyReceiver> hbmReceiver = com.hbm_m.platform.LazyCap.of(() -> this);
-    private final com.hbm_m.platform.LazyCap<IEnergyConnector> hbmConnector = com.hbm_m.platform.LazyCap.of(() -> this);
-    private final com.hbm_m.platform.LazyCap<IEnergyStorage> fe =
-            com.hbm_m.platform.LazyCap.of(() -> new com.hbm_m.api.energy.LongEnergyWrapper(this));
-    protected com.hbm_m.platform.LazyCap<net.minecraftforge.items.IItemHandler> itemHandler = com.hbm_m.platform.LazyCap.empty();
 
     @Override
     public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
-        if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
-        if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER)         return itemHandler.cast();
-        if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER && fluidHandlerNeo != null) return com.hbm_m.platform.LazyCap.ofObj(fluidHandlerNeo);
-
-        // PackedEnergyCapabilityProvider: DOWN = obere Bits, sonst untere
-        if (cap == com.hbm_m.platform.HbmCap.ENERGY) return fe.cast();
-
+        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER) {
+            if (side != null) {
+                SidedItemAccess sided = getOrCreateSidedItems();
+                if (sided != null) return sided.getCap(side).cast();
+            }
+            return itemHandler.cast();
+        }
+        if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
+            if (fluidHandlerCap.isPresent() && isFluidSideAllowed(side)) return fluidHandlerCap.cast();
+        }
+        if (joinsEnergyNetwork()) {
+            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
+            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
+            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();
+            if (cap == com.hbm_m.platform.HbmCap.ENERGY) {
+                //? if forge {
+                return com.hbm_m.platform.LazyCap.fromForge(feCapabilityProvider.getCapability(ForgeCapabilities.ENERGY, side)).cast();
+                //?} elif neoforge {
+                /*return fe.cast();
+                *///?}
+            }
+        }
         return super.getHbmCapability(cap, side);
     }
 
@@ -429,9 +391,13 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
         hbmProvider.invalidate();
         hbmReceiver.invalidate();
         hbmConnector.invalidate();
-        fe.invalidate();
+        fluidHandlerCap.invalidate();
+        //? if forge {
+        feCapabilityProvider.invalidate();
+        //?} elif neoforge {
+        /*fe.invalidate();
+        *///?}
     }
-    *///?}
 
     /**
      * Handler, который видит автоматика (воронки/трубы) через ITEM_HANDLER-капабилити и
@@ -624,6 +590,10 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
     @Override
     public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
+        if (side != null) {
+            SidedItemAccess sided = getOrCreateSidedItems();
+            if (sided != null) return sided.getHandler(side);
+        }
         return getAutomationItemHandler();
     }
 
@@ -639,16 +609,8 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
 
     @Override
     public @Nullable Object getFluidHandler(@Nullable net.minecraft.core.Direction side) {
-        // Если машина реализует IFluidUserMK2 — super вернёт NeoForgeFluidHandlerMK2
-        Object superHandler = super.getFluidHandler(side);
-        if (superHandler != null) return superHandler;
-
-        // Если у машины есть локальный бак через setFluidHandler
-        //? if neoforge {
-        /*if (this.fluidHandlerNeo instanceof net.minecraftforge.fluids.capability.IFluidHandler neoHandler) {
-            return neoHandler;
-        }
-        *///?}
-        return null;
+        if (!isFluidSideAllowed(side)) return null;
+        if (this.fluidHandlerCap.isPresent()) return this.fluidHandlerCap.orElse(null);
+        return super.getFluidHandler(side);
     }
 }

@@ -46,7 +46,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import com.hbm_m.platform.StackNbt;
 //? if forge {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 //?}
 import net.minecraftforge.items.IItemHandler;
@@ -663,22 +662,12 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     }
 
 
-    //? if forge {
     @Override
-    public <T> LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
         lazyInputProxy.invalidate();
         lazyOutputProxy.invalidate();
     }
-    //?}
 
     @Override
     public @Nullable Object getItemHandler(@Nullable Direction side) {

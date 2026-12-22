@@ -46,13 +46,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidActionResult;
-import net.minecraftforge.fluids.FluidUtil;
-//?}
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
@@ -142,9 +135,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         return MultiblockFrameHelper.isFrameVisible(getBlockState());
     }
 
-    //? if forge {
     @Override
-            //?}
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         BlockPos p1 = worldPosition.offset(-1, 0, -1);
@@ -188,7 +179,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                     setChanged();
                     tanksDirty = true;
                 }
-            };
+            }.strictType();
             outputTanks[i] = new FluidTank(TANK_CAPACITY) {
                 @Override
                 public void onContentsChanged() {
@@ -480,6 +471,9 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         if (slot >= SLOT_UPGRADE_START && slot <= SLOT_UPGRADE_END) {
             return stack.getItem() instanceof ItemMachineUpgrade;
         }
+        if (slot >= SLOT_SOLID_INPUT_START && slot <= SLOT_SOLID_INPUT_END) {
+            return module != null && module.isItemValidForSlot(slot, stack);
+        }
         if (slot >= SLOT_SOLID_OUTPUT_START && slot <= SLOT_SOLID_OUTPUT_END) {
             return false;
         }
@@ -490,7 +484,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack); // auch Registry-Behaelter ohne Capability
 
         }
-        return true;
+        return false;
     }
 
     @Nullable
@@ -616,23 +610,9 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         return side == null || side.getAxis().isHorizontal();
     }
 
-    //? if forge {
-    private static final LazyOptional<?> EMPTY_CAP = LazyOptional.empty();
-
     @Override
     protected void setupFluidCapability() {
         setFluidHandler(new CombinedChemPlantFluidHandler(this));
-    }
-
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast(); // Original ISidedInventory
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            // Только горизонтальные стороны (и null) получают объединённый обработчик;
-            // вертикальные стороны ничего не отдают.
-            if (side != null && !side.getAxis().isHorizontal()) return (LazyOptional<T>) EMPTY_CAP;
-        }
-        return super.getCapability(cap, side);
     }
 
     private static class CombinedChemPlantFluidHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
@@ -652,9 +632,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
         @Override
         public boolean isFluidValid(int tank, net.minecraftforge.fluids.FluidStack stack) {
-            if (tank >= 3) return false;
-            if (tank >= be.getActiveFluidInputSlotCount()) return false;
-            return true;
+            return tank >= 0 && tank < 3 && tank < be.getActiveFluidInputSlotCount()
+                    && !stack.isEmpty() && be.inputTanks[tank].isFluidValid(stack.getFluid());
         }
 
         // Естественная фильтрация по рецепту:
@@ -666,17 +645,9 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             int bound = be.getActiveFluidInputSlotCount();
             for (int i = 0; i < bound; i++) {
                 FluidTank tank = be.inputTanks[i];
-                Fluid configured = tank.getConfiguredFluid();
-                if (configured == Fluids.EMPTY || configured == ModFluids.NONE.getSource()) continue;
-                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(configured, resource.getFluid())) continue;
-                int space = tank.getCapacityMb() - tank.getFluidAmountMb();
-                if (space <= 0) continue;
-                int toFill = Math.min(resource.getAmount(), space);
-                if (action.execute()) {
-                    tank.fillMb(resource.getFluid(), toFill);
-                    be.setChanged();
-                }
-                return toFill;
+                if (!tank.isFluidValid(resource.getFluid())) continue;
+                int filled = tank.fillMb(resource.getFluid(), resource.getAmount(), !action.execute());
+                if (filled > 0) return filled;
             }
             return 0;
         }
@@ -720,113 +691,6 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             return net.minecraftforge.fluids.FluidStack.EMPTY;
         }
     }
-
-    //?} elif neoforge {
-    /*private static final com.hbm_m.platform.LazyCap<?> EMPTY_CAP = com.hbm_m.platform.LazyCap.empty();
-
-    @Override
-    protected void setupFluidCapability() {
-        setFluidHandler(new CombinedChemPlantFluidHandler(this));
-    }
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast(); // Original ISidedInventory
-        if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
-            // Только горизонтальные стороны (и null) получают объединённый обработчик;
-            // вертикальные стороны ничего не отдают.
-            if (side != null && !side.getAxis().isHorizontal()) return (com.hbm_m.platform.LazyCap<T>) EMPTY_CAP;
-        }
-        return super.getHbmCapability(cap, side);
-    }
-
-    private static class CombinedChemPlantFluidHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
-        private final MachineChemicalPlantBlockEntity be;
-        CombinedChemPlantFluidHandler(MachineChemicalPlantBlockEntity be) { this.be = be; }
-
-        @Override public int getTanks() { return 6; }
-
-        @Override
-        public net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
-            FluidTank t = tank < 3 ? be.inputTanks[tank] : be.outputTanks[tank - 3];
-            if (t.isEmpty()) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            return new net.minecraftforge.fluids.FluidStack(t.getStoredFluid(), t.getFluidAmountMb());
-        }
-
-        @Override public int getTankCapacity(int tank) { return TANK_CAPACITY; }
-
-        @Override
-        public boolean isFluidValid(int tank, net.minecraftforge.fluids.FluidStack stack) {
-            if (tank >= 3) return false;
-            if (tank >= be.getActiveFluidInputSlotCount()) return false;
-            return true;
-        }
-
-        // Естественная фильтрация по рецепту:
-        //  - без выбора рецепта / без fluid во входах рецепта — ни один входной бак не примет;
-        //  - лишние баки (NONE после setupTanks) не участвуют (иначе они «пылесосят» вторую порцию той же жидкости).
-        @Override
-        public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty()) return 0;
-            int bound = be.getActiveFluidInputSlotCount();
-            for (int i = 0; i < bound; i++) {
-                FluidTank tank = be.inputTanks[i];
-                Fluid configured = tank.getConfiguredFluid();
-                if (configured == Fluids.EMPTY || configured == ModFluids.NONE.getSource()) continue;
-                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(configured, resource.getFluid())) continue;
-                int space = tank.getCapacityMb() - tank.getFluidAmountMb();
-                if (space <= 0) continue;
-                int toFill = Math.min(resource.getAmount(), space);
-                if (action.execute()) {
-                    tank.fillMb(resource.getFluid(), toFill);
-                    be.setChanged();
-                }
-                return toFill;
-            }
-            return 0;
-        }
-
-        @Override
-        public net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty()) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            for (int i = 0; i < 3; i++) {
-                FluidTank tank = be.outputTanks[i];
-                if (tank.isEmpty()) continue;
-                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), resource.getFluid())) continue;
-                int available = tank.getFluidAmountMb();
-                int toDrain = Math.min(resource.getAmount(), available);
-                if (toDrain <= 0) continue;
-                if (action.execute()) {
-                    tank.drainMb(toDrain);
-                    be.setChanged();
-                }
-                Fluid normalized = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
-                return new net.minecraftforge.fluids.FluidStack(normalized, toDrain);
-            }
-            return net.minecraftforge.fluids.FluidStack.EMPTY;
-        }
-
-        @Override
-        public net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (maxDrain <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            for (int i = 0; i < 3; i++) {
-                FluidTank tank = be.outputTanks[i];
-                if (tank.isEmpty()) continue;
-                int available = tank.getFluidAmountMb();
-                int toDrain = Math.min(maxDrain, available);
-                if (toDrain <= 0) continue;
-                if (action.execute()) {
-                    tank.drainMb(toDrain);
-                    be.setChanged();
-                }
-                Fluid normalized = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
-                return new net.minecraftforge.fluids.FluidStack(normalized, toDrain);
-            }
-            return net.minecraftforge.fluids.FluidStack.EMPTY;
-        }
-    }
-
-    *///?}
 
     // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
     // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
@@ -846,35 +710,15 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         }
         return ports.toArray(new BlockPos[0]);
     }
-    //? if forge {
     /** Original {@code ISidedInventory}: Slots {4-9}; Feststoffe nach Rezept hinein, Ausgaben 7-9 und verstopfte Eingaenge heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 4, 5, 6, 7, 8, 9 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 9) || getModule().isSlotClogged(slot); }
-            });
-
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 4, 5, 6, 7, 8, 9 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 9) || getModule().isSlotClogged(slot); }
+        };
     }
-    //?} elif neoforge {
-    /*/^* Original {@code ISidedInventory}: Slots {4-9}; Feststoffe nach Rezept hinein, Ausgaben 7-9 und verstopfte Eingaenge heraus. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 4, 5, 6, 7, 8, 9 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 9) || getModule().isSlotClogged(slot); }
-            });
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 
     // ── Redstone-over-Radio (1:1 TileEntityMachineChemicalPlant) ──
 
@@ -914,17 +758,4 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         return null;
     }
 
-    //? if forge {
-    @Override
-    public @org.jetbrains.annotations.Nullable Object getItemHandler(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (side == null) return this.inventory;
-        return sidedItems.get(side);
-    }
-    //?} elif neoforge {
-    /*@Override
-    public @org.jetbrains.annotations.Nullable Object getItemHandler(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (side == null) return this.inventory;
-        return sidedItems.get(side).resolve().orElse(null);
-    }
-    *///?}
 }

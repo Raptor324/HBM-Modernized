@@ -29,24 +29,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import com.hbm_m.platform.MobHooks;
-
-import net.minecraftforge.fluids.capability.IFluidHandler;
-
-//? if forge {
 import org.jetbrains.annotations.Nullable;
-
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?} else {
-/*import org.jetbrains.annotations.Nullable;
-*///?}
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Refinery BlockEntity - processes crude oil into petroleum products.
  */
-public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardTransceiverMK2, com.hbm_m.api.tile.IRepairable {
+public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardTransceiverMK2, com.hbm_m.api.tile.IRepairable, com.hbm_m.api.tile.IOverpressurable, com.hbm_m.interfaces.IFluidCopiable {
 
     public static final int INVENTORY_SIZE = 13;
     public static final int SLOT_BATTERY = 0;
@@ -98,6 +87,11 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     /** Guards against one blast calling into every block of the multiblock in turn. */
     public Object lastExplosion = null;
 
+    @Override
+    public void explode(Level level, BlockPos pos) {
+        explode();
+    }
+
     public void explode() {
         if (this.hasExploded) return;
         this.hasExploded = true;
@@ -105,12 +99,21 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         this.isOn = false;
         this.setChanged();
         syncExplodedState();
+        sendUpdateToClient();
     }
 
     /** Original {@code repair}: nur die Beschaedigung, ein Brand brennt weiter. */
     @Override
     public void repair() {
+        this.hasExploded = false;
         this.setChanged();
+        syncExplodedState();
+        sendUpdateToClient();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
         syncExplodedState();
     }
 
@@ -162,12 +165,6 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     }
 
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.empty();
-    //?} elif neoforge {
-    /*private com.hbm_m.platform.LazyCap<net.minecraftforge.fluids.capability.IFluidHandler> fluidHandler = com.hbm_m.platform.LazyCap.empty();
-    *///?}
-
     public MachineRefineryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.REFINERY_BE.get(), pos, state,
               INVENTORY_SIZE, ENERGY_CAPACITY, ENERGY_RECEIVE_RATE);
@@ -211,10 +208,25 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
 
         if (changed) {
             be.setChanged();
-            be.sendUpdateToClient();
         }
 
+        be.syncIfStateChanged(be.energy, be.syncSignature());
         be.ensureNetworkInitialized();
+    }
+
+    private long syncSignature() {
+        long h = tankFingerprint(tanks[0]);
+        h = h * 31L + tankFingerprint(tanks[1]);
+        h = h * 31L + tankFingerprint(tanks[2]);
+        h = h * 31L + tankFingerprint(tanks[3]);
+        h = h * 31L + tankFingerprint(tanks[4]);
+        int flags = (isOn ? 1 : 0) | (hasExploded ? 2 : 0) | (onFire ? 4 : 0);
+        return h * 31L + flags;
+    }
+
+    private static long tankFingerprint(FluidTank tank) {
+        Fluid type = tank.getTankType();
+        return (type == null ? 0L : type.hashCode() * 31L) + tank.getFill();
     }
 
     public FluidTank[] getTanks() {
@@ -243,6 +255,21 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     @Override
     public FluidTank[] getAllTanks() {
         return tanks;
+    }
+
+    @Override
+    public long getProviderSpeed(Fluid type, int pressure) {
+        return hasExploded ? 0L : 1_000_000_000L;
+    }
+
+    @Override
+    public long getReceiverSpeed(Fluid type, int pressure) {
+        return hasExploded ? 0L : 1_000_000_000L;
+    }
+
+    @Override
+    public boolean canConnect(Fluid fluid, Direction fromDir) {
+        return fromDir != null && fromDir != Direction.DOWN;
     }
 
     @Override
@@ -387,7 +414,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         boolean changed = false;
         for (int i = 1; i < 5; i++) {
             FluidTank out = getTank(i);
-            if (out.getFill() <= 0 && !VanillaFluidEquivalence.sameSubstance(out.getTankType(), ModFluids.NONE.getSource())) {
+            if (!VanillaFluidEquivalence.sameSubstance(out.getTankType(), ModFluids.NONE.getSource()) || out.getFill() > 0) {
                 out.setTankType(ModFluids.NONE.getSource());
                 changed = true;
             }
@@ -412,7 +439,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         boolean changed = false;
         for (int i = 0; i < 4; i++) {
             FluidTank out = getTank(i + 1);
-            if (out.getFill() <= 0 && !VanillaFluidEquivalence.sameSubstance(out.getTankType(), outputFluids[i])) {
+            if (!VanillaFluidEquivalence.sameSubstance(out.getTankType(), outputFluids[i])) {
                 out.setTankType(outputFluids[i]);
                 changed = true;
             }
@@ -552,58 +579,13 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         nbt.putBoolean("onFire", onFire);
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: Slot {11}; nichts hinein, Schwefel heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 11 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 11; }
-            });
-
     @Override
-    public @org.jetbrains.annotations.Nullable Object getItemHandler(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (side == null) return this.inventory;
-        return sidedItems.get(side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 11 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 11; }
+        };
     }
-
-    @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    
-    /*// Original {@code ISidedInventory}: Slot {11}; nichts hinein, Schwefel heraus.
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 11 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 11; }
-            });
-
-    @Override
-    public @org.jetbrains.annotations.Nullable Object getItemHandler(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (side == null) return this.inventory;
-        return sidedItems.get(side).resolve().orElse(null);
-    }
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 }

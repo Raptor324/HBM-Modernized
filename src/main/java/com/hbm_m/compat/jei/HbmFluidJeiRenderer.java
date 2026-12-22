@@ -5,14 +5,12 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.List;
 
-import com.hbm_m.api.fluids.HbmFluidRegistry;
 import com.hbm_m.client.gui.FluidGuiRendering;
 
 import net.minecraftforge.fluids.FluidStack;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -46,20 +44,7 @@ public class HbmFluidJeiRenderer implements IIngredientRenderer<FluidStack> {
         if (fluid == null || fluid == Fluids.EMPTY) return;
 
         dev.architectury.fluid.FluidStack fStack = dev.architectury.fluid.FluidStack.create(fluid, ingredient.getAmount());
-        ResourceLocation fluidPng = FluidGuiRendering.guiTexturePngForFluid(fluid, fStack);
-        if (fluidPng == null) return;
-
-        int tint = HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF;
-        float r = (tint >> 16 & 255) / 255.0F;
-        float g = (tint >> 8 & 255) / 255.0F;
-        float b = (tint & 255) / 255.0F;
-
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0F);
-        FluidGuiRendering.renderTiledFluid(guiGraphics, fluidPng, 0, 0, width, height);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        FluidGuiRendering.renderFluidIcon(guiGraphics, fStack, 0, 0, width, height);
     }
 
     @Override

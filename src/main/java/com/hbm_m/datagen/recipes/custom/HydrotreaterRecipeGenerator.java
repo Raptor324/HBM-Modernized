@@ -61,6 +61,20 @@ public final class HydrotreaterRecipeGenerator {
                 fluid(ModFluids.COALGAS, 80),
                 fluid(ModFluids.SOURGAS, 15)
         ).save(writer, "hydrotreater/coaloil");
+
+        HydrotreaterRecipeBuilder.hydrotreaterRecipe(
+                fluid(ModFluids.FLUE, 100),
+                fluid(ModFluids.HYDROGEN, 10),
+                fluid(ModFluids.CARBONDIOXIDE, 50),
+                fluid(ModFluids.SOURGAS, 30)
+        ).save(writer, "hydrotreater/flue");
+
+        HydrotreaterRecipeBuilder.hydrotreaterRecipe(
+                fluid(ModFluids.CARBONDIOXIDE, 100),
+                fluid(ModFluids.HYDROGEN, 10),
+                fluid(ModFluids.SPENTSTEAM, 50),
+                fluid(ModFluids.PETROLEUM, 25)
+        ).save(writer, "hydrotreater/carbondioxide");
     }
 
     private static FluidStack fluid(ModFluids.FluidEntry entry, int amountMb) {

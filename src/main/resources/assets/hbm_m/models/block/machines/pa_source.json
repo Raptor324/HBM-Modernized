@@ -150,5 +150,6 @@
         0.125
       ]
     }
-  }
+  },
+  "ambientocclusion": false
 }

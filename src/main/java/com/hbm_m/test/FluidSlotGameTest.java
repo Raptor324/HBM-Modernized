@@ -45,6 +45,34 @@ public final class FluidSlotGameTest {
         *///?}
     }
 
+    @GameTest(template = "empty3x3x3", batch = "fluid_slots")
+    public static void recipeTankRejectsUnconfiguredAndWrongPressure(GameTestHelper helper) {
+        var machine = new com.hbm_m.blockentity.machines.MachineAdvancedAssemblerBlockEntity(BlockPos.ZERO,
+                com.hbm_m.block.ModBlocks.ADVANCED_ASSEMBLY_MACHINE.get().defaultBlockState());
+        var tank = machine.getReceivingTanks()[0];
+        var water = ModFluids.WATER.getSource();
+        if (tank.fillMb(water, 100, true) != 0 || tank.fillMb(water, 100) != 0
+                || machine.transferFluid(water, 0, 100) != 100 || !tank.isEmpty()) {
+            throw new GameTestAssertException("Unconfigured recipe tank accepted fluid: " + tank.getFill());
+        }
+        tank.conform(water, 1);
+        int capacity = tank.getMaxFill();
+        if (machine.getDemand(water, 0) != 0 || machine.transferFluid(water, 0, 50) != 50
+                || machine.transferFluid(ModFluids.STEAM.getSource(), 1, 50) != 50
+                || tank.fillMb(water, 50) != 0 || !tank.isEmpty()) {
+            throw new GameTestAssertException("Wrong type or pressure accepted: " + tank.getFill());
+        }
+        long remainder = machine.transferFluid(water, 1, capacity + 17L);
+        if (remainder != 17 || tank.getFill() != capacity || machine.getDemand(water, 1) != 0) {
+            throw new GameTestAssertException("MK2 balance: fill=" + tank.getFill() + ", remainder=" + remainder);
+        }
+        tank.resetTank();
+        if (machine.getDemand(water, 0) != 0 || tank.fillMb(water, 1) != 0) {
+            throw new GameTestAssertException("Reset recipe tank accepted fluid");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty3x3x3", batch = "fluid_slots", timeoutTicks = 400)
     public static void allMachineFluidSlotsAcceptHbmContainers(GameTestHelper helper) {
         Player player = makePlayer(helper);

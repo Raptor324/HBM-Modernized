@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.hbm_m.api.fluids.IFluidConnectorBlock;
+import com.hbm_m.api.fluids.IFluidConnectorMK2;
 import com.hbm_m.api.fluids.FluidCapabilityAccess;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -260,9 +261,7 @@ public class FluidDuctBlock extends BaseEntityBlock implements ILookOverlay, com
 
     private boolean canConnectTo(LevelAccessor level, BlockPos myPos, BlockPos neighborPos, Direction direction) {
         BlockState neighborState = level.getBlockState(neighborPos);
-        Block selfBlock = level.getBlockState(myPos).getBlock();
-
-        if (neighborState.getBlock() == selfBlock && neighborState.getBlock() instanceof FluidDuctBlock) {
+        if (neighborState.getBlock() instanceof FluidDuctBlock) {
             BlockEntity myBe = level.getBlockEntity(myPos);
             BlockEntity neighborBe = level.getBlockEntity(neighborPos);
             if (myBe instanceof FluidDuctBlockEntity myDuct && neighborBe instanceof FluidDuctBlockEntity neighborDuct) {
@@ -327,6 +326,12 @@ public class FluidDuctBlock extends BaseEntityBlock implements ILookOverlay, com
             // Без этого трубы визуально "липнут" к контроллеру (хим. установка), а передачи нет.
             if (neighborState.getBlock() instanceof IMultiblockController) {
                 return false;
+            }
+
+            // Паритет 1.7.10 (Library.canConnectFluid): все MK2-коннекторы/трубы
+            // (другие варианты FluidDuctBlock, BoxDuct, Paintable, Gauge, Valve, Exhaust, PipeAnchor).
+            if (be instanceof IFluidConnectorMK2 mk2) {
+                return mk2.canConnect(ductFluid, direction.getOpposite());
             }
 
             return FluidCapabilityAccess.hasFluidHandler(level, neighborPos, direction.getOpposite());

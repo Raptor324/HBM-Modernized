@@ -74,8 +74,14 @@ public class MachinePUREXBlockEntity extends BaseMachineBlockEntity implements I
 
     public MachinePUREXBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PUREX_BE.get(), pos, state, SLOT_COUNT, 1_000_000L, 1_000_000L);
-        for (int i = 0; i < 3; i++) inputTanks[i] = new FluidTank(ModFluids.NONE.getSource(), 24_000);
-        outputTanks[0] = new FluidTank(ModFluids.NONE.getSource(), 24_000);
+        for (int i = 0; i < inputTanks.length; i++) {
+            inputTanks[i] = new FluidTank(ModFluids.NONE.getSource(), 24_000) {
+                @Override public void onContentsChanged() { setChanged(); }
+            }.strictType();
+        }
+        outputTanks[0] = new FluidTank(ModFluids.NONE.getSource(), 24_000) {
+            @Override public void onContentsChanged() { setChanged(); }
+        };
 
         this.purexModule = new MachineModulePurex(this, inventory,
                 new int[] { 4, 5, 6 }, new int[] { 7, 8, 9, 10, 11, 12 },
@@ -317,53 +323,19 @@ public class MachinePUREXBlockEntity extends BaseMachineBlockEntity implements I
     }
 
     /** Original: 5x5x5 um den Kern. */
-    //? if forge {
     @Override
-    //?}
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 2, worldPosition.getY(), worldPosition.getZ() - 2,
                 worldPosition.getX() + 3, worldPosition.getY() + 5, worldPosition.getZ() + 3);
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: Slots {4-12}; Zutaten nach Rezept hinein, Ausgaben 7-12 und verstopfte Eingaenge heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 12); }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 12) || purexModule.isSlotClogged(slot); }
-            });
-
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 12); }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 12) || purexModule.isSlotClogged(slot); }
+        };
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*/^* Original {@code ISidedInventory}: Slots {4-12}; Zutaten nach Rezept hinein, Ausgaben 7-12 und verstopfte Eingaenge heraus. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 12); }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 12) || purexModule.isSlotClogged(slot); }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 }

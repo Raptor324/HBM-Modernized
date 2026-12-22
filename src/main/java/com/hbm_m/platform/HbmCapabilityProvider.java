@@ -1,20 +1,27 @@
 package com.hbm_m.platform;
 
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
 /**
- * Capability-Bruecke Forge -> NeoForge. Auf 1.20.1 (Forge) nur ein Marker ohne Methoden, die BEs antworten dort
- * weiter ueber {@code getCapability}. Auf 1.21.1 (NeoForge) spiegelt {@code getHbmCapability} den Forge-Zweig
- * {@code getCapability} 1:1 (seitenabhaengig, inkl. Delegation von Proxy-/Dummy-Zellen an den Kern);
- * {@link com.hbm_m.capability.ModCapabilities#register} meldet das fuer alle eigenen BlockEntity-Typen an.
+ * Cross-loader capability provider interface (Forge 1.20.1 + NeoForge 1.21.1/26.3).
+ *
+ * <p>Block entities override {@link #getHbmCapability(HbmCap, Direction)} and
+ * {@link #invalidateHbmCaps()} once without {@code //? if forge} / {@code //? elif neoforge}
+ * duplication. {@link com.hbm_m.blockentity.BaseHbmBlockEntity} bridges Forge's
+ * {@code getCapability} / {@code invalidateCaps} to these methods, and
+ * {@link com.hbm_m.capability.ModCapabilities#register} registers them on NeoForge.</p>
  */
 public interface HbmCapabilityProvider {
-    //? if neoforge {
-    /*/^* Gegenstueck zu Forge {@code getCapability(cap, side)}; Standard wie bisher auf NeoForge (siehe {@link HbmCaps#defaults}). ^/
-    default <T> LazyCap<T> getHbmCapability(HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        return HbmCaps.defaults((net.minecraft.world.level.block.entity.BlockEntity) this, cap, side);
+
+    /** Cross-loader counterpart to Forge {@code getCapability(cap, side)}. */
+    default <T> LazyCap<T> getHbmCapability(HbmCap<T> cap, @Nullable Direction side) {
+        return HbmCaps.defaults((BlockEntity) this, cap, side);
     }
 
-    /^* Gegenstueck zu Forge {@code invalidateCaps()}; wird beim Entfernen des BlockEntity aufgerufen. ^/
+    /** Cross-loader counterpart to Forge {@code invalidateCaps()}; called on removal/invalidation. */
     default void invalidateHbmCaps() {
     }
-    *///?}
 }

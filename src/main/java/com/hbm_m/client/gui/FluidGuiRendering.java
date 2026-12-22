@@ -79,7 +79,25 @@ public final class FluidGuiRendering {
         // This keeps common code free of Forge-only client extensions.
         String name = HbmFluidRegistry.getFluidName(fluid);
         if (name == null || name.isBlank() || "none".equals(name) || "empty".equals(name)) return null;
-        return hbmGuiFluidPng(name);
+        // Original Fluids custom demo uses a red tint over custom_water.
+        return hbmGuiFluidPng("custom_demo".equals(name) ? "custom_water" : name);
+    }
+
+    public static void renderFluidIcon(GuiGraphics guiGraphics, FluidStack stack, int x, int y, int width, int height) {
+        ResourceLocation fluidPng = guiTexturePngForStack(stack);
+        if (fluidPng == null) return;
+
+        int tint = HbmFluidRegistry.getTintColor(stack.getFluid()) & 0xFFFFFF;
+        float r = (tint >> 16 & 255) / 255.0F;
+        float g = (tint >> 8 & 255) / 255.0F;
+        float b = (tint & 255) / 255.0F;
+
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0F);
+        renderTiledFluid(guiGraphics, fluidPng, x, y, width, height);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
     /**

@@ -76,10 +76,23 @@ public class FluidTank implements Cloneable {
         this.conform(type);
     }
 
+    private boolean strictType;
+
+    /** Marks this tank as strictly typed (1.7.10 parity for recipe machines): rejects fluids when type is EMPTY/NONE. */
+    public FluidTank strictType() {
+        this.strictType = true;
+        return this;
+    }
+
+    public boolean isStrictType() {
+        return this.strictType;
+    }
+
     public void onContentsChanged() {}
 
     public boolean isFluidValid(Fluid fluid) {
         if (pressure != 0) return false;
+        if (strictType && !isFluidTypeExplicitlySet(conformedFluid)) return false;
         if (conformedFluid != Fluids.EMPTY && conformedFluid != ModFluids.NONE.getSource() && !VanillaFluidEquivalence.sameSubstance(conformedFluid, fluid)) return false;
         return true;
     }
@@ -112,6 +125,7 @@ public class FluidTank implements Cloneable {
 
     public int fillMb(Fluid fluid, int amountMb, boolean simulate) {
         if (amountMb <= 0 || fluid == Fluids.EMPTY || fluid == null) return 0;
+        if (strictType && !isFluidValid(fluid)) return 0;
         if (getFluidAmountMb() <= 0 && !isFluidTypeExplicitlySet(conformedFluid) && fluid != ModFluids.NONE.getSource()) {
             if (!simulate) this.conformedFluid = fluid;
         }
@@ -280,6 +294,7 @@ public class FluidTank implements Cloneable {
 
     public CompoundTag writeNBT(CompoundTag tag) {
         backend.writeNBT(tag);
+        tag.putInt("TankCapacity", capacity);
         if (conformedFluid != Fluids.EMPTY) {
             ResourceLocation loc = BuiltInRegistries.FLUID.getKey(conformedFluid);
             if (loc != null) tag.putString("ConformedFluid", loc.toString());
@@ -289,7 +304,11 @@ public class FluidTank implements Cloneable {
     }
 
     public void readNBT(CompoundTag tag) {
+        // Original FluidTank.readFromNBT restores _max before the contents. Old saves lack this key.
+        int savedCapacity = tag.getInt("TankCapacity");
+        if (savedCapacity > 0 && savedCapacity != capacity) changeTankSize(savedCapacity);
         backend.readNBT(tag);
+        if (getFill() > capacity) setFluid(getStoredFluid(), capacity);
         if (tag.contains("ConformedFluid")) {
             Fluid f = BuiltInRegistries.FLUID.get(ResourceLocation.tryParse(tag.getString("ConformedFluid")));
             conformedFluid = f != null ? f : Fluids.EMPTY;
@@ -313,8 +332,7 @@ public class FluidTank implements Cloneable {
      * (1.7.10): ключи {@code s}, {@code s_max}, {@code s_type}, {@code s_p} поверх тега. Нужна
      * RBMK-оверлею DODD ({@code RBMKColumnBlock#printHook}), который локализует ключи дампа как
      * {@code tile.rbmk.dodd.<key>} — вложенный сабтаг из writeToNBT(CompoundTag, String) выше в
-     * дамп не годится. Давление в порте не моделируется (сорта пара — отдельные флюиды), поэтому
-     * {@code _p} пишется как 0 — оригинал для нереасимовских баков показывал то же значение.
+     * дамп не годится.
      */
     public CompoundTag writeToNBTFlat(CompoundTag tag, String prefix) {
         tag.putInt(prefix, getFill());
@@ -322,7 +340,7 @@ public class FluidTank implements Cloneable {
         Fluid type = getConfiguredFluid();
         tag.putString(prefix + "_type", type == Fluids.EMPTY
                 ? "" : BuiltInRegistries.FLUID.getKey(type).toString());
-        tag.putShort(prefix + "_p", (short) 0);
+        tag.putShort(prefix + "_p", (short) pressure);
         return tag;
     }
 
@@ -370,6 +388,7 @@ public class FluidTank implements Cloneable {
             FluidTank newTank = new FluidTank(this.capacity);
             newTank.conformedFluid = this.conformedFluid;
             newTank.pressure = this.pressure;
+            newTank.strictType = this.strictType;
             newTank.setFluid(this.getStoredFluid(), this.getFluidAmountMb());
             return newTank;
         } catch (Exception e) {

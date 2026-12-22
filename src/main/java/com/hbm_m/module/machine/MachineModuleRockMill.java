@@ -73,6 +73,7 @@ public class MachineModuleRockMill extends MachineModuleBase<RockMillRecipe> {
     }
 
     public void syncTankConfigurationToRecipe(Level level) {
+        setLevel(level);
         if (selectedRecipeId == null) {
             lastTankSetupRecipeId = null;
             return;

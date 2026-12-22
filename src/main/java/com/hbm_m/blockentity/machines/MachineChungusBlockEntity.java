@@ -30,20 +30,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?}
+import com.hbm_m.platform.HbmCap;
+import com.hbm_m.platform.LazyCap;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /**
  * Chungus / Leviathan Steam Turbine BlockEntity - das Endgame-Upgrade zur Industrial Turbine.
- * Kein Inventar/GUI (wie im Original) - Dampf kommt ausschließlich über Rohre an den
- * UNIVERSAL_CONNECTOR-Phantomblöcken der Multiblock-Struktur an, Energie geht über den
+ * Kein Inventar/GUI (wie im Original) - Dampf kommt ausschlieГџlich Гјber Rohre an den
+ * UNIVERSAL_CONNECTOR-PhantomblГ¶cken der Multiblock-Struktur an, Energie geht Гјber den
  * ENERGY_CONNECTOR-Phantomblock raus. Verbraucht (anders als die Industrial Turbine) pro Tick
- * 100% des verfügbaren Dampfs; wie im Original ({@code TileEntityTurbineBase}) gibt es keinen Energiespeicher,
+ * 100% des verfГјgbaren Dampfs; wie im Original ({@code TileEntityTurbineBase}) gibt es keinen Energiespeicher,
  * die Leistung eines Ticks wird im selben Tick abgegeben.
 
  * <p>
@@ -97,11 +94,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     private final FluidTank steamTank;
     private final FluidTank spentSteamTank;
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> lazySpentHandler;
-    //?} elif neoforge {
-    /*private com.hbm_m.platform.LazyCap<net.minecraftforge.fluids.capability.IFluidHandler> lazySpentHandler;
-    *///?}
+    private TurbineFluidHandler ports;
 
     /**
      * Ergebnis, kein Schalter: wird in {@link #processTurbine} jeden Tick aus dem tatsaechlichen
@@ -114,17 +107,12 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         super(ModBlockEntities.MACHINE_CHUNGUS_BE.get(), pos, state,
               0, ENERGY_CAPACITY, 0L, ENERGY_EXTRACT_RATE);
 
-        // Standardmäßig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
-        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen Einfüllen
+        // StandardmГ¤Гџig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
+        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen EinfГјllen
         // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignoriert Tanks ohne Typ).
         this.steamTank = new FluidTank(ModFluids.STEAM.getSource(), STEAM_CAPACITY);
         this.spentSteamTank = new FluidTank(ModFluids.SPENTSTEAM.getSource(), SPENT_STEAM_CAPACITY);
 
-        //? if forge {
-        this.lazySpentHandler = LazyOptional.empty();
-        //?} elif neoforge {
-        /*this.lazySpentHandler = com.hbm_m.platform.LazyCap.empty();
-        *///?}
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineChungusBlockEntity be) {
@@ -249,7 +237,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         // Dampfstufe (coolsTo), nicht pauschal Altdampf.
         // 1:1: operational ergibt sich aus dem Durchsatz, es ist kein Schalter.
         operational = false;
-        FT_Coolable trait = FluidType.getTrait(steamTank.getStoredFluid(), FT_Coolable.class);
+        FT_Coolable trait = FluidType.getTrait(steamTank.getTankType(), FT_Coolable.class);
 
         if (trait != null && trait.amountReq > 0 && trait.amountProduced > 0) {
             double eff = trait.getEfficiency(CoolingType.TURBINE) * EFFICIENCY;
@@ -409,7 +397,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-Phantomblöcke der Multiblock-Struktur) ---
+    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-PhantomblГ¶cke der Multiblock-Struktur) ---
 
     @Override
     public FluidTank[] getAllTanks() {
@@ -454,7 +442,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     @OnlyIn(Dist.CLIENT)
 
     private Object createLoopingSoundReflect(SoundEvent sound) {
-        // Клиентская loop-фабрика через звуковой мост (без рефлексии).
+        // РљР»РёРµРЅС‚СЃРєР°СЏ loop-С„Р°Р±СЂРёРєР° С‡РµСЂРµР· Р·РІСѓРєРѕРІРѕР№ РјРѕСЃС‚ (Р±РµР· СЂРµС„Р»РµРєСЃРёРё).
         return com.hbm_m.sound.ClientSoundBootstrap.createChungusLoop(this, sound);
     }
 
@@ -536,27 +524,29 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
 
     // --- Capabilities ---
 
-    //? if forge {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        // UP = spent output; остальные стороны (steam input) отдаёт базовый fluidHandlerOpt.
-        if (cap == ForgeCapabilities.FLUID_HANDLER && side == Direction.UP) {
-            return lazySpentHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
     @Override
     protected void setupFluidCapability() {
-        // Steam input — обработчик по умолчанию — через базовый fluidHandlerOpt.
-        setFluidHandler(new SteamInputHandler(this));
-        lazySpentHandler = LazyOptional.of(() -> new SpentSteamOutputHandler(this));
+        ports = new TurbineFluidHandler(new SteamInputHandler(this), new SpentSteamOutputHandler(this));
+        setFluidHandler(ports);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        lazySpentHandler.invalidate();
+    public <T> LazyCap<T> getHbmCapability(HbmCap<T> cap, @Nullable Direction side) {
+        if (cap == HbmCap.FLUID_HANDLER && side != null && ports != null) return ports.port(side).cast();
+        return super.getHbmCapability(cap, side);
+    }
+
+    @Override
+    public @Nullable Object getFluidHandler(@Nullable Direction side) {
+        if (side != null && ports != null) return ports.port(side).orElse(null);
+        return super.getFluidHandler(side);
+    }
+
+    @Override
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
+        if (ports != null) ports.invalidate();
+        ports = null;
     }
 
     private static class SteamInputHandler implements IFluidHandler {
@@ -662,143 +652,17 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
             return drained;
         }
     }
-    //?} elif neoforge {
-    /*@Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        // UP = spent output; остальные стороны (steam input) отдаёт базовый fluidHandlerOpt.
-        if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER && side == Direction.UP) {
-            return lazySpentHandler.cast();
-        }
-        return super.getHbmCapability(cap, side);
-    }
 
-    @Override
-    protected void setupFluidCapability() {
-        // Steam input — обработчик по умолчанию — через базовый fluidHandlerOpt.
-        setFluidHandler(new SteamInputHandler(this));
-        lazySpentHandler = com.hbm_m.platform.LazyCap.of(() -> new SpentSteamOutputHandler(this));
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        lazySpentHandler.invalidate();
-    }
-
-    private static class SteamInputHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
-        private final MachineChungusBlockEntity be;
-
-        SteamInputHandler(MachineChungusBlockEntity be) {
-            this.be = be;
-        }
-
-        @Override
-        public int getTanks() { return 1; }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
-            return new net.minecraftforge.fluids.FluidStack(be.steamTank.getTankType(), be.steamTank.getFill());
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return be.steamTank.getMaxFill();
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return be.acceptsAsSteam(stack.getFluid());
-        }
-
-        @Override
-        public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !be.acceptsAsSteam(resource.getFluid())) return 0;
-            if (be.steamTank.getFill() > 0 && be.steamTank.getTankType() != resource.getFluid()) return 0;
-            int space = be.steamTank.getMaxFill() - be.steamTank.getFill();
-            int toFill = Math.min(space, resource.getAmount());
-            if (toFill <= 0) return 0;
-            if (action.execute()) {
-                be.steamTank.setTankType(resource.getFluid());
-                be.steamTank.fill(be.steamTank.getFill() + toFill);
-            }
-            return toFill;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            return net.minecraftforge.fluids.FluidStack.EMPTY;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            return net.minecraftforge.fluids.FluidStack.EMPTY;
-        }
-    }
-
-    private static class SpentSteamOutputHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
-        private final MachineChungusBlockEntity be;
-
-        SpentSteamOutputHandler(MachineChungusBlockEntity be) {
-            this.be = be;
-        }
-
-        @Override
-        public int getTanks() { return 1; }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
-            return new net.minecraftforge.fluids.FluidStack(be.spentSteamTank.getTankType(), be.spentSteamTank.getFill());
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return be.spentSteamTank.getMaxFill();
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return false;
-        }
-
-        @Override
-        public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            return 0;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || be.spentSteamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            if (resource.getFluid() != be.spentSteamTank.getTankType()) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            int toDrain = Math.min(resource.getAmount(), be.spentSteamTank.getFill());
-            net.minecraftforge.fluids.FluidStack drained = new net.minecraftforge.fluids.FluidStack(be.spentSteamTank.getTankType(), toDrain);
-            if (action.execute()) {
-                be.spentSteamTank.fill(be.spentSteamTank.getFill() - toDrain);
-            }
-            return drained;
-        }
-
-        @Override
-        public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (maxDrain <= 0 || be.spentSteamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            int toDrain = Math.min(maxDrain, be.spentSteamTank.getFill());
-            net.minecraftforge.fluids.FluidStack drained = new net.minecraftforge.fluids.FluidStack(be.spentSteamTank.getTankType(), toDrain);
-            if (action.execute()) {
-                be.spentSteamTank.fill(be.spentSteamTank.getFill() - toDrain);
-            }
-            return drained;
-        }
-    }
-    *///?}
 
     @Override
     public AABB getRenderBoundingBox() {
-        // Struktur reicht (richtungsabhängig) bis zu 10 Blöcke nach hinten, 4-5 nach vorne/seitlich
-        // und 5 nach oben - großzügig symmetrisch geschätzt, unabhängig von der Facing-Richtung.
+        // Struktur reicht (richtungsabhГ¤ngig) bis zu 10 BlГ¶cke nach hinten, 4-5 nach vorne/seitlich
+        // und 5 nach oben - groГџzГјgig symmetrisch geschГ¤tzt, unabhГ¤ngig von der Facing-Richtung.
         return new AABB(worldPosition).inflate(12.0, 0.0, 12.0).expandTowards(0.0, 5.0, 0.0);
     }
 
-    // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
-    // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
+    // Р­РЅРµСЂРіРѕРїРѕСЂС‚С‹ РјСѓР»СЊС‚РёР±Р»РѕРєР°: РїРѕР·РёС†РёРё С„Р°РЅС‚РѕРјРѕРІ СЃС‚СЂСѓРєС‚СѓСЂС‹, СЂР°РЅРµРµ СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РІС€РёРµСЃСЏ Р±Р»РѕРєРѕРј.
+    // РЇРґСЂРѕ (worldPosition) РїРѕРґРїРёСЃС‹РІР°РµС‚СЃСЏ РІ BaseMachineBlockEntity.ensureNetworkInitialized().
     @Override
     protected BlockPos[] getExtraEnergyPorts() {
         if (level == null || level.isClientSide) return new BlockPos[0];
@@ -815,7 +679,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         }
         return ports.toArray(new BlockPos[0]);
     }
-    // ── Redstone-over-Radio (1:1 TileEntityChungus) ──
+    // в”Ђв”Ђ Redstone-over-Radio (1:1 TileEntityChungus) в”Ђв”Ђ
 
     @Override
     public String[] getFunctionInfo() {

@@ -3,10 +3,11 @@ package com.hbm_m.blockentity.machines;
 import java.util.Map;
 
 import com.hbm_m.api.fluids.IFluidConnectorMK2;
-import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
+import com.hbm_m.api.fluids.IFluidStandardReceiverMK2;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.UpgradeManager;
+import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineSolidifierMenu;
 import com.hbm_m.item.industrial.ItemMachineUpgrade;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.material.Fluids;
  * (Fluid -> Item, 1:1). Upgrade-Slots (Speed/Power) via {@link UpgradeManager}, analog zu
  * {@code OilDrillBaseBlockEntity}.
  */
-public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2,
+public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
         com.hbm_m.interfaces.IUpgradeInfoProvider {
 
     public static final int SLOT_OUTPUT    = 0;
@@ -52,7 +53,7 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
     private static final int  PROCESS_TIME_BASE = 100;
     private static final int  TANK_CAPACITY  = 24_000;
 
-    private final FluidTank tank = new FluidTank(TANK_CAPACITY);
+    private final FluidTank tank = new FluidTank(ModFluids.NONE.getSource(), TANK_CAPACITY).strictType();
     private final UpgradeManager upgradeManager = new UpgradeManager();
 
     private int usage = USAGE_BASE;
@@ -195,9 +196,7 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
     }
 
     /** Original: 3x4x3 um den Kern. */
-    //? if forge {
     @Override
-    //?}
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
                 worldPosition.getX() + 2, worldPosition.getY() + 4, worldPosition.getZ() + 2);
@@ -218,11 +217,10 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
         setChanged();
     }
 
-    // ── IFluidStandardTransceiverMK2 ─────────────────────────────────────────
+    // ── IFluidStandardReceiverMK2 ─────────────────────────────────────────
 
     @Override public FluidTank[] getAllTanks()      { return new FluidTank[]{ tank }; }
     @Override public FluidTank[] getReceivingTanks() { return new FluidTank[]{ tank }; }
-    @Override public FluidTank[] getSendingTanks()   { return FluidTank.EMPTY_ARRAY; }
 
     @Override
     public boolean isLoaded() {
@@ -292,45 +290,13 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
         return MachineSolidifierMenu.create(id, inventory, this);
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: Slot {0}; nichts hinein, das Ergebnis heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0; }
-            });
-
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0; }
+        };
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*/^* Original {@code ISidedInventory}: Slot {0}; nichts hinein, das Ergebnis heraus. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0; }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 }

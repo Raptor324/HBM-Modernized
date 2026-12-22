@@ -2162,7 +2162,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("fluid.hbm_m.plasma_bf", "Balefire Plasma");
         add("fluid.hbm_m.steam", "Steam");
         add("fluid.hbm_m.airblast", "Air blast");
-        add("fluid.hbm_m.flue", "Flue gas");
+        add("fluid.hbm_m.flue", "Flue Gas");
         add("fluid.hbm_m.hotsteam", "Hot Steam");
         add("fluid.hbm_m.superhotsteam", "Super Hot Steam");
         add("fluid.hbm_m.ultrahotsteam", "Ultra Hot Steam");

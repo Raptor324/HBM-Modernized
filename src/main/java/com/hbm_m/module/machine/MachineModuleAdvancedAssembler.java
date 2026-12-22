@@ -42,18 +42,58 @@ public class MachineModuleAdvancedAssembler extends MachineModuleBase<AssemblerR
         return this;
     }
 
+    /**
+     * 1:1 {@code ModuleMachineBase.setupTanks} + {@code ModuleMachineAssembler.setupTanks}:
+     * configures input/output tank types and sizes to match the selected recipe (even before solid items arrive).
+     */
+    public void setupTanks(@Nullable AssemblerRecipe recipe) {
+        if (recipe == null) return;
+        if (inputTank != null) {
+            if (!recipe.getFluidInputs().isEmpty()) {
+                var fs = recipe.getFluidInputs().get(0);
+                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(inputTank.getTankType(), fs.getFluid())) {
+                    inputTank.conform(fs.getFluid());
+                }
+                int desiredSize = Math.max(Math.max(inputTank.getFill(), (int) fs.getAmount() * 2), 4_000);
+                if (inputTank.getMaxFill() != desiredSize) {
+                    inputTank.changeTankSize(desiredSize);
+                }
+            } else if (inputTank.getFill() > 0 || !com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(inputTank.getTankType(), com.hbm_m.inventory.fluid.ModFluids.NONE.getSource())) {
+                inputTank.resetTank();
+            }
+        }
+        if (outputTank != null) {
+            if (!recipe.getFluidOutputs().isEmpty()) {
+                var fs = recipe.getFluidOutputs().get(0);
+                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(outputTank.getTankType(), fs.getFluid())) {
+                    outputTank.conform(fs.getFluid());
+                }
+                int desiredSize = Math.max(Math.max(outputTank.getFill(), (int) fs.getAmount() * 2), 4_000);
+                if (outputTank.getMaxFill() != desiredSize) {
+                    outputTank.changeTankSize(desiredSize);
+                }
+            } else if (outputTank.getFill() > 0 || !com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(outputTank.getTankType(), com.hbm_m.inventory.fluid.ModFluids.NONE.getSource())) {
+                outputTank.resetTank();
+            }
+        }
+    }
+
+    @Override
+    protected void onRecipeChanged(@Nullable AssemblerRecipe previous, @Nullable AssemblerRecipe current) {
+        setupTanks(current);
+    }
+
     /** setupTanks + Mengenpruefung des Originals (nur fuer Rezepte mit Fluessigkeiten). */
     private boolean fluidsAllow(AssemblerRecipe recipe) {
+        setupTanks(recipe);
         if (!recipe.getFluidInputs().isEmpty()) {
             if (inputTank == null) return false;
             var fs = recipe.getFluidInputs().get(0);
-            if (inputTank.getTankType() != fs.getFluid()) inputTank.conform(fs.getFluid());
             if (inputTank.getFill() < fs.getAmount()) return false;
         }
         if (!recipe.getFluidOutputs().isEmpty()) {
             if (outputTank == null) return false;
             var fs = recipe.getFluidOutputs().get(0);
-            if (outputTank.getTankType() != fs.getFluid()) outputTank.conform(fs.getFluid());
             if (outputTank.getFill() + fs.getAmount() > outputTank.getMaxFill()) return false;
         }
         return true;

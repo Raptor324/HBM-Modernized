@@ -73,6 +73,7 @@ public class MachineModuleSuperComputer extends MachineModuleBase<SuperComputerR
     }
 
     public void syncTankConfigurationToRecipe(Level level) {
+        setLevel(level);
         if (selectedRecipeId == null) {
             lastTankSetupRecipeId = null;
             return;

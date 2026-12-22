@@ -16,5 +16,6 @@
       0.5
     ],
     "scale": 1.0
-  }
+  },
+  "smooth_shade": true
 }

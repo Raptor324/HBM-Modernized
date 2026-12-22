@@ -103,9 +103,30 @@ public class GUIScreenRecipeSelector extends Screen {
 
     private record RecipeEntry(ResourceLocation id, ItemStack icon, @Nullable net.minecraft.world.item.crafting.Recipe<?> recipe) {}
 
+    // AssemblyMachineRecipes sets an explicit fluid icon for unpacking only.
+    private static boolean isUnpacking(AssemblerRecipe recipe) {
+        return !recipe.getFluidOutputs().isEmpty()
+                && recipe.getResultItemSafe().is(com.hbm_m.item.ModItems.FLUID_PACK_EMPTY.get());
+    }
+
+    static Component recipeName(AssemblerRecipe recipe) {
+        return isUnpacking(recipe)
+                ? com.hbm_m.item.liquids.ItemFluidTank.fluidName(recipe.getFluidOutputs().get(0).getFluid())
+                : recipe.getResultItemSafe().getHoverName();
+    }
+
+    static void renderRecipeIcon(GuiGraphics graphics, @Nullable net.minecraft.world.item.crafting.Recipe<?> recipe,
+                                 ItemStack icon, int x, int y) {
+        if (recipe instanceof AssemblerRecipe assembler && isUnpacking(assembler)) {
+            com.hbm_m.client.gui.FluidGuiRendering.renderFluidIcon(graphics, assembler.getFluidOutputs().get(0), x, y, 16, 16);
+        } else {
+            graphics.renderItem(icon, x, y);
+        }
+    }
+
     /** Поиск по имени иконки, пути/id рецепта (англ.) — чтобы находить по chem_gasoline и т.п. */
     private static boolean recipeSelectorEntryMatches(RecipeEntry entry, String lowerQuery) {
-        if (entry.icon.getHoverName().getString().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+        if (recipeHeader(entry).getString().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
             return true;
         }
         ResourceLocation rl = entry.id;
@@ -223,13 +244,13 @@ public class GUIScreenRecipeSelector extends Screen {
             int x = this.guiLeft + 8 + 18 * col;
             int y = this.guiTop + 18 + 18 * row;
             RecipeEntry entry = filteredRecipes.get(i);
-            guiGraphics.renderItem(entry.icon, x, y);
+            renderRecipeIcon(guiGraphics, entry.recipe, entry.icon, x, y);
         }
         
         if (this.selectedRecipe != null) {
             for (RecipeEntry entry : filteredRecipes) {
                 if (entry.id.equals(this.selectedRecipe)) {
-                    guiGraphics.renderItem(entry.icon, this.guiLeft + 152, this.guiTop + 72);
+                    renderRecipeIcon(guiGraphics, entry.recipe, entry.icon, this.guiLeft + 152, this.guiTop + 72);
                     break;
                 }
             }
@@ -651,6 +672,7 @@ public class GUIScreenRecipeSelector extends Screen {
 
     /** Заголовок тултипа: локализованное имя рецепта (оригинал "crucible.<name>"), фоллбек — иконка. */
     private static Component recipeHeader(RecipeEntry entry) {
+        if (entry.recipe instanceof AssemblerRecipe assembler) return recipeName(assembler);
         if (entry.id != null && entry.id.getPath().startsWith("molten_alloy/")) {
             String key = "crucible." + entry.id.getPath().substring("molten_alloy/".length());
             if (com.hbm_m.client.GuiCompat.hasTranslation(key)) {
@@ -689,7 +711,8 @@ public class GUIScreenRecipeSelector extends Screen {
     public static List<Component> buildTooltip(net.minecraft.world.item.crafting.Recipe<?> recipe,
                                              ItemStack icon, @Nullable ResourceLocation recipeId) {
         List<Component> tooltip = new ArrayList<>();
-        Component title = !icon.isEmpty() ? icon.getHoverName()
+        Component title = recipe instanceof AssemblerRecipe assembler ? recipeName(assembler)
+                : !icon.isEmpty() ? icon.getHoverName()
                 : Component.literal(recipeId != null ? recipeId.getPath() : "Recipe");
         tooltip.add(title.copy().withStyle(ChatFormatting.YELLOW));
         appendRecipeTooltipLines(recipe, tooltip);

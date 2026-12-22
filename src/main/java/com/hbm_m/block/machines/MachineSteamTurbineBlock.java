@@ -37,7 +37,13 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /** Steam Turbine - takes steam, produces RF energy. Multiblock stub (full layout TODO). */
-public class MachineSteamTurbineBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineSteamTurbineBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.fluids.IFluidConnectorBlock {
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level,
+                              BlockPos pos, Direction dir) {
+        return dir != null;
+    }
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 

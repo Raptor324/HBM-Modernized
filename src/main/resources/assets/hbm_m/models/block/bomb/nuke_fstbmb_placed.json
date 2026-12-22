@@ -10,7 +10,11 @@
       "flip_v": true,
       "textures": {
         "default": "hbm_m:block/bomb/nuke_fstbmb"
-      }
+      },
+      "shade_quads": false,
+      "ao": false,
+      "emissive_ambient": false,
+      "smooth_shade": true
     }
   },
   "transform": {
@@ -26,5 +30,6 @@
       0
     ],
     "scale": 1
-  }
+  },
+  "ambientocclusion": false
 }

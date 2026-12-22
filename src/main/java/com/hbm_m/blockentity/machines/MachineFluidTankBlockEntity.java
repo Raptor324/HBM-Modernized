@@ -237,11 +237,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     @Override
     public long getProviderSpeed(Fluid fluid, int pressure) {
         if (hasExploded || mode == 0 || mode == 3) return 0L;
-        if (isBarrelFamily()) {
-            // Паритет NEXT BlockEntityBarrel.getProviderSpeed (Long.MAX_VALUE — вся бочка
-            // уходит за один проход сети): полупроизводных ограничений нет.
-            return fluidTank.getDynamicNetworkSpeedMb(BASE_NETWORK_SPEED_MB_PER_TICK, true);
-        }
+        if (isBarrelFamily()) return BASE_NETWORK_SPEED_MB_PER_TICK;
         // Паритет NEXT BlockEntityMachineFluidTank.getProviderSpeed: max(500, fill/100) mB/t.
         return Math.max(500L, fluidTank.getFill() / 100L);
     }
@@ -249,10 +245,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     @Override
     public long getReceiverSpeed(Fluid fluid, int pressure) {
         if (hasExploded || mode == 2 || mode == 3) return 0L;
-        if (isBarrelFamily()) {
-            // Паритет NEXT BlockEntityBarrel.getReceiverSpeed: весь объём за такт.
-            return fluidTank.getDynamicNetworkSpeedMb(BASE_NETWORK_SPEED_MB_PER_TICK, false);
-        }
+        if (isBarrelFamily()) return BASE_NETWORK_SPEED_MB_PER_TICK;
         // Паритет NEXT BlockEntityMachineFluidTank.getReceiverSpeed: max(500, (max-fill)/100) mB/t.
         return Math.max(500L, (fluidTank.getMaxFill() - fluidTank.getFill()) / 100L);
     }

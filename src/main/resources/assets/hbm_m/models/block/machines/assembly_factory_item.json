@@ -11,6 +11,9 @@
 			"render_type": "minecraft:cutout",
 			"textures": {
 				"default": "hbm_m:block/machine/assembly_factory"
+			},
+			"visibility": {
+				"Frame": false
 			}
 		}
 	},

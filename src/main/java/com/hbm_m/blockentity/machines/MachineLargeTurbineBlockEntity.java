@@ -37,14 +37,11 @@ import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
-//? if forge {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?}
+import com.hbm_m.platform.HbmCap;
+import com.hbm_m.platform.LazyCap;
 
 public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, IEnergyModeHolder {
 
@@ -76,10 +73,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
     public float fanAcceleration = 0F;
     private final float audioDesync;
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> steamInputHandler = LazyOptional.empty();
-    private LazyOptional<IFluidHandler> spentOutputHandler = LazyOptional.empty();
-    //?}
+    private TurbineFluidHandler ports;
 
     public MachineLargeTurbineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.LARGE_TURBINE_BE.get(), pos, state, INVENTORY_SIZE, maxPower, 0L, maxPower);
@@ -203,7 +197,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         for (int i = 0; i < INVENTORY_SIZE; i++) inventory.setStackInSlot(i, arr[i] == null ? ItemStack.EMPTY : arr[i]);
     }
 
-    // ── Fluid ───────────────────────────────────────────────────────────────
+    // в”Ђв”Ђ Fluid в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
     @Override public FluidTank[] getAllTanks() { return tanks; }
     @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { tanks[0] }; }
@@ -221,7 +215,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         return FluidType.getTrait(fluid, FT_Coolable.class) != null;
     }
 
-    // ── Zugriff ────────────────────────────────────────────────────────────
+    // в”Ђв”Ђ Zugriff в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
     public FluidTank[] getTanks() { return tanks; }
 
@@ -231,7 +225,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
 
     public boolean isActive() { return shouldTurn; }
 
-    // ── NBT ─────────────────────────────────────────────────────────────────
+    // в”Ђв”Ђ NBT в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
     @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
@@ -274,7 +268,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         };
     }
 
-    // ── Menue ───────────────────────────────────────────────────────────────
+    // в”Ђв”Ђ Menue в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
     @Override
     protected Component getDefaultName() {
@@ -291,29 +285,31 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         return MachineLargeTurbineMenu.create(id, inventory, this);
     }
 
-    // ── Forge fluid capabilities ─────────────────────────────────────────────
+    // в”Ђв”Ђ Fluid capabilities в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
-    //? if forge {
     @Override
     protected void setupFluidCapability() {
-        steamInputHandler  = LazyOptional.of(() -> new SteamInputHandler(this));
-        spentOutputHandler = LazyOptional.of(() -> new SpentOutputHandler(this));
+        ports = new TurbineFluidHandler(new SteamInputHandler(this), new SpentOutputHandler(this));
+        setFluidHandler(ports);
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (side == Direction.UP) return spentOutputHandler.cast();
-            return steamInputHandler.cast();
-        }
-        return super.getCapability(cap, side);
+    public <T> LazyCap<T> getHbmCapability(HbmCap<T> cap, @Nullable Direction side) {
+        if (cap == HbmCap.FLUID_HANDLER && side != null && ports != null) return ports.port(side).cast();
+        return super.getHbmCapability(cap, side);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        steamInputHandler.invalidate();
-        spentOutputHandler.invalidate();
+    public @Nullable Object getFluidHandler(@Nullable Direction side) {
+        if (side != null && ports != null) return ports.port(side).orElse(null);
+        return super.getFluidHandler(side);
+    }
+
+    @Override
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
+        if (ports != null) ports.invalidate();
+        ports = null;
     }
 
     private static class SteamInputHandler implements IFluidHandler {
@@ -331,17 +327,14 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
 
         @Override
         public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return FluidType.getTrait(stack.getFluid(), FT_Coolable.class) != null;
+            return tank == 0 && FluidType.getTrait(stack.getFluid(), FT_Coolable.class) != null
+                    && be.tanks[0].isFluidValid(stack.getFluid());
         }
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || FluidType.getTrait(resource.getFluid(), FT_Coolable.class) == null) return 0;
-            int space = be.tanks[0].getMaxFill() - be.tanks[0].getFill();
-            int toFill = Math.min(space, resource.getAmount());
-            if (toFill <= 0) return 0;
-            if (action.execute()) be.tanks[0].fillMb(resource.getFluid(), toFill);
-            return toFill;
+            if (resource.isEmpty() || !isFluidValid(0, resource)) return 0;
+            return be.tanks[0].fillMb(resource.getFluid(), resource.getAmount(), !action.execute());
         }
 
         @Override
@@ -390,7 +383,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
             return drained;
         }
     }
-    //?}
+
 
     /** Original: {@code INFINITE_EXTENT_AABB}. */
     //? if forge {

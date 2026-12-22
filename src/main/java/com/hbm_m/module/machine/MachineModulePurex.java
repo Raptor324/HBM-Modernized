@@ -73,6 +73,7 @@ public class MachineModulePurex extends MachineModuleBase<PurexRecipe> {
     }
 
     public void syncTankConfigurationToRecipe(Level level) {
+        setLevel(level);
         if (selectedRecipeId == null) {
             lastTankSetupRecipeId = null;
             return;

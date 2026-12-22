@@ -436,6 +436,18 @@ public class HbmJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void onRuntimeAvailable(@Nonnull mezz.jei.api.runtime.IJeiRuntime runtime) {
+        // JEI can also index the registry default independently of creative tabs.
+        var manager = runtime.getIngredientManager();
+        var items = mezz.jei.api.constants.VanillaTypes.ITEM_STACK;
+        var untyped = manager.getAllIngredients(items).stream()
+                .filter(stack -> stack.is(ModItems.FLUID_PACK_FULL.get()))
+                .filter(stack -> com.hbm_m.item.liquids.ItemFluidTank.getFluid(stack) == com.hbm_m.inventory.fluid.ModFluids.NONE.getSource())
+                .toList();
+        if (!untyped.isEmpty()) manager.removeIngredientsAtRuntime(items, untyped);
+    }
+
+    @Override
     public void registerItemSubtypes(@Nonnull ISubtypeRegistration registration) {
         // Fluessigkeitsbehaelter: je Fluessigkeit ein eigener Eintrag (Original: Metadaten)
         for (var sup : java.util.List.of(ModItems.FLUID_TANK_FULL, ModItems.FLUID_TANK_LEAD_FULL, ModItems.FLUID_BARREL_FULL, ModItems.FLUID_PACK_FULL,

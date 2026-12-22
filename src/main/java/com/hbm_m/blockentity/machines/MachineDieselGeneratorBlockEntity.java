@@ -243,7 +243,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
     /** Original {@code isItemValidForSlot}: Slot 0 nur passende volle Behaelter, Slot 2 nur Batterien. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == SLOT_FLUID_IN) return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack);
+        if (slot == SLOT_FLUID_IN) return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack, tank.getTankType());
         if (slot == SLOT_BATTERY) return isEnergyReceiverItem(stack) || isEnergyProviderItem(stack);
         if (slot == SLOT_FLUID_ID) return stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier || stack.getItem() instanceof com.hbm_m.item.liquids.FluidIdentifierItem;
         return false;
@@ -272,45 +272,13 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         return hasAcceptableFuel() && tank.getFill() > 0;
     }
 
-    //? if forge {
     /** Original {@code ISidedInventory}: unten {1, 2}, oben {0}, Seiten {2}; leere Kanister und volle Akkus heraus. */
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return side == net.minecraft.core.Direction.DOWN ? new int[] { 1, 2 } : side == net.minecraft.core.Direction.UP ? new int[] { 0 } : new int[] { 2 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot == 0 || slot == 2) && isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { if (slot == 1) return true; return slot == 2 && com.hbm_m.blockentity.SidedItemAccess.isFullBattery(stack); }
-            });
-
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getCapability(cap, side);
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return side == net.minecraft.core.Direction.DOWN ? new int[] { 1, 2 } : side == net.minecraft.core.Direction.UP ? new int[] { 0 } : new int[] { 2 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot == 0 || slot == 2) && isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { if (slot == 1) return true; return slot == 2 && com.hbm_m.blockentity.SidedItemAccess.isFullBattery(stack); }
+        };
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        sidedItems.invalidate();
-    }
-    //?} elif neoforge {
-    /*/^* Original {@code ISidedInventory}: unten {1, 2}, oben {0}, Seiten {2}; leere Kanister und volle Akkus heraus. ^/
-    private final com.hbm_m.blockentity.SidedItemAccess sidedItems = new com.hbm_m.blockentity.SidedItemAccess(() -> inventory,
-            new com.hbm_m.blockentity.SidedItemAccess.Rules() {
-                @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return side == net.minecraft.core.Direction.DOWN ? new int[] { 1, 2 } : side == net.minecraft.core.Direction.UP ? new int[] { 0 } : new int[] { 2 }; }
-                @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot == 0 || slot == 2) && isItemValidForSlot(slot, stack); }
-                @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { if (slot == 1) return true; return slot == 2 && com.hbm_m.blockentity.SidedItemAccess.isFullBattery(stack); }
-            });
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) return sidedItems.get(side).cast();
-        return super.getHbmCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateHbmCaps() {
-        super.invalidateHbmCaps();
-        sidedItems.invalidate();
-    }
-    *///?}
 }

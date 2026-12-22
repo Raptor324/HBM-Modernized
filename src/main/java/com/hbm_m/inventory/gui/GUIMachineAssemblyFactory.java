@@ -75,7 +75,7 @@ public class GUIMachineAssemblyFactory extends AbstractContainerScreen<MachineAs
                 AssemblerRecipe recipe = getRecipe(i);
                 if (recipe != null) {
                     List<Component> tooltip = new ArrayList<>();
-                    tooltip.add(recipe.getResultItemSafe().getHoverName());
+                    tooltip.add(GUIScreenRecipeSelector.recipeName(recipe));
                     com.hbm_m.util.TemplateTooltipUtil.buildRecipeTooltip(recipe, tooltip);
                     com.hbm_m.inventory.gui.element.GUIElements.drawHoveringTextRecipe(guiGraphics, this.font, tooltip, mouseX, mouseY);
                 } else {
@@ -153,7 +153,7 @@ public class GUIMachineAssemblyFactory extends AbstractContainerScreen<MachineAs
 
             ItemStack icon = recipe != null ? recipe.getResultItemSafe() : ItemStack.EMPTY;
             if (icon.isEmpty()) icon = new ItemStack(ModItems.TEMPLATE_FOLDER.get());
-            guiGraphics.renderItem(icon, leftPos + 7 + (g % 2) * 109, topPos + 54 + (g / 2) * 56);
+            GUIScreenRecipeSelector.renderRecipeIcon(guiGraphics, recipe, icon, leftPos + 7 + (g % 2) * 109, topPos + 54 + (g / 2) * 56);
 
             if (recipe != null) {
                 var inputs = recipe.getInputDisplaySlots();

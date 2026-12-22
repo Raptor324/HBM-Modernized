@@ -101,6 +101,13 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
             return;
         }
         be.ensureNetworkInitialized();
+        if (level.getGameTime() % 10L == 0L) {
+            for (FluidTank tank : be.tanks) {
+                for (Direction dir : Direction.values()) {
+                    be.trySubscribe(tank.getTankType(), level, pos.relative(dir), dir);
+                }
+            }
+        }
         be.applyIdentifiers();
         be.injectIntoCore(level, pos, state);
         // Original networkPackNT: Strahllaenge und Tanks gehen jeden Tick an den Client (RenderCoreComponent)

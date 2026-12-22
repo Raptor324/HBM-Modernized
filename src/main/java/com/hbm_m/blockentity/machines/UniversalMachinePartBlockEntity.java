@@ -44,6 +44,9 @@ import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.block.machines.FluidDuctBlock;
 import com.hbm_m.platform.BlockHooks;
+import com.hbm_m.platform.LazyCap;
+import com.hbm_m.platform.HbmCap;
+import com.hbm_m.api.fluids.NeoForgeFluidHandlerMK2;
 
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -236,6 +239,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             boolean isEnergy = role.canReceiveEnergy() || role.canSendEnergy();
             boolean wasFluid = isFluidConnector(this.role);
             boolean isFluid  = isFluidConnector(role);
+            if (wasFluid && !isFluid) delegateHandler.invalidate();
             this.role = role;
             this.setChanged();
             if (level != null && !level.isClientSide()) {
@@ -971,6 +975,31 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(this);
     }
 
+    private IFluidUserMK2 cachedFluidDelegate;
+    private LazyCap<IFluidHandler> delegateHandler = LazyCap.empty();
+
+    // TileEntityProxyDyn resolves the controller's delegate before any fluid operation.
+    private LazyCap<IFluidHandler> partFluidHandler(BlockEntity controller) {
+        IFluidUserMK2 user = null;
+        if (controller instanceof com.hbm_m.interfaces.IFluidPartDelegateProvider provider
+                && provider.getFluidDelegateForPart(worldPosition) instanceof IFluidUserMK2 delegate) {
+            user = delegate;
+        } else if (controller instanceof com.hbm_m.api.fluids.IPositionalFluidTransceiver positional) {
+            user = positional.getFluidTransceiverFor(worldPosition);
+        }
+        if (user != cachedFluidDelegate || (user != null && !delegateHandler.isPresent())) {
+            delegateHandler.invalidate();
+            cachedFluidDelegate = user;
+            if (user == null) return delegateHandler = LazyCap.empty();
+            var handle = LazyCap.<IFluidHandler>ofObj(new NeoForgeFluidHandlerMK2(user));
+            if (controller instanceof BaseHbmBlockEntity owner) {
+                owner.getHbmCapability(HbmCap.FLUID_HANDLER, null).addListener(ignored -> handle.invalidate());
+            }
+            delegateHandler = handle;
+        }
+        return delegateHandler;
+    }
+
     // getCapability/invalidateCaps below are Forge-only: NeoForge 1.21.1 removed
     // BlockEntity.getCapability entirely. Only the two lifecycle hooks above apply to both.
     //? if forge {
@@ -1051,11 +1080,8 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             if (!fluidSideOk) {
                 return super.getCapability(cap, side);
             }
-            // Позиционная дифференциация жидкостей (торцы охлаждения Chemical Factory и т.п.)
-            // обеспечивается в MK2-пути (tickFluidConnector). Здесь, в legacy-capability,
-            // коннектор видит глобальный handler контроллера.
-            // Всегда делегируем в контроллер как "внутренний" доступ (side == null),
-            // чтобы настройки сторон контроллера не блокировали подключение через коннектор.
+            var delegated = partFluidHandler(controllerBE);
+            if (delegated.isPresent()) return delegated.toForge().cast();
             return controllerBE.getCapability(cap, null);
         }
 
@@ -1066,6 +1092,8 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     public void invalidateCaps() {
         super.invalidateCaps();
         selfEnergyConnector.invalidate();
+        delegateHandler.invalidate();
+        cachedFluidDelegate = null;
     }
     //?} elif neoforge {
     /*@NotNull
@@ -1146,8 +1174,8 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             if (!fluidSideOk) {
                 return super.getHbmCapability(cap, side);
             }
-            // Всегда делегируем в контроллер как "внутренний" доступ (side == null),
-            // чтобы настройки сторон контроллера не блокировали подключение через коннектор.
+            var delegated = partFluidHandler(controllerBE);
+            if (delegated.isPresent()) return delegated.cast();
             return com.hbm_m.platform.HbmCaps.get(controllerBE, cap, null);
         }
 
@@ -1158,6 +1186,8 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     public void invalidateHbmCaps() {
         super.invalidateHbmCaps();
         selfEnergyConnector.invalidate();
+        delegateHandler.invalidate();
+        cachedFluidDelegate = null;
     }
     *///?}
 
@@ -1285,16 +1315,8 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         if (allowedFluidSides != null && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) return null;
 
         BlockEntity ctrl = level.getBlockEntity(controllerPos);
-        // Позиционная дифференциация: коннектор на торце охлаждения Chemical Factory видит
-        // только воду/спент-стим, остальные коннекторы — только рецептурные баки.
-        if (ctrl instanceof com.hbm_m.api.fluids.IPositionalFluidTransceiver p) {
-            //? if neoforge {
-            /*return new com.hbm_m.api.fluids.NeoForgeFluidHandlerMK2(p.getFluidTransceiverFor(worldPosition));
-            *///?}
-            //? if forge {
-            return null; // Forge: жидкостный доступ через MK2-сеть (tickFluidConnector)
-            //?}
-        }
+        var delegated = partFluidHandler(ctrl);
+        if (delegated.isPresent()) return delegated.orElse(null);
         if (ctrl instanceof BaseHbmBlockEntity hbm) {
             return hbm.getFluidHandler(null);
         }

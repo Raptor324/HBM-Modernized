@@ -136,7 +136,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         for (int i = 0; i < LANE_COUNT; i++) {
             inputTanks[i] = new FluidTank(4_000) {
                 @Override public void onContentsChanged() { setChanged(); tanksDirty = true; }
-            };
+            }.strictType();
             outputTanks[i] = new FluidTank(4_000) {
                 @Override public void onContentsChanged() { setChanged(); tanksDirty = true; }
             };
@@ -200,6 +200,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         long nextMaxPower = 0;
         for (int i = 0; i < LANE_COUNT; i++) {
             AssemblerRecipe recipe = be.getRecipe(i);
+            be.assemblerModule[i].setupTanks(recipe);
             if (recipe != null) nextMaxPower += recipe.getPowerConsumption() * 100L;
         }
         long maxPower = BobMathUtil.max(be.getEnergyStored(), nextMaxPower, BASE_MAX_POWER);
@@ -339,7 +340,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
     public class DelegateAssemblyFactory implements IFluidStandardTransceiverMK2 {
         @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { water }; }
         @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { lps }; }
-        @Override public FluidTank[] getAllTanks() { return MachineAssemblyFactoryBlockEntity.this.getAllTanks(); }
+        @Override public FluidTank[] getAllTanks() { return new FluidTank[] { water, lps }; }
         @Override public boolean isLoaded() { return MachineAssemblyFactoryBlockEntity.this.isLoaded(); }
     }
 
@@ -501,6 +502,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         // Original GUI-Auswahl: setRecipe(selection, false)
         assemblerModule[lane].restrictedMode = false;
         if (level != null && !level.isClientSide) {
+            assemblerModule[lane].setupTanks(getRecipe(lane));
             setChanged();
             sendUpdateToClient();
         }

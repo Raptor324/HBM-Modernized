@@ -320,45 +320,20 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
 
     // ─── Item-Zugriff: Rohmaterial rein (Belader), Fertigteile raus (Entladung) ─────────────────────────
 
-    //? if forge {
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { SLOT_IN, SLOT_OUT }; }
+            @Override public boolean canInsert(int slot, ItemStack stack, net.minecraft.core.Direction side) { return slot == SLOT_IN; }
+            @Override public boolean canExtract(int slot, ItemStack stack, net.minecraft.core.Direction side) { return slot == SLOT_OUT; }
+        };
+    }
+
     @Override
     public net.minecraftforge.items.IItemHandler getConditionalItemHandler(BlockPos part, @Nullable net.minecraft.core.Direction side) {
-        return itemAccess();
-    }
-
-    @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
-        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {
-            net.minecraftforge.items.IItemHandler h = itemAccess();
-            return net.minecraftforge.common.util.LazyOptional.of(() -> h).cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    private net.minecraftforge.items.IItemHandler itemAccess() {
         return com.hbm_m.blockentity.SidedItemAccess.fixed(() -> inventory, new int[] { SLOT_IN, SLOT_OUT },
                 (slot, stack) -> slot == SLOT_IN, (slot, stack) -> slot == SLOT_OUT);
     }
-    //?} elif neoforge {
-    /*@Override
-    public net.minecraftforge.items.IItemHandler getConditionalItemHandler(BlockPos part, @Nullable net.minecraft.core.Direction side) {
-        return itemAccess();
-    }
-
-    @Override
-    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable net.minecraft.core.Direction side) {
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && side != null) {
-            net.minecraftforge.items.IItemHandler h = itemAccess();
-            return com.hbm_m.platform.LazyCap.of(() -> h).cast();
-        }
-        return super.getHbmCapability(cap, side);
-    }
-
-    private net.minecraftforge.items.IItemHandler itemAccess() {
-        return com.hbm_m.blockentity.SidedItemAccess.fixed(() -> inventory, new int[] { SLOT_IN, SLOT_OUT },
-                (slot, stack) -> slot == SLOT_IN, (slot, stack) -> slot == SLOT_OUT);
-    }
-    *///?}
 
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {

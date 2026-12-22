@@ -82,6 +82,16 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 		"fluids" to "fluid", "game_events" to "game_event",
 	)
 
+	private val commonTagNames = mapOf(
+		"sand" to "sands",
+		"stone" to "stones",
+		"cobblestone" to "cobblestones",
+		"glass" to "glass_blocks",
+		"glass/colorless" to "glass_blocks/colorless",
+		"slimeballs" to "slime_balls",
+	)
+	private val commonTagReference = Regex(""""(#?)(?:forge|c):([a-z0-9_./-]+)"""")
+
 	private fun target(path: String, shared: Boolean): String? {
 		if (!path.startsWith("data/")) return path
 		val parts = path.split('/').toMutableList()
@@ -294,9 +304,11 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 			}
 
 			// 3. Ссылки на теги внутри JSON: forge: -> c:
-			if (text.contains("forge:")) {
-				text = text.replace("\"#forge:", "\"#c:").replace("\"forge:", "\"c:")
-					.replace("\"c:glass\"", "\"c:glass_blocks\"").replace("\"#c:glass\"", "\"#c:glass_blocks\"")
+			if ("forge:" in text || "c:" in text) {
+				text = commonTagReference.replace(text) { match ->
+					val (prefix, name) = match.destructured
+					"\"${prefix}c:${commonTagNames[name] ?: name}\""
+				}
 			}
 
 			// 4. Ремап silk-touch предикатов в loot_table
@@ -329,8 +341,6 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 
 			// 9. 26.x: Datenformate (Rezepte/Advancements/Loot sind dort Registries -> jeder Fehler bricht das Weltladen ab)
 			if (isMc26 && kind == "recipe") {
-				// c-Tags, die in 26.x umbenannt sind
-				text = text.replace("\"#c:cobblestone\"", "\"#c:cobblestones\"").replace("\"c:cobblestone\"", "\"c:cobblestones\"")
 				// Rezepte mit Luft als Ausgabe (fehlende Items) sind ungueltig; frueher still verworfen, in 26.x
 				// wuerde der Fehler das Weltladen abbrechen -> per Bedingung ueberspringen
 				@Suppress("UNCHECKED_CAST")
