@@ -33,6 +33,9 @@ final class MachineRenderState {
     long worldGen = -1L;
     long berEpoch = -1L;
 
+    /** [26.x] Recorded instance data ({@code MachineReplay}); null elsewhere. */
+    Object replay26;
+
     // -- Roster (frozen walk) ---------------------------------------------
 
     static final byte REBUILD = 0;
@@ -125,6 +128,10 @@ final class MachineRenderState {
     boolean epochStored;
     long epochValue;
     long epochTick = -1L;
+    /** [26.x] Tick in which the epoch was last found unchanged: no second look before the next tick. */
+    long epochHeldTick = -1L;
+    /** [26.x] A moving machine is not asked for its epoch again before this tick. */
+    long epochBusyUntil = -1L;
 
     // -- Frozen parametric eval-skip: epoch-keyed AnimParams word cache ------
     // Keyed by the map's posKey (no per-part keys): one entry per machine

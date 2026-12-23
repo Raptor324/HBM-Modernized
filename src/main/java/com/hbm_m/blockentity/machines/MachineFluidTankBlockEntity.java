@@ -75,6 +75,10 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
                 com.hbm_m.api.tile.IOverpressurable,
                 com.hbm_m.api.tile.IRepairable {
 
+    /** Client only: last neighbor lookup of the barrel renderer (faces with a nozzle, game time of the lookup). */
+    public int clientConnectorMask;
+    public long clientConnectorTick = Long.MIN_VALUE;
+
     public static final int SLOT_ID_IN = 0;
     public static final int SLOT_ID_OUT = 1;
     public static final int SLOT_LOAD_IN = 2;

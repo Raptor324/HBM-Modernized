@@ -67,13 +67,14 @@ public abstract class LegacyEntityRenderer<T extends Entity> extends EntityRende
     public void submit(State<T> state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         T entity = state.entity;
         if (entity != null) {
-            RecordingBufferSource buffers = new RecordingBufferSource();
+            RecordingBufferSource buffers = RecordingBufferSource.acquire(collector);
             SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
             RecordingBufferSource.setCurrentCollector(collector);
             try {
                 render(entity, state.yaw, state.partialTick, poseStack, buffers, state.lightCoords);
             } finally {
                 buffers.flushTo(collector);
+                RecordingBufferSource.release(buffers);
                 RecordingBufferSource.setCurrentCollector(previous);
                 state.entity = null;
             }

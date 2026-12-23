@@ -35,7 +35,12 @@ public class SimpleObjModel {
     private static final float[][] SCRATCH_CLIP_POLY = new float[8][8];
 
     private final ResourceLocation location;
-    private final Map<String, List<float[]>> parts = new LinkedHashMap<>();
+    /** Triangles of one named part; 26.x keeps the handle of the GPU mesh here. */
+    public static final class Part extends ArrayList<float[]> {
+        public transient Object gpuMesh;
+    }
+
+    private final Map<String, Part> parts = new LinkedHashMap<>();
     private boolean loaded = false;
 
     public SimpleObjModel(ResourceLocation location) {
@@ -68,7 +73,7 @@ public class SimpleObjModel {
                 String key = sm.objectName != null && !sm.objectName.isEmpty() ? sm.objectName
                         : (sm.groupName != null && !sm.groupName.isEmpty() ? sm.groupName : "default");
                 int iCount = sm.indexCount();
-                List<float[]> tris = parts.computeIfAbsent(key, k -> new ArrayList<>());
+                List<float[]> tris = parts.computeIfAbsent(key, k -> new Part());
                 for (int i = 0; i + 2 < iCount; i += 3) {
                     float[] t = new float[24];
                     for (int c = 0; c < 3; c++) {
@@ -98,19 +103,19 @@ public class SimpleObjModel {
 
     public void renderAll(PoseStack pose, VertexConsumer vc, int light) {
         ensureLoaded();
-        for (List<float[]> tris : parts.values()) render(pose, vc, light, tris);
+        for (Part tris : parts.values()) render(pose, vc, light, tris);
     }
 
     public void renderPart(String part, PoseStack pose, VertexConsumer vc, int light) {
         ensureLoaded();
-        List<float[]> tris = parts.get(part);
+        Part tris = parts.get(part);
         if (tris != null) render(pose, vc, light, tris);
     }
 
     /** renderPart with color tint (equivalent to glColor4f before renderPart). */
     public void renderPartTinted(String part, PoseStack pose, VertexConsumer vc, int light, float r, float g, float b) {
         ensureLoaded();
-        List<float[]> tris = parts.get(part);
+        Part tris = parts.get(part);
         if (tris != null) render(pose, vc, light, tris, (int) (r * 255), (int) (g * 255), (int) (b * 255));
     }
 
@@ -156,12 +161,15 @@ public class SimpleObjModel {
     /** For entity models: part with overlay (hurt red) and color with alpha. */
     public void renderPartEntity(String part, PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
         ensureLoaded();
-        List<float[]> tris = parts.get(part);
+        Part tris = parts.get(part);
         if (tris == null) return;
+        int cr = (int) (r * 255), cg = (int) (g * 255), cb = (int) (b * 255), ca = (int) (a * 255);
+        //? if >=26.1 {
+        /*if (com.hbm_m.platform.legacy.client.nucleus.ObjInstancing26.draw(vc, tris, pose.last().pose(), light, overlay, cr, cg, cb, ca)) return;
+        *///?}
         Matrix4f m = pose.last().pose();
         org.joml.Matrix3f n = pose.last().normal();
         org.joml.Vector3f normal = SCRATCH_NORMAL;
-        int cr = (int) (r * 255), cg = (int) (g * 255), cb = (int) (b * 255), ca = (int) (a * 255);
         for (float[] tri : tris) {
             for (int pass = 0; pass < 4; pass++) {
                 int base = Math.min(pass, 2) * 8;
@@ -303,11 +311,14 @@ public class SimpleObjModel {
         }
     }
 
-    private static void render(PoseStack pose, VertexConsumer vc, int light, List<float[]> tris) {
+    private static void render(PoseStack pose, VertexConsumer vc, int light, Part tris) {
         render(pose, vc, light, tris, 255, 255, 255);
     }
 
-    private static void render(PoseStack pose, VertexConsumer vc, int light, List<float[]> tris, int cr, int cg, int cb) {
+    private static void render(PoseStack pose, VertexConsumer vc, int light, Part tris, int cr, int cg, int cb) {
+        //? if >=26.1 {
+        /*if (com.hbm_m.platform.legacy.client.nucleus.ObjInstancing26.draw(vc, tris, pose.last().pose(), light, OverlayTexture.NO_OVERLAY, cr, cg, cb, 255)) return;
+        *///?}
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         Vector3f normal = SCRATCH_NORMAL;

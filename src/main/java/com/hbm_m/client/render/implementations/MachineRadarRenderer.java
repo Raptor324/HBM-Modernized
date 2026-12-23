@@ -53,8 +53,7 @@ public final class MachineRadarRenderer {
     private MachineRadarRenderer() {}
 
     private static @Nullable AbstractMultipartBakedModel radarModel(MachineRadarBlockEntity be) {
-        BakedModel raw = Minecraft.getInstance().getBlockRenderer()
-                .getBlockModel(be.getBlockState());
+        BakedModel raw = Minecraft.getInstance().getBlockRenderer().getBlockModel(be.getBlockState());
         raw = AbstractPartBasedRenderer.unwrapFabricForwardingModels(raw);
         if (raw instanceof AbstractMultipartBakedModel model) return model;
         if (!loggedModelResolveFailure) {

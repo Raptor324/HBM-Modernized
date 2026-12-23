@@ -1222,6 +1222,74 @@ public final class MachineSpecBuilder<T extends BlockEntity> {
         return null;
     }
 
+    /**
+     * The deduced epoch only watches the declarative joints (or one getter). A machine that also has plain
+     * {@code part(name, animator)} parts would be reported frozen while such a part moves or toggles - the rails of
+     * the flow control pump kept their old state until the next TTL rebuild. The poses of those parts join the epoch.
+     */
+    @Nullable
+    private ToLongFunction<T> withPlainAnimators(@Nullable ToLongFunction<T> deduced) {
+        if (this.animationEpoch != null) {
+            return deduced; // hand-written epoch: covers its machine by contract
+        }
+        final List<PartAnimator<T>> plain = new ArrayList<>();
+        boolean dynamic = false;
+        for (MachineSpec.PartDef<T> p : parts) {
+            if (p.animated() && p.parametric() == null && p.animator() != null) {
+                plain.add(p.animator());
+                dynamic |= p.dynamic();
+            }
+        }
+        if (plain.isEmpty()) {
+            return deduced;
+        }
+        if (deduced == null) {
+            // No epoch so far: these machines never counted as frozen. Only the 26.x replay makes use of one.
+            //? if >=26.1 {
+            /*if (dynamic) return null;
+            *///?} else {
+            return null;
+            //?}
+        }
+        final PartAnimator<T>[] animators = plain.toArray(new PartAnimator[0]);
+        final com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
+        return be -> {
+            long h = 0xcbf29ce484222325L; // FNV-1a 64-bit basis
+            if (deduced != null) {
+                h = deduced.applyAsLong(be);
+                if (h == Long.MIN_VALUE) return h;
+            }
+            long gameTime = be.getLevel() != null ? be.getLevel().getGameTime() : 0L;
+            for (PartAnimator<T> animator : animators) {
+                for (int e = 0; e < 2; e++) {
+                    scratch.pushPose();
+                    try {
+                        boolean drawn = animator.animate(be, e, gameTime, scratch);
+                        org.joml.Matrix4f m = scratch.last().pose();
+                        h = drawn ? mixPose(h, m) : (h ^ 0x5BD1E995L) * 1099511628211L;
+                    } finally {
+                        scratch.popPose();
+                    }
+                }
+            }
+            return h == Long.MIN_VALUE ? 0L : h;
+        };
+    }
+
+    private static long mixPose(long h, org.joml.Matrix4f m) {
+        h = (h ^ bits(m.m00(), m.m01())) * 1099511628211L;
+        h = (h ^ h >>> 29 ^ bits(m.m02(), m.m10())) * 1099511628211L;
+        h = (h ^ h >>> 29 ^ bits(m.m11(), m.m12())) * 1099511628211L;
+        h = (h ^ h >>> 29 ^ bits(m.m20(), m.m21())) * 1099511628211L;
+        h = (h ^ h >>> 29 ^ bits(m.m22(), m.m30())) * 1099511628211L;
+        h = (h ^ h >>> 29 ^ bits(m.m31(), m.m32())) * 1099511628211L;
+        return h ^ h >>> 29;
+    }
+
+    private static long bits(float a, float b) {
+        return (long) Float.floatToRawIntBits(a) << 32 | Float.floatToRawIntBits(b) & 0xFFFFFFFFL;
+    }
+
     private static java.lang.reflect.Method findMethod(Class<?> clazz, String name, Class<?>... params) {
         try {
             var m = clazz.getMethod(name, params);
@@ -1295,7 +1363,7 @@ public final class MachineSpecBuilder<T extends BlockEntity> {
 
     /** Registers the BER in the vanilla registry + the spec in {@link MachineRenderRegistry}. */
     public void register() {
-        ToLongFunction<T> resolvedEpoch = deduceAnimationEpoch();
+        ToLongFunction<T> resolvedEpoch = withPlainAnimators(deduceAnimationEpoch());
         List<String> effectiveItemParts = this.itemParts;
         if (effectiveItemParts == null) {
             List<String> derived = new ArrayList<>();

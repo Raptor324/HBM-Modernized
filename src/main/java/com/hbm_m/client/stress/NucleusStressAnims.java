@@ -123,7 +123,9 @@ final class NucleusStressAnims {
     private static void bumpFloat(BlockEntity be, @Nullable Field field, boolean on) {
         if (!on || field == null) return;
         try {
-            field.setFloat(be, field.getFloat(be) + 1.0F);
+            // The counter is a float on the plant but an int on the factory; setFloat on an int field throws.
+            if (field.getType() == int.class) field.setInt(be, field.getInt(be) + 1);
+            else field.setFloat(be, field.getFloat(be) + 1.0F);
         } catch (IllegalAccessException ignored) {
         }
     }

@@ -98,6 +98,9 @@ public class ClientModEvents {
                 DoorChunkInvalidationHelper.processPendingInvalidations();
                 ShaderCompatibilityDetector.processPendingChunkInvalidation();
                 com.hbm_m.client.stress.NucleusStressManager.clientTick(client);
+                //? if >=26.1 {
+                /*com.hbm_m.platform.legacy.client.dev.NucleusBenchHook.tick(client); // nur mit HBM_NUCLEUS_BENCH
+                *///?}
                 ClientRenderHandler.onClientTickEnd();
                 if (client.player != null) {
                     ParticleEffectClient.tickRadiationAura(client.player);

@@ -42,6 +42,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.hbm_m.client.render.machine.MachineRenderApi;
+import com.hbm_m.client.render.machine.MachineRenderHook;
 
 /**
  * Port of 1.7.10 {@code RenderFluidBarrel}: connector nozzles on the faces where a neighbor
@@ -74,7 +75,19 @@ public final class BarrelTankRenderer {
         MachineRenderers.machine(id, type, cls)
             .blockTransform((be, animator) -> animator.translate(0.5, 0.0, 0.5))
             .part("Barrel")
-            .hook(BarrelTankRenderer::renderExtras)
+            .hook(new MachineRenderHook<T>() {
+                @Override
+                public void render(T be, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
+                                   int packedLight, int packedOverlay, MachineRenderApi api) {
+                    renderExtras(be, partialTick, poseStack, buffer, packedLight, packedOverlay, api);
+                }
+
+                // A lone barrel without a hazard diamond has nothing beyond its body.
+                @Override
+                public boolean mayDrawContent(T be) {
+                    return connectorMask(be) != 0 || diamondType(be) != null;
+                }
+            })
             .chunkRenderTypes(RenderType.cutoutMipped())
             .itemParts("Barrel")
             .register();
@@ -87,27 +100,54 @@ public final class BarrelTankRenderer {
         if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isRenderingShadowPass()) {
             return;
         }
-        Level level = be.getLevel();
-        if (level == null) return;
+        if (be.getLevel() == null) return;
 
-        Fluid fluid = be.getFluidTank().getTankType();
-        boolean hasFluid = fluid != null && fluid != Fluids.EMPTY && fluid != ModFluids.NONE.getSource();
-
-        // Parity with NEXT RenderBarrel.extractRenderState (hasFluid = NTMFluidProperties.get(type) != null) + submit():
-        // hazard diamonds are rendered only for fluids with NTM data. forFluid computes a default type for any fluid,
-        // so presence of fluid alone is insufficient; check actual diamond data.
         RenderSystem.disableCull();
         try {
-            if (hasFluid) {
-                FluidType type = FluidType.forFluid(fluid);
-                if (type.hasHazardDiamond()) {
-                    renderDiamonds(be, poseStack, buffer, type, packedOverlay);
-                }
+            FluidType type = diamondType(be);
+            if (type != null) {
+                renderDiamonds(be, poseStack, buffer, type, packedOverlay);
             }
-            renderConnectors(be, level, poseStack, buffer, fluid, packedLight, packedOverlay);
+            renderConnectors(be, poseStack, buffer, packedLight, packedOverlay);
         } finally {
             RenderSystem.enableCull();
         }
+    }
+
+    /**
+     * Fluid type whose hazard diamonds are shown, or null.
+     * Parity with NEXT RenderBarrel.extractRenderState (hasFluid = NTMFluidProperties.get(type) != null) + submit():
+     * hazard diamonds are rendered only for fluids with NTM data. forFluid computes a default type for any fluid,
+     * so presence of fluid alone is insufficient; check actual diamond data.
+     */
+    private static FluidType diamondType(MachineFluidTankBlockEntity be) {
+        Fluid fluid = be.getFluidTank().getTankType();
+        if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) return null;
+        FluidType type = FluidType.forFluid(fluid);
+        return type.hasHazardDiamond() ? type : null;
+    }
+
+    /** How long a barrel keeps its last look at the four neighbors. */
+    private static final int CONNECTOR_REFRESH_TICKS = 5;
+
+    /**
+     * Faces with a nozzle, one bit per {@link Direction#get2DDataValue()}. The neighbor lookup (block states, block
+     * entities, fluid handlers) used to run for every barrel in every frame.
+     */
+    private static int connectorMask(MachineFluidTankBlockEntity be) {
+        Level level = be.getLevel();
+        if (level == null) return 0;
+        long now = level.getGameTime();
+        long age = now - be.clientConnectorTick;
+        if (age >= 0 && age < CONNECTOR_REFRESH_TICKS) return be.clientConnectorMask;
+        Fluid fluid = be.getFluidTank().getTankType();
+        int mask = 0;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            if (neighborAccepts(be, level, dir, fluid)) mask |= 1 << dir.get2DDataValue();
+        }
+        be.clientConnectorTick = now;
+        be.clientConnectorMask = mask;
+        return mask;
     }
 
     /** NFPA diamonds: 1:1 RenderFluidBarrel -- T(center) * [T(0.4,0.30,-0.24) * scale(1,0.25,0.25) * pront * rotY90] x4. */
@@ -133,28 +173,56 @@ public final class BarrelTankRenderer {
      * Original: +X rot 0, -X rot 180, -Z rot 90, +Z rot -90; the connector is centered with T(0,-0.5,0)
      * in the block-center frame.
      */
-    private static void renderConnectors(MachineFluidTankBlockEntity be, Level level,
-                                         PoseStack poseStack, MultiBufferSource buffer, Fluid fluid,
+    private static void renderConnectors(MachineFluidTankBlockEntity be, PoseStack poseStack, MultiBufferSource buffer,
                                          int packedLight, int packedOverlay) {
-        BakedModel connector = getConnectorPart(be);
-        if (connector == null) return;
-
-        List<net.minecraft.client.renderer.block.model.BakedQuad> quads = collectQuads(connector);
+        int mask = connectorMask(be);
+        if (mask == 0) return;
+        Connector connector = CONNECTORS.computeIfAbsent(be.getBlockState().getBlock(), b -> new Connector(be));
+        List<net.minecraft.client.renderer.block.model.BakedQuad> quads = connector.quads;
         if (quads.isEmpty()) return;
 
-        VertexConsumer vc = buffer.getBuffer(RenderType.cutout());
+        VertexConsumer vc = null;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            if (!neighborAccepts(be, level, dir, fluid)) continue;
+            if ((mask & 1 << dir.get2DDataValue()) == 0) continue;
             poseStack.pushPose();
             poseStack.mulPose(Axis.YP.rotationDegrees(rotationDegrees(dir)));
+            //? if >=26.1 {
+            /*Object mesh = com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.enqueue(connector.mesh, quads,
+                    poseStack.last().pose(), packedLight, null, 1.0F);
+            if (mesh != null) {
+                connector.mesh = mesh;
+                poseStack.popPose();
+                continue;
+            }
+            *///?}
+            if (vc == null) vc = buffer.getBuffer(RenderType.cutout());
             var pose = poseStack.last();
             for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
                 RenderHooks.putBulkDataShaded(vc, pose, quad, 1.0F, packedLight, packedOverlay, false);
             }
             poseStack.popPose();
         }
-        if (buffer instanceof MultiBufferSource.BufferSource bs) {
+        if (vc != null && buffer instanceof MultiBufferSource.BufferSource bs) {
             bs.endBatch(RenderType.cutout());
+        }
+    }
+
+    /** Nozzle geometry per barrel block; rebuilt after a resource reload. */
+    private static final java.util.Map<net.minecraft.world.level.block.Block, Connector> CONNECTORS =
+            new java.util.IdentityHashMap<>();
+
+    static {
+        com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> CONNECTORS.clear());
+    }
+
+    private static final class Connector {
+        final List<net.minecraft.client.renderer.block.model.BakedQuad> quads;
+        /** [26.x] GPU mesh handle of the instanced path. */
+        Object mesh;
+
+        Connector(MachineFluidTankBlockEntity be) {
+            BakedModel part = getConnectorPart(be);
+            quads = part == null ? List.of() : collectQuads(part);
         }
     }
 

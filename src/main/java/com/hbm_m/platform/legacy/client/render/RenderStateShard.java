@@ -381,7 +381,8 @@ public class RenderStateShard {
 		if (affectsCrumbling) {
 			setup.affectsCrumbling();
 		}
-		if (sortOnUpload) {
+		// 26.x sorts quads only and throws for any other topology (our additive glow spheres are triangles).
+		if (sortOnUpload && mode == LegacyVertexMode.QUADS) {
 			setup.sortOnUpload();
 		}
 		return RenderType.create(name, setup.createRenderSetup());

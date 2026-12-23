@@ -106,7 +106,8 @@ public abstract class ItemRenderWeaponBase {
 
         Matrix4f projection = new Matrix4f().setPerspective((float) Math.toRadians(getFOVModifier(partialTicks, ModClothConfig.get().gunModelFov)),
                 (float) mc.getWindow().getWidth() / (float) mc.getWindow().getHeight(), 0.05F, farPlaneDistance * 2.0F);
-        boolean externalShader = com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive();
+        boolean externalShader = com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
+                && com.hbm_m.client.render.RawGl.allowed();
         if (!externalShader) {
             RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         }
@@ -146,7 +147,9 @@ public abstract class ItemRenderWeaponBase {
             }
             com.hbm_m.platform.RenderHooks.popHandModelView();
             RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
-            com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+            if (com.hbm_m.client.render.RawGl.allowed()) {
+                com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+            }
         }
     }
 

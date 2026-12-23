@@ -92,7 +92,13 @@ public class GlyphidRenderer<T extends EntityGlyphid> extends MobRenderer<T, Gly
         public void render(PoseStack ps, MultiBufferSource buf, int light, T entity, float limbSwing, float limbSwingAmount, float pt, float ageInTicks, float netHeadYaw, float headPitch) {
             if (entity.getSubtype() != EntityGlyphid.TYPE_INFECTED || entity instanceof EntityGlyphidNuclear) return;
             VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(glyphid_infested_tex));
+            //? if >=26.1 {
+            /*com.hbm_m.platform.legacy.client.nucleus.ObjInstancing26.beginCoating();
+            *///?}
             com.hbm_m.platform.RenderHooks.renderModelToBuffer(this.getParentModel(), ps, vc, light, LivingEntityOverlay.overlay(entity));
+            //? if >=26.1 {
+            /*com.hbm_m.platform.legacy.client.nucleus.ObjInstancing26.endCoating();
+            *///?}
         }
     }
 

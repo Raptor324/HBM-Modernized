@@ -567,7 +567,7 @@ public final class RawHeadlampLight {
     }
 
     public static void drawIfReady() {
-        if (latched) return;
+        if (latched || !com.hbm_m.client.render.RawGl.allowed()) return;
         long currentRenderFrame = com.hbm_m.client.render.IrisShadowBatchCollector.renderFrame();
         if (currentRenderFrame > 0 && lastDrawnRenderFrame == currentRenderFrame) {
             return;
@@ -624,6 +624,7 @@ public final class RawHeadlampLight {
     public static void drawVanillaHand() {
         int count = pendingHandLights;
         pendingHandLights = 0;
+        if (!com.hbm_m.client.render.RawGl.allowed()) return;
         if (count == 0 || lastDrawnRenderFrame != com.hbm_m.client.render.IrisShadowBatchCollector.renderFrame()) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
         NucleusFrameCapture.recordEvent("LIGHT_PASS_HAND_PRE", null, null);

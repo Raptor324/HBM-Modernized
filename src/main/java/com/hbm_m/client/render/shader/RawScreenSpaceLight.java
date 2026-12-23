@@ -93,7 +93,7 @@ public final class RawScreenSpaceLight {
     }
 
     public static void drawIfReady() {
-        if (!isEnabled()) return;
+        if (!isEnabled() || !com.hbm_m.client.render.RawGl.allowed()) return;
         long currentRenderFrame = com.hbm_m.client.render.IrisShadowBatchCollector.renderFrame();
         if (currentRenderFrame > 0 && lastDrawnRenderFrame == currentRenderFrame) {
             return;

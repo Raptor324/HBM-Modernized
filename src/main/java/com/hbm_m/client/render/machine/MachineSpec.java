@@ -150,6 +150,11 @@ public final class MachineSpec<T extends BlockEntity> {
             }
         }
 
+        @Override
+        public boolean isClockDriven() {
+            return track != null;
+        }
+
         public boolean hasBaseOffset() {
             return baseOffsetX != 0f || baseOffsetY != 0f || baseOffsetZ != 0f;
         }
@@ -480,6 +485,9 @@ public final class MachineSpec<T extends BlockEntity> {
 
         default float baseYawDegrees() { return 0f; }
 
+        /** Whether any joint samples a keyframe track, i.e. moves with the clock even under an unchanged epoch. */
+        default boolean isClockDriven() { return true; }
+
         /**
          * Registers the rig's joints in the {@link com.hbm_m.client.render.NucleusJointSpecs}
          * texture (idempotent) and returns the base joint index.
@@ -754,6 +762,11 @@ public final class MachineSpec<T extends BlockEntity> {
         public ParametricChain(List<JointNode<T>> nodes, float baseOffsetX, float baseOffsetY,
                                float baseOffsetZ, float baseYawDegrees) {
             this(nodes, baseOffsetX, baseOffsetY, baseOffsetZ, baseYawDegrees, null);
+        }
+
+        @Override
+        public boolean isClockDriven() {
+            return layout.tracked;
         }
 
         @Override
@@ -1071,6 +1084,30 @@ public final class MachineSpec<T extends BlockEntity> {
         composeUntrackedNodes(nodes, pr, pose);
     }
 
+    /**
+     * Rotation of a joint on the CPU path. Nearly every joint turns around a coordinate axis, which needs one
+     * sine/cosine and four columns instead of a quaternion and two full matrix products (12 parts with up to five
+     * joints each per running assembler and frame).
+     */
+    private static void rotateAxis(PoseStack pose, float degrees, float ax, float ay, float az) {
+        if (degrees == 0f) return;
+        float rad = (float) Math.toRadians(degrees);
+        Matrix4f m = pose.last().pose();
+        org.joml.Matrix3f n = pose.last().normal();
+        if (ay == 0f && az == 0f && (ax == 1f || ax == -1f)) {
+            m.rotateX(rad * ax);
+            n.rotateX(rad * ax);
+        } else if (ax == 0f && az == 0f && (ay == 1f || ay == -1f)) {
+            m.rotateY(rad * ay);
+            n.rotateY(rad * ay);
+        } else if (ax == 0f && ay == 0f && (az == 1f || az == -1f)) {
+            m.rotateZ(rad * az);
+            n.rotateZ(rad * az);
+        } else {
+            pose.mulPose(new org.joml.Quaternionf().rotationAxis(rad, ax, ay, az));
+        }
+    }
+
     /** Untracked declaration-order composition onto a {@link PoseStack} (shared by the static entry and the rig). */
     private static <T extends BlockEntity> void composeUntrackedNodes(List<JointNode<T>> nodes, float[] pr, PoseStack pose) {
         int off = 0;
@@ -1081,8 +1118,7 @@ public final class MachineSpec<T extends BlockEntity> {
                 pose.translate(node.axisX() * pr[off], node.axisY() * pr[off], node.axisZ() * pr[off]);
             } else {
                 pose.translate(node.pivotX(), node.pivotY(), node.pivotZ());
-                pose.mulPose(new org.joml.Quaternionf()
-                        .rotationAxis((float) Math.toRadians(pr[off]), node.axisX(), node.axisY(), node.axisZ()));
+                rotateAxis(pose, pr[off], node.axisX(), node.axisY(), node.axisZ());
                 pose.translate(-node.pivotX(), -node.pivotY(), -node.pivotZ());
             }
             off += node.cost();
@@ -1169,8 +1205,7 @@ public final class MachineSpec<T extends BlockEntity> {
             } else {
                 float v = c.next(node);
                 pose.translate(node.pivotX(), node.pivotY(), node.pivotZ());
-                pose.mulPose(new org.joml.Quaternionf()
-                        .rotationAxis((float) Math.toRadians(v), node.axisX(), node.axisY(), node.axisZ()));
+                rotateAxis(pose, v, node.axisX(), node.axisY(), node.axisZ());
                 pose.translate(-node.pivotX(), -node.pivotY(), -node.pivotZ());
             }
         }

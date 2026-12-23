@@ -196,6 +196,13 @@ public final class NucleusStressManager {
         return Component.literal("Spawning " + count + " '" + modelId + "' stress machines (cube " + grid + ")");
     }
 
+    /** Machines currently placed (all batches done); lets the bench wait for the real scene. */
+    public static int placedCount() {
+        synchronized (LOCK) {
+            return MACHINES.size();
+        }
+    }
+
     private static final int BATCH_SIZE = 100;
 
     private static void scheduleBatchedSpawn(MinecraftServer server, ResourceKey<Level> dim, Block block,

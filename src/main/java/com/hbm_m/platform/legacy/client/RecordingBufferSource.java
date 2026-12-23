@@ -30,7 +30,10 @@ public class RecordingBufferSource implements MultiBufferSource {
     private static Matrix4f flushTransform;
 
     private final Map<RenderType, Recorder> recorders = new IdentityHashMap<>();
-    private final List<RenderType> order = new ArrayList<>();
+    /** Recorder mit Inhalt (oder in dieser Runde angefragt), in der Reihenfolge der ersten Benutzung. */
+    private final List<Recorder> order = new ArrayList<>();
+    /** Läuft gerade ein Submit in die Welt, bei dem OBJ-Bauteile instanziert werden dürfen? */
+    private boolean instanced;
 
     public static void setCurrentCollector(SubmitNodeCollector collector) {
         currentCollector = collector;
@@ -44,20 +47,62 @@ public class RecordingBufferSource implements MultiBufferSource {
         return currentCollector;
     }
 
+    /** Ein freier Puffer für den nächsten BER-Submit (Render-Thread; verschachtelt bekommt eine neue Instanz). */
+    private static RecordingBufferSource pooled;
+
+    /** Zähler der BER-Submits (Mess-Hook). */
+    public static long berSubmits;
+
+    /** Puffer für einen Submit in {@code collector}; danach {@link #release}. */
+    public static RecordingBufferSource acquire(SubmitNodeCollector collector) {
+        RecordingBufferSource s = pooled;
+        if (s != null) {
+            pooled = null;
+        } else {
+            s = new RecordingBufferSource();
+        }
+        s.instanced = flushTransform == null
+                && com.hbm_m.platform.legacy.client.nucleus.ObjInstancing26.accepts(collector);
+        return s;
+    }
+
+    /** Zurück in den Pool; erst nach {@link #flushTo} aufrufen. */
+    public static void release(RecordingBufferSource s) {
+        s.reset();
+        s.instanced = false;
+        pooled = s;
+    }
+
+    /** Leert die Aufzeichnung, behält aber die Recorder samt Arrays (keine Neu-Allokation im nächsten Bild). */
+    public void reset() {
+        for (int i = 0; i < order.size(); i++) {
+            Recorder r = order.get(i);
+            r.size = 0;
+            r.listed = false;
+        }
+        order.clear();
+    }
+
+    private void list(Recorder r) {
+        if (r.listed) return;
+        r.listed = true;
+        order.add(r);
+    }
+
     @Override
     public VertexConsumer getBuffer(RenderType renderType) {
         Recorder r = recorders.get(renderType);
         if (r == null) {
-            r = new Recorder();
+            r = new Recorder(this, renderType);
             recorders.put(renderType, r);
-            order.add(renderType);
         }
+        list(r);
         return r;
     }
 
     public boolean isEmpty() {
-        for (Recorder r : recorders.values()) {
-            if (r.size > 0) return false;
+        for (int i = 0; i < order.size(); i++) {
+            if (order.get(i).size > 0) return false;
         }
         return true;
     }
@@ -69,15 +114,28 @@ public class RecordingBufferSource implements MultiBufferSource {
             return;
         }
         Matrix4f transform = flushTransform;
-        PoseStack identity = new PoseStack();
-        for (RenderType rt : order) {
-            Recorder r = recorders.get(rt);
-            if (r == null || r.size == 0) continue;
+        PoseStack identity = null;
+        for (int i = 0; i < order.size(); i++) {
+            Recorder r = order.get(i);
+            if (r.size == 0) continue;
             final Recorder snapshot = r.copy();
             if (transform != null) snapshot.transform(transform);
-            collector.submitCustomGeometry(identity, rt, (pose, vc) -> snapshot.replay(vc));
+            if (identity == null) identity = new PoseStack();
+            collector.submitCustomGeometry(identity, r.type, (pose, vc) -> snapshot.replay(vc));
         }
-        clear();
+        reset();
+    }
+
+    /**
+     * Wie {@link #flushTo}, aber ohne Kopie: der Puffer darf erst wieder beschrieben werden, wenn das Bild gezeichnet
+     * ist. Für grosse Aufzeichnungen, die jemand über das Bild hinaus behält (Partikel).
+     */
+    public void submitTo(SubmitNodeCollector collector) {
+        PoseStack identity = new PoseStack();
+        for (int i = 0; i < order.size(); i++) {
+            Recorder r = order.get(i);
+            if (r.size > 0) collector.submitCustomGeometry(identity, r.type, (pose, vc) -> r.replay(vc));
+        }
     }
 
     protected void flushToCurrent() {
@@ -86,8 +144,11 @@ public class RecordingBufferSource implements MultiBufferSource {
 
     /** Verschiebt alles Aufgezeichnete nach {@code other}. */
     public void handOver(RecordingBufferSource other) {
-        other.recorders.putAll(recorders);
-        other.order.addAll(order);
+        for (int i = 0; i < order.size(); i++) {
+            Recorder r = order.get(i);
+            if (r.size == 0) continue;
+            ((Recorder) other.getBuffer(r.type)).append(r);
+        }
         clear();
     }
 
@@ -97,10 +158,25 @@ public class RecordingBufferSource implements MultiBufferSource {
     }
 
     /** Flache Vertex-Aufzeichnung: x y z | argb | u v | overlay | light | nx ny nz | lineWidth. */
-    static final class Recorder implements VertexConsumer  {
+    public static final class Recorder implements VertexConsumer  {
         private static final int STRIDE = 12;
+        public final RenderType type;
+        /** Merkplatz von {@code ObjInstancing26} für {@link #type}. */
+        public Object instanceGroup;
+        private final RecordingBufferSource owner;
+        private boolean listed;
         float[] data = new float[STRIDE * 64];
         int size;
+
+        private Recorder(RecordingBufferSource owner, RenderType type) {
+            this.owner = owner;
+            this.type = type;
+        }
+
+        /** Landet das Aufgezeichnete unverändert in der Welt, so dass Bauteile auch instanziert werden dürfen? */
+        public boolean instanced() {
+            return owner.instanced;
+        }
 
         private int base() {
             return (size - 1) * STRIDE;
@@ -108,6 +184,7 @@ public class RecordingBufferSource implements MultiBufferSource {
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
+            if (size == 0) owner.list(this); // auch wenn der Puffer seit getBuffer schon einmal übergeben wurde
             if ((size + 1) * STRIDE > data.length) {
                 data = Arrays.copyOf(data, data.length * 2);
             }
@@ -181,8 +258,15 @@ public class RecordingBufferSource implements MultiBufferSource {
             return this;
         }
 
+        void append(Recorder other) {
+            int need = (size + other.size) * STRIDE;
+            if (need > data.length) data = Arrays.copyOf(data, Math.max(need, data.length * 2));
+            System.arraycopy(other.data, 0, data, size * STRIDE, other.size * STRIDE);
+            size += other.size;
+        }
+
         Recorder copy() {
-            Recorder c = new Recorder();
+            Recorder c = new Recorder(owner, type);
             c.data = Arrays.copyOf(data, Math.max(STRIDE, size * STRIDE));
             c.size = size;
             return c;

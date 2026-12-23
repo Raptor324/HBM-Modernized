@@ -254,8 +254,10 @@ public final class GunGL {
          */
         private static final RenderStateShard.TransparencyStateShard HONEST_ADDITIVE_TRANSPARENCY =
                 new RenderStateShard.TransparencyStateShard("hbm_m_additive", () -> {
-                    com.mojang.blaze3d.platform.GlStateManager._disableBlend();
-                    com.mojang.blaze3d.platform.GlStateManager._enableBlend();
+                    if (com.hbm_m.client.render.RawGl.allowed()) {
+                        com.mojang.blaze3d.platform.GlStateManager._disableBlend();
+                        com.mojang.blaze3d.platform.GlStateManager._enableBlend();
+                    }
                     RenderSystem.blendFuncSeparate(0, 0, 0, 0);
                     RenderSystem.blendFuncSeparate(org.lwjgl.opengl.GL11.GL_SRC_ALPHA, org.lwjgl.opengl.GL11.GL_ONE,
                             org.lwjgl.opengl.GL11.GL_ONE, org.lwjgl.opengl.GL11.GL_ZERO);
@@ -300,12 +302,15 @@ public final class GunGL {
             return new RenderStateShard.TextureStateShard(tex, false, false) {
                 @Override
                 public void setupRenderState() {
-                    com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
-                    com.mojang.blaze3d.platform.GlStateManager._bindTexture(0);
+                    boolean gl = com.hbm_m.client.render.RawGl.allowed();
+                    if (gl) {
+                        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+                        com.mojang.blaze3d.platform.GlStateManager._bindTexture(0);
+                    }
                     super.setupRenderState();
                     AbstractTexture t = net.minecraft.client.Minecraft.getInstance()
                             .getTextureManager().getTexture(tex);
-                    if (t != null) {
+                    if (t != null && gl) {
                         com.mojang.blaze3d.platform.GlStateManager._bindTexture(t.getId());
                     }
                 }

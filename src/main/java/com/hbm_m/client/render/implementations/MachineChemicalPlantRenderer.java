@@ -272,7 +272,7 @@ public final class MachineChemicalPlantRenderer {
     public static void presentDeferredFluids() {
         if (DEFERRED_FLUIDS.isEmpty()) return;
         try (var ignored = IrisPhaseGuard.pushBlockEntities()) {
-            boolean depthMaskWas = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+            boolean depthMaskWas = !com.hbm_m.client.render.RawGl.allowed() || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
             PoseStack poseStack = new PoseStack();
             try {
                 RenderSystem.depthMask(false);

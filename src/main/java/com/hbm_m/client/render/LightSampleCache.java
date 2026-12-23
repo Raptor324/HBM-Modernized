@@ -428,8 +428,16 @@ public final class LightSampleCache {
     /** CACHE8 keys (posKey ^ partHash) registered per machine posKey (CACHE/PACKED are posKey-keyed directly). */
     private static final Long2ObjectOpenHashMap<LongArrayList> machine2Cache8Keys = new Long2ObjectOpenHashMap<>();
 
+    /** Bumped on every client light change; consumers re-read their light only when it moved. */
+    private static int lightGeneration;
+
+    public static int lightGeneration() {
+        return lightGeneration;
+    }
+
     /** World-event hook (client {@code ClientChunkCache.onLightUpdate}). O(1), main thread. */
     public static void onSectionLightUpdate(long sectionPosLong) {
+        lightGeneration++;
         dirtySections.add(sectionPosLong);
     }
 

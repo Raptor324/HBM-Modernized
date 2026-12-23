@@ -43,6 +43,17 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
                            boolean emissiveAmbient, int tintIndex, @Nullable Identifier textureOverride,
                            java.util.@Nullable List<String> parts) {}
 
+    /** Mehrere Meshes als ein Modell (Maschinen, deren Bauteile je eine eigene Datei haben). */
+    public record Composite(java.util.List<NMeshGeometry> meshes) implements ExtendedUnbakedGeometry {
+        @Override
+        public QuadCollection bake(TextureSlots slots, ModelBaker baker, ModelState state, ModelDebugName debugName,
+                                   ContextMap props) {
+            QuadCollection.Builder out = new QuadCollection.Builder();
+            for (NMeshGeometry mesh : meshes) out.addAll(mesh.bake(slots, baker, state, debugName, props));
+            return out.build();
+        }
+    }
+
     private final Settings settings;
 
     public NMeshGeometry(Settings settings) {

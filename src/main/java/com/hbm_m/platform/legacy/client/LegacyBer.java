@@ -60,13 +60,18 @@ public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T,
     default void submit(State<T> state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         T be = state.blockEntity;
         if (be == null) return;
-        RecordingBufferSource buffers = new RecordingBufferSource();
+        // Wiederverwendeter Puffer statt einer neuen Instanz je Block-Entity und Bild.
+        RecordingBufferSource.berSubmits++;
+        RecordingBufferSource buffers = RecordingBufferSource.acquire(collector);
         SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
         RecordingBufferSource.setCurrentCollector(collector);
+        com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.beginBer(collector);
         try {
             render(be, state.partialTick, poseStack, buffers, state.lightCoords, OverlayTexture.NO_OVERLAY);
         } finally {
+            com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.endBer();
             buffers.flushTo(collector);
+            RecordingBufferSource.release(buffers);
             RecordingBufferSource.setCurrentCollector(previous);
             state.blockEntity = null;
         }

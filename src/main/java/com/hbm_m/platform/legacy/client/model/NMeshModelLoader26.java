@@ -74,7 +74,7 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         }
         StandardModelParameters params = StandardModelParameters.parse(json, ctx);
         if (!json.has("model")) {
-            return new Model(params, UnbakedGeometry.EMPTY);
+            return new Model(params, BerDrawnGeometry.wrap(GsonHelper.getAsString(json, "loader", ""), ownMeshParts(json)));
         }
         Identifier model = Identifier.tryParse(GsonHelper.getAsString(json, "model"));
         if (model == null) throw new JsonParseException("hbm_m: ungültiger 'model'-Pfad");
@@ -95,7 +95,28 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
                 GsonHelper.getAsBoolean(json, "emissive_ambient", true),
                 GsonHelper.getAsInt(json, "tint_index", -1),
                 texture, parts);
-        return new Model(params, new NMeshGeometry(settings));
+        return new Model(params, BerDrawnGeometry.wrap(GsonHelper.getAsString(json, "loader", ""), new NMeshGeometry(settings)));
+    }
+
+    /** {@code "parts": {"Body": {"model": "...", "texture": "..."}}}: jedes Bauteil ist ein eigenes Mesh mit eigener Textur. */
+    private static UnbakedGeometry ownMeshParts(JsonObject json) {
+        if (!json.has("parts") || !json.get("parts").isJsonObject()) return UnbakedGeometry.EMPTY;
+        List<NMeshGeometry> meshes = new ArrayList<>();
+        for (var e : json.getAsJsonObject("parts").entrySet()) {
+            if (!e.getValue().isJsonObject()) continue;
+            JsonObject part = e.getValue().getAsJsonObject();
+            Identifier model = part.has("model") ? Identifier.tryParse(GsonHelper.getAsString(part, "model")) : null;
+            if (model == null) continue;
+            Identifier texture = part.has("texture") ? Identifier.tryParse(GsonHelper.getAsString(part, "texture")) : null;
+            meshes.add(new NMeshGeometry(new NMeshGeometry.Settings(model,
+                    GsonHelper.getAsBoolean(json, "flip_v", true),
+                    GsonHelper.getAsBoolean(json, "shade_quads", true),
+                    GsonHelper.getAsBoolean(json, "automatic_culling", true),
+                    GsonHelper.getAsBoolean(json, "emissive_ambient", true),
+                    GsonHelper.getAsInt(json, "tint_index", -1),
+                    texture, null)));
+        }
+        return meshes.isEmpty() ? UnbakedGeometry.EMPTY : new NMeshGeometry.Composite(meshes);
     }
 
     public static final class Model extends AbstractUnbakedModel {

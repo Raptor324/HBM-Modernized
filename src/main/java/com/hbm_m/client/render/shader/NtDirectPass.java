@@ -64,7 +64,7 @@ public final class NtDirectPass {
         if (depth++ > 0) {
             return;
         }
-        if (ShaderCompatibilityDetector.isExternalShaderActive()) {
+        if (ShaderCompatibilityDetector.isExternalShaderActive() && com.hbm_m.client.render.RawGl.allowed()) {
             // Oculus/Iris switch or zero the GL program through their own paths
             // without updating ShaderInstance.lastProgramId; the cached bind then
             // skips inside apply() and the draw fires with program 0 ("No active

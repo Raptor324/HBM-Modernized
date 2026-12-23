@@ -38,6 +38,7 @@
     "client.TextureManagerLegacyHooksMixin",
     "client.EditBoxLegacyHooksMixin",
     "client.MinecraftThermalGlowMixin",
+    "client.SectionCompilerFillerMixin",
     "client.LevelRendererThermalMixin"
   ],
   "injectors": {

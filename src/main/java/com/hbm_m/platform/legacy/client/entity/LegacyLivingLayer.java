@@ -93,7 +93,7 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 			limbSwing = living.walkAnimationPos;
 			limbSwingAmount = living.walkAnimationSpeed;
 		}
-		RecordingBufferSource buffers = new RecordingBufferSource();
+		RecordingBufferSource buffers = RecordingBufferSource.acquire(collector);
 		SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
 		RecordingBufferSource.setCurrentCollector(collector);
 		boolean baby = state instanceof LivingEntityRenderState s && s.isBaby
@@ -105,6 +105,7 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 		} finally {
 			if (baby) scaleParts(1.0F, 1.0F);
 			buffers.flushTo(collector);
+			RecordingBufferSource.release(buffers);
 			RecordingBufferSource.setCurrentCollector(previous);
 		}
 	}

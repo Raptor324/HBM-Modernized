@@ -136,6 +136,15 @@ public final class HardwareTierManager {
         } catch (Throwable ignored) {}
 
         if (context == 0L) {
+            //? if >=26.1 {
+            /*// 26.x mit Vulkan: es gibt nie einen GL-Kontext. Sobald das Geraet steht, endgueltig Tier 2
+            // festschreiben, sonst laeuft jeder isTier1()-Aufruf erneut durch diesen synchronisierten Block.
+            if (com.mojang.blaze3d.systems.RenderSystem.tryGetDevice() != null) {
+                activeTier = HardwareTier.TIER_2_BASELINE_GL32;
+                degradationReason = "renderpearl backend without OpenGL context (Vulkan)";
+                probed = true;
+            }
+            *///?}
             // Context not yet bound (early pre-init / static init);
             // do NOT seal probed=true so probe() executes upon first render frame.
             return;

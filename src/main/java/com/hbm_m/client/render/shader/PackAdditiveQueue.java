@@ -186,6 +186,11 @@ public final class PackAdditiveQueue {
         if (batchFloats == 0 && batches.isEmpty()) {
             return;
         }
+        if (!com.hbm_m.client.render.RawGl.allowed()) {
+            // Vulkan (26.x): die Additiv-Paesse sind rohes GL; Warteschlange leeren, damit sie nicht waechst.
+            clearQueue();
+            return;
+        }
         flushBatch();
         if (batches.isEmpty()) {
             return;

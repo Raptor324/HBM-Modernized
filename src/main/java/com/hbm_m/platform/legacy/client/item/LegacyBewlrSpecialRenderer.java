@@ -54,7 +54,7 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 		if (renderer == null) {
 			return;
 		}
-		RecordingBufferSource buffers = new RecordingBufferSource();
+		RecordingBufferSource buffers = RecordingBufferSource.acquire(collector);
 		SubmitNodeCollector previous = RecordingBufferSource.currentCollector();
 		RecordingBufferSource.setCurrentCollector(collector);
 		try {
@@ -66,6 +66,7 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 			}
 		} finally {
 			buffers.flushTo(collector);
+			RecordingBufferSource.release(buffers);
 			RecordingBufferSource.setCurrentCollector(previous);
 		}
 	}

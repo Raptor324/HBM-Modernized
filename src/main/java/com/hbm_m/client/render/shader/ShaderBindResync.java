@@ -98,7 +98,7 @@ public final class ShaderBindResync {
      * dirty (i.e. whenever the camera moved).</p>
      */
     public static void ensureFreshBind(ShaderInstance shader) {
-        if (shader == null) {
+        if (shader == null || !com.hbm_m.client.render.RawGl.allowed()) {
             return;
         }
         boolean force = foreignProgramSinceLastSync;
@@ -200,6 +200,7 @@ public final class ShaderBindResync {
      * redrawing even with none of our meshes on screen.</p>
      */
     public static void enforceGlProgramConsistency() {
+        if (!com.hbm_m.client.render.RawGl.allowed()) return;
         try {
             ShaderInstance current = com.mojang.blaze3d.systems.RenderSystem.getShader();
             if (current != null && GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) == 0) {
@@ -253,6 +254,7 @@ public final class ShaderBindResync {
     }
 
     private static boolean forceIrisDepthColorEnabledCore(boolean resetFullMasks) {
+        if (!com.hbm_m.client.render.RawGl.allowed()) return false;
         IrisReflectionBridge.ensureDepthColorReflected();
         boolean unlocked = false;
         try {
@@ -342,6 +344,7 @@ public final class ShaderBindResync {
      * RenderLevelStageEvent, before entities).</p>
      */
     public static void restoreVanillaTextureBindings() {
+        if (!com.hbm_m.client.render.RawGl.allowed()) return;
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
             // Switch active unit BEFORE each managed bind: turnOnLightLayer() / setupOverlayColor()
@@ -374,6 +377,7 @@ public final class ShaderBindResync {
      * default is restored. No draws happen between the two calls - safe.</p>
      */
     public static void forceHonestBlendState() {
+        if (!com.hbm_m.client.render.RawGl.allowed()) return;
         try {
             com.mojang.blaze3d.platform.GlStateManager._blendFuncSeparate(0, 0, 0, 0);
             com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
@@ -488,6 +492,7 @@ public final class ShaderBindResync {
      * that rasterizes the vignette as a 100% opaque black fullscreen quad.</p>
      */
     public static void resetBlendModeToOpaque() {
+        if (!com.hbm_m.client.render.RawGl.allowed()) return;
         try {
             IrisReflectionBridge.blendModeUnlock();
             // The (0,0,0,0) sentinel forces a real GL call even when the GlStateManager

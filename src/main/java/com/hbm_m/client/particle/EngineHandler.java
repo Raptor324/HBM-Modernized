@@ -215,7 +215,8 @@ public class EngineHandler {
         // Честное восстановление: на Fast/Fancy ваниль ставит depthMask(false)
         // ПЕРЕД погодой, на Fabulous шард WEATHER_TARGET оставляет true.
         // Чтение сырое — glGet не рассинхронизирует кеш GlStateManager.
-        boolean prevDepthMask = org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
+        // Unter Vulkan (26.x) gibt es kein glGet: dort setzt der naechste Pass die Maske ohnehin selbst.
+        boolean prevDepthMask = !com.hbm_m.client.render.RawGl.allowed() || org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
         com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
 

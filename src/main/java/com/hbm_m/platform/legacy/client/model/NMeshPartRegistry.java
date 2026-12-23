@@ -50,6 +50,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class NMeshPartRegistry {
 
     private static final String BASE = "Base";
+    /** Der alte SoyuzRocketModelLoader hat sein Mesh fest eingebaut, die Modell-JSONs nennen nur Texturen. */
+    private static final Identifier SOYUZ_MESH = Identifier.fromNamespaceAndPath("hbm_m", "models/soyuz/soyuz.obj");
     private static final Map<Identifier, BakedModel> MODELS = new ConcurrentHashMap<>();
     private static final Map<Block, Identifier> BLOCK_MODEL_IDS = new ConcurrentHashMap<>();
 
@@ -113,13 +115,20 @@ public final class NMeshPartRegistry {
     private static BakedModel build(Identifier modelId) {
         try {
             ModelJson json = resolve(modelId);
-            if (json == null || json.mesh() == null) return BakedModel.EMPTY;
-            NMeshData data = NMeshLoader.load(json.mesh());
-            if (data == null) {
-                MainRegistry.LOGGER.warn("[26.x] NMeshPartRegistry: kein Mesh {} für {}", json.mesh(), modelId);
-                return BakedModel.EMPTY;
+            if (json == null) return BakedModel.EMPTY;
+            Map<String, BakedModel> parts;
+            if (json.mesh() == null) {
+                // Jedes Bauteil nennt sein eigenes Mesh (Presse, Assembler, Forschungsreaktor, ...).
+                parts = bakeOwnMeshParts(json, modelId);
+                if (parts.isEmpty()) return BakedModel.EMPTY;
+            } else {
+                NMeshData data = NMeshLoader.load(json.mesh());
+                if (data == null) {
+                    MainRegistry.LOGGER.warn("[26.x] NMeshPartRegistry: kein Mesh {} für {}", json.mesh(), modelId);
+                    return BakedModel.EMPTY;
+                }
+                parts = bakeParts(data, json);
             }
-            Map<String, BakedModel> parts = bakeParts(data, json);
             AbstractMultipartBakedModel model = create(json.loader(), modelId, parts);
             TextureAtlasSprite particle = sprite(json.textures(), "particle");
             if (particle != null) model.setParticleIcon(particle);
@@ -137,6 +146,25 @@ public final class NMeshPartRegistry {
         if (loader.endsWith(":soyuz_rocket_loader")) return new SoyuzRocketBakedModel(id, parts, t);
         if (loader.contains(":weapon_")) return new WeaponMultipartBakedModel(id, parts, t);
         return new ConfiguredMultipartBakedModel(id, parts, t);
+    }
+
+    /** {@code "parts": {"Body": {"model": "...", "texture": "..."}}}: ganzes Mesh je Bauteil, wie MultiObjGeometry der alten Loader. */
+    private static Map<String, BakedModel> bakeOwnMeshParts(ModelJson json, Identifier modelId) {
+        Map<String, BakedModel> out = new LinkedHashMap<>();
+        if (json.parts() == null || !json.parts().isJsonObject()) return out;
+        for (var e : json.parts().getAsJsonObject().entrySet()) {
+            if (!e.getValue().isJsonObject() || !e.getValue().getAsJsonObject().has("model")) continue;
+            JsonObject spec = e.getValue().getAsJsonObject();
+            Identifier mesh = Identifier.tryParse(spec.get("model").getAsString());
+            NMeshData data = mesh != null ? NMeshLoader.load(mesh) : null;
+            if (data == null) {
+                MainRegistry.LOGGER.warn("[26.x] NMeshPartRegistry: kein Mesh {} für {} ({})", mesh, modelId, e.getKey());
+                continue;
+            }
+            // Leerer Gruppenname trifft jedes Teilnetz (SubMesh#matchesPart).
+            out.put(e.getKey(), bakePart(data, json, e.getKey(), "", spec.has("texture") ? spec.get("texture").getAsString() : null));
+        }
+        return out;
     }
 
     private static Map<String, BakedModel> bakeParts(NMeshData data, ModelJson json) {
@@ -251,6 +279,15 @@ public final class NMeshPartRegistry {
             cur = o.has("parent") ? Identifier.tryParse(o.get("parent").getAsString()) : null;
         }
         if (mesh == null && loader.isEmpty()) return null;
+        if (mesh == null && loader.endsWith(":soyuz_rocket_loader")) {
+            mesh = SOYUZ_MESH;
+            // Ein Teil aus dem ganzen Mesh; die Textur kommt je Teilnetz über den Materialnamen.
+            JsonObject whole = new JsonObject();
+            whole.addProperty("group", "");
+            JsonObject rocket = new JsonObject();
+            rocket.add(SoyuzRocketBakedModel.ROCKET, whole);
+            parts = rocket;
+        }
         return new ModelJson(loader, mesh, textures, flipV == null || flipV,
                 root != null ? root : Transformation.IDENTITY, parts);
     }

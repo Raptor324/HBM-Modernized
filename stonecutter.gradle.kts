@@ -751,7 +751,8 @@ stonecutter parameters {
 	}
 	// Restfehler Runde 13: hurt() als Bedingung, ListTag-Indexzugriffe, onDestroyedByPlayer(+Werkzeug), Staubpartikel, NBT-contains.
 	replacements.regex(is26, "!mc26_misc13") {
-		replace("""(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurt\(""", """$1$2.hurtOrSimulate(""", """(\bif \(!?|\breturn |[=&|] )((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurtOrSimulate\(""", """$1$2.hurt(""")
+		// super.hurt ist ausgenommen: hurtOrSimulate ruft wieder hurtServer auf, das wäre eine Endlosschleife (Regel mc26_hurt).
+		replace("""(\bif \(!?|\breturn |[=&|] )(?!super\.)((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurt\(""", """$1$2.hurtOrSimulate(""", """(\bif \(!?|\breturn |[=&|] )(?!super\.)((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.hurtOrSimulate\(""", """$1$2.hurt(""")
 		// Nur NBT-Listen (pos/list/…Tag); z. B. fastutil-Listen („values") haben ein echtes getInt(int).
 		replace("""\b(pos|list|\w+Tag)\.getInt\((\d+)\)""", """$1.getIntOr($2, 0)""", """\b(pos|list|\w+Tag)\.getIntOr\((\d+), 0\)""", """$1.getInt($2)""")
 		replace("""\b(pos|list|\w+Tag)\.getDouble\((\d+)\)""", """$1.getDoubleOr($2, 0.0)""", """\b(pos|list|\w+Tag)\.getDoubleOr\((\d+), 0\.0\)""", """$1.getDouble($2)""")

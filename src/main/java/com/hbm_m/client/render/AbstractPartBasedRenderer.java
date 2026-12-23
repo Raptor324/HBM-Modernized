@@ -74,9 +74,11 @@ public abstract class AbstractPartBasedRenderer<T extends BlockEntity, M extends
     @Override
     public void render(T blockEntity, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        BenchCounters.berRender++;
         if (!com.hbm_m.client.render.ClientRenderFlags.guiRenderFrame()
                 && !com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
                 && !NucleusDispatcherBypass.isLiveInClientWorld(blockEntity)) {
+            BenchCounters.notLive++;
             NucleusDispatcherBypass.removeMachine(blockEntity);
             return;
         }
@@ -92,6 +94,7 @@ public abstract class AbstractPartBasedRenderer<T extends BlockEntity, M extends
         } else if (!com.hbm_m.client.render.ClientRenderFlags.guiRenderFrame() && !isInViewFrustum(blockEntity)) {
             // WIAJ demo screen: fake BEs at virtual coordinates are exempt from the
             // real camera's frustum test.
+            BenchCounters.frustum++;
             return;
         }
 
@@ -107,7 +110,10 @@ public abstract class AbstractPartBasedRenderer<T extends BlockEntity, M extends
         rawModel = unwrapFabricForwardingModels(rawModel);
         M model = getModelType(rawModel);
         
-        if (model == null) return;
+        if (model == null) {
+            BenchCounters.noModel++;
+            return;
+        }
 
         LegacyAnimator animator = LegacyAnimator.create(poseStack);
 
@@ -171,14 +177,17 @@ public abstract class AbstractPartBasedRenderer<T extends BlockEntity, M extends
     /** Variant with a precomputed distance - no repeated camera fetch (MachineBer cache per frame). */
     protected final float applyCullingAndStaticFade(T blockEntity, AABB bounds, double distSq) {
         if (!passesOcclusionCulling(blockEntity, bounds)) {
+            BenchCounters.culled++;
             NucleusDebug.recordMachineCulled();
             return -1f;
         }
         float staticFade = RenderDistanceHelper.computeStaticFade(blockEntity, distSq);
         if (staticFade < 0) {
+            BenchCounters.culled++;
             NucleusDebug.recordMachineCulled();
             return -1f;
         }
+        BenchCounters.rendered++;
         SingleMeshVboRenderer.setFadeAlpha(staticFade);
         // Per-instance fade MODE lives in PartEnqueueRequest now: MachineBer sets
         // request.fadeMode per part right before enqueue (contraptions bypass the

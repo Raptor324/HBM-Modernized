@@ -303,6 +303,10 @@ final class MachinePartRenderer {
         if (ClientRenderFlags.forceVanillaImmediate()
                 || com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
                 || com.hbm_m.compat.ContraptionRenderCompat.isContraptionRender(blockEntity)) {
+            //? if >=26.1 {
+            /*if (tryNucleusInstancing26(rq, blockEntity)) return;
+            com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.noteFallback();
+            *///?}
             noteShadowFallback("forceVanillaImmediate/diagram/contraption");
             renderQuadsFallback(poseStack, packedLight, blockEntity, bufferSource, uvRect, tint);
             return;
@@ -448,6 +452,87 @@ final class MachinePartRenderer {
                 && tint[0] == 1f && tint[1] == 1f && tint[2] == 1f;
     }
 
+    //? if >=26.1 {
+    /*// [26.x] GPU-Mesh dieses Bauteils fuer NucleusInstancing26 (renderpearl, OpenGL und Vulkan).
+    @Nullable private Object nucleusMesh26;
+    // Dasselbe Bauteil mit umgesetzten Texturkoordinaten (Tank-Beschriftungen): ein Mesh je Atlas-Ausschnitt,
+    // gefuellt beim ersten Auftreten und danach wiederverwendet statt jedes Bild neu gerechnet.
+    @Nullable private java.util.Map<java.util.List<Float>, UvMesh26> uvMeshes26;
+    @Nullable private float[] uvLastRect26;
+    @Nullable private UvMesh26 uvLast26;
+
+    private static final class UvMesh26 {
+        final List<BakedQuad> source;
+        final List<BakedQuad> quads;
+        @Nullable Object mesh;
+
+        UvMesh26(List<BakedQuad> source, List<BakedQuad> quads) {
+            this.source = source;
+            this.quads = quads;
+        }
+    }
+
+    private UvMesh26 uvMesh26(float[] rect) {
+        if (uvLast26 != null && uvLast26.source == quads && java.util.Arrays.equals(uvLastRect26, rect)) return uvLast26;
+        if (uvMeshes26 == null) uvMeshes26 = new java.util.HashMap<>();
+        java.util.List<Float> key = java.util.List.of(rect[0], rect[1], rect[2], rect[3]);
+        UvMesh26 found = uvMeshes26.get(key);
+        if (found == null || found.source != quads) {
+            if (found != null) com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.release(found.mesh);
+            found = new UvMesh26(quads, com.hbm_m.client.model.ModelHelper.expandQuadUvsUnit(quads,
+                    rect[0], rect[1], rect[2], rect[3], quads.get(0).getSprite()));
+            uvMeshes26.put(key, found);
+        }
+        uvLast26 = found;
+        uvLastRect26 = rect.clone();
+        return found;
+    }
+
+    private void releaseMeshes26() {
+        com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.release(nucleusMesh26);
+        nucleusMesh26 = null;
+        if (uvMeshes26 != null) {
+            for (UvMesh26 m : uvMeshes26.values()) {
+                com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.release(m.mesh);
+            }
+        }
+        uvMeshes26 = null;
+        uvLast26 = null;
+        uvLastRect26 = null;
+    }
+
+    // [26.x] Statt jedes Quad jedes Bild ueber die CPU in Vanilla-Puffer zu kopieren: Mesh einmal auf die GPU,
+    // pro Maschine nur Pose/Licht/Farbe als Instanz. false = Sonderfall, Aufrufer nimmt den Vanilla-Pfad.
+    private boolean tryNucleusInstancing26(PartEnqueueRequest rq, BlockEntity blockEntity) {
+        if (com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
+                || com.hbm_m.compat.ContraptionRenderCompat.isContraptionRender(blockEntity)
+                || rq.bufferSource == null) {
+            return false;
+        }
+        if ((quads == null || quads.isEmpty()) && nmeshModel != null) {
+            this.quads = nmeshModel.getOrBuildQuads();
+        }
+        if (!com.hbm_m.client.model.ModelHelper.isIdentityRect(rq.uvRect)) {
+            if (quads == null || quads.isEmpty()) return false;
+            UvMesh26 uv = uvMesh26(rq.uvRect);
+            Object remapped = com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.enqueue(
+                    uv.mesh, uv.quads, rq.poseStack.last().pose(), rq.packedLight, rq.tint,
+                    SingleMeshVboRenderer.getFadeAlpha());
+            if (remapped == null) return false;
+            uv.mesh = remapped;
+            com.hbm_m.client.render.BenchCounters.instancedParts++;
+            return true;
+        }
+        Object mesh = com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.enqueue(
+                nucleusMesh26, quads, rq.poseStack.last().pose(), rq.packedLight, rq.tint,
+                SingleMeshVboRenderer.getFadeAlpha());
+        if (mesh == null) return false;
+        nucleusMesh26 = mesh;
+        com.hbm_m.client.render.BenchCounters.instancedParts++;
+        return true;
+    }
+    *///?}
+
     /** Vanilla immediate: the universal last tier and the manual config reserve. */
     void renderQuadsFallback(PoseStack poseStack, int packedLight, BlockEntity blockEntity,
                              @Nullable MultiBufferSource bufferSource, @Nullable float[] uvRect,
@@ -463,6 +548,7 @@ final class MachinePartRenderer {
                     uvRect[0], uvRect[1], uvRect[2], uvRect[3],
                     quads.get(0).getSprite());
         }
+        com.hbm_m.client.render.BenchCounters.immediateParts++;
         com.hbm_m.client.render.NucleusDebug.recordDraw(1, 1, "Immediate (fallback)");
         float fade = SingleMeshVboRenderer.getFadeAlpha();
         float tr = 1f, tg = 1f, tb = 1f;
@@ -515,6 +601,9 @@ final class MachinePartRenderer {
     }
 
     void clear() {
+        //? if >=26.1 {
+        /*releaseMeshes26();
+        *///?}
         if (instanced != null) {
             instanced.cleanup();
             instanced = null;

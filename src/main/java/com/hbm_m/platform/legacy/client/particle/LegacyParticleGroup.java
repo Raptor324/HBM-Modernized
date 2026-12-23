@@ -42,7 +42,8 @@ public class LegacyParticleGroup extends ParticleGroup<TextureSheetParticle> {
 
 	@Override
 	public ParticleGroupRenderState extractRenderState(Frustum frustum, Camera camera, float partialTick) {
-		State state = new State();
+		State state = spare != null ? spare : new State();
+		spare = null;
 		for (TextureSheetParticle particle : this.particles) {
 			if (frustum != null && !frustum.isVisible(particle.getRenderBoundingBox(partialTick))) {
 				continue;
@@ -61,17 +62,21 @@ public class LegacyParticleGroup extends ParticleGroup<TextureSheetParticle> {
 		return state;
 	}
 
-	private static final class State implements ParticleGroupRenderState {
+	/** Vom letzten Bild zurückgegeben; seine Arrays haben schon die richtige Grösse. */
+	private State spare;
+
+	private final class State implements ParticleGroupRenderState {
 		private final RecordingBufferSource buffers = new RecordingBufferSource();
 
 		@Override
 		public void submit(SubmitNodeCollector collector, CameraRenderState cameraState) {
-			buffers.flushTo(collector);
+			buffers.submitTo(collector);
 		}
 
 		@Override
 		public void clear() {
-			buffers.clear();
+			buffers.reset();
+			spare = this;
 		}
 	}
 }

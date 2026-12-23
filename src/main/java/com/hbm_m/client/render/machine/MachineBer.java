@@ -53,6 +53,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     private static final boolean ANIM_CACHE_FLAG =
             !"false".equalsIgnoreCase(System.getProperty("hbm.animCache", "true"));
     private static boolean animCacheOn() {
+        //? if >=26.1 {
+        /*if (!ShaderCompatibilityDetector.isExternalShaderActive()) return false; // ein Durchlauf pro Bild, nichts wiederzuverwenden
+        *///?}
         return com.hbm_m.config.ModClothConfig.get().nucleusAnimCache && ANIM_CACHE_FLAG;
     }
     // The per-machine delta arrays live in {@link MachineRenderState}, keyed by
@@ -534,11 +537,15 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         if (spec.animationEpoch() == null) {
             return;
         }
+        MachineRenderState s = stateFor(be, posKey);
+        //? if >=26.1 {
+        /*// In dem Tick, in dem die Pause begann, wird noch gemerkt; sonst käme die Maschine nie zur Ruhe.
+        if (replayBusy(s, gameTick) && s.epochBusyUntil - gameTick != REPLAY_BUSY_TICKS) return;
+        *///?}
         long cur = currentEpoch(be);
         if (cur == Long.MIN_VALUE) {
             return;
         }
-        MachineRenderState s = stateFor(be, posKey);
         // Store ONLY on a real change: re-storing an unchanged epoch bumps
         // epochTick to the current tick, and the epochTick != gameTick guard
         // then reports "unstable" for the REST of that tick - the next frame
@@ -757,7 +764,11 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             // transform.
             StampedPose e = transforms.get(partName);
             if (e == null || e.stamp != stamp) {
+                //? if >=26.1 {
+                /*return replayTransform(partName);
+                *///?} else {
                 return null;
+                //?}
             }
             if (e.lazyPending && e.lazyRig != null) {
                 // First query of this machine frame: compose the joint chain on
@@ -770,6 +781,27 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             return e.pose;
         }
 
+        //? if >=26.1 {
+        /*// Aufnahme der laufenden Maschine und die Bauteile, die daraus gezeichnet wurden (deren Pose hat niemand
+        // über saveTransform gemeldet; sie wird erst berechnet, wenn ein Hook danach fragt).
+        @Nullable com.hbm_m.platform.legacy.client.nucleus.MachineReplay replay;
+        long replayMask;
+
+        @Nullable
+        private Matrix4f replayTransform(String partName) {
+            Integer idx = replay == null ? null : replayPartIndex.get(partName);
+            if (idx == null || (replayMask >>> idx & 1L) == 0L) return null;
+            Matrix4f local = replay.statics.pose(idx, replayScratch);
+            if (local == null) local = replay.anims.pose(idx, replayScratch);
+            if (local == null) return null;
+            local.m30(local.m30() + basePoseScratch.m30());
+            local.m31(local.m31() + basePoseScratch.m31());
+            local.m32(local.m32() + basePoseScratch.m32());
+            saveTransform(partName, local);
+            return transforms.get(partName).pose;
+        }
+
+        *///?}
         void saveTransform(String partName, Matrix4f pose) {
             StampedPose e = transforms.computeIfAbsent(partName, k -> new StampedPose());
             // Strip the per-frame basis: e.pose = B^-1 * pose. For static/roster
@@ -1489,6 +1521,249 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         }
     }
 
+    //? if >=26.1 {
+    /*// -- [26.x] Replay (MachineReplay) --------------------------------------------------
+    // Ruhende Bauteile werden beim normalen Zeichnen einmal mitgeschnitten und danach nur noch kopiert. Steht die
+    // ganze Maschine still, erledigt das schon shouldRender() während der Extraktion, und Vanilla legt für sie weder
+    // einen Render-State noch einen Submit an. Es gelten dieselben Regeln wie beim Roster-Assert der anderen
+    // Versionen: Änderungen kommen über den RenderDirtyTracker, stillstehende Animationen über die Epoche.
+    private boolean replayMasksReady;
+    private boolean replayPossible;
+    // Bitmasken über spec.parts()
+    private long replayStatic;
+    private long replayEpoch;
+    private long replayAnimated;
+    private long replayFixed;
+    private long replayConditional;
+    private final Map<String, Integer> replayPartIndex = new HashMap<>();
+
+    // Laufende Maschine in renderAll.
+    @Nullable private com.hbm_m.platform.legacy.client.nucleus.MachineReplay replayNow;
+    private boolean replayRecordStatic;
+    private boolean replayRecordAnim;
+    private final Matrix4f replayScratch = new Matrix4f();
+
+    // Einmal pro Bild ermittelt, für alle Maschinentypen gleich.
+    private static long replayFrame = Long.MIN_VALUE;
+    private static boolean replayOn;
+    private static boolean replayOcclusion;
+    private static double replayStaticMax;
+    private static double replayAnimMax;
+    private static double replayViewSq;
+    private static long replayTick;
+    private static long replayWorldGen;
+    private static int replayLightGen;
+    private static net.minecraft.world.level.Level replayLevel;
+
+    private void replayMasks() {
+        if (replayMasksReady) return;
+        replayMasksReady = true;
+        java.util.List<MachineSpec.PartDef<T>> parts = spec.parts();
+        if (parts.size() > 64) return;
+        replayPossible = true;
+        for (int i = 0; i < parts.size(); i++) {
+            MachineSpec.PartDef<T> p = parts.get(i);
+            long bit = 1L << i;
+            replayPartIndex.put(p.name(), i);
+            if (p.animated()) replayAnimated |= bit;
+            else replayFixed |= bit;
+            if (p.isConditional()) replayConditional |= bit;
+            if (p.dynamic() || p.tintOverride() != null
+                    || p.clipPlanesResolver() != null || p.lightOverride() != null) {
+                continue;
+            }
+            if (!p.animated()) {
+                if (p.parametric() == null && p.uvRectResolver() == null) replayStatic |= bit;
+            } else if (spec.animationEpoch() != null
+                    && (p.parametric() == null || !p.parametric().isClockDriven())) {
+                replayEpoch |= bit;
+            }
+        }
+    }
+
+    private static void replayFrameSetup() {
+        long frame = com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.frameIndex();
+        if (frame == replayFrame) return;
+        replayFrame = frame;
+        replayLevel = net.minecraft.client.Minecraft.getInstance().level;
+        replayTick = replayLevel != null ? replayLevel.getGameTime() : 0L;
+        replayWorldGen = com.hbm_m.client.render.NucleusRenderVersion.worldGen();
+        replayLightGen = com.hbm_m.client.render.LightSampleCache.lightGeneration();
+        replayStaticMax = RenderDistanceHelper.getStaticDistanceBlocks();
+        replayAnimMax = RenderDistanceHelper.getAnimatedDistanceBlocks();
+        double view = RenderDistanceHelper.getStaticViewDistanceBlocks();
+        replayViewSq = view * view;
+        replayOcclusion = ModClothConfig.get().getEffectiveOcclusionCullingMode() == ModClothConfig.OcclusionCullingMode.CPU;
+        replayOn = replayLevel != null
+                && com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.available()
+                && !ClientRenderFlags.guiRenderFrame()
+                && !com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
+                && !ShaderCompatibilityDetector.isExternalShaderActive();
+    }
+
+    private long replayVisible(T be) {
+        long mask = 0L;
+        for (long rest = replayConditional; rest != 0L; rest &= rest - 1L) {
+            int i = Long.numberOfTrailingZeros(rest);
+            if (spec.parts().get(i).isVisible(be)) mask |= 1L << i;
+        }
+        return mask;
+    }
+
+    // Steht die Animation still (gleiche Epoche wie beim letzten vollen Durchlauf, und der war nicht in diesem Tick)?
+    private boolean replayEpochHolds(T be, MachineRenderState s, long gameTick) {
+        if (!s.epochStored || s.epochTick == gameTick || replayBusy(s, gameTick)) return false;
+        // Posen ändern sich nur mit dem Client-Tick: einmal je Tick nachsehen reicht, nicht in jedem Bild.
+        if (s.epochHeldTick == gameTick) return true;
+        if (currentEpoch(be) == s.epochValue) {
+            s.epochHeldTick = gameTick;
+            return true;
+        }
+        s.epochBusyUntil = gameTick + REPLAY_BUSY_TICKS;
+        return false;
+    }
+
+    // Läuft die Maschine, lohnt das Nachsehen nicht in jedem Bild; nach dem Anhalten merkt sie es ein paar Ticks später.
+    private static final int REPLAY_BUSY_TICKS = 4;
+
+    private static boolean replayBusy(MachineRenderState s, long gameTick) {
+        long left = s.epochBusyUntil - gameTick;
+        return left > 0L && left <= REPLAY_BUSY_TICKS;
+    }
+
+    @Override
+    public boolean shouldRender(T be, net.minecraft.world.phys.Vec3 cam) {
+        replayFrameSetup();
+        BlockPos pos = be.getBlockPos();
+        double dx = pos.getX() + 0.5D - cam.x;
+        double dy = pos.getY() + 0.5D - cam.y;
+        double dz = pos.getZ() + 0.5D - cam.z;
+        double distSq = dx * dx + dy * dy + dz * dz;
+        if (distSq >= replayViewSq) return false;
+        return !replayWhole(be, pos, cam, distSq);
+    }
+
+    // true = Maschine ist fertig gezeichnet (oder gerade unsichtbar), Vanilla kann sie überspringen.
+    private boolean replayWhole(T be, BlockPos pos, net.minecraft.world.phys.Vec3 cam, double distSq) {
+        if (!replayOn || !(be instanceof com.hbm_m.api.render.RenderDirtyTracker tracker)) return false;
+        MachineRenderState s = getState(be, pos.asLong());
+        if (s == null || !(s.replay26 instanceof com.hbm_m.platform.legacy.client.nucleus.MachineReplay r)
+                || !r.statics.ready() || (replayFixed & ~r.statics.covered()) != 0L) {
+            return false;
+        }
+        if (be.isRemoved() || be.getLevel() != replayLevel || tracker.isRenderStale(replayTick, replayWorldGen)
+                || !r.matches(be.getBlockState(), replayVisible(be)) || !r.usable()) {
+            return false;
+        }
+        float animFade = RenderDistanceHelper.computeFade(pos, replayAnimMax, distSq);
+        boolean withAnims = false;
+        if (animFade >= 0.0F) {
+            if (replayAnimated != 0L) {
+                if (!r.anims.ready() || (replayAnimated & ~r.anims.covered()) != 0L
+                        || r.animEpoch != s.epochValue || !replayEpochHolds(be, s, replayTick)) {
+                    return false;
+                }
+                withAnims = true;
+            }
+            if (anyHookMayDraw(be)) return false;
+        }
+        com.hbm_m.client.render.BenchCounters.replayed++;
+        float staticFade = RenderDistanceHelper.computeFade(pos, replayStaticMax, distSq);
+        if (staticFade < 0.0F) return true;
+        if (replayOcclusion && !passesOcclusionCulling(be, com.hbm_m.client.render.RenderBoundsCache.get(be))) return true;
+        if (r.lightStale(replayLightGen, replayTick)) {
+            r.setLight(net.minecraft.util.LightCoordsUtil.getLightCoords(replayLevel, pos), replayLightGen,
+                    replayTick + 20L + (pos.asLong() >>> 4 & 15L));
+        }
+        float x = (float) (pos.getX() - cam.x);
+        float y = (float) (pos.getY() - cam.y);
+        float z = (float) (pos.getZ() - cam.z);
+        r.statics.emit(x, y, z, staticFade);
+        if (withAnims) r.anims.emit(x, y, z, Math.min(staticFade, animFade));
+        return true;
+    }
+
+    // Beginn von renderAll: zeichnet, was schon gemerkt ist, und bereitet die Aufnahme des Rests vor.
+    // Liefert die Bauteile (Bitmaske), die damit erledigt sind.
+    private long replayBegin(T be, long rosterKey, int packedLight, boolean animatedVisible, float staticFade,
+                             float fade, FrameCtx ctx) {
+        replayNow = null;
+        replayRecordStatic = false;
+        replayRecordAnim = false;
+        ctx.replay = null;
+        replayMasks();
+        replayFrameSetup();
+        if (!replayPossible || !replayOn || be.getLevel() != replayLevel
+                || !(be instanceof com.hbm_m.api.render.RenderDirtyTracker tracker)
+                || !com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.inLevelSubmit()
+                || (basePoseScratch.properties() & org.joml.Matrix4fc.PROPERTY_TRANSLATION) == 0) {
+            return 0L;
+        }
+        MachineRenderState s = stateFor(be, rosterKey);
+        com.hbm_m.platform.legacy.client.nucleus.MachineReplay r;
+        if (s.replay26 instanceof com.hbm_m.platform.legacy.client.nucleus.MachineReplay known) {
+            r = known;
+        } else {
+            s.replay26 = r = new com.hbm_m.platform.legacy.client.nucleus.MachineReplay();
+        }
+        long visible = replayVisible(be);
+        if (tracker.isRenderStale(replayTick, replayWorldGen) || !r.matches(be.getBlockState(), visible) || !r.usable()) {
+            r.restart(be.getBlockState(), visible, packedLight);
+        } else {
+            r.setLight(packedLight);
+        }
+        float x = basePoseScratch.m30();
+        float y = basePoseScratch.m31();
+        float z = basePoseScratch.m32();
+        long done = 0L;
+        if (r.statics.ready()) {
+            r.statics.emit(x, y, z, staticFade);
+            done |= r.statics.covered();
+        } else {
+            r.statics.clear();
+            replayRecordStatic = true;
+        }
+        if (animatedVisible && replayEpoch != 0L && replayEpochHolds(be, s, replayTick)) {
+            if (r.anims.ready() && r.animEpoch == s.epochValue) {
+                r.anims.emit(x, y, z, fade);
+                done |= r.anims.covered();
+            } else {
+                r.anims.clear();
+                r.animEpoch = s.epochValue;
+                replayRecordAnim = true;
+            }
+        }
+        if (replayRecordStatic || replayRecordAnim) {
+            replayNow = r;
+            com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.beginRecording(x, y, z);
+        }
+        if (done != 0L) {
+            com.hbm_m.client.render.BenchCounters.replayedPartly++;
+            ctx.replay = r;
+            ctx.replayMask = done;
+        }
+        return done;
+    }
+
+    private void replayPart(int partIdx) {
+        long bit = 1L << partIdx;
+        com.hbm_m.platform.legacy.client.nucleus.MachineReplay.Layer layer = null;
+        if (replayRecordStatic && (replayStatic & bit) != 0L) layer = replayNow.statics;
+        else if (replayRecordAnim && (replayEpoch & bit) != 0L) layer = replayNow.anims;
+        com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.recordInto(layer, layer == null ? -1 : partIdx);
+    }
+
+    private void replayEnd(T be) {
+        long fallbacks = com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.endRecording();
+        if (replayRecordStatic) {
+            replayNow.statics.finish(replayStatic & ~fallbacks);
+            ((com.hbm_m.api.render.RenderDirtyTracker) be).onRenderCollected(replayTick, replayWorldGen);
+        }
+        if (replayRecordAnim) replayNow.anims.finish(replayEpoch & ~fallbacks);
+        replayNow = null;
+    }
+
+    *///?}
     private void renderAll(T blockEntity, BakedModel model, float partialTick,
                            int packedLight, int packedOverlay, PoseStack poseStack,
                            MultiBufferSource bufferSource, BlockPos blockPos,
@@ -1551,6 +1826,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             roster = null;
         }
         boolean staticsFrozen = false;
+        //? if >=26.1 {
+        /*long replayed = replayBegin(blockEntity, rosterKey, packedLight, animatedVisible, staticFade, fade, ctx);
+        *///?}
         if (roster != null) {
             staticsFrozen = tryFrozenRosterAssert(roster, blockPos, rosterKey, epochStableNow);
             com.hbm_m.client.render.NucleusDebug.recordWalkAttempt(staticsFrozen);
@@ -1568,6 +1846,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         if (buildRoster && state == null) {
             state = stateFor(blockEntity, rosterKey);
         }
+        //? if >=26.1 {
+        /*buildRoster = false; // Roster-Asserts gibt es hier nie, MachineReplay übernimmt das
+        *///?}
         if (buildRoster) {
             int pSize = spec.parts().size();
             state.rosterCategory = new byte[pSize];
@@ -1649,6 +1930,10 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             }
         }
         for (int partIdx = 0; partIdx < parts.size(); partIdx++) {
+            //? if >=26.1 {
+            /*if ((replayed >>> partIdx & 1L) != 0L) continue;
+            if (replayNow != null) replayPart(partIdx);
+            *///?}
             MachineSpec.PartDef<T> part = parts.get(partIdx);
             // Frozen roster walk: this part was already confirmed this frame (two
             // array passes before the loop) - skip it entirely. ASSERT_EPOCH
@@ -2131,6 +2416,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             } catch (Throwable t) {
                 com.hbm_m.main.MainRegistry.LOGGER.error("[MachineRenderers:{}] part '{}' render failed",
                         spec.id(), part.name(), t);
+                //? if >=26.1 {
+                /*com.hbm_m.platform.legacy.client.nucleus.NucleusInstancing26.noteFallback();
+                *///?}
             } finally {
                 if (hasPartTransform) {
                     poseStack.last().pose().set(partPoseScratch);
@@ -2138,6 +2426,10 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 }
             }
         }
+
+        //? if >=26.1 {
+        /*if (replayNow != null) replayEnd(blockEntity);
+        *///?}
 
         // Animation-epoch: after rebuilding the animated parts, store (epoch, tick)
         // - the buffer records now correspond to this pose.
