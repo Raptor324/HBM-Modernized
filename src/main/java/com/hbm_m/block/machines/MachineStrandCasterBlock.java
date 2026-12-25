@@ -50,15 +50,15 @@ public class MachineStrandCasterBlock extends DummyableMachineBlock implements c
                 .box(0, 0, 6, 0, 1, 0)
                 .box(2, 0, 1, 0, 1, 0)
                 // Fluid ports
-                .extra(-1, 0, 1)
-                .extra(-1, 0, 0)
-                .extra(-5, 0, 0)
-                .extra(-5, 0, 1)
+                .extraFluidItem(-1, 0, 1)
+                .extraFluidItem(-1, 0, 0)
+                .extraFluidItem(-5, 0, 0)
+                .extraFluidItem(-5, 0, 1)
                 // Molten slop ports
-                .extra(-1, 2, 1)
-                .extra(-1, 2, 0)
-                .extra(0, 2, 1)
-                .extra(0, 2, 0)
+                .extraFluidItem(-1, 2, 1)
+                .extraFluidItem(-1, 2, 0)
+                .extraFluidItem(0, 2, 1)
+                .extraFluidItem(0, 2, 0)
                 .placementOffset(0)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

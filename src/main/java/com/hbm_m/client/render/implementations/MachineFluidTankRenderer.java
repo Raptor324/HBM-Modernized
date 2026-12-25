@@ -303,7 +303,9 @@ public final class MachineFluidTankRenderer {
 
                     .apply(loc);
 
-            if (newSprite == null || newSprite == baseSprite) {
+            if (newSprite == null || newSprite == baseSprite
+                    || net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation()
+                            .equals(newSprite.contents().name())) {
 
                 return new float[] { 0f, 0f, 1f, 1f };
 
@@ -394,6 +396,14 @@ public final class MachineFluidTankRenderer {
             .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
 
             .apply(textureLoc);
+
+        if (newSprite == null
+                || net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation()
+                        .equals(newSprite.contents().name())) {
+
+            return original;
+
+        }
 
         List<BakedQuad> result = new ArrayList<>(original.size());
 

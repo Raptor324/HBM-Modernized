@@ -128,7 +128,7 @@ def main():
 
     master_database = {
         "version": "1.0.0",
-        "description": "Canonical item mapping and alias registry between 1.7.10 creative tabs and HBM-Modernized",
+        "description": "Canonical item mapping and alias registry between 1.7.10 creative tabs and NTM Modernized",
         "tabs": {},
         "global_alias_lookup": {}, # "hbm:orig_id#meta" -> target
         "unported_items": []

@@ -84,7 +84,7 @@ public class DetonatorItem extends Item implements ITooltipProvider {
     }
 
     /**
-     * Reads saved position supporting both 1.7.10 tags (x, y, z) and HBM-Modernized tags.
+     * Reads saved position supporting both 1.7.10 tags (x, y, z) and NTM Modernized tags.
      */
     @Nullable
     public static BlockPos getSavedPosition(ItemStack stack) {

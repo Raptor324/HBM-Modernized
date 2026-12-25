@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "NTM Modernized - Superb Warfare vehicles",
+    "pack_format": 15,
+    "supported_formats": [15, 48]
+  }
+}

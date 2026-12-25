@@ -301,6 +301,21 @@ public final class NBTStructureGen {
 
             if (pieces.isEmpty()) return Optional.empty();
 
+            if (spawn.requireDryGround && !(ctx.chunkGenerator() instanceof FlatLevelSource)) {
+                int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+                int maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+                for (StructurePiece piece : pieces) {
+                    BoundingBox b = piece.getBoundingBox();
+                    if (b.minX() < minX) minX = b.minX();
+                    if (b.minZ() < minZ) minZ = b.minZ();
+                    if (b.maxX() > maxX) maxX = b.maxX();
+                    if (b.maxZ() > maxZ) maxZ = b.maxZ();
+                }
+                if (!com.hbm_m.worldgen.SafeSurfaceStructure.isDryFootprint(ctx, minX, minZ, maxX, maxZ)) {
+                    return Optional.empty();
+                }
+            }
+
             BlockPos pos = new BlockPos(chunk.getMiddleBlockX(), pieces.get(0).getBoundingBox().minY(), chunk.getMiddleBlockZ());
             return Optional.of(new GenerationStub(pos, (StructurePiecesBuilder builder) -> {
                 for (StructurePiece piece : pieces) builder.addPiece(piece);

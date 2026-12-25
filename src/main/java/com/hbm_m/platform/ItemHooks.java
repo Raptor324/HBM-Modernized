@@ -308,11 +308,7 @@ public final class ItemHooks {
             return 0;
         }
         *///?} elif neoforge {
-        /*int t = stack.getItem().getBurnTime(stack, net.minecraft.world.item.crafting.RecipeType.SMELTING);
-        if (t < 0) {
-            t = net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0);
-        }
-        return Math.max(0, t);
+        /*return Math.max(0, stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING));
         *///?}
     }
 

@@ -1,4 +1,4 @@
-# Display-reference migration (1.7.10 poses → HBM-Modernized)
+# Display-reference migration (1.7.10 poses → NTM Modernized)
 
 **Статус: ЗАВЕРШЕНО (2026-11-14).** Все не-стандартные предметы, существовавшие в 1.7.10,
 рендерятся под machine-verified позами оригинала. Чек-лист ниже; осознанные остаточные расхождения — в конце.

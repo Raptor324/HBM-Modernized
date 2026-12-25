@@ -353,8 +353,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
 
             for (BlockPos localPos : helper.getStructureMap().keySet()) {
                 com.hbm_m.multiblock.PartRole role = helper.resolvePartRole(localPos, block);
-                if (role != com.hbm_m.multiblock.PartRole.UNIVERSAL_CONNECTOR
-                        && role != com.hbm_m.multiblock.PartRole.FLUID_CONNECTOR) continue;
+                if (!role.canConnectFluid()) continue;
 
                 BlockPos connector = helper.getRotatedPos(worldPosition, localPos, facing);
                 for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {

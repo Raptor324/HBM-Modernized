@@ -30,11 +30,11 @@ public class MachineFusionBreederBlock extends FusionMultiblockBlock {
         // Original: MachineFusionBreeder - getDimensions {3,0,2,2,1,1}, fuenf Anschlusszellen, Offset 2
         return DummyableStructureBuilder.create()
                 .box(3, 0, 2, 2, 1, 1)
-                .extra(0, 0, 1)
-                .extra(0, 0, -1)
-                .extra(1, 0, 1)
-                .extra(1, 0, -1)
-                .extra(2, 2, 0)
+                .extraFluidItem(0, 0, 1)
+                .extraFluidItem(0, 0, -1)
+                .extraFluidItem(1, 0, 1)
+                .extraFluidItem(1, 0, -1)
+                .extraFluidItem(2, 2, 0)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 

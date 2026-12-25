@@ -115,18 +115,6 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         *///?}
     }
 
-    private static boolean sbwLoaded() {
-        //? if forge {
-        var loading = net.minecraftforge.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && loading.getModFileById("superbwarfare") != null;
-        //?} elif neoforge {
-        /*var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && loading.getModFileById("superbwarfare") != null;
-        *///?} else {
-        /*return false;
-        *///?}
-    }
-
     @Override
     public void onLoad(String mixinPackage) {}
 
@@ -189,8 +177,9 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
         if (IRIS_PIPELINE_MIXIN.equals(mixinClassName) || IRIS_SHADOW_MIXIN.equals(mixinClassName)) {
             return irisOrOculusLoaded();
         }
-        if (SBW_HUD_MIXIN.equals(mixinClassName) || mixinClassName.endsWith("MixinSbwMotion") || mixinClassName.endsWith("MixinSbwCrew") || mixinClassName.endsWith("MixinSbwWreck")) {
-            return sbwLoaded();
+        if (SBW_HUD_MIXIN.equals(mixinClassName) || mixinClassName.endsWith(".MixinSbwMotion")
+                || mixinClassName.endsWith(".MixinSbwCrew") || mixinClassName.endsWith(".MixinSbwWreck")) {
+            return com.hbm_m.platform.SbwSupport.current() == com.hbm_m.platform.SbwSupport.ENABLED;
         }
         return true;
     }

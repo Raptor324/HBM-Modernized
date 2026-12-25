@@ -435,7 +435,8 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
         String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
         if (id.equals("hbm_m:lignite_powder")) return 150;
         if (item == ModMaterialItems.item(ModMaterials.COAL, MaterialShape.POWDER)) return 200;
-        if (item == ModItems.COAL_BRIQUETTE.get() || item == ModItems.LIGNITE_BRIQUETTE.get() || item == ModItems.SAWDUST_BRIQUETTE.get()) return 200;
+        if (item == ModItems.COAL_BRIQUETTE.get() || item == ModItems.LIGNITE_BRIQUETTE.get()
+                || item == ModItems.SAWDUST_BRIQUETTE.get() || item == ModItems.PEAT_BRIQUETTE.get()) return 200;
         if (item == ModItems.COAL_COKE.get() || item == ModItems.LIGNITE_COKE.get() || item == ModItems.COKE_PETROLEUM.get()) return 400;
         if (item == ModItems.SOLID_FUEL.get()) return 400;
         // E4 (Fork, nur mit Addon): powder_coke 400

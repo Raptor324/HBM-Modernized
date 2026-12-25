@@ -246,6 +246,19 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
     /** Anschluss samt Richtung (Original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        Direction dir = facing();
+        Direction rot = dir.getClockWise();
+        BlockPos p = worldPosition.above();
+        return new BlockPos[] {
+                p.relative(dir, 3).relative(rot),
+                p.relative(dir, 3).relative(rot, -1),
+                p.relative(rot, 3),
+                p.relative(rot, -3)
+        };
+    }
+
     protected DirPos[] getConPos() {
         Direction dir = facing();
         Direction rot = dir.getClockWise();

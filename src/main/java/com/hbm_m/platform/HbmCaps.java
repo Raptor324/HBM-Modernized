@@ -71,11 +71,11 @@ public final class HbmCaps {
     private static <T> @Nullable T resolveDefault(BlockEntity be, HbmCap<T> cap, @Nullable Direction side) {
         if (cap == HbmCap.HBM_ENERGY_PROVIDER) {
             if (be instanceof com.hbm_m.blockentity.BaseHbmBlockEntity hbm && !hbm.joinsEnergyNetwork()) return null;
-            return be instanceof IEnergyProvider p ? (T) p : null;
+            return be instanceof IEnergyProvider p && p.canConnectEnergy(side) ? (T) p : null;
         }
         if (cap == HbmCap.HBM_ENERGY_RECEIVER) {
             if (be instanceof com.hbm_m.blockentity.BaseHbmBlockEntity hbm && !hbm.joinsEnergyNetwork()) return null;
-            return be instanceof IEnergyReceiver r ? (T) r : null;
+            return be instanceof IEnergyReceiver r && r.canConnectEnergy(side) ? (T) r : null;
         }
         if (cap == HbmCap.HBM_ENERGY_CONNECTOR) {
             return be instanceof IEnergyConnector c && c.canConnectEnergy(side) ? (T) c : null;

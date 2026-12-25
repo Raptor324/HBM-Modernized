@@ -121,6 +121,7 @@ public class GunFactory {
         XFactoryTool.init();
         XFactoryDrill.init();
         XFactoryPA.init();
+        XFactoryJetpack.init();
 
         // Original: static-Bloecke von TileEntityBatterySocket/TileEntityPileCore (feste Reihenfolge fuer die Config-IDs)
         com.hbm_m.blockentity.machines.BatterySocketBlockEntity.initConfigs();

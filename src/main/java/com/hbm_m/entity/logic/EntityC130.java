@@ -135,7 +135,7 @@ public class EntityC130 extends EntityPlaneBase {
         for (int side = -1; side <= 1; side += 2) {
             var flare = new com.hbm_m.entity.projectile.EntityBulletBaseMK4(
                     com.hbm_m.entity.ModEntities.BULLET_MK4.get(), level());
-            flare.config = com.hbm_m.item.weapon.sedna.factory.XFactory40mm.g26_flare;
+            flare.setBulletConfig(com.hbm_m.item.weapon.sedna.factory.XFactory40mm.g26_flare_decoy);
             flare.setPos(fx + perp.x * side * 1.5D, fy, fz + perp.z * side * 1.5D);
             double vx = m.x * 0.4D + perp.x * side * (0.50D + random.nextDouble() * 0.15D);
             double vy = -0.22D - random.nextDouble() * 0.10D;

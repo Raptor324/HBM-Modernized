@@ -33,8 +33,9 @@ import net.minecraft.world.level.material.Fluid;
  * }</pre>
  *
  * <p>Hinweise: Der Fluidname (Registry-Pfad ohne Namensraum) ist HBM-weit eindeutig ({@code FluidType.getName()}).
- * Die GUI-Textur sucht HBM unter {@code hbm_m:textures/gui/fluids/<name>.png} - das Addon liefert sie in seinen Assets
- * unter diesem Pfad mit; die Weltdarstellung nutzt {@code <namespace>:gui/fluids/<name>} (Blockatlas).
+ * GUI-Textur ({@code <namespace>:textures/gui/fluids/<name>.png}), Tank-Textur ({@code <namespace>:block/tank/tank_<name>})
+ * und Weltdarstellung ({@code <namespace>:gui/fluids/<name>}) werden im Namensraum des Fluids gesucht (Fallback fuer fehlende
+ * Tank-Texturen: {@code hbm_m:block/tank/tank_none}).
  */
 public final class HbmFluidApi {
 

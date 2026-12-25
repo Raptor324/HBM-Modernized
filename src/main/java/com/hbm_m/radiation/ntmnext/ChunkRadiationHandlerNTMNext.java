@@ -1,4 +1,4 @@
-// Port-eigene Klasse (HBM-Modernized): bindet das portierte NTM-Next-Strahlungssystem an Raptors
+// Port-eigene Klasse (NTM Modernized): bindet das portierte NTM-Next-Strahlungssystem an Raptors
 // Schnittstelle com.hbm_m.radiation.ChunkRadiationHandler an. Raptors Code bleibt unveraendert;
 // ChunkRadiationManager.getProxy() liefert diesen Handler, wenn radiationSystem = ADVANCED.
 

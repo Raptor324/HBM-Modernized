@@ -106,7 +106,7 @@ public class MachineBlastFurnaceBlock extends BaseEntityBlock implements IMultib
 
         // Боковые порты на уровне ядра - инвентарь + жидкости
         if (y == 0 && (Math.abs(x) + Math.abs(z) == 1)) {
-            return PartRole.UNIVERSAL_CONNECTOR;
+            return PartRole.FLUID_ITEM_CONNECTOR;
         }
 
         return PartRole.DEFAULT;

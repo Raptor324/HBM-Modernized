@@ -24,6 +24,7 @@ public final class ParticleCreators {
         CREATORS.put("explosionSmall", new ExplosionSmallClientCreator());
         CREATORS.put("flamethrower", new FlameClientCreator());
         CREATORS.put("blackPowder", new BlackPowderClientCreator());
+        CREATORS.put("signal_flare", new SignalFlareCreator());
     }
 
     public static Map<String, IParticleCreator> particleCreators() {

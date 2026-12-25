@@ -38,7 +38,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Active Space-API integration tests simulating Space-Modernized hooks on top of HBM-Modernized.
+ * Active Space-API integration tests simulating Space-Modernized hooks on top of NTM Modernized.
  * Every test resets {@link SpaceApi#resetToEarth()} in {@code finally} so Earth defaults are preserved.
  */
 @GameTestHolder("hbm_m")

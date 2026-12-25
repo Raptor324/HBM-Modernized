@@ -20,8 +20,10 @@ uniform float OutFar;
 // "Fade Nearby DH LODs". Inside it the DEPTH32F is stochastic noise
 // (bayer-discard in the DH terrain shader) and must not be copied.
 uniform float DhFadeMaskDist;
-// DH depth convention: > 0.5 = REVERSE_Z, otherwise FORWARD_Z.
+// LOD depth convention: > 0.5 = REVERSE_Z, otherwise FORWARD_Z.
 uniform float DhReverseZ;
+// LOD NDC Z range: > 0.5 = [0, 1] (e.g. Voxy ZeroToOne / Blaze3D), otherwise [-1, 1] (OpenGL).
+uniform float DhZeroToOne;
 
 in vec2 uv;
 out vec4 fragColor;
@@ -31,7 +33,8 @@ void main() {
     bool reverseZ = DhReverseZ > 0.5;
     // The clear value is not geometry. Bob can move valid reverse-Z below 0.5.
     if (reverseZ ? d <= 0.0 : d >= 1.0) discard;
-    float invW = dot(DhDepthRow, vec4(vec3(uv, d) * 2.0 - 1.0, 1.0));
+    float ndcZ = (DhZeroToOne > 0.5) ? d : (d * 2.0 - 1.0);
+    float invW = dot(DhDepthRow, vec4(uv * 2.0 - 1.0, ndcZ, 1.0));
     if (invW <= 1.0 / DhFar) discard;
     float dist = 1.0 / invW;
     if (dist < DhFadeMaskDist) discard;
@@ -40,6 +43,7 @@ void main() {
     // for N=0.05/F=8e6), which made every occluder look twice as close and cut
     // the mushroom while being BEHIND it ("the mushroom slides back on fly-away").
     float fnEff = (OutFar * OutNear) / (OutFar - OutNear);
-    gl_FragDepth = clamp((1.0 - fnEff / dist) + 1.0e-6, 0.0, 1.0);
+    float biasedDist = dist * 1.0001;
+    gl_FragDepth = clamp(1.0 - fnEff / biasedDist, 0.0, 1.0);
     fragColor = vec4(0.0);
 }

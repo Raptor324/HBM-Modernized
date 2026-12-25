@@ -96,30 +96,48 @@ public final class DhDepthBlitDiag {
 
             int total = rw * rh, sky = 0, fade = 0, write = 0, nearCollapsed = 0;
             float maxDecoded = 0.0F;
-            for (int i = 0; i < total; i++) {
-                float d = buf.get(i);
-                float dist;
-                if (reverseZ) {
-                    // Same decode/discard logic as dh_depth_blit.fsh: window depth,
-                    // terrain in (0.5, 1.0], sky <= 0.5.
-                    if (d <= 0.5F) { sky++; continue; }
-                    float ndc = d * 2.0F - 1.0F;
-                    float denom = dhNear + ndc * (dhFar - dhNear);
-                    dist = denom > 1.0e-6F ? dhNear * dhFar / denom : dhFar;
-                } else {
-                    if (d >= 0.999999F) { sky++; continue; }
-                    float ndc = d * 2.0F - 1.0F;
-                    float denom = (dhFar + dhNear) - ndc * (dhFar - dhNear);
-                    dist = denom > 1.0e-6F ? 2.0F * dhFar * dhNear / denom : dhFar;
-                }
-                if (fadeMaskDist > 0.0F && dist < fadeMaskDist) {
-                    fade++;
-                } else {
-                    write++;
-                    if (dist < dhNear * 3.0F) {
-                        nearCollapsed++;
+            var depthRow = com.hbm_m.client.compat.dh.DhClientState.depthRow();
+            boolean hasDepthRow = (depthRow.x() != 0.0F || depthRow.y() != 0.0F || depthRow.z() != 0.0F || depthRow.w() != 0.0F);
+            float invDhFar = 1.0F / dhFar;
+            for (int py = 0; py < rh; py++) {
+                float uvY = (sy + py + 0.5F) / (float) h;
+                float ndcY = uvY * 2.0F - 1.0F;
+                for (int px = 0; px < rw; px++) {
+                    float d = buf.get(py * rw + px);
+                    // Exact match to dh_depth_blit.fsh clear/sky discard & depthRow decode.
+                    if (reverseZ ? d <= 0.0F : d >= 1.0F) {
+                        sky++;
+                        continue;
                     }
-                    maxDecoded = Math.max(maxDecoded, dist);
+                    float dist;
+                    if (hasDepthRow) {
+                        float uvX = (sx + px + 0.5F) / (float) w;
+                        float ndcX = uvX * 2.0F - 1.0F;
+                        float ndcZ = d * 2.0F - 1.0F;
+                        float invW = depthRow.x() * ndcX + depthRow.y() * ndcY + depthRow.z() * ndcZ + depthRow.w();
+                        if (invW <= invDhFar) {
+                            sky++;
+                            continue;
+                        }
+                        dist = 1.0F / invW;
+                    } else if (reverseZ) {
+                        float ndc = d * 2.0F - 1.0F;
+                        float denom = dhNear + ndc * (dhFar - dhNear);
+                        dist = denom > 1.0e-6F ? dhNear * dhFar / denom : dhFar;
+                    } else {
+                        float ndc = d * 2.0F - 1.0F;
+                        float denom = (dhFar + dhNear) - ndc * (dhFar - dhNear);
+                        dist = denom > 1.0e-6F ? 2.0F * dhFar * dhNear / denom : dhFar;
+                    }
+                    if (fadeMaskDist > 0.0F && dist < fadeMaskDist) {
+                        fade++;
+                    } else {
+                        write++;
+                        if (dist < dhNear * 3.0F) {
+                            nearCollapsed++;
+                        }
+                        maxDecoded = Math.max(maxDecoded, dist);
+                    }
                 }
             }
 

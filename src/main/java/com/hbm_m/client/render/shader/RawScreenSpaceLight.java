@@ -33,9 +33,9 @@ public final class RawScreenSpaceLight {
     private static final boolean DEBUG_REPLACE = Boolean.getBoolean("hbm.screenSpaceLight.debugReplace");
     private static final boolean SOLID_ADD = Boolean.getBoolean("hbm.screenSpaceLight.solidAdd");
 
-    private static int program = -1, fbo = -1;
+    private static int program = -1, fbo = -1, fboAttachedColorTex = -1;
     private static int nearestSampler = -1;
-    private static int uDepthTex0Loc = -1, uDhDepthTexLoc = -1, uDhReverseZLoc = -1, uDhPresentLoc = -1;
+    private static int uDepthTex0Loc = -1, uDhDepthTexLoc = -1, uDhReverseZLoc = -1, uDhZeroToOneLoc = -1, uDhPresentLoc = -1;
     private static int uDhDepthRowLoc = -1, uDhFarLoc = -1, uDhFadeDistLoc = -1, uProjLoc = -1;
     private static int uModelViewLoc = -1, uModelViewInvLoc = -1, uCamPosLoc = -1, uSourcesLoc = -1;
     private static int uSourceCountLoc = -1, uSrcRadiusLoc = -1, uVanillaFarLoc = -1, uIntensityLoc = -1;
@@ -78,7 +78,10 @@ public final class RawScreenSpaceLight {
         buf.clear(); mat.get(buf); buf.limit(16).position(0);
     }
 
-    private record Inputs(int colorTexture, int width, int height, int depthTexture, int dhTexture, float dhNear, float dhFar, boolean dhReverseZ) {}
+    private record Inputs(int colorTexture, int width, int height, int depthTexture,
+                          int dhTexture, float dhNear, float dhFar,
+                          boolean dhReverseZ, boolean dhZeroToOne,
+                          org.joml.Vector4fc dhDepthRow, float dhFadeDist) {}
 
     /** Config + system-property gate, shared by the HEAD capture and the TAIL draw. */
     private static boolean isEnabled() {
@@ -285,15 +288,32 @@ public final class RawScreenSpaceLight {
         int color = main.getColorTextureId(), width = main.width, height = main.height;
         int depth = (cleanDepthSnapshotValid && cleanDepthTex > 0) ? cleanDepthTex : main.getDepthTextureId();
         if (color <= 0 || depth <= 0 || width <= 0 || height <= 0) return skipFrame("main RT invalid: color=" + color + " depth=" + depth + " " + width + "x" + height);
-        int dhTex = -1; float dhNear = 0.05F, dhFar = 4096.0F; boolean dhReverseZ = false;
-        if (DhClientState.isActive()) {
-            int candidate = DhOcclusionGpu.getDhActiveDepthTextureId();
+        int dhTex = -1;
+        float dhNear = 0.05F, dhFar = 4096.0F, dhFadeDist = 0.0F;
+        boolean dhReverseZ = false, dhZeroToOne = false;
+        org.joml.Vector4fc dhDepthRow = com.hbm_m.client.render.far.FarTerrainBackend.ZERO_ROW;
+        com.hbm_m.client.render.far.FarTerrainBackend backend = com.hbm_m.client.render.far.FarTerrainBackends.active();
+        if (backend != null) {
+            int candidate = backend.depthTextureId();
             if (candidate > 0) {
-                dhTex = candidate; dhNear = DhClientState.dhNear(); dhFar = DhClientState.dhFar(); dhReverseZ = DhClientState.dhReverseZ();
-                if (!(dhNear > 0.0F) || !(dhFar > dhNear)) { dhTex = -1; noteOnce("dh-params-invalid", "DH clip params invalid: near=" + dhNear + " far=" + dhFar + " - LOD layer OFF"); }
-            } else { noteOnce("dh-tex-missing", "DhClientState active but DhOcclusionGpu returned texture id " + candidate); }
-        } else { noteOnce("dh-inactive", "DhClientState.isActive()==false - LOD layer OFF"); }
-        return new Inputs(color, width, height, depth, dhTex, dhNear, dhFar, dhReverseZ);
+                dhTex = candidate;
+                dhNear = backend.nearPlane();
+                dhFar = backend.farPlane();
+                dhReverseZ = backend.reverseZ();
+                dhZeroToOne = backend.zeroToOne();
+                dhDepthRow = backend.depthRow();
+                dhFadeDist = backend.fadeMaskDist();
+                if (!(dhNear > 0.0F) || !(dhFar > dhNear)) {
+                    dhTex = -1;
+                    noteOnce("lod-params-invalid", backend.id() + " clip params invalid: near=" + dhNear + " far=" + dhFar + " - LOD layer OFF");
+                }
+            } else {
+                noteOnce("lod-tex-missing", backend.id() + " active but returned depth texture id " + candidate);
+            }
+        } else {
+            noteOnce("lod-inactive", "no active FarTerrainBackend - LOD layer OFF");
+        }
+        return new Inputs(color, width, height, depth, dhTex, dhNear, dhFar, dhReverseZ, dhZeroToOne, dhDepthRow, dhFadeDist);
     }
 
     private static boolean fillFrameMatrices() throws Throwable {
@@ -392,7 +412,7 @@ public final class RawScreenSpaceLight {
             // gameRenderer.getRenderDistance() (= RD*16), so boundary-chunk
             // pixels decoding marginally beyond the render distance are not
             // dropped from the vanilla geometry class.
-            float vanillaFar = com.hbm_m.client.compat.dh.DhOcclusionGpu.vanillaFarPlane();
+            float vanillaFar = com.hbm_m.client.render.far.LongRangeSpace.vanillaFarPlane();
             GL20.glUniform1f(uVanillaFarLoc, vanillaFar);
             GL20.glUniform1f(uIntensityLoc, intensity());
             GL20.glUniform1f(uHaloStrengthLoc, haloStrength());
@@ -406,17 +426,19 @@ public final class RawScreenSpaceLight {
             GL20.glUniform1i(uDhBlittedInDepth0Loc, (dhBlittedThisFrame && !cleanDepthSnapshotValid) ? 1 : 0);
 
             if (in.dhTexture() > 0) {
-                GL20.glUniform1i(uDhPresentLoc, 1); GL20.glUniform1i(uDhReverseZLoc, in.dhReverseZ() ? 1 : 0);
-                var row = DhClientState.depthRow();
+                GL20.glUniform1i(uDhPresentLoc, 1);
+                GL20.glUniform1i(uDhReverseZLoc, in.dhReverseZ() ? 1 : 0);
+                GL20.glUniform1i(uDhZeroToOneLoc, in.dhZeroToOne() ? 1 : 0);
+                var row = in.dhDepthRow();
                 GL20.glUniform4f(uDhDepthRowLoc, row.x(), row.y(), row.z(), row.w());
                 GL20.glUniform1f(uDhFarLoc, in.dhFar());
-                // Dither-fade ring of DH ("Fade Nearby DH LODs"): inside it the
-                // DEPTH32F is stochastic noise - excluded from the DH layer
-                // (normals/shadows/shell must not read it). 0 = not determined.
-                GL20.glUniform1f(uDhFadeDistLoc, DhOcclusionGpu.ditherFadeMaskDistance());
+                GL20.glUniform1f(uDhFadeDistLoc, in.dhFadeDist());
             } else {
-                GL20.glUniform1i(uDhPresentLoc, 0); GL20.glUniform1i(uDhReverseZLoc, 0);
-                GL20.glUniform1f(uDhFarLoc, 4096.0F); GL20.glUniform1f(uDhFadeDistLoc, 0.0F);
+                GL20.glUniform1i(uDhPresentLoc, 0);
+                GL20.glUniform1i(uDhReverseZLoc, 0);
+                GL20.glUniform1i(uDhZeroToOneLoc, 0);
+                GL20.glUniform1f(uDhFarLoc, 4096.0F);
+                GL20.glUniform1f(uDhFadeDistLoc, 0.0F);
             }
 
             int sampler = ensureNearestSampler();
@@ -524,12 +546,17 @@ public final class RawScreenSpaceLight {
     private static boolean ensureFbo(int colorTexture) {
         if (fbo != -1 && !GL30.glIsFramebuffer(fbo)) {
             fbo = -1;
+            fboAttachedColorTex = -1;
         }
         if (fbo == -1) {
             fbo = GL30.glGenFramebuffers();
+            fboAttachedColorTex = -1;
         }
         if (fbo <= 0) {
             return false;
+        }
+        if (fboAttachedColorTex == colorTexture) {
+            return true;
         }
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -540,9 +567,11 @@ public final class RawScreenSpaceLight {
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
         if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
+            fboAttachedColorTex = -1;
             skipFrame("FBO incomplete: 0x" + Integer.toHexString(status));
             return false;
         }
+        fboAttachedColorTex = colorTexture;
         return true;
     }
 
@@ -582,6 +611,7 @@ public final class RawScreenSpaceLight {
         uDepthTex0Loc = GL20.glGetUniformLocation(program, "uDepthTex0");
         uDhDepthTexLoc = GL20.glGetUniformLocation(program, "uDhDepthTex");
         uDhReverseZLoc = GL20.glGetUniformLocation(program, "uDhReverseZ");
+        uDhZeroToOneLoc = GL20.glGetUniformLocation(program, "uDhZeroToOne");
         uDhPresentLoc = GL20.glGetUniformLocation(program, "uDhPresent");
         uDhDepthRowLoc = GL20.glGetUniformLocation(program, "uDhDepthRow");
         uDhFarLoc = GL20.glGetUniformLocation(program, "uDhFar");
@@ -625,6 +655,7 @@ public final class RawScreenSpaceLight {
             GL30.glDeleteFramebuffers(fbo);
             fbo = -1;
         }
+        fboAttachedColorTex = -1;
         if (sceneTex != -1) {
             GL11.glDeleteTextures(sceneTex);
             sceneTex = -1;

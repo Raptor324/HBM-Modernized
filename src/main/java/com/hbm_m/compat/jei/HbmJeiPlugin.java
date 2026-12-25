@@ -508,6 +508,7 @@ public class HbmJeiPlugin implements IModPlugin {
     }
 
     private static final java.util.Set<String> VARIANT_ITEMS = java.util.Set.of(
+            "battery", "cube_power",
             "blueprints", "bobblehead", "plushie", "snowglobe", "book_guide", "brick_jungle_glyph", "brick_jungle_trap",
             "fluid_duct_box", "fluid_duct_exhaust", "red_cable_box", "volcano_core", "volcano_rad_core");
 

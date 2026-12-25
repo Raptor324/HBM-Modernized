@@ -38,8 +38,8 @@ public class MachineSilexBlock extends DummyableMachineBlock {
     protected MultiblockStructureHelper defineStructure() {
         return DummyableStructureBuilder.create()
                 .box(2, 0, 1, 1, 1, 1)
-                .extra(0, 1, 1)
-                .extra(0, 1, -1)
+                .extraFluidItem(0, 1, 1)
+                .extraFluidItem(0, 1, -1)
                 .placementOffset(1)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

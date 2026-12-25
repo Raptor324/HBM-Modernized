@@ -203,6 +203,7 @@ public final class WeaponResources {
     public static final ResourceLocation flamethrower_topaz_tex = tex("textures/models/weapons/flamethrower_topaz.png");
     public static final ResourceLocation flaregun = flaregun_loc;
     public static final ResourceLocation flaregun_tex = tex("textures/models/weapons/flaregun.png");
+    public static final ResourceLocation flaregun_shell_tex = tex("textures/models/weapons/flaregun_shell.png");
     public static final ResourceLocation fliegerfaust = fliegerfaust_loc;
     public static final ResourceLocation fliegerfaust_tex = tex("textures/models/weapons/fliegerfaust.png");
     public static final ResourceLocation flechette_tex = tex("textures/models/projectiles/flechette.png");

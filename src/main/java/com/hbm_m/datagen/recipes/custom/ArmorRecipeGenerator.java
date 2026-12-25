@@ -216,5 +216,29 @@ public final class ArmorRecipeGenerator {
         // CraftingManager: Jacken
         g.shaped(ModItems.JACKT, 1, p("S S", "LIL", "LIL"), 'S', steelPlate, 'L', Items.LEATHER, 'I', anyRubber);
         g.shaped(ModItems.JACKT2, 1, p("S S", "LIL", "III"), 'S', steelPlate, 'L', Items.LEATHER, 'I', anyRubber);
+
+        // Modular Jetpack & Parts (1.7.10 ArmorRecipes.java:125-138)
+        Ingredient anyResistantAlloy = Ingredient.of(m(ModMaterials.TCALLOY, MaterialShape.INGOT), m(ModMaterials.CDALLOY, MaterialShape.INGOT));
+        var gunmetalPlate = m(ModMaterials.GUNMETAL, MaterialShape.PLATE);
+        var weaponsteelPlate = m(ModMaterials.WEAPONSTEEL, MaterialShape.PLATE);
+        var saturnitePlate = m(ModMaterials.SATURNITE, MaterialShape.PLATE);
+        var mechGunmetal = PartTabMetaItems.get("part_mechanism_gunmetal");
+        var mechWeaponsteel = PartTabMetaItems.get("part_mechanism_weaponsteel");
+        var mechSaturnite = PartTabMetaItems.get("part_mechanism_saturnite");
+        var pipeRubber = PartTabMetaItems.get("pipe_rubber");
+        g.shaped(ModItems.JETPACK_MODULAR, 1, p("SLS", "SMS", "SLS"), 'S', steelPlate, 'L', anyRubber, 'M', mechGunmetal);
+        g.shaped(ModItems.JETPACK_PART_TANK_COALGAS, 1, p(" C ", "GTG"), 'C', ModItems.PIPE_COPPER, 'G', gunmetalPlate, 'T', ModItems.GAS_EMPTY);
+        g.shaped(ModItems.JETPACK_PART_TANK_KEROSENE, 1, p(" C ", "GTG"), 'C', pipeRubber, 'G', weaponsteelPlate, 'T', ModItems.GAS_EMPTY);
+        g.shaped(ModItems.JETPACK_PART_TANK_JETFUEL, 1, p(" C ", "GTG"), 'C', ModItems.PIPE_DURA_STEEL, 'G', saturnitePlate, 'T', ModItems.GAS_EMPTY);
+        g.shaped(ModItems.JETPACK_PART_EXTENSION_TANKS, 1, p("RRR", "TTT", "III"), 'R', pipeRubber, 'T', ModItems.GAS_EMPTY, 'I', anyResistantAlloy);
+        g.shaped(ModItems.JETPACK_PART_THRUSTERS, 1, p("S S", "MPM", "T T"), 'S', steelPlate, 'M', ModItems.MOTOR, 'P', ModItems.PIPE_COPPER, 'T', ModItems.THRUSTER_SMALL);
+        g.shaped(ModItems.JETPACK_PART_THRUSTER_LARGE, 1, p("WPW", "WMW", " T "), 'W', weaponsteelPlate, 'P', pipeRubber, 'M', ModItems.MOTOR_DESH, 'T', ModItems.THRUSTER_MEDIUM);
+        g.shaped(ModItems.JETPACK_PART_STABILIZER, 1, p("G G", "MEM", "P P"), 'G', gunmetalPlate, 'M', ModItems.MOTOR, 'E', mechGunmetal, 'P', ModItems.PIPE_STEEL);
+        g.shaped(ModItems.JETPACK_PART_WINGS, 1, p("A A", "AEA", "M M"), 'A', m(ModMaterials.ALUMINIUM, MaterialShape.PLATE_WELDED), 'E', mechGunmetal, 'M', ModItems.MOTOR);
+        g.shaped(ModItems.JETPACK_PART_WINGS_LMG, 1, p("B B", "RWR", "M M"), 'B', PartTabMetaItems.get("part_barrel_light_dura_steel"), 'R', PartTabMetaItems.get("part_receiver_light_dura_steel"), 'W', ModItems.JETPACK_PART_WINGS, 'M', mechGunmetal);
+        g.shaped(ModItems.JETPACK_PART_WINGS_HMG, 1, p("B B", "RWR", "M M"), 'B', PartTabMetaItems.get("part_barrel_heavy_weaponsteel"), 'R', PartTabMetaItems.get("part_receiver_heavy_weaponsteel"), 'W', ModItems.JETPACK_PART_WINGS, 'M', mechWeaponsteel);
+        g.shaped(ModItems.JETPACK_PART_WINGS_LASER, 1, p("B B", "RWR", "M M"), 'B', PartTabMetaItems.get("part_barrel_light_saturnite"), 'R', m(ModMaterials.REDSTONE, MaterialShape.CRYSTAL), 'W', ModItems.JETPACK_PART_WINGS, 'M', mechSaturnite);
+        g.shaped(ModItems.JETPACK_PART_WINGS_ROCKET, 1, p("B B", "RWR", "M M"), 'B', PartTabMetaItems.get("part_barrel_heavy_weaponsteel"), 'R', PartTabMetaItems.get("part_receiver_heavy_weaponsteel"), 'W', ModItems.JETPACK_PART_WINGS, 'M', ModItems.BISMOID_CIRCUIT);
+        g.shaped(ModItems.JETPACK_PART_WINGS_BOMB, 1, p(" C ", "MWM"), 'C', ModItems.CONTROLLER, 'M', mechSaturnite, 'W', ModItems.JETPACK_PART_WINGS);
     }
 }

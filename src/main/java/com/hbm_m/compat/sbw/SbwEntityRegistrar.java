@@ -28,12 +28,12 @@ public final class SbwEntityRegistrar {
     }
 
     public static void register() {
-        BRDM2 = ModEntities.ENTITY_TYPES.register("brdm_2",
+        BRDM2 = ModEntities.ENTITY_TYPES.register(SbwCompat.BRDM_ID,
                 () -> EntityType.Builder.<Brdm2Entity>of(Brdm2Entity::new, MobCategory.MISC)
                         .sized(2.4F, 2.3F)
                         .clientTrackingRange(10)
                         .updateInterval(1)
-                        .build("brdm_2"));
+                        .build(SbwCompat.BRDM_ID));
     }
 
     private static boolean containerRegistered = false;

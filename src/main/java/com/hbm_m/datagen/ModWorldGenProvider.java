@@ -35,6 +35,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.ReplaceBlockConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.SimpleBlockConfiguration;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
@@ -110,8 +111,11 @@ public final class ModWorldGenProvider {
         ore(ctx, "australium_ore", stone, deepslate, ModBlocks.AUSTRALIUM_ORE.get(), null, 6);
         ore(ctx, "sequestrum_ore", stone, deepslate, ModBlocks.SEQUESTRUM_ORE.get(), null, 7);
 
-        // Потайные скважины красной комнаты (1/4 чанка, y 6..19 в 1.7.10 -> 6..30)
-        simpleBlock(ctx, "stone_keyhole", ModBlocks.STONE_KEYHOLE.get());
+        // Потайные скважины красной комнаты (1/4 чанка; мягкое треугольное распределение -40..35 в камне и глубинном сланце)
+        ctx.register(cf("stone_keyhole"), new ConfiguredFeature<>(Feature.REPLACE_SINGLE_BLOCK,
+                new ReplaceBlockConfiguration(List.of(
+                        OreConfiguration.target(stone, ModBlocks.STONE_KEYHOLE.get().defaultBlockState()),
+                        OreConfiguration.target(deepslate, ModBlocks.DEEPSLATE_KEYHOLE.get().defaultBlockState())))));
 
         // Gasblasen (gas_flammable) setzt HbmWorldGen selbst, 1:1 wie im Original (eine je 12 Chunks, gasbubbleSpawn)
 
@@ -270,10 +274,10 @@ public final class ModWorldGenProvider {
                 CountPlacement.of(6), InSquarePlacement.spread(),
                 HeightRangePlacement.uniform(VerticalAnchor.absolute(5), VerticalAnchor.absolute(120)),
                 BiomeFilter.biome()));
-        // Скважины красной комнаты (rand.nextInt(4)==0 на чанк, y 6..19 -> 6..30)
+        // Скважины красной комнаты (1/4 чанка, треугольное распределение -40..35 под 1.18+: камень и глубинный сланец)
         placed(ctx, features, "stone_keyhole", List.of(
                 RarityFilter.onAverageOnceEvery(4), CountPlacement.of(1), InSquarePlacement.spread(),
-                HeightRangePlacement.uniform(VerticalAnchor.absolute(6), VerticalAnchor.absolute(30)),
+                HeightRangePlacement.triangle(VerticalAnchor.absolute(-40), VerticalAnchor.absolute(35)),
                 BiomeFilter.biome()));
         // Незерская бедрок-руда (1/10 чанков, y 0)
         placed(ctx, features, "nether_bedrock_ore", List.of(
@@ -457,13 +461,6 @@ public final class ModWorldGenProvider {
             states.add(OreConfiguration.target(deepTarget, deepBlock.defaultBlockState()));
         }
         ctx.register(cf(name), new ConfiguredFeature<>(Feature.ORE, new OreConfiguration(states, size)));
-    }
-
-    private static void simpleBlock(BootstapContext<ConfiguredFeature<?, ?>> ctx, String name, Block block) {
-        // random_patch tries=1, xz=7, y=0 — как в рукописных JSON (dud_*)
-        ctx.register(cf(name), new ConfiguredFeature<>(Feature.RANDOM_PATCH, new RandomPatchConfiguration(
-                1, 7, 0, PlacementUtils.inlinePlaced(Feature.SIMPLE_BLOCK,
-                        new SimpleBlockConfiguration(BlockStateProvider.simple(block.defaultBlockState()))))));
     }
 }
 //?}

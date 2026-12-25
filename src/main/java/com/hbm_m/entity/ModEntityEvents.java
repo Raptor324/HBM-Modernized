@@ -62,6 +62,7 @@ public final class ModEntityEvents {
         EntityAttributeRegistry.register(ModEntities.UNDEAD_SOLDIER, com.hbm_m.entity.mob.EntityUndeadSoldier::createAttributes);
         EntityAttributeRegistry.register(ModEntities.SIEGE_CRAFT, com.hbm_m.entity.mob.siege.EntitySiegeCraft::createAttributes);
         EntityAttributeRegistry.register(ModEntities.SIEGE_TUNNELER, com.hbm_m.entity.mob.siege.EntitySiegeTunneler::createAttributes);
+        EntityAttributeRegistry.register(ModEntities.ENTITY_MASS, com.hbm_m.entity.mob.EntityMass::createAttributes);
 
         // --- Спавн-плейсменты (в оригинале везде Operation.REPLACE; у кастомных мобов
         // предзарегистрированных placements нет, поэтому семантика эквивалентна) ---

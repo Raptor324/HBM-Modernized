@@ -36,6 +36,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -487,8 +488,70 @@ public class DamageResistanceHandler {
         return false;
     }
 
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    /** True when the entity wears any HBM armor piece managed by FSB or {@link DamageResistanceHandler}. */
+    public static boolean hasHbmArmor(LivingEntity entity) {
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            ItemStack stack = entity.getItemBySlot(slot);
+            if (stack.isEmpty()) continue;
+            Item item = stack.getItem();
+            if (item instanceof com.hbm_m.powerarmor.ModArmorFSB
+                    || itemStats.containsKey(item)
+                    || itemInfoSet.containsKey(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Original {@code EntityDamageUtil.damageArmorNT}: im Original leer. */
     public static void damageArmorNT(LivingEntity living, float amount) { }
+
+    private static final class PreArmorStack {
+        private static final int CAP = 4;
+        final int[] entityId = new int[CAP];
+        final float[] preArmorDamage = new float[CAP];
+        final float[] pierce = new float[CAP];
+        int depth = 0;
+
+        void push(int id, float dmg, float pdr) {
+            if (depth == CAP) {
+                for (int i = 1; i < CAP; i++) {
+                    entityId[i - 1] = entityId[i];
+                    preArmorDamage[i - 1] = preArmorDamage[i];
+                    pierce[i - 1] = pierce[i];
+                }
+                depth = CAP - 1;
+            }
+            entityId[depth] = id;
+            preArmorDamage[depth] = dmg;
+            pierce[depth] = pdr;
+            depth++;
+        }
+
+        int popIndex(int id) {
+            for (int i = depth - 1; i >= 0; i--) {
+                if (entityId[i] == id) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        void removeAt(int idx) {
+            for (int i = idx + 1; i < depth; i++) {
+                entityId[i - 1] = entityId[i];
+                preArmorDamage[i - 1] = preArmorDamage[i];
+                pierce[i - 1] = pierce[i];
+            }
+            depth--;
+        }
+    }
+
+    private static final ThreadLocal<PreArmorStack> PRE_ARMOR = ThreadLocal.withInitial(PreArmorStack::new);
 
     /** Original {@code onEntityDamaged(LivingHurtEvent)}: gibt den neuen Schaden zurueck. */
     public static float onEntityDamaged(LivingEntity e, DamageSource source, float amount) {
@@ -504,7 +567,41 @@ public class DamageResistanceHandler {
         if (e instanceof IResistanceProvider irp) {
             irp.onDamageDealt(source, amount);
         }
+
+        if (!isUnblockable(source) && (hasHbmArmor(e) || currentPDR != 0F) && amount > 0F) {
+            PRE_ARMOR.get().push(e.getId(), amount, currentPDR);
+        }
         return amount;
+    }
+
+    /**
+     * Replaces vanilla 1.9+ armor-penetration scaling with the 1.7.10 flat armor reduction
+     * {@code amount * (25 - min(20, armor) * clamp(1 - pierce, 0, 2)) / 25} without needing a Mixin,
+     * preserving durability/battery drain, SEDNA ammo piercing (JHP/FMJ/AP/DU/SM), and multiplicative
+     * magic/potion/enchantment reductions.
+     */
+    public static float apply1710ArmorParity(LivingEntity e, DamageSource source, float postArmorAmount) {
+        PreArmorStack stack = PRE_ARMOR.get();
+        int idx = stack.popIndex(e.getId());
+        if (idx < 0) return postArmorAmount;
+        float dPre = stack.preArmorDamage[idx];
+        float pdr = stack.pierce[idx];
+        stack.removeAt(idx);
+        if (dPre <= 0F || postArmorAmount <= 0F || isUnblockable(source) || (!hasHbmArmor(e) && pdr == 0F)) {
+            return postArmorAmount;
+        }
+        float armor = (float) e.getArmorValue();
+        float toughness = (float) e.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+        float f = 2.0F + toughness / 4.0F;
+        float f1 = Mth.clamp(armor - dPre / f, armor * 0.2F, 20.0F);
+        float vanillaModern = dPre * (1.0F - f1 / 25.0F);
+        if (vanillaModern <= 1.0E-6F) return postArmorAmount;
+        float baseArmor = Math.min(20.0F, armor);
+        float effectiveArmor = baseArmor * Mth.clamp(1.0F - pdr, 0.0F, 2.0F);
+        float flat1710 = dPre * Math.max(0.0F, 25.0F - effectiveArmor) / 25.0F;
+        float ratio = flat1710 / vanillaModern;
+        if (pdr <= 0F && ratio > 1.0F) ratio = 1.0F;
+        return postArmorAmount * ratio;
     }
 
     public static String typeToCategory(DamageSource source) {
@@ -596,9 +693,10 @@ public class DamageResistanceHandler {
         }
 
         var held = entity.getMainHandItem();
-        if (held.getItem() instanceof com.hbm_m.item.weapon.sedna.ItemGunBaseNT gun
-                && gun.quality == com.hbm_m.item.weapon.sedna.ItemGunBaseNT.WeaponQuality.CORRUPTED) {
-            dt += gun.getConfig(held, 0).getDamageThreshold();
+        if (!held.isEmpty() && held.getItem() instanceof IProtectiveItem ipi) {
+            float[] res = ipi.getCurrentDTDR(held, entity, damage, amount, pierceDT, pierce);
+            dt += res[0];
+            dr += res[1];
         }
 
         /// SET HANDLING ///
@@ -622,6 +720,13 @@ public class DamageResistanceHandler {
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
             ItemStack armor = entity.getItemBySlot(slot);
             if (armor.isEmpty()) continue;
+            if (slot == EquipmentSlot.CHEST && armor.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB chestplate
+                    && CATEGORY_PHYSICAL.equals(typeToCategory(damage))) {
+                if (chestplate.reinforcedChest && com.hbm_m.platform.EffectHooks.hasEffect(entity, com.hbm_m.effect.ModEffects.ESTRADIOL)) {
+                    dt += 5F;
+                    dr += 0.05F;
+                }
+            }
             ResistanceStats stats = itemStats.get(armor.getItem());
             if (stats == null) continue;
             Resistance res = stats.getResistance(damage);

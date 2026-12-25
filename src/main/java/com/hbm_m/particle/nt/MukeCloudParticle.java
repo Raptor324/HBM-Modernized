@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-public class MukeCloudParticle extends ParticleNT implements FarCapableParticle, ReplaceOnRespawn {
+public class MukeCloudParticle extends ParticleNT implements ReplaceOnRespawn {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/particle/explosion.png");
@@ -104,11 +104,6 @@ public class MukeCloudParticle extends ParticleNT implements FarCapableParticle,
 
     protected ResourceLocation getTexture() {
         return TEXTURE;
-    }
-
-    @Override
-    public net.minecraft.resources.ResourceLocation hbm$getFarTexture() {
-        return getTexture();
     }
 
     @Override

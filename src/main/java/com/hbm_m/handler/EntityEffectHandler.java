@@ -73,6 +73,7 @@ public final class EntityEffectHandler {
 
         EntityEffectHandlerExtra.handleContamination(entity);
         EntityEffectHandlerExtra.handleContagion(entity);
+        handleAnthrax(entity);
 
         // Issue #248: Spieler laufen wie im Original durch dieselbe Tabelle (zufaellige, kurze Schuebe).
         // Vorher bekamen sie stattdessen in radiation.PlayerHandler jede Sekunde Effekte mit 5-11 s Dauer -
@@ -88,6 +89,23 @@ public final class EntityEffectHandler {
 
         handlePollution(entity);
         EntityEffectHandlerExtra.handleTemperature(entity);
+    }
+
+    /** Ensures the entity cannot regenerate (1:1 port of EntityEffectHandler.handleAnthrax). */
+    private static void handleAnthrax(LivingEntity entity) {
+        if (HbmLivingProps.hasAnthrax(entity) && entity.isAlive()) {
+            float lastHealth = HbmLivingProps.getAnthraxLastHealth(entity);
+            float health = entity.getHealth();
+
+            if (lastHealth > health || lastHealth == 0) {
+                HbmLivingProps.setAnthraxLastHealth(entity, health);
+            }
+            if (lastHealth < health) {
+                entity.setHealth(lastHealth);
+            }
+
+            HbmLivingProps.decrementAnthrax(entity);
+        }
     }
 
     /**

@@ -9,6 +9,7 @@ import com.hbm_m.api.fluids.HbmFluidRegistry;
 
 import dev.architectury.fluid.FluidStack;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 
@@ -33,15 +34,23 @@ public final class FluidGuiRendering {
     private FluidGuiRendering() {}
 
     /**
+     * Эквивалент конструктора {@code FluidType(String name, ...)} с явным namespace:
+     * {@code <namespace>:textures/gui/fluids/<name>.png}.
+     */
+    public static ResourceLocation guiFluidPng(String namespace, String fluidTextureBaseName) {
+        String ns = (namespace == null || namespace.isBlank() || "minecraft".equals(namespace))
+                ? MainRegistry.MOD_ID
+                : namespace;
+        String safe = fluidTextureBaseName == null ? "" : fluidTextureBaseName.toLowerCase(Locale.US);
+        return ResourceLocation.fromNamespaceAndPath(ns, "textures/gui/fluids/" + safe + ".png");
+    }
+
+    /**
      * Эквивалент конструктора {@code FluidType(String name, ...)}:
      * {@code MODID:textures/gui/fluids/}{@code fluidTextureBaseName.toLowerCase(Locale.US)}{@code .png}.
      */
     public static ResourceLocation hbmGuiFluidPng(String fluidTextureBaseName) {
-        String safe = fluidTextureBaseName == null ? "" : fluidTextureBaseName.toLowerCase(Locale.US);
-                return ResourceLocation.fromNamespaceAndPath(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + safe + ".png");
-
+        return guiFluidPng(MainRegistry.MOD_ID, fluidTextureBaseName);
     }
 
     /**
@@ -75,12 +84,17 @@ public final class FluidGuiRendering {
 
     @Nullable
     public static ResourceLocation guiTexturePngForFluid(Fluid fluid, FluidStack stackForStillTexture) {
-        // Loader-agnostic fallback: use our legacy GUI fluid textures by name.
-        // This keeps common code free of Forge-only client extensions.
+        // Loader-agnostic fallback: use legacy GUI fluid textures by fluid namespace and name.
+        // This keeps common code free of Forge-only client extensions while supporting addon namespaces.
         String name = HbmFluidRegistry.getFluidName(fluid);
         if (name == null || name.isBlank() || "none".equals(name) || "empty".equals(name)) return null;
         // Original Fluids custom demo uses a red tint over custom_water.
-        return hbmGuiFluidPng("custom_demo".equals(name) ? "custom_water" : name);
+        if ("custom_demo".equals(name)) {
+            return hbmGuiFluidPng("custom_water");
+        }
+        ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fluid);
+        String namespace = fluidId != null ? fluidId.getNamespace() : MainRegistry.MOD_ID;
+        return guiFluidPng(namespace, name);
     }
 
     public static void renderFluidIcon(GuiGraphics guiGraphics, FluidStack stack, int x, int y, int width, int height) {

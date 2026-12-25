@@ -256,7 +256,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     }
 
     private static boolean isFluidConnector(PartRole r) {
-        return r == PartRole.FLUID_CONNECTOR || r == PartRole.UNIVERSAL_CONNECTOR;
+        return r.canConnectFluid();
     }
 
     private void syncDoorResistance(Block controller) {
@@ -778,7 +778,9 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     @Override
     public void setAllowedEnergySides(java.util.Set<Direction> sides) {
         this.allowedEnergySides = copyDirectionSet(sides);
-        this.allowedEnergySides.remove(Direction.DOWN);
+        if (!allowsDownConnections()) {
+            this.allowedEnergySides.remove(Direction.DOWN);
+        }
         this.setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -797,7 +799,9 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     @Override
     public void setAllowedFluidSides(java.util.Set<Direction> sides) {
         this.allowedFluidSides = copyDirectionSet(sides);
-        this.allowedFluidSides.remove(Direction.DOWN);
+        if (!allowsDownConnections()) {
+            this.allowedFluidSides.remove(Direction.DOWN);
+        }
         this.setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -1026,21 +1030,19 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             boolean energySideOk = side == null
                     || allowedEnergySides.isEmpty()
                     || allowedEnergySides.contains(side);
-            if (!energySideOk) {
-                return super.getCapability(cap, side);
-            }
+            if (energySideOk) {
+                // HBM API (Provider, Receiver, Connector)
+                if (cap == ModCapabilities.HBM_ENERGY_PROVIDER ||
+                        cap == ModCapabilities.HBM_ENERGY_RECEIVER ||
+                        cap == ModCapabilities.HBM_ENERGY_CONNECTOR)
+                {
+                    return controllerBE.getCapability(cap, null);
+                }
 
-            // HBM API (Provider, Receiver, Connector)
-            if (cap == ModCapabilities.HBM_ENERGY_PROVIDER ||
-                    cap == ModCapabilities.HBM_ENERGY_RECEIVER ||
-                    cap == ModCapabilities.HBM_ENERGY_CONNECTOR)
-            {
-                return controllerBE.getCapability(cap, side);
-            }
-
-            // Forge Energy API (как и было)
-            if (cap == ForgeCapabilities.ENERGY) {
-                return controllerBE.getCapability(cap, side);
+                // Forge Energy API (как и было)
+                if (cap == ForgeCapabilities.ENERGY) {
+                    return controllerBE.getCapability(cap, null);
+                }
             }
         }
 
@@ -1052,9 +1054,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         }
 
         // === ДЕЛЕГИРОВАНИЕ ПРЕДМЕТОВ ===
-        if (cap == ForgeCapabilities.ITEM_HANDLER &&
-                (this.role == PartRole.ITEM_INPUT || this.role == PartRole.ITEM_OUTPUT
-                        || this.role == PartRole.UNIVERSAL_CONNECTOR)) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER && this.role.canConnectItems()) {
             // Original IConditionalInvAccess: Zugriff haengt von dieser Zelle ab
             if (controllerBE instanceof com.hbm_m.interfaces.IConditionalInvAccess cond) {
                 net.minecraftforge.items.IItemHandler h = cond.getConditionalItemHandler(this.worldPosition, side);
@@ -1118,21 +1118,19 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             boolean energySideOk = side == null
                     || allowedEnergySides.isEmpty()
                     || allowedEnergySides.contains(side);
-            if (!energySideOk) {
-                return super.getHbmCapability(cap, side);
-            }
+            if (energySideOk) {
+                // HBM API (Provider, Receiver, Connector)
+                if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER ||
+                        cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER ||
+                        cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR)
+                {
+                    return com.hbm_m.platform.HbmCaps.get(controllerBE, cap, null);
+                }
 
-            // HBM API (Provider, Receiver, Connector)
-            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER ||
-                    cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER ||
-                    cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR)
-            {
-                return com.hbm_m.platform.HbmCaps.get(controllerBE, cap, side);
-            }
-
-            // Forge Energy API (как и было)
-            if (cap == com.hbm_m.platform.HbmCap.ENERGY) {
-                return com.hbm_m.platform.HbmCaps.get(controllerBE, cap, side);
+                // Forge Energy API (как и было)
+                if (cap == com.hbm_m.platform.HbmCap.ENERGY) {
+                    return com.hbm_m.platform.HbmCaps.get(controllerBE, cap, null);
+                }
             }
         }
 
@@ -1144,9 +1142,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         }
 
         // === ДЕЛЕГИРОВАНИЕ ПРЕДМЕТОВ ===
-        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER &&
-                (this.role == PartRole.ITEM_INPUT || this.role == PartRole.ITEM_OUTPUT
-                        || this.role == PartRole.UNIVERSAL_CONNECTOR)) {
+        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER && this.role.canConnectItems()) {
             // Original IConditionalInvAccess: Zugriff haengt von dieser Zelle ab
             if (controllerBE instanceof com.hbm_m.interfaces.IConditionalInvAccess cond) {
                 net.minecraftforge.items.IItemHandler h = cond.getConditionalItemHandler(this.worldPosition, side);
@@ -1272,6 +1268,9 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     @Override
     protected void applyClientUpdate(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         super.applyClientUpdate(tag, registries);
+        //? if neoforge {
+        /*invalidateCapabilities();
+        *///?}
         if (level != null && level.isClientSide && (isFluidConnector(role) || role.canReceiveEnergy() || role.canSendEnergy())) {
             FluidDuctBlock.refreshAdjacentDucts(level, worldPosition);
         }
@@ -1290,8 +1289,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
         if (side == net.minecraft.core.Direction.DOWN) return null;
         if (level == null || controllerPos == null) return null;
-        if (this.role != PartRole.ITEM_INPUT && this.role != PartRole.ITEM_OUTPUT
-                && this.role != PartRole.UNIVERSAL_CONNECTOR) return null;
+        if (!this.role.canConnectItems()) return null;
 
         BlockEntity ctrl = level.getBlockEntity(controllerPos);
         if (ctrl instanceof MachineAssemblerBlockEntity) {
@@ -1311,7 +1309,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
     public @Nullable Object getFluidHandler(@Nullable net.minecraft.core.Direction side) {
         if (side == net.minecraft.core.Direction.DOWN && !allowsDownConnections()) return null;
         if (level == null || controllerPos == null) return null;
-        if (this.role != PartRole.FLUID_CONNECTOR && this.role != PartRole.UNIVERSAL_CONNECTOR) return null;
+        if (!this.role.canConnectFluid()) return null;
         if (allowedFluidSides != null && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) return null;
 
         BlockEntity ctrl = level.getBlockEntity(controllerPos);
@@ -1332,7 +1330,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
 
         BlockEntity ctrl = level.getBlockEntity(controllerPos);
         if (ctrl instanceof BaseHbmBlockEntity hbm) {
-            return hbm.getEnergyStorage(side);
+            return hbm.getEnergyStorage(null);
         }
         return null;
     }

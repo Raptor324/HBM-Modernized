@@ -150,13 +150,13 @@ public final class NTMWorldGenerator {
         }});
 
         NBTStructure.registerStructure(0, new SpawnCondition("factory") {{
-            canSpawn = biome -> biome.heightVariation <= 0.2F && !isWaterBiome(biome);
+            canSpawn = biome -> biome.heightVariation <= 0.2F && !isWaterBiome(biome) && !biome.isOfType(Type.SWAMP);
             structure = new JigsawPiece("factory", StructureManager.factory, -10);
             spawnWeight = StructureConfig.factorySpawnWeight;
         }});
 
         NBTStructure.registerStructure(0, new SpawnCondition("crane") {{
-            canSpawn = biome -> biome.heightVariation <= 0.2F && !isWaterBiome(biome);
+            canSpawn = biome -> biome.heightVariation <= 0.2F && !isWaterBiome(biome) && !biome.isOfType(Type.SWAMP);
             structure = new JigsawPiece("crane", StructureManager.crane, -13);
             spawnWeight = StructureConfig.craneSpawnWeight;
         }});
@@ -333,6 +333,15 @@ public final class NTMWorldGenerator {
                 }});
             }};
         }});
+        // Alle Overworld-Landstrukturen verlangen trockenen Boden unter der Grundflaeche (gegen 1.18+ Seen/Fluesse/Mangroven)
+        for (SpawnCondition cond : NBTStructure.getSpawns(0)) {
+            if (cond.name == null) continue;
+            switch (cond.name) {
+                case "aircraft_carrier", "oil_rig", "lighthouse", "submarine",
+                     "beached_patrol", "water_pump", "meteor_dungeon" -> { }
+                default -> cond.requireDryGround = true;
+            }
+        }
     }
 
     private static void ruin(String name, String piece, NBTStructure nbt, int weight) {

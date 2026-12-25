@@ -2019,6 +2019,45 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModItems.COAL_BRIQUETTE.get(), "Брикет угля");
         add(ModItems.LIGNITE_BRIQUETTE.get(), "Брикет бурого угля");
         add(ModItems.SAWDUST_BRIQUETTE.get(), "Брикет древесных опилок");
+        add(ModItems.PEAT_BRIQUETTE.get(), "Торфяной брикет");
+        add(ModItems.JETPACK_MODULAR.get(), "Модульный реактивный ранец");
+        add("item.hbm_m.jetpack_modular.desc", "ПКМ — надеть, Shift+ПКМ — разобрать. Можно носить отдельно или как модуль брони.");
+        add(ModItems.JETPACK_PART_TANK_COALGAS.get(), "Бак угольного бензина для ранца");
+        add("item.hbm_m.jetpack_part_tank_coalgas.desc", "Вмещает 2 000 мБ угольного бензина. Скорость полёта: 75%");
+        add(ModItems.JETPACK_PART_TANK_KEROSENE.get(), "Керосиновый бак для ранца");
+        add("item.hbm_m.jetpack_part_tank_kerosene.desc", "Вмещает 4 000 мБ керосина. Скорость полёта: 100%");
+        add(ModItems.JETPACK_PART_TANK_JETFUEL.get(), "Бак авиатоплива для ранца");
+        add("item.hbm_m.jetpack_part_tank_jetfuel.desc", "Вмещает 8 000 мБ авиатоплива. Скорость полёта: 125%");
+        add(ModItems.JETPACK_PART_EXTENSION_TANKS.get(), "Дополнительные баки для ранца");
+        add("item.hbm_m.jetpack_part_extension_tanks.desc", "Добавляет 12 000 мБ объёма для топлива");
+        add(ModItems.JETPACK_PART_THRUSTERS.get(), "Двигатели для ранца");
+        add("item.hbm_m.jetpack_part_thrusters.desc", "Позволяет летать на тяге. Скорость: 100%, расход: 0.5 мБ/тик");
+        add(ModItems.JETPACK_PART_THRUSTER_LARGE.get(), "Большой двигатель для ранца");
+        add("item.hbm_m.jetpack_part_thruster_large.desc", "Позволяет летать на тяге. Скорость: 300%, расход: 2.5 мБ/тик");
+        add(ModItems.JETPACK_PART_STABILIZER.get(), "Стабилизаторы для ранца");
+        add("item.hbm_m.jetpack_part_stabilizer.desc", "Обеспечивает стабилизированный вертикальный полёт");
+        add(ModItems.JETPACK_PART_WINGS.get(), "Крылья планера для ранца");
+        add("item.hbm_m.jetpack_part_wings.desc", "Позволяет планировать в воздухе");
+        add(ModItems.JETPACK_PART_WINGS_LMG.get(), "Крылья планера (лёгкие пулемёты)");
+        add("item.hbm_m.jetpack_part_wings_lmg.desc", "Позволяет планировать. Два пулемёта 5.56мм с ленточным питанием");
+        add(ModItems.JETPACK_PART_WINGS_HMG.get(), "Крылья планера (тяжёлые пулемёты)");
+        add("item.hbm_m.jetpack_part_wings_hmg.desc", "Позволяет планировать. Два пулемёта .50 BMG с ленточным питанием");
+        add(ModItems.JETPACK_PART_WINGS_LASER.get(), "Крылья планера (лазерные винтовки)");
+        add("item.hbm_m.jetpack_part_wings_laser.desc", "Позволяет планировать. Две лазерные винтовки с ленточным питанием");
+        add(ModItems.JETPACK_PART_WINGS_ROCKET.get(), "Крылья планера (самонаводящиеся ракеты)");
+        add("item.hbm_m.jetpack_part_wings_rocket.desc", "Позволяет планировать. Вмещает 24 ракеты, перезарядка только на земле");
+        add(ModItems.JETPACK_PART_WINGS_BOMB.get(), "Крылья планера (бомбодержатели)");
+        add("item.hbm_m.jetpack_part_wings_bomb.desc", "Позволяет планировать. До двух мини-ядерных бомб, перезарядка только на земле");
+        add("hbm.key.cycleJetpack", "Сменить режим ранца");
+        add("hbm.key.throttleUp", "Увеличить тягу ранца");
+        add("hbm.key.throttleDown", "Уменьшить тягу ранца");
+        add("hbm.key.fireJetpack", "Огонь из оружия ранца");
+        add("jetpack.tilt_controls", "Наклонное управление");
+        add("jetpack.tilt_hover", "Наклонное зависание");
+        add("jetpack.stabilizer_hover", "Стаб. зависание");
+        add("jetpack.stabilizer", "Стабилизатор");
+        add("jetpack.powered_glider", "Мотопланер");
+        add("jetpack.glide", "Планирование");
         add(ModItems.NITER.get(), "Селитра");
         // Ориг. 4311 powder_coltan = "Очищенный танталит".
         add(ModItems.POWDER_COLTAN_PURE.get(), "Очищенный танталит");
@@ -2286,7 +2325,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("item.hbm_m.rareground_ore_chunk", "Кусок редкоземельной руды");
         add("item.hbm_m.lignite", "Бурый уголь");
         add("item.hbm_m.fluorite", "Флюорит");
-        add("item.hbm_m.fireclay_ball", "Комок огнеупорной глины");
     
         // КРИСТАЛЛЫ
         add("item.hbm_m.crystal_aluminium", "Алюминиевый кристалл");
@@ -3973,6 +4011,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         // Перенос ключей из удалённого ручного ru_ru.json
         add(ModBlocks.BLOCK_COPPER.get(), "Медный блок");
         add(ModBlocks.STONE_KEYHOLE.get(), "Каменная скважина");
+        add(ModBlocks.DEEPSLATE_KEYHOLE.get(), "Странный глубинный сланец");
         add(ModBlocks.STONE_KEYHOLE_META.get(), "Скважина в красном кирпиче");
         add(ModBlocks.PEDESTAL.get(), "Постамент");
         add(ModBlocks.DOOR_RED_BLOCK.get(), "Красная дверь");
@@ -4142,7 +4181,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("tooltip.hbm_m.brdm2.shift_1", "«Броня для тех, кто не успел добежать до безопасной зоны.»");
         add("tooltip.hbm_m.brdm2.shift_2", "Поговаривают, что еще можно встретить на старых постах разведки.");
         add("tooltip.hbm_m.brdm2.shift_3", "А еще порой транспортники сбрасывают такие на зеленый огонь - но только там, где сходит с ума счетчик Гейгера.");
-        add("info.hbm_m.mod_id", "HBM-Modernized");
+        add("info.hbm_m.mod_id", "NTM Modernized");
         add("message.hbm_m.airstrike.overworld_only", "Авиаудары и сбросы грузов доступны только в Верхнем мире!");
         add("advancements.hbm_m.brdm_airdrop_crush.title", "#2 / 100 — В следующий раз повезет!");
         add("advancements.hbm_m.brdm_airdrop_crush.description", "Погибнуть под собственным аирдропом");
@@ -4436,6 +4475,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("message.hbm_m.support_pitch", "Нравится мод? Поддержите команду:");
         add("message.hbm_m.button_boosty", "[Boosty]");
         add("message.hbm_m.button_crypto", "[Crypto]");
+        add("message.hbm_m.space_addon_pitch", "Также доступен наш порт аддона NTM Space:");
 
         add("message.hbm_m.tip_of_the_day", "Подсказка дня:");
 

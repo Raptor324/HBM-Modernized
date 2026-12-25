@@ -1,4 +1,4 @@
-// Port-eigene Klasse (HBM-Modernized), Stufe 3/4 des NTM-Next-Strahlungssystems.
+// Port-eigene Klasse (NTM Modernized), Stufe 3/4 des NTM-Next-Strahlungssystems.
 
 package com.hbm_m.radiation.ntmnext;
 

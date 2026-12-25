@@ -18,11 +18,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Fassade der Space-Schnittstelle von HBM-Modernized.
+ * Fassade der Space-Schnittstelle von NTM Modernized.
  *
  * <p>Ohne Addon liefert {@link #env()} die Erde ({@link #EARTH}); HBM verhaelt sich dann exakt wie ohne diese API.
  * Ein Addon (z.B. Space Modernized) setzt seine Implementierung einmal im Mod-Konstruktor ueber
- * {@link #setEnvironment(SpaceEnvironment)}. HBM-Modernized kennt das Addon nicht.
+ * {@link #setEnvironment(SpaceEnvironment)}. NTM Modernized kennt das Addon nicht.
  *
  * <p>Die statischen Kurzformen ({@link #breatheAir}, {@link #gravity}, ...) sind die Aufrufstellen in HBM - sie
  * fangen {@code level == null} ab und liefern dann den Erdwert.

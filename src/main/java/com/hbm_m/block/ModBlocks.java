@@ -3380,6 +3380,9 @@ public class ModBlocks {
     /** Порт {@code BlockKeyhole} (1.7.10) — скважина-ключ, маскируется под камень, ведёт в красную комнату. */
     public static final RegistrySupplier<Block> STONE_KEYHOLE = registerBlock("stone_keyhole",
             () -> new KeyholeBlock(BlockHooks.copy(Blocks.STONE).strength(0.0F, 0.0F), false));
+    /** Вариант {@code stone_keyhole} для глубинного сланца (1.18+ генерация ниже y=0). */
+    public static final RegistrySupplier<Block> DEEPSLATE_KEYHOLE = registerBlock("deepslate_keyhole",
+            () -> new KeyholeBlock(BlockHooks.copy(Blocks.DEEPSLATE).strength(0.0F, 0.0F), false));
     /** Порт {@code BlockRedBrickKeyhole} (1.7.10) — скважина-ключ в красном кирпиче, ведёт в чёрную комнату. */
     public static final RegistrySupplier<Block> STONE_KEYHOLE_META = registerBlock("stone_keyhole_meta",
             () -> new KeyholeBlock(BlockHooks.copy(Blocks.STONE).strength(0.0F, 6000.0F), true));

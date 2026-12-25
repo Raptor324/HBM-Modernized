@@ -32,6 +32,7 @@ public final class RawDhDepthCopy {
     private static int uOutFar = -1;
     private static int uFadeMaskDist = -1;
     private static int uReverseZ = -1;
+    private static int uZeroToOne = -1;
     private static int uSampler = -1;
 
     // One-way session latch for program construction failures (pattern:
@@ -160,7 +161,22 @@ public final class RawDhDepthCopy {
 
     /** Writes into the ALREADY BOUND draw framebuffer - call after the content shader's apply(). */
     public static void copyIntoBoundFramebuffer(float dhNear, float dhFar, int depthTextureId) {
-        if (depthTextureId <= 0 || dhNear <= 0.0F || dhFar <= dhNear) {
+        copyIntoBoundFramebuffer(
+                depthTextureId,
+                com.hbm_m.client.compat.dh.DhClientState.depthRow(),
+                dhNear,
+                dhFar,
+                com.hbm_m.client.compat.dh.DhClientState.dhReverseZ(),
+                false,
+                com.hbm_m.client.compat.dh.DhOcclusionGpu.ditherFadeMaskDistance());
+    }
+
+    /** Backend-agnostic LOD depth copy into the currently bound draw framebuffer. */
+    public static void copyIntoBoundFramebuffer(int depthTextureId, org.joml.Vector4fc depthRow,
+                                                float lodNear, float lodFar,
+                                                boolean reverseZ, boolean zeroToOne,
+                                                float fadeMaskDist) {
+        if (depthTextureId <= 0 || lodNear <= 0.0F || lodFar <= lodNear) {
             return;
         }
         int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
@@ -173,32 +189,23 @@ public final class RawDhDepthCopy {
             int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
             int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
             boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-            // Previous unit-0 texture: restore THAT one, not raw zero. Previously,
-            // after this pass TU0 was left with an empty texture while the
-            // GlStateManager cache was live, so subsequent vanilla _bindTexture
-            // calls were no-ops and later draws (particles) sampled "nothing"
-            // (black squares).
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             int prevUnit0Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
             GlStateManager._colorMask(false, false, false, false);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
-            // Write only closer depth: vanilla geometry in the pixel is kept,
-            // sky (1.0) is replaced with the LOD.
             RenderSystem.depthFunc(GL11.GL_LESS);
             RenderSystem.disableCull();
 
             GlStateManager._glUseProgram(program);
-            var row = com.hbm_m.client.compat.dh.DhClientState.depthRow();
-            GL20.glUniform4f(uDhDepthRow, row.x(), row.y(), row.z(), row.w());
-            GL20.glUniform1f(uDhFar, dhFar);
-            GL20.glUniform1f(uOutNear, com.hbm_m.client.compat.dh.DhClientCompat.extendedNear());
-            GL20.glUniform1f(uOutFar, com.hbm_m.client.compat.dh.DhClientCompat.extendedFar());
-            float fadeMaskDist = com.hbm_m.client.compat.dh.DhOcclusionGpu.ditherFadeMaskDistance();
+            GL20.glUniform4f(uDhDepthRow, depthRow.x(), depthRow.y(), depthRow.z(), depthRow.w());
+            GL20.glUniform1f(uDhFar, lodFar);
+            GL20.glUniform1f(uOutNear, com.hbm_m.client.render.far.LongRangeSpace.extendedNear());
+            GL20.glUniform1f(uOutFar, com.hbm_m.client.render.far.LongRangeSpace.extendedFar());
             GL20.glUniform1f(uFadeMaskDist, fadeMaskDist);
-            boolean reverseZ = com.hbm_m.client.compat.dh.DhClientState.dhReverseZ();
             GL20.glUniform1f(uReverseZ, reverseZ ? 1.0F : 0.0F);
+            GL20.glUniform1f(uZeroToOne, zeroToOne ? 1.0F : 0.0F);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(depthTextureId);
             GL20.glUniform1i(uSampler, 0);
@@ -207,13 +214,10 @@ public final class RawDhDepthCopy {
 
             RawFullscreenQuad.draw();
 
-            // Only signal RawScreenSpaceLight if depth snapshot/restore was unavailable;
-            // otherwise restoreBoundDepth() restores clean vanilla depth after the far pass.
             if (!snapshotted) {
                 RawScreenSpaceLight.markDhBlittedInDepth0();
             }
-            // One-frame diagnostic: silent no-op detector (same fsh logic).
-            DhDepthBlitDiag.onBlitRan(depthTextureId, dhNear, dhFar, reverseZ, fadeMaskDist);
+            DhDepthBlitDiag.onBlitRan(depthTextureId, lodNear, lodFar, reverseZ, fadeMaskDist);
 
             // Restore: put back the PREVIOUS unit-0 texture (feedback), then state -
             // all through the managed API so the cache stays honest.
@@ -265,6 +269,7 @@ public final class RawDhDepthCopy {
         uOutFar = GL20.glGetUniformLocation(newProgram, "OutFar");
         uFadeMaskDist = GL20.glGetUniformLocation(newProgram, "DhFadeMaskDist");
         uReverseZ = GL20.glGetUniformLocation(newProgram, "DhReverseZ");
+        uZeroToOne = GL20.glGetUniformLocation(newProgram, "DhZeroToOne");
         uSampler = GL20.glGetUniformLocation(newProgram, "Sampler0");
         program = newProgram;
         return true;

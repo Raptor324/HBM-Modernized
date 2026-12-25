@@ -32,6 +32,10 @@ public final class HbmKeybinds {
 
     public static final KeyMapping calculatorKey = key("calculator", GLFW.GLFW_KEY_N);
     public static final KeyMapping jetpackKey = key("toggleBack", GLFW.GLFW_KEY_C);
+    public static final KeyMapping jetpackCycleKey = key("cycleJetpack", 70); // GLFW_KEY_F
+    public static final KeyMapping jetpackThrottleUp = key("throttleUp", GLFW.GLFW_KEY_UP);
+    public static final KeyMapping jetpackThrottleDown = key("throttleDown", GLFW.GLFW_KEY_DOWN);
+    public static final KeyMapping jetpackFireKey = mouse("fireJetpack", GLFW.GLFW_MOUSE_BUTTON_LEFT);
     public static final KeyMapping magnetKey = key("toggleMagnet", GLFW.GLFW_KEY_Z);
     public static final KeyMapping hudKey = key("toggleHUD", GLFW.GLFW_KEY_V);
     public static final KeyMapping dashKey = key("dash", GLFW.GLFW_KEY_LEFT_SHIFT);
@@ -63,6 +67,10 @@ public final class HbmKeybinds {
     public static void registerAll(java.util.function.Consumer<KeyMapping> registrar) {
         registrar.accept(calculatorKey);
         registrar.accept(jetpackKey);
+        registrar.accept(jetpackCycleKey);
+        registrar.accept(jetpackThrottleUp);
+        registrar.accept(jetpackThrottleDown);
+        registrar.accept(jetpackFireKey);
         registrar.accept(magnetKey);
         registrar.accept(hudKey);
         registrar.accept(dashKey);
@@ -110,6 +118,10 @@ public final class HbmKeybinds {
             case GUN_PRIMARY -> gunPrimaryKey.isDown();
             case GUN_SECONDARY -> gunSecondaryKey.isDown();
             case GUN_TERTIARY -> gunTertiaryKey.isDown();
+            case CYCLE_JETPACK -> jetpackCycleKey.isDown();
+            case THROTTLE_UP_JETPACK -> jetpackThrottleUp.isDown();
+            case THROTTLE_DOWN_JETPACK -> jetpackThrottleDown.isDown();
+            case GUN_JETPACK -> jetpackFireKey.isDown();
         };
     }
 

@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets="com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleMotionUtils", remap=false)
 public abstract class MixinSbwMotion {
-    @Inject(method="handleEntityObbCollision", at=@At("HEAD"), cancellable=true)
+    @Inject(method = "handleEntityObbCollision(Lcom/atsuishio/superbwarfare/entity/vehicle/base/VehicleEntity;Lnet/minecraft/world/entity/Entity;)V",
+            at = @At("HEAD"), cancellable = true)
     private void hbm$skipBullet(VehicleEntity vehicle, Entity entity, CallbackInfo ci) {
         if (entity instanceof EntityBulletBaseMK4) ci.cancel();
     }

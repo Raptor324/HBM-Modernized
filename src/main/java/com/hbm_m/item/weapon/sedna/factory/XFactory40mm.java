@@ -53,6 +53,7 @@ public class XFactory40mm {
     public static BulletConfig g26_flare;
     public static BulletConfig g26_flare_supply;
     public static BulletConfig g26_flare_weapon;
+    public static BulletConfig g26_flare_decoy;
 
     public static BulletConfig g40_he;
     public static BulletConfig g40_heat;
@@ -129,11 +130,79 @@ public class XFactory40mm {
         }
     }
 
-    public static Consumer<Entity> LAMBDA_SPAWN_C130_SUPPLIESS = (entity) -> { spawnPlane(entity, C130PayloadType.SUPPLIES); };
-    public static Consumer<Entity> LAMBDA_SPAWN_C130_WEAPONS = (entity) -> { spawnPlane(entity, C130PayloadType.WEAPONS); };
+    public static BiConsumer<EntityBulletBaseMK4, MovingObjectPosition> LAMBDA_FLARE_IMPACT = (bullet, mop) -> { onFlareImpact(bullet, mop, 0); };
+    public static BiConsumer<EntityBulletBaseMK4, MovingObjectPosition> LAMBDA_FLARE_IMPACT_SUPPLY = (bullet, mop) -> { onFlareImpact(bullet, mop, 1); };
+    public static BiConsumer<EntityBulletBaseMK4, MovingObjectPosition> LAMBDA_FLARE_IMPACT_WEAPON = (bullet, mop) -> { onFlareImpact(bullet, mop, 2); };
+
+    private static void onFlareImpact(EntityBulletBaseMK4 bullet, MovingObjectPosition mop, int colorType) {
+        boolean isEntityHit = mop.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY;
+        LAMBDA_STANDARD_IGNITE.accept(bullet, mop);
+        if (isEntityHit) {
+            // 1:1 original 1.7.10 flare direct-hit damage (15F via LAMBDA_STANDARD_ENTITY_HIT + 200 fire ticks)
+            BulletConfig.LAMBDA_STANDARD_ENTITY_HIT.accept(bullet, mop);
+        }
+        if (!bullet.level().isClientSide) {
+            ensureFlareLaunched(bullet, colorType);
+            if (mop.hitVec != null) {
+                com.hbm_m.particle.helper.SignalFlareCreator.broadcastImpact(
+                        bullet.level(), bullet.getId(), mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, isEntityHit);
+            }
+            if (!bullet.isRemoved()) {
+                bullet.setDead();
+            }
+        }
+    }
+
+    private static void ensureFlareLaunched(EntityBulletBaseMK4 bullet, int colorType) {
+        if (bullet.level().isClientSide || bullet.flareLaunched) return;
+        bullet.flareLaunched = true;
+        if (Double.isNaN(bullet.flareLaunchY)) {
+            bullet.flareLaunchY = bullet.getY();
+        }
+        net.minecraft.world.phys.Vec3 m = bullet.getDeltaMovement();
+        com.hbm_m.particle.helper.SignalFlareCreator.broadcastLaunch(
+                bullet.level(), bullet.getId(),
+                bullet.getX(), bullet.getY(), bullet.getZ(),
+                m.x, m.y, m.z,
+                SignalFlarePhysics.FLARE_VELOCITY,
+                SignalFlarePhysics.FLARE_GRAVITY,
+                SignalFlarePhysics.FLARE_LIFETIME_TICKS,
+                colorType);
+    }
+
+    public static Consumer<Entity> LAMBDA_FLARE_UPDATE = (entity) -> { tickSignalFlare(entity, null, 0); };
+    public static Consumer<Entity> LAMBDA_SPAWN_C130_SUPPLIESS = (entity) -> { tickSignalFlare(entity, C130PayloadType.SUPPLIES, 1); };
+    public static Consumer<Entity> LAMBDA_SPAWN_C130_WEAPONS = (entity) -> { tickSignalFlare(entity, C130PayloadType.WEAPONS, 2); };
+
+    private static void tickSignalFlare(Entity entity, @org.jetbrains.annotations.Nullable C130PayloadType payload, int colorType) {
+        if (!(entity instanceof EntityBulletBaseMK4 bullet)) return;
+
+        // Broadcast long-range client visual on tick 1 (covers entire dimension for DH / multi-km visibility)
+        if (!bullet.level().isClientSide && bullet.tickCount == 1) {
+            ensureFlareLaunched(bullet, colorType);
+        }
+
+        // Apply post-apex parachute descent damping
+        net.minecraft.world.phys.Vec3 m = bullet.getDeltaMovement();
+        net.minecraft.world.phys.Vec3 damped = SignalFlarePhysics.applyParachuteStep(m.x, m.y, m.z, bullet.tickCount);
+        if (damped.x != m.x || damped.y != m.y || damped.z != m.z) {
+            bullet.setDeltaMovement(damped);
+        }
+
+        // Trigger C-130 airdrop strictly when the flare actually climbs high into open sky and reaches apex
+        if (payload != null && !bullet.level().isClientSide && !bullet.flareApexTriggered
+                && bullet.tickCount >= 40
+                && damped.y <= 0.0D
+                && !Double.isNaN(bullet.flareLaunchY)
+                && (bullet.getY() - bullet.flareLaunchY) >= 30.0D
+                && bullet.level().canSeeSky(bullet.blockPosition())) {
+            bullet.flareApexTriggered = true;
+            spawnPlane(bullet, payload);
+        }
+    }
 
     public static void spawnPlane(Entity entity, C130PayloadType payload) {
-        if (!entity.level().isClientSide && entity.tickCount == 40
+        if (!entity.level().isClientSide
                 && entity.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
             EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) entity;
             if (bullet.getThrower() != null) Lego.playSound(bullet.getThrower(), "hbm:item.techBleep", 1.0F, 1.0F);
@@ -162,9 +231,10 @@ public class XFactory40mm {
 
     public static void init() {
 
-        g26_flare = new BulletConfig().setItem(EnumAmmo.G26_FLARE).setCasing(EnumCasingType.LARGE, 4).setLife(100).setVel(2F).setGrav(0.015D).setRenderRotations(false).setOnImpact(LAMBDA_STANDARD_IGNITE).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x9E1616).setScale(2F).register("g26Flare"));
-        g26_flare_supply = new BulletConfig().setItem(EnumAmmo.G26_FLARE_SUPPLY).setCasing(EnumCasingType.LARGE, 4).setLife(100).setVel(2F).setGrav(0.015D).setRenderRotations(false).setOnImpact(LAMBDA_STANDARD_IGNITE).setOnUpdate(LAMBDA_SPAWN_C130_SUPPLIESS).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x3C80F0).setScale(2F).register("g26FlareSupply"));
-        g26_flare_weapon = new BulletConfig().setItem(EnumAmmo.G26_FLARE_WEAPON).setCasing(EnumCasingType.LARGE, 4).setLife(100).setVel(2F).setGrav(0.015D).setRenderRotations(false).setOnImpact(LAMBDA_STANDARD_IGNITE).setOnUpdate(LAMBDA_SPAWN_C130_WEAPONS).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x278400).setScale(2F).register("g26FlareWeapon"));
+        g26_flare = new BulletConfig().setItem(EnumAmmo.G26_FLARE).setCasing(EnumCasingType.LARGE, 4).setLife(SignalFlarePhysics.FLARE_LIFETIME_TICKS).setVel(SignalFlarePhysics.FLARE_VELOCITY).setGrav(SignalFlarePhysics.FLARE_GRAVITY).setRenderRotations(false).setOnImpact(LAMBDA_FLARE_IMPACT).setOnRicochet(null).setOnEntityHit(null).setOnUpdate(LAMBDA_FLARE_UPDATE).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x9E1616).setScale(2F).register("g26Flare"));
+        g26_flare_supply = new BulletConfig().setItem(EnumAmmo.G26_FLARE_SUPPLY).setCasing(EnumCasingType.LARGE, 4).setLife(SignalFlarePhysics.FLARE_LIFETIME_TICKS).setVel(SignalFlarePhysics.FLARE_VELOCITY).setGrav(SignalFlarePhysics.FLARE_GRAVITY).setRenderRotations(false).setOnImpact(LAMBDA_FLARE_IMPACT_SUPPLY).setOnRicochet(null).setOnEntityHit(null).setOnUpdate(LAMBDA_SPAWN_C130_SUPPLIESS).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x3C80F0).setScale(2F).register("g26FlareSupply"));
+        g26_flare_weapon = new BulletConfig().setItem(EnumAmmo.G26_FLARE_WEAPON).setCasing(EnumCasingType.LARGE, 4).setLife(SignalFlarePhysics.FLARE_LIFETIME_TICKS).setVel(SignalFlarePhysics.FLARE_VELOCITY).setGrav(SignalFlarePhysics.FLARE_GRAVITY).setRenderRotations(false).setOnImpact(LAMBDA_FLARE_IMPACT_WEAPON).setOnRicochet(null).setOnEntityHit(null).setOnUpdate(LAMBDA_SPAWN_C130_WEAPONS).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x278400).setScale(2F).register("g26FlareWeapon"));
+        g26_flare_decoy = new BulletConfig().setLife(100).setVel(2F).setGrav(0.015D).setRenderRotations(false).setOnImpact(LAMBDA_STANDARD_IGNITE);
 
         BulletConfig g40_base = new BulletConfig().setLife(200).setVel(2F).setGrav(0.035D);
         g40_he = g40_base.clone().setItem(EnumAmmo.G40_HE).setCasing(EnumCasingType.LARGE, 4).setOnImpact(LAMBDA_STANDARD_EXPLODE).setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0x777777).setScale(2, 2F, 1.5F).register("g40"));

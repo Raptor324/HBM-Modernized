@@ -116,6 +116,7 @@ public final class LegacyBiome {
         put("birch_forest", new LegacyBiome("birchForest", 0.1F, 0.2F, 0.6F, 0.6F, true, false, Kind.FOREST, Type.FOREST));
         put("old_growth_birch_forest", new LegacyBiome("birchForestM", 0.2F, 0.4F, 0.6F, 0.6F, true, false, Kind.FOREST, Type.FOREST));
         put("dark_forest", new LegacyBiome("roofedForest", 0.1F, 0.2F, 0.7F, 0.8F, true, false, Kind.FOREST, Type.SPOOKY, Type.DENSE, Type.FOREST));
+        put("pale_garden", new LegacyBiome("roofedForest", 0.1F, 0.2F, 0.7F, 0.8F, true, false, Kind.FOREST, Type.SPOOKY, Type.DENSE, Type.FOREST));
         put("taiga", new LegacyBiome("taiga", 0.2F, 0.2F, 0.25F, 0.8F, true, false, Kind.TAIGA, Type.COLD, Type.CONIFEROUS, Type.FOREST));
         put("old_growth_pine_taiga", new LegacyBiome("megaTaiga", 0.2F, 0.2F, 0.3F, 0.8F, true, false, Kind.TAIGA, Type.COLD, Type.CONIFEROUS, Type.FOREST));
         put("old_growth_spruce_taiga", new LegacyBiome("megaSpruceTaiga", 0.3F, 0.4F, 0.25F, 0.8F, true, false, Kind.TAIGA, Type.COLD, Type.CONIFEROUS, Type.FOREST));
@@ -166,26 +167,30 @@ public final class LegacyBiome {
     /** Fremde Biome: aus 1.20-Werten und Tags naeherungsweise abgeleitet. */
     private static LegacyBiome derive(Holder<Biome> holder) {
         Biome biome = holder.value();
+        String id = key(holder);
         float temp = biome.getBaseTemperature();
         boolean rain = biome.hasPrecipitation();
         boolean snow = rain && temp < 0.15F;
         Set<Type> t = EnumSet.noneOf(Type.class);
         Kind kind = Kind.OTHER;
-        float root = 0.1F, var = 0.2F;
+        float root = 0.1F, var = 0.25F;
         if (holder.is(BiomeTags.IS_OCEAN)) { t.add(Type.OCEAN); kind = Kind.OCEAN; root = holder.is(BiomeTags.IS_DEEP_OCEAN) ? -1.8F : -1.0F; var = 0.1F; }
         if (holder.is(BiomeTags.IS_RIVER)) { t.add(Type.RIVER); kind = Kind.RIVER; root = -0.5F; var = 0.0F; }
         if (holder.is(BiomeTags.IS_BEACH)) { t.add(Type.BEACH); kind = Kind.BEACH; root = 0.0F; var = 0.025F; }
-        if (holder.is(BiomeTags.IS_FOREST)) { t.add(Type.FOREST); kind = Kind.FOREST; }
-        if (holder.is(BiomeTags.IS_JUNGLE)) { t.add(Type.JUNGLE); kind = Kind.JUNGLE; }
+        if (holder.is(BiomeTags.IS_FOREST)) { t.add(Type.FOREST); kind = Kind.FOREST; var = 0.2F; }
+        if (holder.is(BiomeTags.IS_JUNGLE)) { t.add(Type.JUNGLE); kind = Kind.JUNGLE; var = 0.2F; }
         if (holder.is(BiomeTags.IS_SAVANNA)) { t.add(Type.SAVANNA); t.add(Type.SPARSE); kind = Kind.SAVANNA; root = 0.125F; var = 0.05F; }
-        if (holder.is(BiomeTags.IS_BADLANDS)) { t.add(Type.MESA); t.add(Type.SANDY); kind = Kind.MESA; }
+        if (holder.is(BiomeTags.IS_BADLANDS)) { t.add(Type.MESA); t.add(Type.SANDY); kind = Kind.MESA; var = 0.2F; }
         if (holder.is(BiomeTags.IS_MOUNTAIN) || holder.is(BiomeTags.IS_HILL)) { t.add(Type.MOUNTAIN); t.add(Type.HILLS); kind = Kind.HILLS; root = 1.0F; var = 0.5F; }
-        if (holder.is(BiomeTags.IS_TAIGA)) { t.add(Type.CONIFEROUS); t.add(Type.FOREST); kind = Kind.TAIGA; }
+        if (holder.is(BiomeTags.IS_TAIGA)) { t.add(Type.CONIFEROUS); t.add(Type.FOREST); kind = Kind.TAIGA; var = 0.2F; }
+        if (kind == Kind.OTHER && (id.contains("swamp") || id.contains("marsh") || id.contains("bayou") || id.contains("bog") || id.contains("wetland") || id.contains("mangrove"))) {
+            t.add(Type.SWAMP); t.add(Type.WET); kind = Kind.SWAMP; root = -0.2F; var = 0.1F;
+        }
         if (temp >= 1.5F) t.add(Type.HOT);
         if (temp < 0.3F) t.add(Type.COLD);
         if (snow) t.add(Type.SNOWY);
         if (!rain) t.add(Type.DRY);
-        return new LegacyBiome(key(holder), root, var, temp, rain ? 0.5F : 0.0F, rain, snow, kind, t.toArray(new Type[0]));
+        return new LegacyBiome(id, root, var, temp, rain ? 0.5F : 0.0F, rain, snow, kind, t.toArray(new Type[0]));
     }
 
     private static String key(Holder<Biome> holder) {

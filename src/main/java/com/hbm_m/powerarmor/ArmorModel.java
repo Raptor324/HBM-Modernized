@@ -19,7 +19,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /**
  * 1:1 {@code com.hbm.items.armor.ArmorModel}: Schutzbrille ({@code goggles}), Hut und Umhaenge mit eigenen
- * Modellen (Render-Layer {@code client.render.ArmorModelLayer}). Die Brille verschmiert mit zunehmendem
+ * Modellen (Render-Layer {@code client.render.armor.ArmorAccessoryLayer}). Die Brille verschmiert mit zunehmendem
  * Verschleiss (overlay_goggles_0..5).
  */
 public class ArmorModel extends ArmorItem {

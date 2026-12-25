@@ -3,7 +3,7 @@ package com.hbm_m.api.space;
 /**
  * Space-API (Nutzerentscheidung E1-E17, 2026-10-12): Abweichungen des NTM-Space-Forks, die auch das Spiel auf der Erde
  * veraendern (Balance, Kosmetik, Traenke, Multiblock-Platzierung ...). Sie gelten <b>nur mit installiertem Addon</b>:
- * der Standard {@link #MASTER} liefert ueberall das Verhalten von NTM-Master (= HBM-Modernized wie bisher).
+ * der Standard {@link #MASTER} liefert ueberall das Verhalten von NTM-Master (= NTM Modernized wie bisher).
  *
  * <p>Das Addon setzt seine Fassung einmal im Mod-Konstruktor ueber {@link SpaceApi#setForkRules(ForkRules)}.
  * HBM fragt die Regeln ueber {@link SpaceApi#fork()} bzw. die Kurzform {@link SpaceApi#forkActive()} ab.

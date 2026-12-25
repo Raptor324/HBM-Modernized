@@ -1809,6 +1809,7 @@ public class ClientSetup {
         EntityRendererRegistry.register(ModEntities.SIEGE_CRAFT, com.hbm_m.client.render.mob.SiegeCraftRenderer::new);
         EntityRendererRegistry.register(ModEntities.SIEGE_LASER, com.hbm_m.client.render.projectile.SiegeLaserRenderer::new);
         EntityRendererRegistry.register(ModEntities.SIEGE_TUNNELER, com.hbm_m.client.render.mob.SiegeTunnelerRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ENTITY_MASS, com.hbm_m.client.render.mob.MassRenderer::new);
         EntityRendererRegistry.register(ModEntities.TAINT_CRAB, com.hbm_m.client.render.mob.CrabRenderers.Taint::new);
         EntityRendererRegistry.register(ModEntities.TESLA_CRAB, com.hbm_m.client.render.mob.CrabRenderers.Tesla::new);
         EntityRendererRegistry.register(ModEntities.TORPEDO, com.hbm_m.client.render.implementations.FallingProjectileRenderer::new);

@@ -293,6 +293,7 @@ public final class ConfigSchema {
         reg(ConfigField.bool("enable528", ConfigSide.SERVER, ApplyMode.LIVE, "modes").withComment("The central toggle for 528 mode, required TRUE for most subsequent toggles to work."));
         // GeneralConfig / WeaponConfig
         reg(ConfigField.bool("enable528NetherBurn", ConfigSide.SERVER, ApplyMode.LIVE, "modes").withComment("Whether players burn in the nether [Original: X528_enable528NetherBurn]"));
+        reg(ConfigField.bool("enable528ExplosiveEnergistics", ConfigSide.SERVER, ApplyMode.LIVE, "modes").withComment("Whether right-clicking AE2 blocks causes an explosion [Original: X528_enable528ExplosiveEnergistics]"));
 
         // ════════════════════════════════════════════════════════════════
         // CLIENT: рендеринг

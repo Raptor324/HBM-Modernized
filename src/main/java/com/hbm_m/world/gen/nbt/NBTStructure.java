@@ -169,6 +169,10 @@ public class NBTStructure {
         spawnList.add(spawn);
     }
 
+    public static List<SpawnCondition> getSpawns(int dimensionId) {
+        return spawnMap.getOrDefault(dimensionId, List.of());
+    }
+
     public static void registerStructure(SpawnCondition spawn, int[] dimensionIds) {
         for (int dimensionId : dimensionIds) {
             registerStructure(dimensionId, spawn);

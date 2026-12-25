@@ -339,7 +339,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
      * @return true if every selected part was asserted; false = caller must fall
      *         back to the full part loop (and drop the entry).
      */
-    private boolean tryFrozenRosterAssert(MachineRenderState roster, BlockPos blockPos, long rosterKey,
+    private boolean tryFrozenRosterAssert(T be, MachineRenderState roster, BlockPos blockPos, long rosterKey,
                                           boolean epochParts) {
         // Slot-indexed fast path: the per-part slot is cached in the state and
         // verified with one direct array read (instanceOcclusionKeys[slot] ==
@@ -356,6 +356,15 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             if (slot == -2) continue; // Intentionally unallocated (invisible conditional/distant part)
             MachinePartRenderer rend = rends != null ? rends[i] : null;
             if (rend == null) return false;
+            if (spec.hasDynamicParts) {
+                MachineSpec.PartDef<T> part = spec.parts().get(i);
+                if (part.dynamic()) {
+                    String dynKey = spec.dynamicCacheKeyValue(part, be);
+                    if (spec.findExistingRenderer(i, part, dynKey) != rend) {
+                        return false;
+                    }
+                }
+            }
             InstancedStaticPartRenderer inst = rend.instanced();
             if (inst == null) return false;
             if (slot < 0) {
@@ -1053,7 +1062,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         // allAsserted() and keep the loop path. (cachedState was resolved above,
         // before the anim-zone branch - the fast parametric update uses it too.)
         if (cachedState != null && cachedState.allAsserted(epochFullAssert)
-                && tryFrozenRosterAssert(cachedState, pos, posKey, epochFullAssert)) {
+                && tryFrozenRosterAssert((T) beRaw, cachedState, pos, posKey, epochFullAssert)) {
             com.hbm_m.client.render.NucleusDebug.recordWalkAttempt(true);
             com.hbm_m.client.render.NucleusDebug.recordMachineRendered();
             com.hbm_m.client.render.debug.NucleusRenderProfiler.recordFrozenRosterHit();
@@ -1543,7 +1552,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         }
         boolean staticsFrozen = false;
         if (roster != null) {
-            staticsFrozen = tryFrozenRosterAssert(roster, blockPos, rosterKey, epochStableNow);
+            staticsFrozen = tryFrozenRosterAssert(blockEntity, roster, blockPos, rosterKey, epochStableNow);
             com.hbm_m.client.render.NucleusDebug.recordWalkAttempt(staticsFrozen);
             if (!staticsFrozen) {
                 state.dropRoster();

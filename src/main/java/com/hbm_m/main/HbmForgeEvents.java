@@ -59,6 +59,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
@@ -256,7 +257,9 @@ public final class HbmForgeEvents {
                     if (rng.nextInt(250) == 0) entity.spawnAtLocation(ModItems.LAUNCH_CODE_PIECE.get(), 0);
                 }
 
-                // EntityCyberCrab -> wd40 (1/500) folgt mit dem Cyber-Krebs (R8).
+                if (entity instanceof com.hbm_m.entity.mob.EntityCyberCrab && rng.nextInt(500) == 0) {
+                    entity.spawnAtLocation(ModItems.WD40.get(), 0);
+                }
 
                 if (entity instanceof Zombie) {
                     if (rng.nextInt(200) == 0) entity.spawnAtLocation(Items.COPPER_INGOT, 0);
@@ -269,22 +272,28 @@ public final class HbmForgeEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEntityDeathLast(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-
-        var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack stack = inv.getItem(i);
-            if (stack.is(ModItems.DETONATOR_DEADMAN.get()) && stack.getTag() != null) {
-                CompoundTag tag = stack.getTag();
-                BlockPos pos = new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
-                Block b = player.level().getBlockState(pos).getBlock();
-                if (!player.level().isClientSide && b instanceof IBomb bomb) {
-                    bomb.explode(player.level(), pos);
-                    MainRegistry.LOGGER.info("[DET] Tried to detonate block at {} / {} / {} by dead man's switch from {}!",
-                            pos.getX(), pos.getY(), pos.getZ(), player.getGameProfile().getName());
+        if (event.getEntity() instanceof Player player) {
+            var inv = player.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack stack = inv.getItem(i);
+                if (stack.is(ModItems.DETONATOR_DEADMAN.get()) && stack.getTag() != null) {
+                    CompoundTag tag = stack.getTag();
+                    BlockPos pos = new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
+                    Block b = player.level().getBlockState(pos).getBlock();
+                    if (!player.level().isClientSide && b instanceof IBomb bomb) {
+                        bomb.explode(player.level(), pos);
+                        MainRegistry.LOGGER.info("[DET] Tried to detonate block at {} / {} / {} by dead man's switch from {}!",
+                                pos.getX(), pos.getY(), pos.getZ(), player.getGameProfile().getName());
+                    }
+                    inv.setItem(i, ItemStack.EMPTY);
                 }
-                inv.setItem(i, ItemStack.EMPTY);
             }
+        }
+
+        if (!event.getEntity().level().isClientSide
+                && event.getSource().getEntity() instanceof LivingEntity killer
+                && killer.getMainHandItem().getItem() instanceof com.hbm_m.item.weapon.sedna.impl.ItemGunCounter counter) {
+            counter.tickUp(killer.getMainHandItem());
         }
     }
 
@@ -336,13 +345,25 @@ public final class HbmForgeEvents {
             if (now == null) PREV_HELD.remove(sp); else PREV_HELD.put(sp, now);
         }
 
-        // HazardSystem.updateLivingInventory: Hand + vier Ruestungsslots von Nicht-Spielern.
-        if (!living.level().isClientSide && !(living instanceof Player)) {
-            ItemStack held = living.getItemBySlot(EquipmentSlot.MAINHAND);
-            if (!held.isEmpty()) HazardSystem.applyHazards(held, living);
+        // HazardSystem.updateLivingInventory + ItemArmorMod.modUpdate on non-player LivingEntities.
+        // Players are ticked separately by ArmorModTickHandler (TickEvent.PLAYER_POST).
+        if (!(living instanceof Player)) {
+            if (!living.level().isClientSide) {
+                ItemStack held = living.getItemBySlot(EquipmentSlot.MAINHAND);
+                if (!held.isEmpty()) HazardSystem.applyHazards(held, living);
+            }
             for (EquipmentSlot slot : ARMOR) {
                 ItemStack stack = living.getItemBySlot(slot);
-                if (!stack.isEmpty()) HazardSystem.applyHazards(stack, living);
+                if (stack.isEmpty()) continue;
+                if (!living.level().isClientSide) HazardSystem.applyHazards(stack, living);
+                if (ArmorModificationHelper.hasMods(stack)) {
+                    for (ItemStack mod : ArmorModificationHelper.pryMods(stack)) {
+                        if (mod != null && !mod.isEmpty() && mod.getItem() instanceof ItemArmorMod armorMod) {
+                            armorMod.modUpdate(living, stack);
+                            if (!living.level().isClientSide) HazardSystem.applyHazards(mod, living);
+                        }
+                    }
+                }
             }
         }
     }
@@ -351,13 +372,22 @@ public final class HbmForgeEvents {
 
     @SubscribeEvent
     public static void onEntityAttacked(LivingAttackEvent event) {
+        float attackAmount = event.getAmount();
+        if (event.getEntity() instanceof Player player && event.getSource().scalesWithDifficulty()) {
+            attackAmount = switch (player.level().getDifficulty()) {
+                case PEACEFUL -> 0.0F;
+                case EASY -> Math.min(attackAmount / 2.0F + 1.0F, attackAmount);
+                case HARD -> attackAmount * 1.5F;
+                default -> attackAmount;
+            };
+        }
         if (event.getEntity() instanceof Player player) {
             if (ArmorUtil.checkArmor(player, ModItems.EUPHEMIUM_HELMET.get(), ModItems.EUPHEMIUM_PLATE.get(), ModItems.EUPHEMIUM_LEGS.get(), ModItems.EUPHEMIUM_BOOTS.get())) {
                 HbmPlayerProps.plink(player, SoundEvents.ITEM_BREAK, 0.5F, 1.0F + player.getRandom().nextFloat() * 0.5F);
                 event.setCanceled(true);
             }
 
-            ItemArmorMod.Hurt attack = new ItemArmorMod.Hurt(event.getSource(), event.getAmount());
+            ItemArmorMod.Hurt attack = new ItemArmorMod.Hurt(event.getSource(), attackAmount);
             attack.canceled = event.isCanceled();
 
             ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
@@ -373,7 +403,7 @@ public final class HbmForgeEvents {
 
             if (attack.canceled) event.setCanceled(true);
         }
-        if (!event.isCanceled() && DamageResistanceHandler.onEntityAttacked(event.getEntity(), event.getSource(), event.getAmount())) {
+        if (!event.isCanceled() && DamageResistanceHandler.onEntityAttacked(event.getEntity(), event.getSource(), attackAmount)) {
             event.setCanceled(true);
         }
     }
@@ -394,6 +424,8 @@ public final class HbmForgeEvents {
 
         if (HbmLivingProps.getContagion(e) > 0 && event.getAmount() < 100)
             event.setAmount(event.getAmount() * 2F);
+        if (HbmLivingProps.hasAnthrax(e))
+            event.setAmount(event.getAmount() * 1.5F);
 
         /// ARMOR MODS ///
         ItemArmorMod.Hurt hurt = new ItemArmorMod.Hurt(event.getSource(), event.getAmount());
@@ -431,11 +463,29 @@ public final class HbmForgeEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void onLivingDamage(LivingDamageEvent event) {
+        event.setAmount(DamageResistanceHandler.apply1710ArmorParity(event.getEntity(), event.getSource(), event.getAmount()));
+    }
+
     /** Original {@code ModEventHandler}: ein Schild mit dem richtigen Text wird zum versteckten Bobmazon-Katalog. */
     @SubscribeEvent
     public static void onSignClick(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         net.minecraft.world.level.Level world = event.getLevel();
         net.minecraft.core.BlockPos pos = event.getPos();
+        if (!world.isClientSide && com.hbm_m.config.GeneralConfig.explosiveEnergistics528()) {
+            net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock());
+            if (key != null && ("appliedenergistics2".equals(key.getNamespace()) || "ae2".equals(key.getNamespace()))) {
+                world.destroyBlock(pos, false);
+                com.hbm_m.explosion.vanillant.ExplosionVNT vnt = new com.hbm_m.explosion.vanillant.ExplosionVNT(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5, null);
+                vnt.setEntityProcessor(new com.hbm_m.explosion.vanillant.standard.EntityProcessorCrossSmooth(1, 20).setupPiercing(5, 0.2F));
+                vnt.setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard());
+                vnt.setSFX(new com.hbm_m.explosion.vanillant.standard.ExplosionEffectWeapon(10, 2.5F, 1F));
+                vnt.explode();
+                event.setCanceled(true);
+                return;
+            }
+        }
         if (world.isClientSide || !(world.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)) return;
 
         var text = sign.getFrontText();

@@ -1444,7 +1444,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         withExistingParent(ModItems.CINNABAR.getId().getPath(), "item/generated")
                 .texture("layer0", modLoc("item/bedrock_ore_fragment_cinnabar"));
         simpleItem(ModItems.FIREBRICK);
-        simpleItem(ModItems.FIRECLAY_BALL);
         simpleItem(ModItems.ARMOR_BATTERY);
         simpleItem(ModItems.ARMOR_BATTERY_MK2);
         simpleItem(ModItems.ARMOR_BATTERY_MK3);
@@ -2037,6 +2036,20 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
                 ModItems.JETPACK_FLY,
                 ModItems.JETPACK_TANK,
                 ModItems.JETPACK_VECTOR,
+                ModItems.JETPACK_MODULAR,
+                ModItems.JETPACK_PART_TANK_COALGAS,
+                ModItems.JETPACK_PART_TANK_KEROSENE,
+                ModItems.JETPACK_PART_TANK_JETFUEL,
+                ModItems.JETPACK_PART_EXTENSION_TANKS,
+                ModItems.JETPACK_PART_THRUSTERS,
+                ModItems.JETPACK_PART_THRUSTER_LARGE,
+                ModItems.JETPACK_PART_STABILIZER,
+                ModItems.JETPACK_PART_WINGS,
+                ModItems.JETPACK_PART_WINGS_LMG,
+                ModItems.JETPACK_PART_WINGS_HMG,
+                ModItems.JETPACK_PART_WINGS_LASER,
+                ModItems.JETPACK_PART_WINGS_ROCKET,
+                ModItems.JETPACK_PART_WINGS_BOMB,
                 ModItems.JOURNAL_BJ,
                 ModItems.JOURNAL_PIP,
                 ModItems.JOURNAL_SILVER,
@@ -2517,7 +2530,7 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
                 ModItems.INGOT_HES, ModItems.INGOT_LES,
                 ModItems.INGOT_REDSTONE, ModItems.INGOT_BORAX, ModItems.INGOT_SODIUM, ModItems.INGOT_SLAG,
                 ModItems.COAL_COKE, ModItems.LIGNITE_COKE,
-                ModItems.COAL_BRIQUETTE, ModItems.LIGNITE_BRIQUETTE, ModItems.SAWDUST_BRIQUETTE,
+                ModItems.COAL_BRIQUETTE, ModItems.LIGNITE_BRIQUETTE, ModItems.SAWDUST_BRIQUETTE, ModItems.PEAT_BRIQUETTE,
                 ModItems.NITER, ModItems.POWDER_COLTAN_PURE, ModItems.POWDER_TEKTITE,
                 ModItems.POWDER_IMPURE_OSMIRIDIUM, ModItems.POWDER_CHLOROPHYTE, ModItems.POWDER_TCALLOY,
                 ModItems.POWDER_POISON, ModItems.MOONSTONE

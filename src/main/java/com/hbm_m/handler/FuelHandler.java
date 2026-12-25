@@ -6,7 +6,6 @@ import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 //? if forge {
@@ -59,10 +58,11 @@ public final class FuelHandler {
         put("crystal_coal", 6400);
         put("sawdust_powder", SINGLE / 2);
 
-        // Original: briquette Meta 0 Kohle, 1 Braunkohle, 2 Holz
+        // Original: briquette Meta 0 Kohle, 1 Braunkohle, 2 Holz, 3 Torf
         put("coal_briquette", SINGLE * 10);
         put("lignite_briquette", SINGLE * 8);
         put("sawdust_briquette", SINGLE * 2);
+        put("peat_briquette", SINGLE * 6);
 
         // Original: powder_ash Meta 0 Holz, 1 Kohle, 2 Sonstiges, 3 Flugasche, 4 Russ
         put("ash_wood", SINGLE / 2);
@@ -93,12 +93,7 @@ public final class FuelHandler {
     /** Original {@code FuelHandler.getBurnTimeFromCache} = {@code TileEntityFurnace.getItemBurnTime} samt NTM-Brennstoffen. */
     public static int getBurnTimeFromCache(ItemStack stack) {
         if (stack.isEmpty()) return 0;
-        //? if forge {
-        return net.minecraftforge.common.ForgeHooks.getBurnTime(stack, net.minecraft.world.item.crafting.RecipeType.SMELTING);
-        //?} else {
-        /*int own = getBurnTime(stack);
-        return own > 0 ? own : AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0);
-        *///?}
+        return com.hbm_m.platform.ItemHooks.getFuelBurnTime(stack);
     }
 
     //? if forge {
@@ -116,10 +111,4 @@ public final class FuelHandler {
     *///?} else {
     /*// 26.x: FuelComponents26 registers COOKING_FUEL instead of a furnace event.
     *///?}
-
-    /** Nur damit der Import in der Nicht-Forge-Variante nicht verwaist. */
-    @SuppressWarnings("unused")
-    private static int vanilla(ItemStack stack) {
-        return AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0);
-    }
 }

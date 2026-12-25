@@ -157,7 +157,7 @@ public class HbmWorldGen {
                     for (int a = 0; a < 1; a++) {
                         int x = i + rand.nextInt(16);
                         int z = j + rand.nextInt(16);
-                        int y = L.getHeightValue(world, x, z);
+                        int y = L.getHeightValue(world, x + 1, z + 1);
 
                         new Antenna().generate(world, rand, x, y, z);
                     }
@@ -332,7 +332,7 @@ public class HbmWorldGen {
                 (new com.hbm_m.worldgen.Meteorite()).generateWorldgen(world, net.minecraft.util.RandomSource.create(rand.nextLong()), x, y, z);
         }
 
-        // Schluesselloch-Stein (1/4, y 6-18): im Port stone_keyhole (ModWorldGenProvider)
+        // Schluesselloch-Stein (1/4, y -40..35 Dreieck, Stein + Tiefenschiefer): im Port stone_keyhole (ModWorldGenProvider)
 
         genBlueprintChest(world, rand, i, j, 5000, 5000);
     }

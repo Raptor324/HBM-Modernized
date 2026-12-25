@@ -35,7 +35,7 @@ import net.minecraft.world.entity.ai.goal.WrappedGoal;
  *
  * <p>Отличия от оригинала: пулы сокращены до предметов, которые в порту являются
  * носимыми ArmorItem (robes/no9/mask_of_infamy/hat/goggles/jackt в порту — обычные
- * предметы); сажа-гейт полного хазмата опущен. Скелеты при саже получают SEDNA-оружие
+ * предметы); редкий зомби в полном химзащитном костюме спавнится при {@code soot > 2}. Скелеты при саже получают SEDNA-оружие
  * ({@code getSkelegun}) и ИИ {@link EntityAIFireGun}.</p>
  */
 public class MobGearHandler {
@@ -211,11 +211,23 @@ public class MobGearHandler {
     }
 
     private static void equipZombie(Zombie zombie) {
+        float soot = PollutionHandler.getPollution(zombie.level(), zombie.getBlockX(), zombie.getBlockY(), zombie.getBlockZ(), PollutionType.SOOT);
+        if (zombie.getRandom().nextFloat() < 0.005F && soot > 2F) {
+            equipFullSet(zombie, ModItems.HAZMAT_HELMET.get(), ModItems.HAZMAT_PLATE.get(), ModItems.HAZMAT_LEGS.get(), ModItems.HAZMAT_BOOTS.get());
+            return;
+        }
         equipSlot(zombie, EquipmentSlot.HEAD, Pools.ZOMBIE_HELMET);
         equipSlot(zombie, EquipmentSlot.CHEST, Pools.ZOMBIE_CHEST);
         equipSlot(zombie, EquipmentSlot.LEGS, Pools.ZOMBIE_LEGS);
         equipSlot(zombie, EquipmentSlot.FEET, Pools.ZOMBIE_BOOTS);
         equipSlot(zombie, EquipmentSlot.MAINHAND, Pools.ZOMBIE_HAND);
+    }
+
+    private static void equipFullSet(Mob entity, Item helmet, Item chest, Item legs, Item boots) {
+        entity.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet));
+        entity.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chest));
+        entity.setItemSlot(EquipmentSlot.LEGS, new ItemStack(legs));
+        entity.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
     }
 
     private static void equipSkeleton(Skeleton skeleton) {

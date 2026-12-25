@@ -298,7 +298,7 @@ public final class RetainedAllocAdversarialTest {
 
     public static void main(String[] args) {
         System.out.println("=================================================================");
-        System.out.println("HBM-Modernized: Empirical Adversarial Stress Test Suite");
+        System.out.println("NTM Modernized: Empirical Adversarial Stress Test Suite");
         System.out.println("Target: InstanceSlotAllocator");
         System.out.println("=================================================================");
 

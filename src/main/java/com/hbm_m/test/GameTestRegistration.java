@@ -62,6 +62,7 @@ public final class GameTestRegistration {
         event.register(GrenadeThrowGameTest.class);
         event.register(StingerLockonGameTest.class);
         //? if <26.1 {
+        event.register(SbwIntegrationGameTest.class);
         if (com.hbm_m.compat.sbw.SbwCompat.isLoaded()) event.register(BrdmBallisticsGameTest.class);
         //?}
         event.register(SpaceEnvironmentGameTest.class);
@@ -85,6 +86,7 @@ public final class GameTestRegistration {
         event.register(SealControllerGameTest.class);
         event.register(SlidingBlastDoorGameTest.class);
         event.register(VaultDoorGameTest.class);
+        event.register(PowerArmorDamageMatrixGameTest.class);
         // FluidSlotGameTest, SecureAccessDoorGameTest: currently failing on Forge, kept out of NeoForge registration
     }
     //?} elif neoforge {
@@ -113,6 +115,7 @@ public final class GameTestRegistration {
         event.register(GrenadeThrowGameTest.class);
         event.register(StingerLockonGameTest.class);
         //? if <26.1 {
+        event.register(SbwIntegrationGameTest.class);
         if (com.hbm_m.compat.sbw.SbwCompat.isLoaded()) event.register(BrdmBallisticsGameTest.class);
         //?}
 
@@ -137,6 +140,7 @@ public final class GameTestRegistration {
         event.register(SealControllerGameTest.class);
         event.register(SlidingBlastDoorGameTest.class);
         event.register(VaultDoorGameTest.class);
+        event.register(PowerArmorDamageMatrixGameTest.class);
         // FluidSlotGameTest, SecureAccessDoorGameTest: currently failing on Forge, kept out of NeoForge registration
     }
      *///?}

@@ -87,12 +87,14 @@ public class SafeSurfaceStructure extends Structure {
         var builder = new net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder();
         start.getPieces().forEach(builder::addPiece);
         BoundingBox box = builder.getBoundingBox();
-        int lowest = lowestDryGround(context, box);
-        if (lowest == Integer.MIN_VALUE) return Optional.empty();
-        if (foundationDepth > 0) {
-            // Heightmaps return the first free block. Keep the top course flush on the downhill side.
-            builder.offsetPiecesVertically(lowest - foundationDepth - box.minY());
-            box = builder.getBoundingBox();
+        if (!(context.chunkGenerator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource)) {
+            int lowest = lowestDryGround(context, box);
+            if (lowest == Integer.MIN_VALUE) return Optional.empty();
+            if (foundationDepth > 0) {
+                // Heightmaps return the first free block. Keep the top course flush on the downhill side.
+                builder.offsetPiecesVertically(lowest - foundationDepth - box.minY());
+                box = builder.getBoundingBox();
+            }
         }
         var pos = new net.minecraft.core.BlockPos(box.getCenter().getX(), box.minY(), box.getCenter().getZ());
         return Optional.of(new GenerationStub(pos, com.mojang.datafixers.util.Either.right(builder)));
@@ -148,10 +150,11 @@ public class SafeSurfaceStructure extends Structure {
         ChunkGenerator generator = context.chunkGenerator();
         int cx = context.chunkPos().getMinBlockX();
         int cz = context.chunkPos().getMinBlockZ();
-        int x0 = foundationDepth > 0 ? box.minX() : cx - radius;
-        int z0 = foundationDepth > 0 ? box.minZ() : cz - radius;
-        int x1 = foundationDepth > 0 ? box.maxX() : cx + radius;
-        int z1 = foundationDepth > 0 ? box.maxZ() : cz + radius;
+        boolean useBox = foundationDepth > 0 || radius <= 0;
+        int x0 = useBox ? box.minX() : cx - radius;
+        int z0 = useBox ? box.minZ() : cz - radius;
+        int x1 = useBox ? box.maxX() : cx + radius;
+        int z1 = useBox ? box.maxZ() : cz + radius;
         int seaLevel = generator.getSeaLevel();
 
         int min = Integer.MAX_VALUE;
@@ -161,13 +164,7 @@ public class SafeSurfaceStructure extends Structure {
             for (int dz = z0; dz < z1 + SAMPLE_STEP; dz += SAMPLE_STEP) {
                 int x = Math.min(dx, x1);
                 int z = Math.min(dz, z1);
-                int surface = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
-                        context.heightAccessor(), context.randomState());
-                int floor = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
-                        context.heightAccessor(), context.randomState());
-                if (surface > floor) {
-                    return Integer.MIN_VALUE;
-                }
+                int floor = dryFloor(generator, x, z, context);
                 if (floor <= seaLevel + (foundationDepth > 0 ? 0 : 1)) {
                     return Integer.MIN_VALUE;
                 }
@@ -193,6 +190,43 @@ public class SafeSurfaceStructure extends Structure {
             }
         }
         return min;
+    }
+
+    /**
+     * Shared dry-ground check over a rectangular footprint: samples corners and interior points via a single
+     * {@link #dryFloor} column scan per point, rejecting any footprint that hits water or lies at/below sea level.
+     */
+    public static boolean isDryFootprint(GenerationContext context, int x0, int z0, int x1, int z1) {
+        ChunkGenerator generator = context.chunkGenerator();
+        int seaLevel = generator.getSeaLevel();
+        int span = Math.max(x1 - x0, z1 - z0);
+        int step = Math.max(8, (span + 2) / 3);
+        for (int dx = x0; dx < x1 + step; dx += step) {
+            int x = Math.min(dx, x1);
+            for (int dz = z0; dz < z1 + step; dz += step) {
+                int z = Math.min(dz, z1);
+                if (dryFloor(generator, x, z, context) <= seaLevel) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Computes the dry ground surface height in a single {@code getBaseColumn} pass (equivalent to checking
+     * {@code WORLD_SURFACE_WG == OCEAN_FLOOR_WG}), avoiding two separate NoiseChunk evaluations per sample.
+     */
+    public static int dryFloor(ChunkGenerator generator, int x, int z, GenerationContext context) {
+        var col = generator.getBaseColumn(x, z, context.heightAccessor(), context.randomState());
+        int minY = context.heightAccessor().getMinBuildHeight();
+        for (int y = context.heightAccessor().getMaxBuildHeight() - 1; y >= minY; y--) {
+            var state = col.getBlock(y);
+            if (!state.isAir()) {
+                return state.blocksMotion() ? y + 1 : Integer.MIN_VALUE;
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     public static StructureType<SafeSurfaceStructure> structureType() {

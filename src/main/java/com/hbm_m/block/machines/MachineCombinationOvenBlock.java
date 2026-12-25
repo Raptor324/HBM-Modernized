@@ -44,7 +44,7 @@ public class MachineCombinationOvenBlock extends DummyableMachineBlock {
         for (int up = 0; up <= 1; up++)
             for (int f = -1; f <= 1; f++)
                 for (int s = -1; s <= 1; s++)
-                    if (up != 0 || f != 0 || s != 0) b = b.extra(f, up, s);
+                    if (up != 0 || f != 0 || s != 0) b = b.extraFluidItem(f, up, s);
         return b.placementOffset(1).build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 

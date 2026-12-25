@@ -12,7 +12,7 @@ import net.minecraftforge.fml.ModList;
  * mod presence so the config GUI can show/hide the bridge switch, and exposes the runtime
  * master switch value ({@code ModClothConfig.taczBridge}) for the addon's own gates. All TACZ
  * wiring itself lives in the {@code hbm_tacz} addon; without it in the modlist this class is
- * inert and nothing in HBM-Modernized changes behavior.
+ * inert and nothing in NTM Modernized changes behavior.
  */
 public final class TaczBridgeCompat {
 

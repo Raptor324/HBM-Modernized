@@ -253,6 +253,7 @@ tasks.named("createMinecraftArtifacts") {
 val mc26CompatExcludes = listOf(
 	"com/hbm_m/client/compat/create/**",
 	"com/hbm_m/client/compat/dh/DhRenderBridge.java",
+	"com/hbm_m/client/compat/dh/DhTerrainHeightBridge.java",
 	"com/hbm_m/compat/create/CreateDoorRegistrar.java",
 	"com/hbm_m/compat/create/HbmDoor*.java",
 	"com/hbm_m/compat/create/HbmMultiblockMovementChecks.java",

@@ -356,7 +356,7 @@ public class MultiblockStructureHelper {
                                     && energySideMap != null && energySideMap.containsKey(symbol)) {
                                 energyDirs.put(pos, energyTupleToLocalSet(symbol, energySideMap.get(symbol)));
                             }
-                            if ((role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR)
+                            if (role.canConnectFluid()
                                     && fluidSideMap != null && fluidSideMap.containsKey(symbol)) {
                                 fluidDirs.put(pos, fluidTupleToLocalSet(symbol, fluidSideMap.get(symbol)));
                             }
@@ -447,6 +447,16 @@ public class MultiblockStructureHelper {
 
     public MultiblockStructureHelper withPlacementOffset(int offset) {
         this.placementOffset = offset;
+        return this;
+    }
+
+    public MultiblockStructureHelper withEnergyLocalDirections(Map<BlockPos, Set<Direction>> map) {
+        if (map != null) this.energyLocalDirections.putAll(map);
+        return this;
+    }
+
+    public MultiblockStructureHelper withFluidLocalDirections(Map<BlockPos, Set<Direction>> map) {
+        if (map != null) this.fluidLocalDirections.putAll(map);
         return this;
     }
 
@@ -703,7 +713,7 @@ public class MultiblockStructureHelper {
                                 part.setAllowedEnergySides(Collections.emptySet());
                             }
 
-                            if (expectedRole == PartRole.FLUID_CONNECTOR || expectedRole == PartRole.UNIVERSAL_CONNECTOR) {
+                            if (expectedRole.canConnectFluid()) {
                                 Set<Direction> localFluid = fluidLocalDirections.get(gridPos);
                                 EnumSet<Direction> worldFluid = EnumSet.noneOf(Direction.class);
                                 if (localFluid != null && !localFluid.isEmpty()) {
@@ -1153,7 +1163,7 @@ public class MultiblockStructureHelper {
             }
 
             // 5. Стороны жидкостей (FLUID_CONNECTOR / UNIVERSAL_CONNECTOR).
-            if (role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+            if (role.canConnectFluid()) {
                 Set<Direction> localFluid = fluidLocalDirections.get(gridPos);
                 EnumSet<Direction> worldFluid = EnumSet.noneOf(Direction.class);
                 if (localFluid != null && !localFluid.isEmpty()) {
@@ -1611,7 +1621,7 @@ public class MultiblockStructureHelper {
                 }
 
                 // FLUID_CONNECTOR и UNIVERSAL_CONNECTOR - стороны из fluidSideMap или все шесть
-                if (role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                if (role.canConnectFluid()) {
                     Set<Direction> localFluid = fluidLocalDirections.get(gridPos);
                     EnumSet<Direction> worldFluid = EnumSet.noneOf(Direction.class);
                     if (localFluid != null && !localFluid.isEmpty()) {
@@ -1689,7 +1699,7 @@ public class MultiblockStructureHelper {
         if (level.isClientSide) return;
         for (BlockPos gridPos : structureMap.keySet()) {
             PartRole role = resolvePartRole(gridPos, controller);
-            if (role != PartRole.FLUID_CONNECTOR && role != PartRole.UNIVERSAL_CONNECTOR) {
+            if (!role.canConnectFluid()) {
                 continue;
             }
             com.hbm_m.block.machines.FluidDuctBlock.refreshAdjacentDucts(level,
@@ -1801,7 +1811,7 @@ public class MultiblockStructureHelper {
                     if (role.canReceiveEnergy() || role.canSendEnergy()) {
                         com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(be);
                     }
-                    if (role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                    if (role.canConnectFluid()) {
                         fluidPositionsToRefresh.add(pos.immutable());
                     }
                 }

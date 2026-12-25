@@ -70,7 +70,7 @@ public class HeatingOvenBlock extends BaseEntityBlock implements IMultiblockCont
 
         Map<Character, PartRole> roleMap = Map.of(
                 // Original TileEntityProxyCombo().inventory().fluid()
-                'O', PartRole.UNIVERSAL_CONNECTOR,
+                'O', PartRole.FLUID_ITEM_CONNECTOR,
                 'C', PartRole.CONTROLLER
         );
 

@@ -167,6 +167,14 @@ public abstract class ParticleNT {
     public void remove() { this.dead = true; }
 
     /**
+     * Approximate horizontal/3D bounding radius in blocks for near/far DH bucket
+     * classification. Particles whose extent reaches past vanilla render distance
+     * (e.g. {@link NukeTorex} shockwave rings) override this so they depth-test
+     * against DH LOD terrain even when their center is inside loaded chunks.
+     */
+    public double getBoundingRadius() { return 0.0; }
+
+    /**
      * Смещение относительно камеры с FALLBACK-ВИРТУАЛИЗАЦИЕЙ.
      *
      * Когда DH рендерит — возвращается истинное смещение: дальний контент
@@ -176,20 +184,7 @@ public abstract class ParticleNT {
      * рендер) и остаётся видим в ванильной проекции с её коротким far plane.
      */
     protected Vec3 virtualizedOffset(double wx, double wy, double wz, Camera camera) {
-        Vec3 camPos = camera.getPosition();
-        double rx = wx - camPos.x;
-        double ry = wy - camPos.y;
-        double rz = wz - camPos.z;
-        boolean dhActive = com.hbm_m.client.compat.dh.DhClientState.isActive();
-        if (!dhActive) {
-            double max = com.hbm_m.client.missile.track.MissileTrackWorldRender.maxSafeRenderDistanceBlocks();
-            double dSq = rx * rx + ry * ry + rz * rz;
-            if (dSq > max * max && dSq > 1.0E-8D) {
-                double s = max / Math.sqrt(dSq);
-                return new Vec3(rx * s, ry * s, rz * s);
-            }
-        }
-        return new Vec3(rx, ry, rz);
+        return com.hbm_m.client.render.far.LongRangeSpace.virtualizedOffset(wx, wy, wz, camera);
     }
 
     /**
@@ -201,16 +196,7 @@ public abstract class ParticleNT {
      * на тот же коэффициент max/dist, что и смещение (virtualizedOffset).
      */
     protected float virtualScale(double wx, double wy, double wz, Camera camera) {
-        boolean dhActive = com.hbm_m.client.compat.dh.DhClientState.isActive();
-        if (dhActive) return 1.0F;
-        Vec3 camPos = camera.getPosition();
-        double rx = wx - camPos.x, ry = wy - camPos.y, rz = wz - camPos.z;
-        double dSq = rx * rx + ry * ry + rz * rz;
-        double max = com.hbm_m.client.missile.track.MissileTrackWorldRender.maxSafeRenderDistanceBlocks();
-        if (dSq > max * max && dSq > 1.0E-8D) {
-            return (float) (max / Math.sqrt(dSq));
-        }
-        return 1.0F;
+        return com.hbm_m.client.render.far.LongRangeSpace.virtualScale(wx, wy, wz, camera);
     }
 
 }

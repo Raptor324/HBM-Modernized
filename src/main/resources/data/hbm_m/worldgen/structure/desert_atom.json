@@ -5,10 +5,7 @@
     "minecraft:desert",
     "minecraft:badlands",
     "minecraft:eroded_badlands",
-    "minecraft:wooded_badlands",
-    "minecraft:savanna",
-    "minecraft:savanna_plateau",
-    "minecraft:windswept_savanna"
+    "minecraft:wooded_badlands"
   ],
   "spawn_overrides": {},
   "step": "surface_structures",

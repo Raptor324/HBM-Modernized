@@ -91,41 +91,35 @@ public class ClientRenderHandler {
                 new RenderStateShard.ShaderStateShard(
                         com.hbm_m.client.render.shader.ModShaders::getNtColorTexLightmapShader);
 
-        /** Флаг «идёт отрисовка дальнего контента в DH FBO» (мост).
-         *  Раньше переключал nukeClouds() на DH-вариант рендертайпа; теперь
-         *  используется только диагностикой (NukeTorex.render). */
-        private static volatile boolean FAR_PASS_ACTIVE = false;
-
-        public static void setFarPassActive(boolean active) {
-            FAR_PASS_ACTIVE = active;
-        }
-
-        public static boolean isFarPassActive() {
-            return FAR_PASS_ACTIVE;
-        }
-
         /** Селектор рендертайпа для NT-частиц.
-         *  Исторически выбирал между NUKE_CLOUDS и удалённым DH-вариантом
-         *  NUKE_CLOUDS_DH по флагу FAR_PASS_ACTIVE; с перехода на «ПЛАН Б»
-         *  частицы в DH FBO не рисуются, поэтому флаг остаётся только для
-         *  диагностики. Под активным паком возвращает прямой вариант
-         *  (наши шейдеры, см. NT direct-комментарий выше) - иначе пак гоняет
-         *  гриб через свой translucent-материал (туман/дизерингPhoton). */
+         *  Под активным шейдерпаком ИЛИ на ванильном Fabulous (useShaderTransparency)
+         *  возвращает прямой вариант (без TRANSLUCENT_TARGET), чтобы вывод шёл в
+         *  главный буфер (где EngineHandler тестирует глубину против скопированного
+         *  DH depth) и не расщеплялся с transparencyChain. */
         public static RenderType nukeClouds(ResourceLocation texture) {
-            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()) {
+            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
+                    || Minecraft.useShaderTransparency()) {
                 return NUKE_CLOUDS_DIRECT.apply(texture);
             }
             return NUKE_CLOUDS.apply(texture);
         }
 
-        /** Селектор вспышки: аналог {@link #nukeClouds} - под паком прямой
-         *  вариант с нашим nuke_add (аддитивный блендинг из JSON шейдера
-         *  переживает apply(), у пака blend.gbuffers_textured = off). */
+        /** Селектор вспышки: аналог {@link #nukeClouds}. */
         public static RenderType nukeFlash(ResourceLocation texture) {
-            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()) {
+            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
+                    || Minecraft.useShaderTransparency()) {
                 return NUKE_FLASH_DIRECT.apply(texture);
             }
             return NUKE_FLASH.apply(texture);
+        }
+
+        /** Селектор сигнального флаера: аддитивное свечение с depth-тестом (LEQUAL) для корректной окклюзии горами/DH. */
+        public static RenderType signalFlare(ResourceLocation texture) {
+            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
+                    || Minecraft.useShaderTransparency()) {
+                return SIGNAL_FLARE_DIRECT.apply(texture);
+            }
+            return SIGNAL_FLARE.apply(texture);
         }
 
         /** Селектор светящихся lightmap-частиц: под паком - наш клон
@@ -352,6 +346,33 @@ public class ClientRenderHandler {
                                 .setWriteMaskState(COLOR_WRITE)
                                 .createCompositeState(false)));
 
+        /** Сигнальный флаер (SignalFlareNT) - аддитив с LEQUAL_DEPTH_TEST для корректной окклюзии блоками и DH LOD. */
+        public static final Function<ResourceLocation, RenderType> SIGNAL_FLARE = Util.memoize(
+                texture -> create("signal_flare", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 545234, true, false,
+                        RenderType.CompositeState.builder()
+                                .setShaderState(NUKE_ADD_TEX_COLOR_SHADER)
+                                .setTextureState(new RenderStateShard.TextureStateShard(texture, false, true))
+                                .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                                .setDepthTestState(LEQUAL_DEPTH_TEST)
+                                .setCullState(NO_CULL)
+                                .setLightmapState(NO_LIGHTMAP)
+                                .setWriteMaskState(COLOR_WRITE)
+                                .setOutputState(TRANSLUCENT_TARGET)
+                                .createCompositeState(false)));
+
+        /** Прямой вариант сигнального флаера под пак/Fabulous. */
+        public static final Function<ResourceLocation, RenderType> SIGNAL_FLARE_DIRECT = Util.memoize(
+                texture -> create("signal_flare_direct", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 545234, true, false,
+                        RenderType.CompositeState.builder()
+                                .setShaderState(NT_ADD_SHADER)
+                                .setTextureState(new RenderStateShard.TextureStateShard(texture, false, true))
+                                .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                                .setDepthTestState(LEQUAL_DEPTH_TEST)
+                                .setCullState(NO_CULL)
+                                .setLightmapState(NO_LIGHTMAP)
+                                .setWriteMaskState(COLOR_WRITE)
+                                .createCompositeState(false)));
+
         /**
          * Блик сопла ракеты, выровненный по entity-рендеру: в entity-пути
          * flare рисуется LongRangeParticleRenderType с ОБЫЧНЫМ альфа-блендингом
@@ -387,7 +408,8 @@ public class ClientRenderHandler {
                         .createCompositeState(false));
 
         public static RenderType nukeGlowAdd() {
-            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()) {
+            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
+                    || Minecraft.useShaderTransparency()) {
                 return NUKE_GLOW_ADD_DIRECT;
             }
             return NUKE_GLOW_ADD;
@@ -500,6 +522,17 @@ public class ClientRenderHandler {
                         .setShaderState(POSITION_COLOR_SHADER)
                         .setTransparencyState(LIGHTNING_TRANSPARENCY)
                         .setCullState(CULL)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+
+        /** Untexturierte, additive Dreiecke ohne Backface-Culling (z.B. Jetpack-Plumes, AxePack-Flammen). */
+        public static final RenderType ADDITIVE_TRIANGLES_NOCULL = create("hbm_m_additive_triangles_nocull",
+                DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 8192, false, false,
+                RenderType.CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER)
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setCullState(NO_CULL)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
                         .setWriteMaskState(COLOR_WRITE)
                         .createCompositeState(false));

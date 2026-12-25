@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Canonical item mapping and alias registry between 1.7.10 creative tabs and HBM-Modernized",
+  "description": "Canonical item mapping and alias registry between 1.7.10 creative tabs and NTM Modernized",
   "tabs": {
     "tabParts": {
       "tab_name": "tabParts",

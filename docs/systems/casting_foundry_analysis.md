@@ -1,5 +1,5 @@
 # Comprehensive Comparative Analysis: Casting, Foundry, and Metallurgy Ecosystem
-## HBM's Nuclear Tech Mod (1.7.10) vs. HBM-Modernized (1.20.1-Forge / 1.21.1-NeoForge)
+## HBM's Nuclear Tech Mod (1.7.10) vs. NTM Modernized (1.20.1-Forge / 1.21.1-NeoForge)
 
 **Document ID:** `DOC-SYS-FOUNDRY-PARITY-001`  
 **Date:** 2026-09-15  
@@ -15,7 +15,7 @@ The casting and foundry ecosystem within HBM's Nuclear Tech Mod represents one o
 
 ### 1.1 The Discrete Quanta Principle vs. Minecraft Fluids
 
-A foundational architectural distinction in HBM metallurgy is that **molten metals are not registered as Minecraft fluids (Forge `Fluid` or NeoForge `FluidType`)**. In both the 1.7.10 original (`com.hbm.inventory.material`) and HBM-Modernized (`com.hbm_m.material`), pyrometallurgical liquid metals exist strictly within the **`MaterialStack` / `NTMMaterial`** domain.
+A foundational architectural distinction in HBM metallurgy is that **molten metals are not registered as Minecraft fluids (Forge `Fluid` or NeoForge `FluidType`)**. In both the 1.7.10 original (`com.hbm.inventory.material`) and NTM Modernized (`com.hbm_m.material`), pyrometallurgical liquid metals exist strictly within the **`MaterialStack` / `NTMMaterial`** domain.
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -53,7 +53,7 @@ In 1.7.10, the baseline unit of all metallurgical accounting is the **Material Q
 * **$1\text{ Nugget} = 8\text{ Quanta} = 16\text{ mB}$** (1/9 of an ingot).
 * **$1\text{ Block} = 648\text{ Quanta} = 1,296\text{ mB}$** (9 ingots).
 
-In HBM-Modernized, the code retains `MaterialStack` with custom `MaterialType`, but uses an ingot baseline of **$1,000\text{ mB}$** for mold capacities (`ItemCastMold.getCostMb()`), while internal crucible and channel capacities are scaled accordingly ($1\text{ nugget} \approx 111\text{ mB}$, $1\text{ ingot} = 1,000\text{ mB}$, $1\text{ block} = 9,000\text{ mB}$). This creates a subtle scaling disparity discussed in detail in Section 7.5.
+In NTM Modernized, the code retains `MaterialStack` with custom `MaterialType`, but uses an ingot baseline of **$1,000\text{ mB}$** for mold capacities (`ItemCastMold.getCostMb()`), while internal crucible and channel capacities are scaled accordingly ($1\text{ nugget} \approx 111\text{ mB}$, $1\text{ ingot} = 1,000\text{ mB}$, $1\text{ block} = 9,000\text{ mB}$). This creates a subtle scaling disparity discussed in detail in Section 7.5.
 
 ---
 
@@ -315,7 +315,7 @@ Registered in `ItemMold.java`:
 
 ---
 
-## 4. Audit of Existing Functionality in HBM-Modernized (R2)
+## 4. Audit of Existing Functionality in NTM Modernized (R2)
 
 ### 4.1 Ported Machines & Physical Infrastructure
 
@@ -359,7 +359,7 @@ Modernized registers **33 distinct `ItemCastMold` singletons** in `ModItems.java
 
 ## 5. In-Depth Comparative Analysis: Strand Caster (R4)
 
-| Feature / Parameter | HBM 1.7.10 (`TileEntityMachineStrandCaster`) | HBM-Modernized (`MachineStrandCasterBlockEntity`) | Parity Assessment |
+| Feature / Parameter | HBM 1.7.10 (`TileEntityMachineStrandCaster`) | NTM Modernized (`MachineStrandCasterBlockEntity`) | Parity Assessment |
 |---|---|---|---|
 | **Multiblock Geometry** | 2 columns x 7 rows base, 2x2x2 tower at rows 0-1 (22 dummy blocks) | 2 columns x 7 rows base, 2x2x2 tower at rows 0-1 (22 dummy blocks) | **Identical** |
 | **Power Consumption** | **0 HE/t** (Completely unpowered) | **0 HE/t** (Completely unpowered) | **Identical** |
@@ -393,7 +393,7 @@ A widespread misconception among players is that the Blast Furnace in 1.7.10 out
 
 ### 6.2 Molten Fluids & Materials Catalog (80+ in 1.7.10 vs 43 in Modernized)
 
-In 1.7.10, `Mats.java` registers over 80 meltable materials. In HBM-Modernized, `MaterialType.java` registers 43 primary materials. Below is the comparative catalog of all meltable materials:
+In 1.7.10, `Mats.java` registers over 80 meltable materials. In NTM Modernized, `MaterialType.java` registers 43 primary materials. Below is the comparative catalog of all meltable materials:
 
 | Material Name | 1.7.10 ID | Modernized Constant | Molten Hex Color | In 1.7.10? | In Modernized? | Classification |
 |---|---|---|---|---|---|---|
@@ -793,9 +793,9 @@ Extend `MoldCastingRecipeGenerator.java` to map the 19 unhandled molds:
 
 ## 9. Conclusion & Sign-Off
 
-The pyrometallurgical casting and foundry ecosystem of HBM-Modernized represents an exceptionally thorough, mathematically sound translation of the original 1.7.10 mod. All 8 physical machine types (`Crucible`, `FoundryChannel`, `FoundryOutlet`, `FoundrySlagtap`, `FoundryBasin`, `FoundryMold`, `FoundryTank`, and `MachineStrandCaster`) and dynamic world slag physics are fully implemented and running natively on both 1.20.1-Forge and 1.21.1-NeoForge.
+The pyrometallurgical casting and foundry ecosystem of NTM Modernized represents an exceptionally thorough, mathematically sound translation of the original 1.7.10 mod. All 8 physical machine types (`Crucible`, `FoundryChannel`, `FoundryOutlet`, `FoundrySlagtap`, `FoundryBasin`, `FoundryMold`, `FoundryTank`, and `MachineStrandCaster`) and dynamic world slag physics are fully implemented and running natively on both 1.20.1-Forge and 1.21.1-NeoForge.
 
-By resolving the six discrete structural gaps identified in this report—specifically adding the Forge capability override, filtering NeoForge slot 0 item extraction, fixing the single-digit GUI shift-click range, aligning table fluid connection coordinates, normalizing water coolant consumption, and expanding datagen coverage to all 33 molds—HBM-Modernized will achieve 100% functional and mechanical parity with 1.7.10.
+By resolving the six discrete structural gaps identified in this report—specifically adding the Forge capability override, filtering NeoForge slot 0 item extraction, fixing the single-digit GUI shift-click range, aligning table fluid connection coordinates, normalizing water coolant consumption, and expanding datagen coverage to all 33 molds—NTM Modernized will achieve 100% functional and mechanical parity with 1.7.10.
 
 ---
 *End of Analysis Report.*

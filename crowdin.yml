@@ -1,6 +1,6 @@
 preserve_hierarchy: true
 
-# Конфиг Crowdin для HBM-Modernized.
+# Конфиг Crowdin для NTM Modernized.
 # Project ID и токен передаются экшеном через env (см. .github/workflows/crowdin.yml).
 #
 # Источник (en_us) берётся из generated-resources (его пишет датаген).

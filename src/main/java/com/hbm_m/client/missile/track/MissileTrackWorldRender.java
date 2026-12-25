@@ -21,12 +21,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class MissileTrackWorldRender {
 
-    private static final double FRUSTUM_SAFETY = 0.72D;
-    private static final double MIN_VIRTUAL_DISTANCE_BLOCKS = 96.0D;
-
-    private static int cachedRenderDistance = -1;
-    private static double cachedMaxSafeDistance = MIN_VIRTUAL_DISTANCE_BLOCKS;
-
     private MissileTrackWorldRender() {}
 
     /**
@@ -86,14 +80,7 @@ public final class MissileTrackWorldRender {
         // делает для энтити (Camera#render возвращает PoseStack с поворотом).
         // SingleMeshVboRenderer в track-контексте знает об этом и НЕ умножает
         // ambient повторно.
-        PoseStack poseStack = new PoseStack();
-        var levelRot = com.hbm_m.platform.RenderHooks.currentLevelRotation();
-        if (levelRot != null) {
-            // Прямое домножение в JOML-матрицу текущего pose — без
-            // версионных PoseStack-API (mulPoseMatrix/mulMatrix разошлись).
-            poseStack.last().pose().mul(levelRot);
-        }
-        poseStack.translate(-camera.x, -camera.y, -camera.z);
+        PoseStack poseStack = com.hbm_m.client.render.far.LongRangeSpace.newCameraRelativePoseStack(camera);
         boolean drewAny = false;
         for (MissileTrackClient.TrackEntry entry : MissileTrackClient.entries()) {
             if (!MissileTrackClient.shouldUseTrackWorldRender(entry.entityId)) {
@@ -233,37 +220,12 @@ public final class MissileTrackWorldRender {
     }
 
     public static double maxSafeRenderDistanceBlocks() {
-        Minecraft mc = Minecraft.getInstance();
-        int chunks = mc.options.getEffectiveRenderDistance();
-        if (chunks != cachedRenderDistance) {
-            cachedRenderDistance = chunks;
-            cachedMaxSafeDistance = Math.max(MIN_VIRTUAL_DISTANCE_BLOCKS, chunks * 16.0D * FRUSTUM_SAFETY);
-        }
-        return cachedMaxSafeDistance;
+        return com.hbm_m.client.render.far.LongRangeSpace.maxSafeRenderDistanceBlocks();
     }
 
     public static CameraRelativePose virtualizeWorld(double worldX, double worldY, double worldZ, Vec3 camera) {
-        double relX = worldX - camera.x;
-        double relY = worldY - camera.y;
-        double relZ = worldZ - camera.z;
-        double dist = Math.sqrt(relX * relX + relY * relY + relZ * relZ);
-        // DH РЕАЛЬНО рендерит этот кадр → не виртуализируем: дальний контент
-        // идёт через проход EngineHandler с удлинённой проекцией (нет клипа).
-        // DH не рендерит (не установлен / выключен / завис — isActive с
-        // 500мс-грейсом стабилен между кадрами, «двойных колец» нет) →
-        // старый виртуальный рендер: приближаем объект к границе прорисовки.
-        if (com.hbm_m.client.compat.dh.DhClientState.isActive()) {
-            return new CameraRelativePose(relX, relY, relZ, 1.0F, worldX, worldY, worldZ);
-        }
-        double max = maxSafeRenderDistanceBlocks();
-        float scale = 1.0F;
-        if (dist > max && dist >= 1.0E-4D) {
-            scale = (float) (max / dist);
-            relX *= scale;
-            relY *= scale;
-            relZ *= scale;
-        }
-        return new CameraRelativePose(relX, relY, relZ, scale, worldX, worldY, worldZ);
+        var p = com.hbm_m.client.render.far.LongRangeSpace.virtualizeWorld(worldX, worldY, worldZ, camera);
+        return new CameraRelativePose(p.relX(), p.relY(), p.relZ(), p.screenScale(), p.trueX(), p.trueY(), p.trueZ());
     }
 
     public record CameraRelativePose(

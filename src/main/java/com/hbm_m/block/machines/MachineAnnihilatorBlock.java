@@ -39,9 +39,9 @@ public class MachineAnnihilatorBlock extends DummyableMachineBlock {
         return DummyableStructureBuilder.create()
                 .box(2, 0, 4, 4, 1, 1)
                 .boxAt(-3, 0, 0, 8, -2, 1, 1, 1, 1)
-                .extra(3, 0, 1)
-                .extra(3, 0, -1)
-                .extra(4, 0, 0)
+                .extraFluidItem(3, 0, 1)
+                .extraFluidItem(3, 0, -1)
+                .extraFluidItem(4, 0, 0)
                 .placementOffset(4)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

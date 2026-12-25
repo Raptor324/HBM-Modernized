@@ -23,6 +23,8 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhAp
 public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
 
     private static volatile boolean registered = false;
+    private static int registerCheckTick = 0;
+    private static final Matrix4f scratchDhProj = new Matrix4f();
 
     private DhRenderBridge() {}
 
@@ -33,6 +35,8 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
      */
     public static void tryRegister() {
         if (!com.hbm_m.compat.dh.DhCompat.isModPresent()) return;
+        // Once bound, only verify the DH registry at 1 Hz (every 20 ticks) instead of every tick.
+        if (registered && (++registerCheckTick % 20) != 0) return;
         synchronized (DhRenderBridge.class) {
             try {
                 if (registered && isStillBound()) return;
@@ -99,9 +103,10 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
                     : legacyReverseDepth();
             float near = rp.nearClipPlane;
             float far = rp.farClipPlane;
+            boolean irisOverride = isIrisLodOverrideActive();
             if (direction == null) {
                 // Older API events can carry a forward matrix with unclamped planes.
-                float[] planes = isIrisLodOverrideActive() ? null : resolveNativeRenderPlanes();
+                float[] planes = irisOverride ? null : resolveNativeRenderPlanes();
                 if (planes != null) {
                     near = planes[0];
                     far = planes[1];
@@ -112,8 +117,8 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
             } else {
                 near = dhProj.m32() / (reverseDepth ? dhProj.m22() + 1 : dhProj.m22() - 1);
             }
-            DhClientState.beginDhPass(dhProj, near, far, reverseDepth);
-            DhClientState.endDhPass();
+            float fadeMaskDist = DhOcclusionGpu.computeDitherFadeMaskDistance(irisOverride);
+            DhClientState.recordFrame(dhProj, near, far, reverseDepth, fadeMaskDist);
             if (++clipDiagCounter % 600 == 1) {
                 MainRegistry.LOGGER.debug(
                         "HBM DH depth clips: rp=(near={}, far={}), eventProjection={}, reverseZ={}, decode=(near={}, far={})",
@@ -408,7 +413,7 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
      */
     private static Matrix4f toJoml(com.seibel.distanthorizons.api.objects.math.DhApiMat4f m) {
         if (m == null) return null;
-        return new Matrix4f(
+        return scratchDhProj.set(
                 m.m00, m.m10, m.m20, m.m30,
                 m.m01, m.m11, m.m21, m.m31,
                 m.m02, m.m12, m.m22, m.m32,

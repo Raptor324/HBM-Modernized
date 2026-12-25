@@ -6,6 +6,10 @@ public enum PartRole implements StringRepresentable {
     DEFAULT("default"),
     ENERGY_CONNECTOR("energy_connector"),
     FLUID_CONNECTOR("fluid_connector"),
+    /**
+     * Коннектор жидкостей и предметов без энергии (аналог 1.7.10 {@code TileEntityProxyCombo().inventory().fluid()}).
+     */
+    FLUID_ITEM_CONNECTOR("fluid_item_connector"),
     ITEM_INPUT("item_input"),
     ITEM_OUTPUT("item_output"),
     /**
@@ -51,6 +55,14 @@ public enum PartRole implements StringRepresentable {
      */
     public boolean canSendEnergy() {
         return this == ENERGY_CONNECTOR || this == UNIVERSAL_CONNECTOR;
+    }
+
+    public boolean canConnectFluid() {
+        return this == FLUID_CONNECTOR || this == FLUID_ITEM_CONNECTOR || this == UNIVERSAL_CONNECTOR;
+    }
+
+    public boolean canConnectItems() {
+        return this == ITEM_INPUT || this == ITEM_OUTPUT || this == FLUID_ITEM_CONNECTOR || this == UNIVERSAL_CONNECTOR;
     }
     
     /**

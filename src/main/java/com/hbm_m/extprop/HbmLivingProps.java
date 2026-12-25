@@ -33,6 +33,8 @@ public final class HbmLivingProps {
     private static final String NBT_ASBESTOS = "asbestos";
     private static final String NBT_BLACK_LUNG = "blackLung";
     private static final String NBT_DIGAMMA = "digamma";
+    private static final String NBT_ANTHRAX = "hfr_anthrax";
+    private static final String NBT_ANTHRAX_LAST = "hfr_anthraxLast";
 
     private HbmLivingProps() {
     }
@@ -364,5 +366,33 @@ public final class HbmLivingProps {
     private static boolean isDuck(LivingEntity entity) {
         var key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return key != null && (key.getPath().equals("entity_fucc_a_ducc") || key.getPath().equals("entity_elder_one"));
+    }
+
+    public static void applyAnthrax(LivingEntity entity) {
+        CompoundTag tag = livingTag(entity);
+        if (tag.getInt(NBT_ANTHRAX) < 300) {
+            tag.putInt(NBT_ANTHRAX, 300);
+        }
+        tag.putFloat(NBT_ANTHRAX_LAST, entity.getHealth());
+    }
+
+    public static void decrementAnthrax(LivingEntity entity) {
+        CompoundTag tag = livingTag(entity);
+        int timer = tag.getInt(NBT_ANTHRAX);
+        if (timer > 0) {
+            tag.putInt(NBT_ANTHRAX, timer - 1);
+        }
+    }
+
+    public static boolean hasAnthrax(LivingEntity entity) {
+        return livingTag(entity).getInt(NBT_ANTHRAX) > 0;
+    }
+
+    public static float getAnthraxLastHealth(LivingEntity entity) {
+        return livingTag(entity).getFloat(NBT_ANTHRAX_LAST);
+    }
+
+    public static void setAnthraxLastHealth(LivingEntity entity, float health) {
+        livingTag(entity).putFloat(NBT_ANTHRAX_LAST, health);
     }
 }

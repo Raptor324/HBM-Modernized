@@ -1,4 +1,4 @@
-![HBM M Banner](docs/images/20251013_170609.png)
+![HBM M Banner](docs/images/banner.png)
 
 ***
 
@@ -28,7 +28,7 @@
 
 ## About
 
-HBM-Modernized is a modernized rework of [Hbm's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT) for Minecraft 1.20.1 & 1.21.1: nuclear technology, radiation, advanced weaponry, and industrial automation, rebuilt on a modern codebase and rendering architecture.
+NTM Modernized is a modernized rework of [Hbm's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT) for Minecraft 1.20.1 & 1.21.1: nuclear technology, radiation, advanced weaponry, and industrial automation, rebuilt on a modern codebase and rendering architecture.
 
 The project is an independent port and is not an official release of HBM/NTM.
 
@@ -38,7 +38,7 @@ The project is an independent port and is not an official release of HBM/NTM.
 
 This project is a modified and modernized work derived from **[Hbm's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT)** for Minecraft 1.7.10. **The Bobcat and the original HBM/NTM contributors retain credit and copyright** in the original code, assets, gameplay design, and documentation.
 
-All modernization work - the 1.20.1 & 1.21.1 codebase, build system, rendering architecture, and cross-version platform layer - is authored by the HBM-Modernized team (see [gradle.properties](gradle.properties) for the contributor list).
+All modernization work - the 1.20.1 & 1.21.1 codebase, build system, rendering architecture, and cross-version platform layer - is authored by the NTM Modernized team (see [gradle.properties](gradle.properties) for the contributor list).
 
 Detailed attribution is in [NOTICE.md](NOTICE.md).
 
@@ -52,9 +52,9 @@ Licensing by scope:
 
 | Scope | License |
 |---|---|
-| Combined HBM-Modernized source and JAR | GPL-3.0-only |
+| Combined NTM Modernized source and JAR | GPL-3.0-only |
 | Material derived from HBM/NTM 1.7.10 (code, assets, mechanics, docs) | LGPL-3.0-only - original notice retained ([LICENSE.LESSER](LICENSE.LESSER)) within the GPLv3 combined work |
-| HBM-Modernized's own additions and modifications | GPL-3.0-only |
+| NTM Modernized's own additions and modifications | GPL-3.0-only |
 | Dependencies (Minecraft, Forge/NeoForge, Architectury, etc.) | Their own upstream licenses |
 
 Notes:

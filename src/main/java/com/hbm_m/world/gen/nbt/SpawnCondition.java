@@ -55,6 +55,9 @@ public class SpawnCondition {
     /** @see #minHeight */
     public int maxHeight = 128;
 
+    /** Wenn true, wird die Struktur verworfen, sobald ihre Grundflaeche Wasser oder Meeresniveau trifft. */
+    public boolean requireDryGround = false;
+
     protected SpawnCondition(int weight, Predicate<LegacyBiome> predicate) {
         name = null;
         spawnWeight = weight;
