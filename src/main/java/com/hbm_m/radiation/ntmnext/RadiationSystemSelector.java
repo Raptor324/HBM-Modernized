@@ -1,4 +1,4 @@
-// Port-eigene Klasse (HBM-Modernized): Auswahl zwischen Raptors Strahlungssystem und dem
+// Port-eigene Klasse (NTM Modernized): Auswahl zwischen Raptors Strahlungssystem und dem
 // NTM-Next-Port sowie die Lebenszyklus-Anbindung des NTM-Next-Systems.
 
 package com.hbm_m.radiation.ntmnext;

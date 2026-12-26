@@ -542,16 +542,25 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
     }
 
     public ResourceLocation getTankTextureLocation() {
-        Fluid fluid = fluidTank.getTankType();
+        return tankTextureForFluid(fluidTank.getTankType());
+    }
 
+    /**
+     * Resolves the block-atlas tank texture for a fluid in its own namespace
+     * ({@code <namespace>:block/tank/tank_<name>}), falling back to {@code hbm_m} for vanilla/empty fluids.
+     */
+    public static ResourceLocation tankTextureForFluid(@Nullable Fluid fluid) {
         if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) {
             return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_none");
         }
 
         ResourceLocation typeId = BuiltInRegistries.FLUID.getKey(fluid);
         String fluidName = typeId != null ? typeId.getPath() : "none";
+        String namespace = (typeId != null && !"minecraft".equals(typeId.getNamespace()))
+                ? typeId.getNamespace()
+                : MainRegistry.MOD_ID;
 
-        return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_" + fluidName);
+        return ResourceLocation.fromNamespaceAndPath(namespace, "block/tank/tank_" + fluidName);
     }
 
     /** true fuer die Faesser (barrel_*), false fuer die grossen Tanks. */

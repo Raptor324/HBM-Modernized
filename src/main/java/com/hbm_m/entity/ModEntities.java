@@ -1292,6 +1292,12 @@ public class ModEntities {
                                     com.hbm_m.entity.mob.siege.EntitySiegeTunneler::new, MobCategory.MONSTER)
                             .sized(1.0F, 1.0F).clientTrackingRange(8).updateInterval(1)
                             .build("entity_ntm_siege_tunneler"));
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.mob.EntityMass>> ENTITY_MASS =
+            ENTITY_TYPES.register("entity_mass",
+                    () -> EntityType.Builder.<com.hbm_m.entity.mob.EntityMass>of(
+                                    com.hbm_m.entity.mob.EntityMass::new, MobCategory.MONSTER)
+                            .sized(3.0F, 3.0F).clientTrackingRange(16).updateInterval(1)
+                            .build("entity_mass"));
 
     public static void init() {
         com.hbm_m.compat.sbw.SbwCompat.registerEntities();

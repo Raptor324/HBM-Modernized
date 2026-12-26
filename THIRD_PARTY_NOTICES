@@ -1,7 +1,7 @@
-THIRD-PARTY NOTICES - HBM-Modernized
+THIRD-PARTY NOTICES - NTM Modernized
 ====================================
 
-This file lists third-party source code incorporated into HBM-Modernized in
+This file lists third-party source code incorporated into NTM Modernized in
 addition to the upstream works named in NOTICE.md.
 
 -------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ None of the native code was read or reimplemented.
 
 The files derived from this component carry SPDX headers with the original
 copyright lines and "SPDX-License-Identifier: LGPL-3.0-only". They were
-adapted to Minecraft 1.20.1 / Forge / Java 17 and to the HBM-Modernized code
+adapted to Minecraft 1.20.1 / Forge / Java 17 and to the NTM Modernized code
 base; the algorithm of the Java fallback path is unchanged.
 
 

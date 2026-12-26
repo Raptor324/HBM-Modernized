@@ -57,7 +57,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
         BlockEntity neighborBe = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, neighborPos);
         if (neighborBe instanceof IMultiblockPart part
                 && part.getControllerPos() != null
-                && part.getPartRole() == PartRole.FLUID_CONNECTOR) {
+                && part.getPartRole().canConnectFluid()) {
             this.machinePos = part.getControllerPos().immutable();
             this.sideOfMachineFacingDuct = null;
         } else {

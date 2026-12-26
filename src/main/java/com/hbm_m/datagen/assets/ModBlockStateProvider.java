@@ -3016,6 +3016,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 mcLoc("block/stone"));
         horizontalBlock(ModBlocks.STONE_KEYHOLE.get(), stoneKeyholeModel);
         simpleBlockItem(ModBlocks.STONE_KEYHOLE.get(), stoneKeyholeModel);
+        ModelFile deepslateKeyholeModel = models().cubeBottomTop(
+                ModBlocks.DEEPSLATE_KEYHOLE.getId().getPath(),
+                modLoc("block/deepslate_keyhole"),
+                mcLoc("block/deepslate_top"),
+                mcLoc("block/deepslate_top"));
+        horizontalBlock(ModBlocks.DEEPSLATE_KEYHOLE.get(), deepslateKeyholeModel);
+        simpleBlockItem(ModBlocks.DEEPSLATE_KEYHOLE.get(), deepslateKeyholeModel);
         ModelFile stoneKeyholeMetaModel = models().withExistingParent(ModBlocks.STONE_KEYHOLE_META.getId().getPath(), mcLoc("block/orientable"))
                 .texture("front", modLoc("block/stone_keyhole_meta"))
                 .texture("side", modLoc("block/brick_base"))

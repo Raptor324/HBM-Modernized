@@ -83,9 +83,21 @@ public class ParticleEngineNT {
 
     private void purgeFutureParticles() {
         for (List<ParticleNT> list : this.particlesByType.values()) {
-            list.removeIf(p -> p != null && p.spawnTick > this.purgeCutoff);
+            list.removeIf(p -> {
+                if (p != null && p.spawnTick > this.purgeCutoff) {
+                    p.remove();
+                    return true;
+                }
+                return false;
+            });
         }
-        this.newParticles.removeIf(p -> p != null && p.spawnTick > this.purgeCutoff);
+        this.newParticles.removeIf(p -> {
+            if (p != null && p.spawnTick > this.purgeCutoff) {
+                p.remove();
+                return true;
+            }
+            return false;
+        });
     }
 
     /**
@@ -195,50 +207,8 @@ public class ParticleEngineNT {
         return com.hbm_m.platform.RenderHooks.PrivateBuffer.PARTICLES.get();
     }
 
-    /**
-     * Отрисовка ДАЛЬНЕГО контента (вызывается из DH-моста: DH FBO забинден,
-     * флаг FAR_PASS_ACTIVE переключает рендертайпы на DH-варианты).
-     * Рисуются только FarCapableParticle ЗА пределами ванильной прорисовки
-     * (maxSq): ближе рисует ванильный путь с нативным depth-тестом.
-     */
-    public void renderFarContent(Camera camera, float partialTick,
-            net.minecraft.world.phys.Vec3 camPos, double maxSq) {
-        com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
-        int farLists = 0, farParticles = 0;
-        for (List<net.minecraft.client.renderer.RenderType> order : java.util.List.of(this.renderOrderNormal, this.renderOrderAshes)) {
-            for (int i = 0, size = order.size(); i < size; i++) {
-                List<ParticleNT> list = this.particlesByType.get(order.get(i));
-                if (list == null || list.isEmpty() || !(list.get(0) instanceof FarCapableParticle)) continue;
-                VertexConsumer consumer = buffer().getBuffer(order.get(i)); // игнорируется классами — сами берут nukeClouds()
-                boolean drewAny = false;
-                for (int j = 0, lSize = list.size(); j < lSize; j++) {
-                    ParticleNT p = list.get(j);
-                    if (!(p instanceof FarCapableParticle)) continue;
-                    double dx = p.x - camPos.x, dy = p.y - camPos.y, dz = p.z - camPos.z;
-                    if (dx * dx + dy * dy + dz * dz <= maxSq) continue;
-                    p.render(consumer, camera, partialTick, pose);
-                    drewAny = true;
-                    farParticles++;
-                    if (this.lastFarParticlePos == null) {
-                        this.lastFarParticlePos = new net.minecraft.world.phys.Vec3(p.x, p.y, p.z);
-                    }
-                }
-                if (drewAny) farLists++;
-            }
-        }
-        this.lastFarParticles = farParticles;
-        if (farParticles == 0) this.lastFarParticlePos = null;
-    }
-
-    private int lastFarParticles = 0;
-    /** Мировая позиция первого дальнего партикла текущего кадра (для readback-диагностики). */
-    public net.minecraft.world.phys.Vec3 lastFarParticlePos;
-
-    public int lastFarParticleCount() {
-        return lastFarParticles;
-    }
-
     public void clear() {
+        SignalFlareNT.clearTracked();
         this.particlesByType.clear();
         this.renderOrderNormal.clear();
         this.renderOrderAshes.clear();
@@ -270,6 +240,17 @@ public class ParticleEngineNT {
      * @param renderFar true = рисовать частицы ДАЛЬЕ границы (d² > splitSq),
      *                  false = БЛИЖЕ (d² <= splitSq)
      */
+    private static boolean isNearBucket(ParticleNT p, double camX, double camY, double camZ, double splitDist, double splitSq) {
+        double dx = p.x - camX, dy = p.y - camY, dz = p.z - camZ;
+        double distSq = dx * dx + dy * dy + dz * dz;
+        double r = p.getBoundingRadius();
+        if (r <= 0.0) {
+            return distSq <= splitSq;
+        }
+        double maxReach = splitDist - r;
+        return maxReach > 0.0 && distSq <= maxReach * maxReach;
+    }
+
     public boolean hasParticlesInBucket(Camera camera, double splitSq, boolean renderFar) {
         if (camera == null || this.particlesByType.isEmpty()) {
             return false;
@@ -277,11 +258,11 @@ public class ParticleEngineNT {
         double cx = camera.getPosition().x;
         double cy = camera.getPosition().y;
         double cz = camera.getPosition().z;
+        double splitDist = Math.sqrt(splitSq);
         for (List<ParticleNT> list : this.particlesByType.values()) {
             for (int i = 0, size = list.size(); i < size; i++) {
                 ParticleNT p = list.get(i);
-                double dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
-                boolean near = dx * dx + dy * dy + dz * dz <= splitSq;
+                boolean near = isNearBucket(p, cx, cy, cz, splitDist, splitSq);
                 if (near != renderFar) {
                     return true;
                 }
@@ -342,11 +323,11 @@ public class ParticleEngineNT {
 
             sortFarToNear(list, camera);
 
+            double splitDist = Math.sqrt(splitSq);
             VertexConsumer consumer = null;
             for (int j = 0, lSize = list.size(); j < lSize; j++) {
                 ParticleNT p = list.get(j);
-                double dx = p.x - camX, dy = p.y - camY, dz = p.z - camZ;
-                boolean near = dx * dx + dy * dy + dz * dz <= splitSq;
+                boolean near = isNearBucket(p, camX, camY, camZ, splitDist, splitSq);
                 if (near == renderFar) continue;
                 if (consumer == null) consumer = buffer().getBuffer(type);
                 p.render(consumer, camera, partialTick, levelPoseStack);
@@ -441,6 +422,7 @@ public class ParticleEngineNT {
         double cx = camera.getPosition().x;
         double cy = camera.getPosition().y;
         double cz = camera.getPosition().z;
+        double splitDist = filterByDistance ? Math.sqrt(splitSq) : 0.0;
         boolean drewAny = false;
         for (List<ParticleNT> list : this.particlesByType.values()) {
             if (list.isEmpty()) continue;
@@ -448,8 +430,7 @@ public class ParticleEngineNT {
                 ParticleNT p = list.get(i);
                 if (!(p instanceof NukeTorex torex) || torex.dead) continue;
                 if (filterByDistance) {
-                    double dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
-                    boolean near = dx * dx + dy * dy + dz * dz <= splitSq;
+                    boolean near = isNearBucket(p, cx, cy, cz, splitDist, splitSq);
                     if (near == renderFar) continue;
                 }
                 torex.renderCloudletsForMask(consumer, camera, partialTick);

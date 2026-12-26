@@ -41,10 +41,10 @@ public class MachineMiningDrillBlock extends DummyableMachineBlock {
                 .box(-1, 3, 3, -2, 3, -2)
                 .box(-1, 3, 3, -2, -2, 3)
                 .box(-1, 3, -2, 3, 3, 3)
-                .extra(3, 1, 1)
-                .extra(3, 1, -1)
-                .extra(0, 1, 3)
-                .extra(0, 1, -3)
+                .extra(3, 1, 1, Direction.NORTH)
+                .extra(3, 1, -1, Direction.NORTH)
+                .extra(0, 1, 3, Direction.EAST)
+                .extra(0, 1, -3, Direction.WEST)
                 .placementOffset(3)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

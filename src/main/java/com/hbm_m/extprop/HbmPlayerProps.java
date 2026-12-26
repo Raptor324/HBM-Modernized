@@ -73,6 +73,18 @@ public final class HbmPlayerProps {
     /** Pulling the pin on a grenade - it's a player prop instead of an NBT trait */
     public int grenadeDeployment;
 
+    /** Wings on a modular jetpack, no need to save that */
+    public double wingExtension;
+    public double prevWingExtension;
+    /** Whether jetpack tilting should be active */
+    public boolean wasFlying = false;
+    /** Previous x/y/z motion */
+    public double prevVelocity = 0D;
+    /** Whether jetpack engine was running */
+    public boolean jetpackPowered = false;
+    /** What tilting mode should be used */
+    public com.hbm_m.armormod.item.jetpack.JetpackModular.JetpackMode lastJetpackMode = null;
+
     /** Maskman timer */
     public int maskManTimer = 0;
 
@@ -131,6 +143,9 @@ public final class HbmPlayerProps {
                 if (player.getVehicle() instanceof com.hbm_m.interfaces.ITrainGuiProvider provider && player instanceof ServerPlayer sp) {
                     provider.openTrainGui(sp);
                 }
+            }
+            if (key == EnumKeybind.CYCLE_JETPACK && player instanceof ServerPlayer sp) {
+                com.hbm_m.armormod.item.jetpack.JetpackModular.onCycleKeybind(sp);
             }
         }
         keysPressed[key.ordinal()] = pressed;

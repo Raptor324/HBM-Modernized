@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Полная программная транскрипция SiloComponent.java (1.7.10, 1394 строки) в
-structure-template silo.nbt для HBM-Modernized.
+structure-template silo.nbt для NTM Modernized.
 
 Оригинал - кодовая структура (world/gen/component/SiloComponent.java); NBT-версии
 не существует, поэтому каждый вызов размещения из addComponentParts воспроизведён

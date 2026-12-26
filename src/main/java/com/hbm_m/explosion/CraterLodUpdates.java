@@ -152,7 +152,7 @@ public final class CraterLodUpdates {
             String suffix = "_neoforge";
             *///?}
             var mod = mods.getModContainerById("distanthorizons");
-            if (mod.isEmpty() || !"3.4.1".equals(mod.get().getModInfo().getVersion().toString())) return null;
+            if (mod.isEmpty()) return null;
             String root = "com.seibel.distanthorizons.";
             Class<?> level = Class.forName(root + "core.wrapperInterfaces.world.ILevelWrapper");
             Class<?> chunk = Class.forName(root + "core.wrapperInterfaces.chunk.IChunkWrapper");

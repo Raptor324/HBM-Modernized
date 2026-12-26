@@ -76,11 +76,16 @@ public final class GeneralConfig {
         return enable528 && enable528PressurizedRecipes;
     }
 
-    /** Original {@code true528()}; ExplosiveEnergistics (AE2) entfaellt und zaehlt als an. */
+    /** Original enable528ExplosiveEnergistics nach loadFromConfig. */
+    public static boolean explosiveEnergistics528() {
+        return enable528 && ModClothConfig.get().enable528ExplosiveEnergistics;
+    }
+
+    /** Original {@code true528()}. */
     public static boolean true528() {
         ModClothConfig c = ModClothConfig.get();
         return enable528 && enable528ReasimBoilers && !c.enable528ColtanSpawn && enable528BosniaSimulator
-                && c.enable528NetherBurn && enable528PressurizedRecipes
+                && c.enable528NetherBurn && c.enable528ExplosiveEnergistics && enable528PressurizedRecipes
                 && c.enable528MachineGravity && c.coltanRate <= 2;
     }
 

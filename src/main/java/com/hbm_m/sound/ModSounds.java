@@ -122,6 +122,9 @@ public class ModSounds {
 
     // Оригинал: hbm:block.turbofanOperate (цикл) и block.damage (набор dam1-4, перегрузка форсажа).
     public static final RegistrySupplier<SoundEvent> TURBOFAN_OPERATE = registerSoundEvents("block.turbofan_operate");
+    public static final RegistrySupplier<SoundEvent> MASS_SCREAM = registerSoundEvents("entity.mass_scream");
+    public static final RegistrySupplier<SoundEvent> JETPACK_GUN_LMG = registerSoundEvents("weapon.fire.jetpack_lmg");
+    public static final RegistrySupplier<SoundEvent> JETPACK_GUN_HMG = registerSoundEvents("weapon.fire.jetpack_hmg");
     public static final RegistrySupplier<SoundEvent> MACHINE_DAMAGE = registerSoundEvents("block.machine_damage");
 
     // Fusionsreaktor (Original: hbm:block.boilerGroan / block.fel / block.fusionReactorSpin)

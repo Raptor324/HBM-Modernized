@@ -48,10 +48,10 @@ public class MachineCokerBlock extends DummyableMachineBlock {
                 .boxAt(-2, 1, 2, 0, 1, 0, 0, 0, 0)
                 .boxAt(2, 1, -2, 0, 1, 0, 0, 0, 0)
                 .boxAt(-2, 1, -2, 0, 1, 0, 0, 0, 0)
-                .extra(1, 0, 1)
-                .extra(-1, 0, 1)
-                .extra(1, 0, -1)
-                .extra(-1, 0, -1)
+                .extraFluidItem(1, 0, 1)
+                .extraFluidItem(-1, 0, 1)
+                .extraFluidItem(1, 0, -1)
+                .extraFluidItem(-1, 0, -1)
                 .placementOffset(1)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

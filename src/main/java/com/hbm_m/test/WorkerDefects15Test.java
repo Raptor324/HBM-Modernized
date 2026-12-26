@@ -150,7 +150,7 @@ public final class WorkerDefects15Test {
 
     public static void main(String[] args) {
         System.out.println("=================================================================");
-        System.out.println("HBM-Modernized: Defects 15 Verification Test Suite");
+        System.out.println("NTM Modernized: Defects 15 Verification Test Suite");
         System.out.println("=================================================================");
         testBugAKeyedSlotAllocationBelowY51();
         testBugAFallbackOcclusionSearch();

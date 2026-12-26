@@ -7,21 +7,21 @@ import org.joml.Matrix4f;
 import com.hbm_m.compat.dh.DhCompat;
 
 /**
- * Frame-local DH rendering state.
- * Set by the DhRenderBridge event while DH's FBO is bound and depth contains LOD depth.
- * Used to:
- *  - skip far objects in vanilla passes (they go via DH path)
- *  - hold DH projection for the extended vanilla far pass.
+ * Frame-local Distant Horizons rendering state.
+ * Populated by {@link DhRenderBridge} before DH composites into the main FBO,
+ * and consumed by {@code LongRangePipeline} / {@code DhDepthScope} / {@code RawScreenSpaceLight}
+ * to decode DH's {@code DEPTH32F} texture and determine whether DH is active this frame.
  */
 @OnlyIn(Dist.CLIENT)
 public final class DhClientState {
 
-    private static volatile boolean dhFboActive = false;
-    private static volatile Matrix4f dhProjection = null;
     private static final org.joml.Vector4f depthRow = new org.joml.Vector4f();
     private static final Matrix4f depthProjection = new Matrix4f();
+    private static volatile float dhFadeMaskDist = -1.0F;
 
     public static org.joml.Vector4fc depthRow() { return depthRow; }
+    /** Cached per-frame upper bound of DH's dither-fade ring, or {@code < 0} if unset. */
+    public static float dhFadeMaskDist() { return dhFadeMaskDist; }
     /** DH projection clip planes (blocks) used to linearize {@code DEPTH32F} in {@link DhDepthCopy}. */
     private static volatile float dhNear = 0.05F;
     private static volatile float dhFar = 4096.0F;
@@ -34,10 +34,10 @@ public final class DhClientState {
 
     private DhClientState() {}
 
-    /** Called from DhRenderBridge BEFORE applyToMcTexture (DH FBO still bound). */
-    public static void beginDhPass(Matrix4f proj, float near, float far, boolean reverseDepth) {
-        dhProjection = proj != null ? new Matrix4f(proj) : null;
+    /** Called from DhRenderBridge before DH composites LOD color into the main FBO. */
+    public static void recordFrame(Matrix4f proj, float near, float far, boolean reverseDepth, float fadeMaskDist) {
         dhReverseZ = reverseDepth;
+        dhFadeMaskDist = fadeMaskDist;
         depthRow.zero();
         if (proj != null && near > 0.0F && far > near) {
             dhNear = near;
@@ -46,32 +46,13 @@ public final class DhClientState {
             depthProjection.set(proj).invert().getRow(3, depthRow);
             if (!depthRow.isFinite()) depthRow.zero();
         }
-        dhFboActive = true;
         renderedThisFrame = true;
         lastBridgeMs = System.currentTimeMillis();
     }
 
-    public static void endDhPass() {
-        dhFboActive = false;
-    }
-
-    /** Called at AFTER_LEVEL to age the flag. */
+    /** Called at AFTER_LEVEL to age the per-frame flag. */
     public static void onAfterLevel() {
         renderedThisFrame = false;
-        // If DH was not present this frame, we want isActive() to become false next frame.
-        // Keep flag until next frame's start, then it will be overwritten if DH renders again.
-        // For now clear after level so that if DH stops rendering for one frame, next frame's
-        // vanilla pass won't incorrectly think DH is active before the bridge check.
-        // However missiles use isActive() at AFTER_ENTITIES which is BEFORE AFTER_LEVEL of same frame,
-        // so they need the flag set by the bridge earlier in same frame. Hence we do NOT clear here
-        // synchronously for that use — we clear on next AFTER_SKY.
-    }
-
-    public static void onAfterSky() {
-        // Invariant: do not clear renderedThisFrame in onAfterSky(). Because endDhPass()
-        // runs immediately after beginDhPass(), DH render order relative to weather varies
-        // and clearing here caused isActive() to flicker. Freshness is gated by
-        // lastBridgeMs in isActive().
     }
 
     public static boolean isActive() {
@@ -79,8 +60,6 @@ public final class DhClientState {
         // Consider DH active if it rendered this frame or within the last 500 ms.
         return renderedThisFrame || (System.currentTimeMillis() - lastBridgeMs < 500);
     }
-
-    public static Matrix4f dhProjection() { return dhProjection; }
 
     public static float dhNear() { return dhNear; }
 

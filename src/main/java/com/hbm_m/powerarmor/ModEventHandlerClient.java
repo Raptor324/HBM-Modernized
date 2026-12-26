@@ -672,7 +672,7 @@ public class ModEventHandlerClient {
     // @SubscribeEvent
     // public static void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
     //     // TODO: Реализовать невидимость (MainRegistry.proxy.isVanished)
-    //     // TODO: Реализовать плащи (RenderAccessoryUtility.getCloakFromPlayer)
+    //     // Capes (RenderAccessoryUtility.getCloakFromPlayer) are rendered via HbmPlayerCapes + ArmorAccessoryLayer.
     //     // TODO: Реализовать анимацию оружия (IHoldableWeapon)
     // }
 

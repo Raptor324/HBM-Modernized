@@ -233,9 +233,12 @@ public class GunFactoryClient {
         g10_slug.setRenderer(LegoClient.RENDER_STANDARD_BULLET);
         g10_explosive.setRenderer(LegoClient.RENDER_HE_BULLET);
 
-        g26_flare.setRenderer(LegoClient.RENDER_FLARE);
-        g26_flare_supply.setRenderer(LegoClient.RENDER_FLARE_SUPPLY);
-        g26_flare_weapon.setRenderer(LegoClient.RENDER_FLARE_WEAPON);
+        // Signal flares (g26_flare*) are rendered seamlessly from 0 m to multi-km via SignalFlareNT.
+        // Only C-130 countermeasure decoys keep the lightweight entity-local flare renderer.
+        g26_flare.setRenderer(null);
+        g26_flare_supply.setRenderer(null);
+        g26_flare_weapon.setRenderer(null);
+        g26_flare_decoy.setRenderer(LegoClient.RENDER_FLARE);
         
         setRendererBulk(LegoClient.RENDER_GRENADE, g40_he, g40_heat, g40_demo, g40_inc, g40_phosphorus);
         

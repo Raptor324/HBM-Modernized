@@ -19,6 +19,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class NeoForgeEntrypoint {
     public NeoForgeEntrypoint(IEventBus modBus) {
         MainRegistry.init();
+        modBus.addListener(com.hbm_m.platform.SbwVehiclePack::register);
 
         ModAttachments.ATTACHMENT_TYPES.register(modBus);
         modBus.addListener(ModCapabilities::register);

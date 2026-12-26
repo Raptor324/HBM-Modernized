@@ -5,6 +5,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * 1:1 {@code com.hbm.util.ShadyUtil}: UUIDs fuer Accessoires/Sonderverhalten, die Schild-Hashes
@@ -93,6 +94,16 @@ public final class ShadyUtil {
             return str.toString();
         } catch(NoSuchAlgorithmException e) { }
         return "";
+    }
+
+    public static final UUID HB_MINECRAFT_UUID = UUID.fromString(HbMinecraft);
+    public static final UUID THE_NCR_UUID = UUID.fromString(the_NCR);
+    public static final UUID BARNABY99_X_UUID = UUID.fromString(Barnaby99_x);
+    public static final UUID LE_PEEPER_SAUVAGE_UUID = UUID.fromString(LePeeperSauvage);
+
+    /** Spieler-Pruefung wie im Original: UUID oder Anzeigename (ohne UUID.toString()-Allokation). */
+    public static boolean is(net.minecraft.world.entity.player.Player player, UUID uuid, String name) {
+        return player.getUUID().equals(uuid) || player.getGameProfile().getName().equals(name);
     }
 
     /** Spieler-Pruefung wie im Original: UUID oder Anzeigename. */

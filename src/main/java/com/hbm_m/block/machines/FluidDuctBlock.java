@@ -299,7 +299,7 @@ public class FluidDuctBlock extends BaseEntityBlock implements ILookOverlay, com
             // (например, хим. установки). Теперь разрешаем подключение к любому контроллеру с IFluidHandler.
             if (be instanceof UniversalMachinePartBlockEntity part
                     && part.getControllerPos() != null
-                    && (part.getPartRole() == PartRole.FLUID_CONNECTOR || part.getPartRole() == PartRole.UNIVERSAL_CONNECTOR)) {
+                    && part.getPartRole().canConnectFluid()) {
                 // Паритет 1.7.10 (Library.canConnectFluid): визуальный коннект решает canConnect
                 // САМОГО коннектора-соседа. У частей он безусловен по типу (UniversalMachinePartBlockEntity
                 // #canConnect проверяет только роль и разрешённые стороны) — какой тип у трубы и у баков

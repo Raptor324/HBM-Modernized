@@ -56,6 +56,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
     public boolean hasGeigerSound = false;
     public boolean customGeiger = false;
     public boolean hardLanding = false;
+    public boolean reinforcedChest = false;
     public int dashCount = 0;
     public int stepSize = 0;
     public String stepSound;
@@ -79,6 +80,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
     public ModArmorFSB setHasGeigerSound(boolean geiger) { this.hasGeigerSound = geiger; return this; }
     public ModArmorFSB setHasCustomGeiger(boolean geiger) { this.customGeiger = geiger; return this; }
     public ModArmorFSB setHasHardLanding(boolean hardLanding) { this.hardLanding = hardLanding; return this; }
+    public ModArmorFSB setReinforcedChest() { this.reinforcedChest = true; return this; }
     public ModArmorFSB setDashCount(int dashCount) { this.dashCount = dashCount; return this; }
     public ModArmorFSB setStepSize(int stepSize) { this.stepSize = stepSize; return this; }
     public ModArmorFSB setStep(String step) { this.stepSound = step; return this; }
@@ -118,6 +120,7 @@ public class ModArmorFSB extends ArmorItem implements com.hbm_m.item.ITooltipPro
         this.hasGeigerSound = original.hasGeigerSound;
         this.customGeiger = original.customGeiger;
         this.hardLanding = original.hardLanding;
+        this.reinforcedChest = original.reinforcedChest;
         this.dashCount = original.dashCount;
         this.stepSize = original.stepSize;
         this.stepSound = original.stepSound;

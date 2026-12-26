@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Common-side (client + server) SPI allowing an external mod (such as a TACZ addon) to
- * integrate with SEDNA {@link ItemGunBaseNT} weapons without mixins and without HBM-Modernized
+ * integrate with SEDNA {@link ItemGunBaseNT} weapons without mixins and without NTM Modernized
  * depending on the external mod.
  *
  * <p>Mirrors {@link com.hbm_m.client.render.weapon.bridge.ExternalGunRenderBridge}: {@link #get()}

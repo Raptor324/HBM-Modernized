@@ -10,7 +10,7 @@ import com.hbm_m.radiation.ChunkRadiationManager;
 import com.hbm_m.radiation.PlayerHandler;
 import com.hbm_m.world.biome.CraterBiomes;
 
-import dev.architectury.platform.Platform;
+import com.hbm_m.platform.SbwSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -21,12 +21,13 @@ import net.minecraft.world.level.biome.Biome;
 
 /**
  * Facade for optional SuperbWarfare integration.
- * <p>Must NEVER import {@code com.atsuishio.superbwarfare.*} directly so HBM-Modernized
+ * <p>Must NEVER import {@code com.atsuishio.superbwarfare.*} directly so NTM Modernized
  * runs cleanly when SuperbWarfare is absent (and compiles cleanly on NeoForge 1.21.1).
  */
 public final class SbwCompat {
 
     public static final String SBW_MOD_ID = "superbwarfare";
+    static final String BRDM_ID = "brdm_2";
     private static final float MIN_CHUNK_RAD = 10.0F;
     private static final float MIN_PLAYER_RAD = 500.0F;
     private static final int BIOME_SEARCH_RADIUS = 150;
@@ -34,7 +35,6 @@ public final class SbwCompat {
     private static final long BRDM_COOLDOWN_TICKS = 3L * 24000L;
     private static final String COOLDOWN_NBT_KEY = "hbm_m_brdm_next_drop_tick";
 
-    private static Boolean loaded;
     private static final ThreadLocal<net.minecraft.world.entity.LivingEntity> DISEASE_EFFECT_TARGET = new ThreadLocal<>();
 
     private SbwCompat() { }
@@ -53,21 +53,22 @@ public final class SbwCompat {
         else door.hbm$setProjectileHits(hits);
     }
 
+    /** True only when the integration can run, not merely when SBW is installed. */
     public static boolean isLoaded() {
-        if (loaded == null) {
-            //? if >=26.1 {
-            /*loaded = false; // [26.x] SuperbWarfare gibt es dort nicht; die Anbindung ist nicht im Build.
-            *///?} else {
-            loaded = Platform.isModLoaded(SBW_MOD_ID);
-            //?}
-        }
-        return loaded;
+        return SbwSupport.current() == SbwSupport.ENABLED;
     }
 
     public static void registerEntities() {
+        //? if <26.1 {
         if (isLoaded()) {
             SbwEntityRegistrar.register();
+        } else {
+            if (SbwSupport.current() == SbwSupport.INCOMPATIBLE) {
+                com.hbm_m.main.MainRegistry.LOGGER.warn("Incompatible Superb Warfare vehicle API. HBM vehicle integration disabled. Saved BRDM-2 vehicles will remain dormant. Use Superb Warfare 0.8.9.1 or later.");
+            }
+            DormantBrdm.register();
         }
+        //?}
     }
 
     public static void registerContainer() {
@@ -77,9 +78,14 @@ public final class SbwCompat {
     }
 
     public static void registerClientRenderers() {
+        //? if <26.1 {
         if (isLoaded()) {
             com.hbm_m.client.compat.sbw.SbwClientRegistrar.register();
+        } else {
+            dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                    DormantBrdm.TYPE, com.hbm_m.client.render.EmptyEntityRenderer::new);
         }
+        //?}
     }
 
     public static void renderBrdmFuelHud(net.minecraft.client.gui.GuiGraphics guiGraphics, int width, int height) {

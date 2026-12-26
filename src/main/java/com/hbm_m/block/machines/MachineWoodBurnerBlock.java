@@ -162,7 +162,12 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
     @Override
     public MultiblockStructureHelper getStructureHelper() {
         if (STRUCTURE_HELPER == null) {
-            STRUCTURE_HELPER = new MultiblockStructureHelper(defineStructure(), () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
+            Map<BlockPos, java.util.Set<Direction>> backSide = Map.of(
+                    new BlockPos(0, 0, 1), java.util.EnumSet.of(Direction.SOUTH),
+                    new BlockPos(1, 0, 1), java.util.EnumSet.of(Direction.SOUTH));
+            STRUCTURE_HELPER = new MultiblockStructureHelper(defineStructure(), () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState())
+                    .withEnergyLocalDirections(backSide)
+                    .withFluidLocalDirections(backSide);
         }
         return STRUCTURE_HELPER;
     }

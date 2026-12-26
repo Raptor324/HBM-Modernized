@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -70,12 +69,18 @@ public final class VirtualWorld {
         return c;
     }
 
-    /** Erste Luft ueber dem obersten Gelaendeblock (inkl. Wasser) aus dem Rauschen. */
+    /** Erste Luft ueber dem obersten Gelaendeblock (inkl. Wasser) aus der bereits gecachten Rauschspalte. */
     public int surface(int x, int z) {
         long key = ChunkPos.asLong(x, z);
         int s = surfaces.get(key);
         if (s == Integer.MIN_VALUE) {
-            s = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, height, randomState);
+            NoiseColumn c = column(x, z);
+            int min = height.getMinBuildHeight();
+            int y = height.getMaxBuildHeight();
+            while (y > min && c.getBlock(y - 1).isAir()) {
+                y--;
+            }
+            s = y;
             surfaces.put(key, s);
         }
         return s;

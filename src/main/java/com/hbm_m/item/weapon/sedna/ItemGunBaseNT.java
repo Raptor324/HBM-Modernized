@@ -26,6 +26,7 @@ import com.hbm_m.item.weapon.sedna.mods.XWeaponModManager;
 import com.hbm_m.network.HbmAnimationPacket;
 import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.powerarmor.ArmorTrenchmaster;
+import com.hbm_m.powerarmor.resist.IProtectiveItem;
 import com.hbm_m.render.anim.AnimationEnums.GunAnimation;
 import com.hbm_m.util.BobMathUtil;
 
@@ -51,7 +52,27 @@ import net.minecraft.core.BlockPos;
  * Animationen ueber {@link HbmAnimationPacket}. Clientseitiges (Zielen, Rauch, HUD, Rueckstoss) liegt in
  * {@code com.hbm_m.client.weapon}.
  */
-public class ItemGunBaseNT extends Item implements IKeybindReceiver {
+public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtectiveItem {
+
+    @Override
+    public float[] getCurrentDTDR(ItemStack stack, LivingEntity entity, net.minecraft.world.damagesource.DamageSource damage, float amount, float pierceDT, float pierce) {
+        float dt = 0F;
+        float dr = 0F;
+        for (int i = 0; i < configs_DNA.length; i++) {
+            GunConfig cfg = getConfig(stack, i);
+            IProtectiveItem[] handlers = cfg.getResistanceHandlers(stack);
+            if (handlers != null) {
+                for (IProtectiveItem handler : handlers) {
+                    float[] vals = handler.getCurrentDTDR(stack, entity, damage, amount, pierceDT, pierce);
+                    dt += vals[0];
+                    dr += vals[1];
+                }
+            } else {
+                dt += cfg.getDamageThreshold();
+            }
+        }
+        return new float[] { dt, dr };
+    }
 
     /** Timestamp for rendering smoke nodes and muzzle flashes */
     public long[] lastShot;

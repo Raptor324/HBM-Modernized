@@ -63,7 +63,7 @@ public class MachineFireboxBlock extends BaseEntityBlock implements IMultiblockC
         };
 
         Map<Character, PartRole> roleMap = Map.of(
-                'O', PartRole.UNIVERSAL_CONNECTOR,
+                'O', PartRole.FLUID_ITEM_CONNECTOR,
                 'C', PartRole.CONTROLLER
         );
 

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
@@ -977,5 +978,79 @@ public final class RenderHooks {
         //?} else {
         /*return new com.mojang.blaze3d.vertex.VertexFormatElement(0, index, type, usage, count);
         *///?}
+    }
+
+    // =====================================================================================
+    //  Humanoid / Cloak / Profile Bridges (armor & accessory rendering)
+    // =====================================================================================
+
+    /** Applies {@code AgeableListModel} baby scaling on MC &lt; 26.1 (no-op on 26.x where parts carry scale). */
+    public static void applyHumanoidBabyScale(PoseStack pose, net.minecraft.client.model.HumanoidModel<?> parentModel, boolean isHead) {
+        //? if < 26.1 {
+        if (parentModel.young) {
+            if (isHead) {
+                pose.scale(0.75F, 0.75F, 0.75F);
+                pose.translate(0.0F, 1.0F, 0.0F);
+            } else {
+                pose.scale(0.5F, 0.5F, 0.5F);
+                pose.translate(0.0F, 1.5F, 0.0F);
+            }
+        }
+        //?}
+    }
+
+    /** Applies per-part scale set by {@code LegacyLivingLayer} on MC &gt;= 26.1 (no-op on &lt; 26.1). */
+    public static void applyModelPartScale(PoseStack pose, net.minecraft.client.model.geom.ModelPart part) {
+        //? if >= 26.1 {
+        /*pose.scale(part.xScale, part.yScale, part.zScale);
+        *///?}
+    }
+
+    /** Base cloak translation accounting for crouch Y-offset differences between &lt; 26.1 and 26.x {@code LegacyCape}. */
+    public static void translateCloakBase(PoseStack pose, net.minecraft.client.player.AbstractClientPlayer player) {
+        //? if >= 26.1 {
+        /*pose.translate(0.0F, player.isCrouching() ? 0.125F : 0.0F, 0.125F);
+        *///?} else {
+        pose.translate(0.0F, 0.0F, 0.125F);
+        //?}
+    }
+
+    public static double getInterpolatedCloakX(net.minecraft.client.player.AbstractClientPlayer player, float partialTick) {
+        return player.xCloakO + (player.xCloak - player.xCloakO) * partialTick;
+    }
+
+    public static double getInterpolatedCloakY(net.minecraft.client.player.AbstractClientPlayer player, float partialTick) {
+        return player.yCloakO + (player.yCloak - player.yCloakO) * partialTick;
+    }
+
+    public static double getInterpolatedCloakZ(net.minecraft.client.player.AbstractClientPlayer player, float partialTick) {
+        return player.zCloakO + (player.zCloak - player.zCloakO) * partialTick;
+    }
+
+    public static float getInterpolatedPlayerBob(net.minecraft.client.player.AbstractClientPlayer player, float partialTick) {
+        return player.oBob + (player.bob - player.oBob) * partialTick;
+    }
+
+    public static float getInterpolatedWalkDist(net.minecraft.client.player.AbstractClientPlayer player, float partialTick) {
+        return player.walkDistO + (player.walkDist - player.walkDistO) * partialTick;
+    }
+
+    public static void renderPlayerCloak(PlayerModel<?> playerModel,
+                                         PoseStack pose, VertexConsumer vc, int light, int overlay) {
+        playerModel.renderCloak(pose, vc, light, overlay);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public static String getPlayerProfileName(net.minecraft.world.entity.player.Player player) {
+        return player.getGameProfile() != null ? player.getGameProfile().getName() : null;
+    }
+
+    public static boolean isWearingElytra(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        //? if >= 26.1 {
+        /*return stack.has(net.minecraft.core.component.DataComponents.GLIDER);
+        *///?} else {
+        return stack.getItem() instanceof net.minecraft.world.item.ElytraItem;
+        //?}
     }
 }

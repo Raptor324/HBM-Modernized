@@ -1,4 +1,4 @@
-// Port-eigene Klasse (HBM-Modernized), Stufe 2: Ausgabe je Strahlungsart fuer /ntmrad.
+// Port-eigene Klasse (NTM Modernized), Stufe 2: Ausgabe je Strahlungsart fuer /ntmrad.
 
 package com.hbm_m.radiation.ntmnext;
 

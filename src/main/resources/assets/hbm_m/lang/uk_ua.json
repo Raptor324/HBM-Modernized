@@ -4084,7 +4084,7 @@
   "info.hbm_m.cooling_tower.active": "Охолодження",
   "info.hbm_m.cooling_tower.idle": "Очікування",
   "info.hbm_m.cooling_tower.status": "Гарячий теплоносій: %d / %d mB | Теплоносій: %d / %d mB | %s",
-  "info.hbm_m.mod_id": "HBM-Modernized",
+  "info.hbm_m.mod_id": "NTM Modernized",
   "item.bomb_part.used_in": "Використовується в:",
   "item.hbm_m.acetylene_torch": "Ацетиленовий зварювальний пальник",
   "item.hbm_m.achievement_icon_acid": "Значок досягнення (кислота)",

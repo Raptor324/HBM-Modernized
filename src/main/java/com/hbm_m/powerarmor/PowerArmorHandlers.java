@@ -46,10 +46,10 @@ import net.minecraftforge.fml.common.Mod;
  * Combined handler for Power Armor events.
  * Includes: Damage (DT/DR), Movement (Step/Dash), and Hard Landing logic.
  * 
- * УНИФИЦИРОВАННАЯ СИСТЕМА РЕЗИСТОВ:
- * - Используется ТОЛЬКО DamageResistanceHandler для всех расчетов
- * - Ванильная защита отключена через getDefense() = 0
- * - Все расчеты через централизованную систему DT+DR
+ * УНИФИЦИРОВАННАЯ СИСТЕМА РЕЗИСТОВ (паритет с 1.7.10):
+ * - Централизованная система DT+DR через DamageResistanceHandler (до ванильной брони)
+ * - Плоская ванильная формула брони 1.7.10 amount * (25 - armor) / 25 через DamageResistanceHandler.apply1710ArmorParity (без миксинов)
+ * - Все расчеты соответствуют поведению оригинального HBM-NTM 1.7.10
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)//?}

@@ -2264,6 +2264,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.COAL_BRIQUETTE.get(), "Coal Briquette");
         add(ModItems.LIGNITE_BRIQUETTE.get(), "Lignite Briquette");
         add(ModItems.SAWDUST_BRIQUETTE.get(), "Sawdust Briquette");
+        add(ModItems.PEAT_BRIQUETTE.get(), "Peat Briquette");
         add(ModItems.NITER.get(), "Niter");
         // Ориг. 4311 powder_coltan = "Purified Tantalite" (Crushed Coltan — это 4310 powder_coltan_ore).
         add(ModItems.POWDER_COLTAN_PURE.get(), "Purified Tantalite");
@@ -2500,7 +2501,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("item.hbm_m.rareground_ore_chunk", "Rareground Ore Chunk");
         add("item.hbm_m.lignite", "Lignite");
         add("item.hbm_m.fluorite", "Fluorite");
-        add("item.hbm_m.fireclay_ball", "Fireclay Ball");
         add("item.hbm_m.wood_ash_powder", "Wood Ash Powder");
 
         // КРИСТАЛЛЫ
@@ -3889,6 +3889,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("message.hbm_m.support_pitch", "Enjoying the mod? Support the team:");
         add("message.hbm_m.button_boosty", "[Boosty]");
         add("message.hbm_m.button_crypto", "[Crypto]");
+        add("message.hbm_m.space_addon_pitch", "Also available — our port of the NTM Space addon:");
 
         add("message.hbm_m.tip_of_the_day", "Tip of the day:");
 
@@ -4849,6 +4850,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.STONE_DEPTH_NETHER.get(), "Nether Depth Rock");
         add(ModBlocks.STONE_GNEISS.get(), "Graphitic Schist");
         add(ModBlocks.STONE_KEYHOLE.get(), "Strange Stone");
+        add(ModBlocks.DEEPSLATE_KEYHOLE.get(), "Strange Deepslate");
         add(ModBlocks.STONE_KEYHOLE_META.get(), "Strange Red Room Brick");
         add(ModBlocks.STONE_POROUS.get(), "Porous Stone");
         add(ModBlocks.STONE_RESOURCE_ASBESTOS.get(), "Chrysotile");
@@ -5646,7 +5648,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("tooltip.hbm_m.brdm2.shift_1", "\"Armor for those who didn't make it to the safe zone in time.\"");
         add("tooltip.hbm_m.brdm2.shift_2", "Word is, a few can still be found at old recon outposts.");
         add("tooltip.hbm_m.brdm2.shift_3", "And sometimes cargo planes drop them on a green flare — but only where the Geiger counter goes wild.");
-        add("info.hbm_m.mod_id", "HBM-Modernized");
+        add("info.hbm_m.mod_id", "NTM Modernized");
         add("message.hbm_m.airstrike.overworld_only", "Airstrikes and supply drops are only available in the Overworld!");
         add("advancements.hbm_m.brdm_airdrop_crush.title", "#2 / 100 — Better luck next time!");
         add("advancements.hbm_m.brdm_airdrop_crush.description", "Get crushed by your own BRDM-2 airdrop");
@@ -5839,6 +5841,44 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.JETPACK_BOOST.get(), "Boostpack");
         add(ModItems.JETPACK_BREAK.get(), "Builder's Jetpack");
         add(ModItems.JETPACK_FLY.get(), "Jetpack");
+        add(ModItems.JETPACK_MODULAR.get(), "Modular Jetpack");
+        add("item.hbm_m.jetpack_modular.desc", "Right-click to equip, shift right-click to disassemble. Can be worn on its own or installed as an armor mod.");
+        add(ModItems.JETPACK_PART_TANK_COALGAS.get(), "Jetpack Coal Gasoline Tank");
+        add("item.hbm_m.jetpack_part_tank_coalgas.desc", "Holds 2,000mB of coal gasoline. Flying speed: 75%");
+        add(ModItems.JETPACK_PART_TANK_KEROSENE.get(), "Jetpack Kerosene Tank");
+        add("item.hbm_m.jetpack_part_tank_kerosene.desc", "Holds 4,000mB of kerosene. Flying speed: 100%");
+        add(ModItems.JETPACK_PART_TANK_JETFUEL.get(), "Jetpack Jet Fuel Tank");
+        add("item.hbm_m.jetpack_part_tank_jetfuel.desc", "Holds 8,000mB of jet fuel. Flying speed: 125%");
+        add(ModItems.JETPACK_PART_EXTENSION_TANKS.get(), "Jetpack Extension Tanks");
+        add("item.hbm_m.jetpack_part_extension_tanks.desc", "Adds 12,000mB of extra space for fuel");
+        add(ModItems.JETPACK_PART_THRUSTERS.get(), "Jetpack Thrusters");
+        add("item.hbm_m.jetpack_part_thrusters.desc", "Allows powered flight. Flying speed: 100%, fuel usage: 0.5mB/t");
+        add(ModItems.JETPACK_PART_THRUSTER_LARGE.get(), "Jetpack Large Thruster");
+        add("item.hbm_m.jetpack_part_thruster_large.desc", "Allows powered flight. Flying speed: 300%, fuel usage: 2.5mB/t");
+        add(ModItems.JETPACK_PART_STABILIZER.get(), "Jetpack Stabilizer Engines");
+        add("item.hbm_m.jetpack_part_stabilizer.desc", "Allows for stabilized, upright flight");
+        add(ModItems.JETPACK_PART_WINGS.get(), "Jetpack Glider Wings");
+        add("item.hbm_m.jetpack_part_wings.desc", "Allows for gliding flight");
+        add(ModItems.JETPACK_PART_WINGS_LMG.get(), "Jetpack Glider Wings (Light Machine Guns)");
+        add("item.hbm_m.jetpack_part_wings_lmg.desc", "Allows for gliding flight. Comes with two 5.56mm machine guns (belt-fed)");
+        add(ModItems.JETPACK_PART_WINGS_HMG.get(), "Jetpack Glider Wings (Heavy Machine Guns)");
+        add("item.hbm_m.jetpack_part_wings_hmg.desc", "Allows for gliding flight. Comes with two .50 BMG machine guns (belt-fed)");
+        add(ModItems.JETPACK_PART_WINGS_LASER.get(), "Jetpack Glider Wings (Laser Rifles)");
+        add("item.hbm_m.jetpack_part_wings_laser.desc", "Allows for gliding flight. Comes with two laser rifles (belt-fed)");
+        add(ModItems.JETPACK_PART_WINGS_ROCKET.get(), "Jetpack Glider Wings (Homing Rocket Pods)");
+        add("item.hbm_m.jetpack_part_wings_rocket.desc", "Allows for gliding flight. Holds 24 rockets, cannot reload mid-flight");
+        add(ModItems.JETPACK_PART_WINGS_BOMB.get(), "Jetpack Glider Wings (Bomb Racks)");
+        add("item.hbm_m.jetpack_part_wings_bomb.desc", "Allows for gliding flight. Holds up to two mini nukes, cannot reload mid-flight");
+        add("hbm.key.cycleJetpack", "Cycle Jetpack Mode");
+        add("hbm.key.throttleUp", "Jetpack Accelerate");
+        add("hbm.key.throttleDown", "Jetpack Decelerate");
+        add("hbm.key.fireJetpack", "Fire Jetpack Weapons");
+        add("jetpack.tilt_controls", "Tilt Controls");
+        add("jetpack.tilt_hover", "Tilt Hover");
+        add("jetpack.stabilizer_hover", "Stabilizer Hover");
+        add("jetpack.stabilizer", "Stabilizer");
+        add("jetpack.powered_glider", "Powered Glider");
+        add("jetpack.glide", "Glide");
         add(ModItems.JETPACK_TANK.get(), "Jetpack Reserve Fuel Tank");
         add(ModItems.JETPACK_VECTOR.get(), "Vectored Jetpack");
         add(ModItems.JOURNAL_BJ.get(), "Whiskey Drenched Notebook");

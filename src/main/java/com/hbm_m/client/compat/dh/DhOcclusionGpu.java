@@ -1,13 +1,13 @@
 package com.hbm_m.client.compat.dh;
 
 /**
- * Distant Horizons compatibility helpers for {@code EngineHandler}'s far pass.
+ * Distant Horizons compatibility helpers for {@code LongRangePipeline}'s far pass.
  *
  * <p>Direct rendering into DH's FBO was removed because writing geometry there
- * corrupted {@code apply.frag}. This utility now exposes only pipeline boundary
- * and depth-texture lookups: {@link #vanillaFarPlane()} and
- * {@link #getDhActiveDepthTextureId()} (for per-pixel occlusion in
- * {@code nuke_cloud}).</p>
+ * corrupted {@code apply.frag}. This utility exposes the vanilla/DH split boundary
+ * ({@link #vanillaFarPlane()}), DH's active {@code DEPTH32F} texture ID
+ * ({@link #getDhActiveDepthTextureId()}), and the dither-fade mask distance
+ * ({@link #ditherFadeMaskDistance()}) used by {@code DhDepthScope}.</p>
  */
 public final class DhOcclusionGpu {
 
@@ -22,12 +22,7 @@ public final class DhOcclusionGpu {
      * projection far plane so mid-range content is tested against DH LODs.</p>
      */
     public static float vanillaFarPlane() {
-        try {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            int rd = mc.options.getEffectiveRenderDistance();
-            if (rd > 0) return (rd + 1) * 16.0F;
-        } catch (Throwable ignored) {}
-        return 1280.0F;
+        return com.hbm_m.client.render.far.LongRangeSpace.vanillaFarPlane();
     }
 
     /** Cached reflective field for DH's active {@code DEPTH32F} texture ID. */
@@ -63,6 +58,20 @@ public final class DhOcclusionGpu {
      * @return mask distance in blocks, or {@code 0} if undefined.
      */
     public static float ditherFadeMaskDistance() {
+        float cached = DhClientState.dhFadeMaskDist();
+        if (cached >= 0.0F) {
+            return cached;
+        }
+        return computeDitherFadeMaskDistance(
+                com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive());
+    }
+
+    /**
+     * Computes the dither-fade mask distance once per frame (called from {@link DhRenderBridge})
+     * so downstream passes ({@link DhDepthCopy}, {@code RawDhDepthCopy}, {@code RawScreenSpaceLight})
+     * read the cached value without repeating reflection.
+     */
+    public static float computeDitherFadeMaskDistance(boolean irisLodOverride) {
         // Exact path: query DH directly via reflection.
         try {
             if (nearClipBlocksMethod == null) {
@@ -71,7 +80,7 @@ public final class DhOcclusionGpu {
             }
             float r = (Float) nearClipBlocksMethod.invoke(null);
             if (r > 0.0F && Float.isFinite(r)) {
-                float clip = DhRenderBridge.isIrisLodOverrideActive() ? r : r + 16.0F;
+                float clip = irisLodOverride ? r : r + 16.0F;
                 float mask = 1.5F * clip;
                 return mask > Float.MAX_VALUE ? Float.MAX_VALUE : mask;
             }
@@ -106,7 +115,7 @@ public final class DhOcclusionGpu {
             float aspect = (float) win.getWidth() / (float) win.getHeight();
             double tanHalfFov = Math.tan(Math.toRadians(35.0));
             double r = distBlocks / Math.sqrt(1.0 + tanHalfFov * tanHalfFov * (aspect * aspect + 1.0));
-            double clip = r + (DhRenderBridge.isIrisLodOverrideActive() ? 0.0 : 16.0);
+            double clip = r + (irisLodOverride ? 0.0 : 16.0);
             return 1.5 * clip > Float.MAX_VALUE ? Float.MAX_VALUE : (float) (1.5 * clip);
         } catch (Throwable ignored) {}
         return 0.0F;

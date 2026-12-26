@@ -110,9 +110,12 @@ public class ModuleBurnTime {
         if (item == ModItems.COKE_PETROLEUM.get() || item == ModItems.COAL_COKE.get() || item == ModItems.LIGNITE_COKE.get()
                 || item == ModBlocks.BLOCK_COKE_COAL.get().asItem() || item == ModBlocks.BLOCK_COKE_LIGNITE.get().asItem()
                 || item == ModBlocks.BLOCK_COKE_PETROLEUM.get().asItem()) return FuelCategory.COKE;
-        if (item == ModItems.LIGNITE.get() || item == ModItems.LIGNITE_POWDER.get()) return FuelCategory.LIGNITE;
+        if (item == ModItems.LIGNITE.get() || item == ModItems.LIGNITE_POWDER.get()
+                || item == ModItems.LIGNITE_BRIQUETTE.get()) return FuelCategory.LIGNITE;
 
-        if (stack.is(ItemTags.COALS)) return FuelCategory.COAL;
+        if (stack.is(ItemTags.COALS) || item == ModItems.COAL_BRIQUETTE.get()) return FuelCategory.COAL;
+        String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
+        if (path.equals("coal_powder") || path.equals("coal_powder_tiny")) return FuelCategory.COAL;
         if (stack.is(ItemTags.LOGS)) return FuelCategory.LOG;
         if (stack.is(ItemTags.SAPLINGS) || stack.is(ItemTags.PLANKS)) return FuelCategory.WOOD;
 

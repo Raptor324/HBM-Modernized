@@ -4,9 +4,7 @@ import com.hbm_m.network.ConfigSyncS2CPacket;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.weapon.sedna.ItemGunBaseNT;
 import com.hbm_m.item.weapon.sedna.factory.GunFactory;
-import com.hbm_m.item.weapon.sedna.impl.ItemGunCounter;
 import dev.architectury.event.EventResult;
-import dev.architectury.event.events.common.EntityEvent;
 import dev.architectury.event.events.common.ExplosionEvent;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -36,13 +34,6 @@ public final class ModEventHandler {
 			}
 		});
 		PlayerEvent.PICKUP_ITEM_PRE.register(ModEventHandler::onItemEntityPickedUp);
-		EntityEvent.LIVING_DEATH.register((target, source) -> {
-			if (!target.level().isClientSide && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity killer
-					&& killer.getMainHandItem().getItem() instanceof ItemGunCounter counter) {
-				counter.tickUp(killer.getMainHandItem());
-			}
-			return EventResult.pass();
-		});
 		PlayerEvent.PLAYER_JOIN.register(ModEventHandler::onPlayerJoin);
 		// Debug-дамп серверной стороны конфига: dedicated — при старте сервера,
 		// SP — при входе в мир (стартует интегрированный сервер).

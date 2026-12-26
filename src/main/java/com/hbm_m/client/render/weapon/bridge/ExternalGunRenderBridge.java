@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Client-side SPI allowing an external mod (e.g., a TACZ addon) to take over rendering
- * of individual {@code ItemGunBaseNT} stacks without HBM-Modernized knowing anything
+ * of individual {@code ItemGunBaseNT} stacks without NTM Modernized knowing anything
  * about the external mod.
  *
  * <p>The external mod registers its implementation during client initialization via

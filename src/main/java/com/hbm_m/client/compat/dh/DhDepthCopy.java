@@ -24,21 +24,29 @@ public final class DhDepthCopy {
     private DhDepthCopy() {}
 
     public static void copyToMain(float dhNear, float dhFar) {
-        int texId = DhOcclusionGpu.getDhActiveDepthTextureId();
-        if (texId <= 0 || dhNear <= 0.0F || dhFar <= dhNear) {
+        copyToMain(
+                DhOcclusionGpu.getDhActiveDepthTextureId(),
+                DhClientState.depthRow(),
+                dhNear,
+                dhFar,
+                DhClientState.dhReverseZ(),
+                false,
+                DhOcclusionGpu.ditherFadeMaskDistance());
+    }
+
+    public static void copyToMain(int texId, org.joml.Vector4fc depthRow,
+                                  float lodNear, float lodFar,
+                                  boolean reverseZ, boolean zeroToOne,
+                                  float fadeMaskDist) {
+        if (texId <= 0 || lodNear <= 0.0F || lodFar <= lodNear) {
             return;
         }
         ShaderInstance shader = ModShaders.getDhDepthBlitShader();
         if (shader == null) {
             return;
         }
-        // Fabulous graphics runs AFTER_WEATHER inside WEATHER_TARGET; copying to
-        // main here would break transparencyChain compositing.
-        if (Minecraft.useShaderTransparency()) {
-            return;
-        }
-        // External shaderpack active: DH depth is sampled directly via uDhDepthTex;
-        // mixing extended-projection DH depth into main depth breaks RawScreenSpaceLight.
+        // External shaderpack active: LOD depth is sampled directly via uDhDepthTex;
+        // mixing extended-projection LOD depth into main depth breaks RawScreenSpaceLight.
         if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()) {
             return;
         }
@@ -46,34 +54,28 @@ public final class DhDepthCopy {
         Minecraft mc = Minecraft.getInstance();
         mc.getMainRenderTarget().bindWrite(false);
 
-        // Snapshot clean vanilla depth before blitting DH depth; fall back to
-        // RawScreenSpaceLight.onBeforeDhDepthBlit() only if snapshot fails.
-        if (!com.hbm_m.client.render.shader.RawDhDepthCopy.snapshotBoundDepth()) {
+        boolean snapshotted = com.hbm_m.client.render.shader.RawDhDepthCopy.snapshotBoundDepth();
+        if (!snapshotted) {
+            if (Minecraft.useShaderTransparency()) {
+                return;
+            }
             com.hbm_m.client.render.shader.RawScreenSpaceLight.onBeforeDhDepthBlit();
         }
 
-        // Depth-only write; GL_LESS preserves closer vanilla geometry.
         GlStateManager._colorMask(false, false, false, false);
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LESS);
         RenderSystem.setShader(() -> shader);
         RenderSystem.setShaderTexture(0, texId);
-        var row = DhClientState.depthRow();
-        shader.safeGetUniform("DhDepthRow").set(row.x(), row.y(), row.z(), row.w());
-        shader.safeGetUniform("DhFar").set(dhFar);
-        // DH depth convention (DH 3.3.1+ without shaderpack = REVERSE_Z) selects
-        // decode math and sky discard threshold in dh_depth_blit.fsh.
-        shader.safeGetUniform("DhReverseZ").set(DhClientState.dhReverseZ() ? 1.0F : 0.0F);
-        // Exact extended projection planes for output depth encoding.
-        shader.safeGetUniform("OutNear").set(com.hbm_m.client.compat.dh.DhClientCompat.extendedNear());
-        shader.safeGetUniform("OutFar").set(com.hbm_m.client.compat.dh.DhClientCompat.extendedFar());
-        // Mask DH dither-fade zone ("Fade Nearby DH LODs") where depth is stochastic noise.
-        float fadeMaskDist = DhOcclusionGpu.ditherFadeMaskDistance();
+        shader.safeGetUniform("DhDepthRow").set(depthRow.x(), depthRow.y(), depthRow.z(), depthRow.w());
+        shader.safeGetUniform("DhFar").set(lodFar);
+        shader.safeGetUniform("DhReverseZ").set(reverseZ ? 1.0F : 0.0F);
+        shader.safeGetUniform("DhZeroToOne").set(zeroToOne ? 1.0F : 0.0F);
+        shader.safeGetUniform("OutNear").set(com.hbm_m.client.render.far.LongRangeSpace.extendedNear());
+        shader.safeGetUniform("OutFar").set(com.hbm_m.client.render.far.LongRangeSpace.extendedFar());
         shader.safeGetUniform("DhFadeMaskDist").set(fadeMaskDist);
 
-        // Without a shaderpack, Oculus may leave GL program 0 bound while vanilla's
-        // static cache still considers the shader active.
         com.hbm_m.client.render.shader.ShaderBindResync.ensureFreshBind(shader);
 
         try {
@@ -84,8 +86,7 @@ public final class DhDepthCopy {
             RenderSystem.setShaderTexture(0, 0);
         }
 
-        // One-frame diagnostic counting discarded vs written texels (silent failure guard).
         com.hbm_m.client.render.shader.DhDepthBlitDiag.onBlitRan(
-                texId, dhNear, dhFar, DhClientState.dhReverseZ(), fadeMaskDist);
+                texId, lodNear, lodFar, reverseZ, fadeMaskDist);
     }
 }

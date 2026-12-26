@@ -1,5 +1,6 @@
 package com.hbm_m.multiblock;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -45,11 +47,19 @@ public final class DummyableStructureBuilder {
     private static final char SYMBOL_PART = 'O';
     /** Anschlusszelle aus {@code makeExtra} (Original: Meta 6-11, {@code TileEntityProxyCombo}). */
     private static final char SYMBOL_PORT = 'B';
+    /** Nur-Energie-Anschlusszelle ({@code TileEntityProxyEnergy}). */
+    private static final char SYMBOL_ENERGY = 'E';
+    /** Fluid+Item-Anschlusszelle ohne Energie ({@code TileEntityProxyCombo().inventory().fluid()}). */
+    private static final char SYMBOL_FLUID_ITEM = 'F';
     /** Der Kern selbst (Original: Meta 12+). */
     private static final char SYMBOL_CORE = 'C';
 
     private final Set<BlockPos> parts = new HashSet<>();
     private final Set<BlockPos> ports = new HashSet<>();
+    private final Set<BlockPos> energyPorts = new HashSet<>();
+    private final Set<BlockPos> fluidItemPorts = new HashSet<>();
+    private final Map<BlockPos, Set<Direction>> energySides = new HashMap<>();
+    private final Map<BlockPos, Set<Direction>> fluidSides = new HashMap<>();
     private Integer forcedPlacementOffset = null;
 
     private DummyableStructureBuilder() {}
@@ -118,6 +128,40 @@ public final class DummyableStructureBuilder {
         return this;
     }
 
+    public DummyableStructureBuilder extra(int forward, int up, int side, Direction... localOutwardSides) {
+        BlockPos p = new BlockPos(side, up, -forward);
+        ports.add(p);
+        if (localOutwardSides != null && localOutwardSides.length > 0) {
+            EnumSet<Direction> set = EnumSet.noneOf(Direction.class);
+            for (Direction d : localOutwardSides) set.add(d);
+            energySides.put(p, set);
+            fluidSides.put(p, set);
+        }
+        return this;
+    }
+
+    public DummyableStructureBuilder extraEnergy(int forward, int up, int side, Direction... localOutwardSides) {
+        BlockPos p = new BlockPos(side, up, -forward);
+        energyPorts.add(p);
+        if (localOutwardSides != null && localOutwardSides.length > 0) {
+            EnumSet<Direction> set = EnumSet.noneOf(Direction.class);
+            for (Direction d : localOutwardSides) set.add(d);
+            energySides.put(p, set);
+        }
+        return this;
+    }
+
+    public DummyableStructureBuilder extraFluidItem(int forward, int up, int side, Direction... localFluidSides) {
+        BlockPos p = new BlockPos(side, up, -forward);
+        fluidItemPorts.add(p);
+        if (localFluidSides != null && localFluidSides.length > 0) {
+            EnumSet<Direction> set = EnumSet.noneOf(Direction.class);
+            for (Direction d : localFluidSides) set.add(d);
+            fluidSides.put(p, set);
+        }
+        return this;
+    }
+
     /** Setzt {@code BlockDummyable#getOffset()} explizit, falls die Automatik nicht passt. */
     public DummyableStructureBuilder placementOffset(int offset) {
         this.forcedPlacementOffset = offset;
@@ -130,7 +174,7 @@ public final class DummyableStructureBuilder {
         BlockPos core = BlockPos.ZERO;
 
         for (BlockPos pos : parts) {
-            if (pos.equals(core) || ports.contains(pos)) continue;
+            if (pos.equals(core) || ports.contains(pos) || energyPorts.contains(pos) || fluidItemPorts.contains(pos)) continue;
             structureMap.put(pos, phantomBlockState);
             positionSymbolMap.put(pos, SYMBOL_PART);
         }
@@ -141,16 +185,32 @@ public final class DummyableStructureBuilder {
             positionSymbolMap.put(pos, SYMBOL_PORT);
         }
 
+        for (BlockPos pos : energyPorts) {
+            if (pos.equals(core)) continue;
+            structureMap.put(pos, phantomBlockState);
+            positionSymbolMap.put(pos, SYMBOL_ENERGY);
+        }
+
+        for (BlockPos pos : fluidItemPorts) {
+            if (pos.equals(core)) continue;
+            structureMap.put(pos, phantomBlockState);
+            positionSymbolMap.put(pos, SYMBOL_FLUID_ITEM);
+        }
+
         positionSymbolMap.put(core, SYMBOL_CORE);
 
         Map<Character, PartRole> roleMap = new HashMap<>();
         roleMap.put(SYMBOL_PART, PartRole.DEFAULT);
         roleMap.put(SYMBOL_PORT, PartRole.UNIVERSAL_CONNECTOR);
+        roleMap.put(SYMBOL_ENERGY, PartRole.ENERGY_CONNECTOR);
+        roleMap.put(SYMBOL_FLUID_ITEM, PartRole.FLUID_ITEM_CONNECTOR);
         roleMap.put(SYMBOL_CORE, PartRole.CONTROLLER);
 
         MultiblockStructureHelper helper = new MultiblockStructureHelper(
                 structureMap, phantomBlockState, roleMap, positionSymbolMap, core);
 
+        if (!energySides.isEmpty()) helper.withEnergyLocalDirections(energySides);
+        if (!fluidSides.isEmpty()) helper.withFluidLocalDirections(fluidSides);
         if (forcedPlacementOffset != null) helper = helper.withPlacementOffset(forcedPlacementOffset);
         return helper;
     }

@@ -41,7 +41,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * BRDM-2 amphibious armored scout car backed by SuperbWarfare's {@link VehicleEntity} physics,
- * weapons, OBBs, and seating, rendered by HBM-Modernized's Nucleus GPU VBO pipeline.
+ * weapons, OBBs, and seating, rendered by NTM Modernized's Nucleus GPU VBO pipeline.
  */
 public class Brdm2Entity extends VehicleEntity {
 

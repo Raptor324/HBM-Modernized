@@ -25,6 +25,7 @@ public final class ForgeEntrypoint {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         EventBuses.registerModEventBus(RefStrings.MODID, modBus);
         MainRegistry.init();
+        modBus.addListener(com.hbm_m.platform.SbwVehiclePack::register);
         com.hbm_m.recipe.FluidContainerIngredient.register();
         // Rezeptbedingung hbm_m:config (LBSM/528/Expensive-Varianten des Originals)
         com.hbm_m.recipe.condition.ConfigRecipeCondition.register();

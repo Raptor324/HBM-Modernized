@@ -4,8 +4,13 @@ import com.hbm_m.client.weapon.GunGL;
 import com.hbm_m.client.weapon.ItemRenderWeaponBase;
 import com.hbm_m.client.weapon.WeaponResources;
 import com.hbm_m.item.weapon.sedna.ItemGunBaseNT;
+import com.hbm_m.item.weapon.sedna.factory.XFactory40mm;
+import com.hbm_m.item.weapon.sedna.mags.IMagazine;
+import com.hbm_m.item.weapon.sedna.mags.MagazineSingleTypeBase;
+import com.hbm_m.particle.SpentCasing;
 import com.hbm_m.render.anim.HbmAnimations;
 
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
 /** 1:1 {@code ItemRenderFlaregun}. */
@@ -68,7 +73,32 @@ public class ItemRenderFlaregun extends ItemRenderWeaponBase {
 		GunGL.translate(0, -2.156, -1.78);
 		GunGL.renderPart(WeaponResources.flaregun, "Barrel");
 		GunGL.translate(shell[0], shell[1], shell[2]);
-		GunGL.renderPart(WeaponResources.flaregun, "Flare");
+		IMagazine<?> mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+		Container inv = RenderHelperA.meInventory();
+		Object ammoType = (mag instanceof MagazineSingleTypeBase singleMag && mag.getAmount(stack, inv) == 0)
+				? singleMag.getFirstConfig(stack, inv)
+				: null;
+		if (ammoType == null) {
+			ammoType = mag.getType(stack, inv);
+		}
+		if (ammoType != null && ammoType != XFactory40mm.g26_flare) {
+			int shellColor;
+			if (ammoType == XFactory40mm.g26_flare_supply) {
+				shellColor = 0x3C80F0;
+			} else if (ammoType == XFactory40mm.g26_flare_weapon) {
+				shellColor = 0x2FA010;
+			} else {
+				SpentCasing casing = mag.getCasing(stack, inv);
+				shellColor = casing != null ? casing.getColors()[0] : 0x9E1616;
+			}
+			GunGL.bindTexture(WeaponResources.flaregun_shell_tex);
+			GunGL.color((shellColor >> 16 & 255) / 255F, (shellColor >> 8 & 255) / 255F, (shellColor & 255) / 255F);
+			GunGL.renderPart(WeaponResources.flaregun, "Flare");
+			GunGL.color(1F, 1F, 1F);
+			GunGL.bindTexture(WeaponResources.flaregun_tex);
+		} else {
+			GunGL.renderPart(WeaponResources.flaregun, "Flare");
+		}
 		GunGL.popMatrix();
 
 		double smokeScale = 0.5;

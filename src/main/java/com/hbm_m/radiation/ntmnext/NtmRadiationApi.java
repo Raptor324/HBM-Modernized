@@ -1,4 +1,4 @@
-// Port-eigene Klasse (HBM-Modernized): oeffentliche Abfrage-/Schreib-API des NTM-Next-Feldes.
+// Port-eigene Klasse (NTM Modernized): oeffentliche Abfrage-/Schreib-API des NTM-Next-Feldes.
 
 package com.hbm_m.radiation.ntmnext;
 

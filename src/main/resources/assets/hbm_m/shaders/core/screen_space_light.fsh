@@ -7,6 +7,7 @@ uniform sampler2D uDepthTex0;
 uniform sampler2D uDhDepthTex;
 uniform sampler2D uSceneColor;
 uniform int       uDhReverseZ;
+uniform int       uDhZeroToOne;
 uniform int       uDhPresent;
 uniform vec4      uDhDepthRow;
 uniform float     uDhFar;
@@ -108,7 +109,8 @@ float linearizeVanillaDepth(vec2 uv, float depth) {
 
 float linearizeDhDepth(vec2 uv, float depth) {
     if (uDhReverseZ != 0 ? depth <= 0.0 : depth >= 1.0) return 1e9;
-    float invW = dot(uDhDepthRow, vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0));
+    float ndcZ = (uDhZeroToOne != 0) ? depth : (depth * 2.0 - 1.0);
+    float invW = dot(uDhDepthRow, vec4(uv * 2.0 - 1.0, ndcZ, 1.0));
     return invW > 0.0 ? 1.0 / invW : 1e9;
 }
 
@@ -124,7 +126,7 @@ bool isBlittedDhDepth(float d0, float dhDist) {
         return false;
     }
     float fnEff = (8000000.0 * 0.05) / (8000000.0 - 0.05);
-    float expectedBlit = clamp((1.0 - fnEff / dhDist) + 1.0e-6, 0.0, 1.0);
+    float expectedBlit = clamp(1.0 - fnEff / (dhDist * 1.0001), 0.0, 1.0);
     return abs(d0 - expectedBlit) < 2.5e-5;
 }
 

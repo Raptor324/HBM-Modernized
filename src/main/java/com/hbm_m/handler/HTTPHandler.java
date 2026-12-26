@@ -30,6 +30,9 @@ public class HTTPHandler {
 	public static final String TIPS_BASE_URL = "https://raw.githubusercontent.com/Raptor324/HBM-Modernized/main/tips";
 	/** Fallback-файл, если файла для языка клиента нет (или загрузка не удалась). */
 	public static final String TIPS_FALLBACK_LANG = "en_us";
+	/** Удалённый конфиг клиентского анонса аддона NTM Space (по умолчанию выключен до релиза на платформах). */
+	public static final String SPACE_ANNOUNCEMENT_URL =
+			"https://raw.githubusercontent.com/Raptor324/HBM-Modernized/main/announcements/space.json";
 
 	// volatile + replaced wholesale: written by the NTM-Version-Checker daemon thread and read
 	// from the game thread. Appending into a shared ArrayList also duplicated entries whenever
@@ -107,7 +110,7 @@ public class HTTPHandler {
 				+ "/files/all?page=1&pageSize=20&version=" + urlEncode(mcVersion);
 	}
 
-	private static String modrinthLoader() {
+	public static String modrinthLoader() {
 		//? if neoforge {
 		/*return "neoforge";
 		*///?} elif forge {
@@ -125,12 +128,24 @@ public class HTTPHandler {
 		return java.net.URLEncoder.encode(value, StandardCharsets.UTF_8);
 	}
 
-	static String normalizeVersion(String version) {
+	public static String normalizeVersion(String version) {
 		int plus = version.indexOf('+');
 		if (plus >= 0) {
 			version = version.substring(0, plus);
 		}
 		return version.trim();
+	}
+
+	public static boolean isVersionAtLeast(String current, String minimum) {
+		if (minimum == null || minimum.isBlank()) {
+			return true;
+		}
+		String normCurrent = normalizeVersion(current == null ? "" : current);
+		String normMin = normalizeVersion(minimum);
+		if (normCurrent.isEmpty()) {
+			return false;
+		}
+		return compareVersionTokens(normCurrent) >= compareVersionTokens(normMin);
 	}
 
 	static boolean isRemoteVersionNewer(String remote, String current) {
@@ -173,7 +188,7 @@ public class HTTPHandler {
 		}
 	}
 
-	private static String readResponse(URL url) throws IOException {
+	public static String readResponse(URL url) throws IOException {
 		HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 		connection.setRequestProperty("User-Agent", "HBM-Modernized/" + Platform.getMod(RefStrings.MODID).getVersion());
 		connection.setRequestProperty("Accept", "application/json");

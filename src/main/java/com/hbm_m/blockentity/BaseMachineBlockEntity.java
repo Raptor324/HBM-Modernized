@@ -362,7 +362,7 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
         if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
             if (fluidHandlerCap.isPresent() && isFluidSideAllowed(side)) return fluidHandlerCap.cast();
         }
-        if (joinsEnergyNetwork()) {
+        if (joinsEnergyNetwork() && canConnectEnergy(side)) {
             if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
             if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
             if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();

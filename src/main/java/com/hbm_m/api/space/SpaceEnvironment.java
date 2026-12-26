@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
  * Umweltabfragen der HBM-Logik fuer Space-Addons (NTM Space: {@code CelestialBody}, {@code CBT_Atmosphere},
  * {@code AstronomyUtil}, {@code WorldProviderCelestial}).
  *
- * <p>Jede Methode hat einen Standard = <b>Erde</b>, mit dem sich HBM-Modernized ohne Addon exakt wie bisher verhaelt.
+ * <p>Jede Methode hat einen Standard = <b>Erde</b>, mit dem sich NTM Modernized ohne Addon exakt wie bisher verhaelt.
  * Ein Addon setzt genau eine Implementierung ueber {@link SpaceApi#setEnvironment(SpaceEnvironment)} und ueberschreibt
  * nur, was es braucht. Nur Vanilla-Typen in den Signaturen - auf 1.20.1-forge und 1.21.1-neoforge identisch.
  *

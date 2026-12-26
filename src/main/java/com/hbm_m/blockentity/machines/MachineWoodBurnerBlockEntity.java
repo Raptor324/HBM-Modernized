@@ -121,6 +121,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
         changed |= be.tank.loadTank(FLUID_IN_SLOT, FLUID_OUT_SLOT, slots);
         if (changed) {
             for (int i = 0; i < INVENTORY_SIZE; i++) be.inventory.setStackInSlot(i, slots[i] == null ? ItemStack.EMPTY : slots[i]);
+            be.setChanged();
         }
         be.chargeItem();
 
@@ -149,11 +150,10 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
                         while (be.processAsh(be.ashLevelMisc, ModItems.ASH_MISC.get(), threshold)) be.ashLevelMisc -= threshold;
 
                         be.maxBurnTime = be.burnTime = burn;
-                        net.minecraft.world.item.Item container = fuel.getItem().getCraftingRemainingItem();
+                        ItemStack container = fuel.hasCraftingRemainingItem() ? fuel.getCraftingRemainingItem() : ItemStack.EMPTY;
                         ItemStack rest = fuel.copy();
                         rest.shrink(1);
-                        if (rest.isEmpty() && container != null) be.inventory.setStackInSlot(FUEL_SLOT, new ItemStack(container));
-                        else be.inventory.setStackInSlot(FUEL_SLOT, rest);
+                        be.inventory.setStackInSlot(FUEL_SLOT, rest.isEmpty() ? container : rest);
                     }
                 }
 
@@ -192,9 +192,10 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
             level.setBlock(pos, state.setValue(MachineWoodBurnerBlock.LIT, be.isBurning()), 3);
         }
 
+        int fluidId = net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(be.tank.getTankType());
         long lo = (be.isBurning() ? 1L : 0L) | (be.enabled ? 2L : 0L) | (be.liquidBurn ? 4L : 0L)
-                | (be.powerGen > 0 ? 8L : 0L) | (((long) be.burnTime) << 4);
-        long hi = be.energy | (((long) be.tank.getFill()) << 32);
+                | (be.powerGen > 0 ? 8L : 0L) | (((long) be.burnTime) << 4) ^ (((long) be.maxBurnTime) << 36);
+        long hi = be.energy | (((long) be.tank.getFill()) << 32) ^ (((long) fluidId) << 48);
         be.syncIfStateChanged(lo, hi);
     }
 

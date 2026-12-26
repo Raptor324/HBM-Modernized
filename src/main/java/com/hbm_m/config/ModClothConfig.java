@@ -98,6 +98,8 @@ public class ModClothConfig {
     public int autocalMaxClock = 20;
     /** Original: GeneralConfig.enable528NetherBurn - Spieler brennen im Nether (nur wirksam mit enable528, Vorgabe wie Original an). */
     public boolean enable528NetherBurn = true;
+    /** Original: GeneralConfig.enable528ExplosiveEnergistics - AE2-Bloecke explodieren beim Rechtsklick (nur wirksam mit enable528). */
+    public boolean enable528ExplosiveEnergistics = true;
     /** Original: GeneralConfig.enableMachineGravity - grosse Maschinen brauchen ein Fundament (checkTilt). */
     public boolean enableMachineGravity = false;
     /** Original: GeneralConfig.enable528MachineGravity - dasselbe im 528-Modus (nur wirksam mit enable528). */

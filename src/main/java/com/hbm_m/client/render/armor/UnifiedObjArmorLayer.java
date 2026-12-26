@@ -1,16 +1,13 @@
 package com.hbm_m.client.render.armor;
 
 import org.jetbrains.annotations.NotNull;
-import org.joml.Quaternionf;
 
-import com.hbm_m.client.render.armor.ArmorRenderSpec.Bone;
 import com.hbm_m.client.render.armor.ArmorRenderSpec.PartBinding;
 import com.hbm_m.client.render.armor.ArmorRenderSpec.RenderMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -57,54 +54,21 @@ public class UnifiedObjArmorLayer<T extends LivingEntity, M extends HumanoidMode
 
         ArmorObjModel model = ArmorObjModel.get(spec.modelLocation);
         M parentModel = getParentModel();
-        boolean young = parentModel.young;
 
         for (int i = 0; i < bindings.size(); i++) {
             PartBinding binding = bindings.get(i);
             if (!binding.shouldRender(stack)) continue;
 
-            ModelPart bone = resolveBone(parentModel, binding.bone());
-
-            renderPart(poseStack, buffer, packedLight, stack, spec, model, binding, bone, young);
+            renderPart(poseStack, buffer, packedLight, stack, spec, model, binding, parentModel);
         }
-    }
-
-    private static <T extends LivingEntity, M extends HumanoidModel<T>> ModelPart resolveBone(M model, Bone bone) {
-        return switch (bone) {
-            case HEAD -> model.head;
-            case BODY -> model.body;
-            case LEFT_ARM -> model.leftArm;
-            case RIGHT_ARM -> model.rightArm;
-            case LEFT_LEG -> model.leftLeg;
-            case RIGHT_LEG -> model.rightLeg;
-        };
     }
 
     private static void renderPart(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                                    ItemStack stack, ArmorRenderSpec spec, ArmorObjModel model,
-                                   PartBinding binding, ModelPart bone, boolean young) {
+                                   PartBinding binding, HumanoidModel<?> parentModel) {
         poseStack.pushPose();
 
-        // Match AgeableListModel child proportions when worn by baby zombie/piglin mobs.
-        if (young) {
-            if (binding.bone() == Bone.HEAD) {
-                poseStack.scale(0.75F, 0.75F, 0.75F);
-                poseStack.translate(0.0F, 1.0F, 0.0F);
-            } else {
-                poseStack.scale(0.5F, 0.5F, 0.5F);
-                poseStack.translate(0.0F, 1.5F, 0.0F);
-            }
-        }
-
-        // Translate to current animated bone joint, rotate in Z-Y-X order, then shift back by rest pivot.
-        poseStack.translate(bone.x * PX, bone.y * PX, bone.z * PX);
-        if (bone.zRot != 0.0F || bone.yRot != 0.0F || bone.xRot != 0.0F) {
-            poseStack.mulPose(new Quaternionf().rotationZYX(bone.zRot, bone.yRot, bone.xRot));
-        }
-        //? if >=26.1 {
-        /*poseStack.scale(bone.xScale, bone.yScale, bone.zScale); // Babies: LegacyLivingLayer sets scale on the model part
-        *///?}
-        poseStack.translate(-binding.bone().restX * PX, -binding.bone().restY * PX, -binding.bone().restZ * PX);
+        HumanoidBoneTransforms.applyBone(poseStack, parentModel, binding.bone(), false, true);
 
         if (binding.offsetX() != 0.0F || binding.offsetY() != 0.0F || binding.offsetZ() != 0.0F) {
             poseStack.translate(binding.offsetX(), binding.offsetY(), binding.offsetZ());

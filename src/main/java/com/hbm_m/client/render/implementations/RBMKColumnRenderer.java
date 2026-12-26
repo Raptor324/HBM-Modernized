@@ -42,9 +42,19 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
     // ─── Caches ──────────────────────────────────────────────────────────────
 
     /** OBJ geometry cache: resourcePath → (groupName → triangles). */
-    private static final Map<String, Map<String, List<float[]>>> OBJ_CACHE   = new HashMap<>();
+    private static final Map<String, Map<String, List<float[]>>> OBJ_CACHE   = new java.util.concurrent.ConcurrentHashMap<>();
     /** Texture sprite cache. */
-    private static final Map<String, TextureAtlasSprite>         SPRITE_CACHE = new HashMap<>();
+    private static final Map<String, TextureAtlasSprite>         SPRITE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static {
+        com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> clearCaches());
+    }
+
+    /** Clears cached OBJ geometry and atlas sprites on resource/atlas reloads. */
+    public static void clearCaches() {
+        SPRITE_CACHE.clear();
+        OBJ_CACHE.clear();
+    }
 
     // ─── Constructor ─────────────────────────────────────────────────────────
 

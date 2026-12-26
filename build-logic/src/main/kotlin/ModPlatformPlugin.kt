@@ -103,7 +103,13 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 		configureFletchingTable()
 		normalizeMixinEntries()
 		val modern = name.startsWith("26.")
+		val flashbackDumpEntry = "assets/$modId/compat/hbm_022_registry_dump.json"
+		val includeFlashbackDump = providers.gradleProperty("includeFlashbackDump")
+			.map { it.equals("true", ignoreCase = true) }
+			.orElse(false)
+			.get() && isNeoForge && mcVersion == "1.21.1"
 		tasks.named<Jar>("jar") {
+			inputs.property("includeFlashbackDump", includeFlashbackDump)
 			if (!modern) exclude("mixins.$modId.mc26.json")
 			// Dev runs use the classes directory. Strip test-only resources and hooks only on packaging.
 			exclude("com/hbm_m/platform/legacy/gametest/**", "com/hbm_m/mixin/GameTestServerMassSaveMixin*.class",
@@ -112,8 +118,10 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 				"com/hbm_m/client/render/debug/CraterProfiler*.class",
 				"com/hbm_m/client/render/debug/CraterSession*.class",
 				"com/hbm_m/platform/Mk5BenchWorld*.class",
-				"mk5/**",
-				"assets/$modId/compat/hbm_022_registry_dump.json")
+				"mk5/**")
+			if (!includeFlashbackDump) {
+				exclude(flashbackDumpEntry)
+			}
 			for (folder in listOf("structure", "structures")) {
 				for (size in listOf("3x3x3", "5x5x5", "15x7x15")) {
 					exclude("data/$modId/$folder/empty$size.nbt")
@@ -136,7 +144,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 							"GameTest in runtime jar: ${entry.name}"
 						}
 						check(!entry.name.startsWith("mk5/") &&
-							entry.name != "assets/$modId/compat/hbm_022_registry_dump.json" &&
+							(includeFlashbackDump || entry.name != flashbackDumpEntry) &&
 							!entry.name.contains("Mk5ClientBench") &&
 							!entry.name.contains("Mk5BenchWorld") &&
 							!entry.name.contains("CraterProfiler") &&
@@ -150,6 +158,9 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 					val required = mutableListOf("assets/$modId/lang/en_us.json", "assets/$modId/lang/ru_ru.json",
 						"assets/$modId/models/item/", "assets/$modId/textures/", "assets/$modId/sounds/",
 						"data/$modId/worldgen/placed_feature/", "data/$modId/tags/")
+					if (includeFlashbackDump) {
+						required.add(flashbackDumpEntry)
+					}
 					for (kind in listOf("recipe", "loot_table")) {
 						required.add("data/$modId/" + kind + (if (isForge) "s/" else "/"))
 					}

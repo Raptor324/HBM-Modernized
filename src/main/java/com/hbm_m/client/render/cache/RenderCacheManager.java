@@ -110,6 +110,10 @@ public final class RenderCacheManager {
                     com.hbm_m.client.render.armor.ArmorObjModel::clearCache);
             guarded("ArmorItemRenderer.clearLayoutCache",
                     com.hbm_m.client.render.armor.ArmorItemRenderer::clearLayoutCache);
+            guarded("ArmorAccessoryRegistry.invalidateCaches",
+                    com.hbm_m.client.render.armor.ArmorAccessoryRegistry::invalidateCaches);
+            guarded("GasMaskLayer.invalidateCache",
+                    com.hbm_m.client.render.GasMaskLayer::invalidateCache);
 
             // GPU-compute subsystems + keyed caches: their GL storage (HiZ pyramid
             // texture, culler/scatter SSBOs) lives until its explicit destroy and

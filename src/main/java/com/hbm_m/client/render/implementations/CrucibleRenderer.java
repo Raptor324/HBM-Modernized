@@ -41,7 +41,7 @@ public final class CrucibleRenderer {
             .part("Main") // empty_world_quads: the body is drawn by the BER
             .lightOverride("Melt", be -> be.getFillLevel() > 0 ? net.minecraft.client.renderer.LightTexture.pack(15, 15) : -1)
             .dynamicPart("Melt", CrucibleRenderer::meltQuads,
-                    be -> String.valueOf((int) (be.getFillLevel() * 64)))
+                    be -> be.getFillLevel() <= 0f ? "empty" : String.valueOf((int) (be.getFillLevel() * 64)))
             .register();
     }
 

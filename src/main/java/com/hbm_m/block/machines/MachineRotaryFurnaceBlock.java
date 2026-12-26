@@ -45,17 +45,17 @@ public class MachineRotaryFurnaceBlock extends DummyableMachineBlock implements 
         return DummyableStructureBuilder.create()
                 .box(4, 0, 1, 1, 2, 2)
                 // back (Original: rot = getRotation(DOWN), hier entlang getRotation(UP) gespiegelt)
-                .extra(-1, 0, -2)
-                .extra(-1, 0, -1)
-                .extra(-1, 0, 0)
-                .extra(-1, 0, 1)
-                .extra(-1, 0, 2)
+                .extraFluidItem(-1, 0, -2)
+                .extraFluidItem(-1, 0, -1)
+                .extraFluidItem(-1, 0, 0)
+                .extraFluidItem(-1, 0, 1)
+                .extraFluidItem(-1, 0, 2)
                 // side fluid
-                .extra(1, 0, -2)
+                .extraFluidItem(1, 0, -2)
                 // exhaust
-                .extra(0, 4, -1)
+                .extraFluidItem(0, 4, -1)
                 // solid fuel
-                .extra(1, 0, -1)
+                .extraFluidItem(1, 0, -1)
                 .placementOffset(1)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

@@ -4,13 +4,14 @@ import com.hbm_m.lib.RefStrings;
 import com.hbm_m.armormod.item.ItemModGasmask;
 import com.hbm_m.armormod.util.ArmorModificationHelper;
 import com.hbm_m.client.compat.curios.CuriosClientCompat;
-import com.hbm_m.client.model.GasMaskModels;
+import com.hbm_m.client.render.armor.HumanoidBoneTransforms;
 import com.hbm_m.item.gasmask.ArmorGasMaskItem;
 import com.hbm_m.item.gasmask.IGasMask;
 import com.hbm_m.powerarmor.layer.ModModelLayers;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -29,31 +30,38 @@ import com.mojang.blaze3d.vertex.PoseStack;
  */
 public class GasMaskLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
 
-    private static ModelPart gasMaskRoot;
-    private static ModelPart m65Mask;
-    private static ModelPart m65Filter;
+    private record BakedMasks(ModelPart gasMaskRoot, ModelPart m65Mask, ModelPart m65Filter) {}
+
+    private static volatile BakedMasks baked;
 
     public GasMaskLayer(RenderLayerParent<T, M> parent) {
         super(parent);
     }
 
-    private static void ensureBaked() {
-        if (gasMaskRoot != null) {
-            return;
+    public static void invalidateCache() {
+        baked = null;
+    }
+
+    private static BakedMasks ensureBaked() {
+        BakedMasks current = baked;
+        if (current != null) {
+            return current;
         }
-        var models = Minecraft.getInstance().getEntityModels();
+        EntityModelSet models = Minecraft.getInstance().getEntityModels();
         ModelPart gasRoot = models.bakeLayer(ModModelLayers.GAS_MASK);
-        gasMaskRoot = gasRoot.getChild("mask");
         ModelPart m65Root = models.bakeLayer(ModModelLayers.M65);
-        m65Mask = m65Root.getChild("mask");
-        m65Filter = m65Root.getChild("filter");
+        BakedMasks created = new BakedMasks(
+                gasRoot.getChild("mask"),
+                m65Root.getChild("mask"),
+                m65Root.getChild("filter"));
+        baked = created;
+        return created;
     }
 
     @Override
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
             T entity, float limbSwing, float limbSwingAmount, float partialTicks,
             float ageInTicks, float netHeadYaw, float headPitch) {
-        ensureBaked();
         ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
 
         // 1. Worn mask-helmet.
@@ -68,12 +76,14 @@ public class GasMaskLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
             renderM65(entity, tex.substring(tex.indexOf(':') + 1), IGasMask.hasFilter(head), poseStack, buffer, packedLight);
         }
 
-        // 2. Mask attached to a helmet as a modification (attachment_mask).
-        for (ItemStack mod : ArmorModificationHelper.pryMods(head)) {
-            if (!mod.isEmpty() && mod.getItem() instanceof ItemModGasmask gasmask) {
-                renderM65(entity, gasmask.getModelTexture(), IGasMask.hasFilter(mod),
-                        poseStack, buffer, packedLight);
-            }
+        // 2. Mask attached to a helmet as a modification (attachment_mask) - peek ID first without parsing other mods.
+        if (ArmorModificationHelper.canHaveMods(head)) {
+            ArmorModificationHelper.forEachInstalledMod(
+                    head,
+                    item -> item instanceof ItemModGasmask gm ? gm : null,
+                    gm -> true,
+                    (gm, modStack) -> renderM65(entity, gm.getModelTexture(), IGasMask.hasFilter(modStack),
+                            poseStack, buffer, packedLight));
         }
 
         // 3. Mask in the Curios face slot (optional) - on top of the helmet.
@@ -90,13 +100,9 @@ public class GasMaskLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
             PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         if (variant == ArmorGasMaskItem.Variant.GAS_MASK) {
             poseStack.pushPose();
-            if (getParentModel().young) {
-                poseStack.translate(0.0F, 0.75F, 0.0F);
-                poseStack.scale(0.75F, 0.75F, 0.75F);
-            }
-            getParentModel().head.translateAndRotate(poseStack);
+            HumanoidBoneTransforms.applyHead(poseStack, getParentModel(), false);
             poseStack.scale(1.15F, 1.15F, 1.15F);
-            gasMaskRoot.render(poseStack, buffer.getBuffer(
+            ensureBaked().gasMaskRoot().render(poseStack, buffer.getBuffer(
                     RenderType.armorCutoutNoCull(texture(variant.modelTexture))), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
             poseStack.popPose();
         } else {
@@ -106,19 +112,16 @@ public class GasMaskLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
 
     private void renderM65(T entity, String texture, boolean withFilter,
             PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        BakedMasks masks = ensureBaked();
         poseStack.pushPose();
-        if (getParentModel().young) {
-            poseStack.translate(0.0F, 0.75F, 0.0F);
-            poseStack.scale(0.75F, 0.75F, 0.75F);
-        }
-        getParentModel().head.translateAndRotate(poseStack);
+        HumanoidBoneTransforms.applyHead(poseStack, getParentModel(), false);
         // 1.7.10: scale 18/16, then x1.01
         float s = 1.125F * 1.01F;
         poseStack.scale(s, s, s);
         RenderType rt = RenderType.armorCutoutNoCull(texture(texture));
-        m65Mask.render(poseStack, buffer.getBuffer(rt), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        masks.m65Mask().render(poseStack, buffer.getBuffer(rt), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         if (withFilter) {
-            m65Filter.render(poseStack, buffer.getBuffer(rt), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            masks.m65Filter().render(poseStack, buffer.getBuffer(rt), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         }
         poseStack.popPose();
     }

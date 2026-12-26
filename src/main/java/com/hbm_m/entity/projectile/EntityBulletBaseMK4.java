@@ -47,6 +47,9 @@ public class EntityBulletBaseMK4 extends EntityThrowableNT
     public double accel;
     public float damage;
     public int ricochets = 0;
+    public boolean flareLaunched = false;
+    public boolean flareApexTriggered = false;
+    public double flareLaunchY = Double.NaN;
     @Nullable
     public Entity lockonTarget = null;
 

@@ -2,17 +2,24 @@ package com.hbm_m.test;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.machines.pile.GraphitePileBlocks;
+import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.machines.AnvilBlockEntity;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterialItems;
+import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.platform.ModItemStackHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -55,19 +62,72 @@ public final class BlockPersistenceGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty3x3x3")
-    public static void graphiteFuelDrops(GameTestHelper helper) {
+    @GameTest(template = "empty3x3x3", batch = "persistent_drops")
+    public static void chargedBlockDrops(GameTestHelper helper) {
+        var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        for (int meta = 0; meta < 16; meta++) {
-            var state = ModBlocks.BLOCK_GRAPHITE_FUEL.get().defaultBlockState().setValue(GraphitePileBlocks.META, meta);
-            var drops = Block.getDrops(state, helper.getLevel(), pos, null);
-            var rod = (meta & 8) == 0 ? ModItems.PILE_ROD_URANIUM.get() : ModItems.PILE_ROD_PU239.get();
-            int shells = (meta & 4) == 0 ? 0 : 1;
-            if (drops.size() != 2 + shells || drops.stream().filter(s -> s.is(rod)).mapToInt(ItemStack::getCount).sum() != 1
-                    || drops.stream().filter(s -> s.is(ModItems.SHELL_ALUMINUM.get())).count() != shells)
-                helper.fail("Unexpected fuel drops for meta " + meta + " " + drops);
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "drop_test");
+        //? if < 1.21.1 {
+        var player = net.minecraftforge.common.util.FakePlayerFactory.get(level, profile);
+        //?} else {
+        /*var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        *///?}
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        for (var entry : java.util.List.of(ModBlocks.MACHINE_BATTERY, ModBlocks.MACHINE_BATTERY_LITHIUM,
+                ModBlocks.MACHINE_BATTERY_SCHRABIDIUM, ModBlocks.MACHINE_BATTERY_DINEUTRONIUM,
+                ModBlocks.CAPACITOR_COPPER, ModBlocks.CAPACITOR_GOLD, ModBlocks.CAPACITOR_NIOBIUM,
+                ModBlocks.CAPACITOR_SCHRABIDATE, ModBlocks.CAPACITOR_TANTALIUM)) {
+            Block block = entry.get();
+            var state = block.defaultBlockState();
+            level.setBlock(pos, state, 3);
+            var machine = (BaseMachineBlockEntity) level.getBlockEntity(pos);
+            machine.setEnergyStored(1234);
+            if (!state.canHarvestBlock(level, pos, player)) helper.fail("Cannot harvest " + block);
+            if (!player.gameMode.destroyBlock(pos)) helper.fail("Cannot break " + block);
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1),
+                    e -> e.isAlive() && e.getItem().is(block.asItem()));
+            if (drops.size() != 1 || drops.get(0).getItem().getCount() != 1)
+                helper.fail("Expected one " + block + ", got " + drops);
+            var stack = drops.get(0).getItem().copy();
+            drops.get(0).discard();
+            level.setBlock(pos, state, 3);
+            block.setPlacedBy(level, pos, state, player, stack);
+            long restored = ((BaseMachineBlockEntity) level.getBlockEntity(pos)).getEnergyStored();
+            if (restored != 1234) helper.fail(block + " restored " + restored + " HE");
+            level.removeBlock(pos, false);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", batch = "persistent_drops")
+    public static void graphiteFuelDrops(GameTestHelper helper) {
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_DRILLED.get(), null);
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_ROD.get(), ModItems.PILE_ROD_BORON.get());
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_DETECTOR.get(), ModItems.PILE_ROD_DETECTOR.get());
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_FUEL.get(), ModItems.PILE_ROD_URANIUM.get());
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_LITHIUM.get(), ModItems.PILE_ROD_LITHIUM.get());
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_SOURCE.get(), ModItems.PILE_ROD_SOURCE.get());
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_PLUTONIUM.get(), ModItems.PILE_ROD_PLUTONIUM.get());
+        checkChannel(helper, ModBlocks.BLOCK_GRAPHITE_TRITIUM.get(), ModItems.CELL_TRITIUM.get());
+        helper.succeed();
+    }
+
+    private static void checkChannel(GameTestHelper helper, Block block, Item insert) {
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var graphite = ModMaterialItems.item(ModMaterials.GRAPHITE, MaterialShape.INGOT);
+        for (int meta = 0; meta < 16; meta++) {
+            var state = block.defaultBlockState().setValue(GraphitePileBlocks.META, meta);
+            var drops = Block.getDrops(state, helper.getLevel(), pos, null);
+            var rod = block == ModBlocks.BLOCK_GRAPHITE_FUEL.get() && (meta & 8) != 0 ? ModItems.PILE_ROD_PU239.get() : insert;
+            int shells = (meta & 4) == 0 ? 0 : 1;
+            if (drops.size() != (rod == null ? 1 : 2) + shells
+                    || drops.stream().filter(s -> s.is(graphite)).mapToInt(ItemStack::getCount).sum() != 8
+                    || (rod != null && drops.stream().filter(s -> s.is(rod)).mapToInt(ItemStack::getCount).sum() != 1)
+                    || drops.stream().filter(s -> s.is(ModItems.SHELL_ALUMINUM.get())).mapToInt(ItemStack::getCount).sum() != shells)
+                helper.fail("Unexpected drops for " + state + " " + drops);
+        }
     }
 
     @GameTest(template = "empty5x5x5")

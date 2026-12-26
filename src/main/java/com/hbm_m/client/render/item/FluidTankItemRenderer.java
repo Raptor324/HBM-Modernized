@@ -140,14 +140,8 @@ public class FluidTankItemRenderer extends BlockEntityWithoutLevelRenderer {
         return null;
     }
 
-    /** Tank texture resolution by fluid - mirrors {@code MachineFluidTankBlockEntity.getTankTextureLocation()}. */
+    /** Tank texture resolution by fluid - delegates to {@code MachineFluidTankBlockEntity.tankTextureForFluid(Fluid)}. */
     private static ResourceLocation textureFromTank(FluidTank tank) {
-        Fluid fluid = tank.getTankType();
-        if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) {
-            return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_none");
-        }
-        ResourceLocation typeId = BuiltInRegistries.FLUID.getKey(fluid);
-        String fluidName = typeId != null ? typeId.getPath() : "none";
-        return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_" + fluidName);
+        return com.hbm_m.blockentity.machines.MachineFluidTankBlockEntity.tankTextureForFluid(tank.getTankType());
     }
 }

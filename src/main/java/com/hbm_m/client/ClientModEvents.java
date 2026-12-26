@@ -151,7 +151,7 @@ public class ClientModEvents {
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
         } else {
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            if ("superbwarfare".equals(itemId.getNamespace())
+            if (com.hbm_m.compat.sbw.SbwCompat.isLoaded() && "superbwarfare".equals(itemId.getNamespace())
                     && ("container".equals(itemId.getPath()) || "small_container".equals(itemId.getPath()))) {
                 net.minecraft.nbt.CompoundTag beTag = com.hbm_m.platform.BlockEntityItemData.read(stack);
                 if (beTag != null && "hbm_m:brdm_2".equals(beTag.getString("EntityType"))) {
@@ -187,7 +187,7 @@ public class ClientModEvents {
                                 Component.translatable("tooltip.hbm_m.brdm2.shift_3")
                                         .withStyle(net.minecraft.ChatFormatting.YELLOW),
                                 Component.empty(),
-                                Component.translatableWithFallback("info.hbm_m.mod_id", "HBM-Modernized")
+                                Component.translatableWithFallback("info.hbm_m.mod_id", "NTM Modernized")
                                         .withStyle(net.minecraft.ChatFormatting.ITALIC, net.minecraft.ChatFormatting.AQUA)
                         );
                         int promptIdx = -1;
@@ -304,7 +304,6 @@ public class ClientModEvents {
             // Original RenderNTMSkyboxChainloader / RenderNTMSkyboxImpact: Zusaetze direkt nach dem Himmel
             com.hbm_m.client.render.world.RenderNTMSkybox.renderAfterSky(event.getPoseStack(),
                     com.hbm_m.platform.RenderHooks.getPartialTickRaw());
-            com.hbm_m.client.compat.dh.DhClientState.onAfterSky();
             MissileTrackClient.beginRenderFrame();
             com.hbm_m.client.render.entity.NucleusEntityPartVbo.beginEntities();
             com.hbm_m.client.render.implementations.RebarRenderer.beginFrame();
@@ -589,15 +588,29 @@ public class ClientModEvents {
     }
 
     //? if forge {
+    private static boolean jetpackPlayerRotated = false;
+
     @SubscribeEvent
     public static void onRenderPlayerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
         if (!event.isCanceled() && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())) {
             applyBrdmPlayerPose(event.getEntity(), event.getPoseStack(), event.getPartialTick());
         }
+        if (!event.isCanceled()) {
+            var props = com.hbm_m.extprop.HbmPlayerProps.getData(event.getEntity());
+            if (props.wasFlying && props.lastJetpackMode != null) {
+                event.getPoseStack().pushPose();
+                props.lastJetpackMode.flightModel.handleRotationRendering(event.getEntity(), event.getPoseStack(), event.getPartialTick());
+                jetpackPlayerRotated = true;
+            }
+        }
     }
 
     @SubscribeEvent
     public static void onRenderPlayerPost(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {
+        if (jetpackPlayerRotated) {
+            event.getPoseStack().popPose();
+            jetpackPlayerRotated = false;
+        }
         if (brdmPlayerScaled) {
             event.getPoseStack().popPose();
             brdmPlayerScaled = false;
@@ -632,15 +645,29 @@ public class ClientModEvents {
         }
     }
     //?} elif neoforge && <26.1 {
-    /*@SubscribeEvent
+    /*private static boolean jetpackPlayerRotated = false;
+
+    @SubscribeEvent
     public static void onRenderPlayerPre(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
         if (!event.isCanceled() && com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(event.getEntity())) {
             applyBrdmPlayerPose(event.getEntity(), event.getPoseStack(), event.getPartialTick());
+        }
+        if (!event.isCanceled()) {
+            var props = com.hbm_m.extprop.HbmPlayerProps.getData(event.getEntity());
+            if (props.wasFlying && props.lastJetpackMode != null) {
+                event.getPoseStack().pushPose();
+                props.lastJetpackMode.flightModel.handleRotationRendering(event.getEntity(), event.getPoseStack(), event.getPartialTick());
+                jetpackPlayerRotated = true;
+            }
         }
     }
 
     @SubscribeEvent
     public static void onRenderPlayerPost(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post event) {
+        if (jetpackPlayerRotated) {
+            event.getPoseStack().popPose();
+            jetpackPlayerRotated = false;
+        }
         if (brdmPlayerScaled) {
             event.getPoseStack().popPose();
             brdmPlayerScaled = false;

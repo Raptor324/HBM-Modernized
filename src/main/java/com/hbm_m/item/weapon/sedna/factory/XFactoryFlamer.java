@@ -47,6 +47,16 @@ public class XFactoryFlamer {
     public static BulletConfig flame_nograv;
     public static BulletConfig flame_nograv_bf;
 
+    public static final com.hbm_m.powerarmor.resist.IProtectiveItem FLAMER_PROTECTION_MODULE = (stack, entity, damage, amount, pierceDT, pierce) -> {
+        if (damage.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) return new float[] { 0.5F, 0.5F };
+        return new float[] { 0F, 0F };
+    };
+
+    public static final com.hbm_m.powerarmor.resist.IProtectiveItem EXPLOSIVE_PROTECTION_MODULE = (stack, entity, damage, amount, pierceDT, pierce) -> {
+        if (damage.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) return new float[] { 5F, 0.25F };
+        return new float[] { 0F, 0F };
+    };
+
     public static BulletConfig flame_diesel;
     public static BulletConfig flame_gas;
     public static BulletConfig flame_napalm;
@@ -163,7 +173,7 @@ public class XFactoryFlamer {
                         .mag(new MagazineFullReload(0, 300).addConfigs(flame_diesel, flame_gas, flame_napalm, flame_balefire))
                         .offset(0.75, -0.0625, -0.25D)
                         .setupStandardFire())
-                .setupStandardConfiguration()
+                .setupStandardConfiguration().resistance(FLAMER_PROTECTION_MODULE)
                 .anim(LAMBDA_FLAMER_ANIMS).orchestra(Orchestras.ORCHESTRA_FLAMER)
                 ).setDefaultAmmo(EnumAmmo.FLAME_DIESEL, 1));
         GunFactory.reg("gun_flamer_topaz", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
@@ -173,7 +183,7 @@ public class XFactoryFlamer {
                         .mag(new MagazineFullReload(0, 500).addConfigs(flame_topaz_diesel, flame_topaz_gas, flame_topaz_napalm, flame_topaz_balefire))
                         .offset(0.75, -0.0625, -0.25D)
                         .setupStandardFire())
-                .setupStandardConfiguration()
+                .setupStandardConfiguration().resistance(FLAMER_PROTECTION_MODULE, EXPLOSIVE_PROTECTION_MODULE)
                 .anim(LAMBDA_FLAMER_ANIMS).orchestra(Orchestras.ORCHESTRA_FLAMER)
                 ).setDefaultAmmo(EnumAmmo.FLAME_DIESEL, 1));
         GunFactory.reg("gun_flamer_daybreaker", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
@@ -183,7 +193,7 @@ public class XFactoryFlamer {
                         .mag(new MagazineFullReload(0, 50).addConfigs(flame_daybreaker_diesel, flame_daybreaker_gas, flame_daybreaker_napalm, flame_daybreaker_balefire))
                         .offset(0.75, -0.0625, -0.25D)
                         .setupStandardFire())
-                .setupStandardConfiguration()
+                .setupStandardConfiguration().resistance(FLAMER_PROTECTION_MODULE, EXPLOSIVE_PROTECTION_MODULE)
                 .anim(LAMBDA_FLAMER_ANIMS).orchestra(Orchestras.ORCHESTRA_FLAMER_DAYBREAKER)
                 ).setDefaultAmmo(EnumAmmo.FLAME_DIESEL, 1));
 

@@ -11,6 +11,7 @@ import com.hbm_m.item.weapon.sedna.factory.GunStateDecider;
 import com.hbm_m.item.weapon.sedna.factory.Lego;
 import com.hbm_m.item.weapon.sedna.hud.IHUDComponent;
 import com.hbm_m.item.weapon.sedna.mods.XWeaponModManager;
+import com.hbm_m.powerarmor.resist.IProtectiveItem;
 import com.hbm_m.render.anim.AnimationEnums.GunAnimation;
 import com.hbm_m.render.anim.BusAnimation;
 
@@ -28,6 +29,11 @@ public class GunConfig {
     private float damageThreshold;
     public GunConfig resistance(float threshold) { this.damageThreshold = threshold; return this; }
     public float getDamageThreshold() { return damageThreshold; }
+
+    public static final String O_RESISTANCEHANDLER = "O_RESISTANCEHANDLER";
+    protected IProtectiveItem[] resistanceHandler_DNA;
+    public GunConfig resistance(IProtectiveItem... handlers) { this.resistanceHandler_DNA = handlers; return this; }
+    public IProtectiveItem[] getResistanceHandlers(ItemStack stack) { return XWeaponModManager.eval(this.resistanceHandler_DNA, stack, O_RESISTANCEHANDLER, this, this.index); }
 
 	public List<SmokeNode> smokeNodes = new ArrayList<>();
 

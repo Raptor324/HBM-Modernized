@@ -10,6 +10,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.hbm_m.client.ClientRenderHandler;
+import com.hbm_m.client.compat.dh.DhTerrainHeight;
 import com.hbm_m.client.render.ImmediateVertexWriter;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.sound.ModSounds;
@@ -26,12 +27,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 /**
  * Toroidal convection mushroom cloud effect
  */
-public class NukeTorex extends ParticleNT implements FarCapableParticle, ReplaceOnRespawn {
+public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
 
     protected int type = 0;
     protected float scale = 1;
@@ -46,6 +46,8 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
 
     public boolean didPlaySound = false;
     public boolean didShake = false;
+    private boolean didPrefetchDh = false;
+    private static final int SHOCK_DURATION_TICKS = 150;
 
     /**
      * Порядок дальние→ближние по кэшированной дистанции (заполняется в cloudletWrapper
@@ -73,13 +75,19 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         double cs = 1.5;
         int maxAge = this.getMaxAge();
 
+        if (!didPrefetchDh) {
+            didPrefetchDh = true;
+            DhTerrainHeight.prefetchRadius(this.level, this.x, this.z, getMaxShockRadius(), this.y);
+        }
+
         if (lastSpawnY == -1) {
             lastSpawnY = this.y - 3;
         }
 
         if (age < 100) this.level.setSkyFlashTime(2);
 
-        int spawnTarget = Math.max(level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x), Mth.floor(z)) - 3, level.getMinBuildHeight() + 1);
+        double surfaceY = DhTerrainHeight.sampleSurfaceY(this.level, this.x, this.z, this.y);
+        double spawnTarget = Math.max(surfaceY - 3.0, level.getMinBuildHeight() + 1);
         double moveSpeed = 0.5;
 
         if (Math.abs(spawnTarget - lastSpawnY) < moveSpeed) {
@@ -101,24 +109,28 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
             cloudlets.add(cloud);
         }
 
-        if (age < 150) {
+        if (age < SHOCK_DURATION_TICKS) {
             int cloudCount = age * 5;
             int shockLife = Math.max(300 - age * 20, 50);
+            double shockScale = getShockScale();
 
             for (int i = 0; i < cloudCount; i++) {
-                double distance = (age * 1.5 + random.nextDouble()) * 1.5;
+                double distance = (age * 2.0 + random.nextDouble()) * 1.5 * shockScale;
                 float rot = (float) (Math.PI * 2 * random.nextDouble());
                 Vec3 vec = new Vec3(distance, 0, 0).yRot(rot);
-                this.cloudlets.add(new Cloudlet(vec.x + this.x, level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) (vec.x + this.x) + 1, (int) (vec.z + this.z)), vec.z + this.z, rot, 0, shockLife, TorexType.SHOCK)
-                        .setScale(7F, 2F)
-                        .setMotion(age > 15 ? 0.75 : 0));
+                double sx = vec.x + this.x;
+                double sz = vec.z + this.z;
+                double sy = DhTerrainHeight.sampleSurfaceY(this.level, sx, sz, this.y);
+                this.cloudlets.add(new Cloudlet(sx, sy, sz, rot, 0, shockLife, TorexType.SHOCK)
+                        .setScale(7F * (float) shockScale, 2.5F * (float) shockScale)
+                        .setMotion(age > 15 ? 0.75 * shockScale : 0));
             }
 
             if (!didPlaySound) {
                 Player player = Minecraft.getInstance().player;
                 if (player != null) {
                     double dist = Math.sqrt(player.distanceToSqr(x, y, z));
-                    double radius = (age * 1.5 + 1) * 1.5;
+                    double radius = (age * 2.0 + 1.0) * 1.5 * shockScale;
                     if (dist < radius) {
                         level.playLocalSound(x, y, z, ModSounds.NUCLEAR_EXPLOSION.get(), SoundSource.AMBIENT, 10_000F, 1F, false);
                         didPlaySound = true;
@@ -201,6 +213,29 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
     }
 
     public double getScale() { return this.scale; }
+
+    private double getShockScale() {
+        return Math.max(0.5, this.scale);
+    }
+
+    public double getMaxShockRadius() {
+        return (SHOCK_DURATION_TICKS * 2.0 + 1.0) * 1.5 * getShockScale();
+    }
+
+    private double getActiveShockRadius() {
+        if (this.age >= SHOCK_DURATION_TICKS + 60) {
+            return 0.0;
+        }
+        double shockScale = getShockScale();
+        return (Math.min(this.age, SHOCK_DURATION_TICKS) * 2.0 + 1.0) * 1.5 * shockScale + 32.0 * shockScale;
+    }
+
+    @Override
+    public double getBoundingRadius() {
+        double sc = getScale();
+        double cloudRadius = (this.torusWidth + this.rollerSize + this.coreHeight) * sc * 1.5 + 160.0;
+        return Math.max(256.0, Math.max(cloudRadius, getActiveShockRadius() + 64.0));
+    }
 
     public double getGreying() {
         int lifetime = getMaxAge();
@@ -504,9 +539,6 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         }
     }
 
-    @Override
-    public net.minecraft.resources.ResourceLocation hbm$getFarTexture() { return CLOUDLET; }
-
     public enum TorexType { STANDARD, SHOCK, RING, CONDENSATION }
 
     @Override
@@ -633,12 +665,12 @@ public class NukeTorex extends ParticleNT implements FarCapableParticle, Replace
         double centerY = this.y + this.coreHeight * sc * 0.5 - cp.y;
         double centerZ = this.z - cp.z;
         double dot = centerX * look.x + centerY * look.y + centerZ * look.z;
-        double maxBoundRadius = Math.max(256.0, (this.torusWidth + this.rollerSize + this.coreHeight) * sc * 1.5 + 160.0);
+        double maxBoundRadius = getBoundingRadius();
         return dot < -maxBoundRadius;
     }
 
     private void renderCloudlet(Matrix4f matrix, VertexConsumer consumer, boolean sodium, float posX, float posY, float posZ, Cloudlet cloud, float partialTicks, Vector3f camLeft, Vector3f camUp, float vScale, double greying) {
-        // Окклюзия — попиксельно в шейдере nuke_cloud (DhOcclusionGpu).
+        // Depth occlusion against DH LOD terrain is handled natively by DhDepthScope in LongRangePipeline.
         float alpha = cloud.getAlpha();
         if (alpha <= 0F) return;
         float scale = cloud.getScale() * vScale;

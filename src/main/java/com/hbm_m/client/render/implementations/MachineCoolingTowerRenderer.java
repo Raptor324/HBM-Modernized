@@ -15,6 +15,7 @@ public final class MachineCoolingTowerRenderer {
     public static void register() {
         MachineRenderers.machine("coolingtower", ModBlockEntities.COOLING_TOWER_BE.get(),
                 MachineCoolingTowerBlockEntity.class)
+            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
             .part("Cube_Cube.001")
             .facing(be -> be.getBlockState().getValue(MachineTowerLargeBlock.FACING))
             .register();

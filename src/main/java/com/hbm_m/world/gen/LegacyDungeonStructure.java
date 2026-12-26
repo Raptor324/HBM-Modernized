@@ -32,7 +32,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -91,6 +90,10 @@ public class LegacyDungeonStructure extends Structure {
                 default: return biome.temperature >= 2.0F && !biome.canSpawnLightningBolt();
             }
         }
+
+        boolean needsBiomeCheck() {
+            return this != SPACESHIP;
+        }
     }
 
     //? if < 1.21.1 {
@@ -145,10 +148,12 @@ public class LegacyDungeonStructure extends Structure {
         int i = chunk.getMinBlockX();
         int j = chunk.getMinBlockZ();
 
-        // Biom wie HbmWorldGen.biomeAt(i, j)
-        int h = ctx.chunkGenerator().getBaseHeight(i, j, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-        LegacyBiome biome = LegacyBiome.of(ctx.biomeSource().getNoiseBiome(QuartPos.fromBlock(i), QuartPos.fromBlock(h), QuartPos.fromBlock(j), ctx.randomState().sampler()));
-        if (!anyBiome && !kind.canSpawn(biome)) return Optional.empty();
+        // Biom wie HbmWorldGen.biomeAt(i, j): ueber maxBuildHeight-1 immer Oberflaechenbiom ohne NoiseChunk-Aufbau
+        if (!anyBiome && kind.needsBiomeCheck()) {
+            int topY = ctx.heightAccessor().getMaxBuildHeight() - 1;
+            LegacyBiome biome = LegacyBiome.of(ctx.biomeSource().getNoiseBiome(QuartPos.fromBlock(i), QuartPos.fromBlock(topY), QuartPos.fromBlock(j), ctx.randomState().sampler()));
+            if (!kind.canSpawn(biome)) return Optional.empty();
+        }
 
         int x = i + rand.nextInt(16);
         int z = j + rand.nextInt(16);
@@ -190,12 +195,19 @@ public class LegacyDungeonStructure extends Structure {
             L.runVirtual(vw, () -> {
                 switch (kind) {
                     case DESERT_ATOM: {
-                        int y = L.getHeightValue(null, x, z);
+                        // DesertAtom001.generate_r0 checks LocationIsValidSpawn(x + 20, y, z + 16).
+                        // Using y at (x, z) fails on almost every uneven 1.18+ desert/badlands terrain and stalls /locate.
+                        int y = L.getHeightValue(null, x + 20, z + 16);
                         new DesertAtom001().generate(null, rand, x, y, z);
                         break;
                     }
                     case SPACESHIP: {
-                        int y = L.getHeightValue(null, x, z);
+                        // Spaceship.generate_r0 checks LocationIsValidSpawn at all 4 corners (x,z), (x+12,z), (x,z+23), (x+12,z+23)
+                        // without requiring air above. Anchoring y to the lowest corner keeps all 4 corners grounded on sloped
+                        // 1.18+ terrain while still rejecting water/invalid surfaces via LocationIsValidSpawn.
+                        int y = Math.min(
+                                Math.min(L.getHeightValue(null, x, z), L.getHeightValue(null, x + 12, z)),
+                                Math.min(L.getHeightValue(null, x, z + 23), L.getHeightValue(null, x + 12, z + 23)));
                         new Spaceship().generate(null, rand, x, y, z);
                         break;
                     }

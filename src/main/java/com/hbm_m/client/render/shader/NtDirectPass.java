@@ -92,6 +92,7 @@ public final class NtDirectPass {
                     // the pack's own program on some pack versions) - make sure
                     // the very first in-window draw is not masked.
                     ShaderBindResync.forceIrisDepthColorEnabled();
+                    IrisReflectionBridge.blendModeUnlock();
                 } catch (Throwable ignored) {
                 }
             }

@@ -172,7 +172,7 @@ public class MachineFurnaceBrickBlockEntity extends com.hbm_m.blockentity.BaseHb
         if (input.isEmpty()) return 1;
         var item = input.getItem();
         if (item == Items.CLAY_BALL) return 4;
-        if (item == ModItems.FIRECLAY_BALL.get()) return 4;
+        if (item == ModItems.BALL_FIRECLAY.get()) return 4;
         if (item == Blocks.NETHERRACK.asItem()) return 4;
         if (item == Blocks.COBBLESTONE.asItem()) return 2;
         if (item == Blocks.SAND.asItem()) return 2;

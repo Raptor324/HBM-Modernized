@@ -156,7 +156,7 @@ public class XFactoryDrill {
         BlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
 
-        if (!state.canHarvestBlock(world, pos, player) || (state.getDestroySpeed(world, pos) == -1.0F && state.getDestroyProgress(player, world, pos) == 0.0F) || block == ModBlocks.STONE_KEYHOLE.get()) {
+        if (!state.canHarvestBlock(world, pos, player) || (state.getDestroySpeed(world, pos) == -1.0F && state.getDestroyProgress(player, world, pos) == 0.0F) || block == ModBlocks.STONE_KEYHOLE.get() || block == ModBlocks.DEEPSLATE_KEYHOLE.get()) {
             if (!didPlink) {
                 world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.5F, 0.8F + world.random.nextFloat() * 0.6F);
                 didPlink = true;

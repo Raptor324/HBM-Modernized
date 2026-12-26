@@ -43,11 +43,11 @@ public class MachineICFBlock extends FusionMultiblockBlock implements IFluidConn
                 .boxAt(0, 3, 0, 1, 1, -1, 2, 8, 8)
                 .boxAt(0, 3, 0, 1, 1, 2, -1, 8, 8)
                 // Anschlusszellen: oben und die vier Ecken der Fluegel
-                .extra(0, 5, 0)
-                .extra(2, 3, 6)
-                .extra(2, 3, -6)
-                .extra(-2, 3, 6)
-                .extra(-2, 3, -6)
+                .extraFluidItem(0, 5, 0)
+                .extraFluidItem(2, 3, 6)
+                .extraFluidItem(2, 3, -6)
+                .extraFluidItem(-2, 3, 6)
+                .extraFluidItem(-2, 3, -6)
                 .placementOffset(1)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

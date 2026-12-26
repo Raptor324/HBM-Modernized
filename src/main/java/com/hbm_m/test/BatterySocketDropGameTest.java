@@ -25,8 +25,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  *   <li>лут-таблица блока отдаёт предмет (dropResources без инструмента);</li>
  *   <li>каскад при ломании ЧАСТИ структуры дропает предмет контроллера
  *       (уровень.destroyBlock(part, false) -> destroyBlock(controller, true));</li>
- *   <li>vanilla canHarvestBlock/hasCorrectToolForDrops с разными тирами кирки
- *       (needs_iron_tool).</li>
+ *   <li>добыча деревянной и железной кирками, но не рукой.</li>
  * </ol>
  */
 @GameTestHolder("hbm_m")
@@ -106,7 +105,7 @@ public final class BatterySocketDropGameTest {
         });
     }
 
-    /** 3) canHarvestBlock: какой тир инструмента нужен (needs_iron_tool?). */
+    /** 3) Для добычи достаточно деревянной кирки. */
     @GameTest(template = "empty3x3x3", batch = "battery_socket_drop", timeoutTicks = 100)
     public static void toolTierHarvest(GameTestHelper helper) {
         helper.runAfterDelay(2, () -> {
@@ -118,8 +117,12 @@ public final class BatterySocketDropGameTest {
             /*Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
             *///?}
             boolean hand = state.canHarvestBlock(helper.getLevel(), pos, player);
-            player.getInventory().items.set(0, new ItemStack(Items.IRON_PICKAXE));
             player.getInventory().selected = 0;
+            player.getInventory().items.set(0, new ItemStack(Items.WOODEN_PICKAXE));
+            if (!state.canHarvestBlock(helper.getLevel(), pos, player)) {
+                throw new GameTestAssertException("wooden pickaxe cannot harvest battery socket");
+            }
+            player.getInventory().items.set(0, new ItemStack(Items.IRON_PICKAXE));
             boolean iron = state.canHarvestBlock(helper.getLevel(), pos, player);
             if (!iron) throw new GameTestAssertException("iron pickaxe cannot harvest (hand=" + hand + ")");
             if (hand) throw new GameTestAssertException("hand CAN harvest - tool tier is not required");

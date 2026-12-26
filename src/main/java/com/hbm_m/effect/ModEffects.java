@@ -42,6 +42,8 @@ public class ModEffects {
             () -> new PotionSicknessEffect());
     public static final RegistrySupplier<MobEffect> DEATH = EFFECTS.register("death",
             () -> new DeathEffect());
+    public static final RegistrySupplier<MobEffect> ESTRADIOL = EFFECTS.register("estradiol",
+            () -> new EstradiolEffect());
 
     public static void init() {
         EFFECTS.register();

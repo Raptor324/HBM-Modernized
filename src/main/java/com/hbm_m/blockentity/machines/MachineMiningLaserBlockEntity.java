@@ -115,6 +115,16 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
         super(ModBlockEntities.MINING_LASER_BE.get(), pos, state, SLOT_COUNT, maxPower, maxPower, 0L);
     }
 
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        return new BlockPos[] { worldPosition.above() };
+    }
+
+    @Override
+    public boolean canConnectEnergy(@Nullable Direction side) {
+        return side == null || side == Direction.UP;
+    }
+
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {

@@ -478,6 +478,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.COAL_BRIQUETTE.get()));                                               // 4269/0
         add.accept(new ItemStack(ModItems.LIGNITE_BRIQUETTE.get()));                                            // 4269/1
         add.accept(new ItemStack(ModItems.SAWDUST_BRIQUETTE.get()));                                            // 4269/2
+        add.accept(new ItemStack(ModItems.PEAT_BRIQUETTE.get()));                                               // 4269/3
         add.accept(new ItemStack(ModItems.SULFUR.get()));                                                       // 4270
         add.accept(new ItemStack(ModItems.NITER.get()));                                                        // 4271
         add.accept(new ItemStack(ModItems.NITRA.get()));                                                        // 4272
@@ -6425,6 +6426,10 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.JETPACK_BREAK.get()));
         add.accept(new ItemStack(ModItems.JETPACK_VECTOR.get()));
         add.accept(new ItemStack(ModItems.JETPACK_BOOST.get()));
+        add.accept(new ItemStack(ModItems.JETPACK_MODULAR.get()));
+        for (var part : com.hbm_m.armormod.item.jetpack.JetpackPart.EnumJetpackPart.values()) {
+            add.accept(new ItemStack(ModItems.jetpackPart(part)));
+        }
         add.accept(new ItemStack(ModItems.WINGS_LIMP.get()));
         add.accept(new ItemStack(ModItems.WINGS_MURK.get()));
 

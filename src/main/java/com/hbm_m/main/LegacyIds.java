@@ -52,7 +52,9 @@ public final class LegacyIds {
             // toxic_fluid_block: Merge-Notname der radioaktiven Fluessigkeit, im Original toxic_block.
             Map.entry("toxic_fluid_block", "toxic_block"),
             // resource_bauxite: doppelte Port-ID von stone_resource_bauxite (Original stone_resource@BAUXITE).
-            Map.entry("resource_bauxite", "stone_resource_bauxite"));
+            Map.entry("resource_bauxite", "stone_resource_bauxite"),
+            // fireclay_ball: duplicate port ID of ball_fireclay (Original ModItems.ball_fireclay).
+            Map.entry("fireclay_ball", "ball_fireclay"));
 
     private LegacyIds() {}
 }

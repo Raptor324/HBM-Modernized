@@ -3715,5 +3715,20 @@
         "stream": false
       }
     ]
+  },
+  "entity.mass_scream": {
+    "sounds": [
+      "hbm_m:entity/mass_scream"
+    ]
+  },
+  "weapon.fire.jetpack_lmg": {
+    "sounds": [
+      "hbm_m:weapon/fire/jetpack_lmg"
+    ]
+  },
+  "weapon.fire.jetpack_hmg": {
+    "sounds": [
+      "hbm_m:weapon/fire/jetpack_hmg"
+    ]
   }
 }

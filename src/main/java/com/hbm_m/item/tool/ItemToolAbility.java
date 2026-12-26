@@ -187,7 +187,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
         /*
          * Since keyholes aren't processable and exempt from silk touch anyway, we just default to the vanilla implementation in every case.
          */
-        if (block == ModBlocks.STONE_KEYHOLE.get() || block == ModBlocks.STONE_KEYHOLE_META.get()) return false;
+        if (block == ModBlocks.STONE_KEYHOLE.get() || block == ModBlocks.DEEPSLATE_KEYHOLE.get() || block == ModBlocks.STONE_KEYHOLE_META.get()) return false;
 
         if (!world.isClientSide && (canHarvestBlock(state, stack) || canShearBlock(state, stack, world, pos)) && canOperate(stack)) {
             Configuration config = getConfiguration(stack);
@@ -341,7 +341,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
 
         if (!(canHarvestBlock(state, stack) || canShearBlock(state, stack, world, pos)) ||
                 (state.getDestroySpeed(world, pos) == -1.0F && state.getDestroyProgress(player, world, pos) == 0.0F) ||
-                block == ModBlocks.STONE_KEYHOLE.get()) return;
+                block == ModBlocks.STONE_KEYHOLE.get() || block == ModBlocks.DEEPSLATE_KEYHOLE.get()) return;
 
         BlockState refState = world.getBlockState(ref);
         float refStrength = refState.getDestroyProgress(player, world, ref);

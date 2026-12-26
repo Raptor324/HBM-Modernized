@@ -44,11 +44,11 @@ public class MachineMiningLaserBlock extends DummyableMachineBlock {
     protected MultiblockStructureHelper defineStructure() {
         return DummyableStructureBuilder.create()
                 .box(1, 1, 1, 1, 1, 1)
-                .extra(1, 0, 0)
-                .extra(-1, 0, 0)
-                .extra(0, 0, 1)
-                .extra(0, 0, -1)
-                .extra(0, 1, 0)
+                .extraFluidItem(1, 0, 0, Direction.NORTH)
+                .extraFluidItem(-1, 0, 0, Direction.SOUTH)
+                .extraFluidItem(0, 0, 1, Direction.EAST)
+                .extraFluidItem(0, 0, -1, Direction.WEST)
+                .extraEnergy(0, 1, 0, Direction.UP)
                 .placementOffset(0)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }

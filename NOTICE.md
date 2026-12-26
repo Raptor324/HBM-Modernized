@@ -1,6 +1,6 @@
-# NOTICE - HBM-Modernized
+# NOTICE - NTM Modernized
 
-**HBM-Modernized (HBM's Nuclear Tech Modernized)**
+**NTM Modernized (HBM's Nuclear Tech Modernized)**
 Copyright (C) RaptorDev (Raptor324) and contributors
 Source: https://github.com/Raptor324/HBM-Modernized
 
@@ -10,18 +10,18 @@ This project is a derivative work based on:
 
 - **Hbm's Nuclear Tech Mod (1.7.10)** - Copyright (C) The Bobcat and the
   HBM/NTM contributors — https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT,
-  licensed under **GNU LGPL-3.0-only**. HBM-Modernized adapts its code,
+  licensed under **GNU LGPL-3.0-only**. NTM Modernized adapts its code,
   assets (textures, sounds, models), gameplay design, and documentation.
   The Bobcat and the original HBM/NTM contributors retain credit and
   copyright in the original material.
 
 The Bobcat is not affiliated with, and does not endorse, this project.
-HBM-Modernized is an independent port and is not an official release of
+NTM Modernized is an independent port and is not an official release of
 either upstream project.
 
 ## Licensing of this work
 
-The combined work - all HBM-Modernized source code, build scripts, and the
+The combined work - all NTM Modernized source code, build scripts, and the
 compiled JAR - is distributed under **GPL-3.0-only** (see `LICENSE`).
 
 Portions migrated from the original 1.7.10 work retain their original
@@ -34,12 +34,12 @@ The `license` field in `mods.toml` / `fabric.mod.json` states
 distributable mod. It is deliberately not written as a compound
 expression such as `GPL AND LGPL` (which would incorrectly claim that
 every part is simultaneously under both licenses) or `GPL OR LGPL`
-(which would incorrectly offer an LGPL-only option for HBM-Modernized's
+(which would incorrectly offer an LGPL-only option for NTM Modernized's
 own GPL material).
 
 ## Corresponding source
 
-Distributing a compiled HBM-Modernized JAR requires making the complete
+Distributing a compiled NTM Modernized JAR requires making the complete
 corresponding source - including build scripts - available by a
 GPLv3-compliant method. The canonical source repository is
 https://github.com/Raptor324/HBM-Modernized.

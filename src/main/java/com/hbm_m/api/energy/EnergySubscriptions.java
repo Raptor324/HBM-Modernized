@@ -232,12 +232,16 @@ public final class EnergySubscriptions {
     private static boolean subscribeAt(ServerLevel level, IEnergyReceiver rec, BlockPos center, BlockPos[] extra) {
         boolean any = false;
         for (Direction dir : Direction.values()) {
+            if (!rec.canConnectEnergy(dir)) continue;
             BlockPos p = center.relative(dir);
             if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
             any |= rec.trySubscribe(level, p.getX(), p.getY(), p.getZ(), dir);
         }
         for (BlockPos pos : extra) {
+            BlockEntity portBe = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pos);
+            com.hbm_m.interfaces.IEnergyConnector portConn = portBe instanceof com.hbm_m.interfaces.IEnergyConnector c ? c : null;
             for (Direction dir : Direction.values()) {
+                if (portConn != null && !portConn.canConnectEnergy(dir)) continue;
                 BlockPos p = pos.relative(dir);
                 if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
                 any |= rec.trySubscribe(level, p.getX(), p.getY(), p.getZ(), dir);
@@ -249,12 +253,16 @@ public final class EnergySubscriptions {
     private static boolean provideAt(ServerLevel level, IEnergyProvider prov, BlockPos center, BlockPos[] extra) {
         boolean any = false;
         for (Direction dir : Direction.values()) {
+            if (!prov.canConnectEnergy(dir)) continue;
             BlockPos p = center.relative(dir);
             if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
             any |= prov.tryProvide(level, p.getX(), p.getY(), p.getZ(), dir);
         }
         for (BlockPos pos : extra) {
+            BlockEntity portBe = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, pos);
+            com.hbm_m.interfaces.IEnergyConnector portConn = portBe instanceof com.hbm_m.interfaces.IEnergyConnector c ? c : null;
             for (Direction dir : Direction.values()) {
+                if (portConn != null && !portConn.canConnectEnergy(dir)) continue;
                 BlockPos p = pos.relative(dir);
                 if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
                 any |= prov.tryProvide(level, p.getX(), p.getY(), p.getZ(), dir);
