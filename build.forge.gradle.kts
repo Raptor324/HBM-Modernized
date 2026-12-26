@@ -151,7 +151,12 @@ repositories {
 	strictMaven("https://maven.architectury.dev/", "dev.architectury") { name = "Architectury" }
 	// Create compat (опционально): Create, Flywheel. См. com.hbm_m.compat.create.
 	maven("https://maven.createmod.net") { name = "Create" }
-	maven("https://maven.ithundxr.dev/mirror") { name = "Ithundxr Mirror" }
+	maven("https://maven.ithundxr.dev/mirror") {
+		name = "Ithundxr Mirror"
+		content {
+			includeGroup("com.tterrag.registrate")
+		}
+	}
 	// Curios API (опционально): слот лица для противогазов. См. com.hbm_m.compat.curios.
 	maven("https://maven.theillusivec4.top/") { name = "Illusive Soul Works" }
 	flatDir { dirs(rootProject.file("libs")) }
