@@ -7,11 +7,13 @@ import com.hbm_m.lib.RefStrings;
 import com.hbm_m.powerarmor.PowerArmorClientState;
 import com.hbm_m.powerarmor.ModPowerArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -48,6 +50,8 @@ public class VATSRenderHandler {
         if (entity == null) return;
     *///?}
 
+        if (com.hbm_m.client.render.shader.RawThermalVision.isCollectingEntities()) return;
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
         LocalPlayer player = mc.player;
@@ -80,9 +84,6 @@ public class VATSRenderHandler {
         // сколько "полных" HP осталось -> столько красных полосок (пропорционально для >100 HP)
         int filled = Mth.clamp(Mth.ceil(hp * segments / maxHp), 0, segments);
 
-        Component bar = Component.literal(repeat('|', filled)).withStyle(ChatFormatting.RED)
-            .append(Component.literal(repeat('|', segments - filled)).withStyle(ChatFormatting.DARK_GRAY));
-
         // Рисуем над головой как nameplate
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
@@ -91,9 +92,8 @@ public class VATSRenderHandler {
         ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         com.hbm_m.platform.RenderHooks.scaleBillboardText(ps, 0.025F);
 
-        Font font = mc.font;
-        float x = -font.width(bar) / 2.0F;
-
+        Matrix4f mat = ps.last().pose();
+        //? if <26.1 {
         boolean seeThrough = false;
         if (ModClothConfig.get().graphicEffects.thermalRenderMode == ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
             ItemStack chestVats = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
@@ -101,29 +101,57 @@ public class VATSRenderHandler {
                 seeThrough = fsb.thermal;
             }
         }
-
-        Matrix4f mat = ps.last().pose();
+        float totalW = segments * 2.0F;
+        float x0 = -totalW * 0.5F;
+        float xMid = x0 + filled * 2.0F;
+        float x1 = x0 + totalW;
+        int packedLight = event.getPackedLight();
+        VertexConsumer vc = event.getMultiBufferSource().getBuffer(
+                seeThrough ? RenderType.textBackgroundSeeThrough() : RenderType.textBackground());
+        if (filled > 0) {
+            emitBarQuad(vc, mat, x0, 0.0F, xMid, 8.0F, 255, 85, 85, 255, packedLight);
+        }
+        if (filled < segments) {
+            emitBarQuad(vc, mat, xMid, 0.0F, x1, 8.0F, 85, 85, 85, 255, packedLight);
+        }
+        //?} else {
+        /*Component bar = Component.literal(repeat('|', filled)).withStyle(ChatFormatting.RED)
+            .append(Component.literal(repeat('|', segments - filled)).withStyle(ChatFormatting.DARK_GRAY));
+        Font font = mc.font;
+        float x = -font.width(bar) / 2.0F;
         font.drawInBatch(
                 bar,
                 x, 0.0F,
                 0xFFFFFF,
                 false,
                 mat,
-                //? if <26.1 {
-                event.getMultiBufferSource(),
-                seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
-                0,
-                event.getPackedLight()
-                //?} else {
-                /*event.getSubmitNodeCollector(),
+                event.getSubmitNodeCollector(),
                 Font.DisplayMode.NORMAL,
                 0,
                 event.getRenderState().lightCoords
-                *///?}
         );
+        *///?}
 
         ps.popPose();
     }
+
+    //? if <26.1 {
+    private static void emitBarQuad(VertexConsumer vc, Matrix4f mat,
+                                    float x0, float y0, float x1, float y1,
+                                    int r, int g, int b, int a, int light) {
+        //? if < 1.21.1 {
+        vc.vertex(mat, x0, y0, 0.0F).color(r, g, b, a).uv2(light).endVertex();
+        vc.vertex(mat, x0, y1, 0.0F).color(r, g, b, a).uv2(light).endVertex();
+        vc.vertex(mat, x1, y1, 0.0F).color(r, g, b, a).uv2(light).endVertex();
+        vc.vertex(mat, x1, y0, 0.0F).color(r, g, b, a).uv2(light).endVertex();
+        //?} else {
+        /*vc.addVertex(mat, x0, y0, 0.0F).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x0, y1, 0.0F).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x1, y1, 0.0F).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x1, y0, 0.0F).setColor(r, g, b, a).setLight(light);
+        *///?}
+    }
+    //?}
 
     private static String repeat(char c, int count) {
         if (count <= 0) return "";

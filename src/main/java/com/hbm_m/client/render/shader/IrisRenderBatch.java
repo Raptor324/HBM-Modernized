@@ -49,7 +49,11 @@ public final class IrisRenderBatch implements AutoCloseable {
     private int previousBlockEntityId;
     private int previousVao;
     private int previousArrayBuffer;
+    private int previousActiveTexture;
     private boolean previousCullEnabled;
+    private boolean previousDepthTest;
+    private int previousDepthFunc;
+    private boolean previousDepthMask;
     private IrisPhaseGuard phaseGuard;
 
     /**
@@ -195,7 +199,11 @@ public final class IrisRenderBatch implements AutoCloseable {
 
         this.previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         this.previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        this.previousActiveTexture = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
         this.previousCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        this.previousDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        this.previousDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        this.previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
         this.previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
 
@@ -494,6 +502,11 @@ public final class IrisRenderBatch implements AutoCloseable {
 
             if (previousCullEnabled) RenderSystem.enableCull();
             else RenderSystem.disableCull();
+            if (previousDepthTest) RenderSystem.enableDepthTest();
+            else RenderSystem.disableDepthTest();
+            RenderSystem.depthFunc(previousDepthFunc);
+            RenderSystem.depthMask(previousDepthMask);
+            GlStateManager._activeTexture(previousActiveTexture);
 
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
             IrisExtendedShaderAccess.restoreCurrentRenderedBlockEntity(previousBlockEntityId);

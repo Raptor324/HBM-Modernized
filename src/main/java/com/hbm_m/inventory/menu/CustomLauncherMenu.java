@@ -43,8 +43,18 @@ public class CustomLauncherMenu extends AbstractContainerMenu {
         addSlot(new Slot(container, 3, 134, 90 - 18));
         addSlot(new Slot(container, 4, 152, 90));
         addSlot(new Slot(container, 5, 116, 108));
-        addSlot(new Slot(container, 6, 116, 90));
-        addSlot(new Slot(container, 7, 134, 90));
+        addSlot(new Slot(container, 6, 116, 90) {
+            @Override
+            public boolean mayPlace(@NotNull ItemStack stack) {
+                return false;
+            }
+        });
+        addSlot(new Slot(container, 7, 134, 90) {
+            @Override
+            public boolean mayPlace(@NotNull ItemStack stack) {
+                return false;
+            }
+        });
 
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 9; j++)
@@ -65,7 +75,7 @@ public class CustomLauncherMenu extends AbstractContainerMenu {
 
         if (index <= 7) {
             if (!moveItemStackTo(stack, TE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (!moveItemStackTo(stack, 0, TE_SLOTS, false)) {
+        } else if (!moveItemStackTo(stack, 0, 6, false)) {
             return ItemStack.EMPTY;
         }
 

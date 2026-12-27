@@ -62,7 +62,7 @@ compressor renderer needed follow-up fixes right after merge.
 - **#3269** Chocolate / #3336 item-turret mob filter / #3175 pills / #2413 ru_RU + I18n
   (46 files, still open) / #3162 new Electric Press model (closed unmerged 09-27)
 
-## Relevance to HBM-Modernized
+## Relevance to NTM Modernized
 
 1. **Old fluid API removal (`2393b6de`)** — our fluid-duct parity work
    ([[fluid-duct-connect-parity-0927]]) referenced the legacy `IFluidConnector` contract;

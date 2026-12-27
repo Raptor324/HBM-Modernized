@@ -20,6 +20,12 @@ public final class RawGlStubs26 {
 		public static void destroy() {}
 
 		public static void drawIfReady() {}
+
+		public static boolean isCollectingEntities() {
+			return false;
+		}
+
+		public static void emitSubMeshes(Object pose, Object texture, Object subMeshes) {}
 	}
 
 	/**

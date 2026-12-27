@@ -1535,17 +1535,6 @@ public class ModBlockEntities {
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.PWRControllerBlockEntity::new,
                             ModBlocks.PWR_CONTROLLER.get()).build(null));
 
-    public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.PWRPartBlockEntity>> PWR_PART_BE =
-            BLOCK_ENTITIES.register("pwr_part_be", () ->
-                    BlockEntityType.Builder.of(
-                            (pos, state) -> new com.hbm_m.blockentity.machines.PWRPartBlockEntity(pos, state,
-                                    com.hbm_m.blockentity.machines.PWRPartBlockEntity.Kind.valueOf(
-                                            ((com.hbm_m.block.machines.PWRPartBlock) state.getBlock()).getKind().name())),
-                            ModBlocks.PWR_FUEL.get(), ModBlocks.PWR_CONTROL.get(), ModBlocks.PWR_CHANNEL.get(),
-                            ModBlocks.PWR_HEATEX.get(), ModBlocks.PWR_HEATSINK.get(), ModBlocks.PWR_NEUTRON_SOURCE.get(),
-                            ModBlocks.PWR_CASING.get(), ModBlocks.PWR_REFLECTOR.get(), ModBlocks.PWR_PORT.get())
-                            .build(null));
-
     /** R7r: 1:1 BlockPWR.TileEntityBlockPWR. */
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.PWRBlockEntity>> PWR_BLOCK_BE =
             BLOCK_ENTITIES.register("pwr_block", () ->

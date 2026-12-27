@@ -132,6 +132,7 @@ public final class RenderConfigSnapshot {
         // 2. graphicEffects.*
         Map<String, Object> gfx = new LinkedHashMap<>(8);
         if (cfg.graphicEffects != null) {
+            put(flat, gfx, "graphicEffects", "disableNukeEffects", cfg.graphicEffects.disableNukeEffects);
             put(flat, gfx, "graphicEffects", "screenSpaceLightFill", cfg.graphicEffects.screenSpaceLightFill);
             put(flat, gfx, "graphicEffects", "nukeLightIntensity", cfg.graphicEffects.nukeLightIntensity);
             put(flat, gfx, "graphicEffects", "nukeLightRadiusScale", cfg.graphicEffects.nukeLightRadiusScale);

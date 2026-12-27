@@ -133,6 +133,8 @@ public final class RenderCacheManager {
                     com.hbm_m.client.render.shader.RawDhDepthCopy::destroy);
             guarded("RawScreenSpaceLight.destroy",
                     com.hbm_m.client.render.shader.RawScreenSpaceLight::destroy);
+            guarded("RawNukeCloudPass.destroy",
+                    com.hbm_m.client.render.shader.RawNukeCloudPass::destroy);
             guarded("RawHeadlampLight.destroy",
                     com.hbm_m.client.render.shader.RawHeadlampLight::destroy);
             guarded("RawThermalVision.destroy",

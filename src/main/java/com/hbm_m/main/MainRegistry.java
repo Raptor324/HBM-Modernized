@@ -118,10 +118,28 @@ public final class MainRegistry {
         PowerArmorHandlers.register();
         LadderClimbHandler.register();
         com.hbm_m.server.missile.MissileTrackBroadcaster.register();
+        com.hbm_m.server.radar.RadarGuidanceRegistry.register();
 
 
         // Common lifecycle hooks
         LifecycleEvent.SETUP.register(MainRegistry::commonSetup);
+        dev.architectury.event.events.common.CommandRegistrationEvent.EVENT.register((dispatcher, registry, selection) ->
+                com.hbm_m.worldimport.command.WorldImportCommands.register(dispatcher));
+        LifecycleEvent.SERVER_STARTING.register(server -> {
+            if (server.isDedicatedServer() && com.hbm_m.config.ModClothConfig.get().allowDedicatedServerAutoImport) {
+                java.nio.file.Path worldDir = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+                com.hbm_m.worldimport.detect.ExternalPortDetector.Result det = com.hbm_m.worldimport.detect.ExternalPortDetector.inspect(worldDir);
+                if (det.status() == com.hbm_m.worldimport.detect.ExternalPortDetector.Status.DETECTED
+                        || det.status() == com.hbm_m.worldimport.detect.ExternalPortDetector.Status.RESUME_NEEDED) {
+                    try {
+                        com.hbm_m.worldimport.engine.WorldImportPipeline.runFilesPhase(worldDir, new com.hbm_m.worldimport.engine.ImportProgress());
+                    } catch (java.io.IOException e) {
+                        LOGGER.error("Dedicated server world import failed", e);
+                    }
+                }
+            }
+        });
+        LifecycleEvent.SERVER_STARTED.register(com.hbm_m.worldimport.engine.LiveImportRunner::onServerStarted);
         TickEvent.SERVER_POST.register(com.hbm_m.explosion.ExplosionDelays::tick);
         LifecycleEvent.SERVER_STOPPING.register(com.hbm_m.explosion.ExplosionDelays::clear);
 
@@ -133,6 +151,7 @@ public final class MainRegistry {
             if (server == null) {
                 return; 
             }
+            com.hbm_m.worldimport.engine.LiveImportRunner.onServerTick(server);
             
             // 2. Защита от отсутствующего измерения
             ServerLevel level = server.overworld();
@@ -184,6 +203,7 @@ public final class MainRegistry {
             com.hbm_m.handler.neutron.NeutronNodeWorld.removeAllWorlds();
             com.hbm_m.worldgen.StructureConnectionFixProcessor.onServerStop();
             com.hbm_m.worldgen.ReconOutpostProcessor.onServerStop();
+            com.hbm_m.worldimport.engine.LiveImportRunner.onServerStopped();
             nukeTestReset();
         });
     }

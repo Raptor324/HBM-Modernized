@@ -201,14 +201,13 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
 
     /** {@code IBomb.explode}: Start ueber Zuender bzw. Fernzuender. */
     public BombReturnCode triggerLaunch() {
-        if (canLaunch() && (!needsDesignator() || hasDesignator())) {
-            launchFromDesignator();
+        if (canLaunch() && hasDesignator() && launchFromDesignator()) {
             return BombReturnCode.LAUNCHED;
         }
         return BombReturnCode.ERROR_MISSING_COMPONENT;
     }
 
-    public void launchFromDesignator() {
+    public boolean launchFromDesignator() {
         ItemStack stack = inventory.getStackInSlot(SLOT_DESIGNATOR);
         if (level != null && stack.getItem() instanceof IDesignatorItem designator) {
             if (designator.isReady(level, stack, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ())) {
@@ -216,8 +215,10 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
                 int tX = (int) Math.floor(coords.x);
                 int tZ = (int) Math.floor(coords.z);
                 this.launchTo(tX, tZ);
+                return true;
             }
         }
+        return false;
     }
 
     public void launchTo(int tX, int tZ) {

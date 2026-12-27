@@ -1,0 +1,13 @@
+{
+	"name": "Geothermal Heat Exchanger",
+	"icon": [
+		"hbm:tile.machine_hephaestus",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_hephaestus"
+		]
+	]
+}

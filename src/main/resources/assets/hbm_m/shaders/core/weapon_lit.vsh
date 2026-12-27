@@ -1,4 +1,4 @@
-#version 330 core
+#version 150
 
 // Weapon viewmodel variant of block_lit (audit firearms parity §7.4 Phase 1).
 // - Sampler0 = the weapon's own texture (NOT the block atlas)
@@ -9,9 +9,9 @@
 // - no fog: matches the legacy NEW_ENTITY entityCutout/translucent look
 //   (entity renders are not distance-fogged)
 
-layout(location = 0) in vec3 Position;
-layout(location = 1) in vec3 Normal;
-layout(location = 2) in vec2 UV0;
+in vec3 Position;
+in vec3 Normal;
+in vec2 UV0;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;

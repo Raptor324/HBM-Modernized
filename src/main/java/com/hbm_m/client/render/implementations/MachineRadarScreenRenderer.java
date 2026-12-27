@@ -57,19 +57,27 @@ public class MachineRadarScreenRenderer implements com.hbm_m.client.render.HbmBe
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/machine/gui_radar_nt.png");
 
     private static final RandomSource RAND = RandomSource.create(42L);
-    private static DynamicTexture heightMapTexture;
-    private static ResourceLocation heightMapTextureLocation;
-    private static final byte[] renderedHeightMap = new byte[MachineRadarBlockEntity.MAP_LENGTH];
-    private static boolean heightMapInitialized;
+    private static final int MAX_MAP_CACHE = 32;
+
+    private static final class ScreenMapCache {
+        DynamicTexture texture;
+        ResourceLocation location;
+        int entityIdentity;
+        int lastRevision = -1;
+    }
+
+    private static final java.util.Map<net.minecraft.core.BlockPos, ScreenMapCache> MAP_CACHE =
+            new java.util.LinkedHashMap<>(16, 0.75F, true);
 
     static {
         com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> {
-            if (heightMapTextureLocation != null) {
-                Minecraft.getInstance().getTextureManager().release(heightMapTextureLocation);
-                heightMapTextureLocation = null;
-                heightMapTexture = null;
-                heightMapInitialized = false;
+            var tm = Minecraft.getInstance().getTextureManager();
+            for (ScreenMapCache cache : MAP_CACHE.values()) {
+                if (cache.location != null) {
+                    tm.release(cache.location);
+                }
             }
+            MAP_CACHE.clear();
         });
     }
 
@@ -172,24 +180,35 @@ public class MachineRadarScreenRenderer implements com.hbm_m.client.render.HbmBe
         if (screen.heightMap == null || screen.heightMap.length < MachineRadarBlockEntity.MAP_LENGTH) {
             return;
         }
-        if (heightMapTexture == null) {
-            heightMapTexture = new DynamicTexture(new NativeImage(
-                    MachineRadarBlockEntity.MAP_DIM, MachineRadarBlockEntity.MAP_DIM, true));
-            heightMapTextureLocation = Minecraft.getInstance().getTextureManager().register(
-                    "hbm_m_radar_screen_heightmap", heightMapTexture);
-        }
-
-        boolean changed = !heightMapInitialized;
-        if (!changed) {
-            for (int i = 0; i < MachineRadarBlockEntity.MAP_LENGTH; i++) {
-                if (renderedHeightMap[i] != screen.heightMap[i]) {
-                    changed = true;
-                    break;
+        net.minecraft.core.BlockPos key = screen.getBlockPos();
+        ScreenMapCache cache = MAP_CACHE.get(key);
+        if (cache == null) {
+            if (MAP_CACHE.size() >= MAX_MAP_CACHE) {
+                var it = MAP_CACHE.entrySet().iterator();
+                if (it.hasNext()) {
+                    ScreenMapCache oldest = it.next().getValue();
+                    if (oldest.location != null) {
+                        Minecraft.getInstance().getTextureManager().release(oldest.location);
+                    }
+                    it.remove();
                 }
             }
+            cache = new ScreenMapCache();
+            cache.texture = new DynamicTexture(new NativeImage(
+                    MachineRadarBlockEntity.MAP_DIM, MachineRadarBlockEntity.MAP_DIM, true));
+            String texKey = "hbm_m_radar_screen_map_" + Long.toHexString(key.asLong());
+            //? if <26.1 {
+            cache.location = Minecraft.getInstance().getTextureManager().register(texKey, cache.texture);
+            //?} else {
+            /*cache.location = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "dynamic/" + texKey);
+            Minecraft.getInstance().getTextureManager().register(cache.location, cache.texture);
+            *///?}
+            MAP_CACHE.put(key, cache);
         }
-        if (changed) {
-            NativeImage image = heightMapTexture.getPixels();
+
+        int identity = System.identityHashCode(screen);
+        if (cache.entityIdentity != identity || cache.lastRevision != screen.mapRevision) {
+            NativeImage image = cache.texture.getPixels();
             for (int i = 0; i < MachineRadarBlockEntity.MAP_LENGTH; i++) {
                 int height = Byte.toUnsignedInt(screen.heightMap[i]);
                 int mapX = i % MachineRadarBlockEntity.MAP_DIM;
@@ -201,16 +220,16 @@ public class MachineRadarScreenRenderer implements com.hbm_m.client.render.HbmBe
                     image.setPixelRGBA(mapX, mapZ, 0xFF000000 | green << 8);
                 }
             }
-            heightMapTexture.upload();
-            System.arraycopy(screen.heightMap, 0, renderedHeightMap, 0, MachineRadarBlockEntity.MAP_LENGTH);
-            heightMapInitialized = true;
+            cache.texture.upload();
+            cache.entityIdentity = identity;
+            cache.lastRevision = screen.mapRevision;
         }
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.setShaderTexture(0, heightMapTextureLocation);
+        RenderSystem.setShaderTexture(0, cache.location);
 
         org.joml.Matrix4f matrix = pose.last().pose();
         BufferBuilder buffer = RenderHooks.beginTesselator(Tesselator.getInstance(), VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);

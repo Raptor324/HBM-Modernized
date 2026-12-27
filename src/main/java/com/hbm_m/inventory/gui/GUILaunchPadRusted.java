@@ -82,7 +82,7 @@ public class GUILaunchPadRusted extends GuiInfoScreen<LaunchPadRustedMenu> {
         if (hasKey) guiGraphics.blit(TEXTURE, this.leftPos + 139, this.topPos + 32, 192, 0, 6, 8);
 
         // 1.7.10: 8-значный код, детерминированный координатами пада
-        if (hasCodes && hasKey && be.isMissileValid()) {
+        if (hasCodes && hasKey && be.missileLoaded) {
             Random rand = new Random(be.getBlockPos().getX() * 131_071L + be.getBlockPos().getZ());
             int launchCodes = rand.nextInt(100_000_000);
 
@@ -94,8 +94,6 @@ public class GUILaunchPadRusted extends GuiInfoScreen<LaunchPadRustedMenu> {
         }
 
         GUILaunchPadLarge.renderMissilePreview(guiGraphics, be, this.leftPos, this.topPos);
-
-        GUILaunchPadLarge.renderStatusLabel(guiGraphics, be, this.leftPos, this.topPos);
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.hbm_m.blockentity.machines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -14,8 +15,6 @@ import com.hbm_m.api.tile.IControlReceiver;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.blockentity.machines.PWRPartBlockEntity.Kind;
-import com.hbm_m.explosion.ExplosionNukeGeneric;
 import com.hbm_m.inventory.fluid.FluidType;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
@@ -31,7 +30,6 @@ import com.hbm_m.platform.ModItemStackHandler;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -45,6 +43,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import com.hbm_m.platform.BlockHooks;
@@ -146,7 +145,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
     public List<BlockPos> getRods() { return rods; }
 
     /** Einrichtung des Reaktors beim Zusammenbau: zaehlt Bauteile und berechnet die Brennstab-Verbindungen. */
-    public void setup(Map<BlockPos, Kind> partMap) {
+    public void setup(Map<BlockPos, Block> partMap, Set<BlockPos> rodMap) {
         rodCount = 0;
         connections = 0;
         connectionsControlled = 0;
@@ -157,34 +156,43 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
         ports.clear();
         rods.clear();
 
-        for (Map.Entry<BlockPos, Kind> entry : partMap.entrySet()) {
-            switch (entry.getValue()) {
-                case FUEL -> { rodCount++; rods.add(entry.getKey()); }
-                case HEATEX -> heatexCount++;
-                case CHANNEL -> channelCount++;
-                case HEATSINK -> heatsinkCount++;
-                case NEUTRON_SOURCE -> sourceCount++;
-                case PORT -> ports.add(entry.getKey());
-                default -> { /* control/casing/reflector: no counter, but do affect connection scan below */ }
-            }
+        Block fuelBlock = ModBlocks.PWR_FUEL.get();
+        Block controlBlock = ModBlocks.PWR_CONTROL.get();
+        Block heatexBlock = ModBlocks.PWR_HEATEX.get();
+        Block channelBlock = ModBlocks.PWR_CHANNEL.get();
+        Block heatsinkBlock = ModBlocks.PWR_HEATSINK.get();
+        Block sourceBlock = ModBlocks.PWR_NEUTRON_SOURCE.get();
+        Block portBlock = ModBlocks.PWR_PORT.get();
+        Block casingBlock = ModBlocks.PWR_CASING.get();
+        Block reflectorBlock = ModBlocks.PWR_REFLECTOR.get();
+
+        for (Map.Entry<BlockPos, Block> entry : partMap.entrySet()) {
+            Block block = entry.getValue();
+            if (block == fuelBlock) rodCount++;
+            if (block == heatexBlock) heatexCount++;
+            if (block == channelBlock) channelCount++;
+            if (block == heatsinkBlock) heatsinkCount++;
+            if (block == sourceBlock) sourceCount++;
+            if (block == portBlock) ports.add(entry.getKey());
         }
 
         int connectionsDouble = 0;
         int connectionsControlledDouble = 0;
 
-        for (BlockPos fuelPos : rods) {
+        for (BlockPos fuelPos : rodMap) {
+            rods.add(fuelPos);
             for (Direction dir : Direction.values()) {
                 boolean controlled = false;
                 for (int i = 1; i < 16; i++) {
                     BlockPos checkPos = fuelPos.relative(dir, i);
-                    Kind atKind = partMap.get(checkPos);
-                    if (atKind == null || atKind == Kind.CASING || atKind == Kind.PORT) break;
-                    if (atKind == Kind.CONTROL) controlled = true;
-                    if (atKind == Kind.FUEL) {
+                    Block atPos = partMap.get(checkPos);
+                    if (atPos == null || atPos == casingBlock) break;
+                    if (atPos == controlBlock) controlled = true;
+                    if (atPos == fuelBlock) {
                         if (controlled) connectionsControlledDouble++; else connectionsDouble++;
                         break;
                     }
-                    if (atKind == Kind.REFLECTOR) {
+                    if (atPos == reflectorBlock) {
                         if (controlled) connectionsControlledDouble += 2; else connectionsDouble += 2;
                         break;
                     }
@@ -208,13 +216,13 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
                 be.serverTick(serverLevel, pos);
             }
         } else {
-            com.hbm_m.sound.ClientSoundBootstrap.updateSound(be, be.amountLoaded > 0, be::createAudioLoop);
+            com.hbm_m.sound.ClientSoundBootstrap.updateSound(be, be.amountLoaded > 0, be::createAudioLoop, 10.0D);
         }
     }
 
     private void serverTick(ServerLevel level, BlockPos pos) {
         ItemStack[] slots = { inventory.getStackInSlot(0), inventory.getStackInSlot(1), inventory.getStackInSlot(2) };
-        this.tanks[0].setType(2, slots);
+        if (this.amountLoaded <= 0) this.tanks[0].setType(2, slots);
         setupTanks();
 
         if (unloadDelay > 0) unloadDelay--;
@@ -266,7 +274,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
                     double totalHeatOutput = totalOutput * fuel.heatEmission;
                     if (tanks[0].getFill() > 0) totalHeatOutput *= moderatorMultiplier;
 
-                    this.coreHeat += Math.round(totalHeatOutput);
+                    this.coreHeat += (long) totalHeatOutput;
                     newFlux += totalOutput;
 
                     this.processTime = fuel.yield;
@@ -282,20 +290,20 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
                     if (level.getGameTime() % 100 == 0) {
                         com.hbm_m.satellite.RayScanEvents.reportEvent(level, worldPosition, com.hbm_m.satellite.RayScanEvents.INFO_NUCLEAR, 200);
                     }
-
-                    if (this.amountLoaded <= 0) this.typeLoaded = -1;
-                    if (this.amountLoaded > rodCount) this.amountLoaded = rodCount;
                 }
+
+                if (this.amountLoaded <= 0) this.typeLoaded = -1;
+                if (this.amountLoaded > rodCount) this.amountLoaded = rodCount;
 
                 double coreCoolingApproachNum = getXOverE((double) this.heatexCount * 5D / getRodCountForCoolant(), 2D) / 2D;
                 long averageHeat = (this.coreHeat + this.hullHeat) / 2;
-                this.coreHeat -= Math.round((this.coreHeat - averageHeat) * coreCoolingApproachNum);
-                this.hullHeat -= Math.round((this.hullHeat - averageHeat) * coreCoolingApproachNum);
+                this.coreHeat -= (long) ((this.coreHeat - averageHeat) * coreCoolingApproachNum);
+                this.hullHeat -= (long) ((this.hullHeat - averageHeat) * coreCoolingApproachNum);
 
                 updateCoolant();
 
-                this.coreHeat = Math.round(this.coreHeat * 0.999D);
-                this.hullHeat = Math.round(this.hullHeat * 0.999D);
+                this.coreHeat = (long) (this.coreHeat * 0.999D);
+                this.hullHeat = (long) (this.hullHeat * 0.999D);
 
                 this.flux = tanks[0].getFill() > 0 ? newFlux * moderatorMultiplier : newFlux;
 
@@ -373,12 +381,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
             x /= n; y /= n; z /= n;
         }
 
-        if (level instanceof ServerLevel serverLevel) {
-            ExplosionNukeGeneric.incrementRad(serverLevel, x, y, z, 15F);
-            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, x, y, z, 40, 1.5D, 1.0D, 1.5D, 0.03D);
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION, x, y, z, 4, 0.8D, 0.5D, 0.8D, 0.01D);
-        }
-        level.explode(null, x, y, z, 15.0F, Level.ExplosionInteraction.BLOCK);
+        level.explode(null, x, y, z, 15.0F, true, Level.ExplosionInteraction.BLOCK);
 
         typeLoaded = -1;
         amountLoaded = 0;
@@ -500,14 +503,6 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
 
     public FluidTank getCoolantTank() { return coolantTank; }
     public FluidTank getCoolantHotTank() { return coolantHotTank; }
-
-    // ── Comparator ──────────────────────────────────────────────────────────
-
-    public int getComparatorPower() {
-        if (coolantHotTank.getFill() == 0) return 0;
-        double frac = (double) coolantHotTank.getFill() / coolantHotTank.getCapacityMb() * 15D;
-        return (int) Math.max(0, Math.min(15, Math.round(frac) + 1));
-    }
 
     // ── Inventar ────────────────────────────────────────────────────────────
 

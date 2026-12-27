@@ -7,12 +7,13 @@ import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.blockentity.machines.PWRBlockEntity;
 import com.hbm_m.blockentity.machines.PWRControllerBlockEntity;
-import com.hbm_m.blockentity.machines.PWRPartBlockEntity;
-import com.hbm_m.blockentity.machines.PWRPartBlockEntity.Kind;
 import com.hbm_m.item.ModItems;
 
+import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -34,21 +35,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import dev.architectury.registry.menu.MenuRegistry;
 
 /**
  * PWR reactor controller. 1:1 port of {@code com.hbm.blocks.machine.MachinePWRController}
- * (1.7.10): right-clicking an unassembled controller flood-fills the structure in front of it
- * (in its facing direction) exactly like the original's {@code assemble}/{@code floodFill}, and
- * right-clicking an assembled one opens the GUI (unless holding the PWR Printer, which takes over
- * the click instead - see {@code PWRFuelPrinterItem}).
- * <p>
- * Unlike the original (which rewrites every matched part into a generic {@code pwr_block} carrier
- * remembering its original type), assembly here just points each part's
- * {@link PWRPartBlockEntity} at this controller via {@code setCorePos} - see that class's doc.
- * <p>
- * Error feedback uses a chat message instead of the original's in-world particle/label marker
- * packet (a minor UX-only substitution, not a mechanic).
+ * (1.7.10): right-clicking an unassembled controller flood-fills the structure behind it
+ * (opposite its facing direction) and replaces every matched part with the {@code pwr_block}
+ * carrier ({@link PWRBlock} + {@link PWRBlockEntity}), setting {@link PWRBlock#PORT} for ports.
+ * Right-clicking an assembled controller opens the GUI unless sneaking or holding the PWR Printer
+ * (see {@code PWRFuelPrinterItem}).
  */
 public class MachinePWRControllerBlock extends BaseEntityBlock {
 
@@ -77,19 +71,6 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
-    @Override
-    public boolean hasAnalogOutputSignal(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof PWRControllerBlockEntity controller) {
-            return controller.getComparatorPower();
-        }
-        return 0;
-    }
-
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -105,9 +86,11 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
+        }
+        if (player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
         }
         if (!(level.getBlockEntity(pos) instanceof PWRControllerBlockEntity controller)) {
             return InteractionResult.PASS;
@@ -126,13 +109,15 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
         }
         return InteractionResult.SUCCESS;
-        }
+    }
     //?} else {
     /*@Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
+        }
+        if (player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
         }
         if (!(level.getBlockEntity(pos) instanceof PWRControllerBlockEntity controller)) {
             return InteractionResult.PASS;
@@ -143,7 +128,8 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
 
-        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() == ModItems.PWR_PRINTER.get()) {
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() == ModItems.PWR_PRINTER.get()
+                || player.getItemInHand(InteractionHand.OFF_HAND).getItem() == ModItems.PWR_PRINTER.get()) {
             return InteractionResult.PASS;
         }
 
@@ -151,20 +137,22 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
         }
         return InteractionResult.SUCCESS;
-        }
+    }
     *///?}
-
 
     // ── Assembly (1:1 port of MachinePWRController.assemble/floodFill) ────────
 
     public void assemble(Level level, BlockPos controllerPos, Direction facing, @Nullable Player player) {
-        Map<BlockPos, Kind> assembly = new HashMap<>();
+        Map<BlockPos, Block> assembly = new HashMap<>();
         Set<BlockPos> fuelRods = new HashSet<>();
         Set<BlockPos> sources = new HashSet<>();
         boolean[] errored = { false };
+        boolean[] sizeErrored = { false };
+
+        assembly.put(controllerPos, this);
 
         Direction dir = facing.getOpposite();
-        floodFill(level, controllerPos.relative(dir), assembly, fuelRods, sources, errored, player);
+        floodFill(level, controllerPos.relative(dir), assembly, fuelRods, sources, errored, sizeErrored, player);
 
         if (fuelRods.isEmpty()) {
             sendError(level, controllerPos, "Fuel rods required", player);
@@ -180,54 +168,65 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
         }
 
         if (!errored[0]) {
-            for (Map.Entry<BlockPos, Kind> entry : assembly.entrySet()) {
+            for (Map.Entry<BlockPos, Block> entry : assembly.entrySet()) {
                 BlockPos partPos = entry.getKey();
-                if (level.getBlockEntity(partPos) instanceof PWRPartBlockEntity part) {
-                    part.setCorePos(controllerPos);
+                Block block = entry.getValue();
+
+                if (block == ModBlocks.PWR_CONTROLLER.get() || partPos.equals(controllerPos)) {
+                    continue;
+                }
+
+                BlockState carrier = ModBlocks.PWR_BLOCK.get().defaultBlockState()
+                        .setValue(PWRBlock.PORT, block == ModBlocks.PWR_PORT.get());
+                level.setBlock(partPos, carrier, 3);
+
+                if (level.getBlockEntity(partPos) instanceof PWRBlockEntity pwr) {
+                    pwr.setup(block, controllerPos);
                 }
             }
-            controller.setup(assembly);
+
+            controller.setup(assembly, fuelRods);
         }
 
         controller.setAssembled(!errored[0]);
     }
 
-    private void floodFill(Level level, BlockPos pos, Map<BlockPos, Kind> assembly, Set<BlockPos> fuelRods,
-                            Set<BlockPos> sources, boolean[] errored, @Nullable Player player) {
-        if (assembly.containsKey(pos) || errored[0]) return;
+    private void floodFill(Level level, BlockPos pos, Map<BlockPos, Block> assembly, Set<BlockPos> fuelRods,
+                           Set<BlockPos> sources, boolean[] errored, boolean[] sizeErrored, @Nullable Player player) {
+        if (assembly.containsKey(pos)) return;
         if (assembly.size() >= MAX_ASSEMBLY_SIZE) {
             errored[0] = true;
-            sendError(level, pos, "Max size exceeded", player);
+            if (!sizeErrored[0]) {
+                sizeErrored[0] = true;
+                sendError(level, pos, "Max size exceeded", player);
+            }
             return;
         }
 
         Block block = level.getBlockState(pos).getBlock();
-        if (!(block instanceof PWRPartBlock partBlock)) {
-            sendError(level, pos, "Non-reactor block", player);
-            errored[0] = true;
+
+        if (block instanceof PWRPart part) {
+            PWRPart.Kind kind = part.getKind();
+            if (kind.isCasing()) {
+                assembly.put(pos, block);
+                return;
+            }
+
+            assembly.put(pos, block);
+            if (kind == PWRPart.Kind.FUEL) fuelRods.add(pos);
+            if (kind == PWRPart.Kind.NEUTRON_SOURCE) sources.add(pos);
+
+            floodFill(level, pos.relative(Direction.EAST), assembly, fuelRods, sources, errored, sizeErrored, player);
+            floodFill(level, pos.relative(Direction.WEST), assembly, fuelRods, sources, errored, sizeErrored, player);
+            floodFill(level, pos.relative(Direction.UP), assembly, fuelRods, sources, errored, sizeErrored, player);
+            floodFill(level, pos.relative(Direction.DOWN), assembly, fuelRods, sources, errored, sizeErrored, player);
+            floodFill(level, pos.relative(Direction.SOUTH), assembly, fuelRods, sources, errored, sizeErrored, player);
+            floodFill(level, pos.relative(Direction.NORTH), assembly, fuelRods, sources, errored, sizeErrored, player);
             return;
         }
 
-        // FFA's PWRPartBlock carries the block-side PWRPart.Kind; the BE system uses
-        // PWRPartBlockEntity.Kind - identical constant sets, translate by name.
-        Kind kind = PWRPartBlockEntity.Kind.valueOf(partBlock.getKind().name());
-
-        if (kind == Kind.CASING || kind == Kind.REFLECTOR || kind == Kind.PORT) {
-            assembly.put(pos, kind);
-            return;
-        }
-
-        // Core block: fuel/control/channel/heatex/heatsink/neutron_source.
-        assembly.put(pos, kind);
-        if (kind == Kind.FUEL) fuelRods.add(pos);
-        if (kind == Kind.NEUTRON_SOURCE) sources.add(pos);
-
-        floodFill(level, pos.relative(Direction.EAST), assembly, fuelRods, sources, errored, player);
-        floodFill(level, pos.relative(Direction.WEST), assembly, fuelRods, sources, errored, player);
-        floodFill(level, pos.relative(Direction.UP), assembly, fuelRods, sources, errored, player);
-        floodFill(level, pos.relative(Direction.DOWN), assembly, fuelRods, sources, errored, player);
-        floodFill(level, pos.relative(Direction.SOUTH), assembly, fuelRods, sources, errored, player);
-        floodFill(level, pos.relative(Direction.NORTH), assembly, fuelRods, sources, errored, player);
+        sendError(level, pos, "Non-reactor block", player);
+        errored[0] = true;
     }
 
     /**
@@ -240,7 +239,7 @@ public class MachinePWRControllerBlock extends BaseEntityBlock {
         if (player == null) {
             return;
         }
-        player.displayClientMessage(Component.literal("[PWR] " + message
+        player.displayClientMessage(Component.literal(message
                 + " (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")"), true);
         if (player instanceof ServerPlayer serverPlayer) {
             com.hbm_m.network.HighlightBlocksPacket.sendTo(serverPlayer, java.util.List.of(pos));

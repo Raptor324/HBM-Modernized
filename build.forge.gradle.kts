@@ -204,9 +204,9 @@ dependencies {
 	// Distant Horizons: compileOnly для официального API (DhApiBeforeApplyShaderRenderEvent
 	// и пр.) в com.hbm_m.client.compat.dh.DhRenderBridge. Класс моста грузится только при
 	// установленном DH, поэтому отсутствие зависимости в рантайме безопасно.
-	"modCompileOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
+	"modCompileOnly"("maven.modrinth:distanthorizons:3.5.0-1.20.1")
 	if (!project.hasProperty("noClientMods") || project.hasProperty("mk5DH")) {
-		"modRuntimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.20.1")
+		"modRuntimeOnly"("maven.modrinth:distanthorizons:3.5.0-1.20.1")
 	}
 
 //	"modRuntimeOnly"("maven.modrinth:cwoL6CqY:3PEwIAxS") // item transforms helper

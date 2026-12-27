@@ -1,0 +1,15 @@
+{
+	"name": "Cracked Naphtha",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		64
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			64
+		]
+	]
+}

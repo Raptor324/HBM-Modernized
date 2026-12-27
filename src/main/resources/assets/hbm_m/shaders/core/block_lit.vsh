@@ -1,38 +1,38 @@
-#version 330 core
+#version 150
 
-layout(location = 0) in vec3 Position;
-layout(location = 1) in vec3 Normal;
-layout(location = 2) in vec2 UV0;
+in vec3 Position;
+in vec3 Normal;
+in vec2 UV0;
 
 #ifdef USE_INSTANCING
 // int bone_id: reserved for merged mesh / hierarchy documentation (see OLD/render.md).
 // Full part pose comes via InstPos/InstRot (CPU); no UBO/SSBO in the VS - Oculus/Iris compatibility.
 #ifdef USE_VERTEX_BONE_ID
-layout(location = 3) in int BoneId;
-layout(location = 4) in vec3 InstPos;
+in int BoneId;
+in vec3 InstPos;
 // Packed quat: 4 snorm16 halves in 2 record words, read as GL_SHORT normalized
 // ([-1,1] floats - no shader decode needed; CPU encoder packSnorm16).
-layout(location = 5) in vec4 InstRot;
-layout(location = 6) in vec3 InstBboxMin;
+in vec4 InstRot;
+in vec3 InstBboxMin;
 // xyz = bbox extent; w = per-instance fade (keeps attrib count <= 16 with BoneId).
-layout(location = 7) in vec4 InstBboxSize;
+in vec4 InstBboxSize;
 // Corner light, PACKED u8 (normalized 0..1; decode to the 0..240 texel grid by x240):
-layout(location = 8)  in vec4 InstLightC01;  // corner0.u, corner0.v, corner1.u, corner1.v
-layout(location = 9)  in vec4 InstLightC23;
-layout(location = 10) in vec4 InstLightC45;
-layout(location = 11) in vec4 InstLightC67;
+in vec4 InstLightC01;  // corner0.u, corner0.v, corner1.u, corner1.v
+in vec4 InstLightC23;
+in vec4 InstLightC45;
+in vec4 InstLightC67;
 #else
-layout(location = 3)  in vec3 InstPos;
+in vec3 InstPos;
 // Packed quat: 4 snorm16 halves in 2 record words, read as GL_SHORT normalized.
-layout(location = 4)  in vec4 InstRot;
-layout(location = 5)  in vec3 InstBboxMin;
-layout(location = 6)  in vec3 InstBboxSize;
+in vec4 InstRot;
+in vec3 InstBboxMin;
+in vec3 InstBboxSize;
 // Corner light, PACKED u8 (normalized 0..1; decode to the 0..240 texel grid by x240):
-layout(location = 7)  in vec4 InstLightC01;  // corner0.u, corner0.v, corner1.u, corner1.v
-layout(location = 8)  in vec4 InstLightC23;
-layout(location = 9)  in vec4 InstLightC45;
-layout(location = 10) in vec4 InstLightC67;
-layout(location = 11) in float InstFadeAlpha;
+in vec4 InstLightC01;  // corner0.u, corner0.v, corner1.u, corner1.v
+in vec4 InstLightC23;
+in vec4 InstLightC45;
+in vec4 InstLightC67;
+in float InstFadeAlpha;
 #endif
 #endif
 

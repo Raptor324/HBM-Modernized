@@ -406,7 +406,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             return false;
         }
         if (!ShaderCompatibilityDetector.isExternalShaderActive()) {
-            return true;
+            return com.hbm_m.client.render.shader.ModShaders.getBlockLitInstancedShader() != null;
         }
         return com.hbm_m.client.render.NucleusGpuBaker.isEnabled();
     }
@@ -1689,7 +1689,15 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             // Lazy build: dynQuads are computed only if the VBO is not built yet
             // (previously the resolver was invoked every frame for every BE - see
             // MachineSpec.partRendererLazy).
-            if (partModel == null && !part.dynamic()) continue;
+            if (partModel == null && !part.dynamic()) {
+                // Free any retained instanced slot when the blockstate swaps to a non-multipart
+                // model (e.g. fluid_tank/refinery transitioning to exploded=true).
+                MachinePartRenderer existingR = spec.findExistingRenderer(partIdx, part, null);
+                if (existingR != null && existingR.instanced() != null && existingR.instanced().hasSlot(rosterKey)) {
+                    existingR.instanced().freeSlot(rosterKey);
+                }
+                continue;
+            }
             String dynKey = part.dynamic() ? spec.dynamicCacheKeyValue(part, blockEntity) : null;
 
             MachinePartRenderer renderer = spec.partRendererLazy(partIdx, part, partModel, blockEntity, dynKey);

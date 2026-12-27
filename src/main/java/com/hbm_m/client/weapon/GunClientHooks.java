@@ -242,6 +242,7 @@ public final class GunClientHooks {
 
     /** Original {@code renderHUD(CROSSHAIRS)}: true = Vanilla-Fadenkreuz abbrechen. */
     public static boolean renderCrosshair(GuiGraphics g) {
+        if (com.hbm_m.client.overlay.FilmingMode.isActive()) return true;
         Player player = clientPlayer();
         if (player == null) return false;
         ItemStack stack = player.getMainHandItem();
@@ -265,6 +266,8 @@ public final class GunClientHooks {
             // (Munition/Haltbarkeit) bleiben weiter unten unveraendert.
             if (cfg.getScopeTexture(stack) != null && !ExternalGunRenderBridge.get().isHandled(stack)) GunHud.renderScope(g, cfg.getScopeTexture(stack));
         }
+
+        if (com.hbm_m.client.overlay.FilmingMode.isActive()) return;
 
         int confNo = gun.getConfigCount();
         for (int i = 0; i < confNo; i++) {

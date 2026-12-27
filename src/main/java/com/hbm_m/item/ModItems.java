@@ -96,7 +96,6 @@ import com.hbm_m.item.scanners.DepthOresScannerItem;
 import com.hbm_m.item.scanners.OilDetectorItem;
 import com.hbm_m.item.tools_and_armor.ModArmorMaterials;
 import com.hbm_m.item.tools_and_armor.ModArmorMaterialsAccess;
-import com.hbm_m.item.liquids.FluidBarrelItem;
 import com.hbm_m.item.nuclear.WatzPelletType;
 
 import com.hbm_m.item.tools_and_armor.ScrewdriverItem;
@@ -2354,7 +2353,7 @@ public class ModItems {
 	public static final RegistrySupplier<Item> INFINITE_WATER_5000 = ITEMS.register("inf_water_mk2",
             () -> new InfiniteFluidItem(new Item.Properties().stacksTo(1), net.minecraft.world.level.material.Fluids.WATER, 5000));
 
-    // ---- R5: Fluessigkeitsbehaelter 1:1 (FluidContainerRegistry); die Fluessigkeit steht im NBT "type" ----
+    // ---- R5: 1:1 fluid containers (FluidContainerRegistry); fluid type is stored in NBT "type" ----
     public static final RegistrySupplier<Item> FLUID_TANK_EMPTY = ITEMS.register("fluid_tank_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLUID_TANK_FULL = ITEMS.register("fluid_tank_full", () -> new com.hbm_m.item.liquids.ItemFluidTank(new Item.Properties(), () -> ModItems.FLUID_TANK_EMPTY.get()));
     public static final RegistrySupplier<Item> FLUID_TANK_LEAD_EMPTY = ITEMS.register("fluid_tank_lead_empty", () -> new Item(new Item.Properties()));

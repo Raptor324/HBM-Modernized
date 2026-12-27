@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemCanister} ({@code canister_full}): nur Fluessigkeiten mit {@code CD_Canister},
- * Name "Kanister" + Fluessigkeit, Overlay in der Kanisterfarbe.
+ * 1:1 port of {@code com.hbm.items.machine.ItemCanister} ({@code canister_full}): only fluids with {@code CD_Canister},
+ * named "Canister" + fluid name, overlay tinted with the canister color.
  */
 public class ItemCanister extends ItemFluidTank {
 

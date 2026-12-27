@@ -1,0 +1,13 @@
+{
+	"name": "Vacuum Refinery",
+	"icon": [
+		"hbm:tile.machine_vacuum_distill",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_vacuum_distill"
+		]
+	]
+}

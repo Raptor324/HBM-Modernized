@@ -34,6 +34,15 @@ public abstract class MissileTier4 extends MissileBaseEntity {
     }
 
     @Override
+    protected java.util.List<ItemStack> getDebris() {
+        return java.util.List.of(
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.TITANIUM, com.hbm_m.item.material.MaterialShape.PLATE, 16),
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE, 20),
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.ALUMINUM, com.hbm_m.item.material.MaterialShape.PLATE, 12),
+                new ItemStack(com.hbm_m.item.ModItems.THRUSTER_LARGE.get(), 1));
+    }
+
+    @Override
     protected void spawnContrail() {
         Vec3 thrust = new Vec3(0.0D, 0.0D, 1.0D);
         switch (this.getLaunchFacing()) {
@@ -74,6 +83,11 @@ public abstract class MissileTier4 extends MissileBaseEntity {
         protected void onMissileImpact(BlockPos pos) {
             startNukeAt(pos, missileNukeRadius(), 0);
         }
+
+        @Override
+        protected ItemStack getDebrisRareDrop() {
+            return new ItemStack(com.hbm_m.item.ModItems.WARHEAD_NUCLEAR.get());
+        }
     }
 
     public static class MissileNuclearCluster extends MissileTier4 {
@@ -84,6 +98,11 @@ public abstract class MissileTier4 extends MissileBaseEntity {
         @Override
         protected void onMissileImpact(BlockPos pos) {
             startNukeAt(pos, missileNukeRadius() * 2, 0);
+        }
+
+        @Override
+        protected ItemStack getDebrisRareDrop() {
+            return new ItemStack(com.hbm_m.item.ModItems.WARHEAD_MIRV.get());
         }
     }
 
@@ -105,14 +124,7 @@ public abstract class MissileTier4 extends MissileBaseEntity {
             }
             // 1.7.10 EntityMissileVolcano: ExplosionLarge.explode(w, x, y, z, 10F, cloud, rubble, shrapnel)
             // (взрыв без огня) + куб вулканической лавы 3×3×3 + volcano_core в центре.
-            if (level() instanceof net.minecraft.server.level.ServerLevel server) {
-                com.hbm_m.explosion.MissileWarheadEffects.standardExplode(this, server, pos, 10.0F, false, 16);
-                com.hbm_m.explosion.MissileWarheadEffects.composeEffectStandard(server, pos);
-                com.hbm_m.explosion.MissileWarheadEffects.spawnShrapnelBurst(server,
-                        pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 10);
-                com.hbm_m.explosion.MissileWarheadEffects.spawnLightRubble(server,
-                        pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 5);
-            }
+            com.hbm_m.explosion.ExplosionLarge.explode(level(), getX(), getY(), getZ(), 10.0F, true, true, true, this);
             BlockState lava = com.hbm_m.block.ModBlocks.VOLCANIC_LAVA_BLOCK.get().defaultBlockState();
             for (int x = -1; x <= 1; x++) {
                 for (int y = -1; y <= 1; y++) {
@@ -138,6 +150,16 @@ public abstract class MissileTier4 extends MissileBaseEntity {
         @Override
         public api.hbm_m.entity.IRadarDetectable.RadarTargetType getTargetType() {
             return api.hbm_m.entity.IRadarDetectable.RadarTargetType.DOOMSDAY;
+        }
+
+        @Override
+        protected java.util.List<ItemStack> getDebris() {
+            return java.util.List.of();
+        }
+
+        @Override
+        protected ItemStack getDebrisRareDrop() {
+            return ItemStack.EMPTY;
         }
 
         @Override

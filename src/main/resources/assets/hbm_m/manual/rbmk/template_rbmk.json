@@ -1,0 +1,8 @@
+{
+	"name": "Template:RBMK",
+	"icon": [
+		"hbm:item.nothing"
+	],
+	"trigger": [],
+	"noindex": true
+}

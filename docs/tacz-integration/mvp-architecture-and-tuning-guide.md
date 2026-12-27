@@ -1,4 +1,4 @@
-# HBM-Modernized × TACZ — MVP Architecture & Tuning Guide
+# NTM Modernized × TACZ — MVP Architecture & Tuning Guide
 
 Deliverable mandated by `docs/tacz-integration/master-prompt-mvp.md` PHASE 6 step 3 (final
 checklist bullet): *"Write a concise `docs/tacz-integration/mvp-architecture-and-tuning-guide.md`
@@ -10,7 +10,7 @@ Repositories this guide references:
 
 | Repo | Path | Role |
 |---|---|---|
-| HBM-Modernized | `C:/Projects/HBM-Modernized-agents` (branch `machines`) | Hosts the `ExternalGunRenderBridge` SPI and its 12 wiring sites |
+| NTM Modernized | `C:/Projects/HBM-Modernized-agents` (branch `machines`) | Hosts the `ExternalGunRenderBridge` SPI and its 12 wiring sites |
 | HBM-TACZ-Addon | `C:/Projects/HBM-TACZ-Addon` | The companion mod (`hbm_tacz`) — gun pack, nmesh engine, hybrid bridge |
 | TACZ | `C:/Projects/TACZ` (branch `1.20.1`, `1.2.0-hotfix`) | Reference sources + default gun pack (donor animations/skeletons/sounds) |
 
@@ -58,7 +58,7 @@ modes; the difference is decided at runtime by two independent guards:
 
 ### 1.2 Class map
 
-#### HBM-Modernized side (SPI + wiring)
+#### NTM Modernized side (SPI + wiring)
 
 SPI — `src/main/java/com/hbm_m/client/render/weapon/bridge/ExternalGunRenderBridge.java`
 (full contract in §4): static holder `get()`/`register()` (`:31-38`), six abstract methods
@@ -188,7 +188,7 @@ TACZ's server operator blocks sprinting while aiming.
 
 ### 1.4 Build & resource plumbing
 
-- **Stonecutter layout** (same shape as HBM-Modernized): `settings.gradle.kts` declares
+- **Stonecutter layout** (same shape as NTM Modernized): `settings.gradle.kts` declares
   projects `:1.20.1-forge` (active MVP target) and `:1.21.1-neoforge` (stub — the main
   source set is emptied in `build.neoforge.gradle.kts` so the shared TACZ-only sources are
   never compiled there; `:1.21.1-neoforge:compileJava` → NO-SOURCE).

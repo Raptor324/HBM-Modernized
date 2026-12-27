@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.world.item.BlockItem;
@@ -299,10 +300,14 @@ public final class MachineAssemblerRenderer {
             poseStack.translate(0.0, -0.05, 0.0);
         }
 
+        int iconLight = be.getLevel() != null
+                ? LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above())
+                : packedLight;
+
         mc.getItemRenderer().renderStatic(
                 icon,
                 ItemDisplayContext.NONE,
-                packedLight,
+                iconLight,
                 packedOverlay,
                 poseStack,
                 bufferSource,

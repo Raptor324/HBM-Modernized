@@ -64,8 +64,7 @@ public class GUIMachineRadarNT extends GuiInfoScreen<MachineRadarMenu> {
     /** Текстура карты вместо 40 000 квадов, пересобираемых каждый кадр. */
     private DynamicTexture heightMapTexture;
     private ResourceLocation heightMapTextureLocation;
-    private final byte[] renderedMap = new byte[MachineRadarBlockEntity.MAP_LENGTH];
-    private boolean hasRenderedMap;
+    private int lastRenderedMapRevision = -1;
 
     private int lastMouseX;
     private int lastMouseY;
@@ -102,12 +101,6 @@ public class GUIMachineRadarNT extends GuiInfoScreen<MachineRadarMenu> {
             renderJammedNoise(guiGraphics);
         } else {
             if (radar.showMap) {
-                // В режиме HeightMap статический фон экрана не должен просвечивать
-                // между ещё не полученными точками карты.
-                guiGraphics.fill(leftPos + 8, topPos + 17,
-                        leftPos + 8 + MachineRadarBlockEntity.MAP_DIM,
-                        topPos + 17 + MachineRadarBlockEntity.MAP_DIM,
-                        0xFF000000);
                 renderHeightMap(guiGraphics);
             }
             renderSweep(guiGraphics, partialTick);
@@ -187,17 +180,7 @@ public class GUIMachineRadarNT extends GuiInfoScreen<MachineRadarMenu> {
             *///?}
         }
 
-        boolean changed = !hasRenderedMap;
-        if (!changed) {
-            for (int i = 0; i < MachineRadarBlockEntity.MAP_LENGTH; i++) {
-                if (renderedMap[i] != map[i]) {
-                    changed = true;
-                    break;
-                }
-            }
-        }
-
-        if (changed) {
+        if (lastRenderedMapRevision != radar.mapRevision) {
             NativeImage image = heightMapTexture.getPixels();
             for (int i = 0; i < MachineRadarBlockEntity.MAP_LENGTH; i++) {
                 int height = Byte.toUnsignedInt(map[i]);
@@ -212,17 +195,19 @@ public class GUIMachineRadarNT extends GuiInfoScreen<MachineRadarMenu> {
                 image.setPixelRGBA(x, z, 0xFF000000 | green << 8);
             }
             heightMapTexture.upload();
-            System.arraycopy(map, 0, renderedMap, 0, MachineRadarBlockEntity.MAP_LENGTH);
-            hasRenderedMap = true;
+            lastRenderedMapRevision = radar.mapRevision;
         }
 
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0.0D, 0.0D, 50.0D); // Слой над текстурой интерфейса
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(heightMapTextureLocation, leftPos + 8, topPos + 17,
                 0, 0, MachineRadarBlockEntity.MAP_DIM, MachineRadarBlockEntity.MAP_DIM,
                 MachineRadarBlockEntity.MAP_DIM, MachineRadarBlockEntity.MAP_DIM);
+        RenderSystem.disableBlend();
         guiGraphics.pose().popPose();
     }
 
@@ -295,6 +280,7 @@ public class GUIMachineRadarNT extends GuiInfoScreen<MachineRadarMenu> {
             heightMapTextureLocation = null;
             heightMapTexture = null;
         }
+        lastRenderedMapRevision = -1;
         super.removed();
     }
 

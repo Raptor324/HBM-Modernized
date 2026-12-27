@@ -50,18 +50,27 @@ public class LaunchPadRustedMenu extends AbstractContainerMenu {
                 ? blockEntity.getInventory()
                 : new ModItemStackHandler.Dummy(MACHINE_SLOTS));
 
-        // Слот ракеты: порт принимает missile_doomsday_rusted предметом (в 1.7.10 силос
-        // из SiloComponent спавнился уже заряженным, отдельной загрузки не было)
+        // Слот ракеты: только вывод (1.7.10 ContainerLaunchPadRusted: SlotCraftingOutput).
         this.addSlot(new Slot(machineContainer, SLOT_OUTPUT, 26, 72) {
             @Override
             public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
-                return stack.is(com.hbm_m.item.ModItems.MISSILE_DOOMSDAY_RUSTED.get());
+                return false;
             }
         });
         // Launch codes
-        this.addSlot(new Slot(machineContainer, SLOT_CODES, 116, 45));
+        this.addSlot(new Slot(machineContainer, SLOT_CODES, 116, 45) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(com.hbm_m.item.ModItems.LAUNCH_CODE.get());
+            }
+        });
         // Launch key
-        this.addSlot(new Slot(machineContainer, SLOT_KEY, 134, 45));
+        this.addSlot(new Slot(machineContainer, SLOT_KEY, 134, 45) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(com.hbm_m.item.ModItems.LAUNCH_KEY.get());
+            }
+        });
         // Designator (only IDesignatorItem)
         this.addSlot(new Slot(machineContainer, SLOT_DESIGNATOR, 26, 99) {
             @Override

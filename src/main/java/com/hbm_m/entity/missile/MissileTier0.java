@@ -30,6 +30,15 @@ public abstract class MissileTier0 extends MissileBaseEntity {
         return IRadarDetectable.RadarTargetType.MISSILE_TIER0;
     }
 
+    @Override
+    protected java.util.List<ItemStack> getDebris() {
+        return java.util.List.of(
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.ALUMINIUM, com.hbm_m.item.material.MaterialShape.WIRE, 4),
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.TITANIUM, com.hbm_m.item.material.MaterialShape.PLATE, 4),
+                new ItemStack(ModItems.SHELL_ALUMINUM.get(), 2),
+                new ItemStack(ModItems.DUCTTAPE.get(), 1));
+    }
+
     public static class MissileMicro extends MissileTier0 {
         public MissileMicro(EntityType<? extends MissileMicro> type, Level level) {
             super(type, level);
@@ -107,6 +116,11 @@ public abstract class MissileTier0 extends MissileBaseEntity {
 
         }
 
+        @Override
+        protected ItemStack getDebrisRareDrop() {
+            return new ItemStack(com.hbm_m.block.ModBlocks.EMP_BOMB.get());
+        }
+
     }
 
 
@@ -174,6 +188,11 @@ public abstract class MissileTier0 extends MissileBaseEntity {
 
             MissileWarheadEffects.scatterTaint(level(), pos);
 
+        }
+
+        @Override
+        protected ItemStack getDebrisRareDrop() {
+            return new ItemStack(ModItems.POWDER_SPARK_MIX.get());
         }
 
     }

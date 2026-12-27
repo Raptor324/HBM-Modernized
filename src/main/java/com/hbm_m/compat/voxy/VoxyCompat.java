@@ -1,16 +1,12 @@
 package com.hbm_m.compat.voxy;
 
-//? if neoforge {
-/*import dev.architectury.platform.Platform;
-*///?}
+import dev.architectury.platform.Platform;
 
 /**
  * Soft-dependency helper for Voxy (zero compile-time Voxy imports; ARR license).
  *
- * <p>On MC 1.20.1 Forge, Voxy has no official build and Sinytra Connector + unofficial
- * Fabric ports are unstable because Voxy directly mixins Fabric Sodium and Iris ASTs.
- * Therefore Forge defaults to {@code false} unless explicitly overridden with
- * {@code -Dhbm_m.allowUnsafeVoxyForge=true}.</p>
+ * <p>Supports native Voxy as well as Roxy runtime-bridged Voxy on both Forge (1.20.1)
+ * and NeoForge (1.21.1 / 26.x). Can be disabled via {@code -Dhbm_m.disableVoxy=true}.</p>
  */
 public final class VoxyCompat {
 
@@ -20,32 +16,34 @@ public final class VoxyCompat {
 
     public static boolean isModPresent() {
         if (cachedModPresent != null) return cachedModPresent;
-        boolean present = false;
-        //? if forge {
-        if (Boolean.getBoolean("hbm_m.allowUnsafeVoxyForge")) {
-            present = probeClasses();
+        if (Boolean.getBoolean("hbm_m.disableVoxy")) {
+            cachedModPresent = false;
+            return false;
         }
-        //?} elif neoforge {
-        /*try {
+        boolean present = false;
+        try {
             present = Platform.isModLoaded("voxy");
         } catch (Throwable ignored) {}
         if (!present) {
             present = probeClasses();
         }
-        *///?}
         cachedModPresent = present;
         return present;
     }
 
     private static boolean probeClasses() {
-        try {
-            Class.forName("me.cortex.voxy.client.core.IVoxyRenderSystemHolder");
-            return true;
-        } catch (Throwable ignored) {}
-        try {
-            Class.forName("me.cortex.voxy.client.core.IGetVoxyRenderSystem");
-            return true;
-        } catch (Throwable ignored) {}
+        String[] candidates = {
+                "me.cortex.voxy.client.core.VoxyRenderSystem",
+                "me.cortex.voxy.client.core.IGetVoxyRenderSystem",
+                "me.cortex.voxy.client.core.IVoxyRenderSystemHolder"
+        };
+        ClassLoader cl = VoxyCompat.class.getClassLoader();
+        for (String name : candidates) {
+            try {
+                Class.forName(name, false, cl);
+                return true;
+            } catch (Throwable ignored) {}
+        }
         return false;
     }
 

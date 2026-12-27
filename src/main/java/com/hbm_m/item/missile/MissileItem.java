@@ -68,10 +68,6 @@ public class MissileItem extends Item implements ITooltipProvider {
             }
             // Original: super.addInformation (ItemCustomLore) - .desc-Zeilen, z.B. missile_volcano
             com.hbm_m.item.ItemCustomLore.addLore(this.getDescriptionId(), tooltip);
-            if (this.fuel != MissileFuel.SOLID) {
-                tooltip.add(Component.translatable("item.hbm_m.missile.desc.fluidNotRequiredWip")
-                        .withStyle(ChatFormatting.YELLOW));
-            }
         }
     }
 

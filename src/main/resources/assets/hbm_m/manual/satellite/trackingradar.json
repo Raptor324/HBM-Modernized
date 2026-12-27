@@ -1,0 +1,11 @@
+{
+	"name": "Satellite Tracking Radar",
+	"icon": [
+		"hbm:tile.machine_tracking_radar"
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_tracking_radar"
+		]
+	]
+}

@@ -7,7 +7,9 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL43;
+import org.lwjgl.system.MemoryStack;
+
+import java.nio.ByteBuffer;
 
 /**
  * COPY OF THE DH DEPTH INTO THE CURRENTLY BOUND Z-BUFFER - the IRIS variant.
@@ -97,6 +99,10 @@ public final class RawDhDepthCopy {
             }
             if (internalFmt <= 0) {
                 internalFmt = GL30.GL_DEPTH_COMPONENT32F;
+            } else if (internalFmt == GL30.GL_DEPTH_STENCIL) {
+                // Unsized GL_DEPTH_STENCIL cannot be paired with GL_DEPTH_COMPONENT/GL_FLOAT;
+                // normalize to GL_DEPTH24_STENCIL8 so glTexImage2D and glBlitFramebuffer stay spec-valid.
+                internalFmt = GL30.GL_DEPTH24_STENCIL8;
             }
             if (backupDepthTex != -1 && (backupW != w || backupH != h || backupInternalFmt != internalFmt)) {
                 GL11.glDeleteTextures(backupDepthTex);
@@ -105,8 +111,9 @@ public final class RawDhDepthCopy {
             if (backupDepthTex == -1) {
                 backupDepthTex = GL11.glGenTextures();
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, backupDepthTex);
-                int format = (internalFmt == GL30.GL_DEPTH24_STENCIL8 || internalFmt == GL30.GL_DEPTH32F_STENCIL8)
-                        ? GL30.GL_DEPTH_STENCIL : GL11.GL_DEPTH_COMPONENT;
+                boolean isDepthStencil = (internalFmt == GL30.GL_DEPTH24_STENCIL8
+                        || internalFmt == GL30.GL_DEPTH32F_STENCIL8);
+                int format = isDepthStencil ? GL30.GL_DEPTH_STENCIL : GL11.GL_DEPTH_COMPONENT;
                 int type = (internalFmt == GL30.GL_DEPTH24_STENCIL8) ? GL30.GL_UNSIGNED_INT_24_8
                         : (internalFmt == GL30.GL_DEPTH32F_STENCIL8) ? GL30.GL_FLOAT_32_UNSIGNED_INT_24_8_REV
                         : GL11.GL_FLOAT;
@@ -181,16 +188,27 @@ public final class RawDhDepthCopy {
         }
         int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int prevVbo = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean depthTestWasEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        int prevDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        boolean[] prevColorMask = new boolean[4];
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            ByteBuffer mask = stack.malloc(4);
+            GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, mask);
+            for (int i = 0; i < 4; i++) {
+                prevColorMask[i] = mask.get(i) != 0;
+            }
+        }
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int prevUnit0Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevSampler0 = GlSamplerCompat.getBindingForActiveUnit();
         try {
             if (!ensureProgram() || !RawFullscreenQuad.ensureQuad()) {
                 return;
             }
-
-            int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-            int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            int prevUnit0Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
             GlStateManager._colorMask(false, false, false, false);
             RenderSystem.depthMask(true);
@@ -208,6 +226,7 @@ public final class RawDhDepthCopy {
             GL20.glUniform1f(uZeroToOne, zeroToOne ? 1.0F : 0.0F);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(depthTextureId);
+            GlSamplerCompat.bind(0, GlSamplerCompat.nearestClampSampler());
             GL20.glUniform1i(uSampler, 0);
 
             boolean snapshotted = snapshotBoundDepth();
@@ -218,19 +237,17 @@ public final class RawDhDepthCopy {
                 RawScreenSpaceLight.markDhBlittedInDepth0();
             }
             DhDepthBlitDiag.onBlitRan(depthTextureId, lodNear, lodFar, reverseZ, fadeMaskDist);
-
-            // Restore: put back the PREVIOUS unit-0 texture (feedback), then state -
-            // all through the managed API so the cache stays honest.
+        } finally {
+            GlSamplerCompat.bind(0, prevSampler0);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(prevUnit0Tex);
-            GlStateManager._colorMask(true, true, true, true);
-            RenderSystem.depthFunc(GL43.GL_LEQUAL);
-            if (cullWasEnabled) {
-                RenderSystem.enableCull();
-            }
+            GlStateManager._colorMask(prevColorMask[0], prevColorMask[1], prevColorMask[2], prevColorMask[3]);
+            RenderSystem.depthMask(prevDepthMask);
+            RenderSystem.depthFunc(prevDepthFunc);
+            if (depthTestWasEnabled) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            if (cullWasEnabled) RenderSystem.enableCull(); else RenderSystem.disableCull();
             GlStateManager._glUseProgram(prevProgram);
             GlStateManager._activeTexture(prevActiveTex);
-        } finally {
             GlStateManager._glBindVertexArray(prevVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prevVbo);
         }

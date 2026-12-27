@@ -2100,6 +2100,66 @@ public class MultiblockStructureHelper {
         return result;
     }
 
+    /**
+     * Silent non-destructive structure rebuild used by the world importer LIVE phase.
+     * Places phantom parts only into air or replaceable blocks with {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE}
+     * (no neighbor updates, so adjacent redstone/explosives are never triggered).
+     *
+     * @return {@code int[]{placedCount, blockedCount}}
+     */
+    public synchronized int[] placeStructureForImport(net.minecraft.server.level.ServerLevel level, BlockPos controllerPos, Direction facing, IMultiblockController controller) {
+        int placed = 0;
+        int blocked = 0;
+        for (Map.Entry<BlockPos, Supplier<BlockState>> entry : structureMap.entrySet()) {
+            BlockPos gridPos = entry.getKey();
+            BlockPos worldPos = getRotatedPos(controllerPos, gridPos, facing);
+            if (worldPos.equals(controllerPos)) continue;
+
+            BlockState existing = level.getBlockState(worldPos);
+            if (existing.getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock) {
+                BlockEntity existingBe = level.getBlockEntity(worldPos);
+                if (existingBe instanceof IMultiblockPart part && controllerPos.equals(part.getControllerPos())) {
+                    placed++;
+                    continue;
+                }
+            }
+            if (!existing.isAir() && !existing.canBeReplaced()) {
+                blocked++;
+                continue;
+            }
+
+            BlockState partState = phantomBlockState.get().setValue(HorizontalDirectionalBlock.FACING, facing);
+            level.setBlock(worldPos, partState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            BlockEntity be = level.getBlockEntity(worldPos);
+            if (be instanceof IMultiblockPart partBe) {
+                partBe.setControllerPos(controllerPos);
+                partBe.setLocalOffsetFromController(gridPos.subtract(this.controllerOffset));
+                PartRole role = resolvePartRole(gridPos, controller);
+                partBe.setPartRole(role);
+                if (be instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity partTile) {
+                    if (role == PartRole.ENERGY_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                        Set<Direction> localSides = energyLocalDirections.get(gridPos);
+                        if (localSides != null && !localSides.isEmpty()) {
+                            EnumSet<Direction> worldSides = EnumSet.noneOf(Direction.class);
+                            for (Direction localDir : localSides) worldSides.add(rotateLocalDirectionToWorld(localDir, facing));
+                            partTile.setAllowedEnergySides(worldSides);
+                        }
+                    }
+                    if (role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                        Set<Direction> localSides = fluidLocalDirections.get(gridPos);
+                        if (localSides != null && !localSides.isEmpty()) {
+                            EnumSet<Direction> worldSides = EnumSet.noneOf(Direction.class);
+                            for (Direction localDir : localSides) worldSides.add(rotateLocalDirectionToWorld(localDir, facing));
+                            partTile.setAllowedFluidSides(worldSides);
+                        }
+                    }
+                }
+            }
+            placed++;
+        }
+        return new int[]{placed, blocked};
+    }
+
     public List<BlockPos> getAllPartPositions(BlockPos controllerPos, Direction facing) {
         List<BlockPos> positions = new ArrayList<>();
         

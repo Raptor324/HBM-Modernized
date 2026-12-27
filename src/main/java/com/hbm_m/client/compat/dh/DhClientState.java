@@ -27,6 +27,7 @@ public final class DhClientState {
     private static volatile float dhFar = 4096.0F;
     // Depth clear convention for the active render definition.
     private static volatile boolean dhReverseZ = false;
+    private static volatile boolean dhZeroToOne = false;
     /** Timestamp of the last real DH frame to expire state if DH stops rendering while installed. */
     private static volatile long lastBridgeMs = 0;
     /** True if DH rendered in the current frame; prevents mid-frame expiry during lag spikes. */
@@ -35,8 +36,10 @@ public final class DhClientState {
     private DhClientState() {}
 
     /** Called from DhRenderBridge before DH composites LOD color into the main FBO. */
-    public static void recordFrame(Matrix4f proj, float near, float far, boolean reverseDepth, float fadeMaskDist) {
+    public static void recordFrame(Matrix4f proj, float near, float far, boolean reverseDepth,
+                                   boolean zeroToOne, float fadeMaskDist) {
         dhReverseZ = reverseDepth;
+        dhZeroToOne = zeroToOne;
         dhFadeMaskDist = fadeMaskDist;
         depthRow.zero();
         if (proj != null && near > 0.0F && far > near) {
@@ -67,4 +70,7 @@ public final class DhClientState {
 
     /** Returns {@code true} if the DH frame uses reverse-Z depth (near=1, sky=0; DH 3.3.1+). */
     public static boolean dhReverseZ() { return dhReverseZ; }
+
+    /** Returns {@code true} if the DH frame uses [0, 1] clip Z range (e.g. Blaze render definition). */
+    public static boolean dhZeroToOne() { return dhZeroToOne; }
 }

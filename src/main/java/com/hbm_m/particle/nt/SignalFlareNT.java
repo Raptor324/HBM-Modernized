@@ -208,4 +208,19 @@ public class SignalFlareNT extends ParticleNT {
     public RenderType getRenderType() {
         return ClientRenderHandler.CustomRenderTypes.signalFlare(FLARE_TEX);
     }
+
+    public static void fromPacket(ClientLevel level, net.minecraft.world.entity.player.Player player,
+                                  net.minecraft.util.RandomSource rand, double x, double y, double z,
+                                  net.minecraft.nbt.CompoundTag tag) {
+        int flareId = tag.getInt("id");
+        if ("impact".equals(tag.getString("action"))) {
+            onImpact(flareId, x, y, z, tag.getBoolean("entityHit"));
+            return;
+        }
+        ParticleEngineNT.INSTANCE.add(new SignalFlareNT(
+                level, flareId, x, y, z,
+                tag.getDouble("mx"), tag.getDouble("my"), tag.getDouble("mz"),
+                tag.getFloat("vel"), tag.getDouble("grav"),
+                tag.getInt("life"), tag.getInt("color")));
+    }
 }

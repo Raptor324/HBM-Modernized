@@ -1,0 +1,13 @@
+{
+	"name": "Stirling Sawmill",
+	"icon": [
+		"hbm:tile.machine_sawmill",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_sawmill"
+		]
+	]
+}

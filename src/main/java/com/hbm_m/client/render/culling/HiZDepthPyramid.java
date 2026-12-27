@@ -15,6 +15,7 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
 import org.slf4j.Logger;
@@ -167,15 +168,21 @@ public final class HiZDepthPyramid {
         com.hbm_m.client.render.debug.GlDebugMarkers.labelTexture(pyramidTextureId, "HBM_HiZ_Pyramid_TEX");
         // Texture setup binds go through GlStateManager (cache-coherent): a raw
         // glBindTexture on the current unit would desync the per-unit bind cache.
+        int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(pyramidTextureId);
-        GL42.glTexStorage2D(GL11.GL_TEXTURE_2D, mipLevels, GL30.GL_R32F, width, height);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-        GlStateManager._bindTexture(0);
+        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            GlStateManager._bindTexture(pyramidTextureId);
+            GL42.glTexStorage2D(GL11.GL_TEXTURE_2D, mipLevels, GL30.GL_R32F, width, height);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        } finally {
+            GlStateManager._bindTexture(prevTex0);
+            GlStateManager._activeTexture(prevActive);
+        }
 
         // DEBUG: reallocation is expected on window resize only; INFO here
         // would spam on every viewport change.
@@ -187,19 +194,25 @@ public final class HiZDepthPyramid {
         if (placeholderTextureId <= 0) {
             placeholderTextureId = GL11.glGenTextures();
             com.hbm_m.client.render.debug.GlDebugMarkers.labelTexture(placeholderTextureId, "HBM_HiZ_Placeholder_TEX");
+            int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(placeholderTextureId);
-            GL42.glTexStorage2D(GL11.GL_TEXTURE_2D, 1, GL30.GL_R32F, 1, 1);
-            ByteBuffer buf = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
-            buf.putFloat(1.0f); // 1.0 = far plane/sky in Forward-Z
-            buf.flip();
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL11.GL_RED, GL11.GL_FLOAT, buf);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GlStateManager._bindTexture(0);
+            int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            try {
+                GlStateManager._bindTexture(placeholderTextureId);
+                GL42.glTexStorage2D(GL11.GL_TEXTURE_2D, 1, GL30.GL_R32F, 1, 1);
+                ByteBuffer buf = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
+                buf.putFloat(1.0f); // 1.0 = far plane/sky in Forward-Z
+                buf.flip();
+                GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL11.GL_RED, GL11.GL_FLOAT, buf);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            } finally {
+                GlStateManager._bindTexture(prevTex0);
+                GlStateManager._activeTexture(prevActive);
+            }
         }
         return placeholderTextureId;
     }
@@ -234,9 +247,12 @@ public final class HiZDepthPyramid {
         // raw binds desync the per-unit cache (the exact recipe for the stale-binding
         // bug CrankShaft fixed in 1.5.2 — silently sampling a dead texture).
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE10);
         int prevUnit10Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevSampler10 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
         try {
+            GL33.glBindSampler(10, 0);
             GlStateManager._bindTexture(sourceDepthTextureId);
 
             // 3. Dispatch first downsample pass (full framebuffer -> Mip 0)
@@ -282,13 +298,14 @@ public final class HiZDepthPyramid {
                 GL42.glBindImageTexture(i, 0, 0, false, 0, GL15.GL_READ_ONLY, GL30.GL_R32F);
             }
 
-            // Restore source texture on unit 10 (cache-coherent with GlStateManager)
+            // Restore source texture and sampler on unit 10 (cache-coherent with GlStateManager)
+            GL33.glBindSampler(10, prevSampler10);
             GlStateManager._activeTexture(GL13.GL_TEXTURE10);
             GlStateManager._bindTexture(prevUnit10Tex);
 
             // Restore OpenGL bindings
             GlStateManager._glUseProgram(previousProgram);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._activeTexture(prevActiveTex);
             // Downsample compute passes left a foreign program (0) bound: make the next
             // ensureFreshBind force an honest shader rebind (recycled-id-safe).
             com.hbm_m.client.render.shader.ShaderBindResync.markForeignProgramBind();

@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemGasTank} ({@code gas_full}): nur Fluessigkeiten mit {@code CD_Gastank}, drei
- * Schichten (Grundbild, Flasche {@code gas_bottle} in Flaschenfarbe, Etikett {@code gas_label} in Etikettfarbe).
+ * 1:1 port of {@code com.hbm.items.machine.ItemGasTank} ({@code gas_full}): only fluids with {@code CD_Gastank}, three
+ * render layers (base icon, {@code gas_bottle} in bottle color, {@code gas_label} in label color).
  */
 public class ItemGasTank extends ItemFluidTank {
 

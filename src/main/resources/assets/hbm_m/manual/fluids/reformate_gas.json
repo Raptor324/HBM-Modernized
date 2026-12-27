@@ -1,0 +1,15 @@
+{
+	"name": "Reformate Gas",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		99
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			99
+		]
+	]
+}

@@ -1044,7 +1044,9 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
                 // InstLightC0x (locs 8-11): 4 u8 corners per word, GL_UNSIGNED_BYTE normalized
                 // (0..1); the vsh decodes to the 0..240 texel grid by x240; InstUvRect vec4 (loc
                 // 12); InstColor vec4 (loc 13); GradParams vec4 (loc 14); AnimParams vec4 (loc 15).
-                setupInstanceVertexAttributes(instanceVboId, stride, true);
+                if (InstancedGlCompat.supportsInstancedAttributeDivisor()) {
+                    setupInstanceVertexAttributes(instanceVboId, stride, true);
+                }
 
                 GlVaoSafety.bindVertexArray(0);
             } finally {

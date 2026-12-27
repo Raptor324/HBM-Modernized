@@ -89,11 +89,16 @@ public final class IconExportHook {
     private static final boolean WORLD = Boolean.getBoolean("hbm.iconExportWorld")
             || "true".equalsIgnoreCase(System.getenv("HBM_ICON_EXPORT_WORLD"));
     private static final int CANVAS = 64;
-    private static final int SCALE = 4;
+    private static final int SCALE = Math.max(1, Math.min(16, Integer.getInteger("hbm.iconExportScale", 8)));
     private static final int PX = CANVAS * SCALE;
     private static final int SLOT = 24;
+    private static final boolean DRAW_SLOT_FRAME =
+            !"false".equalsIgnoreCase(System.getProperty("hbm.iconExportGrid", "true"));
     private static final int PER_FRAME = 40;
     private static final int BG = 0xFF8B8B8B;
+    /** ABGR (NativeImage layout): bright red slot border (0xFF0000FF) and subtle inner crosshair/tick guides. */
+    private static final int FRAME_COLOR_ABGR = 0xFF2222FF;
+    private static final int CENTER_COLOR_ABGR = 0x99FFFF00;
 
     private record Entry(int idx, String id, int variant, ItemStack stack, String tab, String name) {}
 
@@ -404,11 +409,46 @@ public final class IconExportHook {
             RenderSystem.bindTexture(target.getColorTextureId());
             img.downloadTexture(0, false);
             img.flipY();
+            if (background && DRAW_SLOT_FRAME) {
+                drawSlotFrame(img);
+            }
             img.writeToFile(outDir.resolve(e.name + (background ? "_bg" : "_f" + frame) + ".png"));
         } catch (Throwable t) {
             err = err + " | PNG: " + t;
         }
         return err;
+    }
+
+    /**
+     * Draws a crisp 16x16 GUI slot border (and faint center ticks) directly onto the exported
+     * {@code _bg.png} so overflow outside the real inventory slot is immediately visible without
+     * affecting GL state or the transparent {@code _f1/_f2} exports.
+     */
+    private static void drawSlotFrame(NativeImage img) {
+        int x0 = SLOT * SCALE;
+        int y0 = SLOT * SCALE;
+        int x1 = (SLOT + 16) * SCALE - 1;
+        int y1 = (SLOT + 16) * SCALE - 1;
+        int thick = Math.max(1, SCALE / 4);
+        for (int t = 0; t < thick; t++) {
+            for (int x = x0; x <= x1; x++) {
+                img.setPixelRGBA(x, y0 + t, FRAME_COLOR_ABGR);
+                img.setPixelRGBA(x, y1 - t, FRAME_COLOR_ABGR);
+            }
+            for (int y = y0; y <= y1; y++) {
+                img.setPixelRGBA(x0 + t, y, FRAME_COLOR_ABGR);
+                img.setPixelRGBA(x1 - t, y, FRAME_COLOR_ABGR);
+            }
+        }
+        int cx = (x0 + x1) / 2;
+        int cy = (y0 + y1) / 2;
+        int tickLen = Math.max(4, SCALE);
+        for (int i = 0; i < tickLen; i++) {
+            img.setPixelRGBA(cx, y0 + thick + i, CENTER_COLOR_ABGR);
+            img.setPixelRGBA(cx, y1 - thick - i, CENTER_COLOR_ABGR);
+            img.setPixelRGBA(x0 + thick + i, cy, CENTER_COLOR_ABGR);
+            img.setPixelRGBA(x1 - thick - i, cy, CENTER_COLOR_ABGR);
+        }
     }
 
     private static void recover(Minecraft mc) {

@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
  *
  * 1:1 EntityMissileTest: beim Einschlag wird eine Kugel (r=50) zu Sellafit verglast.
  */
-public class MissileTestEntity extends MissileBaseEntity {
+public class MissileTestEntity extends MissileTier0 {
 
     public MissileTestEntity(EntityType<? extends MissileTestEntity> type, Level level) {
         super(type, level);

@@ -29,23 +29,7 @@ public class RenderCloudRainbow extends EntityRenderer<EntityCloudFleijaRainbow>
 
     @Override
     public void render(@NotNull EntityCloudFleijaRainbow cloud, float yaw, float partialTick, PoseStack ps, MultiBufferSource buffers, int light) {
-        RandomSource rand = cloud.level().random;
-        ps.pushPose();
-        ps.scale(cloud.age, cloud.age, cloud.age);
-
-        ps.pushPose();
-        ps.scale(0.5F, 0.5F, 0.5F);
-        FleijaSphereMesh.renderSphere(ps, buffers.getBuffer(ClientRenderHandler.CustomRenderTypes.FLEIJA_SPHERE), c(rand), c(rand), c(rand), 1.0F);
-        ps.popPose();
-
-        for (float i = 0.6F; i <= 1F; i += 0.1F) {
-            ps.pushPose();
-            ps.scale(i, i, i);
-            FleijaSphereMesh.renderSphere(ps, buffers.getBuffer(ClientRenderHandler.CustomRenderTypes.FLEIJA_SPHERE_ADDITIVE), c(rand), c(rand), c(rand), 1.0F);
-            ps.popPose();
-        }
-
-        ps.popPose();
+        // Rendered seamlessly from 0 m to multi-km by FleijaCloudNT in ParticleEngineNT / LongRangePipeline.
     }
 
     @Override

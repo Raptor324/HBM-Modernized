@@ -284,7 +284,7 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
                 com.hbm_m.client.render.weapon.WeaponPartVboRenderer.clearHeatGlow();
                 NucleusEntityPartVbo.endBrdm2(draws);
             }
-            if (drawWaterMask) {
+            if (drawWaterMask && !com.hbm_m.client.render.shader.RawThermalVision.isCollectingEntities()) {
                 renderWaterMask(ps, buffers);
             }
         } finally {
@@ -590,9 +590,15 @@ public class Brdm2NucleusRenderer extends EntityRenderer<Brdm2Entity> {
         try {
             ps.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
             ps.translate(0, -1.9375F, 0.3125F);
-            draw(WreckParts.TURRET, ps, tex, light, buffers);
-            ps.rotateAround(Axis.XP.rotationDegrees(pitch), 0, 2.1875F, 0.33125F);
-            draw(WreckParts.BARREL, ps, tex, light, buffers);
+            int draws = 0;
+            NucleusEntityPartVbo.beginBrdm2();
+            try {
+                draws += draw(WreckParts.TURRET, ps, tex, light, buffers);
+                ps.rotateAround(Axis.XP.rotationDegrees(pitch), 0, 2.1875F, 0.33125F);
+                draws += draw(WreckParts.BARREL, ps, tex, light, buffers);
+            } finally {
+                NucleusEntityPartVbo.endBrdm2(draws);
+            }
         } finally {
             ps.popPose();
         }

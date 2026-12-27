@@ -71,8 +71,7 @@ public class PWRBlock extends BaseEntityBlock {
 
             Block restored = pwr.block;
             if (level.getBlockEntity(pwr.core) instanceof com.hbm_m.blockentity.machines.PWRControllerBlockEntity controller) {
-                controller.assembled = false;
-                controller.setChanged();
+                controller.setAssembled(false);
             }
 
             if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {

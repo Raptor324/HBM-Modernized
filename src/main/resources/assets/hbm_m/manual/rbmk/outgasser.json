@@ -1,0 +1,13 @@
+{
+	"name": "RBMK Irradiation Channel",
+	"icon": [
+		"hbm:tile.rbmk_outgasser",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_outgasser"
+		]
+	]
+}

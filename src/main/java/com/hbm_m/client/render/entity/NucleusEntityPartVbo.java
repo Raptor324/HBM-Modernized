@@ -93,6 +93,7 @@ public final class NucleusEntityPartVbo {
     }
 
     public static void beginBrdm2(boolean allowBatch) {
+        if (com.hbm_m.client.render.shader.RawThermalVision.isCollectingEntities()) return;
         queued = allowBatch && collecting && !ShaderCompatibilityDetector.isRenderingShadowPass()
                 && !DiagramRenderCompat.isRenderingDiagram();
         if (!queued) {
@@ -159,13 +160,37 @@ public final class NucleusEntityPartVbo {
                 k -> new NucleusEntityPartVbo(k.objLoc(), k.partName()));
     }
 
+    private List<NMeshData.SubMesh> subMeshes;
+
     private void invalidate() {
         WeaponPartVboRenderer r = this.renderer;
         this.renderer = null;
+        this.subMeshes = null;
         this.loadFailed = false;
         if (r != null) {
             r.cleanup();
         }
+    }
+
+    private boolean ensureSubMeshes() {
+        if (this.subMeshes != null) {
+            return true;
+        }
+        if (this.loadFailed) {
+            return false;
+        }
+        NMeshData nmesh = NMeshLoader.load(this.objLoc);
+        if (nmesh == null) {
+            this.loadFailed = true;
+            return false;
+        }
+        List<NMeshData.SubMesh> list = nmesh.getSubMeshesForPart(this.partName);
+        if (list.isEmpty()) {
+            this.loadFailed = true;
+            return false;
+        }
+        this.subMeshes = list;
+        return true;
     }
 
     @Nullable
@@ -173,21 +198,11 @@ public final class NucleusEntityPartVbo {
         if (this.renderer != null) {
             return this.renderer;
         }
-        if (this.loadFailed) {
+        if (!ensureSubMeshes()) {
             return null;
         }
-        NMeshData nmesh = NMeshLoader.load(this.objLoc);
-        if (nmesh == null) {
-            this.loadFailed = true;
-            return null;
-        }
-        List<NMeshData.SubMesh> subMeshes = nmesh.getSubMeshesForPart(this.partName);
-        if (subMeshes.isEmpty()) {
-            this.loadFailed = true;
-            return null;
-        }
-        List<NMeshPartBakedModel.BoundSubMesh> bound = new ArrayList<>(subMeshes.size());
-        for (NMeshData.SubMesh sm : subMeshes) {
+        List<NMeshPartBakedModel.BoundSubMesh> bound = new ArrayList<>(this.subMeshes.size());
+        for (NMeshData.SubMesh sm : this.subMeshes) {
             bound.add(new NMeshPartBakedModel.BoundSubMesh(sm, null));
         }
         NMeshPartBakedModel baked = new NMeshPartBakedModel(
@@ -202,6 +217,13 @@ public final class NucleusEntityPartVbo {
     }
 
     public boolean render(PoseStack pose, ResourceLocation texture, int packedLight, MultiBufferSource buffers) {
+        if (com.hbm_m.client.render.shader.RawThermalVision.isCollectingEntities()) {
+            if (ensureSubMeshes()) {
+                com.hbm_m.client.render.shader.RawThermalVision.emitSubMeshes(pose, texture, this.subMeshes);
+                return true;
+            }
+            return false;
+        }
         WeaponPartVboRenderer r = ensureLoaded();
         if (r == null) {
             return false;
@@ -215,6 +237,7 @@ public final class NucleusEntityPartVbo {
     }
 
     public static void endBrdm2(int parts) {
+        if (com.hbm_m.client.render.shader.RawThermalVision.isCollectingEntities()) return;
         if (queued) {
             queued = false;
             if (parts > 0 && ++vehicles == CAPACITY) flushGroups();

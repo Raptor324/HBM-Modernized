@@ -35,6 +35,15 @@ public class MixinIrisRenderingPipelinePreComposite {
     @Unique
     private static boolean hbm$firedOnce;
 
+    @Inject(method = "beginLevelRendering", at = @At("HEAD"), remap = false, expect = 0, require = 0)
+    private void hbm$headSyncDhSpeed(CallbackInfo ci) {
+        //? if <26.1 {
+        if (com.hbm_m.compat.dh.DhCompat.isModPresent()) {
+            com.hbm_m.client.compat.dh.DhRenderBridge.syncSpeedBeforeIrisUniforms();
+        }
+        //?}
+    }
+
     @Inject(method = "finalizeLevelRendering", at = @At("HEAD"), remap = false, expect = 0, require = 0)
     private void hbm$headCaptureFrameMatrices(CallbackInfo ci) {
         com.hbm_m.client.render.shader.RawScreenSpaceLight.captureFrameMatrices();
@@ -62,6 +71,11 @@ public class MixinIrisRenderingPipelinePreComposite {
             com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
             com.hbm_m.client.render.shader.RawThermalVision.drawIfReady();
         } finally {
+            //? if <26.1 {
+            if (com.hbm_m.compat.dh.DhCompat.isModPresent()) {
+                com.hbm_m.client.compat.dh.DhRenderBridge.restoreSpeedCheckAfterIrisFrame();
+            }
+            //?}
             if (prof) {
                 com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
                         com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_POST_COMPOSITE);

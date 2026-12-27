@@ -57,7 +57,7 @@ public class GUIMachinePWRController extends GuiInfoScreen<PWRControllerMenu> {
             drawCustomInfoStat(g, x, y, 115, 31, 18, 18, x, y, Component.literal("Core: " + String.format(Locale.US, "%,d", controller.coreHeat) + " / " + String.format(Locale.US, "%,d", controller.coreHeatCapacity) + " TU"));
             drawCustomInfoStat(g, x, y, 151, 31, 18, 18, x, y, Component.literal("Hull: " + String.format(Locale.US, "%,d", controller.hullHeat) + " / " + String.format(Locale.US, "%,d", PWRControllerBlockEntity.hullHeatCapacityBase) + " TU"));
 
-            drawCustomInfoStat(g, x, y, 52, 31, 36, 18, x, y, Component.literal(((int) (controller.progress * 100 / controller.processTime)) + "%"));
+            drawCustomInfoStat(g, x, y, 52, 31, 36, 18, x, y, Component.literal((controller.processTime > 0 ? (int) (controller.progress * 100 / controller.processTime) : 0) + "%"));
             drawCustomInfoStat(g, x, y, 52, 53, 54, 4, x, y, Component.literal("Control rod level: " + (100 - (Math.round(controller.rodLevel * 100) / 100)) + "%"));
 
             if (controller.typeLoaded != -1 && controller.amountLoaded > 0) {
@@ -95,7 +95,7 @@ public class GUIMachinePWRController extends GuiInfoScreen<PWRControllerMenu> {
         if (controller.hullHeat > PWRControllerBlockEntity.hullHeatCapacityBase * 0.8 || controller.coreHeat > controller.coreHeatCapacity * 0.8)
             g.blit(TEXTURE, leftPos + 147, topPos, 176, 14, 26, 26);
 
-        int p = (int) (controller.progress * 33 / controller.processTime);
+        int p = controller.processTime > 0 ? (int) (controller.progress * 33 / controller.processTime) : 0;
         g.blit(TEXTURE, leftPos + 54, topPos + 33, 176, 0, p, 14);
 
         int c = (int) (controller.rodLevel * 52 / 100);

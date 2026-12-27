@@ -17,6 +17,7 @@ public class EntityCloudFleija extends Entity {
             SynchedEntityData.defineId(EntityCloudFleija.class, EntityDataSerializers.INT);
 
     public int age;
+    private boolean farBroadcasted = false;
 
     public EntityCloudFleija(EntityType<? extends EntityCloudFleija> type, Level level) {
         super(type, level);
@@ -61,8 +62,18 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
 
         if (level().isClientSide) {
             level().setSkyFlashTime(2);
-        } else if (this.age >= getMaxAge()) {
-            this.discard();
+        } else {
+            if (!this.farBroadcasted) {
+                this.farBroadcasted = true;
+                CompoundTag tag = new CompoundTag();
+                tag.putInt("maxAge", Math.max(1, getMaxAge()));
+                tag.putBoolean("rainbow", false);
+                com.hbm_m.particle.helper.IParticleCreator.broadcastFar(
+                        level(), "fleija_cloud", getX(), getY(), getZ(), tag);
+            }
+            if (this.age >= getMaxAge()) {
+                this.discard();
+            }
         }
     }
 

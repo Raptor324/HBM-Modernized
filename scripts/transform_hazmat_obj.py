@@ -105,7 +105,7 @@ with open(SRC, "r", encoding="utf-8") as f:
         # usemtl / mtllib: re-emitted by us below
 
 with open(DST, "w", encoding="utf-8", newline="\n") as out:
-    out.write("# HBM-Modernized hazmat suit - transformed from Blockbench export\n")
+    out.write("# NTM Modernized hazmat suit - transformed from Blockbench export\n")
     out.write("mtllib hazmat.mtl\n")
     for v in verts:
         out.write("v %.6f %.6f %.6f\n" % v)

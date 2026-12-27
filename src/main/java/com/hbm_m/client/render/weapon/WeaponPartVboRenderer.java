@@ -237,6 +237,7 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
     private static int previousSrcRgb, previousDstRgb, previousSrcAlpha, previousDstAlpha;
     private static ShaderInstance previousShader;
     private static int previousTexture0, previousTexture1, previousTexture2;
+    private static int previousActiveTexture, previousGlTex0, previousGlTex2;
 
     /** Set by {@code GunGL.buffer()} when quads are queued into the shared BufferSource;
      * the next weapon part flushes first so submission order (flashes, smoke) is kept. */
@@ -461,6 +462,8 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
                 closeIrisBatchGuards();
                 return false;
             }
+            // Record applied shader immediately so closeIrisBatchGuards() always clears it on any exception below.
+            irisBatchShader = shader;
             if (weaponTex != null) {
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 GlStateManager._bindTexture(weaponTex.getId());
@@ -586,111 +589,123 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
         previousTexture0 = RenderSystem.getShaderTexture(0);
         previousTexture1 = RenderSystem.getShaderTexture(1);
         previousTexture2 = RenderSystem.getShaderTexture(2);
-
-        RenderSystem.setShader(() -> shader);
-        if (shader.PROJECTION_MATRIX != null) {
-            shader.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix());
-        }
-
-        // Cache all uniform handles & sampler locations once per shader program
-        updateWeaponUniformCache(shader);
-
-        // Lightmap UV (constant within the batch - effectiveLight is part of the key)
-        float blockU = Math.max(0, Math.min(240, effectiveLight & 0xFFFF));
-        float skyV = Math.max(0, Math.min(240, (effectiveLight >>> 16) & 0xFFFF));
-        if (cachedULightUV != null) {
-            cachedULightUV.set((blockU + 8.0f) / 256.0f, (skyV + 8.0f) / 256.0f);
-        }
-
-        if (cachedUDiffuse != null) {
-            cachedUDiffuse.set(shaded ? 1.0f : 0.0f);
-        }
-
-        // setupInv (GUI-INVENTORY) points the model's Y axis downward -> light from "model up"
-        if (cachedULight0 != null) {
-            cachedULight0.set(0.2f, guiLighting ? -1.0f : 1.0f, -0.7f);
-        }
-        if (cachedULight1 != null) {
-            cachedULight1.set(-0.2f, guiLighting ? -1.0f : 1.0f, 0.7f);
-        }
-
-        // Sampler0: standalone weapon texture
-        Minecraft mc = Minecraft.getInstance();
-        RenderFrameLight.ensureLightTextureUpdated();
-        RenderSystem.setShaderTexture(0, texLoc);
-        AbstractTexture weaponTex = mc.getTextureManager().getTexture(texLoc);
-        if (weaponTex != null) {
-            shader.setSampler("Sampler0", weaponTex);
-        }
-
-        // Sampler2: dynamic lightmap, or 1x1 white texture for mode 2 (NO_LIGHTMAP) / GUI
-        int activeLightmapGlId;
-        if (mode == 2 || guiLighting) {
-            activeLightmapGlId = resolveWhiteTextureGlId(mc);
-        } else {
-            RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-            mc.gameRenderer.lightTexture().turnOnLightLayer();
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-            activeLightmapGlId = resolveLightmapGlId(mc);
-        }
-        if (activeLightmapGlId > 0) {
-            shader.setSampler("Sampler2", activeLightmapGlId);
-        }
-
-        ShaderBindResync.ensureFreshBind(shader);
-        shader.apply();
-        if (ShaderCompatibilityDetector.isExternalShaderActive()) {
-            // Unlock DepthColorStorage in case Oculus MixinShaderInstance.onTail locked
-            // color/depth masks when applying our custom weapon_lit shader in GUI.
-            ShaderBindResync.forceIrisDepthColorEnabledQuiet();
-        }
-
-        // Pin texture unit bindings after apply()
+        previousActiveTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        if (weaponTex != null) {
-            GlStateManager._bindTexture(weaponTex.getId());
-        }
-        if (activeLightmapGlId > 0) {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE2);
-            GlStateManager._bindTexture(activeLightmapGlId);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        }
+        previousGlTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE2);
+        previousGlTex2 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GlStateManager._activeTexture(previousActiveTexture);
 
-        GL20.glUniform1i(cachedSampler0Loc, 0);
-        GL20.glUniform1i(cachedSampler2Loc, 2);
-
-        // GL render states
-        if (blend0(mode)) {
-            RenderSystem.enableBlend();
-            if (mode == 2) {
-                RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-            } else {
-                RenderSystem.defaultBlendFunc();
+        try {
+            RenderSystem.setShader(() -> shader);
+            if (shader.PROJECTION_MATRIX != null) {
+                shader.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix());
             }
-        } else {
-            RenderSystem.disableBlend();
-        }
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(depthMask);
-        if (cull) {
-            RenderSystem.enableCull();
-        } else {
-            RenderSystem.disableCull();
-        }
 
-        batchActive = true;
-        batchTexture = texLoc;
-        batchMode = mode;
-        batchCull = cull;
-        batchDepthMask = depthMask;
-        batchShaded = shaded;
-        batchGui = guiLighting;
-        batchLight = effectiveLight;
-        if (com.hbm_m.client.render.debug.NucleusFrameCapture.isCapturing()) {
-            com.hbm_m.client.render.debug.NucleusFrameCapture.recordEvent(
-                    "WEAPON_VANILLA_BATCH_BEGIN",
-                    "tex=" + texLoc + " mode=" + mode + " gui=" + guiLighting, null);
+            // Cache all uniform handles & sampler locations once per shader program
+            updateWeaponUniformCache(shader);
+
+            // Lightmap UV (constant within the batch - effectiveLight is part of the key)
+            float blockU = Math.max(0, Math.min(240, effectiveLight & 0xFFFF));
+            float skyV = Math.max(0, Math.min(240, (effectiveLight >>> 16) & 0xFFFF));
+            if (cachedULightUV != null) {
+                cachedULightUV.set((blockU + 8.0f) / 256.0f, (skyV + 8.0f) / 256.0f);
+            }
+
+            if (cachedUDiffuse != null) {
+                cachedUDiffuse.set(shaded ? 1.0f : 0.0f);
+            }
+
+            // setupInv (GUI-INVENTORY) points the model's Y axis downward -> light from "model up"
+            if (cachedULight0 != null) {
+                cachedULight0.set(0.2f, guiLighting ? -1.0f : 1.0f, -0.7f);
+            }
+            if (cachedULight1 != null) {
+                cachedULight1.set(-0.2f, guiLighting ? -1.0f : 1.0f, 0.7f);
+            }
+
+            // Sampler0: standalone weapon texture
+            Minecraft mc = Minecraft.getInstance();
+            RenderFrameLight.ensureLightTextureUpdated();
+            RenderSystem.setShaderTexture(0, texLoc);
+            AbstractTexture weaponTex = mc.getTextureManager().getTexture(texLoc);
+            if (weaponTex != null) {
+                shader.setSampler("Sampler0", weaponTex);
+            }
+
+            // Sampler2: dynamic lightmap, or 1x1 white texture for mode 2 (NO_LIGHTMAP) / GUI
+            int activeLightmapGlId;
+            if (mode == 2 || guiLighting) {
+                activeLightmapGlId = resolveWhiteTextureGlId(mc);
+            } else {
+                RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+                mc.gameRenderer.lightTexture().turnOnLightLayer();
+                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+                activeLightmapGlId = resolveLightmapGlId(mc);
+            }
+            if (activeLightmapGlId > 0) {
+                shader.setSampler("Sampler2", activeLightmapGlId);
+            }
+
+            ShaderBindResync.ensureFreshBind(shader);
+            shader.apply();
+            if (ShaderCompatibilityDetector.isExternalShaderActive()) {
+                // Unlock DepthColorStorage in case Oculus MixinShaderInstance.onTail locked
+                // color/depth masks when applying our custom weapon_lit shader in GUI.
+                ShaderBindResync.forceIrisDepthColorEnabledQuiet();
+            }
+
+            // Pin texture unit bindings after apply()
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            if (weaponTex != null) {
+                GlStateManager._bindTexture(weaponTex.getId());
+            }
+            if (activeLightmapGlId > 0) {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE2);
+                GlStateManager._bindTexture(activeLightmapGlId);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            }
+
+            GL20.glUniform1i(cachedSampler0Loc, 0);
+            GL20.glUniform1i(cachedSampler2Loc, 2);
+
+            // GL render states
+            if (blend0(mode)) {
+                RenderSystem.enableBlend();
+                if (mode == 2) {
+                    RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                } else {
+                    RenderSystem.defaultBlendFunc();
+                }
+            } else {
+                RenderSystem.disableBlend();
+            }
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(depthMask);
+            if (cull) {
+                RenderSystem.enableCull();
+            } else {
+                RenderSystem.disableCull();
+            }
+
+            batchActive = true;
+            batchTexture = texLoc;
+            batchMode = mode;
+            batchCull = cull;
+            batchDepthMask = depthMask;
+            batchShaded = shaded;
+            batchGui = guiLighting;
+            batchLight = effectiveLight;
+            if (com.hbm_m.client.render.debug.NucleusFrameCapture.isCapturing()) {
+                com.hbm_m.client.render.debug.NucleusFrameCapture.recordEvent(
+                        "WEAPON_VANILLA_BATCH_BEGIN",
+                        "tex=" + texLoc + " mode=" + mode + " gui=" + guiLighting, null);
+            }
+        } catch (Throwable t) {
+            batchActive = true;
+            endWeaponBatch();
+            throw t;
         }
     }
 
@@ -734,10 +749,12 @@ public class WeaponPartVboRenderer extends AbstractGpuMesh {
         RenderSystem.setShaderTexture(0, previousTexture0);
         RenderSystem.setShaderTexture(1, previousTexture1);
         RenderSystem.setShaderTexture(2, previousTexture2);
-        // Do NOT call lightTexture().turnOffLightLayer() or bindTexture(0) on TU1/TU2:
-        // WeaponPartVboRenderer runs mid-ENTITIES phase (3rd-person guns, dropped items, bullets, casings)
-        // and disabling/zeroing overlay & lightmap breaks all subsequent entities in the frame.
+        // Restore physical GL bindings on TU0/TU2 symmetrically without turning off overlay/lightmap.
+        GlStateManager._activeTexture(GL13.GL_TEXTURE2);
+        GlStateManager._bindTexture(previousGlTex2);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(previousGlTex0);
+        GlStateManager._activeTexture(previousActiveTexture);
         GlVaoSafety.bindVertexArray(previousVao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
 

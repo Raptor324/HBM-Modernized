@@ -265,6 +265,7 @@ final class IrisInstancedBatchRenderer {
         if (shader == null) return false;
 
         int previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
+        boolean shaderApplied = false;
 
         try (RenderStateGuard stateGuard = RenderStateGuard.snapshot();
              IrisPhaseGuard ignored = IrisPhaseGuard.pushBlockEntities()) {
@@ -285,6 +286,7 @@ final class IrisInstancedBatchRenderer {
             if (!ShaderBindResync.tryApply(shader)) {
                 return false;
             }
+            shaderApplied = true;
 
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -311,7 +313,6 @@ final class IrisInstancedBatchRenderer {
 
             companion.bindVaoIfNeeded();
             GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
-            shader.clear();
             NucleusDebug.recordDraw(1, 1, "Iris single");
             com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionDraw();
             return true;
@@ -319,6 +320,11 @@ final class IrisInstancedBatchRenderer {
             MainRegistry.LOGGER.error("IrisInstancedBatchRenderer.drawSingleWithIrisExtended failed", e);
             return false;
         } finally {
+            if (shaderApplied) {
+                try {
+                    shader.clear();
+                } catch (Throwable ignored) {}
+            }
             IrisExtendedShaderAccess.restoreCurrentRenderedBlockEntity(previousBlockEntityId);
         }
     }
@@ -437,6 +443,7 @@ final class IrisInstancedBatchRenderer {
         int previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
         boolean prof = com.hbm_m.client.render.debug.NucleusRenderProfiler.isRecording();
         boolean tier3GpuStarted = false;
+        boolean shaderApplied = false;
 
         try (RenderStateGuard stateGuard = RenderStateGuard.snapshot();
              IrisPhaseGuard ignored = IrisPhaseGuard.pushBlockEntities()) {
@@ -464,6 +471,7 @@ final class IrisInstancedBatchRenderer {
             if (!ShaderBindResync.tryApply(shader)) {
                 return;
             }
+            shaderApplied = true;
 
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -647,11 +655,15 @@ final class IrisInstancedBatchRenderer {
                 companion.restoreConstantLightmap();
             }
             IrisBakeBridge.setMatrices(shader, RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix());
-            shader.clear();
             NucleusDebug.recordDraw(parent.instanceCount, parent.instanceCount, "Iris batch");
         } catch (Exception e) {
             MainRegistry.LOGGER.error("Error during instanced flush (Iris)", e);
         } finally {
+            if (shaderApplied) {
+                try {
+                    shader.clear();
+                } catch (Throwable ignored) {}
+            }
             if (tier3GpuStarted) {
                 com.hbm_m.client.render.debug.NucleusRenderProfiler.endGpuScope(
                         com.hbm_m.client.render.debug.NucleusRenderProfiler.GpuScope.GPU_TIER3_DRAW);

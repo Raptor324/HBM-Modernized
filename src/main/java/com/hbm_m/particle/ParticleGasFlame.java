@@ -14,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import java.awt.Color;
 
 /**
- * Порт {@code ParticleGasFlame} (1.7.10): факельное пламя газовой факела.
- * Дымовой квайд с цветом, уходящим по HSB от жёлтого к красному за время жизни,
+ * Порт {@code ParticleGasFlame} (1.7.10): фекальное пламя газовой факела.
+ * Дымовой квад с цветом, уходящим по HSB от жёлтого к красному за время жизни,
  * полный яр свет, noClip, подъём и затухание.
  */
 public class ParticleGasFlame extends ParticleNT {
@@ -117,5 +117,14 @@ public class ParticleGasFlame extends ParticleNT {
         // пламя через свой translucent-материал (color x alpha x scene light) и
         // делал его бледно-серым.
         return com.hbm_m.client.ClientRenderHandler.CustomRenderTypes.gasFireParticles(TEXTURE);
+    }
+
+    public static void fromPacket(ClientLevel level, net.minecraft.world.entity.player.Player player,
+                                  net.minecraft.util.RandomSource rand, double x, double y, double z,
+                                  net.minecraft.nbt.CompoundTag tag) {
+        if (net.minecraft.client.Minecraft.getInstance().options.particles().get().getId() == 2) return;
+        float scale = tag.getFloat("scale") > 0 ? tag.getFloat("scale") : 6.5F;
+        com.hbm_m.particle.nt.ParticleEngineNT.INSTANCE.add(new ParticleGasFlame(
+                level, x, y, z, tag.getDouble("mX"), tag.getDouble("mY"), tag.getDouble("mZ"), scale));
     }
 }

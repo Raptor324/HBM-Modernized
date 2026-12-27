@@ -80,6 +80,24 @@ public final class ForgeMainEvents {
             String target = LEGACY_IDS.get(m.getKey().getPath());
             if (target != null) m.remap(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, target)));
         }
+        // Safe 1:1 aliases for external hbm:* worlds (never active if hbm mod is loaded; excludes multiplexed items).
+        if (!com.hbm_m.worldimport.engine.ImportIoCompat.isModLoaded("hbm")) {
+            com.hbm_m.worldimport.table.ImportTables tables = com.hbm_m.worldimport.table.ImportTables.get();
+            Map<String, String> blockAliases = tables.safeBlockAliases();
+            for (MissingMappingsEvent.Mapping<Block> m : event.getMappings(ForgeRegistries.Keys.BLOCKS, "hbm")) {
+                String to = blockAliases.get(m.getKey().toString());
+                if (to != null) {
+                    BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(to)).ifPresent(m::remap);
+                }
+            }
+            Map<String, String> itemAliases = tables.safeItemAliases();
+            for (MissingMappingsEvent.Mapping<Item> m : event.getMappings(ForgeRegistries.Keys.ITEMS, "hbm")) {
+                String to = itemAliases.get(m.getKey().toString());
+                if (to != null) {
+                    BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(to)).ifPresent(m::remap);
+                }
+            }
+        }
     }
 }
 //?}

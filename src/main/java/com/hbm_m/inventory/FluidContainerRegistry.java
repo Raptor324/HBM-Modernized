@@ -31,10 +31,10 @@ import net.minecraft.world.level.material.Fluid;
 import dev.architectury.platform.Platform;
 
 /**
- * 1:1 {@code com.hbm.inventory.FluidContainerRegistry}: feste Paare (voller Behaelter, leerer Behaelter oder keiner,
- * Fluessigkeit, Menge). Gleichheit wie {@code isItemEqual}: gleicher Gegenstand, bei NBT-Behaeltern
- * ({@link ItemFluidTank}) gleiche Fluessigkeit, beim Wasserflaeschchen gleicher Trank.
- * Wasser/Lava werden ueber {@link VanillaFluidEquivalence} mit den Vanilla-Fluessigkeiten gleichgesetzt.
+ * 1:1 port of {@code com.hbm.inventory.FluidContainerRegistry}: fixed pairs of (full container, empty container or
+ * null, fluid, volume). Equality matches 1.7.10 {@code isItemEqual}: same item, same fluid NBT for
+ * {@link ItemFluidTank}, and same potion for water bottles. Water/lava are equated with vanilla fluids via
+ * {@link VanillaFluidEquivalence}.
  */
 public final class FluidContainerRegistry {
 
@@ -51,7 +51,7 @@ public final class FluidContainerRegistry {
         ResourceLocation rl = id.contains(":") ? ResourceLocation.tryParse(id) : ResourceLocation.fromNamespaceAndPath("hbm_m", id);
         Item it = rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
         if (it == Items.AIR) {
-            MainRegistry.LOGGER.warn("[FluidContainerRegistry] Gegenstand {} fehlt im Port", id);
+            MainRegistry.LOGGER.warn("[FluidContainerRegistry] Item {} is missing in port", id);
             return null;
         }
         return it;
@@ -61,7 +61,7 @@ public final class FluidContainerRegistry {
     private static Fluid fluid(String name) {
         ModFluids.FluidEntry e = ModFluids.getEntry(name);
         if (e == null) {
-            MainRegistry.LOGGER.warn("[FluidContainerRegistry] Fluessigkeit {} fehlt im Port", name);
+            MainRegistry.LOGGER.warn("[FluidContainerRegistry] Fluid {} is missing in port", name);
             return null;
         }
         return e.getSource();
@@ -75,7 +75,7 @@ public final class FluidContainerRegistry {
         registerContainer(new FluidContainer(new ItemStack(f), e == null ? null : new ItemStack(e), type, amount));
     }
 
-    /** Original {@code register()}; lazy beim ersten Zugriff, weil Gegenstaende und Fluessigkeiten dann feststehen. */
+    /** Original {@code register()}; lazy on first access once items and fluids are registered. */
     public static synchronized void init() {
         if (initialized) return;
         initialized = true;
@@ -148,10 +148,9 @@ public final class FluidContainerRegistry {
     }
 
     /**
-     * Original {@code Compat.registerCompatFluidContainers} (Compat.java:193): Diesel-Kanister von
-     * TrainCraft (Original {@code Compat.MOD_TC} = "tc"), nur wenn das Mod geladen und
-     * {@code GeneralConfig.enableFluidContainerCompat} an ist. Im Port-Umfeld (1.20.1/1.21.1) ist
-     * TrainCraft nicht vorhanden - die Abfrage bleibt wie im Original ohne das Mod ein No-op.
+     * Original {@code Compat.registerCompatFluidContainers} (Compat.java:193): TrainCraft diesel canister
+     * (original {@code Compat.MOD_TC} = "tc"), only when the mod is loaded and
+     * {@code GeneralConfig.enableFluidContainerCompat} is enabled. No-op when TrainCraft is absent.
      */
     private static void registerCompatFluidContainers() {
         if (Platform.isModLoaded("tc") && GeneralConfig.enableFluidContainerCompat) {
@@ -173,7 +172,7 @@ public final class FluidContainerRegistry {
         containerMap.computeIfAbsent(con.type(), k -> new ArrayList<>()).add(con);
     }
 
-    /** Behaelter einer Fluessigkeit; Wasser/Lava auch ueber die Vanilla-Gleichsetzung. */
+    /** Containers for a fluid; water/lava also match via vanilla equivalence. */
     public static List<FluidContainer> getContainers(Fluid type) {
         init();
         List<FluidContainer> out = new ArrayList<>();
@@ -183,7 +182,7 @@ public final class FluidContainerRegistry {
         return out;
     }
 
-    /** isItemEqual: gleicher Gegenstand, bei Fluessigkeitsbehaeltern/Traenken gleiches NBT. */
+    /** Equivalent to 1.7.10 {@code isItemEqual}: same item, and matching NBT for fluid containers and potions. */
     public static boolean isItemEqual(ItemStack a, ItemStack b) {
         if (a.isEmpty() || b.isEmpty() || a.getItem() != b.getItem()) return false;
         if (a.getItem() instanceof ItemFluidTank) return ItemFluidTank.getFluid(a) == ItemFluidTank.getFluid(b);
@@ -215,7 +214,7 @@ public final class FluidContainerRegistry {
         return 0;
     }
 
-    /** true, wenn der Gegenstand ein voller oder leerer Behaelter irgendeiner Fluessigkeit ist (GUI-Slot-Filter). */
+    /** Returns true if the stack is a full or empty container of any fluid (used by GUI slot filters). */
     public static boolean isContainer(ItemStack stack) {
         init();
         if (stack.isEmpty()) return false;
@@ -246,7 +245,7 @@ public final class FluidContainerRegistry {
         return null;
     }
 
-    /** Leerer Behaelter; {@code null} wenn der volle Behaelter verbraucht wird (Erz, Quecksilbertropfen). */
+    /** Empty container, or {@code null} if the full container is consumed (ore, mercury nugget). */
     @Nullable
     public static ItemStack getEmptyContainer(ItemStack stack) {
         init();

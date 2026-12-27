@@ -1,0 +1,13 @@
+{
+	"name": "ZIRNOX",
+	"icon": [
+		"hbm:tile.machine_zirnox",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_zirnox"
+		]
+	]
+}

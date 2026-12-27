@@ -37,6 +37,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
     private static final EntityDataAccessor<String> FUSELAGE = SynchedEntityData.defineId(EntityMissileCustom.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> FINS = SynchedEntityData.defineId(EntityMissileCustom.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> THRUSTER = SynchedEntityData.defineId(EntityMissileCustom.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> HAS_PROPULSION = SynchedEntityData.defineId(EntityMissileCustom.class, EntityDataSerializers.BOOLEAN);
 
     public float fuel;
     public float consumption;
@@ -55,6 +56,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
 
         this.fuel = (Float) template.fuselage.attributes[1];
         this.consumption = (Float) template.thruster.attributes[1];
+        this.entityData.set(HAS_PROPULSION, this.fuel > 0);
     }
 
     private static String id(@Nullable Item item) {
@@ -84,6 +86,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
         this.entityData.define(FUSELAGE, "");
         this.entityData.define(FINS, "");
         this.entityData.define(THRUSTER, "");
+        this.entityData.define(HAS_PROPULSION, true);
     }
     //?} else {
     /*@Override
@@ -93,6 +96,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
         builder.define(FUSELAGE, "");
         builder.define(FINS, "");
         builder.define(THRUSTER, "");
+        builder.define(HAS_PROPULSION, true);
     }
     *///?}
 
@@ -117,6 +121,10 @@ public class EntityMissileCustom extends MissileBaseEntity {
 
         if (!level().isClientSide) {
             if (this.hasPropulsion()) this.fuel -= this.consumption;
+            boolean propelled = this.fuel > 0;
+            if (this.entityData.get(HAS_PROPULSION) != propelled) {
+                this.entityData.set(HAS_PROPULSION, propelled);
+            }
         }
 
         super.tick();
@@ -124,7 +132,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
 
     @Override
     protected boolean hasPropulsion() {
-        return this.fuel > 0;
+        return this.level().isClientSide ? this.entityData.get(HAS_PROPULSION) : this.fuel > 0;
     }
 
     @Override
@@ -132,6 +140,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
         super.readAdditionalSaveData(nbt);
         fuel = nbt.getFloat("fuel");
         consumption = nbt.getFloat("consumption");
+        this.entityData.set(HAS_PROPULSION, this.fuel > 0);
         this.entityData.set(WARHEAD, nbt.getString("warhead"));
         this.entityData.set(FUSELAGE, nbt.getString("fuselage"));
         this.entityData.set(FINS, nbt.getString("fins"));

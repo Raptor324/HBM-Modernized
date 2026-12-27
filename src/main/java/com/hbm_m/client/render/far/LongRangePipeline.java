@@ -21,6 +21,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 /**
  * Central orchestrator for all long-range / Distant Horizons-compatible rendering
@@ -62,37 +63,41 @@ public final class LongRangePipeline {
 
     public static void renderAfterWeather(Camera camera, PoseStack levelPoseStack,
                                           Matrix4f frameProjection, float partialTick) {
+        //? if >=26.1 {
+        /*if (!com.hbm_m.platform.legacy.client.LegacyRenderSystem.isOpenGl()) return;
+        *///?}
         ensureDefaultsRegistered();
 
-        FarTerrainBackend backend = FarTerrainBackends.active();
-        boolean farBackendActive = backend != null;
-        if (!farBackendActive && !hasAnyLayerContent()) {
+        if (!hasAnyLayerContent()) {
             return;
         }
 
-        //? if <26.1 {
-        com.hbm_m.client.render.shader.NukeCloudMask.beginFrame();
-        //?}
-        ShaderBindResync.forceHonestBlendState();
-        forceResyncProgram(ModShaders.getNukeCloudShader());
-        forceResyncProgram(ModShaders.getNukeAddShader());
-        ShaderBindResync.invalidateStaticProgramCache();
-        ShaderBindResync.enforceGlProgramConsistency();
+        FarTerrainBackend backend = FarTerrainBackends.active();
+        boolean farBackendActive = backend != null;
 
-        RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
-        mainTarget.bindWrite(false);
+        int prevDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int prevReadFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-
-        MultiBufferSource.BufferSource sharedBuffer = Minecraft.getInstance().renderBuffers().bufferSource();
-        float splitDist = farBackendActive ? backend.splitDistanceBlocks() : (float) LongRangeSpace.maxSafeRenderDistanceBlocks();
-        double splitSq = (double) splitDist * (double) splitDist;
-        CONTEXT.reset(camera, levelPoseStack, frameProjection, partialTick, splitDist, splitSq, farBackendActive);
-
         Matrix4f prevProj = new Matrix4f(RenderSystem.getProjectionMatrix());
         var prevSort = RenderSystem.getVertexSorting();
+
         try {
+            ShaderBindResync.forceHonestBlendState();
+            forceResyncProgram(ModShaders.getNukeCloudShader());
+            forceResyncProgram(ModShaders.getNukeAddShader());
+            ShaderBindResync.invalidateStaticProgramCache();
+            ShaderBindResync.enforceGlProgramConsistency();
+
+            RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+            mainTarget.bindWrite(false);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+
+            MultiBufferSource.BufferSource sharedBuffer = Minecraft.getInstance().renderBuffers().bufferSource();
+            float splitDist = farBackendActive ? backend.splitDistanceBlocks() : (float) LongRangeSpace.maxSafeRenderDistanceBlocks();
+            double splitSq = (double) splitDist * (double) splitDist;
+            CONTEXT.reset(camera, levelPoseStack, frameProjection, partialTick, splitDist, splitSq, farBackendActive);
+
             Matrix4f extProj = farBackendActive
                     ? backend.extendedProjection(frameProjection)
                     : LongRangeSpace.extendedProjection(frameProjection);
@@ -125,12 +130,13 @@ public final class LongRangePipeline {
             sharedBuffer.endBatch();
         } finally {
             RenderSystem.setProjectionMatrix(prevProj, prevSort);
+            RenderSystem.depthMask(prevDepthMask);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFbo);
+            ShaderBindResync.invalidateBlendModeCache();
+            ShaderBindResync.restoreVanillaTextureBindings();
+            ShaderBindResync.forceIrisDepthColorEnabled();
         }
-
-        RenderSystem.depthMask(prevDepthMask);
-        ShaderBindResync.invalidateBlendModeCache();
-        ShaderBindResync.restoreVanillaTextureBindings();
-        ShaderBindResync.forceIrisDepthColorEnabled();
     }
 
     private static boolean hasAnyLayerContent() {
@@ -178,7 +184,18 @@ public final class LongRangePipeline {
 
     private static void captureMasks(LongRangeContext ctx, boolean filtered, boolean far) {
         for (int i = 0, n = TRANSLUCENT_LAYERS.size(); i < n; i++) {
-            TRANSLUCENT_LAYERS.get(i).captureMask(ctx, filtered, far);
+            LongRangeRenderLayer layer = TRANSLUCENT_LAYERS.get(i);
+            if (!layer.hasAnyContent()) continue;
+            if (layer.usesNtDirectPass()) {
+                NtDirectPass.begin();
+                try {
+                    layer.captureMask(ctx, filtered, far);
+                } finally {
+                    NtDirectPass.end();
+                }
+            } else {
+                layer.captureMask(ctx, filtered, far);
+            }
         }
     }
 
@@ -236,7 +253,7 @@ public final class LongRangePipeline {
 
         @Override
         public boolean hasAnyContent() {
-            return !ParticleEngineNT.INSTANCE.debugBatches().isEmpty();
+            return ParticleEngineNT.INSTANCE.hasLegacyRenderableParticles();
         }
 
         @Override
@@ -264,10 +281,7 @@ public final class LongRangePipeline {
 
         @Override
         public void captureMask(LongRangeContext ctx, boolean filtered, boolean far) {
-            //? if <26.1 {
-            double filterSq = filtered ? ctx.splitSq() : Double.NaN;
-            com.hbm_m.client.render.shader.NukeCloudMask.capturePass(ctx.camera(), ctx.partialTick(), filterSq, filtered, far);
-            //?}
+            // Superseded by RawNukeCloudPass MRT alpha channel in post-composite.
         }
     }
 }

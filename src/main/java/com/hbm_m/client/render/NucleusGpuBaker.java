@@ -222,7 +222,7 @@ public final class NucleusGpuBaker {
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
 
-        try {
+        try (RenderStateGuard ignored = RenderStateGuard.snapshot()) {
             com.mojang.blaze3d.platform.GlStateManager._glUseProgram(debugRasterProgram);
             GlVaoSafety.bindVertexArray(POOL_MAIN.vao);
 
@@ -250,10 +250,6 @@ public final class NucleusGpuBaker {
                     GL11.glDrawElements(GL11.GL_TRIANGLES, draw.count(), GL11.GL_UNSIGNED_INT, (long) draw.firstIndex() * 4L);
                 }
             }
-
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.disableBlend();
         } catch (Throwable t) {
             com.hbm_m.main.MainRegistry.LOGGER.warn("[HBM-M] Error rendering debug culled overlay", t);
         } finally {
@@ -2954,6 +2950,7 @@ public final class NucleusGpuBaker {
         int[] prevSsbos = new int[5];
         boolean ssbosSaved = false;
         boolean ssbosRestored = false;
+        boolean packShaderApplied = false;
         int previousBlockEntityId = com.hbm_m.client.render.shader.IrisExtendedShaderAccess
                 .setCurrentRenderedBlockEntity(0);
         try (com.hbm_m.client.render.shader.IrisPhaseGuard guard =
@@ -2970,6 +2967,7 @@ public final class NucleusGpuBaker {
                     return;
                 }
             }
+            packShaderApplied = true;
 
             // Snapshot the active SSBO bindings AFTER tryApply(packShader): the
             // pack may bind its own SSBOs here (Euphoria ACL voxelization, Photon,
@@ -3053,7 +3051,6 @@ public final class NucleusGpuBaker {
             }
 
             if (PENDING_MAIN.isEmpty()) {
-                packShader.clear();
                 return;
             }
             try (RenderStateGuard ignored = RenderStateGuard.snapshot()) {
@@ -3101,7 +3098,6 @@ public final class NucleusGpuBaker {
                     IrisBakeBridge.setMatrices(packShader, RenderSystem.getProjectionMatrix(),
                             RenderSystem.getModelViewMatrix());
                 }
-                packShader.clear();
             }
         } catch (Exception t) {
             com.hbm_m.main.MainRegistry.LOGGER.error(
@@ -3110,6 +3106,11 @@ public final class NucleusGpuBaker {
             available = false;
             releaseResourcesInternal();
         } finally {
+            if (packShaderApplied && packShader != null) {
+                try {
+                    packShader.clear();
+                } catch (Throwable ignored) {}
+            }
             if (ssbosSaved && !ssbosRestored) {
                 restoreSsboBindings(prevSsbos);
             }

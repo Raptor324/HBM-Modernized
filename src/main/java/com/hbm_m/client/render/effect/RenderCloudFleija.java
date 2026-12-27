@@ -22,49 +22,8 @@ public class RenderCloudFleija extends EntityRenderer<EntityCloudFleija> {
     @Override
     public void render(EntityCloudFleija cloud, float entityYaw, float partialTick,
                        PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        double baseScale = (cloud.age + partialTick) * 2.0;
-        int maxAge = Math.max(1, cloud.getMaxAge());
-        double ageScale = baseScale / maxAge;
-
-        VertexConsumer innerConsumer = bufferSource.getBuffer(ClientRenderHandler.CustomRenderTypes.FLEIJA_SPHERE);
-        VertexConsumer additiveConsumer = bufferSource.getBuffer(ClientRenderHandler.CustomRenderTypes.FLEIJA_SPHERE_ADDITIVE);
-
-        poseStack.pushPose();
-
-        // Inner sphere (0, 1, 1)
-        poseStack.pushPose();
-        double scale = ageScale * 1.2;
-        if (scale > 1.0) {
-            scale = Math.max(1.0 - (scale - 1.0) * 5.0, 0.0);
-        }
-        scale *= 2.0 * baseScale;
-        poseStack.scale((float) scale, (float) scale, (float) scale);
-        FleijaSphereMesh.renderSphere(poseStack, innerConsumer, 0.0F, 1.0F, 1.0F, 1.0F);
-        poseStack.popPose();
-
-        // Outer layers (0, 0.125, 0.125), additive
-        poseStack.pushPose();
-        scale = ageScale * 1.2;
-        if (scale > 1.0) {
-            scale = Math.max(1.0 - (scale - 1.0) * 5.0, 0.0);
-        }
-        scale *= 2.0 * baseScale;
-        poseStack.scale((float) scale, (float) scale, (float) scale);
-        for (int i = 0; i < 3; i++) {
-            poseStack.scale(1.05F, 1.05F, 1.05F);
-            FleijaSphereMesh.renderSphere(poseStack, additiveConsumer, 0.0F, 0.125F, 0.125F, 1.0F);
-        }
-        poseStack.popPose();
-
-        // Shockwave
-        poseStack.pushPose();
-        float shockwave = (float) (5.0 * baseScale);
-        poseStack.scale(shockwave, shockwave, shockwave);
-        float shockTint = (1.0F - (float) ageScale) * 0.75F;
-        FleijaSphereMesh.renderSphere(poseStack, additiveConsumer, shockTint, shockTint, shockTint, 1.0F);
-        poseStack.popPose();
-
-        poseStack.popPose();
+        // Rendered seamlessly from 0 m to multi-km by FleijaCloudNT in ParticleEngineNT / LongRangePipeline
+        // (supports Distant Horizons / Voxy depth occlusion, Iris/Oculus, and non-LOD virtualization).
     }
 
     @Override

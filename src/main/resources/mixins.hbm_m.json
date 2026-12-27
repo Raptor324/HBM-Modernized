@@ -66,7 +66,8 @@
     "client.MixinClientLevelChunkLifecycle",
     "client.ChannelAccessor",
     "client.ChannelDestroyMixin",
-    "client.SoundEngineMixin"
+    "client.SoundEngineMixin",
+    "client.WorldOpenFlowsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

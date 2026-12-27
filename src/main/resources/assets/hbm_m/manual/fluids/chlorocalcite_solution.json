@@ -1,0 +1,40 @@
+{
+	"name": "Chlorocalcite Solution",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		114
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			114
+		],
+		[
+			"hbm:item.fluid_icon",
+			1,
+			115
+		],
+		[
+			"hbm:item.fluid_icon",
+			1,
+			116
+		],
+		[
+			"hbm:item.fluid_icon",
+			1,
+			117
+		],
+		[
+			"hbm:item.fluid_icon",
+			1,
+			118
+		],
+		[
+			"hbm:item.fluid_icon",
+			1,
+			119
+		]
+	]
+}

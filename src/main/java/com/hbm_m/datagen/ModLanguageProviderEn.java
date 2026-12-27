@@ -182,6 +182,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
 
     private void addGameplayConfigTranslations() {
         add("config.hbm_m.field.enableMachineGravity", "Machine Gravity");
+        add("gui.calc.calculatorResult", "§lCalculator Mode §o(Tab to toggle):§r");
+        add("gui.calc.qmawResult", "§lQMAW Search Mode §o(Tab to toggle):§r");
         add("config.hbm_m.field.enableMachineGravity.tooltip", "Requires large machines to have a proper foundation, or else they tilt and break. Independent of 528 mode.");
         add("config.hbm_m.field.mineApDamage", "Anti-personnel mine damage");
         add("config.hbm_m.field.mineApDamage.tooltip", "Base damage dealt by the anti-personnel mine.");
@@ -964,7 +966,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("rbmk.screen.xenon", "Xenon: %s");
         add("rbmk.screen.rod", "Control: %s");
         add("item.hbm_m.missile.desc.fuelCapacity", "Fuel capacity");
-        add("item.hbm_m.missile.desc.fluidNotRequiredWip", "Pad fluid tanks are temporarily not required for launch (WIP)");
         add("item.hbm_m.missile.fuel.solid.prefueled", "Solid fuel (pre-fueled)");
         add("item.hbm_m.missile.fuel.ethanol_peroxide", "Ethanol + peroxide");
         add("item.hbm_m.missile.fuel.kerosene_peroxide", "Kerosene + peroxide");
@@ -4098,6 +4099,12 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("text.autoconfig.hbm_m.option.doddRbmkDiagnostic.@Tooltip", "The green Dump of Ordered Data Diagnostic (DODD) overlay when looking at an RBMK column. As in 1.7.10, this toggle also gates the whole crosshair look-overlay system (ILookOverlay).");
         add("config.hbm_m.group.graphicEffects", "Graphic Effects");
         add("text.autoconfig.hbm_m.option.graphicEffects", "Graphic Effects");
+        add("config.hbm_m.dependency.disabled_by", "Disabled by: %s");
+        add("config.hbm_m.dependency.overridden_by", "Overridden by: %s");
+        add("config.hbm_m.field.graphicEffects.disableNukeEffects", "Disable All Nuke Effects");
+        add("config.hbm_m.field.graphicEffects.disableNukeEffects.tooltip", "Globally disables all nuclear explosion visual effects (screen-space light, sky halo, cinematics, post-blast dust, HUD flash and shake). Does not hide the mushroom cloud itself.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.disableNukeEffects", "Disable All Nuke Effects");
+        add("text.autoconfig.hbm_m.option.graphicEffects.disableNukeEffects.@Tooltip", "Globally disables nuclear explosion light, halo, cinematics, post-blast dust, and HUD flash/shake.");
         add("config.hbm_m.field.graphicEffects.screenSpaceLightFill", "Nuke Explosion Light");
         add("config.hbm_m.field.graphicEffects.screenSpaceLightFill.tooltip", "Positional light of nuclear explosions composited over the shader pack image (screen-space pass injected into Iris/Oculus finalizeLevelRendering). Toggle for A/B tests or to emergency-disable the effect; vanilla no-pack rendering is unaffected.");
         add("text.autoconfig.hbm_m.option.graphicEffects.screenSpaceLightFill", "Nuke Explosion Light");
@@ -4118,6 +4125,10 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("config.hbm_m.field.graphicEffects.nukeHaloStrength.tooltip", "Sky halo around the explosion (outside the fireball silhouette): the glow lighting the sky and clouds around the mushroom. 0 - light only inside the fireball silhouette and on the ground, 1 - default, up to 3 - glow reaching the horizon. Multiplied by the light intensity.");
         add("text.autoconfig.hbm_m.option.graphicEffects.nukeHaloStrength", "Nuke Sky Halo Strength");
         add("text.autoconfig.hbm_m.option.graphicEffects.nukeHaloStrength.@Tooltip", "Sky halo strength (0..3), multiplied by the light intensity.");
+        add("config.hbm_m.field.graphicEffects.nukePostBlastDust", "Nuke Post-Blast Dust & Debris (Experimental)");
+        add("config.hbm_m.field.graphicEffects.nukePostBlastDust.tooltip", "Experimental screen-space post-blast dust, ash, wind streaks distortion, and mild fallout desaturation radiating outward from nuclear explosions.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.nukePostBlastDust", "Nuke Post-Blast Dust & Debris");
+        add("text.autoconfig.hbm_m.option.graphicEffects.nukePostBlastDust.@Tooltip", "Experimental post-blast dust, ash, wind streaks, and desaturation layer.");
         add("text.autoconfig.hbm_m.option.nucleusDispatcherBypass", "Nucleus: dispatcher bypass");
         add("text.autoconfig.hbm_m.option.nucleusDispatcherBypass.@Tooltip", "Collect factory machines with a flat pass instead of the vanilla/Sodium block-entity dispatcher. Disable if machines disappear or render twice.");
         add("text.autoconfig.hbm_m.option.nucleusGpuBake", "Nucleus: GPU bake (Iris Tier 1)");
@@ -5873,6 +5884,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("hbm.key.throttleUp", "Jetpack Accelerate");
         add("hbm.key.throttleDown", "Jetpack Decelerate");
         add("hbm.key.fireJetpack", "Fire Jetpack Weapons");
+        add("hbm.key.filmingMode", "Toggle Filming Mode (Hide HUD)");
         add("jetpack.tilt_controls", "Tilt Controls");
         add("jetpack.tilt_hover", "Tilt Hover");
         add("jetpack.stabilizer_hover", "Stabilizer Hover");
@@ -6850,6 +6862,31 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("cannery.oil.t3.2.summary.1", "Tier 2 (cracking + coker): industrial boiler, bitumen -> BAKELITE, nat. gas -> RUBBER.");
         add("cannery.oil.t3.2.summary.2", "Priority: tank + fluid valves, so fuel never starves a craft.");
         add("cannery.oil.t3.2.summary.3", "Tier 3 (reformate): hydrotreater + 2 compressors -> vacuum distiller, OR a reformer.");
+        addWorldImportTranslations();
+    }
+
+    private void addWorldImportTranslations() {
+        add("gui.hbm_m.world_import.title", "External HBM World Detected");
+        add("gui.hbm_m.world_import.desc", "World \"%s\" contains data from an external HBM port (hbm:*). You can convert it for HBM-Modernized. Any unconvertible blocks or items will be saved safely to data/hbm_m_import_leftovers.dat.");
+        add("gui.hbm_m.world_import.desc_resume", "World \"%s\" has an unfinished conversion from an external HBM port (hbm:*). Press Resume to continue from the last completed file.");
+        add("gui.hbm_m.world_import.version_mismatch", "Minecraft version mismatch: world is %s, running %s. Please convert the world on the same Minecraft version first.");
+        add("gui.hbm_m.world_import.button_backup", "Create Backup");
+        add("gui.hbm_m.world_import.button_backup_working", "Backing up...");
+        add("gui.hbm_m.world_import.button_backup_done", "Backup Created (%s MB)");
+        add("gui.hbm_m.world_import.button_convert", "Convert");
+        add("gui.hbm_m.world_import.button_resume", "Resume");
+        add("gui.hbm_m.world_import.backup_error", "Backup failed: %s");
+        add("gui.hbm_m.world_import.no_backup_title", "Continue without backup?");
+        add("gui.hbm_m.world_import.no_backup_desc", "You have not created a backup yet. Continue converting this world without creating a backup first?");
+        add("gui.hbm_m.world_import.progress_title", "Converting World...");
+        add("gui.hbm_m.world_import.phase", "Stage: %s");
+        add("gui.hbm_m.world_import.stats", "Regions: %s/%s | Chunks: %s | Machines: %s | Leftovers: %s");
+        add("commands.hbm_m.import.status", "World import status: %s (leftovers: %s)");
+        add("commands.hbm_m.import.leftovers_empty", "No leftovers recorded.");
+        add("commands.hbm_m.import.leftovers_summary", "Leftovers by kind: %s");
+        add("commands.hbm_m.import.leftovers_claimed", "Recovered %s stack(s) from leftovers (%s record(s) remaining).");
+        add("commands.hbm_m.import.not_a_container", "Target block is not a container.");
+        add("commands.hbm_m.import.live_done", "World import finished: %s multiblock(s) rebuilt (%s blocked cell(s)), %s satellite(s) imported.");
     }
 }
 //?}

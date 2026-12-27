@@ -75,7 +75,8 @@ public class MachineTeleporterBlockEntity extends BaseMachineBlockEntity {
 
         level.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1.0F, 1.0F);
 
-        double tx = targetX + 0.5D, ty = targetY + 1.5D, tz = targetZ + 0.5D;
+        // 1.7.10: targetY + 1.5D + entity.getYOffset() (EntityPlayerMP.getYOffset() == -0.5D -> targetY + 1.0D).
+        double tx = targetX + 0.5D, ty = targetY + (entity instanceof ServerPlayer ? 1.0D : 1.5D), tz = targetZ + 0.5D;
         ResourceKey<Level> destKey = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                 net.minecraft.resources.ResourceLocation.tryParse(targetDim));
         ServerLevel destLevel = level.getServer().getLevel(destKey);

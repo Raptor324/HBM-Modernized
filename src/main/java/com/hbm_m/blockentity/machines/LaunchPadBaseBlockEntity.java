@@ -439,6 +439,10 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     }
 
     public int getOxidizerState() {
+        ItemStack missileStack = inventory.getStackInSlot(SLOT_MISSILE);
+        if (!isMissileValid(missileStack)) {
+            return 0;
+        }
         return getGaugeState(1);
     }
 
@@ -490,6 +494,15 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
         Entity missile = instantiateMissile(targetX, targetZ);
         if (missile != null) {
+            if (missile instanceof com.hbm_m.entity.missile.MissileAntiBallisticEntity abm
+                    && level instanceof ServerLevel server) {
+                MachineRadarBlockEntity radar = com.hbm_m.server.radar.RadarGuidanceRegistry
+                        .findCoveringRadar(server, this.worldPosition, abm.getX(), abm.getZ());
+                if (radar != null) {
+                    abm.setGuidingRadar(radar.getBlockPos());
+                    abm.acquireInitialTarget(server, radar);
+                }
+            }
             finalizeLaunch(missile);
             return true;
         }
@@ -533,6 +546,13 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
      * Пуск по сущности-цели (радар, сопровождение).
      */
     public boolean launchToEntity(Entity entity) {
+        return launchToEntity(entity, null);
+    }
+
+    /**
+     * Пуск по сущности-цели с опциональной явной привязкой к ведущему радару.
+     */
+    public boolean launchToEntity(Entity entity, @javax.annotation.Nullable BlockPos guidingRadarPos) {
         if (!canLaunch() || level == null || level.isClientSide) {
             return false;
         }
@@ -542,6 +562,15 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
             // the radar operator picked and grabbed the nearest one on its own 40 ticks later.
             if (missile instanceof com.hbm_m.entity.missile.MissileAntiBallisticEntity abm) {
                 abm.tracking = entity;
+                if (guidingRadarPos != null) {
+                    abm.setGuidingRadar(guidingRadarPos);
+                } else if (level instanceof ServerLevel server) {
+                    MachineRadarBlockEntity radar = com.hbm_m.server.radar.RadarGuidanceRegistry
+                            .findCoveringRadar(server, this.worldPosition, abm.getX(), abm.getZ());
+                    if (radar != null) {
+                        abm.setGuidingRadar(radar.getBlockPos());
+                    }
+                }
             }
             finalizeLaunch(missile);
             return true;

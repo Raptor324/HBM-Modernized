@@ -2,6 +2,7 @@ package com.hbm_m.client.compat.voxy;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import com.hbm_m.compat.voxy.VoxyCompat;
 import com.hbm_m.main.MainRegistry;
@@ -11,25 +12,38 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Reflection-only frame-state reader for Voxy (zero compile-time dependency).
  *
- * <p>Supports both Voxy {@code 1db539c0+} ({@code IVoxyRenderSystemHolder.getNullable()})
- * and older 1.21.1 forks / runtime bridges ({@code IGetVoxyRenderSystem.getVoxyRenderSystem()}
- * on {@code LevelRenderer}). Extracts the active {@code GL_DEPTH24_STENCIL8} texture ID
- * ({@code fbTranslucent} under Iris when valid, else {@code fb}), viewport projection,
- * clip planes, and {@code RenderProperties} ({@code isReverseZ}, {@code isZero2One}).</p>
+ * <p>Uses multi-version signature lookup with structural type-based fallbacks so it
+ * survives Voxy refactors and Roxy runtime-bridged builds across MC versions:</p>
+ * <ul>
+ *   <li>{@code VoxyRenderSystem} resolution: tries static {@code getNullable()} on
+ *       {@code IGetVoxyRenderSystem} / {@code IVoxyRenderSystemHolder}, instance methods
+ *       {@code voxy$getRenderSystem()} / {@code getVoxyRenderSystem()} on {@code LevelRenderer},
+ *       and finally scans {@code LevelRenderer}'s methods/fields by return/field type
+ *       ({@code *VoxyRenderSystem}).</li>
+ *   <li>{@code Viewport} / {@code AbstractRenderPipeline} / {@code DepthFramebuffer} /
+ *       {@code GlTexture} / {@code RenderProperties}: tries known field/method names first,
+ *       then falls back to structural type matching.</li>
+ *   <li>Validates GL texture handle ({@code glIsTexture}), projection finiteness, and
+ *       clip-plane sanity every frame; never latches permanently on transient nulls.</li>
+ * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 public final class VoxyClientState {
+
+    private static final float DEFAULT_NEAR = 0.05F;
+    private static final float DEFAULT_FAR = 48000.0F;
 
     private static final Matrix4f scratchInvProj = new Matrix4f();
     private static final Vector4f depthRow = new Vector4f();
 
     private static int depthTextureId = -1;
-    private static float nearPlane = 0.05F;
-    private static float farPlane = 48000.0F;
+    private static float nearPlane = DEFAULT_NEAR;
+    private static float farPlane = DEFAULT_FAR;
     private static boolean reverseZ = false;
     private static boolean zeroToOne = false;
     private static boolean active = false;
@@ -37,12 +51,15 @@ public final class VoxyClientState {
     private static boolean handlesInitialized = false;
     private static boolean failedPermanently = false;
     private static boolean loggedActiveOnce = false;
+    private static boolean loggedResolveMissOnce = false;
     private static long lastCheckedRenderFrame = Long.MIN_VALUE;
     private static boolean lastCheckedActive = false;
 
-    // VoxyRenderSystem lookup
-    private static Method holderGetNullable;
-    private static Method legacyGetRenderSystem;
+    // VoxyRenderSystem lookup (resolved in priority order)
+    private static Method staticGetNullable;
+    private static Class<?> cachedLrClass;
+    private static Method lrGetRenderSystem;
+    private static Field lrRenderSystemField;
 
     // VoxyRenderSystem members
     private static Class<?> cachedRsClass;
@@ -61,13 +78,16 @@ public final class VoxyClientState {
     private static Class<?> cachedPropsClass;
     private static Method propsIsReverseZ;
     private static Method propsIsZero2One;
+    private static Field propsReverseZField;
+    private static Field propsZero2OneField;
 
     // Pipeline / DepthFramebuffer / GlTexture members
     private static Class<?> cachedPipelineClass;
-    private static Field pipeFbField;
     private static Field pipeFbTranslucentField;
+    private static Field pipeFbField;
     private static Class<?> cachedFbClass;
     private static Method fbGetDepthTex;
+    private static Field fbDepthBufferField;
     private static Class<?> cachedTexClass;
     private static Field texIdField;
 
@@ -95,6 +115,7 @@ public final class VoxyClientState {
             }
             Object vp = resolveViewport(rs);
             if (vp == null) {
+                // Normal during Iris shadow pass or before first Voxy frame
                 return false;
             }
             Object pipe = resolvePipeline(rs);
@@ -103,7 +124,7 @@ public final class VoxyClientState {
             }
 
             int texId = resolveDepthTextureId(pipe);
-            if (texId <= 0) {
+            if (texId <= 0 || !GL11.glIsTexture(texId)) {
                 return false;
             }
 
@@ -111,29 +132,32 @@ public final class VoxyClientState {
             if (vpProjectionField == null || !(vpProjectionField.get(vp) instanceof Matrix4f proj)) {
                 return false;
             }
-            float near = vpNearField != null ? vpNearField.getFloat(vp) : 0.05F;
-            float far = vpFarField != null ? vpFarField.getFloat(vp) : 48000.0F;
-            if (!(near > 0.0F) || !(far > near)) {
-                return false;
-            }
+            float near = (vpNearField != null) ? vpNearField.getFloat(vp) : DEFAULT_NEAR;
+            float far = (vpFarField != null) ? vpFarField.getFloat(vp) : DEFAULT_FAR;
+            if (!Float.isFinite(near) || near <= 0.0F) near = DEFAULT_NEAR;
+            if (!Float.isFinite(far) || far <= near) far = DEFAULT_FAR;
 
             boolean revZ = false;
             boolean z2o = false;
             if (vpPropertiesField != null) {
                 Object props = vpPropertiesField.get(vp);
                 if (props != null) {
-                    resolvePropsMethods(props.getClass());
+                    resolvePropsAccessors(props.getClass());
                     if (propsIsReverseZ != null) {
                         revZ = (Boolean) propsIsReverseZ.invoke(props);
+                    } else if (propsReverseZField != null) {
+                        revZ = propsReverseZField.getBoolean(props);
                     }
                     if (propsIsZero2One != null) {
                         z2o = (Boolean) propsIsZero2One.invoke(props);
+                    } else if (propsZero2OneField != null) {
+                        z2o = propsZero2OneField.getBoolean(props);
                     }
                 }
             }
 
             scratchInvProj.set(proj).invert().getRow(3, depthRow);
-            if (!depthRow.isFinite()) {
+            if (!depthRow.isFinite() || (depthRow.x == 0.0F && depthRow.y == 0.0F && depthRow.z == 0.0F && depthRow.w == 0.0F)) {
                 depthRow.zero();
                 return false;
             }
@@ -149,7 +173,8 @@ public final class VoxyClientState {
             if (!loggedActiveOnce) {
                 loggedActiveOnce = true;
                 MainRegistry.LOGGER.info(
-                        "HBM: Voxy backend active (depthTex={}, near={}, far={}, reverseZ={}, zeroToOne={})",
+                        "HBM: Voxy backend active (rs={}, pipe={}, depthTex={}, near={}, far={}, reverseZ={}, zeroToOne={})",
+                        rs.getClass().getSimpleName(), pipe.getClass().getSimpleName(),
                         depthTextureId, nearPlane, farPlane, reverseZ, zeroToOne);
             }
             return true;
@@ -167,29 +192,93 @@ public final class VoxyClientState {
     private static void initHandlesOnce() {
         if (handlesInitialized) return;
         handlesInitialized = true;
-        try {
-            Class<?> holderCls = Class.forName("me.cortex.voxy.client.core.IVoxyRenderSystemHolder");
-            holderGetNullable = holderCls.getMethod("getNullable");
-        } catch (Throwable ignored) {}
-        if (holderGetNullable == null) {
+        // Try static getNullable() on known Voxy holder interfaces (0.2.16+ and newer forks)
+        String[] holderClasses = {
+                "me.cortex.voxy.client.core.IGetVoxyRenderSystem",
+                "me.cortex.voxy.client.core.IVoxyRenderSystemHolder"
+        };
+        for (String clsName : holderClasses) {
             try {
-                Class<?> legacyCls = Class.forName("me.cortex.voxy.client.core.IGetVoxyRenderSystem");
-                legacyGetRenderSystem = legacyCls.getMethod("getVoxyRenderSystem");
+                Class<?> cls = Class.forName(clsName);
+                Method m = cls.getMethod("getNullable");
+                if (Modifier.isStatic(m.getModifiers()) && m.getParameterCount() == 0) {
+                    m.setAccessible(true);
+                    staticGetNullable = m;
+                    return;
+                }
             } catch (Throwable ignored) {}
         }
     }
 
     private static Object resolveRenderSystem() throws Exception {
+        if (staticGetNullable != null) {
+            try {
+                Object rs = staticGetNullable.invoke(null);
+                if (rs != null) {
+                    return rs;
+                }
+            } catch (Throwable ignored) {
+                // Fall through to LevelRenderer inspection if static helper fails
+                staticGetNullable = null;
+            }
+        }
         Object lr = Minecraft.getInstance().levelRenderer;
         if (lr == null) return null;
-        if (holderGetNullable != null) {
-            if (holderGetNullable.getDeclaringClass().isInstance(lr)) {
-                return holderGetNullable.invoke(null);
+
+        Class<?> lrCls = lr.getClass();
+        if (lrCls != cachedLrClass) {
+            cachedLrClass = lrCls;
+            lrGetRenderSystem = resolveLrRenderSystemMethod(lrCls);
+            lrRenderSystemField = (lrGetRenderSystem == null) ? resolveLrRenderSystemField(lrCls) : null;
+            if (lrGetRenderSystem == null && lrRenderSystemField == null && !loggedResolveMissOnce) {
+                loggedResolveMissOnce = true;
+                MainRegistry.LOGGER.warn("HBM: Voxy detected, but could not locate VoxyRenderSystem accessor on {}", lrCls.getName());
             }
-            return null;
         }
-        if (legacyGetRenderSystem != null && legacyGetRenderSystem.getDeclaringClass().isInstance(lr)) {
-            return legacyGetRenderSystem.invoke(lr);
+        if (lrGetRenderSystem != null) {
+            return lrGetRenderSystem.invoke(lr);
+        }
+        if (lrRenderSystemField != null) {
+            return lrRenderSystemField.get(lr);
+        }
+        return null;
+    }
+
+    private static Method resolveLrRenderSystemMethod(Class<?> lrCls) {
+        String[] names = { "voxy$getRenderSystem", "getVoxyRenderSystem" };
+        for (String name : names) {
+            Method m = findMethod(lrCls, name);
+            if (m != null) return m;
+        }
+        // Structural fallback: any 0-arg method whose return type is *VoxyRenderSystem
+        for (Class<?> c = lrCls; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() == 0 && !Modifier.isStatic(m.getModifiers())
+                        && m.getReturnType().getName().endsWith("VoxyRenderSystem")) {
+                    m.setAccessible(true);
+                    return m;
+                }
+            }
+        }
+        for (Method m : lrCls.getMethods()) {
+            if (m.getParameterCount() == 0 && !Modifier.isStatic(m.getModifiers())
+                    && m.getReturnType().getName().endsWith("VoxyRenderSystem")) {
+                m.setAccessible(true);
+                return m;
+            }
+        }
+        return null;
+    }
+
+    private static Field resolveLrRenderSystemField(Class<?> lrCls) {
+        for (Class<?> c = lrCls; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (!Modifier.isStatic(f.getModifiers())
+                        && f.getType().getName().endsWith("VoxyRenderSystem")) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            }
         }
         return null;
     }
@@ -199,8 +288,17 @@ public final class VoxyClientState {
         if (cls != cachedRsClass) {
             cachedRsClass = cls;
             rsGetViewport = findMethod(cls, "getViewport");
+            if (rsGetViewport == null) {
+                rsGetViewport = findZeroArgMethodByReturnTypeSuffix(cls, "Viewport");
+            }
             rsViewportField = findField(cls, "viewport");
+            if (rsViewportField == null) {
+                rsViewportField = findFieldByTypeSuffix(cls, "Viewport");
+            }
             rsPipelineField = findField(cls, "pipeline");
+            if (rsPipelineField == null) {
+                rsPipelineField = findFieldByTypeSuffix(cls, "RenderPipeline");
+            }
         }
         if (rsGetViewport != null) {
             return rsGetViewport.invoke(rs);
@@ -223,17 +321,38 @@ public final class VoxyClientState {
         if (cls != cachedVpClass) {
             cachedVpClass = cls;
             vpProjectionField = findField(cls, "projection");
+            if (vpProjectionField == null) {
+                // Structural fallback: pick a Matrix4f field containing "proj" (excluding "vanilla")
+                for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        if (Matrix4f.class.isAssignableFrom(f.getType())) {
+                            String lower = f.getName().toLowerCase();
+                            if (lower.contains("proj") && !lower.contains("vanilla")) {
+                                f.setAccessible(true);
+                                vpProjectionField = f;
+                                break;
+                            }
+                        }
+                    }
+                    if (vpProjectionField != null) break;
+                }
+            }
             vpNearField = findField(cls, "nearPlane");
             vpFarField = findField(cls, "farPlane");
             vpPropertiesField = findField(cls, "properties");
+            if (vpPropertiesField == null) {
+                vpPropertiesField = findFieldByTypeSuffix(cls, "RenderProperties");
+            }
         }
     }
 
-    private static void resolvePropsMethods(Class<?> cls) {
+    private static void resolvePropsAccessors(Class<?> cls) {
         if (cls != cachedPropsClass) {
             cachedPropsClass = cls;
             propsIsReverseZ = findMethod(cls, "isReverseZ");
             propsIsZero2One = findMethod(cls, "isZero2One");
+            propsReverseZField = (propsIsReverseZ == null) ? findField(cls, "isReverseZ") : null;
+            propsZero2OneField = (propsIsZero2One == null) ? findField(cls, "isZero2One") : null;
         }
     }
 
@@ -243,11 +362,14 @@ public final class VoxyClientState {
             cachedPipelineClass = cls;
             pipeFbTranslucentField = findField(cls, "fbTranslucent");
             pipeFbField = findField(cls, "fb");
+            if (pipeFbField == null) {
+                pipeFbField = findFieldByTypeSuffix(cls, "DepthFramebuffer");
+            }
         }
-        // Prefer fbTranslucent on IrisVoxyRenderPipeline if allocated, else fb
+        // Prefer fbTranslucent on IrisVoxyRenderPipeline if allocated and valid, else fb
         if (pipeFbTranslucentField != null) {
             int transId = extractDepthTexId(pipeFbTranslucentField.get(pipe));
-            if (transId > 0) {
+            if (transId > 0 && GL11.glIsTexture(transId)) {
                 return transId;
             }
         }
@@ -263,9 +385,20 @@ public final class VoxyClientState {
         if (fbCls != cachedFbClass) {
             cachedFbClass = fbCls;
             fbGetDepthTex = findMethod(fbCls, "getDepthTex");
+            if (fbGetDepthTex == null) {
+                fbGetDepthTex = findZeroArgMethodByReturnTypeSuffix(fbCls, "GlTexture");
+            }
+            fbDepthBufferField = findField(fbCls, "depthBuffer");
+            if (fbDepthBufferField == null) {
+                fbDepthBufferField = findFieldByTypeSuffix(fbCls, "GlTexture");
+            }
         }
-        if (fbGetDepthTex == null) return -1;
-        Object glTex = fbGetDepthTex.invoke(depthFb);
+        Object glTex = null;
+        if (fbGetDepthTex != null) {
+            glTex = fbGetDepthTex.invoke(depthFb);
+        } else if (fbDepthBufferField != null) {
+            glTex = fbDepthBufferField.get(depthFb);
+        }
         if (glTex == null) return -1;
         Class<?> texCls = glTex.getClass();
         if (texCls != cachedTexClass) {
@@ -286,6 +419,18 @@ public final class VoxyClientState {
         return null;
     }
 
+    private static Field findFieldByTypeSuffix(Class<?> cls, String suffix) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (!Modifier.isStatic(f.getModifiers()) && f.getType().getName().endsWith(suffix)) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            }
+        }
+        return null;
+    }
+
     private static Method findMethod(Class<?> cls, String name) {
         for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
@@ -293,6 +438,24 @@ public final class VoxyClientState {
                 m.setAccessible(true);
                 return m;
             } catch (NoSuchMethodException ignored) {}
+        }
+        try {
+            Method m = cls.getMethod(name);
+            m.setAccessible(true);
+            return m;
+        } catch (NoSuchMethodException ignored) {}
+        return null;
+    }
+
+    private static Method findZeroArgMethodByReturnTypeSuffix(Class<?> cls, String suffix) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() == 0 && !Modifier.isStatic(m.getModifiers())
+                        && m.getReturnType().getName().endsWith(suffix)) {
+                    m.setAccessible(true);
+                    return m;
+                }
+            }
         }
         return null;
     }

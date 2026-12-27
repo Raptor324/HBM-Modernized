@@ -617,15 +617,38 @@ public class ClientRenderHandler {
                                 .createCompositeState(false)));
 
         /** Fleija cloud — untextured sphere, full-bright color (порт RenderCloudFleija). */
-        public static final RenderType FLEIJA_SPHERE = create("fleija_sphere",                DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 262144, false, false,
+        public static final RenderType FLEIJA_SPHERE = create("fleija_sphere",
+                DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 262144, false, false,
                 RenderType.CompositeState.builder()
                         .setShaderState(POSITION_COLOR_SHADER)
                         .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
                         .setCullState(NO_CULL)
                         .setLightmapState(NO_LIGHTMAP)
                         .setWriteMaskState(COLOR_WRITE)
                         .setOutputState(TRANSLUCENT_TARGET)
                         .createCompositeState(false));
+
+        /** Прямой вариант сферы Fleija под Iris/Oculus и Fabulous (без TRANSLUCENT_TARGET). */
+        public static final RenderType FLEIJA_SPHERE_DIRECT = create("fleija_sphere_direct",
+                DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 262144, false, false,
+                RenderType.CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER)
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setCullState(NO_CULL)
+                        .setLightmapState(NO_LIGHTMAP)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+
+        /** Селектор сферы Fleija: прямой вариант под Iris/Oculus и Fabulous для корректного DH/Voxy depth-теста. */
+        public static RenderType fleijaSphere() {
+            if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
+                    || Minecraft.useShaderTransparency()) {
+                return FLEIJA_SPHERE_DIRECT;
+            }
+            return FLEIJA_SPHERE;
+        }
 
         /** Fleija outer shells / shockwave — additive glow. */
         public static final RenderType FLEIJA_SPHERE_ADDITIVE = FLEIJA_SPHERE;

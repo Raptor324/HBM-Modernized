@@ -145,4 +145,15 @@ public class MukeFlashParticle extends ParticleNT implements ReplaceOnRespawn {
     public RenderType getRenderType() {
         return ClientRenderHandler.CustomRenderTypes.nukeFlash(TEXTURE);
     }
+
+    public static void fromPacket(ClientLevel level, net.minecraft.world.entity.player.Player player,
+                                  RandomSource rand, double x, double y, double z,
+                                  net.minecraft.nbt.CompoundTag tag) {
+        ParticleEngineNT.INSTANCE.add(new MukeWaveParticle(level, x, y, z));
+        ParticleEngineNT.INSTANCE.add(new MukeFlashParticle(level, x, y, z, tag.getBoolean("balefire")));
+        if (player != null) {
+            player.hurtDuration = 15;
+            player.hurtTime = 15;
+        }
+    }
 }

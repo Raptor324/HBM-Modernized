@@ -63,6 +63,29 @@ public final class NeoForgeMainEvents {
             LegacyIds.MAP.forEach((from, to) -> reg.addAlias(
                     ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, from), ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, to)));
         }
+        // Safe 1:1 aliases for external hbm:* worlds (never active if hbm mod is loaded; excludes multiplexed items).
+        if (!com.hbm_m.worldimport.engine.ImportIoCompat.isModLoaded("hbm")) {
+            com.hbm_m.worldimport.table.ImportTables tables = com.hbm_m.worldimport.table.ImportTables.get();
+            if (event.getRegistryKey().equals(Registries.BLOCK)) {
+                var reg = event.getRegistry(Registries.BLOCK);
+                tables.safeBlockAliases().forEach((from, to) -> {
+                    ResourceLocation srcRl = ResourceLocation.tryParse(from);
+                    ResourceLocation dstRl = ResourceLocation.tryParse(to);
+                    if (srcRl != null && dstRl != null && reg.containsKey(dstRl)) {
+                        reg.addAlias(srcRl, dstRl);
+                    }
+                });
+            } else if (event.getRegistryKey().equals(Registries.ITEM)) {
+                var reg = event.getRegistry(Registries.ITEM);
+                tables.safeItemAliases().forEach((from, to) -> {
+                    ResourceLocation srcRl = ResourceLocation.tryParse(from);
+                    ResourceLocation dstRl = ResourceLocation.tryParse(to);
+                    if (srcRl != null && dstRl != null && reg.containsKey(dstRl)) {
+                        reg.addAlias(srcRl, dstRl);
+                    }
+                });
+            }
+        }
     }
 
     // Spiel-Bus: Original ModEventHandler.onPlayerTick (START, Server), Abschnitt "SHITTY MEMES".

@@ -11,18 +11,21 @@ import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.event.events.client.ClientTooltipEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-//? if forge {
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import com.hbm_m.main.MainRegistry;
 //?} elif neoforge {
-/*import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+/*import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.hbm_m.main.MainRegistry;
@@ -43,8 +46,20 @@ public final class QMAWClient {
 
     private QMAWClient() { }
 
-    private static long qmawTimestamp;
     private static QuickManualAndWiki lastQMAW = null;
+    private static Screen lastManualScreen = null;
+    private static boolean qmawWasDown = false;
+    private static volatile boolean reloadPending = false;
+
+    static void markReloadPending() {
+        reloadPending = true;
+    }
+
+    static void clearHovered() {
+        lastQMAW = null;
+        lastManualScreen = null;
+        qmawWasDown = false;
+    }
 
     //? if forge {
     @SubscribeEvent
@@ -81,35 +96,44 @@ public final class QMAWClient {
     private static void onTooltip(ItemStack stack, List<Component> list, TooltipFlag flag) {
         if (stack.isEmpty()) return;
         try {
-            QuickManualAndWiki qmaw = QMAWLoader.triggers.get(stack.getItem());
-            if (qmaw != null) {
-                list.add(Component.translatable("qmaw.tab", HbmKeybinds.qmaw.getTranslatedKeyMessage().getString())
-                        .withStyle(ChatFormatting.YELLOW));
-                lastQMAW = qmaw;
-                qmawTimestamp = System.currentTimeMillis();
+            QuickManualAndWiki qmaw = QMAWLoader.getTrigger(stack);
+            if (qmaw == null) {
+                lastQMAW = null;
+                lastManualScreen = null;
+                return;
             }
+            list.add(Component.translatable("qmaw.tab", HbmKeybinds.qmaw.getTranslatedKeyMessage().getString())
+                    .withStyle(ChatFormatting.YELLOW));
+            lastQMAW = qmaw;
+            lastManualScreen = Minecraft.getInstance().screen;
         } catch (Exception ex) {
             list.add(Component.literal("Error loading cannery: " + ex.getLocalizedMessage()).withStyle(ChatFormatting.RED));
         }
     }
 
-    /** Original {@code clientTick}, QMAW-Abschnitt. */
+    /** Original {@code clientTick}, QMAW-Abschnitt, mit Flankenerkennung und Bildschirm-Bindung. */
     private static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null || mc.player == null) return;
+        if (reloadPending && mc.player != null) {
+            reloadPending = false;
+            QMAWLoader.init(mc.getResourceManager());
+        }
 
-        long window = mc.getWindow().getWindow();
         InputConstants.Key key = HbmKeybinds.qmaw.getKey();
         if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() == InputConstants.UNKNOWN.getValue()) return;
 
-        if (InputConstants.isKeyDown(window, key.getValue()) && !InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT)) {
-
-            QuickManualAndWiki qmaw = qmawTimestamp > System.currentTimeMillis() - 100 ? lastQMAW : null;
-
-            if (qmaw != null) {
-                mc.player.closeContainer();
-                mc.setScreen(new GuiQMAW(qmaw));
-            }
+        long window = mc.getWindow().getWindow();
+        if (!InputConstants.isKeyDown(window, key.getValue())) {
+            qmawWasDown = false;
+            return;
         }
+        if (qmawWasDown) return;
+        qmawWasDown = true;
+
+        if (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT)) return;
+        if (mc.screen == null || mc.screen != lastManualScreen || mc.player == null || lastQMAW == null) return;
+
+        mc.player.closeContainer();
+        mc.setScreen(new GuiQMAW(lastQMAW));
     }
 }

@@ -1,0 +1,20 @@
+{
+	"name": "Orbital Anti-Satellite Platform",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		14
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			14
+		],
+		[
+			"hbm:item.satellite",
+			1,
+			15
+		]
+	]
+}

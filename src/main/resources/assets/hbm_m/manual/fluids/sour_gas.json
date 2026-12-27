@@ -1,0 +1,15 @@
+{
+	"name": "Sour Gas",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		93
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			93
+		]
+	]
+}

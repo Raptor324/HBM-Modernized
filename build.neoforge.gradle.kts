@@ -44,6 +44,14 @@ neoForge {
 		register("client") {
 			client()
 			val bench = project.findProperty("mk5Client")?.toString()
+			val glSmokeDir = project.findProperty("glSmokeTest")?.toString()
+			if (glSmokeDir != null) {
+				jvmArguments.addAll(
+					"-Dhbm.glSmokeTest=true",
+					"-Dhbm.glSmokeTestDir=$glSmokeDir",
+					"-Dhbm.glSmokeTestProfile=${project.findProperty("glSmokeProfile")?.toString() ?: "default"}"
+				)
+			}
 			gameDirectory = file(if (bench == null) "run/" else "build/mk5-client")
 			val zgen = bench != null && providers.environmentVariable("MK5_GC").orNull == "zgen"
 			if (bench != null) {
@@ -205,9 +213,9 @@ dependencies {
 		"compileOnly"("dev.engine-room.flywheel:flywheel-neoforge-api-$mcVer:${prop("deps.flywheel")}")
 		// Distant Horizons: compileOnly для официального API (см. DhRenderBridge).
 		// Класс моста грузится только при установленном DH.
-		"compileOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
+		"compileOnly"("maven.modrinth:distanthorizons:3.5.0-1.21.1")
 		if (!project.hasProperty("noClientMods") || project.hasProperty("mk5DH")) {
-			"runtimeOnly"("maven.modrinth:distanthorizons:3.4.1-1.21.1")
+			"runtimeOnly"("maven.modrinth:distanthorizons:3.5.0-1.21.1")
 		}
 	}
 
@@ -237,6 +245,7 @@ dependencies {
 			"runtimeOnly"("maven.modrinth:superb-warfare:izD7dnxq")
 			"runtimeOnly"("thedarkcolour:kotlinforforge-neoforge:5.10.0")
 		}
+		"runtimeOnly"("curse.maven:screenshot-to-clipboard-326950:5593116") // screenshot-to-clipboard-neoforge-1.0.10
 		"runtimeOnly"("maven.modrinth:l6YH9Als:v5qtqRQi") // spark
 		"runtimeOnly"("maven.modrinth:1bokaNcj:JXvcT1hp") // xaeros minimap
 		"runtimeOnly"("maven.modrinth:NcUtCpym:fOv9QzLO") // xaeros world map
@@ -471,6 +480,117 @@ tasks.withType<JavaCompile>().configureEach {
 	// The forked compiler worker defaults to -Xmx512m, which the mixin annotation
 	// processor can exhaust on large merges (javac OOM "Java heap space").
 	options.forkOptions.memoryMaximumSize = "3g"
+}
+
+// Portable Mesa3D launcher for strict OpenGL / legacy GPU / macOS-like testing.
+// ModDevGradle's built-in `runClient` locks `javaLauncher` as final, so this task
+// delegates to `prepareClientRun` and invokes the isolated Mesa JDK wrapper directly.
+// Usage: ./gradlew :1.21.1-neoforge:runClientMesa [-PmesaProfile=gl46|gl41|gl32|llvmpipe|custom] [-PmesaJava=...]
+tasks.register<Exec>("runClientMesa") {
+	group = "hbm-dev"
+	description = "Runs the NeoForge client via portable Mesa3D (profiles: gl46, gl41, gl32, llvmpipe, custom)"
+	dependsOn("prepareClientRun", "classes")
+
+	doFirst {
+		fun invEnv(key: String): String? =
+			providers.environmentVariable(key).orNull?.takeIf { it.isNotEmpty() }
+
+		val mesaJavaPath = project.findProperty("mesaJava")?.toString()
+			?: invEnv("MESA_JAVA_EXE")
+			?: "C:\\Tools\\jdk21-mesa\\bin\\java.exe"
+		val mesaJava = file(mesaJavaPath)
+		if (!mesaJava.isFile) {
+			throw GradleException(
+				"Mesa JDK launcher not found at '${mesaJava.absolutePath}'. " +
+					"Pass -PmesaJava=<path-to-java.exe> or set MESA_JAVA_EXE."
+			)
+		}
+
+		val moddevDir = layout.buildDirectory.dir("moddev").get().asFile
+		val vmArgsFile = File(moddevDir, "clientRunVmArgs.txt")
+		val progArgsFile = File(moddevDir, "clientRunProgramArgs.txt")
+		val legacyCpFile = File(moddevDir, "clientLegacyClasspath.txt")
+		if (!vmArgsFile.isFile || !progArgsFile.isFile) {
+			throw GradleException("ModDev run argfiles missing under '${moddevDir.absolutePath}'.")
+		}
+
+		val rawStonecutterRes = layout.buildDirectory.dir("stonecutter/main/resources").get().asFile.canonicalFile
+		val cpEntries = LinkedHashSet<String>()
+		for (f in sourceSets.main.get().runtimeClasspath.files) {
+			if (!f.exists()) continue
+			if (f.canonicalFile == rawStonecutterRes) continue
+			cpEntries += f.absolutePath.replace('\\', '/')
+		}
+		if (legacyCpFile.isFile) {
+			legacyCpFile.readLines()
+				.map { it.trim() }
+				.filter { it.isNotEmpty() && !it.startsWith("#") }
+				.forEach { cpEntries += it.replace('\\', '/') }
+		}
+		val mesaCpFile = File(moddevDir, "mesaClientClasspath.txt")
+		mesaCpFile.writeText("-cp\n\"${cpEntries.joinToString(File.pathSeparator)}\"\n")
+
+		val modDirs = listOf(
+			layout.buildDirectory.dir("resources/main").get().asFile,
+			layout.buildDirectory.dir("generated/neoResources").get().asFile,
+			layout.buildDirectory.dir("generated/nmesh").get().asFile,
+			layout.buildDirectory.dir("classes/java/main").get().asFile,
+		).filter { it.exists() }
+		environment("MOD_CLASSES", modDirs.joinToString(File.pathSeparator) { "hbm_m%%${it.absolutePath}" })
+
+		// Forward any Mesa overrides passed via IDEA Run Configuration / caller env
+		// (a warm Gradle daemon does not automatically mirror client env into Exec).
+		for (key in listOf(
+			"GALLIUM_DRIVER",
+			"MESA_GL_VERSION_OVERRIDE",
+			"MESA_GLSL_VERSION_OVERRIDE",
+			"MESA_EXTENSION_OVERRIDE",
+			"MESA_LOADER_DRIVER_OVERRIDE",
+			"LIBGL_ALWAYS_SOFTWARE",
+		)) {
+			invEnv(key)?.let { environment(key, it) }
+		}
+
+		fun setEnvDefault(key: String, value: String) {
+			if (invEnv(key) == null) {
+				environment(key, value)
+			}
+		}
+
+		val legacyDisabledExt = "-GL_ARB_texture_barrier -GL_ARB_copy_image -GL_ARB_compute_shader " +
+			"-GL_ARB_shader_storage_buffer_object -GL_ARB_multi_draw_indirect"
+		when (val profile = (project.findProperty("mesaProfile")?.toString() ?: "gl46").lowercase()) {
+			"gl46" -> setEnvDefault("GALLIUM_DRIVER", "zink")
+			"gl41" -> {
+				setEnvDefault("GALLIUM_DRIVER", "zink")
+				setEnvDefault("MESA_GL_VERSION_OVERRIDE", "4.1")
+				setEnvDefault("MESA_GLSL_VERSION_OVERRIDE", "410")
+				setEnvDefault("MESA_EXTENSION_OVERRIDE", legacyDisabledExt)
+			}
+			"gl32" -> {
+				setEnvDefault("GALLIUM_DRIVER", "zink")
+				setEnvDefault("MESA_GL_VERSION_OVERRIDE", "3.2")
+				setEnvDefault("MESA_GLSL_VERSION_OVERRIDE", "150")
+				setEnvDefault("MESA_EXTENSION_OVERRIDE", legacyDisabledExt)
+			}
+			"llvmpipe" -> setEnvDefault("GALLIUM_DRIVER", "llvmpipe")
+			"custom" -> Unit
+			else -> throw GradleException("Unknown -PmesaProfile='$profile' (expected gl46, gl41, gl32, llvmpipe, custom)")
+		}
+
+		val runDir = file("run/").apply { mkdirs() }
+		workingDir = runDir
+		val cmd = mutableListOf(
+			mesaJava.absolutePath,
+			"@${mesaCpFile.absolutePath}",
+			"@${vmArgsFile.absolutePath}",
+			"@${progArgsFile.absolutePath}",
+		)
+		project.findProperty("mesaWidth")?.toString()?.let { cmd += listOf("--width", it) }
+		project.findProperty("mesaHeight")?.toString()?.let { cmd += listOf("--height", it) }
+		commandLine(cmd)
+		logger.lifecycle("[runClientMesa] java=${mesaJava.absolutePath} driver=${environment["GALLIUM_DRIVER"]} gl=${environment["MESA_GL_VERSION_OVERRIDE"] ?: "native"}")
+	}
 }
 
 stonecutter {

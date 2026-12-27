@@ -192,6 +192,22 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
         return this.targetZ;
     }
 
+    public int getStartX() {
+        return this.startX;
+    }
+
+    public int getStartZ() {
+        return this.startZ;
+    }
+
+    public double getDecelY() {
+        return this.decelY;
+    }
+
+    public double getAccelXZ() {
+        return this.accelXZ;
+    }
+
     public Direction getLaunchFacing() {
         return this.entityData.get(DATA_LAUNCH_FACING);
     }
@@ -345,6 +361,7 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
             com.hbm_m.server.missile.MissileTrackBroadcaster.broadcastPoseForMissile(this);
         } else {
             clientLerpStep();
+            updateVelocity();
             if (hasPropulsion()) {
                 spawnContrail();
                 spawnNozzleFlare();
@@ -704,10 +721,15 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
     }
 
     @Override
+    public boolean isPickable() {
+        return true;
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.isInvulnerableTo(source) && !this.level().isClientSide) {
-            if (this.health > 0) {
-                this.health -= (int) amount;
+        if (!this.isInvulnerableTo(source)) {
+            if (!this.level().isClientSide && this.health > 0) {
+                this.health -= amount;
                 if (this.health <= 0) {
                     killMissile();
                 }
@@ -723,13 +745,10 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
         }
         releaseChunkTicket();
         if (!this.level().isClientSide && this.level() instanceof ServerLevel server) {
-            // 1.7.10 EntityMissileBaseNT.killMissile: ОДИН createExplosion(5F) + shrapnel + debris.
-            // Лишний server.explode(NONE) убран — он давал второй «бум» поверх explosion из
-            // missileDestroyed (TNT), который и выполняет разрушение блоков + звук.
             Vec3 motion = this.getDeltaMovement();
-            MissileWarheadEffects.missileDestroyed(server, this,
-                    this.getX(), this.getY(), this.getZ(),
-                    motion, getDebris(), getDebrisRareDrop());
+            com.hbm_m.explosion.ExplosionLarge.explode(server, this.getX(), this.getY(), this.getZ(), 5.0F, true, false, true, this);
+            com.hbm_m.explosion.ExplosionLarge.spawnShrapnelShower(server, this.getX(), this.getY(), this.getZ(), motion.x, motion.y, motion.z, 15, 0.075D);
+            com.hbm_m.explosion.ExplosionLarge.spawnMissileDebris(server, this.getX(), this.getY(), this.getZ(), motion.x, motion.y, motion.z, 0.25D, getDebris(), getDebrisRareDrop());
         }
         this.discard();
     }

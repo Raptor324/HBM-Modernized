@@ -73,7 +73,7 @@ public final class RawHeadlampLight {
     private static final Map<UUID, LampState> lampStates = new HashMap<>();
     private static long lastFrameNanos = 0L;
 
-    private static int program = -1, fbo = -1, nearestSampler = -1;
+    private static int program = -1, fbo = -1;
     private static int sceneTex = -1, sceneTexW = -1, sceneTexH = -1, sceneTexInternalFormat = -1;
     private static int uDepthTex0Loc = -1, uSceneColorLoc = -1;
     private static int uProjLoc = -1, uModelViewLoc = -1, uModelViewInvLoc = -1;
@@ -636,6 +636,7 @@ public final class RawHeadlampLight {
                              HeadlampQuality quality, boolean handPass) {
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int prevArrayBuf = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -643,12 +644,15 @@ public final class RawHeadlampLight {
         boolean depthTestWasEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean scissorWasEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean stencilWasEnabled = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
         boolean blendWasEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
         int prevBlendSrcRgb = GL11.glGetInteger(GL20.GL_BLEND_SRC_RGB);
         int prevBlendDstRgb = GL11.glGetInteger(GL20.GL_BLEND_DST_RGB);
         int prevBlendSrcAlpha = GL11.glGetInteger(GL20.GL_BLEND_SRC_ALPHA);
         int prevBlendDstAlpha = GL11.glGetInteger(GL20.GL_BLEND_DST_ALPHA);
         int prevBlendEquation = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+        int prevBlendEqAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
 
         int prevViewportX, prevViewportY, prevViewportW, prevViewportH;
         boolean[] prevColorMask = new boolean[4];
@@ -670,8 +674,10 @@ public final class RawHeadlampLight {
         // A single fullscreen draw reads exactly its own destination pixel.
         // Mesh replay needs the original scene, so keep a copy for that path.
         var caps = GL.getCapabilities();
+        boolean canBarrierGl45 = caps != null && caps.OpenGL45;
+        boolean canBarrierArb = caps != null && caps.GL_ARB_texture_barrier;
         boolean inPlace = (handPass || !HeadlampMobLayer.hasBatches())
-                && (caps.OpenGL45 || caps.GL_ARB_texture_barrier);
+                && (canBarrierGl45 || canBarrierArb);
         if ((!inPlace && !copySceneTexture(colorTex, width, height)) || !ensureFbo(colorTex)) {
             logSkip("scene copy or FBO setup failed");
             GlStateManager._activeTexture(GL13.GL_TEXTURE0); GlStateManager._bindTexture(prevUnit0Tex);
@@ -680,11 +686,11 @@ public final class RawHeadlampLight {
             return;
         }
 
-        int prevDepthSampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 0);
-        int prevColorSampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 1);
-        int prevMaterialSampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 2);
-        int prevAtlasSampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 3);
-        int prevLightSampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 4);
+        int prevDepthSampler = GlSamplerCompat.getBinding(0);
+        int prevColorSampler = GlSamplerCompat.getBinding(1);
+        int prevMaterialSampler = GlSamplerCompat.getBinding(2);
+        int prevAtlasSampler = GlSamplerCompat.getBinding(3);
+        int prevLightSampler = GlSamplerCompat.getBinding(4);
         GlStateManager._activeTexture(GL13.GL_TEXTURE4);
         int prevLight = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GlStateManager._activeTexture(GL13.GL_TEXTURE2);
@@ -692,8 +698,18 @@ public final class RawHeadlampLight {
         GlStateManager._activeTexture(GL13.GL_TEXTURE3);
         int prevAtlas = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
+            ShaderBindResync.forceIrisDepthColorEnabledQuiet();
+            IrisReflectionBridge.blendModeUnlock();
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            GL11.glDepthMask(false);
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDisable(GL11.GL_BLEND);
             RenderSystem.disableCull();
             RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.disableBlend();
             RenderSystem.viewport(0, 0, width, height);
@@ -725,20 +741,20 @@ public final class RawHeadlampLight {
             GL20.glUniform3fv(uBounceColorLoc, bounceColor);
             GL20.glUniform1i(uLightCountLoc, lightCount);
 
-            int sampler = ensureNearestSampler();
+            int sampler = GlSamplerCompat.nearestClampSampler();
             GlStateManager._activeTexture(GL13.GL_TEXTURE2);
             materials.bind(quality.gridSize);
             materials.uploadOffset(uGridOffsetLoc);
-            GL33.glBindSampler(2, sampler);
+            GlSamplerCompat.bind(2, sampler);
             // Model and tint callbacks in materials.bind may have bound their own textures.
             int atlas = materials.atlas();
             GlStateManager._activeTexture(GL13.GL_TEXTURE3);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlas);
-            GL33.glBindSampler(3, 0);
+            GlSamplerCompat.bind(3, 0);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(depthTex);
-            GL33.glBindSampler(0, sampler);
-            GL33.glBindSampler(1, sampler);
+            GlSamplerCompat.bind(0, sampler);
+            GlSamplerCompat.bind(1, sampler);
 
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
             GlStateManager._bindTexture(inPlace ? colorTex : sceneTex);
@@ -746,7 +762,7 @@ public final class RawHeadlampLight {
             boolean reduced = !handPass && quality != HeadlampQuality.HIGH;
             if (reduced) {
                 GlStateManager._activeTexture(GL13.GL_TEXTURE4);
-                GL33.glBindSampler(4, sampler);
+                GlSamplerCompat.bind(4, sampler);
                 reduced = prepareLightTarget((width + 1) / 2, (height + 1) / 2);
                 if (reduced) {
                     GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
@@ -759,7 +775,13 @@ public final class RawHeadlampLight {
                 GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
             }
             GL20.glUniform1i(uLightPassLoc, reduced ? 2 : 0);
-            if (inPlace) GL45.glTextureBarrier();
+            if (inPlace) {
+                if (canBarrierGl45) {
+                    GL45.glTextureBarrier();
+                } else {
+                    ARBTextureBarrier.glTextureBarrier();
+                }
+            }
             RawFullscreenQuad.render();
             if (!handPass) {
                 if (NucleusFrameCapture.isCapturing()) {
@@ -770,11 +792,11 @@ public final class RawHeadlampLight {
                 HeadlampMobLayer.draw(uMobPassLoc, uMobViewLoc);
             }
         } finally {
-            GL33.glBindSampler(0, prevDepthSampler);
-            GL33.glBindSampler(1, prevColorSampler);
-            GL33.glBindSampler(2, prevMaterialSampler);
-            GL33.glBindSampler(3, prevAtlasSampler);
-            GL33.glBindSampler(4, prevLightSampler);
+            GlSamplerCompat.bind(0, prevDepthSampler);
+            GlSamplerCompat.bind(1, prevColorSampler);
+            GlSamplerCompat.bind(2, prevMaterialSampler);
+            GlSamplerCompat.bind(3, prevAtlasSampler);
+            GlSamplerCompat.bind(4, prevLightSampler);
             GlStateManager._activeTexture(GL13.GL_TEXTURE4);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevLight);
             GlStateManager._activeTexture(GL13.GL_TEXTURE2);
@@ -790,19 +812,26 @@ public final class RawHeadlampLight {
             RenderSystem.viewport(prevViewportX, prevViewportY, prevViewportW, prevViewportH);
             RenderSystem.colorMask(prevColorMask[0], prevColorMask[1], prevColorMask[2], prevColorMask[3]);
 
-            if (cullWasEnabled) RenderSystem.enableCull();
-            if (depthTestWasEnabled) RenderSystem.enableDepthTest();
+            if (cullWasEnabled) RenderSystem.enableCull(); else RenderSystem.disableCull();
+            if (depthTestWasEnabled) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            if (scissorWasEnabled) GL11.glEnable(GL11.GL_SCISSOR_TEST); else GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            if (stencilWasEnabled) GL11.glEnable(GL11.GL_STENCIL_TEST); else GL11.glDisable(GL11.GL_STENCIL_TEST);
             RenderSystem.depthMask(prevDepthMask);
             RenderSystem.depthFunc(prevDepthFunc);
-            GlStateManager._blendFuncSeparate(prevBlendSrcRgb, prevBlendDstRgb, prevBlendSrcAlpha, prevBlendDstAlpha);
-            RenderSystem.blendEquation(prevBlendEquation);
+            // Reset BlendMode.lastApplied BEFORE restoring physical blend state so it cannot clobber prevBlend*.
             ShaderBindResync.resetBlendModeToOpaque();
+            GlStateManager._blendFuncSeparate(prevBlendSrcRgb, prevBlendDstRgb, prevBlendSrcAlpha, prevBlendDstAlpha);
+            GL14.glBlendFuncSeparate(prevBlendSrcRgb, prevBlendDstRgb, prevBlendSrcAlpha, prevBlendDstAlpha);
+            GL20.glBlendEquationSeparate(prevBlendEquation, prevBlendEqAlpha);
             if (blendWasEnabled) {
                 RenderSystem.enableBlend();
+                GL11.glEnable(GL11.GL_BLEND);
             } else {
                 RenderSystem.disableBlend();
+                GL11.glDisable(GL11.GL_BLEND);
             }
 
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prevArrayBuf);
             GlVaoSafety.bindVertexArray(prevVao);
             GlStateManager._glUseProgram(prevProgram);
         }
@@ -866,29 +895,20 @@ public final class RawHeadlampLight {
     }
 
     private static boolean ensureFbo(int colorTex) {
-        if (fbo == -1) {
+        if (fbo == -1 || !GL30.glIsFramebuffer(fbo)) {
             fbo = GL30.glGenFramebuffers();
         }
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colorTex, 0);
-        GL20.glDrawBuffers(FBO_DRAW_BUFFERS);
-        int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
-        return status == GL30.GL_FRAMEBUFFER_COMPLETE;
-    }
-
-    private static int ensureNearestSampler() {
-        if (nearestSampler == -1) {
-            nearestSampler = GL33.glGenSamplers();
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        try {
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colorTex, 0);
+            GL20.glDrawBuffers(FBO_DRAW_BUFFERS);
+            return GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
+        } finally {
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
         }
-        return nearestSampler;
     }
 
     private static boolean ensureProgram() {
@@ -958,10 +978,7 @@ public final class RawHeadlampLight {
         HeadlampMobLayer.destroy();
         lampStates.clear();
         lastFrameNanos = 0L;
-        if (nearestSampler != -1) {
-            GL33.glDeleteSamplers(nearestSampler);
-            nearestSampler = -1;
-        }
+        GlSamplerCompat.destroy();
         if (program != -1) {
             GL20.glDeleteProgram(program);
             program = -1;

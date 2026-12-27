@@ -76,8 +76,7 @@ public class PWRBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity
         block = null;
         level.setBlock(pos, restored.defaultBlockState(), 3);
         if (level.getBlockEntity(core) instanceof PWRControllerBlockEntity controller) {
-            controller.assembled = false;
-            controller.setChanged();
+            controller.setAssembled(false);
         }
     }
 

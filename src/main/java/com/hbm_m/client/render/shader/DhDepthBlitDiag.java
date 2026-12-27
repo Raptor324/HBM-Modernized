@@ -2,10 +2,12 @@ package com.hbm_m.client.render.shader;
 
 import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.platform.GlStateManager;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL43;
+import org.lwjgl.opengl.GLCapabilities;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -75,6 +77,11 @@ public final class DhDepthBlitDiag {
             int sx = Math.max(0, (w - rw) / 2);
             int sy = Math.max(0, (h - rh) / 2);
 
+            GLCapabilities caps = GL.getCapabilities();
+            if (caps == null || caps.glCopyImageSubData == 0L) {
+                MainRegistry.LOGGER.info("DhDepthBlitDiag: glCopyImageSubData unavailable on this GL context - sample skipped");
+                return;
+            }
             for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) { /* clear stale */ }
             scratch = GL11.glGenTextures();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, scratch);

@@ -203,4 +203,12 @@ public class ParticleFoundry extends ParticleNT {
         private FoundryRenderTypes(String s, VertexFormat v, VertexFormat.Mode m,
                                    int i, boolean b, boolean b2, Runnable r, Runnable r2) { super(s, v, m, i, b, b2, r, r2); }
     }
+
+    public static void fromPacket(ClientLevel level, net.minecraft.world.entity.player.Player player,
+                                  net.minecraft.util.RandomSource rand, double x, double y, double z,
+                                  net.minecraft.nbt.CompoundTag tag) {
+        com.hbm_m.particle.nt.ParticleEngineNT.INSTANCE.add(new ParticleFoundry(
+                level, x, y, z, tag.getInt("color"), tag.getByte("dir"),
+                tag.getFloat("len"), tag.getFloat("base"), tag.getFloat("off")));
+    }
 }

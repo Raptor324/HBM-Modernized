@@ -1,0 +1,15 @@
+{
+	"name": "Osmiridic Solution",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		58
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			58
+		]
+	]
+}

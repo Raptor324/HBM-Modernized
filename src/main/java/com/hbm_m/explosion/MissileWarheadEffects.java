@@ -125,17 +125,15 @@ public final class MissileWarheadEffects {
         double x = pos.getX() + 0.5D;
         double y = pos.getY() + 1.0D;
         double z = pos.getZ() + 0.5D;
-        composeEffectLarge(level, pos);
-        // 1.7.10 EntityMissileShuttle: ExplosionNT(...20F).overrideResolution(64), NOSOUND+NOPARTICLE
+        // 1.7.10 EntityMissileShuttle: ExplosionNT(20F, res 64, NOSOUND+NOPARTICLE) + rbmkmush(10) + weapon.robin_explosion
         standardExplode(source, level, pos, 20.0F, false, 64);
-        ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z);
-        SimpleParticleType smoke = (SimpleParticleType) ModExplosionParticles.LARGE_DARK_SMOKE.get();
-        for (int i = 0; i < 80; i++) {
-            double vx = (level.random.nextDouble() - 0.5) * 0.4;
-            double vy = 0.2 + level.random.nextDouble() * 0.5;
-            double vz = (level.random.nextDouble() - 0.5) * 0.4;
-            ServerExplosionParticles.sendAlwaysVisible(level, smoke, x, y, z, vx, vy, vz);
-        }
+        level.sendParticles(com.hbm_m.particle.ModParticleTypes.RBMK_MUSH.get(),
+                x, y, z, 0, 10.0D, 0.0D, 0.0D, 1.0D);
+        level.playSound(null, x, y, z,
+                com.hbm_m.sound.HbmSoundsNT.get("hbm:weapon.robin_explosion"),
+                net.minecraft.sounds.SoundSource.BLOCKS,
+                4.0F,
+                (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
     }
 
     public static void warheadBusterTier1(Entity source, ServerLevel level, BlockPos pos) {

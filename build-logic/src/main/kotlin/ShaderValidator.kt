@@ -64,6 +64,11 @@ fun Project.registerShaderValidator() {
 				.toList()
 
 			val glslang = findGlslangValidator()
+			if (glslang != null) {
+				logger.lifecycle("[ShaderValidator] Using Khronos glslang: $glslang")
+			} else {
+				logger.info("[ShaderValidator] Khronos glslang not found in PATH/VULKAN_SDK/C:\\Tools\\glslang\\bin; running syntax validator only")
+			}
 
 			for (file in glslFiles) {
 				val rel = shaderRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
@@ -624,9 +629,18 @@ private fun validateShaderJson(
 }
 
 private fun findGlslangValidator(): String? {
-	val candidates = listOf("glslangValidator", "glslangValidator.exe")
-	val pathDirs = (System.getenv("PATH") ?: "").split(File.pathSeparator)
-	for (dir in pathDirs) {
+	val explicit = System.getenv("GLSLANG_PATH") ?: System.getProperty("hbm.glslangPath")
+	if (!explicit.isNullOrBlank()) {
+		val f = File(explicit)
+		if (f.isFile && f.canExecute()) return f.absolutePath
+	}
+	val candidates = listOf("glslangValidator", "glslangValidator.exe", "glslang", "glslang.exe")
+	val searchDirs = LinkedHashSet<String>()
+	(System.getenv("PATH") ?: "").split(File.pathSeparator).filter { it.isNotBlank() }.forEach { searchDirs += it }
+	System.getenv("VULKAN_SDK")?.takeIf { it.isNotBlank() }?.let { searchDirs += File(it, "Bin").absolutePath }
+	searchDirs += """C:\Tools\glslang\bin"""
+	searchDirs += """C:\Tools\glslang"""
+	for (dir in searchDirs) {
 		for (c in candidates) {
 			val f = File(dir, c)
 			if (f.isFile && f.canExecute()) return f.absolutePath
@@ -650,7 +664,8 @@ private fun runGlslangValidator(
 	}
 	var patched = rawSource.replace(
 		Regex("""#moj_import\s*<fog\.glsl>"""),
-		"vec4 linear_fog(vec4 inColor, float vertexDistance, float fogStart, float fogEnd, vec4 fogColor) { return inColor; }"
+		"vec4 linear_fog(vec4 inColor, float vertexDistance, float fogStart, float fogEnd, vec4 fogColor) { return inColor; }\n" +
+		"float fog_distance(vec3 pos, int shape) { return length(pos); }"
 	)
 	patched = Regex("""#include\s+"([^"]+)"""").replace(patched) { m ->
 		val inc = File(file.parentFile, m.groupValues[1])
@@ -669,7 +684,7 @@ private fun runGlslangValidator(
 				.filter { it.contains("ERROR:") }
 				.joinToString("; ")
 				.ifEmpty { output.trim() }
-			errors += "$rel [glslangValidator]: $msg"
+			errors += "$rel [glslang]: $msg"
 		}
 	} finally {
 		tmp.delete()

@@ -1,0 +1,15 @@
+{
+	"name": "Reclaimed Industrial Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		16
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			16
+		]
+	]
+}

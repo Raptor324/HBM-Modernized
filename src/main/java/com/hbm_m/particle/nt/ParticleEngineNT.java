@@ -110,6 +110,10 @@ public class ParticleEngineNT {
      * (списки батчей отсортированы {@code sortFarToNear} от дальних к ближним).
      */
     public int collectNukeSources(float[] out, float[] outScale, int[] outAgeTicks, int[] outMaxAgeTicks, int maxK) {
+        return collectNukeSources(out, outScale, outAgeTicks, outMaxAgeTicks, null, maxK);
+    }
+
+    public int collectNukeSources(float[] out, float[] outScale, int[] outAgeTicks, int[] outMaxAgeTicks, int[] outType, int maxK) {
         int n = 0;
         for (List<ParticleNT> list : this.particlesByType.values()) {
             for (int i = 0, size = list.size(); i < size; i++) {
@@ -142,9 +146,80 @@ public class ParticleEngineNT {
                 outScale[slot] = (float) t.getScale();
                 outAgeTicks[slot] = t.age;
                 outMaxAgeTicks[slot] = t.getMaxAge();
+                if (outType != null) {
+                    outType[slot] = t.getNukeType();
+                }
             }
         }
         return n;
+    }
+
+    /** True if at least one live {@link NukeTorex} mushroom cloud exists in the particle engine. */
+    public boolean hasLiveNukeTorex() {
+        for (List<ParticleNT> list : this.particlesByType.values()) {
+            for (int i = 0, size = list.size(); i < size; i++) {
+                ParticleNT p = list.get(i);
+                if (p instanceof NukeTorex && !p.dead) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** True if at least one live particle should render via the legacy LongRangePipeline path. */
+    public boolean hasLegacyRenderableParticles() {
+        if (this.particlesByType.isEmpty()) {
+            return false;
+        }
+        boolean skipOffscreenTorex = com.hbm_m.client.render.shader.RawNukeCloudPass.isActive();
+        for (List<ParticleNT> list : this.particlesByType.values()) {
+            for (int i = 0, size = list.size(); i < size; i++) {
+                ParticleNT p = list.get(i);
+                if (p == null || p.dead) continue;
+                if (skipOffscreenTorex && p instanceof NukeTorex) continue;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private final List<NukeTorex> offscreenTorexScratch = new ArrayList<>();
+
+    /**
+     * Collects all live {@link NukeTorex} cloudlet and flash quads sorted back-to-front
+     * into {@link com.hbm_m.client.render.shader.RawNukeCloudPass} staging buffers.
+     */
+    public void collectOffscreenNukeQuads(com.hbm_m.client.render.shader.RawNukeCloudPass.QuadSink cloudSink,
+                                          com.hbm_m.client.render.shader.RawNukeCloudPass.QuadSink flashSink,
+                                          double camX, double camY, double camZ,
+                                          org.joml.Vector3f camLeft, org.joml.Vector3f camUp,
+                                          org.joml.Vector3f camForward, float partialTick) {
+        offscreenTorexScratch.clear();
+        for (List<ParticleNT> list : this.particlesByType.values()) {
+            for (int i = 0, size = list.size(); i < size; i++) {
+                ParticleNT p = list.get(i);
+                if (p instanceof NukeTorex torex && !torex.dead) {
+                    offscreenTorexScratch.add(torex);
+                }
+            }
+        }
+        int n = offscreenTorexScratch.size();
+        if (n == 0) {
+            return;
+        }
+        if (n > 1) {
+            offscreenTorexScratch.sort((a, b) -> {
+                double da = (a.x - camX) * (a.x - camX) + (a.y - camY) * (a.y - camY) + (a.z - camZ) * (a.z - camZ);
+                double db = (b.x - camX) * (b.x - camX) + (b.y - camY) * (b.y - camY) + (b.z - camZ) * (b.z - camZ);
+                return Double.compare(db, da);
+            });
+        }
+        for (int i = 0; i < n; i++) {
+            offscreenTorexScratch.get(i).appendOffscreenQuads(
+                    cloudSink, flashSink, camX, camY, camZ, camLeft, camUp, camForward, partialTick);
+        }
+        offscreenTorexScratch.clear();
     }
 
     public int collectNukeSources(float[] out, float[] outScale, int maxK) {
@@ -255,6 +330,7 @@ public class ParticleEngineNT {
         if (camera == null || this.particlesByType.isEmpty()) {
             return false;
         }
+        boolean skipOffscreenTorex = com.hbm_m.client.render.shader.RawNukeCloudPass.isActive();
         double cx = camera.getPosition().x;
         double cy = camera.getPosition().y;
         double cz = camera.getPosition().z;
@@ -262,6 +338,9 @@ public class ParticleEngineNT {
         for (List<ParticleNT> list : this.particlesByType.values()) {
             for (int i = 0, size = list.size(); i < size; i++) {
                 ParticleNT p = list.get(i);
+                if (skipOffscreenTorex && p instanceof NukeTorex) {
+                    continue;
+                }
                 boolean near = isNearBucket(p, cx, cy, cz, splitDist, splitSq);
                 if (near != renderFar) {
                     return true;
@@ -301,9 +380,13 @@ public class ParticleEngineNT {
             // кадрами (частицы движутся медленно), TimSort почти O(n).
             sortFarToNear(list, camera);
 
-            VertexConsumer consumer = buffer().getBuffer(type);
+            boolean skipOffscreenTorex = com.hbm_m.client.render.shader.RawNukeCloudPass.isActive();
+            VertexConsumer consumer = null;
             for (int j = 0, lSize = list.size(); j < lSize; j++) {
-                list.get(j).render(consumer, camera, partialTick, levelPoseStack);
+                ParticleNT p = list.get(j);
+                if (skipOffscreenTorex && p instanceof NukeTorex) continue;
+                if (consumer == null) consumer = buffer().getBuffer(type);
+                p.render(consumer, camera, partialTick, levelPoseStack);
             }
         }
     }
@@ -311,6 +394,7 @@ public class ParticleEngineNT {
     private void renderBatchesFiltered(List<net.minecraft.client.renderer.RenderType> order, MultiBufferSource.BufferSource buffer, Camera camera, float partialTick, PoseStack levelPoseStack,
                                        double camX, double camY, double camZ, double splitSq, boolean renderFar) {
         List<net.minecraft.client.renderer.RenderType> ordered = orderDistanceSorted(order, camera);
+        boolean skipOffscreenTorex = com.hbm_m.client.render.shader.RawNukeCloudPass.isActive();
         for (int i = 0, size = ordered.size(); i < size; i++) {
             net.minecraft.client.renderer.RenderType type = ordered.get(i);
             List<ParticleNT> list = this.particlesByType.get(type);
@@ -327,6 +411,7 @@ public class ParticleEngineNT {
             VertexConsumer consumer = null;
             for (int j = 0, lSize = list.size(); j < lSize; j++) {
                 ParticleNT p = list.get(j);
+                if (skipOffscreenTorex && p instanceof NukeTorex) continue;
                 boolean near = isNearBucket(p, camX, camY, camZ, splitDist, splitSq);
                 if (near == renderFar) continue;
                 if (consumer == null) consumer = buffer().getBuffer(type);
@@ -394,10 +479,13 @@ public class ParticleEngineNT {
     }
 
     public void renderFlashOnly(MultiBufferSource.BufferSource buffer, Camera camera, float partialTick, PoseStack levelPoseStack) {
+        boolean skipOffscreenTorex = com.hbm_m.client.render.shader.RawNukeCloudPass.isActive();
         for (List<ParticleNT> list : this.particlesByType.values()) {
             if (list.isEmpty()) continue;
             for (int i = 0, size = list.size(); i < size; i++) {
-                list.get(i).renderFlashOnly(buffer, camera, partialTick, levelPoseStack);
+                ParticleNT p = list.get(i);
+                if (skipOffscreenTorex && p instanceof NukeTorex) continue;
+                p.renderFlashOnly(buffer, camera, partialTick, levelPoseStack);
             }
         }
     }

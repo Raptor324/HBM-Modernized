@@ -1,0 +1,8 @@
+{
+	"name": "Template:SatOverview",
+	"icon": [
+		"hbm:item.nothing"
+	],
+	"trigger": [],
+	"noindex": true
+}

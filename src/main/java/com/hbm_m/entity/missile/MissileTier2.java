@@ -42,6 +42,14 @@ public abstract class MissileTier2 extends MissileBaseEntity {
 
     }
 
+    @Override
+    protected java.util.List<net.minecraft.world.item.ItemStack> getDebris() {
+        return java.util.List.of(
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE, 10),
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.TITANIUM, com.hbm_m.item.material.MaterialShape.PLATE, 6),
+                new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.THRUSTER_MEDIUM.get(), 1));
+    }
+
 
 
     public static class MissileStrong extends MissileTier2 {
@@ -60,6 +68,11 @@ public abstract class MissileTier2 extends MissileBaseEntity {
             if (level() instanceof net.minecraft.server.level.ServerLevel server) {
                 MissileWarheadEffects.warheadTier2(this, server, pos, false);
             }
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_GENERIC_MEDIUM.get());
         }
 
     }
@@ -91,6 +104,11 @@ public abstract class MissileTier2 extends MissileBaseEntity {
             }
             ExplosionChaos.flameDeath(level(), pos.getX(), pos.getY(), pos.getZ(), 25);
 
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_INCENDIARY_MEDIUM.get());
         }
 
     }
@@ -148,6 +166,11 @@ public abstract class MissileTier2 extends MissileBaseEntity {
 
         }
 
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_CLUSTER_MEDIUM.get());
+        }
+
     }
 
 
@@ -173,10 +196,15 @@ public abstract class MissileTier2 extends MissileBaseEntity {
             }
 
             // 1:1 EntityMissileBusterStrong: 20x createExplosion(7.5F, true) nach unten, dann Partikel/Splitter/Truemmer je 8
-            for (int i = 0; i < 20; i++) level().explode(this, getX(), getY() - i, getZ(), 7.5F, Level.ExplosionInteraction.TNT);
+            for (int i = 0; i < 20; i++) level().explode(this, getX(), getY() - i, getZ(), 7.5F, Level.ExplosionInteraction.BLOCK);
             com.hbm_m.explosion.ExplosionLarge.spawnParticles(level(), getX(), getY(), getZ(), 8);
             com.hbm_m.explosion.ExplosionLarge.spawnShrapnels(level(), getX(), getY(), getZ(), 8);
             com.hbm_m.explosion.ExplosionLarge.spawnRubble(level(), getX(), getY(), getZ(), 8);
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_BUSTER_MEDIUM.get());
         }
 
     }
@@ -205,6 +233,11 @@ public abstract class MissileTier2 extends MissileBaseEntity {
 
             MissileWarheadEffects.empPulse(level(), getX(), getY(), getZ());
 
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_GENERIC_MEDIUM.get());
         }
 
     }

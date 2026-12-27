@@ -99,10 +99,11 @@ public class ModCapabilities {
             if (!supplier.isPresent()) continue;
             net.minecraft.world.item.Item item = supplier.get();
 
-            // Fluid Barrel / Infinite Fluid Barrel: NeoForge-аналог forge initCapabilities.
-            if (item instanceof com.hbm_m.item.liquids.FluidBarrelItem) {
+            // Fixed-volume fluid containers (barrels, tanks, canisters, gas tanks, etc.) / Infinite Fluid Barrel:
+            // NeoForge counterpart of Forge initCapabilities.
+            if (item instanceof com.hbm_m.item.liquids.ItemFluidTank) {
                 event.registerItem(Capabilities.FluidHandler.ITEM,
-                        (stack, ctx) -> new com.hbm_m.item.liquids.FluidBarrelItem.FluidBarrelCapabilityHandler(stack), item);
+                        (stack, ctx) -> new com.hbm_m.item.liquids.ItemFluidTank.FluidTankCapabilityHandler(stack), item);
                 continue;
             }
             if (item instanceof com.hbm_m.item.liquids.InfiniteFluidItem infinite) {
@@ -111,7 +112,7 @@ public class ModCapabilities {
                                 stack, infinite.getTransferRate(), infinite.getFixedFluid()), item);
                 continue;
             }
-            // Loetlampe (Forge: FillOnlyCapability, nur Befuellen)
+            // Blowtorch (Forge: FillOnlyCapability, fill-only)
             if (item instanceof com.hbm_m.item.tool.ItemBlowtorch blowtorch) {
                 event.registerItem(Capabilities.FluidHandler.ITEM,
                         (stack, ctx) -> new com.hbm_m.item.tool.ItemBlowtorch.FillOnlyCapability(stack, blowtorch), item);

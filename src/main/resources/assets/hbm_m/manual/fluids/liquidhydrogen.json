@@ -1,0 +1,15 @@
+{
+	"name": "Liquid Hydrogen",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		38
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			38
+		]
+	]
+}

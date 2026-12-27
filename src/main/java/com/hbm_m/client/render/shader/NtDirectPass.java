@@ -187,8 +187,12 @@ public final class NtDirectPass {
                 try {
                     ShaderBindResync.ensureFreshBind(packShader);
                     packShader.apply();
-                    int resolvedFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-                    packShader.clear();
+                    int resolvedFbo;
+                    try {
+                        resolvedFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+                    } finally {
+                        packShader.clear();
+                    }
                     if (resolvedFbo > 0 && resolvedFbo != currentFbo) {
                         com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
                                 org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, resolvedFbo);

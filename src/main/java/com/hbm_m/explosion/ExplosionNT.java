@@ -331,6 +331,7 @@ public class ExplosionNT {
     private static final Map<Supplier<Block>, Supplier<Block>> EROSION = new HashMap<>();
     static {
         EROSION.put(() -> ModBlocks.CONCRETE.get(), () -> Blocks.GRAVEL);
+        EROSION.put(() -> ModBlocks.CONCRETE_SMOOTH.get(), () -> Blocks.GRAVEL);
         EROSION.put(() -> ModBlocks.BRICK_CONCRETE.get(), () -> ModBlocks.BRICK_CONCRETE_BROKEN.get());
         EROSION.put(() -> ModBlocks.BRICK_CONCRETE_BROKEN.get(), () -> Blocks.GRAVEL);
     }

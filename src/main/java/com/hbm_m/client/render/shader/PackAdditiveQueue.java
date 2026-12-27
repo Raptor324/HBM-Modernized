@@ -1,5 +1,7 @@
 package com.hbm_m.client.render.shader;
 
+import com.hbm_m.client.render.far.FarTerrainBackend;
+import com.hbm_m.client.render.far.FarTerrainBackends;
 import com.hbm_m.client.weapon.GunGL;
 import com.hbm_m.main.MainRegistry;
 import net.minecraft.resources.ResourceLocation;
@@ -34,9 +36,10 @@ import java.util.List;
  *
  * <p>Resilience model matches RawScreenSpaceLight: after {@value #MAX_CONSECUTIVE_FAILURES} consecutive
  * failed frames, the pass permanently disables itself ({@link #engaged()} becomes false),
- * and GunGL falls back to the legacy drawing path into pack gbuffers. Note: DH terrain does not
- * participate in depth test (DH depth is absent from main RT), so tracers over distant LOD chunks
- * are not occluded by them.</p>
+ * and GunGL falls back to the legacy drawing path into pack gbuffers. {@link #DEPTH_MODE_SKY}
+ * batches (Digamma/Lode stars, Bobmazon satellite) also test against the active
+ * {@link FarTerrainBackend} depth texture (Distant Horizons / Voxy) so celestial objects
+ * remain occluded behind distant LOD terrain and ocean.</p>
  */
 public final class PackAdditiveQueue {
     private PackAdditiveQueue() {}
@@ -105,6 +108,8 @@ public final class PackAdditiveQueue {
     private static int program = -1, vao = -1, vbo = -1, fbo = -1;
     private static int ibo = -1, iboQuadCapacity;
     private static int uMvpLoc = -1, uTexLoc = -1;
+    private static int uDhDepthTexLoc = -1, uDhPresentLoc = -1, uDhReverseZLoc = -1;
+    private static int uIsSkyModeLoc = -1, uResolutionLoc = -1;
     private static java.nio.FloatBuffer matBuf = java.nio.ByteBuffer
             .allocateDirect(16 * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer();
     private static java.nio.ByteBuffer vboBuf = java.nio.ByteBuffer
@@ -128,10 +133,21 @@ public final class PackAdditiveQueue {
     private static final String FSH = """
             #version 150 core
             uniform sampler2D uTex;
+            uniform sampler2D uDhDepthTex;
+            uniform int uDhPresent;
+            uniform int uDhReverseZ;
+            uniform int uIsSkyMode;
+            uniform vec2 uResolution;
             in vec2 vUv;
             in vec4 vColor;
             out vec4 fragColor;
             void main() {
+                if (uIsSkyMode != 0 && uDhPresent != 0) {
+                    vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+                    float dhDepth = textureLod(uDhDepthTex, screenUv, 0.0).r;
+                    bool dhHit = (uDhReverseZ != 0) ? (dhDepth > 1e-7) : (dhDepth < 0.9999995);
+                    if (dhHit) discard;
+                }
                 fragColor = texture(uTex, vUv) * vColor;
             }
             """;
@@ -266,13 +282,19 @@ public final class PackAdditiveQueue {
         if (!ensureProgram() || !ensureVao()) return false;
 
         ShaderBindResync.forceIrisDepthColorEnabledQuiet();
+        IrisReflectionBridge.blendModeUnlock();
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int prevArrayBuf = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        setGlActiveTexture(GL13.GL_TEXTURE1);
+        int prevUnit1Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevSampler1 = GlSamplerCompat.getBindingForActiveUnit();
         setGlActiveTexture(GL13.GL_TEXTURE0);
         int prevUnit0Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevSampler0 = GlSamplerCompat.getBindingForActiveUnit();
         int prevDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
         boolean depthTestWas = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
@@ -282,6 +304,8 @@ public final class PackAdditiveQueue {
         int prevBlendDst = GL11.glGetInteger(GL20.GL_BLEND_DST_RGB);
         int prevBlendSrcA = GL11.glGetInteger(GL20.GL_BLEND_SRC_ALPHA);
         int prevBlendDstA = GL11.glGetInteger(GL20.GL_BLEND_DST_ALPHA);
+        int prevBlendEqRgb = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+        int prevBlendEqAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
         int prevVx = 0, prevVy = 0, prevVw = width, prevVh = height;
         boolean[] prevColorMask = {true, true, true, true};
         try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
@@ -317,6 +341,19 @@ public final class PackAdditiveQueue {
                     com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
             com.mojang.blaze3d.systems.RenderSystem.blendEquation(GL20.GL_FUNC_ADD);
 
+            int dhTex = -1;
+            boolean dhReverseZ = false;
+            if (depthMode) {
+                FarTerrainBackend farBackend = FarTerrainBackends.active();
+                if (farBackend != null) {
+                    int candidate = farBackend.depthTextureId();
+                    if (candidate > 0 && GL11.glIsTexture(candidate)) {
+                        dhTex = candidate;
+                        dhReverseZ = farBackend.reverseZ();
+                    }
+                }
+            }
+
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
             com.mojang.blaze3d.platform.GlStateManager._glUseProgram(program);
             if (!loggedFirstDraw) {
@@ -324,13 +361,24 @@ public final class PackAdditiveQueue {
                 int totalVerts = 0;
                 for (Batch b : batches) totalVerts += b.floats / FLOATS_PER_VERT;
                 MainRegistry.LOGGER.info(
-                        "PackAdditiveQueue: FIRST DRAW: batches={} verts={} rt={}x{} colorTex={} depthTex={} depthMode={} sweptStaleErrors={}",
-                        batches.size(), totalVerts, width, height, colorTex, depthTex, depthMode, sweptStaleErrors);
+                        "PackAdditiveQueue: FIRST DRAW: batches={} verts={} rt={}x{} colorTex={} depthTex={} dhTex={} dhRevZ={} depthMode={} sweptStaleErrors={}",
+                        batches.size(), totalVerts, width, height, colorTex, depthTex, dhTex, dhReverseZ, depthMode, sweptStaleErrors);
             }
             GL20.glUniform1i(uTexLoc, 0);
+            GL20.glUniform1i(uDhDepthTexLoc, 1);
+            GL20.glUniform1i(uDhPresentLoc, dhTex > 0 ? 1 : 0);
+            GL20.glUniform1i(uDhReverseZLoc, dhReverseZ ? 1 : 0);
+            GL20.glUniform2f(uResolutionLoc, (float) width, (float) height);
+            GL20.glUniform1i(uIsSkyModeLoc, 0);
             com.mojang.blaze3d.platform.GlStateManager._glBindVertexArray(vao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
+            if (dhTex > 0) {
+                setGlActiveTexture(GL13.GL_TEXTURE1);
+                com.mojang.blaze3d.platform.GlStateManager._bindTexture(dhTex);
+                GlSamplerCompat.bind(1, GlSamplerCompat.nearestClampSampler());
+            }
             setGlActiveTexture(GL13.GL_TEXTURE0);
+            GlSamplerCompat.bind(0, 0);
             for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) {
                 sweptStaleErrors++;
             }
@@ -370,6 +418,7 @@ public final class PackAdditiveQueue {
                     } else {
                         GL11.glDepthRange(0.0, 1.0);
                     }
+                    GL20.glUniform1i(uIsSkyModeLoc, b.depthMode == DEPTH_MODE_SKY ? 1 : 0);
                 }
                 com.mojang.blaze3d.platform.GlStateManager._bindTexture(b.texId);
                 matBuf.clear();
@@ -400,7 +449,11 @@ public final class PackAdditiveQueue {
             return true;
         } finally {
             GL11.glDepthRange(0.0, 1.0);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prevArrayBuf);
+            GlSamplerCompat.bind(1, prevSampler1);
+            setGlActiveTexture(GL13.GL_TEXTURE1);
+            com.mojang.blaze3d.platform.GlStateManager._bindTexture(prevUnit1Tex);
+            GlSamplerCompat.bind(0, prevSampler0);
             setGlActiveTexture(GL13.GL_TEXTURE0);
             com.mojang.blaze3d.platform.GlStateManager._bindTexture(prevUnit0Tex);
             setGlActiveTexture(prevActiveTex);
@@ -417,6 +470,7 @@ public final class PackAdditiveQueue {
             if (cullWas) com.mojang.blaze3d.systems.RenderSystem.enableCull();
             else com.mojang.blaze3d.systems.RenderSystem.disableCull();
             ShaderBindResync.resetBlendModeToOpaque();
+            GL20.glBlendEquationSeparate(prevBlendEqRgb, prevBlendEqAlpha);
             if (blendWas) {
                 com.mojang.blaze3d.systems.RenderSystem.enableBlend();
                 com.mojang.blaze3d.platform.GlStateManager._blendFuncSeparate(0, 0, 0, 0);
@@ -538,6 +592,11 @@ public final class PackAdditiveQueue {
             program = p;
             uMvpLoc = GL20.glGetUniformLocation(program, "uMvp");
             uTexLoc = GL20.glGetUniformLocation(program, "uTex");
+            uDhDepthTexLoc = GL20.glGetUniformLocation(program, "uDhDepthTex");
+            uDhPresentLoc = GL20.glGetUniformLocation(program, "uDhPresent");
+            uDhReverseZLoc = GL20.glGetUniformLocation(program, "uDhReverseZ");
+            uIsSkyModeLoc = GL20.glGetUniformLocation(program, "uIsSkyMode");
+            uResolutionLoc = GL20.glGetUniformLocation(program, "uResolution");
             return true;
         } catch (Throwable t) {
             noteOnce("program-threw", "raster program init threw: " + t);

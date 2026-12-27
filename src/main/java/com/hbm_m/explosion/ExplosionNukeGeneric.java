@@ -51,6 +51,9 @@ public class ExplosionNukeGeneric {
                     int dz = pos.getZ() - z;
                     if (dx * dx + dy * dy + dz * dz < r22) {
                         receiver.setEnergyStored(0);
+                        if (level.random.nextInt(5) == 0) {
+                            level.setBlock(pos, ModBlocks.BLOCK_ELECTRICAL_SCRAP.get().defaultBlockState(), 3);
+                        }
                     }
                 }
             }

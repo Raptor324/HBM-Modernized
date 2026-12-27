@@ -1,0 +1,8 @@
+{
+	"name": "Template:Bullet",
+	"icon": [
+		"hbm:item.nothing"
+	],
+	"trigger": [],
+	"noindex": true
+}

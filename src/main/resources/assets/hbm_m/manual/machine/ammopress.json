@@ -1,0 +1,13 @@
+{
+	"name": "Ammo Press",
+	"icon": [
+		"hbm:tile.machine_ammo_press",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_ammo_press"
+		]
+	]
+}

@@ -140,57 +140,8 @@ public class ModEventHandlerClient {
      * Оптимизировано - проверка видимости перед рендерингом
      */
     public static final IGuiOverlay NUCLEAR_FLASH_OVERLAY = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
-        // ClientConfig.nukeHudFlash (original NUKE_HUD_FLASH)
-        if (!com.hbm_m.config.ClientConfig.nukeHudFlash) return;
-        // Быстрая проверка - закончилась ли вспышка
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - flashTimestamp >= FLASH_DURATION) {
-            return; // Вспышка закончилась, ничего не рендерим
-        }
-
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-
-        // Дополнительная проверка игрока
-        if (player == null) {
-            return;
-        }
-
-        // Отключаем текстуры и включаем blending
-        RenderSystem.setShaderTexture(0, 0); // Отключаем текстуры
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-
-        // Создаем буфер для рендеринга
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.getBuilder();
-
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
-        // Вычисляем яркость: первые 400 мс - полная белая вспышка, затем плавное затухание
-        float brightness;
-        long elapsed = currentTime - flashTimestamp;
-        if (elapsed < 400) {
-            brightness = 1.0F;
-        } else {
-            brightness = (flashTimestamp + FLASH_DURATION - currentTime) / (float) FLASH_DURATION;
-        }
-        brightness = Mth.clamp(brightness, 0.0F, 1.0F);
-
-        if (brightness <= 0.01F) {
-            return;
-        }
-
-        // Рисуем белый прямоугольник поверх всего экрана
-        buffer.vertex(0, screenHeight, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(screenWidth, screenHeight, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(screenWidth, 0, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(0, 0, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-
-        tesselator.end();
-
-        // Восстанавливаем состояния OpenGL
-        RenderSystem.disableBlend();
+        // Rendered uniformly via onRenderGuiNuclearFlash (with FLASH_PADDING for camera shake);
+        // keep this overlay registered as a no-op on Forge to avoid double-drawing the flash.
     };
 
     /**
@@ -219,7 +170,8 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
-        if (!com.hbm_m.config.ClientConfig.nukeHudShake) return;
+        if (!com.hbm_m.config.ClientConfig.nukeHudShake
+                || com.hbm_m.config.ModClothConfig.get().graphicEffects.disableNukeEffects) return;
         long now = System.currentTimeMillis();
         long remaining = shakeTimestamp + SHAKE_DURATION - now;
         if (remaining <= 0) return;
@@ -498,7 +450,6 @@ public class ModEventHandlerClient {
         // TODO: Добавить информацию о радиационной защите (HazmatRegistry)
         // TODO: Добавить информацию о модификациях брони (ArmorModHandler)
         // TODO: Добавить информацию о кастомных ядерных боеголовках
-        // TODO: Добавить QMAW и cannery подсказки
 
         // Пока добавим базовую подсказку для отладки
         if (event.getFlags().isAdvanced()) {
@@ -855,6 +806,8 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderGuiNuclearFlash(RenderGuiEvent.Post event) {
+        if (!com.hbm_m.config.ClientConfig.nukeHudFlash
+                || com.hbm_m.config.ModClothConfig.get().graphicEffects.disableNukeEffects) return;
         long currentTime = System.currentTimeMillis();
         if (currentTime - flashTimestamp >= FLASH_DURATION) return;
 
@@ -1009,13 +962,6 @@ public class ModEventHandlerClient {
      * Оригинальный код: onOverlayRender - RailContext, IRailNTM
      * Требует: Полную рельсовую систему для поездов
      * Сложность: Очень высокая - комплексная физика движения
-     */
-
-    /**
-     * TODO: QMAW система (Quick Manual And Wiki)
-     * Оригинальный код: drawTooltip, clientTick - QMAWLoader, CanneryBase
-     * Требует: QMAW интерфейс, cannery систему
-     * Сложность: Средняя - требует контентной системы
      */
 
     /**

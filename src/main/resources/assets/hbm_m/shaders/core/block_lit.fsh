@@ -1,4 +1,4 @@
-#version 330 core
+#version 150
 
 in vec2 texCoord;
 in vec2 doorDistances;

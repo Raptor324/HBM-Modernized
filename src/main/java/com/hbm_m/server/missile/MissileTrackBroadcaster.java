@@ -87,6 +87,9 @@ public final class MissileTrackBroadcaster {
 
     /** First pose packet the same tick as spawn — no gap before vanilla entity drops off at view distance. */
     private static void broadcastTrackNow(ServerLevel level, MissileBaseEntity missile) {
+        if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+            return;
+        }
         if (level.getServer() == null || level.getServer().getPlayerList() == null) {
             return;
         }
@@ -189,6 +192,9 @@ public final class MissileTrackBroadcaster {
      * in unloaded chunk sections.
      */
     public static void broadcastPoseForMissile(MissileBaseEntity missile) {
+        if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+            return;
+        }
         if (!ModClothConfig.get().enableMissileNetworkTrack || missile.isRemoved()) {
             return;
         }
@@ -206,6 +212,9 @@ public final class MissileTrackBroadcaster {
 
     private static void broadcastPose(ServerLevel level, MissileBaseEntity missile,
                                     boolean limitByRange, double maxRangeSq) {
+        if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+            return;
+        }
         if (level.getServer() == null || level.getServer().getPlayerList() == null) {
             return;
         }
@@ -246,6 +255,9 @@ public final class MissileTrackBroadcaster {
         double maxRangeSq = (double) maxRange * maxRange;
 
         for (MissileBaseEntity missile : missiles) {
+            if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+                continue;
+            }
             if (missile.isRemoved() || missile.level() != level) {
                 continue;
             }

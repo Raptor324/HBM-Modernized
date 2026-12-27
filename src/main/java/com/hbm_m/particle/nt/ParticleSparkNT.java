@@ -154,4 +154,17 @@ public class ParticleSparkNT extends ParticleNT {
     public RenderType getRenderType() {
         return com.hbm_m.client.ClientRenderHandler.CustomRenderTypes.towerParticles(TEXTURE);
     }
+
+    public static void fromTauPacket(ClientLevel level, net.minecraft.world.entity.player.Player player,
+                                     net.minecraft.util.RandomSource rand, double x, double y, double z,
+                                     net.minecraft.nbt.CompoundTag tag) {
+        boolean small = tag.getBoolean("small");
+        int count = tag.getByte("count");
+        for (int i = 0; i < count; i++) {
+            ParticleSparkNT spark = new ParticleSparkNT(level, x, y, z,
+                    rand.nextGaussian() * 0.05D, 0.05D, rand.nextGaussian() * 0.05D);
+            ParticleEngineNT.INSTANCE.add(spark.makeSmall(small));
+        }
+        level.addParticle(com.hbm_m.particle.ModParticleTypes.HADRON.get(), x, y, z, small ? 1D : 0D, 0D, 0D);
+    }
 }

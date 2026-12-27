@@ -1,0 +1,25 @@
+{
+	"name": "Space Laboratory",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		11
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			11
+		],
+		[
+			"hbm:item.satellite",
+			1,
+			12
+		],
+		[
+			"hbm:item.satellite",
+			1,
+			13
+		]
+	]
+}

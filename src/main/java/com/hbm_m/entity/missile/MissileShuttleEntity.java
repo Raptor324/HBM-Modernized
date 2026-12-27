@@ -28,9 +28,9 @@ public class MissileShuttleEntity extends MissileBaseEntity {
     @Override
     protected List<ItemStack> getDebris() {
         return List.of(
-                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.SCRAP, com.hbm_m.item.material.MaterialShape.SCRAP, 8),
-                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.SCRAP, com.hbm_m.item.material.MaterialShape.SCRAP, 2),
-                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.SCRAP, com.hbm_m.item.material.MaterialShape.SCRAP, 1),
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE, 8),
+                new ItemStack(ModItems.THRUSTER_MEDIUM.get(), 2),
+                new ItemStack(ModItems.CANISTER_EMPTY.get(), 1),
                 new ItemStack(net.minecraft.world.level.block.Blocks.GLASS_PANE, 2));
     }
 
@@ -44,13 +44,8 @@ public class MissileShuttleEntity extends MissileBaseEntity {
         if (level().isClientSide) {
             return;
         }
-        // 1.7.10 EntityMissileShuttle: ExplosionNT(NOSOUND+NOPARTICLE, 20F, res 64) + rbmkmush
-        // + уникальный звук robin_explosion (4.0F, pitch (1.0+(rand-rand)*0.2)*0.7). Звук здесь НЕ
-        // дублируется: warheadShuttle → composeEffectLarge → ExplosionCreator уже воспроизводит
-        // отложенный explosionLarge (near/far) с задержкой dist/8.575 (скорость звука) в пределах
-        // soundRange=350. Оригинальный robin_explosion недоступен (нет .ogg ассета в Modernized),
-        // поэтому используется общий explosionLarge. Прежний прямой EXPLOSION_LARGE_NEAR давал
-        // «двойной бум» (немедленный + отложенный).
+        // 1.7.10 EntityMissileShuttle: ExplosionNT(NOSOUND+NOPARTICLE, 20F, res 64) + rbmkmush(10)
+        // + weapon.robin_explosion (4.0F, pitch (1.0+(rand-rand)*0.2)*0.7).
         if (level() instanceof net.minecraft.server.level.ServerLevel server) {
             MissileWarheadEffects.warheadShuttle(this, server, pos);
         }

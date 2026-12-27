@@ -61,6 +61,8 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     private int pressPosition = 0;
     private float visualPressPosition = 0F;
     private float prevVisualPressPosition = 0F;
+    private float syncPressPosition = 0F;
+    private int turnProgress = 0;
     private boolean clientPressInitialized = false;
     
     protected final ContainerData data = new ContainerData() {
@@ -279,16 +281,24 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         }
     }
     @OnlyIn(Dist.CLIENT)
-
     private void clientTick() {
-        float target = convertPressToProgress();
+        // 1:1 with 1.7.10 TileEntityMachinePress approach-based interpolation.
         if (!clientPressInitialized) {
-            visualPressPosition = target;
-            prevVisualPressPosition = target;
+            float initial = convertPressToProgress();
+            visualPressPosition = initial;
+            prevVisualPressPosition = initial;
+            syncPressPosition = initial;
+            turnProgress = 0;
             clientPressInitialized = true;
+            return;
         }
         prevVisualPressPosition = visualPressPosition;
-        visualPressPosition = Mth.lerp(0.25F, visualPressPosition, target);
+        if (turnProgress > 0) {
+            visualPressPosition += (syncPressPosition - visualPressPosition) / (float) turnProgress;
+            turnProgress--;
+        } else {
+            visualPressPosition = syncPressPosition;
+        }
     }
     @OnlyIn(Dist.CLIENT)
 
@@ -451,10 +461,15 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         pressPosition = tag.getInt("pressPosition");
 
         float progress = convertPressToProgress(); // press / (float) MAX_PRESS
-
-        clientPressInitialized = true;
-        visualPressPosition = progress;
-        prevVisualPressPosition = progress;
+        syncPressPosition = progress;
+        if (!clientPressInitialized) {
+            clientPressInitialized = true;
+            visualPressPosition = progress;
+            prevVisualPressPosition = progress;
+            turnProgress = 0;
+        } else {
+            turnProgress = 2;
+        }
     }
 
 

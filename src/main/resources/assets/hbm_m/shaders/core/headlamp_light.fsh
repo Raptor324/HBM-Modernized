@@ -317,9 +317,9 @@ vec3 surfaceReflectance(vec3 p, vec3 n, vec3 scene, float depth) {
         texel = mix(texel, overlay.rgb * recordAt(pointer + 5).rgb, overlay.a);
     }
     float radius = float(uGridSize) * 0.5;
-    vec3 offset = abs(q - radius - 0.5);
-    float extent = max(offset.x, max(offset.y, offset.z));
-    confidence *= 1.0 - smoothstep(radius - 4.0, radius - 1.5, extent);
+    vec3 offset = q - (radius + 0.5);
+    float extent = length(offset);
+    confidence *= 1.0 - smoothstep(radius * 0.52, max(radius - 1.2, radius * 0.55), extent);
     return mix(fallback, pow(texel, vec3(2.2)), confidence);
 }
 

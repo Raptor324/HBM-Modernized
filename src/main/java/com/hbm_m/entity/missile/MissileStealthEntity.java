@@ -21,6 +21,21 @@ public class MissileStealthEntity extends MissileBaseEntity {
     }
 
     @Override
+    public api.hbm_m.entity.IRadarDetectable.RadarTargetType getTargetType() {
+        return api.hbm_m.entity.IRadarDetectable.RadarTargetType.MISSILE_TIER1;
+    }
+
+    @Override
+    protected java.util.List<net.minecraft.world.item.ItemStack> getDebris() {
+        return java.util.List.of(new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.BOLT_STEEL.get(), 4));
+    }
+
+    @Override
+    protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+        return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.ASH_MISC.get());
+    }
+
+    @Override
     protected void onMissileImpact(BlockPos pos) {
         if (level().isClientSide) {
             return;

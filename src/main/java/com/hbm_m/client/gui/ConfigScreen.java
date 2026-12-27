@@ -303,6 +303,11 @@ public class ConfigScreen extends Screen {
         return f.getAsString(ModClothConfig.get());
     }
 
+    private String currentValueByKey(String key) {
+        ConfigField f = ConfigSchema.get(key);
+        return f != null ? currentValueString(f) : null;
+    }
+
     /** true, если текущее значение поля отличается от значения по умолчанию. */
     private boolean isModified(ConfigField f) {
         String current = currentValueString(f);
@@ -667,6 +672,14 @@ public class ConfigScreen extends Screen {
             lines.add(Component.literal("[" + fmtNum(f.getMin()) + " .. " + fmtNum(f.getMax()) + "]")
                     .withStyle(ChatFormatting.GRAY));
         }
+        ConfigField.Dependency blocker = f.findBlockingDependency(this::currentValueByKey);
+        if (blocker != null) {
+            ConfigField parent = ConfigSchema.get(blocker.parentKey());
+            Component parentName = parent != null ? fieldLabel(parent) : Component.literal(blocker.parentKey());
+            ChatFormatting color = ConfigField.REASON_OVERRIDDEN_BY.equals(blocker.reasonKey())
+                    ? ChatFormatting.GOLD : ChatFormatting.RED;
+            lines.add(Component.translatable(blocker.reasonKey(), parentName).withStyle(color));
+        }
         lines.add(Component.literal("\u00BB " + ConfigSchema.defaultAsString(f))
                 .withStyle(ChatFormatting.DARK_GRAY));
 
@@ -797,14 +810,11 @@ public class ConfigScreen extends Screen {
     /** Boolean → plain-кнопка ON/OFF (без префикса/двоеточия CycleButton). */
     private AbstractWidget createBoolToggle(ConfigField f) {
         boolean cur = readBool(f);
-        Button b = Button.builder(boolMessage(cur), btn -> {
+        Button b = Button.builder(boolMessage(cur, false), btn -> {
             boolean now = !readBool(f);
             pendingEdits.put(f.getKey(), String.valueOf(now));
-            btn.setMessage(boolMessage(now));
-            if (searchQuery.isBlank() && switch (f.getKey()) {
-                case "enable528", "enableLBSM", "enableRadFogEffect", "enableMissileNetworkTrack" -> true;
-                default -> false;
-            }) list.rebuild();
+            btn.setMessage(boolMessage(now, false));
+            if (list != null) list.refreshDependencyStates();
         }).bounds(0, 0, BOOL_WIDTH, 20).build();
         return b;
     }
@@ -816,7 +826,11 @@ public class ConfigScreen extends Screen {
         return (boolean) f.get(ModClothConfig.get());
     }
 
-    private static Component boolMessage(boolean on) {
+    private static Component boolMessage(boolean on, boolean disabled) {
+        if (disabled) {
+            return Component.literal(on ? "ON" : "OFF")
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH);
+        }
         return Component.literal(on ? "ON" : "OFF")
                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
@@ -847,11 +861,12 @@ public class ConfigScreen extends Screen {
         }
 
         int[] idx = { indexOf(constants, cur) };
-        Button b = Button.builder(enumMessage(f, cur), btn -> {
+        Button b = Button.builder(enumMessage(f, cur, false), btn -> {
             idx[0] = (idx[0] + 1) % constants.length;
             Object v = constants[idx[0]];
             pendingEdits.put(f.getKey(), String.valueOf(v));
-            btn.setMessage(enumMessage(f, v));
+            btn.setMessage(enumMessage(f, v, false));
+            if (list != null) list.refreshDependencyStates();
         }).bounds(0, 0, WIDGET_WIDTH, 20).build();
         return b;
     }
@@ -867,14 +882,16 @@ public class ConfigScreen extends Screen {
         return f.get(ModClothConfig.get());
     }
 
-    private static Component enumMessage(ConfigField f, Object v) {
+    private static Component enumMessage(ConfigField f, Object v, boolean disabled) {
         // FFA: подписи значений enum через text.autoconfig.*.<VALUE> (restore merge loss),
         // фолбэк — сырое имя константы.
         String key = "text.autoconfig.hbm_m.option." + f.getKey() + "." + v;
-        if (Language.getInstance().has(key)) {
-            return Component.translatable(key);
-        }
-        return Component.literal(String.valueOf(v));
+        Component base = Language.getInstance().has(key)
+                ? Component.translatable(key)
+                : Component.literal(String.valueOf(v));
+        return disabled
+                ? base.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH)
+                : base;
     }
 
     private static int indexOf(Object[] arr, Object v) {
@@ -887,17 +904,45 @@ public class ConfigScreen extends Screen {
     private EditBox numericEditBox(ConfigField f) {
         boolean hasPending = pendingEdits.containsKey(f.getKey());
         EditBox box = new EditBox(this.font, 0, 0, WIDGET_WIDTH, 18, Component.empty());
+        box.setTextColorUneditable(0x707070);
         box.setValue(hasPending ? pendingEdits.get(f.getKey()) : f.getAsString(ModClothConfig.get()));
         box.setResponder(s -> {
             try {
                 f.parse(s);
                 pendingEdits.put(f.getKey(), s);
                 box.setTextColor(0xE0E0E0);
+                if (list != null) list.refreshDependencyStates();
             } catch (IllegalArgumentException ex) {
                 box.setTextColor(0xFF5555);
             }
         });
         return box;
+    }
+
+    private static boolean isValidEdit(ConfigField f, String raw) {
+        try {
+            f.parse(raw);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private void applyWidgetDisabledStyle(AbstractWidget widget, ConfigField f, boolean disabled) {
+        widget.active = !disabled;
+        if (widget instanceof EditBox eb) {
+            eb.setEditable(!disabled);
+            eb.setTextColorUneditable(0x707070);
+            eb.setTextColor(disabled ? 0x707070 : (isValidEdit(f, eb.getValue()) ? 0xE0E0E0 : 0xFF5555));
+        } else if (widget instanceof ConfigSlider slider) {
+            slider.refreshMessage(disabled);
+        } else if (widget instanceof Button btn) {
+            if (f.getType() == ConfigField.FieldType.BOOLEAN) {
+                btn.setMessage(boolMessage(readBool(f), disabled));
+            } else if (f.getType() == ConfigField.FieldType.ENUM) {
+                btn.setMessage(enumMessage(f, readEnumValue(f), disabled));
+            }
+        }
     }
 
     // ================================================================
@@ -970,9 +1015,21 @@ public class ConfigScreen extends Screen {
             return integer ? Math.round(v) : v;
         }
 
+        private boolean visuallyDisabled = false;
+
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal(fmtNum(valueOf())));
+            Component base = Component.literal(fmtNum(valueOf()));
+            setMessage(visuallyDisabled
+                    ? base.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH)
+                    : base);
+        }
+
+        void refreshMessage(boolean disabled) {
+            if (this.visuallyDisabled != disabled) {
+                this.visuallyDisabled = disabled;
+                updateMessage();
+            }
         }
 
         @Override
@@ -980,6 +1037,7 @@ public class ConfigScreen extends Screen {
             double v = valueOf();
             pendingEdits.put(field.getKey(),
                     integer ? String.valueOf((long) v) : String.valueOf(v));
+            if (list != null) list.refreshDependencyStates();
         }
     }
 
@@ -1074,12 +1132,6 @@ public class ConfigScreen extends Screen {
             String sentinel = "\u0000";
             String prevGroup = sentinel;
             for (ConfigField f : ConfigSchema.byCategory(currentSide, currentCategory)) {
-                String key = f.getKey();
-                if (key.startsWith("enable528") && !key.startsWith("enable528Coltan") && !key.equals("enable528") && !readBool(ConfigSchema.get("enable528"))) continue;
-                if (key.startsWith("enableLBSM") && !key.equals("enableLBSM")
-                        && (!readBool(ConfigSchema.get("enableLBSM")) || readBool(ConfigSchema.get("enable528")))) continue;
-                if ((key.equals("fogRad") || key.equals("fogCh")) && !readBool(ConfigSchema.get("enableRadFogEffect"))) continue;
-                if (key.startsWith("missileTrack") && !readBool(ConfigSchema.get("enableMissileNetworkTrack"))) continue;
                 String parent = f.getParentObject();
                 if (parent != null && !parent.equals(prevGroup)) {
                     addEntry(new CollapsibleRow(parent));
@@ -1095,6 +1147,15 @@ public class ConfigScreen extends Screen {
             // иначе при переключении вкладки/сворачивании группы список
             // может остаться «пустым» из-за старой глубокой позиции.
             setScrollAmount(getScrollAmount());
+        }
+
+        /** Updates disabled/strikethrough state for visible rows without rebuilding or losing focus/scroll. */
+        void refreshDependencyStates() {
+            for (Row row : children()) {
+                if (row instanceof FieldRow fr) {
+                    fr.refreshDependencyState();
+                }
+            }
         }
 
         abstract class Row extends ContainerObjectSelectionList.Entry<Row> {
@@ -1175,6 +1236,7 @@ public class ConfigScreen extends Screen {
             private final AbstractWidget widget;
             private final Button resetBtn;
             private final Component label;
+            private boolean depDisabled;
 
             FieldRow(ConfigField f) {
                 this.field = f;
@@ -1182,18 +1244,30 @@ public class ConfigScreen extends Screen {
                 this.widget = createWidget(f);
                 this.resetBtn = Button.builder(Component.literal("\u21BA"), b -> resetField(field))
                         .bounds(0, 0, RESET_BTN_W, 18).build();
+                refreshDependencyState();
+            }
+
+            void refreshDependencyState() {
+                boolean disabled = !field.isEnabledByDependencies(ConfigScreen.this::currentValueByKey);
+                this.depDisabled = disabled;
+                applyWidgetDisabledStyle(widget, field, disabled);
+                this.resetBtn.active = !disabled;
             }
 
             @Override
             public void render(GuiGraphics g, int index, int top, int left, int width, int height,
                                int mouseX, int mouseY, boolean hovered, float partial) {
-                g.fill(left, top, left + width, top + height, hovered ? COL_ROW_HOVER : (index % 2 == 0 ? COL_ROW_ALT : 0));
+                int bg = hovered && !depDisabled ? COL_ROW_HOVER : (index % 2 == 0 ? COL_ROW_ALT : 0);
+                g.fill(left, top, left + width, top + height, bg);
                 String marker = field.requiresRestart() ? "\u26A0 "
                         : (field.requiresResourceReload() ? "\u21BB " : "");
                 Component lbl = marker.isEmpty()
                         ? label
                         : Component.literal(marker).append(label);
-                g.drawString(ConfigScreen.this.font, lbl, left + 2, top + 7, 0xE0E0E0);
+                if (depDisabled) {
+                    lbl = lbl.copy().withStyle(ChatFormatting.STRIKETHROUGH);
+                }
+                g.drawString(ConfigScreen.this.font, lbl, left + 2, top + 7, depDisabled ? 0x808080 : 0xE0E0E0);
 
                 // Кластер справа: виджет + кнопка сброса, с зазором под скроллбар.
                 int rightEdge = left + width - 10;
@@ -1207,7 +1281,9 @@ public class ConfigScreen extends Screen {
                 this.resetBtn.setPosition(resetX, top + 1);
                 this.resetBtn.render(g, mouseX, mouseY, partial);
                 // Подсветка поверх кнопки «Сброс», если значение отличается от дефолта.
-                drawResetHighlight(g, resetBtn, isModified(field));
+                if (!depDisabled) {
+                    drawResetHighlight(g, resetBtn, isModified(field));
+                }
 
                 if (hovered) {
                     ConfigScreen.this.tooltipToShow = ConfigScreen.this.fieldTooltip(field);

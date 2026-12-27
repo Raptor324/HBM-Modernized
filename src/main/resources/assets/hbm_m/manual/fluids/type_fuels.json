@@ -1,0 +1,8 @@
+{
+	"name": "Fuels",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1
+	],
+	"trigger": []
+}

@@ -118,14 +118,17 @@ public class AdditiveParticleRenderType implements ParticleRenderType {
     //? if < 1.21.1 {
     @Override
     public void end(Tesselator tesselator) {
-        tesselator.end();
-        RenderSystem.enableCull();
-        RenderSystem.depthMask(true);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
-        RenderSystem.depthFunc(515);
-        RenderSystem.setShaderFogStart(savedFogStart);
-        RenderSystem.setShaderFogEnd(savedFogEnd);
+        try {
+            tesselator.end();
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+            RenderSystem.depthFunc(515);
+            RenderSystem.setShaderFogStart(savedFogStart);
+            RenderSystem.setShaderFogEnd(savedFogEnd);
+        }
     }
     //?}
 }

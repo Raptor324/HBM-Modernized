@@ -51,6 +51,8 @@ public final class HbmKeybinds {
     public static final KeyMapping devCopyTarget = key("devCopyTarget", InputConstants.UNKNOWN.getValue());
     /** Dev: dump blocks and items missing translations (both completely untranslated and falling back to English). */
     public static final KeyMapping devDumpMissingLang = key("devDumpMissingLang", InputConstants.UNKNOWN.getValue());
+    /** Toggle filming mode: hides HUD layers while keeping hands, vignette, eye overlays, and scopes (unbound by default). */
+    public static final KeyMapping filmingModeKey = key("filmingMode", InputConstants.UNKNOWN.getValue());
     public static final KeyMapping reloadKey = key("reload", GLFW.GLFW_KEY_R);
     public static final KeyMapping gunPrimaryKey = mouse("gunPrimary", GLFW.GLFW_MOUSE_BUTTON_LEFT);
     public static final KeyMapping gunSecondaryKey = mouse("gunSecondary", GLFW.GLFW_MOUSE_BUTTON_RIGHT);
@@ -87,6 +89,7 @@ public final class HbmKeybinds {
         registrar.accept(devCopyHotbar);
         registrar.accept(devCopyTarget);
         registrar.accept(devDumpMissingLang);
+        registrar.accept(filmingModeKey);
     }
 
     /** Optional external keybind override (e.g. TACZ addon routing gun inputs through TACZ keybinds). */
@@ -149,6 +152,12 @@ public final class HbmKeybinds {
 
         if (calculatorKey.consumeClick() && mc.screen == null) {
             com.hbm_m.inventory.gui.GUICalculator.open();
+        }
+
+        while (filmingModeKey.consumeClick()) {
+            if (mc.screen == null) {
+                com.hbm_m.client.overlay.FilmingMode.toggle();
+            }
         }
 
         com.hbm_m.client.dev.ItemCopyDevHook.onClientTick(mc);

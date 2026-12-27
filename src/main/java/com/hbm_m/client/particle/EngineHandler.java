@@ -145,9 +145,9 @@ public class EngineHandler {
         // AFTER_LEVEL (композит погоды/частиц в main там ещё не отработал).
         if (!com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()
                 && !Minecraft.useShaderTransparency()) {
-            com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
-            // [26.x] Diese Stufe laeuft dort vor dem Zeichnen der Welt -> Helmlampe erst in AFTER_LEVEL.
+            // [26.x] Diese Stufe laeuft dort vor dem Zeichnen der Welt -> Screen-Space-Pässe erst in AFTER_LEVEL.
             //? if < 26.1 {
+            com.hbm_m.client.render.shader.RawScreenSpaceLight.drawIfReady();
             com.hbm_m.client.render.shader.RawHeadlampLight.drawIfReady();
             //?}
             com.hbm_m.client.render.shader.RawThermalVision.drawIfReady();
@@ -163,6 +163,11 @@ public class EngineHandler {
      * MixinIrisRenderingPipelinePreComposite на TAIL finalizeLevelRendering).
      */
     private static void onAfterLevelFabulous() {
+        //? if < 26.1 {
+        if (!Minecraft.useShaderTransparency()) {
+            return;
+        }
+        //?}
         if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive()) {
             return;
         }

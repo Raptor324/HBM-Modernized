@@ -1,0 +1,8 @@
+{
+	"name": "Template:Shotshells",
+	"icon": [
+		"hbm:item.nothing"
+	],
+	"trigger": [],
+	"noindex": true
+}

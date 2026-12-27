@@ -1,0 +1,15 @@
+{
+	"name": "Coker Naphtha",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		105
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			105
+		]
+	]
+}

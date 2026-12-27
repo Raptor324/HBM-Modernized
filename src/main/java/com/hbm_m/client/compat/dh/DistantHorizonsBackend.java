@@ -55,7 +55,7 @@ public final class DistantHorizonsBackend implements FarTerrainBackend {
 
     @Override
     public boolean zeroToOne() {
-        return false;
+        return DhClientState.dhZeroToOne();
     }
 
     @Override

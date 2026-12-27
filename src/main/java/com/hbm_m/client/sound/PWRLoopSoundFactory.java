@@ -30,7 +30,7 @@ public final class PWRLoopSoundFactory {
                 this.delay = 0;
                 this.volume = 1F;
                 this.pitch = 1F;
-                this.attenuation = Attenuation.LINEAR;
+                this.attenuation = Attenuation.NONE;
             }
 
             @Override

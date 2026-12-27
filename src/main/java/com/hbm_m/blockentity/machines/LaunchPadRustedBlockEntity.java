@@ -258,7 +258,7 @@ public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity impleme
     /** 1.7.10 {@code launch()}: помимо ракеты нужны {@code launch_code} + {@code launch_key}. */
     @Override
     public boolean canLaunch() {
-        return super.canLaunch()
+        return this.missileLoaded
                 && inventory.getStackInSlot(SLOT_LAUNCH_CODE).is(ModItems.LAUNCH_CODE.get())
                 && inventory.getStackInSlot(SLOT_LAUNCH_KEY).is(ModItems.LAUNCH_KEY.get());
     }

@@ -28,3 +28,14 @@ files:
     ignore:
       - /src/main/resources/assets/hbm_m/lang/en_us.json
       - /src/main/resources/assets/hbm_m/lang/ru_ru.json
+
+  # Переводы руководства QMAW (вынесены из manual/**/*.json в плоские JSON-файлы).
+  # Загружаются напрямую в QMAWLoader из assets/<ns>/qmaw_lang/*.json.
+  - source: /src/main/resources/assets/hbm_m/qmaw_lang/en_us.json
+    translation: /src/main/resources/assets/hbm_m/qmaw_lang/%locale_with_underscore%.json
+    source_language: en
+    # ru_ru.json здесь НЕ генерируется датагеном, поэтому Crowdin может им управлять.
+    # Если нужно править русский QMAW только вручную, раскомментируй строку ru_ru.json ниже.
+    ignore:
+      - /src/main/resources/assets/hbm_m/qmaw_lang/en_us.json
+      # - /src/main/resources/assets/hbm_m/qmaw_lang/ru_ru.json

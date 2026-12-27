@@ -97,7 +97,9 @@ public class CompactLauncherBlock extends DummyableMachineBlock implements IBomb
 
     @Override
     public BombReturnCode explode(Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof CustomLauncherBlockEntity be) return be.triggerLaunch();
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CustomLauncherBlockEntity be) {
+            return be.triggerLaunch();
+        }
         return BombReturnCode.UNDEFINED;
     }
 

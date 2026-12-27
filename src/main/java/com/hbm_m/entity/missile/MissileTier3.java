@@ -40,6 +40,14 @@ public abstract class MissileTier3 extends MissileBaseEntity {
     }
 
     @Override
+    protected java.util.List<net.minecraft.world.item.ItemStack> getDebris() {
+        return java.util.List.of(
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE, 16),
+                com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.TITANIUM, com.hbm_m.item.material.MaterialShape.PLATE, 10),
+                new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.THRUSTER_LARGE.get(), 1));
+    }
+
+    @Override
     protected void spawnContrail() {
         net.minecraft.world.phys.Vec3 thrust = new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 0.5D);
         thrust = thrust.yRot(-(this.getYRot() + 90.0F) * ((float) Math.PI / 180.0F));
@@ -69,6 +77,11 @@ public abstract class MissileTier3 extends MissileBaseEntity {
             if (level() instanceof net.minecraft.server.level.ServerLevel server) {
                 MissileWarheadEffects.warheadTier3Large(this, server, pos, false);
             }
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_GENERIC_LARGE.get());
         }
 
     }
@@ -102,6 +115,11 @@ public abstract class MissileTier3 extends MissileBaseEntity {
 
             ExplosionChaos.flameDeath(level(), pos.getX(), pos.getY(), pos.getZ(), 25);
 
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_INCENDIARY_LARGE.get());
         }
 
     }
@@ -159,6 +177,11 @@ public abstract class MissileTier3 extends MissileBaseEntity {
 
         }
 
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_CLUSTER_LARGE.get());
+        }
+
     }
 
 
@@ -192,6 +215,11 @@ public abstract class MissileTier3 extends MissileBaseEntity {
             com.hbm_m.explosion.ExplosionLarge.spawnParticles(level(), getX(), getY(), getZ(), 25);
             com.hbm_m.explosion.ExplosionLarge.spawnShrapnels(level(), getX(), getY(), getZ(), 12);
             com.hbm_m.explosion.ExplosionLarge.jolt(level(), getX(), getY(), getZ(), 10, 50, 1);
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getDebrisRareDrop() {
+            return new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WARHEAD_BUSTER_LARGE.get());
         }
 
     }

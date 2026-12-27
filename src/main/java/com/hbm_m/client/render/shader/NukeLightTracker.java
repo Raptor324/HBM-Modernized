@@ -44,6 +44,15 @@ public final class NukeLightTracker {
     /** Per-source maximum tick ages (NukeTorex.getMaxAge). */
     private static final int[] srcMaxAgeTicks = new int[MAX_SOURCES];
 
+    /** Per-source explosion type (0 = standard, 1 = balefire green, 2 = rainbow/special). */
+    private static final int[] srcType = new int[MAX_SOURCES];
+
+    /** Per-source core bounce tint RGB for internal cloud under-lighting. */
+    private static final float[] srcCoreTint = new float[MAX_SOURCES * 3];
+
+    /** Per-source world light tint multiplier RGB for screen_space_light.fsh. */
+    private static final float[] srcLightTint = new float[MAX_SOURCES * 3];
+
     /** Per-source light radius. */
     private static final float[] srcRadius = new float[MAX_SOURCES];
 
@@ -77,7 +86,7 @@ public final class NukeLightTracker {
         }
         lastCollectedRenderFrame = frame;
         sourceCount = ParticleEngineNT.INSTANCE.collectNukeSources(
-                sources, srcScale, srcAgeTicks, srcMaxAgeTicks, MAX_SOURCES);
+                sources, srcScale, srcAgeTicks, srcMaxAgeTicks, srcType, MAX_SOURCES);
         if (sourceCount == 0) {
             return 0;
         }
@@ -151,6 +160,33 @@ public final class NukeLightTracker {
             srcExtra[i * 4 + 1] = scale;
             srcExtra[i * 4 + 2] = groundY;
             srcExtra[i * 4 + 3] = flashPulse;
+
+            int t = srcType[i];
+            if (t == 1) {
+                // Balefire emerald green core & world light tint
+                srcCoreTint[i * 3] = 0.45F;
+                srcCoreTint[i * 3 + 1] = 1.85F;
+                srcCoreTint[i * 3 + 2] = 0.38F;
+                srcLightTint[i * 3] = 0.45F;
+                srcLightTint[i * 3 + 1] = 1.35F;
+                srcLightTint[i * 3 + 2] = 0.55F;
+            } else if (t == 2) {
+                // Neutral white tint for special/rainbow plumes
+                srcCoreTint[i * 3] = 1.35F;
+                srcCoreTint[i * 3 + 1] = 1.35F;
+                srcCoreTint[i * 3 + 2] = 1.35F;
+                srcLightTint[i * 3] = 0.90F;
+                srcLightTint[i * 3 + 1] = 1.05F;
+                srcLightTint[i * 3 + 2] = 1.30F;
+            } else {
+                // Standard blackbody warm orange-gold core
+                srcCoreTint[i * 3] = 1.85F;
+                srcCoreTint[i * 3 + 1] = 1.05F;
+                srcCoreTint[i * 3 + 2] = 0.42F;
+                srcLightTint[i * 3] = 1.0F;
+                srcLightTint[i * 3 + 1] = 1.0F;
+                srcLightTint[i * 3 + 2] = 1.0F;
+            }
         }
     }
 
@@ -172,6 +208,18 @@ public final class NukeLightTracker {
 
     public static float[] getSrcExtra() {
         return srcExtra;
+    }
+
+    public static float[] getSrcCoreTint() {
+        return srcCoreTint;
+    }
+
+    public static float[] getSrcLightTint() {
+        return srcLightTint;
+    }
+
+    public static float getLastPartialTick() {
+        return resolvePartialTick();
     }
 
     public static float getTimeSeconds() {

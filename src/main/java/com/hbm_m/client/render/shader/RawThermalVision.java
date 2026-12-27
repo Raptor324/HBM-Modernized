@@ -1,7 +1,9 @@
 package com.hbm_m.client.render.shader;
 
+import com.hbm_m.client.model.nmesh.NMeshData;
 import com.hbm_m.client.render.GlVaoSafety;
 import com.hbm_m.client.render.debug.NucleusFrameCapture;
+import com.hbm_m.compat.sbw.SbwCompat;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -12,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -26,6 +29,7 @@ import net.minecraft.world.entity.monster.WitherSkeleton;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.opengl.*;
@@ -36,6 +40,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -65,10 +70,12 @@ public final class RawThermalVision {
             .order(ByteOrder.nativeOrder()).asFloatBuffer();
 
     private static int entityProgram = -1, postProgram = -1;
-    private static int maskFbo = -1, maskDepthRbo = -1, postFbo = -1, entityVao = -1, entityVbo = -1, nearestSampler = -1;
+    private static int maskFbo = -1, maskDepthRbo = -1, postFbo = -1, entityVao = -1, entityVbo = -1;
+    private static int entityVboCapacityFloats = 0;
     private static int thermalMaskTex = -1, maskW = -1, maskH = -1;
-    private static int sceneTex = -1, sceneW = -1, sceneH = -1, sceneFmt = -1;
+    private static int sceneTex = -1, sceneW = -1, sceneH = -1, sceneFmt = -1, lastSrcColorTex = -1;
     private static int prevThermalTex = -1, prevW = -1, prevH = -1, prevFmt = -1;
+    private static final IdentityHashMap<RenderType, Integer> RENDER_TYPE_TEX_CACHE = new IdentityHashMap<>(64);
 
     private static int uEntProjLoc = -1, uEntMvLoc = -1, uEntTexLoc = -1, uEntHasTexLoc = -1;
     private static int uDepthTex0Loc = -1, uSceneColorLoc = -1, uThermalMaskLoc = -1, uPrevThermalLoc = -1;
@@ -99,6 +106,55 @@ public final class RawThermalVision {
     private static float agcExposure = 1.15F;
 
     private static final EntityCollector ENTITY_COLLECTOR = new EntityCollector();
+    private static boolean collectingEntities = false;
+
+    public static boolean isCollectingEntities() {
+        return collectingEntities;
+    }
+
+    public static void emitSubMeshes(PoseStack pose, ResourceLocation texture, java.util.List<NMeshData.SubMesh> subMeshes) {
+        if (!collectingEntities || subMeshes == null || subMeshes.isEmpty() || texture == null) return;
+        ENTITY_COLLECTOR.resetQuad();
+        RenderType type = ENTITY_COLLECTOR.getOrReuseSolidType(texture);
+        if (ENTITY_COLLECTOR.activeBatchType != type) {
+            if (ENTITY_COLLECTOR.activeBatchType != null && vertexCount > ENTITY_COLLECTOR.activeBatchStart) {
+                drawBatches.add(new DrawBatch(ENTITY_COLLECTOR.activeBatchType, ENTITY_COLLECTOR.activeBatchStart,
+                        vertexCount - ENTITY_COLLECTOR.activeBatchStart));
+            }
+            ENTITY_COLLECTOR.activeBatchType = type;
+            ENTITY_COLLECTOR.activeBatchStart = vertexCount;
+        }
+        Matrix4f mat = pose.last().pose();
+        Matrix3f nmat = pose.last().normal();
+        float m00 = mat.m00(), m01 = mat.m01(), m02 = mat.m02();
+        float m10 = mat.m10(), m11 = mat.m11(), m12 = mat.m12();
+        float m20 = mat.m20(), m21 = mat.m21(), m22 = mat.m22();
+        float m30 = mat.m30(), m31 = mat.m31(), m32 = mat.m32();
+        float n00 = nmat.m00(), n01 = nmat.m01(), n02 = nmat.m02();
+        float n10 = nmat.m10(), n11 = nmat.m11(), n12 = nmat.m12();
+        float n20 = nmat.m20(), n21 = nmat.m21(), n22 = nmat.m22();
+        float heat = ENTITY_COLLECTOR.currentBaseHeat;
+        float minY = ENTITY_COLLECTOR.entityMinY;
+        float height = ENTITY_COLLECTOR.entityHeight;
+        for (int s = 0; s < subMeshes.size(); s++) {
+            NMeshData.SubMesh sm = subMeshes.get(s);
+            int ic = sm.indexCount();
+            for (int t = 0; t + 2 < ic; t += 3) {
+                for (int k = 0; k < 3; k++) {
+                    int vi = sm.index(t + k);
+                    float px = sm.posX(vi), py = sm.posY(vi), pz = sm.posZ(vi);
+                    float tx = m00 * px + m10 * py + m20 * pz + m30;
+                    float ty = m01 * px + m11 * py + m21 * pz + m31;
+                    float tz = m02 * px + m12 * py + m22 * pz + m32;
+                    float nx = sm.normX(vi), ny = sm.normY(vi), nz = sm.normZ(vi);
+                    float tnx = n00 * nx + n10 * ny + n20 * nz;
+                    float tny = n01 * nx + n11 * ny + n21 * nz;
+                    float tnz = n02 * nx + n12 * ny + n22 * nz;
+                    pushVertex(tx, ty, tz, tnx, tny, tnz, sm.u(vi), 1.0F - sm.v(vi), heat, (ty - minY) / height);
+                }
+            }
+        }
+    }
 
     private static FloatBuffer directFloats(int floats) {
         return ByteBuffer.allocateDirect(floats * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -171,6 +227,8 @@ public final class RawThermalVision {
         drawBatches.clear();
         ENTITY_COLLECTOR.activeBatchType = null;
         ENTITY_COLLECTOR.activeBatchStart = 0;
+        ENTITY_COLLECTOR.lastSolidTex = null;
+        ENTITY_COLLECTOR.lastSolidType = null;
         if (latched || nucFreezeTimer > 0.0F || !HbmThermalHandler.isThermalShaderModeActive()) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -185,13 +243,22 @@ public final class RawThermalVision {
         mc.options.entityShadows().set(false);
         mc.getEntityRenderDispatcher().setRenderShadow(false);
 
+        double effectiveMaxDist = Math.min(128.0, Math.max(48.0,
+                mc.options.getEffectiveRenderDistance() * 16.0 * mc.options.entityDistanceScaling().get()));
+        double effectiveMaxDistSq = Math.min(MAX_ENTITY_DIST_SQ, effectiveMaxDist * effectiveMaxDist);
+
         PoseStack poseStack = new PoseStack();
+        collectingEntities = true;
         try {
             for (Entity entity : mc.level.entitiesForRendering()) {
-                if (!(entity instanceof LivingEntity living)) continue;
+                boolean isLiving = entity instanceof LivingEntity;
+                boolean isVehicle = !isLiving && SbwCompat.isVehicle(entity);
+                if (!isLiving && !isVehicle) continue;
                 if (entity == mc.player && firstPerson) continue;
+                if (isVehicle && entity == mc.player.getVehicle() && firstPerson) continue;
                 double distSq = entity.distanceToSqr(cameraPos);
-                if (distSq > MAX_ENTITY_DIST_SQ) continue;
+                if (distSq > effectiveMaxDistSq) continue;
+                if (!isVehicle && !entity.shouldRender(cameraPos.x, cameraPos.y, cameraPos.z)) continue;
 
                 double lerpX = Mth.lerp(partialTick, entity.xo, entity.getX());
                 double lerpY = Mth.lerp(partialTick, entity.yo, entity.getY());
@@ -200,13 +267,19 @@ public final class RawThermalVision {
                 double rx = lerpX - cameraPos.x;
                 double ry = lerpY - cameraPos.y;
                 double rz = lerpZ - cameraPos.z;
-                if (distSq > 36.0) {
+                if (distSq > 64.0) {
+                    double invLen = 1.0 / Math.sqrt(rx * rx + ry * ry + rz * rz);
+                    double dot = (rx * camLook.x + ry * camLook.y + rz * camLook.z) * invLen;
+                    if (dot < 0.0) continue;
+                } else if (distSq > 36.0) {
                     double invLen = 1.0 / Math.sqrt(rx * rx + ry * ry + rz * rz);
                     double dot = (rx * camLook.x + ry * camLook.y + rz * camLook.z) * invLen;
                     if (dot < -0.25) continue;
                 }
 
-                ENTITY_COLLECTOR.currentBaseHeat = getEntityBaseHeat(living);
+                ENTITY_COLLECTOR.currentBaseHeat = isLiving
+                        ? getEntityBaseHeat((LivingEntity) entity)
+                        : getVehicleBaseHeat(entity);
                 ENTITY_COLLECTOR.entityMinY = (float) ry;
                 ENTITY_COLLECTOR.entityHeight = Math.max(0.2F, entity.getBbHeight());
 
@@ -232,10 +305,21 @@ public final class RawThermalVision {
                 }
             }
         } finally {
+            collectingEntities = false;
             ENTITY_COLLECTOR.finishAllBatches();
             mc.options.entityShadows().set(oldShadow);
             mc.getEntityRenderDispatcher().setRenderShadow(oldShadow);
         }
+    }
+
+    private static float getVehicleBaseHeat(Entity entity) {
+        if (entity.isOnFire()) {
+            return 1.35F;
+        }
+        if (!entity.getPassengers().isEmpty() || entity.getDeltaMovement().lengthSqr() > 1.0E-4D) {
+            return 1.15F;
+        }
+        return 0.95F;
     }
 
     private static float getEntityBaseHeat(LivingEntity entity) {
@@ -337,15 +421,20 @@ public final class RawThermalVision {
         boolean depthTestWasEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean scissorWasEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean stencilWasEnabled = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
         boolean blendWasEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
         int prevBlendSrcRgb = GL11.glGetInteger(GL20.GL_BLEND_SRC_RGB);
         int prevBlendDstRgb = GL11.glGetInteger(GL20.GL_BLEND_DST_RGB);
         int prevBlendSrcAlpha = GL11.glGetInteger(GL20.GL_BLEND_SRC_ALPHA);
         int prevBlendDstAlpha = GL11.glGetInteger(GL20.GL_BLEND_DST_ALPHA);
         int prevBlendEquation = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+        int prevBlendEqAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
+        double prevClearDepth = GL11.glGetDouble(GL11.GL_DEPTH_CLEAR_VALUE);
 
         int prevViewportX, prevViewportY, prevViewportW, prevViewportH;
         boolean[] prevColorMask = new boolean[4];
+        float[] prevClearColor = new float[4];
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer viewport = stack.mallocInt(16);
             GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
@@ -356,33 +445,72 @@ public final class RawThermalVision {
             ByteBuffer mask = stack.malloc(4);
             GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, mask);
             for (int i = 0; i < 4; i++) prevColorMask[i] = mask.get(i) != 0;
+            FloatBuffer cc = stack.mallocFloat(4);
+            GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, cc);
+            for (int i = 0; i < 4; i++) prevClearColor[i] = cc.get(i);
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0); int prevUnit0Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE1); int prevUnit1Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE2); int prevUnit2Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE3); int prevUnit3Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int[] prevUnitTex = new int[4];
+        int[] prevSamplers = new int[4];
+        for (int u = 0; u < 4; u++) {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + u);
+            prevUnitTex[u] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            prevSamplers[u] = GlSamplerCompat.getBindingForActiveUnit();
+        }
 
         if (!ensureTextures(colorTex, width, height) || !ensureMaskFbo(width, height) || !ensurePostFbo(colorTex)) {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0); GlStateManager._bindTexture(prevUnit0Tex);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE1); GlStateManager._bindTexture(prevUnit1Tex);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE2); GlStateManager._bindTexture(prevUnit2Tex);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE3); GlStateManager._bindTexture(prevUnit3Tex);
+            for (int u = 0; u < 4; u++) {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0 + u);
+                GlStateManager._bindTexture(prevUnitTex[u]);
+            }
             GlStateManager._activeTexture(prevActiveTex);
             return;
         }
 
-        boolean samplerBound = false;
-        int prevSampler0 = 0;
         try {
+            ShaderBindResync.forceIrisDepthColorEnabledQuiet();
+            IrisReflectionBridge.blendModeUnlock();
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            // Resolve any uncached RenderType -> texId BEFORE setting Pass 1 FBO/GL state,
+            // avoiding per-batch setupRenderState/clearRenderState thrash inside the draw loop.
+            if (vertexCount > 0 && nucFreezeTimer <= 0.0F) {
+                if (RENDER_TYPE_TEX_CACHE.size() > 1024) {
+                    RENDER_TYPE_TEX_CACHE.clear();
+                }
+                for (int i = 0; i < drawBatches.size(); i++) {
+                    DrawBatch batch = drawBatches.get(i);
+                    if (batch.count() <= 0) continue;
+                    RenderType rt = batch.type();
+                    if (!RENDER_TYPE_TEX_CACHE.containsKey(rt)) {
+                        int texId = 0;
+                        try {
+                            rt.setupRenderState();
+                            texId = RenderSystem.getShaderTexture(0);
+                        } finally {
+                            rt.clearRenderState();
+                        }
+                        if (texId > 0) {
+                            RENDER_TYPE_TEX_CACHE.put(rt, texId);
+                        }
+                    }
+                }
+            }
+
             // Pass 1: Entity thermal mask into dedicated RGBA16F + Depth24 FBO
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, maskFbo);
             RenderSystem.viewport(0, 0, width, height);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(true);
             GL11.glDepthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
             RenderSystem.disableBlend();
+            GL11.glDisable(GL11.GL_BLEND);
             RenderSystem.disableCull();
+            GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
             GL11.glClearDepth(1.0D);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
@@ -394,41 +522,23 @@ public final class RawThermalVision {
                 GL20.glUniformMatrix4fv(uEntMvLoc, false, modelViewBuf);
                 GL20.glUniform1i(uEntTexLoc, 0);
                 GlVaoSafety.bindVertexArray(entityVao);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
+                int lastBoundTexId = -1;
+                int lastHasTex = -1;
                 for (int i = 0; i < drawBatches.size(); i++) {
                     DrawBatch batch = drawBatches.get(i);
                     if (batch.count() <= 0) continue;
-                    int texId = 0;
-                    try {
-                        batch.type().setupRenderState();
-                        texId = RenderSystem.getShaderTexture(0);
-                    } finally {
-                        batch.type().clearRenderState();
+                    Integer cachedTex = RENDER_TYPE_TEX_CACHE.get(batch.type());
+                    int texId = cachedTex != null ? cachedTex : 0;
+                    int hasTex = texId > 0 ? 1 : 0;
+                    if (hasTex != lastHasTex) {
+                        GL20.glUniform1i(uEntHasTexLoc, hasTex);
+                        lastHasTex = hasTex;
                     }
-
-                    // Re-assert our Pass 1 GL state after RenderType setup/clear
-                    GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, maskFbo);
-                    RenderSystem.viewport(0, 0, width, height);
-                    RenderSystem.colorMask(true, true, true, true);
-                    RenderSystem.depthMask(true);
-                    GL11.glDepthMask(true);
-                    RenderSystem.enableDepthTest();
-                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
-                    GL11.glEnable(GL11.GL_DEPTH_TEST);
-                    GL11.glDepthFunc(GL11.GL_LEQUAL);
-                    RenderSystem.disableCull();
-                    GL11.glDisable(GL11.GL_CULL_FACE);
-                    RenderSystem.disableBlend();
-                    GL11.glDisable(GL11.GL_BLEND);
-
-                    GlStateManager._glUseProgram(entityProgram);
-                    GlVaoSafety.bindVertexArray(entityVao);
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-                    if (texId > 0) {
+                    if (texId > 0 && texId != lastBoundTexId) {
                         GlStateManager._bindTexture(texId);
-                        GL20.glUniform1i(uEntHasTexLoc, 1);
-                    } else {
-                        GL20.glUniform1i(uEntHasTexLoc, 0);
+                        lastBoundTexId = texId;
                     }
                     GL11.glDrawArrays(GL11.GL_TRIANGLES, batch.startVertex(), batch.count());
                 }
@@ -480,19 +590,20 @@ public final class RawThermalVision {
             GL20.glUniform1f(uNucFreezeLoc, nucFreezeTimer > 0.0F ? 1.0F : 0.0F);
             GL20.glUniform1f(uAgcExposureLoc, agcExposure);
 
-            int sampler = ensureNearestSampler();
+            int sampler = GlSamplerCompat.nearestClampSampler();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            prevSampler0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
             GlStateManager._bindTexture(depthTex);
-            GL33.glBindSampler(0, sampler);
-            samplerBound = true;
+            GlSamplerCompat.bind(0, sampler);
 
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
             GlStateManager._bindTexture(sceneTex);
+            GlSamplerCompat.bind(1, 0);
             GlStateManager._activeTexture(GL13.GL_TEXTURE2);
             GlStateManager._bindTexture(thermalMaskTex);
+            GlSamplerCompat.bind(2, 0);
             GlStateManager._activeTexture(GL13.GL_TEXTURE3);
             GlStateManager._bindTexture(prevThermalTex);
+            GlSamplerCompat.bind(3, 0);
 
             RawFullscreenQuad.render();
 
@@ -500,31 +611,36 @@ public final class RawThermalVision {
                 GlShaderUtil.copyColorTexture2D(colorTex, prevThermalTex, width, height);
             }
         } finally {
-            if (samplerBound) {
-                GL33.glBindSampler(0, prevSampler0);
+            for (int u = 0; u < 4; u++) {
+                GlSamplerCompat.bind(u, prevSamplers[u]);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0 + u);
+                GlStateManager._bindTexture(prevUnitTex[u]);
             }
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0); GlStateManager._bindTexture(prevUnit0Tex);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE1); GlStateManager._bindTexture(prevUnit1Tex);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE2); GlStateManager._bindTexture(prevUnit2Tex);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE3); GlStateManager._bindTexture(prevUnit3Tex);
             GlStateManager._activeTexture(prevActiveTex);
 
+            GL11.glClearColor(prevClearColor[0], prevClearColor[1], prevClearColor[2], prevClearColor[3]);
+            GL11.glClearDepth(prevClearDepth);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
             RenderSystem.viewport(prevViewportX, prevViewportY, prevViewportW, prevViewportH);
             RenderSystem.colorMask(prevColorMask[0], prevColorMask[1], prevColorMask[2], prevColorMask[3]);
 
-            if (cullWasEnabled) RenderSystem.enableCull();
-            if (depthTestWasEnabled) RenderSystem.enableDepthTest();
+            if (cullWasEnabled) RenderSystem.enableCull(); else RenderSystem.disableCull();
+            if (depthTestWasEnabled) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            if (scissorWasEnabled) GL11.glEnable(GL11.GL_SCISSOR_TEST); else GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            if (stencilWasEnabled) GL11.glEnable(GL11.GL_STENCIL_TEST); else GL11.glDisable(GL11.GL_STENCIL_TEST);
             RenderSystem.depthMask(prevDepthMask);
             RenderSystem.depthFunc(prevDepthFunc);
-            GlStateManager._blendFuncSeparate(prevBlendSrcRgb, prevBlendDstRgb, prevBlendSrcAlpha, prevBlendDstAlpha);
-            RenderSystem.blendEquation(prevBlendEquation);
             ShaderBindResync.resetBlendModeToOpaque();
+            GlStateManager._blendFuncSeparate(prevBlendSrcRgb, prevBlendDstRgb, prevBlendSrcAlpha, prevBlendDstAlpha);
+            GL14.glBlendFuncSeparate(prevBlendSrcRgb, prevBlendDstRgb, prevBlendSrcAlpha, prevBlendDstAlpha);
+            GL20.glBlendEquationSeparate(prevBlendEquation, prevBlendEqAlpha);
             if (blendWasEnabled) {
                 RenderSystem.enableBlend();
+                GL11.glEnable(GL11.GL_BLEND);
             } else {
                 RenderSystem.disableBlend();
+                GL11.glDisable(GL11.GL_BLEND);
             }
 
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prevVbo);
@@ -555,17 +671,33 @@ public final class RawThermalVision {
 
         int needed = vertexCount * FLOATS_PER_VERTEX;
         if (uploadBuf.capacity() < needed) {
-            uploadBuf = ByteBuffer.allocateDirect(needed * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+            int newCap = Math.max(needed, uploadBuf.capacity() * 2);
+            uploadBuf = ByteBuffer.allocateDirect(newCap * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         }
         uploadBuf.clear();
         uploadBuf.put(vertexData, 0, needed);
         uploadBuf.flip();
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, uploadBuf, GL15.GL_STREAM_DRAW);
+        if (needed > entityVboCapacityFloats) {
+            entityVboCapacityFloats = Math.max(needed, Math.max(4096 * FLOATS_PER_VERTEX, entityVboCapacityFloats * 2));
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, (long) entityVboCapacityFloats * 4L, GL15.GL_STREAM_DRAW);
+        } else {
+            // Buffer orphaning avoids implicit driver sync stalls on in-flight GPU draws
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, (long) entityVboCapacityFloats * 4L, GL15.GL_STREAM_DRAW);
+        }
+        GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, 0L, uploadBuf);
     }
 
     private static boolean ensureTextures(int srcColorTex, int w, int h) {
+        if (thermalMaskTex != -1 && maskW == w && maskH == h
+                && sceneTex != -1 && sceneW == w && sceneH == h
+                && prevThermalTex != -1 && prevW == w && prevH == h
+                && lastSrcColorTex == srcColorTex) {
+            return true;
+        }
+        lastSrcColorTex = srcColorTex;
         int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, srcColorTex);
             int internalFmt = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT);
@@ -616,53 +748,51 @@ public final class RawThermalVision {
                 prevFmt = internalFmt;
             }
         } finally {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex0);
             GlStateManager._activeTexture(prevActive);
         }
         return true;
     }
 
     private static boolean ensureMaskFbo(int w, int h) {
-        if (maskFbo == -1) maskFbo = GL30.glGenFramebuffers();
+        if (maskFbo == -1 || !GL30.glIsFramebuffer(maskFbo)) maskFbo = GL30.glGenFramebuffers();
         if (maskDepthRbo == -1) {
-            maskDepthRbo = GL30.glGenRenderbuffers();
-            GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, maskDepthRbo);
-            GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, GL14.GL_DEPTH_COMPONENT24, w, h);
-            GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
+            int prevRbo = GL11.glGetInteger(GL30.GL_RENDERBUFFER_BINDING);
+            try {
+                maskDepthRbo = GL30.glGenRenderbuffers();
+                GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, maskDepthRbo);
+                GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, GL14.GL_DEPTH_COMPONENT24, w, h);
+            } finally {
+                GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, prevRbo);
+            }
         }
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, maskFbo);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, thermalMaskTex, 0);
-        GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, maskDepthRbo);
-        GL20.glDrawBuffers(FBO_DRAW_BUFFERS);
-        int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
-        return status == GL30.GL_FRAMEBUFFER_COMPLETE;
+        try {
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, maskFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, thermalMaskTex, 0);
+            GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, maskDepthRbo);
+            GL20.glDrawBuffers(FBO_DRAW_BUFFERS);
+            return GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
+        } finally {
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
+        }
     }
 
     private static boolean ensurePostFbo(int colorTex) {
-        if (postFbo == -1) postFbo = GL30.glGenFramebuffers();
+        if (postFbo == -1 || !GL30.glIsFramebuffer(postFbo)) postFbo = GL30.glGenFramebuffers();
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, postFbo);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colorTex, 0);
-        GL20.glDrawBuffers(FBO_DRAW_BUFFERS);
-        int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
-        return status == GL30.GL_FRAMEBUFFER_COMPLETE;
-    }
-
-    private static int ensureNearestSampler() {
-        if (nearestSampler == -1) {
-            nearestSampler = GL33.glGenSamplers();
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL33.glSamplerParameteri(nearestSampler, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        try {
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, postFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colorTex, 0);
+            GL20.glDrawBuffers(FBO_DRAW_BUFFERS);
+            return GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
+        } finally {
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
         }
-        return nearestSampler;
     }
 
     private static boolean ensurePrograms() {
@@ -716,17 +846,20 @@ public final class RawThermalVision {
     public static void destroy() {
         vertexCount = 0;
         lastNanos = 0L;
-        if (nearestSampler != -1) { GL33.glDeleteSamplers(nearestSampler); nearestSampler = -1; }
+        GlSamplerCompat.destroy();
         if (entityProgram != -1) { GL20.glDeleteProgram(entityProgram); entityProgram = -1; }
         if (postProgram != -1) { GL20.glDeleteProgram(postProgram); postProgram = -1; }
         if (entityVbo != -1) { GL15.glDeleteBuffers(entityVbo); entityVbo = -1; }
+        entityVboCapacityFloats = 0;
         if (entityVao != -1) { GL30.glDeleteVertexArrays(entityVao); entityVao = -1; }
         if (maskFbo != -1) { GL30.glDeleteFramebuffers(maskFbo); maskFbo = -1; }
         if (maskDepthRbo != -1) { GL30.glDeleteRenderbuffers(maskDepthRbo); maskDepthRbo = -1; }
         if (postFbo != -1) { GL30.glDeleteFramebuffers(postFbo); postFbo = -1; }
         if (thermalMaskTex != -1) { GL11.glDeleteTextures(thermalMaskTex); thermalMaskTex = -1; maskW = -1; maskH = -1; }
-        if (sceneTex != -1) { GL11.glDeleteTextures(sceneTex); sceneTex = -1; sceneW = -1; sceneH = -1; }
+        if (sceneTex != -1) { GL11.glDeleteTextures(sceneTex); sceneTex = -1; sceneW = -1; sceneH = -1; lastSrcColorTex = -1; }
         if (prevThermalTex != -1) { GL11.glDeleteTextures(prevThermalTex); prevThermalTex = -1; prevW = -1; prevH = -1; }
+        RENDER_TYPE_TEX_CACHE.clear();
+        ENTITY_COLLECTOR.clearCache();
         latched = false;
         consecutiveFailures = 0;
         lastDrawnRenderFrame = -1L;
@@ -759,6 +892,16 @@ public final class RawThermalVision {
         float entityHeight = 1.8F;
         RenderType activeBatchType = null;
         int activeBatchStart = 0;
+        ResourceLocation lastSolidTex = null;
+        RenderType lastSolidType = null;
+
+        RenderType getOrReuseSolidType(ResourceLocation tex) {
+            if (!tex.equals(lastSolidTex) || lastSolidType == null) {
+                lastSolidTex = tex;
+                lastSolidType = RenderType.entitySolid(tex);
+            }
+            return lastSolidType;
+        }
         private final QuadCaptureConsumer quadA = new QuadCaptureConsumer();
         private final QuadCaptureConsumer quadB = new QuadCaptureConsumer();
         private final NoOpConsumer noOpA = new NoOpConsumer();
@@ -787,19 +930,66 @@ public final class RawThermalVision {
             return noOpToggle ? noOpA : noOpB;
         }
 
+        private static final byte CLASS_SKIP = 0;
+        private static final byte CLASS_BODY = 1;
+        private static final byte CLASS_ARMOR = 2;
+        private static final byte CLASS_ITEM = 3;
+
+        private final IdentityHashMap<RenderType, Byte> typeClassCache = new IdentityHashMap<>(64);
+        private RenderType lastClassifiedType = null;
+        private byte lastClassifiedKind = CLASS_SKIP;
+
+        void clearCache() {
+            typeClassCache.clear();
+            lastClassifiedType = null;
+            lastClassifiedKind = CLASS_SKIP;
+            lastSolidTex = null;
+            lastSolidType = null;
+        }
+
+        private byte classifyRenderType(RenderType type) {
+            if (type == lastClassifiedType) {
+                return lastClassifiedKind;
+            }
+            Byte cached = typeClassCache.get(type);
+            byte kind;
+            if (cached != null) {
+                kind = cached;
+            } else {
+                // Extract ONLY the RenderType name before ':' — CompositeState.toString() always contains
+                // "outline=AFFECTS_OUTLINE", which previously caused name.contains("outline") to drop 100% of entities!
+                String rawName = type.toString().toLowerCase(Locale.ROOT);
+                int colon = rawName.indexOf(':');
+                String typeName = colon > 0 ? rawName.substring(0, colon) : rawName;
+                if (typeName.contains("shadow") || typeName.contains("glint") || typeName.contains("foil")
+                        || typeName.contains("outline") || typeName.contains("eyes")
+                        || typeName.contains("text")) {
+                    kind = CLASS_SKIP;
+                } else if (typeName.contains("armor")) {
+                    kind = CLASS_ARMOR;
+                } else if (typeName.contains("item")) {
+                    kind = CLASS_ITEM;
+                } else {
+                    kind = CLASS_BODY;
+                }
+                if (typeClassCache.size() > 1024) {
+                    typeClassCache.clear();
+                }
+                typeClassCache.put(type, kind);
+            }
+            lastClassifiedType = type;
+            lastClassifiedKind = kind;
+            return kind;
+        }
+
         @Override
         public VertexConsumer getBuffer(RenderType type) {
             VertexFormat.Mode mode = type.mode();
             if (mode != VertexFormat.Mode.QUADS && mode != VertexFormat.Mode.TRIANGLES) {
                 return nextNoOp();
             }
-            // Extract ONLY the RenderType name before ':' — CompositeState.toString() always contains
-            // "outline=AFFECTS_OUTLINE", which previously caused name.contains("outline") to drop 100% of entities!
-            String rawName = type.toString().toLowerCase(Locale.ROOT);
-            int colon = rawName.indexOf(':');
-            String typeName = colon > 0 ? rawName.substring(0, colon) : rawName;
-            if (typeName.contains("shadow") || typeName.contains("glint") || typeName.contains("foil")
-                    || typeName.contains("outline") || typeName.contains("eyes")) {
+            byte kind = classifyRenderType(type);
+            if (kind == CLASS_SKIP) {
                 return nextNoOp();
             }
             resetQuad();
@@ -813,9 +1003,9 @@ public final class RawThermalVision {
             quadToggle = !quadToggle;
             QuadCaptureConsumer consumer = quadToggle ? quadA : quadB;
             consumer.triangleMode = (mode == VertexFormat.Mode.TRIANGLES);
-            if (typeName.contains("armor")) {
+            if (kind == CLASS_ARMOR) {
                 consumer.heat = currentBaseHeat * 0.62F;
-            } else if (typeName.contains("item")) {
+            } else if (kind == CLASS_ITEM) {
                 consumer.heat = currentBaseHeat * 0.30F;
             } else {
                 consumer.heat = currentBaseHeat;

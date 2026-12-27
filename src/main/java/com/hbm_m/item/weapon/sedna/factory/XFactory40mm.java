@@ -144,8 +144,12 @@ public class XFactory40mm {
         if (!bullet.level().isClientSide) {
             ensureFlareLaunched(bullet, colorType);
             if (mop.hitVec != null) {
-                com.hbm_m.particle.helper.SignalFlareCreator.broadcastImpact(
-                        bullet.level(), bullet.getId(), mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, isEntityHit);
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                tag.putString("action", "impact");
+                tag.putInt("id", bullet.getId());
+                tag.putBoolean("entityHit", isEntityHit);
+                com.hbm_m.particle.helper.IParticleCreator.broadcastFar(
+                        bullet.level(), "signal_flare", mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, tag);
             }
             if (!bullet.isRemoved()) {
                 bullet.setDead();
@@ -160,14 +164,18 @@ public class XFactory40mm {
             bullet.flareLaunchY = bullet.getY();
         }
         net.minecraft.world.phys.Vec3 m = bullet.getDeltaMovement();
-        com.hbm_m.particle.helper.SignalFlareCreator.broadcastLaunch(
-                bullet.level(), bullet.getId(),
-                bullet.getX(), bullet.getY(), bullet.getZ(),
-                m.x, m.y, m.z,
-                SignalFlarePhysics.FLARE_VELOCITY,
-                SignalFlarePhysics.FLARE_GRAVITY,
-                SignalFlarePhysics.FLARE_LIFETIME_TICKS,
-                colorType);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("action", "spawn");
+        tag.putInt("id", bullet.getId());
+        tag.putDouble("mx", m.x);
+        tag.putDouble("my", m.y);
+        tag.putDouble("mz", m.z);
+        tag.putFloat("vel", SignalFlarePhysics.FLARE_VELOCITY);
+        tag.putDouble("grav", SignalFlarePhysics.FLARE_GRAVITY);
+        tag.putInt("life", SignalFlarePhysics.FLARE_LIFETIME_TICKS);
+        tag.putInt("color", colorType);
+        com.hbm_m.particle.helper.IParticleCreator.broadcastFar(
+                bullet.level(), "signal_flare", bullet.getX(), bullet.getY(), bullet.getZ(), tag);
     }
 
     public static Consumer<Entity> LAMBDA_FLARE_UPDATE = (entity) -> { tickSignalFlare(entity, null, 0); };

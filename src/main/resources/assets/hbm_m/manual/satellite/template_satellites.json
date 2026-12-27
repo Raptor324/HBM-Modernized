@@ -1,0 +1,8 @@
+{
+	"name": "Template:Satellites",
+	"icon": [
+		"hbm:item.nothing"
+	],
+	"trigger": [],
+	"noindex": true
+}

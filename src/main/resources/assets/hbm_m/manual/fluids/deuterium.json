@@ -1,0 +1,15 @@
+{
+	"name": "Deuterium",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		8
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			8
+		]
+	]
+}

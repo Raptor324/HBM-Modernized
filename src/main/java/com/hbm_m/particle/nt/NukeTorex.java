@@ -84,7 +84,10 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
             lastSpawnY = this.y - 3;
         }
 
-        if (age < 100) this.level.setSkyFlashTime(2);
+        // Note: do NOT call level.setSkyFlashTime(2) every tick for age < 100 — vanilla decrements
+        // skyFlashTime (2 -> 1 -> 0) each tick, which causes a rapid 20 Hz white strobe for 5 seconds
+        // under modern lighting / Iris shaderpacks. Nuclear flash is handled smoothly by
+        // ModEventHandlerClient.triggerNuclearFlash(), flashWrapper(), and RawScreenSpaceLight.
 
         double surfaceY = DhTerrainHeight.sampleSurfaceY(this.level, this.x, this.z, this.y);
         double spawnTarget = Math.max(surfaceY - 3.0, level.getMinBuildHeight() + 1);
@@ -188,7 +191,34 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
 
         cloudlets.removeIf(c -> c.isDead);
 
+        triggerClientFeedback();
+
         if (this.age > maxAge) this.remove();
+    }
+
+    /**
+     * Triggers nuclear HUD flash and shockwave camera shake once per detonation.
+     * Invoked from {@link #tick()} so feedback still fires when {@code NukeTorex}
+     * renders through {@code RawNukeCloudPass} instead of the legacy particle path.
+     */
+    public void triggerClientFeedback() {
+        long now = System.currentTimeMillis();
+        if (this.age < 10 && now - com.hbm_m.powerarmor.ModEventHandlerClient.flashTimestamp > 1_000) {
+            com.hbm_m.powerarmor.ModEventHandlerClient.triggerNuclearFlash();
+        }
+        if (this.didPlaySound && !this.didShake && now - com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp > 1_000) {
+            com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp = now;
+            this.didShake = true;
+            Player player = Minecraft.getInstance().player;
+            if (player != null) {
+                player.hurtDuration = 15;
+                player.hurtTime = 15;
+            }
+        }
+    }
+
+    public int getNukeType() {
+        return this.type;
     }
 
     public NukeTorex setVisualScale(float scale) {
@@ -558,21 +588,7 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
 
         FogRenderer.setupNoFog();
         cloudletWrapper(partialTicks, localPose, ignored, vScale);
-
-        long now = System.currentTimeMillis();
-        //  Ядерная вспышка и тряска HUD живут в ModEventHandlerClient (кросс-версионный оверлей).
-        if (this.age < 10 && now - com.hbm_m.powerarmor.ModEventHandlerClient.flashTimestamp > 1_000) {
-            com.hbm_m.powerarmor.ModEventHandlerClient.triggerNuclearFlash();
-        }
-        if (this.didPlaySound && !this.didShake && now - com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp > 1_000) {
-            com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp = now;
-            this.didShake = true;
-            Player player = Minecraft.getInstance().player;
-            if (player != null) {
-                player.hurtDuration = 15;
-                player.hurtTime = 15;
-            }
-        }
+        triggerClientFeedback();
     }
 
     @Override
@@ -711,6 +727,123 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
 
     public static ResourceLocation getCloudletTexture() {
         return CLOUDLET;
+    }
+
+    public static ResourceLocation getFlashTexture() {
+        return FLASH;
+    }
+
+    /**
+     * Emits camera-relative billboard quads for both cloudlets (sorted back-to-front)
+     * and the detonation flash into {@link com.hbm_m.client.render.shader.RawNukeCloudPass}.
+     * Uses true world offsets (no fallback virtualization shrink) because far-plane
+     * clipping is bypassed in {@code nuke_cloud_offscreen.vsh}.
+     */
+    public void appendOffscreenQuads(com.hbm_m.client.render.shader.RawNukeCloudPass.QuadSink cloudSink,
+                                     com.hbm_m.client.render.shader.RawNukeCloudPass.QuadSink flashSink,
+                                     double camX, double camY, double camZ,
+                                     Vector3f camLeft, Vector3f camUp, Vector3f camForward,
+                                     float partialTicks) {
+        double sc = getScale();
+        double centerX = this.x - camX;
+        double centerY = this.y + this.coreHeight * sc * 0.5 - camY;
+        double centerZ = this.z - camZ;
+        double dot = centerX * camForward.x + centerY * camForward.y + centerZ * camForward.z;
+        if (dot < -getBoundingRadius()) {
+            return;
+        }
+
+        float scF = (float) sc;
+        double greying = getGreying();
+        int count = cloudlets.size();
+        if (count > 0) {
+            for (int i = 0; i < count; i++) {
+                Cloudlet c = cloudlets.get(i);
+                double ix = c.prevPosX + (c.posX - c.prevPosX) * partialTicks;
+                double iy = c.prevPosY + (c.posY - c.prevPosY) * partialTicks;
+                double iz = c.prevPosZ + (c.posZ - c.prevPosZ) * partialTicks;
+                if (c.type != TorexType.SHOCK) {
+                    ix = (ix - this.x) * scF + this.x;
+                    iy = (iy - this.y) * scF + this.y;
+                    iz = (iz - this.z) * scF + this.z;
+                }
+                double dx = ix - camX;
+                double dy = iy - camY;
+                double dz = iz - camZ;
+                c.interpX = ix;
+                c.interpY = iy;
+                c.interpZ = iz;
+                c.cachedDistSq = dx * dx + dy * dy + dz * dz;
+            }
+            if (sortCounter++ % SORT_INTERVAL == 0) {
+                this.cloudlets.sort(CLOUDLET_DIST);
+            }
+
+            cloudSink.ensureAdditionalQuads(count);
+            for (int i = 0; i < count; i++) {
+                Cloudlet cloud = cloudlets.get(i);
+                float alpha = cloud.getAlpha();
+                if (alpha <= 0.003F) continue;
+                float radius = cloud.getScale();
+                float lx = camLeft.x * radius, ly = camLeft.y * radius, lz = camLeft.z * radius;
+                float ux = camUp.x * radius, uy = camUp.y * radius, uz = camUp.z * radius;
+                float r, g, b, puffHeat, mode;
+                if (cloud.type == TorexType.CONDENSATION) {
+                    r = g = b = 0.9F;
+                    puffHeat = 0.0F;
+                    mode = 2.0F;
+                } else {
+                    float brightness = 0.75F * cloud.colorMod;
+                    double gr = (cloud.type == TorexType.RING) ? greying + 1.0 : greying;
+                    float factor = (float) (gr * brightness);
+                    r = (cloud.prevColorR + (cloud.colorR - cloud.prevColorR) * partialTicks) * factor;
+                    g = (cloud.prevColorG + (cloud.colorG - cloud.prevColorG) * partialTicks) * factor;
+                    b = (cloud.prevColorB + (cloud.colorB - cloud.prevColorB) * partialTicks) * factor;
+                    if (cloud.type == TorexType.SHOCK) {
+                        puffHeat = 0.0F;
+                        mode = 2.0F;
+                    } else {
+                        float maxC = Math.max(r, Math.max(g, b));
+                        float minC = Math.min(r, Math.min(g, b));
+                        float spread = maxC - minC;
+                        float rawHeat = (this.type == 2)
+                                ? Math.max(0.0F, (maxC - 0.55F) * 0.85F)
+                                : Math.max(spread * 1.15F, Math.max(0.0F, (maxC - 0.65F) * 0.75F));
+                        puffHeat = Mth.clamp(rawHeat, 0.0F, 1.0F);
+                        mode = 0.0F;
+                    }
+                }
+                cloudSink.putBillboard(
+                        (float) (cloud.interpX - camX),
+                        (float) (cloud.interpY - camY),
+                        (float) (cloud.interpZ - camZ),
+                        lx, ly, lz, ux, uy, uz,
+                        Mth.clamp(r, 0.0F, 1.0F), Mth.clamp(g, 0.0F, 1.0F), Mth.clamp(b, 0.0F, 1.0F), alpha,
+                        radius, puffHeat, mode);
+            }
+        }
+
+        if (this.age < 101) {
+            double flashAge = Math.min(this.age + partialTicks, 100.0);
+            float alpha = (float) ((100.0 - flashAge) / 100.0);
+            if (alpha > 0.002F) {
+                Random rand = new Random(this.hashCode());
+                float flashR = (float) (25.0 * this.rollerSize);
+                float lx = camLeft.x * flashR, ly = camLeft.y * flashR, lz = camLeft.z * flashR;
+                float ux = camUp.x * flashR, uy = camUp.y * flashR, uz = camUp.z * flashR;
+                float fr = 1.0F, fg = 1.0F, fb = 1.0F;
+                if (this.type == 1) {
+                    fr = 0.65F; fg = 1.0F; fb = 0.60F;
+                }
+                flashSink.ensureAdditionalQuads(3);
+                for (int i = 0; i < 3; i++) {
+                    float fx = (float) (this.x - camX + rand.nextGaussian() * 0.5 * this.rollerSize);
+                    float fy = (float) (this.y - camY + this.coreHeight + rand.nextGaussian() * 0.5 * this.rollerSize);
+                    float fz = (float) (this.z - camZ + rand.nextGaussian() * 0.5 * this.rollerSize);
+                    flashSink.putBillboard(fx, fy, fz, lx, ly, lz, ux, uy, uz, fr, fg, fb, alpha, flashR * 0.35F, 1.0F, 1.0F);
+                }
+            }
+        }
     }
 
     /**

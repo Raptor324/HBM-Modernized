@@ -249,7 +249,9 @@ public final class MachineFluidTankRenderer {
 
         ResourceLocation tex = be.getTankTextureLocation();
 
-        return tex != null ? tex.hashCode() : 0L;
+        long h = tex != null ? tex.hashCode() : 0L;
+
+        return be.hasExploded ? (h ^ 0x5A5A5A5A5A5A5A5AL) : h;
 
     }
 

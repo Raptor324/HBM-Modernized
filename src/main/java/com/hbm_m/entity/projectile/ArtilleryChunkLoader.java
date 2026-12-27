@@ -40,4 +40,16 @@ public final class ArtilleryChunkLoader {
             server.getChunkSource().removeRegionTicket(TICKET, pos, RADIUS, entity.getUUID());
         }
     }
+
+    /** Active artillery entities loaded in {@code level} (for radar O(N_shells) scanning). */
+    public static java.util.List<Entity> getActiveArtillery(ServerLevel level) {
+        if (LOADED.isEmpty()) return java.util.List.of();
+        java.util.List<Entity> result = new java.util.ArrayList<>();
+        for (Entity e : LOADED.keySet()) {
+            if (e != null && !e.isRemoved() && e.level() == level) {
+                result.add(e);
+            }
+        }
+        return result;
+    }
 }

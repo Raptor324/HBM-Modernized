@@ -1,0 +1,15 @@
+{
+	"name": "Gasoline",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		46
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			46
+		]
+	]
+}

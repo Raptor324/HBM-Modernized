@@ -115,6 +115,8 @@ public class ModLanguageProviderRu extends LanguageProvider {
 
     private void addGameplayConfigTranslations() {
         add("config.hbm_m.field.enableMachineGravity", "Фундамент машин");
+        add("gui.calc.calculatorResult", "§lРежим калькулятора §o(Tab, чтобы переключиться):§r");
+        add("gui.calc.qmawResult", "§lРежим поиска QMAW §o(Tab, чтобы переключиться):§r");
         add("config.hbm_m.field.enableMachineGravity.tooltip", "Крупные машины без прочного основания наклоняются и ломаются даже вне режима 528.");
         add("config.hbm_m.field.mineApDamage", "Урон противопехотной мины");
         add("config.hbm_m.field.mineApDamage.tooltip", "Базовый урон при срабатывании противопехотной мины.");
@@ -923,7 +925,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("item.hbm_m.missile.desc.notLaunchable", "Нельзя запустить с пусковой площадки");
         add("item.hbm_m.missile.desc.fuel", "Топливо");
         add("item.hbm_m.missile.desc.fuelCapacity", "Запас топлива");
-        add("item.hbm_m.missile.desc.fluidNotRequiredWip", "Топливо из баков временно не требуется для пуска (WIP)");
         add("item.hbm_m.missile.fuel.solid.prefueled", "Твёрдое топливо (заправлена)");
         add("item.hbm_m.missile.fuel.ethanol_peroxide", "Этанол + пероксид");
         add("item.hbm_m.missile.fuel.kerosene_peroxide", "Керосин + пероксид");
@@ -2052,6 +2053,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("hbm.key.throttleUp", "Увеличить тягу ранца");
         add("hbm.key.throttleDown", "Уменьшить тягу ранца");
         add("hbm.key.fireJetpack", "Огонь из оружия ранца");
+        add("hbm.key.filmingMode", "Режим съёмки (скрыть HUD)");
         add("jetpack.tilt_controls", "Наклонное управление");
         add("jetpack.tilt_hover", "Наклонное зависание");
         add("jetpack.stabilizer_hover", "Стаб. зависание");
@@ -4618,6 +4620,12 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("text.autoconfig.hbm_m.option.doddRbmkDiagnostic.@Tooltip", "Зелёный оверлей «Dump of Ordered Data Diagnostic» (DODD) при взгляде на колонку RBMK. Как в 1.7.10, этот переключатель гейтит и всю систему прицельных подсказок (ILookOverlay).");
         add("config.hbm_m.group.graphicEffects", "Графические эффекты");
         add("text.autoconfig.hbm_m.option.graphicEffects", "Графические эффекты");
+        add("config.hbm_m.dependency.disabled_by", "Отключено параметром: %s");
+        add("config.hbm_m.dependency.overridden_by", "Переопределено параметром: %s");
+        add("config.hbm_m.field.graphicEffects.disableNukeEffects", "Отключить все эффекты ядерного взрыва");
+        add("config.hbm_m.field.graphicEffects.disableNukeEffects.tooltip", "Глобально отключает все визуальные эффекты ядерного взрыва (экранный свет, небесный ореол, кинематику, поствзрывную пыль, вспышку и тряску HUD). Само облако-гриб остаётся видимым.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.disableNukeEffects", "Отключить все эффекты ядерного взрыва");
+        add("text.autoconfig.hbm_m.option.graphicEffects.disableNukeEffects.@Tooltip", "Глобально отключает свет, ореол, кинематику, пыль, вспышку и тряску HUD от ядерных взрывов.");
         add("config.hbm_m.field.graphicEffects.screenSpaceLightFill", "Свет ядерного взрыва");
         add("config.hbm_m.field.graphicEffects.screenSpaceLightFill.tooltip", "Позиционный свет ядерных взрывов поверх картинки шейдерпака (экранный пасс, инъекция в Iris/Oculus finalizeLevelRendering). Тумблер для A/B-тестов и аварийного отключения; ванильный рендер без пака не затрагивается.");
         add("text.autoconfig.hbm_m.option.graphicEffects.screenSpaceLightFill", "Свет ядерного взрыва");
@@ -4638,6 +4646,10 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("config.hbm_m.field.graphicEffects.nukeHaloStrength.tooltip", "Небесный ореол вокруг взрыва (за пределами силуэта огненного гриба): зарево, освещающее небо и облака вокруг гриба. 0 - свет только внутри силуэта файербола и на земле, 1 - яркость по умолчанию, до 3 - зарево на весь горизонт. Общий множитель с интенсивностью света.");
         add("text.autoconfig.hbm_m.option.graphicEffects.nukeHaloStrength", "Сила небесного ореола");
         add("text.autoconfig.hbm_m.option.graphicEffects.nukeHaloStrength.@Tooltip", "Сила небесного ореола (0..3), общий множитель с интенсивностью света.");
+        add("config.hbm_m.field.graphicEffects.nukePostBlastDust", "Поствзрывная пыль и мусор (эксперимент)");
+        add("config.hbm_m.field.graphicEffects.nukePostBlastDust.tooltip", "Экспериментальный экранный слой пыли, пепла, искажения от порывов ветра и лёгкого обесцвечивания сцены после ядерного взрыва.");
+        add("text.autoconfig.hbm_m.option.graphicEffects.nukePostBlastDust", "Поствзрывная пыль и мусор");
+        add("text.autoconfig.hbm_m.option.graphicEffects.nukePostBlastDust.@Tooltip", "Экспериментальный слой пыли, пепла и ветровых искажений после взрыва.");
         add("text.autoconfig.hbm_m.option.nucleusDispatcherBypass", "Nucleus: байпас диспетчера");
         add("text.autoconfig.hbm_m.option.nucleusDispatcherBypass.@Tooltip", "Сбор станков фабрики плоским обходом вместо ванильного/Sodium-диспетчера BlockEntity. Отключать при исчезновении или задвоении станков.");
         add("text.autoconfig.hbm_m.option.nucleusGpuBake", "Nucleus: GPU-bake (Iris Tier 1)");
@@ -5589,6 +5601,31 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("cannery.oil.t3.2.summary.1", "Тир 2 (крекинг + кокс): промышленный бойлер, битум -> БАКЕЛИТ, прир. газ -> РЕЗИНА.");
         add("cannery.oil.t3.2.summary.2", "Приоритеты: цистерна + клапаны, чтобы топливо не съедало сырьё для крафта.");
         add("cannery.oil.t3.2.summary.3", "Тир 3 (реформат): гидроочиститель + 2 компрессора -> вакуумный НПЗ, ИЛИ реформер.");
+        addWorldImportTranslations();
+    }
+
+    private void addWorldImportTranslations() {
+        add("gui.hbm_m.world_import.title", "Обнаружен мир стороннего порта HBM");
+        add("gui.hbm_m.world_import.desc", "В мире «%s» обнаружены данные стороннего порта HBM (hbm:*). Его можно сконвертировать под HBM-Modernized. Непереносимые блоки и предметы будут безопасно сохранены в data/hbm_m_import_leftovers.dat.");
+        add("gui.hbm_m.world_import.desc_resume", "В мире «%s» обнаружена незавершённая конвертация стороннего порта HBM (hbm:*). Нажмите «Продолжить», чтобы завершить с последнего сохранённого файла.");
+        add("gui.hbm_m.world_import.version_mismatch", "Несовпадение версии Minecraft: мир %s, запущено %s. Сначала сконвертируйте мир на той же версии Minecraft.");
+        add("gui.hbm_m.world_import.button_backup", "Сделать бэкап");
+        add("gui.hbm_m.world_import.button_backup_working", "Создание бэкапа...");
+        add("gui.hbm_m.world_import.button_backup_done", "Бэкап создан ✓ (%s МБ)");
+        add("gui.hbm_m.world_import.button_convert", "Сконвертировать");
+        add("gui.hbm_m.world_import.button_resume", "Продолжить");
+        add("gui.hbm_m.world_import.backup_error", "Ошибка бэкапа: %s");
+        add("gui.hbm_m.world_import.no_backup_title", "Продолжить без бэкапа?");
+        add("gui.hbm_m.world_import.no_backup_desc", "Вы ещё не создали резервную копию. Продолжить конвертацию без бэкапа?");
+        add("gui.hbm_m.world_import.progress_title", "Конвертация мира...");
+        add("gui.hbm_m.world_import.phase", "Этап: %s");
+        add("gui.hbm_m.world_import.stats", "Регионов: %s/%s | Чанков: %s | Машин: %s | В остатках: %s");
+        add("commands.hbm_m.import.status", "Статус конвертации мира: %s (в остатках: %s)");
+        add("commands.hbm_m.import.leftovers_empty", "Файл остатков пуст.");
+        add("commands.hbm_m.import.leftovers_summary", "Остатки по категориям: %s");
+        add("commands.hbm_m.import.leftovers_claimed", "Выдано %s стак(ов) из остатков (осталось записей: %s).");
+        add("commands.hbm_m.import.not_a_container", "Целевой блок не является контейнером.");
+        add("commands.hbm_m.import.live_done", "Конвертация мира завершена: пересобрано мультиблоков: %s (заблокировано ячеек: %s), спутников перенесено: %s.");
     }
 }
 //?}

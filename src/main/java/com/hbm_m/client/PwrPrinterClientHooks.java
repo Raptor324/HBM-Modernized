@@ -4,7 +4,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 import com.hbm_m.blockentity.machines.PWRBlockEntity;
-import com.hbm_m.inventory.gui.GUIPWRPrinter;
 import com.hbm_m.inventory.gui.GUIScreenSlicePrinter;
 import com.hbm_m.item.nuclear.PWRFuelPrinterItem;
 
@@ -22,20 +21,16 @@ import net.minecraft.world.level.block.Blocks;
  *
  * <p>Вынесено из {@link com.hbm_m.network.PWRPrinterScanPacket}: класс пакета регистрируется
  * S2C-приёмником на ОБОИХ сторонах (в т.ч. на выделенном сервере — NeoForge 1.21+ требует
- * объявления пейлоада для negotiation). Прямая ссылка на {@link GUIPWRPrinter} в теле
- * обработчика линковала иерархию GUIPWRPrinter → AbstractContainerScreen → Screen
- * (клиентские классы) уже при создании method reference во время регистрации мода,
- * что роняло загрузку на DEDICATED_SERVER (BootstrapMethodError: invalid dist DEDICATED_SERVER).
+ * объявления пейлоада для negotiation). Прямая ссылка на {@link GUIScreenSlicePrinter} в теле
+ * обработчика линковала иерархию клиентских классов экрана уже при создании method reference
+ * во время регистрации мода, что роняло загрузку на DEDICATED_SERVER
+ * (BootstrapMethodError: invalid dist DEDICATED_SERVER).
  * Делегирование через FQN внутри лямбды резолвится лениво — только при исполнении на клиенте.
  */
 @OnlyIn(Dist.CLIENT)
 public final class PwrPrinterClientHooks {
 
     private PwrPrinterClientHooks() {
-    }
-
-    public static void openScanScreen(int sizeX, int sizeY, int sizeZ, byte[] grid) {
-        Minecraft.getInstance().setScreen(new GUIPWRPrinter(sizeX, sizeY, sizeZ, grid));
     }
 
     /**
@@ -64,7 +59,8 @@ public final class PwrPrinterClientHooks {
 
         // Druckeransicht fuer den Spieler oeffnen, der den Drucker haelt
         Player player = Minecraft.getInstance().player;
-        if (player != null && player.getMainHandItem().getItem() instanceof PWRFuelPrinterItem) {
+        if (player != null && (player.getMainHandItem().getItem() instanceof PWRFuelPrinterItem
+                || player.getOffhandItem().getItem() instanceof PWRFuelPrinterItem)) {
             Minecraft.getInstance().setScreen(new GUIScreenSlicePrinter(x1, y1, z1, x2, y2, z2, dir, PWRFuelPrinterItem.whitelist()));
         }
     }

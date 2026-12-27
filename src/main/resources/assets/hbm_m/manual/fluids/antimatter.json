@@ -1,0 +1,15 @@
+{
+	"name": "Antimatter",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		33
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			33
+		]
+	]
+}

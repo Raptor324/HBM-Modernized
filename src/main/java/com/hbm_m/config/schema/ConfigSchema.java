@@ -334,11 +334,14 @@ public final class ConfigSchema {
                 .category("rendering").parent("graphicEffects").build());
         reg(ConfigField.builder("graphicEffects.headlampQuality", ConfigField.FieldType.ENUM).client().live()
                 .category("rendering").parent("graphicEffects").build());
+        reg(ConfigField.boolNested("graphicEffects.disableNukeEffects", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects")
+                .withComment("Disables all nuclear explosion visual effects (screen-space light, sky halo, cinematics, post-blast dust, HUD flash and shake). Does not hide the mushroom cloud itself."));
         reg(ConfigField.boolNested("graphicEffects.screenSpaceLightFill", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects"));
         reg(ConfigField.floatNested("graphicEffects.nukeLightIntensity", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 50F));
         reg(ConfigField.floatNested("graphicEffects.nukeLightRadiusScale", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0.1F, 8F));
         reg(ConfigField.floatNested("graphicEffects.nukeCinematics", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 2F));
         reg(ConfigField.floatNested("graphicEffects.nukeHaloStrength", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 3F));
+        reg(ConfigField.boolNested("graphicEffects.nukePostBlastDust", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects"));
         reg(ConfigField.bool("enableDhRenderBridge", ConfigSide.CLIENT, ApplyMode.REQUIRES_RESTART, "rendering"));
 
         // ════════════════════════════════════════════════════════════════
@@ -384,6 +387,184 @@ public final class ConfigSchema {
                 "GL debug callback (KHR_debug): HIGH/MEDIUM driver messages go to the log. Takes effect after a restart."
                 + " Emergency flag: -Dhbm.glDebug=0 or env HBM_GL_DEBUG=0"));
         RestportConfigFields.addTo(ConfigSchema::reg);
+        registerDependencies();
+    }
+
+    /**
+     * Declarative parent/child dependencies for the config GUI (evaluated transitively against live
+     * pending values). Fields registered in both {@link #register()} and {@link RestportConfigFields}
+     * are wired here so regenerating restport fields never drops dependencies.
+     */
+    private static void registerDependencies() {
+        // Graphic effects & nuclear HUD feedback
+        dep("graphicEffects.screenSpaceLightFill").requiresFalse("graphicEffects.disableNukeEffects");
+        dep("graphicEffects.nukeLightIntensity")
+                .requiresFalse("graphicEffects.disableNukeEffects")
+                .requiresTrue("graphicEffects.screenSpaceLightFill");
+        dep("graphicEffects.nukeLightRadiusScale").requiresFalse("graphicEffects.disableNukeEffects");
+        dep("graphicEffects.nukeCinematics").requiresFalse("graphicEffects.disableNukeEffects");
+        dep("graphicEffects.nukeHaloStrength")
+                .requiresFalse("graphicEffects.disableNukeEffects")
+                .requiresTrue("graphicEffects.screenSpaceLightFill");
+        dep("graphicEffects.nukePostBlastDust")
+                .requiresFalse("graphicEffects.disableNukeEffects")
+                .requiresPositive("graphicEffects.nukeCinematics");
+        dep("nukeHudFlash").requiresFalse("graphicEffects.disableNukeEffects");
+        dep("nukeHudShake").requiresFalse("graphicEffects.disableNukeEffects");
+
+        // Nucleus / instanced rendering pipeline
+        for (String k : new String[] {
+                "occlusionCullingMode", "mdiCleanFrameReuse", "nucleusRenderDirtySkip",
+                "maxInstancedInstancesPerPart", "nucleusAnimCache", "nucleusParametricAnim",
+                "nucleusDitherFade", "nucleusShadowInstancing", "nucleusDoorSkinSharing",
+                "nucleusDispatcherBypass", "nucleusGpuBake", "nucleusGpuScatter"
+        }) {
+            dep(k).requiresFalse("forceVanillaImmediatePath");
+        }
+        dep("nucleusBakeHiZ").requiresTrue("nucleusGpuBake");
+        dep("nucleusBakeCacheMB").requiresTrue("nucleusGpuBake");
+        dep("nucleusGpuScatterMinSpans").requiresTrue("nucleusGpuScatter");
+        dep("nucleusGpuCullMinInstances").requiresNotEquals("occlusionCullingMode", "OFF");
+
+        // HUD overlays
+        for (String k : new String[] {
+                "radiationPixelEffect.radiationPixelEffectThreshold",
+                "radiationPixelEffect.radiationPixelMaxIntensityRad",
+                "radiationPixelEffect.radiationPixelEffectMaxDots",
+                "radiationPixelEffect.radiationPixelEffectGreenChance",
+                "radiationPixelEffect.radiationPixelMinLifetime",
+                "radiationPixelEffect.radiationPixelMaxLifetime"
+        }) {
+            dep(k).requiresTrue("radiationPixelEffect.enableRadiationPixelEffect");
+        }
+        dep("obstructionHighlight.obstructionHighlightAlpha")
+                .requiresTrue("obstructionHighlight.enableObstructionHighlight");
+        dep("obstructionHighlight.obstructionHighlightDuration")
+                .requiresTrue("obstructionHighlight.enableObstructionHighlight");
+
+        // Radiation & pollution
+        for (String k : new String[] {
+                "enableChunkRads", "radiationSystem", "maxPlayerRad", "radDecay",
+                "netherAmbientRad", "enableContamination"
+        }) {
+            dep(k).requiresTrue("enableRadiation");
+        }
+        dep("enableRadFogEffect").requiresTrue("enableRadiation").requiresTrue("enableChunkRads");
+        dep("fogRad").requiresTrue("enableRadFogEffect");
+        dep("fogCh").requiresTrue("enableRadFogEffect");
+        dep("worldRadEffects").requiresTrue("enableRadiation").requiresTrue("enableChunkRads");
+        dep("maxRad").requiresTrue("enableChunkRads");
+        dep("radRandomizationFactor").requiresTrue("enableChunkRads");
+        dep("basaltDeltasRadMult").requiresPositive("netherAmbientRad");
+        for (String k : new String[] {
+                "craterBiomeInnerRad", "craterBiomeRad", "craterBiomeOuterRad", "craterBiomeWaterMult"
+        }) {
+            dep(k).requiresTrue("enableRadiation").requiresTrue("enableCraterBiomes");
+        }
+        for (String k : new String[] {
+                "pollutionMult", "buffMobThreshold", "enablePoison",
+                "enableLeadPoisoning", "enableLeadFromBlocks", "enableSootFog"
+        }) {
+            dep(k).requiresTrue("enablePollution");
+        }
+        dep("sootFogThreshold").requiresTrue("enableSootFog");
+        dep("sootFogDivisor").requiresTrue("enableSootFog");
+
+        // World: meteors
+        for (String k : new String[] {
+                "enableMeteorShowers", "enableMeteorTails", "enableSpecialMeteors", "meteorStrikeChance"
+        }) {
+            dep(k).requiresTrue("enableMeteorStrikes");
+        }
+        dep("meteorShowerChance").requiresTrue("enableMeteorShowers");
+        dep("meteorShowerDuration").requiresTrue("enableMeteorShowers");
+
+        // Structures
+        for (String k : new String[] {
+                "structureMinChunks", "structureMaxChunks", "lootAmountFactor",
+                "enableRuins", "enableOceanStructures"
+        }) {
+            dep(k).requiresNotEquals("enableStructures", "0");
+        }
+        for (String k : new String[] {
+                "ruinsASpawnWeight", "ruinsBSpawnWeight", "ruinsCSpawnWeight", "ruinsDSpawnWeight",
+                "ruinsESpawnWeight", "ruinsFSpawnWeight", "ruinsGSpawnWeight", "ruinsHSpawnWeight",
+                "ruinsISpawnWeight", "ruinsJSpawnWeight"
+        }) {
+            dep(k).requiresTrue("enableRuins");
+        }
+        for (String k : new String[] {
+                "lighthouseSpawnWeight", "oilRigSpawnWeight", "aircraftCarrierSpawnWeight"
+        }) {
+            dep(k).requiresTrue("enableOceanStructures");
+        }
+
+        // Mobs
+        for (String k : new String[] { "maskmanDelay", "maskmanMinRad", "maskmanUnderground" }) {
+            dep(k).requiresTrue("enableMaskman");
+        }
+        for (String k : new String[] { "elementalDelay", "elementalChance", "elementalAmount" }) {
+            dep(k).requiresTrue("enableElementals");
+        }
+        for (String k : new String[] {
+                "raidDelay", "raidChance", "raidAmount", "raidAttackDelay",
+                "raidAttackReach", "raidAttackDistance", "raidDrones"
+        }) {
+            dep(k).requiresTrue("enableRaids");
+        }
+        for (String k : new String[] {
+                "hiveSpawn", "spawnMax", "targetingThreshold", "largeHiveChance",
+                "baseSwarmSize", "swarmScalingMult", "sootStep", "swarmCooldown"
+        }) {
+            dep(k).requiresTrue("enableHives");
+        }
+        dep("scoutThreshold").requiresTrue("enableHives").overriddenWhenTrue("rampantMode");
+        dep("scoutSwarmSpawnChance").requiresTrue("enableHives").overriddenWhenTrue("rampantMode");
+        for (String k : new String[] {
+                "rampantNaturalScoutSpawn", "rampantExtendedTargetting",
+                "rampantDig", "rampantGlyphidGuidance"
+        }) {
+            dep(k).overriddenWhenTrue("rampantMode");
+        }
+        dep("rampantSmokeStackOverride").requiresTrue("rampantMode");
+        dep("mobWeaponSootReduction").requiresTrue("enableMobWeapons");
+
+        // Weapons / tools
+        for (String k : new String[] {
+                "toolRecursionDepth", "toolRecursiveStone", "toolRecursiveNetherrack"
+        }) {
+            dep(k).requiresTrue("toolAbilityVein");
+        }
+
+        // Nukes: missile tracking
+        dep("missileTrackMaxRangeBlocks").requiresTrue("enableMissileNetworkTrack");
+        dep("missileTrackInterval").requiresTrue("enableMissileNetworkTrack");
+
+        // Modes: 528 & LBSM
+        for (String k : new String[] {
+                "enable528MachineGravity", "enable528NetherBurn", "enable528ExplosiveEnergistics",
+                "enable528ReasimBoilers", "enable528BosniaSimulator", "enable528PressurizedRecipes"
+        }) {
+            dep(k).requiresTrue("enable528");
+        }
+        dep("coltanRate").requiresTrue("enable528ColtanSpawn");
+        dep("enableLBSM").overriddenWhenTrue("enable528");
+        for (String k : new String[] {
+                "enableLBSMShorterDecay", "enableLBSMSimpleArmorRecipes", "enableLBSMSimpleToolRecipes",
+                "enableLBSMSimpleAlloy", "enableLBSMSimpleChemsitry", "enableLBSMSimpleCentrifuge",
+                "enableLBSMUnlockAnvil", "enableLBSMSimpleCrafting", "enableLBSMSimpleMedicineRecipes",
+                "enableLBSMSafeCrates", "schrabRate"
+        }) {
+            dep(k).requiresTrue("enableLBSM");
+        }
+
+        // Debug overlay
+        dep("radiationDebug.textSize").requiresNotEquals("radiationDebug.mode", "OFF");
+        dep("radiationDebug.distance").requiresNotEquals("radiationDebug.mode", "OFF");
+    }
+
+    private static ConfigField dep(String key) {
+        return Objects.requireNonNull(FIELDS.get(key), "Missing config field for dependency: " + key);
     }
 
     private static void reg(ConfigField f) {

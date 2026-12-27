@@ -444,6 +444,7 @@ public class ModBlocks {
     /** Обновлённая мультиблочная доменная печь 3x7x3 (ориг. MachineBlastFurnace). */
     public static final RegistrySupplier<Block> MACHINE_BLAST_FURNACE = registerBlock("machine_blast_furnace",
             () -> new MachineBlastFurnaceBlock(BlockHooks.copy(Blocks.IRON_BLOCK)
+                    .noOcclusion().isSuffocating((state, world, pos) -> false)
                     .sound(SoundType.STONE)
                     .lightLevel(state -> state.getValue(MachineBlastFurnaceBlock.LIT) ? 15 : 0).strength(5.0F, 6.0F)));
 
@@ -3145,28 +3146,28 @@ public class ModBlocks {
             () -> new Block(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     /** R7r: 1:1 BlockPWR (Traeger des zusammengebauten Reaktors). */
     public static final RegistrySupplier<Block> PWR_BLOCK = registerBlockWithoutItem("pwr_block",
-            () -> new com.hbm_m.block.machines.PWRBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(15.0F, 6.0F).requiresCorrectToolForDrops().noLootTable().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(15.0F, 10.0F).requiresCorrectToolForDrops().noLootTable().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_CASING = registerBlock("pwr_casing",
-            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.CASING, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.CASING, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_CHANNEL = registerBlock("pwr_channel",
-            () -> new com.hbm_m.block.machines.PWRPartBlock.Pillar(com.hbm_m.block.machines.PWRPart.Kind.CHANNEL, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock.Pillar(com.hbm_m.block.machines.PWRPart.Kind.CHANNEL, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_CONTROL = registerBlock("pwr_control",
-            () -> new com.hbm_m.block.machines.PWRPartBlock.Pillar(com.hbm_m.block.machines.PWRPart.Kind.CONTROL, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock.Pillar(com.hbm_m.block.machines.PWRPart.Kind.CONTROL, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     /** R7r: 1:1 MachinePWRController. */
     public static final RegistrySupplier<Block> PWR_CONTROLLER = registerBlock("pwr_controller",
-            () -> new com.hbm_m.block.machines.MachinePWRControllerBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.MachinePWRControllerBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_FUEL = registerBlock("pwr_fuel",
-            () -> new com.hbm_m.block.machines.PWRPartBlock.Pillar(com.hbm_m.block.machines.PWRPart.Kind.FUEL, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock.Pillar(com.hbm_m.block.machines.PWRPart.Kind.FUEL, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_HEATEX = registerBlock("pwr_heatex",
-            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.HEATEX, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.HEATEX, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_HEATSINK = registerBlock("pwr_heatsink",
-            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.HEATSINK, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.HEATSINK, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_NEUTRON_SOURCE = registerBlock("pwr_neutron_source",
-            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.NEUTRON_SOURCE, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.NEUTRON_SOURCE, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_PORT = registerBlock("pwr_port",
-            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.PORT, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.PORT, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> PWR_REFLECTOR = registerBlock("pwr_reflector",
-            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.REFLECTOR, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.PWRPartBlock(com.hbm_m.block.machines.PWRPart.Kind.REFLECTOR, BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> RADIO_TELEX = registerBlock("radio_telex",
             () -> new com.hbm_m.block.network.RadioTelexBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).noOcclusion().strength(3.0F, 6.0F)));
     /** Original refueler (BlockRefueler): Haerte 5, Widerstand 10. */

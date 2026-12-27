@@ -99,6 +99,19 @@ public final class GlShaderUtil {
     public static int createRasterProgram(String vshSource, String fshSource,
                                           Map<Integer, String> attribLocations,
                                           String debugName) {
+        return createRasterProgram(vshSource, fshSource, attribLocations, null, debugName);
+    }
+
+    /**
+     * Compiles and links a raster program (vertex + fragment) with optional vertex attribute
+     * and MRT fragment output bindings (GL 3.0 {@code glBindFragDataLocation}, compatible with
+     * GLSL {@code #version 150} without requiring GLSL 330 {@code layout(location)} qualifiers).
+     * Guaranteed zero GL leaks on compile or link failure.
+     */
+    public static int createRasterProgram(String vshSource, String fshSource,
+                                          Map<Integer, String> attribLocations,
+                                          Map<Integer, String> fragDataLocations,
+                                          String debugName) {
         int vs = compileShader(GL20.GL_VERTEX_SHADER, vshSource, debugName + "_VS");
         int fs = compileShader(GL20.GL_FRAGMENT_SHADER, fshSource, debugName + "_FS");
         if (vs == 0 || fs == 0) {
@@ -114,6 +127,11 @@ public final class GlShaderUtil {
         if (attribLocations != null) {
             for (Map.Entry<Integer, String> entry : attribLocations.entrySet()) {
                 GL20.glBindAttribLocation(program, entry.getKey(), entry.getValue());
+            }
+        }
+        if (fragDataLocations != null) {
+            for (Map.Entry<Integer, String> entry : fragDataLocations.entrySet()) {
+                GL30.glBindFragDataLocation(program, entry.getKey(), entry.getValue());
             }
         }
 
@@ -207,6 +225,7 @@ public final class GlShaderUtil {
         int prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         boolean scissorWasEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean isDepth = (attachment == GL30.GL_DEPTH_ATTACHMENT || attachment == GL30.GL_DEPTH_STENCIL_ATTACHMENT);
         try {
             if (scissorWasEnabled) {
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -215,12 +234,14 @@ public final class GlShaderUtil {
 
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, copyReadFbo);
             GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, srcTex, 0);
+            GL11.glReadBuffer(isDepth ? GL11.GL_NONE : GL30.GL_COLOR_ATTACHMENT0);
             if (GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
                 return false;
             }
 
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copyDrawFbo);
             GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, dstTex, 0);
+            GL11.glDrawBuffer(isDepth ? GL11.GL_NONE : GL30.GL_COLOR_ATTACHMENT0);
             if (GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
                 return false;
             }
@@ -228,6 +249,10 @@ public final class GlShaderUtil {
             GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, blitMask, GL11.GL_NEAREST);
             return GL11.glGetError() == GL11.GL_NO_ERROR;
         } finally {
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, copyReadFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, 0, 0);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copyDrawFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, 0, 0);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFb);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFb);
             if (scissorWasEnabled) {

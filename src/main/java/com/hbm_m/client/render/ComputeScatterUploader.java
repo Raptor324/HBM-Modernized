@@ -223,35 +223,38 @@ public final class ComputeScatterUploader {
         }
         opsHost.flip();
 
-        // Orphan + upload in one call: glBufferData retires the old data store
-        // (in-flight dispatches keep reading it) instead of stalling the render
-        // thread on implicit sync the way glBufferSubData over offset 0 would.
-        GL30.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, opsSsbo);
-        GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, opsHost, GL15.GL_DYNAMIC_DRAW);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, opsSsbo);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, srcBufferId);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, destVbo);
+        try {
+            // Orphan + upload in one call: glBufferData retires the old data store
+            // (in-flight dispatches keep reading it) instead of stalling the render
+            // thread on implicit sync the way glBufferSubData over offset 0 would.
+            GL30.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, opsSsbo);
+            GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, opsHost, GL15.GL_DYNAMIC_DRAW);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, opsSsbo);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, srcBufferId);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, destVbo);
 
-        // The caller's program is restored by the caller after its chunk loop
-        // (Iris's ExtendedShader.lastApplied skip-gate is re-armed there too).
-        GlStateManager._glUseProgram(programId);
-        // 4 ops per workgroup (upload_scatter.comp: 16 lanes per op cover every
-        // current op size - 32-word records in 2 strided iterations, LIGHT/
-        // TRANSFORM slices without idling 92% of the group). The tail workgroup
-        // masks its out-of-batch ops via uNumOps.
-        if (uNumOpsLoc >= 0) {
-            GL30.glUniform1ui(uNumOpsLoc, opCount);
+            // The caller's program is restored by the caller after its chunk loop
+            // (Iris's ExtendedShader.lastApplied skip-gate is re-armed there too).
+            GlStateManager._glUseProgram(programId);
+            // 4 ops per workgroup (upload_scatter.comp: 16 lanes per op cover every
+            // current op size - 32-word records in 2 strided iterations, LIGHT/
+            // TRANSFORM slices without idling 92% of the group). The tail workgroup
+            // masks its out-of-batch ops via uNumOps.
+            if (uNumOpsLoc >= 0) {
+                GL30.glUniform1ui(uNumOpsLoc, opCount);
+            }
+            GL43.glDispatchCompute((opCount + 3) / 4, 1, 1);
+
+            // No per-dispatch barrier here: chunks write disjoint dest ranges and
+            // read only the staging ring; the caller barriers once after the loop.
+            return true;
+        } finally {
+            GlStateManager._glUseProgram(previousProgram);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, 0);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, 0);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, 0);
+            GL30.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
         }
-        GL43.glDispatchCompute((opCount + 3) / 4, 1, 1);
-
-        // No per-dispatch barrier here: chunks write disjoint dest ranges and
-        // read only the staging ring; the caller barriers once after the loop.
-
-        GlStateManager._glUseProgram(previousProgram);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, 0);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, 0);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, 0);
-        return true;
     }
 
     public static void destroy() {

@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -50,6 +51,10 @@ final class VanillaInstancedBatchRenderer {
 
     /** Scratch MV composite for uploadSingleInstance (rendering is single-threaded). */
 
+
+    private final Matrix4f fallbackMvTmp = new Matrix4f();
+    private final Quaternionf fallbackQuatTmp = new Quaternionf();
+    private final float[] fallbackMatBuf = new float[16];
 
     private ShaderInstance cachedShader = null;
     private int cachedShaderProgramId = -1;
@@ -297,6 +302,11 @@ final class VanillaInstancedBatchRenderer {
                 for (BakedQuad quad : parent.quadsForIris) {
                     RenderHooks.putBulkData(consumer, pose, quad, 1f, 1f, 1f, fade, packedLight, OverlayTexture.NO_OVERLAY, false);
                 }
+                return;
+            }
+            if (parent.ensureOwnGlObjects()) {
+                uploadSingleInstance(poseStack, packedLight, blockEntity);
+                drawWithSimpleShaderFallback(RenderSystem.getProjectionMatrix(), parent.instanceBuffer, 0, 1);
             }
             return;
         }
@@ -407,12 +417,17 @@ final class VanillaInstancedBatchRenderer {
 
         ShaderInstance shader = ModShaders.getBlockLitInstancedShader();
         if (shader == null) {
-            if (!InstancedStaticPartRenderer.warnedInstancedShaderNullFlush) {
-                InstancedStaticPartRenderer.warnedInstancedShaderNullFlush = true;
-                MainRegistry.LOGGER.warn(
-                        "InstancedStaticPartRenderer: instanced shader is null, discarding flush of {} instances (Fabric: ClientSetup.registerFabricShaders)",
-                        parent.instanceCount);
+            if (!parent.ensureOwnGlObjects()) {
+                parent.instanceCount = 0;
+                if (parent.instanceBuffer != null) {
+                    parent.instanceBuffer.clear();
+                }
+                return;
             }
+            if (!alreadyFlipped) {
+                parent.instanceBuffer.flip();
+            }
+            drawWithSimpleShaderFallback(proj, parent.instanceBuffer, 0, parent.instanceCount);
             return;
         }
 
@@ -504,6 +519,125 @@ final class VanillaInstancedBatchRenderer {
         InstancedGlCompat.glDrawElementsInstancedCompat(GL11.GL_TRIANGLES, parent.indexCount,
                 GL11.GL_UNSIGNED_INT, 0, count);
         NucleusDebug.recordDraw(1, count, "Instanced (direct)");
+    }
+
+    /**
+     * OpenGL 3.2 Core (GLSL 1.50) fallback when {@code block_lit_instanced} is unavailable:
+     * draws each queued instance with {@code block_lit_simple} using per-instance uniforms
+     * and plain {@code glDrawElements} (no GL 3.3+ {@code glVertexAttribDivisor} or GLSL 3.30).
+     */
+    private void drawWithSimpleShaderFallback(Matrix4f proj, FloatBuffer data, int firstRecord, int count) {
+        if (count <= 0) return;
+        ShaderInstance simple = ModShaders.getBlockLitSimpleShader();
+        if (simple == null) {
+            if (!InstancedStaticPartRenderer.warnedInstancedShaderNullFlush) {
+                InstancedStaticPartRenderer.warnedInstancedShaderNullFlush = true;
+                MainRegistry.LOGGER.warn(
+                        "InstancedStaticPartRenderer: both block_lit_instanced and block_lit_simple are null, discarding {} instances",
+                        count);
+            }
+            return;
+        }
+        try (RenderStateGuard ignored = RenderStateGuard.snapshot()) {
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            RenderSystem.disableCull();
+
+            GL30.glBindVertexArray(parent.vaoId);
+            GL20.glEnableVertexAttribArray(0);
+            GL20.glEnableVertexAttribArray(1);
+            GL20.glEnableVertexAttribArray(2);
+
+            RenderSystem.setShader(() -> simple);
+            Uniform pMat = simple.getUniform("ProjMat");
+            if (pMat != null) pMat.set(proj);
+            Uniform mvMat = simple.getUniform("ModelViewMat");
+            if (mvMat != null) mvMat.set(FrameViewState.viewMatrix());
+            Uniform fogStart = simple.getUniform("FogStart");
+            if (fogStart != null) fogStart.set(RenderSystem.getShaderFogStart());
+            Uniform fogEnd = simple.getUniform("FogEnd");
+            if (fogEnd != null) fogEnd.set(RenderSystem.getShaderFogEnd());
+            Uniform fogColor = simple.getUniform("FogColor");
+            if (fogColor != null) {
+                float[] fc = RenderSystem.getShaderFogColor();
+                fogColor.set(fc[0], fc[1], fc[2], fc[3]);
+            }
+            Uniform fadeU = simple.getUniform("FadeAlpha");
+            if (fadeU != null) fadeU.set(1.0f);
+
+            SingleMeshVboRenderer.prepareBlockLitSamplers(simple);
+            com.hbm_m.client.render.shader.ShaderBindResync.ensureFreshBind(simple);
+            simple.apply();
+            SingleMeshVboRenderer.bindBlockLitSamplerTextures(simple);
+
+            int prog = simple.getId();
+            int locMv = GL20.glGetUniformLocation(prog, "ModelViewMat");
+            int locBboxMin = GL20.glGetUniformLocation(prog, "BboxMin");
+            int locBboxSize = GL20.glGetUniformLocation(prog, "BboxSize");
+            int locLc01 = GL20.glGetUniformLocation(prog, "LightC01");
+            int locLc23 = GL20.glGetUniformLocation(prog, "LightC23");
+            int locLc45 = GL20.glGetUniformLocation(prog, "LightC45");
+            int locLc67 = GL20.glGetUniformLocation(prog, "LightC67");
+
+            Matrix4f view = FrameViewState.viewMatrix();
+            int stride = parent.instanceDataSize;
+            for (int i = 0; i < count; i++) {
+                int base = (firstRecord + i) * stride;
+                float px = data.get(base + InstancedStaticPartRenderer.POS_FLOAT_OFFSET);
+                float py = data.get(base + InstancedStaticPartRenderer.POS_FLOAT_OFFSET + 1);
+                float pz = data.get(base + InstancedStaticPartRenderer.POS_FLOAT_OFFSET + 2);
+
+                int q0 = Float.floatToRawIntBits(data.get(base + InstancedStaticPartRenderer.QUAT_FLOAT_OFFSET));
+                int q1 = Float.floatToRawIntBits(data.get(base + InstancedStaticPartRenderer.QUAT_FLOAT_OFFSET + 1));
+                float qx = InstancedStaticPartRenderer.decodeSnorm16(q0 & 0xFFFF);
+                float qy = InstancedStaticPartRenderer.decodeSnorm16(q0 >>> 16);
+                float qz = InstancedStaticPartRenderer.decodeSnorm16(q1 & 0xFFFF);
+                float qw = InstancedStaticPartRenderer.decodeSnorm16(q1 >>> 16);
+                fallbackQuatTmp.set(qx, qy, qz, qw);
+
+                fallbackMvTmp.set(view).translate(px, py, pz).rotate(fallbackQuatTmp);
+                if (locMv >= 0) {
+                    fallbackMvTmp.get(fallbackMatBuf);
+                    GL20.glUniformMatrix4fv(locMv, false, fallbackMatBuf);
+                }
+                if (locBboxMin >= 0) {
+                    GL20.glUniform3f(locBboxMin,
+                            data.get(base + InstancedStaticPartRenderer.BBOX_MIN_FLOAT_OFFSET),
+                            data.get(base + InstancedStaticPartRenderer.BBOX_MIN_FLOAT_OFFSET + 1),
+                            data.get(base + InstancedStaticPartRenderer.BBOX_MIN_FLOAT_OFFSET + 2));
+                }
+                if (locBboxSize >= 0) {
+                    GL20.glUniform3f(locBboxSize,
+                            Math.max(1e-4f, data.get(base + InstancedStaticPartRenderer.BBOX_SIZE_FLOAT_OFFSET)),
+                            Math.max(1e-4f, data.get(base + InstancedStaticPartRenderer.BBOX_SIZE_FLOAT_OFFSET + 1)),
+                            Math.max(1e-4f, data.get(base + InstancedStaticPartRenderer.BBOX_SIZE_FLOAT_OFFSET + 2)));
+                }
+                uploadPackedLightUniform(locLc01, data.get(base + InstancedStaticPartRenderer.LIGHT_FLOAT_OFFSET));
+                uploadPackedLightUniform(locLc23, data.get(base + InstancedStaticPartRenderer.LIGHT_FLOAT_OFFSET + 1));
+                uploadPackedLightUniform(locLc45, data.get(base + InstancedStaticPartRenderer.LIGHT_FLOAT_OFFSET + 2));
+                uploadPackedLightUniform(locLc67, data.get(base + InstancedStaticPartRenderer.LIGHT_FLOAT_OFFSET + 3));
+
+                GL11.glDrawElements(GL11.GL_TRIANGLES, parent.indexCount, GL11.GL_UNSIGNED_INT, 0);
+            }
+            NucleusDebug.recordDraw(count, count, "Simple GL3.2 fallback");
+        } catch (Exception e) {
+            MainRegistry.LOGGER.error("Error during GL 3.2 block_lit_simple fallback flush", e);
+        } finally {
+            com.hbm_m.client.render.shader.ShaderBindResync.resetBlendModeToOpaque();
+            RenderSystem.setShader(GameRenderer::getRendertypeSolidShader);
+            RenderSystem.setShaderTexture(0, net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+        }
+    }
+
+    private static void uploadPackedLightUniform(int loc, float rawWord) {
+        if (loc < 0) return;
+        int w = Float.floatToRawIntBits(rawWord);
+        GL20.glUniform4f(loc,
+                InstancedStaticPartRenderer.decodeLightU8(w),
+                InstancedStaticPartRenderer.decodeLightU8(w >>> 8),
+                InstancedStaticPartRenderer.decodeLightU8(w >>> 16),
+                InstancedStaticPartRenderer.decodeLightU8(w >>> 24));
     }
 
     /**

@@ -130,7 +130,7 @@ public final class ExplosionLarge {
                 if (stack == null || stack.isEmpty()) continue;
                 int k = rand.nextInt(stack.getCount() + 1);
                 for (int j = 0; j < k; j++) {
-                    ItemEntity item = new ItemEntity(world, x, y, z, stack.copy());
+                    ItemEntity item = new ItemEntity(world, x, y, z, stack.copyWithCount(1));
                     Vec3 m = new Vec3((motionX + rand.nextGaussian() * deviation) * 0.85, (motionY + rand.nextGaussian() * deviation) * 0.85, (motionZ + rand.nextGaussian() * deviation) * 0.85);
                     item.setDeltaMovement(m);
                     item.setPos(item.getX() + m.x * 2, item.getY() + m.y * 2, item.getZ() + m.z * 2);

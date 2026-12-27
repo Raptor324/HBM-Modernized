@@ -47,10 +47,12 @@ public class GuiQMAW extends Screen {
 
     protected boolean isDragging = false;
     protected int scrollProgress = 0;
-    protected int lastClickX = 0;
-    protected int lastClickY = 0;
 
-    public static final String EN_US = "en_US";
+    public static final String EN_US = QuickManualAndWiki.EN_US;
+
+    private interface Visitor {
+        void visit(ManualElement element, int x, int y);
+    }
 
     public GuiQMAW(QuickManualAndWiki qmaw) {
         super(Component.empty());
@@ -58,11 +60,9 @@ public class GuiQMAW extends Screen {
         parseQMAW(qmaw);
     }
 
-    /** 1.7.10-Sprachcode ({@code ru_RU}) aus dem 1.20-Code ({@code ru_ru}). */
+    /** Sprachcode im Kleinbuchstaben-Format ({@code ru_ru}). */
     protected static String langCode() {
-        String code = Minecraft.getInstance().getLanguageManager().getSelected();
-        int us = code.indexOf('_');
-        return us < 0 ? code : code.substring(0, us) + "_" + code.substring(us + 1).toUpperCase(Locale.ROOT);
+        return Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase(Locale.ROOT);
     }
 
     /** Preprocessor before actual parsing begins, imports contents from other QMAWs using curly bracket notation */
@@ -93,17 +93,10 @@ public class GuiQMAW extends Screen {
     }
 
     protected void parseQMAW(QuickManualAndWiki qmaw) {
-        String lang = langCode();
-
-        this.pageTitle = qmaw.title.get(lang);
-        if (pageTitle == null) this.pageTitle = qmaw.title.get(EN_US);
-        if (pageTitle == null) this.pageTitle = "Missing Localization!";
-
+        this.pageTitle = qmaw.getTitle();
         this.icon = qmaw.icon;
 
-        String toParse = qmaw.contents.get(lang);
-        if (toParse == null) toParse = qmaw.contents.get(EN_US);
-        if (toParse == null) toParse = "Missing Localization!";
+        String toParse = qmaw.getContent();
 
         toParse = compose(toParse);
 
@@ -130,12 +123,12 @@ public class GuiQMAW extends Screen {
 
             // handle links
             if (toParse.startsWith("[[")) {
-                int end = toParse.indexOf("]]");
+                int end = toParse.indexOf("]]", 2);
                 if (end != -1) {
                     String link = toParse.substring(2, end);
                     toParse = toParse.substring(end + 2);
 
-                    int pipe = link.indexOf("|");
+                    int pipe = link.indexOf('|');
                     QComponentLink linkComponent;
 
                     String suffix = toParse.startsWith(" ") ? " " : "";
@@ -143,7 +136,22 @@ public class GuiQMAW extends Screen {
                     if (pipe == -1) {
                         linkComponent = new QComponentLink(link, link + suffix);
                     } else {
-                        linkComponent = new QComponentLink(link.substring(pipe + 1), link.substring(0, pipe) + suffix);
+                        String first = link.substring(0, pipe);
+                        String second = link.substring(pipe + 1);
+                        String target;
+                        String label;
+                        // Accept both [[display|id]] (1.7.10) and [[id|display]] without altering text
+                        if (QMAWLoader.qmaw.containsKey(second)) {
+                            target = second;
+                            label = first;
+                        } else if (QMAWLoader.qmaw.containsKey(first)) {
+                            target = first;
+                            label = second;
+                        } else {
+                            target = second;
+                            label = first;
+                        }
+                        linkComponent = new QComponentLink(target, label + suffix);
                     }
 
                     // append to current line
@@ -207,27 +215,101 @@ public class GuiQMAW extends Screen {
         this.guiTop = (this.height - this.ySize) / 2;
     }
 
+    private boolean showTheMan() {
+        return lines.size() > 1 && scrollProgress == lines.size() - 1;
+    }
+
+    private void updateDragging(double mouseY) {
+        if (lines.size() <= 1) {
+            scrollProgress = 0;
+            return;
+        }
+        int min = guiTop + 25 + 8;
+        int max = guiTop + 25 + 191 - 8;
+        int span = max - min;
+
+        double progress = Mth.clamp((mouseY - min) / span, 0D, 1D);
+        this.scrollProgress = Mth.clamp((int) Math.round((lines.size() - 1) * progress), 0, lines.size() - 1);
+    }
+
+    private void visitVisible(Visitor visitor) {
+        int x = guiLeft + 7;
+        int y = guiTop + 30;
+        int lineNum = 0;
+
+        for (List<ManualElement> line : lines) {
+            lineNum++;
+            if (lineNum <= this.scrollProgress) continue;
+
+            int maxHeight = 0;
+            for (ManualElement element : line) {
+                maxHeight = Math.max(maxHeight, element.getHeight());
+            }
+
+            if (y + maxHeight > guiTop + 219) break;
+            if (line.isEmpty()) y += this.font.lineHeight;
+
+            int inset = 0;
+            for (ManualElement element : line) {
+                int elementX = x + inset;
+                int elementY = y + (maxHeight - element.getHeight()) / 2;
+                visitor.visit(element, elementX, elementY);
+                inset += element.getWidth();
+            }
+
+            y += maxHeight + 2;
+        }
+    }
+
+    private static boolean over(int x, int y, int width, int height, double mx, double my) {
+        return x <= mx && x + width > mx && y < my && y + height >= my;
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int key) {
-        boolean ret = super.mouseClicked(mx, my, key);
-        int x = (int) mx;
-        int y = (int) my;
-
-        if (key == 0) {
-            this.lastClickX = x;
-            this.lastClickY = y;
-        }
-
-        if (guiLeft + 3 <= x && guiLeft + 3 + 18 > x && guiTop + 3 < y && guiTop + 3 + 18 >= y) back();
-        if (guiLeft + 21 <= x && guiLeft + 21 + 18 > x && guiTop + 3 < y && guiTop + 3 + 18 >= y) forward();
-
-        if (lines.size() > 1 && scrollProgress == lines.size() - 1) {
-            if (guiLeft + 60 <= x && guiLeft + 60 + 80 > x && guiTop + this.ySize - 84 < y && guiTop + this.ySize - 4 >= y) {
-                SoundEvent singer = HbmSoundsNT.get("hbm:alarm.singer");
-                if (singer != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(singer, 1.0F));
+        if (key == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (over(guiLeft + 3, guiTop + 3, 18, 18, mx, my)) {
+                back();
+                return true;
             }
+            if (over(guiLeft + 21, guiTop + 3, 18, 18, mx, my)) {
+                forward();
+                return true;
+            }
+            if (over(guiLeft + xSize - 15, guiTop + 25, 12, 191, mx, my) && lines.size() > 1) {
+                isDragging = true;
+                updateDragging(my);
+                return true;
+            }
+            if (showTheMan()) {
+                if (over(guiLeft + 60, guiTop + this.ySize - 84, 80, 80, mx, my)) {
+                    SoundEvent singer = HbmSoundsNT.get("hbm:alarm.singer");
+                    if (singer != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(singer, 1.0F));
+                    return true;
+                }
+                return false;
+            }
+
+            final boolean[] clicked = { false };
+            visitVisible((element, elementX, elementY) -> {
+                if (!clicked[0] && element instanceof QComponentLink
+                        && over(elementX, elementY, element.getWidth(), element.getHeight(), mx, my)) {
+                    clicked[0] = true;
+                    element.onClick(this);
+                }
+            });
+            if (clicked[0]) return true;
         }
-        return ret;
+        return super.mouseClicked(mx, my, key);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int key) {
+        if (key == GLFW.GLFW_MOUSE_BUTTON_LEFT && isDragging) {
+            isDragging = false;
+            return true;
+        }
+        return super.mouseReleased(mx, my, key);
     }
 
     private static void playPress() {
@@ -269,6 +351,7 @@ public class GuiQMAW extends Screen {
     }
 
     public int getSliderPosition() {
+        if (lines.size() <= 1) return 25;
         double progress = (double) scrollProgress / (double) (lines.size() - 1);
         return 25 + (int) (progress * 180);
     }
@@ -283,29 +366,15 @@ public class GuiQMAW extends Screen {
 
     @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float f) {
-
-        if (leftDown() && guiLeft + xSize - 15 <= mouseX && guiLeft + xSize - 15 + 12 > mouseX && guiTop + 25 < mouseY && guiTop + 25 + 191 >= mouseY) {
-            isDragging = true;
-        }
-
-        if (!leftDown()) isDragging = false;
-
         if (isDragging) {
-            int min = guiTop + 25 + 8;
-            int max = guiTop + 25 + 191 - 8;
-            int span = max - min;
-
-            double progress = Mth.clamp((double) (mouseY - min) / span, 0D, 1D);
-            this.scrollProgress = Mth.clamp((int) Math.round((lines.size() - 1) * progress), 0, lines.size() - 1);
+            if (!leftDown()) isDragging = false;
+            else updateDragging(mouseY);
         }
 
         gfx.fill(0, 0, this.width, this.height, 0xe0000000);
 
         this.drawGuiContainerBackgroundLayer(gfx, f, mouseX, mouseY);
         this.drawGuiContainerForegroundLayer(gfx, mouseX, mouseY);
-
-        this.lastClickX = 0;
-        this.lastClickY = 0;
     }
 
     /** Original {@code handleScroll}: ein Rasten des Mausrads = eine Zeile. */
@@ -353,41 +422,14 @@ public class GuiQMAW extends Screen {
         // scroll bar
         gfx.blit(texture, guiLeft + xSize - 15, guiTop + getSliderPosition(), 192, 0, 12, 16);
 
-        int x = guiLeft + 7;
-        int y = guiTop + 30;
-        int lineNum = 0;
-
-        if (lines.size() > 1 && scrollProgress == lines.size() - 1) {
+        if (showTheMan()) {
             gfx.blit(the_man, guiLeft + 60, guiTop + this.ySize - 84, 0, 0, 80, 80);
             gfx.blit(the_man, guiLeft + 140, guiTop + this.ySize - 60, 0, 80, 77, 39);
-
-        } else for (List<ManualElement> line : lines) {
-            lineNum++;
-
-            if (lineNum <= this.scrollProgress) continue;
-
-            int maxHeight = 0;
-            int inset = 0;
-
-            for (ManualElement element : line) {
-                maxHeight = Math.max(maxHeight, element.getHeight());
-            }
-
-            if (y + maxHeight > guiTop + 219) break;
-
-            if (line.isEmpty()) y += this.font.lineHeight;
-
-            for (ManualElement element : line) {
-                int elementX = x + inset;
-                int elementY = y + (maxHeight - element.getHeight()) / 2;
-                boolean mouseOver = (elementX <= mouseX && elementX + element.getWidth() > mouseX && elementY < mouseY && elementY + element.getHeight() >= mouseY);
+        } else {
+            visitVisible((element, elementX, elementY) -> {
+                boolean mouseOver = over(elementX, elementY, element.getWidth(), element.getHeight(), mouseX, mouseY);
                 element.render(this, gfx, mouseOver, elementX, elementY, mouseX, mouseY);
-                if (elementX <= lastClickX && elementX + element.getWidth() > lastClickX && elementY < lastClickY && elementY + element.getHeight() >= lastClickY)
-                    element.onClick(this);
-                inset += element.getWidth();
-            }
-
-            y += maxHeight + 2;
+            });
         }
     }
 

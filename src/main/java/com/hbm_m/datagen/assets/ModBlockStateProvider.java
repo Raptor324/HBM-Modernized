@@ -2764,47 +2764,31 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/press_preheater")
                 )
         );
-        simpleBlockWithItem(ModBlocks.PWR_BLOCK.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_BLOCK.getId().getPath(),
-                        modLoc("block/pwr_block")
-                )
-        );
+        getVariantBuilder(ModBlocks.PWR_BLOCK.get())
+                .partialState().with(com.hbm_m.block.machines.PWRBlock.PORT, false)
+                .modelForState().modelFile(models().cubeAll("pwr_block", modLoc("block/pwr_block"))).addModel()
+                .partialState().with(com.hbm_m.block.machines.PWRBlock.PORT, true)
+                .modelForState().modelFile(models().cubeAll("pwr_casing_port", modLoc("block/pwr_casing_port"))).addModel();
         simpleBlockWithItem(ModBlocks.PWR_CASING.get(),
                 models().cubeAll(
                         ModBlocks.PWR_CASING.getId().getPath(),
                         modLoc("block/pwr_casing")
                 )
         );
-        simpleBlockWithItem(ModBlocks.PWR_CHANNEL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PWR_CHANNEL.getId().getPath(),
-                        modLoc("block/pwr_channel_side"),
-                        modLoc("block/pwr_channel_side"),
-                        modLoc("block/pwr_channel_top")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_CONTROL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PWR_CONTROL.getId().getPath(),
-                        modLoc("block/pwr_control_side"),
-                        modLoc("block/pwr_control_side"),
-                        modLoc("block/pwr_control_top")
-                )
-        );
+        axisBlock((net.minecraft.world.level.block.RotatedPillarBlock) ModBlocks.PWR_CHANNEL.get(),
+                modLoc("block/pwr_channel_side"), modLoc("block/pwr_channel_top"));
+        simpleBlockItem(ModBlocks.PWR_CHANNEL.get(), models().getExistingFile(modLoc("block/pwr_channel")));
+        axisBlock((net.minecraft.world.level.block.RotatedPillarBlock) ModBlocks.PWR_CONTROL.get(),
+                modLoc("block/pwr_control_side"), modLoc("block/pwr_control_top"));
+        simpleBlockItem(ModBlocks.PWR_CONTROL.get(), models().getExistingFile(modLoc("block/pwr_control")));
         orientableBlockWithItem(ModBlocks.PWR_CONTROLLER,
-                modLoc("block/pwr_casing"),
+                modLoc("block/pwr_casing_blank"),
                 modLoc("block/pwr_controller"),
-                modLoc("block/pwr_casing")
+                modLoc("block/pwr_casing_blank")
         );
-        simpleBlockWithItem(ModBlocks.PWR_FUEL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PWR_FUEL.getId().getPath(),
-                        modLoc("block/pwr_fuel_side"),
-                        modLoc("block/pwr_fuel_side"),
-                        modLoc("block/pwr_fuel_top")
-                )
-        );
+        axisBlock((net.minecraft.world.level.block.RotatedPillarBlock) ModBlocks.PWR_FUEL.get(),
+                modLoc("block/pwr_fuel_side"), modLoc("block/pwr_fuel_top"));
+        simpleBlockItem(ModBlocks.PWR_FUEL.get(), models().getExistingFile(modLoc("block/pwr_fuel")));
         simpleBlockWithItem(ModBlocks.PWR_HEATEX.get(),
                 models().cubeAll(
                         ModBlocks.PWR_HEATEX.getId().getPath(),

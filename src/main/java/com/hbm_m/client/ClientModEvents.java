@@ -619,6 +619,9 @@ public class ClientModEvents {
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
     public static void onRenderGuiOverlayHotbar(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
+        if (com.hbm_m.client.overlay.FilmingMode.isActive()) {
+            return;
+        }
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player == null || !com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(mc.player)
                 || com.hbm_m.client.compat.sbw.Brdm2ClientHelper.isLocalAimActive()) {
@@ -676,6 +679,9 @@ public class ClientModEvents {
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
     public static void onRenderGuiLayerHotbar(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
+        if (com.hbm_m.client.overlay.FilmingMode.isActive()) {
+            return;
+        }
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player == null || !com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(mc.player)
                 || com.hbm_m.client.compat.sbw.Brdm2ClientHelper.isLocalAimActive()) {

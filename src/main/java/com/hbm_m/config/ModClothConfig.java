@@ -94,6 +94,8 @@ public class ModClothConfig {
     public int potionSickness = 0;
     /** Original: ServerConfig.STRUCTURE_DEBUG. */
     public boolean structureDebug = false;
+    /** Allows automatic FILES-phase world import on dedicated servers when strict markers are found. */
+    public boolean allowDedicatedServerAutoImport = false;
     /** Original: ServerConfig.AUTOCAL_MAX_CLOCK. */
     public int autocalMaxClock = 20;
     /** Original: GeneralConfig.enable528NetherBurn - Spieler brennen im Nether (nur wirksam mit enable528, Vorgabe wie Original an). */
@@ -485,7 +487,7 @@ public class ModClothConfig {
      * рисоваться целиком всю анимацию.
      * Флаг: {@code -Dhbm.doorPartCulling=false}.
      */
-    public boolean doorPartCulling = false;
+    public boolean doorPartCulling = true;
 
     /**
      * Графические эффекты - вложенный объект группы «Графические эффекты»
@@ -514,6 +516,13 @@ public class ModClothConfig {
     /** Поля группы «Графические эффекты»; ключи схемы - graphicEffects.<имя поля>. */
     public static class GraphicEffectsSettings {
         public HeadlampQuality headlampQuality = HeadlampQuality.MEDIUM;
+
+        /**
+         * Глобальный выключатель всех графических эффектов ядерного взрыва:
+         * экранный свет, небесный ореол, кинематика, поствзрывная пыль и мусор,
+         * а также вспышка и тряска HUD. Само облако-гриб (NukeTorex) остаётся видимым.
+         */
+        public boolean disableNukeEffects = false;
 
         /**
          * Позиционный свет ядерного взрыва (RawScreenSpaceLight: экранный пасс
@@ -555,6 +564,15 @@ public class ModClothConfig {
          * до 3 - зарево на весь горизонт. Общий множитель с nukeLightIntensity.
          */
         public float nukeHaloStrength = 1.0F;
+
+        /**
+         * Экспериментальный слой поствзрывной пыли, пепла и ветровых штрихов
+         * в {@code RawScreenSpaceLight}. Добавляет направленный от эпицентра
+         * шлейф пыли (глубинно-зависимый, прозрачный рядом с камерой), мелкий
+         * пепел, лёгкое искажение от порывов ветра и приглушение насыщенности
+         * сцены после взрыва.
+         */
+        public boolean nukePostBlastDust = true;
 
         /** Режим рендера тепловизора. */
         public ThermalRenderMode thermalRenderMode = ThermalRenderMode.FULL_SHADER;

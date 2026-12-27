@@ -18,6 +18,7 @@ public class EntityCloudFleijaRainbow extends net.minecraft.world.entity.Entity 
 
     public int age;
     public float scale = 0;
+    private boolean farBroadcasted = false;
 
     public EntityCloudFleijaRainbow(EntityType<? extends EntityCloudFleijaRainbow> type, Level world) {
         super(type, world);
@@ -49,6 +50,15 @@ public class EntityCloudFleijaRainbow extends net.minecraft.world.entity.Entity 
     @Override
     public void tick() {
         this.age++;
+
+        if (!level().isClientSide && !this.farBroadcasted) {
+            this.farBroadcasted = true;
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("maxAge", Math.max(1, getMaxAge()));
+            tag.putBoolean("rainbow", true);
+            com.hbm_m.particle.helper.IParticleCreator.broadcastFar(
+                    level(), "fleija_cloud", getX(), getY(), getZ(), tag);
+        }
 
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level());
         if (bolt != null) {

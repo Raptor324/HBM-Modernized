@@ -576,11 +576,12 @@ public final class ParticleEffectClient {
         double ix, iy, iz;
 
         switch (type) {
+            // 1.7.10 local player: posY = feetY + 1.62, eyeHeight = 0.12 -> posY + eyeHeight = feetY + 1.74.
             case "jetpack" -> {
                 vec = new Vec3(0, 0, -0.25).yRot(angle);
                 offset = offset.yRot(angle);
                 ix = p.getX() + vec.x;
-                iy = p.getY() + p.getEyeHeight() - 1;
+                iy = p.getY() + p.getEyeHeight() + 0.12D - 1;
                 iz = p.getZ() + vec.z;
                 double moX = 0, moY = 0, moZ = 0;
                 int mode = data.getInt("mode");
@@ -611,7 +612,7 @@ public final class ParticleEffectClient {
                 vec = new Vec3(0, 0, -0.6).yRot(angle);
                 offset = new Vec3(0.275, 0, 0).yRot(angle);
                 ix = p.getX() + vec.x;
-                iy = p.getY() + p.getEyeHeight() - 1 + 0.4;
+                iy = p.getY() + p.getEyeHeight() + 0.12D - 1 + 0.4;
                 iz = p.getZ() + vec.z;
                 if (player.isShiftKeyDown()) iy += 0.25;
                 vec = vec.normalize();
@@ -626,7 +627,7 @@ public final class ParticleEffectClient {
                 vec = new Vec3(0, 0, -0.3125).yRot(angle);
                 offset = offset.yRot(angle);
                 ix = p.getX() + vec.x;
-                iy = p.getY() + p.getEyeHeight() - 0.9375;
+                iy = p.getY() + p.getEyeHeight() + 0.12D - 0.9375;
                 iz = p.getZ() + vec.z;
                 if (particleSetting == 0) groundDust(world, player, ix, iy, iz, new Vec3(0, -1, 0));
                 dustAt(ix + offset.x, iy, iz + offset.z, 0.8F, 0.5F, 1.0F, p.getDeltaMovement());
@@ -635,7 +636,8 @@ public final class ParticleEffectClient {
             case "jetpack_dns" -> {
                 offset = offset.yRot(angle);
                 ix = p.getX();
-                iy = p.getY() - 0.5D;
+                // 1.7.10: posY - getYOffset() - 0.5D == feetY (EntityPlayer.getYOffset() returns yOffset - 0.5F).
+                iy = p.getY();
                 iz = p.getZ();
                 if (particleSetting == 0) groundDust(world, player, ix, iy, iz, new Vec3(0, -1, 0));
                 dustAt(ix + offset.x, iy, iz + offset.z, 0.01F, 1.0F, 1.0F, p.getDeltaMovement());

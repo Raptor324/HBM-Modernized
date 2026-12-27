@@ -1005,6 +1005,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         // Neutral blockEntityId so BSL & co. don't take EMISSIVE_RECOLOR /
         // DrawEndPortal branches based on whatever BE Iris rendered last.
         int previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
+        boolean shaderApplied = false;
 
         try (IrisPhaseGuard ignored = IrisPhaseGuard.pushBlockEntities()) {
             RenderSystem.setShader(() -> shader);
@@ -1054,6 +1055,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             if (!com.hbm_m.client.render.shader.ShaderBindResync.tryApply(shader)) {
                 return false;
             }
+            shaderApplied = true;
 
             boolean overlay = worldMissileOverlayDraw;
             if (overlay) {
@@ -1105,15 +1107,22 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             }
 
             beginEntityMissileDepthBias();
-            companion.bindVaoIfNeeded();
-            GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
-            endEntityMissileDepthBias();
-            shader.clear();
+            try {
+                companion.bindVaoIfNeeded();
+                GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
+            } finally {
+                endEntityMissileDepthBias();
+            }
             return true;
         } catch (Exception e) {
             MainRegistry.LOGGER.error("SingleMeshVboRenderer.renderWithIrisExtended failed", e);
             return false;
         } finally {
+            if (shaderApplied) {
+                try {
+                    shader.clear();
+                } catch (Throwable ignored) {}
+            }
             if (companion != null) {
                 companion.restoreConstantLightmap();
             }

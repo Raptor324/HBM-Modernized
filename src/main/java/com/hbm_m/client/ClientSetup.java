@@ -289,6 +289,12 @@ public class ClientSetup {
         ModPacketHandler.registerClientReceivers();
         // com.hbm_m.client.render.debug.CraterProfiler.install();
         // if (com.hbm_m.client.dev.Mk5ClientBench.ENABLED) com.hbm_m.client.dev.Mk5ClientBench.install();
+        if (com.hbm_m.client.dev.MultiblockBoundsAuditHook.ENABLED) {
+            com.hbm_m.client.dev.MultiblockBoundsAuditHook.install();
+        }
+        if (com.hbm_m.client.dev.GlSmokeTestHook.ENABLED) {
+            com.hbm_m.client.dev.GlSmokeTestHook.install();
+        }
 
         // Key mappings регистрируются в ModConfigKeybindHandler.init() через Architectury/обвязку.
         ModConfigKeybindHandler.init();
@@ -1595,10 +1601,6 @@ public class ClientSetup {
             if (stack.getItem() instanceof com.hbm_m.item.liquids.ItemFluidTank tank) {
                 return opaqueTint(tank.getColor(stack, tintIndex));
             }
-            if (stack.getItem() instanceof com.hbm_m.item.liquids.FluidBarrelItem) {
-                if (tintIndex == 0) return opaqueTint(0xFFFFFF);
-                return opaqueTint(com.hbm_m.item.liquids.FluidBarrelItem.getTintColor(stack));
-            }
             return opaqueTint(0xFFFFFF);
         }, ModItems.CANISTER_FULL, ModItems.GAS_FULL, ModItems.FLUID_TANK_FULL, ModItems.FLUID_TANK_LEAD_FULL,
            ModItems.FLUID_BARREL_FULL, ModItems.FLUID_PACK_FULL, ModItems.DISPERSER_CANISTER, ModItems.GLYPHID_GLAND);
@@ -2114,15 +2116,30 @@ public class ClientSetup {
         );
         MainRegistry.LOGGER.info("Successfully registered weapon_lit shader");
 
-        event.registerShader(
-            new ShaderInstance(
-                instancedProvider,
-                ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block_lit_instanced"),
-                blockLitInstancedFormat
-            ),
-            ModShaders::setBlockLitInstancedShader
-        );
-        MainRegistry.LOGGER.info("Successfully registered block_lit_instanced shader");
+        // block_lit_instanced.vsh requires GLSL 3.30 (layout(location) + floatBitsToUint).
+        // On pure OpenGL 3.2 Core (GLSL 1.50), skip it gracefully so machines degrade to
+        // block_lit_simple instead of aborting mod loading during RegisterShadersEvent.
+        org.lwjgl.opengl.GLCapabilities glCaps = null;
+        try {
+            glCaps = org.lwjgl.opengl.GL.getCapabilities();
+        } catch (Throwable ignored) {}
+        if (glCaps == null || glCaps.OpenGL33) {
+            try {
+                event.registerShader(
+                    new ShaderInstance(
+                        instancedProvider,
+                        ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block_lit_instanced"),
+                        blockLitInstancedFormat
+                    ),
+                    ModShaders::setBlockLitInstancedShader
+                );
+                MainRegistry.LOGGER.info("Successfully registered block_lit_instanced shader");
+            } catch (Throwable t) {
+                MainRegistry.LOGGER.warn("block_lit_instanced shader unavailable on this GL driver (falling back to block_lit_simple): {}", t.toString());
+            }
+        } else {
+            MainRegistry.LOGGER.warn("OpenGL < 3.3 detected - skipping GLSL 3.30 block_lit_instanced shader (falling back to block_lit_simple)");
+        }
 
         //? if < 1.21.1 {
         VertexFormat nukeCloudFormat = new VertexFormat(

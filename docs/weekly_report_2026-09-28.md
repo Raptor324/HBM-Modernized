@@ -1,4 +1,4 @@
-# Сводка за неделю: HBM-Modernized (21–28 сентября 2026)
+# Сводка за неделю: NTM Modernized (21–28 сентября 2026)
 
 Репозиторий: [Raptor324/HBM-Modernized](https://github.com/Raptor324/HBM-Modernized)
 

@@ -98,33 +98,51 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
             // corrupts apply.frag compositing. Far content renders in EngineHandler (AFTER_WEATHER).
             // API 7.3 supplies the raster projection and its render definition together.
             Boolean direction = reverseZFromEventParam(rp);
+            boolean irisOverride = isIrisLodOverrideActive();
             boolean reverseDepth = direction != null
                     ? logDepthConvention(direction, "eventParam.renderDefinition")
                     : legacyReverseDepth();
+            boolean zeroToOne = !irisOverride && zeroToOneFromEventParam(rp);
             float near = rp.nearClipPlane;
             float far = rp.farClipPlane;
-            boolean irisOverride = isIrisLodOverrideActive();
-            if (direction == null) {
+            if (irisOverride) {
+                // Iris 1.8.x / Oculus 1.8.x LodRendererEvents$13 ignores rp.dhProjectionMatrix and
+                // rasterizes DH LODs with new Matrix4f().setPerspective(..., rp.nearClipPlane, rp.farClipPlane)
+                // (unclamped nearClipPlane, which also scales dynamically with camera speed in DH 3.4+/3.5+
+                // via reduceOverdrawWithFastMovement). Always rebuild m22/m32 from rp.nearClipPlane/farClipPlane
+                // instead of trusting DH's 7.5f-clamped rp.dhProjectionMatrix.
+                if (!(near > 0.0F && far > near)) return;
+                dhProj.m22(reverseDepth ? near / (far - near) : (far + near) / (near - far))
+                        .m32(reverseDepth ? far * near / (far - near) : 2.0F * far * near / (near - far));
+            } else if (direction == null) {
                 // Older API events can carry a forward matrix with unclamped planes.
-                float[] planes = irisOverride ? null : resolveNativeRenderPlanes();
+                float[] planes = resolveNativeRenderPlanes();
                 if (planes != null) {
                     near = planes[0];
                     far = planes[1];
                 }
-                if (!(near > 0 && far > near)) return;
+                if (!(near > 0.0F && far > near)) return;
                 dhProj.m22(reverseDepth ? near / (far - near) : (far + near) / (near - far))
-                        .m32(reverseDepth ? far * near / (far - near) : 2 * far * near / (near - far));
+                        .m32(reverseDepth ? far * near / (far - near) : 2.0F * far * near / (near - far));
             } else {
-                near = dhProj.m32() / (reverseDepth ? dhProj.m22() + 1 : dhProj.m22() - 1);
+                // Native DH API 7.3+ (without Iris LOD override): rp.dhProjectionMatrix already holds
+                // the exact clamped clip planes and depth convention used to rasterize uDhDepthTex.
+                if (zeroToOne) {
+                    near = reverseDepth ? (dhProj.m32() / (dhProj.m22() + 1.0F)) : (dhProj.m32() / dhProj.m22());
+                } else {
+                    near = dhProj.m32() / (reverseDepth ? dhProj.m22() + 1.0F : dhProj.m22() - 1.0F);
+                }
+                if (!(near > 0.0F && far > near && Float.isFinite(near))) {
+                    near = Math.min(rp.nearClipPlane, 7.5F);
+                }
             }
             float fadeMaskDist = DhOcclusionGpu.computeDitherFadeMaskDistance(irisOverride);
-            DhClientState.recordFrame(dhProj, near, far, reverseDepth, fadeMaskDist);
+            DhClientState.recordFrame(dhProj, near, far, reverseDepth, zeroToOne, fadeMaskDist);
             if (++clipDiagCounter % 600 == 1) {
                 MainRegistry.LOGGER.debug(
-                        "HBM DH depth clips: rp=(near={}, far={}), eventProjection={}, reverseZ={}, decode=(near={}, far={})",
+                        "HBM DH depth clips: rp=(near={}, far={}), irisOverride={}, eventProjection={}, reverseZ={}, zeroToOne={}, decode=(near={}, far={})",
                         String.format("%.2f", rp.nearClipPlane), String.format("%.2f", rp.farClipPlane),
-                        direction != null,
-                        reverseDepth,
+                        irisOverride, direction != null, reverseDepth, zeroToOne,
                         String.format("%.2f", near), String.format("%.2f", far));
             }
         } catch (Throwable t) {
@@ -249,6 +267,35 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
     private static java.lang.reflect.Field renderDefinitionField;
     private static Class<?> lastDefinitionClass;
     private static java.lang.reflect.Method definitionDepthMethod;
+    private static java.lang.reflect.Method definitionDepthRangeMethod;
+    private static boolean definitionDepthRangeResolved;
+
+    /** Returns {@code true} if {@code rp.renderDefinition.getDepthRange()} is {@code ZERO_TO_POS_ONE}. */
+    private static boolean zeroToOneFromEventParam(DhApiRenderParam rp) {
+        if (rp == null || renderDefinitionField == null) {
+            return false;
+        }
+        try {
+            Object def = renderDefinitionField.get(rp);
+            if (def == null) {
+                return false;
+            }
+            if (!definitionDepthRangeResolved || def.getClass() != lastDefinitionClass) {
+                definitionDepthRangeResolved = true;
+                definitionDepthRangeMethod = null;
+                try {
+                    definitionDepthRangeMethod = def.getClass().getMethod("getDepthRange");
+                } catch (NoSuchMethodException ignored) {}
+            }
+            if (definitionDepthRangeMethod == null) {
+                return false;
+            }
+            Object range = definitionDepthRangeMethod.invoke(def);
+            return range instanceof Enum<?> e && "ZERO_TO_POS_ONE".equals(e.name());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 
     /** Returns {@code null} if unavailable on this DH build or frame. */
     private static Boolean reverseZFromEventParam(DhApiRenderParam rp) {
@@ -418,5 +465,193 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
                 m.m01, m.m11, m.m21, m.m31,
                 m.m02, m.m12, m.m22, m.m32,
                 m.m03, m.m13, m.m23, m.m33);
+    }
+
+    // -- Pre-frame DH camera speed sync for Iris/Oculus -----------------------
+    //
+    // Iris 1.8.x caches dhProjection / dhProjectionInverse / dhNearPlane once per frame in
+    // IrisRenderingPipeline.beginLevelRendering() -> customUniforms.update(), BEFORE DH runs
+    // ClientApi.renderLodLayer(false) (which updates cameraSpeedRollingAverage every 50 ms).
+    // When DH's reduceOverdrawWithFastMovement is enabled (default), updating speed mid-frame
+    // changes RenderUtil.getNearClipPlaneInBlocks() between customUniforms (used by dh_terrain
+    // and deferred/composite passes) and LodRendererEvents$13 (used by dh_water via
+    // gl_ProjectionMatrix / iris_ProjectionMatrix, plus DhRenderBridge). When near shrinks,
+    // dh_water fails GL_LESS against dh_terrain's riverbed for 1 frame every 50 ms (20 Hz
+    // water/shadow strobe). Running the exact 50 ms speed sample at beginLevelRendering HEAD
+    // and holding DH's mid-frame timestamp until finalizeLevelRendering TAIL guarantees every
+    // pass in the frame observes the identical nearClipPlane.
+
+    private static boolean speedSyncDisabled;
+    private static boolean speedSyncReady;
+    private static boolean speedSyncLoggedActive;
+    private static Object dhClientApiInstance;
+    private static java.lang.reflect.Field dhMsSinceLastSpeedCheckField;
+    private static java.lang.reflect.Field dhLastCamPosField;
+    private static java.lang.reflect.Field dhCamSpeedAvgField;
+    private static java.lang.reflect.Field dhMcRenderField;
+    private static java.lang.reflect.Method dhRollingAvgAddMethod;
+    private static java.lang.reflect.Method dhGetCamExactPosMethod;
+    private static java.lang.reflect.Field dhImmersivePortalsField;
+    private static java.lang.reflect.Method dhIsRenderingPortalMethod;
+    private static Class<?> dhVec3dClass;
+    private static java.lang.reflect.Field dhVec3dXField;
+    private static java.lang.reflect.Field dhVec3dYField;
+    private static java.lang.reflect.Field dhVec3dZField;
+    private static long hbmLastSpeedCheckMs;
+    private static boolean dhSpeedFrozenForFrame;
+
+    private static boolean ensureSpeedSyncHandles() {
+        if (speedSyncReady) return true;
+        if (speedSyncDisabled) return false;
+        try {
+            Class<?> clientApiCls = Class.forName("com.seibel.distanthorizons.core.api.internal.ClientApi");
+            Object instance = clientApiCls.getField("INSTANCE").get(null);
+            java.lang.reflect.Field msField = clientApiCls.getDeclaredField("msSinceLastSpeedCheck");
+            java.lang.reflect.Field lastPosField = clientApiCls.getDeclaredField("lastCameraPosForSpeedCheck");
+            java.lang.reflect.Field speedAvgField = clientApiCls.getDeclaredField("cameraSpeedRollingAverage");
+            java.lang.reflect.Field mcRenderField = clientApiCls.getDeclaredField("MC_RENDER");
+            msField.setAccessible(true);
+            lastPosField.setAccessible(true);
+            speedAvgField.setAccessible(true);
+            mcRenderField.setAccessible(true);
+
+            // Defer (without permanently disabling) if DH singletons are not wired yet.
+            if (instance == null || mcRenderField.get(null) == null || speedAvgField.get(instance) == null) {
+                return false;
+            }
+
+            java.lang.reflect.Method addMethod = speedAvgField.getType().getMethod("add", double.class);
+            addMethod.setAccessible(true);
+            java.lang.reflect.Method camPosMethod = mcRenderField.getType().getMethod("getCameraExactPosition");
+            camPosMethod.setAccessible(true);
+
+            java.lang.reflect.Field ipField = null;
+            java.lang.reflect.Method ipMethod = null;
+            try {
+                Class<?> delayedCls = Class.forName(
+                        "com.seibel.distanthorizons.core.api.internal.ClientApi$DelayedAccessors");
+                ipField = delayedCls.getDeclaredField("IMMERSIVE_PORTALS");
+                ipField.setAccessible(true);
+                ipMethod = ipField.getType().getMethod("isRenderingPortal");
+                ipMethod.setAccessible(true);
+            } catch (Throwable ignored) {}
+
+            dhClientApiInstance = instance;
+            dhMsSinceLastSpeedCheckField = msField;
+            dhLastCamPosField = lastPosField;
+            dhCamSpeedAvgField = speedAvgField;
+            dhMcRenderField = mcRenderField;
+            dhRollingAvgAddMethod = addMethod;
+            dhGetCamExactPosMethod = camPosMethod;
+            dhImmersivePortalsField = ipField;
+            dhIsRenderingPortalMethod = ipMethod;
+            speedSyncReady = true;
+            return true;
+        } catch (ClassNotFoundException | NoSuchFieldException | NoSuchMethodException e) {
+            // Older or future DH build without this internal speed-check layout: silent no-op.
+            speedSyncDisabled = true;
+            MainRegistry.LOGGER.debug("HBM DH pre-frame speed sync unavailable on this DH build: {}", e.toString());
+            return false;
+        } catch (Throwable t) {
+            MainRegistry.LOGGER.debug("HBM DH pre-frame speed sync deferred: {}", t.toString());
+            return false;
+        }
+    }
+
+    /**
+     * Called at {@code IrisRenderingPipeline.beginLevelRendering} HEAD so DH's 50 ms
+     * rolling camera speed updates before Iris caches {@code dhProjection}/{@code dhNearPlane},
+     * then freezes DH's mid-frame check until {@link #restoreSpeedCheckAfterIrisFrame()}.
+     */
+    public static void syncSpeedBeforeIrisUniforms() {
+        if (speedSyncDisabled || !ensureSpeedSyncHandles()) return;
+        try {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc == null || mc.level == null || mc.gameRenderer == null || mc.gameRenderer.getMainCamera() == null) {
+                return;
+            }
+            if (dhImmersivePortalsField != null && dhIsRenderingPortalMethod != null) {
+                Object ip = dhImmersivePortalsField.get(null);
+                if (ip != null && Boolean.TRUE.equals(dhIsRenderingPortalMethod.invoke(ip))) {
+                    return;
+                }
+            }
+            Object mcRender = dhMcRenderField.get(null);
+            if (mcRender == null) return;
+            Object camPos = dhGetCamExactPosMethod.invoke(mcRender);
+            if (camPos == null) return;
+
+            Class<?> vecCls = camPos.getClass();
+            if (dhVec3dClass != vecCls) {
+                dhVec3dXField = vecCls.getField("x");
+                dhVec3dYField = vecCls.getField("y");
+                dhVec3dZField = vecCls.getField("z");
+                dhVec3dXField.setAccessible(true);
+                dhVec3dYField.setAccessible(true);
+                dhVec3dZField.setAccessible(true);
+                dhVec3dClass = vecCls;
+            }
+
+            long now = System.currentTimeMillis();
+            long dhMs = dhMsSinceLastSpeedCheckField.getLong(dhClientApiInstance);
+
+            // Inherit DH's real timestamp whenever shaders were toggled on or after normal frames.
+            if (!dhSpeedFrozenForFrame && dhMs > hbmLastSpeedCheckMs && dhMs <= now) {
+                hbmLastSpeedCheckMs = dhMs;
+            }
+
+            if (hbmLastSpeedCheckMs == 0L) {
+                // First frame before DH ever ran its speed check: seed position without spiking.
+                dhLastCamPosField.set(dhClientApiInstance, camPos);
+                hbmLastSpeedCheckMs = now;
+            } else if (hbmLastSpeedCheckMs + 50L < now) {
+                double dtSec = (double) (now - hbmLastSpeedCheckMs) / 1000.0D;
+                Object lastPos = dhLastCamPosField.get(dhClientApiInstance);
+                if (lastPos != null && dtSec > 1.0E-4D) {
+                    double dx = dhVec3dXField.getDouble(camPos) - dhVec3dXField.getDouble(lastPos);
+                    double dy = dhVec3dYField.getDouble(camPos) - dhVec3dYField.getDouble(lastPos);
+                    double dz = dhVec3dZField.getDouble(camPos) - dhVec3dZField.getDouble(lastPos);
+                    double speed = Math.sqrt(dx * dx + dy * dy + dz * dz) / dtSec;
+                    if (Double.isFinite(speed)) {
+                        Object rollingAvg = dhCamSpeedAvgField.get(dhClientApiInstance);
+                        if (rollingAvg != null) {
+                            dhRollingAvgAddMethod.invoke(rollingAvg, speed);
+                        }
+                    }
+                }
+                dhLastCamPosField.set(dhClientApiInstance, camPos);
+                hbmLastSpeedCheckMs = now;
+            }
+
+            // Prevent ClientApi.renderLodLayer(false) from mutating cameraSpeedRollingAverage
+            // mid-frame (even across a transient stall up to 500 ms).
+            dhMsSinceLastSpeedCheckField.setLong(dhClientApiInstance, now + 500L);
+            dhSpeedFrozenForFrame = true;
+
+            if (!speedSyncLoggedActive) {
+                speedSyncLoggedActive = true;
+                MainRegistry.LOGGER.info(
+                        "HBM: DH/Iris pre-frame camera speed sync active (prevents mid-frame nearClipPlane desync)");
+            }
+        } catch (Throwable t) {
+            if (dhSpeedFrozenForFrame) {
+                restoreSpeedCheckAfterIrisFrame();
+            }
+            speedSyncDisabled = true;
+            MainRegistry.LOGGER.debug("HBM DH pre-frame speed sync disabled after error: {}", t.toString());
+        }
+    }
+
+    /**
+     * Restores DH's {@code msSinceLastSpeedCheck} at {@code finalizeLevelRendering} TAIL so
+     * DH resumes its native cadence immediately if shaders are unloaded.
+     */
+    public static void restoreSpeedCheckAfterIrisFrame() {
+        if (!dhSpeedFrozenForFrame) return;
+        dhSpeedFrozenForFrame = false;
+        if (!speedSyncReady || dhClientApiInstance == null || dhMsSinceLastSpeedCheckField == null) return;
+        try {
+            dhMsSinceLastSpeedCheckField.setLong(dhClientApiInstance, hbmLastSpeedCheckMs);
+        } catch (Throwable ignored) {}
     }
 }

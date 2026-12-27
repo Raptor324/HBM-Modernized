@@ -14,6 +14,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
 import org.slf4j.Logger;
@@ -330,17 +331,21 @@ public final class NucleusGpuCuller {
         // state for every pack-shader apply after this pass (parts disappearing /
         // uniform errors each frame the gate ran).
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        GlStateManager._glUseProgram(programId);
-
-        // Bind SSBOs
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, inInstanceVbo);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, outInstanceVbo);
-        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, indirectBufferId);
-
-        // Bind Hi-Z Depth Pyramid to texture unit 10 through GlStateManager (cache-coherent):
-        // raw binds desync the per-unit cache — CrankShaft 1.5.2 stale-pyramid bug pattern.
+        int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE10);
+        int prevUnit10Tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevSampler10 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
         try {
+            GlStateManager._glUseProgram(programId);
+
+            // Bind SSBOs
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 0, inInstanceVbo);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, outInstanceVbo);
+            GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, indirectBufferId);
+
+            // Bind Hi-Z Depth Pyramid to texture unit 10 through GlStateManager (cache-coherent):
+            // raw binds desync the per-unit cache — CrankShaft 1.5.2 stale-pyramid bug pattern.
+            GL33.glBindSampler(10, 0);
             GlStateManager._bindTexture(depthPyramid.getPyramidTextureId());
 
             // Set uniforms
@@ -432,12 +437,13 @@ public final class NucleusGpuCuller {
             GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 1, 0);
             GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, 2, 0);
 
-            // Explicitly unbind Hi-Z pyramid texture from unit 10 to eliminate zombie texture bindings
+            // Restore Hi-Z pyramid texture and sampler on unit 10
+            GL33.glBindSampler(10, prevSampler10);
             GlStateManager._activeTexture(GL13.GL_TEXTURE10);
-            GlStateManager._bindTexture(0);
+            GlStateManager._bindTexture(prevUnit10Tex);
 
             GlStateManager._glUseProgram(previousProgram);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._activeTexture(prevActiveTex);
             // Compute dispatch left program 0 bound: force an honest shader rebind
             // on the next ensureFreshBind (recycled-id-safe).
             com.hbm_m.client.render.shader.ShaderBindResync.markForeignProgramBind();

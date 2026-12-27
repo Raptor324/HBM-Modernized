@@ -1,0 +1,13 @@
+{
+	"name": "Soldering Station",
+	"icon": [
+		"hbm:tile.machine_soldering_station",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_soldering_station"
+		]
+	]
+}

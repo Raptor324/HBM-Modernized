@@ -4,9 +4,14 @@ import com.hbm_m.config.ModClothConfig;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Метаданные одного конфигурационного поля + адаптер доступа к живому значению.
@@ -48,12 +53,24 @@ public final class ConfigField {
     private final Class<?> staticOwner;
     private String comment = null;      // Комментарий в JSON (для ручного редактирования пользователем; null = без комментария)
     private boolean resetOnUpgrade = false; // Сброс к дефолту при миграции (смена версии мода), см. HbmConfigStore.load
+    public static final String REASON_DISABLED_BY = "config.hbm_m.dependency.disabled_by";
+    public static final String REASON_OVERRIDDEN_BY = "config.hbm_m.dependency.overridden_by";
+
+    /** Declarative dependency on another config field's value (evaluated against live GUI/pending values). */
+    public record Dependency(String parentKey, Predicate<String> condition, String reasonKey) {
+        public boolean isSatisfied(Function<String, String> valueResolver) {
+            String raw = valueResolver.apply(parentKey);
+            return raw != null && condition.test(raw);
+        }
+    }
+
     /**
      * Условие видимости поля в GUI (null = всегда видимо). Вычисляется динамически при каждом
      * построении списка: поле для моста с чужим модом прячется, если этого мода нет в сборке.
      * Значение поля при этом сохраняется/сериализуется как обычно (см. HbmConfigStore).
      */
     private BooleanSupplier visibility = null;
+    private final List<Dependency> dependencies = new ArrayList<>();
 
     private ConfigField(Builder b) {
         this.key = Objects.requireNonNull(b.key);
@@ -369,6 +386,73 @@ public final class ConfigField {
     public ConfigField resetOnUpgrade() {
         this.resetOnUpgrade = true;
         return this;
+    }
+
+    public ConfigField dependsOn(String parentKey, Predicate<String> condition, String reasonKey) {
+        this.dependencies.add(new Dependency(
+                Objects.requireNonNull(parentKey),
+                Objects.requireNonNull(condition),
+                Objects.requireNonNull(reasonKey)));
+        return this;
+    }
+
+    public ConfigField requiresTrue(String parentKey) {
+        return dependsOn(parentKey, Boolean::parseBoolean, REASON_DISABLED_BY);
+    }
+
+    public ConfigField requiresFalse(String parentKey) {
+        return dependsOn(parentKey, s -> !Boolean.parseBoolean(s), REASON_DISABLED_BY);
+    }
+
+    public ConfigField overriddenWhenTrue(String parentKey) {
+        return dependsOn(parentKey, s -> !Boolean.parseBoolean(s), REASON_OVERRIDDEN_BY);
+    }
+
+    public ConfigField requiresNotEquals(String parentKey, String forbidden) {
+        return dependsOn(parentKey, s -> !Objects.equals(s, forbidden), REASON_DISABLED_BY);
+    }
+
+    public ConfigField requiresPositive(String parentKey) {
+        return dependsOn(parentKey, s -> {
+            try {
+                return Double.parseDouble(s) > 0.0;
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }, REASON_DISABLED_BY);
+    }
+
+    public List<Dependency> getDependencies() {
+        return Collections.unmodifiableList(dependencies);
+    }
+
+    /**
+     * Returns the first unmet dependency (walking parent fields transitively with a cycle guard),
+     * or {@code null} when this field and all its ancestors are active.
+     */
+    public Dependency findBlockingDependency(Function<String, String> valueResolver) {
+        return findBlockingDependency(valueResolver, new HashSet<>());
+    }
+
+    private Dependency findBlockingDependency(Function<String, String> valueResolver, Set<String> visiting) {
+        if (!visiting.add(this.key)) return null;
+        for (Dependency dep : dependencies) {
+            if (!dep.isSatisfied(valueResolver)) {
+                return dep;
+            }
+            ConfigField parent = ConfigSchema.get(dep.parentKey());
+            if (parent != null) {
+                Dependency transitive = parent.findBlockingDependency(valueResolver, visiting);
+                if (transitive != null) {
+                    return transitive;
+                }
+            }
+        }
+        return null;
+    }
+
+    public boolean isEnabledByDependencies(Function<String, String> valueResolver) {
+        return findBlockingDependency(valueResolver) == null;
     }
 
     /**

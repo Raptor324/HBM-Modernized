@@ -198,8 +198,11 @@ public final class NukeCloudMask {
             }
         }
 
-        int targetW = Math.max(1, vpW >> 2);
-        int targetH = Math.max(1, vpH >> 2);
+        // Half-resolution R8 mask (4x cheaper fillrate than full-res 4K; 4x sharper than 1/4 res).
+        // Terrain/LOD silhouettes are reconstructed at full resolution via edge-only joint bilateral
+        // depth-aware upsampling in screen_space_light.fsh.
+        int targetW = Math.max(1, vpW >> 1);
+        int targetH = Math.max(1, vpH >> 1);
         boolean uploaded = false;
         try {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);

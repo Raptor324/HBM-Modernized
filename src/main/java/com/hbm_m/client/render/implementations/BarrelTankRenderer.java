@@ -1,7 +1,11 @@
 package com.hbm_m.client.render.implementations;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.api.fluids.IFluidConnectorMK2;
@@ -35,6 +39,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,6 +62,27 @@ import com.hbm_m.client.render.machine.MachineRenderApi;
 public final class BarrelTankRenderer {
 
     private static final RandomSource RANDOM = RandomSource.create(42);
+    private static final long CONNECTOR_RECHECK_INTERVAL_TICKS = 10L;
+    private static final Direction[] HORIZONTAL_DIRS = {
+            Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH
+    };
+    private static final Map<Block, List<net.minecraft.client.renderer.block.model.BakedQuad>> CONNECTOR_QUADS_CACHE =
+            new IdentityHashMap<>();
+    private static final Map<MachineFluidTankBlockEntity, ConnectorCache> CONNECTOR_MASK_CACHE =
+            new WeakHashMap<>();
+
+    private static final class ConnectorCache {
+        long gameTime = Long.MIN_VALUE;
+        Fluid fluid;
+        int mask;
+    }
+
+    static {
+        com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> {
+            CONNECTOR_QUADS_CACHE.clear();
+            CONNECTOR_MASK_CACHE.clear();
+        });
+    }
 
     private BarrelTankRenderer() {}
 
@@ -91,18 +117,17 @@ public final class BarrelTankRenderer {
         if (level == null) return;
 
         Fluid fluid = be.getFluidTank().getTankType();
-        boolean hasFluid = fluid != null && fluid != Fluids.EMPTY && fluid != ModFluids.NONE.getSource();
+        if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) {
+            return;
+        }
 
-        // Parity with NEXT RenderBarrel.extractRenderState (hasFluid = NTMFluidProperties.get(type) != null) + submit():
-        // hazard diamonds are rendered only for fluids with NTM data. forFluid computes a default type for any fluid,
-        // so presence of fluid alone is insufficient; check actual diamond data.
+        // Parity with 1.7.10 RenderFluidBarrel: both connectors and NFPA diamonds render only when
+        // fluid != NONE. Hazard diamonds additionally gate on hasHazardDiamond() (accepted NEXT/port rule).
         RenderSystem.disableCull();
         try {
-            if (hasFluid) {
-                FluidType type = FluidType.forFluid(fluid);
-                if (type.hasHazardDiamond()) {
-                    renderDiamonds(be, poseStack, buffer, type, packedOverlay);
-                }
+            FluidType type = FluidType.forFluid(fluid);
+            if (type.hasHazardDiamond()) {
+                renderDiamonds(be, poseStack, buffer, type, packedOverlay);
             }
             renderConnectors(be, level, poseStack, buffer, fluid, packedLight, packedOverlay);
         } finally {
@@ -136,26 +161,59 @@ public final class BarrelTankRenderer {
     private static void renderConnectors(MachineFluidTankBlockEntity be, Level level,
                                          PoseStack poseStack, MultiBufferSource buffer, Fluid fluid,
                                          int packedLight, int packedOverlay) {
-        BakedModel connector = getConnectorPart(be);
-        if (connector == null) return;
+        int mask = getConnectorMask(be, level, fluid);
+        if (mask == 0) return;
 
-        List<net.minecraft.client.renderer.block.model.BakedQuad> quads = collectQuads(connector);
+        List<net.minecraft.client.renderer.block.model.BakedQuad> quads = getConnectorQuads(be);
         if (quads.isEmpty()) return;
 
         VertexConsumer vc = buffer.getBuffer(RenderType.cutout());
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            if (!neighborAccepts(be, level, dir, fluid)) continue;
+        for (int i = 0; i < HORIZONTAL_DIRS.length; i++) {
+            if ((mask & (1 << i)) == 0) continue;
             poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(rotationDegrees(dir)));
+            poseStack.mulPose(Axis.YP.rotationDegrees(rotationDegrees(HORIZONTAL_DIRS[i])));
             var pose = poseStack.last();
-            for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
-                RenderHooks.putBulkDataShaded(vc, pose, quad, 1.0F, packedLight, packedOverlay, false);
+            for (int q = 0; q < quads.size(); q++) {
+                RenderHooks.putBulkDataShaded(vc, pose, quads.get(q), 1.0F, packedLight, packedOverlay, false);
             }
             poseStack.popPose();
         }
-        if (buffer instanceof MultiBufferSource.BufferSource bs) {
-            bs.endBatch(RenderType.cutout());
+    }
+
+    private static int getConnectorMask(MachineFluidTankBlockEntity be, Level level, Fluid fluid) {
+        long now = level.getGameTime();
+        ConnectorCache cached = CONNECTOR_MASK_CACHE.get(be);
+        if (cached != null && cached.fluid == fluid
+                && now >= cached.gameTime && (now - cached.gameTime) < CONNECTOR_RECHECK_INTERVAL_TICKS) {
+            return cached.mask;
         }
+        int mask = 0;
+        for (int i = 0; i < HORIZONTAL_DIRS.length; i++) {
+            if (neighborAccepts(be, level, HORIZONTAL_DIRS[i], fluid)) {
+                mask |= (1 << i);
+            }
+        }
+        if (cached == null) {
+            cached = new ConnectorCache();
+            CONNECTOR_MASK_CACHE.put(be, cached);
+        }
+        cached.gameTime = now;
+        cached.fluid = fluid;
+        cached.mask = mask;
+        return mask;
+    }
+
+    private static List<net.minecraft.client.renderer.block.model.BakedQuad> getConnectorQuads(MachineFluidTankBlockEntity be) {
+        Block block = be.getBlockState().getBlock();
+        List<net.minecraft.client.renderer.block.model.BakedQuad> cached = CONNECTOR_QUADS_CACHE.get(block);
+        if (cached != null) {
+            return cached;
+        }
+        BakedModel connector = getConnectorPart(be);
+        List<net.minecraft.client.renderer.block.model.BakedQuad> quads =
+                connector != null ? Collections.unmodifiableList(collectQuads(connector)) : List.of();
+        CONNECTOR_QUADS_CACHE.put(block, quads);
+        return quads;
     }
 
     private static float rotationDegrees(Direction dir) {
