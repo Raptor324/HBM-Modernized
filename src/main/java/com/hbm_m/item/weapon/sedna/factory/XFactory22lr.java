@@ -49,7 +49,7 @@ public class XFactory22lr {
         p22_ap = new BulletConfig().setItem(EnumAmmo.P22_AP).setCasing(EnumCasingType.SMALL_STEEL, 24).setKnockback(0F).setDoesPenetrate(true).setDamageFalloffByPen(false).setDamage(1.25F).setThresholdNegation(2.5F).setArmorPiercing(0.15F)
                 .setCasing(casing22.clone().setColor(SpentCasing.COLOR_CASE_44).register("p22ap"));
 
-        GunFactory.reg("gun_am180", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_am180", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(177 * 25).draw(15).inspect(38).crosshair(Crosshair.L_CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(2F).delay(1).dry(10).auto(true).spread(0.01F).reload(66).jam(30).sound(GUN_GREASEGUN_FIRE, 1.0F, 1.0F)
@@ -60,7 +60,7 @@ public class XFactory22lr {
                 .anim(LAMBDA_AM180_ANIMS).orchestra(Orchestras.ORCHESTRA_AM180)
                 ).setDefaultAmmo(EnumAmmo.P22_SP, 35).setNameMutator(LAMBDA_NAME_SILENCED));
 
-        GunFactory.reg("gun_star_f", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_star_f", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(15 * 25).draw(15).inspect(38).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(12.5F).delay(5).dry(17).spread(0.01F).reload(40).jam(32).sound(GUN_STARF_FIRE, 1.0F, 1.0F)
@@ -71,7 +71,7 @@ public class XFactory22lr {
                 .anim(LAMBDA_STAR_F_ANIMS).orchestra(Orchestras.ORCHESTRA_STAR_F)
                 ).setDefaultAmmo(EnumAmmo.P22_SP, 15).setNameMutator(LAMBDA_NAME_SILENCED));
 
-        GunFactory.reg("gun_star_f_akimbo", new ItemGunBaseNT(WeaponQuality.B_SIDE,
+        GunFactory.reg("gun_star_f_akimbo", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE,
                 new GunConfig().dura(15 * 25).draw(15).inspect(38).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(12.5F).delay(5).dry(17).spread(0.01F).reload(40).jam(32).sound(GUN_STARF_FIRE, 1.0F, 1.0F)

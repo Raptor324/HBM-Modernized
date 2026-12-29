@@ -186,7 +186,7 @@ public class XFactoryEnergy {
         energy_emerald_overcharge = energy_las_overcharge.clone().setArmorPiercing(0.5F).setThresholdNegation(75F);
         energy_emerald_ir = energy_las_ir.clone().setArmorPiercing(0.5F).setThresholdNegation(50F);
 
-        GunFactory.reg("gun_tesla_cannon", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_tesla_cannon", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(1_000).draw(10).inspect(33).crosshair(Crosshair.CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(35F).delay(20).spreadHipfire(1.5F).reload(44).jam(19).sound("hbm:weapon.fire.tesla", 1.0F, 1.0F)
@@ -197,7 +197,7 @@ public class XFactoryEnergy {
                 .anim(LAMBDA_TESLA_ANIMS).orchestra(Orchestras.ORCHESTRA_TESLA)
                 ).setDefaultAmmo(EnumAmmo.CAPACITOR, 15));
 
-        GunFactory.reg("gun_laser_pistol", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_laser_pistol", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(500).draw(10).inspect(26).crosshair(Crosshair.CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(25F).delay(5).spread(1F).spreadHipfire(1F).reload(45).jam(37).sound("hbm:weapon.fire.laserPistol", 1.0F, 1.0F)
@@ -207,7 +207,7 @@ public class XFactoryEnergy {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_LASER_PISTOL).orchestra(Orchestras.ORCHESTRA_LASER_PISTOL)
                 ).setDefaultAmmo(EnumAmmo.CAPACITOR, 15));
-        GunFactory.reg("gun_laser_pistol_pew_pew", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
+        GunFactory.reg("gun_laser_pistol_pew_pew", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(500).draw(10).inspect(26).crosshair(Crosshair.CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(30F).rounds(5).delay(10).spread(0.25F).spreadHipfire(1F).reload(45).jam(37).sound("hbm:weapon.fire.laserPistol", 1.0F, 0.8F)
@@ -217,7 +217,7 @@ public class XFactoryEnergy {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_LASER_PISTOL).orchestra(Orchestras.ORCHESTRA_LASER_PISTOL)
                 ).setDefaultAmmo(EnumAmmo.CAPACITOR_OVERCHARGE, 10));
-        GunFactory.reg("gun_laser_pistol_morning_glory", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_laser_pistol_morning_glory", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(1_500).draw(10).inspect(26).crosshair(Crosshair.CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(30F).delay(7).spread(0F).spreadHipfire(0.5F).reload(45).jam(37).sound("hbm:weapon.fire.laserPistol", 1.0F, 1.1F)
@@ -228,7 +228,7 @@ public class XFactoryEnergy {
                 .anim(LAMBDA_LASER_PISTOL).orchestra(Orchestras.ORCHESTRA_LASER_PISTOL)
                 ).setDefaultAmmo(EnumAmmo.CAPACITOR_OVERCHARGE, 20));
 
-        GunFactory.reg("gun_lasrifle", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_lasrifle", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(2_000).draw(10).inspect(26).crosshair(Crosshair.CIRCLE).scopeTexture(scope_luna)
                 .rec(new Receiver(0)
                         .dmg(50F).delay(8).spreadHipfire(1F).reload(44).jam(36).sound("hbm:weapon.fire.laser", 1.0F, 1.0F)

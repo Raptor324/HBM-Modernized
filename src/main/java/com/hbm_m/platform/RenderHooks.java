@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.joml.Matrix4f;
 
@@ -37,6 +38,19 @@ public final class RenderHooks {
         //?} else {
         /*poseStack.scale(scale, -scale, scale);
         *///?}
+    }
+
+    /**
+     * Display-Transform eines Item-Modells (Verschieben, Drehen, Skalieren) ohne Rezentrierung. Ab 26.x hängt
+     * {@code ItemTransform.apply} selbst noch {@code T(-0.5)} an, auch bei NO_TRANSFORM; das wird hier zurückgenommen.
+     */
+    public static void applyItemTransform(ItemTransform transform, boolean left, PoseStack ps) {
+        //? if >=26.1 {
+        /*transform.apply(left, ps.last());
+        ps.translate(0.5F, 0.5F, 0.5F);
+        *///?} else {
+        transform.apply(left, ps);
+        //?}
     }
 
     /**

@@ -34,12 +34,23 @@ public final class LegacyItemRenderers {
 
 	public static BlockEntityWithoutLevelRenderer rendererFor(Item item) {
 		IClientItemExtensions extensions = EXTENSIONS.get(item);
+		// 3D-Rüstungen melden ihre Extension selbst beim Event an (ArmorClientExtensions), nicht über initializeClient.
+		// Leerzeichen vor dem Namen: siehe IClientItemExtensions.
+		if (extensions == null && net.neoforged.neoforge.client.extensions.common. IClientItemExtensions.of(item)
+				instanceof IClientItemExtensions registered) {
+			extensions = registered;
+		}
 		return extensions == null ? null : extensions.getCustomRenderer();
 	}
 
 	@SubscribeEvent
 	public static void registerSpecialRenderers(RegisterSpecialModelRendererEvent event) {
 		event.register(SPECIAL_TYPE, LegacyBewlrSpecialRenderer.Unbaked.MAP_CODEC);
+	}
+
+	@SubscribeEvent
+	public static void registerItemModels(net.neoforged.neoforge.client.event.RegisterItemModelsEvent event) {
+		event.register(Identifier.fromNamespaceAndPath(RefStrings.MODID, "box_duct"), BoxDuctItemModel.Unbaked.MAP_CODEC);
 	}
 
 	@SubscribeEvent
@@ -52,7 +63,10 @@ public final class LegacyItemRenderers {
 		event.register(Identifier.fromNamespaceAndPath(RefStrings.MODID, "legacy_color"), ItemColors.LegacyTint.MAP_CODEC);
 	}
 
-	/** Niedrige Priorität: explizite Anmeldungen (z. B. Power-Armor in {@code ClientSetup}) gehen vor. */
+	/**
+	 * Niedrige Priorität: explizite Anmeldungen (z. B. Power-Armor in {@code ClientSetup}) gehen vor. Vorher prüfen statt
+	 * die Ausnahme abzufangen: {@code registerItem} überschreibt den alten Eintrag, bevor es wegen der Dopplung wirft.
+	 */
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
 		for (Item item : BuiltInRegistries.ITEM) {
@@ -65,18 +79,10 @@ public final class LegacyItemRenderers {
 			}
 			((LegacyItemClientHooks) item).initializeClient(extensions -> {
 				EXTENSIONS.put(item, extensions);
-				try {
-					event.registerItem(extensions, item);
-				} catch (IllegalStateException alreadyRegistered) {
-					// Schon anderweitig angemeldet; der Renderer bleibt trotzdem über EXTENSIONS erreichbar.
-				}
+				if (!event.isItemRegistered(item)) event.registerItem(extensions, item);
 			});
-			if (item instanceof com.hbm_m.platform.legacy.ArmorItem && !EXTENSIONS.containsKey(item)) {
-				try {
-					event.registerItem(new IClientItemExtensions() {}, item);
-				} catch (IllegalStateException alreadyRegistered) {
-					// Schon anderweitig angemeldet.
-				}
+			if (item instanceof com.hbm_m.platform.legacy.ArmorItem && !event.isItemRegistered(item)) {
+				event.registerItem(new IClientItemExtensions() {}, item);
 			}
 		}
 		MainRegistry.LOGGER.info("[HBM-M] {} Item-Client-Extensions aus initializeClient übernommen", EXTENSIONS.size());

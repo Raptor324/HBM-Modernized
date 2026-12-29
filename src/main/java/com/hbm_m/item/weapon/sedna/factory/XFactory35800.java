@@ -59,7 +59,7 @@ public class XFactory35800 {
         p35800_bl = new BulletConfig().setItem(EnumAmmoSecret.P35_800_BL).setArmorPiercing(0.5F).setThresholdNegation(50F).setBeam().setSpread(0.0F).setLife(3).setRenderRotations(false)
                 .setCasing(new SpentCasing(CasingType.STRAIGHT).setColor(0xCEB78E).register("35-800")).setOnBeamImpact(LAMBDA_BLACK_IMPACT);
 
-        GunFactory.reg("gun_aberrator", new ItemGunBaseNT(WeaponQuality.SECRET, new GunConfig()
+        GunFactory.reg("gun_aberrator", () -> new ItemGunBaseNT(WeaponQuality.SECRET, new GunConfig()
                 .dura(2_000).draw(10).inspect(26).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(100F).delay(13).dry(21).reload(51).sound(GUN_ABERRATOR_FIRE, 1.0F, 1.0F)
@@ -70,7 +70,7 @@ public class XFactory35800 {
                 .anim(LAMBDA_ABERRATOR).orchestra(Orchestras.ORCHESTRA_ABERRATOR)
                 ));
 
-        GunFactory.reg("gun_aberrator_eott", new ItemGunBaseNT(WeaponQuality.SECRET,
+        GunFactory.reg("gun_aberrator_eott", () -> new ItemGunBaseNT(WeaponQuality.SECRET,
                 new GunConfig().dura(2_000).draw(10).inspect(26).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(100F).spreadHipfire(0F).delay(13).dry(21).reload(51).sound(GUN_ABERRATOR_FIRE, 1.0F, 1.0F)

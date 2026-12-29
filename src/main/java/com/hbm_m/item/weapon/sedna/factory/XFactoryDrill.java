@@ -59,7 +59,7 @@ public class XFactoryDrill {
 
     public static void init() {
 
-        GunFactory.reg("gun_drill", new ItemGunDrill(WeaponQuality.UTILITY, new GunConfig()
+        GunFactory.reg("gun_drill", () -> new ItemGunDrill(WeaponQuality.UTILITY, new GunConfig()
                 .dura(3_000).draw(10).inspect(55).hideCrosshair(false).crosshair(Crosshair.L_CIRCUMFLEX)
                 .rec(new Receiver(0)
                         .dmg(10F).delay(20).dry(30).auto(true).jam(0)

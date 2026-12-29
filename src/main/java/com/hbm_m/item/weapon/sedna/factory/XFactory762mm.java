@@ -77,7 +77,7 @@ public class XFactory762mm {
         energy_lacunae_overcharge = new BulletConfig().setItem(EnumAmmo.CAPACITOR_OVERCHARGE).setCasing(polymer(2), 4 * 40).setupDamageClass(DamageClass.LASER).setBeam().setReloadCount(40).setSpread(0.0F).setLife(5).setRenderRotations(false).setDoesPenetrate(true).setOnBeamImpact(BulletConfig.LAMBDA_STANDARD_BEAM_HIT);
         energy_lacunae_ir = new BulletConfig().setItem(EnumAmmo.CAPACITOR_IR).setCasing(polymer(2), 4 * 40).setupDamageClass(DamageClass.FIRE).setBeam().setReloadCount(40).setSpread(0.0F).setLife(5).setRenderRotations(false).setOnBeamImpact(XFactoryEnergy.LAMBDA_IR_HIT);
 
-        GunFactory.reg("gun_carbine", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_carbine", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(3_000).draw(10).inspect(31).reloadSequential(true).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(15F).delay(5).dry(15).spread(0.0F).reload(30, 0, 15, 0).jam(60).sound("hbm:weapon.fire.blackPowder", 1.0F, 1.0F)
@@ -88,7 +88,7 @@ public class XFactory762mm {
                 .anim(LAMBDA_CARBINE_ANIMS).orchestra(Orchestras.ORCHESTRA_CARBINE)
                 ).setDefaultAmmo(EnumAmmo.R762_SP, 14));
 
-        GunFactory.reg("gun_minigun", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_minigun", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(50_000).draw(20).inspect(20).crosshair(Crosshair.L_CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(6F).delay(1).auto(true).dry(15).spread(0.01F).sound("hbm:weapon.calShoot", 1.0F, 1.0F)
@@ -98,7 +98,7 @@ public class XFactory762mm {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_MINIGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_MINIGUN)
                 ).setDefaultAmmo(EnumAmmo.R762_FMJ, 30));
-        GunFactory.reg("gun_minigun_lacunae", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_minigun_lacunae", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(50_000).draw(20).inspect(20).crosshair(Crosshair.L_CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(12F).delay(1).auto(true).dry(15).reload(15).spread(0.01F).sound("hbm:weapon.fire.laserGatling", 1.0F, 1.0F)
@@ -108,7 +108,7 @@ public class XFactory762mm {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_MINIGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_MINIGUN)
                 ).setDefaultAmmo(EnumAmmo.CAPACITOR, 15));
-        GunFactory.reg("gun_minigun_dual", new ItemGunBaseNT(WeaponQuality.DEBUG,
+        GunFactory.reg("gun_minigun_dual", () -> new ItemGunBaseNT(WeaponQuality.DEBUG,
                 new GunConfig()
                 .dura(50_000).draw(20).inspect(20).crosshair(Crosshair.L_CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
@@ -131,7 +131,7 @@ public class XFactory762mm {
                 .anim(LAMBDA_MINIGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_MINIGUN_DUAL)
                 ).setDefaultAmmo(EnumAmmo.R762_SP, 50));
 
-        GunFactory.reg("gun_mas36", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_mas36", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(5_000).draw(20).inspect(31).reloadSequential(true).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(30F).delay(25).dry(25).spread(0.0F).reload(43).jam(43).sound("hbm:weapon.fire.rifleHeavy", 1.0F, 1.0F)

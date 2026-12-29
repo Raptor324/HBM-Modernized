@@ -156,7 +156,7 @@ public class XFactoryFlamer {
         flame_daybreaker_balefire = flame_balefire.clone().setLife(200).setVel(2F).setGrav(0.035D)
                 .setOnImpact((bullet, mop) -> { Lego.standardExplode(bullet, mop, 5F); spawnFire(bullet, mop, 7.5F, 2.5F, 400, EntityFireLingering.TYPE_BALEFIRE); bullet.setDead(); });
 
-        GunFactory.reg("gun_flamer", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_flamer", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(20_000).draw(10).inspect(17).crosshair(Crosshair.L_CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(1F).spreadHipfire(0F).delay(1).auto(true).reload(90).jam(17)
@@ -166,7 +166,7 @@ public class XFactoryFlamer {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_FLAMER_ANIMS).orchestra(Orchestras.ORCHESTRA_FLAMER)
                 ).setDefaultAmmo(EnumAmmo.FLAME_DIESEL, 1));
-        GunFactory.reg("gun_flamer_topaz", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
+        GunFactory.reg("gun_flamer_topaz", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(20_000).draw(10).inspect(17).crosshair(Crosshair.L_CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(1.5F).spreadHipfire(0F).delay(1).auto(true).reload(90).jam(17)
@@ -176,7 +176,7 @@ public class XFactoryFlamer {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_FLAMER_ANIMS).orchestra(Orchestras.ORCHESTRA_FLAMER)
                 ).setDefaultAmmo(EnumAmmo.FLAME_DIESEL, 1));
-        GunFactory.reg("gun_flamer_daybreaker", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_flamer_daybreaker", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(20_000).draw(10).inspect(17).crosshair(Crosshair.L_CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(25F).spreadHipfire(0F).delay(10).auto(true).reload(90).jam(17).sound("hbm:weapon.fire.blackpowder", 1.0F, 1.0F)
@@ -187,7 +187,7 @@ public class XFactoryFlamer {
                 .anim(LAMBDA_FLAMER_ANIMS).orchestra(Orchestras.ORCHESTRA_FLAMER_DAYBREAKER)
                 ).setDefaultAmmo(EnumAmmo.FLAME_DIESEL, 1));
 
-        GunFactory.reg("gun_chemthrower", new ItemGunChemthrower(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_chemthrower", () -> new ItemGunChemthrower(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(90_000).draw(10).inspect(17).crosshair(Crosshair.L_CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .delay(1).spreadHipfire(0F).auto(true)

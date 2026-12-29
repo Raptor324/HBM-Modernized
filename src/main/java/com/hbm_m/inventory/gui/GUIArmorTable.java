@@ -100,11 +100,16 @@ public class GUIArmorTable extends AbstractContainerScreen<ArmorTableMenu> {
                 ResourceLocation spriteLocation = getArmorSlotBackground(menuSlotIndex);
                 if (spriteLocation == null) continue;
 
+                //? if >=26.1 {
+                /*// Seit 26.x sind das GUI-Sprites, nicht mehr Teile des Block-Atlas.
+                com.hbm_m.platform.legacy.client.GuiCompat.blitSprite(guiGraphics, spriteLocation, this.leftPos + slot.x, this.topPos + slot.y, 16, 16);
+                *///?} else {
                 TextureAtlasSprite sprite = Minecraft.getInstance()
                         .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                         .apply(spriteLocation);
 
                 guiGraphics.blit(this.leftPos + slot.x, this.topPos + slot.y, 0, 16, 16, sprite);
+                //?}
             }
         }
     }

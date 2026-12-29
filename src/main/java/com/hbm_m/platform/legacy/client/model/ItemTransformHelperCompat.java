@@ -24,7 +24,8 @@ public final class ItemTransformHelperCompat {
     public static @Nullable BakedModel peelIthWrapper(@Nullable BakedModel model) { return model; }
 
     public static ItemTransforms resolveDisplayTransforms(@Nullable BakedModel displayModel, BakedModel meshDelegate) {
-        return displayModel != null ? displayModel.getTransforms() : meshDelegate.getTransforms();
+        // Display des Basismodells; LegacyBewlrSpecialRenderer hat es vorher aus der Lage herausgerechnet.
+        return com.hbm_m.platform.legacy.client.item.LegacyBewlrSpecialRenderer.activeTransforms();
     }
 
     public static boolean pipelineAppliesDisplayTransforms(@Nullable BakedModel displayModel) { return false; }

@@ -181,7 +181,7 @@ public class RBMKColumnItemRenderer extends BlockEntityWithoutLevelRenderer {
             };
         }
         ps.translate(0.5F, 0.5F, 0.5F);
-        transform.apply(leftHand, ps);
+        com.hbm_m.platform.RenderHooks.applyItemTransform(transform, leftHand, ps);
         ps.translate(-0.5F, -0.5F, -0.5F);
     }
 
@@ -190,9 +190,10 @@ public class RBMKColumnItemRenderer extends BlockEntityWithoutLevelRenderer {
         net.minecraft.client.resources.model.BakedModel displayModel = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
         boolean leftHand = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         ps.translate(0.5F, 0.5F, 0.5F);
-        com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.resolveDisplayTransforms(displayModel,
-                com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.unwrapToDelegate(displayModel))
-                .getTransform(ctx).apply(leftHand, ps);
+        com.hbm_m.platform.RenderHooks.applyItemTransform(
+                com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.resolveDisplayTransforms(displayModel,
+                        com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.unwrapToDelegate(displayModel))
+                        .getTransform(ctx), leftHand, ps);
         ps.translate(-0.5F, -0.5F, -0.5F);
     }
 }

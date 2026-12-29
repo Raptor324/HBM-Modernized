@@ -189,7 +189,7 @@ public class XFactoryCatapult {
 
         cluster_submunition = new BulletConfig().setLife(1_200).setGrav(0.025F).setOnImpact(LAMBDA_SUBMUNITION);
 
-        GunFactory.reg("gun_fatman", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_fatman", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(300).draw(20).inspect(30).reloadChangeType(true).crosshair(Crosshair.L_CIRCUMFLEX).hideCrosshair(false)
                 .rec(new Receiver(0)
                         .dmg(100F).spreadHipfire(0F).delay(10).reload(57).jam(40).sound("hbm:weapon.fire.fatman", 1.0F, 1.0F)

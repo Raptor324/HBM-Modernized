@@ -298,7 +298,7 @@ public class XFactoryTool {
 
         BulletConfig.clientRotationLocked = cfg -> cfg == ct_hook;
 
-        GunFactory.reg("gun_fireext", new ItemGunBaseNT(WeaponQuality.UTILITY, new GunConfig()
+        GunFactory.reg("gun_fireext", () -> new ItemGunBaseNT(WeaponQuality.UTILITY, new GunConfig()
                 .dura(5_000).draw(10).inspect(55).reloadChangeType(true).hideCrosshair(false).crosshair(Crosshair.L_CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(0F).delay(1).dry(0).auto(true).spread(0F).spreadHipfire(0F).reload(20).jam(0).sound("hbm:weapon.extinguisher", 1.0F, 1.0F)
@@ -309,7 +309,7 @@ public class XFactoryTool {
                 .orchestra(Orchestras.ORCHESTRA_FIREEXT)
                 ));
 
-        GunFactory.reg("gun_charge_thrower", new ItemGunChargeThrower(WeaponQuality.UTILITY, new GunConfig()
+        GunFactory.reg("gun_charge_thrower", () -> new ItemGunChargeThrower(WeaponQuality.UTILITY, new GunConfig()
                 .dura(3_000).draw(10).inspect(55).reloadChangeType(true).hideCrosshair(false).crosshair(Crosshair.L_CIRCUMFLEX)
                 .rec(new Receiver(0)
                         .dmg(10F).delay(4).dry(10).auto(true).spread(0F).spreadHipfire(0F).reload(60).jam(0).sound("hbm:weapon.fire.grenade", 1.0F, 1.0F)

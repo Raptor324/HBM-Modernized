@@ -52,7 +52,6 @@
     "client.MixinBlockEntityRenderDispatcher",
     "client.VertexBufferMixin",
     "client.ShaderInstanceAccessor",
-    "client.ClientPayloadHandlerInvoker",
     "client.MixinClientPayloadHandlerMissingTile",
     "client.SuperGlueSelectionOutlineMixin",
     "client.MixinLevelChunkSetBlockEntity",

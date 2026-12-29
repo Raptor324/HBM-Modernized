@@ -114,6 +114,10 @@ public final class NucleusBenchHook {
     }
 
     public static void tick(Minecraft mc) {
+        if (ContentCheck.enabled()) {
+            ContentCheck.tick(mc);
+            return;
+        }
         if (!enabled() || phase == Phase.DONE) return;
         if (!listening) {
             listening = true;

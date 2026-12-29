@@ -108,7 +108,7 @@ public class XFactoryAccelerator {
 
         tauChargeMag.addConfigs(tau_uranium_charge);
 
-        GunFactory.reg("gun_tau", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_tau", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(6_400).draw(10).inspect(10).crosshair(Crosshair.CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(25F).spreadHipfire(0F).delay(4).auto(true).spread(0F)
@@ -124,7 +124,7 @@ public class XFactoryAccelerator {
                 .anim(LAMBDA_TAU_ANIMS).orchestra(Orchestras.ORCHESTRA_TAU)
                 ).setDefaultAmmo(EnumAmmo.TAU_URANIUM, 15));
 
-        GunFactory.reg("gun_coilgun", new ItemGunBaseNT(WeaponQuality.SPECIAL, new GunConfig()
+        GunFactory.reg("gun_coilgun", () -> new ItemGunBaseNT(WeaponQuality.SPECIAL, new GunConfig()
                 .dura(400).draw(5).inspect(39).crosshair(Crosshair.L_CIRCUMFLEX)
                 .rec(new Receiver(0)
                         .dmg(35F).delay(5).reload(20).jam(33).sound("hbm:weapon.coilgunShoot", 1.0F, 1.0F)
@@ -135,7 +135,7 @@ public class XFactoryAccelerator {
                 .anim(LAMBDA_COILGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_COILGUN)
                 ).setDefaultAmmo(EnumAmmo.COIL_TUNGSTEN, 5));
 
-        GunFactory.reg("gun_n_i_4_n_i", new ItemGunNI4NI(WeaponQuality.SPECIAL, new GunConfig()
+        GunFactory.reg("gun_n_i_4_n_i", () -> new ItemGunNI4NI(WeaponQuality.SPECIAL, new GunConfig()
                 .dura(0).draw(5).inspect(39).crosshair(Crosshair.CIRCLE)
                 .rec(new Receiver(0)
                         .dmg(35F).delay(10).sound("hbm:weapon.coilgunShoot", 1.0F, 1.0F)

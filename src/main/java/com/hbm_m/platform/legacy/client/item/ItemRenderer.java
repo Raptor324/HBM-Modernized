@@ -19,8 +19,8 @@ import net.minecraft.world.level.Level;
  * {@code ItemStackRenderState#submit}; als Ziel dient der {@code SubmitNodeCollector} des laufenden Legacy-Renderers
  * ({@link RecordingBufferSource#currentCollector()}). Regeln {@code mc26_item_renderer*}.
  *
- * <p>{@link #getModel} liefert ein neutrales Modell ohne Display-Transformationen: Die Transformation wendet in 26.x
- * schon die Item-Definition an; die BEWLRs, die sie selbst noch einmal anwenden, bekommen so die Identität.
+ * <p>{@link #getModel} liefert ein neutrales Modell ohne Display-Transformationen; die BEWLRs bekommen sie über
+ * {@link LegacyBewlrSpecialRenderer#activeTransforms()}.
  */
 public final class ItemRenderer {
 

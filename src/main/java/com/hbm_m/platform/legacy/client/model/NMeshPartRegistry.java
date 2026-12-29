@@ -51,7 +51,7 @@ public final class NMeshPartRegistry {
 
     private static final String BASE = "Base";
     /** Der alte SoyuzRocketModelLoader hat sein Mesh fest eingebaut, die Modell-JSONs nennen nur Texturen. */
-    private static final Identifier SOYUZ_MESH = Identifier.fromNamespaceAndPath("hbm_m", "models/soyuz/soyuz.obj");
+    static final Identifier SOYUZ_MESH = Identifier.fromNamespaceAndPath("hbm_m", "models/soyuz/soyuz.obj");
     private static final Map<Identifier, BakedModel> MODELS = new ConcurrentHashMap<>();
     private static final Map<Block, Identifier> BLOCK_MODEL_IDS = new ConcurrentHashMap<>();
 

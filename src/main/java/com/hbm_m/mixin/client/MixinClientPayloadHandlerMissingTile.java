@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
@@ -21,13 +22,20 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "net.neoforged.neoforge.network.handlers.ClientPayloadHandler")
 public class MixinClientPayloadHandlerMissingTile {
 
+    // Shadow, no invoker interface: ClientPayloadHandler is package-private since 26.x, an accessor class outside its
+    // package fails with IllegalAccessError and every menu open kicks the player.
+    @Shadow
+    private static <T extends net.minecraft.world.inventory.AbstractContainerMenu> void createMenuScreen(Component name, MenuType<T> menuType, int windowId, RegistryFriendlyByteBuf buf) {
+        throw new AssertionError();
+    }
+
     @Redirect(
             method = "handle(Lnet/neoforged/neoforge/network/payload/AdvancedOpenScreenPayload;Lnet/neoforged/neoforge/network/handling/IPayloadContext;)V",
             at = @At(value = "INVOKE",
                     target = "Lnet/neoforged/neoforge/network/handlers/ClientPayloadHandler;createMenuScreen(Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/network/RegistryFriendlyByteBuf;)V"))
     private static void hbm_m$tolerateMissingTile(Component name, MenuType<?> menuType, int windowId, RegistryFriendlyByteBuf buf) {
         try {
-            ClientPayloadHandlerInvoker.hbm_m$createMenuScreen(name, menuType, windowId, buf);
+            createMenuScreen(name, menuType, windowId, buf);
         } catch (MenuBlockEntityMissingException e) {
             MainRegistry.LOGGER.warn("Not opening menu {}: {}", menuType, e.getMessage());
             // The server already switched player.containerMenu to this window; tell it we closed,

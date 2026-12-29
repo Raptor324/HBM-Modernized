@@ -24,7 +24,7 @@ import net.minecraft.world.item.Item;
  * 1:1 {@code GunFactory}: baut alle Geschoss- und Waffenkonfigurationen in fester Reihenfolge (die IDs der
  * BulletConfigs stehen im Magazin-NBT - Reihenfolge NICHT aendern). Der Port erzeugt die Waffen-Gegenstaende hier
  * gesammelt beim ersten Registry-Zugriff ({@link WeaponItems#registerAll()} holt sie per {@link #take(String)} ab).
- * Waffen werden in den Factories mit {@code GunFactory.reg("gun_x", new ItemGunBaseNT(...))} angelegt (Original
+ * Waffen werden in den Factories mit {@code GunFactory.reg("gun_x", () -> new ItemGunBaseNT(...))} angelegt (Original
  * {@code ModItems.gun_x = new ItemGunBaseNT(...).setUnlocalizedName("gun_x")}).
  */
 public class GunFactory {
@@ -37,8 +37,19 @@ public class GunFactory {
     private static final Map<String, Item> CREATED = new HashMap<>();
     private static boolean initialized = false;
 
-    /** Original {@code ModItems.gun_x = ...}: legt den fertigen Waffen-Gegenstand fuer die Registrierung ab. */
-    public static <T extends Item> T reg(String name, T item) {
+    /**
+     * Original {@code ModItems.gun_x = ...}: baut den Waffen-Gegenstand und legt ihn fuer die Registrierung ab.
+     * Ab 26.x stehen Name, Modell und Grundwerte schon beim Bauen unter der Registry-ID; alle Waffen entstehen aber
+     * beim Registrieren der ersten. Deshalb wird jede unter ihrer eigenen ID gebaut.
+     */
+    public static <T extends Item> T reg(String name, java.util.function.Supplier<T> gun) {
+        //? if >=26.1 {
+        /*T item = com.hbm_m.platform.legacy.RegistrationContext.wrap(gun, () -> net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(com.hbm_m.lib.RefStrings.MODID, name))).get();
+        *///?} else {
+        T item = gun.get();
+        //?}
         CREATED.put(name, item);
         return item;
     }
@@ -66,7 +77,7 @@ public class GunFactory {
         ammo_debug_shot = new BulletConfig().setItem(WeaponItems.AMMO_DEBUG).setSpread(0.05F).setProjectiles(6).setRicochetAngle(45).setCasing(CASING44.clone().register("DEBUG1"));
 
         /// GUNS ///
-        reg("gun_debug", new ItemGunBaseNT(WeaponQuality.DEBUG, new GunConfig()
+        reg("gun_debug", () -> new ItemGunBaseNT(WeaponQuality.DEBUG, new GunConfig()
                 .dura(600F).draw(15).inspect(23).crosshair(Crosshair.L_CLASSIC).smoke(Lego.LAMBDA_STANDARD_SMOKE).orchestra(Orchestras.DEBUG_ORCHESTRA)
                 .rec(new Receiver(0)
                         .dmg(10F).delay(14).reload(46).jam(23).sound("hbm:weapon.44Shoot", 1.0F, 1.0F)

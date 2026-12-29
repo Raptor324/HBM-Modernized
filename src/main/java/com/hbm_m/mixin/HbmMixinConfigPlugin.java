@@ -45,7 +45,7 @@ public final class HbmMixinConfigPlugin implements IMixinConfigPlugin {
      * применять. Отключаем их на Forge, чтобы они не висели на ванильном классе.
      */
     private static final String NEOFORGE_PAYLOAD_STUBS_PREFIX =
-            "com.hbm_m.mixin.client.ClientPayloadHandler";
+            "com.hbm_m.mixin.client.MixinClientPayloadHandler";
 
     private static boolean dedicatedServer() {
         //? if forge {

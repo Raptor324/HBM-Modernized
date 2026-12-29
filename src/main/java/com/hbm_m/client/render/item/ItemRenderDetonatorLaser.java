@@ -60,9 +60,9 @@ public class ItemRenderDetonatorLaser extends BlockEntityWithoutLevelRenderer {
                 || displayContext == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         poseStack.translate(0.5F, 0.5F, 0.5F);
         
-        ItemTransformHelperCompat.resolveDisplayTransforms(displayModel, model)
-                .getTransform(displayContext)
-                .apply(leftHand, poseStack);
+        com.hbm_m.platform.RenderHooks.applyItemTransform(
+                ItemTransformHelperCompat.resolveDisplayTransforms(displayModel, model).getTransform(displayContext),
+                leftHand, poseStack);
         poseStack.scale(BASE_MESH_SCALE, BASE_MESH_SCALE, BASE_MESH_SCALE);
 
         MissileRenderHelper.bindBlockAtlas();

@@ -23,7 +23,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextMap;
 import net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry;
 import net.neoforged.neoforge.client.model.NeoForgeModelProperties;
-import net.neoforged.neoforge.client.model.UnbakedElementsHelper;
 import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 
 /**
@@ -70,8 +69,9 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
             return QuadCollection.EMPTY;
         }
         Transformation root = props.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
-        ModelState composed = UnbakedElementsHelper.composeRootTransformIntoModelState(state, root);
-        Transformation t = composed.transformation();
+        // Wie die alten Loader des Mods: Drehung und Skalierung aus der JSON um die Blockmitte. NeoForges Hilfsfunktion
+        // dreht um die Blockecke, damit rutschten gedrehte Modelle (Schienen, Mehrfachbombe) um bis zu einen Block weg.
+        Transformation t = root.isIdentity() ? state.transformation() : state.transformation().compose(root);
         boolean hasTransform = !t.isIdentity();
         Transformation tc = hasTransform ? t.blockCenterToCorner() : t;
         Map<String, Boolean> visibility = props.getOrDefault(NeoForgeModelProperties.PART_VISIBILITY, Map.of());

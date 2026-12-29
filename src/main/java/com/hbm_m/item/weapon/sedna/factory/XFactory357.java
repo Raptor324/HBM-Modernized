@@ -41,7 +41,7 @@ public class XFactory357 {
         m357_ap = new BulletConfig().setItem(EnumAmmo.M357_AP).setCasing(EnumCasingType.SMALL_STEEL, 8).setDoesPenetrate(true).setDamageFalloffByPen(false).setDamage(1.25F).setThresholdNegation(5F).setArmorPiercing(0.15F);
         m357_express = new BulletConfig().setItem(EnumAmmo.M357_EXPRESS).setCasing(EnumCasingType.SMALL, 8).setDoesPenetrate(true).setDamage(1.5F).setThresholdNegation(2F).setArmorPiercing(0.1F).setWear(1.5F);
 
-        GunFactory.reg("gun_light_revolver", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_light_revolver", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(300).draw(4).inspect(23).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(7.5F).delay(11).reload(55).jam(45).sound(GUN_PISTOL_FIRE, 1.0F, 1.0F)
@@ -51,7 +51,7 @@ public class XFactory357 {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_ATLAS_ANIMS).orchestra(Orchestras.ORCHESTRA_ATLAS)
                 ).setDefaultAmmo(EnumAmmo.M357_SP, 12));
-        GunFactory.reg("gun_light_revolver_atlas", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
+        GunFactory.reg("gun_light_revolver_atlas", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(300).draw(4).inspect(23).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(12.5F).delay(11).reload(55).jam(45).sound(GUN_PISTOL_FIRE, 1.0F, 1.0F)
@@ -61,7 +61,7 @@ public class XFactory357 {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_ATLAS_ANIMS).orchestra(Orchestras.ORCHESTRA_ATLAS)
                 ).setDefaultAmmo(EnumAmmo.M357_JHP, 12));
-        GunFactory.reg("gun_light_revolver_dani", new ItemGunBaseNT(WeaponQuality.LEGENDARY,
+        GunFactory.reg("gun_light_revolver_dani", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY,
                 new GunConfig().dura(30_000).draw(20).inspect(23).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(15F).spreadHipfire(0F).delay(11).reload(55).jam(45).sound(GUN_PISTOL_FIRE, 1.0F, 1.1F)

@@ -21,8 +21,7 @@ import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 
 /**
  * [26.x] Einziger Modell-Loader des Mods auf 26.x: alle {@code hbm_m:*}-Loader-IDs der Modell-JSONs
- * laufen über den NMesh-Pfad (Entscheidung „nur NMesh"). JSONs ohne {@code model}-Schlüssel (DAE,
- * Template, Missile) ergeben eine leere Geometrie; diese Objekte rendert Nucleus ohnehin selbst.
+ * laufen über den NMesh-Pfad (Entscheidung „nur NMesh"). JSONs ohne {@code model}-Schlüssel (DAE) ergeben eine leere Geometrie; diese Objekte rendert Nucleus ohnehin selbst.
  */
 public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLoader26.Model>, ResourceManagerReloadListener {
 
@@ -31,7 +30,7 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
     /** Loader-IDs aus den Modell-JSONs (siehe {@code ClientSetup#onModelRegister} der alten Versionen). */
     public static final String[] IDS = {
             "nmesh_obj", "machine_parts_loader", "door", "box_cable", "battery_pack", "dae",
-            "template_loader", "missile_loader", "soyuz_rocket_loader", "weapon_obj_parts", "weapon_parts_loader",
+            "missile_loader", "soyuz_rocket_loader", "weapon_obj_parts", "weapon_parts_loader",
             "t51_armor_parts", "ajr_armor_parts", "bismuth_armor_parts", "dnt_armor_parts", "hazmat_armor_parts"
     };
 
@@ -57,6 +56,12 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         };
         event.register(Identifier.fromNamespaceAndPath("neoforge", "separate_transforms"), separateTransforms);
         event.register(Identifier.fromNamespaceAndPath("forge", "separate_transforms"), separateTransforms);
+        // Montageschablone: gewöhnliches flaches Item-Modell; die Shift-Vorschau macht ItemModelResolverTemplatePreviewMixin.
+        event.register(Identifier.fromNamespaceAndPath("hbm_m", "template_loader"), (json, ctx) -> {
+            JsonObject plain = json.deepCopy();
+            plain.remove("loader");
+            return ctx.deserialize(plain, net.minecraft.client.resources.model.UnbakedModel.class);
+        });
     }
 
     @Override
@@ -73,6 +78,11 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
             if (!textures.has("particle") && textures.has("default")) textures.add("particle", textures.get("default"));
         }
         StandardModelParameters params = StandardModelParameters.parse(json, ctx);
+        if (GsonHelper.getAsString(json, "loader", "").endsWith(":soyuz_rocket_loader")) {
+            // Das Netz steht nicht in der JSON. In der Welt zeichnet der SoyuzRocketRenderer, deshalb wie bei Türen nur fürs Item.
+            return new Model(params, new BerDrawnGeometry(new NMeshGeometry(new NMeshGeometry.Settings(
+                    NMeshPartRegistry.SOYUZ_MESH, true, true, true, true, -1, null, null)), true));
+        }
         if (!json.has("model")) {
             return new Model(params, BerDrawnGeometry.wrap(GsonHelper.getAsString(json, "loader", ""), ownMeshParts(json)));
         }

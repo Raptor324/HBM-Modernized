@@ -89,7 +89,7 @@ public class XFactory44 {
         m44_equestrian_mn7 = new BulletConfig().setItem(EnumAmmoSecret.M44_EQUESTRIAN).setDamage(0F).setOnImpact(LAMBDA_TORPEDO)
                 .setCasing(casing44.clone().setColor(SpentCasing.COLOR_CASE_EQUESTRIAN).register("m44equestrianMn7"));
 
-        GunFactory.reg("gun_henry", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_henry", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(300).draw(15).inspect(23).reloadSequential(true).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(10F).delay(20).reload(25, 11, 14, 8).jam(45).sound(GUN_RIFLE_FIRE, 1.0F, 1.0F)
@@ -99,7 +99,7 @@ public class XFactory44 {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_HENRY_ANIMS).orchestra(Orchestras.ORCHESTRA_HENRY)
                 ).setDefaultAmmo(EnumAmmo.M44_SP, 14));
-        GunFactory.reg("gun_henry_lincoln", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
+        GunFactory.reg("gun_henry_lincoln", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(300).draw(15).inspect(23).reloadSequential(true).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(20F).spreadHipfire(0F).delay(20).reload(25, 11, 14, 8).jam(45).sound(GUN_RIFLE_FIRE, 1.0F, 1.25F)
@@ -110,7 +110,7 @@ public class XFactory44 {
                 .anim(LAMBDA_HENRY_ANIMS).orchestra(Orchestras.ORCHESTRA_HENRY)
                 ).setDefaultAmmo(EnumAmmo.M44_JHP, 14));
 
-        GunFactory.reg("gun_heavy_revolver", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_heavy_revolver", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(600).draw(10).inspect(23).crosshair(Crosshair.L_CLASSIC).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(15F).delay(14).reload(46).jam(23).sound(GUN_HEAVY_REVOLVER_FIRE, 1.0F, 1.0F)
@@ -120,7 +120,7 @@ public class XFactory44 {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_NOPIP_ANIMS).orchestra(Orchestras.ORCHESTRA_NOPIP)
                 ).setDefaultAmmo(EnumAmmo.M44_SP, 12).setNameMutator(LAMBDA_NAME_NOPIP));
-        GunFactory.reg("gun_heavy_revolver_lilmac", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_heavy_revolver_lilmac", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(31_000).draw(10).inspect(23).crosshair(Crosshair.L_CLASSIC).scopeTexture(scope_lilmac).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(30F).delay(14).reload(46).jam(23).sound(GUN_HEAVY_REVOLVER_FIRE, 1.0F, 1.0F)
@@ -130,7 +130,7 @@ public class XFactory44 {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_LILMAC_ANIMS).orchestra(Orchestras.ORCHESTRA_NOPIP)
                 ).setDefaultAmmo(EnumAmmo.M44_JHP, 12));
-        GunFactory.reg("gun_heavy_revolver_protege", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_heavy_revolver_protege", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(31_000).draw(10).inspect(23).crosshair(Crosshair.L_CLASSIC).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(30F).delay(14).reload(46).jam(23).sound(GUN_HEAVY_REVOLVER_FIRE, 1.0F, 0.8F)
@@ -141,7 +141,7 @@ public class XFactory44 {
                 .anim(LAMBDA_LILMAC_ANIMS).orchestra(Orchestras.ORCHESTRA_NOPIP)
                 ).setDefaultAmmo(EnumAmmo.M44_JHP, 12));
 
-        GunFactory.reg("gun_hangman", new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
+        GunFactory.reg("gun_hangman", () -> new ItemGunBaseNT(WeaponQuality.LEGENDARY, new GunConfig()
                 .dura(600).draw(10).inspect(31).inspectCancel(false).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(25F).delay(10).reload(46).jam(23).sound(GUN_HEAVY_REVOLVER_FIRE, 1.0F, 1.0F)

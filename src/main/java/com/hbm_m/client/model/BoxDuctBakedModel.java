@@ -69,7 +69,7 @@ public class BoxDuctBakedModel implements BakedModel {
     }
 
     /** {@code renderInventoryBlock}: gerades Stueck laengs Z, Stirnseiten mit der End-Textur. */
-    static List<BakedQuad> inventory(Kind kind, int meta) {
+    public static List<BakedQuad> inventory(Kind kind, int meta) {
         double[] s = BoxDuctGeometry.sizes(kind, meta);
         double lower = s[0], upper = s[1];
         String straight, end;

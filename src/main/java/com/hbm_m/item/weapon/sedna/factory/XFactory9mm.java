@@ -54,7 +54,7 @@ public class XFactory9mm {
         p9_ap = new BulletConfig().setItem(EnumAmmo.P9_AP).setCasing(EnumCasingType.SMALL_STEEL, 12).setDoesPenetrate(true).setDamageFalloffByPen(false).setDamage(1.25F).setThresholdNegation(5F).setArmorPiercing(0.15F)
                 .setCasing(casing9.clone().setColor(SpentCasing.COLOR_CASE_44).register("p9ap"));
 
-        GunFactory.reg("gun_greasegun", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_greasegun", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(3_000).draw(20).inspect(31).crosshair(Crosshair.L_CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(3F).delay(4).dry(40).auto(true).spread(0.015F).reload(60).jam(55).sound(GUN_GREASEGUN_FIRE, 1.0F, 1.0F)
@@ -65,7 +65,7 @@ public class XFactory9mm {
                 .anim(LAMBDA_GREASEGUN_ANIMS).orchestra(Orchestras.ORCHESTRA_GREASEGUN)
                 ).setDefaultAmmo(EnumAmmo.P9_SP, 30).setNameMutator(LAMBDA_NAME_GREASEGUN));
 
-        GunFactory.reg("gun_lag", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_lag", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(1_700).draw(7).inspect(31).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(25F).delay(4).dry(10).spread(0.005F).reload(53).jam(44).sound(GUN_PISTOL_FIRE, 1.0F, 1.0F)
@@ -76,7 +76,7 @@ public class XFactory9mm {
                 .anim(LAMBDA_LAG_ANIMS).orchestra(Orchestras.ORCHESTRA_LAG)
                 ).setDefaultAmmo(EnumAmmo.P9_JHP, 17));
 
-        GunFactory.reg("gun_uzi", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_uzi", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(3_000).draw(15).inspect(31).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(3F).delay(2).dry(25).auto(true).spread(0.005F).reload(55).jam(50).sound(GUN_UZI_FIRE, 1.0F, 1.0F)
@@ -86,7 +86,7 @@ public class XFactory9mm {
                 .setupStandardConfiguration()
                 .anim(LAMBDA_UZI_ANIMS).orchestra(Orchestras.ORCHESTRA_UZI)
                 ).setDefaultAmmo(EnumAmmo.P9_SP, 30).setNameMutator(LAMBDA_NAME_UZI));
-        GunFactory.reg("gun_uzi_akimbo", new ItemGunBaseNT(WeaponQuality.B_SIDE,
+        GunFactory.reg("gun_uzi_akimbo", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE,
                 new GunConfig().dura(3_000).draw(15).inspect(31).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(3F).spreadHipfire(0F).delay(2).dry(25).auto(true).spread(0.005F).reload(55).jam(50).sound(GUN_UZI_FIRE, 1.0F, 1.0F)

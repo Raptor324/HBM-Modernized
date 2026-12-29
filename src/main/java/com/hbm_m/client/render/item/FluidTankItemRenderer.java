@@ -89,10 +89,10 @@ public class FluidTankItemRenderer extends BlockEntityWithoutLevelRenderer {
                 .pipelineAppliesDisplayTransforms(displayModel)) {
             boolean leftHand = displayContext == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                     || displayContext == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-            com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat
-                    .resolveDisplayTransforms(displayModel, resolveTankModel(exploded))
-                    .getTransform(displayContext)
-                    .apply(leftHand, poseStack);
+            com.hbm_m.platform.RenderHooks.applyItemTransform(
+                    com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat
+                            .resolveDisplayTransforms(displayModel, resolveTankModel(exploded))
+                            .getTransform(displayContext), leftHand, poseStack);
         }
         poseStack.translate(-0.5F, -0.5F, -0.5F);
 

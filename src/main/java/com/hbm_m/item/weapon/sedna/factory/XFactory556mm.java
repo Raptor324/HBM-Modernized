@@ -69,7 +69,7 @@ public class XFactory556mm {
         r556_inc_jhp = r556_jhp.clone().setOnImpact(INCENDIARY);
         r556_inc_ap = r556_ap.clone().setOnImpact(INCENDIARY);
 
-        GunFactory.reg("gun_g3", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_g3", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(3_000).draw(10).inspect(33).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(5F).delay(2).auto(true).dry(15).reload(50).jam(47).sound("hbm:weapon.fire.assault", 1.0F, 1.0F)
@@ -79,7 +79,7 @@ public class XFactory556mm {
                 .setupStandardConfiguration().ps(Lego.LAMBDA_STANDARD_CLICK_SECONDARY)
                 .anim(LAMBDA_G3_ANIMS).orchestra(Orchestras.ORCHESTRA_G3)
                 ).setDefaultAmmo(EnumAmmo.R556_SP, 30).setNameMutator(LAMBDA_NAME_G3));
-        GunFactory.reg("gun_g3_zebra", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
+        GunFactory.reg("gun_g3_zebra", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(6_000).draw(10).inspect(33).crosshair(Crosshair.CIRCLE).smoke(LAMBDA_SMOKE).scopeTexture(scope)
                 .rec(new Receiver(0)
                         .dmg(7.5F).delay(2).auto(true).dry(15).spreadHipfire(0.01F).reload(50).jam(47).sound("hbm:weapon.fire.silenced", 1.0F, 1.0F)
@@ -90,7 +90,7 @@ public class XFactory556mm {
                 .anim(LAMBDA_G3_ANIMS).orchestra(Orchestras.ORCHESTRA_G3)
                 ).setDefaultAmmo(EnumAmmo.R556_JHP, 30).setNameMutator(LAMBDA_NAME_G3));
 
-        GunFactory.reg("gun_stg77", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_stg77", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(3_000).draw(10).inspect(125).crosshair(Crosshair.CIRCLE).scopeTexture(scope).smoke(LAMBDA_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(10F).delay(2).dry(15).auto(true).reload(46).jam(0).sound("hbm:weapon.fire.assault", 1.0F, 1.0F)

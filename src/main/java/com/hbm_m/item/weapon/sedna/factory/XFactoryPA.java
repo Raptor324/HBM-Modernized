@@ -33,7 +33,7 @@ public class XFactoryPA {
 
     public static void init() {
 
-        GunFactory.reg("gun_pa_melee", new ItemGunPA(WeaponQuality.UTILITY, new GunConfig()
+        GunFactory.reg("gun_pa_melee", () -> new ItemGunPA(WeaponQuality.UTILITY, new GunConfig()
                 .draw(10).crosshair(Crosshair.NONE)
                 .rec(new Receiver(0))
                 .pp(LAMBDA_CLICK_MELEE_PRIMARY).ps(LAMBDA_CLICK_MELEE_SENONDARY).decider(GunStateDecider.LAMBDA_STANDARD_DECIDER)
@@ -41,7 +41,7 @@ public class XFactoryPA {
                 ));
 
         // Original zusaetzlich setFull3D().setTextureName("gun_pa_ranged") - im Port ueber Modell/Textur geregelt
-        GunFactory.reg("gun_pa_ranged", new ItemGunPA(WeaponQuality.UTILITY, new GunConfig()
+        GunFactory.reg("gun_pa_ranged", () -> new ItemGunPA(WeaponQuality.UTILITY, new GunConfig()
                 .draw(0).crosshair(Crosshair.CROSS)
                 .rec(new Receiver(0))
                 .pp(LAMBDA_CLICK_RANGED_PRIMARY).ps(LAMBDA_CLICK_RANGED_SENONDARY).decider(GunStateDecider.LAMBDA_STANDARD_DECIDER)

@@ -54,7 +54,7 @@ public class XFactory10ga {
         g10_slug = new BulletConfig().setItem(EnumAmmo.G10_SLUG).setCasing(EnumCasingType.BUCKSHOT_ADVANCED, 4).setRicochetAngle(15).setThresholdNegation(10F).setArmorPiercing(0.1F).setDoesPenetrate(true).setCasing(new SpentCasing(CasingType.SHOTGUN).setColor(0x808080, SpentCasing.COLOR_CASE_12GA).setScale(1F).register("10GASlug"));
         g10_explosive = new BulletConfig().setItem(EnumAmmo.G10_EXPLOSIVE).setCasing(EnumCasingType.BUCKSHOT_ADVANCED, 4).setWear(3F).setProjectiles(10).setDamage(1F/4F).setSpread(buckshotSpread).setCasing(new SpentCasing(CasingType.SHOTGUN).setColor(0xFAC943, SpentCasing.COLOR_CASE_12GA).setScale(1F).register("10GAEXP")).setOnImpact(LAMBDA_TINY_EXPLODE);
 
-        GunFactory.reg("gun_double_barrel", new ItemGunBaseNT(WeaponQuality.SPECIAL, new GunConfig()
+        GunFactory.reg("gun_double_barrel", () -> new ItemGunBaseNT(WeaponQuality.SPECIAL, new GunConfig()
                 .dura(1000).draw(10).inspect(39).crosshair(Crosshair.L_CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(30F).rounds(2).delay(10).reload(41).reloadOnEmpty(true).sound(GUN_SHOTGUN_FIRE, 1.0F, 0.9F)
@@ -64,7 +64,7 @@ public class XFactory10ga {
                 .setupStandardConfiguration().ps(LAMBDA_DOUBLE_SECONDARY)
                 .anim(LAMBDA_DOUBLE_BARREL_ANIMS).orchestra(Orchestras.ORCHESTRA_DOUBLE_BARREL)
                 ).setDefaultAmmo(EnumAmmo.G10, 6));
-        GunFactory.reg("gun_double_barrel_sacred_dragon", new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
+        GunFactory.reg("gun_double_barrel_sacred_dragon", () -> new ItemGunBaseNT(WeaponQuality.B_SIDE, new GunConfig()
                 .dura(6000).draw(10).inspect(39).crosshair(Crosshair.L_CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(45F).spreadAmmo(1.35F).rounds(2).delay(10).reload(41).reloadOnEmpty(true).sound(GUN_SHOTGUN_FIRE, 1.0F, 0.9F)
@@ -75,7 +75,7 @@ public class XFactory10ga {
                 .anim(LAMBDA_DOUBLE_BARREL_ANIMS).orchestra(Orchestras.ORCHESTRA_DOUBLE_BARREL)
                 ).setDefaultAmmo(EnumAmmo.G10_DU, 6));
 
-        GunFactory.reg("gun_autoshotgun_heretic", new ItemGunBaseNT(WeaponQuality.DEBUG, new GunConfig()
+        GunFactory.reg("gun_autoshotgun_heretic", () -> new ItemGunBaseNT(WeaponQuality.DEBUG, new GunConfig()
                 .draw(20).inspect(65).reloadSequential(true).inspectCancel(false).crosshair(Crosshair.L_CIRCLE).hideCrosshair(false).smoke(Lego.LAMBDA_STANDARD_SMOKE)
                 .rec(new Receiver(0)
                         .dmg(100F).delay(3).auto(true).dryfireAfterAuto(true).reload(110).jam(19).sound(GUN_SHREDDER_FIRE, 1.0F, 1.0F)

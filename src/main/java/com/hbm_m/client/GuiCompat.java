@@ -38,7 +38,8 @@ public final class GuiCompat {
         //?} elif <26.1 {
         /*screen.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         *///?} else {
-        /*screen.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        /*// 26.x zeichnet den Hintergrund selbst vor extractRenderState; ein zweites Mal bricht ab
+        // ("Can only blur once per frame") oder verdunkelt Container-GUIs doppelt.
         *///?}
     }
 
@@ -92,8 +93,7 @@ public final class GuiCompat {
         mc.getMainRenderTarget().bindWrite(false);
         screen.renderTransparentBackground(guiGraphics);
         *///?} else {
-        /*// 26.x: Blur ist eine Ebene der GUI-Aufträge (blurBeforeThisStratum), danach der Verlauf.
-        if (net.minecraft.client.Minecraft.getInstance().options.getMenuBackgroundBlurriness() >= 1) guiGraphics.blurBeforeThisStratum();
+        /*// 26.x: unscharf ist der Hintergrund schon (siehe renderBackground), hier fehlt nur noch der Verlauf.
         screen.extractTransparentBackground(guiGraphics);
         *///?}
     }

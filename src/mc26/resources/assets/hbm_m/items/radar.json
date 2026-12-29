@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:model","model":"hbm_m:item/radar","tints":[{"type":"hbm_m:legacy_color","index":0},{"type":"hbm_m:legacy_color","index":1},{"type":"hbm_m:legacy_color","index":2},{"type":"hbm_m:legacy_color","index":3}]}}
+{"model":{"type":"minecraft:special","base":"hbm_m:item/radar","model":{"type":"hbm_m:legacy_bewlr"}}}

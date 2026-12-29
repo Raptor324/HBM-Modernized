@@ -194,7 +194,7 @@ public class XFactoryRocket {
 
         rocket_ff = baseRocket.clone().setItem(EnumAmmo.ROCKET_MICRO).setOnUpdate(null).setVel(7F).setOnImpact(LAMBDA_MICRO_EXPLODE);
 
-        GunFactory.reg("gun_panzerschreck", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_panzerschreck", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(300).draw(7).inspect(40).crosshair(Crosshair.L_CIRCUMFLEX)
                 .rec(new Receiver(0)
                         .dmg(25F).delay(5).reload(50).jam(40).sound("hbm:weapon.rpgShoot", 1.0F, 1.0F)
@@ -205,7 +205,7 @@ public class XFactoryRocket {
                 .anim(LAMBDA_PANZERSCHRECK_ANIMS).orchestra(Orchestras.ORCHESTRA_PANERSCHRECK)
                 ).setDefaultAmmo(EnumAmmo.ROCKET_HE, 3));
 
-        GunFactory.reg("gun_stinger", new ItemGunStinger(WeaponQuality.SPECIAL, new GunConfig()
+        GunFactory.reg("gun_stinger", () -> new ItemGunStinger(WeaponQuality.SPECIAL, new GunConfig()
                 .dura(300).draw(7).inspect(40).crosshair(Crosshair.L_BOX_OUTLINE)
                 .rec(new Receiver(0)
                         .dmg(35F).delay(5).reload(50).jam(40).sound("hbm:weapon.rpgShoot", 1.0F, 1.0F)
@@ -216,7 +216,7 @@ public class XFactoryRocket {
                 .anim(LAMBDA_PANZERSCHRECK_ANIMS).orchestra(Orchestras.ORCHESTRA_STINGER)
                 ).setDefaultAmmo(EnumAmmo.ROCKET_HEAT, 3));
 
-        GunFactory.reg("gun_quadro", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_quadro", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(400).draw(7).inspect(40).crosshair(Crosshair.L_CIRCUMFLEX).hideCrosshair(false)
                 .rec(new Receiver(0)
                         .dmg(40F).spreadHipfire(0F).delay(10).reload(55).jam(40).sound("hbm:weapon.rpgShoot", 1.0F, 1.0F)
@@ -227,7 +227,7 @@ public class XFactoryRocket {
                 .anim(LAMBDA_QUADRO_ANIMS).orchestra(Orchestras.ORCHESTRA_QUADRO)
                 ).setDefaultAmmo(EnumAmmo.ROCKET_HE, 4));
 
-        GunFactory.reg("gun_fliegerfaust", new ItemGunBaseNT(WeaponQuality.SPECIAL, new GunConfig()
+        GunFactory.reg("gun_fliegerfaust", () -> new ItemGunBaseNT(WeaponQuality.SPECIAL, new GunConfig()
                 .dura(9 * 25).draw(7).inspect(40).crosshair(Crosshair.L_CIRCUMFLEX)
                 .rec(new Receiver(0)
                         .dmg(15F).spread(0.015F).spreadHipfire(0.015F).auto(true).delay(4).reload(85).jam(60).sound("hbm:weapon.rocketFlame", 1.0F, 1.0F)
@@ -238,7 +238,7 @@ public class XFactoryRocket {
                 .anim(LAMBDA_FLIEGERFAUST_ANIMS).orchestra(Orchestras.ORCHESTRA_FLIEGERFAUST)
                 ).setDefaultAmmo(EnumAmmo.ROCKET_MICRO, 9));
 
-        GunFactory.reg("gun_missile_launcher", new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
+        GunFactory.reg("gun_missile_launcher", () -> new ItemGunBaseNT(WeaponQuality.A_SIDE, new GunConfig()
                 .dura(500).draw(20).inspect(40).crosshair(Crosshair.L_CIRCUMFLEX).hideCrosshair(false)
                 .rec(new Receiver(0)
                         .dmg(50F).spreadHipfire(0F).delay(5).reload(48).jam(33).sound("hbm:weapon.rpgShoot", 1.0F, 1.0F)
