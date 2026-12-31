@@ -40,7 +40,14 @@ public final class HbmFlowingFluid {
     }
 
     public static class Source extends ArchitecturyFlowingFluid.Source {
-        public Source(ArchitecturyFluidAttributes attributes) { super(attributes); }
+        private final ArchitecturyFluidAttributes visuals;
+
+        public Source(ArchitecturyFluidAttributes attributes) {
+            super(attributes);
+            this.visuals = attributes;
+        }
+
+        public ArchitecturyFluidAttributes visuals() { return visuals; }
 
         @Override
         protected int getDropOff(net.minecraft.world.level.LevelReader level) {
@@ -100,7 +107,14 @@ public final class HbmFlowingFluid {
     }
 
     public static class Flowing extends ArchitecturyFlowingFluid.Flowing {
-        public Flowing(ArchitecturyFluidAttributes attributes) { super(attributes); }
+        private final ArchitecturyFluidAttributes visuals;
+
+        public Flowing(ArchitecturyFluidAttributes attributes) {
+            super(attributes);
+            this.visuals = attributes;
+        }
+
+        public ArchitecturyFluidAttributes visuals() { return visuals; }
 
         @Override
         protected int getDropOff(net.minecraft.world.level.LevelReader level) {

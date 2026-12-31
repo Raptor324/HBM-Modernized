@@ -467,7 +467,11 @@ public class ClientSetup {
     /*private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
-            if (key != null && key.getNamespace().equals(MainRegistry.MOD_ID)) {
+            // Addon world fluids also need sprites in NeoForge's fluid cache.
+            var visuals = fluid instanceof com.hbm_m.inventory.fluid.HbmFlowingFluid.Source source ? source.visuals()
+                    : fluid instanceof com.hbm_m.inventory.fluid.HbmFlowingFluid.Flowing flow ? flow.visuals() : null;
+            boolean external = visuals != null && key != null && !key.getNamespace().equals(MainRegistry.MOD_ID);
+            if (key != null && (key.getNamespace().equals(MainRegistry.MOD_ID) || external)) {
                 try {
                     net.neoforged.neoforge.fluids.FluidType type = fluid.getFluidType();
                     if (type != null && !event.isFluidTypeRegistered(type)) {
