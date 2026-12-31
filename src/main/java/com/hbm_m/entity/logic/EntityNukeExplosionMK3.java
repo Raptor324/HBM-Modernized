@@ -60,12 +60,16 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
             updateChunkTicket();
         }
 
+        boolean noGrief = ModClothConfig.get().disableNukeGriefing;
+
         if (!this.did) {
             com.hbm_m.advancement.ModAdvancements.grantAll(level(),
                     com.hbm_m.advancement.ModAdvancements.MANHATTAN);
-            this.expl = new ExplosionFleija(
-                    (int) getX(), (int) getY(), (int) getZ(),
-                    level(), this.destructionRange, this.coefficient, this.coefficient2);
+            if (!noGrief) {
+                this.expl = new ExplosionFleija(
+                        (int) getX(), (int) getY(), (int) getZ(),
+                        level(), this.destructionRange, this.coefficient, this.coefficient2);
+            }
             com.hbm_m.satellite.DetectorEvents.reportEvent(level(), com.hbm_m.satellite.DetectorEvents.DURATION_HIGH,
                     com.hbm_m.satellite.DetectorEvents.BurstIntensity.HIGH, getX(), getZ());
 
@@ -75,20 +79,25 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
         this.speed += 1;
 
         if (!level().isClientSide) {
-            for (int i = 0; i < this.speed; i++) {
-                if (this.expl.update()) {
-                    clearChunkTicket();
-                    this.discard();
-                    break;
-                }
-            }
-        }
-
-        if (!level().isClientSide) {
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS,
                     10000.0F, 0.8F + level().random.nextFloat() * 0.2F);
             ExplosionNukeGeneric.dealDamage(level(), getX(), getY(), getZ(), this.destructionRange * 2.0);
+
+            if (noGrief) {
+                if (this.tickCount >= 10) {
+                    clearChunkTicket();
+                    this.discard();
+                }
+            } else if (this.expl != null) {
+                for (int i = 0; i < this.speed; i++) {
+                    if (this.expl.update()) {
+                        clearChunkTicket();
+                        this.discard();
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -114,7 +123,7 @@ var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
             return;
         }
 
-        if (did) {
+        if (did && !ModClothConfig.get().disableNukeGriefing) {
             expl = new ExplosionFleija(
                     (int) getX(), (int) getY(), (int) getZ(),
                     level(), destructionRange, coefficient, coefficient2);

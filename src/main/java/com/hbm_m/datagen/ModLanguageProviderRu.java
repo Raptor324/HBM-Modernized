@@ -4792,6 +4792,8 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("text.autoconfig.hbm_m.option.aSchrabRadius", "Радиус антишрабидия");
         add("text.autoconfig.hbm_m.option.aSchrabRadius.@Tooltip", "Радиус взрыва упавшего антишрабидия.");
 
+        add("text.autoconfig.hbm_m.option.disableNukeGriefing", "Отключить гриф ядерками");
+        add("text.autoconfig.hbm_m.option.disableNukeGriefing.@Tooltip", "Отключает разрушение и изменение территории ядерными взрывами (без кратеров, осадков, огня и смены биомов). Урон сущностям, радиация, звуки и визуал сохраняются.");
         add("text.autoconfig.hbm_m.option.mk5TickTimeMs", "Время тика MK5 (мс)");
         add("text.autoconfig.hbm_m.option.mk5TickTimeMs.@Tooltip", "Минимум миллисекунд на тик для обработки чанков взрывом MK5.");
         add("text.autoconfig.hbm_m.option.blastSpeed", "Скорость взрыва");

@@ -4261,6 +4261,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("text.autoconfig.hbm_m.option.aSchrabRadius", "Anti-schrabidium radius");
         add("text.autoconfig.hbm_m.option.aSchrabRadius.@Tooltip", "Radius of dropped anti-schrabidium.");
 
+        add("text.autoconfig.hbm_m.option.disableNukeGriefing", "Disable nuclear griefing");
+        add("text.autoconfig.hbm_m.option.disableNukeGriefing.@Tooltip", "Prevents nuclear explosions from destroying or modifying terrain (no craters, fallout, fire, or crater biomes). Entity damage, radiation, sounds, and visuals still apply.");
         add("text.autoconfig.hbm_m.option.mk5TickTimeMs", "MK5 tick time (ms)");
         add("text.autoconfig.hbm_m.option.mk5TickTimeMs.@Tooltip", "Minimum milliseconds per tick allocated for MK5 chunk processing.");
         add("text.autoconfig.hbm_m.option.blastSpeed", "Blast speed");

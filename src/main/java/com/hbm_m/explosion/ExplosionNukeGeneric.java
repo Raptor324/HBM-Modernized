@@ -61,6 +61,7 @@ public class ExplosionNukeGeneric {
     }
 
     public static void incrementRad(Level level, double posX, double posY, double posZ, float mult) {
+        if (com.hbm_m.config.ModClothConfig.get().disableNukeGriefing) return;
         for (int i = -2; i <= 2; i++) {
             for (int j = -2; j <= 2; j++) {
                 if (Math.abs(i) + Math.abs(j) < 4) {
@@ -146,7 +147,7 @@ public class ExplosionNukeGeneric {
     }
 
     public static void solinium(Level level, BlockPos pos) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide && !com.hbm_m.config.ModClothConfig.get().disableNukeGriefing) {
             BlockState state = level.getBlockState(pos);
             Block b = state.getBlock();
 

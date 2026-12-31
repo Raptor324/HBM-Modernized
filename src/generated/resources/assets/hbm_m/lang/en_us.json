@@ -8441,6 +8441,8 @@
   "text.autoconfig.hbm_m.option.craterBiomeRad.@Tooltip": "RAD/s applied to the player inside the crater biome.",
   "text.autoconfig.hbm_m.option.craterBiomeWaterMult": "Crater biome water multiplier",
   "text.autoconfig.hbm_m.option.craterBiomeWaterMult.@Tooltip": "Multiplier applied to crater biome RAD/s when the player is in water or rain.",
+  "text.autoconfig.hbm_m.option.disableNukeGriefing": "Disable nuclear griefing",
+  "text.autoconfig.hbm_m.option.disableNukeGriefing.@Tooltip": "Prevents nuclear explosions from destroying or modifying terrain (no craters, fallout, fire, or crater biomes). Entity damage, radiation, sounds, and visuals still apply.",
   "text.autoconfig.hbm_m.option.doddRbmkDiagnostic": "RBMK DODD Diagnostic",
   "text.autoconfig.hbm_m.option.doddRbmkDiagnostic.@Tooltip": "The green Dump of Ordered Data Diagnostic (DODD) overlay when looking at an RBMK column. As in 1.7.10, this toggle also gates the whole crosshair look-overlay system (ILookOverlay).",
   "text.autoconfig.hbm_m.option.doorPartCulling": "Door Part Culling",

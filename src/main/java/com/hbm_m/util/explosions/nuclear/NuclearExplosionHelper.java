@@ -71,7 +71,7 @@ public class NuclearExplosionHelper {
             serverLevel.explode(null, x, y, z, power, Level.ExplosionInteraction.NONE);
         }
 
-        if (opt.crater() && serverLevel.getServer() != null) {
+        if (opt.crater() && !com.hbm_m.config.ModClothConfig.get().disableNukeGriefing && serverLevel.getServer() != null) {
             CraterGenerationFlags flags = new CraterGenerationFlags(opt.biomes(), opt.damage());
             ExplosionDelays.after(serverLevel, CRATER_GENERATION_DELAY, () ->
                     CraterGenerator.generateCrater(

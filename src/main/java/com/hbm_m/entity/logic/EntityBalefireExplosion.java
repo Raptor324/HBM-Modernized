@@ -54,9 +54,13 @@ public class EntityBalefireExplosion extends EntityExplosionChunkloading {
             updateChunkTicket();
         }
 
+        boolean noGrief = ModClothConfig.get().disableNukeGriefing;
+
         if (!this.did) {
-            this.expl = new ExplosionBalefire(
-                    (int) getX(), (int) getY(), (int) getZ(), level(), this.destructionRange);
+            if (!noGrief) {
+                this.expl = new ExplosionBalefire(
+                        (int) getX(), (int) getY(), (int) getZ(), level(), this.destructionRange);
+            }
             this.did = true;
             NukeTorexCreator.statFacBale(level(), getX(), getY() + 5, getZ(), (float) this.destructionRange);
         }
@@ -64,20 +68,25 @@ public class EntityBalefireExplosion extends EntityExplosionChunkloading {
         this.speed += 1;
 
         if (!level().isClientSide) {
-            for (int i = 0; i < this.speed; i++) {
-                if (this.expl.update()) {
-                    clearChunkTicket();
-                    this.discard();
-                    break;
-                }
-            }
-        }
-
-        if (!level().isClientSide) {
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS,
                     10000.0F, 0.8F + level().random.nextFloat() * 0.2F);
             ExplosionNukeGeneric.dealDamage(level(), getX(), getY(), getZ(), this.destructionRange * 2.0);
+
+            if (noGrief) {
+                if (this.tickCount >= 10) {
+                    clearChunkTicket();
+                    this.discard();
+                }
+            } else if (this.expl != null) {
+                for (int i = 0; i < this.speed; i++) {
+                    if (this.expl.update()) {
+                        clearChunkTicket();
+                        this.discard();
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -106,7 +115,7 @@ public class EntityBalefireExplosion extends EntityExplosionChunkloading {
             return;
         }
 
-        if (did) {
+        if (did && !ModClothConfig.get().disableNukeGriefing) {
             expl = new ExplosionBalefire(
                     (int) getX(), (int) getY(), (int) getZ(), level(), destructionRange);
             expl.readFromNbt(tag, "expl_");

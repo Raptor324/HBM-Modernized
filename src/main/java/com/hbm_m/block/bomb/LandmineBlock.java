@@ -59,8 +59,8 @@ import com.hbm_m.platform.BlockHooks;
 
 /**
  * 1:1 {@code com.hbm.blocks.bomb.Landmine}: mine_ap, mine_he, mine_shrap, mine_fat, mine_naval.
- * Ausloeser ({@code range}/{@code height}) im {@link LandMineBlockEntity}; Redstone, fehlender Untergrund
- * und Abbauen durch Spieler zuenden; mit dem Entschaerfer wird die Mine aufgehoben.
+ * Trigger ({@code range}/{@code height}) in {@link LandMineBlockEntity}; redstone, missing support,
+ * and breaking by players detonate; using the defuser picks up the mine.
  */
 public class LandmineBlock extends Block implements EntityBlock, IBomb {
 
@@ -279,14 +279,18 @@ public class LandmineBlock extends Block implements EntityBlock, IBomb {
                 }
             } else if (this == ModBlocks.MINE_FAT.get()) {
                 ExplosionVNT vnt = new ExplosionVNT(world, x + 0.5, y + 0.5, z + 0.5, 10);
-                vnt.setBlockAllocator(new BlockAllocatorStandard(64));
-                vnt.setBlockProcessor(new BlockProcessorStandard());
+                if (!cfg.disableNukeGriefing) {
+                    vnt.setBlockAllocator(new BlockAllocatorStandard(64));
+                    vnt.setBlockProcessor(new BlockProcessorStandard());
+                }
                 vnt.setEntityProcessor(new EntityProcessorCrossSmooth(2, cfg.mineNukeDamage).withRangeMod(1.5F));
                 vnt.setPlayerProcessor(new PlayerProcessorStandard());
                 vnt.explode();
                 com.hbm_m.compat.sbw.SbwCompat.damageVehiclesFromMine(world, pos, 12.0F, 900F);
 
-                ExplosionNukeGeneric.incrementRad(world, x, y, z, 1.5F);
+                if (!cfg.disableNukeGriefing) {
+                    ExplosionNukeGeneric.incrementRad(world, x, y, z, 1.5F);
+                }
                 if (world instanceof ServerLevel server) {
                     CompoundTag data = new CompoundTag();
                     data.putString("type", "muke");

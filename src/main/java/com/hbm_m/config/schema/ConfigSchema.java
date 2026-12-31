@@ -250,6 +250,8 @@ public final class ConfigSchema {
         // ════════════════════════════════════════════════════════════════
         // SERVER: ядерные заряды, движок взрывов, трассировка ракет
         // ════════════════════════════════════════════════════════════════
+        reg(ConfigField.bool("disableNukeGriefing", ConfigSide.SERVER, ApplyMode.LIVE, "nukes")
+                .withComment("Disables terrain destruction and modification from nuclear explosions (no craters, fallout, fire, or crater biomes). Entity damage, radiation, sounds, and visuals still occur."));
         reg(ConfigField.integer("gadgetRadius", ConfigSide.SERVER, ApplyMode.LIVE, "nukes", 10, 1500));
         reg(ConfigField.integer("boyRadius", ConfigSide.SERVER, ApplyMode.LIVE, "nukes", 10, 1500));
         reg(ConfigField.integer("manRadius", ConfigSide.SERVER, ApplyMode.LIVE, "nukes", 10, 1500));

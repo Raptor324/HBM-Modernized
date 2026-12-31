@@ -146,6 +146,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
         super.tick();
 
         if (!level().isClientSide) {
+            if (ModClothConfig.get().disableNukeGriefing) {
+                this.discard();
+                return;
+            }
             updateChunkTicket();
 
             if (firstTick) {

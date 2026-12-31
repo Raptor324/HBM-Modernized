@@ -8139,6 +8139,8 @@
   "text.autoconfig.hbm_m.option.craterBiomeRad.@Tooltip": "RAD/s для игрока внутри биома crater.",
   "text.autoconfig.hbm_m.option.craterBiomeWaterMult": "Множитель осадков в воде",
   "text.autoconfig.hbm_m.option.craterBiomeWaterMult.@Tooltip": "Множитель RAD/s в биомах кратера, когда игрок в воде или под дождём.",
+  "text.autoconfig.hbm_m.option.disableNukeGriefing": "Отключить гриф ядерками",
+  "text.autoconfig.hbm_m.option.disableNukeGriefing.@Tooltip": "Отключает разрушение и изменение территории ядерными взрывами (без кратеров, осадков, огня и смены биомов). Урон сущностям, радиация, звуки и визуал сохраняются.",
   "text.autoconfig.hbm_m.option.doddRbmkDiagnostic": "Диагностика DODD (RBMK)",
   "text.autoconfig.hbm_m.option.doddRbmkDiagnostic.@Tooltip": "Зелёный оверлей «Dump of Ordered Data Diagnostic» (DODD) при взгляде на колонку RBMK. Как в 1.7.10, этот переключатель гейтит и всю систему прицельных подсказок (ILookOverlay).",
   "text.autoconfig.hbm_m.option.doorPartCulling": "Скрытие частей дверей",

@@ -146,6 +146,9 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
             this.discard();
         } else if (!explosion.isComplete()) {
             explosion.update(ModClothConfig.get().mk5TickTimeMs);
+        } else if (ModClothConfig.get().disableNukeGriefing && this.tickCount < 10) {
+            // Keep alive for initial instant radiation + damage ticks when terrain carving is disabled
+            return;
         } else {
             if (explosionStart != 0) {
                 MainRegistry.LOGGER.info("[NUKE MK5] Explosion complete. Time elapsed: {}ms",
@@ -155,7 +158,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
             // Радиация в кратере появляется ИСКЛЮЧИТЕЛЬНО через crater biomes:
             // EntityFalloutRain меняет биом на craterBiome/craterInnerBiome/craterOuterBiome,
             // а EntityEffectHandler добавляет дозу по WorldConfig.craterBiome*Rad.
-            if (fallout) {
+            if (fallout && !ModClothConfig.get().disableNukeGriefing) {
                 spawnFallout();
             }
 
@@ -172,7 +175,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
         com.hbm_m.satellite.DetectorEvents.reportEvent(level(), com.hbm_m.satellite.DetectorEvents.DURATION_HIGH,
                 com.hbm_m.satellite.DetectorEvents.BurstIntensity.HIGH, getX(), getZ());
 
-        if (!destroyTerrain) {
+        if (!destroyTerrain || ModClothConfig.get().disableNukeGriefing) {
             explosion = NoOpExplosionRay.INSTANCE;
         } else {
             // Массовые операции: включить параллельный сейв чанков (ChunkMapSaveMixin)

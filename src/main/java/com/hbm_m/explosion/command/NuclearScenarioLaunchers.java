@@ -58,7 +58,7 @@ public final class NuclearScenarioLaunchers {
         }
         // Pure sphere removal — no sellafield, no radiation, no fallout
         MinecraftServer server = level.getServer();
-        if (server != null && opt.crater()) {
+        if (server != null && opt.crater() && !com.hbm_m.config.ModClothConfig.get().disableNukeGriefing) {
             int r = Math.round(prototypeRadius() * opt.amplifier());
             ExplosionDelays.after(level, 40, () ->
                     excavateSphere(level, pos, r));
@@ -168,7 +168,7 @@ public final class NuclearScenarioLaunchers {
         if (opt.particles()) {
             scheduleAnimatedNuclearExplosion(serverLevel, x, y, z);
         }
-        if (opt.crater()) {
+        if (opt.crater() && !com.hbm_m.config.ModClothConfig.get().disableNukeGriefing) {
             CraterGenerationFlags flags = new CraterGenerationFlags(opt.biomes(), opt.damage());
             scheduleCraterGeneration(serverLevel, pos, CHARGE_CRATER_DELAY, flags);
         }
@@ -239,7 +239,7 @@ public final class NuclearScenarioLaunchers {
         if (opt.particles()) {
             scheduleDudExplosionEffects(serverLevel, x, y, z);
         }
-        if (opt.crater()) {
+        if (opt.crater() && !com.hbm_m.config.ModClothConfig.get().disableNukeGriefing) {
             CraterGenerationFlags flags = new CraterGenerationFlags(opt.biomes(), opt.damage());
             MinecraftServer server = serverLevel.getServer();
             if (server != null) {
@@ -290,8 +290,12 @@ public final class NuclearScenarioLaunchers {
             playRandomMineSound(serverLevel, pos);
         }
 
+        boolean noGrief = com.hbm_m.config.ModClothConfig.get().disableNukeGriefing;
         if (opt.damage()) {
-            serverLevel.explode(null, x, y, z, power, false, Level.ExplosionInteraction.TNT);
+            Level.ExplosionInteraction interaction = noGrief
+                    ? Level.ExplosionInteraction.NONE
+                    : Level.ExplosionInteraction.TNT;
+            serverLevel.explode(null, x, y, z, power, false, interaction);
             dealMineExplosionDamage(serverLevel, x, y, z, opt.amplifier());
         } else {
             serverLevel.explode(null, x, y, z, 0.0F, false, Level.ExplosionInteraction.NONE);
@@ -301,7 +305,7 @@ public final class NuclearScenarioLaunchers {
             ExplosionParticleUtils.spawnFullNuclearExplosion(serverLevel, x, y, z);
         }
 
-        if (opt.crater()) {
+        if (opt.crater() && !noGrief) {
             int r = Math.max(1, Math.round(MINE_CRATER_RADIUS * opt.amplifier()));
             int d = Math.max(1, Math.round(MINE_CRATER_DEPTH * opt.amplifier()));
             MinecraftServer server = serverLevel.getServer();
@@ -370,8 +374,9 @@ public final class NuclearScenarioLaunchers {
         double y = pos.getY() + 0.5;
         double z = pos.getZ() + 0.5;
 
+        boolean noGrief = com.hbm_m.config.ModClothConfig.get().disableNukeGriefing;
         if (opt.damage()) {
-            serverLevel.explode(null, x, y, z, GRENADE_EXPLODE_1 * opt.amplifier(), true, Level.ExplosionInteraction.NONE);
+            serverLevel.explode(null, x, y, z, GRENADE_EXPLODE_1 * opt.amplifier(), !noGrief, Level.ExplosionInteraction.NONE);
             triggerNearbyDetonations(serverLevel, pos, chainPlayer);
             dealGrenadeExplosionDamage(serverLevel, x, y, z, opt.amplifier());
         }
@@ -384,7 +389,7 @@ public final class NuclearScenarioLaunchers {
             playRandomGrenadeSound(serverLevel, pos);
         }
 
-        if (opt.crater()) {
+        if (opt.crater() && !noGrief) {
             int r = Math.max(1, Math.round(GRENADE_CRATER_RADIUS * opt.amplifier()));
             int d = Math.max(1, Math.round(GRENADE_CRATER_DEPTH * opt.amplifier()));
             final boolean damage = opt.damage();

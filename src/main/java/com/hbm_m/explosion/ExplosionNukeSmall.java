@@ -59,7 +59,7 @@ public final class ExplosionNukeSmall {
             MissileWarheadEffects.spawnShrapnelBurst(serverLevel, x, y, z, params.shrapnelCount);
         }
         if (params.miniNuke) {
-            if (!params.safe && params.blastRadius > 0F) {
+            if (!params.safe && !ModClothConfig.get().disableNukeGriefing && params.blastRadius > 0F) {
                 new ExplosionNT(level, null, x, y, z, params.blastRadius())
                         .addAllAttrib(params.explosionAttribs)
                         .overrideResolution(params.resolution)
@@ -71,15 +71,17 @@ public final class ExplosionNukeSmall {
             com.hbm_m.api.space.SpaceApi.fireNuclearDetonation(level, x, y, z, params.blastRadius(),
                     com.hbm_m.api.space.NuclearDetonation.Kind.MINI_NUKE);
 
-            float radMod = params.radiationLevel / 3F;
-            for (int i = -2; i <= 2; i++) {
-                for (int j = -2; j <= 2; j++) {
-                    if (Math.abs(i) + Math.abs(j) >= 4) continue;
-                    ChunkRadiationManager.incrementRad(level,
-                            (int) Math.floor(x + i * 16),
-                            (int) Math.floor(y),
-                            (int) Math.floor(z + j * 16),
-                            50F / (Math.abs(i) + Math.abs(j) + 1) * radMod);
+            if (!ModClothConfig.get().disableNukeGriefing) {
+                float radMod = params.radiationLevel / 3F;
+                for (int i = -2; i <= 2; i++) {
+                    for (int j = -2; j <= 2; j++) {
+                        if (Math.abs(i) + Math.abs(j) >= 4) continue;
+                        ChunkRadiationManager.incrementRad(level,
+                                (int) Math.floor(x + i * 16),
+                                (int) Math.floor(y),
+                                (int) Math.floor(z + j * 16),
+                                50F / (Math.abs(i) + Math.abs(j) + 1) * radMod);
+                    }
                 }
             }
         } else {

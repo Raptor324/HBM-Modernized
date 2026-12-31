@@ -39,36 +39,38 @@ public final class FreakyAlienExplosion {
         level.playSound(null, x, y, z, ModSounds.BOMB_FREAKY_ALIEN.get(), SoundSource.BLOCKS, 100.0F, 1.0F);
 
         // Junk terrain: everything in the blast radius becomes random trash/slime/cheese
-        int r = (int) Math.round(EntityFreakyAlienFace.TERRAIN_RADIUS);
-        int rSq = r * r;
-        BlockPos origin = BlockPos.containing(x, y, z);
-        int minY = Math.max(level.getMinBuildHeight() + 1, origin.getY() - r);
-        int maxY = Math.min(level.getMaxBuildHeight() - 1, origin.getY() + r);
+        if (!com.hbm_m.config.ModClothConfig.get().disableNukeGriefing) {
+            int r = (int) Math.round(EntityFreakyAlienFace.TERRAIN_RADIUS);
+            int rSq = r * r;
+            BlockPos origin = BlockPos.containing(x, y, z);
+            int minY = Math.max(level.getMinBuildHeight() + 1, origin.getY() - r);
+            int maxY = Math.min(level.getMaxBuildHeight() - 1, origin.getY() + r);
 
-        int cheeseDropped = 0;
-        final int maxCheeseDrops = 24;
+            int cheeseDropped = 0;
+            final int maxCheeseDrops = 24;
 
-        for (BlockPos pos : BlockPos.betweenClosed(origin.getX() - r, minY, origin.getZ() - r, origin.getX() + r, maxY, origin.getZ() + r)) {
-            double dx = pos.getX() + 0.5 - x;
-            double dy = pos.getY() + 0.5 - y;
-            double dz = pos.getZ() + 0.5 - z;
-            if (dx * dx + dy * dy + dz * dz > rSq) continue;
-            if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos)) continue;
+            for (BlockPos pos : BlockPos.betweenClosed(origin.getX() - r, minY, origin.getZ() - r, origin.getX() + r, maxY, origin.getZ() + r)) {
+                double dx = pos.getX() + 0.5 - x;
+                double dy = pos.getY() + 0.5 - y;
+                double dz = pos.getZ() + 0.5 - z;
+                if (dx * dx + dy * dy + dz * dz > rSq) continue;
+                if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos)) continue;
 
-            BlockState old = level.getBlockState(pos);
-            if (old.isAir() || old.getBlock() instanceof BushBlock) continue;
-            if (old.is(Blocks.BEDROCK) || old.getDestroySpeed(level, pos) < 0.0F) continue;
-            if (!old.getFluidState().isEmpty() || old.hasBlockEntity()) continue;
+                BlockState old = level.getBlockState(pos);
+                if (old.isAir() || old.getBlock() instanceof BushBlock) continue;
+                if (old.is(Blocks.BEDROCK) || old.getDestroySpeed(level, pos) < 0.0F) continue;
+                if (!old.getFluidState().isEmpty() || old.hasBlockEntity()) continue;
 
-            BlockState junk = randomJunk(pos);
-            if (junk != null) {
-                level.setBlock(pos, junk, 2);
-            } else if (cheeseDropped < maxCheeseDrops && RAND.nextFloat() < 0.05F) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
-                ItemEntity cheese = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                        new ItemStack(ModItems.CHEESE.get(), 1 + RAND.nextInt(3)));
-                level.addFreshEntity(cheese);
-                cheeseDropped++;
+                BlockState junk = randomJunk(pos);
+                if (junk != null) {
+                    level.setBlock(pos, junk, 2);
+                } else if (cheeseDropped < maxCheeseDrops && RAND.nextFloat() < 0.05F) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                    ItemEntity cheese = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                            new ItemStack(ModItems.CHEESE.get(), 1 + RAND.nextInt(3)));
+                    level.addFreshEntity(cheese);
+                    cheeseDropped++;
+                }
             }
         }
 
