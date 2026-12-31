@@ -35,6 +35,11 @@ public interface IRepairable {
     List<RepairStack> getRepairMaterials();
     void repair();
 
+    /** Overload receiving the repairing player (1.7.10 {@code IRepairable.repair(EntityPlayer)}). */
+    default void repair(@Nullable Player player) {
+        repair();
+    }
+
     void tryExtinguish(Level world, BlockPos pos, EnumExtinguishType type);
 
     enum EnumExtinguishType {
@@ -69,7 +74,7 @@ public interface IRepairable {
 
         List<RepairStack> list = repairable.getRepairMaterials();
         if (list == null || list.isEmpty() || doesPlayerHaveStacks(player, list, true)) {
-            if (!world.isClientSide) repairable.repair();
+            if (!world.isClientSide) repairable.repair(player);
             return true;
         }
 

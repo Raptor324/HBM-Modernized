@@ -35,7 +35,7 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
 
     public boolean isBroken = false;
     public int comTimer = -1;
-    private boolean unloaded = false;
+    public int reputation = 0;
 
     public LanternBehemothBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.LANTERN_BEHEMOTH_BE.get(), pos, state);
@@ -54,14 +54,13 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         if (comTimer == 100) world.playSound(null, xCoord, yCoord, zCoord, HbmSoundsNT.get("hbm:block.hornFarDual"), SoundSource.BLOCKS, 10000F, 1F);
 
         if (comTimer == 0) {
-            List<Player> players = world.getEntitiesOfClass(Player.class, new AABB(xCoord - 10, yCoord - 10, zCoord - 10, xCoord + 11, yCoord + 11, zCoord + 11));
-            Player first = players.isEmpty() ? null : players.get(0);
-            boolean bonus = first != null && HbmPlayerProps.get(first).reputation >= 10;
+            boolean bonus = reputation >= 10;
             EntityBobmazon shuttle = new EntityBobmazon(world);
             shuttle.setPos(xCoord + 0.5 + world.random.nextGaussian() * 10, 300, zCoord + 0.5 + world.random.nextGaussian() * 10);
             ItemStack payload = ItemKitCustom.create("Supplies", null, 0xffffff, 0x008000,
                     new ItemStack(ModItems.INTEGRATED_CIRCUIT.get(), 4 + world.random.nextInt(4)),
                     new ItemStack(ModItems.ADVANCED_CIRCUIT.get(), 4 + world.random.nextInt(2)),
+                    new ItemStack(ModItems.COIN_TOKEN.get(), Math.max(1, reputation)),
                     bonus ? new ItemStack(ModItems.GEM_ALEXANDRITE.get()) : new ItemStack(Items.DIAMOND, 6 + world.random.nextInt(6)),
                     new ItemStack(Blocks.POPPY));
             shuttle.payload = payload;
@@ -77,25 +76,6 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
     }
 
     @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-        this.unloaded = true;
-    }
-
-    /** Original {@code invalidate}: breaking it costs all nearby players one reputation point (down to -25). */
-    @Override
-    public void setRemoved() {
-        super.setRemoved();
-        if (unloaded || level == null || level.isClientSide) return;
-        int xCoord = worldPosition.getX(), yCoord = worldPosition.getY(), zCoord = worldPosition.getZ();
-        List<Player> players = level.getEntitiesOfClass(Player.class, new AABB(xCoord - 50, yCoord - 50, zCoord - 50, xCoord + 51, yCoord + 51, zCoord + 51));
-        for (Player player : players) {
-            HbmPlayerProps props = HbmPlayerProps.get(player);
-            if (props.reputation > -25) props.reputation--;
-        }
-    }
-
-    @Override
     public void setChanged() {
         super.setChanged();
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -106,6 +86,7 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         super.writeNbtData(nbt, registries);
         nbt.putBoolean("isBroken", isBroken);
         nbt.putInt("comTimer", comTimer);
+        nbt.putInt("reputation", reputation);
     }
 
     @Override
@@ -113,6 +94,7 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         super.readNbtData(nbt, registries);
         isBroken = nbt.getBoolean("isBroken");
         comTimer = nbt.getInt("comTimer");
+        reputation = nbt.getInt("reputation");
     }
 
     @Override
@@ -135,8 +117,14 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
 
     @Override
     public void repair() {
+        repair(null);
+    }
+
+    @Override
+    public void repair(@org.jetbrains.annotations.Nullable Player player) {
         this.isBroken = false;
         this.comTimer = 400;
+        this.reputation = player != null ? HbmPlayerProps.get(player).reputation : 0;
         this.setChanged();
     }
 

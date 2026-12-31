@@ -67,10 +67,32 @@ public class LanternBehemothBlock extends DummyableMachineBlock implements ITool
 
         if (didRepair && !world.isClientSide) {
             HbmPlayerProps data = HbmPlayerProps.get(player);
-            if (data.reputation < 25) data.reputation++;
+            if (data.reputation < 25) {
+                data.reputation++;
+                data.save();
+            }
         }
 
         return didRepair;
+    }
+
+    /** Original {@code TileEntityLanternBehemoth.invalidate}: breaking it costs all nearby players one reputation point (down to -25). */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide()
+                && !com.hbm_m.multiblock.ContraptionAssemblyGuard.isMoving()) {
+            int xCoord = pos.getX(), yCoord = pos.getY(), zCoord = pos.getZ();
+            java.util.List<Player> players = level.getEntitiesOfClass(Player.class,
+                    new net.minecraft.world.phys.AABB(xCoord - 50, yCoord - 50, zCoord - 50, xCoord + 51, yCoord + 51, zCoord + 51));
+            for (Player player : players) {
+                HbmPlayerProps props = HbmPlayerProps.get(player);
+                if (props.reputation > -25) {
+                    props.reputation--;
+                    props.save();
+                }
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
