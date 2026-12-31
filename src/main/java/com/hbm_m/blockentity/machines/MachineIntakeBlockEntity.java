@@ -114,6 +114,23 @@ public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements 
     }
 
     @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.interfaces.IMultiblockController ctrl)) {
+            return new BlockPos[0];
+        }
+        Direction facing = getBlockState().getValue(com.hbm_m.block.machines.MachineIntakeBlock.FACING);
+        var helper = ctrl.getStructureHelper();
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>(3);
+        for (BlockPos local : helper.getStructureMap().keySet()) {
+            if (!local.equals(BlockPos.ZERO)) {
+                ports.add(helper.getRotatedPos(worldPosition, local, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+
+    @Override
     public boolean canConnect(Fluid fluid, Direction fromDir) {
         return fluid == ModFluids.AIR.getSource() && fromDir != Direction.UP && fromDir != Direction.DOWN;
     }
