@@ -63,9 +63,9 @@ public class HbmThermalHandler implements ResourceManagerReloadListener {
         public static void onRenderLevel(net.minecraftforge.client.event.RenderLevelStageEvent event) {
             if (!HbmThermalHandler.isThermalShaderModeActive()) return;
             if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-                HbmThermalHandler.onAfterEntities(event.getPoseStack(), event.getPartialTick().getGameTimeDeltaPartialTick(true));
+                HbmThermalHandler.onAfterEntities(event.getPoseStack(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
             } else if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                HbmThermalHandler.onAfterLevel(event.getPartialTick().getGameTimeDeltaPartialTick(true));
+                HbmThermalHandler.onAfterLevel(event.getPartialTick().getGameTimeDeltaPartialTick(false));
             }
         }
     }

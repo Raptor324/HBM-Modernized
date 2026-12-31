@@ -103,8 +103,9 @@ public class MissileContrailNT extends MissileTrailNT {
             return;
         }
         // Начальный размер пара увеличен в 1.5 раза.
-        ParticleEngineNT.INSTANCE.add(new MissileVaporContrailNT(
-                this.level, this.x, this.y, this.z, this.quadSize * 1.5F));
+        var vapor = new MissileVaporContrailNT(this.level, this.x, this.y, this.z, this.quadSize * 1.5F);
+        if (replayStart >= 0) vapor.setReplayStart(replayStart + age);
+        ParticleEngineNT.INSTANCE.add(vapor);
     }
 
     /** 1.7.10 {@code ParticleRocketFlame}: оранжевое пламя, темнеет с возрастом. */

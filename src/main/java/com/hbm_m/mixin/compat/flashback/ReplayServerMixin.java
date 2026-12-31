@@ -4,13 +4,16 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.hbm_m.compat.flashback.FlashbackLegacyRemapper;
+import com.hbm_m.compat.flashback.ReplayTimeline;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.lang.reflect.Field;
@@ -20,7 +23,29 @@ import java.nio.file.Path;
 
 @Pseudo
 @Mixin(targets = "com.moulberry.flashback.playback.ReplayServer", remap = false)
-public abstract class ReplayServerMixin {
+public abstract class ReplayServerMixin implements ReplayTimeline.Source {
+
+    @Shadow(remap = false) private int currentTick;
+
+    @Unique
+    private volatile ReplayTimeline hbm_m$effects = new ReplayTimeline();
+
+    @Override
+    public ReplayTimeline hbm_m$timeline() {
+        return hbm_m$effects;
+    }
+
+    @Inject(method = "playSnapshot", at = @At("HEAD"), remap = false, require = 0)
+    private void hbm_m$beginSnapshot(CallbackInfo ci) {
+        hbm_m$effects = new ReplayTimeline();
+    }
+
+    @ModifyArg(method = "handleGamePacket", remap = false, require = 0, index = 0,
+            at = @At(value = "INVOKE", target = "Lcom/moulberry/flashback/packet/FlashbackRawCustomPayload;<init>([BZ)V"))
+    private byte[] hbm_m$recordParticleTime(byte[] bytes) {
+        hbm_m$effects.recordPayload(bytes, currentTick);
+        return bytes;
+    }
 
     @Unique
     private static final Logger hbm_m$LOGGER = LogUtils.getLogger();

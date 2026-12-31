@@ -9,7 +9,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Ракеты уровня 4 (корпус Atlas).
@@ -40,25 +39,6 @@ public abstract class MissileTier4 extends MissileBaseEntity {
                 com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE, 20),
                 com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.ALUMINUM, com.hbm_m.item.material.MaterialShape.PLATE, 12),
                 new ItemStack(com.hbm_m.item.ModItems.THRUSTER_LARGE.get(), 1));
-    }
-
-    @Override
-    protected void spawnContrail() {
-        Vec3 thrust = new Vec3(0.0D, 0.0D, 1.0D);
-        switch (this.getLaunchFacing()) {
-            case WEST -> thrust = thrust.yRot((float) -Math.PI / 2.0F);
-            case SOUTH -> thrust = thrust.yRot((float) -Math.PI);
-            case EAST -> thrust = thrust.yRot((float) (-Math.PI / 2.0F * 3.0F));
-            default -> { }
-        }
-        thrust = thrust.yRot(-(this.getYRot() + 90.0F) * ((float) Math.PI / 180.0F));
-        thrust = thrust.xRot(-this.getXRot() * ((float) Math.PI / 180.0F));
-        thrust = thrust.yRot((this.getYRot() + 90.0F) * ((float) Math.PI / 180.0F));
-
-        // -thrust.z in the y slot is what the original ships; kept for parity.
-        spawnContrailWithOffset(thrust.x, thrust.y, thrust.z);
-        spawnContrailWithOffset(0.0D, 0.0D, 0.0D);
-        spawnContrailWithOffset(-thrust.x, -thrust.z, -thrust.z);
     }
 
     protected void startNukeAt(BlockPos pos, int radius, int extraFallout) {

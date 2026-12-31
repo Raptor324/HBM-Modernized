@@ -21,8 +21,8 @@ public class MissileCustomRenderer extends EntityRenderer<EntityMissileCustom> {
 
     @Override
     public void render(EntityMissileCustom entity, float entityYaw, float partialTicks, PoseStack ps, MultiBufferSource buffers, int light) {
-        float yaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
-        float pitch = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
+        float yaw = Mth.rotLerp(partialTicks, entity.yRotO, entity.getYRot());
+        float pitch = Mth.rotLerp(partialTicks, entity.xRotO, entity.getXRot());
 
         ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(yaw - 90.0F));

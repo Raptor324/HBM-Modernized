@@ -62,6 +62,9 @@ public class NukeTorexCreator implements IParticleCreator {
         NukeTorex torex = new NukeTorex(level, x, y, z).setVisualScale(clampedScale);
         if (tag.contains("vlife")) torex.setMaxAgeTicks(tag.getInt("vlife"));
         torex.setType(type);
+        if (tag.contains("hbmReplayTick") && com.hbm_m.client.particle.ReplayEffects.tick() >= 0) {
+            torex.setReplayStart(tag.getInt("hbmReplayTick"));
+        }
         ParticleEngineNT.INSTANCE.add(torex);
     }
 }

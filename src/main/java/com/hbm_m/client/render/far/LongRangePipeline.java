@@ -3,6 +3,7 @@ package com.hbm_m.client.render.far;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm_m.client.missile.track.MissileNozzleFlare;
 import com.hbm_m.client.missile.track.MissileTrackClient;
 import com.hbm_m.client.missile.track.MissileTrackWorldRender;
 import com.hbm_m.client.render.shader.ModShaders;
@@ -68,6 +69,8 @@ public final class LongRangePipeline {
         *///?}
         ensureDefaultsRegistered();
 
+        if (com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+        MissileNozzleFlare.engines(partialTick);
         if (!hasAnyLayerContent()) {
             return;
         }
@@ -253,16 +256,17 @@ public final class LongRangePipeline {
 
         @Override
         public boolean hasAnyContent() {
-            return ParticleEngineNT.INSTANCE.hasLegacyRenderableParticles();
+            return MissileNozzleFlare.hasAny() || ParticleEngineNT.INSTANCE.hasLegacyRenderableParticles();
         }
 
         @Override
         public boolean hasContentInBucket(LongRangeContext ctx, boolean far) {
-            return ParticleEngineNT.INSTANCE.hasParticlesInBucket(ctx.camera(), ctx.splitSq(), far);
+            return MissileNozzleFlare.inBucket(ctx, far) || ParticleEngineNT.INSTANCE.hasParticlesInBucket(ctx.camera(), ctx.splitSq(), far);
         }
 
         @Override
         public void render(LongRangeContext ctx, boolean far) {
+            MissileNozzleFlare.render(ctx, far);
             if (ctx.isFiltered()) {
                 ParticleEngineNT.INSTANCE.renderFiltered(
                         ctx.particleBuffers(), ctx.camera(), ctx.partialTick(), ctx.levelPoseStack(),

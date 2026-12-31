@@ -6,13 +6,11 @@ import com.hbm_m.client.render.missile.MissileRenderData;
 import com.hbm_m.client.render.missile.MissileRenderHelper;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -182,16 +180,9 @@ public final class MissileTrackWorldRender {
                 level.getBrightness(LightLayer.BLOCK, samplePos),
                 level.getBrightness(LightLayer.SKY, samplePos));
 
-        Direction launchFacing = pose.current().launchFacing();
-        float yaw = pose.yaw();
-        float pitch = pose.pitch();
-
         poseStack.pushPose();
         poseStack.translate(drawX, drawY, drawZ);
-        poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));
-        poseStack.mulPose(Axis.YN.rotationDegrees(yaw - 90.0F));
-        MissileRenderHelper.applyLaunchFacingRotation(poseStack, launchFacing);
+        poseStack.mulPose(MissileVisualPose.tracked(pose).rotation());
 
         if (virtual.screenScale() < 1.0F) {
             float s = virtual.screenScale();

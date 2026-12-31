@@ -44,6 +44,18 @@ public abstract class ParticleNT {
      * назад удаляются только частицы с spawnTick больше границы таймлайна.
      */
     public long spawnTick;
+    /** Absolute Flashback packet tick. Stamped effects advance only from the playhead. */
+    protected int replayStart = -1;
+
+    public void setReplayStart(int tick) {
+        replayStart = tick;
+    }
+
+    void advanceReplay(int tick) {
+        int target = tick - replayStart;
+        if (target < 0) remove();
+        while (age < target && !dead) tick();
+    }
     public float gravity;
     public float rCol = 1.0F, gCol = 1.0F, bCol = 1.0F, alpha = 1.0F;
     protected float roll, oRoll;

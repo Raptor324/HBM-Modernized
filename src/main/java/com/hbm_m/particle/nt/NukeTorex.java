@@ -47,6 +47,7 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
     public boolean didPlaySound = false;
     public boolean didShake = false;
     private boolean didPrefetchDh = false;
+    private final long flashSeed;
     private static final int SHOCK_DURATION_TICKS = 150;
 
     /**
@@ -65,10 +66,27 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
 
     public NukeTorex(ClientLevel level, double x, double y, double z) {
         super(level, x, y, z);
+        flashSeed = new Vec3(x, y, z).hashCode();
+    }
+
+    /** Rebuild the seeded simulation, including convection, without replaying old audio or shake. */
+    @Override
+    void advanceReplay(int tick) {
+        int target = tick - replayStart;
+        if (target < 0 || target > getMaxAge()) {
+            remove();
+            return;
+        }
+        boolean catchUp = target > age + 1;
+        while (age < target && !dead) simulate(catchUp);
     }
 
     @Override
     public void tick() {
+        simulate(false);
+    }
+
+    private void simulate(boolean catchUp) {
         this.age++;
 
         double s = 1.5;
@@ -135,7 +153,11 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
                     double dist = Math.sqrt(player.distanceToSqr(x, y, z));
                     double radius = (age * 2.0 + 1.0) * 1.5 * shockScale;
                     if (dist < radius) {
-                        level.playLocalSound(x, y, z, ModSounds.NUCLEAR_EXPLOSION.get(), SoundSource.AMBIENT, 10_000F, 1F, false);
+                        if (!catchUp) {
+                            level.playLocalSound(x, y, z, ModSounds.NUCLEAR_EXPLOSION.get(), SoundSource.AMBIENT, 10_000F, 1F, false);
+                        } else {
+                            didShake = true;
+                        }
                         didPlaySound = true;
                     }
                 }
@@ -191,7 +213,7 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
 
         cloudlets.removeIf(c -> c.isDead);
 
-        triggerClientFeedback();
+        if (!catchUp) triggerClientFeedback();
 
         if (this.age > maxAge) this.remove();
     }
@@ -203,7 +225,7 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
      */
     public void triggerClientFeedback() {
         long now = System.currentTimeMillis();
-        if (this.age < 10 && now - com.hbm_m.powerarmor.ModEventHandlerClient.flashTimestamp > 1_000) {
+        if (replayStart < 0 && this.age < 10 && now - com.hbm_m.powerarmor.ModEventHandlerClient.flashTimestamp > 1_000) {
             com.hbm_m.powerarmor.ModEventHandlerClient.triggerNuclearFlash();
         }
         if (this.didPlaySound && !this.didShake && now - com.hbm_m.powerarmor.ModEventHandlerClient.shakeTimestamp > 1_000) {
@@ -609,7 +631,7 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
     private void flashWrapper(float partialTicks, PoseStack poseStack, MultiBufferSource buffer, float vScale) {
         double age = Math.min(this.age + partialTicks, 100);
         float alpha = (float) ((100 - age) / 100F);
-        Random rand = new Random(this.hashCode());
+        Random rand = new Random(flashSeed);
         Matrix4f matrix = poseStack.last().pose();
 
         VertexConsumer consumer = buffer.getBuffer(ClientRenderHandler.CustomRenderTypes.nukeFlash(FLASH));
@@ -827,7 +849,7 @@ public class NukeTorex extends ParticleNT implements ReplaceOnRespawn {
             double flashAge = Math.min(this.age + partialTicks, 100.0);
             float alpha = (float) ((100.0 - flashAge) / 100.0);
             if (alpha > 0.002F) {
-                Random rand = new Random(this.hashCode());
+                Random rand = new Random(flashSeed);
                 float flashR = (float) (25.0 * this.rollerSize);
                 float lx = camLeft.x * flashR, ly = camLeft.y * flashR, lz = camLeft.z * flashR;
                 float ux = camUp.x * flashR, uy = camUp.y * flashR, uz = camUp.z * flashR;

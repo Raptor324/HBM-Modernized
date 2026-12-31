@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -326,7 +327,16 @@ public final class FlashbackLegacyRemapper {
             return lookup(oldIdToEntityType, minRemappedEntityTypeId, oldId);
         }
         if (registry == BuiltInRegistries.ITEM) {
-            return lookup(oldIdToItem, minRemappedItemId, oldId);
+            int offset = Integer.getInteger("hbm.flashbackItemIdOffset", 0);
+            int lookupId = oldId + offset;
+            Object hit = lookup(oldIdToItem, minRemappedItemId, lookupId);
+            if (hit != null) {
+                return hit;
+            }
+            if (oldIdToItem != null && lookupId >= minRemappedItemId && lookupId < oldIdToItem.length) {
+                return Items.AIR;
+            }
+            return null;
         }
         if (registry == BuiltInRegistries.PARTICLE_TYPE) {
             return lookup(oldIdToParticleType, minRemappedParticleTypeId, oldId);

@@ -30,6 +30,9 @@ public class ParticleEngineNT {
     // Собственный счётчик тиков движка: клиентский gameTime зернистый
     // (ClientboundSetTimePacket раз в 20 тиков), им нельзя резать шлейф.
     private long tickCounter = 0;
+    private long lastReplayTrailTick = -1;
+    private int lastEffectTick = -1;
+    private int youngestCloud = Integer.MAX_VALUE;
     /**
      * Активная граница отката: частицы с spawnTick > cutoff — «будущее»,
      * их удаляем. MAX = нормальный режим. Новые частицы в режиме отката
@@ -84,7 +87,7 @@ public class ParticleEngineNT {
     private void purgeFutureParticles() {
         for (List<ParticleNT> list : this.particlesByType.values()) {
             list.removeIf(p -> {
-                if (p != null && p.spawnTick > this.purgeCutoff) {
+                if (p != null && p.spawnTick > this.purgeCutoff && p.replayStart < 0) {
                     p.remove();
                     return true;
                 }
@@ -92,7 +95,7 @@ public class ParticleEngineNT {
             });
         }
         this.newParticles.removeIf(p -> {
-            if (p != null && p.spawnTick > this.purgeCutoff) {
+            if (p != null && p.spawnTick > this.purgeCutoff && p.replayStart < 0) {
                 p.remove();
                 return true;
             }
@@ -258,6 +261,8 @@ public class ParticleEngineNT {
         // класса поблизости вместо наложения.
         if (effect instanceof ReplaceOnRespawn) {
             double rr = 32 * 32;
+            newParticles.removeIf(p -> p.getClass() == effect.getClass()
+                    && net.minecraft.util.Mth.lengthSquared(p.x - effect.x, p.y - effect.y, p.z - effect.z) <= rr);
             for (List<ParticleNT> list : this.particlesByType.values()) {
                 for (int i = list.size() - 1; i >= 0; i--) {
                     ParticleNT p = list.get(i);
@@ -270,6 +275,7 @@ public class ParticleEngineNT {
                 }
             }
         }
+        if (effect.replayStart >= 0) lastEffectTick = -1;
         this.newParticles.add(effect);
     }
 
@@ -288,8 +294,65 @@ public class ParticleEngineNT {
         this.renderOrderNormal.clear();
         this.renderOrderAshes.clear();
         this.newParticles.clear();
+        this.lastReplayTrailTick = -1;
+        lastEffectTick = -1;
+        youngestCloud = Integer.MAX_VALUE;
         this.purgeCutoff = Long.MAX_VALUE;
         this.lastWorldGameTime = Long.MIN_VALUE;
+    }
+
+    public void clearReplayEffects() {
+        for (List<ParticleNT> list : particlesByType.values()) {
+            list.removeIf(p -> p instanceof MissileTrailNT || p instanceof NukeTorex);
+        }
+        newParticles.removeIf(p -> p instanceof MissileTrailNT || p instanceof NukeTorex);
+        lastReplayTrailTick = -1;
+        lastEffectTick = -1;
+        youngestCloud = Integer.MAX_VALUE;
+    }
+
+    /** The first client tick of export can come after the snapshot's packets. */
+    public void clearForExport() {
+        List<ParticleNT> recorded = new ArrayList<>();
+        for (List<ParticleNT> list : particlesByType.values()) {
+            for (ParticleNT p : list) if (p.replayStart >= 0 && !p.dead) recorded.add(p);
+        }
+        for (ParticleNT p : newParticles) if (p.replayStart >= 0 && !p.dead) recorded.add(p);
+        clear();
+        newParticles.addAll(recorded);
+    }
+
+    /** Flashback may deliver an entire snapshot without ticking the client. */
+    public void syncReplayEffects(int tick) {
+        if (tick < 0) return;
+        if (tick != lastEffectTick) {
+            newParticles.removeIf(p -> {
+                if (p.replayStart < 0) return false;
+                if (!p.dead) batch(p);
+                return true;
+            });
+            youngestCloud = Integer.MAX_VALUE;
+            for (List<ParticleNT> list : particlesByType.values()) {
+                list.removeIf(p -> {
+                    if (p.replayStart < 0) return false;
+                    p.advanceReplay(tick);
+                    if (!p.dead && p instanceof NukeTorex) youngestCloud = Math.min(youngestCloud, p.age);
+                    return p.dead;
+                });
+            }
+            // Hot trails can expire during catch-up and leave vapor in the queue.
+            newParticles.removeIf(p -> {
+                if (!(p instanceof MissileVaporContrailNT) || p.replayStart < 0) return false;
+                p.advanceReplay(tick);
+                if (!p.dead) batch(p);
+                return true;
+            });
+            lastEffectTick = tick;
+        }
+        long elapsed = youngestCloud * 50L;
+        com.hbm_m.powerarmor.ModEventHandlerClient.flashTimestamp =
+                elapsed < com.hbm_m.powerarmor.ModEventHandlerClient.FLASH_DURATION
+                        ? System.currentTimeMillis() - elapsed : 0;
     }
 
     /** Живые частицы (батчи + очередь новых) — для диагностического лога экспорта. */
@@ -528,32 +591,57 @@ public class ParticleEngineNT {
         return drewAny;
     }
 
+    private void batch(ParticleNT particle) {
+        var type = particle.getRenderType();
+        if (type == null) return;
+        List<ParticleNT> list = this.particlesByType.get(type);
+        if (list == null) {
+            list = new ArrayList<>();
+            this.particlesByType.put(type, list);
+            (particle instanceof ParticleAshesNT ? this.renderOrderAshes : this.renderOrderNormal).add(type);
+        }
+        list.add(particle);
+    }
+
+    /**
+     * Flashback may advance the recording without running the client pre-tick. Only advance
+     * existing trails when a new segment actually arrived and no ordinary NT tick ran.
+     * Other effects retain their normal pause, queue and rewind behavior.
+     */
+    public void flushReplayTrails() {
+        boolean segment = false;
+        for (ParticleNT p : newParticles) {
+            if (p instanceof MissileContrailNT && !p.dead) {
+                segment = true;
+                break;
+            }
+        }
+        if (!segment) return;
+        if (lastReplayTrailTick == tickCounter) {
+            for (List<ParticleNT> list : particlesByType.values()) {
+                list.removeIf(p -> {
+                    if (!(p instanceof MissileTrailNT)) return false;
+                    if (!p.dead) p.tick();
+                    return p.dead;
+                });
+            }
+        }
+        lastReplayTrailTick = tickCounter;
+        newParticles.removeIf(p -> {
+            if (!(p instanceof MissileTrailNT)) return false;
+            if (!p.dead) batch(p);
+            return true;
+        });
+    }
+
     public void tick() {
         this.tickCounter++;
-        // Догнали таймлайн после отката — выходим из «режима прошлого».
         if (this.tickCounter >= this.purgeCutoff) this.purgeCutoff = Long.MAX_VALUE;
 
-        // 1. Распределяем новые частицы в правильные батчи (один раз за всю их жизнь)
         if (!this.newParticles.isEmpty()) {
             for (int i = 0, size = this.newParticles.size(); i < size; i++) {
                 ParticleNT p = this.newParticles.get(i);
-                if (p == null || p.dead) continue;
-                net.minecraft.client.renderer.RenderType type = p.getRenderType();
-                if (type == null) continue;
-
-                List<ParticleNT> list = this.particlesByType.get(type);
-                if (list == null) {
-                    list = new ArrayList<>();
-                    this.particlesByType.put(type, list);
-                    
-                    // Сохраняем RenderType сразу в нужный список для рендера, чтобы вообще избежать динамической сортировки
-                    if (p instanceof ParticleAshesNT) {
-                        this.renderOrderAshes.add(type);
-                    } else {
-                        this.renderOrderNormal.add(type);
-                    }
-                }
-                list.add(p);
+                if (p != null && !p.dead) batch(p);
             }
             this.newParticles.clear();
         }
@@ -569,7 +657,7 @@ public class ParticleEngineNT {
                 ParticleNT particle = list.get(i);
                 if (particle == null) continue;
 
-                particle.tick();
+                if (particle.replayStart < 0) particle.tick();
 
                 if (!particle.dead) {
                     list.set(alive++, particle);

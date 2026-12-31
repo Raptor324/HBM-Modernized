@@ -74,7 +74,8 @@ public class EngineHandler {
         flashbackExportActive = exporting;
         if (exporting) {
             int ghosted = ParticleEngineNT.INSTANCE.countParticles();
-            ParticleEngineNT.INSTANCE.clear();
+            ParticleEngineNT.INSTANCE.clearForExport();
+            ghosted -= ParticleEngineNT.INSTANCE.countParticles();
             com.hbm_m.main.MainRegistry.LOGGER.info(
                     "[Flashback export] start: cleared {} live NT particle(s) carried over from the viewer session, rewind purge suppressed for the export run",
                     ghosted);
@@ -177,7 +178,10 @@ public class EngineHandler {
     }
 
     private static void renderAfterWeather(RenderLevelStageEvent event, org.joml.Matrix4f frameProjection) {
-        float partialTick = com.hbm_m.platform.RenderHooks.getPartialTickRaw();
+        // Use getPartialTick() (getGameTimeDeltaPartialTick(false) on 1.21.1+): when /tick freeze
+        // or Flashback replay pause freezes tickRateManager, raw partialTick keeps oscillating
+        // 0..1 at 20 Hz and causes frozen NT particles and missile tracks to jitter back and forth.
+        float partialTick = com.hbm_m.platform.RenderHooks.getPartialTick();
         com.hbm_m.client.render.far.LongRangePipeline.renderAfterWeather(
                 event.getCamera(), event.getPoseStack(), frameProjection, partialTick);
     }

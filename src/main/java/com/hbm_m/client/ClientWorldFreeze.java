@@ -33,6 +33,7 @@ public final class ClientWorldFreeze {
     private static Method flashbackIsExporting;
     private static Class<?> replayServerClass;
     private static Field replayPausedField;
+    private static Method partialReplayTick;
 
     private ClientWorldFreeze() {}
 
@@ -70,7 +71,14 @@ public final class ClientWorldFreeze {
      * экспорта и так ловится через worldRunsNormally().
      */
     public static boolean isWorldFrozen() {
+        //? if >= 1.21.1 {
+        /*// On 1.21.1+, Flashback's ReplayServer and ExportJob drive TickRateManager.setFrozen(...)
+        // directly (including temporarily unfreezing for FlashbackForceClientTick when stepping
+        // single ticks while paused), so worldRunsNormally() is the exact source of truth.
+        return !worldRunsNormally();
+        *///?} else {
         return !worldRunsNormally() || (isFlashbackReplayPaused() && !isFlashbackExporting());
+        //?}
     }
 
     /**
@@ -92,7 +100,19 @@ public final class ClientWorldFreeze {
         }
     }
 
-    private static boolean isFlashbackReplayPaused() {
+    /** The editor and the exporter both replay packets, even during a frozen vanilla client tick. */
+    public static boolean isFlashbackReplay() {
+        try {
+            resolve();
+            if (flashbackIsInReplay != null && (Boolean) flashbackIsInReplay.invoke(null)) return true;
+            return isFlashbackExporting() || (replayServerClass != null
+                    && replayServerClass.isInstance(Minecraft.getInstance().getSingleplayerServer()));
+        } catch (ReflectiveOperationException ignored) {
+            return isFlashbackExporting();
+        }
+    }
+
+    public static boolean isFlashbackReplayPaused() {
         try {
             resolve();
             if (flashbackIsInReplay == null || replayPausedField == null) {
@@ -109,6 +129,19 @@ public final class ClientWorldFreeze {
         } catch (Throwable t) {
             // Flashback не установлен / сменил API — считаем, что время идёт.
             return false;
+        }
+    }
+
+    /** Flashback's editor clock. The exporter drives the client timer separately. */
+    public static double flashbackViewerTick() {
+        resolve();
+        if (partialReplayTick == null || isFlashbackExporting()) return Double.NaN;
+        Object server = Minecraft.getInstance().getSingleplayerServer();
+        if (!replayServerClass.isInstance(server)) return Double.NaN;
+        try {
+            return (double) partialReplayTick.invoke(server);
+        } catch (ReflectiveOperationException ignored) {
+            return Double.NaN;
         }
     }
 
@@ -139,6 +172,13 @@ public final class ClientWorldFreeze {
         } catch (Throwable t) {
             replayServerClass = null;
             replayPausedField = null;
+        }
+        if (replayServerClass != null) {
+            try {
+                partialReplayTick = replayServerClass.getMethod("getPartialReplayTick");
+            } catch (NoSuchMethodException ignored) {
+                // Older Flashback versions use the client timer fallback.
+            }
         }
     }
 }

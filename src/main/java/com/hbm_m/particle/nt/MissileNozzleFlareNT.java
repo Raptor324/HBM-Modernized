@@ -1,115 +1,80 @@
 package com.hbm_m.particle.nt;
 
 import com.hbm_m.client.ClientRenderHandler.CustomRenderTypes;
+import com.hbm_m.client.missile.track.MissileNozzleFlare.Engine;
+import com.hbm_m.client.missile.track.MissileTrackWorldRender;
+import com.hbm_m.client.render.ImmediateVertexWriter;
+import com.hbm_m.client.render.far.LongRangeContext;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-
-import net.minecraft.client.Camera;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-/**
- * Порт {@link com.hbm_m.particle.custom.MissileNozzleFlareParticle} на NT-движок:
- * блики двигателя у сопла ракеты (flash + flare), жёлтый оттенок, мерцание.
- * Рендерится аддитивно ({@link CustomRenderTypes#nukeGlowAdd}).
- */
-@OnlyIn(Dist.CLIENT)
-public class MissileNozzleFlareNT extends MissileTrailNT {
+/** Render attached jets in the NT depth bucket of the hull. Only detached smoke has a particle lifetime. */
+public final class MissileNozzleFlareNT {
+    private static volatile SpriteSet sprites;
 
-    /** SpriteSet прокидывается из Provider при регистрации (ClientParticleHandler). */
-    public static volatile SpriteSet sprites;
+    private MissileNozzleFlareNT() {}
 
     public static void setSprites(SpriteSet set) { sprites = set; }
 
-    /** 0 = flash.png, 1 = nuke_explosion_flare.png */
-    private final int textureLayer;
-    private final float flickerPhase;
-    private final float sizePhase;
-    private final float baseQuadSize;
-    private final float baseR;
-    private final float baseG;
-    private final float baseB;
-    private final float alphaMul;
-    private final Vec3 carryVelocity;
-
-    public MissileNozzleFlareNT(ClientLevel level, double x, double y, double z,
-                                double dx, double dy, double dz,
-                                float scale, int layer) {
-        super(level, x, y, z);
-        this.textureLayer = Mth.clamp(layer, 0, 1);
-        this.carryVelocity = new Vec3(dx, dy, dz);
-        this.lifetime = 6 + this.random.nextInt(4);
-        cacheSpriteUv(sprites.get(this.textureLayer, 2));
-        this.flickerPhase = this.random.nextFloat() * ((float) Math.PI * 2.0F);
-        this.sizePhase = this.random.nextFloat() * ((float) Math.PI * 2.0F);
-        this.baseQuadSize = (0.28F + this.random.nextFloat() * 0.18F) * scale;
-
-        if (this.textureLayer == 0) {
-            this.baseR = 1.0F;
-            this.baseG = 0.9F + this.random.nextFloat() * 0.1F;
-            this.baseB = 0.4F + this.random.nextFloat() * 0.12F;
-            this.alphaMul = 0.95F;
-        } else {
-            this.baseR = 1.0F;
-            this.baseG = 0.78F + this.random.nextFloat() * 0.12F;
-            this.baseB = 0.12F + this.random.nextFloat() * 0.15F;
-            this.alphaMul = 0.81F;
+    public static void render(LongRangeContext ctx, Engine engine) {
+        var set = sprites;
+        if (set == null) return;
+        var camera = ctx.camera();
+        var pose = engine.pose();
+        var rel = MissileTrackWorldRender.virtualizeWorld(pose.x(), pose.y(), pose.z(), camera.getPosition());
+        var layout = engine.layout();
+        var consumer = ctx.particleBuffers().getBuffer(CustomRenderTypes.nukeGlowAdd());
+        var flash = set.get(0, 2);
+        var glow = set.get(1, 2);
+        float u = (flash.getU0() + flash.getU1()) * 0.5F;
+        float v = (flash.getV0() + flash.getV1()) * 0.5F;
+        var model = new Matrix4f().translation((float) rel.relX(), (float) rel.relY(), (float) rel.relZ())
+                .scale(rel.screenScale()).rotate(pose.rotation());
+        float radius = layout.radius * engine.modelScale();
+        float length = engine.scale() * (3.4F + 0.24F * Mth.sin(engine.phase()));
+        boolean distant = camera.getPosition().distanceToSqr(pose.x(), pose.y(), pose.z()) > 128 * 128;
+        var right = new Vector3f(1, 0, 0).rotate(camera.rotation()).mul(radius * 1.9F * rel.screenScale());
+        var up = new Vector3f(0, 1, 0).rotate(camera.rotation()).mul(radius * 1.9F * rel.screenScale());
+        var center = new Vector3f();
+        for (int i = 0; i < layout.count(); i++) {
+            float x = layout.x(i) * engine.modelScale(), z = layout.z(i) * engine.modelScale();
+            float y = layout.y * engine.modelScale() - 0.015F;
+            float phase = engine.phase() + i * 2.1F;
+            // Rings with shared endpoints. The root stays on the rim while the tip ripples.
+            int sides = distant ? 4 : 8;
+            for (int k = 0; k < sides; k++) {
+                float a = k * (Mth.TWO_PI / sides), b = (k + 1) * (Mth.TWO_PI / sides);
+                for (int band = 0; band < 3; band++) {
+                    vertex(consumer, model, x, y, z, radius, length, phase, a, band, u, v);
+                    vertex(consumer, model, x, y, z, radius, length, phase, b, band, u, v);
+                    vertex(consumer, model, x, y, z, radius, length, phase, b, band + 1, u, v);
+                    vertex(consumer, model, x, y, z, radius, length, phase, a, band + 1, u, v);
+                }
+                // Hot disk closes the open end for views straight up the exhaust.
+                vertex(consumer, model, x, y, z, radius, length, phase, a, 0, u, v);
+                vertex(consumer, model, x, y, z, radius, length, phase, b, 0, u, v);
+                for (int n = 0; n < 2; n++)
+                    ImmediateVertexWriter.texColor(consumer, model, x, y, z, 1, 0.98F, 0.77F, 1, u, v);
+            }
+            model.transformPosition(x, y - 0.8F * engine.scale(), z, center);
+            ImmediateVertexWriter.billboardQuad(consumer, null, center.x, center.y, center.z, right, up,
+                    1, 0.53F, 0.11F, 0.36F + 0.04F * Mth.sin(phase),
+                    glow.getU0(), glow.getV0(), glow.getU1(), glow.getV1());
         }
-        this.rCol = this.baseR;
-        this.gCol = this.baseG;
-        this.bCol = this.baseB;
-        this.alpha = 0.75F + this.random.nextFloat() * 0.2F;
     }
 
-    @Override
-    public void tick() {
-        this.xo = this.x;
-        this.yo = this.y;
-        this.zo = this.z;
-        if (this.age++ >= this.lifetime) {
-            this.remove();
-            return;
-        }
-
-        float pulse = 0.42F + 0.58F * Mth.sin(this.age * 1.35F + this.flickerPhase);
-        float sizePulse = 0.8F + 0.35F * Mth.sin(this.age * 1.05F + this.sizePhase);
-        this.alpha = pulse * this.alphaMul;
-        this.quadSize = this.baseQuadSize * sizePulse;
-
-        float brighten = 0.88F + 0.12F * pulse;
-        this.rCol = Math.min(1.0F, this.baseR * brighten);
-        this.gCol = Math.min(1.0F, this.baseG * brighten);
-        this.bCol = Math.min(1.0F, this.baseB * (0.92F + 0.08F * pulse));
-
-        this.move(this.carryVelocity.x, this.carryVelocity.y, this.carryVelocity.z);
-    }
-
-    @Override
-    public RenderType getRenderType() {
-        return CustomRenderTypes.nukeGlowAdd();
-    }
-
-    @Override
-    public void render(VertexConsumer consumer, Camera camera, float partialTicks,
-                       com.mojang.blaze3d.vertex.PoseStack levelPoseStack) {
-        double wx = Mth.lerp(partialTicks, this.xo, this.x);
-        double wy = Mth.lerp(partialTicks, this.yo, this.y);
-        double wz = Mth.lerp(partialTicks, this.zo, this.z);
-        Vec3 rel = virtualize(wx, wy, wz, camera);
-
-        // Размер обязан умножаться на коэффициент виртуализации (см.
-        // ParticleNT.virtualScale): позиция подтянута к границе прорисовки,
-        // но без уменьшения квада дальний флар рисуется в десятки раз крупнее
-        // углового размера и заливает экран.
-        float size = this.quadSize * virtualScale(wx, wy, wz, camera);
-        emitBillboard(consumer, camera,
-                (float) rel.x, (float) rel.y, (float) rel.z,
-                size,
-                this.rCol, this.gCol, this.bCol, this.alpha);
+    private static void vertex(VertexConsumer out, Matrix4f matrix, float x, float y, float z, float radius,
+                               float length, float phase, float angle, int band, float u, float v) {
+        float t = switch (band) { case 0 -> 0; case 1 -> 0.17F; case 2 -> 0.5F; default -> 1; };
+        float wave = Mth.sin(phase + 3 * angle - 7 * t);
+        float width = radius * (1 - t) * (0.87F + t * (1.3F + 0.42F * wave));
+        float distance = length * t * (1 + 0.14F * t * wave);
+        float heat = (1 - t) * (1 - t);
+        ImmediateVertexWriter.texColor(out, matrix, x + width * Mth.cos(angle), y - distance,
+                z + width * Mth.sin(angle), 1, 0.22F + heat * 0.69F, 0.035F + heat * 0.52F,
+                0.68F * heat, u, v);
     }
 }

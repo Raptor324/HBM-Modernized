@@ -2,6 +2,7 @@ package com.hbm_m.client.render.implementations;
 
 import com.hbm_m.client.missile.track.MissileTrackClient;
 import com.hbm_m.client.missile.track.MissileTrackWorldRender;
+import com.hbm_m.client.missile.track.MissileVisualPose;
 import com.hbm_m.client.render.LightSampleCache;
 import com.hbm_m.client.render.SingleMeshVboRenderer;
 import com.hbm_m.client.render.missile.MissileRenderData;
@@ -11,18 +12,15 @@ import com.hbm_m.entity.missile.MissileBaseEntity;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -49,13 +47,8 @@ public class MissileEntityRenderer<T extends MissileBaseEntity> extends EntityRe
     @Override
     public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
-        
-                        float yaw = MissileRenderHelper.lerpRotation(entity.yRotO, entity.getYRot(), partialTicks);
-        float pitch = MissileRenderHelper.lerpRotation(entity.xRotO, entity.getXRot(), partialTicks);
-
-        double worldX = Mth.lerp(partialTicks, entity.xOld, entity.getX());
-        double worldY = Mth.lerp(partialTicks, entity.yOld, entity.getY());
-        double worldZ = Mth.lerp(partialTicks, entity.zOld, entity.getZ());
+        MissileVisualPose pose = MissileVisualPose.live(entity, partialTicks);
+        double worldX = pose.x(), worldY = pose.y(), worldZ = pose.z();
 
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         MissileTrackWorldRender.CameraRelativePose virtual =
@@ -66,7 +59,6 @@ public class MissileEntityRenderer<T extends MissileBaseEntity> extends EntityRe
                 this.getBlockLightLevel(entity, lightPos),
                 this.getSkyLightLevel(entity, lightPos));
 
-        Direction launchFacing = entity.getLaunchFacing();
         poseStack.pushPose();
         poseStack.translate(
                 virtual.relX() - (worldX - camera.x),
@@ -77,10 +69,7 @@ public class MissileEntityRenderer<T extends MissileBaseEntity> extends EntityRe
             float s = virtual.screenScale();
             poseStack.scale(s, s, s);
         }
-        poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));
-        poseStack.mulPose(Axis.YN.rotationDegrees(yaw - 90.0F));
-        MissileRenderHelper.applyLaunchFacingRotation(poseStack, launchFacing);
+        poseStack.mulPose(pose.rotation());
 
         MissileRenderData data = MissileRenderHelper.resolveFlightData(entity);
 

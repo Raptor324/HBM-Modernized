@@ -57,11 +57,8 @@ public final class MissileRenderHelper {
                                       int packedLight, float yaw, float pitch, BlockPos lightPos) {
         poseStack.pushPose();
 
-        poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));
-        poseStack.mulPose(Axis.YN.rotationDegrees(yaw - 90.0F));
-
-        applyLaunchFacingRotation(poseStack, entity.getLaunchFacing());
+        poseStack.mulPose(com.hbm_m.client.missile.track.MissileVisualPose.orientation(
+                yaw, pitch, entity.getLaunchFacing()));
 
         MissileRenderData data = resolveFlightData(entity);
         if (data != null) {
@@ -316,6 +313,6 @@ public final class MissileRenderHelper {
     }
 
     public static float lerpRotation(float prev, float current, float partialTicks) {
-        return Mth.lerp(partialTicks, prev, current);
+        return Mth.rotLerp(partialTicks, prev, current);
     }
 }

@@ -302,7 +302,7 @@ public class ClientModEvents {
             com.hbm_m.client.render.shader.ShaderBindResync.restoreVanillaTextureBindings();
             // Original RenderNTMSkyboxChainloader / RenderNTMSkyboxImpact: Zusaetze direkt nach dem Himmel
             com.hbm_m.client.render.world.RenderNTMSkybox.renderAfterSky(event.getPoseStack(),
-                    com.hbm_m.platform.RenderHooks.getPartialTickRaw());
+                    com.hbm_m.platform.RenderHooks.getPartialTick());
             MissileTrackClient.beginRenderFrame();
             com.hbm_m.client.render.entity.NucleusEntityPartVbo.beginEntities();
             com.hbm_m.client.render.implementations.RebarRenderer.beginFrame();

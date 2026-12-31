@@ -85,12 +85,21 @@ public final class MissileTrackBroadcaster {
         }
     }
 
+    // Flashback forwards the recorded track itself. Emitting a second track from its
+    // reconstructed entities mixes two world clocks and looks like a seek on every tick.
+    // Check the server type without loading the optional client mod on dedicated servers.
+    private static boolean canBroadcast(ServerLevel level) {
+        var server = level.getServer();
+        return server != null && server.getPlayerList() != null
+                && !server.getClass().getName().equals("com.moulberry.flashback.playback.ReplayServer");
+    }
+
     /** First pose packet the same tick as spawn — no gap before vanilla entity drops off at view distance. */
     private static void broadcastTrackNow(ServerLevel level, MissileBaseEntity missile) {
         if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
             return;
         }
-        if (level.getServer() == null || level.getServer().getPlayerList() == null) {
+        if (!canBroadcast(level)) {
             return;
         }
         S2CMissileTrackPacket packet = buildPacket(level, missile);
@@ -215,7 +224,7 @@ public final class MissileTrackBroadcaster {
         if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
             return;
         }
-        if (level.getServer() == null || level.getServer().getPlayerList() == null) {
+        if (!canBroadcast(level)) {
             return;
         }
         
@@ -246,6 +255,9 @@ public final class MissileTrackBroadcaster {
     private static void syncTracksToPlayer(ServerPlayer player) {
         ModClothConfig cfg = ModClothConfig.get();
         ServerLevel level = player.serverLevel();
+        if (!canBroadcast(level)) {
+            return;
+        }
         Set<MissileBaseEntity> missiles = ACTIVE_BY_DIMENSION.get(level.dimension().location());
         if (missiles == null || missiles.isEmpty()) {
             return;
@@ -294,7 +306,7 @@ public final class MissileTrackBroadcaster {
     }
 
     private static void broadcastStop(ServerLevel level, int entityId) {
-        if (level.getServer() == null || level.getServer().getPlayerList() == null) {
+        if (!canBroadcast(level)) {
             return;
         }
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {

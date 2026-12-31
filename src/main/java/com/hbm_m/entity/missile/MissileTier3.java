@@ -47,20 +47,6 @@ public abstract class MissileTier3 extends MissileBaseEntity {
                 new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.THRUSTER_LARGE.get(), 1));
     }
 
-    @Override
-    protected void spawnContrail() {
-        net.minecraft.world.phys.Vec3 thrust = new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 0.5D);
-        thrust = thrust.yRot(-(this.getYRot() + 90.0F) * ((float) Math.PI / 180.0F));
-        thrust = thrust.xRot(-this.getXRot() * ((float) Math.PI / 180.0F));
-        thrust = thrust.yRot((this.getYRot() + 90.0F) * ((float) Math.PI / 180.0F));
-
-        // -thrust.z in the y slot on the last two is what the original ships; kept for parity.
-        spawnContrailWithOffset(thrust.x, thrust.y, thrust.z);
-        spawnContrailWithOffset(-thrust.z, thrust.y, thrust.x);
-        spawnContrailWithOffset(-thrust.x, -thrust.z, -thrust.z);
-        spawnContrailWithOffset(thrust.z, -thrust.z, -thrust.x);
-    }
-
     public static class MissileBurst extends MissileTier3 {
 
         public MissileBurst(EntityType<? extends MissileBurst> type, Level level) {

@@ -268,8 +268,8 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
         super.recreateFromPacket(packet);
         // Projectile.recreateFromPacket ломает xRot/yRot, вычисляя их по-своему из motion.
         // Восстанавливаем оригинальные углы, пришедшие с сервера, чтобы ракета не ложилась на бок.
-        this.setXRot((packet.getXRot() * 360.0F) / 256.0F);
-        this.setYRot((packet.getYRot() * 360.0F) / 256.0F);
+        this.setXRot(packet.getXRot());
+        this.setYRot(packet.getYRot());
         this.xRotO = this.getXRot();
         this.yRotO = this.getYRot();
     }
@@ -364,7 +364,6 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
             updateVelocity();
             if (hasPropulsion()) {
                 spawnContrail();
-                spawnNozzleFlare();
             }
         }
     }
@@ -552,56 +551,20 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
         return getContrailScale();
     }
 
+    public final boolean isEngineActive() {
+        return hasPropulsion();
+    }
+
+    private double contrailRemainder;
+
     protected void spawnContrail() {
-        spawnContrailWithOffset(0.0D, 0.0D, 0.0D);
-    }
-
-    protected void spawnNozzleFlare() {
-        if (!(this.level() instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel)) {
+        if (!(level() instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel)) return;
+        if (com.hbm_m.client.missile.track.MissileTrackClient.shouldUseTrackWorldRender(getId())) {
+            contrailRemainder = 0;
             return;
         }
-        if (com.hbm_m.client.missile.track.MissileTrackClient.shouldUseTrackWorldRender(this.getId())) {
-            return;
-        }
-        Vec3 step = new Vec3(this.getX() - this.xOld, this.getY() - this.yOld, this.getZ() - this.zOld);
-        com.hbm_m.client.missile.track.MissileNozzleFlare.spawn(
-                clientLevel,
-                this.getX(), this.getY(), this.getZ(),
-                this.getXRot(), this.getYRot(),
-                step,
-                getContrailScale());
-    }
-
-    protected void spawnContrailWithOffset(double offsetX, double offsetY, double offsetZ) {
-        if (!(this.level() instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel)) {
-            return;
-        }
-        if (com.hbm_m.client.missile.track.MissileTrackClient.shouldUseTrackWorldRender(this.getId())) {
-            return;
-        }
-        Vec3 motion = new Vec3(this.xOld - this.getX(), this.yOld - this.getY(), this.zOld - this.getZ());
-        if (motion.lengthSqr() <= 1.0E-8D) {
-            motion = this.getDeltaMovement().reverse();
-        }
-        double len = motion.length();
-        if (len <= 1.0E-8D) {
-            return;
-        }
-        motion = motion.normalize();
-
-        Vec3 thrust = new Vec3(0.0D, 1.0D, 0.0D);
-        thrust = thrust.xRot(-this.getXRot() * ((float) Math.PI / 180.0F));
-        thrust = thrust.yRot(-(this.getYRot() + 90.0F) * ((float) Math.PI / 180.0F));
-
-        float contrailScale = getContrailScale();
-        Vec3 exhaust = thrust.scale(-1.0D);
-        com.hbm_m.client.missile.track.MissileTrackContrail.spawnSegments(
-                clientLevel,
-                this.getX(), this.getY(), this.getZ(),
-                motion, len,
-                exhaust,
-                contrailScale,
-                offsetX, offsetY, offsetZ);
+        contrailRemainder = com.hbm_m.client.missile.track.MissileTrackContrail.spawnLive(
+                clientLevel, this, getContrailScale(), contrailRemainder);
     }
 
     protected void updateRotationFromMotion() {
