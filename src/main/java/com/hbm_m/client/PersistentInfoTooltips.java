@@ -57,10 +57,10 @@ public final class PersistentInfoTooltips {
             list.add(Component.literal(BobMathUtil.getShortNumber(data.getLong("energy")) + "HE").withStyle(ChatFormatting.GREEN));
             int i = 0;
             for (String k : new String[] { "oilTank", "gasTank", "fracksolTank" }) tank(list, data, k, capacity(b, i++));
-        } else if (b == ModBlocks.CAPACITOR_BUS.get() || b == ModBlocks.CAPACITOR_COPPER.get() || b == ModBlocks.CAPACITOR_GOLD.get()
+        } else if (b == ModBlocks.CAPACITOR_COPPER.get() || b == ModBlocks.CAPACITOR_GOLD.get()
                 || b == ModBlocks.CAPACITOR_NIOBIUM.get() || b == ModBlocks.CAPACITOR_SCHRABIDATE.get() || b == ModBlocks.CAPACITOR_TANTALIUM.get()) {
             // Original MachineCapacitor.addInformation(persistentTag): capacity and charge/discharge rate in gold
-            if (b != ModBlocks.CAPACITOR_BUS.get() && b instanceof com.hbm_m.block.machines.MachineCapacitorBlock cap) {
+            if (b instanceof com.hbm_m.block.machines.MachineCapacitorBlock cap) {
                 long power = cap.getCapacity();
                 list.add(Component.literal("Stores up to " + BobMathUtil.getShortNumber(power) + "HE").withStyle(ChatFormatting.GOLD));
                 list.add(Component.literal("Charge speed: " + BobMathUtil.getShortNumber(power / 200) + "HE").withStyle(ChatFormatting.GOLD));

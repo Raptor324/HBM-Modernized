@@ -1,6 +1,11 @@
 package com.hbm_m.block.machines;
 
-import net.minecraft.core.BlockPos;
+import java.util.List;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.hbm_m.util.StandardInfo;
+
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -8,22 +13,14 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
- * Port of {@code MachineCapacitorBus} (1.7.10 Original). Passiver Orientierungsblock OHNE
- * BlockEntity: er merkt sich nur die Blickrichtung des Spielers beim Platzieren
- * (Original: {@code BlockPistonBase.determineOrientation}) und ist ansonsten tot - gespeist
- * wird am ENDE einer geraden Kette dieser Bloecke, nicht an den Schienen selbst
- * (Kettengang: {@code MachineCapacitorBlockEntity#walkBusChain}).
+ * Port of {@code MachineCapacitorBus} (1.7.10 Original): TE-less directional output bus block
+ * for {@link MachineCapacitorBlock}. Can be chained in a straight line behind a capacitor.
  */
 public class MachineCapacitorBusBlock extends Block {
 
@@ -39,23 +36,18 @@ public class MachineCapacitorBusBlock extends Block {
         builder.add(FACING);
     }
 
-    /** Original: {@code BlockPistonBase.determineOrientation} - Richtung, in die der Spieler schaut. */
+    /** Port of {@code MachineCapacitorBus.onBlockPlacedBy} ({@code BlockPistonBase.determineOrientation}). */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getNearestLookingDirection());
+        return this.defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
     }
 
-    @Override
-    public BlockState rotate(BlockState state, Rotation rot) {
-        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    /** Port of {@code MachineCapacitorBus.canConnect} ({@code IEnergyConnectorBlock}). */
+    public boolean canConnect(BlockState state, Direction side) {
+        return state.getValue(FACING) == side;
     }
 
-    @Override
-    public BlockState mirror(BlockState state, Mirror mirror) {
-        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
-    }
-
-    /** Port of {@code MachineCapacitorBus.addInformation} ({@code addStandardInfo}): shift-desc. */
+    /** Port of {@code MachineCapacitorBus.addInformation} ({@code ITooltipProvider.addStandardInfo}). */
     //? if < 1.21.1 {
     @Override
     public void appendHoverText(ItemStack pStack, @Nullable BlockGetter pLevel, List<Component> pTooltip, TooltipFlag pFlag) {
@@ -64,14 +56,6 @@ public class MachineCapacitorBusBlock extends Block {
     public void appendHoverText(ItemStack pStack, net.minecraft.world.item.Item.TooltipContext pLevel, List<Component> pTooltip, TooltipFlag pFlag) {
     *///?}
         super.appendHoverText(pStack, pLevel, pTooltip, pFlag);
-
-        if (com.hbm_m.util.StandardInfo.isShiftDown()) {
-            for (String line : Component.translatable("tooltip.hbm_m.capacitor_bus.desc").getString().split("\n")) {
-                pTooltip.add(Component.literal(line).withStyle(net.minecraft.ChatFormatting.YELLOW));
-            }
-        } else {
-            pTooltip.add(Component.translatable("tooltip.hbm_m.hold_shift_for_details")
-                    .withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC));
-        }
+        StandardInfo.add(pTooltip, this.getDescriptionId() + ".desc");
     }
 }

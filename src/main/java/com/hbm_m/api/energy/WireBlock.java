@@ -181,6 +181,9 @@ public class WireBlock extends BaseEntityBlock {
         if (block instanceof SwitchBlock || block instanceof MachineBatteryBlock || block instanceof MachineBatterySocketBlock) {
             return true;
         }
+        if (block instanceof com.hbm_m.block.machines.MachineCapacitorBusBlock bus) {
+            return bus.canConnect(neighborState, sideFromNeighbor);
+        }
 
         BlockEntity be = world.getBlockEntity(neighborPos);
         if (be == null) {

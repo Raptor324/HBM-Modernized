@@ -2546,10 +2546,10 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> CABLE_SWITCH = registerBlock("cable_switch",
             () -> new com.hbm_m.api.energy.CableSwitchBlocks.Switch(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     // capacitor_bus/gold/niobium/tantalium/schrabidate are all @Deprecated + hidden from the creative
-    // tab in the 1.7.10 original (only capacitor_copper is player-facing); ported for completeness
-    // using the shared MachineCapacitorBlock, no bus-chaining mechanic (see MachineCapacitorBlockEntity).
+    // tab in the 1.7.10 original (only capacitor_copper is player-facing).
+    // capacitor_bus is a TE-less directional output block (1.7.10 MachineCapacitorBus).
     public static final RegistrySupplier<Block> CAPACITOR_BUS = registerBlock("capacitor_bus",
-            () -> new com.hbm_m.block.machines.MachineCapacitorBlock(BlockHooks.copy(Blocks.STONE).noOcclusion().strength(5.0F, 6.0F), 1_000_000L));
+            () -> new com.hbm_m.block.machines.MachineCapacitorBusBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F)));
     public static final RegistrySupplier<Block> CAPACITOR_COPPER = registerBlock("capacitor_copper",
             () -> new com.hbm_m.block.machines.MachineCapacitorBlock(BlockHooks.copy(Blocks.STONE).noOcclusion().strength(5.0F, 6.0F), 1_000_000L));
     public static final RegistrySupplier<Block> CAPACITOR_GOLD = registerBlock("capacitor_gold",
