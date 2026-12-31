@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.monster.Skeleton;
@@ -35,6 +36,7 @@ public final class ContaminationUtil {
         IMMUNE_ENTITIES.add(Skeleton.class);
         IMMUNE_ENTITIES.add(com.hbm_m.entity.mob.EntityQuackos.class);
         IMMUNE_ENTITIES.add(Ocelot.class);
+        IMMUNE_ENTITIES.add(Cat.class);
         IMMUNE_ENTITIES.add(IRadiationImmune.class);
     }
 
@@ -158,7 +160,7 @@ public final class ContaminationUtil {
         // E15 (Fork, nur mit Space-Addon): Ozelot und Quackos sind im Space-Fork nicht mehr immun
         boolean fork = com.hbm_m.api.space.SpaceApi.forkActive();
         for (Class<?> clazz : IMMUNE_ENTITIES) {
-            if (fork && (clazz == Ocelot.class || clazz == com.hbm_m.entity.mob.EntityQuackos.class)) continue;
+            if (fork && (clazz == Ocelot.class || clazz == Cat.class || clazz == com.hbm_m.entity.mob.EntityQuackos.class)) continue;
             if (clazz.isAssignableFrom(entityClass)) {
                 return true;
             }
@@ -188,7 +190,7 @@ public final class ContaminationUtil {
         if (!(e instanceof LivingEntity living)) {
             return;
         }
-        if (e instanceof Ocelot) {
+        if (e instanceof com.hbm_m.entity.mob.EntityDuck || e instanceof Ocelot || e instanceof Cat) {
             return;
         }
         if (e instanceof Player player && (player.isCreative() || player.isSpectator())) {

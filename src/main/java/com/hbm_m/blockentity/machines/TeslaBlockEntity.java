@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
@@ -109,8 +110,8 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box);
 
         for (LivingEntity e : candidates) {
-            // Original: Ocelots and the triggering creature are spared.
-            if (e instanceof Ocelot || e == source) continue;
+            // Original: Ocelots (and cats, split from EntityOcelot in 1.14) and the triggering creature are spared.
+            if (e instanceof Ocelot || e instanceof Cat || e == source) continue;
 
             double eyeY = e.getY() + e.getBbHeight() / 2D;
             Vec3 toTarget = new Vec3(e.getX() - x, eyeY - y, e.getZ() - z);

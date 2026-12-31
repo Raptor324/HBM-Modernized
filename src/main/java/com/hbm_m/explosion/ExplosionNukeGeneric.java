@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -135,7 +136,7 @@ public class ExplosionNukeGeneric {
     }
 
     private static boolean isExplosionExempt(Entity entity) {
-        if (entity instanceof Ocelot) return true;
+        if (entity instanceof Ocelot || entity instanceof Cat) return true;
         if (entity instanceof EntityCloudFleija) return true;
         // Original: EntityB92Beam / EntityBulletBaseNT / EntityBulletBaseMK4 sind ausgenommen
         if (entity instanceof com.hbm_m.entity.projectile.EntityB92Beam) return true;

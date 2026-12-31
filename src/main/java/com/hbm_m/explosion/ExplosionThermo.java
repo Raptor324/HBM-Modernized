@@ -14,6 +14,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -144,7 +145,7 @@ public final class ExplosionThermo {
                 double d6 = entity.getY() + entity.getEyeHeight() - y;
                 double d7 = entity.getZ() - z;
                 double d9 = Math.sqrt(d5 * d5 + d6 * d6 + d7 * d7);
-                if (d9 < wat && !(entity instanceof Ocelot) && entity instanceof LivingEntity living) {
+                if (d9 < wat && !(entity instanceof Ocelot) && !(entity instanceof Cat) && entity instanceof LivingEntity living) {
                     for (int a = (int) entity.getX() - 2; a < (int) entity.getX() + 1; a++)
                         for (int b = (int) entity.getY(); b < (int) entity.getY() + 3; b++)
                             for (int c = (int) entity.getZ() - 1; c < (int) entity.getZ() + 2; c++)

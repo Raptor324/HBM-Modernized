@@ -66,7 +66,7 @@ public final class ConfettiUtil {
 
     /** 1:1 {@code ConfettiUtil.gib}: blutige Knochen, Fleischfetzen ("giblets") und Knack-Geraeusch. */
     public static void gib(LivingEntity entity) {
-        if (entity instanceof net.minecraft.world.entity.animal.Ocelot) return;
+        if (entity instanceof net.minecraft.world.entity.animal.Ocelot || entity instanceof net.minecraft.world.entity.animal.Cat) return;
 
         int type = 0;
         if (entity instanceof net.minecraft.world.entity.monster.Slime) type = 1; // MagmaCube ist ein Slime

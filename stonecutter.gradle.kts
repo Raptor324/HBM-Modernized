@@ -548,6 +548,7 @@ stonecutter parameters {
 		"net.minecraft.world.entity.vehicle.AbstractMinecart" to "net.minecraft.world.entity.vehicle.minecart.AbstractMinecart",
 		"net.minecraft.world.entity.vehicle.AbstractMinecartContainer" to "net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer",
 		"net.minecraft.world.entity.vehicle.Boat" to "net.minecraft.world.entity.vehicle.boat.Boat",
+		"net.minecraft.world.entity.animal.Cat" to "net.minecraft.world.entity.animal.feline.Cat",
 	)
 	mc26Moves.entries.forEachIndexed { i, (from, to) ->
 		replacements.regex(is26, "!mc26_move_$i") {
