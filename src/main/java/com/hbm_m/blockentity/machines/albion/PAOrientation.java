@@ -5,11 +5,11 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Gemeinsame Ableitung der Strahlachse aus der Blickrichtung eines Bauteils.
+ * Shared derivation of the beam axis from a component's facing direction.
  *
- * <p>Das Original rechnet {@code ForgeDirection.getOrientation(meta - 10).getRotation(DOWN)} - die
- * Achse steht also quer zur Blickrichtung ({@code getCounterClockWise()}, da {@code UP} in
- * {@code MultiblockStructureHelper.rotatePorts} auf {@code getClockWise()} abgebildet wird).</p>
+ * <p>The original computes {@code ForgeDirection.getOrientation(meta - 10).getRotation(DOWN)} - so the
+ * axis is perpendicular to the facing direction ({@code getCounterClockWise()}, since {@code UP} maps
+ * to {@code getClockWise()} in {@code MultiblockStructureHelper.rotatePorts}).</p>
  */
 public final class PAOrientation {
 
@@ -21,7 +21,7 @@ public final class PAOrientation {
                 : Direction.NORTH;
     }
 
-    /** Die Achse, entlang der der Strahl durch dieses Bauteil laeuft. */
+    /** The axis along which the beam travels through this component. */
     public static Direction beamAxis(BlockState state) {
         return facingOf(state).getCounterClockWise();
     }

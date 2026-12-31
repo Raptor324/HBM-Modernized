@@ -19,12 +19,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumaticMachineBase} (1.7.10): die Grundlage aller Geraete, die
- * <b>auf</b> das Lagernetz zugreifen - also Terminal, Eingabe und Ausgabe.
+ * 1:1 port of {@code TileEntityPneumaticMachineBase} (1.7.10): the base for all devices that
+ * <b>access</b> the storage network - i.e. terminal, input, and output.
  *
- * <p>So ein Geraet haengt mit einem eigenen Knoten im Rohrnetz und fuehrt ein
- * {@link StackCache Verzeichnis} darueber, was es von dort aus erreichen kann. Das Verzeichnis
- * fuellt sich nicht selbst: die Lager tragen sich darin ein, sobald es sich beim Netz anmeldet.</p>
+ * <p>Such a device connects to the pipe network with its own node and maintains a
+ * {@link StackCache directory} of what it can reach from there. The directory
+ * does not populate itself: storages register into it as soon as it joins the network.</p>
  */
 public abstract class PneumaticMachineBlockEntity extends BaseMachineBlockEntity implements IPneumaticConnector {
 
@@ -43,14 +43,14 @@ public abstract class PneumaticMachineBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Original: der Rumpf von {@code updateEntity} - Knoten sicherstellen, Verzeichnis
-     * sicherstellen, beim Netz anmelden. Wer davon erbt, ruft das zuerst.
+     * Original: the body of {@code updateEntity} - ensure node, ensure directory,
+     * register with network. Subclasses call this first.
      */
     protected void tickNetwork(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel serverLevel)) return;
 
         if (node == null || node.expired) {
-            // Der Knoten ist weg - damit gilt auch alles, was im Verzeichnis stand, als ungueltig.
+            // The node is gone - so everything listed in the directory is now invalid.
             if (cache != null) cache.dissolveCache();
 
             node = UniNodespace.getNode(serverLevel, pos, PneumaticNetProvider.THE_PROVIDER);

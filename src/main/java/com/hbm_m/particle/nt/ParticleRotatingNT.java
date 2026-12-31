@@ -10,14 +10,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1-Port der drei {@code EntityFXRotating}-Partikel des Originals:
+ * 1:1 port of the original's three {@code EntityFXRotating} particles:
  * <ul>
- * <li>{@code ParticleExplosionSmall} ("explosionSmall") - orangerote, sich drehende Explosionswolke;</li>
- * <li>{@code ParticleFlamethrower} ("flamethrower") - Flammenzunge in fuenf Varianten
- * (Feuer, Balefire, Digamma, Sauerstoff, Schwarz);</li>
- * <li>{@code ParticleBlackPowderSmoke} ("blackPowder") - Pulverdampf.</li>
+ * <li>{@code ParticleExplosionSmall} ("explosionSmall") - orange-red rotating explosion cloud;</li>
+ * <li>{@code ParticleFlamethrower} ("flamethrower") - flame jet in five variants
+ * (fire, balefire, digamma, oxygen, black);</li>
+ * <li>{@code ParticleBlackPowderSmoke} ("blackPowder") - black powder smoke.</li>
  * </ul>
- * Das Drehvorzeichen haengt im Original an {@code getEntityId() % 2}; hier an {@link #seed}.
+ * In the original, rotation sign depends on {@code getEntityId() % 2}; here it depends on {@link #seed}.
  */
 public class ParticleRotatingNT extends ParticleQuadNT {
 

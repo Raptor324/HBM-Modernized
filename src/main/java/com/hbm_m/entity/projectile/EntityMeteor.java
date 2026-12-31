@@ -22,10 +22,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.entity.projectile.EntityMeteor}: faellt mit bis zu 2.5 Bloecken/Tick, raeumt unterhalb von
- * Y 260 eine Kugel (Radius 5) frei bzw. beschaedigt Bloecke und erzeugt beim Aufschlag eine Explosion
- * (5-6, bei {@code safe} ohne Blockschaden) und einen {@link Meteorite}. Ohne {@code enableMeteorStrikes}
- * verschwindet er sofort.
+ * 1:1 {@code com.hbm.entity.projectile.EntityMeteor}: falls at up to 2.5 blocks/tick, clears or damages blocks in
+ * a sphere (radius 5) below Y 260, and on impact creates an explosion (5-6, without block damage when {@code safe})
+ * and a {@link Meteorite}. Disappears immediately without {@code enableMeteorStrikes}.
  */
 public class EntityMeteor extends Entity implements api.hbm_m.entity.IRadarDetectable {
 
@@ -145,7 +144,7 @@ public class EntityMeteor extends Entity implements api.hbm_m.entity.IRadarDetec
                 }
 
                 double motionZ = this.getDeltaMovement().z;
-                // Bury the meteor into the ground (Original nimmt fuer X und Z motionZ)
+                // Bury the meteor into the ground (original uses motionZ for both X and Z)
                 int spawnPosX = (int) (Math.round(this.getX() - 0.5D) + (safe ? 0 : (motionZ * 4)));
                 int spawnPosY = (int) Math.round(this.getY() - (safe ? 0 : 4));
                 int spawnPosZ = (int) (Math.round(this.getZ() - 0.5D) + (safe ? 0 : (motionZ * 4)));
@@ -154,8 +153,8 @@ public class EntityMeteor extends Entity implements api.hbm_m.entity.IRadarDetec
 
                 clearMeteorPath(world, spawnPosX, spawnPosY, spawnPosZ);
 
-                // Issue #271: Original 10000 - in 1.20 heisst das 160000 Bloecke Reichweite, also ueberall praktisch
-                // volle Lautstaerke. 16 ergibt 256 Bloecke mit linearem Abfall: nah laut, in der Ferne leise.
+                // Issue #271: original 10000 - in 1.20 that means 160000 blocks range, so practically full volume
+                // everywhere. 16 gives 256 blocks with linear falloff: loud nearby, quiet in the distance.
                 world.playSound(null, this.getX(), this.getY(), this.getZ(), HbmSoundsNT.get("hbm:entity.oldExplosion"), SoundSource.AMBIENT,
                         16.0F, 0.5F + this.random.nextFloat() * 0.1F);
                 this.discard();

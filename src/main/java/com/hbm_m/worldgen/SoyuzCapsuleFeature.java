@@ -19,8 +19,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * 1:1 {@code HbmWorldGen} (Strand, 1/{@code capsuleStructure} je Chunk): eine verrostete Landekapsel (Meta 3), vier
- * Bloecke unter der Oberflaeche halb eingegraben, mit der Glas-Schallplatte in einem zufaelligen Platz.
+ * 1:1 {@code HbmWorldGen} (beach, 1/{@code capsuleStructure} per chunk): a rusted landing capsule (meta 3), half
+ * buried four blocks below the surface, with the glass music disc in a random slot.
  */
 public class SoyuzCapsuleFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -46,7 +46,7 @@ public class SoyuzCapsuleFeature extends Feature<NoneFeatureConfiguration> {
 
         BlockPos pos = new BlockPos(x, y, z);
 
-        // canPlaceTorchOnTop des Blocks darueber
+        // canPlaceTorchOnTop of the block above
         if (!Block.canSupportCenter(world, pos.above(), Direction.UP)) return false;
 
         world.setBlock(pos, ModBlocks.SOYUZ_CAPSULE.get().defaultBlockState().setValue(SoyuzCapsuleBlock.RUSTED, true), 2);

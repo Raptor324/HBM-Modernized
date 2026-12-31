@@ -24,12 +24,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * RadGen - Port von {@code TileEntityMachineRadGen} (1.7.10 Original). 12 parallele
- * Verarbeitungs-"Warteschlangen" (Slots 0-11 Eingabe, 12-23 Ausgabe), jede verarbeitet
- * unabhaengig ein Item ueber {@code maxProgress} Ticks und erzeugt dabei kontinuierlich
- * {@code production} HE/Tick - 1:1 aus dem Original.
- * Strom geht hinten ({@code -4 dir}) heraus; die Fairness-Pruefung beim Befuellen verteilt Brennstoff gleichmaessig
- * auf die Warteschlangen.
+ * RadGen - port of {@code TileEntityMachineRadGen} (1.7.10 original). 12 parallel
+ * processing "queues" (slots 0-11 input, 12-23 output), each independently processes
+ * one item over {@code maxProgress} ticks while continuously generating
+ * {@code production} HE/tick - 1:1 from the original.
+ * Power exits at the back ({@code -4 dir}); the fairness check when filling distributes fuel evenly
+ * across the queues.
  */
 public class MachineRadGenBlockEntity extends BaseMachineBlockEntity implements IEnergyModeHolder {
 
@@ -226,7 +226,7 @@ public class MachineRadGenBlockEntity extends BaseMachineBlockEntity implements 
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        // Original: nur gueltiger Brennstoff, und kein Slot darf voller werden als ein anderer mit gleichem Inhalt
+        // Original: valid fuel only, and no slot may become fuller than another with the same contents
         if (slot >= SLOT_OUTPUT_START) return false;
         RadGenRecipe recipe = findRecipe(stack);
         if (recipe == null || recipe.getDuration() <= 0) return false;
@@ -262,7 +262,7 @@ public class MachineRadGenBlockEntity extends BaseMachineBlockEntity implements 
         return MachineRadGenMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: alle 24 Plaetze; Brennstoff gleichmaessig in 0-11, Reste aus 12-23 heraus. */
+    /** Original {@code ISidedInventory}: all 24 slots; fuel evenly into 0-11, remnants out of 12-23. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

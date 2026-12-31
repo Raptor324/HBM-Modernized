@@ -15,8 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.render.item.weapon.ItemRenderRedstoneSword} mit {@code ModelSword} (Texturgroesse 64x32):
- * Griff, Parierstange und Klinge als Quader in der Hand und am Boden; Inventar bleibt das flache Symbol.
+ * 1:1 {@code com.hbm.render.item.weapon.ItemRenderRedstoneSword} with {@code ModelSword} (texture size 64x32):
+ * hilt, crossguard, and blade as boxes in hand and on the ground; inventory keeps the flat icon.
  */
 public class ItemRenderRedstoneSword extends ItemRenderWeaponBase {
 
@@ -33,7 +33,7 @@ public class ItemRenderRedstoneSword extends ItemRenderWeaponBase {
 
     @Override public void renderFirstPerson(ItemStack stack) { }
 
-    /** Original {@code ModelSword}: alle Teile ohne Drehung ({@code mirror = true} steht erst nach {@code addBox} und wirkt nicht). */
+    /** Original {@code ModelSword}: all parts without rotation ({@code mirror = true} appears after {@code addBox} and has no effect). */
     private static ModelPart model() {
         if (swordModel == null) {
             MeshDefinition mesh = new MeshDefinition();

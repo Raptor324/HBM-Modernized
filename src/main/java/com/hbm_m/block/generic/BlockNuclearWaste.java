@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * 1:1 {@link com.hbm.blocks.generic.BlockNuclearWaste} ({@code block_waste}, {@code block_waste_painted},
- * {@code block_waste_vitrified}): Gefahrenblock, der bei jedem Strahlungstick (alle 20 Ticks) mit 50 % dichtes Radon in ein freies Nachbarfeld abgibt.
+ * {@code block_waste_vitrified}): hazard block that emits dense radon into a free adjacent block with 50% chance on every radiation tick (every 20 ticks).
  */
 public class BlockNuclearWaste extends BlockHazard {
 

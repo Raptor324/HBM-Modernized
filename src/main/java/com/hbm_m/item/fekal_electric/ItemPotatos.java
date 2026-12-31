@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemPotatos} ({@code battery_potatos}, PotatOS): Batterie (500k HE, entlaedt 100/t),
- * die in der Hand alle 10-15 Sekunden etwas sagt - je voller, desto hoeher die Stimme.
+ * 1:1 {@code com.hbm.items.special.ItemPotatos} ({@code battery_potatos}, PotatOS): battery (500k HE, discharges 100/t)
+ * that says something in hand every 10-15 seconds - the fuller, the higher the voice.
  */
 public class ItemPotatos extends ModBatteryItem {
 

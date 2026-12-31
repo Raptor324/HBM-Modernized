@@ -11,7 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** 1:1 {@code GUIRadioRec}: Kanal (max. 10 Zeichen), Speichern (137,17), Ein/Aus (173,17). */
+/** 1:1 {@code GUIRadioRec}: channel (max 10 chars), Save (137,17), On/Off (173,17). */
 public class GUIRadioRec extends RttyScreenBase {
 
     private static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/machine/gui_radio.png");

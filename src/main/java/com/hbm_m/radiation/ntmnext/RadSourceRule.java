@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.RadSourceRule), Commit 3f9a261a.
-// Original: Datapack-Registry "hbm:rad_source" mit Codec. Port: data/<ns>/ntm_radiation/sources/
-// *.json im gleichen Format ("targets", optional "state", "rate" mit "type" fixed|item_hazard),
-// geparst von NtmRadiationDataLoader.
+// Ported from NTM Next (com.hbm.handler.radiation.RadSourceRule), commit 3f9a261a.
+// Original: datapack registry "hbm:rad_source" with Codec. Port: data/<ns>/ntm_radiation/sources/
+// *.json in the same format ("targets", optional "state", "rate" with "type" fixed|item_hazard),
+// parsed by NtmRadiationDataLoader.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Regel "diese Bloecke sind konstante Strahlungsquellen". */
+/** Rule "these blocks are constant radiation sources". */
 public record RadSourceRule(
         List<Block> targets, Optional<StatePropertiesPredicate> state, Rate rate) {
 
@@ -25,7 +25,7 @@ public record RadSourceRule(
         return state.map(p -> p.matches(candidate)).orElse(true);
     }
 
-    /** Emissionsrate einer Regel. */
+    /** Emission rate of a rule. */
     public sealed interface Rate permits Rate.Fixed, Rate.ItemHazard {
 
         String typeName();
@@ -34,7 +34,7 @@ public record RadSourceRule(
 
         double saturation(Block block);
 
-        /** Feste Rate aus der JSON-Datei. */
+        /** Fixed rate from the JSON file. */
         record Fixed(double emission, double saturation) implements Rate {
 
             @Override
@@ -53,7 +53,7 @@ public record RadSourceRule(
             }
         }
 
-        /** Rate aus dem Item-Hazard (RADIATION) des Blockitems, wie im Original. */
+        /** Rate from the block item's item hazard (RADIATION), as in the original. */
         record ItemHazard() implements Rate {
 
             @Override

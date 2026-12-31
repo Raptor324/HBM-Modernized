@@ -1,21 +1,21 @@
 package com.hbm_m.platform.legacy.client.item;
 
 /**
- * [26.x] {@code IClientItemExtensions} mit {@link #getCustomRenderer()} aus 1.21.1. Erweitert das 26.x-Interface, damit
- * Instanzen weiter bei {@code RegisterClientExtensionsEvent} angemeldet werden können. Stonecutter biegt den Typ hierher
- * um (Regel {@code mc26_client_item_extensions}).
+ * [26.x] {@code IClientItemExtensions} with {@link #getCustomRenderer()} from 1.21.1. Extends the 26.x interface so
+ * instances can still be registered with {@code RegisterClientExtensionsEvent}. Stonecutter redirects the type
+ * here (rule {@code mc26_client_item_extensions}).
  */
-// Leerzeichen im Namen: der voll qualifizierte NeoForge-Name würde sonst von mc26_client_item_extensions getroffen.
+// Spaces in the name: the fully qualified NeoForge name would otherwise be matched by mc26_client_item_extensions.
 public interface IClientItemExtensions extends net.neoforged.neoforge.client.extensions.common. IClientItemExtensions {
 
-	/** Eigener Item-Renderer (1.21.1); in 26.x über {@link LegacyBewlrSpecialRenderer} angebunden. */
+	/** Custom item renderer (1.21.1); wired up in 26.x via {@link LegacyBewlrSpecialRenderer}. */
 	default BlockEntityWithoutLevelRenderer getCustomRenderer() {
 		return null;
 	}
 
 	/**
-	 * Helm-Overlay im Stil von 1.21.1 ({@code renderHelmetOverlay}); 26.x ruft {@link #renderFirstPersonOverlay} je Slot,
-	 * hier nur für den Kopf weitergereicht.
+	 * 1.21.1-style helmet overlay ({@code renderHelmetOverlay}); 26.x invokes {@link #renderFirstPersonOverlay} per slot,
+	 * forwarded here for the head only.
 	 */
 	default void renderHelmetOverlay(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
 			net.minecraft.client.gui.GuiGraphics gui, net.minecraft.client.DeltaTracker delta) {
@@ -28,8 +28,8 @@ public interface IClientItemExtensions extends net.neoforged.neoforge.client.ext
 	}
 
 	/**
-	 * Modelltausch im Stil von 1.21.1. In 26.x unbenutzt: Rüstungen mit eigenem
-	 * Modell blendet {@link LegacyArmorTextures#hidden} in der Vanilla-Schicht aus.
+	 * 1.21.1-style model swap. Unused in 26.x: armor with a custom
+	 * model is hidden by {@link LegacyArmorTextures#hidden} in the vanilla layer.
 	 */
 	default net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity living,
 			net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {

@@ -12,7 +12,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityTeslaCrab}: Tesla-Krabbe (10 HP), zappt jeden Tick alles im Radius 3 (beidseitig fuer die Blitze). */
+/** 1:1 {@code EntityTeslaCrab}: Tesla crab (10 HP), zaps everything within radius 3 every tick (bidirectional for lightning arcs). */
 public class EntityTeslaCrab extends EntityCyberCrab {
 
     public List<Vec3> targets = new ArrayList<>();

@@ -21,11 +21,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.blocks.generic.BlockRebar} ({@code rebar}): Bewehrungsgitter, das ueber Rohre mit
- * fluessigem Beton gefuellt wird. Die Bewehrungsbloecke bilden ein eigenes Netz ({@link RebarNetwork}); Beton fuellt
- * immer die unterste Lage zuerst auf, bei 1000 wird der Block zu der beim Setzen gewaehlten Betonsorte (sonst
- * {@code concrete_rebar}). Die Stabgeometrie liegt als Blockmodell vor ({@code rebar} bzw. {@code rebar_simple}
- * fuer {@code ClientConfig.RENDER_REBAR_SIMPLE}), der Betonstand wird vom {@code RebarRenderer} gezeichnet.
+ * 1:1 {@code com.hbm.blocks.generic.BlockRebar} ({@code rebar}): rebar cage filled with liquid concrete
+ * via pipes. Rebar blocks form their own network ({@link RebarNetwork}); concrete always fills
+ * the lowest layer first, and at 1000 the block turns into the concrete variant chosen on placement (otherwise
+ * {@code concrete_rebar}). The bar geometry is provided as a block model ({@code rebar} or {@code rebar_simple}
+ * for {@code ClientConfig.RENDER_REBAR_SIMPLE}); the concrete level is rendered by {@code RebarRenderer}.
  */
 public class BlockRebar extends BaseEntityBlock {
 

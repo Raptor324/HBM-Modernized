@@ -19,9 +19,9 @@ import net.minecraft.world.level.material.Fluids;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1-Aequivalent zu {@code BlockBedrockOreTE.TileEntityBedrockOre} aus dem 1.7.10-Original:
- * haelt das per Ring-Mining zu gewinnende Item, den benoetigten Bohr-Fluid-Typ/Menge und den
- * Mindest-Drillbit-Tier. Wird beim Weltgen einmalig gesetzt (siehe {@link com.hbm_m.worldgen.BedrockOreFeature}).
+ * 1:1 equivalent to {@code BlockBedrockOreTE.TileEntityBedrockOre} from the 1.7.10 original:
+ * holds the item yielded by ring mining, the required drilling fluid type/amount, and the
+ * minimum drillbit tier. Set once during worldgen (see {@link com.hbm_m.worldgen.BedrockOreFeature}).
  */
 public class OreBedrockBlockEntity extends BaseHbmBlockEntity {
 

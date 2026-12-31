@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerFusionBreeder} (1.7.10): Fluid-Identifier (26/72),
- * Eingabe (48/45), Ausgabe (112/45); Spielerinventar ab (8/118).
+ * 1:1 port of {@code ContainerFusionBreeder} (1.7.10): fluid identifier (26/72),
+ * input (48/45), output (112/45); player inventory from (8/118).
  */
 public class MachineFusionBreederMenu extends AbstractContainerMenu {
 
@@ -82,7 +82,7 @@ public class MachineFusionBreederMenu extends AbstractContainerMenu {
         if (index < MACHINE_SLOTS) {
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // Original: Fluid-Identifier in Slot 0, alles andere in den Eingabeslot.
+            // Original: fluid identifier into slot 0, everything else into the input slot.
             if (copy.getItem() instanceof IItemFluidIdentifier) {
                 if (!moveItemStackTo(stack, FusionBreederBlockEntity.SLOT_FLUID_ID,
                         FusionBreederBlockEntity.SLOT_FLUID_ID + 1, false)) return ItemStack.EMPTY;

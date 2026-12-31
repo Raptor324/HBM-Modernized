@@ -11,8 +11,8 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * [26.x] Nachbau von {@code com.mojang.blaze3d.shaders.Uniform} (1.21.1) für {@link ShaderInstance}: hält den Wert im
- * Speicher und lädt ihn bei {@link #upload()} per rohem OpenGL hoch. Nur mit dem OpenGL-Backend von renderpearl.
+ * [26.x] Reimplementation of {@code com.mojang.blaze3d.shaders.Uniform} (1.21.1) for {@link ShaderInstance}: holds the value in
+ * memory and uploads it via raw OpenGL on {@link #upload()}. Only with renderpearl's OpenGL backend.
  */
 public class Uniform implements AutoCloseable {
 
@@ -43,7 +43,7 @@ public class Uniform implements AutoCloseable {
 		}
 	}
 
-	/** Typ wie in den Shader-JSONs von 1.21.1 ({@code int}, {@code float}, {@code matrix2x2/3x3/4x4}). */
+	/** Type as in 1.21.1 shader JSONs ({@code int}, {@code float}, {@code matrix2x2/3x3/4x4}). */
 	public static int getTypeFromString(String type) {
 		return switch (type) {
 			case "int" -> TYPE_INT;
@@ -125,7 +125,7 @@ public class Uniform implements AutoCloseable {
 		}
 	}
 
-	/** Lädt den Wert hoch (Programm muss gebunden sein). */
+	/** Uploads the value (program must be bound). */
 	public void upload() {
 		if (location < 0 || !dirty) {
 			return;

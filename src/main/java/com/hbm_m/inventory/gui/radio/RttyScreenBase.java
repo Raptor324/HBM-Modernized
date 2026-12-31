@@ -9,8 +9,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
- * Gemeinsames Geruest der Funk-GUIs des Originals ({@code GuiScreen} mit {@code GuiTextField}s ohne Rahmen, gruene
- * Schrift): Mittelpunkt-Layout, Fokus per Klick, Tastatur an das fokussierte Feld, Inventar-Taste schliesst.
+ * Shared scaffold of the original radio GUIs ({@code GuiScreen} with borderless {@code GuiTextField}s, green
+ * text): centered layout, click-to-focus, keyboard input routed to focused field, inventory key closes.
  */
 public abstract class RttyScreenBase extends Screen {
 
@@ -33,7 +33,7 @@ public abstract class RttyScreenBase extends Screen {
         this.fields.clear();
     }
 
-    /** Original {@code GuiTextField} mit gruener Schrift ohne Hintergrund. */
+    /** Original {@code GuiTextField} with green text and no background. */
     protected EditBox field(int x, int y, int w, int h, int maxLen, String text) {
         EditBox f = new EditBox(this.font, x, y, w, h, Component.empty());
         f.setTextColor(0x00ff00);
@@ -45,7 +45,7 @@ public abstract class RttyScreenBase extends Screen {
         return f;
     }
 
-    /** Nur sichtbare/aktive Felder bekommen Klicks und Tasten. */
+    /** Only visible/active fields receive clicks and key presses. */
     protected boolean isActive(EditBox f) {
         return true;
     }
@@ -73,7 +73,7 @@ public abstract class RttyScreenBase extends Screen {
         for (EditBox e : fields) if (isActive(e)) e.render(g, x, y, f);
     }
 
-    /** Fokus wie {@code GuiTextField.mouseClicked}; true, wenn ein Feld getroffen wurde. */
+    /** Focus like {@code GuiTextField.mouseClicked}; true if a field was hit. */
     protected boolean clickFields(double x, double y, int button) {
         boolean hit = false;
         for (EditBox e : fields) {

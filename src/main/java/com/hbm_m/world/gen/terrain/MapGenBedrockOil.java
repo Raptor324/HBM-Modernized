@@ -19,12 +19,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
 
 /**
- * 1:1 {@code com.hbm.world.gen.terrain.MapGenBedrockOil}: Grundgestein-Erdoelvorkommen (Oktaeder aus
- * {@code ore_bedrock_oil} in den untersten 5 Schichten) mit Oelflecken an der Oberflaeche (oelige/tote Erde,
- * Rohrkolben, tote Pflanzen, verschmutzter Sand, rissiger Stein).
+ * 1:1 {@code com.hbm.world.gen.terrain.MapGenBedrockOil}: bedrock oil deposits (octahedra of
+ * {@code ore_bedrock_oil} in the bottom 5 layers) with surface oil stains (oily/dead dirt,
+ * cattails, dead plants, polluted sand, cracked stone).
  *
- * <p>Port: Die untersten 5 Schichten liegen in 1.20 ab {@code getMinBuildHeight()}; "stone" schliesst dort den
- * Tiefenschiefer ein.</p>
+ * <p>Port: in 1.20 the bottom 5 layers start at {@code getMinBuildHeight()}; "stone" includes
+ * deepslate there.</p>
  */
 public class MapGenBedrockOil extends LegacyMapGenCarver {
 
@@ -52,14 +52,14 @@ public class MapGenBedrockOil extends LegacyMapGenCarver {
 
             int bottom = chunk.getMinBuildHeight();
 
-            // das Vorkommen im Grundgestein
+            // the bedrock deposit
             for (int bx = 15; bx >= 0; bx--)
             for (int bz = 15; bz >= 0; bz--)
             for (int y = 0; y < 5; y++) {
                 BlockState b = get(chunk, bx, bottom + y, bz);
 
                 if (b.is(BlockTags.STONE_ORE_REPLACEABLES) || b.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES) || b.is(Blocks.BEDROCK)) {
-                    // x, z: Koordinaten relativ zum Ursprung des virtuellen Ziel-Chunks
+                    // x, z: coordinates relative to the origin of the virtual target chunk
                     int x = xCoord + bx;
                     int z = zCoord + bz;
 
@@ -71,7 +71,7 @@ public class MapGenBedrockOil extends LegacyMapGenCarver {
 
             int deadMetaCount = 5; // EnumDeadPlantType
 
-            // Oelflecken-Schaden
+            // Oil stain damage
             for (int i = 0; i < spotCount; i++) {
                 int rx = (int) (rand.nextGaussian() * spotWidth) - xCoord;
                 int rz = (int) (rand.nextGaussian() * spotWidth) - zCoord;
@@ -93,7 +93,7 @@ public class MapGenBedrockOil extends LegacyMapGenCarver {
                                         set(chunk, rx, subY + 1, rz, MB.plant_flower.state(4)); // CD0
                                     }
 
-                                    // passiert VOR der Dekoration, es gibt also noch keine Pflanzen - stattdessen neue setzen
+                                    // happens BEFORE decoration, so there are no plants yet - place new ones instead
                                     if (oy == 0 && rand.nextInt(20) == 0) {
                                         set(chunk, rx, subY + 1, rz, MB.plant_dead.state(rand.nextInt(deadMetaCount)));
                                     }

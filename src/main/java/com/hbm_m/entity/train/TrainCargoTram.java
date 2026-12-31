@@ -17,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code TrainCargoTram}: elektrische Flachbett-Tram (Normalspur), Fahrer + zwei Passagiersitze, 28 Ladeplaetze
- * und ein Batterieplatz. Das GUI oeffnet die Zug-Taste ({@link ITrainGuiProvider}).
+ * 1:1 {@code TrainCargoTram}: electric flatbed tram (standard gauge), driver + two passenger seats, 28 cargo slots,
+ * and one battery slot. The GUI is opened via the train key ({@link ITrainGuiProvider}).
  *
  * <pre>
  *     _________
@@ -83,7 +83,7 @@ public class TrainCargoTram extends EntityRailCarElectric implements ITrainGuiPr
         };
     }
 
-    /** Titel: eigener Name oder der uebersetzte Inventarname. */
+    /** Title: custom name or the translated inventory name. */
     public Component getGuiTitle() {
         return this.hasCustomName() ? this.getCustomName() : Component.translatable(this.getInventoryName());
     }

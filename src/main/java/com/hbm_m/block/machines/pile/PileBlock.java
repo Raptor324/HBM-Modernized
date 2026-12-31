@@ -26,22 +26,20 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code BlockPile} (1.7.10): der Baustoff des zusammengebauten Uranmeilers.
+ * 1:1 port of {@code BlockPile} (1.7.10): the building block of the assembled nuclear pile.
  *
- * <p>Jeder Block des Meilers ist dieser eine Block; welche Rolle er spielt, steht in
- * {@link #TYPE}. Genau einer davon ist der Kern und traegt die Rechnung, alle uebrigen merken sich
- * nur, wo dieser Kern steht. Wird einer von ihnen zerschlagen, faellt er in einen gewoehnlichen
- * Graphitziegel zurueck und reisst den Kern mit - der Meiler zerfaellt also als Ganzes.</p>
+ * <p>Every block in the pile is this single block; its role is stored in {@link #TYPE}. Exactly
+ * one of them is the core and runs the simulation; all others only store where that core is
+ * located. If any of them is broken, it reverts to a regular graphite brick and takes the core
+ * down with it - so the pile collapses as a whole.</p>
  *
- * <p>Der Handbohrer treibt Kanaele hinein, siehe
- * {@link PileCoreBlockEntity#drillChannel}. Auf einem vorhandenen Kanaleingang angesetzt schuettet
- * er ihn wieder zu.</p>
+ * <p>The hand drill bores channels into it; see {@link PileCoreBlockEntity#drillChannel}. Used on
+ * an existing channel entrance, it fills it back in.</p>
  *
- * <p>Die Oberflaeche setzt sich ueber Blockgrenzen hinweg zusammen: benachbarte Meilerbloecke
- * verschmelzen zu einer durchgehenden Ziegelwand, und die Kanaloeffnungen laufen sauber
- * ineinander. Deckel und Boden tragen dabei ein anderes Texturpaar als die Seiten, die Steuerung
- * einen eigenen Deckel und der Kern eine eigene Wand - alles wie im Original
- * ({@code BlockPile.getFragments}).</p>
+ * <p>The surface connects across block boundaries: adjacent pile blocks merge into a continuous
+ * brick wall, and channel openings align seamlessly. Top and bottom use a different texture pair
+ * than the sides, control has its own top texture, and the core has its own wall texture - all
+ * as in the original ({@code BlockPile.getFragments}).</p>
  */
 public class PileBlock extends BaseEntityBlock {
 
@@ -65,7 +63,7 @@ public class PileBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        // Original: {@code createNewTileEntity} entscheidet an der Metadatenzahl.
+        // Original: {@code createNewTileEntity} decides based on the metadata value.
         if (state.getValue(TYPE) == PileBlockType.CORE) return new PileCoreBlockEntity(pos, state);
         return new PileBaseBlockEntity(pos, state);
     }
@@ -81,11 +79,11 @@ public class PileBlock extends BaseEntityBlock {
                 (lvl, pos, st, be) -> PileBaseBlockEntity.tick(lvl, pos, st, (PileBaseBlockEntity) be));
     }
 
-    /** 1:1-Port von {@code breakBlock}: ein Loch im Meiler nimmt den ganzen Meiler mit. */
+    /** 1:1 port of {@code breakBlock}: a breach in the pile takes down the entire pile. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (state.getBlock() == newState.getBlock()) {
-            // Nur die Rolle hat sich geaendert (Bohren) - nichts abreissen.
+            // Only the role changed (drilling) - do not tear anything down.
             super.onRemove(state, level, pos, newState, isMoving);
             return;
         }
@@ -112,7 +110,7 @@ public class PileBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
-    /** Der Handbohrer bohrt Kanaele. Original: {@code onScrew} mit {@code ToolType.HAND_DRILL}. */
+    /** The hand drill bores channels. Original: {@code onScrew} with {@code ToolType.HAND_DRILL}. */
     private InteractionResult drill(BlockState state, Level level, BlockPos pos, Player player,
                                     InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);

@@ -8,7 +8,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 
-/** 1:1 {@code GlyphidStats}: Werte je Glyphidenart, aktiv ist der NT-Satz. */
+/** 1:1 {@code GlyphidStats}: values per glyphid type; the NT preset is active. */
 public abstract class GlyphidStats {
 
     public static GlyphidStats GLYPHID_STATS_70K = new GlyphidStats70K();

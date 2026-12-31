@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (UniformDecay, UniformDecayScalar, UniformExchange, UniformExchangeScalar),
-// Commit 3f9a261a. Nur die Skalar-Varianten (Java-Fallback); die Vector-API-Varianten
-// (jdk.incubator.vector) sind bewusst nicht portiert.
+// Port from NTM Next (UniformDecay, UniformDecayScalar, UniformExchange, UniformExchangeScalar),
+// commit 3f9a261a. Only the scalar variants (Java fallback); the Vector API variants
+// (jdk.incubator.vector) are intentionally not ported.
 
 package com.hbm_m.radiation.ntmnext;
 
-/** Rechenkerne fuer Chunks, deren Sektionen alle "uniform" (ohne Abschirmung) sind. */
+/** Compute kernels for chunks whose sections are all "uniform" (without shielding). */
 final class UniformKernels {
 
     static final int CHANGED = 0;
@@ -51,7 +51,7 @@ final class UniformKernels {
         out[DESTROY] = destroy;
     }
 
-    /** Exakter Austausch zweier uniformer Spalten (X/Z-Nachbarn). Rueckgabe: geaenderte Bits. */
+    /** Exact exchange of two uniform columns (X/Z neighbors). Returns: changed bits. */
     static long exchange(double[] uniform, int offA, int offB, int n, double uuE) {
         long changed = 0L;
         for (int i = 0; i < n; i++) {

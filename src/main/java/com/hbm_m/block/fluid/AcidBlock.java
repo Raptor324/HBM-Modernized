@@ -14,9 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 1:1-Port von {@code AcidBlock}: toetet alles, was hineingeraet (10000 Schaden), und loest jeden
- * angrenzenden Block auf, der nicht selbst Saeure ist - bei jedem Fliess-Tick und jeder
- * Nachbaraenderung.
+ * 1:1 port of {@code AcidBlock}: kills anything that enters it (10000 damage) and dissolves every
+ * adjacent block that is not acid itself - on every flow tick and every neighbor update.
  */
 public class AcidBlock extends HbmFluidBlock {
 

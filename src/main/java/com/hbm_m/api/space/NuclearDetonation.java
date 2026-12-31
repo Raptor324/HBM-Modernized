@@ -3,27 +3,27 @@ package com.hbm_m.api.space;
 import net.minecraft.world.level.Level;
 
 /**
- * Meldung einer nuklearen Detonation an Space-Addons (Original {@code CelestialNukeShockHandler.trigger(world, x, z,
- * blastRadius)}: Planeten-Erschuetterung am Himmel). Nur serverseitig.
+ * Notification of a nuclear detonation to Space addons (Original {@code CelestialNukeShockHandler.trigger(world, x, z,
+ * blastRadius)}: planetary shock in the sky). Server-side only.
  *
- * @param level       Welt der Detonation (Server)
- * @param x           Zentrum X
- * @param y           Zentrum Y
- * @param z           Zentrum Z
- * @param blastRadius Sprengradius in Bloecken (Original {@code params.blastRadius} bzw. {@code EntityNukeExplosionMK5.length})
- * @param kind        Quelle der Detonation
+ * @param level       detonation level (server)
+ * @param x           center X
+ * @param y           center Y
+ * @param z           center Z
+ * @param blastRadius blast radius in blocks (Original {@code params.blastRadius} or {@code EntityNukeExplosionMK5.length})
+ * @param kind        detonation source
  */
 public record NuclearDetonation(Level level, double x, double y, double z, float blastRadius, Kind kind) {
 
-    /** Quelle der Meldung. */
+    /** Source of the message. */
     public enum Kind {
         /** {@code ExplosionNukeSmall} mit {@code miniNuke = true} (Mini-Nukes, Fat-Man-Granaten, Tiny Tot ...). */
         MINI_NUKE,
-        /** Grosse MK5-Explosion. HBM meldet sie (noch) nicht selbst - das Addon erkennt sie ueber das Entity-Join-Event. */
+        /** Large MK5 explosion. HBM does not report it itself yet - the addon detects it via the entity join event. */
         MK5
     }
 
-    /** Listener fuer {@link SpaceApi#onNuclearDetonation(Listener)} - reine Java-Schnittstelle, loaderneutral. */
+    /** Listener for {@link SpaceApi#onNuclearDetonation(Listener)} - pure Java interface, loader-neutral. */
     @FunctionalInterface
     public interface Listener {
         void onDetonation(NuclearDetonation detonation);

@@ -12,15 +12,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Port von {@code com.hbm.entity.item.EntityDroneBase} (1.7.10 Original). Fliegende Basis-Entity
- * mit trivialer Ziel-Verfolgung: keine echte Pfadfindungs-KI, nur konstante Geschwindigkeit direkt
- * auf {@link #targetPos} zu, mit einem Ausweich-Hack (nach oben ausweichen) bei horizontaler
- * Kollision - 1:1 aus dem Original uebernommen (siehe Klassenkommentar dort: "no real AI").
+ * Port of {@code com.hbm.entity.item.EntityDroneBase} (1.7.10 original). Flying base entity
+ * with trivial target tracking: no real pathfinding AI, just constant velocity directly
+ * toward {@link #targetPos}, with an evasion hack (move upward) on horizontal collision -
+ * copied 1:1 from the original (see class comment there: "no real AI").
  * <p>
- * SCOPE-Vereinfachung: Das Original nutzt clientseitiges {@code turnProgress}-Lerp-Smoothing fuer
- * die Netzwerk-Positions-Interpolation. Hier: direkte Positionsuebernahme wie bei
- * {@link com.hbm_m.entity.conveyor.MovingConveyorItemEntity} - bei den hier verwendeten
- * Geschwindigkeiten (max. 1.125 Bloecke/Tick) optisch kaum wahrnehmbar, spart die Lerp-Infrastruktur.
+ * Scope simplification: the original uses client-side {@code turnProgress} lerp smoothing for
+ * network position interpolation. Here: direct position updates like in
+ * {@link com.hbm_m.entity.conveyor.MovingConveyorItemEntity} - barely noticeable visually at
+ * these speeds (max 1.125 blocks/tick), avoiding the lerp infrastructure.
  */
 public abstract class EntityDroneBase extends Entity {
 

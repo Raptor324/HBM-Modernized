@@ -27,8 +27,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemWand} ({@code wand_k}, Konstruktionsstab, nur Kreativ): Schleichklick merkt den
- * Block (Blockzustand statt ID+Meta), zwei Klicks fuellen den Quader; mit {@code wand_air} nur die leeren Felder.
+ * 1:1 {@code com.hbm.items.tool.ItemWand} ({@code wand_k}, construction wand, creative only): sneak-click stores the
+ * block (BlockState instead of ID+meta), two clicks fill the cuboid; with {@code wand_air} only empty spaces.
  */
 public class ItemWand extends Item implements ITooltipProvider {
 

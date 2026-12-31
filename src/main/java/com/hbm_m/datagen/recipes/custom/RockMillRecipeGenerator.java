@@ -15,8 +15,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code RockMillRecipes}: Zerkleinern von Gestein mit Wasser (je 25 HE/t), dabei faellt Kolloid oder Lava an;
- * aus jeder Charge kommt genau ein Ergebnis nach Gewicht. Dazu Ton aus Sand + Kolloid und Sand aus Kolloid.
+ * 1:1 {@code RockMillRecipes}: crushing rock with water (25 HE/t each), producing colloid or lava;
+ * each batch yields exactly one result by weight. Plus clay from sand + colloid and sand from colloid.
  */
 public final class RockMillRecipeGenerator {
 
@@ -60,7 +60,7 @@ public final class RockMillRecipeGenerator {
                 .save(writer, "rockmill/colloid");
     }
 
-    /** Zerkleinern: 1x Gestein + 250 mB Wasser -> Nebenprodukt-Fluessigkeit + eine Zufallsausgabe. */
+    /** Crushing: 1x rock + 250 mB water -> byproduct fluid + one random output. */
     private static void crush(Consumer<FinishedRecipe> writer, String name, Ingredient input, Item icon, int duration,
                               ModFluids.FluidEntry outFluid, int outMb, Object... chances) {
         RockMillRecipeBuilder.rockMillRecipe(duration, CONSUMPTION)

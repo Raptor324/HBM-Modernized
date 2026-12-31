@@ -8,7 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityMinecartOre}: die leere NTM-Lore. */
+/** 1:1 {@code EntityMinecartOre}: the empty NTM minecart. */
 public class EntityMinecartOre extends EntityMinecartNTM {
 
     public EntityMinecartOre(EntityType<?> type, Level world) {

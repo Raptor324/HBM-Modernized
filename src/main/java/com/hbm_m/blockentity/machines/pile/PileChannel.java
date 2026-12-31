@@ -12,15 +12,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code TileEntityPileCore.PileChannel}: eine gebohrte Roehre durch den Meiler.
+ * 1:1 port of {@code TileEntityPileCore.PileChannel}: a drilled tube through the pile.
  *
- * <p>Die Klasse deckt alle drei Kanalarten ab und traegt darum die Daten von allen dreien - im
- * Original ausdruecklich so gewollt, statt drei Unterklassen anzulegen. Ein Brennstoffkanal haelt
- * die Staebe, seine Hitze und seinen Neutronenfluss; ein Lueftungskanal nur seine Luft; ein
- * Steuerkanal nur die Auszugshoehe seines Stabs.</p>
+ * <p>The class covers all three channel types and therefore carries the data for all three -
+ * intentionally designed this way in the original instead of creating three subclasses. A fuel
+ * channel holds the rods, its heat, and its neutron flux; a ventilation channel only its air; a
+ * control channel only the withdrawal height of its rod.</p>
  *
- * <p>{@link #entry} ist der erste Block des Kanals samt der Richtung, in die er in den Meiler
- * hineinlaeuft.</p>
+ * <p>{@link #entry} is the first block of the channel together with the direction in which it
+ * runs into the pile.</p>
  */
 public class PileChannel {
 
@@ -29,20 +29,20 @@ public class PileChannel {
 
     public final BlockPos entry;
     public final Direction dir;
-    /** Laenge des Kanals, gleich der Ausdehnung des Meilers auf dieser Achse. */
+    /** Length of the channel, equal to the pile's extent along this axis. */
     public final int length;
     public final PileChannelType type;
 
-    /** Nur bei Brennstoffkanaelen belegt. */
+    /** Populated only for fuel channels. */
     public final ItemStack[] rods;
     public double heat = 0D;
     public double outgoingNeutrons = 0D;
     public double incomingNeutrons = 0D;
 
-    /** Nur bei Lueftungskanaelen. */
+    /** Only for ventilation channels. */
     public int air;
 
-    /** Nur bei Steuerkanaelen. Original: {@code 1D}, der Stab ist also von Haus aus gezogen. */
+    /** Only for control channels. Original: {@code 1D}, meaning the rod is withdrawn by default. */
     public double control = 1D;
 
     public PileChannel(BlockPos entry, Direction dir, int length, PileChannelType type) {
@@ -58,11 +58,11 @@ public class PileChannel {
         return entry.equals(pos);
     }
 
-    // ── Beladen und Auswerfen ───────────────────────────────────────────────
+    // ── Loading and ejecting ────────────────────────────────────────────────
 
     /**
-     * Original: {@code loadItem} - der neue Stab wird vorne hineingeschoben und schiebt die ganze
-     * Reihe eine Stelle weiter. Faellt hinten einer heraus, landet er am Ausgang des Kanals.
+     * Original: {@code loadItem} - the new rod is pushed in at the front and shifts the entire
+     * row by one position. If one falls out the back, it lands at the channel's exit.
      */
     public void loadItem(Level level, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
@@ -86,7 +86,7 @@ public class PileChannel {
         dropItem(level, carry, length);
     }
 
-    /** Original: {@code ejectAll} - alles hinten hinauswerfen, etwa beim Abbau des Meilers. */
+    /** Original: {@code ejectAll} - eject everything out the back, e.g. when dismantling the pile. */
     public void ejectAll(Level level) {
         for (int i = 0; i < rods.length; i++) {
             dropItem(level, rods[i], length);
@@ -95,8 +95,8 @@ public class PileChannel {
     }
 
     /**
-     * Original: {@code dropItem}. Der Abbrand wird dabei aus dem NBT entfernt, damit sich Staebe
-     * im Lager wieder stapeln lassen.
+     * Original: {@code dropItem}. Burnup is stripped from NBT so rods can stack again in
+     * storage.
      */
     public void dropItem(Level level, ItemStack stack, int depth) {
         if (level == null || stack == null || stack.isEmpty()) return;
@@ -115,7 +115,7 @@ public class PileChannel {
 
     // ── Speichern ───────────────────────────────────────────────────────────
 
-    /** Original: {@code writeChannelToNBT}, ein Kanal je Namenspraefix. */
+    /** Original: {@code writeChannelToNBT}, one channel per name prefix. */
     public void save(CompoundTag nbt, String name, net.minecraft.core.HolderLookup.Provider registries) {
         nbt.putInt(name + "_x", entry.getX());
         nbt.putInt(name + "_y", entry.getY());
@@ -146,7 +146,7 @@ public class PileChannel {
         }
     }
 
-    /** Original: {@code readChannelFromNBT}. Laenge und Art kommen aus der Geometrie des Kerns. */
+    /** Original: {@code readChannelFromNBT}. Length and type come from the core's geometry. */
     public static PileChannel load(CompoundTag nbt, String name, PileCoreBlockEntity core, net.minecraft.core.HolderLookup.Provider registries) {
         BlockPos pos = new BlockPos(nbt.getInt(name + "_x"), nbt.getInt(name + "_y"), nbt.getInt(name + "_z"));
         Direction dir = Direction.values()[nbt.getByte(name + "_d") & 7];

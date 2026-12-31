@@ -15,14 +15,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1-Port von {@code com.hbm.handler.HbmKeybinds} (1.7.10, Kategorie {@code hbm.key}): alle
- * Tasten des Originals mit ihren Standardbelegungen. Wie im Original meldet der Client jede
- * Zustandsaenderung einer {@link EnumKeybind} ueber das {@link KeybindPacket} an den Server und
- * spiegelt sie in seine eigenen {@link HbmPlayerProps}.
+ * 1:1 port of {@code com.hbm.handler.HbmKeybinds} (1.7.10, category {@code hbm.key}): all
+ * keys from the original with their default bindings. As in the original, the client reports every
+ * state change of an {@link EnumKeybind} via {@link KeybindPacket} to the server and
+ * mirrors it into its own {@link HbmPlayerProps}.
  *
- * <p>Die Kran-Tasten sind die bereits vorhandenen {@link ModConfigKeybindHandler#RBMK_CRANE_UP}
- * usw. (gleiche Standardbelegung), damit es keine doppelten Eintraege gibt. Maus-Tasten des
- * Originals ({@code -100/-99/-98}) sind die linke/rechte/mittlere Maustaste.</p>
+ * <p>The crane keys are the already existing {@link ModConfigKeybindHandler#RBMK_CRANE_UP}
+ * etc. (same default binding) so there are no duplicate entries. Mouse buttons from the
+ * original ({@code -100/-99/-98}) are the left/right/middle mouse button.</p>
  */
 public final class HbmKeybinds {
 
@@ -129,8 +129,8 @@ public final class HbmKeybinds {
     }
 
     /**
-     * Original {@code handleProps} + {@code postClientTick}: jede Aenderung wird gesendet. 1.20
-     * liefert Tasten nicht mehr als Ereignisstrom mit Zustand, darum wird pro Clienttick verglichen.
+     * Original {@code handleProps} + {@code postClientTick}: every change is sent. 1.20
+     * no longer provides keys as an event stream with state, so each client tick compares states.
      */
     public static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
@@ -140,8 +140,8 @@ public final class HbmKeybinds {
 
         for (EnumKeybind key : EnumKeybind.values()) {
             boolean last = props.getKeyPressed(key);
-            // Zuschauer: wie bei offenem Bildschirm gelten alle Tasten als losgelassen (Vanilla sperrt Interaktion),
-            // damit z.B. eine gehaltene Feuertaste beim Wechsel in den Zuschauermodus ein Release-Event ausloest.
+            // Spectator: as with an open screen, all keys are treated as released (vanilla blocks interaction),
+            // so e.g. a held fire key triggers a release event when switching to spectator mode.
             boolean current = mc.screen == null && !player.isSpectator() && getIsKeyPressed(key);
             if (last != current) {
                 props.setKeyPressed(key, current);

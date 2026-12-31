@@ -11,8 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityBurningFOEQ}: abstuerzender, brennender FOEQ-Satellit ({@code enableCataclysm}). Beschleunigt um
- * 0.1/Tick bis -4, beim Aufschlag 25 Explosionen (Staerke 10) und Atommuell im Radius 35.
+ * 1:1 {@code EntityBurningFOEQ}: crashing, burning FOEQ satellite ({@code enableCataclysm}). Accelerates by
+ * 0.1/tick down to -4; on impact 25 explosions (strength 10) and nuclear waste within radius 35.
  */
 public class EntityBurningFOEQ extends Entity {
 

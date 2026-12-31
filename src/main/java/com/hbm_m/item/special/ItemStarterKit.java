@@ -28,10 +28,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemStarterKit}. Die Inhalte stehen als Registry-IDs in der Reihenfolge
- * des Originals ({@code "id"} oder {@code "id*anzahl"}, ohne Namensraum = hbm_m). IDs, die der Port
- * nicht kennt, werden beim Oeffnen uebersprungen und geloggt. Original-IDs sind auf Port-IDs umgesetzt
- * (machine_excavator=mining_drill, machine_gascent=gas_centrifuge, early_explosive_lenses=fat_man_explosive usw.). Gefuellte Behaelter stehen als "behaelter_fluessigkeit" (z. B. canister_full_diesel).
+ * 1:1 {@code com.hbm.items.special.ItemStarterKit}. Contents are listed as registry IDs in the original
+ * order ({@code "id"} or {@code "id*count"}, without namespace = hbm_m). IDs unknown to the port
+ * are skipped and logged on opening. Original IDs are mapped to port IDs
+ * (machine_excavator=mining_drill, machine_gascent=gas_centrifuge, early_explosive_lenses=fat_man_explosive, etc.). Filled containers are written as "container_fluid" (e.g., canister_full_diesel).
  */
 public class ItemStarterKit extends Item implements ITooltipProvider {
 
@@ -112,7 +112,7 @@ public class ItemStarterKit extends Item implements ITooltipProvider {
         return rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
     }
 
-    /** Gefuellte Behaelter des Originals ({@code canister_full}, Meta = Fluessigkeit) als "behaelter_fluessigkeit". */
+    /** Original filled containers ({@code canister_full}, meta = fluid) as "container_fluid". */
     private static ItemStack filledContainer(String id, int count) {
         String[][] bases = {{"fluid_barrel_full_", "fluid_barrel_full"}, {"fluid_tank_lead_full_", "fluid_tank_lead_full"},
                 {"fluid_tank_full_", "fluid_tank_full"}, {"canister_full_", "canister_full"}, {"gas_full_", "gas_full"}};
@@ -145,7 +145,7 @@ public class ItemStarterKit extends Item implements ITooltipProvider {
             {"hazmat_helmet_grey", "hazmat_plate_grey", "hazmat_legs_grey", "hazmat_boots_grey"}
     };
 
-    /** Original giveHaz: vorhandene Ruestung fallen lassen, Schutzanzug anlegen. */
+    /** Original giveHaz: drop existing armor, equip hazmat suit. */
     private static void giveHaz(Level world, Player p, int tier) {
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         for (EquipmentSlot slot : slots) {

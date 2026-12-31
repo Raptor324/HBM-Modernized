@@ -21,9 +21,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityArtilleryRocket} (entity_himars): gelenkte Rakete der Himars (Typ = Meta von {@code ammo_himars},
- * siehe {@link ItemAmmoHIMARS}). Vorhersagende Zielverfolgung + ballistischer Bogen, kurz vor dem Ziel geradeaus.
- * Der Client zeichnet die Kerosin-Abgasspur. Haelt ihren Chunk geladen.
+ * 1:1 {@code EntityArtilleryRocket} (entity_himars): guided rocket of the HIMARS (type = meta of {@code ammo_himars},
+ * see {@link ItemAmmoHIMARS}). Predictive target tracking + ballistic arc, straight just before the target.
+ * The client renders the kerosene exhaust trail. Keeps its chunk loaded.
  */
 public class EntityArtilleryRocket extends EntityThrowableInterp implements IRadarDetectable {
 
@@ -166,7 +166,7 @@ public class EntityArtilleryRocket extends EntityThrowableInterp implements IRad
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        // ForgeChunkManager gab das Ticket mit der gebundenen Entity frei
+        // ForgeChunkManager released the ticket along with the bound entity
         clearChunkLoader();
     }
 

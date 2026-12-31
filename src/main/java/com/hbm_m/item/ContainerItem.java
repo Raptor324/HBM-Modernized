@@ -6,8 +6,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Einfaches Item mit Crafting-Rest, 1:1 zu {@code Item.setContainerItem(...)} des Originals
- * (z. B. Zellen -> cell_empty). Der Rest wird lazy aufgeloest, damit die Registrierungsreihenfolge egal ist.
+ * Simple item with a crafting remainder, 1:1 to {@code Item.setContainerItem(...)} in the original
+ * (e.g., cells -> cell_empty). The remainder is resolved lazily so registration order does not matter.
  */
 public class ContainerItem extends Item {
 

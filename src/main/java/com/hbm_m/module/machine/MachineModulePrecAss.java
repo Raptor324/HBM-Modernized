@@ -21,10 +21,10 @@ import net.minecraft.world.level.material.Fluids;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ModuleMachinePrecAss} + {@code ModuleMachineBase}: 9 positionsgebundene Eingaenge (Slots 4-12), 9 Ausgaenge
- * (13-21), je ein Ein- und Ausgangstank (mindestens 4.000 mB, sonst das Doppelte des Rezeptbedarfs). Der Fortschritt laeuft
- * von 0 bis 1 ({@code speed / duration} je Tick), der Strom wird jeden Tick abgezogen. Ausgaben mit mehreren Moeglichkeiten
- * brauchen einen leeren Ausgabeplatz.
+ * 1:1 {@code ModuleMachinePrecAss} + {@code ModuleMachineBase}: 9 positional inputs (slots 4-12), 9 outputs
+ * (13-21), one input and one output tank (at least 4,000 mB, otherwise twice the recipe requirement). Progress runs
+ * from 0 to 1 ({@code speed / duration} per tick), and power is drained every tick. Outputs with multiple choices
+ * require an empty output slot.
  */
 public class MachineModulePrecAss extends MachineModuleBase<PrecAssRecipe> {
 
@@ -63,7 +63,7 @@ public class MachineModulePrecAss extends MachineModuleBase<PrecAssRecipe> {
         return f == null ? Fluids.EMPTY : f;
     }
 
-    /** {@code setupTanks}: Sorte nach Rezept, Groesse max(Fuellung, 2x Bedarf, 4.000). */
+    /** {@code setupTanks}: type by recipe, size max(fill, 2x requirement, 4,000). */
     public void setupTanks(@Nullable PrecAssRecipe recipe) {
         if (recipe == null) return;
         if (!recipe.getFluidInputs().isEmpty()) {
@@ -181,7 +181,7 @@ public class MachineModulePrecAss extends MachineModuleBase<PrecAssRecipe> {
         }
     }
 
-    /** {@code isItemValid}: Eingabeplatz i nimmt nur Zutat i. */
+    /** {@code isItemValid}: input slot i accepts only ingredient i. */
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         PrecAssRecipe recipe = peekRecipe();
@@ -193,7 +193,7 @@ public class MachineModulePrecAss extends MachineModuleBase<PrecAssRecipe> {
         return false;
     }
 
-    // MachineModuleBase-Vertrag (das generische update() nutzt der Praezisionsassembler nicht)
+    // MachineModuleBase contract (the precision assembler does not use the generic update())
     @Override protected net.minecraft.world.item.crafting.RecipeType<PrecAssRecipe> getRecipeType() { return PrecAssRecipe.Type.INSTANCE; }
     @Override protected @Nullable PrecAssRecipe findRecipeForInputs() { return peekRecipe(); }
     @Override protected boolean canProcess(@Nullable PrecAssRecipe recipe) { return recipe != null && canProcessPrec(recipe, 1); }

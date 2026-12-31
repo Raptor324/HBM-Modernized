@@ -16,8 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemToolingWeapon} ({@code wrench_archineer}: WRENCH, 1000 Haltbarkeit, 12 Schaden).
- * Der Schlag nutzt das Werkzeug nicht ab (hitEntity gibt false zurueck).
+ * 1:1 {@code com.hbm.items.tool.ItemToolingWeapon} ({@code wrench_archineer}: WRENCH, 1000 durability, 12 damage).
+ * Hitting entities does not wear down the tool (hitEntity returns false).
  */
 public class ItemToolingWeapon extends ItemTooling {
 

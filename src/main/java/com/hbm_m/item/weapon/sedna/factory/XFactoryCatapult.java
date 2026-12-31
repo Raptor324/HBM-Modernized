@@ -42,7 +42,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code XFactoryCatapult}: Fat Man und seine Mini-Nukes. */
+/** 1:1 {@code XFactoryCatapult}: Fat Man and its mini-nukes. */
 public class XFactoryCatapult {
 
     public static BulletConfig nuke_standard;
@@ -60,8 +60,8 @@ public class XFactoryCatapult {
         bullet.setDead();
 
         ExplosionVNT vnt = new ExplosionVNT(bullet.level(), mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 10);
-        // Issue #243 (bewusste Abweichung vom Original, das hier nur Entity-Schaden macht): die normale
-        // Mini-Nuke reisst jetzt einen Krater - wie die Demolition-Variante, aber ohne Feuer.
+        // Issue #243 (intentional deviation from original, which only deals entity damage here): the standard
+        // mini-nuke now leaves a crater - like the Demolition variant, but without fire.
         vnt.setBlockAllocator(new BlockAllocatorStandard(64));
         vnt.setBlockProcessor(new BlockProcessorStandard());
         vnt.setEntityProcessor(new EntityProcessorCrossSmooth(2, bullet.damage).withRangeMod(1.5F));
@@ -92,7 +92,7 @@ public class XFactoryCatapult {
         if (mop.typeOfHit == MovingObjectType.ENTITY && bullet.tickCount < 3 && mop.entityHit == bullet.getThrower()) return;
         if (bullet.isDead()) return;
         bullet.setDead();
-        // Original: spawnEntityInWorld(EntityNukeExplosionMK5.statFac(...)) - start() erzeugt und spawnt in einem Schritt
+        // Original: spawnEntityInWorld(EntityNukeExplosionMK5.statFac(...)) - start() creates and spawns in one step
         EntityNukeExplosionMK5.start(bullet.level(), 35, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord);
         spawnMush(bullet, mop);
     };

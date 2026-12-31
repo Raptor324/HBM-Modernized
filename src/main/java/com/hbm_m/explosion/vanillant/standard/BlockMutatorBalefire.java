@@ -7,7 +7,7 @@ import com.hbm_m.explosion.vanillant.interfaces.IBlockMutator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code BlockMutatorBalefire}: auf festem Boden entsteht zu 1/3 Balefire-Feuer. */
+/** 1:1 {@code BlockMutatorBalefire}: 1/3 chance to spawn balefire on solid ground. */
 public class BlockMutatorBalefire implements IBlockMutator {
 
     @Override

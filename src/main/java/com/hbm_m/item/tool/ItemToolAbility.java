@@ -72,9 +72,9 @@ import net.minecraft.world.phys.HitResult;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemToolAbility}: Werkzeug mit Flaechen- und Erntefaehigkeiten, Presets
- * (Rechtsklick-Taste schaltet weiter, Schleichen springt zum ersten, Alt oeffnet das Einstellungsfenster)
- * und Waffenfaehigkeiten. Abbaubare Bloecke kommen aus den 1.20-Blocktags statt aus den alten Materialien.
+ * 1:1 {@code com.hbm.items.tool.ItemToolAbility}: tool with AoE and harvest abilities, presets
+ * (right-click cycles forward, sneaking jumps to the first, Alt opens the settings GUI)
+ * and weapon abilities. Harvestable blocks come from 1.20 block tags instead of legacy materials.
  */
 public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItemControlReceiver, IKeybindReceiver, ITooltipProvider {
 
@@ -95,7 +95,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
         SHOVEL,
         MINER;
 
-        /** Original: {@code materials} / {@code blocks} - in 1.20 die mineable-Tags der Werkzeugklassen. */
+        /** Original: {@code materials} / {@code blocks} - in 1.20 the mineable tags of the tool classes. */
         public boolean isEffective(BlockState state) {
             return switch (this) {
                 case PICKAXE -> state.is(BlockTags.MINEABLE_WITH_PICKAXE);
@@ -116,11 +116,11 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
     }
 
     public ItemToolAbility(float damage, double movement, Tier material, EnumToolType type, Properties properties) {
-        // unzerstoerbare Materialien (Haltbarkeit 0) wuerden sonst stapelbar
+        // indestructible materials (durability 0) would otherwise be stackable
         this(damage, movement, material, type, material.getUses() == 0 ? properties.stacksTo(1) : properties, true);
     }
 
-    /** Fuer Werkzeuge, die ihre Haltbarkeit selbst setzen (Akku, Treibstoff, {@code setMaxDamage}). */
+    /** For tools that set their own durability (battery, fuel, {@code setMaxDamage}). */
     public ItemToolAbility(float damage, double movement, Tier material, EnumToolType type, Properties prepared, boolean preparedMarker) {
         super(material, prepared);
         this.damage = damage;
@@ -211,7 +211,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
         return false;
     }
 
-    /** Original {@code ItemTool.onBlockDestroyed}: 1 Haltbarkeit pro Block mit Haerte. */
+    /** Original {@code ItemTool.onBlockDestroyed}: 1 durability per block with hardness. */
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
         if (!level.isClientSide && state.getDestroySpeed(level, pos) != 0.0F) {
@@ -251,7 +251,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
         return getDestroySpeed(stack, state) > 1;
     }
 
-    /** Die Abbaustufen-Pruefung von {@code ForgeHooks.canHarvestBlock}. */
+    /** The harvest-level check from {@code ForgeHooks.canHarvestBlock}. */
     //? if forge {
     @Override
     public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
@@ -408,8 +408,8 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
     }
 
     /**
-     * Original {@code standardDigPost}: bricht den Block wie ein Spieler, faengt die Drops ab und legt sie am
-     * Referenzblock ({@link #dropPos}) ab. Erfahrung faellt wie im Original keine.
+     * Original {@code standardDigPost}: breaks the block like a player, captures the drops, and places them at the
+     * reference block ({@link #dropPos}). As in the original, no experience drops.
      */
     public static void standardDigPost(Level world, BlockPos pos, ServerPlayer player) {
 
@@ -443,7 +443,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
             }
 
             if (removedByPlayer && canHarvest) {
-                // captureDrops des Originals: neue Gegenstaende am Block einsammeln und zum Referenzblock verlegen
+                // Original captureDrops: collect new items at the block and move them to the reference block
                 AABB box = new AABB(pos).inflate(1.0D);
                 List<ItemEntity> before = world.getEntitiesOfClass(ItemEntity.class, box);
                 block.playerDestroy(world, player, pos, state, be, toolCopy);
@@ -645,7 +645,7 @@ public class ItemToolAbility extends TieredItem implements IDepthRockTool, IItem
         if (state) com.hbm_m.client.ToolAbilityClient.openGui(this.availableAbilities);
     }
 
-    /** Original {@code abilityGui}: Symbol der Flaechenfaehigkeit neben dem Fadenkreuz (Textur gui_tool_ability). */
+    /** Original {@code abilityGui}: area ability icon next to the crosshair (texture gui_tool_ability). */
     public static final Map<IBaseAbility, int[]> abilityGui = new HashMap<>();
 
     static {

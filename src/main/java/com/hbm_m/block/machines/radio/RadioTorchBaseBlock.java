@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code RadioTorchBase} (1.7.10 Original). Thin, any-face-attachable marker block; right-click
  * opens the configuration GUI.
  * <p>
- * Auswahlbox, fehlende Kollision und Abfallen ohne Halt wie im Original ({@link AttachedTorchShape}).
+ * Selection box, lack of collision, and dropping without support match the original ({@link AttachedTorchShape}).
  */
 public abstract class RadioTorchBaseBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -76,8 +76,8 @@ public abstract class RadioTorchBaseBlock extends BaseEntityBlock implements com
     }
 
     /**
-     * Original {@code RadioTorchRWBase.printHook} (Sender/Empfaenger) bzw. {@code RadioTorchLogic.printHook}:
-     * Frequenz und letzter Zustand. Leser, Steuerung und Zaehler ueberschreiben das.
+     * Original {@code RadioTorchRWBase.printHook} (sender/receiver) or {@code RadioTorchLogic.printHook}:
+     * frequency and last state. Reader, controller, and counter override this.
      */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
@@ -97,12 +97,12 @@ public abstract class RadioTorchBaseBlock extends BaseEntityBlock implements com
         com.hbm_m.interfaces.ILookOverlay.printGeneric(g, getName(), 0xffff00, 0x404000, text);
     }
 
-    /** Original {@code canBlockStay}; Leser und Steuerung verlangen statt dessen einen Funk-Baustein dahinter. */
+    /** Original {@code canBlockStay}; reader and controller instead require an ROR block behind them. */
     protected boolean canBlockStay(net.minecraft.world.level.LevelReader level, BlockPos pos, Direction facing) {
         return com.hbm_m.block.machines.radio.AttachedTorchShape.canStay(level, pos, facing);
     }
 
-    /** Original {@code onNeighborBlockChange}: ohne Halt faellt der Block als Gegenstand ab. */
+    /** Original {@code onNeighborBlockChange}: without support, the block drops as an item. */
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction dir, BlockState neighbor,
                                   net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {

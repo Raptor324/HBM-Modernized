@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * Taste O: der Spieler wirft einmalig eine Ente. Im Original der {@code AuxButtonPacket(0, 0, 0, 999, 0)}
- * ("why make new packets when you can just abuse and uglify the existing ones?") ohne TileEntity.
+ * Key O: the player throws a duck once. In the original {@code AuxButtonPacket(0, 0, 0, 999, 0)}
+ * ("why make new packets when you can just abuse and uglify the existing ones?") without a TileEntity.
  */
 public class DuckC2SPacket implements C2SPacket {
 

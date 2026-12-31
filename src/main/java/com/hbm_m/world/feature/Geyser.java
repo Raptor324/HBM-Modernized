@@ -32,7 +32,7 @@ import net.minecraft.world.level.LevelAccessor;
 
 
 /**
- * 1:1 {@code com.hbm.world.feature.Geyser} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.feature.Geyser} (original worldgen class, ported line-for-line onto the port helpers {@code L}/{@code MB}/{@code VB}).
  */
 public class Geyser {
 

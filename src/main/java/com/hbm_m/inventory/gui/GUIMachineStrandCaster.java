@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIMachineStrandCaster}: Schmelzsaeule (17,93) in der Farbe des Materials, Wasser- (82,14) und Dampftank
- * (82,65) je 16x24.
+ * 1:1 {@code GUIMachineStrandCaster}: smelt column (17,93) in the material's color, water (82,14) and steam tank
+ * (82,65), 16x24 each.
  */
 public class GUIMachineStrandCaster extends GuiInfoScreen<MachineStrandCasterMenu> {
 

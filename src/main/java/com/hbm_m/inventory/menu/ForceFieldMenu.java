@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * Menue des Kraftfeldgenerators. Slotkoordinaten 1:1 aus {@code ContainerForceField} (1.7.10):
- * Batterie bei (26, 53), die beiden Aufwertungen bei (89, 35) und (107, 35).
+ * Force field generator menu. Slot coordinates 1:1 from {@code ContainerForceField} (1.7.10):
+ * battery at (26, 53), both upgrades at (89, 35) and (107, 35).
  */
 public class ForceFieldMenu extends AbstractContainerMenu {
 
@@ -37,7 +37,7 @@ public class ForceFieldMenu extends AbstractContainerMenu {
         this.level = inv.player.level();
         this.data = blockEntity.getContainerData();
 
-        // ForceFieldBlockEntity.ContainerData liefert 7 Werte: 0..5 plus Farbe an Index 6.
+        // ForceFieldBlockEntity.ContainerData provides 7 values: 0..5 plus color at index 6.
         checkContainerDataCount(data, 7);
         addDataSlots(data);
 

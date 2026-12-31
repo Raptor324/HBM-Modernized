@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** 1:1 {@code SatelliteMapper} (Spionagesatellit): Chunk geladen?, Russ am Ziel, Spieler unter freiem Himmel. */
+/** 1:1 {@code SatelliteMapper} (spy satellite): chunk loaded?, soot at target, player under open sky. */
 public class SatelliteMapper extends Satellite {
 
     public static final String CMD_TARGET_LOADED = "targetloaded";

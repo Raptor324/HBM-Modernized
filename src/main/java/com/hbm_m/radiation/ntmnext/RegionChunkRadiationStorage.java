@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (ChunkRadiationStorage + RegionChunkRadiationStorage), Commit 3f9a261a.
+// Port from NTM Next (ChunkRadiationStorage + RegionChunkRadiationStorage), commit 3f9a261a.
 //
-// Eigene Chunk-Datei: <welt>/<dimension>/hbm_m/radiation_ntmnext/r.X.Z.mca (Anvil-Regionsformat,
-// ein CompoundTag {"payload": byte[]} je Chunk). Raptors Strahlungsdaten (Chunk-Capability im
-// Chunk-NBT) werden dadurch nie beruehrt; Zurueckschalten auf RAPTOR ist verlustfrei.
+// Separate chunk file: <world>/<dimension>/hbm_m/radiation_ntmnext/r.X.Z.mca (Anvil region format,
+// one CompoundTag {"payload": byte[]} per chunk). Raptor's radiation data (chunk capability in
+// chunk NBT) is never touched; switching back to RAPTOR is lossless.
 //
-// Port-Abweichung: RegionFileStorage ist in 1.20.1 nicht oeffentlich konstruierbar; der Port
-// verwaltet die RegionFile-Instanzen selbst (LRU-Cache wie RegionFileStorage, max. 256 offen).
+// Port deviation: RegionFileStorage is not publicly constructible in 1.20.1; the port manages
+// RegionFile instances itself (LRU cache like RegionFileStorage, max. 256 open).
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -36,7 +36,7 @@ import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
 
-/** Persistenz der Strahlungsdichten je Chunk (Rohbytes, Format siehe WorldRadiationData). */
+/** Persistence of radiation densities per chunk (raw bytes, see WorldRadiationData for format). */
 final class RegionChunkRadiationStorage {
     private static final String PAYLOAD_KEY = "payload";
     private static final String ANVIL_EXTENSION = ".mca";
@@ -139,7 +139,7 @@ final class RegionChunkRadiationStorage {
         if (failure != null) throw failure;
     }
 
-    /** Verwirft alle Daten einer Dimension (Verzeichnis umbenennen, asynchron loeschen). */
+    /** Discards all data of a dimension (rename directory, delete asynchronously). */
     void deleteDimension(Path root) {
         Path trash;
         synchronized (rootLock(root)) {
@@ -194,7 +194,7 @@ final class RegionChunkRadiationStorage {
         return rootLocks.computeIfAbsent(root, ignored -> new Object());
     }
 
-    /** Regionsdateien einer Dimension, inkl. ausstehender (fehlgeschlagener) Schreibvorgaenge. */
+    /** Region files of a dimension, incl. pending (failed) write operations. */
     static final class RadiationRegionStorage {
         private final Path root;
         private final boolean sync;

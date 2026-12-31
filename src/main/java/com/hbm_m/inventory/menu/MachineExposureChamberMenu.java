@@ -12,17 +12,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.SlotItemHandler;
 
-/** Slot-Koordinaten 1:1 aus {@code ContainerMachineExposureChamber} (1.7.10 Original): Partikel
- *  (8,18), Behaelter (8,54, nur Entnahme), Ingredient (80,36), Output (116,36, extraktionsonly),
- *  Batterie (152,54), Upgrade (44,54)/(62,54). */
+/** Slot coordinates 1:1 from {@code ContainerMachineExposureChamber} (1.7.10 original): particles
+ *  (8,18), vessel (8,54, extraction only), ingredient (80,36), output (116,36, extraction only),
+ *  battery (152,54), upgrades (44,54)/(62,54). */
 public class MachineExposureChamberMenu extends AbstractContainerMenu {
 
     private final MachineExposureChamberBlockEntity blockEntity;
     private static final int MACHINE_SLOTS = 7;
-    /** Menue-Index der Upgrade-Slots (Menue-Reihenfolge, nicht BE-Slot-Index). */
+    /** Menu index of the upgrade slots (menu order, not BE slot index). */
     private static final int MENU_SLOT_UPGRADE_FIRST = 5;
     private static final int MENU_SLOT_UPGRADE_LAST = 7;
-    /** Menue-Index des Batterie-Slots. */
+    /** Menu index of the battery slot. */
     private static final int MENU_SLOT_BATTERY = 4;
 
     public MachineExposureChamberMenu(int id, Inventory inv, FriendlyByteBuf buf) {
@@ -35,7 +35,7 @@ public class MachineExposureChamberMenu extends AbstractContainerMenu {
 
         var handler = be.getInventory();
         addSlot(new SlotItemHandler(handler, MachineExposureChamberBlockEntity.SLOT_PARTICLE, 8, 18));
-        // Behaelter-Kapsel: nur Entnahme, wie im Original (TakeOnly)
+        // Vessel capsule: extraction only, as in the original (TakeOnly)
         addSlot(new SlotItemHandler(handler, MachineExposureChamberBlockEntity.SLOT_CONTAINER, 8, 54) {
             @Override public boolean mayPlace(ItemStack s) { return false; }
         });

@@ -18,9 +18,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code SpotlightBeam} (+{@code BlockBeamBase}): unsichtbarer Luftblock mit Licht 15. Die eingehenden
- * Lichtrichtungen (im Original 6 Bits im {@code TileEntityData}) stehen hier als sechs Blockzustands-Flags, die Farbe
- * (Gelb/Gruen/Blau, im Original die Metadaten) als {@link #COLOR}. Sind alle Richtungen aus, verschwindet der Strahl.
+ * 1:1 {@code SpotlightBeam} (+{@code BlockBeamBase}): invisible air block with light level 15. Incoming
+ * light directions (6 bits in {@code TileEntityData} in the original) are stored here as six block state flags,
+ * and the color (yellow/green/blue, metadata in the original) as {@link #COLOR}. When all directions are off,
+ * the beam disappears.
  */
 public class SpotlightBeamBlock extends Block {
 
@@ -62,7 +63,7 @@ public class SpotlightBeamBlock extends Block {
         return directions;
     }
 
-    /** setDirection: gibt die Zahl der verbleibenden Richtungen zurueck (0 = Strahl entfernen). */
+    /** setDirection: returns the number of remaining directions (0 = remove beam). */
     public static int setDirection(Level world, BlockPos pos, Direction dir, boolean state) {
         BlockState s = world.getBlockState(pos);
         if (!(s.getBlock() instanceof SpotlightBeamBlock)) return 0;

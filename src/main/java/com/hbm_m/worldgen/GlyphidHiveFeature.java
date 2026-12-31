@@ -13,8 +13,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * 1:1 HbmWorldGen (Glyphiden): bei aktivierten Strukturen in der Oberwelt mit Chance 1/{@code hiveSpawn} je Chunk ein
- * kleines Nest auf dem ersten festen Block von oben bis zwei Bloecke unter der Oberflaeche, jedes zehnte befallen.
+ * 1:1 HbmWorldGen (Glyphids): with structures enabled in the Overworld, 1/{@code hiveSpawn} chance per chunk for a
+ * small hive on the first solid block from top down to two blocks below the surface, every tenth infested.
  */
 public class GlyphidHiveFeature extends Feature<NoneFeatureConfiguration> {
 

@@ -15,10 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * [26.x] Item-Farben im Stil von {@code ColorHandlerRegistry.registerItemColors(color, items...)} (Architectury 22 hat
- * das nicht mehr). In 26.x kommen Tönungen aus Tint-Quellen in den Item-Definitionen; die generierten Definitionen
- * nutzen {@code {"type": "hbm_m:legacy_color", "index": n}} ({@link LegacyTint}), das hier nachschlägt.
- * Regel {@code mc26_item_colors}.
+ * [26.x] Item colors in the style of {@code ColorHandlerRegistry.registerItemColors(color, items...)} (Architectury 22
+ * no longer has this). In 26.x tints come from tint sources in the item definitions; the generated definitions
+ * use {@code {"type": "hbm_m:legacy_color", "index": n}} ({@link LegacyTint}), which looks them up here.
+ * Rule {@code mc26_item_colors}.
  */
 public final class ItemColors {
 
@@ -31,7 +31,7 @@ public final class ItemColors {
 		int getColor(ItemStack stack, int tintIndex);
 	}
 
-	/** Items als {@link ItemLike}, {@code Supplier<? extends ItemLike>} oder Arrays davon. */
+	/** Items as {@link ItemLike}, {@code Supplier<? extends ItemLike>}, or arrays thereof. */
 	public static void registerItemColors(ItemColor color, Object... items) {
 		for (Object item : items) {
 			register(color, item);
@@ -39,8 +39,8 @@ public final class ItemColors {
 	}
 
 	/**
-	 * Registriert wird im Mod-Konstruktor, also bevor die Items existieren - Supplier/ItemLike werden deshalb erst
-	 * beim ersten Farbaufruf (nach der Registrierung) aufgeloest.
+	 * Registered in the mod constructor, i.e. before items exist - Supplier/ItemLike are therefore resolved
+	 * on the first color lookup (after registration).
 	 */
 	private static final java.util.List<Map.Entry<ItemColor, Object>> PENDING = new java.util.ArrayList<>();
 
@@ -67,14 +67,14 @@ public final class ItemColors {
 			try {
 				resolve(color, supplier.get());
 			} catch (RuntimeException ex) {
-				// Item in dieser Version nicht registriert
+				// Item not registered in this version
 			}
 		} else if (item instanceof ItemLike like) {
 			COLORS.put(like.asItem(), color);
 		}
 	}
 
-	/** Weiß (keine Tönung), wenn kein Handler registriert ist. */
+	/** White (no tint) when no handler is registered. */
 	public static int color(ItemStack stack, int tintIndex) {
 		resolvePending();
 		ItemColor color = COLORS.get(stack.getItem());

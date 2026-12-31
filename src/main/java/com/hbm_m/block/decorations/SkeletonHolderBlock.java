@@ -26,9 +26,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code BlockSkeletonHolder} ({@code skeleton_holder}, "Oh, that's a dead guy"): Skelett, das einen Gegenstand
- * haelt. Mit leerer Hand nehmen, mit Gegenstand hineinlegen; beim Abbau faellt der Gegenstand heraus. Die Ausrichtung
- * ist die Blickrichtung um 90 Grad gegen den Uhrzeigersinn gedreht (Blick S -> Meta 5 Ost usw.).
+ * 1:1 {@code BlockSkeletonHolder} ({@code skeleton_holder}, "Oh, that's a dead guy"): skeleton holding an
+ * item. Take with empty hand, place in with item; breaking drops the item. The orientation
+ * is the look direction rotated 90 degrees counter-clockwise (looking S -> meta 5 East, etc.).
  */
 public class SkeletonHolderBlock extends BaseEntityBlock {
 

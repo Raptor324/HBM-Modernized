@@ -24,11 +24,11 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityTaintCrab}: entsteht, wenn eine Tesla-Krabbe Taint betritt (25 HP, keine Panik). Zappt im
- * Radius 10, verstrahlt alles Nicht-Krabbige im Umkreis 5 (Strahlung 16, 10 Ticks) und platzt mit Staerke 3.
+ * 1:1 {@code EntityTaintCrab}: forms when a Tesla crab enters taint (25 HP, no panic). Zaps within
+ * radius 10, irradiates all non-crab entities within radius 5 (radiation 16, 10 ticks), and explodes with strength 3.
  *
- * <p>Waffenrunde: der Fernkampf feuert im Original ein SEDNA-Geschoss {@code EntityBulletBaseMK4(r762_fmj, 10)} samt
- * Flammenpartikel und {@code weapon.sawShoot} - das SEDNA-Geschosssystem fehlt im Port noch.</p>
+ * <p>Weapon round: in the original, ranged attack fires a SEDNA projectile {@code EntityBulletBaseMK4(r762_fmj, 10)} with
+ * flame particles and {@code weapon.sawShoot} - the SEDNA projectile system is not yet ported.</p>
  */
 public class EntityTaintCrab extends EntityCyberCrab {
 
@@ -63,7 +63,7 @@ public class EntityTaintCrab extends EntityCyberCrab {
         super.aiStep();
     }
 
-    /** Original {@code getDropItem} coil_copper, 0-2 (+ Pluenderung). */
+    /** Original {@code getDropItem} coil_copper, 0-2 (+ Looting). */
     //? if < 1.21.1 {
     @Override
     protected void dropCustomDeathLoot(@NotNull DamageSource source, int looting, boolean recentlyHit) {

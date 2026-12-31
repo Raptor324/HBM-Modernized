@@ -13,8 +13,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.List;
 
 /**
- * 1:1 {@code GUICore}: Feldstaerke links (8,17) und Hitzesaettigung rechts (152,17) als senkrechte Balken aus der Textur,
- * die beiden Katalysator-Tanks bei (26,17) und (134,17), Tooltips direkt an der Maus.
+ * 1:1 {@code GUICore}: field strength on the left (8,17) and heat saturation on the right (152,17) as vertical bars from the texture,
+ * the two catalyst tanks at (26,17) and (134,17), tooltips directly at the cursor.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIDFCCore extends AbstractContainerScreen<DFCCoreMenu> {

@@ -15,14 +15,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityPAQuadrupole} (1.7.10): der Quadrupolmagnet buendelt den Strahl.
+ * 1:1 port of {@code TileEntityPAQuadrupole} (1.7.10): the quadrupole magnet focuses the beam.
  *
- * <p>Er nimmt dem Teilchen {@link #FOCUS_GAIN} Streuung ab. Ist der Impuls kleiner als das
- * {@code quadMin} der eingesetzten Spule, arbeitet der Magnet mit dem <b>zehnfachen</b>
- * Energiebedarf; ueber {@code quadMax} verliert er den Strahl ganz.</p>
- * <p><b>Es ist ein Multiblock.</b> Wie im Original steht das Teilchen nie auf dem Kern, sondern
- * auf einer seiner Dummyzellen; der Kern wird von dort aus gesucht. Daraus ergeben sich die
- * Spruenge von zwei bis fuenf Feldern - und damit die tatsaechliche Groesse eines Rings.</p>
+ * <p>It reduces the particle's defocus by {@link #FOCUS_GAIN}. If momentum is lower than the
+ * installed coil's {@code quadMin}, the magnet operates at <b>tenfold</b> power consumption;
+ * above {@code quadMax}, it loses the beam completely.</p>
+ * <p><b>It is a multiblock.</b> As in the original, the particle never lands on the core, but
+ * on one of its dummy cells; the core is looked up from there. This results in jumps of two
+ * to five blocks - and thus the actual size of a ring.</p>
  */
 public class PAQuadrupoleBlockEntity extends CooledMachineBlockEntity implements IParticleUser, com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
@@ -38,8 +38,8 @@ public class PAQuadrupoleBlockEntity extends CooledMachineBlockEntity implements
     private static final long MAX_POWER = 2_500_000L;
     /** Original: {@code addDistance(3)}. */
     private static final int DISTANCE = 3;
-    /** Kettenbetrieb: einen Block weiter (siehe Klassenkommentar). */
-    /** Original: die Eingangszelle liegt ein Feld vor dem Kern. */
+    /** Chained operation: one block further (see class comment). */
+    /** Original: the entry cell is one block ahead of the core. */
     private static final int ENTRY_OFFSET = -1;
     /** Original: {@code offset(beamlineDir, 2)}. */
     private static final int EXIT_OFFSET = 2;
@@ -64,7 +64,7 @@ public class PAQuadrupoleBlockEntity extends CooledMachineBlockEntity implements
 
     @Override
     public boolean canParticleEnter(Particle particle, Direction dir, int x, int y, int z) {
-        // 1:1-Port: die Eingangszelle liegt ein Feld vor dem Kern.
+        // 1:1 port: the entry cell is one block ahead of the core.
         BlockPos input = worldPosition.relative(beamAxis(), ENTRY_OFFSET);
         return input.getX() == x && input.getY() == y && input.getZ() == z && beamAxis() == dir;
     }
@@ -73,7 +73,7 @@ public class PAQuadrupoleBlockEntity extends CooledMachineBlockEntity implements
     public void onEnter(Particle particle, Direction dir) {
         CoilType type = ItemPACoil.typeOf(getInventory().getStackInSlot(SLOT_COIL));
 
-        // Original: unterhalb von quadMin kostet der Magnet das Zehnfache.
+        // Original: below quadMin the magnet costs tenfold power.
         int mult = (type != null && type.quadMin > particle.momentum) ? 10 : 1;
 
         if (!isCool())                                          particle.crash(PAState.CRASH_NOCOOL);
@@ -136,10 +136,10 @@ public class PAQuadrupoleBlockEntity extends CooledMachineBlockEntity implements
     @Override
     protected void readNbtData(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        setEnergyCapacity(MAX_POWER); // alte Welten: frueherer Speicherwert
+        setEnergyCapacity(MAX_POWER); // old worlds: previous stored value
     }
 
-    /** Original {@code usage} - fuer die Bereitschaftsanzeige im GUI. */
+    /** Original {@code usage} - for the readiness indicator in the GUI. */
     public static long getUsage() { return USAGE; }
 
     // ── Redstone-over-Radio (1:1 TileEntityPAQuadrupole) ──

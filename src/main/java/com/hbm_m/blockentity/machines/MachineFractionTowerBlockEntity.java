@@ -23,10 +23,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code TileEntityMachineFractionTower}: alle 10 Ticks 100 mB Eingangsfluid -> zwei Fraktionen
- * ({@code FractionRecipes}). Gestapelte Tuerme (Kern drei Bloecke hoeher) gleichen ihre Tanktypen an, Oel steigt nach
- * oben, die Fraktionen sinken nach unten. Eingang und Ausgaenge an den vier Anschlusszellen; Typ per Fluidkennung nur
- * am untersten Segment. Kein GUI im Original, nur das Blick-Overlay.
+ * 1:1 {@code TileEntityMachineFractionTower}: every 10 ticks 100 mB input fluid -> two fractions
+ * ({@code FractionRecipes}). Stacked towers (core three blocks higher) sync their tank types; oil rises to the top,
+ * fractions sink to the bottom. Input and outputs at the four connector cells; type set via fluid identifier only on
+ * the bottom segment. No GUI in the original, only the look overlay.
  */
 public class MachineFractionTowerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -52,7 +52,7 @@ public class MachineFractionTowerBlockEntity extends BaseMachineBlockEntity impl
             int left = Math.min(frac.tanks[1].getFill(), be.tanks[1].getMaxFill() - be.tanks[1].getFill());
             int right = Math.min(frac.tanks[2].getFill(), be.tanks[2].getMaxFill() - be.tanks[2].getFill());
 
-            // Oel nach oben, Fraktionen nach unten
+            // Oil rises, fractions sink
             be.tanks[0].setFill(be.tanks[0].getFill() - oil);
             be.tanks[1].setFill(be.tanks[1].getFill() + left);
             be.tanks[2].setFill(be.tanks[2].getFill() + right);
@@ -119,7 +119,7 @@ public class MachineFractionTowerBlockEntity extends BaseMachineBlockEntity impl
         return tanks[1].getFill() + left <= tanks[1].getMaxFill() && tanks[2].getFill() + right <= tanks[2].getMaxFill();
     }
 
-    /** Original: 3x3x3 um den Kern. */
+    /** Original: 3x3x3 around the core. */
     //? if forge {
     @Override
     //?}

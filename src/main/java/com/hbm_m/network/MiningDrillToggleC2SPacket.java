@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Schaltet einen der fuenf Bohrer-Modi (drill/crusher/walling/veinminer/silktouch) um. */
+/** Toggles one of the five drill modes (drill/crusher/walling/veinminer/silktouch). */
 public class MiningDrillToggleC2SPacket implements C2SPacket {
 
     private final BlockPos pos;

@@ -17,8 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityCraneBoxer}: packt alle zwei Ticks je nach Modus 4/8/16 volle Stapel zu einem Paket, im
- * Redstone-Modus bei steigender Flanke alles, was da ist, und legt es auf das Band am Ausgang.
+ * 1:1 {@code TileEntityCraneBoxer}: every two ticks, packs 4/8/16 full stacks into a package depending on mode,
+ * or in redstone mode on rising edge packs whatever is present, and places it onto the output belt.
  */
 public class MachineCraneBoxerBlockEntity extends CraneBaseBlockEntity implements IControlReceiver {
 
@@ -124,7 +124,7 @@ public class MachineCraneBoxerBlockEntity extends CraneBaseBlockEntity implement
         lastRedstone = tag.getBoolean("lastRedstone");
     }
 
-    /** Original: Einfuegen auf allen 21 Plaetzen erlaubt, Entnahme nicht ({@code TileEntityMachineBase}). */
+    /** Original: insertion allowed in all 21 slots, extraction disallowed ({@code TileEntityMachineBase}). */
     @Override protected boolean isItemValidForSlot(int slot, ItemStack stack) { return true; }
 
     @Override protected Component getDefaultName() { return Component.translatable("container.craneBoxer"); }

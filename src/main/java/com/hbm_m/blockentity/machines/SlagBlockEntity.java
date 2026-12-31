@@ -17,8 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockDynamicSlag.TileEntitySlag}: Schlackepfuetze aus einem Material, bis 16 Bloecke Menge; die Hoehe
- * des Blocks folgt der Menge. Fliessen/Zerlaufen macht der Block per geplantem Tick.
+ * 1:1 {@code BlockDynamicSlag.TileEntitySlag}: slag puddle of a single material, up to 16 blocks volume; the
+ * block's height follows the amount. Flowing/spreading is handled by the block via scheduled tick.
  */
 public class SlagBlockEntity extends BaseHbmBlockEntity {
 

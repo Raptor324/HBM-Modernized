@@ -20,9 +20,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * 1:1 {@code GUIMachineRotaryFurnace}: Fortschrittspfeil (63,30), Flamme (26,69), Schmelzsaeule (98,18) in der Farbe des
- * Materials, Fluidtank waagrecht (8,36), Dampf (134,18) und Abdampf (152,18). Ueber dem leeren Brennstoffslot stehen
- * die Brennstoffboni.
+ * 1:1 {@code GUIMachineRotaryFurnace}: progress arrow (63,30), flame (26,69), smelt column (98,18) in the material's
+ * color, horizontal fluid tank (8,36), steam (134,18), and exhaust steam (152,18). Burn bonuses are shown
+ * above the empty fuel slot.
  */
 public class GUIMachineRotaryFurnace extends GuiInfoScreen<MachineRotaryFurnaceMenu> {
 

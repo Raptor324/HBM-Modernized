@@ -11,9 +11,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockGasFlammable} (1.7.10): brennbares Gas. Liegt eine Zuendquelle daneben
- * oder laeuft eine brennende Kreatur hinein, faengt es Feuer. Ueber Luft loest es sich mit 1/20
- * auf, ansonsten steigt es auf und verteilt sich.
+ * 1:1 port of {@code BlockGasFlammable} (1.7.10): flammable gas. If an ignition source is adjacent
+ * or a burning creature walks into it, it catches fire. Above air it dissipates at 1/20;
+ * otherwise it rises and spreads.
  */
 public class BlockGasFlammable extends BlockGasBase {
 
@@ -84,7 +84,7 @@ public class BlockGasFlammable extends BlockGasBase {
         return randomHorizontal(random);
     }
 
-    /** Original: zufaellige Verzoegerung 16..20 Ticks bis zum naechsten Gas-Tick (keine Selbstentzuendung). */
+    /** Original: random delay of 16..20 ticks until the next gas tick (no spontaneous ignition). */
     @Override
     public int getDelay(Level level, RandomSource random) {
         return random.nextInt(5) + 16;

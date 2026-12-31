@@ -30,9 +30,9 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code TileEntityFileCabinet}: 8 Faecher, abschliessbar ({@link LockState}), keine Automatisierung. Wer die
- * Schublade offen hat, zaehlt als Benutzer; die untere Schublade faehrt sofort, die obere nach 10 Ticks heraus
- * (Klang wie im Original), Zustand geht jeden Tick an Spieler im Umkreis 25.
+ * 1:1 {@code TileEntityFileCabinet}: 8 slots, lockable ({@link LockState}), no automation. Whoever has the
+ * drawer open counts as a user; the lower drawer slides out immediately, the upper after 10 ticks
+ * (sound as in original), state is sent every tick to players within range 25.
  */
 public class FileCabinetBlockEntity extends BaseHbmBlockEntity implements MenuProvider, ILockableTile {
 
@@ -67,7 +67,7 @@ public class FileCabinetBlockEntity extends BaseHbmBlockEntity implements MenuPr
             if (te.playersUsing > 0) {
                 if (te.timer < 10) te.timer++;
 
-                // E11 (Fork, nur mit Space-Addon): eine Soyuz-Rakete im geoeffneten Aktenschrank sprengt ihn
+                // E11 (Fork, Space addon only): a Soyuz rocket inside an opened file cabinet blows it up
                 if (com.hbm_m.api.space.SpaceApi.forkActive()) {
                     for (int i = 0; i < te.items.getSlots(); i++) {
                         if (te.items.getStackInSlot(i).is(com.hbm_m.item.ModItems.MISSILE_SOYUZ.get())) {
@@ -120,7 +120,7 @@ public class FileCabinetBlockEntity extends BaseHbmBlockEntity implements MenuPr
         te.upperExtent = Mth.clamp(te.upperExtent, 0F, maxExtent);
     }
 
-    /** {@code worldObj.playSoundEffect}: nur der Server spielt ab. */
+    /** {@code worldObj.playSoundEffect}: server-only playback. */
     private void sound(Level world, String key, float volume, float pitch) {
         if (!world.isClientSide) {
             world.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, HbmSoundsNT.get(key), SoundSource.BLOCKS, volume, pitch);

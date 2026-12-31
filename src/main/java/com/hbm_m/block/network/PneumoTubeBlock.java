@@ -38,17 +38,17 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * 1:1-Port von {@code PneumoTube} (1.7.10): das Druckluftrohr.
+ * 1:1 port of {@code PneumoTube} (1.7.10): the pneumatic tube.
  *
- * <p>Die Hitbox ist der Kern von 5/16 bis 11/16 plus je ein Arm zu jeder Seite, an der etwas
- * angeschlossen ist - dazu zaehlen andere Rohre, Bloecke mit einem Druckluftanschluss und die
- * beiden eingestellten Arbeitsseiten des Rohrs selbst.</p>
+ * <p>The hitbox is the 5/16 to 11/16 core plus an arm to each side where something is
+ * connected - this includes other tubes, blocks with a pneumatic connection, and the
+ * two configured working sides of the tube itself.</p>
  *
- * <p>Bedienung wie im Original: <b>Rechtsklick mit dem Schraubenzieher</b> stellt die Einzugsseite
- * eine Position weiter, <b>schleichend</b> die Auswurfseite. Durchgegangen werden alle sechs
- * Richtungen plus "aus"; Seiten, an denen ein anderes Rohr sitzt, werden uebersprungen, und bei der
- * ersten Seite mit einem Inventar bleibt der Umlauf stehen. Ein gewoehnlicher Rechtsklick oeffnet
- * die Oberflaeche - aber nur, wenn das Rohr eine der beiden Rollen hat.</p>
+ * <p>Controls match the original: <b>right-click with a screwdriver</b> cycles the intake side
+ * one step, <b>sneaking</b> cycles the output side. It cycles through all six
+ * directions plus "off"; sides with another tube are skipped, and it stops on the
+ * first side with an inventory. A normal right-click opens
+ * the GUI - but only if the tube has one of the two roles.</p>
  */
 public class PneumoTubeBlock extends BaseEntityBlock {
 
@@ -102,9 +102,9 @@ public class PneumoTubeBlock extends BaseEntityBlock {
         return shape;
     }
 
-    // ── Verbindungen ────────────────────────────────────────────────────────
+    // ── Connections ────────────────────────────────────────────────────────
 
-    /** Original: {@code canConnectTo} plus die beiden Arbeitsseiten aus {@code setBlockBoundsBasedOnState}. */
+    /** Original: {@code canConnectTo} plus the two working sides from {@code setBlockBoundsBasedOnState}. */
     private boolean connects(LevelAccessor level, BlockPos pos, Direction dir) {
         BlockEntity self = level.getBlockEntity(pos);
         if (self instanceof PneumoTubeBlockEntity tube) {
@@ -157,22 +157,22 @@ public class PneumoTubeBlock extends BaseEntityBlock {
     }
 
     /**
-     * Die fuenfzehn Plaetze halten blosse Vorlagen, keine echten Gegenstaende - beim Abbau darf
-     * darum nichts herausfallen, sonst liesse sich damit vervielfaeltigen.
+     * The fifteen slots hold filter templates only, not real items - nothing must
+     * drop on break, otherwise it could be used for duplication.
      */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
-    // ── Bedienung ───────────────────────────────────────────────────────────
+    // ── Interaction ───────────────────────────────────────────────────────────
 
     /**
-     * 1:1-Port von {@code onScrew}: die Arbeitsseite eine Position weiterdrehen.
+     * 1:1 port of {@code onScrew}: advance the working side by one step.
      *
-     * <p>Der Umlauf geht ueber die sechs Richtungen und endet bei "aus" - deshalb sieben Schritte.
-     * Rohre werden uebersprungen, weil zwei aneinandergrenzende Rohre ohnehin dasselbe Netz sind,
-     * und beim ersten Inventar bleibt er stehen.</p>
+     * <p>The cycle goes through the six directions and ends at "off" - hence seven steps.
+     * Tubes are skipped because two adjacent tubes are part of the same network anyway,
+     * and it stops at the first inventory.</p>
      */
     private InteractionResult screw(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
@@ -184,11 +184,11 @@ public class PneumoTubeBlock extends BaseEntityBlock {
 
         for (int i = 0; i < 7; i++) {
             rot = nextDirection(rot);
-            if (rot == null) break;              // "aus" ist immer gueltig
-            if (rot == other) continue;          // die andere Rolle sitzt schon dort
+            if (rot == null) break;              // "off" is always valid
+            if (rot == other) continue;          // the other role is already set there
             BlockEntity neighbor = level.getBlockEntity(pos.relative(rot));
             if (neighbor instanceof PneumoTubeBlockEntity) continue;
-            if (neighbor != null) break;         // ein Inventar - hier bleibt der Umlauf stehen
+            if (neighbor != null) break;         // an inventory - stop the cycle here
         }
 
         if (sneaking) tube.setEjectionDir(rot); else tube.setInsertionDir(rot);
@@ -199,7 +199,7 @@ public class PneumoTubeBlock extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
-    /** Der Umlauf des Originals: {@code (ordinal + 1) % 7}, wobei 6 fuer "aus" steht. */
+    /** The original's cycle: {@code (ordinal + 1) % 7}, where 6 stands for "off". */
     @Nullable
     private static Direction nextDirection(@Nullable Direction current) {
         int next = (current == null ? 6 : current.ordinal()) + 1;
@@ -217,11 +217,11 @@ public class PneumoTubeBlock extends BaseEntityBlock {
 
         if (player.isShiftKeyDown()) return InteractionResult.PASS;
 
-        // Original: ohne Rolle hat das Rohr nichts einzustellen, der Klick geht ins Leere.
+        // Original: without a role the tube has nothing to configure, the click does nothing.
         if (!(level.getBlockEntity(pos) instanceof PneumoTubeBlockEntity tube)) return InteractionResult.PASS;
         if (!tube.isCompressor() && !tube.isEndpoint()) return InteractionResult.PASS;
 
-        // E8 (Fork, nur mit Space-Addon): Verdichter mit Fluid-Kennung -> Gasart waehlen (Space PneumoTube.onBlockActivated)
+        // E8 (fork, Space addon only): compressor with fluid identifier -> select gas type (Space PneumoTube.onBlockActivated)
         if (tube.isCompressor() && com.hbm_m.api.space.SpaceApi.forkActive()
                 && held.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier ident) {
             if (!level.isClientSide()) {

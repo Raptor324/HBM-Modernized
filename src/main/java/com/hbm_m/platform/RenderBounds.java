@@ -3,12 +3,12 @@ package com.hbm_m.platform;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Versionsfassade fuer Render-Bounding-Boxen von BlockEntities.
+ * Version facade for BlockEntity render bounding boxes.
  * <ul>
- *   <li>1.20.1 Forge: {@code IForgeBlockEntity.INFINITE_EXTENT_AABB}, BE ueberschreibt {@code getRenderBoundingBox()}.</li>
- *   <li>1.21.1 NeoForge: {@code AABB.INFINITE}; die Box gehoert dem Renderer
- *       ({@code IBlockEntityRendererExtension#getRenderBoundingBox(T)}). Die BE-Methode bleibt (ohne
- *       {@code @Override}, per Weiche), der BER delegiert auf neo darauf - siehe VERSIONPORT.md.</li>
+ *   <li>1.20.1 Forge: {@code IForgeBlockEntity.INFINITE_EXTENT_AABB}, BE overrides {@code getRenderBoundingBox()}.</li>
+ *   <li>1.21.1 NeoForge: {@code AABB.INFINITE}; the box belongs to the renderer
+ *       ({@code IBlockEntityRendererExtension#getRenderBoundingBox(T)}). The BE method remains (without
+ *       {@code @Override}, via Stonecutter branch), and the BER delegates to it on Neo - see VERSIONPORT.md.</li>
  * </ul>
  */
 public final class RenderBounds {

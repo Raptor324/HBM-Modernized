@@ -11,10 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code SatelliteScience} (Weltraumlabor): erzeugt alle 15 Minuten eine Flugdaten-Disk fuer das Bandlaufwerk.
- * Nachgelieferte Sensorrelais sammeln Messungen fuer Orbitdaten (100 Stunden je Relais), nachgelieferte
- * 0G-Fabriken arbeiten Orbital-Baugruppen der Reihe nach ab ({@link SpaceAssemblerRecipes}); die fertige Fracht holt
- * ein Sat-Dock per Landekapsel ab.
+ * 1:1 {@code SatelliteScience} (space laboratory): produces a flight data disk for the tape drive every 15 minutes.
+ * Resupplied sensor relays collect measurements for orbital data (100 hours per relay), resupplied
+ * 0G factories process orbital assemblies sequentially ({@link SpaceAssemblerRecipes}); finished cargo is
+ * retrieved by a sat dock via landing pod.
  */
 public class SatelliteScience extends Satellite {
 
@@ -28,7 +28,7 @@ public class SatelliteScience extends Satellite {
     public int assemblerCount;
     public double assemblerProgress;
 
-    /** FIFO der Rezeptnamen ({@link SpaceAssemblerRecipes.Recipe#name}). */
+    /** FIFO of recipe names ({@link SpaceAssemblerRecipes.Recipe#name}). */
     public final List<String> assemblerTasks = new ArrayList<>();
 
     @Override

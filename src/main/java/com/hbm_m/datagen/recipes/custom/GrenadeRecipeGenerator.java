@@ -22,10 +22,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code WeaponRecipes} Zeilen 260-284: Teile des Baukasten-Granatensystems. Die Granate selbst entsteht ueber
- * {@code GrenadeCraftingRecipe} (Spezialrezept). OreDict: STEEL.bolt() = bolt_steel, STEEL/WEAPONSTEEL.shell() =
+ * 1:1 {@code WeaponRecipes} lines 260-284: parts of the modular grenade system. The grenade itself is crafted via
+ * {@code GrenadeCraftingRecipe} (special recipe). OreDict: STEEL.bolt() = bolt_steel, STEEL/WEAPONSTEEL.shell() =
  * shell_steel/shell_weaponsteel, WEAPONSTEEL.mechanism() = part_mechanism_weaponsteel, P_RED.dust() = fire_powder,
- * ANY_SMOKELESS = Ballistit/Cordit, ANY_HIGHEXPLOSIVE = TNT-/TATB-Kugel, circuit CHIP = microchip.
+ * ANY_SMOKELESS = ballistite/cordite, ANY_HIGHEXPLOSIVE = TNT/TATB ball, circuit CHIP = microchip.
  */
 public final class GrenadeRecipeGenerator {
 
@@ -83,7 +83,7 @@ public final class GrenadeRecipeGenerator {
         g.shaped(GrenadeItems.extra(EnumGrenadeExtra.PROXY_FUZE), 1, p("C", "F"), 'C', ModItems.MICROCHIP, 'F', ModItems.SAFETY_FUSE);
         g.shaped(GrenadeItems.extra(EnumGrenadeExtra.FRAG_SLEEVE), 1, p("BBB", " T ", "BBB"), 'B', steelBolt, 'T', ModItems.DUCTTAPE);
 
-        // ConsumableRecipes: bomb_caller Brandbombe (Meta 1) braucht grenade_filling INC
-        // -> siehe ConsumableRecipeGenerator (bomb_caller-Varianten), falls dort vorhanden.
+        // ConsumableRecipes: bomb_caller incendiary bomb (meta 1) requires grenade_filling INC
+        // -> see ConsumableRecipeGenerator (bomb_caller variants), if present there.
     }
 }

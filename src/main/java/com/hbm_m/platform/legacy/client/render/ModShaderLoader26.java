@@ -18,10 +18,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 /**
- * [26.x] Ersatz für {@code ClientSetup#onRegisterShaders} ({@code RegisterShadersEvent} gibt es in 26.x nicht mehr):
- * lädt die Mod-Shader bei jedem Ressourcen-Reload über die {@link ShaderInstance}-Brücke neu und reicht sie an
- * {@link ModShaders} weiter. Gleiche Shader, Vertex-Attribute und Defines wie die 1.21.1-Registrierung. Nur mit dem
- * OpenGL-Backend (Nucleus); unter Vulkan bleiben die Shader {@code null} und die Renderer fallen zurück.
+ * [26.x] Replacement for {@code ClientSetup#onRegisterShaders} ({@code RegisterShadersEvent} no longer exists in 26.x):
+ * reloads the mod shaders on every resource reload via the {@link ShaderInstance} bridge and passes them to
+ * {@link ModShaders}. Same shaders, vertex attributes, and defines as the 1.21.1 registration. Only with the
+ * OpenGL backend (Nucleus); under Vulkan the shaders remain {@code null} and renderers fall back.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class ModShaderLoader26 implements ResourceManagerReloadListener {

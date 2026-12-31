@@ -16,10 +16,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie des Verkokers (siehe {@link CokerRecipe}).
+ * JEI category for the Coker (see {@link CokerRecipe}).
  *
- * <p>Als einzige dieser Maschinen liefert der Verkoker einen <b>festen</b> Stoff, dazu
- * wahlweise ein fluessiges Nebenerzeugnis.</p>
+ * <p>As the only one of these machines, the coker produces a <b>solid</b> material, plus
+ * an optional liquid byproduct.</p>
  */
 public class CokerJeiCategory extends JeiFluidRecipeCategory<CokerRecipe> {
 
@@ -60,10 +60,10 @@ public class CokerJeiCategory extends JeiFluidRecipeCategory<CokerRecipe> {
     }
 
     /**
-     * Reihenfolge wie im Original: {@code CokerRecipes.getRecipes()} legt den festen Ausgang
-     * zuerst ab ({@code new ItemStack[] {out, ItemFluidIcon.make(byproduct)}}) - NEI setzt also
-     * das Koks auf den Hauptergebnisplatz (102, 24) und die Nebenfluessigkeit daneben (120, 24).
-     * Die Basisklasse ordnet Fluessigkeiten zuerst, hier laeuft es fuer den Verkoker umgekehrt.
+     * Order matches the original: {@code CokerRecipes.getRecipes()} places the solid output
+     * first ({@code new ItemStack[] {out, ItemFluidIcon.make(byproduct)}}) - so NEI puts
+     * coke in the main output slot (102, 24) and the byproduct fluid next to it (120, 24).
+     * The base class orders fluids first; here it is reversed for the coker.
      */
     @Override
     protected void addOutputSlots(IRecipeLayoutBuilder builder, CokerRecipe recipe, int outputXOffset) {

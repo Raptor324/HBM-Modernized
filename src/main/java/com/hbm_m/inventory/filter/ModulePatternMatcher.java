@@ -12,9 +12,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.module.ModulePatternMatcher}: je Filterplatz ein Vergleichsmodus. {@link #MODE_EXACT} = Item und
- * Metadaten (hier: Schaden) gleich, {@link #MODE_WILDCARD} = Item gleich, {@link #MODE_BEDROCK} = Bedrock-Erz gleichen
- * Grades, sonst ein Ore-Dictionary-Schluessel - im Port der Item-Tag ({@link #MODE_TAG_PREFIX} + Tag-ID).
+ * 1:1 {@code com.hbm.module.ModulePatternMatcher}: one matching mode per filter slot. {@link #MODE_EXACT} = item and
+ * metadata (here: damage) equal, {@link #MODE_WILDCARD} = item equal, {@link #MODE_BEDROCK} = bedrock ore of the same
+ * grade, otherwise an Ore Dictionary key - in the port, the item tag ({@link #MODE_TAG_PREFIX} + tag ID).
  */
 public class ModulePatternMatcher {
 
@@ -35,12 +35,12 @@ public class ModulePatternMatcher {
     public String getMode(int index) { return modes[index]; }
     public void setMode(int index, String mode) { modes[index] = mode; }
 
-    /** Ore-Dictionary-Namen des Originals: die Item-Tags, sortiert fuer eine feste Reihenfolge. */
+    /** Ore Dictionary names from the original: the item tags, sorted for a deterministic order. */
     public static List<String> getOreDictNames(ItemStack stack) {
         return stack.getTags().map(t -> MODE_TAG_PREFIX + t.location()).sorted().toList();
     }
 
-    /** Original {@code initPatternSmart}: bevorzugt Barren/Block/Staub/Nugget/Platte-Schluessel. */
+    /** Original {@code initPatternSmart}: prefers ingot/block/dust/nugget/plate keys. */
     public void initPatternSmart(int i, ItemStack stack) {
         if (stack.isEmpty()) {
             modes[i] = null;
@@ -69,8 +69,8 @@ public class ModulePatternMatcher {
     }
 
     /**
-     * Original {@code initPatternStandard}: Bedrock-Erz -> Grade, Items mit Untertypen -> exakt, sonst Wildcard. Im Port
-     * sind die Untertypen eigene Items; Untertypen im Sinne des Originals haben daher nur Items ohne Haltbarkeit.
+     * Original {@code initPatternStandard}: bedrock ore -> grade, items with subtypes -> exact, otherwise wildcard. In the port,
+     * subtypes are separate items; therefore only items without durability have subtypes in the original sense.
      */
     public void initPattern(int i, ItemStack stack) {
         if (stack.isEmpty()) {

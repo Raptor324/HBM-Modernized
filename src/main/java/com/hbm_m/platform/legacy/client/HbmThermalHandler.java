@@ -12,25 +12,25 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * [26.x] Wärmebild im Modus {@code FULL_SHADER}, Ersatz für {@code powerarmor.overlay.HbmThermalHandler}
- * (Regel {@code mc26_thermal}).
+ * [26.x] Thermal vision in {@code FULL_SHADER} mode, replacing {@code powerarmor.overlay.HbmThermalHandler}
+ * (rule {@code mc26_thermal}).
  *
- * <p>Das Original zeichnete warme Entities selbst in einen eigenen Puffer und ließ danach eine PostChain laufen. Auf
- * 26.x gibt es dafür schon einen Puffer: Entities mit Umriss (Leuchten) landen gefüllt im Ziel
- * {@code minecraft:entity_outline}. Solange das Wärmebild an ist,
+ * <p>The original rendered warm entities into its own buffer and ran a PostChain afterward. In 26.x,
+ * a buffer for this already exists: outlined (glowing) entities are written filled into the
+ * {@code minecraft:entity_outline} target. While thermal vision is active:
  * <ul>
- * <li>leuchten alle warmen Entities ({@code MinecraftThermalGlowMixin}),</li>
- * <li>ersetzt die PostChain {@code hbm_m:thermal} die Umriss-Kette von Vanilla ({@code LevelRendererThermalMixin}); sie
- * liest {@code minecraft:main} und die Silhouetten und schreibt das Wärmebild nach {@code minecraft:main}.</li>
+ * <li>all warm entities glow ({@code MinecraftThermalGlowMixin}),</li>
+ * <li>the {@code hbm_m:thermal} PostChain replaces vanilla's outline chain ({@code LevelRendererThermalMixin}); it
+ * reads {@code minecraft:main} and the silhouettes and writes the thermal image to {@code minecraft:main}.</li>
  * </ul>
- * Wie im Original läuft der Effekt nur, wenn mindestens eine warme Entity im Bild ist. Abweichung: Silhouetten sind
- * auch hinter Wänden sichtbar, weil der Umriss-Puffer keine Tiefe hat.
+ * As in the original, the effect runs only when at least one warm entity is in view. Difference: silhouettes are
+ * also visible behind walls because the outline buffer has no depth.
  */
 public final class HbmThermalHandler implements ResourceManagerReloadListener {
 
 	public static final HbmThermalHandler INSTANCE = new HbmThermalHandler();
 
-	/** PostChain unter {@code assets/hbm_m/post_effect/thermal.json}. */
+	/** PostChain at {@code assets/hbm_m/post_effect/thermal.json}. */
 	public static final ResourceLocation THERMAL_CHAIN = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "thermal");
 
 	private HbmThermalHandler() {
@@ -48,7 +48,7 @@ public final class HbmThermalHandler implements ResourceManagerReloadListener {
 				&& ModClothConfig.get().graphicEffects.thermalRenderMode == ModClothConfig.ThermalRenderMode.FULL_SHADER;
 	}
 
-	/** Wie {@code isHotEntity} im Original: alle Lebewesen, der eigene Spieler nur in der Außenansicht. */
+	/** Like {@code isHotEntity} in the original: all living entities, and the local player only in third-person view. */
 	public static boolean isHotEntity(Entity entity) {
 		Minecraft mc = Minecraft.getInstance();
 		if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) return false;

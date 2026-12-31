@@ -1,4 +1,4 @@
-// neo-pendant: keins - reines Entwickler-Werkzeug fuer den 1.20.1-Forge-Dev-Client
+// neo-counterpart: none - pure developer tool for the 1.20.1-Forge dev client
 //? if forge {
 package com.hbm_m.client.dev;
 
@@ -49,11 +49,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Entwickler-Werkzeug (nur mit {@code -Dhbm.grenadeTest=true} bzw. {@code HBM_GRENADE_TEST=true}, sonst ohne Wirkung):
- * prueft den echten Client-Wurfpfad. Legt eine Superflat-Kreativwelt an, holt Granaten-Stacks aus den Kreativ-Tabs,
- * legt sie wie das Kreativ-Inventar ({@code handleCreativeModeItemAdd}) bzw. im Ueberleben serverseitig in Slot 0,
- * haelt die Benutzen-Taste ueber {@link KeyMapping} gedrueckt und laesst sie wieder los. Ergebnis je Fall im Log
- * ({@code [HBM GrenadeTest]}), danach beendet sich das Spiel.
+ * Developer tool (only with {@code -Dhbm.grenadeTest=true} or {@code HBM_GRENADE_TEST=true}, no-op otherwise):
+ * verifies the real client throw path. Creates a superflat creative world, fetches grenade stacks from the creative tabs,
+ * places them into slot 0 like the creative inventory ({@code handleCreativeModeItemAdd}) or server-side in survival,
+ * holds the use key via {@link KeyMapping} and releases it. Result per case in the log
+ * ({@code [HBM GrenadeTest]}), then the game exits.
  */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class GrenadeThrowClientTestHook {
@@ -65,7 +65,7 @@ public final class GrenadeThrowClientTestHook {
 
     private record Case(String name, ItemStack stack, GameType mode, float pitch) {}
 
-    private static int phase;   // 0 Titel, 1 Welt laedt, 2 Faelle, 3 fertig
+    private static int phase;   // 0 title, 1 world loading, 2 cases, 3 done
     private static int titleTicks;
     private static int worldTicks;
     private static List<Case> cases;
@@ -140,7 +140,7 @@ public final class GrenadeThrowClientTestHook {
         } catch (IOException ignored) { }
     }
 
-    /** je Granaten-Item der erste Stack aus den Kreativ-Tabs (genau die Daten, die der Spieler dort herausnimmt) */
+    /** first stack from the creative tabs per grenade item (exact data the player takes out there) */
     private static List<Case> collect(Minecraft mc) {
         Set<Item> wanted = new HashSet<>(List.of(GrenadeItems.GRENADE_UNIVERSAL.get(), ModItems.GRENADE.get(), ModItems.GRENADEHE.get(),
                 ModItems.GRENADE_IF.get(), ModItems.STICK_DYNAMITE.get(), ModItems.STICK_DYNAMITE_FISHING.get()));

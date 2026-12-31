@@ -11,9 +11,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code ParticleDebug} ("network" - kleine Energie-/Fluid-Symbole, die durch Leitungen
- * wandern) und {@code ParticleDebugLine} ("debugline"/"debugdrone" - eine Linie von pos nach
- * pos+motion, ohne Tiefentest, deren Helligkeit ueber 60 Ticks abfaellt).
+ * 1:1 port of {@code ParticleDebug} ("network" - small energy/fluid icons traveling through
+ * conduits) and {@code ParticleDebugLine} ("debugline"/"debugdrone" - a line from pos to
+ * pos+motion without depth test whose brightness decays over 60 ticks).
  */
 public class ParticleDebugNT extends ParticleQuadNT {
 
@@ -21,7 +21,7 @@ public class ParticleDebugNT extends ParticleQuadNT {
     private final int color;
     private final double lx, ly, lz;
 
-    /** {@code ParticleDebug} Typ 0 (Strom). */
+    /** {@code ParticleDebug} type 0 (power). */
     public static ParticleDebugNT power(ClientLevel level, double x, double y, double z, double mX, double mY, double mZ) {
         return new ParticleDebugNT(level, x, y, z, mX, mY, mZ, tex("debug_power"), false, 0xFFFFFF);
     }

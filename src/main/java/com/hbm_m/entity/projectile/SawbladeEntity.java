@@ -9,9 +9,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntitySawblade}: das Blatt, das aus einem ueberdrehten Saegewerk fliegt. Verhaelt sich exakt wie das
- * Stirling-Zahnrad ({@link CogEntity}: toetet, prallt ab, sprengt, bleibt liegen) und gibt aufgehoben ein
- * {@code sawblade} zurueck.
+ * 1:1 {@code EntitySawblade}: the blade that flies out of an oversped sawmill. Behaves identically to the
+ * Stirling gear ({@link CogEntity}: kills, bounces, explodes, remains lying) and returns a
+ * {@code sawblade} when picked up.
  */
 public class SawbladeEntity extends CogEntity {
 

@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineAmmoPress}: {@code getDimensions {1,0,0,0,1,1}}, {@code getOffset 0}; jede Zelle ist ein
- * Inventarzugang ({@code TileEntityProxyCombo().inventory()} fuer alle Dummies). Gezeichnet vom {@code AmmoPressRenderer}.
+ * 1:1 {@code MachineAmmoPress}: {@code getDimensions {1,0,0,0,1,1}}, {@code getOffset 0}; every cell is an
+ * inventory access ({@code TileEntityProxyCombo().inventory()} for all dummies). Drawn by {@code AmmoPressRenderer}.
  */
 public class MachineAmmoPressBlock extends DummyableMachineBlock {
 

@@ -4,7 +4,7 @@ import com.hbm_m.util.ForgeDirection;
 
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code RailStandardCurveWide7} ({@code rail_large_curve_7}): Kurve mit Breite 6 (7 m). */
+/** 1:1 {@code RailStandardCurveWide7} ({@code rail_large_curve_7}): curve with width 6 (7 m). */
 public class RailStandardCurveWide7 extends RailStandardCurveBase {
 
     public RailStandardCurveWide7(Properties properties) {
@@ -23,7 +23,7 @@ public class RailStandardCurveWide7 extends RailStandardCurveBase {
         int rX = rot.offsetX;
         int rZ = rot.offsetZ;
 
-        // Original prueft nur die Zellen der 5-m-Kurve
+        // Original only checks the cells of the 5 m curve
         return isReplaceable(world, x + dX, y, z + dZ) &&
                 isReplaceable(world, x + rX, y, z + rZ) &&
                 isReplaceable(world, x + dX + rX, y, z + dZ + rZ) &&

@@ -1,6 +1,6 @@
 package com.hbm_m.world.gen.legacy;
 
-/** 1:1 {@code RecipesCommon.MetaBlock}: Block + Metadatum (fuer die alten Weltgen-Klassen). */
+/** 1:1 {@code RecipesCommon.MetaBlock}: block + metadata (for the legacy worldgen classes). */
 public class MetaBlock {
 
     public final LB block;

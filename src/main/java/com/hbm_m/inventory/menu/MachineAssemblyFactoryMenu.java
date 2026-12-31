@@ -109,7 +109,7 @@ public class MachineAssemblyFactoryMenu extends AbstractContainerMenu {
                     || slotOriginal.getItem() instanceof ItemCreativeBattery) {
                 if (!moveItemStackTo(slotStack, 0, 1, false)) return ItemStack.EMPTY;
             } else if (slotOriginal.getItem() instanceof ItemBlueprints) {
-                // Original: nur die Mappe des ersten Moduls (die drei weiteren Zweige sind dort unerreichbar)
+                // Original: only the first module's folder (the three other branches are unreachable there)
                 if (!moveItemStackTo(slotStack, 4, 5, false)) return ItemStack.EMPTY;
             } else if (slotOriginal.getItem() instanceof ItemMachineUpgrade) {
                 if (!moveItemStackTo(slotStack, 1, 4, false)) return ItemStack.EMPTY;
@@ -132,7 +132,7 @@ public class MachineAssemblyFactoryMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(@NotNull Player player) {
-        // w16b: Original isUseableByPlayer (TileEntityMachineBase) = 128 vom Kern, dazu Huelle der Maschine (MultiblockMenuReach)
+        // w16b: original isUseableByPlayer (TileEntityMachineBase) = 128 from core, plus machine hull (MultiblockMenuReach)
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 }

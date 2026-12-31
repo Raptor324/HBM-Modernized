@@ -16,10 +16,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code BlockPileDevice} mit {@code BLOCK_META_VENT} (1.7.10): das Geblaese.
+ * Port of {@code BlockPileDevice} with {@code BLOCK_META_VENT} (1.7.10): the vent.
  *
- * <p>Es hat keine eigene Bedienung - man schliesst nur Druckluft an. Der Handbohrer wirkt durch das
- * Geraet hindurch auf den Lueftungskanal dahinter.</p>
+ * <p>It has no direct interaction - you only connect compressed air. The hand drill acts through the
+ * device onto the vent channel behind it.</p>
  */
 public class PileVentBlock extends PileDeviceBlock {
 

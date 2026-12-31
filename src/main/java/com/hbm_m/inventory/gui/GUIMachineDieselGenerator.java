@@ -13,8 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIMachineDiesel} (176x203): Tank (35,17), Stromanzeige (141,17), Zuendknopf (89,61),
- * Laufanzeige, Info-Panel zum Verbrauch und Fehler-Panel bei ungeeignetem Treibstoff. Kein Titel (Original).
+ * 1:1 {@code GUIMachineDiesel} (176x203): tank (35,17), power gauge (141,17), ignition button (89,61),
+ * running indicator, consumption info panel, and error panel for unsuitable fuel. No title (original).
  *
  * <p>Merge note: the machines-side variant extended {@code AbstractContainerScreen} directly and
  * toggled via {@code DieselGeneratorToggleC2SPacket}; this resolution keeps the FFA 1:1 port on

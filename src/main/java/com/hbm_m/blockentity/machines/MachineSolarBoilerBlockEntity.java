@@ -23,10 +23,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntitySolarBoiler}: die Spiegel schreiben pro Tick ihre Sonnenhitze in {@link #heat}; daraus werden
- * {@code heat / 50} mB Wasser zu je 100 mB Dampf (Wassertank 100 mB, Dampftank 10.000 mB). Anschluesse oben
- * ({@code y + 3}) und unten ({@code y - 1}). Auf dem Client sammeln {@link #primary}/{@link #secondary} die
- * Spiegelpositionen fuer die Lichtstrahlen (verzoegert, weil der Kessel nicht zwingend zuerst tickt).
+ * 1:1 {@code TileEntitySolarBoiler}: mirrors add their solar heat to {@link #heat} each tick; from this,
+ * {@code heat / 50} mB water is converted into 100 mB steam each (water tank 100 mB, steam tank 10,000 mB). Ports at top
+ * ({@code y + 3}) and bottom ({@code y - 1}). On the client, {@link #primary}/{@link #secondary} collect the
+ * mirror positions for the light beams (delayed because the boiler does not necessarily tick first).
  */
 public class MachineSolarBoilerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -58,7 +58,7 @@ public class MachineSolarBoilerBlockEntity extends BaseMachineBlockEntity implem
             this.trySubscribe(water.getTankType(), worldObj, top, Direction.UP);
             this.trySubscribe(water.getTankType(), worldObj, bottom, Direction.DOWN);
 
-            // NTM Space: (int)(heat * WorldProviderCelestial.getSunPower(..)) / 50 - ohne Space-Addon Sonnenleistung 1.0
+            // NTM Space: (int)(heat * WorldProviderCelestial.getSunPower(..)) / 50 - without Space addon, sun power is 1.0
             float sunPower = com.hbm_m.api.space.SpaceApi.solarIntensity(level, worldPosition);
             int process = (sunPower == 1.0F ? heat : (int) (heat * sunPower)) / 50;
             this.display = process;
@@ -94,7 +94,7 @@ public class MachineSolarBoilerBlockEntity extends BaseMachineBlockEntity implem
         super.writeNbtData(nbt, registries);
         this.water.writeToNBT(nbt, "water");
         this.steam.writeToNBT(nbt, "steam");
-        // Original nur im Paket (serialize); hier laeuft das Paket ueber das NBT
+        // Original only in packet (serialize); here the packet uses NBT
         nbt.putInt("display", display);
     }
 
@@ -150,6 +150,6 @@ public class MachineSolarBoilerBlockEntity extends BaseMachineBlockEntity implem
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI im Original.
+        return null; // No GUI in the original.
     }
 }

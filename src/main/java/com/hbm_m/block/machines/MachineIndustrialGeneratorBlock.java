@@ -28,9 +28,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * Industrial Generator - Einzelblock-Port, orientierungslos (das Original hatte nie ein eigenes
- * Modell - nur die Platzhalter-Textur {@code gold_block} und eine im Original deaktivierte
- * Multiblock-Struktur, siehe Klassenkommentar in {@link MachineIndustrialGeneratorBlockEntity}).
+ * Industrial Generator - single-block port, orientationless (the original never had its own
+ * model - only the placeholder texture {@code gold_block} and a multiblock structure disabled in the
+ * original, see class comment in {@link MachineIndustrialGeneratorBlockEntity}).
  */
 public class MachineIndustrialGeneratorBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
     public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
@@ -52,7 +52,7 @@ public class MachineIndustrialGeneratorBlock extends BaseEntityBlock implements 
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
     }
 
-    /** Audit 7: Original MachineIGenerator ist BlockDummyable (Ausrichtung = Metadate, RenderIGenerator dreht danach). */
+    /** Audit 7: original MachineIGenerator is BlockDummyable (facing = metadata, RenderIGenerator rotates by it). */
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
@@ -101,7 +101,7 @@ public class MachineIndustrialGeneratorBlock extends BaseEntityBlock implements 
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

@@ -52,7 +52,7 @@ public class GUIMissileAssembly extends AbstractContainerScreen<MissileAssemblyM
             gui.blit(TEXTURE, x + 115, y + 35, 176, 0, 18, 18);
         }
 
-        // DRAW MISSILE: liegend, um die Hochachse kreisend, auf 8 Slots Breite skaliert
+        // DRAW MISSILE: horizontal, rotating around the vertical axis, scaled to 8 slots wide
         if (menu.blockEntity == null) return;
         com.hbm_m.item.missile.MissileStruct missile = menu.blockEntity.getStruct();
         double height = com.hbm_m.client.render.util.MissilePronter.guiHeight(missile);

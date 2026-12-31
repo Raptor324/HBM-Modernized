@@ -40,10 +40,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code CraneSplitter} ({@code BlockDummyable}, Dimensionen {0,0,0,0,0,1}): zwei Bloecke breites Band. Der Kern
- * ist immer die linke Haelfte (in Laufrichtung), die rechte liegt {@code dir.getRotation(DOWN)} daneben. Teile laufen nur
- * aus Laufrichtung hinein und werden im Verhaeltnis links:rechts auf beide Haelften verteilt; der Schraubendreher stellt
- * auf der jeweiligen Haelfte deren Anteil (1-16, schleichend -1) ein.
+ * 1:1 {@code CraneSplitter} ({@code BlockDummyable}, dimensions {0,0,0,0,0,1}): two-block-wide belt. The core
+ * is always the left half (in travel direction), with the right half beside it at {@code dir.getRotation(DOWN)}. Items only
+ * enter from the travel direction and are split left:right across both halves; the screwdriver adjusts
+ * each half's share (1-16, sneaking -1).
  */
 public class MachineCraneSplitterBlock extends BaseEntityBlock implements IConveyorBelt, IEnterableBlock, IToolable,
         com.hbm_m.interfaces.ILookOverlay {
@@ -53,7 +53,7 @@ public class MachineCraneSplitterBlock extends BaseEntityBlock implements IConve
         @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
 
-    /** Original: {@code dir} des Kerns - die Teile laufen entgegen dieser Richtung. */
+    /** Original: {@code dir} of the core - items travel opposite to this direction. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Half> HALF = EnumProperty.create("half", Half.class);
     /** Original: {@code setBlockBounds(0, 0, 0, 1, 0.999, 1)}. */
@@ -69,7 +69,7 @@ public class MachineCraneSplitterBlock extends BaseEntityBlock implements IConve
         builder.add(FACING, HALF);
     }
 
-    /** Rechte Haelfte relativ zum Kern: {@code dir.getRotation(ForgeDirection.DOWN)}. */
+    /** Right half relative to the core: {@code dir.getRotation(ForgeDirection.DOWN)}. */
     public static Direction rightSide(Direction dir) {
         return dir.getCounterClockWise();
     }
@@ -187,7 +187,7 @@ public class MachineCraneSplitterBlock extends BaseEntityBlock implements IConve
         if (core == null) return false;
         if (!(world.getBlockEntity(core) instanceof MachineCraneSplitterBlockEntity crane)) return false;
 
-        // Der Kern ist immer die linke Haelfte
+        // The core is always the left half
         boolean isLeft = pos.equals(core);
         int adjust = player.isShiftKeyDown() ? -1 : 1;
 

@@ -58,7 +58,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code XFactory12ga}: Schrotpatronen, Shredder-Strahl mit Plasma-Submunition und alle 12ga-Waffen. */
+/** 1:1 {@code XFactory12ga}: shotgun shells, shredder beam with plasma submunitions, and all 12ga weapons. */
 public class XFactory12ga {
 
     public static BulletConfig g12_bp;
@@ -183,7 +183,7 @@ public class XFactory12ga {
             if (b instanceof BlockDetonatable det) {
                 det.onShot(bullet.level(), pos);
             }
-            // Original: deco_crt -> meta % 4 + 4 (kaputter Bildschirm), der Block traegt den Handler ein
+            // Original: deco_crt -> meta % 4 + 4 (broken screen), the block registers the handler
             if (BulletConfig.crtShotHandler != null) BulletConfig.crtShotHandler.accept(bullet.level(), pos);
 
             ForgeDirection dir = ForgeDirection.getOrientation(mop.sideHit);
@@ -398,12 +398,12 @@ public class XFactory12ga {
                 ).setDefaultAmmo(EnumAmmo.G12_MAGNUM, 50));
     }
 
-    /** Original {@code stack.getUnlocalizedName()} = "item.gun_x" (ItemGunBaseNT setzt den Namensraum davor). */
+    /** Original {@code stack.getUnlocalizedName()} = "item.gun_x" (ItemGunBaseNT prepends the namespace). */
     public static String unlocalizedName(ItemStack stack) {
         return "item." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
     }
 
-    /** Original {@code MainRegistry.proxy.me().inventory} - Animationen laufen nur clientseitig. */
+    /** Original {@code MainRegistry.proxy.me().inventory} - animations run client-side only. */
     public static Container clientInventory() {
         if (dev.architectury.platform.Platform.getEnvironment() != dev.architectury.utils.Env.CLIENT) {
             return null;

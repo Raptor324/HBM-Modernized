@@ -23,12 +23,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Die Oberflaeche der Munitionspresse mit der <b>Rezeptliste</b> des Originals: links vier Spalten
- * zu drei Eintraegen, darunter ein Suchfeld, links und rechts davon die Blaetterpfeile.
+ * Ammo press GUI with the original's <b>recipe list</b>: on the left, four columns
+ * of three entries, a search box below, and page arrows to its left and right.
  *
- * <p>Ein Klick waehlt das Zielrezept, ein zweiter Klick auf denselben Eintrag hebt die Auswahl
- * wieder auf. Solange etwas gewaehlt ist, zeigen die leeren Eingabefelder als blasse Schemen, was
- * dort hineingehoert - man sieht auf einen Blick, was noch fehlt.</p>
+ * <p>A click selects the target recipe; clicking the same entry again clears the
+ * selection. While a recipe is selected, empty input slots show faint ghost items indicating
+ * what belongs there so missing ingredients are visible at a glance.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPressMenu> {
@@ -70,7 +70,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
         applySearch("");
     }
 
-    // ── Liste ──
+    // ── List ──
 
     private void applySearch(String text) {
         String needle = text.toLowerCase(Locale.ROOT);
@@ -86,16 +86,16 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
             }
         }
 
-        // Original: {@code size = ceil((recipes - 12) / 3)} - je Blaetterschritt rueckt eine Spalte nach.
+        // Original: {@code size = ceil((recipes - 12) / 3)} - each page step advances by one column.
         index = 0;
         maxIndex = Math.max(0, (int) Math.ceil((recipes.size() - VISIBLE) / 3D));
     }
 
-    /** Die Bildschirmecke des Eintrags mit dem Listenplatz {@code slot} (null bis elf). */
+    /** The screen corner of the entry at list index {@code slot} (0 through 11). */
     private int entryX(int slot) { return 16 + 18 * (slot / ROWS); }
     private int entryY(int slot) { return 17 + 18 * (slot % ROWS); }
 
-    // ── Zeichnen ──
+    // ── Rendering ──
 
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
@@ -103,7 +103,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
         int y = topPos;
         guiGraphics.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
 
-        // Original: die Blaetterpfeile leuchten nur, solange der Zeiger darauf steht.
+        // Original: the page arrows only light up while hovered.
         if (isHovering(7, 17, 9, 54, mouseX, mouseY))  guiGraphics.blit(TEXTURE, x + 7, y + 17, 176, 0, 9, 54);
         if (isHovering(88, 17, 9, 54, mouseX, mouseY)) guiGraphics.blit(TEXTURE, x + 88, y + 17, 185, 0, 9, 54);
 
@@ -137,8 +137,8 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
     }
 
     /**
-     * Original: fehlende Zutaten des gewaehlten Rezepts erscheinen blass im leeren Feld, und bei
-     * Zutaten mit mehreren Moeglichkeiten wechselt die Anzeige im Sekundentakt durch.
+     * Original: missing ingredients of the selected recipe appear faintly in the empty slot, and for
+     * ingredients with multiple alternatives the display cycles every second.
      */
     private void renderGhostInputs(GuiGraphics guiGraphics, int x, int y) {
         if (blockEntity == null || minecraft == null || minecraft.level == null) return;
@@ -166,7 +166,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
                 guiGraphics.renderItemDecorations(font, ghost, gx + 1, gy + 1);
             }
 
-            // Der halbtransparente Schleier aus der Hintergrundtextur legt sich darueber.
+            // The semi-transparent overlay from the background texture is drawn on top.
             guiGraphics.setColor(1F, 1F, 1F, 0.5F);
             guiGraphics.blit(TEXTURE, gx, gy, 116 + 18 * (i % 3), 18 + 18 * (i / 3), 18, 18);
             guiGraphics.setColor(1F, 1F, 1F, 1F);
@@ -185,7 +185,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         renderTooltip(guiGraphics, mouseX, mouseY);
 
-        // Der Name des Eintrags unter dem Zeiger - die Liste hat sonst keine Beschriftung.
+        // Name of the hovered entry - the list has no other labels.
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
             for (int i = index * 3; i < index * 3 + VISIBLE && i < recipes.size(); i++) {
                 int slot = i - index * 3;
@@ -197,7 +197,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
         }
     }
 
-    // ── Bedienung ──
+    // ── Controls ──
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -218,7 +218,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
             if (!isHovering(entryX(slot), entryY(slot), 18, 18, mouseX, mouseY)) continue;
 
             if (blockEntity != null) {
-                // Der Server dreht die Auswahl selbst um, wenn dasselbe Rezept erneut kommt.
+                // The server toggles the selection itself if the same recipe is sent again.
                 com.hbm_m.network.AmmoPressSelectC2SPacket.send(blockEntity.getBlockPos(), recipes.get(i).getKey());
             }
             click();
@@ -250,7 +250,7 @@ public class GUIMachineAmmoPress extends AbstractContainerScreen<MachineAmmoPres
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
-        // Damit sich das Inventar nicht schliesst, waehrend man einen Suchbegriff tippt.
+        // Prevent the inventory from closing while typing a search term.
         if (search != null && search.isFocused() && key != 256) {
             return search.keyPressed(key, scanCode, modifiers) || super.keyPressed(key, scanCode, modifiers);
         }

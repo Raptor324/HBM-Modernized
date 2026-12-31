@@ -14,7 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ItemPollutionDetector}: zeigt alle 10 Ticks Russ/Gift/Schwermetall am Spieler an. */
+/** 1:1 {@code com.hbm.items.tool.ItemPollutionDetector}: displays soot/poison/heavy metal levels at the player every 10 ticks. */
 public class ItemPollutionDetector extends Item {
 
     public ItemPollutionDetector(Properties properties) {

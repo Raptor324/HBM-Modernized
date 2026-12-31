@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code BlockFlammable}: Feuerausbreitung/Brennbarkeit und "brennt daneben Feuer?". */
+/** 1:1 {@code BlockFlammable}: fire spread/flammability and "is fire burning adjacent?". */
 public class BlockFlammable extends Block {
 
     public final int encouragement;

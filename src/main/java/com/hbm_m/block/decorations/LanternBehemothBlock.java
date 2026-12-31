@@ -25,8 +25,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockLanternBehemoth}: Dummyable {@code {4,0,0,0,0,0}}, Offset 0, laesst nichts fallen. Reparatur mit
- * dem Schweissbrenner hebt den Ruf des Spielers (bis 25); die Blickhilfe zeigt die Reparaturmaterialien.
+ * 1:1 {@code BlockLanternBehemoth}: Dummyable {@code {4,0,0,0,0,0}}, offset 0, drops nothing. Repairing with
+ * a blowtorch raises the player's reputation (up to 25); the look-at overlay shows the repair materials.
  */
 public class LanternBehemothBlock extends DummyableMachineBlock implements IToolable, com.hbm_m.interfaces.ILookOverlay {
 

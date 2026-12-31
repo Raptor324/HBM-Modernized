@@ -20,8 +20,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code ItemGunDrill}: Bohrer mit Fluessigmotor (Betankung ueber {@link IFillableItem}) oder Elektromotor
- * (Laden ueber {@link IBatteryItem}). Abbaustufe aus {@link XFactoryDrill#getModdableHarvestLevel}.
+ * 1:1 {@code ItemGunDrill}: drill with liquid engine (refueling via {@link IFillableItem}) or electric engine
+ * (charging via {@link IBatteryItem}). Harvest level from {@link XFactoryDrill#getModdableHarvestLevel}.
  */
 @SuppressWarnings("rawtypes")
 public class ItemGunDrill extends ItemGunBaseNT implements IFillableItem, IBatteryItem {
@@ -30,7 +30,7 @@ public class ItemGunDrill extends ItemGunBaseNT implements IFillableItem, IBatte
         super(quality, cfg);
     }
 
-    /** Original {@code getHarvestLevel(stack, toolClass)}: Eisen-Stufe, durch Bohrkopf-Mods erhoeht. */
+    /** Original {@code getHarvestLevel(stack, toolClass)}: iron tier, increased by drill-head mods. */
     public int getHarvestLevel(ItemStack stack) {
         //? if < 1.21.1 {
         return XFactoryDrill.getModdableHarvestLevel(stack, Tiers.IRON.getLevel());
@@ -41,7 +41,7 @@ public class ItemGunDrill extends ItemGunBaseNT implements IFillableItem, IBatte
 
     /**
      * Original {@code canHarvestBlock} = true ("this lets us break things that have no set harvest level (i.e. most NTM shit)");
-     * nur Bloecke mit hoeherer Werkzeugstufe als {@link #getHarvestLevel} lassen sich nicht ernten (Forge 1.7 verglich die Stufe).
+     * only blocks with a higher tool tier than {@link #getHarvestLevel} cannot be harvested (Forge 1.7 compared the tier).
      */
     @Override
     public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
@@ -52,7 +52,7 @@ public class ItemGunDrill extends ItemGunBaseNT implements IFillableItem, IBatte
         return true;
     }
 
-    /** Portergaenzung: Forge bricht {@code destroyBlock} ab, wenn der Gegenstand keine Bloecke angreifen darf (siehe {@link XFactoryDrill#harvesting}). */
+    /** Port addition: Forge cancels {@code destroyBlock} if the item is not allowed to attack blocks (see {@link XFactoryDrill#harvesting}). */
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return XFactoryDrill.harvesting || super.canAttackBlock(state, level, pos, player);

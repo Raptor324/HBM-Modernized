@@ -18,7 +18,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
-/** [26.x] Ruft die alten {@code save/loadAdditional(CompoundTag, Provider)}-Overrides auf (siehe {@link LegacyBlockEntitySaveData}). */
+/** [26.x] Calls the old {@code save/loadAdditional(CompoundTag, Provider)} overrides (see {@link LegacyBlockEntitySaveData}). */
 @Mixin(BlockEntity.class)
 public abstract class BlockEntityLegacySaveDataMixin implements LegacyBlockEntitySaveData {
 

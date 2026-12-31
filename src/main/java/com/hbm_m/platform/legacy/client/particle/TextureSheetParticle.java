@@ -15,17 +15,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * [26.x] Nachbau von {@code TextureSheetParticle}/{@code SingleQuadParticle} aus 1.21.1.
+ * [26.x] Reimplementation of {@code TextureSheetParticle}/{@code SingleQuadParticle} from 1.21.1.
  *
- * <p>26.x rendert Quad-Partikel über {@code SingleQuadParticle#extract} in einen
- * {@code QuadParticleRenderState}, der nur kamera-ausgerichtete Quadrate kennt. Viele HBM-Partikel
- * zeichnen aber eigene Geometrie (gestreckte Kondensstreifen, virtuelle Kamera-Positionen, additive
- * Sheets). Diese Klasse behält deshalb das alte Immediate-Mode-{@link #render} und landet in
- * {@link LegacyParticleGroup}, die die Vertices pro {@link ParticleRenderType} aufzeichnet und als
- * Custom-Geometry weitergibt.
+ * <p>26.x renders quad particles via {@code SingleQuadParticle#extract} into a
+ * {@code QuadParticleRenderState}, which only supports camera-aligned quads. However, many HBM particles
+ * draw custom geometry (stretched contrails, virtual camera positions, additive
+ * sheets). This class therefore keeps the legacy immediate-mode {@link #render} and goes into
+ * {@link LegacyParticleGroup}, which records vertices per {@link ParticleRenderType} and submits them as
+ * custom geometry.
  *
- * <p>Stonecutter biegt den Import {@code net.minecraft.client.particle.TextureSheetParticle} auf diese
- * Klasse um (Regel {@code mc26_particles}). Felder und Methoden tragen die alten Namen.
+ * <p>Stonecutter redirects the {@code net.minecraft.client.particle.TextureSheetParticle} import to this
+ * class (rule {@code mc26_particles}). Fields and methods retain the legacy names.
  */
 public abstract class TextureSheetParticle extends Particle {
 
@@ -49,7 +49,7 @@ public abstract class TextureSheetParticle extends Particle {
 		this.quadSize = 0.1F * (this.random.nextFloat() * 0.5F + 0.5F) * 2.0F;
 	}
 
-	/** Render-Typ im alten Sinn: bestimmt Pipeline/Blending in {@link LegacyParticleGroup}. */
+	/** Render type in the legacy sense: determines pipeline/blending in {@link LegacyParticleGroup}. */
 	public abstract ParticleRenderType getRenderType();
 
 	@Override
@@ -89,7 +89,7 @@ public abstract class TextureSheetParticle extends Particle {
 		return this.sprite == null ? 1.0F : this.sprite.getV1();
 	}
 
-	// ----- Farbe / Größe / Licht -----
+	// ----- Color / Size / Light -----
 
 	public float getQuadSize(float partialTick) {
 		return this.quadSize;
@@ -111,7 +111,7 @@ public abstract class TextureSheetParticle extends Particle {
 		this.alpha = alpha;
 	}
 
-	/** Alter Name von {@code Particle#getLightCoords}. */
+	/** Old name of {@code Particle#getLightCoords}. */
 	protected int getLightColor(float partialTick) {
 		return this.getLightCoords(partialTick);
 	}
@@ -121,12 +121,12 @@ public abstract class TextureSheetParticle extends Particle {
 		return super.getLightCoords(partialTick);
 	}
 
-	/** NeoForge 1.21.1: Box für das Frustum-Culling. */
+	/** NeoForge 1.21.1: bounding box for frustum culling. */
 	public AABB getRenderBoundingBox(float partialTick) {
 		return this.getBoundingBox().inflate(1.0);
 	}
 
-	// ----- Rendering (wie SingleQuadParticle in 1.21.1, Billboard zur Kamera) -----
+	// ----- Rendering (like SingleQuadParticle in 1.21.1, billboarded to camera) -----
 
 	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
 		Quaternionf rotation = new Quaternionf(camera.rotation());

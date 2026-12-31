@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** 1:1 {@code SatelliteResonator} (Xenium-Resonator): teleportiert den Spieler zum Ziel (y &lt; 0 = Oberflaeche). */
+/** 1:1 {@code SatelliteResonator} (Xenium resonator): teleports the player to the target (y &lt; 0 = surface). */
 public class SatelliteResonator extends Satellite {
 
     public SatelliteResonator() { }

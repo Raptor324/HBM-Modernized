@@ -17,18 +17,18 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Port-Hilfe fuer die aus 1.7.10 uebernommenen Weltgen-Klassen (Schematic-zu-Java-Verliese, Bauteil-Strukturen):
- * ein 1.7.10-Block samt Meta-Tabelle (Meta 0-15 -> 1.20-Blockzustand). Die Tabellen stehen in {@link MB} und
- * {@link VB}; die Zustaende werden beim ersten Gebrauch geparst.
+ * Port helper for the worldgen classes ported from 1.7.10 (schematic-to-Java dungeons, component structures):
+ * a 1.7.10 block along with a meta table (meta 0-15 -> 1.20 block state). The tables live in {@link MB} and
+ * {@link VB}; states are parsed on first use.
  *
- * <p>{@link #forState} liefert zu einem Weltblock das kanonische LB (fuer die {@code ==}-Vergleiche der Altklassen).</p>
+ * <p>{@link #forState} returns the canonical LB for a world block (for {@code ==} comparisons in legacy classes).</p>
  */
 public final class LB {
 
     public final String name;
     private final String[] states;
     private BlockState[] cache;
-    /** Phase D: Tabellen-Eintraege, die nicht geparst werden konnten (fuer den GameTest {@code LegacyBlockTableGameTest}). */
+    /** Phase D: table entries that could not be parsed (for the GameTest {@code LegacyBlockTableGameTest}). */
     private final List<String> broken = new ArrayList<>();
 
     private static final List<LB> ALL = new ArrayList<>();
@@ -46,7 +46,7 @@ public final class LB {
         return new LB(name, states);
     }
 
-    /** Fuer Bloecke ohne Tabelle (z.B. per Weltabfrage gefunden). */
+    /** For blocks without a table (e.g., found via world query). */
     private static LB wrap(Block block) {
         return new LB(BuiltInRegistries.BLOCK.getKey(block).toString(), new String[] { BuiltInRegistries.BLOCK.getKey(block).toString() });
     }
@@ -66,14 +66,14 @@ public final class LB {
         cache = c;
     }
 
-    /** Blockzustand fuer das 1.7.10-Metadatum. */
+    /** Block state for the 1.7.10 metadata value. */
     public BlockState state(int meta) {
         if (cache == null) parse();
         if (cache.length == 1) return cache[0];
         return cache[meta & 15];
     }
 
-    /** Nicht lesbare Zustaende dieser Tabelle (parst bei Bedarf). */
+    /** Unparseable states in this table (parses on demand). */
     public List<String> unparsable() {
         if (cache == null) parse();
         return broken;
@@ -87,7 +87,7 @@ public final class LB {
         return state(0).getBlock();
     }
 
-    /** Ermittelt das 1.7.10-Metadatum eines Weltzustands (erster passender Eintrag, sonst 0). */
+    /** Resolves the 1.7.10 metadata of a block state (first matching entry, otherwise 0). */
     public int metaOf(BlockState s) {
         if (cache == null) parse();
         for (int i = 0; i < cache.length; i++) if (cache[i] == s) return i;
@@ -95,7 +95,7 @@ public final class LB {
         return 0;
     }
 
-    /** Kanonisches LB zu einem Weltzustand (Vanilla-Tabelle hat Vorrang). */
+    /** Canonical LB for a world block state (vanilla table takes precedence). */
     public static LB forState(BlockState s) {
         Map<Block, LB> map = reverse;
         if (map == null) map = buildReverse();
@@ -110,7 +110,7 @@ public final class LB {
 
     private static synchronized Map<Block, LB> buildReverse() {
         if (reverse != null) return reverse;
-        // beide Tabellen laden (Vanilla zuerst)
+        // load both tables (vanilla first)
         Object o = VB.air;
         o = MB.concrete_smooth;
         Map<Block, LB> map = new IdentityHashMap<>();
@@ -123,7 +123,7 @@ public final class LB {
             lb.parse();
             for (BlockState s : lb.cache) map.putIfAbsent(s.getBlock(), lb);
         }
-        // 1.20 kennt Hoehlen- und Leerenluft - beides war in 1.7.10 "air"
+        // 1.20 has cave air and void air - both were "air" in 1.7.10
         map.put(Blocks.CAVE_AIR, VB.air);
         map.put(Blocks.VOID_AIR, VB.air);
         reverse = map;
@@ -168,7 +168,7 @@ public final class LB {
     }
 
     public boolean canBlockStay(LevelAccessor world, int x, int y, int z) {
-        if (L.virtual() != null) return true; // Port: im Bau-Puffer nicht pruefbar
+        if (L.virtual() != null) return true; // Port: cannot be checked in the build buffer
         return state(0).canSurvive(world, new BlockPos(x, y, z));
     }
 

@@ -27,9 +27,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityMissileCustom}: Baukasten-Rakete. Sprengkopf, Rumpf, Leitwerk und Triebwerk werden synchronisiert
- * (Renderer, Abgasart); der Treibstoff des Rumpfs wird pro Tick um den Verbrauch des Triebwerks gesenkt, danach faellt
- * die Rakete antriebslos. Der Aufschlag richtet sich nach dem Sprengkopftyp.
+ * 1:1 {@code EntityMissileCustom}: modular missile. Warhead, fuselage, fins, and thruster are synced
+ * (renderer, exhaust type); fuselage fuel is reduced per tick by thruster consumption, after which the
+ * missile falls unpowered. Impact behavior depends on warhead type.
  */
 public class EntityMissileCustom extends MissileBaseEntity {
 
@@ -73,7 +73,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
         return BuiltInRegistries.ITEM.get(rl) instanceof ItemCustomMissilePart p ? p : null;
     }
 
-    /** Der Verbund fuer Renderer und Radar. */
+    /** The missile assembly struct for renderer and radar. */
     public MissileStruct getStruct() {
         return new MissileStruct(part(entityData.get(WARHEAD)), part(entityData.get(FUSELAGE)), part(entityData.get(FINS)), part(entityData.get(THRUSTER)));
     }
@@ -158,7 +158,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
         nbt.putString("thruster", entityData.get(THRUSTER));
     }
 
-    /** {@code spawnContrail}: Abgasfahne je Treibstoff des Rumpfs (Xenon ohne). */
+    /** {@code spawnContrail}: exhaust trail per fuselage fuel type (none for xenon). */
     @Override
     protected void spawnContrail() {
         ItemCustomMissilePart part = part(entityData.get(FUSELAGE));
@@ -239,7 +239,7 @@ public class EntityMissileCustom extends MissileBaseEntity {
             }
             case TURBINE -> {
                 ExplosionLarge.explode(server, x, y, z, 10, true, false, true);
-                // 1:1: strength Turbinenblaetter (EntityBulletBaseNT, TURBINE) im Kreis
+                // 1:1: strength turbine blades (EntityBulletBaseNT, TURBINE) in a circle
                 int count = (int) strength;
                 net.minecraft.world.phys.Vec3 vec = new net.minecraft.world.phys.Vec3(0.5, 0, 0);
                 for (int i = 0; i < count; i++) {

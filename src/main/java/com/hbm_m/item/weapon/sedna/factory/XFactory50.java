@@ -28,7 +28,7 @@ import com.hbm_m.util.MovingObjectPosition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code XFactory50}: AMAT (auch Subtlety/Penance) und M2. */
+/** 1:1 {@code XFactory50}: AMAT (also Subtlety/Penance) and M2. */
 public class XFactory50 {
 
     public static ResourceLocation scope = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/misc/scope_amat.png");

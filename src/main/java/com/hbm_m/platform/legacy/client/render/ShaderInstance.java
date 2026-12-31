@@ -32,15 +32,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
- * [26.x] Nachbau von {@code ShaderInstance} (1.21.1) über rohes OpenGL, für die Nucleus-/Mod-Shader.
+ * [26.x] Reimplementation of {@code ShaderInstance} (1.21.1) via raw OpenGL, for the Nucleus/mod shaders.
  *
- * <p>26.x hat {@code ShaderInstance} entfernt; Shader hängen dort an {@code RenderPipeline}s mit Uniform-Blöcken. Die
- * Mod-Shader sind aber eigenständiges GLSL 330 mit normalen Uniforms und werden von Nucleus direkt per GL gezeichnet
- * ({@link #getId()}, {@link #apply()}). Diese Klasse liest das alte Format ({@code shaders/core/<name>.json} +
- * {@code .vsh}/{@code .fsh}), löst {@code #moj_import} aus {@code <ns>:shaders/include/} bzw. der mitgelieferten
- * 1.21.1-{@code fog.glsl} auf und kompiliert per {@link GlShaderUtil}. Funktioniert nur mit dem OpenGL-Backend.
- * Stonecutter biegt {@code net.minecraft.client.renderer.ShaderInstance} hierher um (Regel {@code mc26_shader_instance});
- * geladen werden die Shader von {@link ModShaderLoader26}.
+ * <p>26.x removed {@code ShaderInstance}; shaders there are attached to {@code RenderPipeline}s with uniform blocks. However, the
+ * mod shaders are standalone GLSL 330 with regular uniforms and are drawn directly via GL by Nucleus
+ * ({@link #getId()}, {@link #apply()}). This class reads the legacy format ({@code shaders/core/<name>.json} +
+ * {@code .vsh}/{@code .fsh}), resolves {@code #moj_import} from {@code <ns>:shaders/include/} or the bundled
+ * 1.21.1 {@code fog.glsl}, and compiles via {@link GlShaderUtil}. Works only with the OpenGL backend.
+ * Stonecutter redirects {@code net.minecraft.client.renderer.ShaderInstance} here (rule {@code mc26_shader_instance});
+ * the shaders are loaded by {@link ModShaderLoader26}.
  */
 public class ShaderInstance implements AutoCloseable {
 
@@ -91,7 +91,7 @@ public class ShaderInstance implements AutoCloseable {
 		return names;
 	}
 
-	/** Attribute in der Reihenfolge der alten {@code VertexFormat}-Definition (Location = Index). */
+	/** Attributes in the order of the old {@code VertexFormat} definition (location = index). */
 	public ShaderInstance(ResourceProvider provider, ResourceLocation name, List<String> attributes, List<String> defines) throws IOException {
 		this.name = name.toString();
 		JsonObject json;
@@ -209,18 +209,18 @@ public class ShaderInstance implements AutoCloseable {
 		return programId;
 	}
 
-	/** Uniform aus der JSON-Datei oder {@code null}. */
+	/** Uniform from the JSON file or {@code null}. */
 	public Uniform getUniform(String uniformName) {
 		return uniforms.get(uniformName);
 	}
 
-	/** Wie {@link #getUniform}, aber nie {@code null}. */
+	/** Like {@link #getUniform}, but never {@code null}. */
 	public Uniform safeGetUniform(String uniformName) {
 		Uniform uniform = uniforms.get(uniformName);
 		return uniform != null ? uniform : dummy;
 	}
 
-	/** Wert: GL-Textur-ID ({@code Integer}), {@link ResourceLocation}, {@link AbstractTexture} oder {@link GpuTexture}. */
+	/** Value: GL texture ID ({@code Integer}), {@link ResourceLocation}, {@link AbstractTexture}, or {@link GpuTexture}. */
 	public void setSampler(String samplerName, Object value) {
 		samplerValues.put(samplerName, value);
 	}
@@ -234,7 +234,7 @@ public class ShaderInstance implements AutoCloseable {
 			if (location == null || location < 0 || textureId <= 0) {
 				continue;
 			}
-			// Über GlStateManager, sonst stimmt dessen Textur-Cache nicht mehr und spätere Binds fallen aus.
+			// Via GlStateManager, otherwise its texture cache gets out of sync and subsequent binds are skipped.
 			GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
 			GlStateManager._bindTexture(textureId);
 			LegacyRenderSystem.bindSamplerFor(i, sampler);

@@ -16,8 +16,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityBulletBaseMK4CL}: Geschoss, das den Chunk unter sich geladen haelt (Original: ForgeChunkManager-
- * Ticket, jeden Tick auf den aktuellen Chunk umgesetzt) - fuer weit fliegende Munition wie Raketen und Granaten.
+ * 1:1 {@code EntityBulletBaseMK4CL}: projectile that keeps the chunk beneath it loaded (original: ForgeChunkManager
+ * ticket, moved to the current chunk every tick) - for long-range munitions like rockets and grenades.
  */
 public class EntityBulletBaseMK4CL extends EntityBulletBaseMK4 {
 

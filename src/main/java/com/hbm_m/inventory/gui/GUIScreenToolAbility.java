@@ -26,7 +26,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.inventory.gui.GUIScreenToolAbility}: Preset-Editor der Faehigkeitswerkzeuge. */
+/** 1:1 {@code com.hbm.inventory.gui.GUIScreenToolAbility}: ability tool preset editor. */
 public class GUIScreenToolAbility extends Screen {
 
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/tool/gui_tool_ability.png");

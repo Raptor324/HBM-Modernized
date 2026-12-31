@@ -4,11 +4,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * [26.x] {@code ClientTooltipComponent} im Stil von 1.21.1: {@code getHeight()} ohne Font und
- * {@code renderImage(font, x, y, graphics)}; 26.x fragt {@code getHeight(Font)} und {@code extractImage(…)}.
- * Regel {@code mc26_tooltip_component}.
+ * [26.x] 1.21.1-style {@code ClientTooltipComponent}: {@code getHeight()} without Font and
+ * {@code renderImage(font, x, y, graphics)}; 26.x calls {@code getHeight(Font)} and {@code extractImage(…)}.
+ * Rule {@code mc26_tooltip_component}.
  */
-// Leerzeichen im Supertyp: sonst träfe die eigene Regel (implements ClientTooltipComponent) den Namen.
+// Spaces in supertype: otherwise our own rule (implements ClientTooltipComponent) would match the name.
 public interface LegacyClientTooltipComponent extends net.minecraft.client.gui.screens.inventory.tooltip. ClientTooltipComponent {
 
 	int getHeight();

@@ -17,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityRailCarRidable.SeatDummyEntity}: dynamische Sitze, die beim Klick nahe einem Sitzplatz entstehen
- * und mit dem Zug fahren und drehen. Wird nicht gespeichert.
+ * 1:1 {@code EntityRailCarRidable.SeatDummyEntity}: dynamic seats created when clicking near a seat position
+ * that move and rotate with the train. Not saved.
  */
 public class SeatDummyEntity extends Entity {
 
@@ -105,13 +105,13 @@ public class SeatDummyEntity extends Entity {
             }
         }
 
-        // Rueckfall, wenn der Zug fehlt
+        // fallback if the train is missing
         if (train == null) {
             move.accept(passenger, getX(), getY() + 1 - riderEyeOffset(passenger), getZ());
             return;
         }
 
-        // so statt mit der eigenen Position entfallen Abweichungen durch die Tick-Reihenfolge
+        // doing it this way instead of using our own position avoids tick-order drift
         int index = this.entityData.get(SEAT_INDEX);
         Vec3NT rot = this.train.getPassengerSeats()[index];
         rot.rotateAroundX((float) (train.getXRot() * Math.PI / 180));
@@ -122,7 +122,7 @@ public class SeatDummyEntity extends Entity {
         move.accept(passenger, x, y - riderEyeOffset(passenger), z);
     }
 
-    /** 1.7.10: die Y-Position eines Spielers liegt um {@code yOffset} 1.62 ueber den Fuessen. */
+    /** 1.7.10: a player's Y position is {@code yOffset} 1.62 above their feet. */
     static double riderEyeOffset(Entity passenger) {
         return passenger instanceof Player ? 1.62D : 0D;
     }

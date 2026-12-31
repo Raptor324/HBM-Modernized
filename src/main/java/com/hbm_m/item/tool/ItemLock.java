@@ -13,8 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemLock}: Vorhaengeschloss mit Stiftcode; auf ein abschliessbares
- * Blockentity angewandt wird es verriegelt ({@code lockMod} = Knack-Chance-Faktor).
+ * 1:1 {@code com.hbm.items.tool.ItemLock}: padlock with pin code; used on a lockable
+ * block entity to lock it ({@code lockMod} = lockpick chance multiplier).
  */
 public class ItemLock extends ItemKeyPin {
 

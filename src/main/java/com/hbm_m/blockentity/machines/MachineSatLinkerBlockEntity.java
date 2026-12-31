@@ -138,7 +138,7 @@ public class MachineSatLinkerBlockEntity extends BaseHbmBlockEntity implements M
         return side == null ? inventory : super.getItemHandler(side);
     }
 
-    /** Original {@code ISidedInventory}: alle Seiten {1}; nichts hinein, heraus nur bei gleicher Frequenz von Slot 0 und 1. */
+    /** Original {@code ISidedInventory}: all sides {1}; nothing in, out only when slots 0 and 1 share the same frequency. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

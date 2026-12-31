@@ -9,18 +9,18 @@ import com.hbm_m.world.gen.legacy.MetaBlock;
 
 import net.minecraft.world.level.LevelAccessor;
 
-/** 1:1 {@code com.hbm.world.generator.CellularDungeon}: Raster aus Raeumen, zufaellig verzweigt. */
+/** 1:1 {@code com.hbm.world.generator.CellularDungeon}: grid of rooms, randomly branched. */
 public class CellularDungeon {
 
-    // Puffer-"Karte" der Raeume vor dem Bau
+    // Buffer "map" of the rooms before construction
     CellularDungeonRoom[][] cells;
     ForgeDirection[][] doors;
-    // Reihenfolge der Abarbeitung
+    // Processing order
     List<int[]> order = new ArrayList<>();
 
     int dimX;
     int dimZ;
-    /** Grundbreite (und -laenge) eines Raums. */
+    /** Base width (and length) of a room. */
     public int width;
     /** Raumhoehe. */
     public int height;
@@ -98,7 +98,7 @@ public class CellularDungeon {
         addRoom(startX, startZ, rand, ForgeDirection.UNKNOWN, DungeonToolbox.getRandom(rooms, rand));
     }
 
-    // ist x/z belegt, wird einfach das naechste zufaellige Nachbarfeld genommen
+    // if x/z is occupied, simply pick the next random neighbor cell
     private boolean addRoom(int x, int z, Random rand, ForgeDirection door, CellularDungeonRoom room) {
 
         rec++;

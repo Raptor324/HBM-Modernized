@@ -6,12 +6,12 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.RegistryOps;
 
 /**
- * Registry-Kontext des gerade laufenden Rezept-Decodes.
+ * Registry context of the currently running recipe decode.
  *
- * <p>Ab 26.x sind Rezepte eine Datapack-Registry: Tags/Items muessen ueber die {@link RegistryOps} des
- * Ladevorgangs aufgeloest werden (dort sind die Item-Tags schon geladen, {@code BuiltInRegistries.ITEM} hat sie
- * zu diesem Zeitpunkt noch nicht gebunden). {@link PlatformRecipeSerializer} legt die Ops hier ab, damit die
- * alten {@code readJson}-Parser ({@link RecipeHooks}, {@code IngredientCompat}) sie ohne Signaturaenderung nutzen.
+ * <p>Starting in 26.x, recipes are a datapack registry: tags/items must be resolved via the {@link RegistryOps}
+ * of the loading process (where item tags are already loaded; {@code BuiltInRegistries.ITEM} has not bound them
+ * at that point yet). {@link PlatformRecipeSerializer} stores the ops here so the old {@code readJson} parsers
+ * ({@link RecipeHooks}, {@code IngredientCompat}) can use them without signature changes.
  */
 public final class RecipeParseContext {
 
@@ -19,7 +19,7 @@ public final class RecipeParseContext {
 
     private RecipeParseContext() {}
 
-    /** Setzt den Kontext aus den Decoder-Ops; liefert den vorherigen Wert fuer {@link #restore}. */
+    /** Sets the context from the decoder ops; returns the previous value for {@link #restore}. */
     public static RegistryOps<JsonElement> push(DynamicOps<?> ops) {
         RegistryOps<JsonElement> previous = CURRENT.get();
         //? if >= 1.21.1 {
@@ -29,7 +29,7 @@ public final class RecipeParseContext {
             CURRENT.remove();
         }
         *///?} else {
-        // 1.20.1: RegistryOps#withParent gibt es nicht; push() wird dort auch nicht aufgerufen.
+        // 1.20.1: RegistryOps#withParent does not exist; push() is not called there either.
         CURRENT.remove();
         //?}
         return previous;
@@ -43,7 +43,7 @@ public final class RecipeParseContext {
         }
     }
 
-    /** Ops fuer JSON-Codecs: mit Registry-Kontext, sonst plain {@link JsonOps}. */
+    /** Ops for JSON codecs: with registry context, otherwise plain {@link JsonOps}. */
     public static DynamicOps<JsonElement> jsonOps() {
         RegistryOps<JsonElement> ops = CURRENT.get();
         return ops != null ? ops : JsonOps.INSTANCE;

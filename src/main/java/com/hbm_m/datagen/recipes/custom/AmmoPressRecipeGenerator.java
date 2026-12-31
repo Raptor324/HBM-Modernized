@@ -18,18 +18,18 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1-Port von {@code AmmoPressRecipes.registerDefaults()} (alle 91 Rezepte, gleiche Slots, Mengen und Ausbeuten).
- * Slots 0-8 zeilenweise wie im Original. OreDict-Abbildung: ANY_PLASTIC = Polymer/Bakelit, ANY_SMOKELESS = Ballistit/
- * Cordit, ANY_HIGHEXPLOSIVE = TNT-/TATB-Kugel, P_RED.dust() = fire_powder, P_WHITE.ingot() = Phosphor-Barren,
- * PB.bolt() = bolt_lead; Fluessigkeiten ({@code Fluids.X.getDict(n)}) = {@link FluidContainerIngredient};
- * Huelsen = {@code casing_<typ>}.
+ * 1:1 port of {@code AmmoPressRecipes.registerDefaults()} (all 91 recipes, same slots, counts, and yields).
+ * Slots 0-8 row-major as in the original. OreDict mapping: ANY_PLASTIC = polymer/bakelite, ANY_SMOKELESS = ballistite/
+ * cordite, ANY_HIGHEXPLOSIVE = TNT/TATB ball, P_RED.dust() = fire_powder, P_WHITE.ingot() = phosphorus ingot,
+ * PB.bolt() = bolt_lead; fluids ({@code Fluids.X.getDict(n)}) = {@link FluidContainerIngredient};
+ * casings = {@code casing_<typ>}.
  */
 public class AmmoPressRecipeGenerator {
 
     private static Consumer<FinishedRecipe> writer;
     private static final java.util.Set<String> USED = new java.util.HashSet<>();
 
-    /** Ein Feld: Zutat + Menge (Original {@code AStack.copy(n)}). */
+    /** A slot: ingredient + count (original {@code AStack.copy(n)}). */
     private record S(Ingredient ing, int count) {
         S copy(int n) { return new S(ing, n); }
     }
@@ -379,7 +379,7 @@ public class AmmoPressRecipeGenerator {
                 wp,		he,		null,
                 null,	cBig,	null,
                 null,	rocket,	null);
-        // Original AmmoPressRecipes l.361: Mikrorakete (nur die Schuettpulver-Variante)
+        // Original AmmoPressRecipes l.361: micro-rocket (loose powder variant only)
         add(EnumAmmo.ROCKET_MICRO, 9,
                 null,	dyn,				null,
                 null,	cBig,				null,
@@ -473,7 +473,7 @@ public class AmmoPressRecipeGenerator {
                 null,	pipe,		null,
                 null,	smokeless,	null);
 
-        // Original AmmoPressRecipes l.449: CIWS-Gurt (frueher Werkbank, jetzt in der Munitionspresse)
+        // Original AmmoPressRecipes l.449: CIWS belt (previously crafting table, now in the ammo press)
         S gunmetal = s(ModMaterialItems.item(ModMaterials.GUNMETAL, MaterialShape.PLATE));
         S[] dgk = {
                 null,	steel.copy(5),		null,

@@ -23,9 +23,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
 
 /**
- * 1:1 {@code com.hbm.world.gen.terrain.MapGenBubble}: abgeplattete Erdoel-Blasen (3 x 1 x 3), breiter als ein
- * Chunk, plus Oberflaechenflecken mit Bohrloch. Zwei Auspraegungen wie in {@code HbmWorld.registerNTMTerrain}:
- * Gestein ({@code oilSpawn}, r 8-16) und Oelsand (1/200, nur warme Trockenbiome, y 56-71, r 16-48, unscharf).
+ * 1:1 {@code com.hbm.world.gen.terrain.MapGenBubble}: flattened oil bubbles (3 x 1 x 3), wider than a
+ * chunk, plus surface stains with borehole. Two variants as in {@code HbmWorld.registerNTMTerrain}:
+ * rock ({@code oilSpawn}, r 8-16) and oil sand (1/200, warm dry biomes only, y 56-71, r 16-48, fuzzy).
  */
 public class MapGenBubble extends LegacyMapGenCarver {
 
@@ -83,7 +83,7 @@ public class MapGenBubble extends LegacyMapGenCarver {
             // oilBubble
             this.frequency = WorldConfig.oilSpawn;
             this.block = ModBlocks.ORE_OIL.get().defaultBlockState();
-            // 1.20: Granit/Diorit/Andesit/Tiefenschiefer gehoeren zum "stone" der 1.7.10-Welt
+            // 1.20: granite/diorite/andesite/deepslate belong to the "stone" of the 1.7.10 world
             this.replace = s -> s.is(BlockTags.STONE_ORE_REPLACEABLES) || s.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES);
             setSize(8, 16);
         } else {
@@ -122,16 +122,16 @@ public class MapGenBubble extends LegacyMapGenCarver {
             int yCoord = rand.nextInt(rangeY) + minY;
 
             double radius = rand.nextInt(maxSize - minSize) + minSize;
-            double radiusSqr = (radius * radius) / 2; // die erste OilBubble-Fassung teilte das Quadrat schon durch 2
+            double radiusSqr = (radius * radius) / 2; // the first OilBubble version already divided the square by 2
 
             int yMin = Math.max(1, Mth.floor(yCoord - radius));
             int yMax = Math.min(127, Mth.ceil(yCoord + radius));
 
-            for (int bx = 15; bx >= 0; bx--) // bx, bz: Koordinate des veraenderten Blocks relativ zum Chunk-Ursprung
+            for (int bx = 15; bx >= 0; bx--) // bx, bz: coordinate of the modified block relative to the chunk origin
             for (int bz = 15; bz >= 0; bz--)
             for (int by = yMin; by < yMax; by++) {
                 if (replace.test(get(chunk, bx, by, bz))) {
-                    // x, z: Koordinaten relativ zum Ursprung des virtuellen Ziel-Chunks
+                    // x, z: coordinates relative to the origin of the virtual target chunk
                     int x = xCoord + bx;
                     int z = zCoord + bz;
                     int y = yCoord - by;
@@ -156,7 +156,7 @@ public class MapGenBubble extends LegacyMapGenCarver {
         int spotCount = 150;
         int spotWidth = 7;
 
-        // Oelflecken-Schaden
+        // Oil stain damage
         for (int i = 0; i < spotCount; i++) {
             int offX = (int) (rand.nextGaussian() * spotWidth);
             int offZ = (int) (rand.nextGaussian() * spotWidth);
@@ -179,7 +179,7 @@ public class MapGenBubble extends LegacyMapGenCarver {
                             if (sub.is(Blocks.GRASS_BLOCK) || sub.is(Blocks.DIRT)) {
                                 set(chunk, rx, subY, rz, inner ? MB.dirt_oily.state(0) : MB.dirt_dead.state(0));
 
-                                // passiert VOR der Dekoration, es gibt also noch keine Pflanzen - stattdessen neue setzen
+                                // happens BEFORE decoration, so there are no plants yet - place new ones instead
                                 if (!inner && oy == 0 && rand.nextInt(20) == 0) {
                                     set(chunk, rx, subY + 1, rz, MB.plant_dead.state(rand.nextInt(deadMetaCount)));
                                 }
@@ -204,7 +204,7 @@ public class MapGenBubble extends LegacyMapGenCarver {
             }
         }
 
-        // und jetzt das Loch(tm)
+        // and now the hole(tm)
         for (int i = 1; i < 6; i++) {
             ForgeDirection dir = ForgeDirection.getOrientation(i);
             int x = dir.offsetX - xCoord;
@@ -222,7 +222,7 @@ public class MapGenBubble extends LegacyMapGenCarver {
                     if (opaque(b)) {
                         solids++;
 
-                        // bricht bei Loechern und Unebenheiten etwas, ist aber egal
+                        // breaks a bit on holes and uneven ground, but that's fine
                         if (i > 1) {
                             set(chunk, x, y, z, MB.stone_cracked.state(0));
                             if (solids >= 4) break;

@@ -11,8 +11,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.render.item.weapon.ItemRenderShim}: Schimmer-Vorschlaghammer/-Axt und die drei Schilder
- * (stopsign, sopsign, chernobylsign) als 3D-Modell in der Hand und am Boden; Inventar bleibt das flache Symbol.
+ * 1:1 {@code com.hbm.render.item.weapon.ItemRenderShim}: Shimmer sledgehammer/axe and the three signs
+ * (stopsign, sopsign, chernobylsign) as 3D models in hand and on the ground; inventory keeps the flat icon.
  */
 public class ItemRenderShim extends ItemRenderWeaponBase {
 
@@ -45,7 +45,7 @@ public class ItemRenderShim extends ItemRenderWeaponBase {
 
         switch (type) {
             case EQUIPPED_FIRST_PERSON, EQUIPPED, ENTITY -> {
-                // Original: EQUIPPED_FIRST_PERSON faellt nach den Schild-Drehungen in EQUIPPED/ENTITY durch
+                // Original: EQUIPPED_FIRST_PERSON falls through into EQUIPPED/ENTITY after the sign rotations
                 if (type == ItemRenderType.EQUIPPED_FIRST_PERSON && sign) {
                     GunGL.rotate(180, 0.0F, 1.0F, 0.0F);
                     GunGL.rotate(-90.0F, 0.0F, 0.0F, 1.0F);

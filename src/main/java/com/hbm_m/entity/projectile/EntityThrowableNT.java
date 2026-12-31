@@ -29,9 +29,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityThrowableNT}: "near-identical copy of EntityThrowable but deobfuscated &amp; untangled". Eigene
- * Bewegung mit Luft-/Wasserwiderstand und Schwerkraft, Treffer gegen Bloecke (Strahl) und Wesen (aufgeweitete
- * Hitbox 0,3, Werfer erst nach {@link #selfDamageDelay()} Ticks), Stecken im Block.
+ * 1:1 {@code EntityThrowableNT}: "near-identical copy of EntityThrowable but deobfuscated &amp; untangled". Custom
+ * motion with air/water drag and gravity, hits against blocks (raycast) and entities (expanded
+ * hitbox 0.3, thrower only after {@link #selfDamageDelay()} ticks), sticking in block.
  */
 public abstract class EntityThrowableNT extends Entity
         //? if neoforge {
@@ -54,7 +54,7 @@ public abstract class EntityThrowableNT extends Entity
         super(type, world);
     }
 
-    /** Original {@code EntityThrowableNT(World, EntityLivingBase)}: aus Augenhoehe in Blickrichtung. */
+    /** Original {@code EntityThrowableNT(World, EntityLivingBase)}: from eye height in look direction. */
     protected EntityThrowableNT(EntityType<? extends EntityThrowableNT> type, Level world, LivingEntity thrower) {
         this(type, world);
         this.thrower = thrower;
@@ -93,7 +93,7 @@ public abstract class EntityThrowableNT extends Entity
     *///?}
 
     //? if < 1.21.1 {
-    /** Zusaetzliche synchronisierte Werte der Unterklassen. */
+    /** Additional synchronized values for subclasses. */
     protected void defineExtraData() { }
     //?} else {
     /*protected void defineExtraData(SynchedEntityData.Builder builder) { }
@@ -382,7 +382,7 @@ public abstract class EntityThrowableNT extends Entity
         return this.thrower;
     }
 
-    /** Original {@code getDamage(name)}: mit Werfer {@code EntityDamageSourceIndirect(name, this, thrower)}, sonst ohne Verursacher. */
+    /** Original {@code getDamage(name)}: with thrower {@code EntityDamageSourceIndirect(name, this, thrower)}, otherwise without attacker. */
     protected net.minecraft.world.damagesource.DamageSource getDamage(net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> key) {
         LivingEntity t = this.getThrower();
         return t != null ? com.hbm_m.damagesource.ModDamageSources.create(t, this, key)

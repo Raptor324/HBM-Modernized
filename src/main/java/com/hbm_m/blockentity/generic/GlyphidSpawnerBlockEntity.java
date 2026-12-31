@@ -26,9 +26,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code BlockGlyphidSpawner.TileEntityGlpyhidSpawner}: beim ersten Tick und danach alle {@code swarmCooldown}
- * Ticks ein Schwarm, sofern weniger als {@code spawnMax} Glyphiden existieren und hoechstens drei im Nest sitzen
- * (radioaktive Nester immer). Schwarmgroesse und Arten haengen am Russ; bei genug Russ gelegentlich ein Spaeher.
+ * 1:1 {@code BlockGlyphidSpawner.TileEntityGlpyhidSpawner}: on the first tick and then every {@code swarmCooldown}
+ * ticks, spawns a swarm if fewer than {@code spawnMax} glyphids exist and at most three are in the nest
+ * (radioactive nests always). Swarm size and species depend on soot; with enough soot, occasionally a scout.
  */
 public class GlyphidSpawnerBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity {
 

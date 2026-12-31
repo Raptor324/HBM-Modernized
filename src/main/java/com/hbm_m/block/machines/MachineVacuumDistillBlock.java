@@ -30,8 +30,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineVacuumDistill}: {@code getDimensions {8,0,1,1,1,1}}, {@code getOffset 1}; die vier Eckzellen des
- * Sockels sind Anschluesse (Strom und Fluid). Gezeichnet vom {@code VacuumDistillRenderer}.
+ * 1:1 {@code MachineVacuumDistill}: {@code getDimensions {8,0,1,1,1,1}}, {@code getOffset 1}; the four corner cells of
+ * the base are ports (power and fluid). Rendered by {@code VacuumDistillRenderer}.
  */
 public class MachineVacuumDistillBlock extends DummyableMachineBlock {
 

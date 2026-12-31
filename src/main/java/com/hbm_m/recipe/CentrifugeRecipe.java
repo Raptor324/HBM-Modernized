@@ -80,7 +80,7 @@ public class CentrifugeRecipe extends PlatformRecipe {
 
         @Override
         public CentrifugeRecipe readJson(ResourceLocation recipeId, JsonObject json) {
-            Ingredient input = RecipeHooks.ingredientFromJson(json.get("ingredient")); // Objekt oder Liste (mehrere Items)
+            Ingredient input = RecipeHooks.ingredientFromJson(json.get("ingredient")); // Object or list (multiple items)
             JsonArray results = GsonHelper.getAsJsonArray(json, "results");
             ItemStack[] outputs = new ItemStack[4];
             for (int i = 0; i < Math.min(results.size(), 4); i++) {

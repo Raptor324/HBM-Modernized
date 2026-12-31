@@ -16,9 +16,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemUnstable} ({@code ingot_u238m2}, Meta 0): zaehlt im Inventar jeden Tick
- * {@code timer} hoch und zuendet bei Erreichen eine MK5-Atomexplosion mit {@code radius}; der Traeger bekommt
- * 10000 Atomschaden und der Stapel verschwindet. Die Bruchstuecke (Meta 1-3) sind im Port eigene, inerte Gegenstaende.
+ * 1:1 {@code com.hbm.items.special.ItemUnstable} ({@code ingot_u238m2}, meta 0): increments {@code timer} every tick
+ * in the inventory and detonates an MK5 nuclear explosion of {@code radius} when reached; the carrier takes
+ * 10000 nuclear damage and the stack disappears. The fragments (meta 1-3) are separate, inert items in the port.
  */
 public class ItemUnstable extends Item {
 

@@ -16,19 +16,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityPADipole} (1.7.10): der Ablenkmagnet - die Weiche des Rings.
+ * 1:1 port of {@code TileEntityPADipole} (1.7.10): the bending magnet - the ring's switch.
  *
- * <p>Er schickt das Teilchen in eine von drei einstellbaren Richtungen: unterhalb von
- * {@link #threshold} nach {@link #dirLower}, sonst nach {@link #dirUpper} - oder nach
- * {@link #dirRedstone}, wenn Redstone anliegt. Damit baut man Weichen, die den Strahl je nach
- * Impuls weiter im Ring kreisen oder zum Detektor abbiegen lassen.</p>
+ * <p>It sends the particle in one of three configurable directions: below {@link #threshold}
+ * to {@link #dirLower}, otherwise to {@link #dirUpper} - or to {@link #dirRedstone} when
+ * redstone is powered. This lets players build switches that keep the beam circling the ring
+ * or divert it to the detector depending on momentum.</p>
  *
- * <p>Faehrt das Teilchen geradeaus durch ({@code isInline}), kostet das nur den Grundverbrauch und
- * die Streckenzaehlung laeuft weiter. Wird abgelenkt, faengt die Strecke bei null an - und wer zu
- * frueh ablenkt ({@code diDistMin}) oder zu langsam ist ({@code diMin}), zahlt das Zehnfache.</p>
- * <p><b>Es ist ein Multiblock.</b> Wie im Original steht das Teilchen nie auf dem Kern, sondern
- * auf einer seiner Dummyzellen; der Kern wird von dort aus gesucht. Daraus ergeben sich die
- * Spruenge von zwei bis fuenf Feldern - und damit die tatsaechliche Groesse eines Rings.</p>
+ * <p>If the particle passes straight through ({@code isInline}), it only costs base power and
+ * the distance counter continues. If deflected, the distance resets to zero - and deflecting
+ * too early ({@code diDistMin}) or being too slow ({@code diMin}) costs tenfold.</p>
+ * <p><b>It is a multiblock.</b> As in the original, the particle never lands on the core, but
+ * on one of its dummy cells; the core is looked up from there. This results in jumps of two
+ * to five blocks - and thus the actual size of a ring.</p>
  */
 public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IParticleUser, com.hbm_m.api.tile.IControlReceiver,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
@@ -41,19 +41,19 @@ public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IPa
     private static final long USAGE = 100_000L;
     /** Original {@code getMaxPower() = 2_500_000}. */
     private static final long MAX_POWER = 2_500_000L;
-    /** Original: geradeaus zaehlen drei Bloecke Strecke. */
+    /** Original: passing straight through counts three blocks of distance. */
     private static final int DISTANCE_INLINE = 3;
-    /** Kettenbetrieb: einen Block weiter (siehe Klassenkommentar). */
-    /** Original: {@code offset(particle.dir, 2)} - hinter die Dummyzelle in Ausgangsrichtung. */
+    /** Chained operation: one block further (see class comment). */
+    /** Original: {@code offset(particle.dir, 2)} - behind the dummy cell in the exit direction. */
     private static final int EXIT_OFFSET = 2;
 
-    /** Richtung unterhalb der Schwelle. Original: {@code dirLower}. */
+    /** Direction below the threshold. Original: {@code dirLower}. */
     private Direction dirLower = Direction.NORTH;
-    /** Richtung oberhalb der Schwelle. Original: {@code dirUpper}. */
+    /** Direction above the threshold. Original: {@code dirUpper}. */
     private Direction dirUpper = Direction.NORTH;
-    /** Richtung bei anliegendem Redstone. Original: {@code dirRedstone}. */
+    /** Direction when redstone is powered. Original: {@code dirRedstone}. */
     private Direction dirRedstone = Direction.NORTH;
-    /** Impulsschwelle zwischen unterer und oberer Richtung. */
+    /** Momentum threshold between lower and upper direction. */
     private int threshold = 0;
 
     public PADipoleBlockEntity(BlockPos pos, BlockState state) {
@@ -73,17 +73,17 @@ public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IPa
     }
 
     /**
-     * Original: der Dipol nimmt das Teilchen aus allen vier Himmelsrichtungen an - er ist die
-     * Weiche, nicht das Rohr.
+     * Original: the dipole accepts the particle from all four cardinal directions - it is the
+     * switch, not the pipe.
      */
     @Override
     public boolean canParticleEnter(Particle particle, Direction dir, int x, int y, int z) {
-        // 1:1-Port: er nimmt aus jeder waagerechten Richtung an - das Teilchen muss nur auf
-        // gleicher Hoehe und auf einer der beiden Achsen des Kerns stehen.
+        // 1:1 port: it accepts from any horizontal direction - the particle only needs to be at
+        // the same height and on one of the core's two axes.
         return worldPosition.getY() == y && (worldPosition.getX() == x || worldPosition.getZ() == z);
     }
 
-    /** Original: {@code getExitDir} - Schwelle, Redstone, sonst die obere Richtung. */
+    /** Original: {@code getExitDir} - threshold, redstone, otherwise the upper direction. */
     public Direction getExitDir(Particle particle) {
         if (particle.momentum < threshold) return dirLower;
         return hasRedstoneSignal() ? dirRedstone : dirUpper;
@@ -107,7 +107,7 @@ public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IPa
         if (type != null) {
             if (type.diMin > particle.momentum) mult *= 10;
             if (type.diDistMin > particle.distanceTraveled) mult *= 10;
-            // Geradeaus kostet immer nur den Grundverbrauch.
+            // Going straight always costs only the base power.
             if (isInline) mult = 1;
         }
 
@@ -135,14 +135,14 @@ public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IPa
         return worldPosition.relative(particle.dir, EXIT_OFFSET);
     }
 
-    // ── Einstellungen ───────────────────────────────────────────────────────
+    // ── Settings ────────────────────────────────────────────────────────────
 
     public Direction getDirLower()    { return dirLower; }
     public Direction getDirUpper()    { return dirUpper; }
     public Direction getDirRedstone() { return dirRedstone; }
     public int getThreshold()         { return threshold; }
 
-    /** Original {@code receiveControl}: Richtungen reihum (N, O, S, W) weiterschalten, Schwelle setzen. */
+    /** Original {@code receiveControl}: cycle directions (N, E, S, W), set threshold. */
     @Override
     public void receiveControl(net.minecraft.nbt.CompoundTag data) {
         if (data.contains("lower")) this.dirLower = this.dirLower.getClockWise();
@@ -157,7 +157,7 @@ public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IPa
         return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 256.0D;
     }
 
-    /** Original {@code usage} - fuer die Bereitschaftsanzeige im GUI. */
+    /** Original {@code usage} - for the readiness indicator in the GUI. */
     public static long getUsage() { return USAGE; }
     public void configure(Direction lower, Direction upper, Direction redstone, int threshold) {
         this.dirLower = lower;
@@ -204,7 +204,7 @@ public class PADipoleBlockEntity extends CooledMachineBlockEntity implements IPa
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        setEnergyCapacity(MAX_POWER); // alte Welten: frueherer Speicherwert
+        setEnergyCapacity(MAX_POWER); // old worlds: previous stored value
         dirLower = tag.contains("dirLower") ? Direction.from2DDataValue(tag.getInt("dirLower")) : Direction.NORTH;
         dirUpper = tag.contains("dirUpper") ? Direction.from2DDataValue(tag.getInt("dirUpper")) : Direction.NORTH;
         dirRedstone = tag.contains("dirRedstone") ? Direction.from2DDataValue(tag.getInt("dirRedstone")) : Direction.NORTH;

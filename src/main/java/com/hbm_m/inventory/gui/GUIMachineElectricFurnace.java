@@ -15,8 +15,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code GUIMachineElectricFurnace} (1.7.10): Energiebalken (152, 18-52), Flammen bei
- * laufendem Ofen, Fortschrittspfeil (43, 36), Upgrade-Info (115, 19).
+ * 1:1 port of {@code GUIMachineElectricFurnace} (1.7.10): energy bar (152, 18-52), flames while the
+ * furnace is running, progress arrow (43, 36), upgrade info (115, 19).
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineElectricFurnace extends GuiInfoScreen<MachineElectricFurnaceMenu> {
@@ -65,7 +65,7 @@ public class GUIMachineElectricFurnace extends GuiInfoScreen<MachineElectricFurn
             guiGraphics.blit(TEXTURE, leftPos + 152, topPos + 52 - p, 176, 64 - p, 16, p);
         }
 
-        // Original: Flammen, solange der Block "machine_electric_furnace_on" ist (hier: LIT)
+        // Original: flames while the block is "machine_electric_furnace_on" (here: LIT)
         BlockState state = menu.blockEntity.getBlockState();
         if (state.hasProperty(MachineElectricFurnaceBlock.LIT) && state.getValue(MachineElectricFurnaceBlock.LIT)) {
             guiGraphics.blit(TEXTURE, leftPos + 45, topPos + 20, 192, 12, 18, 16);

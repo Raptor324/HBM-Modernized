@@ -49,11 +49,11 @@ public final class MultiblockMenuReach {
     }
 
     /**
-     * w16b: Original {@code isUseableByPlayer}: Abstandsquadrat vom Kernmittelpunkt ({@code TileEntityMachineBase}: 128,
-     * sonst meist 64). Zusaetzlich gilt die Huellenpruefung oben, damit grosse Maschinen, an deren Rand der Spieler
-     * steht, das Menue nicht sofort wieder schliessen.
+     * w16b: Original {@code isUseableByPlayer}: squared distance from the core center ({@code TileEntityMachineBase}: 128,
+     * otherwise usually 64). In addition, the hull check above applies so large machines where the player
+     * stands at the edge do not immediately close the menu again.
      *
-     * @param maxDistSq Original-Wert aus {@code isUseableByPlayer}
+     * @param maxDistSq original value from {@code isUseableByPlayer}
      */
     public static boolean stillValidCore(Level level, BlockPos corePos, Block controller, Player player, double maxDistSq) {
         if (level == null || corePos == null) return false;
@@ -64,7 +64,7 @@ public final class MultiblockMenuReach {
         return player.distanceToSqr(nearestPoint(hull(state, corePos, controller), player.position())) <= MAX_DISTANCE_SQ;
     }
 
-    /** w16b: wie {@link #stillValidCore}, Block aus der BlockEntity (Menues, die nur die BlockEntity kennen). */
+    /** w16b: like {@link #stillValidCore}, block from the BlockEntity (menus that only know the BlockEntity). */
     public static boolean stillValidCore(net.minecraft.world.level.block.entity.BlockEntity be, Player player, double maxDistSq) {
         if (be == null || be.isRemoved() || be.getLevel() == null) return false;
         Level level = be.getLevel();

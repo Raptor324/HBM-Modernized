@@ -24,17 +24,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Katalytischer Reformer: Portierung der Kernlogik aus {@code TileEntityMachineCatalyticReformer}
- * (1.7.10 Original). Wandelt jeden Tick 100mB eines Oel-Fluids (Tank 0) in drei Ausgangsfluide um
- * (Tanks 1-3, darunter immer etwas Wasserstoff als Nebenprodukt - anders als beim Hydrotreater
- * wird hier kein Wasserstoff verbraucht), ueber die data-driven Rezeptliste
- * {@link CatalyticReformerRecipe} (Port von {@code ReformingRecipes}). Erfordert wie im
- * Original einen katalytischen Konverter ({@link ModItems#CATALYTIC_CONVERTER}) im Katalysatorslot.
+ * Catalytic Reformer: port of the core logic from {@code TileEntityMachineCatalyticReformer}
+ * (1.7.10 original). Converts 100mB of an oil fluid (tank 0) per tick into three output fluids
+ * (tanks 1-3, always including some hydrogen as a byproduct - unlike the hydrotreater, no
+ * hydrogen is consumed here), via the data-driven recipe list
+ * {@link CatalyticReformerRecipe} (port of {@code ReformingRecipes}). Requires a catalytic
+ * converter ({@link ModItems#CATALYTIC_CONVERTER}) in the catalyst slot, matching the original.
  */
 public class MachineCatalyticReformerBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardTransceiverMK2 {
 
-    /** Original-Inventar (11): 0 Batterie, 1/2 Kanister Eingang ein/aus, 3/4 Reformat, 5/6 Gas,
-     *  7/8 Wasserstoff, 9 Fluidkennung, 10 Katalysator. */
+    /** Original inventory (11): 0 battery, 1/2 canister input in/out, 3/4 reformate, 5/6 gas,
+     *  7/8 hydrogen, 9 fluid identifier, 10 catalyst. */
     public static final int SLOT_BATTERY = 0;
     public static final int SLOT_FLUID_ID = 9;
     public static final int SLOT_CATALYST = 10;
@@ -190,7 +190,7 @@ public class MachineCatalyticReformerBlockEntity extends BaseMachineBlockEntity 
         int oldSize = tag.getCompound("inventory").getInt("Size");
         super.readNbtData(tag, registries);
         migrateOldInventory(oldSize);
-        setEnergyCapacity(MAX_POWER); // alte Welten: frueherer Speicherwert
+        setEnergyCapacity(MAX_POWER); // old worlds: legacy stored value
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].readFromNBT(tag, "tank" + i);
         }
@@ -211,11 +211,11 @@ public class MachineCatalyticReformerBlockEntity extends BaseMachineBlockEntity 
         if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack);
         if (slot == SLOT_CATALYST) return stack.is(ModItems.CATALYTIC_CONVERTER.get());
         if (slot == SLOT_FLUID_ID) return stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier;
-        // Original: Eingaenge 1/3/5/7, Ausgaenge 2/4/6/8 nur entnehmbar
+        // Original: inputs 1/3/5/7, outputs 2/4/6/8 extract-only
         return slot == 1 || slot == 3 || slot == 5 || slot == 7;
     }
 
-    /** Alte Welten (2 Slots: Batterie, Katalysator auf 1) -> Katalysator auf Original-Slot 10. */
+    /** Old worlds (2 slots: battery, catalyst on 1) -> catalyst to original slot 10. */
     private void migrateOldInventory(int oldSize) {
         if (oldSize != 2) return;
         ItemStack old = inventory.getStackInSlot(1);
@@ -231,7 +231,7 @@ public class MachineCatalyticReformerBlockEntity extends BaseMachineBlockEntity 
         return MachineCatalyticReformerMenu.create(id, inventory, this);
     }
 
-    /** Original {@code writeNBT}: die vier Tanks, sofern einer etwas enthaelt. */
+    /** Original {@code writeNBT}: the four tanks, if any contains fluid. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         boolean empty = true;
@@ -240,7 +240,7 @@ public class MachineCatalyticReformerBlockEntity extends BaseMachineBlockEntity 
         for (int i = 0; i < tanks.length; i++) tanks[i].writeToNBT(nbt, "tank" + i);
     }
 
-    /** 1:1 TileEntityMachineCatalyticReformer.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityMachineCatalyticReformer.getRenderBoundingBox (render migration: Raptor's path culls by this box, whereas the old BER always drew). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 2, worldPosition.getY(), worldPosition.getZ() - 2, worldPosition.getX() + 3, worldPosition.getY() + 7, worldPosition.getZ() + 3);

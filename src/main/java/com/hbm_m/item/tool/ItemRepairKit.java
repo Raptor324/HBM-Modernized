@@ -16,8 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemRepairKit} (gun_kit_1 / gun_kit_2): senkt den Verschleiss aller Waffen in der Schnellleiste
- * um je 25 % der Maximalhaltbarkeit pro Konfiguration; ein Einsatz kostet einen Haltbarkeitspunkt.
+ * 1:1 {@code ItemRepairKit} (gun_kit_1 / gun_kit_2): reduces wear of all weapons in the hotbar
+ * by 25 % of max durability per configuration each; one use costs one durability point.
  */
 public class ItemRepairKit extends Item {
 

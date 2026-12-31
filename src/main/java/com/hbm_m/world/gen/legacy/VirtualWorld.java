@@ -20,13 +20,13 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
- * Port-Hilfe: Bauwerke, die groesser als das 3x3-Chunkfenster der 1.20-Merkmale sind (Original: direkt in die Welt
- * gebaut), werden einmal vollstaendig in diesen Puffer gebaut und danach chunkweise uebertragen
- * ({@link com.hbm_m.world.gen.LegacyDungeonStructure}). Solange ein Puffer aktiv ist ({@link L#virtual}), leiten alle
- * {@code L}-Aufrufe hierher um.
+ * Port helper: structures larger than the 3x3 chunk window of 1.20 features (original: built directly into
+ * the world) are built once in full into this buffer and then transferred chunk by chunk
+ * ({@link com.hbm_m.world.gen.LegacyDungeonStructure}). While a buffer is active ({@link L#virtual}), all
+ * {@code L} calls redirect here.
  *
- * <p>Gelaende ausserhalb des Puffers stammt aus dem Rauschen des Generators; die Oberflaeche wird aus Ober-/Fuellblock
- * des Bioms nachgebildet (Hoehlen, Baeume und Erze der echten Welt sind dabei unbekannt).</p>
+ * <p>Terrain outside the buffer comes from generator noise; the surface is reconstructed from the biome's
+ * top/filler blocks (caves, trees, and ores of the real world are unknown).</p>
  */
 public final class VirtualWorld {
 
@@ -35,12 +35,12 @@ public final class VirtualWorld {
     public final LevelHeightAccessor height;
     public final Random rand;
     public final long seed;
-    /** Ersatz fuer den statischen {@code Library.rand} (deterministisch je Bauwerk). */
+    /** Replacement for the static {@code Library.rand} (deterministic per structure). */
     public final Random libraryRand;
 
-    /** Gesetzte Bloecke (BlockPos.asLong). */
+    /** Placed blocks (BlockPos.asLong). */
     public final Long2ObjectOpenHashMap<BlockState> blocks = new Long2ObjectOpenHashMap<>();
-    /** Losgeloeste Blockeinheiten (Kisten, Spawner ...), deren Daten beim Uebertragen kopiert werden. */
+    /** Detached block entities (chests, spawners, ...) whose data is copied on transfer. */
     public final Long2ObjectOpenHashMap<BlockEntity> blockEntities = new Long2ObjectOpenHashMap<>();
 
     private final Long2ObjectOpenHashMap<NoiseColumn> columns = new Long2ObjectOpenHashMap<>();
@@ -69,7 +69,7 @@ public final class VirtualWorld {
         return c;
     }
 
-    /** Erste Luft ueber dem obersten Gelaendeblock (inkl. Wasser) aus der bereits gecachten Rauschspalte. */
+    /** First air block above the highest terrain block (including water) from the already-cached noise column. */
     public int surface(int x, int z) {
         long key = ChunkPos.asLong(x, z);
         int s = surfaces.get(key);
@@ -101,7 +101,7 @@ public final class VirtualWorld {
         BlockState s = column(x, z).getBlock(y);
         if (s.is(Blocks.STONE)) {
             int top = surface(x, z);
-            // Oberflaeche nachbilden: oberster Block = Oberblock, darunter 3 Fuellbloecke
+            // Replicate surface: top block = top block, 3 filler blocks below
             if (y == top - 1) return biome(x, y, z).topBlock();
             if (y >= top - 4 && y < top - 1) return biome(x, y, z).fillerBlock();
         }
@@ -126,7 +126,7 @@ public final class VirtualWorld {
                 BlockEntity be = eb.newBlockEntity(new BlockPos(x, y, z), state);
                 if (be != null) blockEntities.put(key, be);
             } catch (Exception ignored) {
-                // Blockeinheit ohne Welt nicht erzeugbar - wird beim Uebertragen vom Block selbst angelegt
+                // Block entity cannot be created without a world - will be created by the block itself on transfer
             }
         }
         return true;
@@ -136,7 +136,7 @@ public final class VirtualWorld {
         return blockEntities.get(BlockPos.asLong(x, y, z));
     }
 
-    /** 1.7.10 {@code getHeightValue}: erste Luft ueber dem obersten bewegungsblockierenden Block oder Fluessigkeit. */
+    /** 1.7.10 {@code getHeightValue}: first air block above the highest motion-blocking block or liquid. */
     public int getHeightValue(int x, int z) {
         int y = Math.max(surface(x, z), maxY + 1);
         int min = height.getMinBuildHeight();
@@ -152,7 +152,7 @@ public final class VirtualWorld {
 
     private Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.longs.LongArrayList> byChunk;
 
-    /** Alle gesetzten Positionen eines Chunks (fuer das chunkweise Uebertragen). */
+    /** All placed positions in a chunk (for chunk-by-chunk transfer). */
     public synchronized it.unimi.dsi.fastutil.longs.LongList inChunk(int chunkX, int chunkZ) {
         if (byChunk == null) {
             byChunk = new Long2ObjectOpenHashMap<>();
@@ -177,7 +177,7 @@ public final class VirtualWorld {
         if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z;
     }
 
-    /** Umfassender Rahmen aller gesetzten Bloecke oder null. */
+    /** Enclosing bounding box of all placed blocks, or null. */
     public BoundingBox bounds() {
         if (blocks.isEmpty()) return null;
         return new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);

@@ -18,10 +18,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code BlockPileDevice} mit {@code BLOCK_META_LOADER} (1.7.10): die Ladevorrichtung.
+ * Port of {@code BlockPileDevice} with {@code BLOCK_META_LOADER} (1.7.10): the loader.
  *
- * <p>Ein Rechtsklick mit einem Brennstab legt ihn ein, ein Rechtsklick mit leerer Hand stoesst ihn
- * in den Kanal. Der Handbohrer wirkt durch das Geraet hindurch auf den Kanal dahinter.</p>
+ * <p>Right-clicking with a fuel rod inserts it; right-clicking with an empty hand pushes it
+ * into the channel. The hand drill acts through the device onto the channel behind it.</p>
  */
 public class PileLoaderBlock extends PileDeviceBlock {
 

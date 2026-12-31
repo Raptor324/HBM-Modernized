@@ -14,10 +14,10 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * mine_ap mit der Tarnung aus {@code RenderLandmine}: ueberdacht (Hoehenkarte > y + 2) Stein, sonst
- * Schnee in Schneebiomen, Wueste bei Temperatur >= 1.5 ohne Niederschlag, ansonsten Gras. Das Original
- * waehlt die Textur jeden Frame im TESR; hier liegt sie im Blockzustand und wird bei Platzierung und
- * vom Mine-BlockEntity regelmaessig nachgefuehrt.
+ * mine_ap with the camouflage from {@code RenderLandmine}: covered (heightmap > y + 2) uses stone, otherwise
+ * snow in snowy biomes, desert when temperature >= 1.5 without precipitation, otherwise grass. The original
+ * selects the texture every frame in the TESR; here it lives in the block state and is updated on placement and
+ * periodically by the mine block entity.
  */
 public class LandmineAPBlock extends LandmineBlock {
 
@@ -49,7 +49,7 @@ public class LandmineAPBlock extends LandmineBlock {
         return state == null ? null : state.setValue(CAMO, camoAt(context.getLevel(), context.getClickedPos()));
     }
 
-    /** Original-Bedingungen aus {@code RenderLandmine.renderTileEntityAt}. */
+    /** Original conditions from {@code RenderLandmine.renderTileEntityAt}. */
     public static Camo camoAt(LevelReader level, BlockPos pos) {
         if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY() + 2) return Camo.STONE;
         Holder<Biome> holder = level.getBiome(pos);
@@ -59,7 +59,7 @@ public class LandmineAPBlock extends LandmineBlock {
         return Camo.GRASS;
     }
 
-    /** Vom BlockEntity aufgerufen: Tarnung an die aktuelle Umgebung anpassen. */
+    /** Called by the block entity: adapt camouflage to the current surroundings. */
     public static void updateCamo(Level level, BlockPos pos, BlockState state) {
         if (!state.hasProperty(CAMO)) return;
         Camo camo = camoAt(level, pos);

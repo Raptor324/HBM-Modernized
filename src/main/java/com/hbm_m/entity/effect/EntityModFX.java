@@ -18,10 +18,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityModFX} des Originals: als Entity (nicht als Partikel) gefuehrte Gaswolke, die sich selbst
- * durch die Welt schiebt und dabei ihre Umgebung vergiftet. Die vier Wolken des Originals
- * ({@code EntityChlorineFX}, {@code EntityCloudFX}, {@code EntityPinkCloudFX}, {@code EntityOrangeFX}) sind die
- * inneren Klassen; gezeichnet werden sie vom {@code MultiCloudRenderer}.
+ * 1:1 {@code EntityModFX} of the original: gas cloud managed as an entity (not a particle) that pushes
+ * itself through the world while poisoning its surroundings. The four clouds of the original
+ * ({@code EntityChlorineFX}, {@code EntityCloudFX}, {@code EntityPinkCloudFX}, {@code EntityOrangeFX}) are the
+ * inner classes; they are rendered by {@code MultiCloudRenderer}.
  */
 public abstract class EntityModFX extends Entity {
 
@@ -33,7 +33,7 @@ public abstract class EntityModFX extends Entity {
         this.noCulling = true;
     }
 
-    /** {@code EntityModFX(world, x, y, z, mx, my, mz)}: zufaellige Grundbewegung, danach die Werte der Unterklasse. */
+    /** {@code EntityModFX(world, x, y, z, mx, my, mz)}: random base motion, followed by the subclass values. */
     protected EntityModFX(EntityType<?> type, Level level, double x, double y, double z, double mx, double my, double mz) {
         this(type, level);
         setPos(x, y, z);
@@ -46,7 +46,7 @@ public abstract class EntityModFX extends Entity {
         motionX = motionX / f1 * f * 0.4000000059604645D;
         motionY = motionY / f1 * f * 0.4000000059604645D + 0.10000000149011612D;
         motionZ = motionZ / f1 * f * 0.4000000059604645D;
-        // Unterklassen: *0.1 und die uebergebene Bewegung dazu
+        // Subclasses: *0.1 plus the passed motion
         setDeltaMovement(motionX * 0.10000000149011612D + mx, motionY * 0.10000000149011612D + my, motionZ * 0.10000000149011612D + mz);
     }
 
@@ -68,16 +68,16 @@ public abstract class EntityModFX extends Entity {
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return new ClientboundAddEntityPacket(this); }
     //?}
 
-    /** {@code Block.isNormalCube()}: undurchsichtiger Vollblock, der kein Signal liefert. */
+    /** {@code Block.isNormalCube()}: opaque full block that emits no redstone signal. */
     protected static boolean isNormalCube(Level w, BlockPos p) {
         BlockState s = w.getBlockState(p);
         return s.isSolidRender(w, p) && !s.isSignalSource();
     }
 
-    /** Position wie im Original ueber {@code (int)} abgeschnitten. */
+    /** Position truncated via {@code (int)} as in the original. */
     protected BlockPos intPos() { return new BlockPos((int) getX(), (int) getY(), (int) getZ()); }
 
-    /** Gemeinsamer Ablauf von Chlor-, Wolken- und Pink-Wolken-FX. */
+    /** Shared logic for chlorine, cloud, and pink cloud FX. */
     protected void gasTick(int minAge, int ageRand, boolean serverKillOnly) {
         xo = getX(); yo = getY(); zo = getZ();
 
@@ -122,7 +122,7 @@ public abstract class EntityModFX extends Entity {
 
     // ================================================================================================
 
-    /** 1:1 {@code EntityChlorineFX}: 700-800 Ticks, vergiftet (auf beiden Seiten, wie im Original) alle 50 Ticks im Umkreis 2. */
+    /** 1:1 {@code EntityChlorineFX}: 700-800 ticks, poisons (on both sides, as in original) every 50 ticks within radius 2. */
     public static class Chlorine extends EntityModFX {
         public Chlorine(EntityType<? extends Chlorine> t, Level l) { super(t, l); }
         public Chlorine(Level l, double x, double y, double z, double mx, double my, double mz) { super(ModEntities.CHLORINE_FX.get(), l, x, y, z, mx, my, mz); }
@@ -142,7 +142,7 @@ public abstract class EntityModFX extends Entity {
         }
     }
 
-    /** 1:1 {@code EntityPinkCloudFX}: 900-1200 Ticks, {@code ExplosionChaos.pc}; macht aus einem Radioempfaenger den verseuchten Sender. */
+    /** 1:1 {@code EntityPinkCloudFX}: 900-1200 ticks, {@code ExplosionChaos.pc}; turns a radio receiver into the contaminated transmitter. */
     public static class PinkCloud extends EntityModFX {
         public PinkCloud(EntityType<? extends PinkCloud> t, Level l) { super(t, l); }
         public PinkCloud(Level l, double x, double y, double z, double mx, double my, double mz) { super(ModEntities.PINK_CLOUD_FX.get(), l, x, y, z, mx, my, mz); }
@@ -152,7 +152,7 @@ public abstract class EntityModFX extends Entity {
         }
     }
 
-    /** 1:1 {@code EntityOrangeFX} (Agent Orange): faellt, entlaubt beim Aufschlag 3x3x3 und wird nie gespeichert. */
+    /** 1:1 {@code EntityOrangeFX} (Agent Orange): falls, defoliates 3x3x3 on impact, and is never saved. */
     public static class Orange extends EntityModFX {
         public Orange(EntityType<? extends Orange> t, Level l) { super(t, l); }
         public Orange(Level l, double x, double y, double z, double mx, double my, double mz) { super(ModEntities.ORANGE_FX.get(), l, x, y, z, mx, my, mz); }

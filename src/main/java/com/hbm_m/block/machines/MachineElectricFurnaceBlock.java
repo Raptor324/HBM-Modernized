@@ -36,11 +36,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * Electric Furnace - Direktport des 1.7.10 Originals ({@code MachineElectricFurnace}/
- * {@code TileEntityMachineElectricFurnace}) als einzelner Block (bereits im Original kein
- * Multiblock), siehe {@link MachineElectricFurnaceBlockEntity} fuer Details zur Logik.
- * LIT-Property folgt der bei {@code MachineFurnaceIronBlock} etablierten Konvention (kein
- * separates on/off-Modell, aber ein reales Blockstate-Property fuer moegliches spaeteres Rendering).
+ * Electric Furnace - direct port of the 1.7.10 original ({@code MachineElectricFurnace}/
+ * {@code TileEntityMachineElectricFurnace}) as a single block (already not a multiblock
+ * in the original), see {@link MachineElectricFurnaceBlockEntity} for logic details.
+ * LIT property follows the convention established in {@code MachineFurnaceIronBlock} (no
+ * separate on/off model, but a real blockstate property for potential future rendering).
  */
 public class MachineElectricFurnaceBlock extends BaseEntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -109,7 +109,7 @@ public class MachineElectricFurnaceBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** audit10: 1:1 {@code MachineElectricFurnace.randomDisplayTick} - in Betrieb Rauch und Flamme vor der Front. */
+    /** audit10: 1:1 {@code MachineElectricFurnace.randomDisplayTick} - when active, smoke and flame in front. */
     @Override
     public void animateTick(BlockState state, Level world, BlockPos pos, net.minecraft.util.RandomSource rand) {
         if (state.getValue(LIT)) {
@@ -130,7 +130,7 @@ public class MachineElectricFurnaceBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

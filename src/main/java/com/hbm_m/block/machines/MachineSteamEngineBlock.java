@@ -30,8 +30,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineSteamEngine}: {@code getDimensions {1,0,5,1,1,1}}, {@code getOffset 1}; drei Anschlusszellen rechts
- * vom Kern in Hoehe +1 (Strom und Fluid). Kein GUI, dafuer das Blick-Overlay mit beiden Tanks.
+ * 1:1 {@code MachineSteamEngine}: {@code getDimensions {1,0,5,1,1,1}}, {@code getOffset 1}; three port cells right
+ * of the core at height +1 (power and fluid). No GUI, instead the look overlay with both tanks.
  */
 public class MachineSteamEngineBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 

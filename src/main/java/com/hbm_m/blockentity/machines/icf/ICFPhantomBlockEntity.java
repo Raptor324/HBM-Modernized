@@ -14,16 +14,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code BlockICF.TileEntityBlockICF} (1.7.10): der Platzhalter, in den sich jedes
- * Laserbauteil beim Zusammenbau verwandelt.
+ * 1:1 port of {@code BlockICF.TileEntityBlockICF} (1.7.10): the placeholder that each laser
+ * component turns into upon assembly.
  *
- * <p>Er merkt sich, welches Bauteil er ersetzt hat und wo das Steuerpult steht. Zerschlaegt man
- * ihn, kommt das ursprueliche Bauteil zurueck <b>und</b> der ganze Laser gilt als zerlegt. Umgekehrt
- * loest er sich selbst auf, sobald das Steuerpult den Zusammenbau verliert - so raeumt sich der
- * Aufbau vollstaendig ab, egal an welcher Stelle man ihn oeffnet.</p>
+ * <p>It remembers which component it replaced and where the controller is located. Breaking it
+ * restores the original component <b>and</b> marks the entire laser as disassembled. Conversely,
+ * it dissolves on its own as soon as the controller loses assembly - this way the structure
+ * dismantles completely regardless of where it is opened.</p>
  *
- * <p>Ein Platzhalter mit der Rolle {@link ICFLaserPart#PORT} ist zugleich der Energieeingang: er
- * reicht Leistung, Stand und Aufnahme unveraendert an das Steuerpult durch.</p>
+ * <p>A placeholder with the {@link ICFLaserPart#PORT} role also acts as the energy input: it
+ * forwards power, capacity, and transfer rate unchanged to the controller.</p>
  */
 public class ICFPhantomBlockEntity extends LoadedMachineBlockEntity implements com.hbm_m.interfaces.IRelocatable {
 
@@ -60,8 +60,8 @@ public class ICFPhantomBlockEntity extends LoadedMachineBlockEntity implements c
     }
 
     /**
-     * Original: alle zwanzig Ticks nachsehen, ob das Steuerpult noch steht und noch zusammengebaut
-     * ist - sonst faellt dieser Platzhalter in sein Bauteil zurueck.
+     * Original: check every twenty ticks whether the controller is still present and still
+     * assembled - otherwise this placeholder reverts to its component.
      */
     public static void tick(Level level, BlockPos pos, BlockState state, ICFPhantomBlockEntity be) {
         if (level.isClientSide() || be.part == null || be.corePos == null) return;
@@ -76,7 +76,7 @@ public class ICFPhantomBlockEntity extends LoadedMachineBlockEntity implements c
         }
     }
 
-    /** Original: {@code breakBlock} - das gemerkte Bauteil zurueckstellen und den Laser zerlegen. */
+    /** Original: {@code breakBlock} - restore the remembered component and disassemble the laser. */
     public void revert(Level level, BlockPos pos) {
         if (part == null) return;
 

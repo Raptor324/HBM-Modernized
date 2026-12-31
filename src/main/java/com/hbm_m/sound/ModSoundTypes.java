@@ -5,14 +5,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraftforge.common.util.ForgeSoundType;
 //?}
 
-/** Eigene Klangarten des Originals ({@code com.hbm.blocks.ModSoundTypes}). */
+/** Custom sound types from the original ({@code com.hbm.blocks.ModSoundTypes}). */
 public final class ModSoundTypes {
 
     private ModSoundTypes() {}
 
     /**
-     * {@code grate = customStep(soundTypeStone, "hbm:step.metalBlock", 0.5F, 1.0F)}: Abbau/Setzen wie Stein, Schritte
-     * (in 1.7 auch Treffer und Aufprall, die dort den Schrittklang nehmen) als Metallblock, Lautstaerke 0.5.
+     * {@code grate = customStep(soundTypeStone, "hbm:step.metalBlock", 0.5F, 1.0F)}: break/place like stone, footsteps
+     * (in 1.7 also hit and fall, which use the step sound there) as metal block, volume 0.5.
      */
     //? if forge {
     public static final ForgeSoundType GRATE = new ForgeSoundType(0.5F, 1.0F,
@@ -22,7 +22,7 @@ public final class ModSoundTypes {
             () -> SoundEvents.STONE_BREAK, () -> HbmSoundsNT.get("step.metalblock"), () -> SoundEvents.STONE_PLACE,
             () -> HbmSoundsNT.get("step.metalblock"), () -> HbmSoundsNT.get("step.metalblock"));
 
-    /** {@code flesh = placeBreakStep("hbm:block.flesh", ..., 0.5F, 1.0F)}: alles mit dem Fleischklang. */
+    /** {@code flesh = placeBreakStep("hbm:block.flesh", ..., 0.5F, 1.0F)}: everything uses the flesh sound. */
     //? if forge {
     public static final ForgeSoundType FLESH = new ForgeSoundType(0.5F, 1.0F,
     //?} else {
@@ -32,8 +32,8 @@ public final class ModSoundTypes {
             () -> HbmSoundsNT.get("block.flesh"), () -> HbmSoundsNT.get("block.flesh"));
 
     /**
-     * {@code pipe = customDig(soundTypeMetal, "hbm:block.pipePlaced", 0.85F, 0.85F)}: Setzen/Abbauen mit dem Rohrklang,
-     * Schritte wie Metall. Die zufaellige Tonhoehen-Huelle des Originals (enveloped/pitchFunction) gibt es hier nicht.
+     * {@code pipe = customDig(soundTypeMetal, "hbm:block.pipePlaced", 0.85F, 0.85F)}: place/break with the pipe sound,
+     * footsteps like metal. The original's random pitch envelope (enveloped/pitchFunction) does not exist here.
      */
     //? if forge {
     public static final ForgeSoundType PIPE = new ForgeSoundType(0.85F, 0.85F,

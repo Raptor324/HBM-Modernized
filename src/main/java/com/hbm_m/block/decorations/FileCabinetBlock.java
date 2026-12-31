@@ -40,9 +40,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code filing_cabinet} = {@code BlockDecoContainer(DecoCabinetEnum, TileEntityFileCabinet)}: Ausrichtung und
- * Grenzen wie {@code BlockDecoModel} (0.1875,0,0 - 0.8125,1,0.75), Schubladen-GUI; mit Schloss oder Schluesselkit in
- * der Hand wird nichts geoeffnet (das Werkzeug wirkt), geduckt ebenfalls nicht. Varianten gruen/Stahl als Bloecke.
+ * 1:1 {@code filing_cabinet} = {@code BlockDecoContainer(DecoCabinetEnum, TileEntityFileCabinet)}: orientation and
+ * bounds like {@code BlockDecoModel} (0.1875,0,0 - 0.8125,1,0.75), drawer GUI; with a lock or key kit in
+ * hand nothing is opened (the tool acts), nor while sneaking. Green/steel variants as blocks.
  */
 public class FileCabinetBlock extends BaseEntityBlock {
 

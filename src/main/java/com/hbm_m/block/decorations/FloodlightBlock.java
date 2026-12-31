@@ -26,9 +26,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * 1:1 {@code com.hbm.blocks.machine.Floodlight}: Metadaten 0-5 = angeklickte Seite, +6 bei Boden/Decke und Blick
- * Nord/Sued ({@link #META}). Der Neigungswinkel kommt aus dem Blickwinkel des Spielers (in 5-Grad-Schritten), der
- * Schraubenzieher stellt ihn neu ein.
+ * 1:1 {@code com.hbm.blocks.machine.Floodlight}: metadata 0-5 = clicked side, +6 on floor/ceiling when looking
+ * North/South ({@link #META}). The tilt angle comes from the player's look pitch (in 5-degree steps); the
+ * screwdriver readjusts it.
  */
 public class FloodlightBlock extends BaseEntityBlock implements IToolable {
 

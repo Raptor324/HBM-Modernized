@@ -12,7 +12,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code RailStandardSwitch.TileEntityRailSwitch}: Weichenstellung, ohne Tick, per Beschreibungspaket synchronisiert. */
+/** 1:1 {@code RailStandardSwitch.TileEntityRailSwitch}: switch state, without tick, synced via description packet. */
 public class RailSwitchBlockEntity extends BlockEntity {
 
     public boolean isSwitched = false;

@@ -11,11 +11,11 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.TypedEntityData;
 
 /**
- * [26.x] Ersatz für Architecturys {@code ArchitecturySpawnEggItem} (in Architectury 22 entfernt).
+ * [26.x] Replacement for Architectury's {@code ArchitecturySpawnEggItem} (removed in Architectury 22).
  *
- * <p>Der Entity-Typ wird wie bei Vanilla über die Komponente {@code ENTITY_DATA} gesetzt, aber verzögert
- * ({@code delayedComponent}), weil die Mod-Entities beim Registrieren der Items noch nicht existieren.
- * Die Farben tönt das Ersatzmodell {@code item/template_spawn_egg} (siehe {@code LegacyItemRenderers}).
+ * <p>As in vanilla, the entity type is set via the {@code ENTITY_DATA} component, but deferred
+ * ({@code delayedComponent}) because mod entities do not exist yet when items are registered.
+ * The colors are tinted by the replacement model {@code item/template_spawn_egg} (see {@code LegacyItemRenderers}).
  */
 public class ArchitecturySpawnEggItem extends SpawnEggItem {
 

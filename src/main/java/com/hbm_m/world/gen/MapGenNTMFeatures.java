@@ -23,8 +23,8 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 /**
- * 1:1 {@code com.hbm.world.gen.MapGenNTMFeatures} (Bauteil-Kleinstrukturen). Die eigene Gitter-Verteilung des
- * Originals ({@code canSpawnStructureAtCoords}) ist dort tot; gestartet wird ueber die SpawnCondition "features".
+ * 1:1 {@code com.hbm.world.gen.MapGenNTMFeatures} (piece-based small structures). The original's own grid
+ * distribution ({@code canSpawnStructureAtCoords}) is dead code there; spawning runs via SpawnCondition "features".
  */
 public class MapGenNTMFeatures {
 
@@ -38,7 +38,7 @@ public class MapGenNTMFeatures {
             int i = (ctx.chunkX() << 4) + 8;
             int j = (ctx.chunkZ() << 4) + 8;
 
-            // nur das Biom an der Chunk-Ecke
+            // only the biome at the chunk corner
             int y = gen.chunkGenerator().getBaseHeight(i, j, Heightmap.Types.WORLD_SURFACE_WG, gen.heightAccessor(), gen.randomState());
             LegacyBiome biome = LegacyBiome.of(gen.biomeSource().getNoiseBiome(QuartPos.fromBlock(i), QuartPos.fromBlock(y), QuartPos.fromBlock(j), gen.randomState().sampler()));
 
@@ -50,7 +50,7 @@ public class MapGenNTMFeatures {
                 } else {
                     components.add(new NTMHouse2(rand, i, j));
                 }
-            } else { // alles andere
+            } else { // everything else
                 switch (rand.nextInt(6)) {
                     case 0: components.add(new NTMLab2(rand, i, j)); break;
                     case 1: components.add(new NTMLab1(rand, i, j)); break;
@@ -61,7 +61,7 @@ public class MapGenNTMFeatures {
                 }
             }
 
-            // Port: Hoehe beim Zusammenbau statt beim ersten Chunk-Bau
+            // Port: determine height during assembly instead of first chunk placement
             for (StructurePiece piece : components) {
                 if (piece instanceof Component c) c.computeHeight(gen);
             }

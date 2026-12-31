@@ -25,10 +25,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityBulletBaseMK4}: Geschoss des SEDNA-Waffensystems. Alles Verhalten kommt aus der
- * {@link BulletConfig} (Geschwindigkeit, Schwerkraft, Lebensdauer, Durchschlag, Abpraller, Treffer-Lambdas); die
- * Konfiguration wird ueber ihre ID synchronisiert, damit der Client sie zeichnen kann. Zielsuchende Geschosse
- * ({@code lockonTarget}) drehen jeden Tick etwas staerker auf ihr Ziel ein.
+ * 1:1 {@code EntityBulletBaseMK4}: projectile of the SEDNA weapon system. All behavior comes from
+ * {@link BulletConfig} (speed, gravity, lifetime, penetration, ricochet, hit lambdas); the
+ * config is synced via its ID so the client can render it. Homing projectiles
+ * ({@code lockonTarget}) turn slightly more toward their target each tick.
  */
 public class EntityBulletBaseMK4 extends EntityThrowableNT
         //? if forge {
@@ -227,7 +227,7 @@ public class EntityBulletBaseMK4 extends EntityThrowableNT
         if (this.config.onUpdate != null) this.config.onUpdate.accept(this);
     }
 
-    /** Original: der Haken der Seilwinde ({@code XFactoryTool.ct_hook}) dreht clientseitig nicht selbst. */
+    /** Original: the grappling hook ({@code XFactoryTool.ct_hook}) does not rotate itself client-side. */
     protected boolean isClientRotationLocked() {
         return BulletConfig.clientRotationLocked != null && BulletConfig.clientRotationLocked.test(this.config);
     }
@@ -247,7 +247,7 @@ public class EntityBulletBaseMK4 extends EntityThrowableNT
         }
     }
 
-    /** Original {@code setPosition} + {@code posX/Y/Z}: Treffer-Lambdas setzen das Geschoss auf den Trefferpunkt. */
+    /** Original {@code setPosition} + {@code posX/Y/Z}: hit lambdas move the projectile to the impact point. */
     public void setPosition(double x, double y, double z) {
         this.setPos(x, y, z);
     }

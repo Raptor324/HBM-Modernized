@@ -9,11 +9,11 @@ import net.minecraft.core.Direction;
 import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 
 /**
- * [26.x] Ersatz für den alten Konstruktor {@code new BakedQuad(int[] vertices, tint, direction, sprite, shade)}.
- * Stonecutter leitet {@code new BakedQuad(} hierher um (Regel {@code mc26_bakedquad_ctor}).
+ * [26.x] Replacement for the legacy constructor {@code new BakedQuad(int[] vertices, tint, direction, sprite, shade)}.
+ * Stonecutter redirects {@code new BakedQuad(} here (rule {@code mc26_bakedquad_ctor}).
  *
- * <p>Erwartet das alte BLOCK-Vertexformat: 8 ints pro Vertex
- * ({@code x, y, z, ABGR-Farbe, u, v, Lightmap, Normal}).
+ * <p>Expects the legacy BLOCK vertex format: 8 ints per vertex
+ * ({@code x, y, z, ABGR color, u, v, lightmap, normal}).
  */
 public final class LegacyQuads {
 
@@ -25,7 +25,7 @@ public final class LegacyQuads {
         return of(data, tintIndex, direction, sprite, shade, true);
     }
 
-    /** Variante mit Ambient-Occlusion-Flag (NeoForge 1.21.1: {@code BakedQuad(..., shade, hasAmbientOcclusion)}). */
+    /** Variant with ambient occlusion flag (NeoForge 1.21.1: {@code BakedQuad(..., shade, hasAmbientOcclusion)}). */
     public static BakedQuad of(int[] data, int tintIndex, Direction direction, @Nullable TextureAtlasSprite sprite, boolean shade,
             boolean ambientOcclusion) {
         QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();

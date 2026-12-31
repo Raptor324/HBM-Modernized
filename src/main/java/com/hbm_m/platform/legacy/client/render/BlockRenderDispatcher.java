@@ -21,10 +21,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] {@code BlockRenderDispatcher} aus 1.21.1 ({@code Minecraft#getBlockRenderer()},
- * {@code EntityRendererProvider.Context#getBlockRenderDispatcher()}). {@link #renderSingleBlock} gibt das Blockmodell
- * über {@code SubmitNodeCollector#submitBlockModel} an den Collector des laufenden Legacy-Renderers.
- * Stonecutter ersetzt Typ und Zugriffe (Regel {@code mc26_block_renderer}).
+ * [26.x] {@code BlockRenderDispatcher} from 1.21.1 ({@code Minecraft#getBlockRenderer()},
+ * {@code EntityRendererProvider.Context#getBlockRenderDispatcher()}). {@link #renderSingleBlock} submits the block model
+ * via {@code SubmitNodeCollector#submitBlockModel} to the active legacy renderer's collector.
+ * Stonecutter replaces the type and accesses (rule {@code mc26_block_renderer}).
  */
 public final class BlockRenderDispatcher {
 
@@ -36,7 +36,7 @@ public final class BlockRenderDispatcher {
 		return Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
 	}
 
-	/** Alte Form: das Blockmodell als {@link BakedModel}. */
+	/** Legacy form: the block model as {@link BakedModel}. */
 	public BakedModel getBlockModel(BlockState state) {
 		return LegacyBlockStateModels.toLegacy(getBlockStateModel(state));
 	}
@@ -50,29 +50,29 @@ public final class BlockRenderDispatcher {
 		collector.submitBlockModel(poseStack, renderType(parts), parts, tints(state), light, overlay, 0);
 	}
 
-	/** NeoForge-Form mit {@code ModelData} und {@code RenderType}; beide werden in 26.x nicht gebraucht. */
+	/** NeoForge overload with {@code ModelData} and {@code RenderType}; neither is needed in 26.x. */
 	public void renderSingleBlock(BlockState state, PoseStack poseStack, Object buffers, int light, int overlay,
 			Object modelData, Object renderType) {
 		renderSingleBlock(state, poseStack, buffers, light, overlay);
 	}
 
 	/**
-	 * {@code renderLiquid(pos, level, consumer, state, fluidState)} (1.21.1): Flüssigkeiten laufen in 26.x über den
-	 * Sektions-Mesher ohne öffentlichen Einzelaufruf. Platzhalter ohne Wirkung (WIAJ zeigt Flüssigkeiten nicht an).
+	 * {@code renderLiquid(pos, level, consumer, state, fluidState)} (1.21.1): in 26.x fluids go through the
+	 * section mesher with no public per-block call. No-op placeholder (WIAJ does not display fluids).
 	 */
 	public void renderLiquid(net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level,
 			com.mojang.blaze3d.vertex.VertexConsumer consumer, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
 	}
 
-	/** {@code getModelRenderer()} (1.21.1): nur {@code tesselateWithAO}, siehe {@link ModelRenderer}. */
+	/** {@code getModelRenderer()} (1.21.1): only {@code tesselateWithAO}, see {@link ModelRenderer}. */
 	public ModelRenderer getModelRenderer() {
 		return ModelRenderer.INSTANCE;
 	}
 
 	/**
-	 * Vereinfachter {@code ModelBlockRenderer}: schreibt die Quads des Blockmodells direkt in den Consumer
-	 * (volle Helligkeit, Tönung aus den Blockfarben, keine Umgebungsverdeckung, Seiten nur gegen Nachbarblöcke
-	 * gecullt, wenn {@code checkSides}).
+	 * Simplified {@code ModelBlockRenderer}: writes the block model's quads directly into the consumer
+	 * (full brightness, tinting from block colors, no ambient occlusion, faces culled against neighbor blocks
+	 * only when {@code checkSides} is true).
 	 */
 	public static final class ModelRenderer {
 		static final ModelRenderer INSTANCE = new ModelRenderer();
@@ -99,7 +99,7 @@ public final class BlockRenderDispatcher {
 			}
 		}
 
-		/** {@code renderModel(pose, consumer, state, model, r, g, b, light, overlay)}: alle Quads, RGB nur auf getönte Flächen. */
+		/** {@code renderModel(pose, consumer, state, model, r, g, b, light, overlay)}: all quads, RGB applied only to tinted faces. */
 		public void renderModel(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, BlockState state, Object model,
 				float r, float g, float b, int light, int overlay) {
 			if (state == null || state.isAir()) return;

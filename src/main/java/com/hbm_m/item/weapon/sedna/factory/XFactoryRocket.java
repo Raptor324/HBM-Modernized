@@ -43,7 +43,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code XFactoryRocket}: Panzerschreck, Stinger, Quadro und Raketenwerfer samt Lenkraketen. */
+/** 1:1 {@code XFactoryRocket}: Panzerschreck, Stinger, Quadro, and rocket launchers including guided missiles. */
 public class XFactoryRocket {
 
     public static BulletConfig[] rocket_template;
@@ -94,9 +94,9 @@ public class XFactoryRocket {
     }
 
     /**
-     * Original {@code Library.rayTrace(player, length, interpolation)}: Blockstrahl aus Augenhoehe, ohne Fluessigkeiten.
-     * Das Original liefert bei freiem Himmel den letzten durchlaufenen Block (returnLastUncollidableBlock),
-     * daher wird hier auch ein Fehltreffer mit dem Strahlende als Trefferpunkt zurueckgegeben.
+     * Original {@code Library.rayTrace(player, length, interpolation)}: block raycast from eye height, ignoring fluids.
+     * The original returns the last traversed block on open sky (returnLastUncollidableBlock),
+     * so a miss here also returns the ray endpoint as the hit position.
      */
     public static MovingObjectPosition rayTrace(Player player, double length, float interpolation) {
         Vec3 start = player.getEyePosition(interpolation);

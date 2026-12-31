@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockPASource} (1.7.10): die Teilchenquelle.
+ * 1:1 port of {@code BlockPASource} (1.7.10): the particle source.
  *
- * <p>Hier faengt alles an - sie schiesst das Teilchen los und rechnet danach jeden Schritt durch
- * die ganze Strecke ab. Ihre zehn Anschlusszellen liegen seitlich und unter der Kammer.</p>
+ * <p>Everything starts here - it launches the particle and then computes every step through
+ * the entire beamline. Its ten connector cells lie on the sides and beneath the chamber.</p>
  */
 public class PASourceBlock extends PAMultiblockBlock {
 

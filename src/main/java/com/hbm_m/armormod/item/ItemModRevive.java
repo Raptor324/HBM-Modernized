@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModRevive} (scrumpy, wild_p): Wiederbelebungen (HbmForgeEvents.onEntityDeathFirst). */
+/** 1:1 {@code ItemModRevive} (scrumpy, wild_p): revives (HbmForgeEvents.onEntityDeathFirst). */
 public class ItemModRevive extends ItemArmorMod {
 
     public ItemModRevive(int durability) {

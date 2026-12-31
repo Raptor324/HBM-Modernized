@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code SolarMirror}: Einzelblock mit {@link SolarMirrorBlockEntity}, nicht deckend. Gezeichnet vom
- * {@code SolarMirrorRenderer} (Original {@code RenderMirror}, Spiegelflaeche zum Ziel gedreht).
- * Ausrichtung ueber das Spiegelwerkzeug ({@code ItemMirrorTool}).
+ * 1:1 {@code SolarMirror}: single block with {@link SolarMirrorBlockEntity}, non-opaque. Rendered by
+ * {@code SolarMirrorRenderer} (original {@code RenderMirror}, mirror surface rotated toward the target).
+ * Aiming via the mirror adjustment tool ({@code ItemMirrorTool}).
  */
 public class SolarMirrorBlock extends BaseEntityBlock {
 

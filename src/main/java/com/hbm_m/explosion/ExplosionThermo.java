@@ -24,9 +24,9 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code com.hbm.explosion.ExplosionThermo}: Frost- und Glutwirkung der Thermobomben und ihrer Raketen.
- * Vanilla-Bloecke von 1.7 sind auf die Tags/Bloecke von 1.20 abgebildet (Stamm, Bretter, Laub, Steinziegel, Lava,
- * Wasser; gefaerbter Ton = zufaellige Terrakotta).
+ * 1:1 {@code com.hbm.explosion.ExplosionThermo}: frost and scorch effects of thermal bombs and their rockets.
+ * 1.7 vanilla blocks are mapped to 1.20 tags/blocks (log, planks, leaves, stone bricks, lava,
+ * water; stained clay = random terracotta).
  */
 public final class ExplosionThermo {
 
@@ -129,7 +129,7 @@ public final class ExplosionThermo {
         else if (s.is(Blocks.CLAY)) set(world, pos, TERRACOTTA[world.random.nextInt(16)]);
     }
 
-    /** Lebewesen im Radius werden in Eis eingeschlossen und geschwaecht (Ozelots nicht). */
+    /** Living entities within radius are encased in ice and weakened (except ocelots). */
     public static void freezer(Level world, int x, int y, int z, int bombStartStrength) {
         double wat = bombStartStrength;
         double strength = bombStartStrength * 2.0;
@@ -158,7 +158,7 @@ public final class ExplosionThermo {
         }
     }
 
-    /** Alles im Radius brennt 10 s und wird geschwaecht, ausser Spieler mit Asbestschutz. */
+    /** Everything within radius burns for 10 s and is weakened, except players with asbestos protection. */
     public static void setEntitiesOnFire(Level world, double x, double y, double z, int radius) {
         List<Entity> list = world.getEntities((Entity) null, new AABB(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius));
         for (Entity e : list) {

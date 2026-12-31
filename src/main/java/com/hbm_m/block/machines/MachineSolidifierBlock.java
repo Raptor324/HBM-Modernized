@@ -31,8 +31,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineSolidifier}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; Anschlusszellen oben auf der
- * Saeule und an den vier Seiten in der zweiten Ebene. Gezeichnet vom {@code SolidifierRenderer}.
+ * 1:1 {@code MachineSolidifier}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; port cells on top of the
+ * column and on the four sides in the second layer. Rendered by {@code SolidifierRenderer}.
  */
 public class MachineSolidifierBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 

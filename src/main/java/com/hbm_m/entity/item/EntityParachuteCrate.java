@@ -22,8 +22,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityParachuteCrate}: schwebt am Fallschirm (hoechstens 0,2 Bloecke/Tick) herab und wird beim ersten
- * Nicht-Luft-Block zu einer {@code crate_supply} einen Block hoeher, in die der Inhalt wandert.
+ * 1:1 {@code EntityParachuteCrate}: descends by parachute (at most 0.2 blocks/tick) and turns into a
+ * {@code crate_supply} one block above on the first non-air block, transferring its contents into it.
  */
 public class EntityParachuteCrate extends Entity {
 

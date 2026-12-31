@@ -57,7 +57,7 @@ public class JetpackRegular extends JetpackFueledBase {
         }
 
         if (getFuel(stack) > 0 && props.isJetpackActive()) {
-            // NTM Space: Schwerelosigkeit = Schub in Blickrichtung, sonst mit der Schwerkraft skaliert - Erde: unveraendert
+            // NTM Space: zero gravity = thrust in look direction, otherwise scaled with gravity - Earth: unchanged
             float gravity = com.hbm_m.api.space.SpaceApi.gravity(player);
 
             player.fallDistance = 0;

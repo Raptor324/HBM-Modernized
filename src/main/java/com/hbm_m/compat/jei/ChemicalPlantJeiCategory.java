@@ -67,9 +67,9 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
         return recipe.requiresBlueprint();
     }
 
-    // Keine X-Offsets: das Original ChemicalPlantRecipeHandler ueberschreibt getInputXOffset/
-    // getOutputXOffset/getMachineXOffset NICHT (im Gegensatz zu AssemblyMachineRecipeHandler) —
-    // alle Slots sitzen auf den Basispositionen von NEIGenericRecipeHandler.
+    // No X offsets: the original ChemicalPlantRecipeHandler does NOT override getInputXOffset/
+    // getOutputXOffset/getMachineXOffset (unlike AssemblyMachineRecipeHandler) —
+    // all slots sit at the base positions of NEIGenericRecipeHandler.
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, ChemicalPlantRecipe recipe, int inputXOffset) {
@@ -106,8 +106,8 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
                     .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
                     .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
             *///?}
-            // Original ItemFluidIcon.addInformation: rote Zeile "<N>PU" plus blinkende
-            // "Pressurized, use compressor!"-Zeile (ROT/DUNKELROT, 500ms-Blink) bei Druckeingaengen.
+            // Original ItemFluidIcon.addInformation: red line "<N>PU" plus blinking
+            // "Pressurized, use compressor!" line (RED/DARK_RED, 500ms blink) for pressurized inputs.
             int pressure = recipe.getFluidInputPressure(fi);
             if (fluidSlot != null && pressure > 0) {
                 Component pu = Component.literal(pressure + "PU").withStyle(net.minecraft.ChatFormatting.RED);

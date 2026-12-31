@@ -13,8 +13,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** GUI des Elektrolyseurs - beide Modi (Fluid + Metall) in einem Fenster, Fortschritts-/
- *  Fuellstandsanzeigen als Fuellrechtecke (siehe {@code GUIMachineElectricFurnace}). */
+/** Electrolyser GUI - both modes (fluid + metal) in one window, progress and
+ *  fill-level indicators as filled rectangles (see {@code GUIMachineElectricFurnace}). */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineElectrolyser extends AbstractContainerScreen<MachineElectrolyserMenu> {
 

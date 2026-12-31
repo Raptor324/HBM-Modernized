@@ -1,8 +1,8 @@
 package com.hbm_m.platform;
 
 /**
- * Versionsbruecke fuer Mob-/Entity-/Player-APIs.
- * Reine 1.21.1-Helfer stehen im auskommentierten Zweig.
+ * Version bridge for Mob/Entity/Player APIs.
+ * 1.21.1-only helpers are in the commented-out branch.
  */
 public final class MobHooks {
     private MobHooks() {}

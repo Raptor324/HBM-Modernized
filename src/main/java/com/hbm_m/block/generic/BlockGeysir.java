@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * 1:1 {@code BlockGeysir} ({@code geysir_chlorine}, {@code geysir_nether}): wechselt zwischen Ruhe und Ausbruch
- * (Metadaten 0/1 = {@code ERUPTING}), laesst nichts fallen; der Nether-Geysir flackert oben.
+ * 1:1 {@code BlockGeysir} ({@code geysir_chlorine}, {@code geysir_nether}): alternates between dormant and erupting
+ * (metadata 0/1 = {@code ERUPTING}), drops nothing; the Nether geyser flickers on top.
  */
 public class BlockGeysir extends BaseEntityBlock {
 

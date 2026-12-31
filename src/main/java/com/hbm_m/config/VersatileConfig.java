@@ -1,8 +1,8 @@
 package com.hbm_m.config;
 
 /**
- * 1:1 {@code com.hbm.config.VersatileConfig} (1.7.10): Werte, die von mehreren Schaltern (528, LBSM,
- * MachineConfig) zugleich abhaengen. {@code getTransmutatorItem} fehlt - der Port hat keinen Transmutator.
+ * 1:1 {@code com.hbm.config.VersatileConfig} (1.7.10): values that depend on multiple toggles (528, LBSM,
+ * MachineConfig) simultaneously. {@code getTransmutatorItem} is omitted - the port has no Transmutator.
  */
 public final class VersatileConfig {
 
@@ -11,7 +11,7 @@ public final class VersatileConfig {
 
     private VersatileConfig() { }
 
-    /** Original {@code getSchrabOreChance}: mit LBSM {@code schrabRate}, sonst 1/250. */
+    /** Original {@code getSchrabOreChance}: with LBSM {@code schrabRate}, otherwise 1/250. */
     public static int getSchrabOreChance() {
         if (GeneralConfig.lbsm()) return Math.max(1, GeneralConfig.schrabRate);
         return 250;

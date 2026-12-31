@@ -20,9 +20,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code TileEntityFoundryCastingBase}: Form bzw. Becken mit Formplatz (0) und Gussplatz (1). Ist die Form voll und
- * der Gussplatz frei, kuehlt das Material 100 bzw. 200 Ticks ab und wird zum Gussstueck. Nur Platz 1 ist von aussen
- * entnehmbar.
+ * 1:1 {@code TileEntityFoundryCastingBase}: mold or basin with mold slot (0) and output slot (1). Once the mold is
+ * full and the output slot is empty, the material cools for 100 or 200 ticks and turns into the cast item. Only slot 1
+ * can be extracted externally.
  */
 public abstract class MachineFoundryCastingBaseBlockEntity extends MachineFoundryBaseBlockEntity {
 
@@ -145,7 +145,7 @@ public abstract class MachineFoundryCastingBaseBlockEntity extends MachineFoundr
     //? if forge {
     private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> outputHandler;
 
-    /** Original {@code ISidedInventory}: von allen Seiten nur Platz 1 entnehmbar, nichts einfuegbar. */
+    /** Original {@code ISidedInventory}: only slot 1 extractable from all sides, nothing insertable. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {

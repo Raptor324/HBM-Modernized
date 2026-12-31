@@ -12,22 +12,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Port-Hilfe: die 1.7.10-{@code World}-Aufrufe der alten Weltgen-Klassen ({@code setBlock(x, y, z, block, meta, flag)},
- * {@code getBlock}, {@code getTileEntity}, Hoehenabfragen ...) auf 1.20 abgebildet. Die Klassen wurden aus dem Original
- * zeilengetreu umgesetzt; aus {@code world.setBlock(...)} wurde {@code L.setBlock(world, ...)}.
+ * Port helper: maps the 1.7.10 {@code World} calls of the legacy worldgen classes ({@code setBlock(x, y, z, block, meta, flag)},
+ * {@code getBlock}, {@code getTileEntity}, height queries, ...) onto 1.20. The classes were ported line-for-line
+ * from the original; {@code world.setBlock(...)} became {@code L.setBlock(world, ...)}.
  */
 public final class L {
 
     private L() { }
 
-    /** Aktiver Bau-Puffer dieses Threads (siehe {@link VirtualWorld}); null = echte Welt. */
+    /** Active build buffer for this thread (see {@link VirtualWorld}); null = real world. */
     private static final ThreadLocal<VirtualWorld> VIRTUAL = new ThreadLocal<>();
 
     public static VirtualWorld virtual() {
         return VIRTUAL.get();
     }
 
-    /** Fuehrt {@code job} mit allen L-Zugriffen auf {@code vw} aus. */
+    /** Runs {@code job} with all L accesses redirected to {@code vw}. */
     public static void runVirtual(VirtualWorld vw, Runnable job) {
         VirtualWorld old = VIRTUAL.get();
         VIRTUAL.set(vw);
@@ -38,10 +38,10 @@ public final class L {
         }
     }
 
-    /** Weltgen-Bereiche ausserhalb des schreibbaren 3x3-Chunkfensters werden still uebersprungen. */
+    /** Worldgen regions outside the writable 3x3 chunk window are silently skipped. */
     private static boolean writable(LevelAccessor world, BlockPos pos) {
         if (world instanceof WorldGenRegion region) {
-            // Merkmale duerfen nur in den Chunks um den Mittelchunk schreiben (Radius 1)
+            // Features may only write to chunks around the center chunk (radius 1)
             net.minecraft.world.level.ChunkPos c = region.getCenter();
             int cx = pos.getX() >> 4;
             int cz = pos.getZ() >> 4;
@@ -75,7 +75,7 @@ public final class L {
         return setState(world, x, y, z, Blocks.AIR.defaultBlockState(), 3);
     }
 
-    /** 1.7.10 {@code setBlockMetadataWithNotify}: gleicher Block, anderes Metadatum. */
+    /** 1.7.10 {@code setBlockMetadataWithNotify}: same block, different metadata. */
     public static boolean setBlockMetadataWithNotify(LevelAccessor world, int x, int y, int z, int meta, int flag) {
         LB lb = getBlock(world, x, y, z);
         return setState(world, x, y, z, lb.state(meta), flag);
@@ -91,12 +91,12 @@ public final class L {
     /** {@code getBlock(...).isReplaceableOreGen(world, x, y, z, target)}. */
     public static boolean isReplaceableOreGen(LevelAccessor world, int x, int y, int z, LB target) {
         BlockState s = getState(world, x, y, z);
-        // 1.7.10 kannte nur "stone"; Granit/Diorit/Andesit/Tiefenschiefer der 1.20-Welt gehoeren dazu
+        // 1.7.10 only had "stone"; granite/diorite/andesite/deepslate in 1.20 count as it
         if (target == VB.stone) return s.is(net.minecraft.tags.BlockTags.STONE_ORE_REPLACEABLES) || s.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
         return s.getBlock() == target.block();
     }
 
-    /** Liegt die Spalte im schreibbaren Bereich (Weltgen-Fenster)? */
+    /** Is the column inside the writable area (worldgen window)? */
     public static boolean canWrite(LevelAccessor world, int x, int z) {
         if (VIRTUAL.get() != null) return true;
         return writable(world, new BlockPos(x, 64, z));
@@ -123,7 +123,7 @@ public final class L {
         return getState(world, x, y, z).isAir();
     }
 
-    /** 1.7.10 {@code getHeightValue}: erste Luft ueber dem obersten lichtundurchlaessigen Block (inkl. Laub/Wasser). */
+    /** 1.7.10 {@code getHeightValue}: first air block above the highest light-blocking block (including leaves/water). */
     public static int getHeightValue(LevelAccessor world, int x, int z) {
         VirtualWorld vw = VIRTUAL.get();
         if (vw != null) return vw.getHeightValue(x, z);
@@ -131,7 +131,7 @@ public final class L {
         return world.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
     }
 
-    /** 1.7.10 {@code getTopSolidOrLiquidBlock}: oberster bewegungsblockierender Block ohne Laub, + 1. */
+    /** 1.7.10 {@code getTopSolidOrLiquidBlock}: highest motion-blocking block excluding leaves, + 1. */
     public static int getTopSolidOrLiquidBlock(LevelAccessor world, int x, int z) {
         VirtualWorld vw = VIRTUAL.get();
         if (vw != null) return vw.getHeightValue(x, z);
@@ -145,14 +145,14 @@ public final class L {
         return net.minecraft.world.level.block.Block.canSupportCenter(world, new BlockPos(x, y, z), net.minecraft.core.Direction.UP);
     }
 
-    /** {@code world.rand} - ein java.util.Random aus dem Weltzufall. */
+    /** {@code world.rand} - a java.util.Random derived from the world RNG. */
     public static Random rand(LevelAccessor world) {
         VirtualWorld vw = VIRTUAL.get();
         if (vw != null) return vw.rand;
         return new Random(world.getRandom().nextLong());
     }
 
-    /** 1.7.10 {@code BiomeGenBase.getFloatTemperature(x, y, z)}: Biomtemperatur, ueber y 64 abnehmend. */
+    /** 1.7.10 {@code BiomeGenBase.getFloatTemperature(x, y, z)}: biome temperature, decreasing above y 64. */
     public static float getFloatTemperature(LevelAccessor world, int x, int y, int z) {
         VirtualWorld vw = VIRTUAL.get();
         float t = vw != null ? vw.biome(x, y, z).temperature : com.hbm_m.world.gen.LegacyBiome.of(world.getBiome(new BlockPos(x, y, z))).temperature;
@@ -161,7 +161,7 @@ public final class L {
     }
 
     /**
-     * 1:1 {@code ItemDoor.placeDoorBlock}: unten Ausrichtung {@code rot}, oben Scharnierseite nach den Nachbarbloecken.
+     * 1:1 {@code ItemDoor.placeDoorBlock}: bottom facing {@code rot}, top hinge side determined from neighboring blocks.
      */
     public static void placeDoorBlock(LevelAccessor world, int x, int y, int z, int rot, LB door) {
         byte b0 = 0;
@@ -197,7 +197,7 @@ public final class L {
         }
     }
 
-    /** Forge-1.7.10 {@code ChestGenHooks} (Vanilla-Truhenbeute) -> 1.20-Beutetabelle. */
+    /** Forge 1.7.10 {@code ChestGenHooks} (vanilla chest loot) -> 1.20 loot table. */
     public static void setLootTable(Object te, String table, Random rand) {
         if (te instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c) {
             //? if < 1.21.1 {
@@ -228,7 +228,7 @@ public final class L {
         return MB.brick_concrete;
     }
 
-    /** 1.7.10 {@code TileEntityMobSpawner.func_145881_a().setEntityName(name)}: Spawner-Mob ueber den alten Namen. */
+    /** 1.7.10 {@code TileEntityMobSpawner.func_145881_a().setEntityName(name)}: sets spawner mob by legacy name. */
     public static void setSpawnerEntity(BlockEntity te, String legacyName) {
         if (!(te instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner)) return;
         net.minecraft.world.entity.EntityType<?> type = switch (legacyName) {

@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Port of {@code TileEntityRadioRec} (1.7.10 Original) - "FM Radio". Listens on an RTTY channel
  * ({@link RTTYNetwork}) and, on receiving a fresh signal, plays a note-block sound at its position.
- * Das Signal wird wie im Original ueber {@link com.hbm_m.util.NoteBuilder} in Notenblock-Toene zerlegt
- * (harp/bd/snare/hat/bassattack), Tonhoehe {@code 2^((note + 12 * oktave - 12) / 12)}, Lautstaerke 3. */
+ * As in the original, the signal is decoded via {@link com.hbm_m.util.NoteBuilder} into note-block tones
+ * (harp/bd/snare/hat/bassattack), pitch {@code 2^((note + 12 * octave - 12) / 12)}, volume 3. */
 public class RadioRecBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRadioTorchConfigurable {
 
     public String channel = "";

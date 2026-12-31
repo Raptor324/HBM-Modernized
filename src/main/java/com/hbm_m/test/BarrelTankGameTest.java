@@ -31,9 +31,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import com.hbm_m.platform.BlockEntityItemData;
 
 /**
- * Faesser und Fluidtanks (Nutzer-Meldung 2026-10-13 "Barrels/Tanks funktionieren nicht mehr"):
- * Identifier-Slot, Behaelter laden/entladen, Rohrtransfer, Plattform-Fluid-Capability je Modus,
- * Abbau mit Inhalt im Gegenstand und Wiedersetzen, unendliches Fass.
+ * Barrels and fluid tanks (user report 2026-10-13 "Barrels/Tanks funktionieren nicht mehr"):
+ * identifier slot, container fill/drain, pipe transfer, platform fluid capability per mode,
+ * breaking with contents stored in item and replacing, infinite barrel.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -69,7 +69,7 @@ public final class BarrelTankGameTest {
         return id;
     }
 
-    /** Fluid-Identifier setzt den Typ, volle Behaelter fuellen, leere Behaelter entleeren. */
+    /** Fluid identifier sets the type, full containers fill, empty containers drain. */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 200)
     public static void barrelLoadsAndUnloadsItems(GameTestHelper helper) {
         MachineFluidTankBlockEntity be = place(helper, ModBlocks.BARREL_STEEL.get(), new BlockPos(1, 1, 1));
@@ -93,7 +93,7 @@ public final class BarrelTankGameTest {
                 .thenSucceed();
     }
 
-    /** Volles Fluessigkeitsfass (fluid_barrel_full) und unendliches Fass fuellen den Tank. */
+    /** Full fluid barrel (fluid_barrel_full) and infinite barrel fill the tank. */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 200)
     public static void fluidBarrelAndInfiniteFillTank(GameTestHelper helper) {
         MachineFluidTankBlockEntity a = place(helper, ModBlocks.BARREL_TCALLOY.get(), new BlockPos(0, 1, 1));
@@ -114,7 +114,7 @@ public final class BarrelTankGameTest {
         });
     }
 
-    /** Rohr: Fass A (Modus 2 = nur abgeben) -> Rohr -> Fass B (Modus 0 = nur annehmen). */
+    /** Pipe: barrel A (mode 2 = output only) -> pipe -> barrel B (mode 0 = input only). */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 200)
     public static void pipeMovesFluidBetweenBarrels(GameTestHelper helper) {
         MachineFluidTankBlockEntity a = place(helper, ModBlocks.BARREL_IRON.get(), new BlockPos(0, 1, 1));
@@ -138,8 +138,8 @@ public final class BarrelTankGameTest {
     }
 
     /**
-     * Plattform-Fluid-Capability (Fremdmods, Eimer am Block): Modus 0 nimmt an, Modus 2 gibt ab, Modus 3 sperrt
-     * (Original-Nummerierung wie getReceivingTanks/getSendingTanks).
+     * Platform fluid capability (external mods, buckets on block): mode 0 receives, mode 2 outputs, mode 3 locks
+     * (original numbering like getReceivingTanks/getSendingTanks).
      */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 100)
     public static void platformCapabilityFollowsMode(GameTestHelper helper) {
@@ -151,13 +151,13 @@ public final class BarrelTankGameTest {
         check(h != null, "keine Fluid-Capability");
         var stack = new net.minecraftforge.fluids.FluidStack(water(), 1000);
         var exec = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
-        // Modus 0: nur annehmen
+        // Mode 0: input only
         check(h.fill(stack.copy(), exec) == 1000, "Modus 0 (annehmen) verweigert fill");
         check(h.drain(500, exec).isEmpty(), "Modus 0 gibt ab");
         be.handleModeButton(); // 1 Puffer
         check(h.fill(stack.copy(), exec) == 1000, "Modus 1 (Puffer) verweigert fill");
         check(h.drain(500, exec).getAmount() == 500, "Modus 1 (Puffer) verweigert drain");
-        be.handleModeButton(); // 2 nur abgeben
+        be.handleModeButton(); // 2 output only
         check(h.fill(stack.copy(), exec) == 0, "Modus 2 nimmt an");
         check(h.drain(500, exec).getAmount() == 500, "Modus 2 (abgeben) verweigert drain");
         be.handleModeButton(); // 3 aus
@@ -166,7 +166,7 @@ public final class BarrelTankGameTest {
         helper.succeed();
     }
 
-    /** Abbau: Inhalt + Modus im Gegenstand, Wiedersetzen stellt beides her. */
+    /** Breaking: contents + mode stored in item, replacing restores both. */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 100)
     public static void breakKeepsContentsAndReplaceRestores(GameTestHelper helper) {
         MachineFluidTankBlockEntity be = place(helper, ModBlocks.BARREL_STEEL.get(), new BlockPos(0, 1, 0));
@@ -200,7 +200,7 @@ public final class BarrelTankGameTest {
         helper.succeed();
     }
 
-    /** Echtes Abbauen (destroyBlock mit Drop): der herausgefallene Gegenstand, sonst leer. */
+    /** Actual block breaking (destroyBlock with drop): the dropped item, otherwise empty. */
     private static ItemStack breakAndCollect(ServerLevel level, BlockPos pos, Block block) {
         var box = new net.minecraft.world.phys.AABB(pos).inflate(3);
         level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);
@@ -213,7 +213,7 @@ public final class BarrelTankGameTest {
         return found;
     }
 
-    /** Faesser und Tanks: gefuellt abgebaut behalten sie Inhalt und Modus, leer bleiben sie ohne Daten (stapelbar). */
+    /** Barrels and tanks: when broken while filled they keep contents and mode; when empty they have no data (stackable). */
     @GameTest(template = "empty15x7x15", batch = "barrel_tank_drop", timeoutTicks = 100)
     public static void realBreakKeepsContents(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -245,13 +245,13 @@ public final class BarrelTankGameTest {
         helper.succeed();
     }
 
-    /** Inhalt am Gegenstand: Original-Schluessel {@code persistent}. */
+    /** Contents on the item: original key {@code persistent}. */
     private static boolean hasContents(ItemStack stack) {
         var tag = com.hbm_m.platform.StackNbt.copy(stack);
         return tag != null && tag.contains(com.hbm_m.blockentity.IPersistentNBT.NBT_PERSISTENT_KEY);
     }
 
-    /** Grosser Tank (Kern) laedt Behaelter genauso. */
+    /** Large tank (core) loads containers the same way. */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 200)
     public static void bigTankCoreLoadsItems(GameTestHelper helper) {
         MachineFluidTankBlockEntity be = place(helper, ModBlocks.FLUID_TANK.get(), new BlockPos(1, 1, 1));
@@ -263,8 +263,8 @@ public final class BarrelTankGameTest {
     }
 
     /**
-     * GUI-Slots: die HBM-Behaelter (ohne Plattform-Capability) muessen sich in Fass-, Tank- und BAT9000-Menue legen
-     * lassen - voll in den Lade-, leer in den Entlade-Slot (Nutzer-Meldung "laesst sich nicht einfuegen").
+     * GUI slots: HBM containers (without platform capability) must be insertable into barrel, tank, and BAT9000
+     * menus - full into the fill slot, empty into the drain slot (user report "cannot insert").
      */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 100)
     public static void menuSlotsAcceptHbmContainers(GameTestHelper helper) {
@@ -280,16 +280,16 @@ public final class BarrelTankGameTest {
         };
         ItemStack[] empty = { new ItemStack(ModItems.FLUID_BARREL_EMPTY.get()), new ItemStack(ModItems.FLUID_TANK_EMPTY.get()),
                 new ItemStack(ModItems.CANISTER_EMPTY.get()), new ItemStack(ModItems.GAS_EMPTY.get()) };
-        // Jedes Fass/jeder Tank ueber sein eigenes createMenu (wie beim Oeffnen der GUI). Frueher fehlte hier das
-        // FluidTankMenu (Plastik/Tcalloy/Korrodiert/Antimaterie/Orbus/Grosstank), dessen Slots nur die Capability prueften
-        // (Nutzer-Meldung "kann nichts in Faesser fuellen", im Client-Test BarrelFillClientTestHook nachgestellt).
+        // Each barrel/tank via its own createMenu (just like opening the GUI). Previously missing here was
+        // FluidTankMenu (plastic/tcalloy/corroded/antimatter/orbus/large tank), whose slots only checked the capability
+        // (user report "cannot fill anything into barrels", reproduced in client test BarrelFillClientTestHook).
         java.util.List<net.minecraft.world.inventory.AbstractContainerMenu> menus = new java.util.ArrayList<>();
         menus.add(be.createMenu(0, player.getInventory(), player));
         Block[] blocks = { ModBlocks.BARREL_IRON.get(), ModBlocks.BARREL_PLASTIC.get(), ModBlocks.BARREL_TCALLOY.get(),
-                // BARREL_CORRODED fehlt bewusst: leckt nur noch, nimmt nichts an (Original: ohne TileEntity und GUI)
+                // BARREL_CORRODED intentionally omitted: only leaks, accepts nothing (original: without TileEntity and GUI)
                 ModBlocks.BARREL_ANTIMATTER.get(), ModBlocks.FLUID_TANK.get() };
         for (int i = 0; i < blocks.length; i++) {
-            // Menues halten nur die Referenz; spaeteres Ueberbauen durch den Grosstank stoert die Slot-Pruefung nicht
+            // Menus only hold the reference; later replacement by the large tank does not interfere with the slot check
             menus.add(place(helper, blocks[i], new BlockPos(i % 3, 2, i / 3 * 2)).createMenu(0, player.getInventory(), player));
         }
         for (var menu : menus) {
@@ -299,7 +299,7 @@ public final class BarrelTankGameTest {
             for (ItemStack s : full) check(load.mayPlace(s), menu.getClass().getSimpleName() + ": Lade-Slot verweigert " + s);
             for (ItemStack s : empty) check(unload.mayPlace(s), menu.getClass().getSimpleName() + ": Entlade-Slot verweigert " + s);
             check(!load.mayPlace(new ItemStack(net.minecraft.world.item.Items.DIRT)), "Erde im Lade-Slot");
-            // Shift-Klick (Hotbar 0 = Menueslot 33): Fluid-Identifier in Slot 0, voller Behaelter in den Ladeslot
+            // Shift-click (hotbar 0 = menu slot 33): fluid identifier into slot 0, full container into the fill slot
             var inv = player.getInventory();
             var idSlot = menu.slots.get(MachineFluidTankBlockEntity.SLOT_ID_IN);
             inv.clearContent();
@@ -318,7 +318,7 @@ public final class BarrelTankGameTest {
         helper.succeed();
     }
 
-    /** Raketenstartrampen-Fall: Wasserstoff-Fluessigkeitsfass fuellt einen Wasserstofftank (Raketenbedarf 64.000 mB). */
+    /** Rocket launch pad case: hydrogen fluid barrel fills a hydrogen tank (rocket requirement 64,000 mB). */
     @GameTest(template = "empty3x3x3", batch = "barrel_tank", timeoutTicks = 100)
     public static void hydrogenFluidBarrelLoadsTank(GameTestHelper helper) {
         Fluid h2 = ModFluids.HYDROGEN.getSource();
@@ -329,7 +329,7 @@ public final class BarrelTankGameTest {
         check(tank.loadTank(3, 4, slots), "loadTank Wasserstoff-Fass 2");
         check(tank.getFill() == 32_000 && tank.getTankType() == h2, "Fuellstand " + tank.getFill());
         check(slots[4].is(ModItems.FLUID_BARREL_EMPTY.get()) && slots[4].getCount() == 2 && slots[3].isEmpty(), "leere Faesser " + slots[4]);
-        // Alle Fluessigkeiten mit Fass/Tank: Eintrag vorhanden
+        // All fluids with barrel/tank: entry present
         int missing = 0;
         StringBuilder sb = new StringBuilder();
         for (ItemStack s : ((ItemFluidTank) ModItems.FLUID_BARREL_FULL.get()).getSubItems()) {

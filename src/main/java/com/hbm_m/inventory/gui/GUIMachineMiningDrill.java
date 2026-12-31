@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIMachineExcavator} (242x204): fuenf Kippschalter (Bohrer, Brecher, Wand, Adernabbau, Behutsamkeit)
- * mit Statuslampen, Energiebalken + Betriebslampe, blinkender Bohrkopf-Hinweis, Saeuretank.
+ * 1:1 {@code GUIMachineExcavator} (242x204): five toggle switches (drill, crusher, wall, vein mining, silk touch)
+ * with status lamps, energy bar + operating lamp, blinking drill-head warning, acid tank.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineMiningDrill extends GuiInfoScreen<MachineMiningDrillMenu> {

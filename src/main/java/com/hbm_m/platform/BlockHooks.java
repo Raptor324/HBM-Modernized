@@ -1,8 +1,8 @@
 package com.hbm_m.platform;
 
 /**
- * Versionsbruecke fuer Block-/BlockEntity-APIs (Phase B, Agent B).
- * Die 1.20.1-Seite jeder Methode ist exakt der bisherige Vanilla/Forge-Aufruf.
+ * Version bridge for Block/BlockEntity APIs (Phase B, Agent B).
+ * The 1.20.1 side of each method is the exact previous vanilla/Forge call.
  */
 public final class BlockHooks {
     private BlockHooks() {}
@@ -33,9 +33,9 @@ public final class BlockHooks {
     }
 
     /**
-     * Nur 1.21.1: Block-Codec-Platzhalter fuer {@code codec()} (seit 1.20.5 abstrakt in BaseEntityBlock,
-     * BushBlock, FallingBlock ...). Mod-Bloecke werden nie ueber den Codec (de)serialisiert —
-     * der Codec dient nur der Typ-Registrierung (бывший BlockCodecs).
+     * 1.21.1 only: block codec placeholder for {@code codec()} (abstract in BaseEntityBlock,
+     * BushBlock, FallingBlock, etc. since 1.20.5). Mod blocks are never (de)serialized via the codec —
+     * the codec is only used for type registration (formerly BlockCodecs).
      */
     //? if >= 1.21.1 {
     /*public static <B> com.mojang.serialization.MapCodec<B> unsupportedCodec(Class<B> type) {
@@ -46,9 +46,9 @@ public final class BlockHooks {
     *///?}
 
     /**
-     * Nur 1.21.1: {@code Block#use(...)} -> {@code useItemOn(...)} — перевод InteractionResult
-     * (PASS -> PASS_TO_DEFAULT_BLOCK_INTERACTION, damit Vanilla wie bisher weiterreicht;
-     * бывший BlockUseHooks). Muster siehe VERSIONPORT.md.
+     * 1.21.1 only: {@code Block#use(...)} -> {@code useItemOn(...)} — InteractionResult translation
+     * (PASS -> PASS_TO_DEFAULT_BLOCK_INTERACTION, so vanilla delegates as before;
+     * formerly BlockUseHooks). See VERSIONPORT.md for pattern.
      */
     //? if >= 1.21.1 && <26.1 {
     /*public static net.minecraft.world.ItemInteractionResult useItemResult(net.minecraft.world.InteractionResult r) {
@@ -77,7 +77,7 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** Treppe: 1.20.1 Forge-Konstruktor mit Supplier, 1.21.1 nur noch mit fertigem BlockState (Basisblock ist dann schon registriert). */
+    /** Stairs: 1.20.1 Forge constructor with Supplier; 1.21.1 only takes a resolved BlockState (base block is already registered by then). */
     public static net.minecraft.world.level.block.StairBlock stairs(java.util.function.Supplier<net.minecraft.world.level.block.state.BlockState> base, net.minecraft.world.level.block.state.BlockBehaviour.Properties props) {
         //? if < 1.21.1 {
         return new net.minecraft.world.level.block.StairBlock(base, props);
@@ -95,7 +95,7 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** {@code be.load(tag)} - 1.21.1 {@code loadWithComponents(tag, registries)} (voller Ladeweg inkl. Komponenten). */
+    /** {@code be.load(tag)} - 1.21.1 {@code loadWithComponents(tag, registries)} (full load path incl. components). */
     public static void loadFull(net.minecraft.world.level.block.entity.BlockEntity be, net.minecraft.nbt.CompoundTag tag) {
         //? if < 1.21.1 {
         be.load(tag);
@@ -104,12 +104,12 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** {@code be.saveWithoutMetadata()} mit dem Provider aus der Welt der BE (1.21.1). */
+    /** {@code be.saveWithoutMetadata()} using the provider from the BE's level (1.21.1). */
     public static net.minecraft.nbt.CompoundTag saveWithoutMetadata(net.minecraft.world.level.block.entity.BlockEntity be) {
         return saveWithoutMetadata(be, null);
     }
 
-    /** {@code be.saveToItem(stack)} mit dem Provider aus der Welt der BE (1.21.1). */
+    /** {@code be.saveToItem(stack)} using the provider from the BE's level (1.21.1). */
     public static void saveToItem(net.minecraft.world.level.block.entity.BlockEntity be, net.minecraft.world.item.ItemStack stack) {
         //? if < 1.21.1 {
         be.saveToItem(stack);
@@ -124,7 +124,7 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** Provider der BE-Welt: 1.20.1 {@code null} (nicht noetig), 1.21.1 {@code level.registryAccess()} bzw. best effort. */
+    /** Provider for the BE's level: 1.20.1 {@code null} (not needed), 1.21.1 {@code level.registryAccess()} or best effort. */
     public static net.minecraft.core.HolderLookup.Provider registries(net.minecraft.world.level.block.entity.BlockEntity be) {
         //? if < 1.21.1 {
         return null;
@@ -133,7 +133,7 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** {@code new AABB(BlockPos a, BlockPos b)} (Ecke zu Ecke, ohne +1) - der Konstruktor entfaellt in 1.21.1. */
+    /** {@code new AABB(BlockPos a, BlockPos b)} (corner to corner, without +1) - this constructor was removed in 1.21.1. */
     public static net.minecraft.world.phys.AABB aabb(net.minecraft.core.BlockPos a, net.minecraft.core.BlockPos b) {
         //? if < 1.21.1 {
         return new net.minecraft.world.phys.AABB(a, b);
@@ -151,7 +151,7 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** {@code registries}, falls gesetzt, sonst der Provider der BE-Welt (fuer readNbtData(tag, null) aus Client-Paketen). 1.20.1: unveraendert durchgereicht. */
+    /** {@code registries} if set, otherwise the BE level's provider (for readNbtData(tag, null) from client packets). 1.20.1: passed through unchanged. */
     public static net.minecraft.core.HolderLookup.Provider registriesOr(net.minecraft.core.HolderLookup.Provider registries, net.minecraft.world.level.block.entity.BlockEntity be) {
         //? if < 1.21.1 {
         return registries;
@@ -160,7 +160,7 @@ public final class BlockHooks {
         *///?}
     }
 
-    /** Provider einer Welt: 1.20.1 {@code null}, 1.21.1 {@code level.registryAccess()}. */
+    /** Provider for a level: 1.20.1 {@code null}, 1.21.1 {@code level.registryAccess()}. */
     public static net.minecraft.core.HolderLookup.Provider registries(net.minecraft.world.level.Level level) {
         //? if < 1.21.1 {
         return null;

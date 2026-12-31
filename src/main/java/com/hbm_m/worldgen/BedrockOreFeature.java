@@ -16,10 +16,10 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * 1:1-Aequivalent zu {@code BedrockOre.generateAuto}/{@code generate} aus dem 1.7.10-Original:
- * setzt ein paar {@code ore_bedrock}-Bloecke direkt auf der Bedrock-Schicht (deterministische
- * Dichte per {@link BedrockOreDensity}, siehe dort fuer Tier/Fluid-Tabelle) und fuellt darueber
- * mit {@code stone_depth} auf, damit der Mining Drill eine abbaubare "Ader" vorfindet.
+ * 1:1 equivalent to {@code BedrockOre.generateAuto}/{@code generate} from the 1.7.10 original:
+ * places a few {@code ore_bedrock} blocks directly on the bedrock layer (deterministic
+ * density via {@link BedrockOreDensity}, see there for tier/fluid table) and fills above
+ * with {@code stone_depth} so the Mining Drill finds a minable "vein".
  */
 public class BedrockOreFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -29,7 +29,7 @@ public class BedrockOreFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        // Original: nur innerhalb von if(WorldConfig.overworldOre)
+        // Original: only inside if(WorldConfig.overworldOre)
         if (!com.hbm_m.config.WorldConfig.overworldOre) return false;
         BlockPos origin = context.origin();
         LevelAccessor level = context.level();

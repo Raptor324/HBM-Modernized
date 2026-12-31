@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Layout 1:1 aus {@code ContainerMachineCatalyticReformer} (1.7.10 Original): 11 Maschinenslots in Original-Reihenfolge,
- *  Ein-/Ausgabe nur entnehmbar ueber die Slotpruefung des BE. */
+/** Slot layout 1:1 from {@code ContainerMachineCatalyticReformer} (1.7.10 original): 11 machine slots in original order,
+ *  input/output extraction-only enforced via the BE's slot validation. */
 public class MachineCatalyticReformerMenu extends AbstractContainerMenu {
 
     private final MachineCatalyticReformerBlockEntity blockEntity;
@@ -36,14 +36,14 @@ public class MachineCatalyticReformerMenu extends AbstractContainerMenu {
 
         var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
         this.addSlot(new ValidatedSlot(container, SLOT_BATTERY, 17, 90));
-        this.addSlot(new ValidatedSlot(container, 1, 35, 90));   // Kanister Eingang
-        this.addSlot(new ValidatedSlot(container, 2, 35, 108));  // Kanister Ausgang (nur entnehmbar)
-        this.addSlot(new ValidatedSlot(container, 3, 107, 90));  // Reformat Eingang
-        this.addSlot(new ValidatedSlot(container, 4, 107, 108)); // Reformat Ausgang
-        this.addSlot(new ValidatedSlot(container, 5, 125, 90));  // Gas Eingang
-        this.addSlot(new ValidatedSlot(container, 6, 125, 108)); // Gas Ausgang
-        this.addSlot(new ValidatedSlot(container, 7, 143, 90));  // Wasserstoff Eingang
-        this.addSlot(new ValidatedSlot(container, 8, 143, 108)); // Wasserstoff Ausgang
+        this.addSlot(new ValidatedSlot(container, 1, 35, 90));   // Canister input
+        this.addSlot(new ValidatedSlot(container, 2, 35, 108));  // Canister output (extraction only)
+        this.addSlot(new ValidatedSlot(container, 3, 107, 90));  // Reformate input
+        this.addSlot(new ValidatedSlot(container, 4, 107, 108)); // Reformate output
+        this.addSlot(new ValidatedSlot(container, 5, 125, 90));  // Gas input
+        this.addSlot(new ValidatedSlot(container, 6, 125, 108)); // Gas output
+        this.addSlot(new ValidatedSlot(container, 7, 143, 90));  // Hydrogen input
+        this.addSlot(new ValidatedSlot(container, 8, 143, 108)); // Hydrogen output
         this.addSlot(new ValidatedSlot(container, SLOT_FLUID_ID, 17, 108));
         this.addSlot(new ValidatedSlot(container, SLOT_CATALYST, 71, 36));
 
@@ -93,7 +93,7 @@ public class MachineCatalyticReformerMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                // Original transferStackInSlot: Batterie -> 0, Fluidkennung -> 9, Katalysator -> 10, sonst 1/3/5/7
+                // Original transferStackInSlot: battery -> 0, fluid identifier -> 9, catalyst -> 10, otherwise 1/3/5/7
                 if (com.hbm_m.api.energy.ItemEnergyAccess.isEnergySource(slotStack)) {
                     if (!this.moveItemStackTo(slotStack, SLOT_BATTERY, SLOT_BATTERY + 1, false)) return ItemStack.EMPTY;
                 } else if (slotStack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier) {
@@ -122,7 +122,7 @@ public class MachineCatalyticReformerMenu extends AbstractContainerMenu {
         return result;
     }
 
-    /** Fragt die Slotpruefung des BlockEntity ab (Ausgaenge 2,4,6,8 sind nur entnehmbar). */
+    /** Queries the BlockEntity's slot validation (outputs 2,4,6,8 are extraction-only). */
     private static final class ValidatedSlot extends Slot {
         ValidatedSlot(net.minecraft.world.Container container, int index, int x, int y) {
             super(container, index, x, y);

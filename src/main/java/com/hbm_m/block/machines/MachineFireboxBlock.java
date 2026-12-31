@@ -39,9 +39,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code HeaterFirebox}: {@code getDimensions() = {0,0,1,1,1,1}}, Offset 1 - eine 3x3x1-Grundflaeche mit dem Kern
- * in der Mitte; die acht Randzellen sind Proxies mit Inventar ({@code TileEntityProxyCombo().inventory().fluid()}).
- * Gerendert wird ueber {@code RenderFirebox} (Klappe, Glut).
+ * 1:1 {@code HeaterFirebox}: {@code getDimensions() = {0,0,1,1,1,1}}, offset 1 - a 3x3x1 footprint with the core
+ * in the center; the eight perimeter cells are proxies with inventory ({@code TileEntityProxyCombo().inventory().fluid()}).
+ * Rendered via {@code RenderFirebox} (hatch, embers).
  */
 public class MachineFireboxBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -113,7 +113,7 @@ public class MachineFireboxBlock extends BaseEntityBlock implements IMultiblockC
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -153,7 +153,7 @@ public class MachineFireboxBlock extends BaseEntityBlock implements IMultiblockC
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return openMenu(level, pos, player);
     }
     //?} else {

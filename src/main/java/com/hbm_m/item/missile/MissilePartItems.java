@@ -20,21 +20,21 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.world.item.Item;
 
 /**
- * Generiert aus den mp_*-Eintraegen von {@code ModItems} (1.7.10) und {@code MissilePart.registerAllParts}: alle
- * Baukasten-Raketenteile (Kopien wie Tarnlackierungen eigene Gegenstaende) samt Modell/Textur/Hoehe fuer den Renderer.
- * Nicht von Hand pflegen - Quelle ist das Original.
+ * Generated from the mp_* entries of {@code ModItems} (1.7.10) and {@code MissilePart.registerAllParts}: all
+ * modular missile parts (variants such as camo paint jobs as separate items) along with model/texture/height for the renderer.
+ * Do not edit manually - source of truth is the original.
  */
 public final class MissilePartItems {
 
     private MissilePartItems() { }
 
-    /** {@code MissilePart}: Hoehe im Verbund, Hoehe fuer die GUI-Vorschau, OBJ-Modell und Textur (Pfade unter hbm_m). */
+    /** {@code MissilePart}: height in assembly, height for GUI preview, OBJ model, and texture (paths under hbm_m). */
     public record RenderInfo(PartType type, double height, double guiHeight, String model, String texture) { }
 
     private static final Map<String, RegistrySupplier<Item>> ITEMS = new LinkedHashMap<>();
-    /** Symbol (Itemtextur) je Teil. */
+    /** Icon (item texture) per part. */
     public static final Map<String, String> ICONS = new LinkedHashMap<>();
-    /** {@code setCreativeTab(null)} des Originals. */
+    /** {@code setCreativeTab(null)} from the original. */
     public static final List<String> HIDDEN = new ArrayList<>();
     public static final Map<String, RenderInfo> RENDER = new HashMap<>();
 
@@ -305,7 +305,7 @@ public final class MissilePartItems {
         return key == null ? null : RENDER.get(key.getPath());
     }
 
-    /** {@code ItemLootCrate.list10/list15/listMisc}: Teile mit Seltenheit, nach Rumpfgroesse sortiert. */
+    /** {@code ItemLootCrate.list10/list15/listMisc}: parts with rarity, sorted by fuselage size. */
     public static List<ItemCustomMissilePart> lootList(int which) {
         List<ItemCustomMissilePart> out = new ArrayList<>();
         for (RegistrySupplier<Item> s : ITEMS.values()) {

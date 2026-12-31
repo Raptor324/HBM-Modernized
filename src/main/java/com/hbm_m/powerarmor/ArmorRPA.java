@@ -9,7 +9,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorRPA}: Remnant Power Armor mit Nahkampfkomponente fuer gun_pa_melee. */
+/** 1:1 {@code com.hbm.items.armor.ArmorRPA}: Remnant Power Armor with melee component for gun_pa_melee. */
 public class ArmorRPA extends ModPowerArmorItem implements IPAWeaponsProvider {
 
     public static PowerArmorSpecs createRPASpecs(long maxPower, long chargeRate, long drain, long consumption) {

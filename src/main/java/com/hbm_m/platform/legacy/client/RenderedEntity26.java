@@ -17,8 +17,8 @@ import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
 /**
- * [26.x] {@code RenderLivingEvent#getEntity()} gibt es nicht mehr; das Event kennt nur den Render-State. Ein
- * Render-State-Modifier legt die Entity beim Extrahieren als Zusatzdatum ab, {@link #of} holt sie zurück
+ * [26.x] {@code RenderLivingEvent#getEntity()} no longer exists; the event only knows the render state. A
+ * render state modifier stores the entity as extra data during extraction, and {@link #of} retrieves it
  * ({@code Compat26.renderedEntity}).
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
@@ -43,7 +43,7 @@ public final class RenderedEntity26 {
 		});
 	}
 
-	/** Entity eines {@code RenderLivingEvent} (oder {@code null}, wenn kein Modifier gelaufen ist). */
+	/** Entity of a {@code RenderLivingEvent} (or {@code null} if no modifier ran). */
 	public static LivingEntity of(Object event) {
 		if (event instanceof RenderLivingEvent<?, ?, ?> e && e.getRenderState() != null) {
 			return e.getRenderState().getRenderData(ENTITY);

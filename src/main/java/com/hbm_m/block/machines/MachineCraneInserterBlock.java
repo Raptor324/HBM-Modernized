@@ -20,9 +20,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code CraneInserter}: Teile und Pakete kommen nur ueber die Eingangsseite herein und werden sofort in das Inventar an
- * der Ausgangsseite eingesetzt (ausser bei Redstonesignal); was nicht passt, geht in den eigenen Puffer, der Rest faellt
- * heraus, sofern der Zerstoerer aus ist. Komparator: Fuellstand des Puffers.
+ * 1:1 {@code CraneInserter}: items and packages enter only via the input side and are immediately inserted into the inventory
+ * on the output side (unless powered by redstone); anything that does not fit goes into its internal buffer, and the rest
+ * drops out unless the destroyer is enabled. Comparator: buffer fill level.
  */
 public class MachineCraneInserterBlock extends CraneBaseBlock implements IEnterableBlock, IEnterablePackageBlock {
 

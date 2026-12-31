@@ -18,10 +18,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] Teile-Container für Nucleus, gebaut von {@link NMeshPartRegistry} direkt aus {@code NMeshData}.
- * Ersetzt das gleichnamige BakedModel aus {@code com.hbm_m.client.model} (auf 26.x nicht im Build);
- * die Unterklassen bilden die alten Modelltypen ab, damit {@code instanceof}-Prüfungen der Renderer
- * weiter funktionieren.
+ * [26.x] Part container for Nucleus, built by {@link NMeshPartRegistry} directly from {@code NMeshData}.
+ * Replaces the identically named BakedModel from {@code com.hbm_m.client.model} (not in build on 26.x);
+ * the subclasses mirror the old model types so that {@code instanceof} checks in the renderers
+ * continue to work.
  */
 public abstract class AbstractMultipartBakedModel implements BakedModel {
 

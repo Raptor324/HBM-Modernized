@@ -3,8 +3,8 @@ package com.hbm_m.platform.legacy.client.render;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 /**
- * [26.x] Ersatz für {@code VertexFormat.Mode} (1.21.1). In 26.x heißt das {@link PrimitiveTopology} und hängt an der
- * {@code RenderPipeline}. Stonecutter schreibt {@code VertexFormat.Mode} hierher um (Regel {@code mc26_vertex_mode}).
+ * [26.x] Replacement for {@code VertexFormat.Mode} (1.21.1). In 26.x it is called {@link PrimitiveTopology} and lives on the
+ * {@code RenderPipeline}. Stonecutter rewrites {@code VertexFormat.Mode} to here (rule {@code mc26_vertex_mode}).
  */
 public enum LegacyVertexMode {
 	LINES(PrimitiveTopology.LINES),

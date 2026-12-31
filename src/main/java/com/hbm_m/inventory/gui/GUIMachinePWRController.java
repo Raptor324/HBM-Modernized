@@ -19,7 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code GUIPWR}: Textfeld fuer die Steuerstabstellung, Bestaetigen ueber den Knopf rechts daneben. */
+/** 1:1 {@code GUIPWR}: text field for control rod level, confirmed via the button to its right. */
 public class GUIMachinePWRController extends GuiInfoScreen<PWRControllerMenu> {
 
     private static final ResourceLocation TEXTURE =
@@ -114,7 +114,7 @@ public class GUIMachinePWRController extends GuiInfoScreen<PWRControllerMenu> {
         controller.tanks[1].renderTank(g, leftPos + 26, topPos + 57 - 52, 16, 52);
     }
 
-    /** Original: {@code drawItemStack} mit halb grosser Beschriftung unter dem Gegenstand. */
+    /** Original: {@code drawItemStack} with half-size label below the item. */
     private void drawFuelStack(GuiGraphics g, ItemStack stack, int x, int y, String label) {
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, 32.0F);

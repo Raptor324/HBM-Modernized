@@ -20,11 +20,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code ParticleDebris}: ein fliegender Brocken aus echten Bloecken, den
- * {@code ExplosionCreator} aus der Umgebung des Einschlags zusammenklaubt. Das Original legt die
- * Bloecke in eine {@code WorldInAJar} und zeichnet sie mit {@code RenderBlocks}; hier ist die
- * "Welt im Glas" ein schlichtes {@link BlockState}-Feld, gezeichnet ueber den Blockrenderer.
- * Jeder dritte Brocken zieht eine Raketenflamme hinter sich her.
+ * 1:1 port of {@code ParticleDebris}: a flying chunk of real blocks gathered by
+ * {@code ExplosionCreator} from around the impact. The original places the blocks into a
+ * {@code WorldInAJar} and renders them with {@code RenderBlocks}; here the "world in a jar" is a
+ * plain {@link BlockState} array rendered via the block renderer. Every third chunk trails a
+ * rocket flame behind it.
  */
 public class ParticleDebrisNT extends ParticleNT {
 

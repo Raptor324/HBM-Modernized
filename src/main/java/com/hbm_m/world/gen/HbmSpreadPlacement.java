@@ -19,26 +19,26 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
- * {@code hbm_m:hbm_spread}: wie {@code minecraft:random_spread}, haelt aber Abstand zu anderen Strukturen (Issue #254).
+ * {@code hbm_m:hbm_spread}: like {@code minecraft:random_spread}, but keeps distance from other structures (Issue #254).
  *
- * <p>Jedes Vanilla-Structure-Set kennt nur seinen eigenen Abstand; die ~55 einzelnen HBM-Sets sind voneinander
- * unabhaengig und landen deshalb ineinander oder in Vanilla-Doerfern. Ein Kandidaten-Chunk dieses Sets wird
- * verworfen, wenn ein Set mit hoeherem Vorrang innerhalb von {@code avoid_range} Chunks einen eigenen Strukturchunk hat.</p>
+ * <p>Each vanilla structure set only knows its own spacing; the ~55 individual HBM sets are independent of each
+ * other and therefore land inside one another or in vanilla villages. A candidate chunk of this set is
+ * rejected if a higher-priority set has its own structure chunk within {@code avoid_range} chunks.</p>
  *
- * <p>Vorrang (hoch -> niedrig): fremde/Vanilla-Sets mit Zufallsstreuung, das NTM-Gitter ({@code hbm_m:ntm_grid}),
- * dann HBM-Sets nach groesserem {@code spacing} (seltene, meist grosse Bauwerke zuerst), bei Gleichstand nach Salt.
- * Die Ordnung ist streng, also gibt bei zwei Kandidaten immer genau einer nach - deterministisch und unabhaengig von
- * der Generierungsreihenfolge. Andere {@code hbm_spread}-Sets werden nur mit ihrer Grundstreuung geprueft (ohne ihre
- * eigene Ausweichregel), damit sich die Pruefungen nicht kaskadieren.</p>
+ * <p>Priority (high -> low): external/vanilla sets with random spread, the NTM grid ({@code hbm_m:ntm_grid}),
+ * then HBM sets by larger {@code spacing} (rare, usually large structures first), breaking ties by salt.
+ * The ordering is strict, so between two candidates exactly one always yields - deterministic and independent of
+ * generation order. Other {@code hbm_spread} sets are checked only by their base spread (without their
+ * own avoidance rule) so checks do not cascade.</p>
  *
- * <p>Sets, deren Raster nicht groesser ist als der Ausweichbereich (z.B. vergrabene Schaetze und Minen mit spacing 1),
- * zaehlen nicht: sie haben fast ueberall einen Kandidaten in Reichweite und wuerden HBM-Strukturen ganz verhindern.</p>
+ * <p>Sets whose grid is no larger than the avoidance range (e.g., buried treasures and mineshafts with spacing 1)
+ * do not count: they have a candidate within range almost everywhere and would block HBM structures completely.</p>
  */
 public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
 
     public static final int DEFAULT_AVOID_RANGE = 4;
 
-    /** Streuungsfelder als ein Unter-Codec (der Builder kann an placementCodec nur ein weiteres Feld haengen). */
+    /** Spread fields as a sub-codec (the builder can only append one more field to placementCodec). */
     public record Spread(int spacing, int separation, RandomSpreadType spreadType, int avoidRange) {
         public static final com.mojang.serialization.MapCodec<Spread> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.intRange(0, 4096).fieldOf("spacing").forGetter(Spread::spacing),
@@ -76,7 +76,7 @@ public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
         return avoidRange;
     }
 
-    /** Grundstreuung ohne Ausweichregel (fuer die Pruefung durch andere hbm_spread-Sets). */
+    /** Base spread without avoidance rule (for checks by other hbm_spread sets). */
     boolean isBaseCandidate(ChunkGeneratorStructureState state, int chunkX, int chunkZ) {
         return super.isPlacementChunk(state, chunkX, chunkZ);
     }
@@ -97,12 +97,12 @@ public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
         return true;
     }
 
-    /** true, wenn {@code other} Vorrang vor diesem Set hat. */
+    /** true if {@code other} takes priority over this set. */
     private boolean outranks(RandomSpreadStructurePlacement other) {
         int mine = rank(this);
         int theirs = rank(other);
         if (theirs != mine) return theirs > mine;
-        // beide hbm_spread
+        // both hbm_spread
         HbmSpreadPlacement o = (HbmSpreadPlacement) other;
         if (o.spacing() != this.spacing()) return o.spacing() > this.spacing();
         return o.salt() > this.salt();
@@ -111,10 +111,10 @@ public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
     private static int rank(RandomSpreadStructurePlacement p) {
         if (p instanceof HbmSpreadPlacement) return 0;
         if (p instanceof NBTStructureGen.GridPlacement) return 1;
-        return 2; // Vanilla und andere Mods
+        return 2; // Vanilla and other mods
     }
 
-    /** Hat {@code other} innerhalb von {@code avoidRange} Chunks um (x, z) einen Strukturchunk? */
+    /** Does {@code other} have a structure chunk within {@code avoidRange} chunks around (x, z)? */
     private boolean hasCandidateInRange(ChunkGeneratorStructureState state, RandomSpreadStructurePlacement other, int x, int z) {
         long seed = state.getLevelSeed();
         int spacing = Math.max(1, other.spacing());
@@ -126,7 +126,7 @@ public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
         for (int cx = minCellX; cx <= maxCellX; cx++) {
             for (int cz = minCellZ; cz <= maxCellZ; cz++) {
                 ChunkPos candidate = other.getPotentialStructureChunk(seed, cx * spacing, cz * spacing);
-                // getMinBlockX() >> 4 statt candidate.x: ChunkPos.x/z sind in 26.x privat
+                // getMinBlockX() >> 4 instead of candidate.x: ChunkPos.x/z are private in 26.x
                 int candX = candidate.getMinBlockX() >> 4;
                 int candZ = candidate.getMinBlockZ() >> 4;
                 if (Math.abs(candX - x) > avoidRange || Math.abs(candZ - z) > avoidRange) continue;
@@ -145,7 +145,7 @@ public class HbmSpreadPlacement extends RandomSpreadStructurePlacement {
         return ModWorldGen.HBM_SPREAD_PLACEMENT.get();
     }
 
-    /** Registriereintrag fuer {@link StructurePlacementType}. */
+    /** Registry entry for {@link StructurePlacementType}. */
     public static StructurePlacementType<HbmSpreadPlacement> placementType() {
         return () -> CODEC;
     }

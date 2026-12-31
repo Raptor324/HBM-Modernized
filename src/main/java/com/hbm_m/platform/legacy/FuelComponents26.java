@@ -13,9 +13,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 
 /**
- * [26.x] Ersatz für {@code FurnaceFuelBurnTimeEvent}: 26.x liest Brennzeiten aus der Item-Komponente
- * {@code COOKING_FUEL}. Die NTM-Brennzeiten aus {@link FuelHandler} werden hier als Default-Komponente gesetzt
- * (konstanter Wert, normale Geschwindigkeit) und gelten damit für alle Öfen.
+ * [26.x] Replacement for {@code FurnaceFuelBurnTimeEvent}: 26.x reads burn times from the {@code COOKING_FUEL}
+ * item component. NTM burn times from {@link FuelHandler} are set here as a default component
+ * (constant value, normal speed) and thus apply to all furnaces.
  */
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class FuelComponents26 {

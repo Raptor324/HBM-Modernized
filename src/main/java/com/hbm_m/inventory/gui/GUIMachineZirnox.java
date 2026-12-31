@@ -84,7 +84,7 @@ public class GUIMachineZirnox extends GuiInfoScreen<MachineZirnoxMenu> {
         zirnox.co2Tank.renderTankInfo(guiGraphics, this.font, mouseX, mouseY, leftPos + 142, topPos + 108, 18, 12);
         zirnox.waterTank.renderTankInfo(guiGraphics, this.font, mouseX, mouseY, leftPos + 178, topPos + 108, 18, 12);
 
-        // Original drawCustomInfo: Tooltip direkt an der Maus
+        // Original drawCustomInfo: tooltip directly at mouse cursor
         if (isPointInRect(160, 33, 18, 17, mouseX, mouseY)) {
             guiGraphics.renderComponentTooltip(this.font, java.util.List.of(Component.literal("Temperature:"),
                     Component.literal("   " + Math.round((zirnox.heat) * 0.00001 * 780 + 20) + "°C")), mouseX, mouseY);
@@ -132,7 +132,7 @@ public class GUIMachineZirnox extends GuiInfoScreen<MachineZirnoxMenu> {
         return result;
     }
 
-    /** Original: {@code hbm:block.rbmk_az5_cover} mit Tonhoehe 0.5. */
+    /** Original: {@code hbm:block.rbmk_az5_cover} with pitch 0.5. */
     private void playCover() {
         if (this.minecraft != null) {
             this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(com.hbm_m.sound.ModSounds.RBMK_AZ5_COVER.get(), 0.5F));

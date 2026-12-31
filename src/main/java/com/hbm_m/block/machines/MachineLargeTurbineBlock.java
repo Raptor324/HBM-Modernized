@@ -29,8 +29,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineLargeTurbine}: {@code getDimensions {1,0,3,1,1,1}}, {@code getOffset 1}; Anschlusszellen hinten
- * ({@code -3 dir}), vorn ({@code +dir}) und links/rechts vom Kern. Gezeichnet vom {@code LargeTurbineRenderer}.
+ * 1:1 {@code MachineLargeTurbine}: {@code getDimensions {1,0,3,1,1,1}}, {@code getOffset 1}; connection cells at back
+ * ({@code -3 dir}), front ({@code +dir}), and left/right of the core. Rendered by {@code LargeTurbineRenderer}.
  */
 public class MachineLargeTurbineBlock extends DummyableMachineBlock {
 

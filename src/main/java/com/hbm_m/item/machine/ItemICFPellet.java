@@ -26,34 +26,34 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1-Port von {@code ItemICFPellet} (1.7.10): die Brennstoffkapsel des Traegheitsfusionsreaktors.
+ * 1:1 port of {@code ItemICFPellet} (1.7.10): the fuel pellet of the inertial confinement fusion reactor.
  *
- * <p>Eine Kapsel traegt <b>zwei</b> Brennstoffe, und die beiden bestimmen zusammen ihr Verhalten.
- * Der {@link EnumICFFuel#fusingDifficulty Zuendaufwand} beider wird multipliziert und ergibt die
- * Laserleistung, die noetig ist, damit die Kapsel ueberhaupt anspringt. Der
- * {@link EnumICFFuel#reactionMult Reaktionsfaktor} beider wird ebenfalls multipliziert und sagt,
- * wieviel Hitze aus der eingestrahlten Leistung wird. Die
- * {@link EnumICFFuel#depletionSpeed Abbrandgeschwindigkeit} teilt die Lebensdauer.</p>
+ * <p>A pellet carries <b>two</b> fuels, and together they determine its behavior.
+ * Both fuels' {@link EnumICFFuel#fusingDifficulty ignition difficulty} values are multiplied to yield the
+ * laser power required for the pellet to ignite at all. Both fuels'
+ * {@link EnumICFFuel#reactionMult reaction multiplier} values are likewise multiplied to determine
+ * how much heat is produced from the incident laser power. The
+ * {@link EnumICFFuel#depletionSpeed depletion speed} divides the lifespan.</p>
  *
- * <p>Schwere Brennstoffe brauchen also viel mehr Laser, geben dafuer aber ein Vielfaches an Hitze
- * zurueck - Bor mit Zuendaufwand 3,5 ist die teuerste, Wasserstoff mit 1,0 die billigste Zuendung.
- * Eine <b>myonenkatalysierte</b> Kapsel viertelt den Zuendaufwand.</p>
+ * <p>Heavy fuels therefore require much more laser power, but return many times more heat -
+ * boron with ignition difficulty 3.5 is the most expensive ignition, hydrogen with 1.0 the cheapest.
+ * A <b>muon-catalyzed</b> pellet quarters the ignition difficulty.</p>
  *
- * <p>Die Kapsel traegt die <b>Mischfarbe</b> ihrer beiden Brennstoffe: unten der eingefaerbte
- * Huellring, darueber die unveraenderte Pelletgrafik - man sieht einem Pellet also schon im
- * Inventar an, womit es gefuellt ist.</p>
+ * <p>The pellet carries the <b>blended color</b> of its two fuels: the tinted shell ring
+ * underneath, with the unmodified pellet sprite on top - so you can tell what a pellet is filled with
+ * right in the inventory.</p>
  */
 public class ItemICFPellet extends Item implements ITooltipProvider {
 
-    /** Original: {@code KEY_NBT} - Abbrand, Brennstoffe und Myonenmarke stehen im NBT. */
+    /** Original: {@code KEY_NBT} - depletion, fuels, and muon flag are stored in NBT. */
     public static final String KEY_DEPLETION = "depletion";
     public static final String KEY_TYPE_1 = "type1";
     public static final String KEY_TYPE_2 = "type2";
     public static final String KEY_MUON = "muon";
 
-    /** Original: {@code base = 50_000_000_000L}, geteilt durch beide Abbrandgeschwindigkeiten. */
+    /** Original: {@code base = 50_000_000_000L}, divided by both depletion speeds. */
     private static final long BASE_DEPLETION = 50_000_000_000L;
-    /** Original: {@code base = 10_000_000L}, mal beiden Zuendaufwaenden. */
+    /** Original: {@code base = 10_000_000L}, times both ignition difficulties. */
     private static final long BASE_DIFFICULTY = 10_000_000L;
 
     /** 1:1-Port von {@code EnumICFFuel}. Farbe, Reaktionsfaktor, Abbrand, Zuendaufwand. */
@@ -89,17 +89,17 @@ public class ItemICFPellet extends Item implements ITooltipProvider {
         }
     }
 
-    /** Original: {@code fluidMap} - welche Fluessigkeit welchen Brennstoff ergibt. */
+    /** Original: {@code fluidMap} - maps each fluid to its corresponding fuel. */
     private static final Map<Fluid, EnumICFFuel> FLUID_MAP = new HashMap<>();
-    /** Original: {@code materialMap} - dasselbe fuer feste Barren. */
+    /** Original: {@code materialMap} - same mapping for solid ingots. */
     private static final Map<Item, EnumICFFuel> ITEM_MAP = new HashMap<>();
     private static boolean initialized = false;
 
     /**
-     * 1:1-Port von {@code init}. Die festen Brennstoffe gehen im Original ueber das
-     * Materialsystem ({@code Mats.getMaterialsFromItem} mit genau einem Barren); dieser Port hat
-     * das nicht und prueft darum den Gegenstand unmittelbar. Lithium liegt hier als Kristall statt
-     * als Barren vor, Natrium als eigenes {@code ingot_sodium}.
+     * 1:1 port of {@code init}. In the original, solid fuels go through the
+     * material system ({@code Mats.getMaterialsFromItem} with exactly one ingot); this port lacks
+     * that system and therefore checks the item directly. Lithium is present here as a crystal instead
+     * of an ingot, and sodium as a dedicated {@code ingot_sodium}.
      */
     public static void init() {
         if (initialized) return;
@@ -147,7 +147,7 @@ public class ItemICFPellet extends Item implements ITooltipProvider {
         return base;
     }
 
-    /** Original: {@code getFusingDifficulty} - Myonenkatalyse viertelt den Aufwand. */
+    /** Original: {@code getFusingDifficulty} - muon catalysis quarters the difficulty. */
     public static long getFusingDifficulty(ItemStack stack) {
         long base = BASE_DIFFICULTY;
         base *= getType(stack, true).fusingDifficulty * getType(stack, false).fusingDifficulty;
@@ -161,8 +161,8 @@ public class ItemICFPellet extends Item implements ITooltipProvider {
     }
 
     /**
-     * Original: {@code react} - die eingestrahlte Laserleistung wird als Abbrand angeschrieben und
-     * mit dem Reaktionsfaktor beider Brennstoffe zu Hitze.
+     * Original: {@code react} - incident laser power is recorded as depletion and
+     * converted to heat using the reaction multiplier of both fuels.
      */
     public static long react(ItemStack stack, long heat) {
         CompoundTag tag = StackNbt.orCreate(stack);
@@ -175,7 +175,7 @@ public class ItemICFPellet extends Item implements ITooltipProvider {
         return tag != null && tag.getBoolean(KEY_MUON);
     }
 
-    /** Original: {@code setup} - eine frische Kapsel mit beiden Brennstoffen beschreiben. */
+    /** Original: {@code setup} - initialize a fresh pellet with both fuels. */
     public static ItemStack setup(EnumICFFuel type1, EnumICFFuel type2, boolean muon) {
         return setup(new ItemStack(ModItems.ICF_PELLET.get()), type1, type2, muon);
     }
@@ -188,11 +188,11 @@ public class ItemICFPellet extends Item implements ITooltipProvider {
         return stack;
     }
 
-    /** Original: ohne NBT gilt eine Kapsel als Deuterium/Tritium. */
+    /** Original: without NBT, a pellet defaults to deuterium/tritium. */
     /**
-     * 1:1-Port von {@code getColorFromItemStack}: die untere Lage traegt den Mittelwert der
-     * beiden Brennstofffarben - kanalweise gemittelt, nicht als Zahl. So sieht man einem Pellet
-     * schon im Inventar an, womit es gefuellt ist.
+     * 1:1 port of {@code getColorFromItemStack}: the lower layer carries the average of the
+     * two fuel colors - averaged per channel, not as a packed integer. That way you can tell what
+     * a pellet is filled with right in the inventory.
      */
     public static int getMixedColor(ItemStack stack) {
         EnumICFFuel type1 = getType(stack, true);
@@ -235,7 +235,7 @@ public class ItemICFPellet extends Item implements ITooltipProvider {
 
     @Override
     public int getBarColor(ItemStack stack) {
-        // Die Mischfarbe der beiden Brennstoffe, wie im Original der Beutel.
+        // Blended color of the two fuels, as in the original pouch.
         EnumICFFuel a = getType(stack, true);
         EnumICFFuel b = getType(stack, false);
         int r = (((a.color & 0xFF0000) >> 16) + ((b.color & 0xFF0000) >> 16)) / 2;

@@ -22,12 +22,12 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** 1:1 {@code com.hbm.world.feature.OilSpot}: Oelflecken und tote Pflanzen um den Frackingturm. */
+/** 1:1 {@code com.hbm.world.feature.OilSpot}: oil spots and dead plants around the fracking tower. */
 public final class OilSpot {
 
     private OilSpot() {}
 
-    /** Original {@code generateOilSpot}: {@code count} Spalten, normalverteilt mit Streuung {@code width}. */
+    /** Original {@code generateOilSpot}: {@code count} columns, normally distributed with spread {@code width}. */
     public static void generateOilSpot(Level level, int x, int z, int width, int count, boolean addWillows) {
         for (int i = 0; i < count; i++) {
             int rX = x + (int) (level.random.nextGaussian() * width);
@@ -36,9 +36,9 @@ public final class OilSpot {
         }
     }
 
-    /** Eine Spalte: von der Oberflaeche vier Bloecke abwaerts, bis ein Bodenblock verseucht ist. */
+    /** One column: four blocks downward from the surface until a ground block is contaminated. */
     public static void contaminateColumn(Level level, int rX, int rZ, boolean addWillows) {
-        // Original getHeightValue: 0 in nicht geladenen Chunks (dort passiert nichts), laedt also keine Chunks nach
+        // Original getHeightValue: returns 0 in unloaded chunks (no-op there), so it does not load chunks
         if (!level.hasChunk(rX >> 4, rZ >> 4)) return;
         int rY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, rX, rZ);
 
@@ -51,12 +51,12 @@ public final class OilSpot {
             if (ground == ModBlocks.PLANT_FLOWER_CD0.get() || ground == ModBlocks.PLANT_FLOWER_CD1.get()) continue;
             if (ground == ModBlocks.PLANT_TALL_CD2.get() || ground == ModBlocks.PLANT_TALL_CD3.get() || ground == ModBlocks.PLANT_TALL_CD4.get()) continue;
 
-            // Wasserpflanzen gab es in 1.7.10 nicht
+            // Aquatic plants did not exist in 1.7.10
             if (!(ground instanceof BlockDeadPlant) && state.getFluidState().isEmpty()
                     && level.getBlockState(pos.below()).isRedstoneConductor(level, pos.below())) {
                 Block dead = null;
                 if (ground instanceof TallGrassBlock) {
-                    // Das Original fragt fuer FERN die Metadaten des Blocks darueber ab, es entsteht also auch aus Farn totes Gras
+                    // The original queries the metadata of the block above for FERN, so fern also turns into dead grass
                     dead = level.random.nextInt(10) == 0 ? ModBlocks.PLANT_DEAD_GRASS.get() : Blocks.AIR;
                 } else if (ground instanceof FlowerBlock) {
                     dead = ModBlocks.PLANT_DEAD_FLOWER.get();
@@ -88,14 +88,14 @@ public final class OilSpot {
                 break;
 
             } else if (ground instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT) && state.getValue(LeavesBlock.DISTANCE) == 7) {
-                // Original Meta 8 ohne 4: Laub, das gerade zerfaellt
+                // Original meta 8 without 4: leaves that are currently decaying
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 break;
             }
         }
     }
 
-    /** Original {@code BlockBush} bzw. {@code IPlantable}. */
+    /** Original {@code BlockBush} or {@code IPlantable}. */
     private static boolean isPlant(Block block) {
         //? if < 26.1 {
         return block instanceof BushBlock || block instanceof SugarCaneBlock || block instanceof CactusBlock;

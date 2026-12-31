@@ -10,9 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * GUI des RTG-Generators, 1:1 aus {@code GUIMachineRTG} (1.7.10): links das 3x5-Feld fuer die
- * Pellets, rechts zwei senkrechte Balken - Waerme bei x=124, Energie bei x=146, beide 52 Pixel
- * hoch und von unten nach oben gefuellt.
+ * RTG generator GUI, 1:1 from {@code GUIMachineRTG} (1.7.10): 3x5 grid for the pellets
+ * on the left, two vertical bars on the right - heat at x=124, power at x=146, both 52 pixels
+ * high and filled from bottom to top.
  */
 public class GUIMachineRTG extends GuiInfoScreen<MachineRTGMenu> {
 
@@ -24,7 +24,7 @@ public class GUIMachineRTG extends GuiInfoScreen<MachineRTGMenu> {
     private static final int POWER_X = 146;
     private static final int BAR_BOTTOM = 61;
     private static final int BAR_WIDTH = 16;
-    /** Original skaliert auf 51 ("was 50"). */
+    /** Original scaled to 51 ("was 50"). */
     private static final int BAR_HEIGHT = 51;
     private static final int HEAT_U = 176;
     private static final int POWER_U = 192;
@@ -50,7 +50,7 @@ public class GUIMachineRTG extends GuiInfoScreen<MachineRTGMenu> {
         this.drawInfoPanel(guiGraphics, -12, 25, PanelType.LARGE_BLUE_INFO);
     }
 
-    /** Fuellt von unten nach oben - genau die Rechnung des Originals. */
+    /** Fills from bottom to top - exact calculation from the original. */
     private void drawBar(GuiGraphics guiGraphics, int x, int u, int filled) {
         if (filled <= 0) return;
         if (filled > BAR_HEIGHT) filled = BAR_HEIGHT;
@@ -89,7 +89,7 @@ public class GUIMachineRTG extends GuiInfoScreen<MachineRTGMenu> {
         this.drawCustomInfoStat(guiGraphics, mouseX, mouseY, HEAT_X, 9, BAR_WIDTH, 51, mouseX, mouseY,
                 java.util.Arrays.stream(heat).map(Component::literal).toArray(Component[]::new));
 
-        // Original: Liste aller Pellets mit Leistung (Waerme * 5)
+        // Original: list of all pellets with power output (heat * 5)
         java.util.List<com.hbm_m.item.machine.ItemRTGPellet> pellets = com.hbm_m.item.machine.ItemRTGPellet.PELLETS;
         Component[] pelletText = new Component[pellets.size() + 1];
         pelletText[0] = Component.translatable("desc.gui.rtg.pellets");

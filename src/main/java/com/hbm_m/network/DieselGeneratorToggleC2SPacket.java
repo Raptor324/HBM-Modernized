@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Der An/Aus-Knopf des Dieselgenerators. Im Original der Schluessel {@code turnOn} im
+ * The on/off button of the diesel generator. In the original the {@code turnOn} key in
  * {@code NBTControlPacket}.
  */
 public class DieselGeneratorToggleC2SPacket implements C2SPacket {

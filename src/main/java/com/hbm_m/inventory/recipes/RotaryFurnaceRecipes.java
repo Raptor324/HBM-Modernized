@@ -16,12 +16,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code RotaryFurnaceRecipes}: bis zu drei Eingaben plus optionales Fluid werden unter Dampfverbrauch zu einer
- * Schmelze ({@link MaterialStack}), die der Drehrohrofen in eine Giessanlage giesst. Der Inhalt der Code-Tabelle ist
- * seit der Datapack-Umstellung leer — Quelle sind die {@code hbm_m:rotary_furnace}-JSONs (Datagen:
- * {@code RotaryFurnaceRecipeGenerator}). Weil das BlockEntity die Tabelle ohne Level abfragt, materialisiert
- * {@link #noteManager} die JSONs direkt in die Liste (remove-then-reapply); {@link #all(net.minecraft.world.item.crafting.RecipeManager)}
- * liefert sie daneben als Merge-Ansicht (MERGED-Cache je RecipeManager, Reihenfolge Rezept-ID).
+ * 1:1 {@code RotaryFurnaceRecipes}: up to three inputs plus an optional fluid are smelted using steam into a
+ * melt ({@link MaterialStack}), which the rotary furnace pours into a casting basin. The code table is
+ * empty since the datapack migration — the source is the {@code hbm_m:rotary_furnace} JSONs (datagen:
+ * {@code RotaryFurnaceRecipeGenerator}). Because the BlockEntity queries the table without a Level, {@link #noteManager}
+ * materializes the JSONs directly into the list (remove-then-reapply); {@link #all(net.minecraft.world.item.crafting.RecipeManager)}
+ * also provides them as a merged view (MERGED cache per RecipeManager, ordered by recipe ID).
  */
 public final class RotaryFurnaceRecipes {
 
@@ -36,7 +36,7 @@ public final class RotaryFurnaceRecipes {
         registerDefaults();
     }
 
-    /** W-R9B5-6 (Space-Addon): Rezept anhaengen (nach den HBM-Standards). */
+    /** W-R9B5-6 (Space addon): append recipe (following HBM standards). */
     public static synchronized void addExternal(RotaryFurnaceRecipe recipe) {
         ensureLoaded();
         recipes.add(recipe);
@@ -48,7 +48,7 @@ public final class RotaryFurnaceRecipes {
         return recipes;
     }
 
-    // ---------------------------------------------------------------- Datapack-Rezepte (hbm_m:rotary_furnace)
+    // ---------------------------------------------------------------- Datapack recipes (hbm_m:rotary_furnace)
 
     private static int baseVersion;
 
@@ -58,13 +58,13 @@ public final class RotaryFurnaceRecipes {
 
     private static java.lang.ref.WeakReference<net.minecraft.world.item.crafting.RecipeManager> notedManager;
     private static int notedFingerprint;
-    /** Zuletzt eingetragene Datapack-Eintraege — wird beim Neuaufbau zuerst wieder entfernt. */
+    /** Most recently registered datapack entries — removed first during rebuild. */
     private static final List<RotaryFurnaceRecipe> appliedDatapack = new ArrayList<>();
 
     /**
-     * Uebernimmt die {@code hbm_m:rotary_furnace}-JSONs des Managers in die Tabelle (remove-then-reapply,
-     * deterministische Reihenfolge nach Rezept-ID; gleicher Manager + unveraenderter Rezeptbestand = nichts zu
-     * tun). Per {@link #addExternal} eingetragene Fremdeintraege bleiben erhalten.
+     * Loads the manager's {@code hbm_m:rotary_furnace} JSONs into the table (remove-then-reapply,
+     * deterministic order by recipe ID; same manager + unchanged recipe set = no-op).
+     * External entries registered via {@link #addExternal} are preserved.
      */
     public static synchronized void noteManager(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
         if (manager == null) return;
@@ -89,10 +89,10 @@ public final class RotaryFurnaceRecipes {
     }
 
     /**
-     * Tabelle inkl. Datapack als Merge-Ansicht: Code-Tabelle plus {@code hbm_m:rotary_furnace}-Rezepte des
-     * RecipeManagers (deterministisch nach Rezept-ID sortiert, Cache je Manager). Der Manager wird daneben an
-     * {@link #noteManager} weitergereicht — das BlockEntity fragt dieselbe Tabelle ohne Level ab und sieht die
-     * JSONs deshalb ueber die materialisierten Eintraege (siehe oben).
+     * Table including datapack as a merged view: code table plus {@code hbm_m:rotary_furnace} recipes from the
+     * RecipeManager (deterministically sorted by recipe ID, cached per manager). The manager is also forwarded
+     * to {@link #noteManager} — the BlockEntity queries the same table without a Level and therefore sees the
+     * JSONs via the materialized entries (see above).
      */
     public static synchronized List<RotaryFurnaceRecipe> all(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
         if (manager == null) return all();
@@ -105,7 +105,7 @@ public final class RotaryFurnaceRecipes {
         Merged m = MERGED.get(manager);
         if (m != null && m.baseVersion == baseVersion && m.fingerprint == fp) return m.list;
         List<RotaryFurnaceRecipe> merged = new ArrayList<>(recipes);
-        merged.removeAll(appliedDatapack); // JSONs laufen unten frisch ein, nicht doppelt
+        merged.removeAll(appliedDatapack); // JSONs are loaded fresh below, not duplicated
         data.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Object::toString))).forEach(e -> {
             RotaryFurnaceRecipe rec = toInner(e.getValue());
             if (rec != null) merged.add(rec);
@@ -114,11 +114,11 @@ public final class RotaryFurnaceRecipes {
         return merged;
     }
 
-    /** {@code com.hbm_m.recipe.RotaryFurnaceRecipe} (JSON) als Code-Rezept der Maschinentabelle. */
+    /** {@code com.hbm_m.recipe.RotaryFurnaceRecipe} (JSON) as a code recipe for the machine table. */
     @Nullable
     private static RotaryFurnaceRecipe toInner(com.hbm_m.recipe.RotaryFurnaceRecipe r) {
         MaterialStack output = molten(r.getOutput());
-        if (output == null) return null; // Ausgabe ist kein Formen-Item -> fuer den Ofen unbrauchbar
+        if (output == null) return null; // Output is not a form item -> unusable for the furnace
 
         RecipeInput[] ingredients = new RecipeInput[r.getInputs().length];
         for (int i = 0; i < ingredients.length; i++) {
@@ -136,7 +136,7 @@ public final class RotaryFurnaceRecipes {
         return new RotaryFurnaceRecipe(output, r.getDuration(), r.getSteam(), fluid, ingredients);
     }
 
-    /** Formen-Item (Barren/Pulver/Fragment) des Ausgangs als Schmelzmenge in Quanten; {@code null} = kein Formen-Item. */
+    /** Output form item (ingot/powder/fragment) as melt amount in quanta; {@code null} = not a form item. */
     @Nullable
     private static MaterialStack molten(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
@@ -146,18 +146,18 @@ public final class RotaryFurnaceRecipes {
     }
 
     /**
-     * Datapack-Umstellung: die 13 FFA-Standardeintraege (fuenfmal Stahl aus Eisen/Kohle-Koks/Flussmittel, Desh aus
-     * Oel, Rotguss, Waffenstahl aus Koksgas, zweimal Saturnit aus Reformgas, zweimal Aluminium aus Natriumaluminat,
-     * Titan aus Titantetrachlorid) liegen als {@code hbm_m:rotary_furnace}-JSONs im Datagen
-     * ({@code RotaryFurnaceRecipeGenerator}); die Code-Tabelle bleibt leer.
+     * Datapack migration: the 13 default FFA entries (five steel recipes from iron/coal coke/flux, desh from
+     * oil, red copper, weapon steel from coke gas, two saturnite from reformate gas, two aluminum from sodium aluminate,
+     * titanium from titanium tetrachloride) live as {@code hbm_m:rotary_furnace} JSONs in datagen
+     * ({@code RotaryFurnaceRecipeGenerator}); the code table remains empty.
      */
     private static void registerDefaults() { }
 
     // ═══════════════════════════ Eingaben ═══════════════════════════
 
-    /** Gegenstueck zu {@code AStack}: Pruefung plus Anzeigestapel und Menge. */
+    /** Counterpart to {@code AStack}: matching plus display stack and count. */
     public record RecipeInput(Predicate<ItemStack> test, List<ItemStack> display, int stacksize) {
-        /** Original {@code matchesRecipe(stack, true)}: Sorte stimmt, Menge wird separat geprueft. */
+        /** Original {@code matchesRecipe(stack, true)}: item matches, count is checked separately. */
         public boolean matchesRecipe(ItemStack stack) {
             return !stack.isEmpty() && test.test(stack);
         }
@@ -168,7 +168,7 @@ public final class RotaryFurnaceRecipes {
 
     // ═══════════════════════════ Suche ═══════════════════════════
 
-    /** 1:1 {@code getRecipe(ItemStack...)}: jede belegte Eingabe muss genau eine Rezeptzutat verbrauchen. */
+    /** 1:1 {@code getRecipe(ItemStack...)}: each occupied input must consume exactly one recipe ingredient. */
     @Nullable
     public static RotaryFurnaceRecipe getRecipe(ItemStack... inputs) {
         ensureLoaded();
@@ -207,7 +207,7 @@ public final class RotaryFurnaceRecipes {
         return null;
     }
 
-    /** Rezept inkl. Datapack ({@code level} null = nur Code-Tabelle). */
+    /** Recipe including datapack ({@code level} null = code table only). */
     @Nullable
     public static RotaryFurnaceRecipe getRecipe(@Nullable net.minecraft.world.level.Level level, ItemStack... inputs) {
         if (level != null) noteManager(level.getRecipeManager());

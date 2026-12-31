@@ -6,11 +6,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Portiert {@code ItemBedrockOreBase.getOreLevel}/{@code BedrockOre.getTier}/{@code getBoreFluid}
- * aus dem 1.7.10-Original: die Erzqualitaet an einer Weltposition ist deterministisch (nicht
- * zufaellig), damit der Ore Density Scanner sie vorher anzeigen kann. 1:1 mit den Original-
- * {@code NoiseGeneratorPerlin}s (4 Oktaven, Seeds 2114043 / 2082127 + Typ, Skalierung 0.01) und der
- * Formel {@code |level * type| * 0.05}, geclampt auf [0, 2].
+ * Ports {@code ItemBedrockOreBase.getOreLevel}/{@code BedrockOre.getTier}/{@code getBoreFluid}
+ * from the 1.7.10 original: ore quality at a world position is deterministic (not
+ * random) so the Ore Density Scanner can display it beforehand. 1:1 with the original
+ * {@code NoiseGeneratorPerlin}s (4 octaves, seeds 2114043 / 2082127 + type, scale 0.01) and the
+ * formula {@code |level * type| * 0.05}, clamped to [0, 2].
  */
 public final class BedrockOreDensity {
 
@@ -52,7 +52,7 @@ public final class BedrockOreDensity {
         return 1;
     }
 
-    /** {@link Fluids#EMPTY} == kein Fluid noetig (Tier 1). */
+    /** {@link Fluids#EMPTY} == no fluid required (Tier 1). */
     public static Fluid getBoreFluid(double density) {
         if (density > 1.5) return ModFluids.SOLVENT.getSource();
         if (density > 1.0) return ModFluids.SULFURIC_ACID.getSource();

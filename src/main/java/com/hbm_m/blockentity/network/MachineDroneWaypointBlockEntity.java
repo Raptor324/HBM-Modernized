@@ -14,10 +14,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Drone Waypoint - Port von {@code TileEntityDroneWaypoint} (1.7.10 Original, Pipeline A). Reiner
- * Durchgangspunkt: erkennt untaetige {@link EntityDeliveryDrone}s am projizierten Punkt (Mount-
- * Richtung * {@link #height}) und setzt sie einfach auf {@link #nextTarget} um - keine Fracht-
- * Interaktion, im Gegensatz zu {@link MachineDroneCrateBlockEntity}.
+ * Drone Waypoint - Port of {@code TileEntityDroneWaypoint} (1.7.10 Original, Pipeline A). Pure
+ * pass-through point: detects idle {@link EntityDeliveryDrone}s at the projected point (mount
+ * direction * {@link #height}) and simply redirects them to {@link #nextTarget} - no cargo
+ * interaction, unlike {@link MachineDroneCrateBlockEntity}.
  */
 public class MachineDroneWaypointBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IDroneLinkable {
 

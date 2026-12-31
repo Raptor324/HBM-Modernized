@@ -16,12 +16,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
- * Crash-Fix (Desktop-Log 2026-12-13, 1.20.1 mit Distant Horizons): {@code StructureTemplate.Palette#cache} ist in
- * Vanilla (1.20.1, 1.21.1 und 26.3) eine einfache {@code HashMap}, die {@code blocks(Block)} per
- * {@code computeIfAbsent} befuellt. Die Templates sind ueber den {@code StructureTemplateManager} geteilt; erzeugen
- * mehrere Threads gleichzeitig Strukturen (Jigsaw-Dorfteile, {@code getShuffledJigsawBlocks -> filterBlocks}), wirft
- * die HashMap eine {@code ConcurrentModificationException} und die Chunk-Erzeugung bricht ab.
- * Eine {@link ConcurrentHashMap} verhaelt sich sonst gleich (die Berechnung beruehrt die Map nicht).
+ * Crash fix (Desktop log 2026-12-13, 1.20.1 with Distant Horizons): {@code StructureTemplate.Palette#cache} is a
+ * plain {@code HashMap} in vanilla (1.20.1, 1.21.1, and 26.3) populated by {@code blocks(Block)} via
+ * {@code computeIfAbsent}. Templates are shared via {@code StructureTemplateManager}; when multiple threads generate
+ * structures concurrently (jigsaw village pieces, {@code getShuffledJigsawBlocks -> filterBlocks}), the HashMap throws
+ * {@code ConcurrentModificationException} and chunk generation aborts.
+ * A {@link ConcurrentHashMap} behaves identically otherwise (the computation does not touch the map).
  */
 @Mixin(StructureTemplate.Palette.class)
 public abstract class StructureTemplatePaletteMixin {

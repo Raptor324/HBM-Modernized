@@ -41,10 +41,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockBobble} ({@code bobblehead}), {@code BlockSnowglobe} ({@code snowglobe}) und {@code BlockPlushie}
- * ({@code plushie}): Figur mit Typ im Blockentity, 16 Drehstufen ({@code (yaw + 180) * 16 / 360}). Kein normaler
- * Drop; wer ausserhalb des Kreativmodus abbaut, bekommt die Figur mit ihrem Typ ({@code onBlockHarvested}).
- * Wackelkopf/Schneekugel oeffnen beim Anklicken ihre Tafel, das Plueschtier quietscht (Hundun heult).
+ * 1:1 {@code BlockBobble} ({@code bobblehead}), {@code BlockSnowglobe} ({@code snowglobe}), and {@code BlockPlushie}
+ * ({@code plushie}): figurine with type stored in the block entity, 16 rotation steps ({@code (yaw + 180) * 16 / 360}).
+ * No normal drop; breaking outside Creative mode drops the figurine with its type ({@code onBlockHarvested}).
+ * Bobblehead/snowglobe open their plaque on click; the plushie squeaks (Hundun howls).
  */
 public class TrinketBlock extends BaseEntityBlock {
 

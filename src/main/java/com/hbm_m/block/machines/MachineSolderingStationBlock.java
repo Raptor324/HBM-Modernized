@@ -128,7 +128,7 @@ public class MachineSolderingStationBlock extends BaseEntityBlock implements IMu
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return openMenu(state, level, pos, player, hand, hit);
     }
     //?} else {
@@ -151,7 +151,7 @@ public class MachineSolderingStationBlock extends BaseEntityBlock implements IMu
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Klicks fallen nicht in fremde Zellen); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (clicks do not fall into foreign cells); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -170,7 +170,7 @@ public class MachineSolderingStationBlock extends BaseEntityBlock implements IMu
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Tisch und Rezeptanzeige zeichnet WorkbenchMachineRenderers.SolderingStation (RenderSolderingStation)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Table and recipe display rendered by WorkbenchMachineRenderers.SolderingStation (RenderSolderingStation)
     }
 
     @Nullable

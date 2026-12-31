@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * 1:1 {@code TileEntityCraneExtractor}: 9 Filter, 9 Puffer, Stapel- und Auswurf-Upgrade. Zieht aus dem Inventar am Ausgang
- * (Filter nach Weiss-/Schwarzliste) und legt auf das Band am Eingang; ohne Band landet es im Puffer. Hat es nichts gezogen,
- * leert es den Puffer auf das Band (ohne Filter).
+ * 1:1 {@code TileEntityCraneExtractor}: 9 filters, 9 buffers, stack and ejector upgrades. Pulls from the inventory at the output side
+ * (filtered by whitelist/blacklist) and places onto the belt at the input side; without a belt, items go into the buffer. If nothing was pulled,
+ * it drains the buffer onto the belt (without filtering).
  */
 public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity implements IControlReceiver, CraneBaseBlockEntity.ControlReceiverFilter {
 
@@ -47,7 +47,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
         super(ModBlockEntities.CRANE_EXTRACTOR_BE.get(), pos, state, INVENTORY_SIZE);
     }
 
-    /** Stufe eines Upgrades des gegebenen Typs, 0 = keins. */
+    /** Level of an upgrade of the given type, 0 = none. */
     public static int upgradeTier(ItemStack stack, ItemMachineUpgrade.UpgradeType type) {
         return stack.getItem() instanceof ItemMachineUpgrade up && up.getUpgradeType() == type ? up.getTier() : 0;
     }
@@ -79,7 +79,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
             @Override
             public boolean isItemValid(int slot, ItemStack stack) { return isItemValidForSlot(slot, stack); }
 
-            /** Original {@code setInventorySlotContents}: Einstecken eines Upgrades spielt den Steckerklang. */
+            /** Original {@code setInventorySlotContents}: inserting an upgrade plays the plug sound. */
             @Override
             public void setStackInSlot(int slot, ItemStack stack) {
                 super.setStackInSlot(slot, stack);
@@ -101,7 +101,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
         if (level.getGameTime() % delay == 0 && !level.hasNeighborSignal(pos)) {
             int amount = amountFor(inventory.getStackInSlot(SLOT_UPGRADE_STACK));
 
-            Direction inputSide = getOutputSide(); // Achtung, vertauscht!
+            Direction inputSide = getOutputSide(); // Warning: swapped!
             Direction outputSide = getInputSide();
             IConveyorBelt belt = CraneInventoryUtil.beltAt(level, pos.relative(outputSide));
 
@@ -110,7 +110,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
             //? if forge {
             IItemHandler inv = CraneInventoryUtil.inventoryAt(level, pos.relative(inputSide), inputSide.getOpposite(), true);
 
-            /* aus einem angeschlossenen Inventar senden */
+            /* send from a connected inventory */
             if (inv != null) {
                 for (int index = 0; index < inv.getSlots(); index++) {
                     ItemStack stack = inv.getStackInSlot(index);
@@ -173,7 +173,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
             }
             *///?}
 
-            /* hat nichts gesendet: Puffer ohne Filter auf das Band */
+            /* sent nothing: flush buffer onto the belt without filter */
             if (!hasSent && belt != null) {
                 for (int i = BUFFER_START; i <= BUFFER_END; i++) {
                     ItemStack stack = inventory.getStackInSlot(i);
@@ -264,7 +264,7 @@ public class MachineCraneExtractorBlockEntity extends CraneBaseBlockEntity imple
         matcher.readFromNBT(tag);
     }
 
-    /** Original: {@code isItemValidForSlot} - nur Puffer (9-17) fuer Automatisierung. */
+    /** Original: {@code isItemValidForSlot} - buffer only (9-17) for automation. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot <= 8 || slot >= 18) return false;

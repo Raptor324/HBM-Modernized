@@ -33,9 +33,9 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code TileEntityMachineStrandCaster}: Stranggiessanlage. Nimmt fluessiges Metall an den vier oberen Einguessen
- * auf (bis 9 Formfuellungen), giesst bis zu 9 Formen auf einmal - spaetestens nach 10 Sekunden Ruhe - in die sechs
- * Ausgabeplaetze und kuehlt dabei je Guss {@code 5 * Formkosten} mB Wasser zu Abdampf.
+ * 1:1 {@code TileEntityMachineStrandCaster}: continuous strand caster. Accepts molten metal at the four top inlets
+ * (up to 9 mold fills), casts up to 9 molds at once - after at most 10 seconds of idle time - into the six
+ * output slots, cooling {@code 5 * mold cost} mB of water into spent steam per cast.
  */
 public class MachineStrandCasterBlockEntity extends MachineFoundryCastingBaseBlockEntity implements IFluidStandardTransceiverMK2, MenuProvider {
 
@@ -118,8 +118,8 @@ public class MachineStrandCasterBlockEntity extends MachineFoundryCastingBaseBlo
         }
     }
 
-    /* sendUpdateToClient() kommt aus BaseHbmBlockEntity (protected, mit isRemoved-Guard);
-       die fruehere private Lokalkopie schattierte die Basismethode und war kein Override. */
+    /* sendUpdateToClient() comes from BaseHbmBlockEntity (protected, with isRemoved guard);
+       the previous private local copy shadowed the base method and was not an override. */
 
     private int maxProcessable() {
         ItemMold.Mold mold = this.getInstalledMold();
@@ -146,7 +146,7 @@ public class MachineStrandCasterBlockEntity extends MachineFoundryCastingBaseBlo
         return moldsToCast;
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port including direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     public DirPos[] getFluidConPos() {
@@ -173,7 +173,7 @@ public class MachineStrandCasterBlockEntity extends MachineFoundryCastingBaseBlo
         };
     }
 
-    /** Original: jede Formgroesse passt, die Form bestimmt die Groesse. */
+    /** Original: any mold size fits; the mold determines the size. */
     @Override
     @Nullable
     public ItemMold.Mold getInstalledMold() {
@@ -286,7 +286,7 @@ public class MachineStrandCasterBlockEntity extends MachineFoundryCastingBaseBlo
     //? if forge {
     private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> casterHandler;
 
-    /** Original {@code getAccessibleSlotsFromSide {1..6}}: nur die Ausgaben, entnehmbar. */
+    /** Original {@code getAccessibleSlotsFromSide {1..6}}: outputs only, extractable. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
@@ -380,7 +380,7 @@ public class MachineStrandCasterBlockEntity extends MachineFoundryCastingBaseBlo
                 worldPosition.getX() + 7, worldPosition.getY() + 3, worldPosition.getZ() + 7);
     }
 
-    /** Fuer die GUI. */
+    /** For the GUI. */
     public String formatAmount(boolean mb) {
         return Mats.formatAmount(amount, mb);
     }

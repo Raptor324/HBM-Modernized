@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemCatalog}: Bobmazon und der versteckte Katalog oeffnen clientseitig die Bestellseite. */
+/** 1:1 {@code ItemCatalog}: Bobmazon and the hidden catalog open the order screen client-side. */
 public class ItemCatalog extends Item implements ITooltipProvider {
 
     public ItemCatalog(Properties properties) {

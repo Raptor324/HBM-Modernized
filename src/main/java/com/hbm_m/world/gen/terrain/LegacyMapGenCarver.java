@@ -22,13 +22,13 @@ import net.minecraft.world.level.levelgen.carver.WorldCarver;
 //?}
 
 /**
- * Port-Hilfe: 1.7.10-{@code MapGenBase} (vom {@code MapGenChainloader} an den Hoehlengenerator gehaengt) als
- * 1.20-{@link WorldCarver}. Beide arbeiten gleich: fuer jeden Chunk wird jeder Start-Chunk im Umkreis mit einem nur vom
- * Start-Chunk abhaengigen Zufall befragt ({@code func_151538_a(world, offsetX, offsetZ, chunkX, chunkZ, blocks)}) und
- * darf die Bloecke des aktuellen Chunks veraendern.
+ * Port helper: 1.7.10 {@code MapGenBase} (attached to the cave generator by {@code MapGenChainloader}) as a
+ * 1.20 {@link WorldCarver}. Both work identically: for each chunk, every start chunk in range is queried with an RNG
+ * depending only on the start chunk ({@code func_151538_a(world, offsetX, offsetZ, chunkX, chunkZ, blocks)}) and
+ * may modify the current chunk's blocks.
  *
- * <p>Die Unterklassen arbeiten wie das Original auf Chunk-lokalen Koordinaten ({@code bx}, {@code bz} 0-15) und
- * absoluten y-Werten der 1.7.10-Welt; {@link #get}/{@link #set} uebersetzen.</p>
+ * <p>Subclasses operate like the original on chunk-local coordinates ({@code bx}, {@code bz} 0-15) and
+ * absolute y values of the 1.7.10 world; {@link #get}/{@link #set} translate them.</p>
  */
 //? if <26.1 {
 public abstract class LegacyMapGenCarver extends WorldCarver<CarverConfiguration> {
@@ -39,7 +39,7 @@ public abstract class LegacyMapGenCarver extends WorldCarver<CarverConfiguration
 
     @Override
     public boolean isStartChunk(CarverConfiguration config, RandomSource random) {
-        // die Haeufigkeit pruefen die Originalklassen selbst; ein Zug fuer die Vanilla-Wahrscheinlichkeit
+        // the original classes check frequency themselves; one draw for vanilla probability
         return random.nextFloat() <= config.probability;
     }
 
@@ -117,7 +117,7 @@ public abstract class LegacyMapGenCarver extends com.hbm_m.platform.legacy.world
         return !s.isAir() && s.canOcclude();
     }
 
-    /** {@code blocks[index] != null} (nicht Luft). */
+    /** {@code blocks[index] != null} (not air). */
     protected static boolean present(BlockState s) {
         return !s.isAir();
     }

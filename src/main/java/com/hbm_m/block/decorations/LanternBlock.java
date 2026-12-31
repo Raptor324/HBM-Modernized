@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.blocks.generic.BlockLantern} ({@code lantern}): Laternenmast, 5 Bloecke hoch
- * ({@code getDimensions {4,0,0,0,0,0}}), die Laterne oben blendet Glyphiden (siehe {@link LanternBlockEntity}).
+ * 1:1 {@code com.hbm.blocks.generic.BlockLantern} ({@code lantern}): lamp post, 5 blocks tall
+ * ({@code getDimensions {4,0,0,0,0,0}}); the lantern at the top blinds glyphids (see {@link LanternBlockEntity}).
  */
 public class LanternBlock extends DummyableMachineBlock {
 

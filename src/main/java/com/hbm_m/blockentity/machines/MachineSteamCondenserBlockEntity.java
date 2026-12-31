@@ -102,7 +102,7 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
         if (convert <= 0) return;
 
         inputSteamTank.drainMb(convert);
-        // NTM Space: im Tom-Feuersturm und im Vakuum verdampfen Dampf und Wasser (ohne Space-Addon nie)
+        // NTM Space: steam and water evaporate in Tom firestorm and in vacuum (never without Space addon)
         if (com.hbm_m.api.space.SpaceApi.condenserEvaporates(level, worldPosition, false)) {
             outputWaterTank.setFill(outputWaterTank.getFill() - convert);
         } else {

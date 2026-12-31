@@ -10,8 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Die Wattzahl des Feldstabilisators. Im Original ist das ein {@code AuxButtonPacket}, dessen
- * erster Wert die eingetippte Zahl traegt.
+ * Wattage of the field stabilizer. In the original this is an {@code AuxButtonPacket} whose
+ * first value carries the entered number.
  */
 public class DFCStabilizerWattsC2SPacket implements C2SPacket {
 

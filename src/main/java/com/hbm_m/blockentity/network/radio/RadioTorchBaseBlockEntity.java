@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * six radio-torch block entities (Sender/Receiver/Logic share this directly; Reader/Controller/Counter
  * extend it too even though they use a per-slot channel array on top).
  * <p>
- * SCOPE-Vereinfachung: Die OpenComputers-{@code @Callback}-Methoden des Originals entfallen (kein
- * OpenComputers-Support in diesem Port).
+ * Scope simplification: The original OpenComputers {@code @Callback} methods are omitted (no
+ * OpenComputers support in this port).
  */
 public abstract class RadioTorchBaseBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRadioTorchConfigurable {
 

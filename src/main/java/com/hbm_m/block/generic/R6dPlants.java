@@ -29,14 +29,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** {@code BlockHangingVine}, {@code BlockMush}, {@code BlockMushHuge} des Originals. */
+/** {@code BlockHangingVine}, {@code BlockMush}, {@code BlockMushHuge} from the original. */
 public final class R6dPlants {
 
     private R6dPlants() {}
 
     /**
-     * 1:1 {@code BlockHangingVine} ({@code vine_phosphor}): haengt unter festen Bloecken oder Ranken, bremst und
-     * faengt Fallschaden ab. {@code LOOK} ist die Kombination beider Render-Paesse (Rankenform + leuchtende Punkte).
+     * 1:1 {@code BlockHangingVine} ({@code vine_phosphor}): hangs beneath solid blocks or vines, slows movement and
+     * negates fall damage. {@code LOOK} combines both render passes (vine shape + glowing dots).
      */
     public static class HangingVine extends Block {
         public enum Look implements StringRepresentable {
@@ -54,7 +54,7 @@ public final class R6dPlants {
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(LOOK); }
 
-        /** Pass 0: Boden (feste Oberseite darunter) / Mitte (Ranke darunter) / haengend; Pass 1: Luft darunter -> Haenge-Punkte. */
+        /** Pass 0: ground (solid top below) / middle (vine below) / hanging; Pass 1: air below -> hanging points. */
         private BlockState look(BlockGetter w, BlockPos pos, BlockState s) {
             BlockPos d = pos.below();
             BlockState below = w.getBlockState(d);
@@ -95,9 +95,9 @@ public final class R6dPlants {
     // ================================================================================================
 
     /**
-     * 1:1 {@code BlockMush} ({@code mush}): leuchtender Pilz auf Hoehlenboden oder Atommuell-Boden; waechst
-     * (bei weniger als 3 Pilzen in der Naehe) in die Umgebung, macht verseuchte Erde zu Myzel und wird mit
-     * Knochenmehl (40 %) zum Riesenpilz.
+     * 1:1 {@code BlockMush} ({@code mush}): glowing mushroom on cave dirt or nuclear waste dirt; spreads
+     * nearby (when fewer than 3 mushrooms are close), turns contaminated dirt into mycelium, and grows into a
+     * giant mushroom with bone meal (40%).
      */
     public static class Mush extends Block implements BonemealableBlock {
         private static final VoxelShape SHAPE = Shapes.box(0.3, 0.0, 0.3, 0.7, 0.4, 0.7);
@@ -119,7 +119,7 @@ public final class R6dPlants {
             if (pos.getY() < world.getMinBuildHeight() || pos.getY() >= world.getMaxBuildHeight()) return false;
             BlockPos d = pos.below();
             BlockState below = world.getBlockState(d);
-            // canSustainPlant(Cave): Hoehlenpflanzen wachsen auf jeder festen Oberseite
+            // canSustainPlant(Cave): cave plants grow on any solid top surface
             return below.isFaceSturdy(world, d, Direction.UP) || canMushGrowHere(world, pos);
         }
 
@@ -141,7 +141,7 @@ public final class R6dPlants {
 
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
             int range = 4, maxShroom = 3;
-            // Original vertauscht hier y und z (getBlock(ix, iz, iy)) - 1:1 uebernommen
+            // Original swaps y and z here (getBlock(ix, iz, iy)) - kept 1:1
             for (int ix = x - range; ix <= x + range; ++ix)
                 for (int iy = y - range; iy <= y + range; ++iy)
                     for (int iz = z - 1; iz <= z + 1; ++iz)
@@ -190,7 +190,7 @@ public final class R6dPlants {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockMushHuge}: Riesenpilz-Block, laesst 0-2 kleine Pilze fallen ({@code nextInt(10) - 7}). */
+    /** 1:1 {@code BlockMushHuge}: giant mushroom block, drops 0-2 small mushrooms ({@code nextInt(10) - 7}). */
     public static class MushHuge extends Block {
         public MushHuge(Properties p) { super(p); }
 

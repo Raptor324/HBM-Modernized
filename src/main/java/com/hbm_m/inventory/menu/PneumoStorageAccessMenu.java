@@ -23,29 +23,29 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1-Port von {@code ContainerPneumoStorageAccess} (1.7.10): das Zugangsterminal.
+ * 1:1 port of {@code ContainerPneumoStorageAccess} (1.7.10): the access terminal.
  *
- * <p>Die {@value #GRID_COLS} mal {@value #GRID_ROWS} Felder ab (42, 17) sind keine echten
- * Lagerplaetze, sondern ein <b>Schaufenster</b> auf das Verzeichnis des Terminals. Jedes Feld zeigt
- * einen Gegenstand und daneben die Gesamtmenge, die im ganzen Netz davon liegt - auch wenn sie ueber
- * ein Dutzend Lager verteilt ist und weit ueber eine Stapelgroesse hinausgeht.</p>
+ * <p>The {@value #GRID_COLS} by {@value #GRID_ROWS} slots starting at (42, 17) are not real
+ * storage slots, but a <b>window</b> onto the terminal's directory. Each slot shows
+ * an item alongside the total amount stored across the entire network - even if it is spread
+ * over a dozen storages and far exceeds one stack size.</p>
  *
- * <p><b>Bedienung.</b> Linksklick nimmt einen vollen Stapel heraus, Rechtsklick einen halben,
- * Umschalt-Klick schiebt so viel wie moeglich ins Spielerinventar. Ein Klick mit etwas in der Hand
- * legt es ins Netz. Gescrollt wird zeilenweise ueber {@link #setListingStart(int)}.</p>
+ * <p><b>Controls.</b> Left-click extracts a full stack, right-click extracts half,
+ * shift-click moves as much as possible into the player inventory. Clicking while holding something
+ * inserts it into the network. Scrolling is line-by-line via {@link #setListingStart(int)}.</p>
  *
- * <p><b>Sortierung.</b> Vier Weisen wie im Original: nach Menge, nach Gegenstandsnummer, nach
- * angezeigtem Namen und nach internem Namen. Die letzte ist die nuetzlichste, wenn man ein Lager
- * nach Material durchsuchen will - dort stehen alle Barren eines Metalls beieinander, egal wie sie
- * uebersetzt heissen.</p>
+ * <p><b>Sorting.</b> Four modes as in the original: by amount, by item ID, by
+ * display name, and by internal name. The last one is the most useful when searching a storage
+ * by material - all ingots of a metal are grouped together there, regardless of what they
+ * are called in translation.</p>
  *
- * <p>Die <b>ausfuehrliche Suche</b> durchsucht zusaetzlich die Kurzinfos der Gegenstaende, nicht
- * nur ihren Namen.</p>
+ * <p>The <b>detailed search</b> also searches item tooltips, not
+ * just their names.</p>
  *
- * <p><b>Anmerkung:</b> das Original schickt nur die Aenderungen an den Bildschirm; dieser Port
- * laesst die Standardsynchronisierung von 1.20 die Felder uebertragen. Die Mengen laufen dabei
- * ueber {@code ContainerData} und sind damit auf gut zwei Milliarden je Feld begrenzt - in der
- * Praxis reicht das.</p>
+ * <p><b>Note:</b> the original only sends deltas to the screen; this port
+ * lets 1.20's standard synchronization transfer the slots. Amounts are synced
+ * via {@code ContainerData} and are therefore limited to roughly two billion per slot - in
+ * practice that is enough.</p>
  */
 public class PneumoStorageAccessMenu extends AbstractContainerMenu {
 
@@ -53,16 +53,16 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
     public static final int GRID_ROWS = 6;
     public static final int GRID_SIZE = GRID_COLS * GRID_ROWS;
 
-    /** Original: die Oberflaeche ist um 34 Bildpunkte breiter, das Gitter beginnt entsprechend. */
+    /** Original: the GUI is 34 pixels wider, so the grid starts accordingly. */
     private static final int H_OFFSET = 34;
 
     private final PneumoStorageAccessBlockEntity blockEntity;
-    /** Die Anzeigestapel des Schaufensters - server-seitig jeden Tick neu gefuellt. */
+    /** The display stacks of the window - refilled server-side every tick. */
     private final SimpleContainer display = new SimpleContainer(GRID_SIZE);
-    /** Die Mengen dazu, plus die Gesamtzahl der Eintraege als letzter Wert. */
+    /** The corresponding amounts, plus the total number of entries as the last value. */
     private final ContainerData amounts = new SimpleContainerData(GRID_SIZE + 1);
 
-    // Original: die vier Sortierweisen aus {@code ContainerPneumoStorageAccess}.
+    // Original: the four sorting modes from {@code ContainerPneumoStorageAccess}.
     public static final int SORT_BY_STACK_SIZE = 0;
     public static final int SORT_BY_ID = 1;
     public static final int SORT_BY_LOCALIZED = 2;
@@ -71,7 +71,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
     private int listingStart = 0;
     private String searchString = "";
     private int sorting = SORT_BY_STACK_SIZE;
-    /** Original: {@code detailedSearch} - die Suche greift dann auch in die Kurzinfos. */
+    /** Original: {@code detailedSearch} - the search then also checks tooltips. */
     private boolean detailedSearch = false;
 
     public PneumoStorageAccessMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
@@ -88,7 +88,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
             for (int col = 0; col < GRID_COLS; col++) {
                 this.addSlot(new Slot(display, col + row * GRID_COLS,
                         8 + col * 18 + H_OFFSET, 17 + row * 18) {
-                    /** Das Schaufenster nimmt nichts an - eingelegt wird ueber den Klick. */
+                    /** The window accepts nothing directly - insertion happens via click handling. */
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return false;
@@ -120,7 +120,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         return gridIndex >= 0 && gridIndex < GRID_SIZE ? Integer.toUnsignedLong(amounts.get(gridIndex)) : 0L;
     }
 
-    /** Wieviele Eintraege das Verzeichnis insgesamt hat - der Bildschirm braucht das zum Scrollen. */
+    /** How many entries the directory has in total - the screen needs this for scrolling. */
     public int getListingSize() { return amounts.get(GRID_SIZE); }
     public int getListingStart() { return listingStart; }
 
@@ -137,7 +137,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         this.listingStart = 0;
     }
 
-    /** Original: {@code setSorter} - eine neue Sortierweise setzt die Anzeige an den Anfang. */
+    /** Original: {@code setSorter} - a new sorting mode resets the view to the start. */
     public void setSorting(int sorting) {
         this.sorting = Math.max(0, Math.min(SORT_BY_INTERNAL, sorting));
         this.listingStart = 0;
@@ -148,9 +148,9 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         this.listingStart = 0;
     }
 
-    // ── Aktualisierung ──────────────────────────────────────────────────────
+    // ── Refresh ─────────────────────────────────────────────────────────────
 
-    /** Original: {@code rebuildClientIndex} - das Schaufenster aus dem Verzeichnis neu fuellen. */
+    /** Original: {@code rebuildClientIndex} - refill the window from the directory. */
     private void rebuild() {
         StackCache cache = blockEntity.getCache();
 
@@ -184,8 +184,8 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
     }
 
     /**
-     * 1:1-Port der Filterzeile: ohne die ausfuehrliche Suche zaehlt nur der angezeigte Name, mit
-     * ihr zusaetzlich jede Zeile der Kurzinfo.
+     * 1:1 port of the filter check: without detailed search only the display name counts, with
+     * it every tooltip line is also checked.
      */
     private boolean matchesSearch(ItemStack stack) {
         if (searchString.isEmpty()) return true;
@@ -198,7 +198,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
             stack.getItem().appendHoverText(stack, null, tooltip,
                     net.minecraft.world.item.TooltipFlag.Default.NORMAL);
         } catch (RuntimeException ignored) {
-            // Manche Kurzinfos setzen eine Welt oder einen Spieler voraus - dann bleibt es beim Namen.
+            // Some tooltips require a world or player - in that case fall back to the name.
             return false;
         }
 
@@ -208,9 +208,9 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         return false;
     }
 
-    /** 1:1-Port der vier Vergleicher aus {@code ContainerPneumoStorageAccess}. */
+    /** 1:1 port of the four comparators from {@code ContainerPneumoStorageAccess}. */
     private Comparator<CacheSlot> comparator() {
-        // Original: SORT_BY_ID vergleicht Nummer, dann Menge - und dient allen anderen als Nachrang.
+        // Original: SORT_BY_ID compares ID, then amount - and serves as tiebreaker for all others.
         Comparator<CacheSlot> byId = Comparator
                 .comparingInt((CacheSlot slot) ->
                         net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(slot.displayStack.getItem()))
@@ -226,7 +226,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
                     .comparing((CacheSlot slot) -> slot.displayStack.getItem().getDescriptionId(),
                             String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(byId);
-            // Original: nach Menge absteigend, bei Gleichstand nach Nummer.
+            // Original: by amount descending, by ID on ties.
             default -> Comparator
                     .comparingLong((CacheSlot slot) -> slot.stacksize).reversed()
                     .thenComparing(byId);
@@ -239,11 +239,11 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         super.broadcastChanges();
     }
 
-    // ── Bedienung ───────────────────────────────────────────────────────────
+    // ── Controls ────────────────────────────────────────────────────────────
 
     /**
-     * 1:1-Port von {@code slotClick} fuer das Schaufenster: entnehmen, halb entnehmen, in das
-     * Inventar schieben oder einlegen.
+     * 1:1 port of {@code slotClick} for the window: extract, extract half, move into
+     * inventory, or insert.
      */
     @Override
     public void clicked(int index, int button, ClickType clickType, Player player) {
@@ -258,7 +258,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
 
         ItemStack held = getCarried();
 
-        // Etwas in der Hand: es geht ins Netz.
+        // Holding something: insert it into the network.
         if (!held.isEmpty()) {
             long left = cache.addItemsAndReturnQuantity(held, held.getCount());
             held.setCount((int) left);
@@ -274,9 +274,9 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
 
         int max = template.getMaxStackSize();
         long wanted = switch (clickType) {
-            // Umschalt-Klick: so viel, wie ins Inventar passt - hoechstens ein Stapel je Griff.
+            // Shift-click: as much as fits in the inventory - at most one stack per click.
             case QUICK_MOVE -> Math.min(available, max);
-            // Rechtsklick: ein halber Stapel.
+            // Right-click: half a stack.
             case PICKUP -> button == 1 ? Math.min(available, Math.max(1, max / 2)) : Math.min(available, max);
             default -> Math.min(available, max);
         };
@@ -288,7 +288,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         pulled.setCount((int) taken);
 
         if (clickType == ClickType.QUICK_MOVE) {
-            // Ins Spielerinventar schieben; was nicht passt, geht zurueck ins Netz.
+            // Move into the player inventory; whatever does not fit goes back into the network.
             if (!moveItemStackTo(pulled, GRID_SIZE, slots.size(), true) || !pulled.isEmpty()) {
                 cache.addItemsAndReturnQuantity(pulled, pulled.getCount());
             }
@@ -299,7 +299,7 @@ public class PneumoStorageAccessMenu extends AbstractContainerMenu {
         rebuild();
     }
 
-    /** Umschalt-Klick im Spielerinventar legt den Stapel ins Netz. */
+    /** Shift-click in the player inventory inserts the stack into the network. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         if (index < GRID_SIZE) return ItemStack.EMPTY;

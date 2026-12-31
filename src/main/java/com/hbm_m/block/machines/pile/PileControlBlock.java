@@ -16,12 +16,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code BlockPileDevice} mit {@code BLOCK_META_CONTROL} (1.7.10): der
- * Steuerstabantrieb.
+ * Port of {@code BlockPileDevice} with {@code BLOCK_META_CONTROL} (1.7.10): the
+ * control rod drive.
  *
- * <p>Er gehoert oben auf einen Steuerkanal. Redstone an seiner Vorderseite zieht den Stab, das
- * Wegfallen des Signals faehrt ihn ein. Der Handbohrer wirkt durch ihn hindurch nach unten auf den
- * Kanal.</p>
+ * <p>It belongs on top of a control channel. Redstone at its front pulls the rod; dropping
+ * the signal inserts it. The hand drill acts straight down through it onto the
+ * channel.</p>
  */
 public class PileControlBlock extends PileDeviceBlock {
 
@@ -45,7 +45,7 @@ public class PileControlBlock extends PileDeviceBlock {
     @Override
     protected InteractionResult interact(BlockState state, Level level, BlockPos pos,
                                          Player player, InteractionHand hand, BlockHitResult hit) {
-        // Original: der Bohrer greift beim Steuerantrieb senkrecht nach unten durch.
+        // Original: on the control rod drive, the drill reaches straight down through it.
         return passDrillThrough(state, level, pos, player, hand, true);
     }
     //? if >1.20.1 {

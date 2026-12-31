@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModObsidian}: geworfene Ruestung wird unzerstoerbar (siehe HbmForgeEvents.onItemToss). */
+/** 1:1 {@code ItemModObsidian}: dropped armor becomes indestructible (see HbmForgeEvents.onItemToss). */
 public class ItemModObsidian extends ItemArmorMod {
 
     public ItemModObsidian() {

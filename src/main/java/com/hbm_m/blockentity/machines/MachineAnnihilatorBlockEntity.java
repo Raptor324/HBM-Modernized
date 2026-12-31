@@ -37,11 +37,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineAnnihilator}: vernichtet alles in Slot 0 und den Inhalt des 2,5-Mio.-mB-Tanks und
- * zaehlt es im gewaehlten Pool ({@link AnnihilatorPoolManager}). Erreichte Meilensteine werden in die Ausgabeslots
- * 2-7 ausgezahlt; ein Gegenstand in Slot 9 wird einzeln vernichtet und zahlt dabei immer den hoechsten erreichten
- * Meilenstein nach Slot 10 aus. Slot 8 zeigt den Zaehlerstand (Item oder per Fluidkennung ein Fluid). Beim Vernichten
- * brennt oben eine Flamme, strahlende Gegenstaende verstrahlen den Schlot.
+ * 1:1 {@code TileEntityMachineAnnihilator}: destroys everything in slot 0 and the contents of the 2.5M mB tank and
+ * counts it in the selected pool ({@link AnnihilatorPoolManager}). Reached milestones are paid out into output slots
+ * 2-7; an item in slot 9 is destroyed individually and always pays out the highest reached milestone to slot 10.
+ * Slot 8 shows the counter state (item or a fluid via fluid ID). While destroying, a flame burns at the top,
+ * and radioactive items irradiate the chute.
  */
 public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
         com.hbm_m.api.tile.IControlReceiver {
@@ -65,7 +65,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
     }
 
 
-    /** Original {@code ForgeDirection.getOrientation(meta - 10)} - im Port die FACING-Richtung. */
+    /** Original {@code ForgeDirection.getOrientation(meta - 10)} - in the port, the FACING direction. */
     private Direction dir() {
         BlockState state = getBlockState();
         return state.hasProperty(com.hbm_m.block.machines.MachineAnnihilatorBlock.FACING)
@@ -157,7 +157,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port including direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     public DirPos[] getConPos() {
@@ -213,7 +213,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
         for (int i = 0; i < SLOT_COUNT; i++) inventory.setStackInSlot(i, arr[i] == null ? ItemStack.EMPTY : arr[i]);
     }
 
-    /** Original: Muell (0), Fluidkennung (1), Monitor (8) und Auszahlungsanfrage (9) nehmen Gegenstaende an. */
+    /** Original: trash (0), fluid identifier (1), monitor (8), and payout request (9) accept items. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_INPUT) return true;
@@ -239,7 +239,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    // ==================== Steuerung ====================
+    // ==================== Controls ====================
 
     @Override
     public boolean hasPermission(Player player) {
@@ -251,7 +251,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
         if (data.contains("pool")) setPoolName(data.getString("pool"));
     }
 
-    /** Original {@code receiveControl}: nur nicht leere Namen werden uebernommen. */
+    /** Original {@code receiveControl}: only non-empty names are accepted. */
     public void setPoolName(String pool) {
         if (pool != null && !pool.isEmpty()) {
             this.pool = pool;
@@ -314,7 +314,7 @@ public class MachineAnnihilatorBlockEntity extends BaseMachineBlockEntity implem
         return bb;
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 2-7}; Eingang hinein, 2-7 heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 2-7}; input in, 2-7 out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

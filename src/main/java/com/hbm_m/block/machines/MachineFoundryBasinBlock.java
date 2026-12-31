@@ -39,9 +39,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code FoundryBasin} / {@code FoundryCastingBase}: Rechtsklick nimmt zuerst das Gussstueck heraus, setzt sonst eine
- * passende Form ein; die Schaufel leert das fluessige Material als Schrott aus, der Schraubenzieher nimmt die Form
- * (nur leer) wieder heraus. Beim Abbau fallen Inhalt, Form und Gussstueck heraus. Volle Formen dampfen.
+ * 1:1 {@code FoundryBasin} / {@code FoundryCastingBase}: right-click removes the cast item first, otherwise inserts a
+ * matching mold; the shovel empties the molten material as scrap, and the screwdriver removes the mold
+ * (only when empty). Breaking drops contents, mold, and cast item. Full molds emit steam.
  */
 public class MachineFoundryBasinBlock extends BaseEntityBlock implements IToolable, com.hbm_m.interfaces.ILookOverlay {
 
@@ -55,7 +55,7 @@ public class MachineFoundryBasinBlock extends BaseEntityBlock implements IToolab
 
     public MachineFoundryBasinBlock(Properties props) { super(props); }
 
-    /** Original {@code maxY}: Hoehe, auf der Gegenstaende herausfallen. */
+    /** Original {@code maxY}: height at which items drop out. */
     protected double maxY() { return 0.999D; }
 
     @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }

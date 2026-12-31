@@ -22,11 +22,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code com.hbm.crafting.ToolRecipes} fuer die Faehigkeitswerkzeuge (LBSM aus) plus die Schwertkette des
- * Meteoritenschwerts ({@code PressRecipes}, {@code CrystallizerRecipes}, {@code BreederRecipes}) und die
- * Schwerter aus {@code CraftingManager}. Stahl/Titan/Brecheisen stehen in {@code ModVanillaRecipeProvider}.
- * <p>Offen, weil die Zutaten im Port fehlen: {@code chainsaw} (Block {@code chain}), {@code elec_*}
- * ({@code EnumBatteryPack.BATTERY_LEAD}). {@code mese_gavel} steht in {@code MagicRecipes}.</p>
+ * 1:1 {@code com.hbm.crafting.ToolRecipes} for ability tools (LBSM off) plus the sword chain of the
+ * meteorite sword ({@code PressRecipes}, {@code CrystallizerRecipes}, {@code BreederRecipes}) and the
+ * swords from {@code CraftingManager}. Steel/titanium/crowbar are in {@code ModVanillaRecipeProvider}.
+ * <p>Open because ingredients are missing in the port: {@code chainsaw} (block {@code chain}), {@code elec_*}
+ * ({@code EnumBatteryPack.BATTERY_LEAD}). {@code mese_gavel} is in {@code MagicRecipes}.</p>
  */
 public final class ToolRecipeGenerator {
 
@@ -42,7 +42,7 @@ public final class ToolRecipeGenerator {
         Ingredient anyPlastic = Ingredient.of(m(ModMaterials.POLYMER, MaterialShape.INGOT), m(ModMaterials.BAKELITE, MaterialShape.INGOT));
 
         g.shaped(com.hbm_m.block.ModBlocks.FAN, 1, p("BPB", "PRP", "BPB"), 'B', ModItems.BOLT_STEEL, 'P', m(ModMaterials.IRON, MaterialShape.PLATE), 'R', net.minecraft.world.item.Items.REDSTONE);
-        // Original CraftingManager: Kristallhorn, verkohlter Kristall, Dunkel- und Pulsarkristall
+        // Original CraftingManager: crystal horn, charred crystal, dark crystal, and pulsar crystal
         g.shapeless(ModItems.CRYSTAL_HORN, 1, m(ModMaterials.NEPTUNIUM, MaterialShape.POWDER), m(ModMaterials.IODINE, MaterialShape.POWDER), m(ModMaterials.THORIUM, MaterialShape.POWDER),
                 m(ModMaterials.ASTATINE, MaterialShape.POWDER), m(ModMaterials.NEODYMIUM, MaterialShape.POWDER), m(ModMaterials.CAESIUM, MaterialShape.POWDER),
                 com.hbm_m.block.ModBlocks.BLOCK_METEOR, com.hbm_m.block.ModBlocks.GRAVEL_OBSIDIAN, net.minecraft.world.item.Items.WATER_BUCKET);
@@ -51,7 +51,7 @@ public final class ToolRecipeGenerator {
                 com.hbm_m.block.ModBlocks.BLOCK_METEOR, m(ModMaterials.ALUMINUM, MaterialShape.BLOCK), net.minecraft.world.item.Items.WATER_BUCKET);
         g.shaped(com.hbm_m.block.ModBlocks.CRYSTAL_VIRUS, 1, p("STS", "THT", "STS"), 'S', ModItems.PARTICLE_STRANGE, 'T', m(ModMaterials.TUNGSTEN, MaterialShape.POWDER), 'H', ModItems.CRYSTAL_HORN);
         g.shaped(com.hbm_m.block.ModBlocks.CRYSTAL_PULSAR, 32, p("STS", "THT", "STS"), 'S', ModItems.CELL_UF6, 'T', m(ModMaterials.ALUMINUM, MaterialShape.POWDER), 'H', ModItems.CRYSTAL_CHARRED);
-        // Original ConsumableRecipes: Zielmarkierer (Napalm/Atom brauchen Granatfuellung bzw. SEDNA-Munition -> Waffenrunde)
+        // Original ConsumableRecipes: target designators (napalm/nuke need grenade fill or SEDNA ammo -> weapons pass)
         g.shaped(ModItems.BOMB_CALLER, 1, p("TTT", "TRT", "TTT"), 'T', net.minecraft.world.item.Items.TNT, 'R', ModItems.RANGEFINDER);
         g.shaped(ModItems.BOMB_CALLER_CHLORINE, 1, p("TTT", "TRT", "TTT"), 'T', ModItems.PELLET_GAS, 'R', ModItems.RANGEFINDER);
         // Original CraftingManager: Betankungsstation
@@ -105,7 +105,7 @@ public final class ToolRecipeGenerator {
         g.shaped(ModItems.CHLOROPHYTE_AXE, 1, p(" SD", "APS", "FA "), 'S', ModItems.BLADES_STEEL, 'D', ModItems.POWDER_CHLOROPHYTE, 'A', fiber, 'P', ModItems.VOLCANIC_AXE, 'F', duraBolt);
         g.shaped(ModItems.MESE_AXE, 1, p(" SD", "APS", "FA "), 'S', ModItems.BLADES_DESH, 'D', dntPowder, 'A', ModItems.PLATE_PAA, 'P', ModItems.CHLOROPHYTE_AXE, 'F', ModItems.SHIMMER_HANDLE);
 
-        // Bleirohr (PB.pipe() = das Bleirohr des Materialsystems)
+        // Lead pipe (PB.pipe() = the lead pipe of the material system)
         g.shaped(ModItems.WEAPON_PIPE_LEAD, 1, p("II", " I", " I"), 'I', ModItems.PIPE_LEAD);
 
         //Configged (GeneralConfig.enableLBSM = false)
@@ -140,7 +140,7 @@ public final class ToolRecipeGenerator {
         g.shaped(ModItems.UPGRADE_GC_SPEED, 1, p("GNG", "RUR", "GMG"), 'R', m(ModMaterials.RUBBER, MaterialShape.INGOT), 'M', ModItems.MOTOR, 'G', ModItems.COIL_GOLD, 'N', m(ModMaterials.NIOBIUM, MaterialShape.INGOT), 'U', ModItems.UPGRADE_TEMPLATE);
         g.shapeless(ModItems.UPGRADE_5G, 1, ModItems.UPGRADE_TEMPLATE, ModItems.GEM_ALEXANDRITE);
 
-        // ItemHot: SmeltingRecipes erhitzen die Barren/Klinge (heatUp), PowderRecipes: Stahl + Kohlestaub
+        // ItemHot: SmeltingRecipes heat the ingots/blade (heatUp), PowderRecipes: steel + coal dust
         g.shapeless(m(ModMaterials.STEEL_DUSTED, MaterialShape.INGOT), 1, m(ModMaterials.STEEL, MaterialShape.INGOT), m(ModMaterials.COAL, MaterialShape.POWDER));
         smeltHot(w, m(ModMaterials.CHAINSSTEEL, MaterialShape.INGOT), 0.0F);
         smeltHot(w, m(ModMaterials.METEORITE, MaterialShape.INGOT), 0.0F);
@@ -161,7 +161,7 @@ public final class ToolRecipeGenerator {
                 new ItemStack(ModItems.METEORITE_SWORD_BRED.get()), 1000).save(w, "breeder/meteorite_sword_bred");
     }
 
-    /** Ofen: Gegenstand -> derselbe Gegenstand mit voller Hitze (Forge liest "nbt" im Ergebnisobjekt). */
+    /** Furnace: item -> same item with full heat (Forge reads "nbt" in the result object). */
     private static void smeltHot(Consumer<FinishedRecipe> w, net.minecraft.world.item.Item item, float xp) {
         ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("hbm_m", "smelting/hot_" + key.getPath());

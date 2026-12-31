@@ -2,7 +2,7 @@ package com.hbm_m.item.weapon.grenade;
 
 import net.minecraft.world.item.Item;
 
-/** 1:1 {@code ItemGrenadeShell}: jede Original-Meta ist ein eigener Gegenstand {@code grenade_shell_<typ>}. */
+/** 1:1 {@code ItemGrenadeShell}: each original meta is a separate item {@code grenade_shell_<type>}. */
 public class ItemGrenadeShell extends Item {
 
     /*

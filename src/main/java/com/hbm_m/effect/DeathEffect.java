@@ -3,11 +3,11 @@ package com.hbm_m.effect;
 import net.minecraft.world.effect.MobEffectCategory;
 
 /**
- * 1:1-Port von {@code HbmPotion.death} (1.7.10): reiner Markiereffekt, der ueber den Tod hinaus
- * bestehen bleibt ({@code PermaSyncHandler}).
+ * 1:1 port of {@code HbmPotion.death} (1.7.10): pure marker effect that persists beyond
+ * death ({@code PermaSyncHandler}).
  *
- * <p>Das Original registriert ihn mit {@code isBad = false} - trotz des Namens gilt er als
- * nuetzlicher Effekt. Das ist hier uebernommen.</p>
+ * <p>The original registers it with {@code isBad = false} - despite its name it counts as a
+ * beneficial effect. That is preserved here.</p>
  */
 public class DeathEffect extends HbmEffect {
 

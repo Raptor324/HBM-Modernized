@@ -15,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Original {@code IPersistentInfoProvider} ({@code ItemBlockBase.addInformation}): zeigt im Tooltip, was ein abgebauter
- * Tank / eine Raffinerie / ein Bohrturm / ein Kondensator mitgenommen hat (gelb: Fuellstand, gruen: Strom).
+ * Original {@code IPersistentInfoProvider} ({@code ItemBlockBase.addInformation}): shows in the tooltip what a broken
+ * tank / refinery / derrick / capacitor retained (yellow: fill level, green: power).
  */
 public final class PersistentInfoTooltips {
 
@@ -59,7 +59,7 @@ public final class PersistentInfoTooltips {
             for (String k : new String[] { "oilTank", "gasTank", "fracksolTank" }) tank(list, data, k, capacity(b, i++));
         } else if (b == ModBlocks.CAPACITOR_BUS.get() || b == ModBlocks.CAPACITOR_COPPER.get() || b == ModBlocks.CAPACITOR_GOLD.get()
                 || b == ModBlocks.CAPACITOR_NIOBIUM.get() || b == ModBlocks.CAPACITOR_SCHRABIDATE.get() || b == ModBlocks.CAPACITOR_TANTALIUM.get()) {
-            // Original MachineCapacitor.addInformation(persistentTag): Kapazitaet und Lade-/Entladetempo in Gold
+            // Original MachineCapacitor.addInformation(persistentTag): capacity and charge/discharge rate in gold
             if (b != ModBlocks.CAPACITOR_BUS.get() && b instanceof com.hbm_m.block.machines.MachineCapacitorBlock cap) {
                 long power = cap.getCapacity();
                 list.add(Component.literal("Stores up to " + BobMathUtil.getShortNumber(power) + "HE").withStyle(ChatFormatting.GOLD));
@@ -79,7 +79,7 @@ public final class PersistentInfoTooltips {
 
     private static final java.util.Map<Block, FluidTank[]> TANKS = new java.util.HashMap<>();
 
-    /** Der Drop speichert kein Fassungsvermoegen; es kommt aus einer frischen Blockentitaet der Maschine. */
+    /** The drop does not store capacity; it comes from a fresh block entity of the machine. */
     private static int capacity(Block block, int index) {
         FluidTank[] tanks = TANKS.computeIfAbsent(block, b -> b instanceof net.minecraft.world.level.block.EntityBlock eb
                 && eb.newBlockEntity(net.minecraft.core.BlockPos.ZERO, b.defaultBlockState()) instanceof com.hbm_m.api.fluids.IFluidUserMK2 user

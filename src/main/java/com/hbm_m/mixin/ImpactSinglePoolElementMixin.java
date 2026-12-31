@@ -18,8 +18,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
- * Original {@code ModEventHandlerImpact.modifyVillageGen} ({@code BiomeEvent.GetVillageBlockID}): Dorfteile
- * ({@code village/...}) bekommen nach dem Tom-Einschlag den Ersetzungsprozessor {@link ImpactWorldGen#VILLAGE}.
+ * Original {@code ModEventHandlerImpact.modifyVillageGen} ({@code BiomeEvent.GetVillageBlockID}): village pieces
+ * ({@code village/...}) receive the replacement processor {@link ImpactWorldGen#VILLAGE} after the Tom impact.
  */
 @Mixin(SinglePoolElement.class)
 public abstract class ImpactSinglePoolElementMixin {

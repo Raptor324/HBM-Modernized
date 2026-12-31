@@ -10,8 +10,8 @@ import com.hbm_m.world.gen.legacy.VB;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.world.feature.SchistStratum}: welliger Gneisschiefer-Streifen um y 30 nach 2D-Rauschen
- * (Original im {@code DecorateBiomeEvent.Pre}, Bereich wie im Original um 8 Bloecke versetzt).
+ * 1:1 {@code com.hbm.world.feature.SchistStratum}: wavy gneiss schist band around y 30 from 2D noise
+ * (original in {@code DecorateBiomeEvent.Pre}, area offset by 8 blocks as in the original).
  */
 public class SchistStratum {
 

@@ -19,14 +19,14 @@ import net.minecraft.world.level.block.Block;
 import com.hbm_m.platform.BlockEntityItemData;
 
 /**
- * 1:1-Port von {@code com.hbm.crafting.handlers.ContainerUpgradeCraftingHandler}: ein geformtes Rezept, dessen
- * Ergebnis die NBT-Daten der ersten Kiste ({@code BlockStorageCrate}) bzw. des ersten Massenspeichers im Gitter
- * uebernimmt - der Inhalt geht also mit (Original: Tresor aus der Stahlkiste).
+ * 1:1 port of {@code com.hbm.crafting.handlers.ContainerUpgradeCraftingHandler}: a shaped recipe whose
+ * result copies the NBT data of the first crate ({@code BlockStorageCrate}) or first mass storage in the grid
+ * - so the contents carry over (original: safe from steel crate).
  *
- * <p>Das Muster selbst ist ein gewoehnliches {@code crafting_shaped}-JSON, nur mit dem Typ
- * {@code hbm_m:container_upgrade}. Original-Hinweis zum Tresor: "voids the last few slots when placed, because a
- * safe's inventory is smaller than a crate's one" - im Port wird das Inventar gleich beim Herstellen auf die
- * Platzzahl des Ergebnisses gekuerzt, weil der Port-Handler sonst beim Laden auf die alte Groesse waechst.</p>
+ * <p>The pattern itself is a regular {@code crafting_shaped} JSON, just with type
+ * {@code hbm_m:container_upgrade}. Original note on the safe: "voids the last few slots when placed, because a
+ * safe's inventory is smaller than a crate's one" - in the port, the inventory is truncated to the result's
+ * slot count right upon crafting, because otherwise the port handler grows back to the old size on load.</p>
  */
 public class ContainerUpgradeRecipe extends ShapedRecipe {
 
@@ -46,7 +46,7 @@ public class ContainerUpgradeRecipe extends ShapedRecipe {
         return result;
     }
 
-    /** Original {@code getFirstContainer}: Gitter zeilenweise, erste Kiste oder erster Massenspeicher. */
+    /** Original {@code getFirstContainer}: grid row by row, first crate or first mass storage. */
     private static ItemStack firstContainer(net.minecraft.world.inventory.CraftingContainer inv) {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
@@ -118,7 +118,7 @@ public class ContainerUpgradeRecipe extends ShapedRecipe {
     }
     *///?}
 
-    /** Kisteninventar ({@code BlockEntityTag.inventory}) auf die Platzzahl des Ergebnisses kuerzen. */
+    /** Truncate crate inventory ({@code BlockEntityTag.inventory}) to the result's slot count. */
     private static void trim(ItemStack result) {
         if (!(result.getItem() instanceof CrateItem crate)) return;
         CompoundTag be = com.hbm_m.platform.BlockEntityItemData.read(result);
@@ -136,7 +136,7 @@ public class ContainerUpgradeRecipe extends ShapedRecipe {
             }
             inventory.put("Items", kept);
         }
-        // 1.21.1: BLOCK_ENTITY_DATA ist eine Kopie -> zurueckschreiben (1.20.1: lebender Tag, nichts zu tun)
+        // 1.21.1: BLOCK_ENTITY_DATA is a copy -> write back (1.20.1: live tag, nothing to do)
         com.hbm_m.platform.BlockEntityItemData.writeBack(result, be);
     }
 

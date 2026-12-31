@@ -48,7 +48,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code XFactoryDrill}: Bohrer (Werkzeugwaffe mit Fluessig-/Elektromotor, Flaechenabbau). */
+/** 1:1 {@code XFactoryDrill}: drill (tool weapon with liquid/electric engine, area mining). */
 public class XFactoryDrill {
 
     public static final String D_REACH =	"D_REACH";
@@ -72,8 +72,8 @@ public class XFactoryDrill {
     }
 
     /**
-     * Portabweichung: die Fluide werden erst nach den Gegenstaenden registriert (Forge registriert Bloecke und
-     * Gegenstaende zuerst), daher fuellt dieses Magazin {@link MagazineLiquidEngine#acceptedTypes} beim ersten Zugriff.
+     * Port deviation: fluids are registered after items (Forge registers blocks and
+     * items first), so this magazine populates {@link MagazineLiquidEngine#acceptedTypes} on first access.
      */
     public static class LazyLiquidEngine extends MagazineLiquidEngine {
 
@@ -94,7 +94,7 @@ public class XFactoryDrill {
         @Override public int getAmount(ItemStack stack, @Nullable Container inventory) { resolve(); return super.getAmount(stack, inventory); }
     }
 
-    /** Liefert die akzeptierten Fluide eines Fluessigmotors (loest {@link LazyLiquidEngine} vorher auf). */
+    /** Returns the accepted fluids of a liquid engine (resolves {@link LazyLiquidEngine} beforehand). */
     public static Fluid[] acceptedTypes(MagazineLiquidEngine engine) {
         if (engine instanceof LazyLiquidEngine lazy) return lazy.resolve();
         return engine.acceptedTypes;
@@ -113,7 +113,7 @@ public class XFactoryDrill {
         Receiver primary = ctx.config.getReceivers(stack)[0];
         IMagazine mag = primary.getMagazine(stack);
 
-        // Original ruft getMouseOver ungeprueft mit getPlayer() auf; ohne Spieler gibt es hier keinen Treffer
+        // Original calls getMouseOver unchecked with getPlayer(); without a player there is no hit here
         MovingObjectPosition mop = player == null ? null : getMouseOver(player, getModdableReach(stack, 5.0D));
         if (mop != null) {
             if (mop.typeOfHit == MovingObjectType.ENTITY) {
@@ -143,8 +143,8 @@ public class XFactoryDrill {
 
     public static boolean didPlink = false;
     /**
-     * Portergaenzung: Forge bricht den Abbau ab, wenn {@code canAttackBlock} des gehaltenen Gegenstands false liefert
-     * (bei Waffen immer). Waehrend der Bohrer selbst abbaut, erlaubt {@link ItemGunDrill} es ueber diesen Schalter.
+     * Port addition: Forge cancels mining if the held item's {@code canAttackBlock} returns false
+     * (always true for weapons). While the drill itself is mining, {@link ItemGunDrill} allows it via this flag.
      */
     public static boolean harvesting = false;
 
@@ -185,14 +185,14 @@ public class XFactoryDrill {
     public static int getModdableAoE(ItemStack stack, int base) {				return XWeaponModManager.eval(base, stack, I_AOE, WeaponItems.gun("gun_drill"), 0); }
     public static int getModdableHarvestLevel(ItemStack stack, int base) {		return XWeaponModManager.eval(base, stack, I_HARVEST, WeaponItems.gun("gun_drill"), 0); }
 
-    /** Original {@code EntityDamageUtil.getMouseOver(player, reach)} (im Port nicht vorhanden): Block- und Entitaetsstrahl aus Augenhoehe. */
+    /** Original {@code EntityDamageUtil.getMouseOver(player, reach)} (absent in port): block and entity raycast from eye height. */
     @Nullable
     public static MovingObjectPosition getMouseOver(Player attacker, double reach) {
         return getMouseOver(attacker, reach, 0D);
     }
 
     @Nullable
-    /** Delegiert an das Original {@code EntityDamageUtil.getMouseOver}. */
+    /** Delegates to the original {@code EntityDamageUtil.getMouseOver}. */
     public static MovingObjectPosition getMouseOver(Player attacker, double reach, double threshold) {
         return com.hbm_m.util.EntityDamageUtil.getMouseOver(attacker, reach, threshold);
     }
@@ -223,22 +223,22 @@ public class XFactoryDrill {
     /**
      * Called by the ModEventHandlerRenderer if the held item is a drill, cancels the tooltip so we an replace it with this.
      * Should probably make an interface for stuff like this.
-     * Port: aus {@code RenderHighlightEvent.Block} aufrufen (Ereignis danach abbrechen); {@code poseStack} ist ein
-     * {@code PoseStack}, {@code bufferSource} eine {@code MultiBufferSource} - als Object, damit diese gemeinsame Klasse
-     * keine Client-Typen in Signaturen fuehrt. Nur clientseitig aufrufen.
+     * Port: call from {@code RenderHighlightEvent.Block} (cancel the event afterwards); {@code poseStack} is a
+     * {@code PoseStack}, {@code bufferSource} a {@code MultiBufferSource} - typed as Object so this shared class
+     * exposes no client types in signatures. Call on client side only.
      */
     public static void drawBlockHighlight(Player player, ItemStack drill, float interp, Object poseStack, Object bufferSource) {
         ClientHighlight.draw(player, drill, interp, poseStack, bufferSource);
     }
 
-    /** Client-Haelfte von {@link #drawBlockHighlight} (eigene Klasse, damit der Server sie nie laedt). */
+    /** Client half of {@link #drawBlockHighlight} (separate class so the server never loads it). */
     private static final class ClientHighlight {
 
         static void draw(Player player, ItemStack drill, float interp, Object poseStackObj, Object bufferSourceObj) {
             MovingObjectPosition mop = getMouseOver(player, getModdableReach(drill, 5.0D));
 
             if (mop != null && mop.typeOfHit == MovingObjectType.BLOCK) {
-                // 1.20: Renderursprung ist die Kamera statt der interpolierten Spielerposition
+                // 1.20: render origin is the camera instead of the interpolated player position
                 Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
                 double dX = cam.x;
                 double dY = cam.y;
@@ -252,7 +252,7 @@ public class XFactoryDrill {
 
                 float exp = 0.002F;
                 AABB aabb = new AABB(0, 0, 0, 1, 1, 1);
-                // Original: Farbe -1 = Standard aus ICustomBlockHighlight.setup (schwarz, Alpha 0.4), sonst 0x800000
+                // Original: color -1 = default from ICustomBlockHighlight.setup (black, alpha 0.4), otherwise 0x800000
                 if (aoe > 0) net.minecraft.client.renderer.LevelRenderer.renderLineBox(poseStack, lines, aabb.inflate(exp).move(mop.blockX - dX, mop.blockY - dY, mop.blockZ - dZ), 0F, 0F, 0F, 0.4F);
                 else net.minecraft.client.renderer.LevelRenderer.renderLineBox(poseStack, lines, aabb.inflate(exp).move(mop.blockX - dX, mop.blockY - dY, mop.blockZ - dZ), 0.5F, 0F, 0F, 1F);
 

@@ -33,21 +33,21 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * E-Press (Electric Press) - Port von {@code TileEntityMachineEPress} (1.7.10 Original). Fast
- * identisch zum bereits portierten {@link MachinePressBlockEntity} (gleiche {@link PressRecipe}-
- * Tabelle, gleiche Stempel/Material/Output-Slot-Rollen, gleiche Retract/Delay-Zustandsmaschine),
- * aber Batterie-Strom statt Brennstoff-Slot: kein {@code burnTime}/{@code speed}-Hitze-Hochlauf,
- * stattdessen fester Press-/Retract-Vorschub, der pro Tick {@link #POWER_PER_TICK} Energie zieht
- * (1:1 aus dem Original: {@code power >= 100} pro Schritt statt Brennstoff-Pauschale pro fertiger
- * Operation).
+ * E-Press (Electric Press) - port of {@code TileEntityMachineEPress} (1.7.10 original). Almost
+ * identical to the already ported {@link MachinePressBlockEntity} (same {@link PressRecipe}
+ * table, same stamp/material/output slot roles, same retract/delay state machine),
+ * but battery power instead of a fuel slot: no {@code burnTime}/{@code speed} heat ramp-up,
+ * instead a fixed press/retract feed that draws {@link #POWER_PER_TICK} energy per tick
+ * (1:1 from the original: {@code power >= 100} per step instead of a flat fuel cost per completed
+ * operation).
  * <p>
- * <p><b>Aufwertungen</b> wie im Original, Platz 4, nur Tempo bis Stufe 3: der Stempel faehrt je
- * Stufe schneller ({@code Grundwert * (1 + speed/4)} mit {@code speed = 1 + Stufe}) und die Pause
- * zwischen zwei Huben wird kuerzer ({@code 5 - speed + 1}). Drei Stufen halbieren die Zeit je Hub
- * ungefaehr.</p>
+ * <p><b>Upgrades</b> as in the original, slot 4, speed only up to tier 3: the stamp moves faster
+ * per tier ({@code base * (1 + speed/4)} with {@code speed = 1 + tier}) and the pause
+ * between two strokes becomes shorter ({@code 5 - speed + 1}). Three tiers roughly halve the time
+ * per stroke.</p>
  *
- * <p>Die Kopfanimation des Original-Renderers zeichnet {@code EPressRenderer} aus dem synchronisierten
- * {@code press} ({@code renderPress/lastPress} wie im Original ueber zwei Ticks nachgezogen).
+ * <p>The head animation of the original renderer is drawn by {@code EPressRenderer} from the synchronized
+ * {@code press} ({@code renderPress/lastPress} interpolated over two ticks as in the original).
  */
 public class MachineEPressBlockEntity extends BaseMachineBlockEntity {
 
@@ -60,7 +60,7 @@ public class MachineEPressBlockEntity extends BaseMachineBlockEntity {
     private static final int SLOT_MATERIAL = 2;
     private static final int SLOT_OUTPUT = 3;
 
-    /** Original: {@code getValidUpgrades} kennt hier ausschliesslich Tempo bis Stufe 3. */
+    /** Original: {@code getValidUpgrades} only supports speed up to level 3 here. */
     private static final java.util.Map<UpgradeType, Integer> VALID_UPGRADES = java.util.Map.of(
             UpgradeType.SPEED, 3);
 
@@ -79,7 +79,7 @@ public class MachineEPressBlockEntity extends BaseMachineBlockEntity {
 
     private int press = 0;
     private boolean isRetracting = false;
-    /** Original Client-Seite: {@code renderPress/lastPress/turnProgress} fuer RenderEPress. */
+    /** Original client side: {@code renderPress/lastPress/turnProgress} for RenderEPress. */
     public double renderPress;
     public double lastPress;
     private int turnProgress;
@@ -142,7 +142,7 @@ public class MachineEPressBlockEntity extends BaseMachineBlockEntity {
 
         boolean canProcess = canProcess();
 
-        // 1:1 Original: 100 HE je Tick, solange gearbeitet, eingefahren oder pausiert wird - unabhaengig vom Tempo
+        // 1:1 original: 100 HE per tick while working, retracting, or pausing - regardless of speed
         if ((canProcess || isRetracting || delay > 0) && getEnergyStored() >= POWER_PER_TICK) {
             setEnergyStored(getEnergyStored() - POWER_PER_TICK);
 
@@ -285,14 +285,14 @@ public class MachineEPressBlockEntity extends BaseMachineBlockEntity {
                 worldPosition.getX() + 1, worldPosition.getY() + 3, worldPosition.getZ() + 1);
     }
 
-    /** Original deserialize: {@code turnProgress = 2} bei jedem Paket. */
+    /** Original deserialize: {@code turnProgress = 2} on every packet. */
     @Override
     protected void applyClientUpdate(CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         super.applyClientUpdate(tag, registries);
         this.turnProgress = 2;
     }
 
-    /** Original {@code syncStack = slots[2]} - das Material unter dem Stempel. */
+    /** Original {@code syncStack = slots[2]} - the material under the stamp. */
     public ItemStack getSyncStack() {
         return inventory.getStackInSlot(SLOT_MATERIAL);
     }
@@ -346,7 +346,7 @@ public class MachineEPressBlockEntity extends BaseMachineBlockEntity {
         return new MachineEPressMenu(containerId, playerInventory, this, this.data);
     }
 
-    /** Original {@code ISidedInventory}: Slots {1, 2, 3}; Stempel nur in 1, alles andere in 2, nur das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {1, 2, 3}; stamps only into 1, everything else into 2, result out only. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

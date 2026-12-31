@@ -32,9 +32,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code ItemModMinecart}: NTM-Loren. Das Original kodiert die Art als Meta und die Basis (Vanilla, Holz, Stahl,
- * lackiert) als NBT; im Port ist jede gueltige Kombination ein eigener Gegenstand ({@code cart_<art>_<basis>}). Setzt
- * die Lore auf Schienen, Werfer stellen sie ebenfalls auf.
+ * 1:1 {@code ItemModMinecart}: NTM minecarts. The original encodes the type as meta and the base (vanilla, wood, steel,
+ * painted) as NBT; in the port, each valid combination is its own item ({@code cart_<art>_<basis>}). Places
+ * the minecart on rails; dispensers also place it.
  */
 public class ItemModMinecart extends Item {
 

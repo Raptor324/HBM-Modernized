@@ -16,11 +16,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * Gerade Munitions-Geschoss-Vorlage fuer die hitscan-artigen Turret-Typen (Sentry/Chekhov/Friendly/
- * Jeremy/Howard), Port des Original-Prinzips (eigene {@code EntityBulletBaseMK4}) stark vereinfacht:
- * kein Fall-off/Penetration, feste Geschwindigkeit, Schaden aus dem feuernden Turret uebernommen.
- * Nutzt {@link ThrowableItemProjectile}, damit ein simples Item-Icon automatisch ueber
- * {@code ThrownItemRenderer} gerendert wird - kein eigenes Rendersystem noetig.
+ * Straight ammo-projectile template for the hitscan-like turret types (Sentry/Chekhov/Friendly/
+ * Jeremy/Howard), greatly simplified port of the original principle (custom {@code EntityBulletBaseMK4}):
+ * no fall-off/penetration, fixed speed, damage taken from the firing turret.
+ * Uses {@link ThrowableItemProjectile} so a simple item icon is automatically rendered via
+ * {@code ThrownItemRenderer} - no custom rendering system needed.
  */
 public class TurretBulletEntity extends ThrowableItemProjectile {
 

@@ -15,8 +15,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemSoyuz} (missile_soyuz): die Sojus-Rakete fuer die Startrampe. Die drei Metas des Originals (Skins
- * Original / Luna Space Center / Post War) sind hier drei Gegenstaende; der Skin bestimmt die Texturen der Rakete.
+ * 1:1 {@code ItemSoyuz} (missile_soyuz): the Soyuz rocket for the launch pad. The original's three metadata variants (skins
+ * Original / Luna Space Center / Post War) are three items here; the skin determines the rocket's textures.
  */
 public class ItemSoyuz extends Item {
 
@@ -50,7 +50,7 @@ public class ItemSoyuz extends Item {
         });
     }
 
-    /** {@code getType()} der Rampe: Skin der eingelegten Rakete oder -1. */
+    /** Launch pad {@code getType()}: skin of the inserted rocket, or -1. */
     public static int skinOf(ItemStack stack) {
         return stack.getItem() instanceof ItemSoyuz s ? s.skin : -1;
     }

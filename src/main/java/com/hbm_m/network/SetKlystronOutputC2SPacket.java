@@ -10,9 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Zielleistung des Klystrons. Entspricht dem {@code NBTControlPacket} mit dem Schluessel
- * {@code amount} aus {@code TileEntityFusionKlystron.receiveControl}; die Klemmung auf
- * {@code 0..MAX_OUTPUT} passiert wie im Original serverseitig.
+ * Target power of the klystron. Corresponds to {@code NBTControlPacket} with key
+ * {@code amount} from {@code TileEntityFusionKlystron.receiveControl}; clamping to
+ * {@code 0..MAX_OUTPUT} happens server-side as in the original.
  */
 public class SetKlystronOutputC2SPacket implements C2SPacket {
 
@@ -38,7 +38,7 @@ public class SetKlystronOutputC2SPacket implements C2SPacket {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
-            // Original: hasPermission -> 20 Bloecke um die Mitte des Klystrons.
+            // Original: hasPermission -> 20 blocks around the center of the klystron.
             if (player.distanceToSqr(
                     msg.blockPos.getX() + 0.5,
                     msg.blockPos.getY() + 2.5,

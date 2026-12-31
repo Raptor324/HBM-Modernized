@@ -17,15 +17,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ElectrolyserMetalRecipes}: Kristalle und Grundgestein-Erze werden in zwei Schmelzen plus feste
- * Nebenprodukte zerlegt. Die Grundgestein-Erzrezepte entstehen wie im Original aus den Primaerausgaben der
- * sechs Erztypen ({@code makeBedrockOreProduct}).
+ * 1:1 {@code ElectrolyserMetalRecipes}: crystals and bedrock ores are broken down into two melts plus solid
+ * byproducts. As in original, bedrock ore recipes are derived from the primary outputs of the six ore
+ * types ({@code makeBedrockOreProduct}).
  *
- * <p>Seit der Datapack-Umstellung ist die Code-Tabelle leer — Quelle sind die {@code hbm_m:electrolyser_metal}-
- * JSONs (Datagen: {@code ElectrolyserMetalRecipeGenerator}). Weil das BlockEntity (und die Item-Erkennung von
- * Slot 14) die Tabelle <i>ohne</i> Level abfragt, materialisiert {@link #noteManager} die JSONs direkt in die
- * statische Map; angestossen wird das vom Fluid-Shim ({@code ElectrolyserFluidRecipes.all}), den das BlockEntity
- * im selben Tick vor der Metallpruefung laeuft (beide Energie-Schwellen sind identisch).</p>
+ * <p>Since the datapack migration, the code table is empty — the source is the {@code hbm_m:electrolyser_metal}
+ * JSONs (datagen: {@code ElectrolyserMetalRecipeGenerator}). Because the BlockEntity (and slot 14 item
+ * recognition) queries the table <i>without</i> a Level, {@link #noteManager} materializes the JSONs directly
+ * into the static map; this is triggered by the fluid shim ({@code ElectrolyserFluidRecipes.all}), which the
+ * BlockEntity runs in the same tick before the metal check (both power thresholds are identical).</p>
  */
 public final class ElectrolyserMetalRecipes {
 
@@ -45,18 +45,18 @@ public final class ElectrolyserMetalRecipes {
         return recipes;
     }
 
-    // ---------------------------------------------------------------- Datapack-Rezepte (hbm_m:electrolyser_metal)
+    // ---------------------------------------------------------------- Datapack recipes (hbm_m:electrolyser_metal)
 
     private static java.lang.ref.WeakReference<net.minecraft.world.item.crafting.RecipeManager> notedManager;
     private static int notedFingerprint;
-    /** Zuletzt eingetragene Datapack-Schluessel — wird beim Neuaufbau zuerst wieder entfernt. */
+    /** Most recently registered datapack keys — removed first during rebuild. */
     private static final Map<Item, ElectrolysisMetalRecipe> appliedDatapack = new LinkedHashMap<>();
 
     /**
-     * Uebernimmt die {@code hbm_m:electrolyser_metal}-JSONs des Managers in die Tabelle (gleiches Eingangs-Item =
-     * ersetzt, deterministische Reihenfolge nach Rezept-ID; gleicher Manager + unveraenderter Rezeptbestand =
-     * nichts zu tun). Vorherige Datapack-Eintraege werden zuerst entfernt, per Map eingetragene Fremdeintraege
-     * bleiben erhalten.
+     * Loads the manager's {@code hbm_m:electrolyser_metal} JSONs into the table (same input item =
+     * overrides, deterministic order by recipe ID; same manager + unchanged recipe set =
+     * no-op). Previous datapack entries are removed first; external entries registered via the map
+     * are preserved.
      */
     public static synchronized void noteManager(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
         if (manager == null) return;
@@ -81,20 +81,20 @@ public final class ElectrolyserMetalRecipes {
         notedFingerprint = fp;
     }
 
-    /** Tabelle inkl. Datapack ({@code level} null = nur Code-Tabelle). */
+    /** Table incl. datapack ({@code level} null = code table only). */
     public static synchronized Map<Item, ElectrolysisMetalRecipe> all(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
         noteManager(manager);
         return all();
     }
 
-    /** {@code ElectrolyserMetalRecipe} (JSON) als Code-{@code ElectrolysisMetalRecipe}: Schmelzausgänge über die Formen-Items. */
+    /** {@code ElectrolyserMetalRecipe} (JSON) as a code {@code ElectrolysisMetalRecipe}: melt outputs resolved via form items. */
     private static ElectrolysisMetalRecipe toElectrolysis(com.hbm_m.recipe.ElectrolyserMetalRecipe r) {
         ItemStack[] bp = new ItemStack[r.getByproducts().length];
         for (int i = 0; i < bp.length; i++) bp[i] = r.getByproducts()[i].copy();
         return new ElectrolysisMetalRecipe(molten(r.getOutputA()), molten(r.getOutputB()), r.getDuration(), bp);
     }
 
-    /** Formen-Item (Barren/Pulver/Klumpen) als Schmelzmenge in Quanten; {@code null} = kein Schmelzausgang. */
+    /** Form item (ingot/powder/nugget) as melt amount in quanta; {@code null} = no melt output. */
     @Nullable
     private static MaterialStack molten(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
@@ -109,8 +109,8 @@ public final class ElectrolyserMetalRecipes {
         return items != null && items.length > 0 ? items[0].getItem() : null;
     }
 
-    /** Datapack-Umstellung: die 18 Kristall- und 18 Grundgestein-Erzrezepte liegen als {@code hbm_m:electrolyser_metal}-
-     * JSONs im Datagen ({@code ElectrolyserMetalRecipeGenerator}); die Code-Tabelle bleibt leer. */
+    /** Datapack migration: the 18 crystal and 18 bedrock ore recipes live as {@code hbm_m:electrolyser_metal}
+     * JSONs in datagen ({@code ElectrolyserMetalRecipeGenerator}); the code table remains empty. */
     private static void registerDefaults() { }
 
     /** 1:1 {@code makeBedrockOreProduct}. */
@@ -141,7 +141,7 @@ public final class ElectrolyserMetalRecipes {
                 solidProducts.toArray(new ItemStack[0]));
     }
 
-    /** Original {@code getRecipe}: Vergleich nach Item (ComparableStack, Menge 1). */
+    /** Original {@code getRecipe}: comparison by item (ComparableStack, count 1). */
     @Nullable
     public static ElectrolysisMetalRecipe getRecipe(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
@@ -149,7 +149,7 @@ public final class ElectrolyserMetalRecipes {
         return recipes.get(stack.getItem());
     }
 
-    /** Rezept inkl. Datapack ({@code level} null = nur Code-Tabelle). */
+    /** Recipe including datapack ({@code level} null = code table only). */
     @Nullable
     public static ElectrolysisMetalRecipe getRecipe(@Nullable net.minecraft.world.level.Level level, ItemStack stack) {
         if (level != null) noteManager(level.getRecipeManager());

@@ -14,7 +14,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import com.hbm_m.platform.StackNbt;
 
-/** 1:1 {@code ItemStructureRandomized}: fillWithRandomizedBlocks-Zeile mit Platzhalter fuer den Blockselektor. */
+/** 1:1 {@code ItemStructureRandomized}: fillWithRandomizedBlocks line with placeholder for the block selector. */
 public class ItemStructureRandomized extends ItemStructureTool {
 
     public ItemStructureRandomized(Properties properties) {

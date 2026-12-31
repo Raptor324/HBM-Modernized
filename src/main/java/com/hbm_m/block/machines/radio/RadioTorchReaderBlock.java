@@ -19,13 +19,13 @@ public class RadioTorchReaderBlock extends RadioTorchBaseBlock {
 
     public RadioTorchReaderBlock(Properties properties) { super(properties); }
 
-    /** Original {@code canBlockStay}: haelt nur an einem Funk-Wertgeber ({@code IRORValueProvider}). */
+    /** Original {@code canBlockStay}: only attaches to an ROR value provider ({@code IRORValueProvider}). */
     @Override
     protected boolean canBlockStay(net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction facing) {
         return com.hbm_m.api.redstoneoverradio.IRORInfo.resolve(level, pos.relative(facing)) instanceof com.hbm_m.api.redstoneoverradio.IRORValueProvider;
     }
 
-    /** Original {@code printHook}: alle belegten Kanaele mit ihrem Wertnamen. */
+    /** Original {@code printHook}: all assigned channels with their value names. */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof RadioTorchReaderBlockEntity radio)) return;

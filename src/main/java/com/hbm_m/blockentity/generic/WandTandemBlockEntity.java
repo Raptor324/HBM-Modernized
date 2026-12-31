@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockWandTandem.TileEntityWandTandem}: verzoegerter Jigsaw-Anschluss. Beim Strukturaufbau "scharf"
- * geschaltet ({@link #arm}), setzt er im naechsten Tick ein zufaelliges Teil aus dem Zielpool an seine Vorderseite
- * und ersetzt sich dann durch den Ersatzblock.
+ * 1:1 {@code BlockWandTandem.TileEntityWandTandem}: delayed jigsaw connection. Armed during structure assembly
+ * ({@link #arm}), on the next tick it places a random piece from the target pool at its front face
+ * and then replaces itself with the replacement block.
  */
 public class WandTandemBlockEntity extends BaseHbmBlockEntity implements IControlReceiver {
 
@@ -35,7 +35,7 @@ public class WandTandemBlockEntity extends BaseHbmBlockEntity implements IContro
     public String pool = "default";
     public String target = "default";
     public BlockState replaceBlock = Blocks.AIR.defaultBlockState();
-    public boolean isRollable = true; // Gelenkart: rollbare Gelenke duerfen bei senkrechten Anschluessen beliebig gedreht werden
+    public boolean isRollable = true; // Joint type: rollable joints may be rotated arbitrarily on vertical connections
 
     private boolean isArmed = false;
     private SpawnCondition structure;
@@ -77,7 +77,7 @@ public class WandTandemBlockEntity extends BaseHbmBlockEntity implements IContro
 
         BlockPos pos = new BlockPos(worldPosition.getX() + dir.offsetX, worldPosition.getY() + dir.offsetY, worldPosition.getZ() + dir.offsetZ);
 
-        // Startpunkt auf den Anschlusspunkt verschieben
+        // shift origin to the connection point
         int ox = nextPiece.structure.rotateX(toConnection.pos[0], toConnection.pos[2], nextCoordBase);
         int oy = toConnection.pos[1];
         int oz = nextPiece.structure.rotateZ(toConnection.pos[0], toConnection.pos[2], nextCoordBase);
@@ -130,7 +130,7 @@ public class WandTandemBlockEntity extends BaseHbmBlockEntity implements IContro
         isRollable = nbt.getBoolean("roll");
     }
 
-    /** Fuer die Papier-Kopie (Original copyMode). */
+    /** For the paper copy (original copyMode). */
     public CompoundTag writeCopy() {
         copyMode = true;
         CompoundTag tag = new CompoundTag();

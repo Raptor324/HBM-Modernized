@@ -22,7 +22,7 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
     private static final int  CONSUMPTION   = 100;
     private static final int  DELAY         = 50;
 
-    /** Original {@code TileEntityMachineOilWell}: 500 mB Oel, 100-500 mB Gas, 5 % Chance, das Vorkommen zu leeren. */
+    /** Original {@code TileEntityMachineOilWell}: 500 mB oil, 100-500 mB gas, 5% chance to deplete the deposit. */
     private static final int OIL_PER_DEPOSIT     = 500;
     private static final int GAS_PER_DEPOSIT_MIN = 100;
     private static final int GAS_PER_DEPOSIT_MAX = 500;
@@ -62,7 +62,7 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
         }
     }
 
-    /** NTM Space TileEntityMachineOilWell.onSuck(BlockOreFluid ...): Platschen, dann Basis-Foerderung (W-R8B-2). */
+    /** NTM Space TileEntityMachineOilWell.onSuck(BlockOreFluid ...): splash sound, then base extraction (W-R8B-2). */
     @Override
     protected void onSuckDeposit(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep, BlockPos pos) {
         level.playSound(null, worldPosition, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 2.0F, 0.5F);

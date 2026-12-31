@@ -224,8 +224,8 @@ public class RBMKNeutronHandler {
                     } else {
                         // Not a reactor column: solid blocks shadow the stream, and whatever gets
                         // through irradiates the spot it crossed.
-                        // getHits liest Bloecke ueber Level.getBlockState und wuerde einen ungeladenen Chunk
-                        // nachladen; dorthin geht der Strahl nicht weiter (Strahlung waere dort ohnehin verworfen).
+                        // getHits reads blocks via Level.getBlockState and would load an unloaded chunk;
+                        // the beam does not continue there (radiation would be discarded there anyway).
                         if (!level.isLoaded(targetPos)) return;
                         int hits = getHits(level, targetPos);
                         if (hits == columnHeight) return;

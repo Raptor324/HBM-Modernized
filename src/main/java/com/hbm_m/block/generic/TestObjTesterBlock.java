@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 /**
- * 1:1 {@code TestObjTester} (obj_tester): Testblock, nur vom Blockentity-Renderer gezeichnet (Pony mit Horn).
- * Ausrichtung wie Original-Meta 5/3/4/2 beim Setzen (wird vom Renderer nicht gelesen).
+ * 1:1 {@code TestObjTester} (obj_tester): test block, rendered only by the block entity renderer (pony with horn).
+ * Orientation matches original meta 5/3/4/2 on placement (not read by the renderer).
  */
 public class TestObjTesterBlock extends BaseEntityBlock {
 

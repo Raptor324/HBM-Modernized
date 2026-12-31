@@ -6,7 +6,7 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.qmaw.QuickManualAndWiki}: ein Handbucheintrag mit Titel und Text je Sprache. */
+/** 1:1 {@code com.hbm.qmaw.QuickManualAndWiki}: a manual entry with title and text per language. */
 public class QuickManualAndWiki {
 
     public static final String EN_US = "en_us";

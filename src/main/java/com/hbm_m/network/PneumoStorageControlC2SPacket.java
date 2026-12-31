@@ -11,9 +11,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Die Schalter der Lagernetzgeraete. Im Original sind das {@code IControlReceiver.receiveControl}
- * mit den Schluesseln {@code pressure} (Lager), {@code continuous}, {@code request} und
- * {@code ror} (Ausgabe).
+ * Storage network device switches. In the original these are {@code IControlReceiver.receiveControl}
+ * with keys {@code pressure} (storage), {@code continuous}, {@code request}, and
+ * {@code ror} (output).
  */
 public class PneumoStorageControlC2SPacket implements C2SPacket {
 

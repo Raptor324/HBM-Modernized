@@ -7,8 +7,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code HbmAnimations} (nur Client): Keyframe-Animationen je Hotbar-Platz und Waffen-Konfiguration (9 x 8 Schienen).
- * Eine Animation gilt nur, solange im selben Platz derselbe Gegenstand liegt.
+ * 1:1 {@code HbmAnimations} (client-only): keyframe animations per hotbar slot and weapon configuration (9 x 8 tracks).
+ * An animation remains valid only as long as the same item stays in the same slot.
  */
 public class HbmAnimations {
 
@@ -50,7 +50,7 @@ public class HbmAnimations {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
-    /** Original {@code ModEventHandlerClient}: abgelaufene Bus-Animationen aus der Hotbar entfernen. */
+    /** Original {@code ModEventHandlerClient}: remove expired bus animations from the hotbar. */
     public static void tick() {
         long now = System.currentTimeMillis();
         for (int i = 0; i < hotbar.length; i++) {

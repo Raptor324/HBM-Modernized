@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 4 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), Stage 4 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -6,22 +6,22 @@ import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Globaler Wind je Dimension: Richtung und Staerke driften langsam und sind deterministisch aus
- * Weltseed, Dimension und Spielzeit (glattes Wert-Rauschen, Kosinus-Interpolation). Dazu optional
- * schnellere, schwaechere Boeen. Nur fuer Dimensionen mit Himmel (Himmelslicht, keine Decke).
+ * Global wind per dimension: direction and strength drift slowly and are deterministic from world
+ * seed, dimension, and game time (smooth value noise, cosine interpolation). Plus optional faster,
+ * weaker gusts. Only for dimensions with sky (skylight, no ceiling).
  */
 public final class WindModel {
 
     private WindModel() {}
 
-    /** Hat die Dimension Wetter/Wind (Oberwelt-artig)? */
+    /** Does the dimension have weather/wind (overworld-like)? */
     public static boolean hasWind(ServerLevel level) {
         return NtmRadiationConfig.windEnabled
                 && level.dimensionType().hasSkyLight()
                 && !level.dimensionType().hasCeiling();
     }
 
-    /** Windvektor in Bloecken/s: {vx, vz}. Null-Vektor ohne Wind. */
+    /** Wind vector in blocks/s: {vx, vz}. Zero vector when there is no wind. */
     public static double[] velocity(ServerLevel level) {
         if (!hasWind(level)) return new double[] {0.0D, 0.0D};
         long seed = level.getSeed() ^ (long) level.dimension().location().hashCode() * 0x9E3779B97F4A7C15L;

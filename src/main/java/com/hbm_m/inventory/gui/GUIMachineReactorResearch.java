@@ -21,9 +21,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUIReactorResearch}: drei Siebensegmentanzeigen (Fluss, Temperatur, Sollstellung), ein unsichtbares
- * dreistelliges Eingabefeld (8,99) fuer die Stabstellung in Prozent, der Knopf (44,97) schickt sie an den Reaktor.
- * Ist die Stellung hoechstens 50 %, leuchten die Stabmarken im Kerndiagramm.
+ * 1:1 {@code GUIReactorResearch}: three seven-segment displays (flux, temperature, target rod level), an invisible
+ * three-digit input field (8,99) for rod level in percent; the button (44,97) sends it to the reactor.
+ * When the level is at most 50%, the rod indicators light up in the core diagram.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineReactorResearch extends GuiInfoScreen<MachineReactorResearchMenu> {
@@ -35,7 +35,7 @@ public class GUIMachineReactorResearch extends GuiInfoScreen<MachineReactorResea
     private final NumberDisplay[] displays = new NumberDisplay[3];
     private byte timer;
 
-    /** Original {@code GuiTextField} (8,99, 33x16, ohne Hintergrund, max. 3 Zeichen) - wird nie gezeichnet. */
+    /** Original {@code GuiTextField} (8,99, 33x16, no background, max. 3 chars) - never drawn. */
     private String field = "0";
     private boolean fieldFocused = false;
 

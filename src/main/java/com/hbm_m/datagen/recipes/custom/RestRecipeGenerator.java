@@ -23,9 +23,9 @@ import static com.hbm_m.datagen.recipes.custom.CraftingGen.p;
 import static com.hbm_m.datagen.recipes.custom.OreDictIngredients.*;
 
 /**
- * Von Hand uebersetzte Original-Rezepte, die die Generatoren ({@code rc/craftgen.py}, {@code rc/machines.py}) nicht
- * auswerten koennen: Ausgaben mit NBT ({@code ItemBattery.getFullBattery}), Zutaten wie
- * {@code EnumBatteryPack.BATTERY_LEAD.stack()} und Schleifen ueber Enums (Wachsmalstifte, Chemiefarben).
+ * Manually translated original recipes that the generators ({@code rc/craftgen.py}, {@code rc/machines.py}) cannot
+ * evaluate: outputs with NBT ({@code ItemBattery.getFullBattery}), ingredients like
+ * {@code EnumBatteryPack.BATTERY_LEAD.stack()}, and loops over enums (crayons, chemical dyes).
  */
 public final class RestRecipeGenerator {
 
@@ -42,13 +42,13 @@ public final class RestRecipeGenerator {
     // ---------------------------------------------------------------- Montagemaschine: Fluessigkeitspakete
 
     private static void fluidPacks(Consumer<FinishedRecipe> w) {
-        // Fluessigkeits-Traits (FT_NoContainer) werden sonst erst im Common-Setup geladen, das der Datagen nicht durchlaeuft
+        // Fluid traits (FT_NoContainer) are otherwise only loaded during common setup, which datagen does not run
         if (!com.hbm_m.inventory.fluid.FluidType.forFluid(ModFluids.SPENTSTEAM.getSource()).hasNoContainer()) {
             com.hbm_m.api.fluids.bootstrap.ModFluidTraitsBootstrap.registerAll();
         }
         Item empty = item("hbm_m:fluid_pack_empty");
         Item full = item("hbm_m:fluid_pack_full");
-        // AssemblyMachineRecipes: for(type : Fluids.getInNiceOrder() ab 1) ohne hasNoContainer -> ass.package / ass.unpackage
+        // AssemblyMachineRecipes: for(type : Fluids.getInNiceOrder() from 1) without hasNoContainer -> ass.package / ass.unpackage
         for (ModFluids.FluidEntry e : com.hbm_m.api.fluids.HbmFluidRegistry.getOrderedFluids()) {
             net.minecraft.world.level.material.Fluid f = e.getSource();
             if (f == ModFluids.NONE.getSource()) continue;
@@ -92,7 +92,7 @@ public final class RestRecipeGenerator {
 
     // ---------------------------------------------------------------- Werkbank
 
-    /** Schreibt geformte Rezepte als {@code hbm_m:container_upgrade} (Original ContainerUpgradeCraftingHandler). */
+    /** Writes shaped recipes as {@code hbm_m:container_upgrade} (original ContainerUpgradeCraftingHandler). */
     private static Consumer<FinishedRecipe> containerUpgrade(Consumer<FinishedRecipe> w) {
         return r -> w.accept(new FinishedRecipe() {
             @Override public void serializeRecipeData(com.google.gson.JsonObject json) { r.serializeRecipeData(json); }
@@ -115,7 +115,7 @@ public final class RestRecipeGenerator {
         g.shapeless(item("hbm_m:anchor_remote"), 1, ore("oredict/gem/diamond"), Ingredient.of(item("hbm_m:ducttape")),
                 Ingredient.of(item("hbm_m:integrated_circuit")));
 
-        // ToolRecipes: Elektrowerkzeuge mit EnumBatteryPack.BATTERY_LEAD.stack()
+        // ToolRecipes: electric tools with EnumBatteryPack.BATTERY_LEAD.stack()
         Ingredient lead = Ingredient.of(item("hbm_m:battery_pack_battery_lead"));
         Ingredient plastic = ore("oredict/ingot/any_plastic");
         Ingredient dura = ore("oredict/ingot/dura_steel");
@@ -125,21 +125,21 @@ public final class RestRecipeGenerator {
         g.shaped(item("hbm_m:elec_pickaxe"), 1, p("RDM", " PB", " P "), 'P', plastic, 'D', dura, 'R', bolt, 'M', motor, 'B', lead);
         g.shaped(item("hbm_m:elec_axe"), 1, p(" DP", "RRM", " PB"), 'P', plastic, 'D', dura, 'R', bolt, 'M', motor, 'B', lead);
         g.shaped(item("hbm_m:elec_shovel"), 1, p("  P", "RRM", "  B"), 'P', plastic, 'R', bolt, 'M', motor, 'B', lead);
-        // ToolRecipes: ItemToolAbilityFueled.getEmptyTool(chainsaw) - leerer Tank
+        // ToolRecipes: ItemToolAbilityFueled.getEmptyTool(chainsaw) - empty tank
         g.shaped(item("hbm_m:chainsaw"), 1, p("CCH", "BBP", "CCE"), 'H', ore("oredict/shell/steel"),
                 'B', Ingredient.of(item("hbm_m:blades_steel")), 'P', Ingredient.of(item("hbm_m:piston_selenium")),
                 'C', Ingredient.of(item("hbm_m:dungeon_chain")), 'E', Ingredient.of(item("hbm_m:canister_empty")));
         g.shaped(item("hbm_m:power_net_tool"), 1, p("WRW", " I ", " B "), 'W', ore("oredict/wire_fine/mingrade"),
                 'R', ore("oredict/dust/redstone"), 'I', ore("oredict/ingot/iron"), 'B', lead);
-        // ToolRecipes: ItemBlowtorch.getEmptyTool(...) - leerer Tank
+        // ToolRecipes: ItemBlowtorch.getEmptyTool(...) - empty tank
         g.shaped(item("hbm_m:blowtorch"), 1, p("CC ", " I ", "CCC"), 'C', ore("oredict/plate/copper"), 'I', ore("oredict/ingot/iron"));
         g.shaped(item("hbm_m:acetylene_torch"), 1, p("SS ", " PS", " T "), 'S', ore("oredict/plate/steel"), 'P', plastic,
                 'T', Ingredient.of(item("hbm_m:tank_steel")));
 
-        // CraftingManager: ContainerUpgradeCraftingHandler(safe) "LAL","ACA","LAL" - Inhalt der Stahlkiste geht mit
+        // CraftingManager: ContainerUpgradeCraftingHandler(safe) "LAL","ACA","LAL" - contents of the steel crate carry over
         new CraftingGen(containerUpgrade(w), "rest").shaped(item("hbm_m:safe"), 1, p("LAL", "ACA", "LAL"), 'L', ore("oredict/plate/lead"), 'A', ore("oredict/plate/titanium"),
                 'C', Ingredient.of(item("hbm_m:crate_steel")));
-        // CraftingManager: die uebrigen ContainerUpgradeCraftingHandler-Rezepte (Desh-/Wolframkiste, Massenspeicher Meta 1/2)
+        // CraftingManager: the remaining ContainerUpgradeCraftingHandler recipes (desh/tungsten crate, mass storage meta 1/2)
         CraftingGen up = new CraftingGen(containerUpgrade(w), "rest");
         up.shaped(item("hbm_m:crate_desh"), 1, p(" D ", "DSD", " D "), 'D', Ingredient.of(item("hbm_m:plate_desh")),
                 'S', Ingredient.of(item("hbm_m:crate_steel")));
@@ -150,7 +150,7 @@ public final class RestRecipeGenerator {
         up.shaped(item("hbm_m:mass_storage"), 1, p(" C ", "PMP", " P "), 'P', ore("oredict/ingot/any_resistant_alloy"),
                 'C', Ingredient.of(item("hbm_m:advanced_circuit")), 'M', Ingredient.of(item("hbm_m:mass_storage_desh")));
 
-        // PowderRecipes: for(i < 15) crayon(4, i) <- chemical_dye(i) + ANY_TAR + Papier (EnumChemDye ohne WHITE)
+        // PowderRecipes: for(i < 15) crayon(4, i) <- chemical_dye(i) + ANY_TAR + paper (EnumChemDye excluding WHITE)
         String[] dyes = { "black", "red", "green", "brown", "blue", "purple", "cyan", "silver", "gray", "pink", "lime",
                 "yellow", "lightblue", "magenta", "orange" };
         for (String d : dyes) {
@@ -168,7 +168,7 @@ public final class RestRecipeGenerator {
                     'D', ore("oredict/dye_" + c[1]));
         }
 
-        // CraftingManager: for(i < 14) platemetal(8, i + 1) <- 8 Grundplatte + plateDyes[i] (PlatemetalType ab BLACK)
+        // CraftingManager: for(i < 14) platemetal(8, i + 1) <- 8 base plate + plateDyes[i] (PlatemetalType from BLACK)
         String[] plate = { "black", "white", "red", "green", "light_gray", "blue", "purple", "cyan", "pink", "lime", "yellow",
                 "light_blue", "magenta", "orange" };
         for (String c : plate) {
@@ -184,7 +184,7 @@ public final class RestRecipeGenerator {
             g.shaped(item("hbm_m:" + c[0]), 1, p("###", "###", "###"), '#', Ingredient.of(item("hbm_m:" + c[1])));
         }
 
-        // PowderRecipes "Metal powders": ItemScraps.create(MaterialStack) - Schrott mit Materialmenge (NBT amount)
+        // PowderRecipes "Metal powders": ItemScraps.create(MaterialStack) - scrap with material amount (NBT amount)
         shapelessStack(w, "rest/scraps_mingrade", scraps(Mats.MAT_MINGRADE, 2), ore("oredict/dust/copper"), ore("oredict/dust/redstone"));
         shapelessStack(w, "rest/scraps_magtung", scraps(Mats.MAT_MAGTUNG, 1), ore("oredict/dust/tungsten"), ore("oredict/nugget/schrabidium"));
         shapelessStack(w, "rest/scraps_tcalloy", scraps(Mats.MAT_TCALLOY, 1), ore("oredict/dust/steel"), ore("oredict/nugget/technetium99"));
@@ -193,20 +193,20 @@ public final class RestRecipeGenerator {
                 ore("oredict/dust/iron"), ore("oredict/dust/iron"), ore("oredict/dust/coal"), ore("oredict/dust/coal"),
                 ore("oredict/dust/coal"), ore("oredict/dust/coal"));
 
-        // CraftingManager: for(Mats mit BOLT) bolt(16) <- "#","#" Barren (Stahl, Wolfram, Blei, Desh-Stahl/DURA)
+        // CraftingManager: for(Mats with BOLT) bolt(16) <- "#","#" ingots (steel, tungsten, lead, desh-steel/DURA)
         g.shaped(item("hbm_m:bolt_tungsten"), 16, p("#", "#"), '#', ore("oredict/ingot/tungsten"));
         g.shaped(item("hbm_m:bolt_lead"), 16, p("#", "#"), '#', ore("oredict/ingot/lead"));
         g.shaped(item("hbm_m:bolt_steel"), 16, p("#", "#"), '#', ore("oredict/ingot/steel"));
     }
 
-    /** Formloses Rezept, dessen Ergebnis eine voll geladene Batterie ist (Forge liest "nbt" im Ergebnis). */
+    /** Shapeless recipe whose output is a fully charged battery (Forge reads "nbt" in the result). */
     private static void shapelessFull(Consumer<FinishedRecipe> w, String path, Item out, Ingredient... inputs) {
         ItemStack stack = new ItemStack(out);
         ModBatteryItem.setEnergy(stack, Long.MAX_VALUE);
         shapelessStack(w, path, stack, inputs);
     }
 
-    /** Formloses Rezept mit beliebigem Ergebnisstapel inkl. NBT (z.B. ItemScraps mit Materialmenge). */
+    /** Shapeless recipe with arbitrary result stack incl. NBT (e.g. ItemScraps with material amount). */
     private static void shapelessStack(Consumer<FinishedRecipe> w, String path, ItemStack stack, Ingredient... inputs) {
         Item out = stack.getItem();
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, path);

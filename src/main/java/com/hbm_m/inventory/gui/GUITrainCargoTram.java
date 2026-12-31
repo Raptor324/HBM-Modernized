@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code TrainCargoTram.GUITrainCargoTram}: Ladeplaetze, Batterieplatz, Stromanzeige (152, 18) und Betriebslampe. */
+/** 1:1 {@code TrainCargoTram.GUITrainCargoTram}: cargo slots, battery slot, power gauge (152, 18), and status lamp. */
 public class GUITrainCargoTram extends GuiInfoScreen<TrainCargoTramMenu> {
 
     private static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/vehicles/gui_cargo_tram.png");

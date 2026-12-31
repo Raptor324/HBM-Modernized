@@ -20,11 +20,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * 1:1 {@code BlockPWR} ({@code pwr_block}): der Traeger, in den der Controller beim Zusammenbau jedes Bauteil
- * verwandelt. Er merkt sich das Bauteil und den Controller; zerschlagen gibt er das Bauteil zurueck und der Reaktor gilt
- * als zerlegt. {@link #PORT} (Original Metadaten 1) sind die ehemaligen Anschluesse - nur sie reichen Fluessigkeit,
- * Inventar und Funkwerte an den Controller durch. Die Aussenhaut ist eine CT-Textur, die sich mit anderen Traegern und
- * dem Controller verbindet.
+ * 1:1 {@code BlockPWR} ({@code pwr_block}): the carrier block into which the controller transforms each part upon assembly.
+ * It stores the part and the controller; breaking it returns the part and marks the reactor
+ * disassembled. {@link #PORT} (original metadata 1) are the former ports - only they pass fluid,
+ * inventory, and radio signals through to the controller. The outer shell is a CT texture that connects with other carriers and
+ * the controller.
  */
 public class PWRBlock extends BaseEntityBlock {
 
@@ -52,7 +52,7 @@ public class PWRBlock extends BaseEntityBlock {
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.PWR_BLOCK_BE.get(), PWRBlockEntity::serverTick);
     }
 
-    /** Original: {@code getItemDropped} gibt null. */
+    /** Original: {@code getItemDropped} returns null. */
     @Override
     //? if < 1.21.1 {
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) { return ItemStack.EMPTY; }
@@ -61,8 +61,8 @@ public class PWRBlock extends BaseEntityBlock {
     *///?}
 
     /**
-     * 1:1 {@code breakBlock}: das gemerkte Bauteil kommt zurueck und der Controller verliert den Zusammenbau. Das
-     * Zuruecksetzen laeuft nachgereicht, weil mitten im Entfernen an derselben Stelle kein neuer Block gesetzt werden darf.
+     * 1:1 {@code breakBlock}: the stored part is returned and the controller loses assembly. The
+     * restoration runs deferred because a new block cannot be placed at the same position mid-removal.
      */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {

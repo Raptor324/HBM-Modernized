@@ -20,11 +20,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * counter), slot 1 = filter (defines/locks the accepted item, can't change once stockpile &gt; 0),
  * slot 2 = output buffer (auto-refilled from the counter).
  * <p>
- * <p>Es gibt ihn wie im Original in <b>vier Groessen</b>: Holz fasst hundert, Eisen zehntausend,
- * Desh hunderttausend und Stahl eine Million. Das ist der einzige Unterschied zwischen ihnen.</p>
+ * <p>As in the original, it comes in <b>four sizes</b>: wood holds one hundred, iron ten thousand,
+ * desh one hundred thousand, and steel one million. That is the only difference between them.</p>
  *
- * <p><b>Nicht portiert:</b> die AE2-Anbindung und das Redstone-Sperrsystem - beides hat in diesem
- * Port keine Entsprechung.
+ * <p><b>Not ported:</b> AE2 integration and the redstone lock system - neither has an equivalent
+ * in this port.
  */
 public class MachineMassStorageBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.tile.ILockableTile, com.hbm_m.api.tile.IControlReceiver,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
@@ -38,11 +38,11 @@ public class MachineMassStorageBlockEntity extends BaseMachineBlockEntity implem
     public static final int SLOT_OUTPUT = 2;
     public static final int INVENTORY_SIZE = 3;
 
-    /** Voreinstellung, falls der Blockzustand keine Stufe hergibt. */
+    /** Default value if the block state does not provide a tier. */
     private static final long DEFAULT_CAPACITY = 1_000_000L;
 
     private long stockpile = 0L;
-    /** Original {@code output}: nur wenn an, fuellt die Kiste den Ausgabeslot nach (Schalter im GUI). */
+    /** Original {@code output}: only when enabled does the crate refill the output slot (GUI toggle). */
     public boolean output = false;
 
 
@@ -85,7 +85,7 @@ public class MachineMassStorageBlockEntity extends BaseMachineBlockEntity implem
                 be.setChanged();
             }
         }
-        // Original networkPackNT: Vorrat fuer GUI-Balken und Tooltip an den Client
+        // Original networkPackNT: stockpile count sent to client for GUI bar and tooltip
         if (be.stockpile != be.lastSyncedStockpile) {
             be.lastSyncedStockpile = be.stockpile;
             be.sendUpdateToClient();
@@ -94,13 +94,13 @@ public class MachineMassStorageBlockEntity extends BaseMachineBlockEntity implem
 
     private long lastSyncedStockpile = -1L;
 
-    /** Original {@code type} (Filterplatz) wird fuer die Frontanzeige (RenderMassStorage) mitgeschickt. */
+    /** Original {@code type} (filter slot) is sent along for the front display (RenderMassStorage). */
     @Override
     protected boolean isCriticalSlot(int slot) {
         return slot == SLOT_FILTER || super.isCriticalSlot(slot);
     }
 
-    /** Original {@code receiveControl}: "provide" gibt ein Item (Shift: einen Stapel) aus, "toggle" schaltet die Ausgabe. */
+    /** Original {@code receiveControl}: "provide" outputs one item (Shift: one stack), "toggle" switches output mode. */
     @Override
     public void receiveControl(CompoundTag data) {
         ItemStack filter = this.inventory.getStackInSlot(SLOT_FILTER);
@@ -133,13 +133,13 @@ public class MachineMassStorageBlockEntity extends BaseMachineBlockEntity implem
     }
 
     public long getStockpile() { return stockpile; }
-    /** Original {@code setStockpile}: Vorrat aus dem Item beim Setzen. */
+    /** Original {@code setStockpile}: stockpile count restored from the item when placed. */
     public void setStockpile(long stockpile) { this.stockpile = stockpile; setChanged(); }
 
     /** Filter-slot stack (defines the stored item type); empty stack = no type locked. */
     public ItemStack getFilterStack() { return inventory.getStackInSlot(SLOT_FILTER); }
 
-    /** Die Groesse dieser Kiste - sie steht am Block, nicht am Blockentity. */
+    /** The capacity of this crate - stored on the block, not the block entity. */
     public long getCapacity() {
         return getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineMassStorageBlock storage
                 ? storage.getTier().capacity : DEFAULT_CAPACITY;
@@ -210,7 +210,7 @@ public class MachineMassStorageBlockEntity extends BaseMachineBlockEntity implem
         if (tag.contains("lockMod")) lockState.read(tag);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 2}; nur die eingestellte Sorte hinein, Ausgabe heraus - beides nur ohne Schloss. */
+    /** Original {@code ISidedInventory}: slots {0, 2}; only the configured item type in, output out - both only when unlocked. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

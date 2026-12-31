@@ -31,7 +31,7 @@ public class ExplosionSmallClientCreator implements IParticleCreator {
 		float dist = (float) Math.sqrt(player.distanceToSqr(x, y, z));
 		float soundRange = 200F;
 		if (dist <= soundRange) {
-			// Original: ein Klangereignis mit Varianten; im Port liegen die Varianten einzeln vor.
+			// Original: one sound event with variants; in the port the variants exist individually.
 			SoundEvent sound;
 			if (dist <= soundRange * 0.4) {
 				int v = rand.nextInt(3);

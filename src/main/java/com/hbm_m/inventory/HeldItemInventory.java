@@ -20,9 +20,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.items.ItemInventory} (+ die eigenstaendigen Inventare von Plastiktuete/Huelsentasche): ein
- * Inventar, das im NBT des getragenen Gegenstands liegt ({@code ItemStackUtil}-Format: Liste "items" mit Byte
- * "slot"). Jede Aenderung schreibt sofort zurueck ({@code markDirty}).
+ * 1:1 {@code com.hbm.items.ItemInventory} (+ standalone inventories of plastic bag/casing pouch): an
+ * inventory stored in the held item's NBT ({@code ItemStackUtil} format: list "items" with byte
+ * "slot"). Every change writes back immediately ({@code markDirty}).
  */
 public class HeldItemInventory extends SimpleContainer {
 
@@ -102,7 +102,7 @@ public class HeldItemInventory extends SimpleContainer {
         if (checkSize) checkNBT(StackNbt.tag(target));
     }
 
-    /** {@code ItemInventory.checkNBT}: ueber 6 kB wird der Inhalt ausgeworfen. */
+    /** {@code ItemInventory.checkNBT}: contents are ejected if over 6 kB. */
     private void checkNBT(@Nullable CompoundTag nbt) {
         if (nbt == null || nbt.isEmpty() || player == null) return;
         try {

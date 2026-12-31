@@ -19,32 +19,32 @@ import java.util.function.Supplier;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ItemRTGPellet} (1.7.10): die Waermequelle eines Radioisotopengenerators.
+ * 1:1 port of {@code ItemRTGPellet} (1.7.10): the heat source of a radioisotope thermoelectric generator.
  *
- * <p>Jedes Pellet hat eine feste Heizleistung und - bis auf wenige Ausnahmen - eine
- * <b>Lebensdauer</b>. Die ist aus der echten Halbwertszeit gerechnet
- * ({@link #lifespan(float, HalfLifeType)}), mal anderthalb. Ein Radiumpellet haelt damit
- * jahrelang und heizt kaum, ein Bleipellet ist in Minuten durch und heizt zweihundertfach - das
- * ist die eigentliche Entscheidung beim Bau eines RTG.</p>
+ * <p>Each pellet has a fixed heat output and - with few exceptions - a
+ * <b>lifespan</b>. This is computed from the real half-life
+ * ({@link #lifespan(float, HalfLifeType)}), multiplied by 1.5. A radium pellet thus lasts
+ * for years with minimal heat, while a lead pellet burns out in minutes with 200x output - that
+ * is the core trade-off when building an RTG.</p>
  *
- * <p>Ist die Lebensdauer aufgebraucht, wird das Pellet zu seinem <b>Zerfallsprodukt</b>: Radium zu
- * Blei, Strontium zu Zirconium, Cobalt zu Nickel. Solange {@link #scalePower} gilt, sinkt die
- * Heizleistung dabei mit der Restlaufzeit, statt bis zuletzt voll zu bleiben.</p>
+ * <p>Once the lifespan is exhausted, the pellet becomes its <b>decay product</b>: radium to
+ * lead, strontium to zirconium, cobalt to nickel. As long as {@link #scalePower} is enabled, the
+ * heat output scales down with remaining lifespan instead of staying full until the end.</p>
  *
- * <p><b>Anmerkung:</b> Heizleistung und Zerfall haengen wie im Original an zwei Konfigurationsschaltern
- * ({@code VersatileConfig.rtgDecay}, {@code scaleRTGPower}; Vorgabe: Zerfall an, Skalierung aus).</p>
+ * <p><b>Note:</b> Just like the original, heat output and decay depend on two config toggles
+ * ({@code VersatileConfig.rtgDecay}, {@code scaleRTGPower}; default: decay on, scaling off).</p>
  */
 public class ItemRTGPellet extends Item {
 
-    /** Alle angemeldeten Pellets - das Original fuehrt dieselbe Liste fuer die Rezeptanzeige. */
+    /** All registered pellets - the original keeps the same list for recipe display. */
     public static final List<ItemRTGPellet> PELLETS = new ArrayList<>();
 
     /** Original: {@code PELLET_DEPLETION}. */
     public static final String KEY_DEPLETION = "PELLET_DEPLETION";
 
-    // Restport: rtgDecay/scaleRTGPower kommen aus VersatileConfig (MachineConfig 9.00/9.01, 528-Modus).
+    // Remaining port: rtgDecay/scaleRTGPower come from VersatileConfig (MachineConfig 9.00/9.01, 528 mode).
 
-    /** Original: {@code HalfLifeType} - in welchen Einheiten die Halbwertszeit angegeben ist. */
+    /** Original: {@code HalfLifeType} - specifies the time unit of the half-life. */
     public enum HalfLifeType { SHORT, MEDIUM, LONG }
 
     private final short heat;
@@ -52,7 +52,7 @@ public class ItemRTGPellet extends Item {
     @Nullable
     private final Supplier<Item> decayItem;
 
-    /** Ein Pellet ohne Zerfall - es haelt ewig. */
+    /** A non-decaying pellet - it lasts forever. */
     public ItemRTGPellet(int heat, Properties properties) {
         this(heat, 0L, null, properties);
     }
@@ -66,10 +66,10 @@ public class ItemRTGPellet extends Item {
     }
 
     /**
-     * 1:1-Port von {@code RTGUtil.getLifespan}: aus der Halbwertszeit werden Ticks.
+     * 1:1 port of {@code RTGUtil.getLifespan}: converts half-life into ticks.
      *
-     * <p>Ein Minecraftjahr sind hier hundert Tage zu je 48000 Ticks - das Original rechnet
-     * ausdruecklich nicht mit echten 365.</p>
+     * <p>One Minecraft year here is 100 days of 48000 ticks each - the original
+     * explicitly does not use real 365 days.</p>
      */
     public static long lifespan(float halfLife, HalfLifeType type) {
         return switch (type) {
@@ -79,7 +79,7 @@ public class ItemRTGPellet extends Item {
         };
     }
 
-    /** Dasselbe mal anderthalb - so steht es an jeder Pelletzeile des Originals. */
+    /** Same value multiplied by 1.5 - matching every pellet entry in the original. */
     public static long lifespan15(float halfLife, HalfLifeType type) {
         return (long) (lifespan(halfLife, type) * 1.5D);
     }
@@ -103,7 +103,7 @@ public class ItemRTGPellet extends Item {
             "The Manhattan Project referred to refined natural uranium as tuballoy, enriched uranium as oralloy, and depleted uranium as depletalloy."
     };
 
-    /** Original onItemRightClick: das Plutoniumpellet erzaehlt einen Fakt (gelb) mit Orb-Klang. */
+    /** Original onItemRightClick: the plutonium pellet tells a fact (yellow) with an orb sound. */
     @Override
     public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level world, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -123,7 +123,7 @@ public class ItemRTGPellet extends Item {
         return decayItem == null ? null : new ItemStack(decayItem.get());
     }
 
-    /** Original: {@code getLifespan} - ohne Marke gilt das Pellet als frisch. */
+    /** Original: {@code getLifespan} - without a tag, the pellet is treated as fresh. */
     public long getLifespan(ItemStack stack) {
         if (!(stack.getItem() instanceof ItemRTGPellet)) return 0L;
 
@@ -141,7 +141,7 @@ public class ItemRTGPellet extends Item {
         StackNbt.orCreate(stack).putLong(KEY_DEPLETION, getLifespan(stack) - 1L);
     }
 
-    /** Original: {@code getScaledPower} - die Heizleistung sinkt mit der Restlaufzeit. */
+    /** Original: {@code getScaledPower} - heat output decreases with remaining lifespan. */
     public static short getScaledPower(ItemRTGPellet fuel, ItemStack stack) {
         if (fuel.getMaxLifespan() <= 0L) return fuel.getHeat();
         return (short) Math.ceil(fuel.getHeat()
@@ -154,8 +154,8 @@ public class ItemRTGPellet extends Item {
     }
 
     /**
-     * Original: {@code handleDecay} - ist die Laufzeit herum, wird das Pellet zum Zerfallsprodukt,
-     * sonst altert es um einen Tick.
+     * Original: {@code handleDecay} - once lifespan expires, the pellet becomes its decay product,
+     * otherwise it ages by one tick.
      */
     public static ItemStack handleDecay(ItemStack stack, ItemRTGPellet pellet) {
         if (!pellet.doesDecay() || !com.hbm_m.config.VersatileConfig.rtgDecay()) return stack;
@@ -169,7 +169,7 @@ public class ItemRTGPellet extends Item {
         return stack;
     }
 
-    // ── Die Sammelrechnung der Maschinen ────────────────────────────────────
+    // ── Aggregate machine calculation ───────────────────────────────────────
 
     /** Original: {@code RTGUtil.hasHeat}. */
     public static boolean hasHeat(com.hbm_m.platform.ModItemStackHandler inventory, int[] slots) {
@@ -180,8 +180,8 @@ public class ItemRTGPellet extends Item {
     }
 
     /**
-     * 1:1-Port von {@code RTGUtil.updateRTGs}: die Summe der Heizleistung aller eingelegten
-     * Pellets - und im selben Zug altert jedes von ihnen um einen Tick.
+     * 1:1 port of {@code RTGUtil.updateRTGs}: sums the heat output of all inserted
+     * pellets while aging each of them by one tick.
      */
     public static int updateRTGs(com.hbm_m.platform.ModItemStackHandler inventory, int[] slots) {
         int newHeat = 0;
@@ -211,7 +211,7 @@ public class ItemRTGPellet extends Item {
     }
     *///?}
 
-    /** 1:1 {@code ItemRTGPellet.addInformation}: Beschreibung, Leistung, Zerfall, Restanteil, erweiterte Infos (F3+H). */
+    /** 1:1 {@code ItemRTGPellet.addInformation}: description, power, decay, remaining fraction, advanced info (F3+H). */
     private void addInfo(ItemStack stack, List<Component> tooltip, boolean ext) {
         tooltip.add(Component.translatable(this.getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("desc.item.rtgHeat", getPower(this, stack)).withStyle(ChatFormatting.GRAY));
@@ -235,7 +235,7 @@ public class ItemRTGPellet extends Item {
         }
     }
 
-    /** Original: {@code showDurabilityBar} - der Balken erscheint erst nach dem ersten Tick. */
+    /** Original: {@code showDurabilityBar} - the bar appears only after the first tick. */
     @Override
     public boolean isBarVisible(ItemStack stack) {
         return doesDecay() && getLifespan(stack) != getMaxLifespan();
@@ -252,7 +252,7 @@ public class ItemRTGPellet extends Item {
         return 0x4CC44C;
     }
 
-    /** Damit {@link ModItems} die Zerfallsprodukte ohne Ringschluss anmelden kann. */
+    /** Allows {@link ModItems} to register decay products without a circular dependency. */
     public static Supplier<Item> depleted(Supplier<Item> item) {
         return item;
     }

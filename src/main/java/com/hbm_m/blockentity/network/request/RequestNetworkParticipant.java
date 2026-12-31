@@ -13,12 +13,12 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Port des Netzwerk-Teils von {@code TileEntityRequestNetwork} (1.7.10 Original, Pipeline B) als
- * eigenstaendige Komponente statt gemeinsamer Basisklasse - da Waypoint-Request keine Inventar-
- * Basisklasse braucht, Provider/Requester/Dock aber alle {@code BaseMachineBlockEntity} erweitern
- * muessen (Java-Einfachvererbung), wird die Netzwerklogik hier per Komposition bereitgestellt, exakt
- * wie {@link com.hbm_m.inventory.filter.ModulePatternMatcher} oder {@code UpgradeManager} in diesem
- * Port bereits als eigenstaendige Helfer-Klassen implementiert sind.
+ * Port of the networking part of {@code TileEntityRequestNetwork} (1.7.10 Original, Pipeline B) as a
+ * standalone component instead of a shared base class - since waypoint request needs no inventory
+ * base class, while provider/requester/dock must all extend {@code BaseMachineBlockEntity}
+ * (Java single inheritance), the network logic is provided here via composition, just
+ * as {@link com.hbm_m.inventory.filter.ModulePatternMatcher} or {@code UpgradeManager} are already
+ * implemented as standalone helper classes in this port.
  */
 public class RequestNetworkParticipant {
 

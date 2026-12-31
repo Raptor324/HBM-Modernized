@@ -4,7 +4,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.block.Block;
 
-/** [26.x] Die Vanilla-Stufen aus 1.21.1 als {@link Tier} (aus den {@link ToolMaterial}-Konstanten). */
+/** [26.x] The vanilla tiers from 1.21.1 as {@link Tier} (from the {@link ToolMaterial} constants). */
 public enum Tiers implements Tier {
 	WOOD(ToolMaterial.WOOD),
 	STONE(ToolMaterial.STONE),

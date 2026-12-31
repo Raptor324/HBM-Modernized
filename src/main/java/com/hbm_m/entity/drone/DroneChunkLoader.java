@@ -9,13 +9,13 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * Port des Chunk-Loading-Verhaltens von {@code EntityDeliveryDrone} (1.7.10 Original, dort ueber
- * die alte {@code ForgeChunkManager.Ticket}-API mit linienfoermiger Vorausladung entlang der
- * Flugbahn). Moderne Forge-1.20.1-Chunk-Ticket-API kennt keine beliebigen Chunk-Polygone mehr, nur
- * einen Radius um einen Ziel-Chunk - deshalb hier vereinfacht: ein sich mit der Drohne mitbewegender
- * Radius-Ticket (wie bereits fuer Raketen in {@link com.hbm_m.entity.missile.MissileBaseEntity}
- * etabliert), statt der Original-Liniensegment-Vorausladung. Funktional aequivalent (der Bereich um
- * die Drohne bleibt geladen), nur ohne das exakte "N Chunks voraus in Flugrichtung"-Padding.
+ * Port of the chunk-loading behavior of {@code EntityDeliveryDrone} (1.7.10 original, using
+ * the legacy {@code ForgeChunkManager.Ticket} API with linear lookahead loading along the
+ * flight path). The modern Forge 1.20.1 chunk ticket API no longer supports arbitrary chunk polygons,
+ * only a radius around a target chunk - hence simplified here: a radius ticket moving with the
+ * drone (as already established for missiles in {@link com.hbm_m.entity.missile.MissileBaseEntity}),
+ * instead of the original line-segment lookahead. Functionally equivalent (the area around the
+ * drone stays loaded), just without the exact "N chunks ahead along flight direction" padding.
  */
 public final class DroneChunkLoader {
 

@@ -50,7 +50,7 @@ public class RefuelerBlock extends BaseEntityBlock implements IFluidConnectorBlo
         builder.add(FACING);
     }
 
-    /** Original {@code onBlockPlacedBy}: Front zum Spieler. */
+    /** Original {@code onBlockPlacedBy}: front faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());

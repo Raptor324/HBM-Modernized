@@ -35,8 +35,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * Microwave - Direktport des 1.7.10 Originals ({@code MachineMicrowave}/{@code TileEntityMicrowave})
- * als einzelner Block, siehe {@link MachineMicrowaveBlockEntity} fuer Details zur Logik.
+ * Microwave - direct port of the 1.7.10 original ({@code MachineMicrowave}/{@code TileEntityMicrowave})
+ * as a single block, see {@link MachineMicrowaveBlockEntity} for logic details.
  */
 public class MachineMicrowaveBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -75,12 +75,12 @@ public class MachineMicrowaveBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Drehteller zeichnet MicrowaveRenderer (RenderMicrowave)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Turntable rendered by MicrowaveRenderer (RenderMicrowave)
     }
 
     @Override
     public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return Shapes.empty(); // Original isOpaqueCube false; der Block selbst ist unsichtbar (BER)
+        return Shapes.empty(); // Original isOpaqueCube false; the block itself is invisible (BER)
     }
 
     @Nullable
@@ -103,7 +103,7 @@ public class MachineMicrowaveBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

@@ -119,7 +119,7 @@ public abstract class NukeBaseBlockEntity extends BaseHbmBlockEntity implements 
 
     @Override
     public int[] getSlotsForFace(Direction direction) {
-        // Original (alle Atombomben): getAccessibleSlotsFromSide = new int[0] - kein Trichterzugriff
+        // Original (all nuclear bombs): getAccessibleSlotsFromSide = new int[0] - no hopper access
         return new int[0];
     }
 

@@ -5,8 +5,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 1:1 {@code EntityCoin}: geworfene Muenze (N I 4 N I), die von Strahlen getroffen werden kann und den Strahl auf das
- * naechste Ziel umlenkt (siehe {@link EntityBulletBeamBase}). Zerfaellt beim Aufschlag auf einen Block.
+ * 1:1 {@code EntityCoin}: thrown coin (N I 4 N I) that can be hit by beams and deflects the beam onto the
+ * nearest target (see {@link EntityBulletBeamBase}). Disintegrates upon impact with a block.
  */
 public class EntityCoin extends EntityThrowableNT {
 

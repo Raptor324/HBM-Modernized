@@ -9,8 +9,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineCompressorCompact}: der kompakte Kompressor im Kondensatorgehaeuse, zwei gegenlaeufige
- * Luefter, sechs Anschluesse auf Hoehe 1.
+ * 1:1 {@code TileEntityMachineCompressorCompact}: the compact compressor in a condenser casing, two
+ * counter-rotating fans, six ports at height 1.
  */
 public class MachineCompressorCompactBlockEntity extends MachineCompressorBaseBlockEntity {
 
@@ -42,7 +42,7 @@ public class MachineCompressorCompactBlockEntity extends MachineCompressorBaseBl
         Direction rot = dir.getClockWise(); // Original: TilePortShapes.condenser -> dir.getRotation(UP)
         BlockPos p = worldPosition.above();
 
-        // 1:1 TilePortShapes.condenser: Seiten +rot*3, Front/Back dir*1 +- rot*1, alle auf y+1
+        // 1:1 TilePortShapes.condenser: sides +rot*3, front/back dir*1 +- rot*1, all at y+1
         return new DirPos[] {
                 new DirPos(p.relative(rot, 3), rot),
                 new DirPos(p.relative(rot, -3), rot.getOpposite()),

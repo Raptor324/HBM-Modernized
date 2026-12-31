@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-/** Original {@code ArmorFSB.renderHelmetOverlay}: Vollbild-Textur ueber dem HUD (z.B. Asbest-Helm). */
+/** Original {@code ArmorFSB.renderHelmetOverlay}: fullscreen texture over the HUD (e.g. asbestos helmet). */
 public final class FSBHelmetOverlay {
 
     private FSBHelmetOverlay() {}

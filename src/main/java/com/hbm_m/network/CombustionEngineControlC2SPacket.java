@@ -10,12 +10,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Zuendschalter und Drossel des Verbrennungsmotors. Im Original sind das die beiden Schluessel
- * {@code turnOn} und {@code setting} im {@code NBTControlPacket}.
+ * Ignition switch and throttle of the combustion engine. In the original these are the two keys
+ * {@code turnOn} and {@code setting} in {@code NBTControlPacket}.
  */
 public class CombustionEngineControlC2SPacket implements C2SPacket {
 
-    /** {@code action == 0} setzt die Drossel, {@code action == 1} schaltet die Zuendung um. */
+    /** {@code action == 0} sets the throttle, {@code action == 1} toggles the ignition. */
     private final BlockPos blockPos;
     private final int throttle;
     private final int action;

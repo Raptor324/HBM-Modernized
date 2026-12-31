@@ -438,9 +438,9 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * Zufallsausgabe (Original ChanceOutputMulti, ass.nitra): was herausrollt, steht vor dem Craft
-     * noch nicht fest — es darf nur gestartet werden, wenn ALLE Varianten in den Ausgangsslot passen
-     * (konservativ; im Original blockiert der volle Ausgangsslot ebenso).
+     * Random output (original ChanceOutputMulti, ass.nitra): what rolls out is not known before
+     * crafting — it may only start if ALL variants fit into the output slot
+     * (conservative; in the original a full output slot blocks as well).
      */
     private boolean canInsertResult(AssemblerRecipe recipe) {
         if (!recipe.getChanceOutputs().isEmpty()) {
@@ -467,8 +467,8 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
             }
         }
 
-        // Zufallsausgabe: aus jeder Gruppe eine Variante nach Gewicht ziehen
-        // (Original ChanceOutputMulti.collapse).
+        // Random output: draw one weighted variant from each group
+        // (original ChanceOutputMulti.collapse).
         if (!recipe.getChanceOutputs().isEmpty()) {
             for (ItemStack rolled : recipe.rollChanceOutputs(this.level.random)) {
                 insertResult(rolled);

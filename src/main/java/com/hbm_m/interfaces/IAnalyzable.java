@@ -5,7 +5,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.blocks.IAnalyzable}: Debug-Zeilen fuer das Analysewerkzeug. */
+/** 1:1 {@code com.hbm.blocks.IAnalyzable}: debug lines for the analyzer tool. */
 public interface IAnalyzable {
 
     List<String> getDebugInfo(Level world, BlockPos pos);

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModTwoKick} (ballistic_gauntlet). Die Schrotschlaege selbst kommen mit dem Waffensystem. */
+/** 1:1 {@code ItemModTwoKick} (ballistic_gauntlet). The shotgun blasts themselves come with the weapon system. */
 public class ItemModTwoKick extends ItemArmorMod {
 
     public ItemModTwoKick() {

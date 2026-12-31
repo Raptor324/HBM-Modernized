@@ -36,7 +36,7 @@ public class MachineMiningLaserMenu extends AbstractContainerMenu {
 
         var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
 
-        // 1:1 aus {@code ContainerMiningLaser}: acht Upgrades rechts oben, 7x3 Ausgabe darunter.
+        // 1:1 from {@code ContainerMiningLaser}: eight upgrades top right, 7x3 output below.
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 4; col++) {
                 this.addSlot(new Slot(container, UPGRADE_START + row * 4 + col, 98 + col * 18, 18 + row * 18) {
@@ -58,7 +58,7 @@ public class MachineMiningLaserMenu extends AbstractContainerMenu {
                 this.addSlot(new Slot(container, OUTPUT_START + row * 7 + col, 44 + col * 18, 72 + row * 18) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
-                        return false; // Nur Entnahme - wird von der Maschine befuellt.
+                        return false; // Extract-only - filled by the machine.
                     }
                 });
             }

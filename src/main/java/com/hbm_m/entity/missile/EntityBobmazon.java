@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityBobmazon}: die Lieferrakete. Faellt mit 4 x 0.5 Bloecken pro Tick; trifft sie auf einen Block,
- * gibt es Partikel und den alten Explosionsknall, die Ware wird 2 Bloecke hoeher abgesetzt.
+ * 1:1 {@code EntityBobmazon}: the delivery rocket. Descends at 4 x 0.5 blocks per tick; on hitting a block,
+ * it spawns particles and plays the old explosion sound, and drops the payload 2 blocks higher.
  */
 public class EntityBobmazon extends Entity {
 

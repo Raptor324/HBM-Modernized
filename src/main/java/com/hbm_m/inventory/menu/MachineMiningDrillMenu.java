@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerMachineExcavator}: Batterie (220,72), Fluidkennung (202,72), Aufwertungen und Bohrkopf in einer
- * Reihe ab (136,75), 3x3-Puffer ab (136,5) nur zum Entnehmen, Spielerinventar ab (41,122).
+ * 1:1 {@code ContainerMachineExcavator}: battery (220,72), fluid identifier (202,72), upgrades and drill bit in a
+ * row starting at (136,75), 3x3 buffer starting at (136,5) extract-only, player inventory starting at (41,122).
  */
 public class MachineMiningDrillMenu extends AbstractContainerMenu {
 
@@ -80,11 +80,11 @@ public class MachineMiningDrillMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // w16b: Original isUseableByPlayer (TileEntityMachineBase) = 128 vom Kern, dazu Huelle der Maschine (MultiblockMenuReach)
+        // w16b: Original isUseableByPlayer (TileEntityMachineBase) = 128 from core, plus machine hull (MultiblockMenuReach)
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 
-    /** Original {@code transferStackInSlot}: Batterie, Fluidkennung, Aufwertungen, Bohrkopf in ihre Plaetze. */
+    /** Original {@code transferStackInSlot}: battery, fluid identifier, upgrades, drill head into their respective slots. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = this.slots.get(index);

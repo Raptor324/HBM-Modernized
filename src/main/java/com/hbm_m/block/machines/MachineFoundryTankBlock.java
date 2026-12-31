@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Port of the 1.7.10 FoundryTank block. Right-click with a shovel empties its contents into a
- * Schrott-Item des Materials ({@code ItemScraps} mit Menge), wie im Original.
+ * scrap item of the material ({@code ItemScraps} with amount), as in the original.
  */
 public class MachineFoundryTankBlock extends BaseEntityBlock {
 

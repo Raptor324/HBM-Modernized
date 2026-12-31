@@ -34,10 +34,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineMixer}: Ausgabefluid per Fluid-ID (Platz 2) bestimmt die Rezeptliste
- * ({@link MixerRecipes}), ein Klick in der GUI schaltet zwischen mehreren Rezepten desselben Ausgangs um. Bis zu zwei
- * Eingangsfluide und ein fester Stoff (Platz 1), Verbrauch 50 HE/t mit Tempo-/Strom-/Overdrive-Upgrades (Plaetze 3-4).
- * Anschluesse unten und an den vier Seiten des Kerns.
+ * 1:1 {@code TileEntityMachineMixer}: output fluid via fluid ID (slot 2) determines the recipe list
+ * ({@link MixerRecipes}); clicking in the GUI cycles between multiple recipes with the same output. Up to two
+ * input fluids and one solid item (slot 1), consumption 50 HE/t with speed/power/overdrive upgrades (slots 3-4).
+ * Connections at the bottom and four sides of the core.
  */
 public class MachineMixerBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, IUpgradeInfoProvider, com.hbm_m.api.tile.IControlReceiver {
@@ -154,7 +154,7 @@ public class MachineMixerBlockEntity extends BaseMachineBlockEntity
         sendUpdateToClient();
     }
 
-    /** Original getConPos: unten und die vier Seiten. */
+    /** Original getConPos: bottom and the four sides. */
     private static final Direction[] CON_DIRS = { Direction.DOWN, Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH };
 
     private void clientTick() {
@@ -234,7 +234,7 @@ public class MachineMixerBlockEntity extends BaseMachineBlockEntity
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    /** Original {@code isItemValidForSlot}: nur der feste Stoff des gewaehlten Rezepts (fuer Trichter). */
+    /** Original {@code isItemValidForSlot}: only the solid ingredient of the selected recipe (for hoppers). */
     @Override
     protected boolean isItemValidForSlot(int i, ItemStack itemStack) {
         if (i == SLOT_BATTERY || i == SLOT_FLUID_ID || i == SLOT_UPGRADE_1 || i == SLOT_UPGRADE_2) return true; // GUI-Plaetze
@@ -325,7 +325,7 @@ public class MachineMixerBlockEntity extends BaseMachineBlockEntity
         return MachineMixerMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: Slot {1}; nur der Feststoff des Rezepts hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slot {1}; only the recipe's solid ingredient in, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

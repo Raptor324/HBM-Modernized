@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerFusionKlystron} (1.7.10): ein Batterieslot bei (8/72),
- * Spielerinventar ab (17/118).
+ * 1:1 port of {@code ContainerFusionKlystron} (1.7.10): one battery slot at (8/72),
+ * player inventory from (17/118).
  */
 public class MachineFusionKlystronMenu extends AbstractContainerMenu {
 

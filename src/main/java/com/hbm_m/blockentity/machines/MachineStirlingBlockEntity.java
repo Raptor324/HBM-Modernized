@@ -19,29 +19,29 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Stirling Engine - Port von {@code TileEntityStirling}/{@code MachineStirling} (1.7.10 Original).
- * Eine einzelne Klasse fuer alle 3 Varianten (regulaer/Stahl/kreativ), unterschieden per Block-
- * Identitaet im Konstruktor - 1:1 wie im Original ("differentiated only by identity checks").
+ * Stirling Engine - port of {@code TileEntityStirling}/{@code MachineStirling} (1.7.10 original).
+ * A single class for all 3 variants (regular/steel/creative), distinguished by block
+ * identity in the constructor - 1:1 as in the original ("differentiated only by identity checks").
  * <p>
- * KEIN Brennstoff-Slot, KEIN GUI: die Original-Maschine zieht passiv Waerme vom Block direkt
- * darunter (sofern dieser {@link IHeatSource} implementiert, z.B. der Basic Boiler), wandelt sie
- * in Energie um und speist sie automatisch ins Energienetz ein (ueber
- * {@link BaseMachineBlockEntity}s eingebauten Provider-Mechanismus - {@code maxExtract&gt;0} macht die
- * Maschine zum reinen Energie-Erzeuger, kein manueller Push-Loop noetig).
+ * NO fuel slot, NO GUI: the original machine passively draws heat from the block directly
+ * underneath (if it implements {@link IHeatSource}, e.g. the Basic Boiler), converts it
+ * into energy, and automatically feeds it into the power grid (via
+ * {@link BaseMachineBlockEntity}'s built-in provider mechanism - {@code maxExtract&gt;0} makes the
+ * machine a pure energy generator, no manual push loop needed).
  * <p>
- * Overspeed-Mechanik 1:1 aus dem Original uebernommen: haelt sich die gespeicherte Waerme &gt;60
- * Ticks ueber {@link #maxHeat}, ertoent eine Warnung; nach &gt;300 Ticks explodiert die Maschine und
- * schaltet sich ab ({@code hasCog=false}), bis sie mit einem {@code ModItems.GEAR_LARGE} per
- * Rechtsklick repariert wird. Die kreative Variante hat keine Obergrenze/Explosion.
+ * Overspeed mechanics ported 1:1 from the original: if stored heat stays above {@link #maxHeat}
+ * for &gt;60 ticks, a warning sounds; after &gt;300 ticks the machine explodes and
+ * shuts down ({@code hasCog=false}) until repaired with a {@code ModItems.GEAR_LARGE} via
+ * right-click. The creative variant has no upper limit/explosion.
  * <p>
- * <p><b>Geht er durch, fliegt das Zahnrad heraus</b>
- * ({@link com.hbm_m.entity.projectile.CogEntity}) - und das ist kein Effekt: es toetet, was es
- * trifft, sprengt beim Aufprall und laesst sich danach wieder aufsammeln und einbauen. Je heisser
- * der Motor beim Platzen war, desto weiter fliegt es.</p>
+ * <p><b>If it runs away, the cog flies out</b>
+ * ({@link com.hbm_m.entity.projectile.CogEntity}) - and this is not merely visual: it kills whatever it
+ * hits, explodes on impact, and can be picked up and reinstalled afterward. The hotter
+ * the engine was when it burst, the farther it flies.</p>
  *
- * <p>Wie im Original verlangt jede Bauart ihr eigenes Zahnrad ({@code getGeatMeta}): der normale Motor
- * {@code gear_large}, der Stahlmotor {@code gear_large_steel}. Meta 2 (kreativ) gibt es als Gegenstand nicht; hier
- * gilt dafuer {@code gear_large}.
+ * <p>As in the original, each type requires its own cog ({@code getGeatMeta}): the regular engine
+ * {@code gear_large}, the steel engine {@code gear_large_steel}. Meta 2 (creative) does not exist as an item; here
+ * {@code gear_large} is used for it.
  */
 public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
 
@@ -61,17 +61,17 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
     /** Original {@code warnCooldown}. */
     private int warnCooldown = 0;
     private boolean hasCog = true;
-    /** Waerme des letzten Ticks fuer den Client (Original serialisiert {@code heat} vor dem Nullsetzen). */
+    /** Heat of the last tick for the client (original serializes {@code heat} before zeroing). */
     private int syncHeat = 0;
 
-    /** Original {@code powerBuffer}: synchronisiert, treibt auf dem Client die Zahnraddrehung (RenderStirling). */
+    /** Original {@code powerBuffer}: synced, drives the cog rotation on the client (RenderStirling). */
     private long powerBuffer = 0;
-    /** Original {@code spin/lastSpin} - nur Client. */
+    /** Original {@code spin/lastSpin} - client-only. */
     public float spin;
     public float lastSpin;
 
     public MachineStirlingBlockEntity(BlockPos pos, BlockState state) {
-        // Abgabe unbegrenzt: Original-tryProvide liefert den ganzen Puffer (kreativ ohne Obergrenze)
+        // Unlimited output: original tryProvide supplies the entire buffer (creative has no upper limit)
         super(ModBlockEntities.STIRLING_BE.get(), pos, state, 0,
                 capacityFor(state), 0L, Long.MAX_VALUE);
 
@@ -114,15 +114,15 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Original {@code maxHeat()}: 300 fuer den normalen Motor, sonst 1500 (auch kreativ). */
+    /** Original {@code maxHeat()}: 300 for the regular engine, otherwise 1500 (including creative). */
     public int renderMaxHeat() {
         return getBlockState().is(ModBlocks.STIRLING.get()) ? 300 : 1500;
     }
 
     /**
-     * 1:1 Original {@code updateEntity}: der Motor speichert nichts - {@code getPower() == getMaxPower() == powerBuffer},
-     * der Puffer wird jeden Tick aus der Waerme dieses Ticks neu gesetzt ({@code heat * efficiency}), was das Netz
-     * nicht abnimmt, verfaellt. Die Waerme selbst wird am Tickende auf 0 gesetzt.
+     * 1:1 original {@code updateEntity}: the engine stores nothing - {@code getPower() == getMaxPower() == powerBuffer},
+     * the buffer is reset every tick from this tick's heat ({@code heat * efficiency}), whatever the grid
+     * does not consume is lost. Heat itself is reset to 0 at the end of the tick.
      */
     private void serverTick(ServerLevel level, BlockPos pos) {
         ensureNetworkInitialized();
@@ -140,16 +140,16 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
             this.warnCooldown = 0;
         }
 
-        // Original networkPackNT vor dem Nullsetzen: der Client sieht die Waerme dieses Ticks
+        // Original networkPackNT before zeroing: the client sees this tick's heat
         this.syncHeat = this.heat;
         syncIfStateChanged(this.powerBuffer, (((long) this.syncHeat) << 32) | (hasCog ? 1L : 0L) | (((long) overspeedTicks) << 1));
 
         if (hasCog) {
-            // Port-Energiemodell: Speicher == Puffer dieses Ticks
+            // Port energy model: storage == this tick's buffer
             setEnergyCapacity(Math.max(0L, powerBuffer));
             setEnergyStored(powerBuffer);
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                // Original getConPos: je 2 Bloecke vom Kern in alle vier Himmelsrichtungen
+                // Original getConPos: 2 blocks from the core in all four cardinal directions
                 BlockPos con = pos.relative(d, 2);
                 this.tryProvide(level, con.getX(), con.getY(), con.getZ(), d);
             }
@@ -162,7 +162,7 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
         this.heat = 0;
     }
 
-    /** Original: nur mit Zahnrad wird an die Anschluesse geliefert. */
+    /** Original: power is only supplied to the ports when the cog is installed. */
     @Override
     public long getProvideSpeed() {
         return hasCog ? powerBuffer : 0L;
@@ -181,7 +181,7 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
         heat = Math.max(heat - Math.max(heat / 1000, 1), 0);
     }
 
-    /** Original: ab 60 Ticks Ueberdrehzahl Warnton (alle 100 Ticks), ab 300 fliegt das Zahnrad heraus. */
+    /** Original: after 60 ticks of overspeed, warning sound (every 100 ticks); after 300, the cog flies out. */
     private void handleOverspeed(ServerLevel level, BlockPos pos) {
         if (heat > maxHeat && !isCreative) {
             overspeedTicks++;
@@ -210,7 +210,7 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
         level.playSound(null, ex, ey, ez,
                 com.hbm_m.sound.ModSounds.METAL_JOINT_BREAK.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
 
-        // 1:1: das Zahnrad fliegt seitlich heraus - je heisser, desto hoeher.
+        // 1:1: the gear flies out sideways - the hotter, the higher.
         net.minecraft.core.Direction facing =
                 getBlockState().hasProperty(com.hbm_m.block.machines.DummyableMachineBlock.FACING)
                         ? getBlockState().getValue(com.hbm_m.block.machines.DummyableMachineBlock.FACING)
@@ -231,7 +231,7 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
         setEnergyStored(0);
     }
 
-    /** Rechtsklick mit passendem Zahnrad repariert die Maschine (1:1 aus dem Original). */
+    /** Right-click with the matching cog repairs the machine (1:1 from the original). */
     public boolean tryRepair(Player player, ItemStack held) {
         ItemStack gear = gearFor(getGeatMeta());
         if (hasCog || held.isEmpty() || gear.isEmpty() || held.getItem() != gear.getItem()) return false;
@@ -253,8 +253,8 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * Das Zahnrad zur Bauart ({@code new ItemStack(gear_large, 1, meta)}). Meta 2 (kreativ) gibt es im Original
-     * als Gegenstand nicht (ItemGear zeigt nur 0 und 1) - der kreative Motor ist also nicht nachruestbar.
+     * The cog for this engine type ({@code new ItemStack(gear_large, 1, meta)}). Meta 2 (creative) does not exist
+     * as an item in the original (ItemGear only exposes 0 and 1) - so the creative engine cannot be retrofitted.
      */
     public static ItemStack gearFor(int meta) {
         if (meta == 1) return new ItemStack(com.hbm_m.item.PartTabMetaItems.get("gear_large_steel").get());
@@ -266,12 +266,12 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
         return hasCog;
     }
 
-    /** Kreative Variante (kein MaxHeat/kein HUD-Prozent/kein Overspeed, wie im Original). */
+    /** Creative variant (no maxHeat, no HUD percentage, no overspeed, as in the original). */
     public boolean isCreative() {
         return isCreative;
     }
 
-    /** Original {@code MachineStirling.onBlockPlacedBy}: Meta-1-Item ohne Zahnrad. */
+    /** Original {@code MachineStirling.onBlockPlacedBy}: meta-1 item without cog. */
     public void setHasCog(boolean hasCog) {
         this.hasCog = hasCog;
         setChanged();
@@ -337,12 +337,12 @@ public class MachineStirlingBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return false; // Kein Inventar - siehe Klassenkommentar.
+        return false; // No inventory - see class comment.
     }
 
     @Override
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId,
             net.minecraft.world.entity.player.Inventory playerInventory, Player player) {
-        return null; // Kein GUI im Original.
+        return null; // No GUI in the original.
     }
 }

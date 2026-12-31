@@ -25,9 +25,9 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code EntityArtilleryShell}: Granate der Arty (Typ = Meta von {@code ammo_arty}, siehe {@link ItemAmmoArty}).
- * Der Server simuliert, der Client interpoliert zur Serverposition ({@link EntityThrowableInterp}) und raucht,
- * sobald er sie erreicht hat. Pfeift einmal am Ziel, wenn sie in weniger als 18 Ticks dort ist. Haelt ihren Chunk geladen.
+ * 1:1 {@code EntityArtilleryShell}: artillery shell (type = meta of {@code ammo_arty}, see {@link ItemAmmoArty}).
+ * The server simulates, the client interpolates to the server position ({@link EntityThrowableInterp}) and emits smoke
+ * once reached. Whistles once at the target when it is less than 18 ticks away. Keeps its chunk loaded.
  */
 public class EntityArtilleryShell extends EntityThrowableInterp implements IRadarDetectable {
 
@@ -157,7 +157,7 @@ public class EntityArtilleryShell extends EntityThrowableInterp implements IRada
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        // ForgeChunkManager gab das Ticket mit der gebundenen Entity frei
+        // ForgeChunkManager released the ticket along with the bound entity
         clearChunkLoader();
     }
 
@@ -219,7 +219,7 @@ public class EntityArtilleryShell extends EntityThrowableInterp implements IRada
         this.cargo = stack == null ? ItemStack.EMPTY : stack;
     }
 
-    /** Original {@code interactFirst}: Fracht in das Inventar, Granate verschwindet. */
+    /** Original {@code interactFirst}: cargo into the inventory, shell disappears. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
 

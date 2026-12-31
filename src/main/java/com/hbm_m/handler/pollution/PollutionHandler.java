@@ -18,31 +18,31 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * 1:1-Port von {@code com.hbm.handler.pollution.PollutionHandler} (1.7.10): ein Raster aus
- * 64x64-Zellen je Welt, das Russ, Gift, Schwermetall und Fallout haelt, sich ausbreitet, abklingt
- * und ab einer Giftschwelle die Vegetation zerstoert.
+ * 1:1 port of {@code com.hbm.handler.pollution.PollutionHandler} (1.7.10): a grid of
+ * 64x64 cells per world that holds soot, poison, heavy metal, and fallout, spreads, decays,
+ * and destroys vegetation above a poison threshold.
  *
- * <p>Die Ablage laeuft ueber {@link PollutionSavedData} statt ueber eine eigene
- * {@code hbmpollution.dat}; die Werte und Formeln sind unveraendert. Der Tick haengt in
- * {@link PollutionEvents} an den Architectury-Serverticks.</p>
+ * <p>Storage uses {@link PollutionSavedData} instead of a dedicated
+ * {@code hbmpollution.dat}; values and formulas are unchanged. The tick hooks into
+ * Architectury server ticks in {@link PollutionEvents}.</p>
  */
 public class PollutionHandler {
 
-    /** Original: Russ je Sekunde fuer eine ofengleiche Maschine. */
-    /** Original {@code targetCoords}: letzter Schlafplatz (Rampant-Lenkung der Glyphiden-Spaeher). */
+    /** Original: soot per second for a furnace-like machine. */
+    /** Original {@code targetCoords}: last sleep position (Rampant steering for Glyphid scouts). */
     public static net.minecraft.world.phys.Vec3 targetCoords;
 
 
     public static final float SOOT_PER_SECOND = 1F / 25F;
-    /** Original: Schwermetall je Sekunde, geeicht auf die Russwerte von Verbrennungsmotoren. */
+    /** Original: heavy metal per second, calibrated to the soot values of combustion engines. */
     public static final float HEAVY_METAL_PER_SECOND = 1F / 50F;
-    /** Original: Gift je Sekunde beim Verschuetten. */
+    /** Original: poison per second when spilled. */
     public static final float POISON_PER_SECOND = 1F / 50F;
 
     /** Original: {@code MathHelper.clamp_float(..., 0F, 10_000F)}. */
     private static final float MAX_POLLUTION = 10_000F;
 
-    /** Original: die Zelle ist 64 Bloecke breit ({@code x >> 6}), nicht ein Chunk. */
+    /** Original: the cell is 64 blocks wide ({@code x >> 6}), not one chunk. */
     private static final int CELL_SHIFT = 6;
     private static final int CELL_SIZE = 1 << CELL_SHIFT;
 
@@ -58,7 +58,7 @@ public class PollutionHandler {
         return ModClothConfig.get().enablePollution;
     }
 
-    /** Liefert die Zelle und legt sie bei Bedarf an. */
+    /** Returns the cell and creates it if needed. */
     private static PollutionData getOrCreate(ServerLevel level, int x, int z) {
         PollutionSavedData saved = PollutionSavedData.get(level);
         PollutionData data = saved.pollution.get(cell(x, z));
@@ -103,18 +103,18 @@ public class PollutionHandler {
         return getPollution(level, pos.getX(), pos.getY(), pos.getZ(), type);
     }
 
-    /** Kann {@code null} sein, wenn die Zelle noch nie verschmutzt wurde. */
+    /** May be {@code null} if the cell has never been polluted. */
     public static PollutionData getPollutionData(Level level, int x, int y, int z) {
         if (!enabled() || !(level instanceof ServerLevel serverLevel)) return null;
 
         return PollutionSavedData.get(serverLevel).pollution.get(cell(x, z));
     }
 
-    // ═══════════════════════════ Ausbreitung ═══════════════════════════
+    // ═══════════════════════════ Spread ═══════════════════════════
 
     /**
-     * Original: der Rumpf von {@code updateSystem}, dort alle 60 Serverticks. Russ und Gift geben
-     * einen Teil an die vier Nachbarzellen ab, alles klingt ab; Schwermetall bleibt fast liegen.
+     * Original: the body of {@code updateSystem}, there every 60 server ticks. Soot and poison transfer
+     * a portion to the four neighboring cells, everything decays; heavy metal mostly stays put.
      */
     public static void updateSystem(ServerLevel level) {
         if (!enabled()) return;
@@ -134,7 +134,7 @@ public class PollutionHandler {
 
             float[] forNeighbors = new float[PollutionType.values().length];
 
-            /* BERECHNUNG */
+            /* CALCULATION */
             if (data.pollution[S] > 10) {
                 forNeighbors[S] = data.pollution[S] * 0.05F;
                 data.pollution[S] *= 0.8F;
@@ -150,7 +150,7 @@ public class PollutionHandler {
                 data.pollution[P] *= 0.995F;
             }
 
-            /* AUSBREITUNG */
+            /* SPREAD */
             addInto(newPollution, pos, data.pollution);
 
             for (int[] offset : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
@@ -163,7 +163,7 @@ public class PollutionHandler {
         saved.setDirty();
     }
 
-    /** Original: die Zelle wird nur uebernommen, wenn irgendein Wert groesser null ist. */
+    /** Original: the cell is only kept if any value is greater than zero. */
     private static void addInto(Map<ChunkPos, PollutionData> target, ChunkPos pos, float[] amounts) {
         PollutionData data = target.get(pos);
         if (data == null) data = new PollutionData();
@@ -177,14 +177,14 @@ public class PollutionHandler {
         if (shouldPut) target.put(pos, data);
     }
 
-    // ═══════════════════════ Zersetzung der Welt ═══════════════════════
+    // ═══════════════════════ World decay ═══════════════════════
 
     protected static final float DESTRUCTION_THRESHOLD = 15F;
     protected static final int DESTRUCTION_COUNT = 5;
 
     /**
-     * Original: {@code handleWorldDestruction} - ab 15 Gift wird pro Servertick fuenfmal
-     * ausgewuerfelt; Gras wird zu grober Erde, Pflanzen und Laub verschwinden.
+     * Original: {@code handleWorldDestruction} - from 15 poison upward, rolled five times per server tick;
+     * grass turns into coarse dirt, plants and leaves disappear.
      */
     public static void handleWorldDestruction(ServerLevel level) {
         if (!enabled()) return;
@@ -201,7 +201,7 @@ public class PollutionHandler {
                 int x = (cell.x << CELL_SHIFT) + level.random.nextInt(CELL_SIZE);
                 int z = (cell.z << CELL_SHIFT) + level.random.nextInt(CELL_SIZE);
 
-                // Original: provider.chunkExists(...) - geladene Chunks nicht nachladen.
+                // Original: provider.chunkExists(...) - do not load unloaded chunks.
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
 
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - level.random.nextInt(3) + 1;
@@ -209,10 +209,10 @@ public class PollutionHandler {
                 BlockState state = level.getBlockState(pos);
 
                 if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)) {
-                    // Original: Erde mit Metadaten 1, also grobe Erde.
+                    // Original: dirt with metadata 1, i.e., coarse dirt.
                     level.setBlock(pos, Blocks.COARSE_DIRT.defaultBlockState(), 3);
                 } else if (state.is(BlockTags.LEAVES) || state.getBlock() instanceof BushBlock) {
-                    // Original: Material.leaves und Material.plants - im Port ueber Tag und Klasse.
+                    // Original: Material.leaves and Material.plants - in the port via tag and class.
                     level.removeBlock(pos, false);
                 }
             }

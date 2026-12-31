@@ -24,9 +24,9 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code TileEntityMachineSatLink}: die Schuessel ist verbunden, wenn sie unter freiem Himmel steht und auf
- * ihrer Frequenz ein Satellit im Orbit ist. Funkfackeln lesen "connected"/"freq"/"rx" (Antwort des Satelliten)
- * und rufen "setfreq" und "tx" (Befehl an den Satelliten, meldet dabei ein Funkereignis) auf.
+ * 1:1 {@code TileEntityMachineSatLink}: the dish is connected when it stands under open sky and there is a
+ * satellite in orbit on its frequency. Radio torches read "connected"/"freq"/"rx" (satellite response)
+ * and call "setfreq" and "tx" (command to the satellite, firing a radio event in the process).
  */
 public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRORValueProvider, IRORInteractive {
 
@@ -80,7 +80,7 @@ public class MachineSatLinkBlockEntity extends BaseHbmBlockEntity implements IRO
         }
     }
 
-    /** Original {@code info}: Statuszeilen des verbundenen Satelliten (z.B. Abklingzeit des Weltraumlabors). */
+    /** Original {@code info}: status lines of the connected satellite (e.g. space lab cooldown). */
     public java.util.List<net.minecraft.network.chat.Component> info = java.util.List.of();
 
     /** Original {@code updateInfo}. */

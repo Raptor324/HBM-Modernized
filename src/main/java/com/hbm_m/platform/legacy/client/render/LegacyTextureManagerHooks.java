@@ -6,8 +6,8 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * [26.x] {@code TextureManager#bindForSetup(id)} aus 1.21.1: bindet die Textur für rohen GL-Code (nur OpenGL-Backend).
- * Interface-Injection auf {@code TextureManager} + {@code client.TextureManagerLegacyHooksMixin}.
+ * [26.x] {@code TextureManager#bindForSetup(id)} from 1.21.1: binds the texture for raw GL code (OpenGL backend only).
+ * Interface injection onto {@code TextureManager} + {@code client.TextureManagerLegacyHooksMixin}.
  */
 public interface LegacyTextureManagerHooks {
 

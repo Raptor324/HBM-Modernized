@@ -13,17 +13,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Original {@code WorldProviderNTM} (Oberwelt) auf der Clientseite: Sonnenhelligkeit, Sterne, Himmels- und
- * Wolkenfarbe werden mit dem synchronisierten Tom-Staub/-Feuer ({@link ImpactWorldHandler}) verrechnet.
+ * Original {@code WorldProviderNTM} (Overworld) on the client side: sun brightness, stars, sky color, and
+ * cloud color are blended with the synchronized Tom dust/fire ({@link ImpactWorldHandler}).
  */
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelImpactMixin {
 
     @Unique
     private boolean hbm_m$overworld() {
-        // Original: WorldProviderNTM wird nur mit 1.32_enableImpactWorldProvider fuer Dimension 0 registriert
+        // Original: WorldProviderNTM is only registered for dimension 0 when 1.32_enableImpactWorldProvider is enabled
         return com.hbm_m.config.GeneralConfig.enableImpactWorldProvider && ((Level) (Object) this).dimension() == Level.OVERWORLD
-                && !com.hbm_m.api.space.SpaceApi.overridesSky((Level) (Object) this); // Space-Addon zeichnet den Himmel selbst
+                && !com.hbm_m.api.space.SpaceApi.overridesSky((Level) (Object) this); // Space addon renders the sky itself
     }
 
     /** Original {@code getSunBrightness}: {@code (sunBr * 0.8F + 0.2F) * (1 - dust)}. */

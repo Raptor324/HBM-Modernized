@@ -11,10 +11,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
- * [26.x] Entity-Modell mit der API aus 1.21.1: {@code setupAnim(entity, limbSwing, …)}, {@code prepareMobModel},
- * {@code renderToBuffer(…, color)}. In 26.x hängen Modelle an Render-States; die eigenen Modelle des Mods behalten
- * über diese Klasse die alte Form und werden von {@link LegacyMobRenderer} wie früher aufgerufen.
- * Stonecutter ersetzt {@code extends EntityModel<} (Regel {@code mc26_mob_renderer}).
+ * [26.x] Entity model with the 1.21.1 API: {@code setupAnim(entity, limbSwing, …)}, {@code prepareMobModel},
+ * {@code renderToBuffer(…, color)}. In 26.x models are bound to render states; the mod's custom models keep
+ * the legacy shape via this class and are invoked by {@link LegacyMobRenderer} as before.
+ * Stonecutter replaces {@code extends EntityModel<} (rule {@code mc26_mob_renderer}).
  */
 public abstract class LegacyEntityModel<T extends Entity> {
 

@@ -14,9 +14,9 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * 1:1 {@code BiomeDecoratorNoMansLand} (Sellafit-Teil): je Chunk zweimal {@code sellafiteGen} und zweimal
- * {@code gravelGen} - beide im Original {@code WorldGenSurfaceSpot(sellafield_slaked, 6, 0.15F)}. Ein Fleck
- * ersetzt Erde und Gras in einem Kreis (Radius 2-5, +-2 Bloecke um die Oberflaeche) mit 15 % Chance.
+ * 1:1 {@code BiomeDecoratorNoMansLand} (sellafite part): twice {@code sellafiteGen} and twice {@code gravelGen}
+ * per chunk - both originally {@code WorldGenSurfaceSpot(sellafield_slaked, 6, 0.15F)}. Each spot
+ * replaces dirt and grass in a circle (radius 2-5, +-2 blocks around the surface) with 15% chance.
  */
 public class NoMansLandSpotsFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -34,7 +34,7 @@ public class NoMansLandSpotsFeature extends Feature<NoneFeatureConfiguration> {
         int chunkX = ctx.origin().getX();
         int chunkZ = ctx.origin().getZ();
 
-        // SELLAFIT, danach "GRAVEL" (im Original ebenfalls Sellafit)
+        // SELLAFIT, then "GRAVEL" (also Sellafite in the original)
         for (int i = 0; i < SELLAFITE_PER_CHUNK + GRAVEL_PER_CHUNK; ++i) {
             int x = chunkX + rand.nextInt(16) + 8;
             int z = chunkZ + rand.nextInt(16) + 8;

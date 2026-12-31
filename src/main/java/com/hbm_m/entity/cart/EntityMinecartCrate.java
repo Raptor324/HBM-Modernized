@@ -19,9 +19,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityMinecartCrate}: Lore mit Stahlkiste (54 Plaetze, Stahlkisten-GUI). Zerstoert nimmt der Gegenstand
- * den Inhalt im NBT mit ({@code slot<i>}); ueber 6000 Bytes komprimiert gibt es eine kleine Explosion und eine leere
- * Kisten-Lore dazu.
+ * 1:1 {@code EntityMinecartCrate}: minecart with steel crate (54 slots, steel crate GUI). When destroyed, the item
+ * carries contents in NBT ({@code slot<i>}); above 6000 bytes compressed it triggers a small explosion and drops an empty
+ * crate cart as well.
  */
 public class EntityMinecartCrate extends EntityMinecartContainerBase {
 

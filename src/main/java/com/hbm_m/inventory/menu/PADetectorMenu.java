@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
 
 /**
- * Menue des Bauteils "Detektor". Slotkoordinaten 1:1 aus {@code ContainerPADetector} (1.7.10).
+ * Menu for the "Detector" component. Slot coordinates 1:1 from {@code ContainerPADetector} (1.7.10).
  */
 public class PADetectorMenu extends PAMenu {
 

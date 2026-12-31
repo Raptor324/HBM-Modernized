@@ -1,15 +1,15 @@
 package com.hbm_m.platform.legacy.client.render;
 
 /**
- * [26.x] Platzhalter für Roh-OpenGL-Pässe, die an entfernten APIs hängen ({@code VertexBuffer},
- * {@code EntityRenderDispatcher#render} mit {@code MultiBufferSource}, {@code RenderType#setupRenderState}).
- * Die Originale sind auf 26.x nicht im Build (siehe {@code mc26CompatExcludes}); Regel {@code mc26_raw_gl_stubs}.
+ * [26.x] Placeholders for raw OpenGL passes that depend on removed APIs ({@code VertexBuffer},
+ * {@code EntityRenderDispatcher#render} with {@code MultiBufferSource}, {@code RenderType#setupRenderState}).
+ * The originals are excluded from the 26.x build (see {@code mc26CompatExcludes}); rule {@code mc26_raw_gl_stubs}.
  */
 public final class RawGlStubs26 {
 
 	private RawGlStubs26() {}
 
-	/** Das Wärmebild läuft auf 26.x über {@link com.hbm_m.platform.legacy.client.HbmThermalHandler} (PostChain). */
+	/** Thermal vision runs via {@link com.hbm_m.platform.legacy.client.HbmThermalHandler} (PostChain) on 26.x. */
 	public static final class RawThermalVision {
 		private RawThermalVision() {}
 
@@ -29,8 +29,8 @@ public final class RawGlStubs26 {
 	}
 
 	/**
-	 * Mob-Nachzeichnung der Helmlampe. Ohne erfasste Mobs beleuchtet {@code RawHeadlampLight} sie wie im Original bei
-	 * nicht unterstützten Modellen über die Szenenfarbe. TODO(26.x): über {@code LegacyLivingLayer} portieren.
+	 * Mob outline/re-draw for the headlamp. Without captured mobs, {@code RawHeadlampLight} lights them via the
+	 * scene color, matching the original behavior for unsupported models. TODO(26.x): port via {@code LegacyLivingLayer}.
 	 */
 	public static final class HeadlampMobLayer {
 		private HeadlampMobLayer() {}
@@ -43,7 +43,7 @@ public final class RawGlStubs26 {
 			return false;
 		}
 
-		/** Nie gleich dem Startwert {@code -1} von {@code LampState.helmetFrame}. */
+		/** Never equal to the initial value {@code -1} of {@code LampState.helmetFrame}. */
 		public static long captureFrame() {
 			return 0L;
 		}
@@ -60,8 +60,7 @@ public final class RawGlStubs26 {
 	}
 
 	/**
-	 * Atompilz-Maske für {@code RawScreenSpaceLight}; Textur 0 heißt „keine Maske". TODO(26.x): ohne {@code VertexBuffer}
-	 * portieren.
+	 * Mushroom cloud mask for {@code RawScreenSpaceLight}; texture 0 means "no mask". TODO(26.x): port without {@code VertexBuffer}.
 	 */
 	public static final class NukeCloudMask {
 		private NukeCloudMask() {}

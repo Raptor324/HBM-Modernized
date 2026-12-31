@@ -563,22 +563,22 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
         return ResourceLocation.fromNamespaceAndPath(namespace, "block/tank/tank_" + fluidName);
     }
 
-    /** true fuer die Faesser (barrel_*), false fuer die grossen Tanks. */
+    /** true for the barrels (barrel_*), false for the large tanks. */
     public boolean isBarrel() {
         return this instanceof BarrelIronBlockEntity || this instanceof BarrelSteelBlockEntity || this instanceof BarrelPlasticBlockEntity
                 || this instanceof BarrelCorrodedBlockEntity || this instanceof BarrelTcalloyBlockEntity || this instanceof BarrelAntimatterBlockEntity;
     }
 
     /**
-     * E3 (Fork, nur mit Addon): Faesser sind {@code IOverpressurable} (Space {@code TileEntityBarrel}). Ohne Addon
-     * (Master) nehmen weder Faesser noch grosse Tanks teil - RBMK-Ueberdruck entfernt und sprengt sie wie bisher.
+     * E3 (fork, only with addon): barrels are {@code IOverpressurable} (Space {@code TileEntityBarrel}). Without addon
+     * (Master), neither barrels nor large tanks participate - RBMK overpressure removes and explodes them as before.
      */
     @Override
     public boolean handlesOverpressure() {
         return isBarrel() && com.hbm_m.api.space.SpaceApi.forkActive();
     }
 
-    /** Space {@code TileEntityBarrel.explode}: {@code hasExploded} wird dort nie gesetzt -> nur {@code setChanged}. */
+    /** Space {@code TileEntityBarrel.explode}: {@code hasExploded} is never set there -> only {@code setChanged}. */
     @Override
     public void explode(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos) {
         this.setChanged();
@@ -621,7 +621,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
                         com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE)), 6));
     }
 
-    /** Original {@code repair}: nur die Beschaedigung, ein Brand brennt weiter. */
+    /** Original {@code repair}: only repairs damage; an ongoing fire keeps burning. */
     @Override
     public void repair() {
         this.hasExploded = false;
@@ -629,7 +629,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
         syncExplodedState();
     }
 
-    /** 1:1 {@code tryExtinguish}: Wasser auf brennende Fluessigkeit laesst den Tank explodieren (FFA merge loss restore). */
+    /** 1:1 {@code tryExtinguish}: water on burning fluid causes the tank to explode (FFA merge loss restore). */
     @Override
     public void tryExtinguish(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
                               com.hbm_m.api.tile.IRepairable.EnumExtinguishType type) {
@@ -658,7 +658,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
 
     @Override
     public void writeNBT(CompoundTag nbt) {
-        // Original: nur TileEntityMachineFluidTank merkt sich die Explosion; ein leeres Fass (auch das verrostete) bleibt stapelbar.
+        // Original: only TileEntityMachineFluidTank remembers the explosion; an empty barrel (including the corroded one) stays stackable.
         boolean keepsExplosion = hasExploded && getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineFluidTankBlock;
         if (fluidTank.getFill() == 0 && !keepsExplosion) return;
         CompoundTag data = new CompoundTag();
@@ -752,7 +752,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.FLAME, worldPosition.getX() + level.random.nextDouble(), worldPosition.getY() + 0.5 + level.random.nextDouble(), worldPosition.getZ() + level.random.nextDouble(), 3, 0.1, 0.1, 0.1, 0.05);
             }
-            // 1.7.10: alle 5 Ticks FluidTrait.onRelease BURN mit der fuenffachen Leckmenge
+            // 1.7.10: every 5 ticks FluidTrait.onRelease BURN with 5x leak rate
             if (level.getGameTime() % 5 == 0) {
                 com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
                         com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.BURN, amount * 5);
@@ -785,7 +785,7 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
                 .explode();
     }
 
-    /** Hook fuer {@code checkTilt} vor dem eigentlichen Tick (Original: BigAssTank vor super.updateEntity). */
+    /** Hook for {@code checkTilt} before the actual tick (original: BigAssTank before super.updateEntity). */
     protected void updateTilt() { }
 
     public byte getComparatorPower() {
@@ -860,8 +860,8 @@ public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
         if (hasExploded) return false;
         return switch (slot) {
             case SLOT_ID_IN -> stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier;
-            // Wie im Original (ContainerBarrel) auch bei leerem/untypisiertem Tank; FluidItemAccess kennt
-            // zusaetzlich die HBM-Behaelter (FluidContainerRegistry) ohne Plattform-Capability.
+            // Like in the original (ContainerBarrel), also on an empty/untyped tank; FluidItemAccess
+            // additionally recognizes HBM containers (FluidContainerRegistry) without a platform capability.
             case SLOT_LOAD_IN, SLOT_UNLOAD_IN -> com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack);
             default -> false;
         };

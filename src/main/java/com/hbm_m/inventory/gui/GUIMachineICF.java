@@ -14,12 +14,12 @@ import java.util.List;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * 1:1-Port von {@code GUIICF} (1.7.10), 248x222.
+ * 1:1 port of {@code GUIICF} (1.7.10), 248x222.
  *
- * <p>Ganz links der Laserbalken, daneben der Kuehlmitteltank, rechts der heisse Ruecklauf und der
- * Sternenfluss - alle vier 16 breit und 70 hoch. Rechts unten die Hitzeanzeige.</p>
+ * <p>Far left is the laser bar, next to it the coolant tank, on the right the hot return and the
+ * stellar flux - all four 16 wide and 70 high. Bottom right is the heat gauge.</p>
  *
- * <p>Die Hitze zeigt die runde Anzeige bei (196, 98) - derselbe Zeiger wie im Original.</p>
+ * <p>Heat is shown by the circular gauge at (196, 98) - the same pointer as in the original.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineICF extends AbstractContainerScreen<MachineICFMenu> {
@@ -27,7 +27,7 @@ public class GUIMachineICF extends AbstractContainerScreen<MachineICFMenu> {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/gui/reactors/gui_icf.png");
 
-    /** Original: alle Balken sind 16 breit, 70 hoch und beginnen auf Hoehe 18. */
+    /** Original: all bars are 16 wide, 70 high, and start at y=18. */
     private static final int BAR_TOP = 18;
     private static final int BAR_HEIGHT = 70;
     private static final int BAR_BOTTOM = BAR_TOP + BAR_HEIGHT;
@@ -51,7 +51,7 @@ public class GUIMachineICF extends AbstractContainerScreen<MachineICFMenu> {
         com.mojang.blaze3d.systems.RenderSystem.setShader(GameRenderer::getPositionTexShader);
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-        // Original: der obere Teil und der Inventarteil kommen aus zwei Ausschnitten.
+        // Original: the upper section and the inventory section come from two texture regions.
         guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, 114);
         guiGraphics.blit(TEXTURE, leftPos + 36, topPos + 122, 36, 122, 176, 108);
 

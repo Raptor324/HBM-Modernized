@@ -20,14 +20,14 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * Rezept des Teilchenbeschleunigers ({@code hbm_m:particle_accelerator}).
+ * Particle accelerator recipe ({@code hbm_m:particle_accelerator}).
  *
- * <p>Port der Statik {@code com.hbm.inventory.recipes.ParticleAcceleratorRecipes} (1.7.10): zwei
- * Ausgangsteilchen treffen mit mindestens {@link #getMomentum()} Impuls aufeinander und ergeben ein
- * oder zwei Produkte. Wie im Original ist die Reihenfolge der Eingaben egal - der Detektor prueft
- * beide Zuordnungen.</p>
+ * <p>Port of the static {@code com.hbm.inventory.recipes.ParticleAcceleratorRecipes} (1.7.10): two
+ * initial particles collide with at least {@link #getMomentum()} momentum and produce one
+ * or two products. As in the original, input order does not matter - the detector checks
+ * both assignments.</p>
  *
- * <p>JSON-Format:</p>
+ * <p>JSON format:</p>
  * <pre>{@code
  * {
  *   "type": "hbm_m:particle_accelerator",
@@ -35,7 +35,7 @@ import net.minecraft.world.level.Level;
  *   "input_b":  { "item": "hbm_m:particle_copper" },
  *   "momentum": 300,
  *   "result":   { "item": "hbm_m:particle_amat" },
- *   "result_b": { "item": "hbm_m:nugget" }        // freiwillig
+ *   "result_b": { "item": "hbm_m:nugget" }        // optional
  * }
  * }</pre>
  */
@@ -59,7 +59,7 @@ public class ParticleAcceleratorRecipe extends PlatformRecipe {
 
     public Ingredient getInputA() { return inputA; }
     public Ingredient getInputB() { return inputB; }
-    /** Mindestimpuls; darunter meldet der Detektor {@code CRASH_UNDERSPEED}. */
+    /** Minimum momentum; below this, the detector reports {@code CRASH_UNDERSPEED}. */
     public int getMomentum()      { return momentum; }
     public ItemStack getOutputA() { return outputA; }
     public ItemStack getOutputB() { return outputB; }
@@ -69,15 +69,15 @@ public class ParticleAcceleratorRecipe extends PlatformRecipe {
     }
 
     /**
-     * 1:1 aus {@code ParticleAcceleratorRecipe.matchesRecipe}: die beiden Eingaben duerfen in
-     * beliebiger Reihenfolge kommen.
+     * 1:1 from {@code ParticleAcceleratorRecipe.matchesRecipe}: the two inputs may arrive in
+     * any order.
      */
     public boolean matches(ItemStack in1, ItemStack in2) {
         return (inputA.test(in1) && inputB.test(in2))
                 || (inputA.test(in2) && inputB.test(in1));
     }
 
-    /** Sucht das passende Rezept zu den beiden mitgereisten Stoffen. */
+    /** Finds the matching recipe for the two traveling inputs. */
     @Nullable
     public static ParticleAcceleratorRecipe find(Level level, ItemStack in1, ItemStack in2) {
         if (level == null) return null;
@@ -89,7 +89,7 @@ public class ParticleAcceleratorRecipe extends PlatformRecipe {
 
     @Override
     public boolean matchesRecipe(@NotNull RecipeInputWrapper container, @NotNull Level level) {
-        // Der Detektor prueft selbst ueber find(...) - kein Containerabgleich.
+        // The detector checks via find(...) itself - no container matching.
         return false;
     }
 

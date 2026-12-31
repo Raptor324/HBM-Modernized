@@ -54,7 +54,7 @@ public class GUIMachineCatalyticReformer extends GuiInfoScreen<MachineCatalyticR
             }
 
             var tanks = be.getTanks();
-            // Original: alle vier Tanks - [0] Eingang bei 35, [1..3] Ausgaenge bei 107/125/143
+            // Original: all four tanks - [0] input at 35, [1..3] outputs at 107/125/143
             for (int i = 0; i < 4; i++) {
                 tanks[i].renderTank(guiGraphics, leftPos + TANK_X[i], topPos + TANK_Y, TANK_W, TANK_H);
             }
@@ -80,7 +80,7 @@ public class GUIMachineCatalyticReformer extends GuiInfoScreen<MachineCatalyticR
         }
 
         if (isPointInRect(CATALYST_X, CATALYST_Y, 16, 16, mouseX, mouseY) && menu.getCarried().isEmpty()
-                && !menu.getSlot(MachineCatalyticReformerBlockEntity.SLOT_CATALYST).hasItem()) { // Original: nur bei leerem Katalysator-Slot
+                && !menu.getSlot(MachineCatalyticReformerBlockEntity.SLOT_CATALYST).hasItem()) { // Original: only when catalyst slot is empty
             ItemStack converter = new ItemStack(ModItems.CATALYTIC_CONVERTER.get());
             guiGraphics.renderTooltip(font, converter, mouseX, mouseY);
         }

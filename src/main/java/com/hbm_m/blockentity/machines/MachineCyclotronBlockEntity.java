@@ -62,7 +62,7 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
     private final UpgradeManager upgradeManager = new UpgradeManager();
 
     private int progress;
-    /** Alte 5x5x5-Lagen schon geprueft (nicht gespeichert: einmal je Laden). */
+    /** Legacy 5x5x5 layers already checked (not persisted: once per load). */
     private boolean legacyCellsChecked;
 
     /**
@@ -387,9 +387,9 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
         net.minecraft.core.Direction facing = state.getValue(com.hbm_m.block.machines.MachineCyclotronBlock.FACING);
         return block.getStructureHelper().getRenderBoundingBox(worldPosition, facing, 0.0);
     }
-    // ─── Original IConditionalInvAccess: je Ringseite drei Anschlusszellen fuer die drei Spuren ───────────
+    // ─── Original IConditionalInvAccess: three port cells per ring side for the three lanes ─────────────────
 
-    /** Original: die drei Zellen jeder Seite fuehren Eingang/Ziel der Spur 0/1/2 plus alle Ausgaenge; sonst nur Ausgaenge. */
+    /** Original: the three cells on each side expose input/target of lane 0/1/2 plus all outputs; otherwise outputs only. */
     @Override
     public net.minecraftforge.items.IItemHandler getConditionalItemHandler(net.minecraft.core.BlockPos part, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
         for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[] {

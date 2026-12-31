@@ -18,9 +18,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityFoundrySlagtap}: wie der Ausguss, aber ohne Abnehmer - das Material faellt bis 15 Bloecke tief
- * auf den Boden und wird dort zu Schlackepfuetzen ({@code slag}), die zusammenlaufen, zerfliessen und als Schrott
- * wieder abgebaut werden.
+ * 1:1 {@code TileEntityFoundrySlagtap}: like the outlet, but without a receiver - material falls up to 15 blocks onto
+ * the ground, forming slag puddles ({@code slag}) that merge, spread, and can be mined back as scrap.
  */
 public class MachineFoundrySlagtapBlockEntity extends MachineFoundryOutletBlockEntity {
 

@@ -2,7 +2,7 @@ package com.hbm_m.blockentity.machines;
 
 import com.hbm_m.inventory.material.NTMMaterial;
 
-/** 1:1 {@code IRenderFoundry}: was der Giesserei-Renderer von einem Becken/einer Form wissen muss. */
+/** 1:1 {@code IRenderFoundry}: what the foundry renderer needs to know about a basin/mold. */
 public interface IRenderFoundry {
 
     /** Returns whether a molten metal layer should be rendered in the TESR */

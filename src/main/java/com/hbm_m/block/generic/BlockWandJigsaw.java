@@ -36,9 +36,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockWandJigsaw} (wand_jigsaw): Anschlusspunkt fuer Jigsaw-Strukturen. Ausrichtung wie ein Kolben
- * (zum Spieler), ein Block in der Hand wird zum Ersatzblock (wand_air = Luft), sonst oeffnet sich die Einstellungs-GUI.
- * Beim Strukturaufbau wird er durch den Ersatzblock ersetzt (ausser mit Struktur-Debug).
+ * 1:1 {@code BlockWandJigsaw} (wand_jigsaw): connection point for jigsaw structures. Oriented like a piston
+ * (toward the player); a block in hand becomes the replacement block (wand_air = air), otherwise the settings GUI opens.
+ * During structure generation it is replaced by the replacement block (unless structure debug is enabled).
  */
 public class BlockWandJigsaw extends BaseEntityBlock implements ILookOverlay {
 
@@ -54,7 +54,7 @@ public class BlockWandJigsaw extends BaseEntityBlock implements ILookOverlay {
         builder.add(FACING);
     }
 
-    /** Original {@code BlockPistonBase.determineOrientation}: die Vorderseite zeigt zum Spieler. */
+    /** Original {@code BlockPistonBase.determineOrientation}: the front faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, ctx.getNearestLookingDirection().getOpposite());

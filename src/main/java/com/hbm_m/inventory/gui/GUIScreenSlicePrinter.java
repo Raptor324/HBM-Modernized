@@ -31,9 +31,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code GUIScreenSlicePrinter}: zeichnet Lage fuer Lage des Aufbaus isometrisch auf Magenta, speichert jedes Bild
- * (Magenta durchsichtig) als {@code .minecraft/printer/<Datum>/slice_<n>.png} und schliesst sich nach der obersten Lage.
- * Traeger ({@code pwr_block}) werden als das gemerkte Bauteil gezeichnet.
+ * 1:1 {@code GUIScreenSlicePrinter}: renders the structure layer by layer isometrically on magenta, saves each image
+ * (magenta transparent) as {@code .minecraft/printer/<Date>/slice_<n>.png} and closes after the top layer.
+ * Girders ({@code pwr_block}) are drawn as their stored component.
  */
 public class GUIScreenSlicePrinter extends Screen {
 
@@ -84,7 +84,7 @@ public class GUIScreenSlicePrinter extends Screen {
         g.fill(0, 0, width, height, BACKGROUND);
         g.flush();
 
-        // Nach der obersten Lage schliessen
+        // Close after the top layer
         if (yIndex >= sizeY) {
             mc.player.sendSystemMessage(Component.literal("Slices saved to: .minecraft/printer/" + dirname));
             this.onClose();
@@ -109,17 +109,17 @@ public class GUIScreenSlicePrinter extends Screen {
 
                 BlockState state = block.defaultBlockState();
 
-                // Traeger fuer den Schnitt wieder als ihr Bauteil zeichnen
+                // Draw girders as their component again for the slice
                 if (block instanceof PWRBlock && mc.level.getBlockEntity(pos) instanceof PWRBlockEntity pwr && pwr.block != null) {
                     state = pwr.block.defaultBlockState();
                 }
-                // Original: RenderBlocks liest die Metadaten an (dx, 0, dz) - der Controller zeigt damit nach Sueden
+                // Original: RenderBlocks reads the metadata at (dx, 0, dz) - the controller thus faces south
                 if (state.hasProperty(MachinePWRControllerBlock.FACING)) state = state.setValue(MachinePWRControllerBlock.FACING, Direction.SOUTH);
 
                 int dx = x;
                 int dz = z;
 
-                // tauschen statt drehen, damit der Controller richtig herum steht
+                // swap instead of rotating so the controller faces the right way
                 if (dir == Direction.WEST) {
                     dx = sizeZ - 1 - z;
                     dz = x;
@@ -163,7 +163,7 @@ public class GUIScreenSlicePrinter extends Screen {
         }
     }
 
-    /** Original: {@code GUIScreenWikiRender.saveScreenshot} ueber das ganze Fenster, Hintergrundfarbe wird durchsichtig. */
+    /** Original: {@code GUIScreenWikiRender.saveScreenshot} across the entire window, background color becomes transparent. */
     private void saveSlice(Minecraft mc) {
         try {
             File printerDir = new File(mc.gameDirectory, "printer");
@@ -198,7 +198,7 @@ public class GUIScreenSlicePrinter extends Screen {
             });
             *///?}
         } catch (Exception ignored) {
-            // wie im Original: fehlgeschlagene Bilder werden uebersprungen
+            // as in the original: failed images are skipped
         }
     }
 }

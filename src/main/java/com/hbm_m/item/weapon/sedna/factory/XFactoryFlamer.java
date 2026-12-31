@@ -41,7 +41,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code XFactoryFlamer}: Flammenwerfer (normal, Topaz, Daybreaker) und Chemiewerfer. */
+/** 1:1 {@code XFactoryFlamer}: flamethrowers (standard, Topaz, Daybreaker) and chemthrower. */
 public class XFactoryFlamer {
 
     public static BulletConfig flame_nograv;
@@ -134,7 +134,7 @@ public class XFactoryFlamer {
         }
     }
 
-    /** Lazy (Supplier): wird waehrend der Item-Registrierung uebergeben, ItemStack erst beim Zugriff. */
+    /** Lazy (Supplier): passed during item registration, ItemStack resolved only on access. */
     private static java.util.function.Supplier<ItemStack> plateSteel(int n) {
         return () -> new ItemStack(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), n);
     }

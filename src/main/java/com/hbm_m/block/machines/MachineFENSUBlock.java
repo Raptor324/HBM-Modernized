@@ -30,10 +30,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineFENSU} (LEGACY, ohne Kreativ-Tab): BlockDummyable {@code {4, 0, 1, 1, 2, 2}}, Offset 1 - fuenf
- * hoch, drei tief, fuenf breit, Kern unten in der Mitte. Strom nur ueber das Feld unter dem Kern (siehe
- * {@link MachineFENSUBlockEntity}). GUI = Batterie-GUI ({@code standardOpenBehavior}), Abbau behaelt die Ladung
- * ({@code IPersistentNBT.getDrops}), Blick-Anzeige mit Ladung und Prozent ({@code printHook}).
+ * 1:1 {@code MachineFENSU} (LEGACY, no creative tab): BlockDummyable {@code {4, 0, 1, 1, 2, 2}}, offset 1 - five
+ * tall, three deep, five wide, core at bottom center. Power only via the block below the core (see
+ * {@link MachineFENSUBlockEntity}). GUI = battery GUI ({@code standardOpenBehavior}), breaking preserves charge
+ * ({@code IPersistentNBT.getDrops}), look overlay with charge and percentage ({@code printHook}).
  */
 public class MachineFENSUBlock extends DummyableMachineBlock implements ILookOverlay {
 
@@ -80,7 +80,7 @@ public class MachineFENSUBlock extends DummyableMachineBlock implements ILookOve
 
     /** {@code standardOpenBehavior}. */
     private InteractionResult open(Level level, BlockPos pos, Player player) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MachineFENSUBlockEntity fensu) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, fensu, buf -> buf.writeBlockPos(pos));
         }

@@ -34,20 +34,20 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Conveyor Press - Einzelblock-Port (siehe Klassenkommentar in
- * {@link MachineConveyorPressBlockEntity} fuer die Scope-Entscheidungen). Kein GUI: Rechtsklick mit
- * Stempel installiert ihn, Rechtsklick mit Schraubenzieher entfernt ihn wieder (1:1 aus dem
- * Original {@code onBlockActivated}/{@code onScrew}).
+ * Conveyor Press - single-block port (see class comment in
+ * {@link MachineConveyorPressBlockEntity} for scope decisions). No GUI: right-click with a
+ * stamp installs it, right-click with a screwdriver removes it again (1:1 from
+ * original {@code onBlockActivated}/{@code onScrew}).
  */
 public class MachineConveyorPressBlock extends com.hbm_m.block.machines.DummyableMachineBlock
         implements com.hbm_m.block.network.IConveyorBelt, com.hbm_m.interfaces.ILookOverlay {
 
     /**
-     * 1:1-Port von {@code MachineConveyorPress} (1.7.10): drei Felder hoch
-     * ({@code getDimensions {2,0,0,0,0,0}}), und die <b>Oberseite ist selbst ein Foerderband</b>.
+     * 1:1 port of {@code MachineConveyorPress} (1.7.10): three blocks tall
+     * ({@code getDimensions {2,0,0,0,0,0}}), and the <b>top surface is itself a conveyor belt</b>.
      *
-     * <p>Das ist der Sinn der Maschine: Gegenstaende laufen oben durch und werden im Vorbeigehen
-     * gepresst - man haengt sie mitten in eine Bandstrecke, statt sie zu befuellen.</p>
+     * <p>That is the purpose of the machine: items pass through on top and are pressed on the
+     * fly - it is placed inline in a conveyor line instead of being filled manually.</p>
      */
     @Override
     protected com.hbm_m.multiblock.MultiblockStructureHelper defineStructure() {
@@ -57,9 +57,9 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
                 .build(() -> com.hbm_m.block.ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 
-    // ── Foerderband auf der Oberseite ──
+    // ── Conveyor belt on the top surface ──
 
-    /** 1:1: ein Gegenstand bleibt nur oben auf der Presse liegen, nicht daneben. */
+    /** 1:1: an item stays only on top of the press, not beside it. */
     @Override
     public boolean canItemStay(Level level, BlockPos pos, net.minecraft.world.phys.Vec3 itemPos) {
         if (level.getBlockState(pos.below()).getBlock() == this
@@ -111,7 +111,7 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
         return new net.minecraft.world.phys.Vec3(posX, beltPos.getY() + 0.25D, posZ);
     }
 
-    /** Die Laufrichtung steht am Kern - die Dummyzellen daruber tragen keine eigene. */
+    /** The travel direction is stored on the core - the dummy cells above do not carry their own. */
     private Direction travelDirection(Level level, BlockPos pos) {
         net.minecraft.world.level.block.state.BlockState own = level.getBlockState(pos);
         if (own.hasProperty(FACING)) return own.getValue(FACING).getClockWise();
@@ -157,7 +157,7 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Kolben/Band zeichnet ConveyorPressRenderer (RenderConveyorPress)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Piston/belt is rendered by ConveyorPressRenderer (RenderConveyorPress)
     }
 
     @Override
@@ -194,7 +194,7 @@ public class MachineConveyorPressBlock extends com.hbm_m.block.machines.Dummyabl
                 net.minecraft.network.chat.Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 
-    /** Port von {@code BobMathUtil.getShortNumber} (wie im Original: k/M/G/T/P/E mit zwei Stellen). */
+    /** Port of {@code BobMathUtil.getShortNumber} (as in original: k/M/G/T/P/E with two digits). */
     private static String shortNumber(long value) {
         double res;
         String suffix = "";

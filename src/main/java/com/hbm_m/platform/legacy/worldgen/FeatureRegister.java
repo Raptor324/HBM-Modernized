@@ -10,10 +10,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * [26.x] Ersatz für {@code DeferredRegister.create(modid, Registries.FEATURE)}: In 26.x ist {@code Registries.FEATURE}
- * ein Datenpaket-Register; registriert werden die Feature-<em>Typen</em> als {@link MapCodec} in
- * {@code Registries.FEATURE_TYPE}. {@link #register} liefert weiter die Feature-Instanz (wie früher das
- * {@code RegistrySupplier<Feature<...>>}). Regel {@code mc26_worldgen}.
+ * [26.x] Replacement for {@code DeferredRegister.create(modid, Registries.FEATURE)}: in 26.x, {@code Registries.FEATURE}
+ * is a datapack registry; the feature <em>types</em> are registered as {@link MapCodec} in
+ * {@code Registries.FEATURE_TYPE}. {@link #register} still returns the feature instance (like the former
+ * {@code RegistrySupplier<Feature<...>>}). Rule {@code mc26_worldgen}.
  */
 public final class FeatureRegister {
 
@@ -23,7 +23,7 @@ public final class FeatureRegister {
 		this.types = DeferredRegister.create(modId, Registries.FEATURE_TYPE);
 	}
 
-	/** Gleiche Signatur wie {@code DeferredRegister.create}; der Registerschlüssel wird ignoriert. */
+	/** Same signature as {@code DeferredRegister.create}; the registry key is ignored. */
 	public static FeatureRegister create(String modId, ResourceKey<?> ignored) {
 		return new FeatureRegister(modId);
 	}

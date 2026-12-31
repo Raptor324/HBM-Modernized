@@ -68,8 +68,8 @@ public class EntityRADBeast extends Monster implements IRadiationImmune {
                 .add(Attributes.MAX_HEALTH, 120.0D)
                 .add(Attributes.ATTACK_DAMAGE, 16.0D)
                 .add(Attributes.ARMOR, 8.0D)
-                // Original: alte KI (EntityMob ohne isAIEnabled) - Zielsuche closestVulnerablePlayer 16 Bloecke,
-                // Lauf mit moveForward 0.7 x getAIMoveSpeed 0.1 -> neue KI quadriert das Attribut: sqrt(0.07)
+                // Original: legacy AI (EntityMob without isAIEnabled) - targets closestVulnerablePlayer within 16 blocks,
+                // moves at moveForward 0.7 x getAIMoveSpeed 0.1 -> new AI squares the attribute: sqrt(0.07)
                 .add(Attributes.FOLLOW_RANGE, 16.0D)
                 .add(Attributes.MOVEMENT_SPEED, Math.sqrt(0.7D * 0.1D));
     }
@@ -77,7 +77,7 @@ public class EntityRADBeast extends Monster implements IRadiationImmune {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        // Nur Verfolgung; Nah- und Strahlenangriff macht attackEntity() in aiStep (gemeinsamer attackTime)
+        // Pursuit only; melee and radiation attacks are handled by attackEntity() in aiStep (shared attackTime)
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, false) {
             //? if < 1.21.1 {
             @Override protected void checkAndPerformAttack(@NotNull LivingEntity t, double d) { }
@@ -177,7 +177,7 @@ public class EntityRADBeast extends Monster implements IRadiationImmune {
      * target directly rather than closing in, and dumps 100 RAD into its own chunk while doing so.
      */
     private void attackEntity(LivingEntity target, float dist) {
-        // 1:1 attackEntity: Nahkampf unter 2 Bloecken bei Hoehenueberlappung, sonst Strahlung bis 30
+        // 1:1 attackEntity: melee under 2 blocks with vertical overlap, otherwise radiation up to 30
         if (this.attackCooldown <= 0 && dist < 2.0F
                 && target.getBoundingBox().maxY > this.getBoundingBox().minY
                 && target.getBoundingBox().minY < this.getBoundingBox().maxY) {

@@ -24,14 +24,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * JEI category for Rotary Furnace recipes - bis zu 3 Item-Eingaenge + optionales Eingangs-Fluid
- * -&gt; 1 Ausgabe. Arbeitet direkt mit dem data-driven {@link RotaryFurnaceRecipe} (JSON) -
- * Eingaenge aus {@link RotaryFurnaceRecipe#getInputs()}, Ausgabe aus {@link RotaryFurnaceRecipe#getOutput()}.
+ * JEI category for Rotary Furnace recipes - up to 3 item inputs + optional input fluid
+ * -&gt; 1 output. Works directly with the data-driven {@link RotaryFurnaceRecipe} (JSON) -
+ * inputs from {@link RotaryFurnaceRecipe#getInputs()}, output from {@link RotaryFurnaceRecipe#getOutput()}.
  *
- * <p>Layout 1:1 wie der Original-NEI-Handler: {@code RotaryFurnaceHandler} erweitert
- * {@code NEIUniversalHandler}, also Universal-Slotkoordinaten (Item-Eingaenge fuellen von rechts
- * nach links, der Fluid-Eingang liegt auf dem linksten Platz), ein Ausgang auf {@code (102, 24)}
- * und rechtsbuendige Zusatztexte {@code Dauer} (y=43) + {@code Dampf: X mB/t} (y=55) an x=160.</p>
+ * <p>Layout 1:1 with the original NEI handler: {@code RotaryFurnaceHandler} extends
+ * {@code NEIUniversalHandler}, using universal slot coordinates (item inputs fill from right
+ * to left, the fluid input sits on the leftmost slot), one output at {@code (102, 24)}
+ * and right-aligned extra text {@code Duration} (y=43) + {@code Steam: X mB/t} (y=55) at x=160.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class RotaryFurnaceJeiCategory extends JeiGenericRecipeCategory<RotaryFurnaceRecipe> {
@@ -75,8 +75,8 @@ public class RotaryFurnaceJeiCategory extends JeiGenericRecipeCategory<RotaryFur
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, RotaryFurnaceRecipe recipe, int inputXOffset) {
         // Original: NEIUniversalHandler.getInputCoords (RotaryFurnaceHandler extends NEIUniversalHandler) —
-        // die Eingaenge fuellen von rechts (48, 24) nach links, der Fluid-Eingang liegt auf dem letzten,
-        // also linksten Platz (im Original ist der Fluid-Icon-Stack das letzte Element des Eingabe-Arrays).
+        // inputs fill from right (48, 24) to left, with the fluid input on the last,
+        // i.e., leftmost slot (in the original, the fluid icon stack is the last element of the input array).
         int inputCount = getInputCount(recipe);
         int[][] positions = JeiNeiLayout.getUniversalInputCoords(inputCount);
         int slotIndex = 0;
@@ -114,13 +114,13 @@ public class RotaryFurnaceJeiCategory extends JeiGenericRecipeCategory<RotaryFur
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, RotaryFurnaceRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Rotary-Furnace-Rezepte.
+        // No blueprint slot for Rotary Furnace recipes.
     }
 
     @Override
     protected void drawRecipeExtras(RotaryFurnaceRecipe recipe, GuiGraphics graphics) {
-        // 1:1 RotaryFurnaceHandler.drawExtras: Dauer und Dampfverbrauch rechtsbuendig an x=160,
-        // mit dem lokalisierten Namen des STEAM-Fluidtyps statt der generischen "HE/t"-Zeile.
+        // 1:1 RotaryFurnaceHandler.drawExtras: duration and steam consumption right-aligned at x=160,
+        // using the localized name of the STEAM fluid type instead of the generic "HE/t" line.
         var font = Minecraft.getInstance().font;
         String duration = String.format(Locale.US, "%,d", recipe.getDuration()) + " ticks";
         String consumption = FluidType.forFluid(ModFluids.STEAM.getSource()).getLocalizedName().getString()

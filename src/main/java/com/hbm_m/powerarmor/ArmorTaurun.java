@@ -4,7 +4,7 @@ import com.hbm_m.item.tools_and_armor.ModArmorMaterials;
 
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorTaurun}: FSB-Ruestung mit OBJ-Modell, unzerstoerbar (setMaxDamage(0)). */
+/** 1:1 {@code com.hbm.items.armor.ArmorTaurun}: FSB armor with OBJ model, indestructible (setMaxDamage(0)). */
 public class ArmorTaurun extends ModArmorFSB {
 
     public ArmorTaurun(ModArmorMaterials material, Type type, Properties properties, String texture) {

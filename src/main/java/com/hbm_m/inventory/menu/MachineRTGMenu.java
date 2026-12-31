@@ -20,9 +20,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * Menue des RTG-Generators. Die Steckplatzkoordinaten sind 1:1 aus
- * {@code ContainerMachineRTG} (1.7.10): drei Reihen zu fuenf Pelletplaetzen ab (16, 18),
- * Abstand 18, und das Spielerinventar ab Zeile 106.
+ * Menu for the RTG generator. Slot coordinates are 1:1 from
+ * {@code ContainerMachineRTG} (1.7.10): three rows of five pellet slots starting at (16, 18),
+ * spacing 18, and the player inventory starting at row 106.
  */
 public class MachineRTGMenu extends AbstractContainerMenu implements ILongEnergyMenu {
 

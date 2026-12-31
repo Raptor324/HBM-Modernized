@@ -10,7 +10,7 @@ public class SwordItem extends TieredItem {
 		super(tier, swordComponents(properties));
 	}
 
-	/** 1.20.1-Signatur (Schaden/Tempo direkt); einige Klassen rufen sie noch auf. */
+	/** 1.20.1 signature (damage/speed directly); some classes still call it. */
 	public SwordItem(Tier tier, int attackDamage, float attackSpeed, Item.Properties properties) {
 		this(tier, properties.attributes(createAttributes(tier, attackDamage, attackSpeed)));
 	}

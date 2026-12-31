@@ -57,8 +57,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Rezeptlisten der einfachen {@code NEIUniversalHandler}-Unterklassen des Originals, je Methode
- * eine Klasse aus {@code com.hbm.handler.nei}. Reihenfolge, Mengen und Maschinen wie dort.
+ * Recipe lists of the simple {@code NEIUniversalHandler} subclasses from the original, one method
+ * per class from {@code com.hbm.handler.nei}. Order, quantities, and machines match the original.
  */
 public final class NeiUniversalJeiRecipes {
 
@@ -70,7 +70,7 @@ public final class NeiUniversalJeiRecipes {
         return it(id, 1);
     }
 
-    /** Port-Gegenstand ueber die ID; fehlt er, ein leerer Stack (das Feld faellt dann weg). */
+    /** Port item by ID; if missing, an empty stack (the slot is then omitted). */
     static ItemStack it(String id, int count) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, id));
         if (item == Items.AIR) return ItemStack.EMPTY;
@@ -89,7 +89,7 @@ public final class NeiUniversalJeiRecipes {
         return ModMaterialItems.stack(m, shape, count);
     }
 
-    /** Leere Felder entfernen (Gegenstand im Port nicht vorhanden). */
+    /** Remove empty slots (item not present in the port). */
     private static List<Slot> clean(Slot... slots) {
         List<Slot> list = new ArrayList<>();
         for (Slot s : slots) {
@@ -116,7 +116,7 @@ public final class NeiUniversalJeiRecipes {
         return list;
     }
 
-    /** {@code ItemStackUtil.addStackSizeLabel}: rote Zeile "Nx64 + M" an Stapeln ueber 64. */
+    /** {@code ItemStackUtil.addStackSizeLabel}: red line "Nx64 + M" on stacks over 64. */
     private static Slot sized(ItemStack stack) {
         int count = stack.getCount();
         return count > 64 ? Slot.of(stack).tip(red(sizeLabel(count))) : Slot.of(stack);
@@ -300,13 +300,13 @@ public final class NeiUniversalJeiRecipes {
         for (Map.Entry<Item, ItemStack> e : FuelPoolRecipes.recipes().entrySet()) {
             list.add(new Entry(List.of(Slot.of(new ItemStack(e.getKey()))), List.of(Slot.of(e.getValue().copy()))));
         }
-        // Das Referenzregister haengt ausserdem je RBMK-Stab einen Eintrag an (FuelPoolRecipes
-        // registerDefaults, Original FuelPoolRecipes.java:46-50): heisser Stab mit 20 % Restbrand
-        // (Kern 100 / Huelle 50, so zeigt ihn ComparableStackHeat(rod, true).toStack(),
-        // RBMKRodDisassemblyHandler.java:73-81) -> kalter Stab mit gleichem Restbrand. Im Fass
-        // kuehlen Staebe organisch statt ueber die Rezeptmap (TileEntityWasteDrum updateEntity,
-        // Zeile 212-217), die Maschinenmap im Port enthaelt sie darum zu Recht nicht - in der
-        // NEI-Liste des Originals stehen sie trotzdem, also genau hier.
+        // The reference registry also appends one entry per RBMK rod (FuelPoolRecipes
+        // registerDefaults, original FuelPoolRecipes.java:46-50): hot rod with 20% remaining burn
+        // (core 100 / hull 50, as shown by ComparableStackHeat(rod, true).toStack(),
+        // RBMKRodDisassemblyHandler.java:73-81) -> cold rod with the same remaining burn. In the
+        // drum, rods cool organically instead of via the recipe map (TileEntityWasteDrum
+        // updateEntity, lines 212-217), so the port's machine map rightly omits them - they still
+        // appear in the original's NEI list, so they belong right here.
         for (RBMKRodItem rod : RBMKRodItem.craftableRods) {
             ItemStack out = new ItemStack(rod);
             RBMKRodItem.setYield(out, 0.2 * rod.yield);
@@ -363,7 +363,7 @@ public final class NeiUniversalJeiRecipes {
 
     public static List<Entry> watz() {
         List<Entry> list = new ArrayList<>();
-        for (WatzPelletType fuel : WatzPelletType.all()) { // W-R4b-5: auch Addon-Typen
+        for (WatzPelletType fuel : WatzPelletType.all()) { // W-R4b-5: also addon types
             var fresh = fuel.freshItem();
             var depleted = fuel.depletedItem();
             if (fresh == null || depleted == null) continue;
@@ -387,9 +387,9 @@ public final class NeiUniversalJeiRecipes {
     // ---- BoilingHandler ----
 
     public static List<Entry> boiling() {
-        // 1:1 BoilingHandler.generateRecipes(): Fluids.getInNiceOrder() -> jeder FluidType genau einmal.
-        // Der Port haengt Alias-Fluessigkeiten (vanilla Wasser) dieselben Traits an wie das hbm-Pendant;
-        // ohne Dedup ueber den FluidType-Namen erschiene Wasser -> Dampf zweimal in der Kategorie.
+        // 1:1 BoilingHandler.generateRecipes(): Fluids.getInNiceOrder() -> each FluidType exactly once.
+        // The port attaches the same traits to alias fluids (vanilla water) as to the hbm counterpart;
+        // without deduplication by FluidType name, water -> steam would appear twice in the category.
         Set<String> seenNames = new LinkedHashSet<>();
         List<Fluid> order = new ArrayList<>();
         for (ModFluids.FluidEntry e : HbmFluidRegistry.getOrderedFluids()) {
@@ -430,8 +430,8 @@ public final class NeiUniversalJeiRecipes {
 
     // ---- SawmillHandler / TileEntitySawmill.getRecipes ----
 
-    /** Eingaenge wie die Maschine ueber die hbm_m:oredict/*-Tags: logWood/plankWood wechseln im Original auch
-     *  pink_log/pink_planks durch (OreDictManager 588-591), stickWood entspricht #forge:rods/wooden (ModTags). */
+    /** Inputs match the machine via the hbm_m:oredict/* tags: logWood/plankWood in the original also
+     *  cycle through pink_log/pink_planks (OreDictManager 588-591), stickWood corresponds to #forge:rods/wooden (ModTags). */
     public static List<Entry> sawmill() {
         ItemStack sawdust = new ItemStack(ModItems.POWDER_SAWDUST.get());
         List<Entry> list = new ArrayList<>();
@@ -446,7 +446,7 @@ public final class NeiUniversalJeiRecipes {
         return list;
     }
 
-    /** RecipeManager der Client-Welt (Datapack-Rezepte wie {@code hbm_m:mixer}); null vor dem Weltbeitritt. */
+    /** Client world RecipeManager (datapack recipes such as {@code hbm_m:mixer}); null before joining a world. */
     @org.jetbrains.annotations.Nullable
     public static net.minecraft.world.item.crafting.RecipeManager clientRecipes() {
         net.minecraft.client.multiplayer.ClientLevel lvl = net.minecraft.client.Minecraft.getInstance().level;

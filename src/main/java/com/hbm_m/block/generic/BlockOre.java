@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockOre} (1.7.10). Die Drops ({@code getItemDropped}/{@code quantityDropped}/
- * Glueck, {@code noFortune}, keine Behutsamkeit fuer {@code ore_oil}) stehen in den Loot-Tabellen
- * ({@code ModBlockLootTableProvider}); hier das Verhalten: Effekte beim Betreten, Partikel der Trinitit-/Muellbloecke
- * und das Nachruecken des Oelerzes. Das veraltete {@code rad}-Feld nutzt nur {@code ore_schrabidium} -> {@link BlockOreRad}.
+ * 1:1 {@link com.hbm.blocks.generic.BlockOre} (1.7.10). Drops ({@code getItemDropped}/{@code quantityDropped}/
+ * Fortune, {@code noFortune}, no Silk Touch for {@code ore_oil}) are defined in the loot tables
+ * ({@code ModBlockLootTableProvider}); behavior lives here: step-on effects, trinitite/waste block particles,
+ * and oil ore shifting downward. The deprecated {@code rad} field is only used by {@code ore_schrabidium} -> {@link BlockOreRad}.
  */
 public class BlockOre extends Block {
 
@@ -68,7 +68,7 @@ public class BlockOre extends Block {
         }
     }
 
-    /** onNeighborBlockChange: liegt unter dem Oelerz ein leeres Oelerz, tauschen beide (das Oel "rutscht nach"). */
+    /** onNeighborBlockChange: if empty oil ore is below the oil ore, both swap (the oil "slips down"). */
     @Override
     public void neighborChanged(BlockState state, Level world, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
         super.neighborChanged(state, world, pos, block, fromPos, isMoving);

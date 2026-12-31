@@ -138,7 +138,7 @@ public class CrucibleUtil {
         return acceptorAt(world, mop.getBlockPos());
     }
 
-    /** Der Abnehmer an einer Stelle - Block-Entity selbst oder der Kern eines Multiblocks. */
+    /** The consumer at a location - BlockEntity itself or the core of a multiblock. */
     @Nullable
     public static ICrucibleAcceptor acceptorAt(Level world, BlockPos pos) {
         BlockEntity be = world.getBlockEntity(pos);

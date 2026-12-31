@@ -9,9 +9,9 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * [26.x] JEI für 26.x hat {@code IRecipeCategory#getBackground()} entfernt und zeichnet keinen Kategorie-Hintergrund
- * mehr. Die Kategorien des Mods behalten {@code getBackground()} (ohne {@code @Override}); jedes {@code draw(…)} ruft
- * zuerst {@link #drawBackground}. Per Reflection, weil nicht jede Kategorie die Methode hat. Regel {@code mc26_jei}.
+ * [26.x] JEI for 26.x removed {@code IRecipeCategory#getBackground()} and no longer draws a category background.
+ * The mod's categories keep {@code getBackground()} (without {@code @Override}); every {@code draw(…)} calls
+ * {@link #drawBackground} first. Via reflection, because not every category has the method. Rule {@code mc26_jei}.
  */
 public final class LegacyJei {
 

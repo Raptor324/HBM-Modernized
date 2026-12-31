@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Port von {@code SmithingRecipeHandler}: {@code gui_nei_smithing.png}, links/rechts/Ergebnis bei
- * (39|24), (75|24), (111|24) und "Tier n" darunter.
+ * JEI port of {@code SmithingRecipeHandler}: {@code gui_nei_smithing.png}, left/right/result at
+ * (39|24), (75|24), (111|24), and "Tier n" below.
  */
 public class AnvilSmithingJeiCategory implements IRecipeCategory<AnvilRecipe> {
 

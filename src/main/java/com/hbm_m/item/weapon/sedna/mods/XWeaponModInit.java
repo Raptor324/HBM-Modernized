@@ -22,8 +22,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Inhalt von {@code XWeaponModManager.init()} (1.7.10): ordnet die Mod-Gegenstaende den Waffen zu. Wird erst nach der
- * Registrierung aller Waffen aufgerufen (gemeinsame Initialisierung). Reihenfolge der IDs nicht aendern!
+ * Contents of {@code XWeaponModManager.init()} (1.7.10): assigns mod items to weapons. Called only after
+ * all weapons are registered (shared initialization). Do not change the order of IDs!
  */
 public final class XWeaponModInit {
 

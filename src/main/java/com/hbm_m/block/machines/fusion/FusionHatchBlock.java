@@ -12,17 +12,16 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code FusionHatch} (1.7.10).
+ * 1:1 port of {@code FusionHatch} (1.7.10).
  *
- * <p>Die Luke hat drei verschiedene Seiten: oben und unten Wolframblock, auf der Vorderseite die
- * eigentliche Luke, ringsum die Heizerwand. Welche Seite die Vorderseite ist, legt das Original in
- * {@code onBlockPlacedBy} aus der Blickrichtung des Spielers fest ({@code rotationYaw} -> Metadaten
- * 2-5). Im Port war der Block ein Platzhalter ohne jede Richtung, der auf allen sechs Seiten die
- * Lukentextur trug.</p>
+ * <p>The hatch has three distinct faces: tungsten block on top and bottom, the actual hatch
+ * on the front, and the heater wall around the sides. Which side is the front is determined in
+ * the original's {@code onBlockPlacedBy} from the player's look direction ({@code rotationYaw} ->
+ * metadata 2-5). In the port, the block was a placeholder with no orientation that wore the
+ * hatch texture on all six sides.</p>
  *
- * <p>Wie im Original gilt: {@code setCreativeTab(null)} und {@code @Deprecated} - die Luke ist ein
- * Altbestand und wird von keinem Rezept mehr erzeugt, existiert aber weiter, damit alte Welten sie
- * behalten.</p>
+ * <p>As in the original: {@code setCreativeTab(null)} and {@code @Deprecated} - the hatch is a
+ * legacy block and is no longer produced by any recipe, but remains so old worlds keep it.</p>
  */
 public class FusionHatchBlock extends Block {
 
@@ -36,7 +35,7 @@ public class FusionHatchBlock extends Block {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // Original: die Luke schaut den Spieler an, der sie setzt.
+        // Original: the hatch faces the player who places it.
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 

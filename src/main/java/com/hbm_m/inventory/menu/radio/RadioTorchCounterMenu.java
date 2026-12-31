@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerCounterTorch}: drei Musterplaetze (Geisterplaetze, 138/18+44*i) - ein Klick kopiert den Stapel in
- * der Hand, ein Rechtsklick auf einen belegten Platz schaltet den Vergleichsmodus weiter. Kein Shift-Klick.
+ * 1:1 {@code ContainerCounterTorch}: three pattern slots (ghost slots, 138/18+44*i) - clicking copies the stack in
+ * the hand, right-clicking an occupied slot cycles the match mode. No shift-click.
  */
 public class RadioTorchCounterMenu extends AbstractContainerMenu {
 
@@ -107,7 +107,7 @@ public class RadioTorchCounterMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Original: kein Shift-Klick (Geisterplaetze)
+        // Original: no shift-click (ghost slots)
         return ItemStack.EMPTY;
     }
 }

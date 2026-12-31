@@ -8,17 +8,17 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 1:1-Port der statischen Ereignisliste aus {@code SatelliteRayScan} (1.7.10).
+ * 1:1 port of the static event list from {@code SatelliteRayScan} (1.7.10).
  *
- * <p>Jede Anlage, die etwas ausstrahlt, was sich aus dem Orbit messen laesst, traegt sich hier ein:
- * ein Lichtbogen, Neutronen aus einem Reaktor, hochenergetische Teilchen aus einem Beschleuniger,
- * Radar- oder Funkwellen. Der Eintrag verfaellt nach der angegebenen Zeit von selbst.</p>
+ * <p>Every facility that emits something measurable from orbit registers itself here: an electric
+ * arc, neutrons from a reactor, high-energy particles from an accelerator, radar or radio waves.
+ * The entry expires automatically after the specified time.</p>
  *
- * <p>Das ist die <b>sendende</b> Haelfte des Systems und vollstaendig. Die empfangende - der
- * Scan-Satellit {@code NB_RAY_SCANNER}, der die Liste per {@code survey}, {@code count},
- * {@code getinfo} und {@code getposition} abfragt - gehoert zum Satellitenzweig, von dem dieser
- * Port bislang nur {@link SatelliteHorizons} kennt. Bis der Scanner dazukommt, sammelt sich hier
- * still die richtige Datenlage an; es fehlt nur der Empfaenger.</p>
+ * <p>This is the <b>sending</b> half of the system and complete. The receiving half - the scan
+ * satellite {@code NB_RAY_SCANNER}, which queries the list via {@code survey}, {@code count},
+ * {@code getinfo}, and {@code getposition} - belongs to the satellite branch, of which this port
+ * so far only knows {@link SatelliteHorizons}. Until the scanner arrives, the proper data
+ * silently accumulates here; only the receiver is missing.</p>
  */
 public final class RayScanEvents {
 
@@ -27,20 +27,20 @@ public final class RayScanEvents {
     /** Original: {@code MAX_SCAN_RANGE = 250}. */
     public static final int MAX_SCAN_RANGE = 250;
 
-    // Original: die fuenf Ereignisarten aus {@code RayEvent}.
+    // Original: the five event types from {@code RayEvent}.
     public static final String INFO_ARC_FLASH = "ARC_FLASH";
     public static final String INFO_NUCLEAR = "NEUTRON_EMISSION";
     public static final String INFO_PARTICLE = "HIGH_ENERGY_PARTICLES";
     public static final String INFO_RADAR = "RADAR_WAVES";
     public static final String INFO_RADIO = "RADIO_WAVES";
 
-    /** Original: {@code LinkedHashMap<DimPos, RayEvent>} - je Ort hoechstens ein Eintrag. */
+    /** Original: {@code LinkedHashMap<DimPos, RayEvent>} - at most one entry per location. */
     private static final Map<DimPos, RayEvent> EVENTS = new LinkedHashMap<>();
 
-    /** Ort und Dimension eines Ereignisses - im Original {@code DimPos}. */
+    /** Location and dimension of an event - in the original {@code DimPos}. */
     public record DimPos(ResourceKey<Level> dimension, int x, int y, int z) {}
 
-    /** Ein gemessenes Ereignis - im Original die innere Klasse {@code RayEvent}. */
+    /** A measured event - in the original the inner class {@code RayEvent}. */
     public record RayEvent(long expiresOn, String info, int x, int z) {}
 
     /** 1:1-Port von {@code reportEvent}. */
@@ -54,8 +54,8 @@ public final class RayScanEvents {
     private static boolean registered = false;
 
     /**
-     * Haengt das Aufraeumen an den Servertick. Original: {@code updateSystem} wird einmal je
-     * Sekunde gerufen, darum der Zaehler auf zwanzig Ticks.
+     * Hooks cleanup into the server tick. Original: {@code updateSystem} is called once per
+     * second, hence the twenty-tick counter.
      */
     public static void init() {
         if (registered) return;
@@ -70,7 +70,7 @@ public final class RayScanEvents {
         });
     }
 
-    /** 1:1-Port von {@code updateSystem} - im Original einmal je Sekunde. */
+    /** 1:1 port of {@code updateSystem} - in the original once per second. */
     public static void updateSystem(Level level) {
         EVENTS.entrySet().removeIf(entry ->
                 level.dimension() == entry.getKey().dimension()
@@ -78,8 +78,8 @@ public final class RayScanEvents {
     }
 
     /**
-     * Alles, was in dieser Dimension im Umkreis von {@value #MAX_SCAN_RANGE} Bloecken um den
-     * angegebenen Punkt liegt - 1:1 die Auswahl aus {@code CMD_SURVEY}.
+     * Everything in this dimension within {@value #MAX_SCAN_RANGE} blocks around the specified
+     * point - 1:1 the selection from {@code CMD_SURVEY}.
      */
     public static java.util.List<RayEvent> survey(ResourceKey<Level> dimension, int targetX, int targetZ) {
         java.util.List<RayEvent> results = new java.util.ArrayList<>();

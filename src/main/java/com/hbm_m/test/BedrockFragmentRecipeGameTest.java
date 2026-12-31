@@ -21,8 +21,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Bedrock-Fragment -> Material (NTM {@code OreDictManager}, {@code MineralRecipes.add9To1}): Stichproben je Regel
- * ueber die echte Werkbank-Suche, Gesamtzahl 44, keine Rueckrichtung.
+ * Bedrock fragment -> material (NTM {@code OreDictManager}, {@code MineralRecipes.add9To1}): spot checks per rule
+ * via real crafting table lookup, total count 44, no reverse direction.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -69,12 +69,12 @@ public final class BedrockFragmentRecipeGameTest {
         Map<ResourceLocation, CraftingRecipe> all = RecipeHooks.getAllRecipesById(helper.getLevel(), RecipeType.CRAFTING);
         long n = all.keySet().stream().filter(id -> id.getNamespace().equals("hbm_m") && id.getPath().startsWith("bedrock_fragment/")).count();
         if (n != 44) throw new GameTestAssertException("Erwartet 44 Fragment-Rezepte, gefunden " + n);
-        // 8 Fragmente reichen nicht (9er-Muster)
+        // 8 fragments are not enough (9-item pattern)
         SimpleCraftingContainer eight = grid(item("hbm_m:bedrock_ore_fragment_iron"), 8);
         Optional<CraftingRecipe> r8 = RecipeHooks.getCraftingRecipeFor(helper.getLevel(), eight);
         if (r8.isPresent() && RecipeHooks.assembleCrafting(r8.get(), eight, helper.getLevel()).getItem() == item("hbm_m:iron_powder"))
             throw new GameTestAssertException("8 Eisen-Fragmente duerfen kein Eisenpulver ergeben");
-        // add9To1 hat keine Rueckrichtung: kein Werkbankrezept ergibt ein Bedrock-Fragment
+        // add9To1 has no reverse direction: no crafting table recipe yields a bedrock fragment
         for (Map.Entry<ResourceLocation, CraftingRecipe> e : all.entrySet()) {
             ItemStack res = e.getValue().getResultItem(helper.getLevel().registryAccess());
             if (BuiltInRegistries.ITEM.getKey(res.getItem()).getPath().startsWith("bedrock_ore_fragment_"))

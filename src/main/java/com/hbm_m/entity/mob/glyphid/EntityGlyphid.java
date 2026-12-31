@@ -68,14 +68,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityGlyphid}: Grundglyphide mit Panzerplatten, Aufgabensystem (Wegpunkte, Rueckzug, Verstaerkung,
- * Graben) und Untertypen (normal, befallen, radioaktiv).
+ * 1:1 {@code EntityGlyphid}: base glyphid with armor plates, task system (waypoints, retreat, reinforcement,
+ * digging), and subtypes (normal, infested, radioactive).
  *
- * <p>Das Original nutzt die alte {@code EntityCreature}-KI (ohne Aufgabenliste): Ziel suchen
- * ({@link #findPlayerToAttack()}), Pfad dorthin, Nahkampf bei unter zwei Bloecken alle 20 Ticks, sonst
- * gelegentliches Umherstreifen bevorzugt ins Dunkle. Diese Schleife ist hier in {@link #customServerAiStep()}
- * nachgebaut; Bewegung laeuft wie bei der alten KI mit dem Grundfaktor 0,1, die Geschwindigkeitswerte gehen als
- * Vorwaertsanteil (gedeckelt auf 1) ein.</p>
+ * <p>The original uses the old {@code EntityCreature} AI (without a task list): find target
+ * ({@link #findPlayerToAttack()}), path to it, melee within two blocks every 20 ticks, otherwise
+ * occasional wandering preferring darkness. This loop is replicated here in {@link #customServerAiStep()};
+ * movement runs as in the old AI with a base factor of 0.1, and speed values are applied as the
+ * forward component (capped at 1).</p>
  */
 public class EntityGlyphid extends Monster implements IResistanceProvider {
 
@@ -130,10 +130,10 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
     private static final EntityDataAccessor<Byte> DW_ARMOR = SynchedEntityData.defineId(EntityGlyphid.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DW_SUBTYPE = SynchedEntityData.defineId(EntityGlyphid.class, EntityDataSerializers.BYTE);
 
-    /** Entity-Ereignis fuer {@code swingItem()} (Original: Animationspaket an die Beobachter). */
+    /** Entity event for {@code swingItem()} (original: animation packet to trackers). */
     private static final byte EVENT_SWING = 101;
 
-    /** Original {@code entityToAttack}: Spieler oder ein vorrangiger Wegpunkt. */
+    /** Original {@code entityToAttack}: player or a priority waypoint. */
     @Nullable protected Entity entityToAttack;
     /** Original {@code attackTime}. */
     protected int attackTime;
@@ -141,7 +141,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
     protected int fleeingTick;
     @Nullable protected Path pathToEntity;
 
-    // Original swingProgress/swingProgressInt mit eigener Dauer
+    // Original swingProgress/swingProgressInt with custom duration
     public boolean isSwingInProgress;
     public int swingProgressInt;
     public float swingProgress;
@@ -192,7 +192,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
 
     @Override
     protected void registerGoals() {
-        // Original: keine Aufgabenliste; nur das Schwimmen der alten KI (isJumping im Wasser)
+        // Original: no task list; only the old AI's swimming (isJumping in water)
         this.goalSelector.addGoal(0, new FloatGoal(this));
     }
 
@@ -307,7 +307,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         if (random.nextInt(2) == 0) this.spawnAtLocation(new ItemStack(drop, ((int) getGlyphidScale() * 2) + looting), 0F);
     }
 
-    /** Original {@code findPlayerToAttack}: naechster angreifbarer Spieler in 16 (erweitert 128) Bloecken. */
+    /** Original {@code findPlayerToAttack}: nearest attackable player within 16 (extended 128) blocks. */
     @Nullable
     protected Entity findPlayerToAttack() {
         if (this.hasEffect(MobEffects.BLINDNESS)) return null;
@@ -351,7 +351,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         this.setTarget(e instanceof LivingEntity l ? l : null);
     }
 
-    // ═══════════════════════════ alte EntityCreature-KI ═══════════════════════════
+    // ═══════════════════════════ legacy EntityCreature AI ═══════════════════════════
 
     @Override
     protected void customServerAiStep() {
@@ -402,14 +402,14 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
     }
 
     /**
-     * Alte KI (1.7.10): moveForward = Geschwindigkeitswert, moveFlying normiert ihn auf hoechstens 1 und
-     * multipliziert mit 0,1 * 0,16277136 / f^3 - Schritt pro Tick also 0,1 * min(1, attr) * 0,16277136 / f^3
-     * (bei attr 1 etwa Spieler-Gehtempo).
+     * Old AI (1.7.10): moveForward = speed value, moveFlying clamps it to at most 1 and
+     * multiplies by 0.1 * 0.16277136 / f^3 - so step per tick is 0.1 * min(1, attr) * 0.16277136 / f^3
+     * (at attr 1 roughly player walking speed).
      *
-     * <p>Modern setzt {@code Mob.setSpeed(s)} zusaetzlich {@code zza = s}; travel/moveRelative rechnet
-     * {@code zza * s * 0,21600002 / f^3}, also quadratisch in s. Fuer denselben Schritt muss deshalb
-     * s = sqrt(0,1 * min(1, attr) * 0,16277136 / 0,21600002) sein. Frueher wurde s = 0,1 gesetzt, was nur
-     * ~10 % des Originaltempos ergab (Issue #256).</p>
+     * <p>Modern {@code Mob.setSpeed(s)} also sets {@code zza = s}; travel/moveRelative computes
+     * {@code zza * s * 0.21600002 / f^3}, i.e. quadratic in s. For the same step,
+     * s = sqrt(0.1 * min(1, attr) * 0.16277136 / 0.21600002) is required. Previously s = 0.1 was set, which gave only
+     * ~10 % of the original speed (Issue #256).</p>
      */
     protected double legacySpeedMod() {
         double attr = this.getAttributeValue(Attributes.MOVEMENT_SPEED);
@@ -418,11 +418,11 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
     }
 
     /**
-     * 1.7.10 alte KI: Bewegung je Tick = moveForward(attr, auf 1 normiert) * 0,1 * 0,16277136/slip^3.
-     * Modern setzt Mob.setSpeed(s) zugleich zza = s, travel() rechnet zza * s * 0,216/slip^3 - der
-     * Speed wirkt also quadratisch. Gleichsetzen: s = sqrt(0,1 * min(1, attr) * 0,16277136 / 0,216).
-     * Vorher wurde s = 0,1 gesetzt (~7,5x zu langsam, Issue #269 "Maden viel zu langsam").
-     * Rueckgabe ist der Modifikator fuer moveTo (MoveControl: s = attr * mod).
+     * 1.7.10 old AI: movement per tick = moveForward(attr, clamped to 1) * 0.1 * 0.16277136/slip^3.
+     * Modern Mob.setSpeed(s) also sets zza = s, travel() computes zza * s * 0.216/slip^3 - so
+     * speed acts quadratically. Equating: s = sqrt(0.1 * min(1, attr) * 0.16277136 / 0.216).
+     * Previously s = 0.1 was set (~7.5x too slow, Issue #269 "Maggots way too slow").
+     * Return value is the modifier for moveTo (MoveControl: s = attr * mod).
      */
     public static double legacySpeedMod(double attr) {
         if (attr <= 0) return 0;
@@ -430,7 +430,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         return s / attr;
     }
 
-    /** Original {@code EntityMob.attackEntity}: Nahkampf unter 2 Bloecken bei Hoehenueberschneidung, alle 20 Ticks. */
+    /** Original {@code EntityMob.attackEntity}: melee under 2 blocks with vertical overlap, every 20 ticks. */
     protected void attackEntity(Entity target, float dist) {
         if (this.attackTime <= 0 && dist < 2.0F && target.getBoundingBox().maxY > this.getBoundingBox().minY && target.getBoundingBox().minY < this.getBoundingBox().maxY) {
             this.attackTime = 20;
@@ -438,7 +438,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         }
     }
 
-    /** Original {@code EntityCreature.updateWanderPath}: bester von zehn Zufallspunkten (Monster: dunkler ist besser). */
+    /** Original {@code EntityCreature.updateWanderPath}: best of ten random points (monsters: darker is better). */
     protected void updateWanderPath() {
         if (getCurrentTask() != TASK_IDLE) return;
 
@@ -466,7 +466,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         }
     }
 
-    /** Original {@code updateEntityActionState} der Glyphide: Neuzielsuche, erweiterte Verfolgung, Wegpunkte, Graben. */
+    /** Original {@code updateEntityActionState} of Glyphid: retargeting, extended pursuit, waypoints, digging. */
     protected void updateEntityActionState() {
 
         // re-scan for new targets every so often
@@ -648,9 +648,9 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         return total;
     }
 
-    // ═══════════════════════════ Schwung ═══════════════════════════
+    // ═══════════════════════════ Swing ═══════════════════════════
 
-    /** Original {@code swingItem()}: startet den Biss, der Server meldet ihn den Beobachtern. */
+    /** Original {@code swingItem()}: starts the bite; the server notifies trackers. */
     public void swingItem() {
         if (!this.isSwingInProgress || this.swingProgressInt >= this.swingDuration() / 2 || this.swingProgressInt < 0) {
             this.swingProgressInt = -1;
@@ -670,7 +670,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         super.handleEntityEvent(id);
     }
 
-    /** Original {@code updateArmSwingProgress} mit eigener Dauer. */
+    /** Original {@code updateArmSwingProgress} with custom duration. */
     protected void updateArmSwingProgress() {
         this.prevSwingProgress = this.swingProgress;
         int i = this.swingDuration();
@@ -699,7 +699,7 @@ public class EntityGlyphid extends Monster implements IResistanceProvider {
         return 15;
     }
 
-    /** Original {@code setInWeb()}: Spinnweben bremsen nicht. */
+    /** Original {@code setInWeb()}: cobwebs do not slow it down. */
     @Override
     public void makeStuckInBlock(BlockState state, Vec3 motionMultiplier) {
         if (state.is(net.minecraft.world.level.block.Blocks.COBWEB)) return;

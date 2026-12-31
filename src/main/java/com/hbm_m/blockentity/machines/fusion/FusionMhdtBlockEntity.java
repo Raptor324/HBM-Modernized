@@ -25,11 +25,11 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionMHDT} (1.7.10) - die magnetohydrodynamische Turbine.
+ * 1:1 port of {@code TileEntityFusionMHDT} (1.7.10) - the magnetohydrodynamic turbine.
  *
- * <p>Sie wandelt Plasmaleistung direkt in Strom um ({@link #PLASMA_EFFICIENCY}), braucht dafuer
- * aber staendig Kuehlmittel. Unterhalb von {@link #MINIMUM_PLASMA} halbiert sich der Ertrag;
- * ohne Kuehlung faellt er komplett aus.</p>
+ * <p>It converts plasma power directly into electricity ({@link #PLASMA_EFFICIENCY}), but requires
+ * constant coolant. Below {@link #MINIMUM_PLASMA}, output is halved;
+ * without cooling, it drops to zero.</p>
  */
 public class FusionMhdtBlockEntity extends FusionSyncedBlockEntity
         implements IEnergyProvider, IFluidStandardTransceiverMK2, IFusionPowerReceiver,
@@ -62,7 +62,7 @@ public class FusionMhdtBlockEntity extends FusionSyncedBlockEntity
 
     public static final double PLASMA_EFFICIENCY = 1.35D;
     public static final int COOLANT_USE = 50;
-    /** Original: ueber {@code IConfigurableMachine} konfigurierbar ({@code mhd-turbine.json}). */
+    /** Original: configurable via {@code IConfigurableMachine} ({@code mhd-turbine.json}). */
     public static long MINIMUM_PLASMA = 5_000_000L;
 
     public final FluidTank[] tanks;
@@ -150,7 +150,7 @@ public class FusionMhdtBlockEntity extends FusionSyncedBlockEntity
                 be -> ((FusionMhdtBlockEntity) be).rotorSpeed / 15F);
     }
 
-    /** Original: {@code getConPos()} - zwei seitliche Kuehlmittelanschluesse und der Stromausgang. */
+    /** Original: {@code getConPos()} - two side coolant ports and the power output. */
     public NodeDirPos[] getConPos(BlockPos pos, BlockState state) {
         Direction dir = state.getValue(FusionMultiblockBlock.FACING);
         Direction rot = dir.getClockWise();
@@ -172,7 +172,7 @@ public class FusionMhdtBlockEntity extends FusionSyncedBlockEntity
         this.plasmaEnergy = fusionPower;
     }
 
-    // --- Energie (Original: IEnergyProviderMK2, Puffer == Erzeugung dieses Ticks) ---
+    // --- Energy (Original: IEnergyProviderMK2, buffer == generation of this tick) ---
 
     @Override public long getEnergyStored() { return power; }
     @Override public void setEnergyStored(long energy) { this.power = energy; }

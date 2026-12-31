@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code com.hbm.items.tool.ItemDiscord} ({@code rod_of_discord}): teleportiert bis 100 Bloecke zum angeblickten Block. */
+/** 1:1 {@code com.hbm.items.tool.ItemDiscord} ({@code rod_of_discord}): teleports up to 100 blocks to the targeted block. */
 public class ItemDiscord extends Item implements ITooltipProvider {
 
     public ItemDiscord(Properties properties) {

@@ -18,14 +18,14 @@ import com.hbm_m.util.function.Function.FunctionSqrt;
 import com.hbm_m.util.function.Function.FunctionSqrtFalling;
 
 /**
- * 1:1 {@code ItemWatzPellet.EnumWatzType} (Watz Isotropic Fuel, Oxidized). Im Port ist jede Metadatenstufe ein
- * eigenes Item ({@code watz_pellet_<typ>} / {@code watz_pellet_depleted_<typ>}), die Reihenfolge entspricht der
- * Original-Metadatenreihenfolge.
+ * 1:1 {@code ItemWatzPellet.EnumWatzType} (Watz Isotropic Fuel, Oxidized). In the port, each metadata tier is a
+ * separate item ({@code watz_pellet_<type>} / {@code watz_pellet_depleted_<type>}); the order matches the
+ * original metadata order.
  *
- * <p>Space-API (W-R4b-5): frueher ein {@code enum}; jetzt eine Klasse mit denselben Konstanten, damit Addons weitere
- * Typen anmelden koennen ({@link #register}, NTM Space: PU241, AMRG, AMF, CMRG, CMF, BK247, CF251, CF252, ES253).
- * {@link #values()} liefert weiterhin nur die HBM-Typen (eigene Items {@code watz_pellet_<typ>}), {@link #all()} alle.
- * Addon-Typen bringen ihre Items selbst mit ({@link #withItems}); der Watz kennt sie ueber {@link #depletedItem()}.
+ * <p>Space API (W-R4b-5): previously an {@code enum}; now a class with the same constants so addons can register
+ * additional types ({@link #register}, NTM Space: PU241, AMRG, AMF, CMRG, CMF, BK247, CF251, CF252, ES253).
+ * {@link #values()} still returns only the HBM types (own items {@code watz_pellet_<type>}), {@link #all()} returns all.
+ * Addon types bring their own items ({@link #withItems}); the Watz knows them via {@link #depletedItem()}.
  */
 public final class WatzPelletType {
 
@@ -54,17 +54,17 @@ public final class WatzPelletType {
     public double yield = 500_000_000;
     public final int colorLight;
     public final int colorDark;
-    /** Schlamm pro Reaktionsfluss. */
+    /** Mud per reaction flux. */
     public final double mudContent;
     /** Grundfluss. */
     public final double passive;
-    /** Waerme pro ausgehendem Fluss. */
+    /** Heat per outgoing flux. */
     public final double heatEmission;
     /** Fluss -> Reaktivitaet(0). */
     public final Function burnFunc;
-    /** Reaktivitaet(0) -> Reaktivitaet(1) abhaengig von der Hitze (Temperaturkoeffizient). */
+    /** Reactivity(0) -> Reactivity(1) depending on heat (temperature coefficient). */
     public final Function heatDiv;
-    /** Fluss -> Waerme (Absorption fuer nicht-aktive Pellets). */
+    /** Flux -> Heat (absorption for non-active pellets). */
     public final Function absorbFunc;
 
     @Nullable private Supplier<? extends Item> freshItem;
@@ -92,9 +92,9 @@ public final class WatzPelletType {
     }
 
     /**
-     * Space-API (W-R4b-5): weiteren Pellettyp anmelden (Parameter wie {@code ItemWatzPellet.EnumWatzType}, Schlamm wird
-     * wie dort halbiert). Der Name muss eindeutig sein. Das Addon legt die Items selbst an
-     * ({@code new WatzPelletItem(props, typ, false/true)}) und verknuepft sie mit {@link #withItems}.
+     * Space API (W-R4b-5): register an additional pellet type (parameters as in {@code ItemWatzPellet.EnumWatzType}, mud is
+     * halved as there). The name must be unique. The addon creates the items itself
+     * ({@code new WatzPelletItem(props, type, false/true)}) and links them via {@link #withItems}.
      */
     public static synchronized WatzPelletType register(String name, int colorLight, int colorDark, double passive, double heatEmission,
                                                       double mudContent, @Nullable Function burnFunction, @Nullable Function heatDivisor,
@@ -108,14 +108,14 @@ public final class WatzPelletType {
         return t;
     }
 
-    /** Items eines Addon-Typs (frisch/verbraucht); HBM-Typen nutzen {@code ModItems.WATZ_PELLET(_DEPLETED)}. */
+    /** Items of an addon type (fresh/depleted); HBM types use {@code ModItems.WATZ_PELLET(_DEPLETED)}. */
     public WatzPelletType withItems(Supplier<? extends Item> fresh, Supplier<? extends Item> depleted) {
         this.freshItem = fresh;
         this.depletedItem = depleted;
         return this;
     }
 
-    /** Frisches Pellet-Item dieses Typs oder {@code null}. */
+    /** Fresh pellet item of this type, or {@code null}. */
     @Nullable
     public Item freshItem() {
         if (freshItem != null) return freshItem.get();
@@ -123,7 +123,7 @@ public final class WatzPelletType {
         return sup != null ? sup.get() : null;
     }
 
-    /** Verbrauchtes Pellet-Item dieses Typs oder {@code null}. */
+    /** Depleted pellet item of this type, or {@code null}. */
     @Nullable
     public Item depletedItem() {
         if (depletedItem != null) return depletedItem.get();
@@ -131,10 +131,10 @@ public final class WatzPelletType {
         return sup != null ? sup.get() : null;
     }
 
-    /** Die HBM-eigenen Typen in Original-Metadatenreihenfolge (wie frueher {@code Enum.values()}). */
+    /** HBM-native types in original metadata order (like {@code Enum.values()} previously). */
     public static WatzPelletType[] values() { return BUILTIN_ARRAY.clone(); }
 
-    /** HBM- und Addon-Typen. */
+    /** HBM and addon types. */
     public static List<WatzPelletType> all() { return Collections.unmodifiableList(ALL); }
 
     public String name() { return name; }

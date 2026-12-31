@@ -21,20 +21,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * W-R9B5-1: Mischer-Rezept aus dem Datapack ({@code hbm_m:mixer}). HBM selbst liefert keine solchen JSONs - die
- * eigenen Rezepte bleiben Code ({@link MixerRecipes#registerDefaults}). {@link MixerRecipes#getRecipes(net.minecraft.world.item.crafting.RecipeManager)}
- * haengt die Datapack-Rezepte an die Code-Rezepte desselben Ausgabefluids an (Reihenfolge {@code order}, dann Rezept-ID).
+ * W-R9B5-1: Mixer recipe from datapack ({@code hbm_m:mixer}). HBM itself ships no such JSONs - its
+ * own recipes remain in code ({@link MixerRecipes#registerDefaults}). {@link MixerRecipes#getRecipes(net.minecraft.world.item.crafting.RecipeManager)}
+ * appends the datapack recipes to the code recipes of the same output fluid (ordered by {@code order}, then recipe ID).
  *
  * <pre>{@code
  * {
  *   "type": "hbm_m:mixer",
  *   "output":   { "fluid": "space_m:smilk", "amount": 500 },
  *   "duration": 50,
- *   "input1":   { "fluid": "hbm_m:milk", "amount": 500 },      // optional (Original setStack1)
+ *   "input1":   { "fluid": "hbm_m:milk", "amount": 500 },      // optional (original setStack1)
  *   "input2":   { "fluid": "...", "amount": 250 },             // optional (setStack2)
  *   "solid":    { "ingredient": { "tag": "..." }, "count": 4 }, // optional (setSolid)
- *   "order":    0,        // optional: Sortierung innerhalb des Ausgabefluids (kleiner zuerst)
- *   "replace":  false     // optional: true = Code-Rezepte dieses Ausgabefluids ersetzen (Original register() ueberschreibt)
+ *   "order":    0,        // optional: sort order within the output fluid (smaller first)
+ *   "replace":  false     // optional: true = replace code recipes of this output fluid (original register() overwrites)
  * }
  * }</pre>
  */
@@ -74,11 +74,11 @@ public class MixerDataRecipe extends PlatformRecipe {
     public int getOrder() { return order; }
     public boolean isReplace() { return replace; }
 
-    /** Ausgabefluid oder null, wenn es (z.B. ohne das liefernde Addon) nicht registriert ist. */
+    /** Output fluid, or null if not registered (e.g., without the providing addon). */
     @Nullable
     public Fluid outputFluid() { return output.resolve(); }
 
-    /** Als Code-Rezept des Mischers; null, wenn ein Fluid fehlt (dann wird das Rezept uebergangen). */
+    /** As mixer code recipe; null if a fluid is missing (then the recipe is skipped). */
     @Nullable
     public MixerRecipes.MixerRecipe toMixerRecipe() {
         MixerRecipes.MixerRecipe r = new MixerRecipes.MixerRecipe(output.amount(), duration);
@@ -101,7 +101,7 @@ public class MixerDataRecipe extends PlatformRecipe {
 
     @Override
     public boolean matchesRecipe(@NotNull RecipeInputWrapper input, @NotNull Level level) {
-        return false; // Auswahl ueber MixerRecipes (Ausgabefluid + Rezeptindex), nicht ueber den RecipeManager
+        return false; // Selection via MixerRecipes (output fluid + recipe index), not via RecipeManager
     }
 
     @Override
@@ -110,7 +110,7 @@ public class MixerDataRecipe extends PlatformRecipe {
     @Override
     public ItemStack getResultItemSafe() { return ItemStack.EMPTY; }
 
-    /** Kein Rezeptbuch-Eintrag (nur Maschinentabelle). */
+    /** No recipe book entry (machine table only). */
     @Override
     public boolean isSpecial() { return true; }
 

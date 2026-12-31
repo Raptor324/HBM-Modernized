@@ -35,16 +35,16 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 /**
- * 1:1 {@code BlockWandLoot.TileEntityWandLoot} (tileentity_wand_loot): merkt sich Ersatzblock, Lootpool, Mindest-
- * und Hoechstzahl, Schloss und die Blickrichtung beim Setzen. Ausgeloest (Strukturaufbau oder Zuender) ersetzt es
- * sich im naechsten Tick durch den Behaelter und befuellt ihn.
+ * 1:1 {@code BlockWandLoot.TileEntityWandLoot} (tileentity_wand_loot): stores replacement block, loot pool, min
+ * and max count, lock, and facing direction on placement. When triggered (structure assembly or detonator), it
+ * replaces itself with the container on the next tick and fills it.
  */
 public class WandLootBlockEntity extends BaseHbmBlockEntity implements INBTTileEntityTransformable, ICopiable {
 
     private boolean triggerReplace;
 
     public Block replaceBlock = ModBlocks.DECO_LOOT.get();
-    /** Original-Meta des Ersatzblocks; im Port nur fuer die Ausrichtung behaelterartiger Bloecke genutzt. */
+    /** Original meta of the replacement block; used in the port only for orienting container-like blocks. */
     public int replaceMeta;
 
     public String poolName = LootGenerator.LOOT_BOOKLET;
@@ -67,7 +67,7 @@ public class WandLootBlockEntity extends BaseHbmBlockEntity implements INBTTileE
                 if (level instanceof net.minecraft.server.level.ServerLevel server
                         && com.hbm_m.compat.sable.SableCompat.isLoaded()
                         && !com.hbm_m.explosion.BlastChunkUtil.physicsBorderReady(server, pos)) return;
-                // im ersten Tick durch den eigentlichen Block ersetzen und befuellen
+                // replace with the actual block on the first tick and populate
                 be.replace();
             }
         }
@@ -78,7 +78,7 @@ public class WandLootBlockEntity extends BaseHbmBlockEntity implements INBTTileE
         setChanged();
     }
 
-    /** Original {@code networkPackNT}: Zustand an die Clients. */
+    /** Original {@code networkPackNT}: state to clients. */
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -94,7 +94,7 @@ public class WandLootBlockEntity extends BaseHbmBlockEntity implements INBTTileE
 
         ItemPool.WeightedContent[] pool = ItemPool.getPool(poolName);
 
-        // Original: onBlockPlacedBy eines Fake-Spielers mit der gespeicherten Blickrichtung -> hier direkt die Ausrichtung
+        // Original: onBlockPlacedBy of a fake player with the stored look direction -> here directly the orientation
         BlockState state = orient(replaceBlock.defaultBlockState(), placedRotation);
         level.setBlock(worldPosition, state, 2);
 
@@ -122,7 +122,7 @@ public class WandLootBlockEntity extends BaseHbmBlockEntity implements INBTTileE
         if (te != null) te.setChanged();
     }
 
-    /** Fake-Spieler-Ausrichtung: Blickrichtung (Gier) auf FACING des Ersatzblocks; Behaelter schauen zum Spieler. */
+    /** Fake player orientation: look direction (yaw) mapped to FACING of the replacement block; containers face the player. */
     private static BlockState orient(BlockState state, float yaw) {
         Direction look = Direction.fromYRot(yaw);
         DirectionProperty prop = null;

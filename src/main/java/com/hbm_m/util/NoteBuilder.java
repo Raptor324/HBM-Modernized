@@ -1,8 +1,8 @@
 package com.hbm_m.util;
 
 /**
- * 1:1 {@code com.hbm.util.NoteBuilder}: Notenfolgen als RTTY-Signal ("Instrument:Note:Oktave", durch "-" getrennt),
- * dazu {@code RTTYSystem.getTestSender} (Song of Storms auf dem Kanal "2012-08-06").
+ * 1:1 {@code com.hbm.util.NoteBuilder}: note sequences as RTTY signal ("Instrument:Note:Octave", separated by "-"),
+ * plus {@code RTTYSystem.getTestSender} (Song of Storms on channel "2012-08-06").
  */
 public class NoteBuilder {
 

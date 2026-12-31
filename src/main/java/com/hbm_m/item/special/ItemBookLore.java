@@ -20,9 +20,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemBookLore} ({@code book_lore}): Lore-Buecher aus Strukturen/Loot. Alles steht im
- * NBT: {@code k} = Schluessel ({@code book_lore.<k>.name/.author/.page.N}), {@code p} = Seitenzahl, {@code cov_col} und
- * {@code tit_col} = Einband-/Titelfarbe (Farbschichten 1 und 2), {@code p<N>} = Formatargumente {@code a1, a2 ...} einer Seite.
+ * 1:1 {@code com.hbm.items.special.ItemBookLore} ({@code book_lore}): lore books from structures/loot. Everything is stored in
+ * NBT: {@code k} = key ({@code book_lore.<k>.name/.author/.page.N}), {@code p} = page count, {@code cov_col} and
+ * {@code tit_col} = cover/title color (tint layers 1 and 2), {@code p<N>} = format arguments {@code a1, a2 ...} of a page.
  */
 public class ItemBookLore extends Item {
 
@@ -116,7 +116,7 @@ public class ItemBookLore extends Item {
         return createBook(key, pages, 0x6BC8FF, 0x0A0A0A);
     }
 
-    /** HbmChestContents.generateLabBook: Laborbuecher zur Balefire-Bombe. */
+    /** HbmChestContents.generateLabBook: lab books on the Balefire bomb. */
     public static ItemStack generateLabBook(net.minecraft.util.RandomSource rand) {
         String key;
         int pages;

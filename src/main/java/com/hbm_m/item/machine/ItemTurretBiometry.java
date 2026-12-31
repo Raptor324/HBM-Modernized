@@ -22,8 +22,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemTurretBiometry} (Basis von {@code turret_chip}): Rechtsklick traegt den
- * eigenen Namen ein ("playercount", "player_&lt;n&gt;"); die Geschuetze lesen die Liste als Freundesliste.
+ * 1:1 {@code com.hbm.items.machine.ItemTurretBiometry} (base of {@code turret_chip}): right-click records the
+ * player's own name ("playercount", "player_&lt;n&gt;"); turrets read this list as a whitelist.
  */
 public class ItemTurretBiometry extends Item implements ITooltipProvider {
 

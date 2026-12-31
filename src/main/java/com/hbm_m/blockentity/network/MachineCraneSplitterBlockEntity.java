@@ -7,12 +7,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code TileEntityCraneSplitter}: teilt ankommende Stapel im Verhaeltnis links:rechts auf. */
+/** 1:1 {@code TileEntityCraneSplitter}: splits incoming stacks in the ratio left:right. */
 public class MachineCraneSplitterBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity {
 
     /* false: linkes Band bevorzugt, true: rechtes Band bevorzugt */
     private boolean position;
-    private byte remaining; // Zaehler bis zum Seitenwechsel
+    private byte remaining; // counter until side switch
 
     public byte leftRatio = 1;
     public byte rightRatio = 1;
@@ -21,7 +21,7 @@ public class MachineCraneSplitterBlockEntity extends com.hbm_m.blockentity.BaseH
         super(ModBlockEntities.CRANE_SPLITTER_BE.get(), pos, state);
     }
 
-    /** Teilt den Eingangsstapel nach aktuellem Verhaeltnis und internem Zustand in zwei. */
+    /** Splits the input stack into two according to the current ratio and internal state. */
     public ItemStack[] splitStack(ItemStack stack) {
         int left = 0;
         int right = 0;
@@ -51,7 +51,7 @@ public class MachineCraneSplitterBlockEntity extends com.hbm_m.blockentity.BaseH
         return new ItemStack[] { leftStack, rightStack };
     }
 
-    /** Original: {@code networkPackNT} - Verhaeltnis fuer das Look-Overlay. */
+    /** Original: {@code networkPackNT} - ratio for the look overlay. */
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -71,7 +71,7 @@ public class MachineCraneSplitterBlockEntity extends com.hbm_m.blockentity.BaseH
         super.readNbtData(nbt, registries);
         position = nbt.getBoolean("pos");
         remaining = nbt.getByte("count");
-        // bestehende Baender mit Verhaeltnis initialisieren
+        // initialize existing belts with ratio
         leftRatio = (byte) Math.max(nbt.getByte("left"), 1);
         rightRatio = (byte) Math.max(nbt.getByte("right"), 1);
     }

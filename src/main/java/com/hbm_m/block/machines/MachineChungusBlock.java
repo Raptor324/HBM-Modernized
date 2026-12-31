@@ -39,13 +39,12 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Chungus / Leviathan Steam Turbine - das Endgame-Upgrade zur Industrial Turbine.
- * Multiblock-Struktur rekonstruiert aus den Original-Dateien MachineChungus.java,
- * BlockDummyable.java und MultiblockHandlerXR.java (siehe Plan-Dokumentation):
- * Hauptkörper (5 breit x 4 hoch x 4 tief vor dem Controller) + schmalere Kappe oben drauf +
- * ein nach hinten auslaufender, sich verjüngender Heck-Schacht (insgesamt 10 Blöcke hinter
- * dem Controller) mit dem Energie-Port an der Spitze, plus 2 seitliche und 1 vorderer
- * Fluid-Port (UNIVERSAL_CONNECTOR).
+ * Chungus / Leviathan Steam Turbine - the endgame upgrade to the Industrial Turbine.
+ * Multiblock structure reconstructed from the original files MachineChungus.java,
+ * BlockDummyable.java, and MultiblockHandlerXR.java (see plan documentation):
+ * main body (5 wide x 4 high x 4 deep in front of the controller) + narrower cap on top +
+ * a rear-extending, tapering tail duct (total 10 blocks behind the controller) with the
+ * power port at the tip, plus 2 side and 1 front fluid port (UNIVERSAL_CONNECTOR).
  */
 public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.block.IToolable, com.hbm_m.interfaces.ILookOverlay {
 
@@ -60,10 +59,10 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // 1:1 MachineChungus: getDimensions {3,0,0,3,2,2}, getOffset 3 (Kern hinten im Gehaeuse, Gehaeuse zum Spieler),
-        // fillSpace-Zusatzquader {4,-4,0,3,1,1}, {3,0,6,-1,1,1}, {2,0,10,-7,1,1} (Schacht nach hinten),
-        // Dummy + Frontanschluss bei Klick + dir auf Hoehe 2 (= Kern + 4 dir), Heckanschluss Kern - 10 dir,
-        // Seitenanschluesse Kern +- 2 rot.
+        // 1:1 MachineChungus: getDimensions {3,0,0,3,2,2}, getOffset 3 (core at rear of housing, housing toward player),
+        // fillSpace extra boxes {4,-4,0,3,1,1}, {3,0,6,-1,1,1}, {2,0,10,-7,1,1} (rear duct),
+        // dummy + front port at click + dir at height 2 (= core + 4 dir), rear port core - 10 dir,
+        // side ports core +- 2 rot.
         return com.hbm_m.multiblock.DummyableStructureBuilder.create()
                 .box(3, 0, 0, 3, 2, 2)
                 .box(4, -4, 0, 3, 1, 1)
@@ -187,9 +186,9 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
     private InteractionResult handleUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof MachineChungusBlockEntity chungus) {
-                // E9: beschaedigt laesst sich der Hebel nicht bewegen (Space MachineChungus)
+                // E9: when damaged, the lever cannot be moved (Space MachineChungus)
                 if (chungus.damaged) return InteractionResult.sidedSuccess(level.isClientSide());
-                // 1:1: der Hebel schaltet die Dampfstufe - im Betrieb weigert er sich.
+                // 1:1: the lever switches the steam stage - refuses while running.
                 if (chungus.pullLever()) {
                     level.playSound(null, pos, net.minecraft.sounds.SoundEvents.LEVER_CLICK,
                             net.minecraft.sounds.SoundSource.BLOCKS, 1.5F, 1.0F);
@@ -213,7 +212,7 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -231,22 +230,22 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
     }
 
 
-    // -------------------- E9 (Fork, nur mit Space-Addon): Schaden + Reparatur --------------------
+    // -------------------- E9 (fork, only with Space addon): damage + repair --------------------
 
-    /** Space {@code onScrew}: Schweissbrenner repariert ueber {@code IRepairable.tryRepairMultiblock}. */
+    /** Space {@code onScrew}: blowtorch repairs via {@code IRepairable.tryRepairMultiblock}. */
     @Override
     public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, InteractionHand hand, com.hbm_m.api.block.IToolable.ToolType tool) {
         if (tool != com.hbm_m.api.block.IToolable.ToolType.TORCH) return false;
         return com.hbm_m.api.tile.IRepairable.tryRepairMultiblock(world, pos, player);
     }
 
-    /** Explosionen auf Teilzellen erreichen den Kern (Space {@code findCore}) - nur mit Addon. */
+    /** Explosions on subcells reach the core (Space {@code findCore}) - addon only. */
     @Override
     public boolean forwardPartExplosions() {
         return com.hbm_m.api.space.SpaceApi.forkActive();
     }
 
-    /** Space {@code onBlockExploded}: erster Treffer beschaedigt, der zweite zerstoert den Kern. */
+    /** Space {@code onBlockExploded}: first hit damages, the second destroys the core. */
     @Override
     public void onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         if (!com.hbm_m.api.space.SpaceApi.forkActive() || !(level.getBlockEntity(pos) instanceof MachineChungusBlockEntity core)) {
@@ -263,7 +262,7 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
         }
     }
 
-    /** Space {@code canDropFromExplosion = false} - nur mit Addon. */
+    /** Space {@code canDropFromExplosion = false} - addon only. */
     @Override
     public boolean dropFromExplosion(net.minecraft.world.level.Explosion explosion) {
         return !com.hbm_m.api.space.SpaceApi.forkActive() && super.dropFromExplosion(explosion);

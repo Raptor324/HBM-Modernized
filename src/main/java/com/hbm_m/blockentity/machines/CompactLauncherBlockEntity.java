@@ -9,8 +9,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityCompactLauncher}: 3x3-Werfer fuer Raketen mit 1.0er-Spitze, Tanks und Feststoff je 25.000,
- * Start nur mit bereitem Zielgeber. Anschluesse an den acht Feldern neben den Eckports und unter den Ecken.
+ * 1:1 {@code TileEntityCompactLauncher}: 3x3 launcher for rockets with a 1.0 tip, tanks and solid fuel 25,000 each,
+ * launches only with a ready designator. Connections on the eight positions next to the corner ports and under the corners.
  */
 public class CompactLauncherBlockEntity extends CustomLauncherBlockEntity {
 

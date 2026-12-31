@@ -26,8 +26,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIMachineSuperComputer}: drei Eingangstanks links, Ausgangstank rechts, Energiesaeule, Fortschrittsbalken,
- * zwei LEDs, Rezeptknopf mit Icon und Rezept-Tooltip, halbtransparente Geister der Rezepteingaenge.
+ * 1:1 {@code GUIMachineSuperComputer}: three input tanks on the left, output tank on the right, power column, progress bar,
+ * two LEDs, recipe button with icon and recipe tooltip, semi-transparent ghosts of the recipe inputs.
  */
 public class GUIMachineSuperComputer extends GuiInfoScreen<MachineSuperComputerMenu> {
 
@@ -189,7 +189,7 @@ public class GUIMachineSuperComputer extends GuiInfoScreen<MachineSuperComputerM
         return lines;
     }
 
-    /** Zufallsausgaben mit Wahrscheinlichkeit (Original {@code ChanceOutputMulti} im Rezept-Tooltip). */
+    /** Chance outputs with probability (original {@code ChanceOutputMulti} in recipe tooltip). */
     public static void addChanceLines(SuperComputerRecipe recipe, List<Component> lines) {
         for (var group : recipe.getChanceOutputs()) {
             int total = 0;

@@ -23,9 +23,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityRadiobox} ("Rosenberg-Schaedlingsbekaempfung"): nimmt von allen sechs Seiten Strom (500000 HE)
- * und trifft, solange der Hebel umgelegt ist, je Tick fuer 25000 HE (mit Funkenbatterie gratis) jedes feindliche
- * Wesen in einem 31er-Wuerfel mit 20 Entkraeftungsschaden. Die FBI-Truppe ist ausgenommen.
+ * 1:1 {@code TileEntityRadiobox} ("Rosenberg Pest Control"): accepts power from all six sides (500000 HE)
+ * and, while the lever is flipped, hits every hostile entity in a 31-block cube for 25000 HE per tick
+ * (free with a spark battery) dealing 20 exhaustion damage. The FBI squad is exempt.
  */
 public class RadioboxBlockEntity extends BaseMachineBlockEntity {
 
@@ -62,7 +62,7 @@ public class RadioboxBlockEntity extends BaseMachineBlockEntity {
 
             for (LivingEntity entity : entities) {
 
-                // Original: EntityFBI/EntityFBIDrone bleiben verschont - sobald die Razzia portiert ist, hier ausnehmen
+                // Original: EntityFBI/EntityFBIDrone are spared - exclude them here once the raid is ported
                 if (isFBI(entity)) continue;
 
                 entity.hurt(ModDamageSources.enervation(world), 20.0F);

@@ -30,7 +30,7 @@ import net.minecraft.world.level.LevelAccessor;
 
 
 /**
- * 1:1 {@code com.hbm.world.dungeon.Barrel} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.dungeon.Barrel} (original worldgen class, ported line-for-line onto the port helpers {@code L}/{@code MB}/{@code VB}).
  */
 public class Barrel {
 	
@@ -130,8 +130,8 @@ public class Barrel {
 		L.setBlock(world, x + 1, y + 0, z + 2, sellafield, 4, 3);
 		L.setBlock(world, x + 2, y + 0, z + 2, sellafield, 5, 3);
 		
-		// Original: radius = 2.5 fuer ein TileEntitySellafield - wirkungslos, denn ModBlocks.sellafield ist BlockSellafield
-		// ohne Blockentitaet (sellafield_core ist entfernt, MainRegistry.ignoreMappings). Daher hier nichts zu tun.
+		// Original: radius = 2.5 for a TileEntitySellafield - no-op, because ModBlocks.sellafield is BlockSellafield
+		// without a block entity (sellafield_core was removed, MainRegistry.ignoreMappings). Nothing to do here.
 		
 		L.setBlock(world, x + 3, y + 0, z + 2, sellafield, 4, 3);
 		L.setBlock(world, x + 4, y + 0, z + 2, Block2, 0, 3);

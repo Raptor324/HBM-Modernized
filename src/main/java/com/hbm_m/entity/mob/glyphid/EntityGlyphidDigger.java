@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityGlyphidDigger}: reisst alle sechs Sekunden einen Faecher Boden auf und schleudert ihn als Truemmer. */
+/** 1:1 {@code EntityGlyphidDigger}: tears up a fan of ground every six seconds and hurls it as rubble. */
 public class EntityGlyphidDigger extends EntityGlyphid {
 
     protected Entity lastTarget;

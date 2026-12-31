@@ -15,9 +15,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 1:1-Port von {@code ParticleAmatFlash} ("amat"): der Antimaterie-Blitz - 100 zufaellig gedrehte
- * Strahlenfaecher (Saat 432), additiv, die mit dem Alter wachsen und verblassen. Die Drehungen
- * akkumulieren wie im Original (fuenf {@code glRotatef} pro Strahl ohne Push/Pop).
+ * 1:1 port of {@code ParticleAmatFlash} ("amat"): the antimatter flash - 100 randomly rotated
+ * ray fans (seed 432), additive, growing and fading with age. Rotations accumulate as in the
+ * original (five {@code glRotatef} calls per ray without push/pop).
  */
 public class ParticleAmatFlashNT extends ParticleNT {
 
@@ -60,7 +60,7 @@ public class ParticleAmatFlashNT extends ParticleNT {
             float vert1 = (random.nextFloat() * 20.0F + 5.0F + 10.0F) * (float) (intensity * scale);
             float vert2 = (random.nextFloat() * 2.0F + 1.0F + 2.0F) * (float) (intensity * scale);
 
-            // TRIANGLE_FAN aus Mittelpunkt + vier Randpunkten = drei Dreiecke.
+            // TRIANGLE_FAN from center + four rim points = three triangles.
             Vector3f o = m.transformPosition(new Vector3f(0, 0, 0));
             Vector3f a = m.transformPosition(new Vector3f(-0.866F * vert2, vert1, -0.5F * vert2));
             Vector3f b = m.transformPosition(new Vector3f(0.866F * vert2, vert1, -0.5F * vert2));

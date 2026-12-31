@@ -24,8 +24,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIMachinePlasmaForge} (1.7.10) - Koordinaten, Balken, LEDs und Zeiger
- * unveraendert; die Rezeptauswahl laeuft ueber {@link GUIScreenRecipeSelector}.
+ * 1:1 port of {@code GUIMachinePlasmaForge} (1.7.10) - coordinates, bars, LEDs, and pointers
+ * unchanged; recipe selection runs via {@link GUIScreenRecipeSelector}.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineFusionPlasmaForge extends GuiInfoScreen<MachineFusionPlasmaForgeMenu> {
@@ -97,7 +97,7 @@ public class GUIMachineFusionPlasmaForge extends GuiInfoScreen<MachineFusionPlas
         if (icon.isEmpty()) icon = new ItemStack(ModItems.TEMPLATE_FOLDER.get());
         guiGraphics.renderItem(icon, this.leftPos + 8, this.topPos + 81);
 
-        // Geisterbilder der Rezepteingaben in leeren Slots
+        // Ghost items of recipe inputs in empty slots
         if (recipe != null) {
             List<PlasmaForgeRecipe.CountedIngredient> inputs = recipe.getItemInputs();
             for (int i = 0; i < Math.min(inputs.size(), FusionPlasmaForgeBlockEntity.SLOT_INPUT_COUNT); i++) {

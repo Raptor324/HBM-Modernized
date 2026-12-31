@@ -14,21 +14,21 @@ import com.hbm_m.world.gen.legacy.VB;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.world.feature.OreCave}: Erzhoehlen-Schicht (Schwefel mit Saeure, Asbest) nach 2D-Rauschen;
- * Erz nur an Luftflaechen, dazu Tropfsteine des Erzes in den Hohlraeumen.
+ * 1:1 {@code com.hbm.world.feature.OreCave}: ore cave layer (sulfur with acid, asbestos) driven by 2D noise;
+ * ore only on air-exposed surfaces, plus ore stalactites in the cavities.
  */
 public class OreCave {
 
     private NoiseGeneratorPerlin noise;
     private long lastSeed;
     private final MetaBlock ore;
-    /** Pauschaler Abzug vom Rauschwert; groesser = seltenere Schichten. */
+    /** Flat offset subtracted from the noise value; larger = rarer layers. */
     private double threshold = 2D;
-    /** Multiplikator fuer den Rest nach dem Abzug; groesser = welliger. */
+    /** Multiplier for the remainder after subtraction; larger = wavier. */
     private int rangeMult = 3;
-    /** Hoechste Reichweite nach dem Multiplizieren; darueber wird von (maxRange * 2) abgezogen. Groesser = dicker. */
+    /** Maximum range after multiplying; values above this are subtracted from (maxRange * 2). Larger = thicker. */
     private int maxRange = 4;
-    /** Mittlere y-Hoehe der Schicht. */
+    /** Mean y-level of the layer. */
     private int yLevel = 30;
     private LB fluid;
     int dim = 0;
@@ -71,7 +71,7 @@ public class OreCave {
         return this;
     }
 
-    /** {@code ore.getID()} des Originals (numerische Block-ID, je Welt verschieden) - im Port stabil aus dem Namen. */
+    /** Original's {@code ore.getID()} (numeric block ID, varies per world) - derived deterministically from the name in the port. */
     private int oreId() {
         return ore.block.name.hashCode() & 0xFFF;
     }

@@ -25,21 +25,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code EntityCog} (1.7.10, {@code extends EntityThrowableInterp}): das Zahnrad, das
- * aus einem ueberdrehten Stirlingmotor fliegt.
+ * 1:1 port of {@code EntityCog} (1.7.10, {@code extends EntityThrowableInterp}): the gear that
+ * flies out of an overspeeding Stirling engine.
  *
- * <p>Das Rad <b>toetet, was es trifft</b> (1000 Schaden, rubble), <b>sprengt beim Aufprall</b> auf
- * einen Block (Staerke 3, Bloecke unter Widerstand 50 zerbrechen) und prallt dabei ab - erst unter
- * 0.75 Tempo bleibt es liegen. Dann laesst es sich mit einem Rechtsklick aufsammeln.
- * Flugbahn: EntityThrowableNT mit Schwerkraft 0.03, Luftwiderstand 0.99.</p>
+ * <p>The gear <b>kills whatever it hits</b> (1000 damage, rubble), <b>explodes on impact</b> with
+ * a block (strength 3, blocks below resistance 50 break) and bounces off - only below
+ * 0.75 speed does it come to rest. It can then be picked up with a right-click.
+ * Trajectory: EntityThrowableNT with gravity 0.03, air drag 0.99.</p>
  */
 public class CogEntity extends EntityThrowableInterp {
 
-    /** Original: {@code dataWatcher} 10 - unter 6 fliegt es, ab 6 liegt es. */
+    /** Original: {@code dataWatcher} 10 - below 6 it is flying, at 6 or above it is lying on the ground. */
     private static final EntityDataAccessor<Integer> ORIENTATION =
             SynchedEntityData.defineId(CogEntity.class, EntityDataSerializers.INT);
 
-    /** Original: {@code dataWatcher} 11 - Bauart des Motors (0 normal, 1 Stahl, 2 kreativ). */
+    /** Original: {@code dataWatcher} 11 - motor type (0 normal, 1 steel, 2 creative). */
     private static final EntityDataAccessor<Integer> META =
             SynchedEntityData.defineId(CogEntity.class, EntityDataSerializers.INT);
 
@@ -54,12 +54,12 @@ public class CogEntity extends EntityThrowableInterp {
         return cog;
     }
 
-    /** Fuer abgeleitete Wurfteile ({@link SawbladeEntity}). */
+    /** For derived thrown parts ({@link SawbladeEntity}). */
     protected void setOrientationValue(int orientation) {
         entityData.set(ORIENTATION, orientation);
     }
 
-    /** Was das liegende Teil beim Aufheben zurueckgibt ({@code gear_large} mit Meta). */
+    /** What the lying part returns when picked up ({@code gear_large} with meta). */
     protected ItemStack pickupStack() {
         return com.hbm_m.blockentity.machines.MachineStirlingBlockEntity.gearFor(getMeta());
     }
@@ -87,10 +87,10 @@ public class CogEntity extends EntityThrowableInterp {
 
     public int getOrientation() { return entityData.get(ORIENTATION); }
 
-    /** Original: {@code orientation >= 6} - es liegt und dreht sich nicht mehr. */
+    /** Original: {@code orientation >= 6} - it is lying down and no longer rotating. */
     public boolean isResting() { return getOrientation() >= 6; }
 
-    /** 1:1 {@code interactFirst}: aufheben gibt das Zahnrad zurueck. */
+    /** 1:1 {@code interactFirst}: picking up returns the gear. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (!level().isClientSide()) {
@@ -137,7 +137,7 @@ public class CogEntity extends EntityThrowableInterp {
                             motion.y * (1 - (Math.abs(side.getStepY()) * 2)),
                             motion.z * (1 - (Math.abs(side.getStepZ()) * 2)));
                     if (!level().isClientSide()) {
-                        // createExplosion(this, ..., 3F, false): ohne Feuer, mit Blockschaden
+                        // createExplosion(this, ..., 3F, false): without fire, with block damage
                         level().explode(this, getX(), getY(), getZ(), 3F, Level.ExplosionInteraction.TNT);
 
                         BlockPos bp = bhr.getBlockPos();

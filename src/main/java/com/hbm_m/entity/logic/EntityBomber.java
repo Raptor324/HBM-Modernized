@@ -18,10 +18,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityBomber}: fliegt 100 Bloecke vor dem Ziel auf Hoehe +50 ein und wirft zwischen {@code bombStart}
- * und {@code bombStop} alle {@code bombRate} Ticks ab. Ladungen: 0 Teppich, 1 Napalm, 2 Chlor, 3 Agent Orange
- * (Giftwolke am Flugzeug), 4 Atombombe, 5 Stinger (wirft nichts ab), 6 Boxcar-Raketen, 7 Giftwolke am Boden ("PC").
- * Das Aussehen (Dornier 1-4, B-29 5-8) wird zufaellig gewaehlt; manche Ladungen legen es fest.
+ * 1:1 {@code EntityBomber}: flies in 100 blocks ahead of target at height +50 and drops payload between {@code bombStart}
+ * and {@code bombStop} every {@code bombRate} ticks. Payloads: 0 carpet, 1 napalm, 2 chlorine, 3 Agent Orange
+ * (poison cloud at plane), 4 nuke, 5 stinger (drops nothing), 6 boxcar rockets, 7 poison cloud on ground ("PC").
+ * Appearance (Dornier 1-4, B-29 5-8) is chosen randomly; some payloads fix it.
  */
 public class EntityBomber extends EntityPlaneBase {
 
@@ -106,7 +106,7 @@ public class EntityBomber extends EntityPlaneBase {
         vector = new Vec3(vector.x * mult, 0, vector.z * mult);
 
         this.moveTo(x - vector.x * 100, y + 50, z - vector.z * 100, 0.0F, 0.0F);
-        // Bootstrap-Fix, siehe EntityC130.fac: Ticket auf dem SPAWN-Chunk, damit der erste Tick garantiert stattfindet.
+        // Bootstrap fix, see EntityC130.fac: ticket on the SPAWN chunk so the first tick is guaranteed to run.
         this.loadNeighboringChunks(net.minecraft.util.Mth.floor(this.getX() / 16D), net.minecraft.util.Mth.floor(this.getZ() / 16D));
         this.anchorChunk(net.minecraft.util.Mth.floor(x / 16D), net.minecraft.util.Mth.floor(z / 16D));
 

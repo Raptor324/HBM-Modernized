@@ -13,20 +13,20 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * [26.x] {@code Ingredient.of(...)}/{@code Ingredient.EMPTY} mit den Überladungen aus 1.21.1.
+ * [26.x] {@code Ingredient.of(...)}/{@code Ingredient.EMPTY} with the overloads from 1.21.1.
  *
- * <p>In 26.x gibt es kein leeres Ingredient mehr als Konstante und keine {@code of(TagKey)}/{@code of(ItemStack...)}.
- * Stonecutter schreibt alle {@code Ingredient.of(}/{@code Ingredient.EMPTY} hierher um (Regeln {@code mc26_ingredient_*}).
+ * <p>In 26.x, there is no longer an empty Ingredient constant and no {@code of(TagKey)}/{@code of(ItemStack...)}.
+ * Stonecutter rewrites all {@code Ingredient.of(}/{@code Ingredient.EMPTY} here (rules {@code mc26_ingredient_*}).
  *
- * <p>Aufrufe von Vanilla stehen hier als {@code Ingredient .of(} (Leerzeichen), damit die Regel sie nicht umschreibt.
- * Die Überladungen bilden die alten 1:1 ab; Komponenten-/NBT-Daten an Stacks werden wie in 26.x üblich ignoriert.
+ * <p>Vanilla calls appear here as {@code Ingredient .of(} (with a space) so the rule does not rewrite them.
+ * The overloads mirror the old ones 1:1; component/NBT data on stacks are ignored as usual in 26.x.
  */
 public final class IngredientCompat {
 
 	/**
-	 * Leeres Ingredient (keine Items); {@code isEmpty()} liefert {@code true}. {@code Ingredient.of(leer)} wirft in 26.x
-	 * ("Ingredients can't be empty"); der NeoForge-Konstruktor fuer Custom-Ingredients prueft nicht und setzt
-	 * {@code values = HolderSet.empty()} - mit {@code null} entsteht so ein normales, leeres Ingredient.
+	 * Empty Ingredient (no items); {@code isEmpty()} returns {@code true}. {@code Ingredient.of(empty)} throws in 26.x
+	 * ("Ingredients can't be empty"); the NeoForge constructor for custom ingredients does not check and sets
+	 * {@code values = HolderSet.empty()} - with {@code null}, this produces a normal empty Ingredient.
 	 */
 	public static final Ingredient EMPTY = new Ingredient((net.neoforged.neoforge.common.crafting.ICustomIngredient) null);
 
@@ -50,9 +50,9 @@ public final class IngredientCompat {
 	}
 
 	/**
-	 * Beim Rezeptladen (26.x: Registry-Ladevorgang) sind die Item-Tags nur ueber die Registry-Ops verfuegbar,
-	 * {@code BuiltInRegistries.ITEM} hat sie dann noch nicht gebunden. Fehlt ein Tag ganz, wird {@link #EMPTY}
-	 * geliefert - ein einzelnes fehlendes Tag darf nicht das ganze Weltladen abbrechen.
+	 * During recipe loading (26.x: registry loading), item tags are only available via the registry ops;
+	 * {@code BuiltInRegistries.ITEM} has not bound them yet. If a tag is missing entirely, {@link #EMPTY}
+	 * is returned - a single missing tag must not abort loading the entire world.
 	 */
 	public static Ingredient of(TagKey<Item> tag) {
 		var ops = com.hbm_m.platform.recipe.RecipeParseContext.current();
@@ -63,7 +63,7 @@ public final class IngredientCompat {
 			return Ingredient .of(set.get());
 		}
 		com.hbm_m.main.MainRegistry.LOGGER.debug("Recipe ingredient references missing item tag {}", tag);
-		// Nicht HolderSet.emptyNamed: das wirft bei jedem Zugriff auf den Inhalt
+		// Not HolderSet.emptyNamed: that throws on every access to its contents
 		return EMPTY;
 	}
 
@@ -71,7 +71,7 @@ public final class IngredientCompat {
 		return items.isBound() && items.size() == 0 ? EMPTY : Ingredient .of(items);
 	}
 
-	/** Raster für {@code ShapedRecipePattern}: leere Felder ({@link #EMPTY} oder ohne Items) werden {@code Optional.empty()}. */
+	/** Grid for {@code ShapedRecipePattern}: empty slots ({@link #EMPTY} or without items) become {@code Optional.empty()}. */
 	public static java.util.List<java.util.Optional<Ingredient>> optionalList(java.util.List<Ingredient> grid) {
 		java.util.List<java.util.Optional<Ingredient>> out = new java.util.ArrayList<>(grid.size());
 		for (Ingredient ing : grid) {
@@ -80,7 +80,7 @@ public final class IngredientCompat {
 		return out;
 	}
 
-	/** Alte Varianten mit {@code Stream<ItemStack>} bzw. {@code Stream<ItemLike>}. */
+	/** Legacy overloads with {@code Stream<ItemStack>} or {@code Stream<ItemLike>}. */
 	public static Ingredient of(Stream<?> values) {
 		Item[] items = values.map(IngredientCompat::toItem).filter(i -> i != null).toArray(Item[]::new);
 		return items.length == 0 ? EMPTY : Ingredient .of(items);

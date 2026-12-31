@@ -15,11 +15,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumoStorageClutter} (1.7.10): das Ramschlager.
+ * 1:1 port of {@code TileEntityPneumoStorageClutter} (1.7.10): the clutter storage.
  *
- * <p>Vierundfuenfzig ganz gewoehnliche Plaetze - jeder haelt einen Stapel, jeder nimmt alles an.
- * Damit ist es das Lager fuer alles, was in kleinen Mengen anfaellt; fuer grosse Mengen eines
- * einzigen Gegenstands gibt es das Massenlager.</p>
+ * <p>Fifty-four ordinary slots - each holds one stack, each accepts anything.
+ * This makes it the storage for everything that accumulates in small quantities; for large amounts of a
+ * single item there is the mass storage.</p>
  */
 public class PneumoStorageClutterBlockEntity extends PneumaticStorageBlockEntity {
 
@@ -42,7 +42,7 @@ public class PneumoStorageClutterBlockEntity extends PneumaticStorageBlockEntity
         return getInventory().getStackInSlot(index).getCount();
     }
 
-    /** Das Ramschlager nimmt ueber das Terminal auch neue Gegenstandsarten an. */
+    /** The clutter storage also accepts new item types via the terminal. */
     @Override
     public boolean allowTypeSetting() {
         return true;

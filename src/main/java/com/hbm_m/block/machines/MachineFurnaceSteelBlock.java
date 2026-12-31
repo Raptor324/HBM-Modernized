@@ -33,9 +33,9 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code FurnaceSteel}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}. Im Original ist jeder Dummy
- * ein Inventar-Proxy ({@code TileEntityProxyCombo(true, false, false)}) - daher sind hier alle Zellen Anschluesse.
- * Gezeichnet vom {@code FurnaceSteelRenderer}; {@code LIT} bleibt fuer Item und Partikel.
+ * 1:1 {@code FurnaceSteel}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}. In the original, every dummy
+ * is an inventory proxy ({@code TileEntityProxyCombo(true, false, false)}) - hence all cells are connections here.
+ * Rendered by {@code FurnaceSteelRenderer}; {@code LIT} remains for item and particles.
  */
 public class MachineFurnaceSteelBlock extends DummyableMachineBlock {
 
@@ -93,7 +93,7 @@ public class MachineFurnaceSteelBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return open(level, pos, player);
     }
     //?} else {

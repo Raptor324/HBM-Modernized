@@ -13,13 +13,13 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Port von {@code PUREXRecipes} (Original 1.7.10): Pile-, ZIRNOX-, Platten-, PWR-, Watz-, ICF-, Verglasungs- und
- * Schrabidium-Rezepte 1:1 mit den Original-Dauern und -Leistungen. Thoriumsalz-Regeneration mit
- * Ausgaben nach Wahrscheinlichkeit (item_output_chances).
+ * Port of {@code PUREXRecipes} (original 1.7.10): pile, ZIRNOX, plate, PWR, Watz, ICF, vitrification, and
+ * schrabidium recipes 1:1 with original durations and power. Thorium salt regeneration with
+ * probabilistic outputs (item_output_chances).
  */
 public class PurexRecipeGenerator {
 
-    // Original-Leistungskonstanten (PUREXRecipes)
+    // Original power constants (PUREXRecipes)
     private static final int PILE = 100, ZIRNOX = 1_000, PLATE = 1_500, PWR = 2_500, VIT = 1_000;
 
     public static void generate(Consumer<FinishedRecipe> writer) {
@@ -30,7 +30,7 @@ public class PurexRecipeGenerator {
         pile(writer, "pilethorium", "pile_rod_mk2_thorium_fuel", o("billet_thorium_fuel", 2), o("billet_nuclear_waste", 1));
         pile(writer, "pilewaste", "pile_rod_mk2_waste", o("billet_nuclear_waste", 2), o("billet_polonium", 1));
 
-        // ZIRNOX (Original; ersetzt die frueheren vereinfachten waste_*-Rezepte des Ports)
+        // ZIRNOX (original; replaces the earlier simplified waste_* recipes of the port)
         std(writer, "zirnoxnu", ZIRNOX, "waste_natural_uranium", o("nugget_u238", 1), o("nugget_pu_mix", 2), o("nugget_pu239", 1), o("nuclear_waste_tiny", 2));
         std(writer, "zirnoxmeu", ZIRNOX, "waste_uranium", o("nugget_pu_mix", 1), o("nugget_plutonium", 2), o("nugget_technetium", 1), o("nuclear_waste_tiny", 2));
         std(writer, "zirnoxthmeu", ZIRNOX, "waste_thorium", o("nugget_u238", 1), o("nugget_th232", 1), o("nugget_u233", 2), o("nuclear_waste_tiny", 2));
@@ -67,7 +67,7 @@ public class PurexRecipeGenerator {
         std(writer, "pwrbfbam", PWR, "pwr_fuel_bfb_am_mix_depleted", o("nugget_am_mix", 9), o("nugget_pu_mix", 2), o("nugget_bismuth", 6), o("nuclear_waste_tiny", 1));
         std(writer, "pwrbfpu241", PWR, "pwr_fuel_bfb_pu241_depleted", o("nugget_pu241", 9), o("nugget_pu_mix", 2), o("nugget_bismuth", 6), o("nuclear_waste_tiny", 1));
 
-        // Watz (Original: purex.watz*, setup(60, watzPower = 10_000); NQD/NQR nur mit fremdem nuggetNaquadria)
+        // Watz (original: purex.watz*, setup(60, watzPower = 10_000); NQD/NQR only with external nuggetNaquadria)
         watz(writer, "watzschrab", WatzPelletType.SCHRABIDIUM, nug(ModMaterials.SOLINIUM, 15), nug(ModMaterials.EUPHEMIUM, 3));
         watz(writer, "watzhes", WatzPelletType.HES, nug(ModMaterials.SOLINIUM, 17), nug(ModMaterials.EUPHEMIUM, 1));
         watz(writer, "watzmes", WatzPelletType.MES, nug(ModMaterials.SOLINIUM, 12), nug(ModMaterials.TANTALIUM, 6));
@@ -84,7 +84,7 @@ public class PurexRecipeGenerator {
                 .addItemOutput(o("icf_pellet_empty", 1)).addItemOutput(o("pellet_charged", 1)).addItemOutput(o("iron_powder", 1))
                 .addFluidOutput(ModFluids.HELIUM4.getSource(), 1_250).save(writer, "purex/icf");
 
-        // Verglasung (Bleisand)
+        // Vitrification (lead sand)
         PurexRecipeBuilder.purexRecipe(100, VIT).addItemInput(item("sand_lead"), 1).addFluidInput(ModFluids.WASTEFLUID.getSource(), 1_000)
                 .addItemOutput(o("nuclear_waste_vitrified", 1)).save(writer, "purex/vitliquid");
         PurexRecipeBuilder.purexRecipe(100, VIT).addItemInput(item("sand_lead"), 1).addFluidInput(ModFluids.WASTEGAS.getSource(), 1_000)
@@ -120,7 +120,7 @@ public class PurexRecipeGenerator {
 
     private static ItemStack o(String id, int count) { return new ItemStack(item(id), count); }
 
-    /** Standard-Wiederaufbereitung: Kerosin 500 + Salpetersaeure 250, 100 Ticks. */
+    /** Standard reprocessing: kerosene 500 + nitric acid 250, 100 ticks. */
     private static void std(Consumer<FinishedRecipe> writer, String name, int power, String input, ItemStack... outputs) {
         PurexRecipeBuilder b = PurexRecipeBuilder.purexRecipe(100, power)
                 .addItemInput(item(input), 1)

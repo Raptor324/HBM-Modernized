@@ -22,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 1:1 port of {@code EntityBOTPrimeBase} - the shared half of BOT Prime, a 15000 HP worm.
  *
- * <p>Laser wie im Original: {@code EntityBulletBaseNT} mit WORM_LASER / WORM_BOLT.</p>
+ * <p>Lasers as in the original: {@code EntityBulletBaseNT} with WORM_LASER / WORM_BOLT.</p>
  */
 public abstract class EntityBOTPrimeBase extends EntityWormBase implements IRadiationImmune {
 
@@ -64,7 +64,7 @@ public abstract class EntityBOTPrimeBase extends EntityWormBase implements IRadi
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, this)).getType() == HitResult.Type.MISS;
     }
 
-    /** 1:1: der Kopf feuert fuenf WORM_LASER (Streuung i * 0,05), Segmente je einen WORM_BOLT (EntityBulletBaseNT). */
+    /** 1:1: the head fires five WORM_LASER (spread i * 0.05), segments each fire one WORM_BOLT (EntityBulletBaseNT). */
     protected void laserAttack(Entity target, boolean head) {
         if (!(target instanceof LivingEntity living)) return;
 

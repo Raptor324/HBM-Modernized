@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
-/** 1:1 {@code BlockWandStructure.GuiStructureSave}: Name, Groesse X/Y/Z und SAVE-Knopf; Daten gehen beim Schliessen raus. */
+/** 1:1 {@code BlockWandStructure.GuiStructureSave}: name, size X/Y/Z, and SAVE button; data is sent out on close. */
 public class GuiStructureSave extends Screen {
 
     private final WandStructureBlockEntity tile;

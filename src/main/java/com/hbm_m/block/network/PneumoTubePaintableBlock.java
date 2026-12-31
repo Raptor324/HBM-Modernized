@@ -24,17 +24,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code PneumoTubePaintableBlock} (1.7.10): das Rohr, das sich tarnen laesst.
+ * 1:1 port of {@code PneumoTubePaintableBlock} (1.7.10): the paintable tube.
  *
- * <p>Es verhaelt sich in allem wie das gewoehnliche {@link PneumoTubeBlock Druckluftrohr} - dieselben
- * Verbindungen, derselbe Schraubendreher-Umlauf, dieselben Oberflaechen. Nur laesst es sich mit
- * einem Rechtsklick unter einem beliebigen festen Block verstecken; der Handbohrer kratzt den
- * Anstrich wieder ab.</p>
+ * <p>It behaves in every way like the regular {@link PneumoTubeBlock pneumatic tube} - the same
+ * connections, the same screwdriver cycle, the same GUIs. Additionally, it can be disguised
+ * under any solid block with a right-click; the hand drill scrapes the
+ * paint back off.</p>
  *
- * <p><b>Es ist ein voller Wuerfel</b>, kein duennes Rohr - genau darum laesst es sich buendig in
- * eine Wand setzen. Auf den Seiten liegt eine Markierung: die Einzugsseite und die Ausgabeseite
- * bekommen ein eigenes Zeichen, alle uebrigen ein neutrales. Der Entschaerfer schaltet diese
- * Markierung ab, sobald die Anlage steht und man sie nicht mehr sehen will.</p>
+ * <p><b>It is a full cube</b>, not a thin pipe - which is why it sits flush inside
+ * a wall. Its faces carry an overlay: the intake side and output side
+ * each get a distinct icon, all others get a neutral one. The defuser toggles this
+ * marking off once the setup is built and you no longer want to see it.</p>
  */
 public class PneumoTubePaintableBlock extends PneumoTubeBlock {
 
@@ -49,13 +49,13 @@ public class PneumoTubePaintableBlock extends PneumoTubeBlock {
         super(properties);
     }
 
-    /** Gezeichnet wird ausschliesslich im Renderer - er kennt den Tarnblock. */
+    /** Rendering is done exclusively in the renderer - it knows the disguise block. */
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
-    /** Original: die bemalbare Fassung ist ein gewoehnlicher Vollblock, kein Rohrgeflecht. */
+    /** Original: the paintable variant is a regular full cube, not a pipe mesh. */
     @Override
     public net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos,
@@ -84,8 +84,8 @@ public class PneumoTubePaintableBlock extends PneumoTubeBlock {
     }
 
     /**
-     * 1:1-Port des zusaetzlichen Zweigs in {@code onBlockActivated} und {@code onScrew}: erst
-     * Anstrich und Handbohrer, alles Uebrige macht das gewoehnliche Rohr.
+     * 1:1 port of the extra branch in {@code onBlockActivated} and {@code onScrew}: paint and
+     * hand drill first, everything else is handled by the regular tube.
      */
     private InteractionResult paintOrPass(BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand) {
@@ -95,14 +95,14 @@ public class PneumoTubePaintableBlock extends PneumoTubeBlock {
 
         ItemStack held = player.getItemInHand(hand);
 
-        // Original: der Handbohrer nimmt den Anstrich wieder ab.
+        // Original: the hand drill removes the paint again.
         if (held.is(ModItems.HAND_DRILL.get())) {
             if (tube.getCamo() == null) return InteractionResult.PASS;
             if (!level.isClientSide()) tube.setCamo(null);
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
 
-        // Original: der Entschaerfer schaltet die Seitenmarkierung um (die Metadatenzahl).
+        // Original: the defuser toggles the side marking (the metadata value).
         if (held.is(ModItems.DEFUSER.get())) {
             if (!level.isClientSide()) tube.setMarkingsHidden(!tube.areMarkingsHidden());
             return InteractionResult.sidedSuccess(level.isClientSide());

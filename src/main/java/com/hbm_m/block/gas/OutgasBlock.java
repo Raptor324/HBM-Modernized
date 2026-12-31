@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code com.hbm.blocks.generic.BlockOutgas} (1.7.10): ein Block, der von sich aus
- * Gas in die umliegende Luft abgibt.
+ * 1:1 port of {@code com.hbm.blocks.generic.BlockOutgas} (1.7.10): a block that passively
+ * emits gas into the surrounding air.
  */
 public class OutgasBlock extends Block {
 

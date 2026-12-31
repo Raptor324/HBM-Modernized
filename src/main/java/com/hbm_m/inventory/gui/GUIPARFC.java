@@ -5,7 +5,7 @@ import com.hbm_m.inventory.menu.PARFCMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUIPARFC}: Energie bei 53, Tanks bei 89/107, Temperatur bei 91 - ohne Titel. */
+/** 1:1 {@code GUIPARFC}: power at 53, tanks at 89/107, temperature at 91 - no title. */
 public class GUIPARFC extends GUIPABase<PARFCMenu> {
 
     public GUIPARFC(PARFCMenu menu, Inventory playerInventory, Component title) {

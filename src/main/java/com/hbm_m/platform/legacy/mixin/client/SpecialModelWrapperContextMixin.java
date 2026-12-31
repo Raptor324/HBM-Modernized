@@ -15,7 +15,7 @@ import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** [26.x] Reicht den Anzeigekontext an {@link LegacyBewlrSpecialRenderer#extractArgument} durch. */
+/** [26.x] Passes the display context through to {@link LegacyBewlrSpecialRenderer#extractArgument}. */
 @Mixin(SpecialModelWrapper.class)
 public abstract class SpecialModelWrapperContextMixin {
 

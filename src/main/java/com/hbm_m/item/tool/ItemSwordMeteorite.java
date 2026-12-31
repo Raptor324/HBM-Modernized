@@ -12,7 +12,7 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ItemSwordMeteorite}: unzerstoerbar, kursive Beschreibung aus {@code .desc}. */
+/** 1:1 {@code com.hbm.items.tool.ItemSwordMeteorite}: indestructible, italic description from {@code .desc}. */
 public class ItemSwordMeteorite extends ItemSwordAbility {
 
     public static final List<ItemSwordMeteorite> swords = new ArrayList<>();

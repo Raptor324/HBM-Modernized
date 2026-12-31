@@ -15,17 +15,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Nachbau von Vanillas 1.7.10-{@code EntitySmokeFX} samt der beiden Ableitungen, die das
- * Original daraus macht:
+ * 1:1 recreation of vanilla 1.7.10 {@code EntitySmokeFX} along with the two subclasses derived from it
+ * in the original:
  * <ul>
- * <li>{@code ParticleGasFlame} ("gasfire") - Flamme, deren Farbe per HSB von Gelb ueber Rot ins
- * Dunkle laeuft, voll hell, ohne Kollision;</li>
- * <li>die per Reflection vergroesserten Rauchwolken von "volcano" und "bnuuy"
- * ({@code smokeParticleScale} ueberschrieben).</li>
+ * <li>{@code ParticleGasFlame} ("gasfire") - flame whose color shifts via HSB from yellow through red to
+ * dark, fullbright, no collision;</li>
+ * <li>the smoke clouds of "volcano" and "bnuuy" enlarged via reflection
+ * ({@code smokeParticleScale} overridden).</li>
  * </ul>
- * Gezeichnet wird mit den Vanilla-Sprites {@code minecraft:generic_0..7} aus dem Partikelatlas -
- * das sind die acht Rauchbilder, die das Original ueber {@code setParticleTextureIndex(7 - ...)}
- * durchlaeuft.
+ * Rendered with the vanilla sprites {@code minecraft:generic_0..7} from the particle atlas -
+ * these are the eight smoke frames the original cycles through via {@code setParticleTextureIndex(7 - ...)}.
  */
 public class ParticleSmokeFXNT extends ParticleQuadNT {
 
@@ -36,7 +35,7 @@ public class ParticleSmokeFXNT extends ParticleQuadNT {
 
     public ParticleSmokeFXNT(ClientLevel level, double x, double y, double z, double mX, double mY, double mZ, float scale) {
         super(level, x, y, z, TextureAtlas.LOCATION_PARTICLES);
-        // EntityFX(world, x, y, z, 0, 0, 0): Zufallsbewegung, danach * 0.1 + gewuenschte Bewegung.
+        // EntityFX(world, x, y, z, 0, 0, 0): random motion, then * 0.1 + desired motion.
         double sx = (Math.random() * 2.0 - 1.0) * 0.4;
         double sy = (Math.random() * 2.0 - 1.0) * 0.4;
         double sz = (Math.random() * 2.0 - 1.0) * 0.4;
@@ -115,8 +114,8 @@ public class ParticleSmokeFXNT extends ParticleQuadNT {
 
     public static TextureAtlasSprite genericSprite(int index) {
         index = Mth.clamp(index, 0, 7);
-        // Der Partikel-Atlas gehoert der ParticleEngine, nicht dem ModelManager: getTextureAtlas(LOCATION_PARTICLES)
-        // liefert dort null (NPE in AtlasSet.getAtlas) - daher direkt ueber den TextureManager holen.
+        // The particle atlas belongs to ParticleEngine, not ModelManager: getTextureAtlas(LOCATION_PARTICLES)
+        // returns null there (NPE in AtlasSet.getAtlas) - therefore fetch it directly via TextureManager.
         TextureAtlas atlas = (TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES);
         return atlas.getSprite(ResourceLocation.fromNamespaceAndPath("minecraft", "generic_" + index));
     }

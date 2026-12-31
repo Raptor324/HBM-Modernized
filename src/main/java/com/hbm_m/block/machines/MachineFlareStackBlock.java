@@ -102,7 +102,7 @@ public class MachineFlareStackBlock extends BaseEntityBlock implements IMultiblo
             symbolMap,
             () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
             roleMap,
-            null, // w16b: Form = Original bounding (getCustomMasterVoxelShape), nicht je Zelle
+            null, // w16b: shape = original bounding (getCustomMasterVoxelShape), not per cell
             null,
             null,
             energySideMap,
@@ -196,7 +196,7 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
         return RenderShape.MODEL;
     }
 
-    /** Original {@code MachineGasFlare.addInformation} (fest im Code, englisch). */
+    /** Original {@code MachineGasFlare.addInformation} (hardcoded in English). */
     @Override
     //? if < 1.21.1 {
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, @Nullable BlockGetter level,
@@ -216,13 +216,13 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return MultiblockStructureHelper.cellShape(getCustomMasterVoxelShape(state), BlockPos.ZERO);
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return getCustomMasterVoxelShape(state); // w16b: Original bounding gilt fuer alle Zellen
+        return getCustomMasterVoxelShape(state); // w16b: original bounding applies to all cells
     }
 
     @Override

@@ -14,8 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Client-Teil von {@code TESirenPacket} + {@code SoundLoopSiren}: je Sirene hoechstens ein Klang, Lautstaerke
- * {@code 2 - 2 * Abstand / Reichweite} ohne eigene Daempfung; LOOP wiederholt, PASS/SOUND spielen einmal je Ausloesung.
+ * Client part of {@code TESirenPacket} + {@code SoundLoopSiren}: at most one sound per siren, volume
+ * {@code 2 - 2 * distance / range} without own attenuation; LOOP repeats, PASS/SOUND play once per trigger.
  */
 public final class SirenSoundClient {
 
@@ -24,11 +24,11 @@ public final class SirenSoundClient {
     private SirenSoundClient() { }
 
     /**
-     * @param key     Klangschluessel ({@code hbm:alarm.*}), {@code null} = keine Kassette
-     * @param range   Original {@code TrackType.getVolume()}
-     * @param loop    LOOP-Typ
-     * @param active  Original {@code m.active}
-     * @param restart PASS/SOUND: neue Ausloesung (Original schickt "aus" und gleich wieder "an")
+     * @param key     sound key ({@code hbm:alarm.*}), {@code null} = no cassette
+     * @param range   original {@code TrackType.getVolume()}
+     * @param loop    LOOP type
+     * @param active  original {@code m.active}
+     * @param restart PASS/SOUND: new trigger (original sends "off" and immediately "on" again)
      */
     public static void update(BlockEntity be, String key, int range, boolean loop, boolean active, boolean restart) {
         Siren sound = SOUNDS.get(be);

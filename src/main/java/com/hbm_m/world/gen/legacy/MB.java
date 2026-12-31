@@ -1,10 +1,10 @@
 package com.hbm_m.world.gen.legacy;
 
 /**
- * 1.7.10 {@code ModBlocks} als Meta-Tabellen (fuer portierte Weltgen-Altklassen).
- * Automatisch erzeugt (scratchpad/wg_lbgen.py) aus dem Strukturkonverter und den Blockstate-Schemata;
- * Index = 1.7.10-Metadatum. Als Luft stehen nur noch crystal_trixite (im Original ein Item, kein Block) und Multiblock-Kerne,
- * die ohne ihre Struktur nicht einzeln setzbar sind (fusion_torus, machine_*); keine Weltgen-Klasse benutzt sie.
+ * 1.7.10 {@code ModBlocks} as meta tables (for ported legacy worldgen classes).
+ * Auto-generated (scratchpad/wg_lbgen.py) from the structure converter and blockstate schemas;
+ * index = 1.7.10 metadata. Only crystal_trixite (originally an item, not a block) and multiblock cores
+ * that cannot be placed standalone without their structure (fusion_torus, machine_*) remain as air; no worldgen class uses them.
  */
 public final class MB {
 
@@ -256,9 +256,9 @@ public final class MB {
     public static final LB tile_lab_cracked = LB.of("tile_lab_cracked", "hbm_m:tile_lab_cracked");
     public static final LB toxic_block = LB.of("toxic_block", "hbm_m:toxic_block");
     public static final LB trapdoor_steel = LB.of("trapdoor_steel", "hbm_m:trapdoor_steel");
-    /** Echter Turm (frueher deco_steel-Platzhalter): Kern per placeCore mit FACING, Dummies setzt die Auto-Reparatur. */
+    /** Real turret (previously deco_steel placeholder): core placed via placeCore with FACING, dummies are placed by auto-repair. */
     public static final LB turret_howard_damaged = LB.of("turret_howard_damaged", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=south]", "hbm_m:turret_howard_damaged[facing=west]", "hbm_m:turret_howard_damaged[facing=east]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=north]", "hbm_m:turret_howard_damaged[facing=south]", "hbm_m:turret_howard_damaged[facing=west]", "hbm_m:turret_howard_damaged[facing=east]");
-    /** Echter Turm (frueher deco_steel-Platzhalter); im Original BlockContainer ohne Ausrichtung. */
+    /** Real turret (previously deco_steel placeholder); originally BlockContainer without facing. */
     public static final LB turret_sentry_damaged = LB.of("turret_sentry_damaged", "hbm_m:turret_sentry_damaged");
     public static final LB vinyl_tile = LB.of("vinyl_tile", "hbm_m:vinyl_tile");
     public static final LB vitrified_barrel = LB.of("vitrified_barrel", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=south]", "hbm_m:vitrified_barrel[facing=west]", "hbm_m:vitrified_barrel[facing=east]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=south]", "hbm_m:vitrified_barrel[facing=west]", "hbm_m:vitrified_barrel[facing=east]", "hbm_m:vitrified_barrel[facing=north]", "hbm_m:vitrified_barrel[facing=north]");

@@ -8,29 +8,29 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Weltzugriffe, die nie einen Chunk laden.
+ * World accesses that never load a chunk.
  * <p>
- * Fuer setRemoved/onChunkUnloaded und alle Netz-Abmeldepfade: {@code level.getBlockState}/
- * {@code getBlockEntity} auf einen nicht mehr geladenen Nachbarn laedt den Chunk synchron nach -
- * beim Stoppen des Servers bzw. Verlassen der Welt haengt der Prozess dann. {@code getChunkNow}
- * liefert nur bereits fertig geladene Chunks (abseits des Server-Hauptthreads immer null).
+ * For setRemoved/onChunkUnloaded and all network unregister paths: {@code level.getBlockState}/
+ * {@code getBlockEntity} on an unloaded neighbor synchronously loads the chunk back -
+ * when stopping the server or leaving the world the process hangs. {@code getChunkNow}
+ * only returns already fully loaded chunks (always null off the server main thread).
  */
 public final class ChunkSafe {
 
     private ChunkSafe() {}
 
-    /** true nur, wenn der Chunk von {@code pos} vollstaendig geladen ist - laedt nie nach. */
+    /** true only if the chunk of {@code pos} is fully loaded - never loads it. */
     public static boolean isLoaded(@Nullable Level level, BlockPos pos) {
         return level != null && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
     }
 
-    /** Blockzustand oder null, wenn der Chunk nicht geladen ist. */
+    /** BlockState or null if the chunk is not loaded. */
     @Nullable
     public static BlockState getBlockState(@Nullable Level level, BlockPos pos) {
         return isLoaded(level, pos) ? level.getBlockState(pos) : null;
     }
 
-    /** BlockEntity oder null, wenn der Chunk nicht geladen ist. */
+    /** BlockEntity or null if the chunk is not loaded. */
     @Nullable
     public static BlockEntity getBlockEntity(@Nullable Level level, BlockPos pos) {
         return isLoaded(level, pos) ? level.getBlockEntity(pos) : null;

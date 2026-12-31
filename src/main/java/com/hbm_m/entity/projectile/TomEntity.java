@@ -51,7 +51,7 @@ public class TomEntity extends EntityExplosionChunkloading {
             return;
         }
 
-        // Original: Block an (int)-Position nicht Luft oder unter Y 10
+        // Original: block at (int) position is not air or below Y 10
         boolean grounded = !level().getBlockState(new BlockPos((int) getX(), (int) getY(), (int) getZ())).isAir()
                 || getY() < 10;
         if (grounded) {

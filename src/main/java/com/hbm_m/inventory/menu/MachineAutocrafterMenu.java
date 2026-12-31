@@ -35,7 +35,7 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
 
         var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
 
-        // 1:1 aus {@code ContainerAutocrafter}: oben die Vorlage bei (44, 22).
+        // 1:1 from {@code ContainerAutocrafter}: pattern on top at (44, 22).
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 this.addSlot(new PatternSlot(container,
@@ -44,10 +44,10 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
             }
         }
 
-        // Die Vorschau der Vorlage bei (116, 40) - sie zeigt nur, was entstehen wuerde.
+        // Pattern preview at (116, 40) - only shows what would be crafted.
         this.addSlot(new PatternSlot(container, MachineAutocrafterBlockEntity.SLOT_TEMPLATE_RESULT, 116, 40));
 
-        // Darunter das Arbeitsgitter bei (44, 86).
+        // Below it, the crafting grid at (44, 86).
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 this.addSlot(new Slot(container,
@@ -59,7 +59,7 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(container, SLOT_OUTPUT, 116, 104) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return false; // Nur Entnahme - wird von der Maschine befuellt.
+                return false; // Extraction only - filled by the machine.
             }
         });
 
@@ -84,12 +84,12 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
     }
 
     /**
-     * 1:1-Port von {@code slotClick}: die zehn oberen Plaetze verhalten sich anders als gewoehnliche.
+     * 1:1 port of {@code slotClick}: the ten upper slots behave differently from regular slots.
      *
-     * <p>Ein Rechtsklick auf einen belegten Vorlagenplatz schaltet dessen Filter weiter; ein
-     * Rechtsklick auf die Vorschau blaettert zum naechsten passenden Rezept. Alles andere legt
-     * eine <b>Kopie</b> des Gehaltenen in den Platz, ohne dem Spieler etwas wegzunehmen - so
-     * definiert man eine Vorlage, ohne Material zu opfern.</p>
+     * <p>Right-clicking an occupied pattern slot cycles its filter; right-clicking the preview
+     * cycles to the next matching recipe. Any other click places a <b>copy</b> of the held item
+     * into the slot without taking anything from the player - allowing patterns to be defined
+     * without spending material.</p>
      */
     @Override
     public void clicked(int index, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
@@ -102,7 +102,7 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
 
         Slot slot = getSlot(index);
 
-        // Die Vorschau selbst nimmt nichts an - ein Rechtsklick blaettert nur weiter.
+        // The preview itself accepts nothing - right-click only cycles to the next recipe.
         if (index == MachineAutocrafterBlockEntity.SLOT_TEMPLATE_RESULT) {
             if (button == 1 && clickType == net.minecraft.world.inventory.ClickType.PICKUP && slot.hasItem()) {
                 blockEntity.nextTemplate();
@@ -120,7 +120,7 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
             return;
         }
 
-        // Kopie des Gehaltenen als Vorlage - der Spieler behaelt seinen Stapel.
+        // Copy of held item as pattern - the player keeps their stack.
         ItemStack held = getCarried();
         ItemStack pattern = held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1);
         slot.set(pattern);
@@ -131,9 +131,9 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
     }
 
     /**
-     * 1:1-Port von {@code SlotPattern}: ein Vorlagenplatz haelt eine Kopie dessen, was gefordert
-     * ist. Er nimmt sie beim Hineinlegen entgegen, ohne den Stapel des Spielers zu verbrauchen,
-     * und gibt beim Herausnehmen nichts heraus.
+     * 1:1 port of {@code SlotPattern}: a pattern slot holds a copy of what is required.
+     * It accepts it on placement without consuming the player's stack,
+     * and yields nothing when taken out.
      */
     private static class PatternSlot extends Slot {
 
@@ -196,8 +196,8 @@ public class MachineAutocrafterMenu extends AbstractContainerMenu {
                 } else if (!this.moveItemStackTo(slotStack,
                         MachineAutocrafterBlockEntity.RECIPE_START,
                         MachineAutocrafterBlockEntity.RECIPE_START + MachineAutocrafterBlockEntity.GRID_SIZE, false)) {
-                    // Nur ins Arbeitsgitter (10-18) - die Vorlage (0-8) ist ein Geisterbild und
-                    // nimmt nichts per Shift-Klick an (siehe isItemValidForSlot im BlockEntity).
+                    // Only into the crafting grid (10-18) - the pattern (0-8) is a ghost slot and
+                    // accepts nothing via Shift-click (see isItemValidForSlot in BlockEntity).
                     return ItemStack.EMPTY;
                 }
             }

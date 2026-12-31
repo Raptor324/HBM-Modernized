@@ -19,7 +19,7 @@ import com.hbm_m.platform.ModItemStackHandler;
 
 public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, com.hbm_m.interfaces.IConditionalInvAccess {
 
-    /** Original {@code setInventorySlotContents}: Aufwertung einstecken macht das Steckgeraeusch. */
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the plug-in sound. */
     @Override
     protected com.hbm_m.platform.ModItemStackHandler createInventoryHandler(int size) {
         return new com.hbm_m.platform.ModItemStackHandler(size) {
@@ -52,7 +52,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
     public static final int SLOT_UPG1  = 6, SLOT_UPG2 = 7;
 
     // ─── Energy constants ─────────────────────────────────────────────────────
-    /** Original: {@code maxPower = 2_000}, ohne Rezept {@code consumption = 100}; mit Rezept {@code maxPower = consumption * 20}. */
+    /** Original: {@code maxPower = 2_000}, without recipe {@code consumption = 100}; with recipe {@code maxPower = consumption * 20}. */
     public static final long MAX_ENERGY  = 2_000L;
     public static final long CONSUMPTION =   100L;
     /** Original nimmt beliebig viel an (bis maxPower). */
@@ -65,10 +65,10 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
     private final com.hbm_m.inventory.UpgradeManager upgradeManager = new com.hbm_m.inventory.UpgradeManager();
 
     // ─── Processing state ─────────────────────────────────────────────────────
-    /** Original {@code display}: Ergebnis des passenden Rezepts, nur zur Darstellung synchronisiert. */
+    /** Original {@code display}: matching recipe result, synced for rendering only. */
     public ItemStack display = ItemStack.EMPTY;
     public int  progress    = 0;
-    public int  processTime = 1;        // Original-Startwert; wird vom Rezept gesetzt
+    public int  processTime = 1;        // Original initial value; set by the recipe
     public long consumption = CONSUMPTION;
 
     // ─── Fluid tank ───────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
     public static void tick(Level level, BlockPos pos, BlockState state, MachineArcWelderBlockEntity be) {
         if (level.isClientSide) return;
 
-        // Original: Strom- und Fluessigkeitsanschluesse rund um den Sockel
+        // Original: power and fluid ports around the base
         be.ensureNetworkInitialized();
         if (level.getGameTime() % 20 == 0) be.subscribeFluid(level);
 
@@ -101,18 +101,18 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
             if (got > 0) be.energy += got;
         });
 
-        // Original: tank.setType(5, slots) - Fluid-ID im Slot 5 legt die Sorte fest
+        // Original: tank.setType(5, slots) - fluid ID in slot 5 sets the fluid type
         ItemStack[] slotArr = new ItemStack[SLOTS];
         for (int i = 0; i < SLOTS; i++) slotArr[i] = be.inventory.getStackInSlot(i);
         be.tank.setType(SLOT_FLUID, slotArr);
 
         // Data-driven поиск рецепта: итерируем ArcWelderRecipe из RecipeManager (заменяет статику ArcWelderRecipes).
         ArcWelderRecipe recipe = be.findArcWelderRecipe(level);
-        // Original serialize: das Rezeptergebnis geht als display an den Client (Renderer zeigt es auf dem Tisch)
+        // Original serialize: the recipe output is sent to the client as display (renderer shows it on the table)
         be.display = recipe != null ? recipe.getOutput() : ItemStack.EMPTY;
         long intendedMaxPower;
 
-        // 1:1 Original: Tempo (rot), Sparsamkeit (blau), Overdrive (schwarz)
+        // 1:1 original: speed (red), efficiency (blue), overdrive (black)
         be.upgradeManager.checkSlots(be.inventory, SLOT_UPG1, SLOT_UPG2, VALID_UPGRADES);
         int redLevel = be.upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED);
         int blueLevel = be.upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.POWER);
@@ -141,8 +141,8 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
             be.progress += (1 + blackLevel);
             be.energy = Math.max(0, be.energy - be.consumption);
 
-            // 1:1-Port: alle zwei Ticks ein Schwall Funken ueber der Schweissstelle, jeden
-            // zwanzigsten davon als voller Lichtbogen.
+            // 1:1 port: a burst of sparks above the weld spot every two ticks, every
+            // twentieth one as a full arc.
             if (level.getGameTime() % 2 == 0 && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                 net.minecraft.core.Direction dir = state.hasProperty(
                         com.hbm_m.block.machines.MachineArcWelderBlock.FACING)
@@ -166,7 +166,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
                 be.setChanged();
             }
         } else {
-            // Original: progress = 0, sobald das Rezept nicht laufen kann
+            // Original: progress = 0 as soon as the recipe cannot run
             be.progress = 0;
         }
 
@@ -181,7 +181,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
         be.syncIfStateChanged(syncLo, syncHi);
     }
 
-    /** Verbraucht die passenden Eingangs-Slots + ggf. Fluid und legt das Ergebnis in SLOT_OUT ab. */
+    /** Consumes the matching input slots + fluid if applicable and places the result in SLOT_OUT. */
     private void processRecipe(ArcWelderRecipe recipe) {
         int[] inputSlots = { SLOT_IN1, SLOT_IN2, SLOT_IN3 };
         // Поглощение зеркалит matchesInputs: каждый требуемый ингредиент снимается со своего слота.
@@ -295,11 +295,11 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
         tank.readFromNBT(tag, "tank");
     }
 
-    // ─── Anschluesse (Original getConPos: Strom und Fluessigkeit rund um den Sockel) ───────────────────────
+    // ─── Ports (Original getConPos: power and fluid around the base) ──────────────────────────────────────
 
     private net.minecraft.core.BlockPos[] structureCells = null;
 
-    /** Alle Zellen der unteren Lage; Kabel und Rohre an jeder Seite davon zaehlen als Anschluss. */
+    /** All cells of the bottom layer; cables and pipes on any side of them count as a connection. */
     private net.minecraft.core.BlockPos[] baseCells() {
         if (structureCells != null) return structureCells;
         java.util.List<net.minecraft.core.BlockPos> cells = new java.util.ArrayList<>();
@@ -322,7 +322,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
         return baseCells();
     }
 
-    /** Original: {@code trySubscribe(tank.getTankType(), ...)} an allen Anschluessen, alle 20 Ticks. */
+    /** Original: {@code trySubscribe(tank.getTankType(), ...)} at all ports, every 20 ticks. */
     private void subscribeFluid(Level level) {
         if (tank.getTankType() == com.hbm_m.inventory.fluid.ModFluids.NONE.getSource()
                 || tank.getTankType() == net.minecraft.world.level.material.Fluids.EMPTY) return;
@@ -343,9 +343,9 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    // ─── Original IConditionalInvAccess: rote/gelbe/gruene Anschlusszellen am Sockel ────────────────────
+    // ─── Original IConditionalInvAccess: red/yellow/green port cells on the base ────────────────────
 
-    /** Original: rot Slot 0, gelb Slot 1, gruen Slot 2 (je plus Ausgang 3); alle anderen Zellen ohne Zugriff. */
+    /** Original: red slot 0, yellow slot 1, green slot 2 (each plus output 3); all other cells have no access. */
     @Override
     public net.minecraftforge.items.IItemHandler getConditionalItemHandler(net.minecraft.core.BlockPos part, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
         net.minecraft.world.level.block.state.BlockState state = getBlockState();
@@ -380,7 +380,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
         return com.hbm_m.blockentity.SidedItemAccess.fixed(() -> inventory, slots, (slot, stack) -> slot < 3, (slot, stack) -> slot == SLOT_OUT);
     }
 
-    /** 1:1 TileEntityMachineArcWelder.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityMachineArcWelder.getRenderBoundingBox (render migration: Raptor's path culls by this box, the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1, worldPosition.getX() + 2, worldPosition.getY() + 3, worldPosition.getZ() + 2);

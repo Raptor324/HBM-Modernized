@@ -28,10 +28,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code TileEntityMachineCentrifuge}: 100000 HE Speicher, 200 Ticks pro Durchlauf, Grundverbrauch 200 HE/t.
- * Aufwertungen (Slots 6-7, je max. 3): Tempo +1 Fortschritt/t und +100 % Verbrauch je Stufe, Overdrive
- * x(1 + 5*Stufe) Tempo und +5000 % Verbrauch je Stufe, Sparsamkeit teilt den Verbrauch durch (1 + Stufe).
- * Port-Slotlage (GUI): 0 Batterie, 1 Eingang, 2-5 Ausgaenge, 6-7 Aufwertungen (Original: 0 Eingang, 1 Batterie).
+ * 1:1 {@code TileEntityMachineCentrifuge}: 100000 HE storage, 200 ticks per cycle, base consumption 200 HE/t.
+ * Upgrades (slots 6-7, max 3 each): Speed +1 progress/t and +100% consumption per level, Overdrive
+ * x(1 + 5*level) speed and +5000% consumption per level, Power Saving divides consumption by (1 + level).
+ * Port slot layout (GUI): 0 battery, 1 input, 2-5 outputs, 6-7 upgrades (original: 0 input, 1 battery).
  */
 public class MachineCentrifugeBlockEntity extends BaseMachineBlockEntity {
 
@@ -41,7 +41,7 @@ public class MachineCentrifugeBlockEntity extends BaseMachineBlockEntity {
     private static final int OUTPUT_SLOTS = 4;
     private static final int UPGRADE_SLOT_START = 6;
     private static final int UPGRADE_SLOT_END = 7;
-    // TODO(port): GUI zeigt die Aufwertungsplaetze 6-7 noch nicht an (Menue gehoert dem GUI-Agenten).
+    // TODO(port): GUI does not display upgrade slots 6-7 yet (menu belongs to the GUI agent).
     private static final int TOTAL_SLOTS = 8;
 
     /** Original (konfigurierbar): {@code maxPower = 100000}, {@code processingSpeed = 200}, {@code baseConsumption = 200}. */
@@ -58,7 +58,7 @@ public class MachineCentrifugeBlockEntity extends BaseMachineBlockEntity {
 
     private int progress = 0;
     public boolean isProgressing;
-    /** Original: clientseitige Hochlaufzeit des Betriebsgeraeuschs (0-60). */
+    /** Original: client-side spin-up time of the operating sound (0-60). */
     private int audioDuration = 0;
 
     /** Cached recipe-scan: keyed on the input stack fingerprint. */
@@ -279,14 +279,14 @@ public class MachineCentrifugeBlockEntity extends BaseMachineBlockEntity {
         super.readNbtData(tag, registries);
         progress = tag.getShort("progress");
         isProgressing = tag.getBoolean("isProgressing");
-        // alte Welten hatten 50000 HE gespeichert
+        // old worlds stored 50000 HE
         setEnergyCapacity(MAX_POWER);
     }
 
     //? if forge {
     private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new EnumMap<>(Direction.class);
 
-    /** Original {@code getAccessibleSlotsFromSide {Eingang, 2-5}}: nur der Eingang ist befuellbar, nur die Ausgaenge entnehmbar. */
+    /** Original {@code getAccessibleSlotsFromSide {input, 2-5}}: only the input can be inserted into, only the outputs can be extracted. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {

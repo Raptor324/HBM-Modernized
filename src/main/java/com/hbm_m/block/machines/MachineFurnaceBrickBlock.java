@@ -36,9 +36,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * Brick Furnace - Direktport des 1.7.10 Originals ({@code MachineBrickFurnace}/
- * {@code TileEntityFurnaceBrick}) als einzelner Block (bereits im Original kein Multiblock),
- * siehe {@link MachineFurnaceBrickBlockEntity} fuer Details zur Logik.
+ * Brick Furnace - direct port of the 1.7.10 original ({@code MachineBrickFurnace}/
+ * {@code TileEntityFurnaceBrick}) as a single block (already not a multiblock in the original),
+ * see {@link MachineFurnaceBrickBlockEntity} for logic details.
  */
 public class MachineFurnaceBrickBlock extends BaseEntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -107,7 +107,7 @@ public class MachineFurnaceBrickBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** audit10: 1:1 {@code MachineBrickFurnace.randomDisplayTick} - brennend Rauch und Flamme vor der Front. */
+    /** audit10: 1:1 {@code MachineBrickFurnace.randomDisplayTick} - smoke and flame in front when burning. */
     @Override
     public void animateTick(BlockState state, Level world, BlockPos pos, net.minecraft.util.RandomSource rand) {
         if (state.getValue(LIT)) {
@@ -130,7 +130,7 @@ public class MachineFurnaceBrickBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

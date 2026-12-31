@@ -15,9 +15,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code SuperComputerRecipes}: Simulationen (Flug-/Teilchendaten auf Flash-Laufwerken), Aufbereitung der
- * Satellitendaten, Kopieren, Blaupausen und Klaus. Jede Rechenaufgabe gibt es mit drei Kuehlungen (Wasser,
- * Perfluormethyl, Helium-4): bessere Kuehlung ist schneller, aber fehleranfaelliger (defektes Laufwerk).
+ * 1:1 {@code SuperComputerRecipes}: simulations (flight/particle data on flash drives), processing of
+ * satellite data, copying, blueprints, and Klaus. Each compute task comes with three coolants (water,
+ * perfluoromethyl, helium-4): better cooling is faster, but more error-prone (corrupted drive).
  */
 public final class SuperComputerRecipeGenerator {
 
@@ -30,7 +30,7 @@ public final class SuperComputerRecipeGenerator {
         simulation(writer, "drive_flash_flightsim", "flightcalc");
         simulation(writer, "drive_flash_particlesim", "particlecalc");
 
-        // Aufbereitung der Satellitendaten
+        // Processing of satellite data
         triplet(writer, "processflight", 30 * MIN, 15 * MIN, 2 * MIN, "drive_disk_flightdata", "drive_disk_flightdata_processed", "drive_disk_broken", 99, 95, 90);
         triplet(writer, "processorbit", 60 * MIN, 30 * MIN, 5 * MIN, "drive_disk_orbitdata", "drive_disk_orbitdata_processed", "drive_disk_broken", 75, 65, 50);
 
@@ -39,7 +39,7 @@ public final class SuperComputerRecipeGenerator {
         copy(writer, "copyparticlecalc", 15 * MIN, "drive_flash_particlesim", "drive_flash_empty", "drive_flash_broken", 95);
         copy(writer, "copyfligthdata", 15 * MIN, "drive_disk_flightdata_processed", "drive_disk_empty", "drive_disk_broken", 75);
 
-        // Blaupausen-Ordner ohne Kugelfisch: laenger, teurer, aber doppelte Chance
+        // Blueprint folder without pufferfish: longer, more expensive, but double chance
         SuperComputerRecipeBuilder.superComputerRecipe(15 * MIN, 50_000)
                 .addItemInput(Items.PAPER, 16)
                 .addItemInput(Ingredient.of(TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.fromNamespaceAndPath("forge", "dyes/blue"))), 16)
@@ -62,12 +62,12 @@ public final class SuperComputerRecipeGenerator {
                 .save(writer, "supercomputer/klaus");
     }
 
-    /** Original {@code registerSimulation}: leeres Flash-Laufwerk rechnet die Simulation. */
+    /** Original {@code registerSimulation}: empty flash drive computes the simulation. */
     private static void simulation(Consumer<FinishedRecipe> writer, String output, String name) {
         triplet(writer, name, 15 * MIN, 5 * MIN / 2, MIN, "drive_flash_empty", output, "drive_flash_broken", 95, 50, 25);
     }
 
-    /** Original {@code registerTriplet}: Wasser, Perfluormethyl und Helium-4 als Kuehlung. */
+    /** Original {@code registerTriplet}: water, perfluoromethyl, and helium-4 as cooling. */
     private static void triplet(Consumer<FinishedRecipe> writer, String name, int time0, int time1, int time2,
                                 String input, String output, String broken, int chance0, int chance1, int chance2) {
         SuperComputerRecipeBuilder.superComputerRecipe(time0, 10_000)
@@ -89,7 +89,7 @@ public final class SuperComputerRecipeGenerator {
                 .save(writer, "supercomputer/" + name + "_helium");
     }
 
-    /** Original {@code registerCopy}: volles + leeres Laufwerk -> zwei volle (oder zwei defekte). */
+    /** Original {@code registerCopy}: full + empty drive -> two full (or two corrupted). */
     private static void copy(Consumer<FinishedRecipe> writer, String name, int time, String full, String empty, String broken, int chance) {
         SuperComputerRecipeBuilder.superComputerRecipe(time, 10_000)
                 .addItemInput(item(full), 1)

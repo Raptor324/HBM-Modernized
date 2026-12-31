@@ -14,9 +14,9 @@ import java.util.List;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * 1:1-Port von {@code GUIICFPress} (1.7.10), 176x180. Die beiden Brennstofftanks stehen links und
- * rechts neben den Kapselplaetzen; zwischen ihnen zeigt eine kleine Leiste an, wieviele
- * Myonenladungen noch da sind.
+ * 1:1 port of {@code GUIICFPress} (1.7.10), 176x180. The two fuel tanks sit to the left and
+ * right of the capsule slots; between them, a small bar shows how many
+ * muon charges remain.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineICFPress extends AbstractContainerScreen<MachineICFPressMenu> {
@@ -46,7 +46,7 @@ public class GUIMachineICFPress extends AbstractContainerScreen<MachineICFPressM
         tanks[0].renderTank(guiGraphics, leftPos + TANK_A_X, topPos + TANK_TOP, 16, TANK_HEIGHT);
         tanks[1].renderTank(guiGraphics, leftPos + TANK_B_X, topPos + TANK_TOP, 16, TANK_HEIGHT);
 
-        // Myonenladungen als kleine Leiste zwischen den beiden Kapselplaetzen.
+        // Muon charges as a small bar between the two capsule slots.
         int muon = menu.getMuon() * 32 / com.hbm_m.blockentity.machines.icf.MachineICFPressBlockEntity.MAX_MUON;
         if (muon > 0) {
             guiGraphics.fill(leftPos + 8, topPos + 44, leftPos + 8 + muon / 2, topPos + 48, 0xFF3FD8E8);

@@ -35,10 +35,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * 1:1 {@code com.hbm.items.weapon.ItemCrucible} ("Crucible"): Nahkampfklinge mit drei Ladungen (Haltbarkeit 3).
- * Solange Ladung uebrig ist: 5000 Schaden, +100 % Laufgeschwindigkeit, Ausklapp-/Schwung-Animationen und
- * Blutfontaene beim Toeten; leer: kein Schaden, keine Modifikatoren, "Not enough energy.".
- * Port-ID {@code crucible_sword}, weil {@code crucible} im Port der Giesstiegel ist.
+ * 1:1 {@code com.hbm.items.weapon.ItemCrucible} ("Crucible"): melee blade with three charges (durability 3).
+ * While charged: 5000 damage, +100% movement speed, deploy/swing animations, and
+ * blood fountain on kill; empty: no damage, no modifiers, "Not enough energy.".
+ * Port ID {@code crucible_sword}, because {@code crucible} is the smelting crucible in this port.
  */
 public class ItemCrucible extends ItemSwordAbility implements IEquipReceiver, IAnimatedItem<ToolAnimation> {
 
@@ -68,7 +68,7 @@ public class ItemCrucible extends ItemSwordAbility implements IEquipReceiver, IA
         }
     }
 
-    /** Original {@code onEntitySwing}: Tankish laedt nach, sonst Schwung-Animation solange Ladung da ist. */
+    /** Original {@code onEntitySwing}: Tankish reloads, otherwise swing animation while charge remains. */
     public boolean onSwing(LivingEntity entityLiving, ItemStack stack) {
 
         if (!(entityLiving instanceof ServerPlayer player))
@@ -109,7 +109,7 @@ public class ItemCrucible extends ItemSwordAbility implements IEquipReceiver, IA
         });
     }
 
-    /** Original {@code getAttributeModifiers(ItemStack)}: Modifikatoren nur mit Ladung. */
+    /** Original {@code getAttributeModifiers(ItemStack)}: modifiers only when charged. */
     @Override
     @SuppressWarnings("deprecation")
     public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
@@ -171,8 +171,8 @@ public class ItemCrucible extends ItemSwordAbility implements IEquipReceiver, IA
             if (attacker instanceof Player player && (player.getGameProfile().getName().equals("Tankish") || player.getGameProfile().getName().equals("Tankish020")))
                 return true;
 
-            // ItemSwordAbility#hitEntity: Faehigkeiten (keine) + stack.damageItem(1) - im Original zerbricht die Klinge bei
-            // Haltbarkeit = Maximum nicht, sie ist dann nur leer
+            // ItemSwordAbility#hitEntity: abilities (none) + stack.damageItem(1) - in the original the blade does not
+            // break at durability = maximum, it is only empty
             if (!(attacker instanceof Player player && player.getAbilities().instabuild)) {
                 stack.setDamageValue(Math.min(stack.getDamageValue() + 1, stack.getMaxDamage()));
             }
@@ -237,7 +237,7 @@ public class ItemCrucible extends ItemSwordAbility implements IEquipReceiver, IA
         return null;
     }
 
-    /** Nur clientseitig aufgerufen (aus {@link #getAnimation} im Animationspaket-Handler). */
+    /** Called client-side only (from {@link #getAnimation} in the animation packet handler). */
     private void playSwing(float pitch) {
         com.hbm_m.client.ClientAccess.playUiSound(HbmSoundsNT.get("hbm:weapon.cSwing"), pitch);
     }
@@ -257,7 +257,7 @@ public class ItemCrucible extends ItemSwordAbility implements IEquipReceiver, IA
         return false;
     }
 
-    /** Leer ist sie nicht kaputt: Haltbarkeitsbalken wie im Original. */
+    /** Empty does not mean broken: durability bar matches the original. */
     @Override
     public boolean isBarVisible(ItemStack stack) {
         return stack.isDamaged();

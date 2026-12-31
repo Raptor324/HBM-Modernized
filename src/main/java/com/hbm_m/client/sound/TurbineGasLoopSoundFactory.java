@@ -12,8 +12,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
 /**
- * Original: {@code getLoopedSound("hbm:block.turbinegasRunning", x, y, z, 1F, 20F, 2F, 20)}; Lautstaerke 2,
- * Tonhoehe {@code 0.55 + 0.1 * rpm / 10}; laeuft, solange die Drehzahl mindestens 10 ist und die Turbine nicht anlaeuft.
+ * Original: {@code getLoopedSound("hbm:block.turbinegasRunning", x, y, z, 1F, 20F, 2F, 20)}; volume 2,
+ * pitch {@code 0.55 + 0.1 * rpm / 10}; plays while RPM is at least 10 and the turbine is not starting up.
  */
 public final class TurbineGasLoopSoundFactory {
 

@@ -35,9 +35,9 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineSawmill}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}, die vier Seiten des Sockels sind
- * Inventarzugaenge. Rechtsklick setzt ein fehlendes Blatt ein, nimmt Ausgaben heraus oder legt ein Stueck ein. Ohne
- * Blatt abgebaut droppt es als Variante "ohne Blatt" (NBT {@code noBlade}, Original Metadatum 1).
+ * 1:1 {@code MachineSawmill}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}, the four sides of the base are
+ * inventory ports. Right-clicking inserts a missing blade, extracts outputs, or inserts an item. Broken without
+ * a blade, it drops as the "no blade" variant (NBT {@code noBlade}, original metadata 1).
  */
 public class MachineSawmillBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -48,9 +48,9 @@ public class MachineSawmillBlock extends DummyableMachineBlock implements com.hb
     }
 
     /**
-     * audit13/w16d: Original {@code bounding} - Kollision und Trefferbox jeder Zelle (keine Vollbloecke). Drehung 1:1
-     * {@code getAABBRotationOffset} mit {@code rot = dir.getRotation(UP)} (Forge: NORTH->EAST, SOUTH->WEST, WEST->NORTH,
-     * EAST->SOUTH) ueber {@link MultiblockStructureHelper#boundingMasters}; Kern- und Zellform macht DummyableMachineBlock.
+     * audit13/w16d: Original {@code bounding} - collision and hit box of each cell (not full blocks). Rotation 1:1
+     * {@code getAABBRotationOffset} with {@code rot = dir.getRotation(UP)} (Forge: NORTH->EAST, SOUTH->WEST, WEST->NORTH,
+     * EAST->SOUTH) via {@link MultiblockStructureHelper#boundingMasters}; core and cell shape handled by DummyableMachineBlock.
      */
     private static final java.util.Map<net.minecraft.core.Direction, net.minecraft.world.phys.shapes.VoxelShape> BOUNDING =
             MultiblockStructureHelper.boundingMasters(new double[][] {
@@ -161,7 +161,7 @@ public class MachineSawmillBlock extends DummyableMachineBlock implements com.hb
         return InteractionResult.PASS;
     }
 
-    /** Original {@code onBlockPlacedBy}: die Variante ohne Blatt setzt {@code hasBlade = false}. */
+    /** Original {@code onBlockPlacedBy}: the no-blade variant sets {@code hasBlade = false}. */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
@@ -173,7 +173,7 @@ public class MachineSawmillBlock extends DummyableMachineBlock implements com.hb
         });
     }
 
-    /** Original {@code getDrops}: fehlt das Blatt, droppt die Variante ohne Blatt. */
+    /** Original {@code getDrops}: if the blade is missing, drops the no-blade variant. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> drops = super.getDrops(state, params);
@@ -241,7 +241,7 @@ public class MachineSawmillBlock extends DummyableMachineBlock implements com.hb
         com.hbm_m.interfaces.ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 
-    /** Kleiner Helfer: liest das Item-NBT, falls vorhanden. */
+    /** Small helper: reads the item NBT, if present. */
     private static final class CompoundTagView {
         static void read(ItemStack stack, java.util.function.Consumer<net.minecraft.nbt.CompoundTag> consumer) {
             net.minecraft.nbt.CompoundTag tag = com.hbm_m.platform.StackNbt.copy(stack);

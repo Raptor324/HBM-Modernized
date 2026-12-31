@@ -30,16 +30,16 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * [26.x] Immediate-Mode-Zeichnen in der GUI: {@link BufferUploader#drawWithShader} gibt das fertige Mesh hier ab,
- * solange ein GUI-Durchgang läuft (HUD über {@code RenderGuiEvent}, Screens über {@code ScreenEvent.Render}).
- * Das Mesh wird ausgelesen (Position, Farbe, UV) und als eigenes {@link GuiElementRenderState} an den
- * {@link GuiGraphics} übergeben: mit Textur ({@code setShaderTexture(0, id)}) über
- * {@link RenderPipelines#GUI_TEXTURED}, sonst über {@link RenderPipelines#GUI}.
+ * [26.x] Immediate-mode drawing in the GUI: {@link BufferUploader#drawWithShader} hands off the finished mesh here
+ * while a GUI pass is active (HUD via {@code RenderGuiEvent}, screens via {@code ScreenEvent.Render}).
+ * The mesh is read out (position, color, UV) and submitted as a custom {@link GuiElementRenderState} to
+ * {@link GuiGraphics}: with texture ({@code setShaderTexture(0, id)}) via
+ * {@link RenderPipelines#GUI_TEXTURED}, otherwise via {@link RenderPipelines#GUI}.
  *
- * <p>Die GUI-Pipelines zeichnen Quads: Dreiecke, Fächer und Streifen werden zu entarteten Quads, Linien zu
- * 1-Pixel-Quads. Positionen kommen schon transformiert an (die alten Aufrufer multiplizieren selbst mit
- * {@code pose().last().pose()}). Die Shader-Farbe ({@code RenderSystem.setShaderColor}) wird eingerechnet.
- * Eigene GL-Shader und GL-Textur-IDs lassen sich so nicht abbilden; dafür gilt die Standard-Pipeline.
+ * <p>The GUI pipelines draw quads: triangles, fans, and strips become degenerate quads, lines become
+ * 1-pixel quads. Positions arrive already transformed (legacy callers multiply by
+ * {@code pose().last().pose()} themselves). The shader color ({@code RenderSystem.setShaderColor}) is factored in.
+ * Custom GL shaders and GL texture IDs cannot be represented this way; the default pipeline applies instead.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyGuiMesh {
@@ -70,7 +70,7 @@ public final class LegacyGuiMesh {
 		current = null;
 	}
 
-	/** Setzt den Kontext explizit (z. B. aus {@code GuiCompat.pose(gx)}), falls kein Event ihn gesetzt hat. */
+	/** Sets the context explicitly (e.g., from {@code GuiCompat.pose(gx)}) if no event has set it. */
 	public static void use(GuiGraphics gx) {
 		current = gx;
 	}
@@ -81,7 +81,7 @@ public final class LegacyGuiMesh {
 
 	// ------------------------------------------------------------------ Abgabe
 
-	/** @return {@code true}, wenn das Mesh als GUI-Element übernommen wurde */
+	/** @return {@code true} if the mesh was accepted as a GUI element */
 	public static boolean submit(MeshData mesh) {
 		GuiGraphics gx = current;
 		if (gx == null) return false;
@@ -140,7 +140,7 @@ public final class LegacyGuiMesh {
 		return a << 24 | r << 16 | g << 8 | b;
 	}
 
-	/** Vertex-Reihenfolge als Quads (je 4 Indizes) oder {@code null} für Linien. */
+	/** Vertex order as quads (4 indices each) or {@code null} for lines. */
 	private static int @Nullable [] quadOrder(PrimitiveTopology topology, int n) {
 		switch (topology) {
 			case QUADS: {
@@ -188,18 +188,18 @@ public final class LegacyGuiMesh {
 		}
 	}
 
-	/** Linien als 1-Pixel-Quads; die Quad-Ecken werden an die Arrays angehängt (deshalb in-place erweitert). */
+	/** Lines as 1-pixel quads; the quad corners are appended to the arrays (hence expanded in-place). */
 	private static int @Nullable [] lineQuads(PrimitiveTopology topology, float[] x, float[] y, float[] u, float[] v, int[] c) {
 		boolean strip = topology == PrimitiveTopology.DEBUG_LINE_STRIP;
 		if (topology != PrimitiveTopology.LINES && topology != PrimitiveTopology.DEBUG_LINES && !strip) return new int[0];
-		// Die Linienenden werden direkt als Quad-Indizes mit versetzten Kopien abgebildet: siehe LineElement.
+		// The line endpoints are mapped directly as quad indices with offset copies: see LineElement.
 		int segments = strip ? Math.max(0, x.length - 1) : x.length / 2;
 		int[] out = new int[segments * 2];
 		for (int s = 0; s < segments; s++) {
 			out[s * 2] = strip ? s : s * 2;
 			out[s * 2 + 1] = strip ? s + 1 : s * 2 + 1;
 		}
-		// Negatives Vorzeichen im ersten Eintrag markiert „Linien" für Element#buildVertices.
+		// Negative sign in the first entry marks "lines" for Element#buildVertices.
 		int[] marked = new int[out.length + 1];
 		marked[0] = -1;
 		System.arraycopy(out, 0, marked, 1, out.length);

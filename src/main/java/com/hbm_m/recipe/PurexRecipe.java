@@ -65,7 +65,7 @@ public class PurexRecipe extends PlatformRecipe {
     @Nullable
     private final String blueprintPool;
 
-    /** Wahrscheinlichkeit je Item-Ausgabe (Original {@code ChanceOutput}); leer = alle 100 %. */
+    /** Probability per item output (original {@code ChanceOutput}); empty = all 100%. */
     private List<Float> itemOutputChances = List.of();
 
     public PurexRecipe withItemOutputChances(List<Float> chances) {
@@ -77,7 +77,7 @@ public class PurexRecipe extends PlatformRecipe {
         return itemOutputChances;
     }
 
-    /** Chance der i-ten Item-Ausgabe (1.0 = sicher). */
+    /** Chance of the i-th item output (1.0 = guaranteed). */
     public float getItemOutputChance(int i) {
         return i < itemOutputChances.size() ? itemOutputChances.get(i) : 1F;
     }

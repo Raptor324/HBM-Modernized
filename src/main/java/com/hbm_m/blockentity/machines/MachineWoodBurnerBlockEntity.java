@@ -27,10 +27,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1 {@code TileEntityMachineWoodBurner}: 100000 HE, Feststoff (Brenndauer ueber {@code ModuleBurnTime}, Holzstaemme x4,
- * Holz x2) liefert 100 HE/t, Fluessigmodus verbrennt bis 2 mB/t aus dem Holzoeltank (16000 mB) mit
- * {@code Brennwert * mB / 2000}. Asche je Sorte ab 2000 Brennticks. Ohne Einschalten ({@code isOn}) laeuft nichts.
- * Port-Slotlage (GUI): 0 Brennstoff, 1 Asche, 2 Ladeslot; 3 Fluid-ID, 4/5 Kanister ein/aus (Original 2, 3/4, Batterie 5).
+ * 1:1 {@code TileEntityMachineWoodBurner}: 100000 HE, solid fuel (burn time via {@code ModuleBurnTime}, logs x4,
+ * planks x2) yields 100 HE/t, liquid mode burns up to 2 mB/t from the wood oil tank (16000 mB) at
+ * {@code burnValue * mB / 2000}. Ash per fuel type from 2000 burn ticks. Nothing runs unless switched on ({@code isOn}).
+ * Port slot layout (GUI): 0 fuel, 1 ash, 2 charge slot; 3 fluid ID, 4/5 canister in/out (original 2, 3/4, battery 5).
  */
 public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, com.hbm_m.api.tile.IControlReceiver {
 
@@ -68,7 +68,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
 
     public MachineWoodBurnerBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(ModBlockEntities.WOOD_BURNER_BE.get(), pPos, pBlockState,
-              INVENTORY_SIZE, CAPACITY, 0L, CAPACITY); // Original: nur Erzeuger, gibt alles ab
+              INVENTORY_SIZE, CAPACITY, 0L, CAPACITY); // Original: producer only, outputs everything
 
         this.data = new ContainerData() {
             @Override
@@ -157,7 +157,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
                     }
                 }
 
-            } else if (be.energy < CAPACITY && be.enabled && be.breatheAir(1)) { // NTM Space: breatheAir - ohne Addon true
+            } else if (be.energy < CAPACITY && be.enabled && be.breatheAir(1)) { // NTM Space: breatheAir - true without addon
                 be.burnTime--;
                 be.powerGen += 100;
                 if (level.getGameTime() % 20 == 0) {
@@ -199,7 +199,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
         be.syncIfStateChanged(lo, hi);
     }
 
-    /** Original {@code processAsh}: legt bei erreichter Schwelle ein Aschehaeufchen in den Ascheplatz, falls es passt. */
+    /** Original {@code processAsh}: places an ash pile in the ash slot upon reaching the threshold, if it fits. */
     protected boolean processAsh(int level, net.minecraft.world.item.Item ash, int threshold) {
         if (level >= threshold) {
             ItemStack slot = inventory.getStackInSlot(ASH_SLOT);
@@ -216,7 +216,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
         return false;
     }
 
-    /** Original {@code receiveControl}: "toggle" schaltet ein/aus, "switch" wechselt Fest-/Fluessigbetrieb. */
+    /** Original {@code receiveControl}: "toggle" switches on/off, "switch" toggles solid/liquid mode. */
     @Override
     public void receiveControl(CompoundTag data) {
         if (data.contains("toggle")) setEnabled(!enabled);
@@ -226,7 +226,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** Original {@code hasPermission}: Spieler in Reichweite (16 Bloecke). */
+    /** Original {@code hasPermission}: player within range (16 blocks). */
     @Override
     public boolean hasPermission(Player player) {
         return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 256.0D;
@@ -345,7 +345,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity impleme
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == FUEL_SLOT) {
-            // Original: alles mit Brennwert
+            // Original: anything with burn value
             return burnModule.getBurnTime(stack) > 0;
         }
         if (slot == FLUID_ID_SLOT || slot == FLUID_IN_SLOT) return true;

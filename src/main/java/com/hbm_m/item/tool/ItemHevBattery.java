@@ -24,9 +24,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Original {@code hev_battery} ({@code ItemFusionCore(150000)}, Stapel 4) und der gleichnamige Block {@code HEVBattery}.
- * Im Port teilen sich beide die ID: Rechtsklick in die Luft laedt wie {@code ItemFusionCore} die getragene
- * Strom-Ruestung, Rechtsklick auf einen Block setzt das Ladepad.
+ * Original {@code hev_battery} ({@code ItemFusionCore(150000)}, stack 4) and the homonymous block {@code HEVBattery}.
+ * In the port both share the same ID: right-click in air charges worn powered armor like {@code ItemFusionCore},
+ * right-click on a block places the charging pad.
  */
 public class ItemHevBattery extends BlockItem {
 

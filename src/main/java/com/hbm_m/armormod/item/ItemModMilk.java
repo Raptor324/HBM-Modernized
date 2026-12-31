@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModMilk} (spider_milk): entfernt schaedliche Effekte. */
+/** 1:1 {@code ItemModMilk} (spider_milk): removes harmful effects. */
 public class ItemModMilk extends ItemArmorMod {
 
     public ItemModMilk() {

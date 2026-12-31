@@ -25,8 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineRadGen}: {@code getDimensions {2,0,3,2,1,1}}, {@code getOffset 2}; Stromanschluss drei Bloecke hinter
- * dem Kern, dazu links/rechts vom Kern Inventarzugaenge. Gezeichnet vom {@code RadGenRenderer}.
+ * 1:1 {@code MachineRadGen}: {@code getDimensions {2,0,3,2,1,1}}, {@code getOffset 2}; power connection three blocks behind
+ * the core, plus inventory ports left/right of the core. Rendered by {@code RadGenRenderer}.
  */
 public class MachineRadGenBlock extends DummyableMachineBlock {
 

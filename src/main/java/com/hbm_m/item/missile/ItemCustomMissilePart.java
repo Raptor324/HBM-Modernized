@@ -14,14 +14,14 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemCustomMissilePart}: ein Bauteil der Baukasten-Rakete (Chip, Sprengkopf, Rumpf, Leitwerk, Triebwerk).
- * Die Attribute haengen vom Typ ab:
+ * 1:1 {@code ItemCustomMissilePart}: a modular missile component (chip, warhead, fuselage, fins, thruster).
+ * Attributes depend on the part type:
  * <ul>
- * <li>Chip: [0] Ungenauigkeit</li>
- * <li>Sprengkopf: [0] {@link WarheadType}, [1] Staerke/Radius/Anzahl, [2] Gewicht</li>
- * <li>Rumpf: [0] {@link FuelType}, [1] Tankgroesse</li>
- * <li>Leitwerk: [0] Ungenauigkeit</li>
- * <li>Triebwerk: [0] {@link FuelType}, [1] Verbrauch, [2] Nutzlast</li>
+ * <li>Chip: [0] inaccuracy</li>
+ * <li>Warhead: [0] {@link WarheadType}, [1] yield/radius/count, [2] weight</li>
+ * <li>Fuselage: [0] {@link FuelType}, [1] tank size</li>
+ * <li>Fins: [0] inaccuracy</li>
+ * <li>Thruster: [0] {@link FuelType}, [1] consumption, [2] payload capacity</li>
  * </ul>
  */
 public class ItemCustomMissilePart extends Item {
@@ -96,7 +96,7 @@ public class ItemCustomMissilePart extends Item {
         this.witty = witty;
     }
 
-    // vJ: Original ItemRenderMissilePart (OBJ des Teils als Icon); greift nur bei builtin/entity-Itemmodell (Chips flach)
+    // vJ: original ItemRenderMissilePart (part OBJ as icon); only applies to builtin/entity item models (chips are flat)
     //? if forge {
     @Override
 @SuppressWarnings("removal")

@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
-/** 1:1 {@code ItemStructurePattern}: placeBlockAtCurrentPosition-Zeilen fuer alle nicht leeren Bloecke der Auswahl. */
+/** 1:1 {@code ItemStructurePattern}: placeBlockAtCurrentPosition lines for all non-empty blocks in the selection. */
 public class ItemStructurePattern extends ItemStructureTool {
 
     public ItemStructurePattern(Properties properties) {

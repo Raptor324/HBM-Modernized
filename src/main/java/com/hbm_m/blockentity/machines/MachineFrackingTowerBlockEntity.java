@@ -123,7 +123,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         this.oilTank = new FluidTank(ModFluids.CRUDE_OIL.getSource(), 64_000) { // Original 64.000 mB
             @Override
             public boolean isFluidValid(net.minecraft.world.level.material.Fluid fluid) {
-                // Space-Addon: Lagerstaette setzt den Tanktyp (Original setTankType), ohne Addon nur Rohoel
+                // Space addon: deposit sets the tank type (original setTankType), without addon crude oil only
                 return fluid.isSame(ModFluids.CRUDE_OIL.getSource())
                         || (com.hbm_m.api.space.SpaceApi.isInstalled() && fluid.isSame(getTankType()));
             }
@@ -187,7 +187,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     }
 
     private boolean isFluidContainer(ItemStack stack) {
-        // Registry-Behaelter (Kanister, Gasflaschen ...) und Capability-Behaelter
+        // Registry containers (canisters, gas cylinders, ...) and capability containers
         return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack);
     }
 
@@ -312,8 +312,8 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
      * Обработка жидкостных контейнеров (канистр и баллонов).
      */
     protected void processFluidContainers() {
-        // Original TileEntityOilDrillBase: tanks[0].unloadTank(1, 2, slots); tanks[1].unloadTank(3, 4, slots) - ueber die
-        // Loader-Kette, damit auch Kanister/Gasflaschen/Tanks der FluidContainerRegistry (ohne Capability) gefuellt werden.
+        // Original TileEntityOilDrillBase: tanks[0].unloadTank(1, 2, slots); tanks[1].unloadTank(3, 4, slots) - via the
+        // loader chain so FluidContainerRegistry canisters/gas cylinders/tanks (without capability) are also filled.
         ItemStack[] slots = new ItemStack[inventory.getSlots()];
         for (int i = 0; i < slots.length; i++) slots[i] = inventory.getStackInSlot(i);
         boolean changed = oilTank.unloadTank(SLOT_CANISTER_IN, SLOT_CANISTER_OUT, slots);
@@ -357,12 +357,12 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
                 gasTank.setFill(Math.min(gasTank.getFill() + dep.getSecondaryFluidAmount(), gasTank.getMaxFill()));
             dep.drain(level, orePos, 1D);
             indicator = 0;
-            // Original onSuck: je Foerderung zehn verseuchte Stellen im Umkreis
+            // Original onSuck: ten polluted spots in radius per extraction
             com.hbm_m.world.feature.OilSpot.generateOilSpot(level, worldPosition.getX(), worldPosition.getZ(), destructionRange, 10, false);
             return;
         }
         if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
-            // Tanks koennen von einer Addon-Lagerstaette umgestellt sein; HBM-Lagerstaetten liefern Rohoel/Erdgas
+            // Tanks may be switched by an addon deposit; HBM deposits yield crude oil / natural gas
             oilTank.setTankType(ModFluids.CRUDE_OIL.getSource());
             gasTank.setTankType(ModFluids.GAS.getSource());
         }
@@ -385,7 +385,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         if (gas > 0) gasTank.fillMb(ModFluids.GAS.getSource(),       gas);
 
         indicator = 0;
-        // Original onSuck: je Foerderung zehn verseuchte Stellen im Umkreis
+        // Original onSuck: ten polluted spots in radius per extraction
         com.hbm_m.world.feature.OilSpot.generateOilSpot(level, worldPosition.getX(), worldPosition.getZ(), destructionRange, 10, false);
     }
 
@@ -441,7 +441,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
     protected void applyNormalDepositDrain(BlockPos orePos) {
         if (level == null) return;
         if (level.random.nextDouble() < drainChance) {
-            // Original onSuck: erschoepftes Oelerz wird zu ore_oil_empty (nicht Stein)
+            // Original onSuck: depleted oil ore becomes ore_oil_empty (not stone)
             level.setBlockAndUpdate(orePos, com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
         }
     }
@@ -549,7 +549,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         destructionRange = config.destructionRange;
     }
 
-    /** Original {@code TileEntityOilDrillBase.writeNBT}: Strom und Tanks, sofern nicht leer. */
+    /** Original {@code TileEntityOilDrillBase.writeNBT}: power and tanks, when non-empty. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         if (getEnergyStored() == 0 && oilTank.getFill() == 0 && gasTank.getFill() == 0 && fracksolTank.getFill() == 0) return;

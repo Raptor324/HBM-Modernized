@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineStrandCaster}: {@code getDimensions {0,0,6,0,1,0}} plus Giessturm {@code {2,0,1,0,1,0}},
- * {@code getOffset 0}; vier Fluidanschluesse unten, vier Einguesse oben. Form einsetzen per Rechtsklick, Schaufel
- * leert die Schmelze, sonst GUI. Gezeichnet vom {@code StrandCasterRenderer}.
+ * 1:1 {@code MachineStrandCaster}: {@code getDimensions {0,0,6,0,1,0}} plus pouring tower {@code {2,0,1,0,1,0}},
+ * {@code getOffset 0}; four fluid ports below, four sprues above. Insert mold by right-click, shovel
+ * empties the melt, otherwise GUI. Rendered by {@code StrandCasterRenderer}.
  */
 public class MachineStrandCasterBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay, com.hbm_m.api.block.IToolable {
 
@@ -124,7 +124,7 @@ public class MachineStrandCasterBlock extends DummyableMachineBlock implements c
         return InteractionResult.PASS;
     }
 
-    /** audit10: 1:1 {@code MachineStrandCaster.onScrew} - der Schraubenzieher (schleichend) nimmt die Gussform heraus. */
+    /** audit10: 1:1 {@code MachineStrandCaster.onScrew} - the screwdriver (while sneaking) removes the casting mold. */
     @Override
     public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ,
                            InteractionHand hand, ToolType tool) {

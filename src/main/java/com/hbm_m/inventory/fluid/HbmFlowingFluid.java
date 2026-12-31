@@ -16,9 +16,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * Welt-Fluessigkeit mit den Haken, die HBMs {@code BlockFluidClassic}-Unterklassen brauchen: der
- * Block erfaehrt jeden Fliess-Tick ({@code updateTick}), bekommt auf Wunsch Zufallsticks und
- * entscheidet ueber {@code canDisplace}, wohin die Fluessigkeit fliesst.
+ * World fluid with the hooks needed by HBM's {@code BlockFluidClassic} subclasses: the
+ * block receives every flow tick ({@code updateTick}), gets random ticks on request, and
+ * decides via {@code canDisplace} where the fluid flows.
  */
 public final class HbmFlowingFluid {
 
@@ -33,7 +33,7 @@ public final class HbmFlowingFluid {
         return from.getBlock() instanceof HbmFluidBlock b ? b.canDisplace(level, to, toState) : null;
     }
 
-    /** E14 (Fork, nur mit Space-Addon): Schrabidische Saeure mit Standard-quantaPerBlock (8) = dropOff 1 statt 2. */
+    /** E14 (Fork, only with Space addon): schrabidic acid with default quantaPerBlock (8) = dropOff 1 instead of 2. */
     static int forkDropOff(Fluid self, int dropOff) {
         if (com.hbm_m.api.space.SpaceApi.forkActive() && self.isSame(WorldFluids.SCHRABIDIC.getSource())) return 1;
         return dropOff;

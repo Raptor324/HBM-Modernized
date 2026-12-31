@@ -88,7 +88,7 @@ public class MachinePrecAssMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // w16b: Original isUseableByPlayer (TileEntityMachineBase) = 128 vom Kern, dazu Huelle der Maschine (MultiblockMenuReach)
+        // w16b: Original isUseableByPlayer (TileEntityMachineBase) = 128 from core, plus machine hull (MultiblockMenuReach)
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 

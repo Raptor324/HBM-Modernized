@@ -5,8 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code BlockGasExplosive} (1.7.10): wie das brennbare Gas, nur dass die Zuendung
- * zusaetzlich eine Explosion der Staerke 3 ausloest.
+ * 1:1 port of {@code BlockGasExplosive} (1.7.10): like flammable gas, except ignition
+ * also triggers an explosion of strength 3.
  */
 public class BlockGasExplosive extends BlockGasFlammable {
 

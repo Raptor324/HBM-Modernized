@@ -8,20 +8,20 @@ import com.google.gson.JsonObject;
 import com.hbm_m.config.GeneralConfig;
 
 /**
- * Konfig-Schalter, von denen im Original Rezepte abhaengen ({@code GeneralConfig.enableLBSM} + Unterschalter,
- * {@code enable528}, {@code enable528PressurizedRecipes}, {@code enableExpensiveMode}). Das Original liest sie beim
- * Registrieren der Rezepte; im Port werden sie beim Laden der Rezept-JSONs ausgewertet (Neustart noetig, wie
- * im Original).
+ * Config flags on which recipes depend in the original ({@code GeneralConfig.enableLBSM} + sub-flags,
+ * {@code enable528}, {@code enable528PressurizedRecipes}, {@code enableExpensiveMode}). The original reads them when
+ * registering recipes; in the port they are evaluated when loading recipe JSONs (restart required, as
+ * in the original).
  *
- * <p>Zwei Wege, beide mit denselben Schalternamen:</p>
+ * <p>Two mechanisms, both using the same flag names:</p>
  * <ul>
- *   <li>Ob ein Rezept existiert: Forge-Bedingung {@code {"type":"hbm_m:config","flag":"..."}} unter
- *       {@code "conditions"} (siehe {@code ConfigRecipeCondition}).</li>
- *   <li>Welche Fassung gilt (gleiche Rezept-ID, z. B. {@code inputItemsEx}): {@code "hbm_variants":[{"flags":[...],
- *       "recipe":{...}}]} - die erste Fassung, deren Schalter alle an sind, ersetzt den Rezeptinhalt
+ *   <li>Whether a recipe exists: Forge condition {@code {"type":"hbm_m:config","flag":"..."}} under
+ *       {@code "conditions"} (see {@code ConfigRecipeCondition}).</li>
+ *   <li>Which variant applies (same recipe ID, e.g. {@code inputItemsEx}): {@code "hbm_variants":[{"flags":[...],
+ *       "recipe":{...}}]} - the first variant whose flags are all enabled replaces the recipe contents
  *       ({@link #resolveVariants}).</li>
  * </ul>
- * Ein vorangestelltes {@code !} verneint einen Schalter.
+ * A leading {@code !} negates a flag.
  */
 public final class ConfigRecipeFlags {
 
@@ -29,13 +29,13 @@ public final class ConfigRecipeFlags {
 
     private ConfigRecipeFlags() {}
 
-    /** Wert eines Schalters (mit optionalem {@code !}). Unbekannte Namen sind ein Fehler. */
+    /** Value of a flag (with optional {@code !}). Unknown names are an error. */
     public static boolean test(String flag) {
         String f = flag.trim();
         if (f.startsWith("!")) return !test(f.substring(1));
         return switch (f.toLowerCase(Locale.ROOT)) {
             case "528" -> GeneralConfig.enable528;
-            // Original: enable528PressurizedRecipes ist ohne 528 nach loadFromConfig aus
+            // Original: enable528PressurizedRecipes is off without 528 after loadFromConfig
             case "528_pressurized" -> GeneralConfig.pressurizedRecipes528();
             case "expensive" -> GeneralConfig.enableExpensiveMode;
             // Original: if(enable528) enableLBSM = false
@@ -52,16 +52,16 @@ public final class ConfigRecipeFlags {
         };
     }
 
-    /** Alle Schalter muessen an sein. */
+    /** All flags must be enabled. */
     public static boolean testAll(Iterable<String> flags) {
         for (String f : flags) if (!test(f)) return false;
         return true;
     }
 
     /**
-     * Ersetzt den Rezeptinhalt durch die erste passende Fassung aus {@value #VARIANTS_KEY}. Der Rezepttyp bleibt;
-     * ohne passende Fassung bleibt das Rezept, wie es ist. Das Original nimmt im Expensive-Modus
-     * {@code inputItemsEx} statt {@code inputItems} usw.
+     * Replaces the recipe contents with the first matching variant from {@value #VARIANTS_KEY}. The recipe type stays;
+     * without a matching variant the recipe remains as is. In expensive mode the original uses
+     * {@code inputItemsEx} instead of {@code inputItems}, etc.
      */
     public static JsonObject resolveVariants(JsonObject json) {
         if (json == null || !json.has(VARIANTS_KEY)) return json;

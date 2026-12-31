@@ -20,15 +20,15 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Gemeinsame Helfer der Restport-Rezeptgeneratoren: {@code CraftingManager.addRecipeAuto} /
- * {@code addShapelessAuto} des Originals. Rezept-IDs: {@code <prefix>/<ausgabe>_<laufnummer>}.
+ * Shared helpers for the remaining-port recipe generators: {@code CraftingManager.addRecipeAuto} /
+ * {@code addShapelessAuto} from the original. Recipe IDs: {@code <prefix>/<output>_<index>}.
  */
 public final class CraftingGen {
 
     private final Consumer<FinishedRecipe> w;
     private final String prefix;
     private int counter = 0;
-    /** Konfig-Schalter fuer das naechste Rezept (Original if(GeneralConfig...)-Block), siehe {@link #when}. */
+    /** Config flag for the next recipe (original if(GeneralConfig...) block), see {@link #when}. */
     private String[] pending = new String[0];
 
     public CraftingGen(Consumer<FinishedRecipe> w, String prefix) {
@@ -60,7 +60,7 @@ public final class CraftingGen {
         return rows;
     }
 
-    /** Das naechste Rezept existiert nur bei diesen Konfig-Schaltern ({@link ConfigRecipes#when}). */
+    /** The next recipe exists only with these config flags ({@link ConfigRecipes#when}). */
     public CraftingGen when(String... flags) {
         this.pending = flags;
         return this;

@@ -24,10 +24,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code RedBarrel} (red_barrel, pink_barrel, lox_barrel, taint_barrel): von Explosion/Feuer/Beschuss
- * gezuendet wird das Fass zum TNT-Koerper ({@link BlockDetonatable}, Lunte 100, zuendet bei Beruehrung).
- * Brennbare Faesser: Feuerwerte 2/15 und Zuendung durch Beschuss.
- * Port: FACING nur fuer die vorhandenen OBJ-Blockstates (barrel_*), ohne Einfluss auf die Logik.
+ * 1:1 {@code RedBarrel} (red_barrel, pink_barrel, lox_barrel, taint_barrel): ignited by explosion/fire/projectiles,
+ * the barrel becomes a TNT entity ({@link BlockDetonatable}, fuse 100, explodes on contact).
+ * Flammable barrels: fire values 2/15 and ignition by projectiles.
+ * Port: FACING only for the existing OBJ blockstates (barrel_*), with no effect on logic.
  */
 public class RedBarrelBlock extends BlockDetonatable {
 

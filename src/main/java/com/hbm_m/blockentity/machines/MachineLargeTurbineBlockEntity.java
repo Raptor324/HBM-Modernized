@@ -123,8 +123,8 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
             double eff = trait.getEfficiency(CoolingType.TURBINE) * efficiency; // Standard: 100 %
             if (eff > 0) {
                 tanks[1].setTankType(trait.coolsTo);
-                int inputOps = (int) Math.floor(tanks[0].getFill() / trait.amountReq); // Zyklen mit dem ganzen Eingang
-                int outputOps = (tanks[1].getMaxFill() - tanks[1].getFill()) / trait.amountProduced; // Zyklen mit dem freien Ausgang
+                int inputOps = (int) Math.floor(tanks[0].getFill() / trait.amountReq); // Cycles with all of the input
+                int outputOps = (tanks[1].getMaxFill() - tanks[1].getFill()) / trait.amountProduced; // Cycles with available output space
                 int cap = (int) Math.ceil(tanks[0].getFill() / trait.amountReq / 5F); // "hoechstens 20 %"-Regel
                 int ops = Math.min(inputOps, Math.min(outputOps, cap));
                 tanks[0].setFill(tanks[0].getFill() - ops * trait.amountReq);
@@ -157,7 +157,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         }
 
         if (shouldTurn) {
-            // Original: zufaelliger Versatz, damit sich mehrere Turbinen nicht gleich anhoeren
+            // Original: random offset so multiple turbines do not sound identical
             this.fanAcceleration = Math.max(0F, Math.min(15F, this.fanAcceleration += 0.075F + audioDesync));
         } else {
             this.fanAcceleration = Math.max(0F, Math.min(15F, this.fanAcceleration -= 0.1F));
@@ -174,7 +174,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Connection with direction (Original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     protected DirPos[] getConPos() {
@@ -245,7 +245,7 @@ public class MachineLargeTurbineBlockEntity extends BaseMachineBlockEntity imple
         operational = tag.contains("operational") ? tag.getBoolean("operational") : tag.getBoolean("active");
     }
 
-    /** Original {@code deserialize}: {@code shouldTurn} ist das vom Server gemeldete {@code operational}. */
+    /** Original {@code deserialize}: {@code shouldTurn} is the {@code operational} state reported by the server. */
     @Override
     protected void applyClientUpdate(CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         readNbtData(tag, null);

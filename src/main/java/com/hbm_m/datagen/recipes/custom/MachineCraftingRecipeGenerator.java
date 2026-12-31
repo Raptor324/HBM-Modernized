@@ -20,15 +20,15 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Werkbankrezepte fuer Maschinen, die im Port bisher ueberhaupt nicht herstellbar waren.
+ * Crafting table recipes for machines that were previously completely uncraftable in the port.
  *
- * <p>Ohne diese Rezepte existieren die betroffenen Bloecke nur im Kreativmenue - im Ueberleben
- * sind sie unerreichbar, und mit ihnen alles, was auf ihnen aufbaut. Betroffen waren unter
- * anderem die gesamte Stromverkabelung, die Fluidleitungen und mehrere Grundmaschinen.
+ * <p>Without these recipes, the affected blocks exist only in the creative menu - in survival
+ * they are unreachable, along with everything that builds on them. Affected were, among
+ * others, all power wiring, fluid pipes, and several basic machines.
  *
- * <p>Die Rezepte sind aus dem Original uebernommen ({@code com.hbm.main.CraftingManager} in
- * 1.7.10), Muster und Mengen eins zu eins. Wo der Port ein Material nicht kennt, steht die
- * Ersetzung als Kommentar an der jeweiligen Zeile.
+ * <p>The recipes are taken from the original ({@code com.hbm.main.CraftingManager} in
+ * 1.7.10), with patterns and quantities one-to-one. Where the port lacks a material, the
+ * replacement is noted as a comment on the respective line.
  */
 public final class MachineCraftingRecipeGenerator {
 
@@ -44,7 +44,7 @@ public final class MachineCraftingRecipeGenerator {
         oddsAndEnds(writer);
     }
 
-    // ─── Strom ────────────────────────────────────────────────────────────────
+    // ─── Power ────────────────────────────────────────────────────────────────
 
     private static void powerGrid(Consumer<FinishedRecipe> writer) {
         // Original: " W ", "RRR", " W " mit W = plate_polymer, R = MINGRADE.wireFine()
@@ -65,15 +65,15 @@ public final class MachineCraftingRecipeGenerator {
         shapeless(writer, "red_cable_from_classic", ModBlocks.RED_CABLE.get(), 1,
                 ModBlocks.RED_CABLE_CLASSIC.get());
 
-        // Original: red_wire_coated + Stahl + Basisschaltkreis; der Port kennt den beschichteten
-        // Draht nicht, deshalb das fertige Kabel als Ausgangsteil.
+        // Original: red_wire_coated + steel + basic circuit; the port does not have coated
+        // wire, so the finished cable is used as the base part.
         shapeless(writer, "red_cable_gauge", ModBlocks.RED_CABLE_GAUGE.get(), 1,
                 ModBlocks.RED_CABLE.get(),
                 mat(ModMaterials.STEEL, MaterialShape.INGOT),
                 ModItems.ANALOG_CIRCUIT.get());
 
-        // Original (Amboss, Stufe 2): 8 Beton, 8 Stahlbarren, 12 Polymerplatten, 8 Kupferspulen.
-        // Als Werkbankrezept gefasst, damit das Stromnetz nicht am Amboss haengt.
+        // Original (anvil, tier 2): 8 concrete, 8 steel ingots, 12 polymer plates, 8 copper coils.
+        // Formulated as a crafting table recipe so the power grid does not depend on the anvil.
         shaped(writer, "substation", ModBlocks.SUBSTATION.get(), 2,
                 new String[]{"CPC", "ISI", "CPC"},
                 'C', ModBlocks.BRICK_CONCRETE.get(),
@@ -89,8 +89,8 @@ public final class MachineCraftingRecipeGenerator {
                 'C', ModItems.COIL_COPPER.get(),
                 'B', ModBlocks.BRICK_CONCRETE.get());
 
-        // Kondensatoren: im Original ueber die Baugruppen, hier als einfache Werkbankstufe,
-        // damit Energiepufferung ueberhaupt erreichbar ist.
+        // Capacitors: in the original via assembly machine, here as a simple crafting table tier
+        // so energy buffering is reachable at all.
         capacitor(writer, "capacitor_copper", ModBlocks.CAPACITOR_COPPER.get(),
                 mat(ModMaterials.COPPER, MaterialShape.PLATE));
         capacitor(writer, "capacitor_gold", ModBlocks.CAPACITOR_GOLD.get(), Items.GOLD_INGOT);
@@ -114,8 +114,8 @@ public final class MachineCraftingRecipeGenerator {
     // ─── Fluide ───────────────────────────────────────────────────────────────
 
     private static void fluidNetwork(Consumer<FinishedRecipe> writer) {
-        // Original (Amboss): 1 Stahlplatte + 1 Polymerplatte -> 8 Leitungen.
-        // Achtung: die Leitungsbloecke haben kein eigenes BlockItem, ihr Item steht in ModItems.
+        // Original (anvil): 1 steel plate + 1 polymer plate -> 8 ducts.
+        // Note: the duct blocks have no own BlockItem; their item is in ModItems.
         shapeless(writer, "fluid_duct", ModItems.FLUID_DUCT.get(), 8,
                 mat(ModMaterials.STEEL, MaterialShape.PLATE),
                 polymer(MaterialShape.PLATE));
@@ -151,13 +151,13 @@ public final class MachineCraftingRecipeGenerator {
                 'P', ModItems.PIPE_IRON.get(),
                 'S', polymer(MaterialShape.PLATE));
 
-        // CraftingManager: machine_tape_drive (P = beliebiger Kunststoff, C = Leiterplatte)
+        // CraftingManager: machine_tape_drive (P = any plastic, C = circuit board)
         shaped(writer, "machine_tape_drive", ModBlocks.MACHINE_TAPE_DRIVE.get(), 1,
                 new String[]{"PPP", "CCC", "PPP"},
                 'C', com.hbm_m.item.ModItems.PCB.get(),
                 'P', OreDictIngredients.ore("oredict/ingot/any_plastic"));
 
-        // CraftingManager: pipe_anchor_pneumatic (P = geschweisste Kupferplatte, S = beliebiger Gummi)
+        // CraftingManager: pipe_anchor_pneumatic (P = welded copper plate, S = any rubber)
         shaped(writer, "pipe_anchor_pneumatic", ModBlocks.PIPE_ANCHOR_PNEUMATIC.get(), 2,
                 new String[]{"P", "P", "S"},
                 'P', ModMaterialItems.item(ModMaterials.COPPER, MaterialShape.PLATE_WELDED),
@@ -227,7 +227,7 @@ public final class MachineCraftingRecipeGenerator {
                 'P', mat(ModMaterials.STEEL, MaterialShape.PLATE_CAST),
                 'T', ModItems.TANK_STEEL.get());
 
-        // Giesserei: Original "B B"/"BSB" bzw. mit Stahlring, dazu zwei formlose Rezepte.
+        // Foundry: original "B B"/"BSB" or with steel ring, plus two shapeless recipes.
         shaped(writer, "foundry_mold", ModBlocks.FOUNDRY_MOLD.get(), 1,
                 new String[]{"B B", "BSB"},
                 'B', ModItems.FIREBRICK.get(),
@@ -249,7 +249,7 @@ public final class MachineCraftingRecipeGenerator {
     // ─── Maschinen ────────────────────────────────────────────────────────────
 
     private static void machines(Consumer<FinishedRecipe> writer) {
-        // Original: "PIP", "GCG", "PMP"; DURA (Duraluminium) kennt der Port nicht -> Titan.
+        // Original: "PIP", "GCG", "PMP"; the port does not have DURA (duralumin) -> titanium.
         shaped(writer, "mixer", ModBlocks.MIXER.get(), 1,
                 new String[]{"PIP", "GCG", "PMP"},
                 'P', mat(ModMaterials.STEEL, MaterialShape.PLATE),
@@ -271,7 +271,7 @@ public final class MachineCraftingRecipeGenerator {
                 'B', Blocks.IRON_BARS,
                 'R', ModItems.ROD_QUAD_EMPTY.get());
 
-        // mass_storage (Stahl, Original-Meta 2): nur als Aufwertung aus Desh, siehe RestRecipeGenerator (container_upgrade).
+        // mass_storage (steel, original meta 2): only as an upgrade from desh, see RestRecipeGenerator (container_upgrade).
 
         // Original: "SHS", "DHD", "SHS" (machine_solar_boiler)
         shaped(writer, "solar_boiler", ModBlocks.SOLAR_BOILER.get(), 1,
@@ -320,10 +320,10 @@ public final class MachineCraftingRecipeGenerator {
                 'I', polymer(MaterialShape.INGOT));
     }
 
-    // ─── Redstone und Funk ────────────────────────────────────────────────────
+    // ─── Redstone and Radio ───────────────────────────────────────────────────
 
     private static void redstoneRadio(Consumer<FinishedRecipe> writer) {
-        // Original: alle vier Stueck, Glowstone + Redstonefackel + je nach Typ ein Bauteil.
+        // Original: four pieces each, glowstone + redstone torch + one component depending on type.
         torch(writer, "radio_torch_sender", ModBlocks.RADIO_TORCH_SENDER.get(), Items.QUARTZ);
         torch(writer, "radio_torch_receiver", ModBlocks.RADIO_TORCH_RECEIVER.get(), Items.IRON_INGOT);
         torch(writer, "radio_torch_counter", ModBlocks.RADIO_TORCH_COUNTER.get(), ModItems.VACUUM_TUBE.get());
@@ -358,7 +358,7 @@ public final class MachineCraftingRecipeGenerator {
                 'W', Blocks.OAK_PLANKS,
                 '#', ModItems.ANALOG_CIRCUIT.get());
 
-        // Original: "G", "T", "C" - Wegpunkte fuer die Drohnen.
+        // Original: "G", "T", "C" - waypoints for the drones.
         shaped(writer, "drone_waypoint", ModBlocks.DRONE_WAYPOINT.get(), 4,
                 new String[]{"G", "T", "C"},
                 'G', Items.GREEN_DYE,
@@ -380,19 +380,19 @@ public final class MachineCraftingRecipeGenerator {
     // ─── Zweite Fuhre: Logistik, Speicher, Restmaschinen ─────────────────────
 
     private static void logistics(Consumer<FinishedRecipe> writer) {
-        // Oelleitung bewusst ohne Rezept: der Block ist im Port ein Rumpf. Es gibt weder ein
-        // Item noch ein Modell oder einen Blockzustand dafuer - ein Rezept wuerde nur ein
-        // unplatzierbares Etwas mit fehlender Textur liefern. Erst den Block fertigbauen.
+        // Oil pipe intentionally without recipe: the block is a stub in the port. There is neither
+        // an item nor a model or blockstate for it - a recipe would only yield an
+        // unplaceable thing with a missing texture. Finish building the block first.
 
-        // Original: "GGG", "SPS" mit G = Stahlgitter, S = Stahlbarren, P = Hydraulikkolben.
-        // Den Kolben kennt der Port nicht, deshalb der Motor.
+        // Original: "GGG", "SPS" with G = steel grate, S = steel ingot, P = hydraulic piston.
+        // The port does not have the piston, hence the motor.
         shaped(writer, "cargo_elevator", ModBlocks.CARGO_ELEVATOR.get(), 3,
                 new String[]{"GGG", "SPS"},
                 'G', ModBlocks.STEEL_GRATE.get(),
                 'S', mat(ModMaterials.STEEL, MaterialShape.INGOT),
                 'P', ModItems.MOTOR.get());
 
-        // Original: Wegpunkt + Stahlkiste, die Farbe unterscheidet die Rolle.
+        // Original: waypoint + steel crate, the color distinguishes the role.
         shaped(writer, "drone_crate_provider", ModBlocks.DRONE_CRATE_PROVIDER.get(), 1,
                 new String[]{"T", "C", "B"},
                 'T', ModBlocks.DRONE_WAYPOINT_REQUEST.get(),
@@ -411,14 +411,14 @@ public final class MachineCraftingRecipeGenerator {
                 'C', ModBlocks.CRATE_STEEL.get(),
                 'B', ModItems.MICROCHIP.get());
 
-        // Speicheraufwertungen: Original ContainerUpgradeCraftingHandler, siehe RestRecipeGenerator (container_upgrade).
+        // Storage upgrades: original ContainerUpgradeCraftingHandler, see RestRecipeGenerator (container_upgrade).
 
         capacitor(writer, "capacitor_niobium", ModBlocks.CAPACITOR_NIOBIUM.get(),
                 mat(ModMaterials.NIOBIUM, MaterialShape.INGOT));
         capacitor(writer, "capacitor_schrabidate", ModBlocks.CAPACITOR_SCHRABIDATE.get(),
                 mat(ModMaterials.SCHRABIDATE, MaterialShape.INGOT));
 
-        // Der alte Hochofen aus Ziegeln - die Vorstufe des Maschinenhochofens.
+        // The old brick blast furnace - the precursor to the machine blast furnace.
         shaped(writer, "blast_furnace", ModBlocks.BLAST_FURNACE.get(), 1,
                 new String[]{"BBB", "B B", "BIB"},
                 'B', ModItems.FIREBRICK.get(),
@@ -461,8 +461,8 @@ public final class MachineCraftingRecipeGenerator {
         shaped(writer, "conveyor_press", ModBlocks.CONVEYOR_PRESS.get(), 1,
                 new String[]{"CPC", "CBC", "CCC"}, 'C', mat(ModMaterials.COPPER, MaterialShape.PLATE), 'P', ModBlocks.EPRESS.get(), 'B', wand);
 
-        // Foerderband-Staebe 1:1 (CraftingManager). EXPRESS braucht 1000 mB Schmiermittel im Behaelter
-        // (Fluids.LUBRICANT.getDict) und folgt mit den Fluessigkeitsbehaeltern (R5).
+        // Conveyor rods 1:1 (CraftingManager). EXPRESS requires 1000 mB lubricant in container
+        // (Fluids.LUBRICANT.getDict) and will follow with the fluid containers (R5).
         shaped(writer, "conveyor_wand_leather", wand, 16,
                 new String[]{"LLL", "I I", "LLL"}, 'L', Items.LEATHER, 'I', Items.IRON_INGOT);
         shaped(writer, "conveyor_wand_rope", wand, 16,
@@ -474,9 +474,9 @@ public final class MachineCraftingRecipeGenerator {
         shaped(writer, "conveyor_wand_triple", ModItems.CONVEYOR_WAND_TRIPLE.get(), 1,
                 new String[]{"DPC"}, 'C', wand, 'D', ModItems.CONVEYOR_WAND_DOUBLE.get(), 'P', mat(ModMaterials.STEEL, MaterialShape.PLATE));
 
-        // Rohrpost: im Original gibt es dafuer kein Werkbankrezept mehr, die Teile stammen aus
-        // der Baugruppe. Hier eine durchgaengige Reihe auf Stahl, Polymer und Schaltkreis -
-        // in Aufwand vergleichbar mit den Kraenen.
+        // Pneumatic tubes: in the original there is no longer a crafting table recipe for this, the parts come from
+        // the assembly machine. Here is a consistent progression using steel, polymer, and circuits -
+        // comparable in cost to the cranes.
         pneumatic(writer, "pneumatic_storage_mono", ModBlocks.PNEUMATIC_STORAGE_MONO.get(),
                 ModItems.VACUUM_TUBE.get());
         pneumatic(writer, "pneumatic_storage_access", ModBlocks.PNEUMATIC_STORAGE_ACCESS.get(),
@@ -511,32 +511,32 @@ public final class MachineCraftingRecipeGenerator {
     }
 
     private static void oddsAndEnds(Consumer<FinishedRecipe> writer) {
-        // Original: "IPI", "I I", "IPI" - die Faesser unterscheiden sich nur im Material.
+        // Original: "IPI", "I I", "IPI" - the barrels differ only in material.
         barrel(writer, "barrel_tcalloy", ModBlocks.BARREL_TCALLOY.get(),
                 mat(ModMaterials.TCALLOY, MaterialShape.INGOT),
                 mat(ModMaterials.TITANIUM, MaterialShape.PLATE));
         barrel(writer, "barrel_antimatter", ModBlocks.BARREL_ANTIMATTER.get(),
                 mat(ModMaterials.STARMETAL, MaterialShape.INGOT),
                 mat(ModMaterials.SCHRABIDATE, MaterialShape.WIRE_DENSE));
-        // Das rostige Fass ist im Original Ruinenfund; hier aus einem Stahlfass und Rost.
+        // The rusty barrel is a ruin find in the original; here crafted from a steel barrel and rust.
         shapeless(writer, "barrel_corroded", ModBlocks.BARREL_CORRODED.get(), 1,
                 ModBlocks.BARREL_STEEL.get(), Items.COPPER_INGOT);
 
-        // Original: "PSP", "SCS", "PSP" mit P = widerstandsfaehige Legierung, S = Kunststoff
+        // Original: "PSP", "SCS", "PSP" with P = tough alloy, S = plastic
         shaped(writer, "machine_satlinker", ModBlocks.MACHINE_SATLINKER.get(), 1,
                 new String[]{"PSP", "SCS", "PSP"},
                 'P', mat(ModMaterials.TITANIUM, MaterialShape.INGOT),
                 'S', polymer(MaterialShape.INGOT),
                 'C', ModItems.SAT_CHIP.get());
 
-        // Original: "PLP", "PSP", "PLP" mit S = Sternmetallring, L = Duraluminiumplatte (-> Titan)
+        // Original: "PLP", "PSP", "PLP" with S = starmetal ring, L = duralumin plate (-> titanium)
         shaped(writer, "radiobox", ModBlocks.RADIOBOX.get(), 1,
                 new String[]{"PLP", "PSP", "PLP"},
                 'P', mat(ModMaterials.STEEL, MaterialShape.PLATE),
                 'S', ModItems.RING_STARMETAL.get(),
                 'L', mat(ModMaterials.TITANIUM, MaterialShape.PLATE));
 
-        // Rundfunksender: im Original ohne Rezept. Aufgebaut wie der Empfaenger, eine Stufe teurer.
+        // Radio transmitter: no recipe in the original. Built like the receiver, one tier more expensive.
         shaped(writer, "broadcaster_pc", ModBlocks.BROADCASTER_PC.get(), 1,
                 new String[]{"PCP", "PDP", "PIP"},
                 'P', mat(ModMaterials.STEEL, MaterialShape.PLATE),
@@ -544,16 +544,16 @@ public final class MachineCraftingRecipeGenerator {
                 'D', ModItems.INTEGRATED_CIRCUIT.get(),
                 'I', polymer(MaterialShape.INGOT));
 
-        // Seemine: Original ass.minenaval (AssemblerRecipeGenerator), kein Werkbankrezept.
+        // Naval mine: original ass.minenaval (AssemblerRecipeGenerator), no crafting table recipe.
 
-        // Batterieblock und Ofenblock: im Original Baugruppen, hier als Werkbankstufe.
+        // Battery block and furnace block: assembly recipes in the original, here as a crafting table tier.
         shaped(writer, "bat9000", ModBlocks.BAT9000.get(), 1,
                 new String[]{"PCP", "CBC", "PCP"},
                 'P', mat(ModMaterials.STEEL, MaterialShape.PLATE),
                 'C', ModItems.CAPACITOR_BOARD.get(),
                 'B', ModItems.BATTERY_LITHIUM.get());
 
-        // orbus: 1:1 ass.orbus im AssemblerRecipeGenerator (kein Werkbankrezept im Original)
+        // orbus: 1:1 ass.orbus in AssemblerRecipeGenerator (no crafting table recipe in the original)
     }
 
     private static void barrel(Consumer<FinishedRecipe> writer, String name, ItemLike out,
@@ -592,8 +592,8 @@ public final class MachineCraftingRecipeGenerator {
         ItemLike first = null;
         for (int i = 0; i + 1 < keys.length; i += 2) {
             char symbol = (Character) keys[i];
-            // Nur Zutaten anmelden, deren Zeichen im Muster vorkommt - sonst lehnt der
-            // Rezeptbauer das Rezept ab ("Ingredients are defined but not used in pattern").
+            // Only register ingredients whose character appears in the pattern - otherwise the
+            // recipe builder rejects the recipe ("Ingredients are defined but not used in pattern").
             if (all.indexOf(symbol) < 0) {
                 continue;
             }

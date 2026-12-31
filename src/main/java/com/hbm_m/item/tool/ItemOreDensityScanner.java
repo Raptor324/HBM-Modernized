@@ -14,9 +14,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code ItemOreDensityScanner} aus dem 1.7.10-Original: schickt alle 5 Ticks je Erzkategorie eine
- * Infozeile (Dichte + Bewertung, IDs 777-782) und eine Zeile mit Gesamt-Tier und Bohrfluessigkeit (ID 783),
- * jeweils 4 Sekunden sichtbar (siehe {@link BedrockOreDensity}).
+ * 1:1 {@code ItemOreDensityScanner} from the 1.7.10 original: sends an info line per ore category every 5 ticks
+ * (density + rating, IDs 777-782) and a line with overall tier and drilling fluid (ID 783),
+ * each visible for 4 seconds (see {@link BedrockOreDensity}).
  */
 public class ItemOreDensityScanner extends Item {
 
@@ -34,7 +34,7 @@ public class ItemOreDensityScanner extends Item {
 
         double totalLevel = 0D;
 
-        // NTM Space (W-R8B-1): Sorten des Koerpers, Bohrfluessigkeit des Koerpers
+        // NTM Space (W-R8B-1): body ores, body drilling fluid
         if (world instanceof net.minecraft.server.level.ServerLevel sl) {
             java.util.List<com.hbm_m.api.space.BedrockOreHooks.ScanLine> lines = com.hbm_m.api.space.SpaceApi.bedrockOres()
                     .scan(sl, (int) Math.floor(player.getX()), (int) Math.floor(player.getZ()));

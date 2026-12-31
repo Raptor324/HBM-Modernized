@@ -23,17 +23,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityCondenserPowered} (samt {@code TileEntityCondenser.updateEntity}): kondensiert Abdampf zu
- * Wasser, soviel Eingang und freier Ausgang erlauben ({@code convert}), sofern mindestens {@code convert * 10} HE da
- * sind; verbraucht {@code convert * powerConsumption}. Nach jeder Umwandlung laufen die Luefter eine Sekunde nach und
- * blasen Wolken seitlich aus. Sechs Anschluesse auf Hoehe 1 (Fluid und Strom).
+ * 1:1 {@code TileEntityCondenserPowered} (including {@code TileEntityCondenser.updateEntity}): condenses exhaust
+ * steam into water, as much as input and free output allow ({@code convert}), provided at least {@code convert * 10} HE
+ * is available; consumes {@code convert * powerConsumption}. After each conversion, the fans spin down for one second
+ * and blow clouds out the sides. Six ports at height 1 (fluid and power).
  */
 public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2,
         com.hbm_m.api.tile.IRepairable, com.hbm_m.world.gen.nbt.INBTTileEntityTransformable, com.hbm_m.api.block.IPersistentNBT {
 
     /**
-     * E9 (Fork, nur mit Space-Addon): beschaedigt (aus NBT-Strukturen oder nach einer Explosion). Steht still, bis
-     * mit dem Schweissbrenner repariert. Ohne Addon wird das Feld nie gesetzt.
+     * E9 (Fork, only with Space addon): damaged (from NBT structures or after an explosion). Stays halted until
+     * repaired with the blowtorch. Without the addon, this field is never set.
      */
     public boolean damaged;
     public net.minecraft.world.level.Explosion lastExplosion;
@@ -73,7 +73,7 @@ public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity i
 
     private void serverTick(ServerLevel world) {
 
-        // E9: Space TileEntityCondenserPowered - beschaedigt steht alles still
+        // E9: Space TileEntityCondenserPowered - while damaged, everything halts
         if (damaged) return;
 
         age++;
@@ -93,7 +93,7 @@ public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity i
             if (convert > 0)
                 this.waterTimer = 20;
 
-            // NTM Space: vacuumOptimised = true -> nur der Tom-Feuersturm laesst verdampfen (ohne Space-Addon nie)
+            // NTM Space: vacuumOptimised = true -> only the Tom firestorm causes evaporation (never without Space addon)
             if (com.hbm_m.api.space.SpaceApi.condenserEvaporates(world, worldPosition, true)) {
                 tanks[1].setFill(tanks[1].getFill() - convert);
             } else {
@@ -144,7 +144,7 @@ public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity i
         if (this.energy < 0) this.energy = 0;
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     public DirPos[] getConPos() {
@@ -205,7 +205,7 @@ public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity i
         damaged = tag.getBoolean("damaged");
     }
 
-    // ==================== E9: Beschaedigung / Reparatur (Space-Fork) ====================
+    // ==================== E9: Damage / Repair (Space fork) ====================
 
     @Override
     public boolean isDamaged() { return damaged; }
@@ -232,19 +232,19 @@ public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity i
     @Override
     public void tryExtinguish(Level world, BlockPos pos, EnumExtinguishType type) { }
 
-    /** Space: aus NBT-Strukturen immer beschaedigt - nur mit Addon. */
+    /** Space: always damaged when loaded from NBT structures - only with addon. */
     @Override
     public void transformTE(net.minecraft.world.level.LevelAccessor world, int coordBaseMode) {
         if (com.hbm_m.api.space.SpaceApi.forkActive()) damaged = true;
     }
 
-    /** Space {@code writeNBT}: nur der Schaden wandert in den Drop. */
+    /** Space {@code writeNBT}: only the damage flag is persisted into the drop. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         if (damaged) nbt.putBoolean("damaged", true);
     }
 
-    /** Space {@code onBlockExploded}: erster Treffer beschaedigt. */
+    /** Space {@code onBlockExploded}: first hit damages. */
     public void markDamaged() {
         damaged = true;
         long lo = (long) throughput | (((long) waterTimer) << 16) | (damaged ? 1L << 31 : 0L);
@@ -272,7 +272,7 @@ public class MachineCondenserPoweredBlockEntity extends BaseMachineBlockEntity i
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI im Original.
+        return null; // No GUI in the original.
     }
 
     private AABB bb = null;

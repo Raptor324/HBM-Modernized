@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineArcFurnaceLarge}: {@code getDimensions {4,0,2,2,2,2}} plus Quader {@code {4,0,3,-2,1,1}},
- * {@code getOffset 2}; sechs Anschluesse (Inventar + Strom). Schaufel leert die Schmelze als Schrott, sonst GUI.
+ * 1:1 {@code MachineArcFurnaceLarge}: {@code getDimensions {4,0,2,2,2,2}} plus box {@code {4,0,3,-2,1,1}},
+ * {@code getOffset 2}; six ports (inventory + power). Shovel empties molten metal as scrap, otherwise GUI.
  */
 public class MachineArcFurnaceBlock extends DummyableMachineBlock {
 

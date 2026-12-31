@@ -19,18 +19,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code com.hbm.itempool.ItemPool}: benannte, gewichtete Beutelisten ({@code WeightedRandomChestContent[]}),
- * die Strukturen, Tresore und Lootbloecke befuellen.
+ * 1:1 {@code com.hbm.itempool.ItemPool}: named, weighted loot tables ({@code WeightedRandomChestContent[]})
+ * that populate structures, safes, and loot blocks.
  *
- * <p>Abweichung durch 1.20: Eintraege werden als Registernamen bzw. Stack-Lieferanten abgelegt und erst beim
- * ersten Zugriff aufgeloest (die Pools werden vor dem Abschluss der Registrierung gebaut). Gegenstaende ohne
- * Port-Gegenstueck fallen beim Aufloesen heraus.</p>
+ * <p>1.20 deviation: entries are stored as registry names or stack suppliers and resolved only on
+ * first access (the pools are built before registration completes). Items without a
+ * port counterpart are dropped during resolution.</p>
  */
 public class ItemPool {
 
     private static boolean initialized = false;
 
-    /** Original {@code ItemPool.initialize()} - hier faul beim ersten Zugriff. */
+    /** Original {@code ItemPool.initialize()} - lazy here on first access. */
     public static synchronized void initialize() {
         if (initialized) return;
         initialized = true;
@@ -38,9 +38,9 @@ public class ItemPool {
         ItemPoolsComponent.init();
         ItemPoolsSingle.init();
         ItemPoolsPile.init();
-        // Original ItemPoolsC130.init(): die C130-Pools nennen auch Loot-Staebe in Strukturen.
+        // Original ItemPoolsC130.init(): the C130 pools also reference loot rods in structures.
         com.hbm_m.entity.logic.EntityC130.registerItemPools();
-        // TODO(port): ItemPoolsRedRoom/Satellite/VendingMachine leben im Port bei ihren Verwendern.
+        // TODO(port): ItemPoolsRedRoom/Satellite/VendingMachine live with their callers in the port.
     }
 
     public static final Map<String, ItemPool> pools = new HashMap<>();
@@ -57,12 +57,12 @@ public class ItemPool {
         pools.put(name, this);
     }
 
-    /** Eintrag ueber den Registernamen ({@code "minecraft:paper"} oder ohne Namensraum fuer {@code hbm_m}). */
+    /** Entry by registry name ({@code "minecraft:paper"} or without namespace for {@code hbm_m}). */
     public ItemPool add(String id, int min, int max, int weight) {
         return add(id, 0, min, max, weight);
     }
 
-    /** Wie oben, {@code damage} entspricht der Meta eines beschaedigbaren Gegenstands (z.B. Gasmaske 60). */
+    /** As above, {@code damage} corresponds to the meta of a damageable item (e.g. gas mask 60). */
     public ItemPool add(String id, int damage, int min, int max, int weight) {
         buildingList.add(new Entry(() -> {
             ResourceLocation rl = id.contains(":") ? ResourceLocation.parse(id) : ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, id);
@@ -81,7 +81,7 @@ public class ItemPool {
     }
 
     public ItemPool build() {
-        // aufgeloest wird beim ersten getPool
+        // resolved on first getPool
         return this;
     }
 
@@ -93,7 +93,7 @@ public class ItemPool {
         List<WeightedContent> list = new ArrayList<>();
         for (Entry e : buildingList) {
             ItemStack stack = ItemStack.EMPTY;
-            try { stack = e.stack.get(); } catch (Exception ex) { /* nicht portiert */ }
+            try { stack = e.stack.get(); } catch (Exception ex) { /* not ported */ }
             if (stack.isEmpty()) {
                 MainRegistry.LOGGER.debug("[ItemPool] {}: Eintrag {} hat kein Port-Gegenstueck", name, e.debugName);
                 continue;
@@ -105,7 +105,7 @@ public class ItemPool {
         return pool;
     }
 
-    /** Liefert den Pool, ist er nicht vorhanden, den Ersatzpool. */
+    /** Returns the pool, or the fallback pool if absent. */
     public static WeightedContent[] getPool(String name) {
         initialize();
         ItemPool pool = pools.get(name);
@@ -139,8 +139,8 @@ public class ItemPool {
     }
 
     /**
-     * 1:1 {@code WeightedRandomChestContent.generateChestContents}: {@code count} Ziehungen, jede in einen
-     * zufaelligen Slot (ueberschreibt ggf.). Uebersteigt die Menge die Stapelgroesse, wird in Einzelstuecke zerlegt.
+     * 1:1 {@code WeightedRandomChestContent.generateChestContents}: {@code count} draws, each into a
+     * random slot (overwriting if occupied). If the amount exceeds max stack size, it is split into individual stacks.
      */
     public static void generateChestContents(RandomSource rand, WeightedContent[] pool, Object inv, int count) {
         Inv view = view(inv);
@@ -159,7 +159,7 @@ public class ItemPool {
         generateChestContents(RandomSource.create(rand.nextLong()), pool, inv, count);
     }
 
-    /** Port: Behaelter sind teils {@link Container}, teils Forge-ItemStackHandler (Kisten, Aktenschrank). */
+    /** Port: containers are partly {@link Container}, partly Forge ItemStackHandler (crates, filing cabinet). */
     public interface Inv {
         int size();
         void set(int slot, ItemStack stack);
@@ -204,7 +204,7 @@ public class ItemPool {
         };
     }
 
-    /** Ersatzpool des Originals. */
+    /** Fallback pool from the original. */
     private static WeightedContent[] backupPool;
 
     private static WeightedContent[] backupPool() {

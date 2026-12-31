@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Port von {@code com.hbm.creativetabs.WeaponTab}: Symbol und der SEDNA-Block des Waffen-Reiters.
- * Reihenfolge = Original-Registrierungsreihenfolge in {@code ModItems.registerItem()} (1.7.10 sortiert nach Item-ID).
+ * Port of {@code com.hbm.creativetabs.WeaponTab}: icon and the SEDNA block of the Weapons tab.
+ * Order = original registration order in {@code ModItems.registerItem()} (1.7.10 sorts by item ID).
  */
 public final class WeaponTab {
 
@@ -27,7 +27,7 @@ public final class WeaponTab {
         return Items.IRON_PICKAXE;
     }
 
-    /** Registrierungsreihenfolge der Waffen in {@code ModItems.registerItem()} (nicht die Init-Reihenfolge der Fabriken). */
+    /** Registration order of the weapons in {@code ModItems.registerItem()} (not the init order of the factories). */
     private static final String[] GUN_ORDER = {
             "gun_debug",
             "gun_pepperbox", "gun_light_revolver", "gun_light_revolver_atlas", "gun_light_revolver_dani",
@@ -48,9 +48,9 @@ public final class WeaponTab {
     };
 
     /**
-     * SEDNA-Eintraege des Waffen-Reiters: Waffen der Qualitaet A_SIDE/SPECIAL/UTILITY (Original-Konstruktor setzt nur
-     * dann {@code weaponTab}), dann ammo_standard in {@code EnumAmmo.order}, dann weapon_mod_generic/special/caliber.
-     * ammo_debug, ammo_secret und weapon_mod_test haben im Original keinen Reiter.
+     * SEDNA entries of the Weapons tab: weapons of quality A_SIDE/SPECIAL/UTILITY (the original constructor only
+     * sets {@code weaponTab} then), then ammo_standard in {@code EnumAmmo.order}, then weapon_mod_generic/special/caliber.
+     * ammo_debug, ammo_secret, and weapon_mod_test have no tab in the original.
      */
     public static void appendSednaItems(Consumer<ItemStack> output) {
         for (String name : GUN_ORDER) {

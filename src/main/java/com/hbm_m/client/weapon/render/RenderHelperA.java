@@ -36,9 +36,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Hilfen fuer die portierten Waffenrenderer (Gruppe A), die {@link GunGL} nicht abdeckt:
- * {@code MainRegistry.proxy.me()}, {@code FontRenderer.drawString} im Modellraum, Item-Icons aus dem Atlas und
- * der Glanzeffekt mit Texturmatrix + {@code glDepthFunc(GL_EQUAL)} ({@code ItemRenderFatMan.renderBalefire}).
+ * Helpers for the ported weapon renderers (group A) not covered by {@link GunGL}:
+ * {@code MainRegistry.proxy.me()}, {@code FontRenderer.drawString} in model space, item icons from the atlas, and
+ * the glint effect with texture matrix + {@code glDepthFunc(GL_EQUAL)} ({@code ItemRenderFatMan.renderBalefire}).
  */
 public final class RenderHelperA {
 
@@ -63,7 +63,7 @@ public final class RenderHelperA {
         return Minecraft.getInstance().font.width(s);
     }
 
-    /** Original {@code fontRenderer.drawString(s, x, y, color)} im aktuellen GunGL-Modellraum. */
+    /** Original {@code fontRenderer.drawString(s, x, y, color)} in the current GunGL model space. */
     public static void drawString(String s, float x, float y, int color) {
         Font font = Minecraft.getInstance().font;
         font.drawInBatch(s, x, y, 0xFF000000 | color, false, GunGL.pose().last().pose(), GunGL.buffers(),
@@ -72,7 +72,7 @@ public final class RenderHelperA {
 
     /**
      * Original {@code bindTexture(getResourceLocation(item.getSpriteNumber()))} + {@code item.getIconFromDamage(0)}:
-     * bindet den Blockatlas und liefert das Sprite der Item-Textur (z.B. {@code "minecraft:item/golden_sword"}).
+     * binds the block atlas and returns the item texture sprite (e.g. {@code "minecraft:item/golden_sword"}).
      */
     public static TextureAtlasSprite bindItemIcon(String spriteName) {
         GunGL.bindTexture(InventoryMenu.BLOCK_ATLAS);
@@ -86,22 +86,22 @@ public final class RenderHelperA {
     }
 
     /**
-     * Original {@code EntityDamageUtil.getMouseOver(player, reach)} (fehlt im Port-{@code EntityDamageUtil}):
-     * Blockstrahl, dann naechstes anvisiertes Wesen; ohne Treffer {@code typeOfHit == MISS} wie im Original.
+     * Original {@code EntityDamageUtil.getMouseOver(player, reach)} (missing in ported {@code EntityDamageUtil}):
+     * block raycast, then nearest targeted entity; without a hit {@code typeOfHit == MISS} as in the original.
      */
     public static MovingObjectPosition getMouseOver(Player attacker, double reach) {
         return getMouseOver(attacker, reach, 0D);
     }
 
-    /** Delegiert an das Original {@code EntityDamageUtil.getMouseOver}. */
+    /** Delegates to the original {@code EntityDamageUtil.getMouseOver}. */
     public static MovingObjectPosition getMouseOver(Player attacker, double reach, double threshold) {
         return com.hbm_m.util.EntityDamageUtil.getMouseOver(attacker, reach, threshold);
     }
 
     /**
-     * Eine Glanzschicht wie im Original: {@code glDepthFunc(GL_EQUAL)}, {@code glBlendFunc(GL_SRC_COLOR, GL_ONE)},
-     * {@code glDepthMask(false)}, Farbe {@code glColor4f(r, g, b, 1)} und Texturmatrix
-     * {@code glScalef(scale) * glRotatef(rot, 0, 0, 1) * glTranslatef(0, movement, 0)}; danach wird das Teil gezeichnet.
+     * One glint pass as in the original: {@code glDepthFunc(GL_EQUAL)}, {@code glBlendFunc(GL_SRC_COLOR, GL_ONE)},
+     * {@code glDepthMask(false)}, color {@code glColor4f(r, g, b, 1)}, and texture matrix
+     * {@code glScalef(scale) * glRotatef(rot, 0, 0, 1) * glTranslatef(0, movement, 0)}; then draws the part.
      */
     public static void renderGlintPart(ResourceLocation modelLocation, String part, ResourceLocation tex, float r, float g, float b,
                                        float scale, float rot, float movement) {

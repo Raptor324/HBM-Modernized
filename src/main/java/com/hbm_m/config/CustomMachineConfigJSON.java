@@ -35,13 +35,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * 1:1 {@code CustomMachineConfigJSON}: {@code config/hbm_m/hbmCustomMachines.json} beschreibt beliebige Maschinen
- * (Tankanzahl/-groesse, Item-Ein-/Ausgaenge, Generatorbetrieb, Fluss-/Waermemodus, Leistung) samt Bauplan aus
- * Bauteilbloecken und Werkbankrezept der Steuerung. Fehlt die Datei, wird die Papierpresse als Vorgabe geschrieben.
+ * 1:1 {@code CustomMachineConfigJSON}: {@code config/hbm_m/hbmCustomMachines.json} defines arbitrary machines
+ * (tank count/size, item inputs/outputs, generator mode, flux/heat mode, power) together with a blueprint of
+ * component blocks and a crafting recipe for the controller. If the file is missing, the paper press is written as the default.
  *
- * <p>Bauteile duerfen alte Namen tragen ({@code "hbm:tile.cm_sheet"} + {@code "metas"}); jede Meta eines
- * {@code cm_*}-Blocks ist im Port ein eigener Block. Die Steuerung ist ein {@code custom_machine}-Gegenstand mit
- * {@code machineType} im NBT statt der Original-Meta {@code 100 + Index}.</p>
+ * <p>Components may use legacy names ({@code "hbm:tile.cm_sheet"} + {@code "metas"}); each meta of a
+ * {@code cm_*} block is its own block in the port. The controller is a {@code custom_machine} item with
+ * {@code machineType} in NBT instead of the original meta {@code 100 + index}.</p>
  */
 public final class CustomMachineConfigJSON {
 
@@ -51,9 +51,9 @@ public final class CustomMachineConfigJSON {
     public static final Gson gson = new Gson();
     public static final HashMap<String, MachineConfiguration> customMachines = new HashMap<>();
     public static final List<MachineConfiguration> niceList = new ArrayList<>();
-    /** Werkbankrezepte der Steuerungen; werden beim Serverstart in den RecipeManager gelegt. */
+    /** Crafting recipes for the controllers; registered into the RecipeManager on server startup. */
     public static final List<ShapedRecipe> controllerRecipes = new ArrayList<>();
-    /** IDs zu {@link #controllerRecipes} (gleicher Index); 1.21.1 braucht sie fuer RecipeHolder. */
+    /** IDs for {@link #controllerRecipes} (same index); 1.21.1 needs them for RecipeHolder. */
     public static final List<ResourceLocation> controllerRecipeIds = new ArrayList<>();
 
     public static void initialize() {
@@ -211,7 +211,7 @@ public final class CustomMachineConfigJSON {
         }
     }
 
-    /** Werkbankrezept der Steuerung ({@code CraftingManager.addRecipeAuto(stack, parts)}). */
+    /** Crafting table recipe for the controller ({@code CraftingManager.addRecipeAuto(stack, parts)}). */
     private static ShapedRecipe buildRecipe(int index, MachineConfiguration configuration, JsonArray shape, JsonArray parts) {
         int h = shape.size();
         int w = 0;
@@ -243,7 +243,7 @@ public final class CustomMachineConfigJSON {
         *///?}
     }
 
-    /** Alter Name + Metas -> erlaubte Port-Bloecke (Reihenfolge = Metas, die erste wird von {@code buildStructure} gesetzt). */
+    /** Legacy name + metas -> allowed port blocks (order = metas, the first one is placed by {@code buildStructure}). */
     private static List<Block> resolveBlocks(String name, JsonArray metas) {
         List<Block> out = new ArrayList<>();
         String n = name.replace("hbm:tile.", "").replace("hbm:", "");
@@ -302,14 +302,14 @@ public final class CustomMachineConfigJSON {
         /** Definitions of blocks that this machine is composed of */
         public List<ComponentDefinition> components;
 
-        /** Anzeigename in der Sprache des Spielers (Original {@code localization.get(languageCode)}). */
+        /** Display name in the player's language (original {@code localization.get(languageCode)}). */
         public String displayName(String languageCode) {
             String l = localization.get(languageCode == null ? "" : languageCode.toLowerCase(java.util.Locale.US));
             return l != null ? l : localizedName;
         }
 
         public static class ComponentDefinition {
-            /** erlaubte Bloecke (Original: block + allowedMetas) */
+            /** allowed blocks (original: block + allowedMetas) */
             public List<Block> blocks;
             public int x;
             public int y;
@@ -323,7 +323,7 @@ public final class CustomMachineConfigJSON {
         return "en_us";
     }
 
-    /** Registry-Name eines Blocks (Vorschau, Fehlermeldungen). */
+    /** Registry name of a block (preview, error messages). */
     public static String blockName(Block b) {
         return BuiltInRegistries.BLOCK.getKey(b).toString();
     }

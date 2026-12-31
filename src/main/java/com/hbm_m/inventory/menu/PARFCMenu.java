@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
 
 /**
- * Menue des Bauteils "Beschleunigerzelle". Slotkoordinaten 1:1 aus {@code ContainerPARFC} (1.7.10).
+ * Menu for the "Accelerator cell" component. Slot coordinates 1:1 from {@code ContainerPARFC} (1.7.10).
  */
 public class PARFCMenu extends PAMenu {
 

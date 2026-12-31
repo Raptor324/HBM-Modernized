@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModBandaid}: 3% Chance auf volle Heilung bei Schaden. */
+/** 1:1 {@code ItemModBandaid}: 3% chance for full heal on taking damage. */
 public class ItemModBandaid extends ItemArmorMod {
 
     public ItemModBandaid() {

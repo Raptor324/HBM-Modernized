@@ -36,7 +36,7 @@ public class XFactory10ga {
     public static BulletConfig g10_slug;
     public static BulletConfig g10_explosive;
 
-    /** NTMSounds-Schluessel des Originals */
+    /** Original NTMSounds keys */
     private static final String GUN_SHOTGUN_FIRE = "hbm:weapon.fire.shotgun";
     private static final String GUN_SHREDDER_FIRE = "hbm:weapon.fire.shotgunAuto";
 

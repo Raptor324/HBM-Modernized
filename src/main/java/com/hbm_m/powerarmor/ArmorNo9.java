@@ -23,8 +23,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.armor.ArmorNo9}: Grubenhelm, +0,5 DT, haelt die Staublunge unter 90 % und baut
- * sie oberhalb von 25 % ab; die Lampe folgt dem HUD-Schalter (NBT "isOn").
+ * 1:1 {@code com.hbm.items.armor.ArmorNo9}: miner's helmet, +0.5 DT, keeps black lung below 90% and reduces
+ * it above 25%; the lamp follows the HUD toggle (NBT "isOn").
  */
 public class ArmorNo9 extends ArmorModel implements IAttackHandler, IDamageHandler, ITooltipProvider {
 
@@ -75,7 +75,7 @@ public class ArmorNo9 extends ArmorModel implements IAttackHandler, IDamageHandl
     @Override
     @SuppressWarnings("removal")
     //?}
-    // NeoForge: Aufruf ueber ArmorTickNeoForge
+    // NeoForge: called via ArmorTickNeoForge
     public void onArmorTick(@NotNull ItemStack armor, @NotNull Level world, @NotNull Player player) {
 
         if (!world.isClientSide) {

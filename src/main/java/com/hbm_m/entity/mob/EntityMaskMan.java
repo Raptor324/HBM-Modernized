@@ -40,8 +40,8 @@ import org.jetbrains.annotations.NotNull;
  * halved past that threshold, so burst damage is heavily punished. Half health triggers a one-off
  * explosion above its head, and its face changes to a skull - see the renderer.</p>
  *
- * <p>Die Laserkanone feuert wie im Original {@code EntityBulletBaseNT} (BulletConfigSyncingUtil),
- * das Minigun 7.62 FMJ aus {@code XFactory762mm} (SEDNA).</p>
+ * <p>The laser cannon fires {@code EntityBulletBaseNT} (BulletConfigSyncingUtil) as in the original,
+ * the minigun fires 7.62 FMJ from {@code XFactory762mm} (SEDNA).</p>
  */
 public class EntityMaskMan extends Monster implements IRadiationImmune {
 
@@ -87,7 +87,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
 
     @Override
     protected void registerGoals() {
-        // 1:1 Konstruktor EntityMaskMan (Prioritaeten und Mutex wie im Original)
+        // 1:1 EntityMaskMan constructor (priorities and mutexes as in the original)
         this.goalSelector.addGoal(1, new FloatGoal(this));
         this.goalSelector.addGoal(2, new CasualApproachGoal(this, Player.class, 1.0D, false));
         this.goalSelector.addGoal(2, new MinigunGoal(this, 3));
@@ -102,7 +102,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
 
     // ─── KI 1:1 aus com.hbm.entity.mob.ai ───────────────────────────────────
 
-    /** {@code EntityAIMaskmanCasualApproach}: haelt ~10 Bloecke Abstand, greift nie im Nahkampf an. */
+    /** {@code EntityAIMaskmanCasualApproach}: keeps ~10 blocks distance, never attacks in melee. */
     static class CasualApproachGoal extends Goal {
         private final PathfinderMob attacker;
         private final double speedTowardsTarget;
@@ -206,7 +206,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
             }
 
             this.attackTick = Math.max(this.attackTick - 1, 0);
-            // Nahkampf ist im Original auskommentiert.
+            // Melee is commented out in the original.
         }
 
         private double[] getApproachPos() {
@@ -221,7 +221,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
         }
     }
 
-    /** {@code EntityAIMaskmanMinigun}: 7.62 FMJ alle {@code delay} Ticks im 5-10-Bloecke-Band. */
+    /** {@code EntityAIMaskmanMinigun}: 7.62 FMJ every {@code delay} ticks in the 5-10 block range. */
     static class MinigunGoal extends Goal {
         private final PathfinderMob owner;
         private LivingEntity target;
@@ -261,7 +261,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
 
             if (timer <= 0) {
                 timer = delay;
-                // 1:1: SEDNA-Geschoss 7.62 FMJ aus XFactory762mm
+                // 1:1: SEDNA 7.62 FMJ projectile from XFactory762mm
                 com.hbm_m.entity.projectile.EntityBulletBaseMK4 bullet = new com.hbm_m.entity.projectile.EntityBulletBaseMK4(this.owner,
                         com.hbm_m.item.weapon.sedna.factory.XFactory762mm.r762_fmj, 5F, 0.075F, -1.5, -1.5, 0);
                 owner.level().addFreshEntity(bullet);
@@ -270,7 +270,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
         }
     }
 
-    /** {@code EntityAIMaskmanLasergun}: ab 10 Bloecken Kugel-, Raketen- und Leuchtspursalven. */
+    /** {@code EntityAIMaskmanLasergun}: from 10+ blocks, fires bullet, rocket, and tracer salvos. */
     static class LasergunGoal extends Goal {
         private final PathfinderMob owner;
         private LivingEntity target;
@@ -309,7 +309,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
             if (timer <= 0) {
                 timer = attack.delay;
 
-                // 1:1 EntityAIMaskmanLasergun mit EntityBulletBaseNT (MASKMAN_ORB / _ROCKET / _TRACER)
+                // 1:1 EntityAIMaskmanLasergun with EntityBulletBaseNT (MASKMAN_ORB / _ROCKET / _TRACER)
                 switch (attack) {
                     case ORB -> {
                         com.hbm_m.entity.projectile.EntityBulletBaseNT orb = com.hbm_m.entity.projectile.EntityBulletBaseNT.create(owner.level(),
@@ -403,7 +403,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
             halfHealthBlown = true;
             if (!this.level().isClientSide) {
                 this.level().explode(this, this.getX(), this.getY() + 4, this.getZ(),
-                        2.5F, Level.ExplosionInteraction.TNT); // createExplosion(..., true): zerstoert immer Bloecke
+                        2.5F, Level.ExplosionInteraction.TNT); // createExplosion(..., true): always destroys blocks
             }
         }
         this.lastHealth = this.getHealth();
@@ -411,7 +411,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
         if (!this.level().isClientSide) {
             updateBossBar();
         }
-        // Minigun/Laserkanone/Annaeherung laufen wie im Original als KI-Aufgaben (registerGoals).
+        // Minigun/laser gun/approach run as AI goals (registerGoals) as in the original.
     }
 
     // ─── Death ───────────────────────────────────────────────────────────────
@@ -433,7 +433,7 @@ public class EntityMaskMan extends Monster implements IRadiationImmune {
     *///?}
         if (this.level().isClientSide) return;
 
-        // Original: Gasmaske mit bereits eingesetztem Kombifilter (ArmorUtil.installGasMaskFilter)
+        // Original: gas mask with pre-installed combo filter (ArmorUtil.installGasMaskFilter)
         ItemStack mask = new ItemStack(ModItems.GAS_MASK_M65.get());
         com.hbm_m.item.gasmask.IGasMask.installFilter(mask, ModItems.GAS_MASK_FILTER_COMBO.get());
         this.spawnAtLocation(mask);

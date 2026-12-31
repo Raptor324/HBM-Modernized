@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityFoundryTank}: Speicher fuer 4 Bloecke fluessiges Material. Laeuft zuerst in einen Tank darunter,
- * sonst in einen seitlichen Abnehmer (keine Rinne), sonst gleicht er sich mit Nachbartanks aus.
+ * 1:1 {@code TileEntityFoundryTank}: buffer for 4 blocks of molten material. Drains first into a tank below, then into
+ * a lateral receiver (not a channel), otherwise equalizes with neighboring tanks.
  */
 public class MachineFoundryTankBlockEntity extends MachineFoundryBaseBlockEntity implements com.hbm_m.interfaces.ICopiable {
 
@@ -119,7 +119,7 @@ public class MachineFoundryTankBlockEntity extends MachineFoundryBaseBlockEntity
         super.updateEntity();
     }
 
-    /* Original FoundryTank: nur von oben befuellbar */
+    /* Original FoundryTank: fillable only from above */
     @Override public boolean canAcceptPartialFlow(Level world, BlockPos pos, Direction side, MaterialStack stack) { return false; }
     @Override @org.jetbrains.annotations.Nullable public MaterialStack flow(Level world, BlockPos pos, Direction side, MaterialStack stack) { return stack; }
 

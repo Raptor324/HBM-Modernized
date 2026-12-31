@@ -47,7 +47,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** 1:1 {@code XFactory40mm}: Signalpistole (mit C-130-Abwurf), Congo Lake und MK108. */
+/** 1:1 {@code XFactory40mm}: flare gun (with C-130 drop), Congo Lake, and MK108. */
 public class XFactory40mm {
 
     public static BulletConfig g26_flare;
@@ -109,7 +109,7 @@ public class XFactory40mm {
         placeFire(world, mop, 1);
     }
 
-    /** Original-Schleife: luftige Bloecke neben brennbaren Bloecken in Brand setzen. */
+    /** Original loop: ignite air blocks adjacent to flammable blocks. */
     public static void placeFire(Level world, MovingObjectPosition mop, int range) {
         for (int dx = -range; dx <= range; dx++) {
             for (int dy = -range; dy <= range; dy++) {
@@ -233,7 +233,7 @@ public class XFactory40mm {
             c130.brdmSkin = brdmSkin;
             c130.brdmCallerUuid = brdmCallerUuid;
             WorldUtil.loadAndSpawnEntityInWorld(c130);
-            // Original TrackerUtil.setTrackingRange(250): der Entity-Typ C130 hat bereits Tracking 1000
+            // Original TrackerUtil.setTrackingRange(250): the C130 entity type already has tracking range 1000
         }
     }
 

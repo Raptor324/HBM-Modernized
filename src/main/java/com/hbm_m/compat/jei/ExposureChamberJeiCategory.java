@@ -13,17 +13,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI category for Exposure Chamber recipes - Partikel + Zutat -&gt; Ausgabe (siehe
+ * JEI category for Exposure Chamber recipes - particle + ingredient -&gt; output (see
  * {@link ExposureChamberRecipe}).
  *
- * <p>Экран 1:1 с оригинальным NEI ({@code ExposureChamberHandler} -> {@code NEIUniversalHandler}):
- * ключ рецепта оригинала {@code {array[0]=ingredient(×8), array[1]=particle}} -> {@code getInputCoords(2)}
- * = {(48,24), (30,24)} — частица левее, ингредиент у машины; выход {@code getOutputCoords(1)} = (102,24);
- * блок-машина в высокой рамке (74,14, 18×36) на (75,31) — рисует базовый класс. Оригинальный
- * {@code ExposureChamberRecipes.getRecipes()} показывал полный цикл одной капсулы — ингредиент ×8
- * и выход ×8 ({@code stack.stacksize = 8} / {@code output.stackSize = 8}, ExposureChamberRecipes.java:79-84);
- * 8 = {@code maxParticles} ({@link MachineExposureChamberBlockEntity#maxParticles}), машина при этом
- * тратит 1 ингредиент и 1 выход за выстрел — как в оригинале.</p>
+ * <p>Screen is 1:1 with the original NEI ({@code ExposureChamberHandler} -> {@code NEIUniversalHandler}):
+ * original recipe key {@code {array[0]=ingredient(×8), array[1]=particle}} -> {@code getInputCoords(2)}
+ * = {(48,24), (30,24)} — particle on the left, ingredient next to the machine; output {@code getOutputCoords(1)} = (102,24);
+ * machine block in tall frame (74,14, 18×36) at (75,31) — drawn by the base class. The original
+ * {@code ExposureChamberRecipes.getRecipes()} showed a full single-capsule cycle — ingredient ×8
+ * and output ×8 ({@code stack.stacksize = 8} / {@code output.stackSize = 8}, ExposureChamberRecipes.java:79-84);
+ * 8 = {@code maxParticles} ({@link MachineExposureChamberBlockEntity#maxParticles}), while the machine
+ * consumes 1 ingredient and produces 1 output per shot — same as the original.</p>
  */
 public class ExposureChamberJeiCategory extends JeiGenericRecipeCategory<ExposureChamberRecipe> {
 
@@ -88,6 +88,6 @@ public class ExposureChamberJeiCategory extends JeiGenericRecipeCategory<Exposur
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, ExposureChamberRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Exposure-Chamber-Rezepte.
+        // No blueprint slot for Exposure Chamber recipes.
     }
 }

@@ -18,9 +18,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code com.hbm.crafting.RodRecipes} ohne den RBMK-Teil (der steht in
- * {@code ModVanillaRecipeProvider}). Brutstaebe ({@code rod/rod_dual/rod_quad} mit
- * {@code BreedingRodType}) als {@code rod_<typ>}, {@code rod_dual_<typ>}, {@code rod_quad_<typ>}.
+ * 1:1 {@code com.hbm.crafting.RodRecipes} without the RBMK part (which is in
+ * {@code ModVanillaRecipeProvider}). Breeding rods ({@code rod/rod_dual/rod_quad} with
+ * {@code BreedingRodType}) as {@code rod_<typ>}, {@code rod_dual_<typ>}, {@code rod_quad_<typ>}.
  */
 public final class RodRecipeGenerator {
 
@@ -43,7 +43,7 @@ public final class RodRecipeGenerator {
         g.shapeless(ModItems.ROD_ZIRNOX_LITHIUM, 1, ModItems.ROD_ZIRNOX_EMPTY, ModItems.LITHIUM, ModItems.LITHIUM);
         g.shapeless(ModItems.ROD_ZIRNOX_ZFB_MOX, 1, ModItems.ROD_ZIRNOX_EMPTY, m(ModMaterials.MOX_FUEL, MaterialShape.BILLET), m(ModMaterials.ZIRCONIUM, MaterialShape.BILLET));
 
-        // abgebrannte Staebe -> 2x heisser Abfall (Original: Metadaten 1)
+        // spent rods -> 2x hot waste (original: metadata 1)
         depleted(g, "waste_natural_uranium", ModItems.ROD_ZIRNOX_NATURAL_URANIUM_FUEL_DEPLETED.get());
         depleted(g, "waste_uranium", ModItems.ROD_ZIRNOX_URANIUM_FUEL_DEPLETED.get());
         depleted(g, "waste_thorium", ModItems.ROD_ZIRNOX_THORIUM_FUEL_DEPLETED.get());
@@ -54,7 +54,7 @@ public final class RodRecipeGenerator {
         depleted(g, "waste_schrabidium", ModItems.ROD_ZIRNOX_LES_FUEL_DEPLETED.get());
         depleted(g, "waste_zfb_mox", ModItems.ROD_ZIRNOX_ZFB_MOX_DEPLETED.get());
 
-        //Breeding Rods (leere Staebe)
+        //Breeding Rods (empty rods)
         g.shaped(ModItems.ROD_EMPTY, 16, p("SSS", "L L", "SSS"), 'S', m(ModMaterials.STEEL, MaterialShape.PLATE), 'L', m(ModMaterials.LEAD, MaterialShape.PLATE));
         g.shapeless(ModItems.ROD_EMPTY, 2, ModItems.ROD_DUAL_EMPTY);
         g.shapeless(ModItems.ROD_DUAL_EMPTY, 1, ModItems.ROD_EMPTY, ModItems.ROD_EMPTY);
@@ -119,7 +119,7 @@ public final class RodRecipeGenerator {
 
         g.shaped(ModItems.ICF_PELLET_EMPTY, 1, p("ZLZ", "L L", "ZLZ"), 'Z', m(ModMaterials.ZIRCONIUM, MaterialShape.WIRE), 'L', m(ModMaterials.LEAD, MaterialShape.WIRE));
 
-        //Watz fuel (NQD/NQR nur mit fremdem ingotNaquadahEnriched/ingotNaquadria im OreDict - gibt es nicht)
+        //Watz fuel (NQD/NQR only with external ingotNaquadahEnriched/ingotNaquadria in OreDict - does not exist)
         pellet(g, m(ModMaterials.SCHRABIDIUM, MaterialShape.INGOT), WatzPelletType.SCHRABIDIUM);
         pellet(g, ModItems.INGOT_HES.get(), WatzPelletType.HES);
         pellet(g, m(ModMaterials.SCHRABIDIUM_FUEL, MaterialShape.INGOT), WatzPelletType.MES);
@@ -143,7 +143,7 @@ public final class RodRecipeGenerator {
     private static Item dual(BreedingRodType t) { return ModItems.ROD_DUAL.get(t).get(); }
     private static Item quad(BreedingRodType t) { return ModItems.ROD_QUAD.get(t).get(); }
 
-    /** Original {@code RodRecipes.addBreedingRod}: Laden und Entladen von Einzel-, Doppel- und Vierfachstab. */
+    /** Original {@code RodRecipes.addBreedingRod}: loading and unloading of single, dual, and quad rods. */
     private static void breedingRod(CraftingGen g, Item billet, BreedingRodType type) {
         g.shapeless(rod(type), 1, ModItems.ROD_EMPTY, billet);
         g.shapeless(dual(type), 1, ModItems.ROD_DUAL_EMPTY, billet, billet);

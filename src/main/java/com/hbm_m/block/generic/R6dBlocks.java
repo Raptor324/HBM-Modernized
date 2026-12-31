@@ -33,12 +33,12 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
-/** Kleine Bloecke aus R6d (Originalklassen je Unterklasse genannt). */
+/** Small blocks from R6d (original classes named per subclass). */
 public final class R6dBlocks {
 
     private R6dBlocks() {}
 
-    /** {@code isOpaqueCube() || isNormalCube()} eines Nachbarn. */
+    /** {@code isOpaqueCube() || isNormalCube()} of a neighbor. */
     static boolean solidNeighbor(BlockGetter world, BlockPos p) {
         BlockState s = world.getBlockState(p);
         return s.isSolidRender(world, p) || s.isRedstoneConductor(world, p);
@@ -46,7 +46,7 @@ public final class R6dBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockSandbags}: Saeule 0.25-0.75, wird zu festen Nachbarn/Sandsaecken hin breiter. */
+    /** 1:1 {@code BlockSandbags}: pillar 0.25-0.75, widens toward solid neighbors/sandbags. */
     public static class Sandbags extends Block {
         public static final BooleanProperty NORTH = BlockStateProperties.NORTH, SOUTH = BlockStateProperties.SOUTH,
                 EAST = BlockStateProperties.EAST, WEST = BlockStateProperties.WEST;
@@ -76,7 +76,7 @@ public final class R6dBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code Spikes}: ohne Kollision; wer faellt ({@code motionY < -0.1}), bekommt 100 Schaden. */
+    /** 1:1 {@code Spikes}: no collision; falling entities ({@code motionY < -0.1}) take 100 damage. */
     public static class Spikes extends Block {
         public Spikes(Properties p) { super(p); }
 
@@ -102,8 +102,8 @@ public final class R6dBlocks {
             SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.STONE_BUTTON_CLICK_OFF, SoundEvents.STONE_BUTTON_CLICK_ON);
 
     /**
-     * 1:1 {@code BlockNTMTrapdoor} ({@code trapdoor_steel}): Eisenfalltuer, die man trotzdem von Hand oeffnet
-     * (Tuergeraeusch 1003). Offen ueber einer Leiter wird sie selbst zur Leiter mit leiterduenner Hitbox.
+     * 1:1 {@code BlockNTMTrapdoor} ({@code trapdoor_steel}): iron trapdoor that can still be opened by hand
+     * (door sound 1003). When open above a ladder, it acts as a ladder itself with a ladder-thin hitbox.
      */
     public static class SteelTrapdoor extends TrapDoorBlock {
         //? if < 1.21.1 {
@@ -153,7 +153,7 @@ public final class R6dBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockNTMGlassPane}: Scheibe, verbindet sich zusaetzlich mit NTM-Glas, durchscheinende Ebene. */
+    /** 1:1 {@code BlockNTMGlassPane}: pane that also connects to NTM glass, translucent layer. */
     public static class GlassPane extends IronBarsBlock {
         public GlassPane(Properties p) { super(p); }
 
@@ -179,8 +179,8 @@ public final class R6dBlocks {
     // ================================================================================================
 
     /**
-     * 1:1 {@code BlockBarrier} ({@code wood_barrier}): Palisade an festen Nachbarn und an der Seite der Ausrichtung,
-     * oben eine Querlatte unter festen Bloecken. {@code FACING} = Meta (Seite der Platte = Gegenrichtung).
+     * 1:1 {@code BlockBarrier} ({@code wood_barrier}): palisade connecting to solid neighbors and the facing side,
+     * with a top crossbar under solid blocks. {@code FACING} = meta (panel side = opposite direction).
      */
     public static class Barrier extends Block {
         public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -236,8 +236,8 @@ public final class R6dBlocks {
     // ================================================================================================
 
     /**
-     * 1:1 {@code BlockWoodStructure} ({@code wood_structure} Dach / Geruest / Decke als Bloecke): Latten, beim Geruest
-     * mit Stuetzen und Leiterwirkung; Anschluesse nur an gleiche Bloecke.
+     * 1:1 {@code BlockWoodStructure} ({@code wood_structure} roof / scaffold / ceiling as blocks): slats, scaffold
+     * with supports and ladder behavior; connects only to matching blocks.
      */
     public static class WoodStructure extends Block {
         public enum Type { ROOF, SCAFFOLD, CEILING }
@@ -285,7 +285,7 @@ public final class R6dBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockPorous}: Stein, der mit Behutsamkeit glatten Stein und sonst Bruchstein liefert (Loot-Tabelle). */
+    /** 1:1 {@code BlockPorous}: stone that drops smooth stone with Silk Touch and cobblestone otherwise (loot table). */
     public static class Porous extends Block {
         public Porous(Properties p) { super(p); }
     }

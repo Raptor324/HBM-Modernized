@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
-/** 1:1 {@code com.hbm.items.armor.JetpackFueledBase}: Jetpack mit Treibstofftank (NBT "fuel"). */
+/** 1:1 {@code com.hbm.items.armor.JetpackFueledBase}: jetpack with fuel tank (NBT "fuel"). */
 public abstract class JetpackFueledBase extends JetpackBase implements IFillableItem {
 
     public final Supplier<Fluid> fuel;

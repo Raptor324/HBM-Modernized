@@ -13,8 +13,8 @@ import net.minecraftforge.client.IItemDecorator;
 *///?}
 
 /**
- * Original {@code ItemRendererHot} (nur ItemRenderType.INVENTORY): legt das "_hot"-Symbol mit Deckkraft = Hitze
- * ueber den Gegenstand.
+ * Original {@code ItemRendererHot} (ItemRenderType.INVENTORY only): overlays the "_hot" icon with opacity = heat
+ * over the item.
  */
 public final class HotItemDecorator implements IItemDecorator {
 

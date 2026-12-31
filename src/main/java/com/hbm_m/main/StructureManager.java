@@ -6,8 +6,8 @@ import com.hbm_m.world.gen.nbt.NBTStructure;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code com.hbm.main.StructureManager}: alle .nbt-Strukturen des Mods (umgesetzt nach
- * {@code assets/hbm_m/structures}). Geladen wird erst beim ersten Zugriff.
+ * 1:1 {@code com.hbm.main.StructureManager}: all .nbt structures of the mod (moved to
+ * {@code assets/hbm_m/structures}). Loaded lazily on first access.
  */
 public class StructureManager {
 
@@ -82,11 +82,11 @@ public class StructureManager {
     public static final NBTStructure factory = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/factory.nbt"));
     public static final NBTStructure crane = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/crane_mod.nbt"));
     public static final NBTStructure broadcasting_tower = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/broadcasting_tower.nbt"));
-    // Original genauso: excavator.nbt liegt nicht im Original-Ressourcenordner und wird nirgends verwendet (toter Verweis, 1:1 belassen)
+    // Same in original: excavator.nbt is not in the original resources folder and is unused anywhere (dead reference, kept 1:1)
     public static final NBTStructure excavator = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/excavator.nbt"));
     public static final NBTStructure repeater_radio = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/repeater_radio.nbt"));
     public static final NBTStructure spire = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/spire.nbt"));
-    // N1: Original NTMWorldGenerator registriert diese vier ebenfalls
+    // N1: Original NTMWorldGenerator registers these four as well
     public static final NBTStructure falloutshelter_house = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/falloutshelter_house.nbt"));
     public static final NBTStructure abandoned_arcticstation = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/abandoned_arcticstation.nbt"));
     public static final NBTStructure military_base = new NBTStructure(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "structures/military_base.nbt"));

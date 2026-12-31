@@ -4,8 +4,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Server-Haelfte von {@code ExplosionSmallCreator} (1.7.10, "explosionSmall"): kleine Explosion
- * mit Knall, orangefarbenen Wolken und hochgeschleudertem Blockstaub.
+ * Server half of {@code ExplosionSmallCreator} (1.7.10, "explosionSmall"): small explosion
+ * with bang, orange clouds, and flung block dust.
  */
 public class ExplosionSmallCreator {
 

@@ -4,7 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 import com.hbm_m.platform.legacy.client.render.LegacyRenderTargetHooks;
 
-/** [26.x] Hängt {@link LegacyRenderTargetHooks} an {@code RenderTarget} (Gegenstück zur Interface-Injection). */
+/** [26.x] Attaches {@link LegacyRenderTargetHooks} to {@code RenderTarget} (counterpart to interface injection). */
 @Mixin(com.mojang.blaze3d.pipeline.RenderTarget.class)
 public abstract class RenderTargetLegacyHooksMixin implements LegacyRenderTargetHooks {
 }

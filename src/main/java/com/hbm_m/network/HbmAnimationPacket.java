@@ -4,9 +4,9 @@ import dev.architectury.networking.NetworkManager.PacketContext;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * 1:1 {@code HbmAnimationPacket} (Server -> Client): startet eine Waffenanimation fuer den gehaltenen Gegenstand.
- * {@code type} = {@code GunAnimation}-Ordinalwert, {@code receiverIndex} fuer den Rueckstoss, {@code itemIndex} =
- * Waffen-Konfiguration (Animationsschiene).
+ * 1:1 {@code HbmAnimationPacket} (server -> client): starts a weapon animation for the held item.
+ * {@code type} = {@code GunAnimation} ordinal, {@code receiverIndex} for recoil, {@code itemIndex} =
+ * weapon configuration (animation track).
  */
 public class HbmAnimationPacket implements S2CPacket {
 

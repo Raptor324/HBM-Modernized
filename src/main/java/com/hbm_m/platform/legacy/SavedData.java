@@ -11,12 +11,12 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
 
 /**
- * [26.x] {@code SavedData} im Stil von 1.21.1: {@code save(CompoundTag, Provider)} + {@code SavedData.Factory}. In 26.x
- * werden gespeicherte Daten über einen {@code Codec} in einem {@link SavedDataType} beschrieben; der Codec hier liest und
- * schreibt über die alten Methoden ({@code CompoundTag}). Dateiname wie früher: {@code data/<name>.dat}.
- * Regel {@code mc26_saved_data}.
+ * [26.x] 1.21.1-style {@code SavedData}: {@code save(CompoundTag, Provider)} + {@code SavedData.Factory}. In 26.x,
+ * saved data is described by a {@code Codec} in a {@link SavedDataType}; the codec here reads and
+ * writes through the legacy methods ({@code CompoundTag}). File name as before: {@code data/<name>.dat}.
+ * Rule {@code mc26_saved_data}.
  */
-// Leerzeichen im Supertyp: der voll qualifizierte Vanilla-Name würde sonst von mc26_saved_data getroffen.
+// Space in supertype: the fully qualified vanilla name would otherwise be matched by mc26_saved_data.
 public abstract class SavedData extends net.minecraft.world.level.saveddata. SavedData {
 
 	public abstract CompoundTag save(CompoundTag tag, HolderLookup.Provider provider);
@@ -36,8 +36,8 @@ public abstract class SavedData extends net.minecraft.world.level.saveddata. Sav
 	}
 
 	/**
-	 * Alte Namen wie {@code impactData} sind in 26.x als ResourceLocation-Pfad ungueltig (nur {@code [a-z0-9/._-]}).
-	 * camelCase wird zu snake_case, alles andere Unerlaubte zu {@code _}.
+	 * Legacy names like {@code impactData} are invalid as a ResourceLocation path in 26.x (only {@code [a-z0-9/._-]}).
+	 * camelCase is converted to snake_case, and any other disallowed character to {@code _}.
 	 */
 	static String toValidPath(String name) {
 		StringBuilder out = new StringBuilder(name.length() + 4);

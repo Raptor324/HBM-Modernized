@@ -22,11 +22,10 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code BlockICFStruct} (1.7.10): der Aufbaukern des ICF-Reaktors.
+ * 1:1 port of {@code BlockICFStruct} (1.7.10): the assembly core of the ICF reactor.
  *
- * <p>Man setzt ihn in die Mitte der fertig gemauerten Huelle; seine Blickrichtung legt fest, wohin
- * der Reaktor zeigt. Sobald die Huelle vollstaendig ist, verwandelt er sich selbst - siehe
- * {@link ICFStructBlockEntity}.</p>
+ * <p>Placed in the center of the finished shell; its facing determines where the reactor points.
+ * Once the shell is complete, it transforms itself - see {@link ICFStructBlockEntity}.</p>
  */
 public class ICFStructBlock extends BaseEntityBlock {
 
@@ -50,7 +49,7 @@ public class ICFStructBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        // Original: onBlockPlacedBy dreht den Kern nach der Blickrichtung des Spielers.
+        // Original: onBlockPlacedBy rotates the core according to the player's facing direction.
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 

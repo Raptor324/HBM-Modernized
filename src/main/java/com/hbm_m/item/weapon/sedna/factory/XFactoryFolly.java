@@ -43,7 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code XFactoryFolly}: Folly (Geheimwaffe) mit Silbermond-Strahl und Atomgranate. */
+/** 1:1 {@code XFactoryFolly}: Folly (secret weapon) with silver-moon beam and nuclear shell. */
 public class XFactoryFolly {
 
     public static BulletConfig folly_sm;

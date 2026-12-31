@@ -10,9 +10,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Drops der HBM-Creeper wie in 1.7.10: die Port-Typen haben keine Loot-Tabelle, also werden
- * {@code EntityLiving.dropFewItems} (Standard ueber {@code getDropItem}) und die Schallplatte aus
- * {@code EntityCreeper.onDeath} hier nachgebildet.
+ * Drops of HBM creepers as in 1.7.10: the ported types have no loot table, so
+ * {@code EntityLiving.dropFewItems} (default via {@code getDropItem}) and the music disc from
+ * {@code EntityCreeper.onDeath} are replicated here.
  */
 public final class CreeperDrops {
 
@@ -25,14 +25,14 @@ public final class CreeperDrops {
 
     private CreeperDrops() { }
 
-    /** {@code EntityLiving.dropFewItems}: rand(3) Stueck, mit Pluenderung + rand(looting + 1). */
+    /** {@code EntityLiving.dropFewItems}: rand(3) items, with Looting + rand(looting + 1). */
     public static void dropDefault(LivingEntity mob, ItemLike item, int looting) {
         int j = mob.getRandom().nextInt(3);
         if (looting > 0) j += mob.getRandom().nextInt(looting + 1);
         for (int k = 0; k < j; ++k) drop(mob, new ItemStack(item));
     }
 
-    /** {@code EntityCreeper.onDeath}: von einem Skelett getoetet -> eine zufaellige Schallplatte. */
+    /** {@code EntityCreeper.onDeath}: killed by a skeleton -> a random music disc. */
     public static void dropRecord(LivingEntity mob, DamageSource source) {
         if (source.getEntity() instanceof AbstractSkeleton) {
             drop(mob, new ItemStack(RECORDS[mob.getRandom().nextInt(RECORDS.length)]));

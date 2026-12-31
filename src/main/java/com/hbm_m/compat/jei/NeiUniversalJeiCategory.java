@@ -21,18 +21,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code NEIUniversalHandler} als frei belegbare JEI-Kategorie: Eingaenge links (Original
- * {@code getInputCoords}), Ergebnisse rechts ({@code getOutputCoords}), Maschine im hohen Rahmen
- * bei (75, 31). Jede Original-Unterklasse, die nur eine Rezeptliste mitbringt (Werkzeugumbau,
- * Bauplaene, Brennstoffe, Kessel ...), wird damit zu einer Instanz statt einer eigenen Klasse.
+ * 1:1 {@code NEIUniversalHandler} as a configurable JEI category: inputs on the left (original
+ * {@code getInputCoords}), outputs on the right ({@code getOutputCoords}), machine in the tall frame
+ * at (75, 31). Every original subclass that only supplies a recipe list (tool conversion,
+ * blueprints, fuels, boilers, ...) thus becomes an instance rather than its own class.
  *
- * <p>Fluessigkeiten stehen wie im Original als eigenes Feld ({@code ItemFluidIcon}); die rote
- * Zusatzzeile von {@code ItemStackUtil.addTooltipToStack} wird zur Tooltipzeile des Feldes.
- * {@code machineOverrides} des Originals entspricht {@link Entry#machines()}.</p>
+ * <p>Fluids appear as their own slot ({@code ItemFluidIcon}), as in the original; the red
+ * extra line from {@code ItemStackUtil.addTooltipToStack} becomes the slot's tooltip line.
+ * The original's {@code machineOverrides} corresponds to {@link Entry#machines()}.</p>
  */
 public class NeiUniversalJeiCategory implements IRecipeCategory<NeiUniversalJeiCategory.Entry> {
 
-    /** Ein Feld: entweder durchwechselnde Gegenstaende oder eine Fluessigkeit, dazu Tooltipzeilen. */
+    /** One slot: either cycling items or a fluid, plus tooltip lines. */
     public record Slot(List<ItemStack> items, @Nullable Fluid fluid, int amount, List<Component> tooltip) {
 
         public static Slot of(ItemStack... stacks) {
@@ -58,7 +58,7 @@ public class NeiUniversalJeiCategory implements IRecipeCategory<NeiUniversalJeiC
         }
     }
 
-    /** Ein Rezept; {@code machines} ersetzt fuer dieses Rezept die Maschine (null = Kategorie-Maschine). */
+    /** One recipe; {@code machines} overrides the machine for this recipe (null = category machine). */
     public record Entry(List<Slot> inputs, List<Slot> outputs, @Nullable List<ItemStack> machines) {
         public Entry(List<Slot> inputs, List<Slot> outputs) {
             this(inputs, outputs, null);
@@ -113,7 +113,7 @@ public class NeiUniversalJeiCategory implements IRecipeCategory<NeiUniversalJeiC
         builder.addSlot(RecipeIngredientRole.CATALYST, 75, 31).addItemStacks(machine);
     }
 
-    /** Legt ein Feld an; gemeinsam fuer alle Kategorien mit eigener Textur. */
+    /** Creates a slot; shared across all categories with a custom texture. */
     static IRecipeSlotBuilder addSlot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y,
                                       Slot slot, @Nullable IDrawable frame) {
         IRecipeSlotBuilder b = builder.addSlot(role, x, y);

@@ -39,9 +39,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 /**
- * 1:1 {@code MachineFan}: per Redstone betriebener Ventilator, Ausrichtung wie ein Kolben, schiebt Wesen bis zu zehn
- * Bloecke weit. Schraubendreher dreht um, Handbohrer schaltet den Abfall mit der Entfernung, Entschaerfer saugt statt
- * zu blasen.
+ * 1:1 {@code MachineFan}: redstone-powered fan, piston-like orientation, pushes entities up to ten
+ * blocks away. Screwdriver reverses direction, hand drill toggles distance falloff, defuser pulls instead
+ * of blowing.
  */
 public class MachineFanBlock extends BaseEntityBlock implements IToolable {
 
@@ -57,7 +57,7 @@ public class MachineFanBlock extends BaseEntityBlock implements IToolable {
         builder.add(FACING);
     }
 
-    /** Original {@code BlockPistonBase.determineOrientation}: zeigt zum Spieler. */
+    /** Original {@code BlockPistonBase.determineOrientation}: faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, determineOrientation(ctx.getClickedPos(), ctx.getPlayer()));

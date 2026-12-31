@@ -16,7 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemBobmazonPacket}: Bestellung per Angebotsindex; der Server prueft Erfolg und Kronkorken und schickt die Lieferrakete. */
+/** 1:1 {@code ItemBobmazonPacket}: order by offer index; server checks success and bottle caps and sends the delivery rocket. */
 public class ItemBobmazonPacket implements C2SPacket {
 
     private final int offer;
@@ -46,8 +46,8 @@ public class ItemBobmazonPacket implements C2SPacket {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer p)) return;
             Level world = p.level();
-            // NTM Space (W-R9A-4): Lieferung nur in die Oberwelt (Original dimensionId != 0, also auch Nether/End);
-            // nur mit Space-Addon, ohne Addon unveraendert
+            // NTM Space (W-R9A-4): delivery only to the Overworld (original dimensionId != 0, so also Nether/End);
+            // only with Space addon, unchanged without addon
             if (com.hbm_m.api.space.SpaceApi.forkActive() && world.dimension() != Level.OVERWORLD) {
                 p.sendSystemMessage(net.minecraft.network.chat.Component.literal("[BOBMAZON] Out Of Range!"));
                 return;

@@ -25,9 +25,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * Rezept des Praezisionsassemblers ({@code PrecAssRecipes}, GenericRecipe): bis zu 9 Item-Eingaenge (positionsgebunden),
- * ein Fluessigkeitseingang, bis zu 9 Ausgaben. Jede Ausgabe ist eine {@link OutputGroup}: entweder eine gewichtete
- * Auswahl ({@code ChanceOutputMulti}) oder ein einzelner Gegenstand mit Wahrscheinlichkeit ({@code ChanceOutput}).
+ * Precision assembler recipe ({@code PrecAssRecipes}, GenericRecipe): up to 9 item inputs (positional),
+ * one fluid input, up to 9 outputs. Each output is an {@link OutputGroup}: either a weighted
+ * choice ({@code ChanceOutputMulti}) or a single item with probability ({@code ChanceOutput}).
  */
 public class PrecAssRecipe extends PlatformRecipe {
 
@@ -35,7 +35,7 @@ public class PrecAssRecipe extends PlatformRecipe {
     public record FluidIngredient(ResourceLocation fluidId, int amount) {}
     public record WeightedStack(ItemStack stack, int weight) {}
 
-    /** {@code IOutput}: {@code chance} gilt nur fuer Einzelausgaben, mehrere Eintraege werden nach Gewicht gewaehlt. */
+    /** {@code IOutput}: {@code chance} applies only to single outputs; multiple entries are chosen by weight. */
     public record OutputGroup(List<WeightedStack> entries, float chance) {
 
         public boolean possibleMultiOutput() {
@@ -47,7 +47,7 @@ public class PrecAssRecipe extends PlatformRecipe {
             return entries.size() == 1 ? entries.get(0).stack() : null;
         }
 
-        /** {@code collapse()}: das tatsaechlich erzeugte Ergebnis oder leer. */
+        /** {@code collapse()}: the actually produced result or empty. */
         public ItemStack collapse(RandomSource rand) {
             if (entries.isEmpty()) return ItemStack.EMPTY;
             if (entries.size() == 1) {
@@ -100,7 +100,7 @@ public class PrecAssRecipe extends PlatformRecipe {
     @Override public boolean matchesRecipe(RecipeInputWrapper input, Level level) { return false; }
     @Override public ItemStack assembleSafe() { return ItemStack.EMPTY; }
 
-    /** {@code GenericRecipe.getIcon}: eigenes Symbol oder der erste moegliche Ausgang. */
+    /** {@code GenericRecipe.getIcon}: custom icon or the first possible output. */
     @Override
     public ItemStack getResultItemSafe() {
         if (icon != null) return icon.copy();

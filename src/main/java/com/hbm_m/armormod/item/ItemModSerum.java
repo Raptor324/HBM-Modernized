@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModSerum}: Gift wird durch Staerke V ersetzt. */
+/** 1:1 {@code ItemModSerum}: Poison is replaced with Strength V. */
 public class ItemModSerum extends ItemArmorMod {
 
     public ItemModSerum() {

@@ -7,10 +7,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] {@code ICustomIngredient} mit {@code getItems()} (ItemStacks, 1.21.1). In 26.x verlangt das Interface
- * {@code items()} als {@code Holder<Item>}-Stream; hier aus {@link #getItems()} abgeleitet. Regel {@code mc26_custom_ingredient}.
+ * [26.x] {@code ICustomIngredient} with {@code getItems()} (ItemStacks, 1.21.1). In 26.x, the interface
+ * requires {@code items()} as a {@code Holder<Item>} stream; derived here from {@link #getItems()}. Rule {@code mc26_custom_ingredient}.
  */
-// Leerzeichen im Supertyp: sonst träfe die eigene Regel (implements ICustomIngredient) den Namen.
+// Space in supertype: otherwise our own rule (implements ICustomIngredient) would match the name.
 public interface LegacyCustomIngredient extends net.neoforged.neoforge.common.crafting. ICustomIngredient {
 
 	Stream<ItemStack> getItems();

@@ -3,7 +3,7 @@ package com.hbm_m.item.weapon.sedna.hud;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code HUDComponentDurabilityBar}: Abnutzungsbalken ueber dem Munitionszaehler. */
+/** 1:1 {@code HUDComponentDurabilityBar}: durability bar above the ammo counter. */
 public class HUDComponentDurabilityBar implements IHUDComponent {
 
     public boolean mirrored = false;

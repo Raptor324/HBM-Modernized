@@ -14,9 +14,9 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code TileEntityLantern}: jede Sekunde bekommen alle Glyphiden im Umkreis 7.5 um die Laterne (5.5 ueber dem
- * Fuss) 5 s Blindheit. Glyphiden = alle Wesen der Glyphiden-Familie ({@code EntityGlyphid} und Unterarten, im Port an
- * der ID {@code hbm_m:glyphid*} erkannt - die Glyphiden folgen mit der Entity-Runde).
+ * 1:1 {@code TileEntityLantern}: every second, all glyphids within radius 7.5 of the lantern (5.5 above the
+ * base) receive 5 s of Blindness. Glyphids = all creatures of the glyphid family ({@code EntityGlyphid} and subtypes,
+ * detected in the port by the ID {@code hbm_m:glyphid*} - the glyphids will follow in the entity pass).
  */
 public class LanternBlockEntity extends BlockEntity implements com.hbm_m.api.render.RenderBoundsProvider {
 

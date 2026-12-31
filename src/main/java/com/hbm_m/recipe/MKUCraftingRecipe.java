@@ -25,9 +25,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 
 /**
- * 1:1 {@code MKUCraftingHandler}: das MKU-Rezept (Spritze {@code syringe_mkunicorn}) ist je Weltseed eine andere
- * Anordnung von sechs Zutaten im 3x3-Gitter. Die Meteor-Buecher ({@code book_iodine}, {@code book_dust} ...) verraten
- * jeweils, in welches Feld ihre Zutat gehoert ({@link #generateBook}).
+ * 1:1 {@code MKUCraftingHandler}: the MKU recipe (syringe {@code syringe_mkunicorn}) has a different arrangement
+ * of six ingredients in the 3x3 grid per world seed. The meteor books ({@code book_iodine}, {@code book_dust} ...)
+ * each reveal which slot their ingredient belongs in ({@link #generateBook}).
  */
 public class MKUCraftingRecipe extends CustomRecipe {
 
@@ -58,7 +58,7 @@ public class MKUCraftingRecipe extends CustomRecipe {
         int height = inventory.height();
     *///?}
 
-        // Seed gibt es nur auf dem Server; das Ergebnis berechnet ohnehin der Server
+        // Seed only exists on the server; the server computes the result anyway
         if (!(world instanceof WorldGenLevel wgl)) return false;
         if (width != 3 || height != 3) return false;
 

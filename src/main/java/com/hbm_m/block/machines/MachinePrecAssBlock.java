@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachinePrecAss extends MachineAssemblyMachine}: Geometrie, Anschluesse, Rahmen und GUI-Oeffnung kommen vom
- * {@link MachineAdvancedAssemblerBlock}; ersetzt wird nur die BlockEntity.
+ * 1:1 {@code MachinePrecAss extends MachineAssemblyMachine}: geometry, connections, frame, and GUI opening come from
+ * {@link MachineAdvancedAssemblerBlock}; only the BlockEntity is replaced.
  */
 public class MachinePrecAssBlock extends MachineAdvancedAssemblerBlock {
 

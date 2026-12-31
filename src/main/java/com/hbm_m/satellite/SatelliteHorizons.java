@@ -12,8 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 1:1 {@code SatelliteHorizons} ({@code sat_gerald}): einmaliger Orbitalschlag - am Ziel faellt aus Y 600 ein
- * {@link TomEntity}. Wie im Original speichert er nur "used" (kein super.writeToNBT).
+ * 1:1 {@code SatelliteHorizons} ({@code sat_gerald}): one-time orbital strike - a {@link TomEntity} drops at the target
+ * from Y 600. As in the original, it only saves "used" (no super.writeToNBT).
  */
 public class SatelliteHorizons extends Satellite {
 

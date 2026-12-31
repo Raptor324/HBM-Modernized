@@ -23,9 +23,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code Balefire}: gruenes Hoellenfeuer. Brennt nie von selbst aus (ab Alter 15 ruht es), greift aggressiver
- * auf Brennbares ueber als normales Feuer und verbreitet sich im 7x6x7-Umkreis; das Alter dunkelt die Farbe ab.
- * Wer hineinlaeuft, brennt 10 s und bekommt 5 s Strahlung X.
+ * 1:1 {@code Balefire}: green hellfire. Never burns out on its own (sleeps from age 15), spreads more aggressively
+ * to flammables than normal fire and propagates within a 7x6x7 radius; age darkens the color.
+ * Anyone walking into it burns for 10 s and receives 5 s of Radiation X.
  */
 public class BalefireBlock extends FireBlock {
 
@@ -121,7 +121,7 @@ public class BalefireBlock extends FireBlock {
         if (entity instanceof LivingEntity living) living.addEffect(new MobEffectInstance(EffectHooks.of(ModEffects.RADIATION), 5 * 20, 9));
     }
 
-    /** {@code colorMultiplier}: Helligkeit 1 - Alter/30. */
+    /** {@code colorMultiplier}: brightness 1 - age/30. */
     public static int color(BlockState state) {
         return java.awt.Color.HSBtoRGB(0F, 0F, 1F - state.getValue(AGE) / 30F);
     }

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityGlyphidBehemoth}: speit alle sechs Sekunden sechs Sekunden lang Schwefelsaeure, stirbt in einer Saeurewolke. */
+/** 1:1 {@code EntityGlyphidBehemoth}: spits sulfuric acid for six seconds every six seconds, dies in an acid cloud. */
 public class EntityGlyphidBehemoth extends EntityGlyphid {
 
     public EntityGlyphidBehemoth(EntityType<? extends EntityGlyphidBehemoth> type, Level world) {

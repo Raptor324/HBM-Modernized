@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModTesla} (back_tesla): Blitze auf Wesen im Umkreis 5, nur mit voller Energie-Ruestung. */
+/** 1:1 {@code ItemModTesla} (back_tesla): lightning strikes entities within radius 5, only with full power armor. */
 public class ItemModTesla extends ItemArmorMod {
 
     public List<net.minecraft.world.phys.Vec3> targets = new java.util.ArrayList<>();

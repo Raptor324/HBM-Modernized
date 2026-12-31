@@ -26,11 +26,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Drone Dock - Port von {@code TileEntityDroneDock} (1.7.10 Original, Pipeline B). Die eigentliche
- * "Dispatch-Zentrale": haelt einen Vorrat an Request-Drohnen-Items (9 Slots), sucht einmal pro
- * Sekunde nach einem unerfuellten {@link RequestNode} mit passendem {@link OfferNode} im 5-Chunk-
- * Umkreis, pathfindet per Breitensuche (Tiefe 10) dock-&gt;offer-&gt;request-&gt;dock und spawnt bei
- * Erfolg eine {@link EntityRequestDrone} mit dem kompilierten Wegpunkt-/Aktions-Programm.
+ * Drone Dock - Port of {@code TileEntityDroneDock} (1.7.10 Original, Pipeline B). The actual
+ * "dispatch center": holds a supply of request drone items (9 slots), searches once per
+ * second for an unfulfilled {@link RequestNode} with a matching {@link OfferNode} within a 5-chunk
+ * radius, pathfinds via BFS (depth 10) dock-&gt;offer-&gt;request-&gt;dock, and on
+ * success spawns an {@link EntityRequestDrone} with the compiled waypoint/action program.
  */
 public class MachineDroneDockBlockEntity extends BaseMachineBlockEntity {
 
@@ -125,7 +125,7 @@ public class MachineDroneDockBlockEntity extends BaseMachineBlockEntity {
         init.add(start);
         paths.add(init);
 
-        // Original: "continue outer" beim Notstopp springt in die naechste Tiefe, ohne paths zu ersetzen
+        // Original: "continue outer" on emergency abort jumps to the next depth without replacing paths
         depthLoop:
         for (int depth = 0; depth < PATHING_DEPTH; depth++) {
             int iterationBrake = 1000;

@@ -13,9 +13,9 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1-Port von {@code GUIElements.drawSmoothLinearGauge} (1.7.10): ein fuenfeckiger Schieber, der sich
- * entlang einer Geraden (Drehwinkel {@code rotation}) um {@code progress * scale} Pixel verschiebt;
- * aussen eine Kontur (Faktor 1,5, die hinteren Ecken nur in X), innen der Zeiger.
+ * 1:1 port of {@code GUIElements.drawSmoothLinearGauge} (1.7.10): a pentagonal slider that moves
+ * along a line (angle {@code rotation}) by {@code progress * scale} pixels;
+ * outer outline (factor 1.5, rear vertices only in X), inner pointer.
  */
 public final class GuiLinearGauge {
 
@@ -36,7 +36,7 @@ public final class GuiLinearGauge {
         float cos = Mth.cos(angle);
         float sin = Mth.sin(angle);
 
-        // Original-Vektoren, dann rotateAroundZ(angle)
+        // Original vectors, then rotateAroundZ(angle)
         double[] tip = rot(0, -tipLength, cos, sin);
         double[] right = rot(-backSide, 0, cos, sin);
         double[] bRight = rot(-backSide, backLength, cos, sin);
@@ -58,7 +58,7 @@ public final class GuiLinearGauge {
         BufferBuilder buffer = com.hbm_m.platform.RenderHooks.beginTesselator(tesselator, VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         double mult = 1.5;
-        // Kontur: wie im Original werden die hinteren Ecken nur in X vergroessert
+        // Outline: as in the original, the rear vertices are only enlarged in X
         pentagon(buffer, matrix, colorOuter,
                 cx + tip[0] * mult, cy + tip[1] * mult,
                 cx + right[0] * mult, cy + right[1] * mult,
@@ -79,12 +79,12 @@ public final class GuiLinearGauge {
         RenderSystem.disableBlend();
     }
 
-    /** Vec3.rotateAroundZ des Originals. */
+    /** Vec3.rotateAroundZ from the original. */
     private static double[] rot(double vx, double vy, float cos, float sin) {
         return new double[] { vx * cos + vy * sin, vy * cos - vx * sin };
     }
 
-    /** GL_POLYGON des Originals als Faecher aus drei Dreiecken. */
+    /** GL_POLYGON from the original as a fan of three triangles. */
     private static void pentagon(BufferBuilder buffer, Matrix4f matrix, int color,
                                  double x0, double y0, double x1, double y1, double x2, double y2,
                                  double x3, double y3, double x4, double y4) {

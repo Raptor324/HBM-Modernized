@@ -3,7 +3,7 @@ package com.hbm_m.item.weapon.sedna.hud;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code HUDComponentAmmoCounter}: Munitionssymbol und "x / y" rechts neben der Hotbar. */
+/** 1:1 {@code HUDComponentAmmoCounter}: ammo icon and "x / y" to the right of the hotbar. */
 public class HUDComponentAmmoCounter implements IHUDComponent {
 
     public final int receiver;

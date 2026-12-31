@@ -7,9 +7,9 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 
 /**
- * [26.x] Ersatz für {@code com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat}.
- * ItemTransformHelper gibt es für 26.x nicht, und BakedModel-Wrapper existieren nicht mehr;
- * die Methoden liefern daher das Modell bzw. dessen eigene Transforms direkt.
+ * [26.x] Replacement for {@code com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat}.
+ * ItemTransformHelper does not exist for 26.x, and BakedModel wrappers no longer exist;
+ * the methods therefore return the model or its own transforms directly.
  */
 public final class ItemTransformHelperCompat {
 

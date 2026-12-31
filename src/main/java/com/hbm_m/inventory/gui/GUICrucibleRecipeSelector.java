@@ -17,9 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 /**
- * Rezeptwaehler fuer den Schmelztiegel (Original: {@code GUIScreenRecipeSelector.openSelector(CrucibleRecipes, ...)}):
- * alle Legierungsrezepte als Symbole mit ihrem Rezeptausdruck als Tooltip, ein leeres Feld loescht die Auswahl.
- * Gewaehlt wird ueber das Steuerpaket mit {@code index 0} und {@code selection = Rezeptname}.
+ * Recipe selector for the crucible (original: {@code GUIScreenRecipeSelector.openSelector(CrucibleRecipes, ...)}):
+ * all alloy recipes as icons with their recipe expression as tooltip; an empty slot clears the selection.
+ * Selection is sent via the control packet with {@code index 0} and {@code selection = recipeName}.
  */
 public class GUICrucibleRecipeSelector extends Screen {
 

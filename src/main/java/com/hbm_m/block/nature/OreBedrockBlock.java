@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Aequivalent zu {@code BlockBedrockOreTE} aus dem 1.7.10-Original: optisch/physisch identisch
- * mit Bedrock (unzerstoerbar per Hand, siehe {@link #getDestroyProgress}), nur die Maschinen
- * (Mining Drill) koennen es abbauen. Die eigentlichen Erz-/Tier-/Fluid-Daten stecken in der
- * {@link OreBedrockBlockEntity}, gesetzt von {@link com.hbm_m.worldgen.BedrockOreFeature}.
+ * 1:1 equivalent of {@code BlockBedrockOreTE} from the 1.7.10 original: visually/physically identical
+ * to bedrock (unbreakable by hand, see {@link #getDestroyProgress}), only machines
+ * (Mining Drill) can mine it. The actual ore/tier/fluid data lives in
+ * {@link OreBedrockBlockEntity}, set by {@link com.hbm_m.worldgen.BedrockOreFeature}.
  */
 public class OreBedrockBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 

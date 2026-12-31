@@ -18,17 +18,17 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] {@code SpecialModelRenderer}, der den alten BEWLR des Items ({@link IClientItemExtensions#getCustomRenderer()})
- * aufruft. Item-Definitionen nutzen ihn als {@code {"type": "minecraft:special", "base": …, "model": {"type":
- * "hbm_m:legacy_bewlr"}}}. Den {@link ItemDisplayContext} reicht 26.x nicht mehr an Special-Renderer durch; ihn liefert
- * {@link #currentContext()} (gesetzt von {@code SpecialModelWrapperContextMixin} während {@code update}).
+ * [26.x] {@code SpecialModelRenderer} that invokes the item's legacy BEWLR ({@link IClientItemExtensions#getCustomRenderer()}).
+ * Item definitions use it as {@code {"type": "minecraft:special", "base": …, "model": {"type":
+ * "hbm_m:legacy_bewlr"}}}. 26.x no longer passes {@link ItemDisplayContext} through to special renderers; it is
+ * provided by {@link #currentContext()} (set by {@code SpecialModelWrapperContextMixin} during {@code update}).
  */
 public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<LegacyBewlrSpecialRenderer.Argument> {
 
 	public static final LegacyBewlrSpecialRenderer INSTANCE = new LegacyBewlrSpecialRenderer();
 
 	private static final ThreadLocal<ItemDisplayContext> CONTEXT = ThreadLocal.withInitial(() -> ItemDisplayContext.NONE);
-	/** Item, dessen BEWLR gerade auf diesem Thread läuft; {@code null} außerhalb eines BEWLR-Aufrufs. */
+	/** Item whose BEWLR is currently running on this thread; {@code null} outside a BEWLR call. */
 	private static final ThreadLocal<Item> RENDERING = new ThreadLocal<>();
 	private static boolean loggedFailure;
 	private static boolean loggedRecursion;
@@ -60,7 +60,7 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 		if (argument == null || argument.stack().isEmpty()) {
 			return;
 		}
-		// Derselbe BEWLR noch einmal (z. B. ItemRenderer.render mit dem eigenen Stack): ohne Abbruch Endlos-Rekursion.
+		// Same BEWLR again (e.g. ItemRenderer.render with its own stack): infinite recursion without abort.
 		Item item = argument.stack().getItem();
 		if (RENDERING.get() == item) {
 			if (!loggedRecursion) {
@@ -91,7 +91,7 @@ public final class LegacyBewlrSpecialRenderer implements SpecialModelRenderer<Le
 		}
 	}
 
-	/** Ganzer Block-Raum wie bei den alten BEWLRs (für GUI-Skalierung/Picking). */
+	/** Full block space as in the legacy BEWLRs (for GUI scaling/picking). */
 	@Override
 	public void getExtents(Consumer<Vector3fc> consumer) {
 		consumer.accept(new Vector3f(0.0F, 0.0F, 0.0F));

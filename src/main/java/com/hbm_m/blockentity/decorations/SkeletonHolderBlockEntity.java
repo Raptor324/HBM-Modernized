@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
-/** 1:1 {@code BlockSkeletonHolder.TileEntitySkeletonHolder}: haelt einen Gegenstand. */
+/** 1:1 {@code BlockSkeletonHolder.TileEntitySkeletonHolder}: holds an item. */
 public class SkeletonHolderBlockEntity extends BaseHbmBlockEntity {
 
     private ItemStack item = ItemStack.EMPTY;

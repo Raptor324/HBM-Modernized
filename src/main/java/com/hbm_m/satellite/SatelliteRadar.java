@@ -11,8 +11,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 1:1 {@code SatelliteRadar}: erfasst alle radarsichtbaren Objekte ({@code IRadarDetectable} und Spieler, die
- * Klassenliste von {@code TileEntityMachineRadarNT.matchingEntities}) im Umkreis von 1000 Bloecken um das Ziel.
+ * 1:1 {@code SatelliteRadar}: detects all radar-visible objects ({@code IRadarDetectable} and players, the
+ * class list from {@code TileEntityMachineRadarNT.matchingEntities}) within 1000 blocks around the target.
  */
 public class SatelliteRadar extends Satellite {
 

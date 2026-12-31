@@ -12,8 +12,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Client-Haelfte von {@link com.hbm_m.particle.helper.CasingCreator} (Original {@code CasingCreator.makeParticle},
- * Typ "casingNT"). Registrierung ueber {@link #register()} im Client-Setup.
+ * Client half of {@link com.hbm_m.particle.helper.CasingCreator} (original {@code CasingCreator.makeParticle},
+ * type "casingNT"). Registered via {@link #register()} during client setup.
  */
 public class CasingClientCreator implements IParticleCreator {
 
@@ -41,7 +41,7 @@ public class CasingClientCreator implements IParticleCreator {
 		spawn(world, x, y, z, mX, mY, mZ, yaw, pitch, mPitch, mYaw, casingConfig, smoking, smokeLife, smokeLift, nodeLife);
 	}
 
-	/** Direkter clientseitiger Einstieg (ohne Paket), z.B. fuer rein clientseitige Effekte. */
+	/** Direct client-side entry point (without packet), e.g. for client-only effects. */
 	public static void spawn(ClientLevel world, double x, double y, double z, double mX, double mY, double mZ, float yaw, float pitch,
 			float mPitch, float mYaw, SpentCasing casingConfig, boolean smoking, int smokeLife, double smokeLift, int nodeLife) {
 		if (world == null) world = Minecraft.getInstance().level;

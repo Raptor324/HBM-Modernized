@@ -31,9 +31,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineCatalyticCracker}: fuenf Quader aus {@code getAllDimensions} (Sockel, Turm, Kolonne, Kopf, Seitenkasten),
- * {@code getOffset 3}, acht Anschlusszellen am Sockel. Rechtsklick mit Fluidkennung setzt das Eingangsfluid; kein GUI,
- * dafuer das Blick-Overlay mit allen fuenf Tanks. Gezeichnet vom {@code CatalyticCrackerRenderer}.
+ * 1:1 {@code MachineCatalyticCracker}: five cuboids from {@code getAllDimensions} (base, tower, column, head, side box),
+ * {@code getOffset 3}, eight port cells on the base. Right-click with a fluid identifier sets the input fluid; no GUI,
+ * instead a look overlay showing all five tanks. Rendered by {@code CatalyticCrackerRenderer}.
  */
 public class MachineCrackingTowerBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 

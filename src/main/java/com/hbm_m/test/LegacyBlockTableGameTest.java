@@ -16,9 +16,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Phase D (Datenladefehler): alle 1.7.10-Meta-Tabellen der Altbau-Weltgen ({@link MB}, {@link VB}) muessen sich
- * als Blockzustaende parsen lassen - sonst setzen die Altverliese an diesen Stellen Luft und das Log fuellt sich
- * mit "[LegacyBlocks] ... nicht lesbar".
+ * Phase D (data loading errors): all 1.7.10 meta tables of legacy worldgen ({@link MB}, {@link VB}) must parse
+ * as block states - otherwise legacy dungeons place air at these spots and the log fills
+ * with "[LegacyBlocks] ... nicht lesbar".
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)

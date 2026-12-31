@@ -46,9 +46,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityBullet} (altes Pfeil-Geschoss): wird nur noch vom Kampfhubschrauber ({@code "chopper"}, Schaden
- * "chopperBullet", bleibt in Bloecken stecken) und der Cyberkrabbe ({@code critical + tau}: fliegt durch Bloecke, roter
- * Partikelschweif) benutzt. Lebt 250 Ticks.
+ * 1:1 {@code EntityBullet} (legacy arrow projectile): only still used by the combat helicopter ({@code "chopper"}, damage
+ * "chopperBullet", sticks in blocks) and the cybercrab ({@code critical + tau}: passes through blocks, red
+ * particle trail). Lives 250 ticks.
  */
 public class EntityBullet extends Entity {
 
@@ -83,7 +83,7 @@ public class EntityBullet extends Entity {
         this(ModEntities.BULLET.get(), world);
     }
 
-    /** Original {@code (world, shooter, target, velocity, inaccuracy)}: auf ein Ziel gerichtet (Cyberkrabbe). */
+    /** Original {@code (world, shooter, target, velocity, inaccuracy)}: aimed at a target (cybercrab). */
     public EntityBullet(Level world, LivingEntity shooter, LivingEntity target, float velocity, float inaccuracy) {
         this(world);
         this.shootingEntity = shooter;
@@ -107,7 +107,7 @@ public class EntityBullet extends Entity {
         }
     }
 
-    /** Original {@code (world, shooter, velocity, dmgMin, dmgMax, instakill, String type)}: Blickrichtung des Schuetzen. */
+    /** Original {@code (world, shooter, velocity, dmgMin, dmgMax, instakill, String type)}: shooter's look direction. */
     public EntityBullet(Level world, LivingEntity shooter, float velocity, int dmgMin, int dmgMax, boolean instakill, String type) {
         this(world);
         this.shootingEntity = shooter;
@@ -145,7 +145,7 @@ public class EntityBullet extends Entity {
     }
     *///?}
 
-    /** Original {@code setThrowableHeading}: Streuung 0.0075 je Achse mit Zufallsvorzeichen. */
+    /** Original {@code setThrowableHeading}: spread 0.0075 per axis with random sign. */
     public void setThrowableHeading(double x, double y, double z, float velocity, float inaccuracy) {
         double f2 = Math.sqrt(x * x + y * y + z * z);
         x /= f2;
@@ -344,7 +344,7 @@ public class EntityBullet extends Entity {
                             }
                         } else {
 
-                            // Original: Treffer im Unverwundbarkeitsfenster mit damage + lastDamage nachholen (Reflexion)
+                            // Original: catch up hits during the invulnerability window with damage + lastDamage (reflection)
                             if (entityHit instanceof LivingEntity living) {
                                 try {
                                     float dmg = (float) damage + getLastHurt(living);
@@ -418,7 +418,7 @@ public class EntityBullet extends Entity {
                 || b == net.minecraft.world.level.block.Blocks.GLASS_PANE || b instanceof net.minecraft.world.level.block.StainedGlassPaneBlock;
     }
 
-    /** Original {@code rad}: Creeper werden nuklear, Dorfbewohner Zombies, sonst Gift/Verdorren/Langsamkeit. */
+    /** Original {@code rad}: creepers turn nuclear, villagers turn into zombies, otherwise poison/wither/slowness. */
     private void applyRad(LivingEntity entitylivingbase) {
         if (entitylivingbase instanceof Player p && com.hbm_m.util.ArmorUtil.checkForHazmat(p)) {
         } else if (entitylivingbase instanceof Creeper) {
@@ -491,7 +491,7 @@ public class EntityBullet extends Entity {
         }
     }
 
-    /** Original {@code onCollideWithPlayer}: steckende Geschosse eines Spielers aufheben (ohne Gegenstand). */
+    /** Original {@code onCollideWithPlayer}: pick up stuck projectiles belonging to a player (without item). */
     @Override
     public void playerTouch(Player player) {
         if (!level().isClientSide && this.inGround && this.arrowShake <= 0) {
@@ -559,7 +559,7 @@ public class EntityBullet extends Entity {
         return distance < d * d;
     }
 
-    /** {@code getBrightnessForRender}: Tau- und Hubschraubergeschosse leuchten voll. */
+    /** {@code getBrightnessForRender}: tau and helicopter projectiles glow at full brightness. */
     public boolean isFullbright() {
         return this.getIsCritical() || this.getIsChopper();
     }

@@ -26,16 +26,16 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Gemeinsame Basis fuer Maschinen, die im Original ein {@code BlockDummyable} sind: sie belegen
- * mehr als ein Feld, aber die ganze Logik sitzt im Kern.
+ * Common base for machines that are a {@code BlockDummyable} in the original: they occupy
+ * more than one block space, while all logic resides in the core.
  *
- * <p>Das ist keine Kosmetik. Die Groesse einer Maschine bestimmt, wieviel Platz eine Anlage
- * braucht und wo Rohre und Kabel andocken koennen - ein Waermetauscher mit vier diagonalen
- * Anschlusszellen laesst sich anders verkabeln als ein Einzelblock.</p>
+ * <p>This is not cosmetic. A machine's size determines how much space a setup requires
+ * and where pipes and cables can connect - a heat exchanger with four diagonal port cells
+ * is wired differently than a single block.</p>
  *
- * <p>Die Struktur kommt aus dem {@link com.hbm_m.multiblock.DummyableStructureBuilder}, der die
- * {@code getDimensions()}-, {@code getOffset()}- und {@code makeExtra()}-Angaben des Originals
- * uebersetzt. Unterklassen liefern sie in {@link #defineStructure()}.</p>
+ * <p>The structure comes from {@link com.hbm_m.multiblock.DummyableStructureBuilder}, which
+ * translates the original's {@code getDimensions()}, {@code getOffset()}, and {@code makeExtra()}
+ * specifications. Subclasses provide them in {@link #defineStructure()}.</p>
  */
 public abstract class DummyableMachineBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -49,10 +49,10 @@ public abstract class DummyableMachineBlock extends BaseEntityBlock implements I
         this.structureHelper = defineStructure();
     }
 
-    /** Baut die Struktur dieser Maschine (wird genau einmal im Konstruktor aufgerufen). */
+    /** Builds the structure of this machine (called exactly once in the constructor). */
     protected abstract MultiblockStructureHelper defineStructure();
 
-    /** Unterklassen mit weiteren Zustandsmerkmalen setzen hier ihre Vorgaben. */
+    /** Subclasses with additional state properties set their defaults here. */
     protected BlockState withDefaults(BlockState state) {
         return state;
     }
@@ -102,7 +102,7 @@ public abstract class DummyableMachineBlock extends BaseEntityBlock implements I
         }
     }
 
-    /** Hook nach dem Aufbau der Struktur (nur Server); {@code core} ist die Kernposition. */
+    /** Hook after building the structure (server only); {@code core} is the core position. */
     protected void onStructurePlaced(Level level, BlockPos core) {
     }
 
@@ -124,7 +124,7 @@ public abstract class DummyableMachineBlock extends BaseEntityBlock implements I
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die eigene Zelle (Original BlockDummyable); Umriss der ganzen Maschine zeichnet MultiblockOutlineForge
+        // w16b: only the block's own cell (original BlockDummyable); outline of the whole machine is drawn by MultiblockOutlineForge
         VoxelShape master = getCustomMasterVoxelShape(state);
         if (master != null && !master.isEmpty()) return MultiblockStructureHelper.cellShape(master, BlockPos.ZERO);
         MultiblockStructureHelper helper = getStructureHelper();
@@ -133,7 +133,7 @@ public abstract class DummyableMachineBlock extends BaseEntityBlock implements I
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: Masterform (Original bounding-Liste) gilt auch fuer die Kernzelle, wie bei den Dummy-Zellen
+        // w16b: master shape (original bounding list) also applies to the core cell, just like the dummy cells
         VoxelShape master = getCustomMasterVoxelShape(state);
         if (master != null && !master.isEmpty()) return master;
         MultiblockStructureHelper helper = getStructureHelper();

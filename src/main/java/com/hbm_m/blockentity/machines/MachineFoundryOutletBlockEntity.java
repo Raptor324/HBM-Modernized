@@ -21,8 +21,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityFoundryOutlet}: Ausguss am Ende einer Rinne. Nimmt nur von hinten auf und giesst direkt
- * in den Abnehmer bis vier Bloecke darunter. Filtermaterial (auch umkehrbar) und Redstone-Sperre (umkehrbar).
+ * 1:1 {@code TileEntityFoundryOutlet}: spout at the end of a channel. Accepts only from behind and pours directly
+ * into a receiver up to four blocks below. Filter material (invertible) and redstone lock (invertible).
  */
 public class MachineFoundryOutletBlockEntity extends MachineFoundryBaseBlockEntity implements com.hbm_m.interfaces.ICopiable {
 

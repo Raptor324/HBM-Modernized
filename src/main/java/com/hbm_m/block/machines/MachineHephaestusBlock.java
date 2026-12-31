@@ -33,9 +33,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineHephaestus}: 3x3-Saeule zwoelf Bloecke hoch ({@code {11,0,1,1,1,1}}, {@code getOffset 1}),
- * Anschlusszellen an den vier Seiten unten und auf Hoehe 11. Fluidkennung setzt das Eingangsfluid, Anzeige beim
- * Hinsehen. Gezeichnet vom {@code HephaestusRenderer}.
+ * 1:1 {@code MachineHephaestus}: 3x3 column twelve blocks high ({@code {11,0,1,1,1,1}}, {@code getOffset 1}),
+ * connection cells on the four sides at the bottom and at height 11. Fluid identifier sets the input fluid, display on
+ * look. Rendered by {@code HephaestusRenderer}.
  */
 public class MachineHephaestusBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 

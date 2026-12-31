@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code PneumoStorageImporter} (1.7.10). Die Eingabe: schiebt alles, was hineingelegt wird, ins Lagernetz.
+ * Port of {@code PneumoStorageImporter} (1.7.10). The importer: pushes everything placed inside into the storage network.
  */
 public class PneumoStorageImporterBlock extends PneumaticStorageBlockBase {
 

@@ -5,7 +5,7 @@ import com.hbm_m.armormod.item.ItemArmorMod;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.items.armor.IAttackHandler}: getragene Ruestung reagiert auf LivingAttackEvent. */
+/** 1:1 {@code com.hbm.items.armor.IAttackHandler}: worn armor reacts to LivingAttackEvent. */
 public interface IAttackHandler {
     void handleAttack(LivingEntity entity, ItemArmorMod.Hurt event, ItemStack armor);
 }

@@ -31,14 +31,13 @@ import com.hbm_m.platform.StackNbt;
  * machine (see {@link BreederRecipe} for the exact material substitutions, since the original's
  * {@code ItemBreedingRod} meta-item system does not exist in this port).
  * <p>
- * Antrieb ist der Neutronenfluss eines angrenzenden Forschungsreaktors, genau wie im Original
- * ({@code getInteractions()} prueft die vier waagerechten Nachbarn). Das Feld {@code flux} des
- * Rezepts ist die dafuer noetige Mindeststaerke; darueber laeuft der Brutvorgang entsprechend
- * schneller. Ein Batteriesteckplatz fehlt wie im Original - {@code gui_breeder.png} hat keine
- * Grafik dafuer.
+ * Driven by the neutron flux of an adjacent research reactor, just like in the original
+ * ({@code getInteractions()} checks the four horizontal neighbors). The recipe's {@code flux}
+ * field is the minimum flux required; above it, breeding scales up proportionally faster. There
+ * is no battery slot, matching the original - {@code gui_breeder.png} has no art for one.
  * <p>
- * (Ein frueherer Stand dieses Ports zog statt dessen Energie aus dem Netz, weil der
- * Forschungsreaktor damals noch nicht portiert war. Er ist es inzwischen.)
+ * (An earlier revision of this port drew power from the grid instead because the research
+ * reactor had not been ported yet. It has been ported since.)
  * <p>
  * Earlier revisions of this port had grown a battery slot, a fluid tank (driven by
  * {@code FluidBreederRecipes}), and upgrade slots bolted on - none of which exist in the original
@@ -60,7 +59,7 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
     private int progress = 0;
     private final int duration = DEFAULT_DURATION;
     private boolean isOn = false;
-    /** Original: {@code flux} - Summe des Flusses aller angrenzenden Forschungsreaktoren. */
+    /** Original: {@code flux} - sum of the flux of all adjacent research reactors. */
     private int flux = 0;
     /** Cached recipe-scan: keyed on the input stack fingerprint (output/energy checks stay per-tick). */
     private final CachedRecipeResolver<BreederRecipe> recipeResolver = new CachedRecipeResolver<>();
@@ -125,12 +124,12 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * 1:1-Port von {@code getInteractions()}: die vier waagerechten Nachbarn werden auf einen
-     * Forschungsreaktor geprueft und deren Fluss aufaddiert.
+     * 1:1 port of {@code getInteractions()}: checks the four horizontal neighbors for a
+     * research reactor and sums their flux.
      *
-     * <p>Der Forschungsreaktor ist im Port ein 1x3-Turm; steht der Brutreaktor an einem
-     * Bauteil statt am Steuerblock, wird ueber {@code getControllerPos()} aufgeloest - das
-     * entspricht dem {@code findCore(...)} des Originals.</p>
+     * <p>In this port, the research reactor is a 1x3 tower; if the breeder is adjacent to a
+     * part block instead of the controller, it resolves via {@code getControllerPos()} -
+     * matching the original's {@code findCore(...)}.</p>
      */
     private void gatherFlux(Level level, BlockPos pos) {
         if (!probeDue(20)) return;
@@ -161,7 +160,7 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
         return null;
     }
 
-    /** Fuer RenderBreeder: Funken, solange {@code progress > 0}. */
+    /** For RenderBreeder: emits sparks while {@code progress > 0}. */
     public int getProgress() {
         return progress;
     }
@@ -302,7 +301,7 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
         progress = tag.getInt("progress");
         isOn = tag.getBoolean("isOn");
     }
-    /** Original {@code ISidedInventory}: Slots {0, 1}; Eingang hinein, Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 1}; input goes in, result comes out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

@@ -16,9 +16,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten (176x166 Textur) 1:1 aus {@code ContainerFurnaceIron} (1.7.10 Original)
- *  uebernommen: Input (53,17), Brennstoff (53,53)+(71,53), Output (125,35), Upgrade (17,35)
- *  (Upgrade-Slot vom {@link MachineFurnaceIronBlockEntity} verwaltet). */
+/** Slot coordinates (176x166 texture) taken 1:1 from {@code ContainerFurnaceIron} (1.7.10 original):
+ *  input (53,17), fuel (53,53)+(71,53), output (125,35), upgrade (17,35)
+ *  (upgrade slot managed by {@link MachineFurnaceIronBlockEntity}). */
 public class MachineFurnaceIronMenu extends AbstractContainerMenu {
 
     public final MachineFurnaceIronBlockEntity blockEntity;

@@ -48,39 +48,38 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
- * 1:1 Weltgen-Teil von {@code com.hbm.world.gen.nbt.NBTStructure}: {@code Component} (Bauteil), {@code Start}
- * (Jigsaw-Zusammenbau) und {@code GenStructure} (Platzwahl/Gewichtung) - abgebildet auf eine einzige 1.20-Struktur
- * {@code hbm_m:ntm_structures} mit eigener Platzierung {@code hbm_m:ntm_grid}.
+ * 1:1 worldgen part of {@code com.hbm.world.gen.nbt.NBTStructure}: {@code Component} (structure piece), {@code Start}
+ * (jigsaw assembly), and {@code GenStructure} (placement/weighting) - mapped onto a single 1.20 structure
+ * {@code hbm_m:ntm_structures} with custom placement {@code hbm_m:ntm_grid}.
  *
- * <p>Ablauf wie im Original: Gitter aus {@code structureMaxChunks} Chunks, pro Zelle ein zufaelliger Chunk
- * ({@code structureMaxChunks - structureMinChunks}), dort Biom in Chunkmitte, gewichtete Wahl aller fuer das Biom
- * gueltigen SpawnConditions (inkl. Null-Gewichte), dann Aufbau. Der Zufall wird wie im Original geseedet.</p>
+ * <p>Flow matches the original: grid of {@code structureMaxChunks} chunks, one random chunk per cell
+ * ({@code structureMaxChunks - structureMinChunks}), biome at chunk center, weighted selection of all
+ * SpawnConditions valid for that biome (including zero weights), then assembly. RNG is seeded as in the original.</p>
  *
- * <p>Abweichung durch 1.20: Die Hoehe eines Teils bestimmt das Original erst beim Bauen im ersten Chunk (Mittel der
- * Gelaendehoehe dieses Chunkausschnitts). In 1.20 werden Chunks parallel und ohne gemeinsamen Zustand bebaut,
- * deshalb wird die Hoehe schon beim Zusammenbau aus der Gelaende-Hoehenkarte ueber die ganze Grundflaeche
- * gemittelt.</p>
+ * <p>1.20 difference: the original determines a piece's height only when building in the first chunk (average
+ * terrain height of that chunk slice). In 1.20 chunks are built in parallel without shared state,
+ * so height is averaged during assembly from the terrain heightmap across the entire footprint.</p>
  */
 public final class NBTStructureGen {
 
     private NBTStructureGen() { }
 
     /**
-     * Original {@code world.provider.dimensionId} der Oberwelt. Space-Addons geben in ihren Struktur-/Platzierungs-JSONs
-     * ein optionales Feld {@code "dimension": <legacy-id>} an (SPACE_API_wishes W-B1, z.B. Mun 413015); ohne Feld = 0.
+     * Original {@code world.provider.dimensionId} of the Overworld. Space addons specify an optional
+     * {@code "dimension": <legacy-id>} field in their structure/placement JSONs (SPACE_API_wishes W-B1, e.g. Mun 413015); omitted = 0.
      */
     private static final int DIMENSION = 0;
 
     // ============================================================================================================
-    // Platzierung
+    // Placement
     // ============================================================================================================
 
     /**
-     * Original {@code GenStructure.getSpawnAtCoords} Gitterteil als Vanilla-Platzierung.
-     * <p>Erbt von {@link RandomSpreadStructurePlacement}, weil Vanilla-{@code /locate}
-     * ({@code ChunkGenerator.findNearestMapStructure}) nur Ring- und Zufallsstreuungs-Platzierungen durchsucht; die
-     * Gitterlogik selbst ({@link #isPlacementChunk}, {@link #getPotentialStructureChunk}, Zellgroesse aus
-     * {@code StructureConfig}) bleibt die des Originals, die Weltgenerierung ist unveraendert.
+     * Original {@code GenStructure.getSpawnAtCoords} grid logic as a vanilla placement.
+     * <p>Extends {@link RandomSpreadStructurePlacement} because vanilla {@code /locate}
+     * ({@code ChunkGenerator.findNearestMapStructure}) only searches ring and random-spread placements; the
+     * grid logic itself ({@link #isPlacementChunk}, {@link #getPotentialStructureChunk}, cell size from
+     * {@code StructureConfig}) remains the original's, and world generation is unchanged.
      */
     public static class GridPlacement extends RandomSpreadStructurePlacement {
 
@@ -104,7 +103,7 @@ public final class NBTStructureGen {
             this.dimension = dimension;
         }
 
-        /** Zellgroesse in Chunks (Original {@code structureMaxChunks}); /locate tastet in diesem Abstand ab. */
+        /** Cell size in chunks (original {@code structureMaxChunks}); /locate samples at this spacing. */
         @Override
         public int spacing() {
             return Math.max(1, StructureConfig.structureMaxChunks);
@@ -116,15 +115,15 @@ public final class NBTStructureGen {
         }
 
         /**
-         * Strukturchunk der Gitterzelle, in der {@code (chunkX, chunkZ)} liegt (wie {@link #isGridChunk}). Vanilla
-         * uebergibt Chunk-Koordinaten (ChunkGenerator: Ursprung + spacing * Ring) und teilt erst hier durch spacing.
+         * Structure chunk of the grid cell containing {@code (chunkX, chunkZ)} (same as {@link #isGridChunk}). Vanilla
+         * passes chunk coordinates (ChunkGenerator: origin + spacing * ring) and divides by spacing here.
          */
         @Override
         public ChunkPos getPotentialStructureChunk(long seed, int chunkX, int chunkZ) {
             return gridChunk(seed, chunkX, chunkZ, new Random(), dimension);
         }
 
-        /** Legacy-Dimensions-ID fuer den Gitter-Seed (Original {@code - world.provider.dimensionId}). */
+        /** Legacy dimension ID for the grid seed (original {@code - world.provider.dimensionId}). */
         public int dimension() {
             return dimension;
         }
@@ -148,20 +147,20 @@ public final class NBTStructureGen {
         *///?}
     }
 
-    /** Seedet {@code rand} wie das Original und prueft, ob dies der Strukturchunk seiner Gitterzelle ist. */
+    /** Seeds {@code rand} like the original and checks whether this is the structure chunk of its grid cell. */
     static boolean isGridChunk(long seed, int chunkX, int chunkZ, Random rand, int dimension) {
         if (StructureConfig.enableStructures == 0) return false;
         ChunkPos grid = gridChunk(seed, chunkX, chunkZ, rand, dimension);
         return chunkX == (grid.getMinBlockX() >> 4) && chunkZ == (grid.getMinBlockZ() >> 4);
     }
 
-    /** Original-Gitter: Strukturchunk der Zelle von {@code (chunkX, chunkZ)}. */
+    /** Original grid: structure chunk of the cell containing {@code (chunkX, chunkZ)}. */
     static ChunkPos gridChunk(long seed, int chunkX, int chunkZ, Random rand, int dimension) {
         int max = Math.max(1, StructureConfig.structureMaxChunks);
         return gridChunkForCell(seed, Math.floorDiv(chunkX, max), Math.floorDiv(chunkZ, max), rand, dimension);
     }
 
-    /** Original-Gitter: Strukturchunk fuer eine gegebene Gitterzelle {@code (cellX, cellZ)}. */
+    /** Original grid: structure chunk for a given grid cell {@code (cellX, cellZ)}. */
     static ChunkPos gridChunkForCell(long seed, int cellX, int cellZ, Random rand, int dimension) {
         int max = Math.max(1, StructureConfig.structureMaxChunks);
         int min = Math.max(0, Math.min(StructureConfig.structureMinChunks, max - 1));
@@ -222,7 +221,7 @@ public final class NBTStructureGen {
             ChunkPos chunk = ctx.chunkPos();
             Random rand = new Random();
 
-            // Sonderplaetze (Original customSpawnMap) - Zufall wie MapGenStructure je Chunk
+            // Special spawns (original customSpawnMap) - RNG per chunk like MapGenStructure
             List<SpawnCondition> custom = NBTStructure.customSpawnMap.get(dimension);
             if (custom != null) {
                 Random crand = new Random(ctx.seed());
@@ -361,7 +360,7 @@ public final class NBTStructureGen {
             this.structureName = spawn.name;
         }
 
-        /** Laden aus dem Chunk (Original {@code func_143011_b}). */
+        /** Load from chunk (original {@code func_143011_b}). */
         public Component(CompoundTag nbt) {
             super(ModWorldGen.NBT_COMPONENT.get(), nbt);
             NTMWorldGenerator.init();
@@ -410,7 +409,7 @@ public final class NBTStructureGen {
             heightUpdated = true;
         }
 
-        // eigene Drehung (Original ueberschreibt Mojangs spiegelnde Drehungen)
+        // custom rotation (original overrides Mojang's mirroring rotations)
         protected int getXWithOffset(int x, int z) {
             return boundingBox.minX() + piece.structure.rotateX(x, z, coordBaseMode);
         }
@@ -502,9 +501,9 @@ public final class NBTStructureGen {
 
             Set<JigsawPiece> requiredPieces = findRequiredPieces(spawn);
 
-            // alle Teile aufbauen, die erzeugt werden sollen
+            // assemble all pieces to be generated
             while (!queuedComponents.isEmpty()) {
-                queuedComponents.sort((a, b) -> b.priority - a.priority); // nach Platzierungsprioritaet absteigend
+                queuedComponents.sort((a, b) -> b.priority - a.priority); // descending by placement priority
                 int matchPriority = queuedComponents.get(0).priority;
                 int max = 1;
                 while (max < queuedComponents.size()) {
@@ -519,8 +518,8 @@ public final class NBTStructureGen {
 
                 int distance = getDistanceTo(fromComponent.getBoundingBox());
 
-                // ab der Groessengrenze nur noch Ersatzteile, ausser ein Pflichtteil fehlt
-                // hartes Limit von 1024 Teilen gegen endlose Generierung
+                // past the size limit only fallback pieces, unless a required piece is missing
+                // hard limit of 1024 pieces to prevent infinite generation
                 boolean fallbacksOnly = requiredPieces.size() == 0 && (components.size() >= spawn.sizeLimit || distance >= spawn.rangeLimit) || components.size() > 1024;
 
                 for (List<JigsawConnection> unshuffledList : fromComponent.piece.structure.getFromConnections()) {
@@ -528,7 +527,7 @@ public final class NBTStructureGen {
                     Collections.shuffle(connectionList, rand);
 
                     for (JigsawConnection fromConnection : connectionList) {
-                        if (fromComponent.connectedFrom == fromConnection) continue; // schon von hier angeschlossen
+                        if (fromComponent.connectedFrom == fromConnection) continue; // already connected from here
 
                         if (fallbacksOnly) {
                             JigsawPool pool = spawn.pools.get(fromConnection.poolName);
@@ -550,7 +549,7 @@ public final class NBTStructureGen {
 
                         Component nextComponent = null;
 
-                        // zufaellig durch den Pool, bis ein Teil passt
+                        // iterate randomly through the pool until a piece fits
                         while (nextPool.totalWeight > 0) {
                             nextComponent = buildNextComponent(rand, spawn, nextPool, fromComponent, fromConnection);
                             if (nextComponent != null && !fromComponent.hasIntersectionIgnoringSelf(components, nextComponent.getBoundingBox())) break;
@@ -563,14 +562,14 @@ public final class NBTStructureGen {
 
                             requiredPieces.remove(nextComponent.piece);
                         } else {
-                            // nichts passt: Ersatzteil ohne Kollisionspruefung, ausser es stoesst direkt an ein
-                            // anderes Teil (Rasteranordnungen)
+                            // nothing fits: fallback piece without collision check, unless it directly abuts
+                            // another piece (grid layouts)
                             if (nextPool.fallback != null) {
                                 BlockPos checkPos = getConnectionTargetPosition(fromComponent, fromConnection);
 
                                 if (!fromComponent.isInsideIgnoringSelf(components, checkPos.getX(), checkPos.getY(), checkPos.getZ())) {
                                     nextComponent = buildNextComponent(rand, spawn, spawn.pools.get(nextPool.fallback), fromComponent, fromConnection);
-                                    addComponent(nextComponent, fromConnection.placementPriority); // nicht in die Warteschlange
+                                    addComponent(nextComponent, fromConnection.placementPriority); // do not enqueue
                                 }
                             }
                         }
@@ -608,7 +607,7 @@ public final class NBTStructureGen {
             }
         }
 
-        /** Mittel der Gelaendehoehe (= getTopSolidOrLiquidBlock) ueber die Grundflaeche, bei grossen Teilen gerastert. */
+        /** Average terrain height (= getTopSolidOrLiquidBlock) over the footprint, sampled on a grid for large pieces. */
         private static int getAverageHeight(Structure.GenerationContext ctx, BoundingBox box) {
             int w = box.getXSpan();
             int d = box.getZSpan();
@@ -642,10 +641,10 @@ public final class NBTStructureGen {
         }
 
         private BlockPos getConnectionTargetPosition(Component component, JigsawConnection connection) {
-            // Richtung, in die dieses Teil weiterwaechst (ABSOLUT)
+            // direction in which this piece continues growing (ABSOLUTE)
             ForgeDirection extendDir = component.rotateDir(connection.dir);
 
-            // Startpunkt des naechsten Teils = Position des Verbinderblocks
+            // Start point of the next piece = connector block position
             int x = component.getXWithOffset(connection.pos[0], connection.pos[2]) + extendDir.offsetX;
             int y = component.getYWithOffset(connection.pos[1]) + extendDir.offsetY;
             int z = component.getZWithOffset(connection.pos[0], connection.pos[2]) + extendDir.offsetZ;
@@ -695,12 +694,12 @@ public final class NBTStructureGen {
 
             JigsawConnection toConnection = connectionPool.get(rand.nextInt(connectionPool.size()));
 
-            // naechstes Teil drehen, damit es passt
+            // rotate next piece so it fits
             int nextCoordBase = fromComponent.getNextCoordBase(fromConnection, toConnection, rand);
 
             BlockPos pos = getConnectionTargetPosition(fromComponent, fromConnection);
 
-            // Startpunkt auf den Anschlusspunkt verschieben
+            // shift starting point to the connection point
             int ox = nextPiece.structure.rotateX(toConnection.pos[0], toConnection.pos[2], nextCoordBase);
             int oy = toConnection.pos[1];
             int oz = nextPiece.structure.rotateZ(toConnection.pos[0], toConnection.pos[2], nextCoordBase);
@@ -723,13 +722,13 @@ public final class NBTStructureGen {
         }
     }
 
-    /** Registriereintrag fuer {@link StructureType}. */
+    /** Registry entry for {@link StructureType}. */
     public static StructureType<GenStructure> structureType() {
         return () -> GenStructure.CODEC;
     }
 
     //? if <26.1 {
-    /** Registriereintrag fuer {@link StructurePlacementType}. */
+    /** Registry entry for {@link StructurePlacementType}. */
     public static StructurePlacementType<GridPlacement> placementType() {
         return () -> GridPlacement.CODEC;
     }

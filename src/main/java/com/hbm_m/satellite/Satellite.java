@@ -17,10 +17,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.saveddata.satellites.SatelliteBase} + {@code XSatelliteRegistry}: ein Satellit im Orbit mit
- * Zielkoordinaten (targetX/targetZ), einem Antwortpuffer {@code tx} fuer die Befehle der Satelliten-Uplink-Schuessel
- * und den Aktionen fuer Designator/Koordinaten-Fernbedienung. Die IDs (0 Mapper ... 11 RayScan) entsprechen dem
- * Original; die Metadaten-Varianten von {@code satellite} sind im Port eigene Gegenstaende ({@code satellite_<typ>}).
+ * 1:1 {@code com.hbm.saveddata.satellites.SatelliteBase} + {@code XSatelliteRegistry}: an orbiting satellite with
+ * target coordinates (targetX/targetZ), a response buffer {@code tx} for satellite uplink dish commands,
+ * and actions for the designator/coordinate remote. The IDs (0 Mapper ... 11 RayScan) match the
+ * original; the metadata variants of {@code satellite} are separate items in the port ({@code satellite_<typ>}).
  */
 public abstract class Satellite {
 
@@ -79,8 +79,8 @@ public abstract class Satellite {
     }
 
     private static void registerSatellite(Class<? extends Satellite> sat, Supplier<? extends Item> item) {
-        // Original: nur wenn weder der Gegenstand noch die Satellitenklasse schon vergeben ist -
-        // die Legacy-Chips (sat_mapper ...) bekommen dadurch keinen Satelliten
+        // Original: only if neither the item nor the satellite class is already assigned -
+        // the legacy chips (sat_mapper ...) therefore get no satellite
         if (!ITEM_TO_CLASS.containsKey(item.get()) && !ITEM_TO_CLASS.containsValue(sat)) {
             ITEM_TO_CLASS.put(item.get(), sat);
         }
@@ -111,14 +111,14 @@ public abstract class Satellite {
 
     // ---------------- Daten & Fracht (Original driveInput/driveOutput, requestableSlots) ----------------
 
-    /** Original {@code EnumDriveType}: im Port eigene Gegenstaende, hier per Registriername ({@code drive_disk_empty} ...). */
+    /** Original {@code EnumDriveType}: separate items in the port, here by registry name ({@code drive_disk_empty} ...). */
     @org.jetbrains.annotations.Nullable public String driveInput = null;
     @org.jetbrains.annotations.Nullable public String driveOutput = null;
 
-    /** Fertige Fracht, die ein Sat-Dock mit passendem Chip per Landekapsel abruft. */
+    /** Finished cargo retrieved by a sat dock with a matching chip via landing pod. */
     public ItemStack[] requestableSlots = new ItemStack[0];
 
-    /** Original {@code isDirty}: der Weltticker markiert danach die Satellitendaten als geaendert. */
+    /** Original {@code isDirty}: the world ticker then marks the satellite data as modified. */
     public boolean isDirty = false;
 
     public void markDirty() {
@@ -126,8 +126,8 @@ public abstract class Satellite {
     }
 
     /**
-     * Space-API (W-R6C-1): freie Zusatzdaten eines Addons (NTM Space: Inklination, Hoehe, Phase, Blinken, Besitzer, Farbe
-     * aus {@code SatelliteBase}). Wird mit dem Satelliten gespeichert ({@code "addon"}, nur wenn nicht leer).
+     * Space API (W-R6C-1): arbitrary extra addon data (NTM Space: inclination, altitude, phase, blinking, owner, color
+     * from {@code SatelliteBase}). Saved with the satellite ({@code "addon"}, only when non-empty).
      */
     public CompoundTag addonData = new CompoundTag();
 
@@ -172,12 +172,12 @@ public abstract class Satellite {
         }
     }
 
-    /** Ob Daten zum Abholen bereitliegen; darf {@link #produceData} ausloesen, wenn eine Abklingzeit abgelaufen ist. */
+    /** Whether data is ready for pickup; may trigger {@link #produceData} when a cooldown has elapsed. */
     public boolean hasData(ServerLevel world) {
         return this.driveInput != null && this.driveOutput != null;
     }
 
-    /** Original {@code getOutputData}: das beschriebene Laufwerk fuer ein passendes leeres, sonst {@code null}. */
+    /** Original {@code getOutputData}: the written drive for a matching empty one, otherwise {@code null}. */
     @org.jetbrains.annotations.Nullable
     public Item getOutputData(ItemStack input) {
         if (driveInput == null || driveOutput == null || input.isEmpty()) return null;
@@ -199,12 +199,12 @@ public abstract class Satellite {
     /** Jeden Weltentick (Original {@code ModEventHandler.onWorldTick}). */
     public void onUpdateTick(ServerLevel world) { }
 
-    /** Original {@code getInfo}: Zeilen fuer die Anzeige am Satelliten-Uplink (leer = keine). */
+    /** Original {@code getInfo}: lines to display on the satellite uplink (empty = none). */
     public java.util.List<net.minecraft.network.chat.Component> getInfo(ServerLevel world) {
         return java.util.List.of();
     }
 
-    /** Original {@code tryRequestItems}: schickt die fertige Fracht per Landekapsel zum Dock. */
+    /** Original {@code tryRequestItems}: sends the finished cargo to the dock via landing pod. */
     public boolean tryRequestItems(ServerLevel world, int x, int y, int z) {
         if (this.requestableSlots == null || this.requestableSlots.length <= 0) return false;
 

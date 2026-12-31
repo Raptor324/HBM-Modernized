@@ -28,8 +28,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * Funnel - Einzelblock-Port, orientierungslos (Original ist rotationssymmetrisch: oben rein,
- * unten raus - kein Facing-State). Siehe Klassenkommentar in {@link MachineFunnelBlockEntity}.
+ * Funnel - single-block port, orientationless (original is rotationally symmetric: in at the top,
+ * out at the bottom - no facing state). See class comment in {@link MachineFunnelBlockEntity}.
  */
 public class MachineFunnelBlock extends BaseEntityBlock {
     public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
@@ -73,7 +73,7 @@ public class MachineFunnelBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

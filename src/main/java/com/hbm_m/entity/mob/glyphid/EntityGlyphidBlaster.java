@@ -6,7 +6,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityGlyphidBlaster}: schwerer Bombardier, zehn Kugeln mit 15 Schaden. */
+/** 1:1 {@code EntityGlyphidBlaster}: heavy bombardier, ten balls with 15 damage. */
 public class EntityGlyphidBlaster extends EntityGlyphidBombardier {
 
     public EntityGlyphidBlaster(EntityType<? extends EntityGlyphidBlaster> type, Level world) {

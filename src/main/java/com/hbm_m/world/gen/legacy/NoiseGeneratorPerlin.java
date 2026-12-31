@@ -4,10 +4,10 @@ import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
 /**
- * 1:1 {@code net.minecraft.world.gen.NoiseGeneratorPerlin} (1.7.10): Summe mehrerer 2D-Simplex-Oktaven
- * ({@code NoiseGeneratorSimplex} = 1.20 {@link SimplexNoise}, gleicher Algorithmus). Port: statt
- * {@code new NoiseGeneratorPerlin(new Random(seed), n)} wird der Seed uebergeben - {@link LegacyRandomSource} ist
- * derselbe Java-LCG, die Oktaven sind damit identisch.
+ * 1:1 {@code net.minecraft.world.gen.NoiseGeneratorPerlin} (1.7.10): sum of multiple 2D simplex octaves
+ * ({@code NoiseGeneratorSimplex} = 1.20 {@link SimplexNoise}, same algorithm). Port: instead of
+ * {@code new NoiseGeneratorPerlin(new Random(seed), n)}, the seed is passed - {@link LegacyRandomSource} uses
+ * the same Java LCG, so the octaves are identical.
  */
 public class NoiseGeneratorPerlin {
 

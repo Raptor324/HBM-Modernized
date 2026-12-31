@@ -20,15 +20,15 @@ import net.neoforged.neoforge.client.model.StandardModelParameters;
 import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 
 /**
- * [26.x] Einziger Modell-Loader des Mods auf 26.x: alle {@code hbm_m:*}-Loader-IDs der Modell-JSONs
- * laufen über den NMesh-Pfad (Entscheidung „nur NMesh"). JSONs ohne {@code model}-Schlüssel (DAE,
- * Template, Missile) ergeben eine leere Geometrie; diese Objekte rendert Nucleus ohnehin selbst.
+ * [26.x] Sole model loader of the mod on 26.x: all {@code hbm_m:*} loader IDs in model JSONs
+ * go through the NMesh path ("NMesh-only" decision). JSONs without a {@code model} key (DAE,
+ * Template, Missile) produce empty geometry; Nucleus renders these objects itself anyway.
  */
 public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLoader26.Model>, ResourceManagerReloadListener {
 
     public static final NMeshModelLoader26 INSTANCE = new NMeshModelLoader26();
 
-    /** Loader-IDs aus den Modell-JSONs (siehe {@code ClientSetup#onModelRegister} der alten Versionen). */
+    /** Loader IDs from model JSONs (see {@code ClientSetup#onModelRegister} in older versions). */
     public static final String[] IDS = {
             "nmesh_obj", "machine_parts_loader", "door", "box_cable", "battery_pack", "dae",
             "template_loader", "missile_loader", "soyuz_rocket_loader", "weapon_obj_parts", "weapon_parts_loader",
@@ -41,11 +41,11 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         for (String id : IDS) {
             event.register(ResourceLocation.fromNamespaceAndPath("hbm_m", id), INSTANCE);
         }
-        // Den Loader gibt es seit 1.21.4 nicht mehr; geladen wird das Grundmodell, die GUI-Ansicht wählt die
-        // Item-Definition (minecraft:select über display_context).
+        // This loader no longer exists since 1.21.4; the base model is loaded and the GUI view is selected by
+        // the item definition (minecraft:select via display_context).
         UnbakedModelLoader<net.minecraft.client.resources.model.UnbakedModel> separateTransforms = (json, ctx) -> {
             JsonObject base = GsonHelper.getAsJsonObject(json, "base").deepCopy();
-            // Die Partikeltextur steht in den Rüstungs-JSONs außen, nicht im Grundmodell.
+            // The particle texture is declared at the top level of armor JSONs, not in the base model.
             if (json.has("textures") && json.get("textures").isJsonObject()) {
                 JsonObject outer = json.getAsJsonObject("textures");
                 JsonObject inner = base.has("textures") && base.get("textures").isJsonObject()
@@ -67,7 +67,7 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
 
     @Override
     public Model read(JsonObject json, JsonDeserializationContext ctx) throws JsonParseException {
-        // Die Maschinen-JSONs nennen nur "default"; 26.x verlangt eine Partikeltextur.
+        // Machine JSONs only specify "default"; 26.x requires a particle texture.
         if (json.has("textures") && json.get("textures").isJsonObject()) {
             JsonObject textures = json.getAsJsonObject("textures");
             if (!textures.has("particle") && textures.has("default")) textures.add("particle", textures.get("default"));
@@ -84,7 +84,7 @@ public final class NMeshModelLoader26 implements UnbakedModelLoader<NMeshModelLo
         if (json.has("parts") && json.get("parts").isJsonArray()) {
             parts = new ArrayList<>();
             for (JsonElement e : json.getAsJsonArray("parts")) parts.add(e.getAsString());
-            // Tür-JSONs listen alle Teile auf; für statische Geometrie zählt das als „alles".
+            // Door JSONs list all parts; for static geometry that counts as "all".
             String loader = GsonHelper.getAsString(json, "loader", "");
             if (loader.endsWith(":door") || loader.endsWith(":machine_parts_loader")) parts = null;
         }

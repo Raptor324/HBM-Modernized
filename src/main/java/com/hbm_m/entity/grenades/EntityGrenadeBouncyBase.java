@@ -22,8 +22,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.entity.grenade.EntityGrenadeBouncyBase}: geworfene Granate, die von Bloecken abprallt
- * (Geschwindigkeit x {@link #getBounceMod}) und nach {@link #getMaxTimer} Ticks explodiert.
+ * 1:1 {@code com.hbm.entity.grenade.EntityGrenadeBouncyBase}: thrown grenade that bounces off blocks
+ * (velocity x {@link #getBounceMod}) and explodes after {@link #getMaxTimer} ticks.
  */
 public abstract class EntityGrenadeBouncyBase extends Entity {
 

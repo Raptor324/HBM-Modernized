@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 2 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), Stage 2 of the NTM Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -15,44 +15,44 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * Materialabschirmung je BlockState und Strahlungsart nach Halbwertsschicht (HVL, in Bloecken).
+ * Material shielding per BlockState and radiation type by half-value layer (HVL, in blocks).
  *
- * <p>Beer-Lambert: Durchlass durch eine Strecke L im Material = 2^(-L / HVL) = exp(-mu * L) mit
- * mu = ln2 / HVL. Die Werte sind echte Groessenordnungen (Blei << Beton << Erde fuer Gamma,
- * wasserstoffreiche Stoffe stark gegen Neutronen, Beta von fast allem Festen gestoppt), aber auf
- * HBM-Spielskala gestaucht (1 Block Beton ist hier ~1 HVL statt ~20).
+ * <p>Beer-Lambert: transmission through a distance L in material = 2^(-L / HVL) = exp(-mu * L) with
+ * mu = ln2 / HVL. The values have realistic orders of magnitude (lead << concrete << dirt for gamma,
+ * hydrogen-rich materials strong against neutrons, beta stopped by almost anything solid), but
+ * compressed to HBM game scale (1 block of concrete is ~1 HVL here instead of ~20).
  *
- * <p>Verwendung:
+ * <p>Usage:
  * <ul>
- *   <li>Feld (Solver): Block-Diffusivitaet D = exp(-mu) als Leitwert je Zelle; die Sektion/Pocket
- *       mittelt harmonisch (Reihenschaltung) wie im Original-Diffusivitaetsmodell.</li>
- *   <li>Nahfeld: exakter Beer-Lambert-Faktor entlang des Strahls Quelle -> Abfragepunkt.</li>
+ *   <li>Field (solver): block diffusivity D = exp(-mu) as conductance per cell; the section/pocket
+ *       averages harmonically (series connection) as in the original diffusivity model.</li>
+ *   <li>Near field: exact Beer-Lambert factor along the ray source -> query point.</li>
  * </ul>
  *
- * <p>Quellen der Werte: JSON {@code data/<ns>/ntm_radiation/shielding/*.json}, sonst Fallback aus
- * Blockeigenschaften (Luft, Fluessigkeit, Kollisionsform, Klang, Explosionswiderstand), so dass auch
- * Bloecke anderer Mods sinnvolle Werte bekommen. Vorberechnet als Arrays je BlockState-ID.
+ * <p>Value sources: JSON {@code data/<ns>/ntm_radiation/shielding/*.json}, otherwise fallback from
+ * block properties (air, fluid, collision shape, sound, explosion resistance), so that blocks from
+ * other mods also receive sensible values. Precomputed as arrays per BlockState ID.
  */
 public final class RadiationShieldingTable {
 
     static final float INF = Float.POSITIVE_INFINITY;
-    /** Obergrenze mu je Block (2^-29 Durchlass), haelt exp() stabil. */
+    /** Upper bound for mu per block (2^-29 transmission), keeps exp() stable. */
     static final float MU_MAX = 20.0F;
-    /** Untergrenze der Block-Diffusivitaet. */
+    /** Lower bound of block diffusivity. */
     static final float D_MIN = 1.0e-4F;
 
-    /** Explizite HVL je Block (gamma, neutron, beta); NaN = Fallback nutzen. */
+    /** Explicit HVL per block (gamma, neutron, beta); NaN = use fallback. */
     static final Reference2ObjectOpenHashMap<Block, float[]> EXPLICIT = new Reference2ObjectOpenHashMap<>();
     private static final Reference2ObjectOpenHashMap<Block, Integer> EXPLICIT_PRIORITY =
             new Reference2ObjectOpenHashMap<>();
 
-    /** mu[type][stateId] und D[type][stateId]. */
+    /** mu[type][stateId] and D[type][stateId]. */
     private static float[][] mu = new float[RadiationType.FIELD_COUNT][0];
     private static float[][] diff = new float[RadiationType.FIELD_COUNT][0];
     /**
-     * Stufe 3: Diffusionswiderstand je Block r = 1 + L * (e^mu - 1), L = wall_length_scale (16).
-     * So schwaecht eine einzelne Wandschicht den Fluss durch eine 16er-Spalte genau um den
-     * Beer-Lambert-Faktor e^-mu (Spalte: 15 + r = 16 * e^mu), statt nur um r/16 wie mit r = e^mu.
+     * Stage 3: diffusion resistance per block r = 1 + L * (e^mu - 1), L = wall_length_scale (16).
+     * This way a single wall layer attenuates flux through a 16-block column by exactly the
+     * Beer-Lambert factor e^-mu (column: 15 + r = 16 * e^mu), instead of only by r/16 as with r = e^mu.
      */
     static float[][] res = new float[RadiationType.FIELD_COUNT][0];
     private static boolean loaded;
@@ -70,7 +70,7 @@ public final class RadiationShieldingTable {
         loaded = false;
     }
 
-    /** Eintrag aus JSON; hoehere Prioritaet gewinnt, bei Gleichstand der spaetere. */
+    /** Entry from JSON; higher priority wins, on tie the later one wins. */
     static void put(Block block, float[] hvl, int priority) {
         Integer old = EXPLICIT_PRIORITY.get(block);
         if (old != null && old > priority) return;
@@ -85,7 +85,7 @@ public final class RadiationShieldingTable {
         EXPLICIT_PRIORITY.put(block, priority);
     }
 
-    /** Alle BlockStates vorberechnen (Serverstart, nach dem Laden der JSON-Dateien). */
+    /** Precompute all BlockStates (server start, after loading the JSON files). */
     static void bake() {
         int size = Block.BLOCK_STATE_REGISTRY.size();
         for (int t = 0; t < RadiationType.FIELD_COUNT; t++) {
@@ -130,9 +130,9 @@ public final class RadiationShieldingTable {
     }
 
     /**
-     * Fallback-HVL aus Blockeigenschaften in {@code out} (gamma, neutron, beta).
+     * Fallback HVL from block properties into {@code out} (gamma, neutron, beta).
      *
-     * @return Fuellgrad 0..1 (Teilbloecke wie Stufen/Platten schirmen nur halb).
+     * @return fill factor 0..1 (partial blocks like stairs/slabs shield only half).
      */
     static float fallback(BlockState state, float[] out) {
         if (state.isAir()) {
@@ -146,7 +146,7 @@ public final class RadiationShieldingTable {
             if (fluid.is(FluidTags.LAVA)) {
                 set(out, 2.0F, 3.0F, 0.2F);
             } else {
-                // Wasser und wasserartige Fluessigkeiten: wasserstoffreich -> Neutronenbremse.
+                // Water and water-like fluids: hydrogen-rich -> neutron moderator.
                 set(out, 4.0F, 0.5F, 0.5F);
             }
             return 1.0F;
@@ -165,7 +165,7 @@ public final class RadiationShieldingTable {
             fullShape = true;
         }
         if (emptyShape) {
-            // Pflanzen, Fackeln, Teppich ...: nur Beta wird etwas gebremst.
+            // Plants, torches, carpet ...: only beta is slightly attenuated.
             set(out, INF, INF, 2.0F);
             return 1.0F;
         }
@@ -179,7 +179,7 @@ public final class RadiationShieldingTable {
                 || sound == SoundType.NETHER_WOOD
                 || sound == SoundType.CHERRY_WOOD
                 || sound == SoundType.WOOL) {
-            // Organisch, wasserstoffhaltig: schwach gegen Gamma, ordentlich gegen Neutronen.
+            // Organic, hydrogen-containing: weak against gamma, decent against neutrons.
             set(out, 5.0F, 1.5F, 0.1F);
         } else if (sound == SoundType.METAL
                 || sound == SoundType.NETHERITE_BLOCK
@@ -191,7 +191,7 @@ public final class RadiationShieldingTable {
             // Erde, Sand, Kies, Schnee ...
             set(out, 2.5F, 2.0F, 0.1F);
         } else if (resistance < 10.0F) {
-            // Stein, Ziegel aus Vanilla, Erz ...
+            // Stone, vanilla bricks, ore ...
             set(out, 1.5F, 2.0F, 0.1F);
         } else if (resistance < 100.0F) {
             set(out, 1.0F, 1.2F, 0.08F);
@@ -211,14 +211,14 @@ public final class RadiationShieldingTable {
         return loaded;
     }
 
-    /** Daempfung mu (je Block Weglaenge) fuer die Art. */
+    /** Attenuation mu (per block path length) for the type. */
     static float mu(RadiationType type, BlockState state) {
         float[] m = mu[type.ordinal()];
         int id = Block.BLOCK_STATE_REGISTRY.getId(state);
         return id >= 0 && id < m.length ? m[id] : 0.0F;
     }
 
-    /** Block-Diffusivitaet (Leitwert) fuer die Art, 1 = Luft. */
+    /** Block diffusivity (conductance) for the type, 1 = air. */
     static float diffusivity(int typeOrdinal, BlockState state) {
         float[] d = diff[typeOrdinal];
         int id = Block.BLOCK_STATE_REGISTRY.getId(state);

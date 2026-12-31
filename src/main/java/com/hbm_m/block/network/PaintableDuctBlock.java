@@ -39,8 +39,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code FluidDuctPaintable}: Vollblock-Rohr, mit einem Block in der Hand ueberstreichbar, Schraubenzieher
- * entfernt den Anstrich, Entschaerfer blendet die Rohr-Markierung auf dem Anstrich aus/ein ({@code HIDDEN} = Meta 1).
+ * 1:1 {@code FluidDuctPaintable}: full-block pipe, paintable with a held block, screwdriver
+ * removes the paint, defuser toggles the pipe marking on the paint ({@code HIDDEN} = meta 1).
  */
 public class PaintableDuctBlock extends BaseEntityBlock implements IToolable, ILookOverlay {
 
@@ -56,7 +56,7 @@ public class PaintableDuctBlock extends BaseEntityBlock implements IToolable, IL
 
     public PaintableDuctBlock(Properties p) { this(p, false); }
 
-    /** {@code FluidDuctPaintableBlockExhaust}: fuehrt die drei Rauchsorten, kein Identifikator. */
+    /** {@code FluidDuctPaintableBlockExhaust}: carries the three smoke types, no identifier. */
     public boolean isExhaust() { return exhaust; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(HIDDEN); }
@@ -70,7 +70,7 @@ public class PaintableDuctBlock extends BaseEntityBlock implements IToolable, IL
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.FLUID_DUCT_PAINTABLE.get(), PaintableDuctBlockEntity::serverTick);
     }
 
-    /** {@code BlockCablePaintable.allowedPaint}: undurchsichtige Vollbloecke ausser Gras und sich selbst. */
+    /** {@code BlockCablePaintable.allowedPaint}: opaque full blocks except grass and itself. */
     public static boolean allowedPaint(Level level, BlockPos pos, Block paint, Block self) {
         if (paint == Blocks.GRASS_BLOCK || paint == self) return false;
         return paint.defaultBlockState().isSolidRender(level, pos);

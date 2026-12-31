@@ -13,9 +13,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code RefineryRecipes}: je heissem Oel (Eingang immer 100 mB) vier Fraktionen in Prozent und
- * ein festes Nebenprodukt, das alle {@code maxSulfur} Takte ausgegeben wird. Kaltes Oel hat keinen
- * Eintrag - es muss erst im Heizofen erhitzt werden.
+ * 1:1 {@code RefineryRecipes}: per hot oil (input always 100 mB), four fractions in percent and
+ * one solid byproduct output every {@code maxSulfur} cycles. Cold oil has no entry -
+ * it must first be heated in a heater.
  */
 public final class RefineryRecipes {
 
@@ -80,7 +80,7 @@ public final class RefineryRecipes {
         ));
     }
 
-    /** Original {@code getRefinery}; Quelle/Fliessend gelten als dasselbe Fluid. */
+    /** Original {@code getRefinery}; source/flowing count as the same fluid. */
     @Nullable
     public static RefineryRecipe getRefinery(@Nullable Fluid oil) {
         if (oil == null) return null;

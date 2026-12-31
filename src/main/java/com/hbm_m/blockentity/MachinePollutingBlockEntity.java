@@ -17,12 +17,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code com.hbm.tileentity.TileEntityMachinePolluting} (1.7.10): die Basis aller
- * Maschinen, die ihr Abgas nicht sofort in die Welt blasen, sondern erst in drei Rauchtanks
- * fuellen und von dort ins Rohrnetz schieben.
+ * 1:1 port of {@code com.hbm.tileentity.TileEntityMachinePolluting} (1.7.10): base for all
+ * machines that do not vent their exhaust straight into the world, but first fill three smoke
+ * tanks and push it into the pipe network from there.
  *
- * <p>Die eigentliche Tanklogik steht in {@link SmokeTankSet} - als eigene Klasse, weil nicht jede
- * rauchende Maschine des Ports unter diese Basis passt (siehe dortiger Kommentar).</p>
+ * <p>The actual tank logic lives in {@link SmokeTankSet} - as a separate class because not every
+ * smoking machine in the port fits under this base (see comment there).</p>
  */
 public abstract class MachinePollutingBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardSenderMK2 {
@@ -55,9 +55,9 @@ public abstract class MachinePollutingBlockEntity extends BaseMachineBlockEntity
         smokeTanks.pollute(level, worldPosition, fluid, release, amount);
     }
 
-    // ═══════════════════════════ Abgabe ans Netz ═══════════════════════════
+    // ═══════════════════════════ Output to network ═══════════════════════════
 
-    /** Original: {@code sendSmoke} - bietet jeden gefuellten Rauchtank in die gegebene Richtung an. */
+    /** Original: {@code sendSmoke} - offers each filled smoke tank in the given direction. */
     public void sendSmoke(Level level, BlockPos pipePos, Direction dirFromMeToPipe) {
         for (FluidTank tank : getSmokeTanks()) {
             if (tank.getFill() > 0) {
@@ -66,7 +66,7 @@ public abstract class MachinePollutingBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** Bietet den Rauch in alle sechs Richtungen an - der uebliche Aufruf im Maschinentick. */
+    /** Offers smoke in all six directions - the usual call in the machine tick. */
     public void sendSmokeAllDirections() {
         if (level == null || level.isClientSide()) return;
 
@@ -85,8 +85,8 @@ public abstract class MachinePollutingBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Vorgabe fuer Maschinen ohne eigene Fluidtanks. Wer welche hat, muss ueberschreiben und die
-     * Rauchtanks mit auflisten - sonst sind sie fuer das Netz unsichtbar.
+     * Default for machines without their own fluid tanks. Machines that have some must override
+     * and include the smoke tanks - otherwise they are invisible to the network.
      */
     @Override
     public FluidTank[] getAllTanks() {

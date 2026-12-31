@@ -4,9 +4,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code IHUDComponent}. Das Zeichnen laeuft clientseitig im Hotbar-Overlay; {@code gui} ist ein
- * {@code net.minecraft.client.gui.GuiGraphics} (als Object, damit die Waffenkonfigurationen serverseitig keine
- * Client-Klassen laden).
+ * 1:1 {@code IHUDComponent}. Rendering runs client-side in the hotbar overlay; {@code gui} is a
+ * {@code net.minecraft.client.gui.GuiGraphics} (typed as Object so weapon configs do not load
+ * client classes on the server).
  */
 public interface IHUDComponent {
 

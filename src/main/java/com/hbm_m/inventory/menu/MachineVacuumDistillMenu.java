@@ -14,9 +14,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten 1:1 aus {@code ContainerMachineVacuumDistill} (1.7.10 Original) uebernommen,
- *  wo relevant - die Fluid-Ein/Ausgabe-Slots des Originals entfallen, weil das MK2-Rohrnetz die
- *  Fluidverbindung uebernimmt (siehe {@link MachineVacuumDistillBlockEntity}). */
+/** Slot coordinates ported 1:1 from {@code ContainerMachineVacuumDistill} (1.7.10 original)
+ *  where relevant - the original fluid input/output slots are omitted because the MK2 pipe network handles
+ *  the fluid connection (see {@link MachineVacuumDistillBlockEntity}). */
 public class MachineVacuumDistillMenu extends AbstractContainerMenu {
 
     private final MachineVacuumDistillBlockEntity blockEntity;
@@ -35,16 +35,16 @@ public class MachineVacuumDistillMenu extends AbstractContainerMenu {
 
         var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
         this.addSlot(new Slot(container, SLOT_BATTERY, 26, 90));
-        // Original: Kanister-Ein/Ausgabe stillgelegt (SlotDeprecated, braucht Druck)
+        // Original: canister input/output deprecated (SlotDeprecated, requires pressure)
         this.addSlot(new Slot(container, 1, 44, 90) { @Override public boolean mayPlace(ItemStack s) { return false; } });
         this.addSlot(new Slot(container, 2, 44, 108) { @Override public boolean mayPlace(ItemStack s) { return false; } });
-        // Ausgaenge: oben leerer Behaelter, unten nur Entnahme
+        // Outputs: empty container on top, extract-only on bottom
         int[] xs = { 80, 98, 116, 134 };
         for (int i = 0; i < 4; i++) {
             this.addSlot(new Slot(container, 3 + i * 2, xs[i], 90));
             this.addSlot(new Slot(container, 4 + i * 2, xs[i], 108) { @Override public boolean mayPlace(ItemStack s) { return false; } });
         }
-        // Fluidkennung
+        // Fluid identifier
         this.addSlot(new Slot(container, 11, 26, 108));
 
         for (int row = 0; row < 3; row++) {

@@ -16,17 +16,17 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * [26.x] Zeichnet Vertices aus altem Immediate-Mode-Code auf (Positionen und Normalen sind beim
- * Aufzeichnen bereits durch die PoseStack transformiert) und reicht sie pro {@link RenderType} als
- * {@code submitCustomGeometry} mit Identitäts-Pose an einen {@link SubmitNodeCollector} weiter.
+ * [26.x] Records vertices from legacy immediate-mode code (positions and normals are already
+ * transformed by the PoseStack when recorded) and forwards them per {@link RenderType} as
+ * {@code submitCustomGeometry} with an identity pose to a {@link SubmitNodeCollector}.
  *
- * <p>Nur auf dem Render-Thread benutzen.
+ * <p>Use on the render thread only.
  */
 public class RecordingBufferSource implements MultiBufferSource {
 
-    /** Collector des gerade laufenden {@code submit}-Aufrufs (für {@code BufferSource.endBatch()}). */
+    /** Collector of the currently running {@code submit} call (for {@code BufferSource.endBatch()}). */
     private static SubmitNodeCollector currentCollector;
-    /** Zusätzliche Transformation beim Übergeben (Hand-Durchgang), sonst {@code null}. */
+    /** Additional transform on submission (hand pass), otherwise {@code null}. */
     private static Matrix4f flushTransform;
 
     private final Map<RenderType, Recorder> recorders = new IdentityHashMap<>();
@@ -62,7 +62,7 @@ public class RecordingBufferSource implements MultiBufferSource {
         return true;
     }
 
-    /** Übergibt alles Aufgezeichnete an {@code collector} und leert den Puffer. */
+    /** Submits everything recorded to {@code collector} and clears the buffer. */
     public void flushTo(SubmitNodeCollector collector) {
         if (collector == null) {
             clear();
@@ -84,7 +84,7 @@ public class RecordingBufferSource implements MultiBufferSource {
         flushTo(currentCollector);
     }
 
-    /** Verschiebt alles Aufgezeichnete nach {@code other}. */
+    /** Moves everything recorded to {@code other}. */
     public void handOver(RecordingBufferSource other) {
         other.recorders.putAll(recorders);
         other.order.addAll(order);
@@ -96,7 +96,7 @@ public class RecordingBufferSource implements MultiBufferSource {
         order.clear();
     }
 
-    /** Flache Vertex-Aufzeichnung: x y z | argb | u v | overlay | light | nx ny nz | lineWidth. */
+    /** Flat vertex recording: x y z | argb | u v | overlay | light | nx ny nz | lineWidth. */
     static final class Recorder implements VertexConsumer  {
         private static final int STRIDE = 12;
         float[] data = new float[STRIDE * 64];

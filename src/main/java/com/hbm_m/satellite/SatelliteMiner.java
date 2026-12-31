@@ -8,8 +8,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code SatelliteMiner} (Asteroiden-Bergbauschiff): die Andockstation ({@code sat_dock}) holt alle 10 Minuten
- * eine Ladung aus dem Beutepool {@link SatellitePools#POOL_SAT_MINER}. Wie im Original schreibt/liest er nur "lastOp".
+ * 1:1 {@code SatelliteMiner} (asteroid mining ship): the docking station ({@code sat_dock}) fetches a cargo load
+ * from loot pool {@link SatellitePools#POOL_SAT_MINER} every 10 minutes. As in the original, it only reads/writes "lastOp".
  */
 public class SatelliteMiner extends Satellite {
 
@@ -68,7 +68,7 @@ public class SatelliteMiner extends Satellite {
         return CARGO.get(getClass());
     }
 
-    /** Beutepool fuer ein Satellitenitem, null wenn es kein Bergbausatellit ist. */
+    /** Loot pool for a satellite item, null if it is not a mining satellite. */
     @Nullable
     public static String getCargoForItem(ItemStack satelliteItem) {
         Class<? extends Satellite> satelliteClass = ITEM_TO_CLASS.get(satelliteItem.getItem());

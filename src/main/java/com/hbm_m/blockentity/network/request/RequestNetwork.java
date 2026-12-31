@@ -13,14 +13,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
- * Port von {@code com.hbm.tileentity.network.RequestNetwork} (1.7.10 Original, Pipeline B). Rein
- * statische, chunk-bucketed Registry aller aktiven {@link PathNode}s, die sich selbst per Lease
- * (2000ms Timeout) am Leben halten - kein manuelles An-/Abmelden noetig, ein Block der aufhoert zu
- * ticken (Chunk entladen, kaputt) faellt automatisch nach spaetestens 2s aus dem Netz.
+ * Port of {@code com.hbm.tileentity.network.RequestNetwork} (1.7.10 Original, Pipeline B). Purely
+ * static, chunk-bucketed registry of all active {@link PathNode}s, which keep themselves alive via a lease
+ * (2000ms timeout) - no manual register/unregister needed; a block that stops
+ * ticking (chunk unloaded, broken) automatically drops out of the network after at most 2s.
  * <p>
- * Das Original nutzt {@code HashedSet} (Schluessel = hashCode, ein neues Element ersetzt das alte). Hier
- * gleichwertig: {@link PathNode#equals}/{@link PathNode#hashCode} nach Position, {@link #push} entfernt vor dem
- * Einfuegen, und der Drohnenhafen sucht die aktuelle Instanz per equals ({@code getMap().get(hash)}).
+ * The original uses {@code HashedSet} (key = hashCode, a new element replaces the old one). Equivalent
+ * here: {@link PathNode#equals}/{@link PathNode#hashCode} by position, {@link #push} removes before
+ * inserting, and the drone dock looks up the current instance via equals ({@code getMap().get(hash)}).
  */
 public final class RequestNetwork {
 
@@ -140,9 +140,9 @@ public final class RequestNetwork {
     }
 
     /**
-     * Original {@code AStack} des Wunschzettels: {@code ComparableStack} (Item + Schaden, oder Item mit
-     * WILDCARD_VALUE) bzw. {@code OreDictStack} (hier der Filtermodus, im Port {@code "tag:<id>"}).
-     * Vergleich wie {@code matchesRecipe(stack, true)} - die Stueckzahl zaehlt nicht.
+     * Original {@code AStack} of the request list: {@code ComparableStack} (item + damage, or item with
+     * WILDCARD_VALUE) or {@code OreDictStack} (here the filter mode, in the port {@code "tag:<id>"}).
+     * Comparison like {@code matchesRecipe(stack, true)} - stack count does not matter.
      */
     public static final class RequestStack {
         public final ItemStack item;
@@ -177,7 +177,7 @@ public final class RequestNetwork {
             return wildcard || stack.getDamageValue() == item.getDamageValue();
         }
 
-        /** Original writeEntityToNBT: "comp" (id, meta) bzw. "dict". */
+        /** Original writeEntityToNBT: "comp" (id, meta) or "dict". */
         public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
             if (dict != null) {
                 tag.putString("type", "dict");

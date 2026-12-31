@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionCoupler} (1.7.10) - koppelt zwei Reaktoren im Tandembetrieb.
+ * 1:1 port of {@code MachineFusionCoupler} (1.7.10) - couples two reactors in tandem operation.
  */
 public class MachineFusionCouplerBlock extends FusionMultiblockBlock {
 

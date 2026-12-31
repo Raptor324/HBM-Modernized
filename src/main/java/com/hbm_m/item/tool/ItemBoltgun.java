@@ -90,7 +90,7 @@ public class ItemBoltgun extends Item implements com.hbm_m.item.IAnimatedItem<co
         return -1;
     }
 
-    /** Original onItemUse: {@code IToolable.onScrew(..., ToolType.BOLT)}, Nietgeraeusch und kleine Explosion. */
+    /** Original onItemUse: {@code IToolable.onScrew(..., ToolType.BOLT)}, rivet sound and small explosion. */
     @Override
     public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
         Level world = ctx.getLevel();
@@ -110,14 +110,14 @@ public class ItemBoltgun extends Item implements com.hbm_m.item.IAnimatedItem<co
 
                     playAnimation(player, com.hbm_m.render.anim.AnimationEnums.ToolAnimation.SWING);
                 }
-                // Original gibt auch bei Erfolg false zurueck
+                // Original returns false even on success
                 return net.minecraft.world.InteractionResult.PASS;
             }
         }
         return net.minecraft.world.InteractionResult.PASS;
     }
 
-    /** Original getAnimation: kurzer Rueckstoss ({@code RECOIL}) fuer jede Animationsart. */
+    /** Original getAnimation: short recoil ({@code RECOIL}) for every animation type. */
     @Override
     public com.hbm_m.render.anim.BusAnimation getAnimation(com.hbm_m.render.anim.AnimationEnums.ToolAnimation type, ItemStack stack) {
         return new com.hbm_m.render.anim.BusAnimation()
@@ -137,7 +137,7 @@ public class ItemBoltgun extends Item implements com.hbm_m.item.IAnimatedItem<co
     }
 
     //? if forge {
-    /** Original ClientProxy: eigener Itemrenderer (ItemRenderBoltgun) ueber den Waffen-BEWLR. */
+    /** Original ClientProxy: custom item renderer (ItemRenderBoltgun) via the weapon BEWLR. */
     @Override
 @SuppressWarnings("removal")
     public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {

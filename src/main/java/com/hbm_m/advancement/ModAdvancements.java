@@ -103,7 +103,7 @@ public final class ModAdvancements {
     public static void grant(Player player, String id) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
 
-        // Advancement wurde in 1.21 durch AdvancementHolder ersetzt; PlatformHooks kapselt beide.
+        // Advancement was replaced by AdvancementHolder in 1.21; PlatformHooks encapsulates both.
         com.hbm_m.platform.MobHooks.awardAdvancementIfEligible(
                 serverPlayer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, id), true);
     }

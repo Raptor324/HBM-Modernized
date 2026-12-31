@@ -6,19 +6,19 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /**
- * Versionsfassade fuer Attribut-Modifikatoren an Items und Wesen.
- * Единая точка истины для атрибутов (бывшие AttributeOps / PlatformHooks.attribute* / MobHooks.removeModifier).
+ * Version facade for attribute modifiers on items and entities.
+ * Single source of truth for attributes (formerly AttributeOps / PlatformHooks.attribute* / MobHooks.removeModifier).
  *
- * <p>1.20.1: Modifikatoren tragen eine UUID, Items liefern {@code getDefaultAttributeModifiers(EquipmentSlot)}
- * als {@code Multimap<Attribute, AttributeModifier>}.<br>
- * 1.21.1: Modifikatoren tragen eine {@code ResourceLocation} (aus der UUID abgeleitet, siehe
- * {@link #id(UUID)}), Items liefern {@code getDefaultAttributeModifiers(ItemStack)} als
- * {@code ItemAttributeModifiers}-Komponente mit Slotgruppen (siehe {@code fromSlots}/{@code forSlot}).</p>
+ * <p>1.20.1: Modifiers carry a UUID; items return {@code getDefaultAttributeModifiers(EquipmentSlot)}
+ * as {@code Multimap<Attribute, AttributeModifier>}.<br>
+ * 1.21.1: Modifiers carry a {@code ResourceLocation} (derived from the UUID, see
+ * {@link #id(UUID)}); items return {@code getDefaultAttributeModifiers(ItemStack)} as an
+ * {@code ItemAttributeModifiers} component with slot groups (see {@code fromSlots}/{@code forSlot}).</p>
  */
 public final class AttributeHooks {
     private AttributeHooks() {}
 
-    /** Vanilla {@code Item.BASE_ATTACK_DAMAGE_UUID} (1.20.1 nur fuer Unterklassen sichtbar). */
+    /** Vanilla {@code Item.BASE_ATTACK_DAMAGE_UUID} (visible only to subclasses in 1.20.1). */
     public static final UUID BASE_ATTACK_DAMAGE_UUID = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
     /** Vanilla {@code Item.BASE_ATTACK_SPEED_UUID}. */
     public static final UUID BASE_ATTACK_SPEED_UUID = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");

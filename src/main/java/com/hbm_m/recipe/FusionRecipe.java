@@ -30,18 +30,18 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1-Port von {@code com.hbm.inventory.recipes.FusionRecipe} (1.7.10), umgesetzt als
- * datapack-faehiger Rezepttyp {@code hbm_m:fusion}.
+ * 1:1 port of {@code com.hbm.inventory.recipes.FusionRecipe} (1.7.10), implemented as
+ * datapack-capable recipe type {@code hbm_m:fusion}.
  *
- * <p>Der Fusionstorus waehlt sein Rezept ausschliesslich per ID aus (wie das Original ueber
- * {@code GenericRecipes} und den Blueprint-Slot), deshalb gibt es kein Slot-Matching.</p>
+ * <p>The fusion torus selects its recipe exclusively by ID (like the original via
+ * {@code GenericRecipes} and the blueprint slot), so there is no slot matching.</p>
  *
- * <p>Zusaetzlich zu Dauer/Energie eines gewoehnlichen Rezepts traegt ein Fusionsrezept:</p>
+ * <p>In addition to duration/energy of a regular recipe, a fusion recipe carries:</p>
  * <ul>
- *   <li>{@code ignition_temp} - minimale Klystron-Energie, um das Plasma zu zuenden (KyU/t)</li>
- *   <li>{@code output_temp} - Plasma-Ausgangsenergie bei Vollast (TU/t)</li>
- *   <li>{@code output_flux} - Neutronenfluss bei Vollast (flux/t)</li>
- *   <li>{@code r}/{@code g}/{@code b} - Plasmafarbe, die an alle Abnehmer weitergereicht wird</li>
+ *   <li>{@code ignition_temp} - minimum klystron energy to ignite the plasma (KyU/t)</li>
+ *   <li>{@code output_temp} - plasma output energy at full load (TU/t)</li>
+ *   <li>{@code output_flux} - neutron flux at full load (flux/t)</li>
+ *   <li>{@code r}/{@code g}/{@code b} - plasma color passed on to all consumers</li>
  * </ul>
  */
 public class FusionRecipe extends PlatformRecipe {
@@ -98,11 +98,11 @@ public class FusionRecipe extends PlatformRecipe {
     public int getDuration() { return duration; }
     public long getPower() { return power; }
 
-    /** Minimale Klystron-Energie zum Zuenden (Original: {@code ignitionTemp}). */
+    /** Minimum klystron energy for ignition (original: {@code ignitionTemp}). */
     public long getIgnitionTemp() { return ignitionTemp; }
-    /** Plasma-Ausgangsenergie bei Vollast (Original: {@code outputTemp}). */
+    /** Plasma output energy at full load (original: {@code outputTemp}). */
     public long getOutputTemp() { return outputTemp; }
-    /** Neutronenfluss bei Vollast (Original: {@code neutronFlux}). */
+    /** Neutron flux at full load (original: {@code neutronFlux}). */
     public double getNeutronFlux() { return neutronFlux; }
     public float getR() { return r; }
     public float getG() { return g; }
@@ -110,7 +110,7 @@ public class FusionRecipe extends PlatformRecipe {
 
     @Override
     public boolean matchesRecipe(@NotNull RecipeInputWrapper container, @NotNull Level level) {
-        // Der Torus waehlt per ID aus, kein Shaped-Matching.
+        // The torus selects by ID, no shaped matching.
         return false;
     }
 

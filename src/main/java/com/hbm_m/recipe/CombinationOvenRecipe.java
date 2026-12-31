@@ -24,14 +24,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code CombinationRecipes}: ein Item rein, ein Item <b>und/oder</b> ein Fluid heraus
- * ({@code Pair<ItemStack, FluidStack>}). Die Verarbeitungszeit ist fest und haengt an der Hitze des Ofens,
- * nicht am Rezept.
+ * 1:1 {@code CombinationRecipes}: one item in, one item <b>and/or</b> one fluid out
+ * ({@code Pair<ItemStack, FluidStack>}). The processing time is fixed and depends on the furnace heat,
+ * not on the recipe.
  *
  * <pre>{@code
  * { "type": "hbm_m:combination_oven", "ingredient": {...},
  *   "result": { "item": "...", "count": 1 },          // optional
- *   "fluid": { "fluid": "hbm_m:coalcreosote", "amount": 100 } }   // optional, AUSGABE
+ *   "fluid": { "fluid": "hbm_m:coalcreosote", "amount": 100 } }   // optional, OUTPUT
  * }</pre>
  */
 public class CombinationOvenRecipe extends PlatformRecipe {
@@ -49,7 +49,7 @@ public class CombinationOvenRecipe extends PlatformRecipe {
 
     public Ingredient getInput() { return input; }
 
-    /** Item-Ausgabe, kann leer sein. */
+    /** Item output, may be empty. */
     public ItemStack getOutput() { return output.copy(); }
 
     @Nullable public FluidStack getFluidOutput() { return fluidOutput; }
@@ -65,25 +65,25 @@ public class CombinationOvenRecipe extends PlatformRecipe {
         return fluidOutput != null ? (int) Math.min(Integer.MAX_VALUE, fluidOutput.getAmount()) : 0;
     }
 
-    // ── Machines-Frame-Zugriffsmethoden (JEI/Upgrade-Infos) ──────────────────
-    // Die machines-Variante dieser Rezeptklelle hatte inputCount/fluidInput/duration als
-    // eigene Felder; die zusammengeführte Rezeptform folgt der FFA-Variante (Item rein,
-    // Item und/oder Fluid heraus, feste Maschinenzeit). Die Accessoren existieren weiter
-    // und werden auf die FFA-Felder abgebildet, damit der machines-JEI-Frame kompiliert.
+    // ── Machines-frame accessor methods (JEI/upgrade info) ──────────────────
+    // The machines variant of this recipe class had inputCount/fluidInput/duration as
+    // separate fields; the merged recipe form follows the FFA variant (item in,
+    // item and/or fluid out, fixed machine time). The accessors still exist
+    // and map onto the FFA fields so that the machines JEI frame compiles.
 
-    /** FFA-Form: je Vorgang wird genau ein Eingangsitem verbraucht. */
+    /** FFA form: exactly one input item is consumed per operation. */
     public int getInputCount() { return 1; }
 
-    /** Machines-API: der am Ofen beteiligte Fluidtyp - hier die FFA-Ausgabe (einziges Fluid des Rezepts). */
+    /** Machines API: the fluid type involved in the oven - here the FFA output (only fluid of the recipe). */
     @NotNull
     public Fluid getFluid() { return getOutputFluid(); }
 
-    /** Machines-API: Fluidmenge - hier die FFA-Ausgabemenge. */
+    /** Machines API: fluid amount - here the FFA output amount. */
     public int getFluidAmount() { return getOutputFluidAmount(); }
 
-    /** Machines-API: feste Verarbeitungszeit des Ofens (FFA: haengt an der Ofenhitze, nicht am Rezept). */
+    /** Machines API: fixed processing time of the oven (FFA: depends on oven heat, not on the recipe). */
     public int getDuration() {
-        // Nominelle Ticks je Vorgang bei voller Ofenhitze (progress += heat/100 je Tick).
+        // Nominal ticks per operation at full furnace heat (progress += heat/100 per tick).
         int burnPerTickAtMaxHeat = Math.max(1, MachineCombinationOvenBlockEntity.maxHeat / 100);
         return Math.max(1, MachineCombinationOvenBlockEntity.processTime / burnPerTickAtMaxHeat);
     }

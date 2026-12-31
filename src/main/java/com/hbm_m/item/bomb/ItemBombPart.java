@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code ItemFleija}, {@code ItemSolinium} und {@code ItemN2}: Bombenteile mit "Verwendet in:"
- * und dem Namen der Bombe. fleija_propellant ist im Original selten (rare).
+ * 1:1 {@code ItemFleija}, {@code ItemSolinium}, and {@code ItemN2}: bomb parts with "Used in:"
+ * and the bomb name. fleija_propellant is rare in the original.
  */
 public class ItemBombPart extends Item implements ITooltipProvider {
 
@@ -34,7 +34,7 @@ public class ItemBombPart extends Item implements ITooltipProvider {
         list.add(bomb.get().getName());
     }
 
-    /** Original ItemFleija.getRarity: nur fleija_propellant ist rare. */
+    /** Original ItemFleija.getRarity: only fleija_propellant is rare. */
     public static Properties rare(Properties p) {
         return p.rarity(Rarity.RARE);
     }

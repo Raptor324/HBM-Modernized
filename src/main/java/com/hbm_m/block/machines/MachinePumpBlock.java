@@ -32,9 +32,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachinePump}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; Anschlusszellen an den vier Seiten
- * des Kerns. Dampf- und Elektro-Grundwasserpumpe teilen sich Block und {@code PumpRenderer}. Kein GUI, dafuer das
- * Blick-Overlay mit Tanks, Hoehen- und Bodenwarnung.
+ * 1:1 {@code MachinePump}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; connection cells on the four sides
+ * of the core. Steam and electric groundwater pumps share block and {@code PumpRenderer}. No GUI; uses the
+ * look overlay with tanks, height, and ground warnings instead.
  */
 public class MachinePumpBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 

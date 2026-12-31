@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code com.hbm.blocks.machine.BlockWeaponTable}: Waffenmodifikationstisch ohne BlockEntity.
- * Texturen gun_table_top/bottom/side (Blockmodell cube_bottom_top).
+ * 1:1 {@code com.hbm.blocks.machine.BlockWeaponTable}: weapon modification table without a BlockEntity.
+ * Textures gun_table_top/bottom/side (block model cube_bottom_top).
  */
 public class WeaponTableBlock extends Block {
 

@@ -9,8 +9,8 @@ public interface IRORInfo {
     String[] getFunctionInfo();
 
     /**
-     * Original {@code TileEntityProxyCombo}: die Anschlusszellen einer Mehrblockmaschine reichen Funk-Abfragen an
-     * den Kern weiter. Gibt den Blockeintrag am Ort zurueck oder - bei einer Mehrblockzelle - den des Kerns.
+     * Original {@code TileEntityProxyCombo}: the port cells of a multiblock machine forward radio queries to
+     * the core. Returns the block entity at the position or - for a multiblock cell - that of the core.
      */
     static net.minecraft.world.level.block.entity.BlockEntity resolve(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
         // Original Compat.getTileStandard: ungeladene Chunks liefern nichts
@@ -19,7 +19,7 @@ public interface IRORInfo {
         if (!(be instanceof IRORInfo) && be instanceof com.hbm_m.interfaces.IMultiblockPart part && part.getControllerPos() != null) {
             return level.getBlockEntity(part.getControllerPos());
         }
-        // Original RBMK-Saeulen: die oberen Zellen sind TileEntityProxyCombo und reichen an den Fuss weiter
+        // Original RBMK columns: the upper cells are TileEntityProxyCombo and forward to the base
         if (be == null && level.getBlockState(pos).getBlock() instanceof com.hbm_m.block.machines.rbmk.RBMKColumnFillerBlock) {
             net.minecraft.core.BlockPos base = com.hbm_m.block.machines.rbmk.RBMKColumnFillerBlock.findBase(level, pos);
             if (base != null) return level.getBlockEntity(base);

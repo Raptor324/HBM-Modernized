@@ -17,11 +17,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionKlystronCreative} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionKlystronCreative} (1.7.10).
  *
- * <p>Liefert jeden Tick {@code FusionRecipes.INSTANCE.maxInput} - also genau so viel
- * Klystronenergie, wie das teuerste registrierte Fusionsrezept zum Zuenden braucht.
- * Der Wert wird hier aus dem geladenen Rezeptsatz bestimmt (Original: {@code registerPost()}).</p>
+ * <p>Supplies {@code FusionRecipes.INSTANCE.maxInput} every tick - exactly as much klystron
+ * energy as the most expensive registered fusion recipe requires to ignite.
+ * Here the value is determined from the loaded recipe set (Original: {@code registerPost()}).</p>
  */
 public class FusionKlystronCreativeBlockEntity extends FusionSyncedBlockEntity {
 
@@ -39,7 +39,7 @@ public class FusionKlystronCreativeBlockEntity extends FusionSyncedBlockEntity {
         super(ModBlockEntities.FUSION_KLYSTRON_CREATIVE_BE.get(), pos, state);
     }
 
-    /** Original: {@code FusionRecipes.maxInput} - hoechste Zuendschwelle aller Rezepte. */
+    /** Original: {@code FusionRecipes.maxInput} - highest ignition threshold across all recipes. */
     public static long getMaxInput(Level level) {
         long max = 0;
         for (FusionRecipe recipe : com.hbm_m.platform.recipe.RecipeHooks.getAllRecipes(level, ModRecipes.FUSION_TYPE.get())) {

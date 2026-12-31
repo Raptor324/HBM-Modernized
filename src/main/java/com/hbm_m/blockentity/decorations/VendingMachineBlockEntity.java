@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.BlockHooks;
 
-/** 1:1 {@code BlockVendingMachine.TileEntityVendingMachine}: nur Renderbereich (1x2x1). */
+/** 1:1 {@code BlockVendingMachine.TileEntityVendingMachine}: render bounds only (1x2x1). */
 public class VendingMachineBlockEntity extends BlockEntity implements com.hbm_m.api.render.RenderBoundsProvider {
 
     public VendingMachineBlockEntity(BlockPos pos, BlockState state) {

@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * 1:1 {@code TileEntityCraneInserter}: 21 Pufferplaetze. Jeden Tick (ohne Redstone) wird der erste Stapel, von dem etwas in
- * das Zielinventar passt, eingesetzt; klappt das mit keinem ganzen Stapel, wird es einzeln versucht.
+ * 1:1 {@code TileEntityCraneInserter}: 21 buffer slots. Every tick (without redstone), the first stack that partially fits into
+ * the target inventory is inserted; if no whole stack fits, single-item insertion is attempted.
  */
 public class MachineCraneInserterBlockEntity extends CraneBaseBlockEntity implements IControlReceiver {
 
@@ -58,7 +58,7 @@ public class MachineCraneInserterBlockEntity extends CraneBaseBlockEntity implem
                     }
                 }
 
-                // klappt es mit keinem ganzen Stapel, einzeln versuchen (Ziele mit Stapelgrenze)
+                // if a full stack does not fit, try one by one (targets with stack limit)
                 if (!didSomething) for (int i = 0; i < INVENTORY_SIZE; i++) {
                     ItemStack stack = inventory.getStackInSlot(i);
                     if (!stack.isEmpty()) {

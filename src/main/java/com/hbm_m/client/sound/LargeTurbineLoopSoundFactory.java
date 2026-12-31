@@ -12,9 +12,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
 /**
- * Original: {@code getLoopedSound("hbm:block.largeTurbineRunning", x, y, z, 1F, 10F, 1F, 20)}; Lautstaerke
- * {@code 0.4 * Drehzahl}, Tonhoehe {@code 0.25 + 0.75 * Drehzahl} ({@code fanAcceleration / 15}), laeuft aus, bis der
- * Laeufer steht.
+ * Original: {@code getLoopedSound("hbm:block.largeTurbineRunning", x, y, z, 1F, 10F, 1F, 20)}; volume
+ * {@code 0.4 * speed}, pitch {@code 0.25 + 0.75 * speed} ({@code fanAcceleration / 15}), coasts down until the
+ * rotor stops.
  */
 public final class LargeTurbineLoopSoundFactory {
 

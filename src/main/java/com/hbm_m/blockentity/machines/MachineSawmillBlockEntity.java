@@ -40,10 +40,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntitySawmill}: Saegewerk ohne GUI, angetrieben von einer {@link IHeatSource} darunter (je Tick 10 %
- * der dort gespeicherten Hitze). Ab 100 TU/t laeuft das Blatt und saegt Stamm -> Bretter (Rezept x 6/4), Brett -> 6
- * Stoecke, Stock -> Saegemehl, Setzling -> Stock, mit Saegemehl-Nebenprodukt. Wesen am Blatt werden zersaegt. Ueber
- * 300 TU/t warnt es nach 3 s und wirft nach 15 s das Blatt als {@link SawbladeEntity} heraus.
+ * 1:1 {@code TileEntitySawmill}: sawmill without GUI, powered by an {@link IHeatSource} below it (10% of the
+ * heat stored there per tick). From 100 TU/t the blade runs and saws log -> planks (recipe x 6/4), plank -> 6
+ * sticks, stick -> sawdust, sapling -> stick, with sawdust byproduct. Entities on the blade are sawed apart. Above
+ * 300 TU/t it warns after 3 s and ejects the blade as a {@link SawbladeEntity} after 15 s.
  */
 public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
 
@@ -63,7 +63,7 @@ public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
     public float spin;
     public float lastSpin;
 
-    /** Die Hitze wird am Tickende genullt; der Client bekommt den Wert dieses Ticks (Original: networkPackNT davor). */
+    /** Heat is reset to zero at tick end; the client receives this tick's value (original: networkPackNT before). */
     private int syncedHeat;
 
     public MachineSawmillBlockEntity(BlockPos pos, BlockState state) {
@@ -193,7 +193,7 @@ public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Original {@code BlockDummyable.getAABBRotationOffset} (mit dem dort verschobenen Ursprung). */
+    /** Original {@code BlockDummyable.getAABBRotationOffset} (with the shifted origin used there). */
     public static AABB rotationOffset(AABB aabb, double x, double y, double z, Direction dir) {
         AABB newBox = switch (dir) {
             case NORTH -> new AABB(aabb.minX, aabb.minY, aabb.minZ, aabb.maxX, aabb.maxY, aabb.maxZ);
@@ -223,9 +223,9 @@ public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * Original {@code getOutput}: Ore-Dictionary-Namen als hbm_m:oredict/*-Tags (OreDictTagData, s. ModTags.Items).
-     * Darueber gehoeren pink_log/pink_planks zu logWood/plankWood (OreDictManager 588-591), stickWood umfasst
-     * {@code #forge:rods/wooden} (Port-Mapping von {@code stickWood}, Stock bleibt explizit).
+     * Original {@code getOutput}: Ore-Dictionary names as hbm_m:oredict/* tags (OreDictTagData, see ModTags.Items).
+     * Through this, pink_log/pink_planks belong to logWood/plankWood (OreDictManager 588-591), stickWood covers
+     * {@code #forge:rods/wooden} (port mapping of {@code stickWood}, stick remains explicit).
      */
     @Nullable
     public ItemStack getOutput(ItemStack input) {
@@ -264,7 +264,7 @@ public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
         return null;
     }
 
-    /** Original {@code isItemValidForSlot}: nur in ein leeres Saegewerk, nur einzeln, nur Saegbares. */
+    /** Original {@code isItemValidForSlot}: only into an empty sawmill, single item only, sawable items only. */
     @Override
     protected boolean isItemValidForSlot(int i, ItemStack stack) {
         return i == 0 && inventory.getStackInSlot(0).isEmpty() && inventory.getStackInSlot(1).isEmpty()
@@ -274,7 +274,7 @@ public class MachineSawmillBlockEntity extends BaseMachineBlockEntity {
     //? if forge {
     private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new EnumMap<>(Direction.class);
 
-    /** Original {@code canExtractItem}: alles ausser dem Eingang. */
+    /** Original {@code canExtractItem}: everything except the input. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {

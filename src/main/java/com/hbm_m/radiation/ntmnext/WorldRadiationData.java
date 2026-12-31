@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.WorldRadiationData), Commit 3f9a261a.
-// Nur der Java-Pfad (backend == null). Alles, was im Original an RadsimBackend/NativeLibrary
-// haengt (pushSourcesToBackend, pushDensitiesToBackend, syncDensitiesFromBackend, backend.step),
-// ist entfallen. Die Diffusions-/Zerfalls-Sweeps liegen im Port in RadiationSolver.
+// Port from NTM Next (com.hbm.handler.radiation.WorldRadiationData), commit 3f9a261a.
+// Java path only (backend == null). Everything tied to RadsimBackend/NativeLibrary in the
+// original (pushSourcesToBackend, pushDensitiesToBackend, syncDensitiesFromBackend, backend.step)
+// has been omitted. The diffusion/decay sweeps reside in RadiationSolver in the port.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -36,17 +36,17 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
 /**
- * Raster + Speicher einer Dimension: Chunk-IDs, Sektionsarten (NONE/UNI/SINGLE/MULTI), Pocket-
- * Topologie, Dichten, gepufferte Schreibzugriffe und das Chunk-Datei-Format.
+ * Grid + storage of a dimension: chunk IDs, section types (NONE/UNI/SINGLE/MULTI), pocket
+ * topology, densities, buffered writes, and the chunk file format.
  *
- * <p>Sektionsarten: UNI = keine Abschirmung (eine Dichte), SINGLE = eine Pocket mit Maske,
- * MULTI = mehrere getrennte Pockets (je eigene Dichte und Flaechenkopplung zu Nachbarn).
+ * <p>Section types: UNI = no shielding (one density), SINGLE = one pocket with mask, MULTI =
+ * multiple separate pockets (each with its own density and face coupling to neighbors).
  */
 final class WorldRadiationData {
     final ServerLevel world;
-    /** Strahlungsart dieses Feldes (Stufe 2: je Art eine eigene Instanz). */
+    /** Radiation type of this field (Stage 2: separate instance per type). */
     final RadiationType type;
-    /** Verzeichnis der Chunk-Datei dieser Art. */
+    /** Chunk file directory of this type. */
     final java.nio.file.Path storageRoot;
     final long worldSalt;
 
@@ -56,7 +56,7 @@ final class WorldRadiationData {
     final boolean worldRadEffects;
     final double minBound;
     final double ambientRad;
-    /** Zerstoerungsschwelle der (ungewichteten) Dichte dieser Art; Original fest 5 RAD. */
+    /** Destruction threshold for the (unweighted) density of this type; original fixed at 5 RAD. */
     final double destroyRad;
 
     final boolean diffusivityTransport;
@@ -133,13 +133,13 @@ final class WorldRadiationData {
     double profTotalMs, profMaxMs, executionTimeAccumulator;
     DoubleArrayList profSamplesMs;
 
-    /** Diffusions-/Zerfallsrechner dieser Dimension. */
+    /** Diffusion/decay solver of this dimension. */
     final RadiationSolver solver;
 
     WorldRadiationData(ServerLevel world, RadiationType type) {
         this.world = world;
         this.type = type;
-        // Gamma nutzt das Verzeichnis aus Stufe 1 (kompatibel), die anderen Arten Unterordner.
+        // Gamma uses the directory from Stage 1 (compatible), the other types use subdirectories.
         java.nio.file.Path root = RegionChunkRadiationStorage.dimensionRoot(world);
         this.storageRoot = type == RadiationType.GAMMA ? root : root.resolve(type.id);
         int n = world.getSectionsCount();
@@ -182,7 +182,7 @@ final class WorldRadiationData {
 
         diffusivityTransport = RadiationDiffusivity.transportEnabled(world);
         if (diffusivityTransport) {
-            // Stufe 3: je Sektion 3 Achsen (X, Y, Z), Spalten-Modell siehe SectionAxisCache.
+            // Stage 3: 3 axes per section (X, Y, Z), column model see SectionAxisCache.
             uniformDiffusivity = new float[capacity * n * 3];
             Arrays.fill(uniformDiffusivity, RadiationDiffusivity.NEUTRAL);
         }
@@ -247,7 +247,7 @@ final class WorldRadiationData {
         return (int) (key & 0xFFFL);
     }
 
-    /** Flutfuellung: zerlegt die nicht abgeschirmten Bloecke einer Sektion in Pockets. */
+    /** Flood fill: splits the unshielded blocks of a section into pockets. */
     static int floodFillPockets(
             SectionMask resistant,
             short[] pocketData,
@@ -319,7 +319,7 @@ final class WorldRadiationData {
         return Math.rint(v * 1000.0) / 1000.0;
     }
 
-    /** Flaeche (0/1 = Y, 2/3 = Z, 4/5 = X) -> Achse (0 = X, 1 = Y, 2 = Z). */
+    /** Face (0/1 = Y, 2/3 = Z, 4/5 = X) -> axis (0 = X, 1 = Y, 2 = Z). */
     static int axisOfFace(int face) {
         return face < 2 ? 1 : (face < 4 ? 2 : 0);
     }
@@ -487,7 +487,7 @@ final class WorldRadiationData {
         }
     }
 
-    /** Masse beim Topologiewechsel einer Sektion auf die neuen Pockets verteilen (erhaltend). */
+    /** Distribute mass to the new pockets when a section changes topology (conserving). */
     void remapPocketMass(
             int secIdx,
             int oldKind,
@@ -680,7 +680,7 @@ final class WorldRadiationData {
         Arrays.fill(parityBucketIds[bucket], oldLen, n, -1);
     }
 
-    /** Chunks nach (x&1, z&1) in 4 Paritaets-Eimer: gleichfarbige Paare sind unabhaengig. */
+    /** Chunks grouped by (x&1, z&1) into 4 parity buckets: same-color pairs are independent. */
     void addLoadedToBucket(int id) {
         assert id >= 0;
         LevelChunk c = mcChunks[id];
@@ -801,7 +801,7 @@ final class WorldRadiationData {
         }
     }
 
-    /** Alle geaenderten Chunks kodieren (parallel) und in die Chunk-Datei schreiben. */
+    /** Encode all modified chunks (in parallel) and write them to the chunk file. */
     // Server-Thread
     @SuppressWarnings("unchecked")
     void saveRadiationDirty(boolean flush) {
@@ -827,7 +827,7 @@ final class WorldRadiationData {
         flushEncodedSidecars(futures, count, !flush);
     }
 
-    /** Einzelner Chunk beim Entladen (synchron). */
+    /** Single chunk on unload (synchronous). */
     // Server-Thread
     void saveRadiationDirty(LevelChunk chunk) {
         rebuildLoadedSections();
@@ -967,7 +967,7 @@ final class WorldRadiationData {
         diffusivityDirty.clear();
     }
 
-    /** Ein Simulationsschritt (laeuft asynchron im RAD_POOL). */
+    /** One simulation step (runs asynchronously in RAD_POOL). */
     void runSweepPhases() {
         long time = System.nanoTime();
         applyAndClearQueuedWrites();
@@ -1053,7 +1053,7 @@ final class WorldRadiationData {
         profSamplesMs = null;
     }
 
-    /** Pockets aller als schmutzig markierten Sektionen neu berechnen (parallel). */
+    /** Recompute pockets of all sections marked dirty (in parallel). */
     void rebuildDirtySections() {
         int dirtyChunks = dirtyCk.slotSize;
         if (dirtyChunks == 0) return;
@@ -1156,7 +1156,7 @@ final class WorldRadiationData {
         ids.clear();
     }
 
-    /** Gepufferte add/set/emit-Eintraege einer Sektion auf die Pocket-Dichten anwenden. */
+    /** Apply buffered add/set/emit entries of a section to the pocket densities. */
     void applyQueuedWrites(
             long sectionKey,
             @Nullable short[] pocketData,
@@ -1486,7 +1486,7 @@ final class WorldRadiationData {
         buf.putShort((short) pocketCount);
         buf.putShort((short) nonZeroCount);
         if (pocketData != null) {
-            // Topologie als Abschirmmaske; beim Laden wird die Flutfuellung wiederholt.
+            // Topology as shielding mask; flood fill is repeated on load.
             for (int word = 0; word < 64; word++) {
                 long resistant = 0L;
                 int base = word << 6;
@@ -1600,7 +1600,7 @@ final class WorldRadiationData {
         dirtyCk.add(ck, id);
     }
 
-    /** Pocket-Topologie, Quellen und Diffusivitaet einer Sektion neu aufbauen (masseerhaltend). */
+    /** Rebuild pocket topology, sources, and diffusivity of a section (mass-conserving). */
     void rebuildChunkPocketsLoaded(
             int ownerId,
             int sy,
@@ -1818,7 +1818,7 @@ final class WorldRadiationData {
         return pc;
     }
 
-    /** Flaechenkopplungen der neu gebauten Sektionen zu ihren Nachbarn (+X, +Z, +Y) erneuern. */
+    /** Refresh face couplings of newly built sections to their neighbors (+X, +Z, +Y). */
     void relinkKeys(long[] dirtyKeys, int hi) {
         if (hi <= 0) return;
         ensureLinkScratch(hi << 2);
@@ -1985,7 +1985,7 @@ final class WorldRadiationData {
             @Nullable RuntimeException failure) {}
 
     // ------------------------------------------------------------------
-    // Sektionen mit Abschirmung (SINGLE / MULTI) inkl. Austauschkernen
+    // Sections with shielding (SINGLE / MULTI) including exchange kernels
     // ------------------------------------------------------------------
 
     abstract sealed class SectionRef permits MultiSectionRef, SingleMaskedSectionRef {
@@ -2023,7 +2023,7 @@ final class WorldRadiationData {
         abstract void linkFaceToUniform(int faceA);
     }
 
-    /** Ersetzt den Unsafe-CAS des Originals auf SingleMaskedSectionRef.connections. */
+    /** Replaces the original's Unsafe CAS on SingleMaskedSectionRef.connections. */
     private static final VarHandle CONNECTIONS;
 
     static {
@@ -2619,7 +2619,7 @@ final class WorldRadiationData {
     }
 
     // ------------------------------------------------------------------
-    // Topologie-Tasks (Rebuild + Verlinkung), laufen im RAD_POOL
+    // Topology tasks (rebuild + linking), run on RAD_POOL
     // ------------------------------------------------------------------
 
     final class LinkCanonicalKeysTask extends RecursiveAction {

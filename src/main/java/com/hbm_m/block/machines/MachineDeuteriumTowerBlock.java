@@ -46,7 +46,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import dev.architectury.registry.menu.MenuRegistry;
 
 public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
-    /** w16b: Original {@code DeuteriumTower.printHook}: Energie (rot unter 1/20 Maximum) und beide Tanks. */
+    /** w16b: original {@code DeuteriumTower.printHook}: energy (red below 1/20 max) and both tanks. */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof com.hbm_m.blockentity.machines.MachineDeuteriumTowerBlockEntity tower)) return;
@@ -74,8 +74,8 @@ public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMult
     }
 
     private static MultiblockStructureHelper defineStructureNew() {
-        // 1:1 DeuteriumTower: getDimensions {9,0,1,0,0,1}, getOffset 0; makeExtra bei
-        // Kern - dir - rot, Kern - dir und Kern - rot (die drei Bodenfelder neben dem Kern).
+        // 1:1 DeuteriumTower: getDimensions {9,0,1,0,0,1}, getOffset 0; makeExtra at
+        // core - dir - rot, core - dir, and core - rot (the three ground cells beside the core).
         return com.hbm_m.multiblock.DummyableStructureBuilder.create()
                 .box(9, 0, 1, 0, 0, 1)
                 .extra(-1, 0, -1)
@@ -125,7 +125,7 @@ public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMult
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); full machine outline: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -151,7 +151,7 @@ public class MachineDeuteriumTowerBlock extends BaseEntityBlock implements IMult
         return new MachineDeuteriumTowerBlockEntity(pos, state);
     }
 
-    // Original DeuteriumTower/BlockDummyable: kein onBlockActivated - Rechtsklick ohne Wirkung (kein GUI).
+    // Original DeuteriumTower/BlockDummyable: no onBlockActivated - right-click has no effect (no GUI).
 
     @Nullable
     @Override

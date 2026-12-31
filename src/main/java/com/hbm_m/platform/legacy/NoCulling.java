@@ -6,7 +6,7 @@ import java.util.WeakHashMap;
 
 import net.minecraft.world.entity.Entity;
 
-/** [26.x] Entities mit dem alten {@code noCulling = true} (schwache Referenzen, threadsicher). */
+/** [26.x] Entities with legacy {@code noCulling = true} (weak references, thread-safe). */
 public final class NoCulling {
 
 	private static final Set<Entity> ENTITIES = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));

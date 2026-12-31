@@ -19,8 +19,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Wurf-Items muessen im Kreativ- wie im Ueberlebensmodus werfen (Original: Kreativ wirft ohne Verbrauch).
- * Simuliert den Serverpfad: Spieler-Tick (Ziehdauer) + {@code ServerPlayerGameMode.useItem}.
+ * Throwable items must throw in both Creative and Survival mode (original: Creative throws without consumption).
+ * Simulates the server path: player tick (use duration) + {@code ServerPlayerGameMode.useItem}.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -46,7 +46,7 @@ public final class GrenadeThrowGameTest {
 
     private static void run(GameTestHelper helper, GameType mode, ItemStack stack) {
         //? if < 1.21.1 {
-        // FakePlayer: Mock-Spieler von makeMockServerPlayerInLevel hat keinen Netzkanal (Mod-Pakete beim Login scheitern)
+        // FakePlayer: mock player from makeMockServerPlayerInLevel has no network channel (mod packets fail on login)
         net.minecraft.server.level.ServerPlayer player = net.minecraftforge.common.util.FakePlayerFactory.get(helper.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "grenade_test"));
         net.minecraft.core.BlockPos p = helper.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2));

@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachinePUREX}: {@code getDimensions {4,0,2,2,2,2}}, {@code getOffset 2}; alle sechzehn Randzellen des
- * Sockels sind Anschluesse (ProxyCombo mit Inventar, Strom und Fluid). Gezeichnet vom {@code PurexRenderer}.
+ * 1:1 {@code MachinePUREX}: {@code getDimensions {4,0,2,2,2,2}}, {@code getOffset 2}; all sixteen perimeter cells of the
+ * base are connections (ProxyCombo with inventory, power, and fluid). Rendered by {@code PurexRenderer}.
  */
 public class MachinePUREXBlock extends DummyableMachineBlock {
 

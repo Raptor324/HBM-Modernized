@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
-/** 1:1 {@code TileEntityTrappedBrick}: Melder-Fallen (Steinschlag, Pfeile, Saeule, Zombie, Spinnen) loesen bei Spielern im Meldebereich aus. */
+/** 1:1 {@code TileEntityTrappedBrick}: detector traps (falling rocks, arrows, pillar, zombie, spiders) trigger when players are in the detection range. */
 public class TrappedBrickBlockEntity extends BlockEntity {
 
     private AABB detector = null;
@@ -71,7 +71,7 @@ public class TrappedBrickBlockEntity extends BlockEntity {
             case PILLAR -> {
                 for (int i = 0; i < 3; i++) w.setBlockAndUpdate(worldPosition.below(1 + i), ModBlocks.CONCRETE_PILLAR.get().defaultBlockState());
             }
-            case POISON_DART -> { } // TBI im Original
+            case POISON_DART -> { } // TBI in the original
             case ZOMBIE -> {
                 Zombie zombie = EntityType.ZOMBIE.create(w);
                 if (zombie != null) {

@@ -15,13 +15,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Original {@code PermaSyncHandler}, Abschnitt "SHITTY MEMES": Entity-IDs aller Spieler der Welt mit dem
- * Death-Effekt ({@code HbmPotion.death}). Clientseitig landen sie in {@link #boykissers}; diese Spieler zeichnet
- * {@code ModelManLayer} als {@code ModelMan}.
+ * Original {@code PermaSyncHandler}, "SHITTY MEMES" section: entity IDs of all players in the world with the
+ * death effect ({@code HbmPotion.death}). Client-side they land in {@link #boykissers}; {@code ModelManLayer}
+ * renders these players as {@code ModelMan}.
  */
 public class PermaSyncMemePacket implements S2CPacket {
 
-    /** Original {@code PermaSyncHandler.boykissers} (nur clientseitig befuellt). */
+    /** Original {@code PermaSyncHandler.boykissers} (populated client-side only). */
     public static final HashSet<Integer> boykissers = new HashSet<>();
 
     private final List<Integer> ids;
@@ -50,7 +50,7 @@ public class PermaSyncMemePacket implements S2CPacket {
         });
     }
 
-    /** Original {@code writePacket}: alle Spieler der Welt des Empfaengers mit aktivem Death-Effekt. */
+    /** Original {@code writePacket}: all players in the recipient's world with active death effect. */
     public static void sendTo(ServerPlayer player) {
         List<Integer> ids = new ArrayList<>();
         for (Player p : player.serverLevel().players()) {

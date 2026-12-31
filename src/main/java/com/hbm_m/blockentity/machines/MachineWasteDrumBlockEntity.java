@@ -20,8 +20,8 @@ import net.minecraft.world.level.material.Fluids;
  * While the drum has at least one adjacent water block, every stored {@code RBMKRodItem} cools down
  * (releasing heat into the surrounding pool) instead of remaining at reactor operating temperature.
  * <p>
- * Alles andere aus {@link com.hbm_m.inventory.recipes.FuelPoolRecipes} (heisser Abfall, heisse PWR-Staebe)
- * kuehlt zufaellig ab: Chance 1 / (60 * 60 * 20 / Wasserseiten) pro Tick und Slot.
+ * Everything else from {@link com.hbm_m.inventory.recipes.FuelPoolRecipes} (hot waste, hot PWR rods)
+ * cools down randomly: chance 1 / (60 * 60 * 20 / water sides) per tick and slot.
 
  */
 public class MachineWasteDrumBlockEntity extends BaseMachineBlockEntity {
@@ -90,7 +90,7 @@ public class MachineWasteDrumBlockEntity extends BaseMachineBlockEntity {
         return com.hbm_m.inventory.menu.MachineWasteDrumMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: alle 12 Plaetze; Abklingbares hinein, abgekuehlte Staebe und Fertiges heraus. */
+    /** Original {@code ISidedInventory}: all 12 slots; coolable items in, cooled rods and finished items out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

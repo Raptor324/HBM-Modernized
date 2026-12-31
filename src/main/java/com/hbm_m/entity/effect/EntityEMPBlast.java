@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityEMPBlast}: flacher Leuchtring, der jeden Tick um 1 waechst und nach {@code maxAge} Ticks endet. */
+/** 1:1 {@code EntityEMPBlast}: flat glowing ring that grows by 1 every tick and ends after {@code maxAge} ticks. */
 public class EntityEMPBlast extends Entity {
 
     private static final EntityDataAccessor<Integer> MAX_AGE = SynchedEntityData.defineId(EntityEMPBlast.class, EntityDataSerializers.INT);

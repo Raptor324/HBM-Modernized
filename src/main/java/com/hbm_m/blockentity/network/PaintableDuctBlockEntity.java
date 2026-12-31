@@ -26,15 +26,15 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code FluidDuctPaintable.TileEntityPipePaintable}: Rohr ({@code TileEntityPipeBaseNT}) als Vollblock, das
- * sich mit einem Block ueberstreichen laesst.
+ * 1:1 {@code FluidDuctPaintable.TileEntityPipePaintable}: full-block pipe ({@code TileEntityPipeBaseNT}) that
+ * can be painted over with a block.
  */
 public class PaintableDuctBlockEntity extends BaseHbmBlockEntity implements IFluidPipeMK2 {
 
     private Fluid fluidType = Fluids.EMPTY;
     @Nullable private FluidNode node;
     @Nullable private BlockState camo;
-    /** {@code TileEntityPipeExhaustPaintable}: drei Knoten fuer Rauch, verbleiten und giftigen Rauch. */
+    /** {@code TileEntityPipeExhaustPaintable}: three nodes for smoke, leaded smoke, and poisonous smoke. */
     private final FluidNode[] smokeNodes = new FluidNode[3];
 
     public boolean isExhaust() {
@@ -52,14 +52,14 @@ public class PaintableDuctBlockEntity extends BaseHbmBlockEntity implements IFlu
         super(ModBlockEntities.FLUID_DUCT_PAINTABLE.get(), pos, state);
     }
 
-    /** Fuer andere Rohrbloecke ({@code TileEntityPipeBaseNT}), z.B. die Kastenrohre. */
+    /** For other pipe blocks ({@code TileEntityPipeBaseNT}), e.g. the box ducts. */
     protected PaintableDuctBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
     @Override public Fluid getFluidType() { return fluidType; }
 
-    /** Knoten des Rohrnetzes (fuer das Messrohr {@code TileEntityPipeGauge}). */
+    /** Pipe network node (for the gauge duct {@code TileEntityPipeGauge}). */
     @Nullable public FluidNode getNode() { return node; }
 
     @Override

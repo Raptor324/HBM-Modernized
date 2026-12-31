@@ -17,11 +17,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockPARFC} (1.7.10): die Hochfrequenzkammer.
+ * 1:1 port of {@code BlockPARFC} (1.7.10): the RF cavity.
  *
- * <p>Neun Felder lang - das laengste Bauteil der Strecke. Sie ist es, die dem Teilchen Impuls
- * gibt; alles andere lenkt nur. Das Teilchen tritt vier Felder vor dem Kern ein und verlaesst sie
- * fuenf dahinter.</p>
+ * <p>Nine blocks long - the longest component on the beamline. It is what gives the particle
+ * momentum; everything else only steers. The particle enters four blocks before the core and
+ * exits five blocks behind it.</p>
  */
 public class PARFCBlock extends PAMultiblockBlock {
 
@@ -31,8 +31,8 @@ public class PARFCBlock extends PAMultiblockBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: BlockPARFC - getDimensions {1,1,1,1,4,4}, getOffset 0, sechs Zusatzzellen.
-        // fillSpace setzt dir = dir.getRotation(UP): die Zellen liegen quer (+-3 rot), nicht laengs.
+        // Original: BlockPARFC - getDimensions {1,1,1,1,4,4}, getOffset 0, six extra cells.
+        // fillSpace sets dir = dir.getRotation(UP): the cells lie transversely (+-3 rot), not longitudinally.
         return DummyableStructureBuilder.create()
                 .box(1, 1, 1, 1, 4, 4)
                 .extra(0, 1, 3)
@@ -50,7 +50,7 @@ public class PARFCBlock extends PAMultiblockBlock {
         return 1;
     }
 
-    /** audit13: Original {@code onBlockActivated -> standardOpenBehavior} - GUI des Kerns von jeder Zelle aus. */
+    /** audit13: Original {@code onBlockActivated -> standardOpenBehavior} - core GUI accessible from every cell. */
     @Override
     protected boolean hasMenu() {
         return true;

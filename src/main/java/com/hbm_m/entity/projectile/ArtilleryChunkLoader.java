@@ -10,9 +10,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * Ersatz fuer das {@code ForgeChunkManager.Ticket} von {@code EntityArtilleryShell}/{@code EntityArtilleryRocket}
- * ({@code IChunkLoader}): {@code loadNeighboringChunks} haelt genau den Chunk des Geschosses geladen,
- * {@code clearChunkLoader} gibt ihn frei. Radius 2 = der Mittelchunk tickt Entities (wie der erzwungene Chunk).
+ * Replacement for the {@code ForgeChunkManager.Ticket} of {@code EntityArtilleryShell}/{@code EntityArtilleryRocket}
+ * ({@code IChunkLoader}): {@code loadNeighboringChunks} keeps the projectile's chunk loaded,
+ * {@code clearChunkLoader} releases it. Radius 2 = the center chunk ticks entities (like the forced chunk).
  */
 public final class ArtilleryChunkLoader {
 

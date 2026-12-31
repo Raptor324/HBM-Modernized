@@ -8,20 +8,20 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1-Port der beiden {@code WasteClass}-Tabellen aus {@code ItemWasteLong} und
+ * 1:1 port of both {@code WasteClass} tables from {@code ItemWasteLong} and
  * {@code ItemWasteShort} (1.7.10).
  *
- * <p>Die Abfallklasse sagt, aus welchem Brennstoff ein Stueck Muell stammt - und damit, wieviel
- * fluessiger und gasfoermiger Abfall beim Zerfall im Lagerfass anfaellt. Das ist der eigentliche
- * Grund, warum die vielen Muellsorten ueberhaupt getrennt gefuehrt werden: Thorium-Muell gibt beim
- * Zerfallen praktisch nichts ab, Plutonium-241 und aufwaerts je einen vollen Eimer Gas. Ein
- * Fasslager legt man deshalb nicht pauschal aus, sondern nach dem schmutzigsten Brennstoff, den man
- * fahren will.</p>
+ * <p>The waste class identifies which fuel a piece of waste originates from - and thus how much
+ * liquid and gaseous waste is produced during decay in a storage drum. That is the actual
+ * reason why all the waste varieties are tracked separately: thorium waste releases
+ * practically nothing on decay, whereas plutonium-241 and above each release a full bucket of gas. A
+ * drum storage setup is therefore designed not generically, but around the dirtiest fuel you plan to
+ * run.</p>
  *
- * <p>Wo das Original die Klasse in den Metadaten eines Items fuehrt, hat dieser Port sie laengst zu
- * eigenen Items entfaltet ({@link PartTabMetaItems}, Gruppen {@code nw_long}, {@code nw_short} und
- * die zugehoerigen {@code _dep}-Gruppen). Die Reihenfolge dieser Gruppen entspricht genau der
- * Reihenfolge der Enum-Werte hier - Listenplatz {@code i} ist Klasse {@code i}.</p>
+ * <p>Where the original stores the class in item metadata, this port has already expanded them into
+ * separate items ({@link PartTabMetaItems}, groups {@code nw_long}, {@code nw_short}, and
+ * the corresponding {@code _dep} groups). The order of these groups matches the exact
+ * order of the enum values here - list index {@code i} is class {@code i}.</p>
  */
 public final class WasteClasses {
 
@@ -36,9 +36,9 @@ public final class WasteClasses {
         SCHRABIDIUM("Schrabidium-326", 0, 250);
 
         public final String label;
-        /** Fluessiger Abfall je Zerfall, in Millibucket. */
+        /** Liquid waste per decay, in millibuckets. */
         public final int liquid;
-        /** Gasfoermiger Abfall je Zerfall, in Millibucket. */
+        /** Gaseous waste per decay, in millibuckets. */
         public final int gas;
 
         Long(String label, int liquid, int gas) {
@@ -71,18 +71,18 @@ public final class WasteClasses {
     }
 
     /**
-     * Ein Zerfallspfad: welche Gruppe zerfaellt in welche, wieviel dabei anfaellt und wie oft es
-     * ueberhaupt passiert.
+     * A decay path: which group decays into which, how much is produced, and how often it
+     * happens.
      *
-     * @param fresh   die Gruppe des frischen Muells
-     * @param spent   die Gruppe des abgereicherten Muells, gleicher Listenplatz
-     * @param liquid  Fluessigkeit je Klasse, in Millibucket
-     * @param gas     Gas je Klasse, in Millibucket
+     * @param fresh   the fresh waste group
+     * @param spent   the depleted waste group, same list index
+     * @param liquid  liquid per class, in millibuckets
+     * @param gas     gas per class, in millibuckets
      */
     public record DecayPath(String fresh, String spent, int[] liquid, int[] gas, boolean tiny) {
 
         /**
-         * Der Listenplatz des Stapels in dieser Gruppe, oder {@code -1} wenn er nicht dazugehoert.
+         * The list index of the stack in this group, or {@code -1} if it does not belong to it.
          */
         public int indexOf(ItemStack stack) {
             List<Item> items = PartTabMetaItems.group(fresh);
@@ -92,13 +92,13 @@ public final class WasteClasses {
             return -1;
         }
 
-        /** Das abgereicherte Gegenstueck zum Listenplatz {@code index}. */
+        /** The depleted counterpart at list index {@code index}. */
         public ItemStack spentStack(int index) {
             List<Item> items = PartTabMetaItems.group(spent);
             return index < items.size() ? new ItemStack(items.get(index)) : ItemStack.EMPTY;
         }
 
-        /** Original: kleine Brocken liefern ein Zehntel. */
+        /** Original: small chunks yield one tenth. */
         public int liquidAt(int index) {
             int base = index < liquid.length ? liquid[index] : 0;
             return tiny ? base / 10 : base;
@@ -134,7 +134,7 @@ public final class WasteClasses {
         return out;
     }
 
-    /** Die vier Zerfallspfade des Lagerfasses, 1:1 in der Reihenfolge des Originals. */
+    /** The four decay paths of the storage drum, 1:1 in the original's order. */
     public static final List<DecayPath> LONG_PATHS = List.of(
             new DecayPath("nw_long", "nw_long_dep",
                     liquids(Long.values()), gases(Long.values()), false),

@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * Port von {@code PneumoStorageClutter} (1.7.10). Das Ramschlager: 54 gewoehnliche Plaetze, nimmt alles an.
+ * Port of {@code PneumoStorageClutter} (1.7.10). The clutter storage: 54 ordinary slots, accepts everything.
  */
 public class PneumoStorageClutterBlock extends PneumaticStorageBlockBase {
 
@@ -34,7 +34,7 @@ public class PneumoStorageClutterBlock extends PneumaticStorageBlockBase {
                 (lvl, p, st, be) -> PneumoStorageClutterBlockEntity.tick(lvl, p, st, (PneumoStorageClutterBlockEntity) be));
     }
 
-    /** Wird in playerWillDestroy gesetzt, wenn der Inhalt im NBT-Item mitgeht (Original {@code dropInv = false}). */
+    /** Set in playerWillDestroy when the contents are carried in the NBT item (original {@code dropInv = false}). */
     private static final ThreadLocal<BlockPos> KEEP = new ThreadLocal<>();
 
     @Override
@@ -43,8 +43,8 @@ public class PneumoStorageClutterBlock extends PneumaticStorageBlockBase {
     }
 
     /**
-     * audit10: 1:1 {@code removedByPlayer} - im Ueberlebensmodus droppt die Kiste bei {@code crateKeepContents} mit Inhalt
-     * und verstreuter Inhalt; im Kreativmodus verschwindet der Inhalt. Keine eigenen Drops ({@code getItemDropped} null).
+     * audit10: 1:1 {@code removedByPlayer} - in survival mode, the crate drops with contents on {@code crateKeepContents}
+     * and scatters contents; in creative mode, the contents vanish. No own drops ({@code getItemDropped} null).
      */
     //? if < 1.21.1 {
     @Override
@@ -86,7 +86,7 @@ public class PneumoStorageClutterBlock extends PneumaticStorageBlockBase {
             }
             popResource(level, pos, drop);
         }
-        KEEP.set(pos.immutable()); // Kreativ oder mitgenommen: nichts verstreuen
+        KEEP.set(pos.immutable()); // Creative or kept: do not scatter anything
     }
 
     private static int sizeOf(net.minecraft.nbt.CompoundTag tag) {

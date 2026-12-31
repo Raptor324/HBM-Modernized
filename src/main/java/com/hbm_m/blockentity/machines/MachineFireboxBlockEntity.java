@@ -38,7 +38,7 @@ public class MachineFireboxBlockEntity extends MachineFireboxBaseBlockEntity {
         super(ModBlockEntities.FIREBOX_BE.get(), pos, state);
     }
 
-    /** Fuer Ziegelofen u.a. - siehe {@link MachineFireboxBaseBlockEntity#getAshFromFuel}. */
+    /** For brick furnace etc. - see {@link MachineFireboxBaseBlockEntity#getAshFromFuel}. */
     public static MachineAshpitBlockEntity.AshType ashFromFuel(ItemStack stack) {
         return getAshFromFuel(stack);
     }

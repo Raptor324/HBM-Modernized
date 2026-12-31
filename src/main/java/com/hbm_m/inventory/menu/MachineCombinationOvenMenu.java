@@ -38,14 +38,14 @@ public class MachineCombinationOvenMenu extends AbstractContainerMenu {
                 blockEntity != null ? blockEntity.getInventory() : new ModItemStackHandler.Dummy(MACHINE_SLOT_COUNT),
                 blockEntity != null ? blockEntity::setChanged : null);
 
-        // Eingangsslot - Koordinaten aus dem 1.7.10-Original (ContainerFurnaceCombo, Slot 0).
+        // Input slot - coordinates from the 1.7.10 original (ContainerFurnaceCombo, slot 0).
         this.addSlot(new Slot(container, SLOT_INPUT, 26, 36));
 
-        // Ausgabeslot - Koordinaten aus dem 1.7.10-Original (ContainerFurnaceCombo, SlotSmelting 1).
+        // Output slot - coordinates from the 1.7.10 original (ContainerFurnaceCombo, SlotSmelting 1).
         this.addSlot(new Slot(container, SLOT_OUTPUT, 89, 36) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return false; // Nur Entnahme - wird von der Maschine befuellt.
+                return false; // Extraction only - filled by the machine.
             }
         });
 

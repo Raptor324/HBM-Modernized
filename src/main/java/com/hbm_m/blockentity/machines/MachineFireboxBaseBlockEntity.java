@@ -26,14 +26,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityFireboxBase}: Feuerbuechse und Heizofen. Zwei Brennstoffplaetze, Brennzeit und Hitze je Sorte
- * ueber {@link ModuleBurnTime}; die Glut brennt nur herunter, solange der Waermespeicher nicht voll ist. Asche faellt
- * in eine Aschegrube direkt darunter, Russ geht in die Rauchtanks und von dort an die zwoelf Rohranschluesse rund um
- * die 3x3-Grundflaeche. Die Klappe schwingt auf, solange jemand das Menue offen hat.
+ * 1:1 {@code TileEntityFireboxBase}: firebox and heating oven. Two fuel slots, burn time and heat per type
+ * via {@link ModuleBurnTime}; embers only burn down while the heat buffer is not full. Ash drops into an ash pit
+ * directly below, soot goes into the smoke tanks and from there to the twelve pipe ports around the 3x3 base.
+ * The hatch swings open while someone has the menu open.
  */
 public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBlockEntity implements IHeatSource, com.hbm_m.blockentity.IMuffleable {
 
-    /** Original: {@code muffled} aus {@code TileEntityLoadedBase} - der Schalldaempfer ({@code upgrade_muffler}). */
+    /** Original: {@code muffled} from {@code TileEntityLoadedBase} - the muffler ({@code upgrade_muffler}). */
     private boolean muffled = false;
 
     @Override public boolean isMuffled() { return muffled; }
@@ -116,7 +116,7 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
 
         boolean prevOn = wasOn;
         wasOn = false;
-        // NTM Space: Verbrennung braucht Sauerstoff (breatheAir) - ohne Space-Addon immer true
+        // NTM Space: combustion requires oxygen (breatheAir) - always true without Space addon
         boolean canOperate = false;
 
         if (burnTime <= 0) {
@@ -155,7 +155,7 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
 
             if (this.heatEnergy < getMaxHeat()) {
                 // firebox consumes 1mB every 5 ticks, heating oven every tick
-                // (Divisor gegen Konfigurationswerte > 500 bzw. 0 abgesichert, sonst ArithmeticException)
+                // (divisor guarded against config values > 500 or 0, otherwise ArithmeticException)
                 canOperate = breatheAir(level.getGameTime() % Math.max(1, 500 / Math.max(1, getBaseHeat())) == 0 ? 1 : 0);
 
                 if (canOperate) {
@@ -208,8 +208,8 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
     }
 
     /**
-     * Original {@code getAshFromFuel}: Oredict-Namen (Coke/Coal/Lignite -> Kohle, log*, *Wood*, *Sapling* -> Holz); im
-     * Port ueber Registriernamen und die entsprechenden Tags.
+     * Original {@code getAshFromFuel}: oredict names (Coke/Coal/Lignite -> coal, log*, *Wood*, *Sapling* -> wood); in the
+     * port via registry names and the corresponding tags.
      */
     public static MachineAshpitBlockEntity.AshType getAshFromFuel(ItemStack stack) {
         String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
@@ -235,7 +235,7 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
     public int getBurnTime() { return burnTime; }
     public int getMaxBurnTime() { return maxBurnTime; }
 
-    /** Original-Renderer-API: interpolierter Klappenwinkel (0..135) fuer den Client-Tick-Lerp. */
+    /** Original renderer API: interpolated hatch angle (0..135) for the client tick lerp. */
     public float getInterpolatedDoorAngle(float partialTick) {
         return Mth.lerp(partialTick, prevDoorAngle, doorAngle);
     }
@@ -250,7 +250,7 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
 
     @Override
     public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, Direction dir) {
-        // Original: alle Seiten ausser unten
+        // Original: all sides except bottom
         return dir != null && dir != Direction.DOWN;
     }
 
@@ -279,13 +279,13 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
         this.burnTime = nbt.getInt("burnTime");
         this.burnHeat = nbt.getInt("burnHeat");
         this.heatEnergy = nbt.getInt("heatEnergy");
-        // Nur Sync an den Client (Original: nur im Netzpaket, nicht im Spielstand)
+        // Sync to client only (original: only in network packet, not in save data)
         if (level != null && level.isClientSide()) this.playersUsing = nbt.getInt("playersUsing");
         this.wasOn = nbt.getBoolean("wasOn");
         this.muffled = nbt.getBoolean("muffled");
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 1}; nur Brennbares hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 1}; combustibles in only, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

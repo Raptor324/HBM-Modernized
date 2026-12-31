@@ -6,7 +6,7 @@ import com.hbm_m.particle.helper.ExplosionSmallCreator;
 
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ExplosionEffectWeapon}: kleine Waffenexplosion mit Rauchwolken. */
+/** 1:1 {@code ExplosionEffectWeapon}: small weapon explosion with smoke clouds. */
 public class ExplosionEffectWeapon implements IExplosionSFX {
 
     int cloudCount;

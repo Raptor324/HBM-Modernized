@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * 1:1 {@link com.hbm.blocks.generic.BlockLayering} ({@code foam_layer}, {@code sand_boron_layer}, {@code leaves_layer}):
- * Schichten wie Schnee (Hoehe 2/16 je Stufe, Metadaten &amp; 7 = {@link SnowLayerBlock#LAYERS} - 1), aber ohne Schmelzen,
- * haelt auf RBMK-/ZIRNOX-Truemmern, Laub, voller Schicht derselben Art und festen Bloecken (nicht auf Eis), wirft
- * nichts ab. Laub- und Schaumschicht sind immer ersetzbar, sonst nur unter voller Hoehe.
+ * snow-like layers (height 2/16 per step, metadata &amp; 7 = {@link SnowLayerBlock#LAYERS} - 1), without melting,
+ * stays on RBMK/ZIRNOX rubble, leaves, a full layer of the same kind, and solid blocks (not on ice), drops
+ * nothing. Leaf and foam layers are always replaceable; otherwise only below full height.
  */
 public class BlockLayering extends SnowLayerBlock {
 
@@ -39,7 +39,7 @@ public class BlockLayering extends SnowLayerBlock {
         return below.isSolidRender(world, pos.below()) && below.blocksMotion();
     }
 
-    /** updateTick im Original auskommentiert: kein Schmelzen. */
+    /** updateTick commented out in original: no melting. */
     @Override
     public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource rand) { }
 

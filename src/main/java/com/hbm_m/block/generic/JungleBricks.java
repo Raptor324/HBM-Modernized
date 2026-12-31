@@ -48,12 +48,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockEntityItemData;
 
-/** Enargit-Ziegel des Originals: {@code BlockBallsSpawner}, {@code FragileBrick}, {@code BlockGlyph}, {@code TrappedBrick}. */
+/** Enargite bricks from the original: {@code BlockBallsSpawner}, {@code FragileBrick}, {@code BlockGlyph}, {@code TrappedBrick}. */
 public final class JungleBricks {
 
     private JungleBricks() {}
 
-    /** Gegenstand einer Metadaten-Art, als {@code BlockStateTag} (Original: Item-Schaden). */
+    /** Item for a metadata variant, as {@code BlockStateTag} (original: item damage). */
     public static ItemStack stack(Item item, String prop, String value) {
         ItemStack s = new ItemStack(item);
         CompoundTag bst = new CompoundTag();
@@ -70,7 +70,7 @@ public final class JungleBricks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockBallsSpawner} ({@code brick_jungle_circle}): mit dem Mechanisten-Schluessel ruft man Balls-O-Tron aus 300 Hoehe. */
+    /** 1:1 {@code BlockBallsSpawner} ({@code brick_jungle_circle}): using the Mechanist's key summons Balls-O-Tron from height 300. */
     public static class Circle extends Block {
         public Circle(Properties p) { super(p); }
 
@@ -107,7 +107,7 @@ public final class JungleBricks {
 
     // ================================================================================================
 
-    /** 1:1 {@code FragileBrick}: zerfaellt beim Betreten und reisst benachbarte bruechige Ziegel nach 8-11 Ticks mit. */
+    /** 1:1 {@code FragileBrick}: crumbles when stepped on and triggers neighboring fragile bricks after 8-11 ticks. */
     public static class Fragile extends Block {
         public Fragile(Properties p) { super(p); }
 
@@ -140,7 +140,7 @@ public final class JungleBricks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockGlyph}: 16 Glyphen an den Seiten, Ober-/Unterseite schlichter Ziegel; laesst die eigene Glyphe fallen. */
+    /** 1:1 {@code BlockGlyph}: 16 glyphs on the sides, plain brick on top/bottom; drops its own glyph. */
     public static class Glyph extends Block {
         public static final IntegerProperty GLYPH = IntegerProperty.create("glyph", 0, 15);
 
@@ -151,7 +151,7 @@ public final class JungleBricks {
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(GLYPH); }
 
-        /** 1:1 {@code ItemGlyphBlock.addInformation}: Name der Glyphe je Metadatum. */
+        /** 1:1 {@code ItemGlyphBlock.addInformation}: glyph name per metadata value. */
         private static final String[] GLYPH_NAMES = { "Hourglass", "Eye", "'Pillar'", "IOI", "Delta", "VTPC", "Cool S", "Trefoil",
                 "Pony", "Sparkle", "PiP", "Triangles", "Linux Mint", "13", "Digamma", "Celestial Altar" };
 
@@ -178,7 +178,7 @@ public final class JungleBricks {
 
     // ================================================================================================
 
-    /** 1:1 {@code TrappedBrick}: 15 Fallen; Tretfallen loesen beim Betreten aus, Melder-Fallen ueber das Blockentity. */
+    /** 1:1 {@code TrappedBrick}: 15 traps; step traps trigger when walked on, detector traps via the block entity. */
     public static class Trapped extends BaseEntityBlock {
 
         public enum TrapType { ON_STEP, DETECTOR }

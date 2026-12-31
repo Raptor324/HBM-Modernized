@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 
 /**
- * {@code GenericRecipes.blueprintPools} des Originals: welche Rezepte (Montagemaschine, Chemiefabrik, Plasmaschmiede,
- * PUREX) zu welchem Blaupausen-Pool gehoeren. Im Port aus den geladenen Rezepten gesammelt.
+ * Original {@code GenericRecipes.blueprintPools}: which recipes (assembly machine, chemical plant, plasma forge,
+ * PUREX) belong to which blueprint pool. Collected from loaded recipes in the port.
  */
 public final class BlueprintPools {
 
@@ -30,7 +30,7 @@ public final class BlueprintPools {
 
     private BlueprintPools() {}
 
-    /** Pool -> Anzeigenamen der Rezepte (Ergebnisgegenstand). */
+    /** Pool -> display names of the recipes (result item). */
     public static Map<String, List<Component>> getPools(Level level) {
         Map<String, List<Component>> pools = new LinkedHashMap<>();
         var access = level.registryAccess();

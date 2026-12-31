@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code TileEntityVent}: jeden Tick mit Strom eine Wolke an einer gaussverteilten Stelle, die kein Vollblock ist. */
+/** 1:1 {@code TileEntityVent}: every tick with power, a cloud at a Gaussian-distributed position that is not a full block. */
 public class VentBlockEntity extends BlockEntity {
 
     public VentBlockEntity(BlockPos pos, BlockState state) {

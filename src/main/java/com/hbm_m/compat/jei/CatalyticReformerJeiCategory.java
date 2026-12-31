@@ -14,9 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie des katalytischen Reformers (siehe {@link CatalyticReformerRecipe}).
+ * JEI category for the Catalytic Reformer (see {@link CatalyticReformerRecipe}).
  *
- * <p>Eine Eingangsfluessigkeit, drei Ergebnisse.</p>
+ * <p>One input fluid, three outputs.</p>
  */
 public class CatalyticReformerJeiCategory extends JeiFluidRecipeCategory<CatalyticReformerRecipe> {
 

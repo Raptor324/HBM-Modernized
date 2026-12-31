@@ -141,7 +141,7 @@ public class HbmJeiPlugin implements IModPlugin {
                 : JeiExtraCategories.create(registration.getJeiHelpers().getGuiHelper())) {
             registration.addRecipeCategories(extra);
         }
-        // Restliche NEI-Handler des Originals (Werkzeugumbau, Bauplaene, Brennstoffe, Raffinerie, Granaten ...)
+        // Remaining NEI handlers from the original (tool modification, blueprints, fuels, refinery, grenades ...)
         NeiPortJeiCategories.registerCategories(registration);
     }
 
@@ -237,13 +237,13 @@ public class HbmJeiPlugin implements IModPlugin {
                 .filter(CompressorJeiCategory::isVisible)
                 .toList());
         registration.addRecipes(CrackingTowerJeiCategory.RECIPE_TYPE, RecipeHooks.getAllRecipes(level, CrackingTowerRecipe.Type.INSTANCE));
-        // Radiolysis: eigenes Wasser-Rezept + alle Cracking-Rezepte (Original: RadiolysisRecipes
-        // legte WATER + CrackingRecipes in eine NEI-Map), Dampf-Spalten wie im Original entfallen.
+        // Radiolysis: dedicated water recipe + all cracking recipes (Original: RadiolysisRecipes
+        // combined WATER + CrackingRecipes into one NEI map), steam cracking omitted as in the original.
         registration.addRecipes(RadiolysisJeiCategory.RECIPE_TYPE, RadiolysisJeiCategory.recipes(level));
         registration.addRecipes(ElectrolyserFluidJeiCategory.RECIPE_TYPE, RecipeHooks.getAllRecipes(level, ElectrolyserFluidRecipe.Type.INSTANCE));
         registration.addRecipes(ElectrolyserMetalJeiCategory.RECIPE_TYPE, RecipeHooks.getAllRecipes(level, ElectrolyserMetalRecipe.Type.INSTANCE));
 
-        // FFA: Crucible- und RBMK-Kategorien (in funni-stuff nicht enthalten).
+        // FFA: Crucible and RBMK categories (not included in funni-stuff).
         registration.addRecipes(RBMKDisassemblyJeiCategory.RECIPE_TYPE, RBMKDisassemblyJeiRecipe.all());
         registration.addRecipes(RBMKWasteDecayJeiCategory.RECIPE_TYPE, RBMKWasteDecayJeiCategory.all());
         registration.addRecipes(RBMKOutgasserJeiCategory.RECIPE_TYPE, RBMKOutgasserJeiCategory.all());
@@ -271,12 +271,12 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.CHEMICAL_FACTORY.get()), ChemicalPlantJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.CYCLOTRON.get()), CyclotronJeiCategory.RECIPE_TYPE);
 
-        // Teilchenbeschleuniger: die Quelle nimmt die Ausgangsstoffe, der Detektor liefert das
-        // Ergebnis - beide sollen im Rezeptbrowser als Maschine gelten.
+        // Particle accelerator: the source takes the inputs, the detector yields the
+        // result - both should count as machines in the recipe browser.
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.PA_SOURCE.get()), ParticleAcceleratorJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.PA_DETECTOR.get()), ParticleAcceleratorJeiCategory.RECIPE_TYPE);
 
-        // Die Erdoelverarbeitung war bislang komplett unsichtbar im Rezeptbrowser.
+        // Oil processing was previously completely invisible in the recipe browser.
         registration.addRecipeCatalyst(new ItemStack(ModItems.CATALYTIC_REFORMER.get()), CatalyticReformerJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModItems.FRACTION_TOWER.get()), FractionTowerJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModItems.HYDROTREATER.get()), HydrotreaterJeiCategory.RECIPE_TYPE);
@@ -312,7 +312,7 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.MACHINE_SUPERCOMPUTER.get()), SuperComputerJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.MACHINE_ROCKMILL.get()), RockMillJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.MACHINE_PRECASS.get()), PrecAssJeiCategory.RECIPE_TYPE);
-        // E-Press und Conveyor Press teilen sich PressRecipe mit dem Basis-Press.
+        // E-Press and Conveyor Press share PressRecipe with the base Press.
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.EPRESS.get()), PressJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.CONVEYOR_PRESS.get()), PressJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.EXPOSURE_CHAMBER.get()), ExposureChamberJeiCategory.RECIPE_TYPE);
@@ -322,7 +322,7 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.ELECTROLYSER.get()), ElectrolyserMetalJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.CRACKING_TOWER.get()), CrackingTowerJeiCategory.RECIPE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.RADIOLYSIS.get()), RadiolysisJeiCategory.RECIPE_TYPE);
-        // Microwave teilt sich Vanilla-Ofen-Rezepte mit dem eingebauten JEI-Ofen-Kategorie.
+        // Microwave shares vanilla furnace recipes with the built-in JEI furnace category.
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.MACHINE_MICROWAVE.get()), mezz.jei.api.constants.RecipeTypes.SMELTING);
 
         // Fluid Containers: катализаторы — пустые ёмкости из оригинального
@@ -345,12 +345,12 @@ public class HbmJeiPlugin implements IModPlugin {
         // Advanced assembler: JEI on progress arrow only (7,125 is recipe selector → GUIScreenRecipeSelector)
         registration.addRecipeClickArea(GUIMachineAdvancedAssembler.class, 62, 126, 70, 16, AssemblerJeiCategory.RECIPE_TYPE);
         // Matches the old NEI transfer rect of CentrifugeRecipeHandler: new Rectangle(63, 7, 80, 38).
-        // NEI-Transfer-Rects sind Rezept-Space, nicht GUI-lokal: NEIs RecipeTransferRectHandler prueft
-        // Klicks gegen "pos - gui.guiLeft - guiOffset" (NEI TemplateRecipeHandler.transferRect:
+        // NEI transfer rects are in recipe space, not GUI-local: NEI's RecipeTransferRectHandler checks
+        // clicks against "pos - gui.guiLeft - guiOffset" (NEI TemplateRecipeHandler.transferRect:
         // "Point relMouse = new Point(pos.x - gui.guiLeft - offsetx, pos.y - gui.guiTop - offsety)"),
-        // guiOffset = RecipeInfo.getGuiOffset-Default {5, 11} (HBM registriert keinen eigenen Offset).
-        // Effektive GUI-lokale Zone des Originals: (63+5, 7+11) = (68, 18) — dieselbe Konvention, mit der
-        // die Original-Autoren selbst rechnen (CrystallizerRecipeHandler: "new Rectangle(80 - 5, 47 - 11, ...)").
+        // guiOffset = RecipeInfo.getGuiOffset default {5, 11} (HBM does not register a custom offset).
+        // Effective GUI-local zone of the original: (63+5, 7+11) = (68, 18) — the same convention
+        // the original authors themselves use (CrystallizerRecipeHandler: "new Rectangle(80 - 5, 47 - 11, ...)").
         registration.addRecipeClickArea(GUIMachineCentrifuge.class, 68, 18, 80, 38, CentrifugeJeiCategory.RECIPE_TYPE);
         // Chemical Plant click area around the progress bar
         registration.addRecipeClickArea(GUIMachineChemicalPlant.class, 62, 126, 70, 16, ChemicalPlantJeiCategory.RECIPE_TYPE);
@@ -374,27 +374,27 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeClickArea(GUIMachineSolderingStation.class, 72, 28, 33, 14, SolderingStationJeiCategory.RECIPE_TYPE);
         // Matches the 1.7.10 NEI transfer rect of CrystallizerRecipeHandler: new Rectangle(80 - 5, 47 - 11, 27, 12)
         registration.addRecipeClickArea(GUIMachineCrystallizer.class, 75, 36, 27, 12, CrystallizerJeiCategory.RECIPE_TYPE);
-        // Exposure Chamber — orig. Transfer-Rect ExposureChamberHandler: new Rectangle(31, 28, 41, 10);
-        // NEI testet Klicks gegen Maus - guiOffset {5, 11}, daher GUI-lokal (36, 39) — genau auf dem
-        // Fortschrittsbalken des Original-GUI (drawTexturedModalRect(guiLeft + 36, guiTop + 39, ..., 42, 10)).
+        // Exposure Chamber — orig. transfer rect ExposureChamberHandler: new Rectangle(31, 28, 41, 10);
+        // NEI tests clicks against mouse - guiOffset {5, 11}, hence GUI-local (36, 39) — directly on the
+        // progress bar of the original GUI (drawTexturedModalRect(guiLeft + 36, guiTop + 39, ..., 42, 10)).
         registration.addRecipeClickArea(GUIMachineExposureChamber.class, 36, 39, 41, 10, ExposureChamberJeiCategory.RECIPE_TYPE);
-        // Press — NEI-Transfer-Rect new Rectangle(74 + 6 + 18, 23, 24, 18) ist in Rezept-Space koordiniert;
-        // NEI testet Klicks gegen Maus - guiOffset {5, 11} (RecipeInfo.getGuiOffset-Default, HBM registriert
-        // keinen eigenen Offset), daher liegt die effektive GUI-lokale Zone bei (103, 34) — genau auf dem
-        // Presskolben von processing/gui_press.png ((102,34)-(127,52)).
+        // Press — NEI transfer rect new Rectangle(74 + 6 + 18, 23, 24, 18) is in recipe-space coordinates;
+        // NEI tests clicks against mouse - guiOffset {5, 11} (RecipeInfo.getGuiOffset default, HBM does not
+        // register a custom offset), so the effective GUI-local zone is at (103, 34) — directly on the
+        // press piston of processing/gui_press.png ((102,34)-(127,52)).
         registration.addRecipeClickArea(GUIMachinePress.class, 103, 34, 24, 18, PressJeiCategory.RECIPE_TYPE);
-        // E-Press — orig. Transfer-Rect new Rectangle(13 + 6 + 18, 23, 24, 18) war aufs Original-GUI (186px)
-        // abgestimmt; die neu gebaute Port-GUI (imageHeight 166) hat den Presskolben bei (79,35)-(97,51)
-        // (gui_epress.png), daher Area dort registriert.
+        // E-Press — orig. transfer rect new Rectangle(13 + 6 + 18, 23, 24, 18) was tuned for the original GUI (186px);
+        // the rebuilt port GUI (imageHeight 166) has the press piston at (79,35)-(97,51)
+        // (gui_epress.png), so the area is registered there.
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineEPress.class, 79, 35, 19, 17, PressJeiCategory.RECIPE_TYPE);
         // PL-5000: Fortschrittspfeil
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachinePunchLaser.class, 84, 46, 33, 14, JeiExtraCategories.PUNCH_LASER);
         // Shredder: progress arrow area
         registration.addRecipeClickArea(GUIMachineShredder.class, 63, 89, 34, 18, ShredderJeiCategory.RECIPE_TYPE);
-        // Electrolyser — 1.7.10 NEI transfer rects (ElectrolyserFluidHandler / ElectrolyserMetalHandler) sind
-        // rezeptlokal; NEI prueft Klicks gegen Maus - guiOffset {5, 11}, daher GUI-lokal +5/+11:
-        // Fluid new Rectangle(57, 15, 12, 40) -> (62, 26, 12, 40) — genau die Elektrolyse-Anzeige (GUI 62,26,12,e).
-        // Metal new Rectangle(2, 35, 22, 25)   -> (7, 46, 22, 25)   — genau die Elektrolyse-Anzeige (GUI 7,71-o,22,o).
+        // Electrolyser — 1.7.10 NEI transfer rects (ElectrolyserFluidHandler / ElectrolyserMetalHandler) are
+        // recipe-local; NEI checks clicks against mouse - guiOffset {5, 11}, hence GUI-local +5/+11:
+        // Fluid new Rectangle(57, 15, 12, 40) -> (62, 26, 12, 40) — directly on the electrolysis gauge (GUI 62,26,12,e).
+        // Metal new Rectangle(2, 35, 22, 25)   -> (7, 46, 22, 25)   — directly on the electrolysis gauge (GUI 7,71-o,22,o).
         registration.addRecipeClickArea(GUIElectrolyserFluid.class, 62, 26, 12, 40, ElectrolyserFluidJeiCategory.RECIPE_TYPE);
         registration.addRecipeClickArea(GUIElectrolyserMetal.class, 7, 46, 22, 25, ElectrolyserMetalJeiCategory.RECIPE_TYPE);
         // Blast Furnace (machine_blast_furnace): click area over the progress arrow / firing column.
@@ -418,9 +418,9 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineCoker.class, 55, 15, 36, 18, CokerJeiCategory.RECIPE_TYPE);
         // Pyrolysis oven: matches the 1.7.10 NEI transfer rect of PyroHandler: new Rectangle(50, 35, 28, 14) on GUIPyroOven
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachinePyroOven.class, 50, 35, 28, 14, PyroOvenJeiCategory.RECIPE_TYPE);
-        // Rotary Furnace — orig. Transfer-Rect RotaryFurnaceHandler: new Rectangle(58, 19, 32, 10) on GUIMachineRotaryFurnace;
-        // NEI testet Klicks gegen Maus - guiOffset {5, 11} (RecipeInfo.getGuiOffset-Default), daher liegt die
-        // effektive GUI-lokale Zone bei (63, 30) — genau auf dem Fortschrittsbalken des Original- und Port-GUI
+        // Rotary Furnace — orig. transfer rect RotaryFurnaceHandler: new Rectangle(58, 19, 32, 10) on GUIMachineRotaryFurnace;
+        // NEI tests clicks against mouse - guiOffset {5, 11} (RecipeInfo.getGuiOffset default), so the
+        // effective GUI-local zone is at (63, 30) — directly on the progress bar of the original and port GUI
         // (drawTexturedModalRect(guiLeft + 63, guiTop + 30, 176, 0, p, 10)).
         registration.addRecipeClickArea(GUIMachineRotaryFurnace.class, 63, 30, 32, 10, RotaryFurnaceJeiCategory.RECIPE_TYPE);
 
@@ -449,7 +449,7 @@ public class HbmJeiPlugin implements IModPlugin {
 
     @Override
     public void registerItemSubtypes(@Nonnull ISubtypeRegistration registration) {
-        // Fluessigkeitsbehaelter: je Fluessigkeit ein eigener Eintrag (Original: Metadaten)
+        // Fluid containers: a separate entry per fluid (Original: metadata)
         for (var sup : java.util.List.of(ModItems.FLUID_TANK_FULL, ModItems.FLUID_TANK_LEAD_FULL, ModItems.FLUID_BARREL_FULL, ModItems.FLUID_PACK_FULL,
                 ModItems.CANISTER_FULL, ModItems.GAS_FULL, ModItems.DISPERSER_CANISTER, ModItems.GLYPHID_GLAND)) {
             subtype(registration, sup.get(), (stack, ctx) -> {
@@ -497,7 +497,7 @@ public class HbmJeiPlugin implements IModPlugin {
             subtype(registration, pellet, (stack, ctx) -> String.valueOf(com.hbm_m.item.rbmk.RBMKPelletItem.getState(stack)));
         }
 
-        // Uebrige Gegenstaende, die nur durch NBT/Blockzustand verschieden im Kreativmenue stehen (sonst "duplicate items")
+        // Remaining items that differ only by NBT/blockstate in the creative tab (otherwise "duplicate items")
         for (Item item : BuiltInRegistries.ITEM) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (!"hbm_m".equals(id.getNamespace())) continue;
@@ -512,7 +512,7 @@ public class HbmJeiPlugin implements IModPlugin {
             "blueprints", "bobblehead", "plushie", "snowglobe", "book_guide", "brick_jungle_glyph", "brick_jungle_trap",
             "fluid_duct_box", "fluid_duct_exhaust", "red_cable_box", "volcano_core", "volcano_rad_core");
 
-    /** Nur in der Gegenstandsliste unterscheiden; die Rezeptsuche gilt weiter fuer alle Varianten (z. B. jeder Ladestand). */
+    /** Differentiate only in the item list; recipe lookup continues to apply to all variants (e.g., any charge level). */
     private static String variantOf(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
         if (ctx != mezz.jei.api.ingredients.subtypes.UidContext.Ingredient) return "";
         var tag = StackNbt.read(stack);
@@ -524,7 +524,7 @@ public class HbmJeiPlugin implements IModPlugin {
         return variant;
     }
 
-    /** Versionsswitch: JEI 15 (1.20.1) kennt nur IIngredientSubtypeInterpreter, JEI 19+ (1.21.1) will das nicht-funktionale ISubtypeInterpreter. */
+    /** Version switch: JEI 15 (1.20.1) only has IIngredientSubtypeInterpreter, JEI 19+ (1.21.1) requires the non-functional ISubtypeInterpreter. */
     //? if < 1.21.1 {
     static void subtype(ISubtypeRegistration registration, Item item, SubtypeFn fn) {
         registration.registerSubtypeInterpreter(item, (stack, ctx) -> fn.data(stack, ctx));

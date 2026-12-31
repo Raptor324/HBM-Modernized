@@ -23,8 +23,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemGunNI4NI}: laedt alle 80 Ticks eine Muenze nach (max. 4, +2 je Nickel-/Dublonen-Mod) und laesst sich
- * per {@link #customize} ({@code /ntmcustomize}) einfaerben.
+ * 1:1 {@code ItemGunNI4NI}: reloads one coin every 80 ticks (max 4, +2 per nickel/doubloon mod) and can be
+ * tinted via {@link #customize} ({@code /ntmcustomize}).
  */
 public class ItemGunNI4NI extends ItemGunBaseNT implements com.hbm_m.item.ICustomizable {
 

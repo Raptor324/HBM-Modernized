@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code PneumoStorageExporter} (1.7.10). Die Ausgabe: holt die angeforderten Gegenstaende aus dem Lagernetz.
+ * Port of {@code PneumoStorageExporter} (1.7.10). The exporter: pulls the requested items from the storage network.
  */
 public class PneumoStorageExporterBlock extends PneumaticStorageBlockBase {
 
@@ -33,7 +33,7 @@ public class PneumoStorageExporterBlock extends PneumaticStorageBlockBase {
                 (lvl, p, st, be) -> PneumoStorageExporterBlockEntity.tick(lvl, p, st, (PneumoStorageExporterBlockEntity) be));
     }
 
-    /** audit10: Original PneumoStorageExporter.breakBlock - nur ab Slot 9 (die Filter 0-8 sind Attrappen). */
+    /** audit10: Original PneumoStorageExporter.breakBlock - only from slot 9 onward (filters 0-8 are dummies). */
     @Override
     protected int spillFrom() {
         return 9;

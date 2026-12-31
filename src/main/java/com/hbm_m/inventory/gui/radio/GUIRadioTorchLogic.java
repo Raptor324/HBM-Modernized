@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code GUIScreenRadioTorchLogic}: Kanal, Reihenfolge, Abfrage, Speichern; 16 Regeln mit Bedingungssymbol
- * (Klick oder Mausrad schaltet 0-9 weiter) und Vergleichswert. Bedingungen werden erst mit "Speichern" uebernommen.
+ * 1:1 {@code GUIScreenRadioTorchLogic}: channel, order, Poll, Save; 16 rules with condition icon
+ * (click or scroll wheel cycles 0-9) and comparison value. Conditions are only applied on "Save".
  */
 public class GUIRadioTorchLogic extends RttyScreenBase {
 
@@ -85,7 +85,7 @@ public class GUIRadioTorchLogic extends RttyScreenBase {
         }
     }
 
-    /** Original "easy selection": Mausrad ueber einem Bedingungssymbol schaltet vor/zurueck. */
+    /** Original "easy selection": scroll wheel over a condition icon cycles forward/backward. */
     @Override
     //? if < 1.21.1 {
     public boolean mouseScrolled(double x, double y, double scroll) {

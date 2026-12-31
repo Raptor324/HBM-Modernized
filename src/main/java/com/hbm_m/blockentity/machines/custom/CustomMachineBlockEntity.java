@@ -46,13 +46,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityCustomMachine}: Steuerung einer frei konfigurierten Maschine. Die Bauteile werden alle 300 Ticks
- * (und bei jedem Rechtsklick) gegen den Bauplan geprueft; {@code cm_port}-Bloecke reichen Inventar, Strom und Fluide
- * an die Steuerung, {@code cm_flux} liest den Neutronenfluss eines Forschungsreaktors, {@code cm_heat} zieht Waerme
- * aus Quellen darunter. Rezepte kommen aus {@link CustomMachineRecipes} (feste Eingabereihenfolge), im
- * Generatorbetrieb wird beim Start verbraucht und Strom erzeugt.
+ * 1:1 {@code TileEntityCustomMachine}: controller of a custom-configured machine. Components are checked against the
+ * blueprint every 300 ticks (and on each right-click); {@code cm_port} blocks forward inventory, power, and fluids
+ * to the controller, {@code cm_flux} reads neutron flux from a research reactor, {@code cm_heat} draws heat from
+ * sources below. Recipes come from {@link CustomMachineRecipes} (fixed input order); in generator mode, inputs are
+ * consumed at startup and power is generated.
  *
- * <p>Slots: 0 Batterie, 1-3 Fluidkennungen, 4-9 Eingaben, 10-15 Filter, 16-21 Ausgaben.</p>
+ * <p>Slots: 0 battery, 1-3 fluid identifiers, 4-9 inputs, 10-15 filters, 16-21 outputs.</p>
  */
 public class CustomMachineBlockEntity extends MachinePollutingBlockEntity
         implements com.hbm_m.api.fluids.IFluidStandardTransceiverMK2 {
@@ -358,7 +358,7 @@ public class CustomMachineBlockEntity extends MachinePollutingBlockEntity
         }
     }
 
-    /** Original-Formel samt EW-Sonderfall ("i wholeheartedly believe it is the computer who is wrong here"). */
+    /** Original formula including EW special case ("i wholeheartedly believe it is the computer who is wrong here"). */
     public BlockPos componentPos(ComponentDefinition comp) {
         Direction dir = dir();
         Direction rot = dir.getClockWise();
@@ -408,9 +408,9 @@ public class CustomMachineBlockEntity extends MachinePollutingBlockEntity
         }
     }
 
-    // ─── Inventar ───────────────────────────────────────────────────────────
+    // ─── Inventory ──────────────────────────────────────────────────────────
 
-    /** GUI-Plaetze: Batterie/Kennungen frei, Eingaben ueber Filter, Filter als Geist, Ausgaben nur entnehmen. */
+    /** GUI slots: battery/identifiers unrestricted, inputs via filter, filters as ghost slots, outputs extract-only. */
     @Override
     protected boolean isItemValidForSlot(int slot, @NotNull ItemStack stack) {
         if (slot >= 16) return false;
@@ -418,7 +418,7 @@ public class CustomMachineBlockEntity extends MachinePollutingBlockEntity
         return true;
     }
 
-    /** Original {@code isItemValidForSlot}: nur Eingaben, mit Filterpruefung. */
+    /** Original {@code isItemValidForSlot}: inputs only, with filter check. */
     public boolean isValidInput(int slot, ItemStack stack) {
         if (slot < 4 || slot > 9) return false;
         int index = slot - 4;
@@ -428,7 +428,7 @@ public class CustomMachineBlockEntity extends MachinePollutingBlockEntity
         return matcher.isValidForFilter(filter, index, stack);
     }
 
-    /** Original {@code getAccessibleSlotsFromSide}: die freigeschalteten Eingaben und alle Ausgaben. */
+    /** Original {@code getAccessibleSlotsFromSide}: the unlocked inputs and all outputs. */
     public int[] getAccessibleSlots() {
         if (this.config == null) return new int[] { };
         int in = Math.min(6, Math.max(0, config.itemInCount));
@@ -523,7 +523,7 @@ public class CustomMachineBlockEntity extends MachinePollutingBlockEntity
     }
     *///?}
 
-    // ─── Strom ──────────────────────────────────────────────────────────────
+    // ─── Power ──────────────────────────────────────────────────────────────
 
     @Override
     public long getReceiveSpeed() {

@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityMinecartNTM}: Lore mit Basis (Holz/Stahl/lackiert), fest wie ein Boot, wirft beim Zerstoeren
- * ihren eigenen Gegenstand (mit Namen) ab und ist nicht reitbar.
+ * 1:1 {@code EntityMinecartNTM}: minecart with base (wood/steel/painted), solid like a boat, drops its own
+ * item (with name) when destroyed, and is not rideable.
  */
 public abstract class EntityMinecartNTM extends AbstractMinecart implements INTMCart {
 
@@ -77,7 +77,7 @@ public abstract class EntityMinecartNTM extends AbstractMinecart implements INTM
         return getCartItem();
     }
 
-    /** Original {@code killMinecart}: nur der eigene Gegenstand, mit Namen. */
+    /** Original {@code killMinecart}: only its own item, with name. */
     @Override
     public void destroy(@NotNull DamageSource source) {
         this.kill();

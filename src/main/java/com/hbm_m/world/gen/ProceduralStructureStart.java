@@ -11,17 +11,17 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 /**
- * 1:1 {@code com.hbm.world.gen.ProceduralStructureStart}: baut Bauteil-Strukturen aus gewichteten Bauteilen
- * ({@link Weight}) auf, ausgehend von einem Startbauteil, mit Groessen- und Entfernungsgrenzen. Port: statt
- * {@code StructureStart} eine Liste von Bauteilen fuer {@link com.hbm_m.world.gen.nbt.NBTStructureGen}.
+ * 1:1 {@code com.hbm.world.gen.ProceduralStructureStart}: builds piece-based structures from weighted pieces
+ * ({@link Weight}) starting from a starter piece, with size and distance limits. Port: instead of
+ * {@code StructureStart}, produces a list of pieces for {@link com.hbm_m.world.gen.nbt.NBTStructureGen}.
  */
 public class ProceduralStructureStart {
 
-    /** Alle Bauteile der Struktur (Original {@code components}). */
+    /** All pieces of the structure (original {@code components}). */
     public final List<StructurePiece> components = new ArrayList<>();
-    /** Warteschlange der Bauteile, deren {@code buildComponent} noch zufaellig aufgerufen wird. */
+    /** Queue of pieces whose {@code buildComponent} is still called in random order. */
     public List<StructurePiece> queuedComponents = new ArrayList<>();
-    /** Gewichte dieser Struktur - verbrauchte Gewichte fallen heraus. */
+    /** Weights for this structure - exhausted weights are removed. */
     protected List<Weight> componentWeightList;
 
     protected final int chunkX;
@@ -32,7 +32,7 @@ public class ProceduralStructureStart {
         this.chunkZ = chunkZ;
     }
 
-    /** 'starter' ist das Startbauteil (wie der Dorfbrunnen). */
+    /** 'starter' is the initial piece (like the village well). */
     public ProceduralStructureStart buildStart(Random rand, StructurePiece starter, Weight... weights) {
         prepareWeights(weights);
 
@@ -42,7 +42,7 @@ public class ProceduralStructureStart {
             final int i = rand.nextInt(queuedComponents.size());
             StructurePiece component = queuedComponents.remove(i);
             if (component instanceof ProceduralComponent proc)
-                proc.buildComponent(this, rand); // weitere Bauteile landen in der Liste
+                proc.buildComponent(this, rand); // additional pieces are appended to the list
         }
 
         return this;
@@ -62,10 +62,10 @@ public class ProceduralStructureStart {
         int totalWeight = 0;
         Weight weight;
 
-        for (Iterator<Weight> iterator = componentWeightList.iterator(); iterator.hasNext(); totalWeight += weight.weight) { // ganze Liste fuer das Gesamtgewicht
+        for (Iterator<Weight> iterator = componentWeightList.iterator(); iterator.hasNext(); totalWeight += weight.weight) { // entire list for total weight
             weight = iterator.next();
 
-            if (weight.instanceLimit >= 0 && weight.instancesSpawned < weight.instanceLimit) // koennen ueberhaupt noch Teile dazu?
+            if (weight.instanceLimit >= 0 && weight.instancesSpawned < weight.instanceLimit) // can any more pieces still be added?
                 flag = true;
         }
 
@@ -79,23 +79,23 @@ public class ProceduralStructureStart {
             return null;
 
         for (int i = 0; i < 5; i++) {
-            int value = rand.nextInt(totalWeight); // zufaelliger Wert nach Anzahl der Teile
+            int value = rand.nextInt(totalWeight); // random value based on piece count
             Iterator<Weight> iterator = componentWeightList.iterator();
 
             while (iterator.hasNext()) {
                 Weight weight = iterator.next();
-                value -= weight.weight; // bis der Wert unter 0 faellt
+                value -= weight.weight; // until the value drops below 0
 
                 if (value < 0) {
-                    if (!weight.canSpawnStructure(componentType, coordMode, last)) // zusaetzliche Zustandspruefung? von vorn
+                    if (!weight.canSpawnStructure(componentType, coordMode, last)) // additional state check? restart from beginning
                         break;
 
                     StructurePiece component = weight.lambda.findValidPlacement(components, rand, minX, minY, minZ, coordMode, componentType); // gewaehltes Bauteil bauen
 
-                    if (component != null) { // gebaut: hinzufuegen
+                    if (component != null) { // built: add it
                         weight.instancesSpawned++;
 
-                        if (!weight.canSpawnMoreStructures()) // kann nie mehr erscheinen? aus der Auswahl nehmen
+                        if (!weight.canSpawnMoreStructures()) // can never appear again? remove from selection
                             componentWeightList.remove(weight);
 
                         return component;
@@ -111,15 +111,15 @@ public class ProceduralStructureStart {
     protected int sizeLimit = 50;
     protected int distanceLimit = 64;
 
-    /** Naechstes gueltiges Bauteil nach den Grenzen dieses Starts. */
+    /** Next valid piece within the bounds of this start. */
     protected StructurePiece getNextValidComponent(StructurePiece last, Random rand, int minX, int minY, int minZ, int coordMode, int componentType) {
 
-        if (components.size() > sizeLimit) // harte Grenze fuer die Teilezahl
+        if (components.size() > sizeLimit) // hard limit on piece count
             return null;
 
-        if (Math.abs(minX - (chunkX * 16 + 8)) <= distanceLimit && Math.abs(minZ - (chunkZ * 16 + 8)) <= distanceLimit) { // harte Grenze fuer die Ausdehnung
+        if (Math.abs(minX - (chunkX * 16 + 8)) <= distanceLimit && Math.abs(minZ - (chunkZ * 16 + 8)) <= distanceLimit) { // hard limit on bounding extent
 
-            StructurePiece structure = getWeightedComponent(last, rand, minX, minY, minZ, coordMode, componentType + 1); // null, wenn alles scheitert
+            StructurePiece structure = getWeightedComponent(last, rand, minX, minY, minZ, coordMode, componentType + 1); // null if everything fails
 
             if (structure != null) {
                 this.components.add(structure);
@@ -132,7 +132,7 @@ public class ProceduralStructureStart {
         return null;
     }
 
-    /** Begrenzungsrahmen aller Bauteile (Original {@code StructureStart.boundingBox}). */
+    /** Bounding box of all components (original {@code StructureStart.boundingBox}). */
     public BoundingBox getBoundingBox() {
         BoundingBox box = null;
         for (StructurePiece piece : components) {
@@ -141,7 +141,7 @@ public class ProceduralStructureStart {
         return box;
     }
 
-    /** 1.7.10 {@code StructureStart.markAvailableHeight}: Struktur unter Meereshoehe absenken. */
+    /** 1.7.10 {@code StructureStart.markAvailableHeight}: lower structure below sea level. */
     public void markAvailableHeight(Random rand, int offset) {
         BoundingBox box = getBoundingBox();
         int i = 63 - offset;
@@ -159,8 +159,8 @@ public class ProceduralStructureStart {
     }
 
     /**
-     * Setzt anhand von Anker, Versatz und Abmessung den Rahmen des naechsten Bauteils. Versaetze verschieben den
-     * Anker immer Richtung +x, +y, +z (bezogen auf Sued); die Abmessungen sind die echten Groessen.
+     * Sets the bounding box of the next piece from anchor, offset, and dimensions. Offsets always shift the
+     * anchor toward +x, +y, +z (relative to South); dimensions are the actual sizes.
      */
     public static BoundingBox getComponentToAddBoundingBox(int posX, int posY, int posZ, int offsetX, int offsetY, int offsetZ, int maxX, int maxY, int maxZ, int coordMode) {
         switch (coordMode) {
@@ -172,7 +172,7 @@ public class ProceduralStructureStart {
         }
     }
 
-    /** Bauteil mit Folgebauteilen. */
+    /** Component with child components. */
     public interface ProceduralComponent {
 
         default void buildComponent(ProceduralStructureStart start, Random rand) { }
@@ -181,7 +181,7 @@ public class ProceduralStructureStart {
             return caller instanceof Component c ? c.getComponentType() : caller.getGenDepth();
         }
 
-        /** Naechstes Bauteil in Blickrichtung; +1 auf den minZ-Anker (bezogen auf Sued). */
+        /** Next component in facing direction; +1 on the minZ anchor (relative to south). */
         default StructurePiece getNextComponentNormal(ProceduralStructureStart start, StructurePiece caller, int coordMode, Random rand, int offset, int offsetY) {
             BoundingBox box = caller.getBoundingBox();
             switch (coordMode) {
@@ -193,7 +193,7 @@ public class ProceduralStructureStart {
             }
         }
 
-        /** Naechstes Bauteil entgegen der Blickrichtung. */
+        /** Next component opposite to the facing direction. */
         default StructurePiece getNextComponentAntiNormal(ProceduralStructureStart start, StructurePiece caller, int coordMode, Random rand, int offset, int offsetY) {
             BoundingBox box = caller.getBoundingBox();
             switch (coordMode) {
@@ -205,7 +205,7 @@ public class ProceduralStructureStart {
             }
         }
 
-        /** Naechstes Bauteil nach Westen (-X) relativ zu diesem Bauteil. */
+        /** Next component to the west (-X) relative to this component. */
         default StructurePiece getNextComponentWest(ProceduralStructureStart start, StructurePiece caller, int coordMode, Random rand, int offset, int offsetY) {
             BoundingBox box = caller.getBoundingBox();
             switch (coordMode) {
@@ -217,7 +217,7 @@ public class ProceduralStructureStart {
             }
         }
 
-        /** Naechstes Bauteil nach Osten (+X) relativ zu diesem Bauteil. */
+        /** Next component to the east (+X) relative to this component. */
         default StructurePiece getNextComponentEast(ProceduralStructureStart start, StructurePiece caller, int coordMode, Random rand, int offset, int offsetY) {
             BoundingBox box = caller.getBoundingBox();
             switch (coordMode) {
@@ -230,7 +230,7 @@ public class ProceduralStructureStart {
         }
     }
 
-    /** Liefert eine neue Instanz des Bauteils oder null, wenn es nicht passt (Rahmenpruefung). */
+    /** Returns a new instance of the component or null if it does not fit (bounding-box check). */
     @FunctionalInterface
     public interface InstantiateStructure {
         StructurePiece findValidPlacement(List<StructurePiece> components, Random rand, int minX, int minY, int minZ, int coordMode, int componentType);
@@ -238,10 +238,10 @@ public class ProceduralStructureStart {
 
     public static class Weight {
 
-        public final InstantiateStructure lambda; // siehe oben
+        public final InstantiateStructure lambda; // see above
 
-        public final int weight; // Gewicht dieses Bauteils
-        public int instancesSpawned; // wie viele schon erschienen sind
+        public final int weight; // weight of this component
+        public int instancesSpawned; // how many have already spawned
         public int instanceLimit; // Hoechstzahl: -1 = unbegrenzt
 
         public Weight(int weight, int limit, InstantiateStructure lambda) {
@@ -250,12 +250,12 @@ public class ProceduralStructureStart {
             this.lambda = lambda;
         }
 
-        // kann nach den Eingangsdaten noch ein Teil erscheinen?
+        // can another piece still spawn based on the input data?
         public boolean canSpawnStructure(int componentAmount, int coordMode, StructurePiece component) {
             return this.instanceLimit < 0 || this.instancesSpawned < this.instanceLimit;
         }
 
-        // kann ueberhaupt noch ein Teil erscheinen? (sonst aus der Liste nehmen)
+        // can any piece still spawn at all? (otherwise remove from the list)
         public boolean canSpawnMoreStructures() {
             return this.instanceLimit < 0 || this.instancesSpawned < this.instanceLimit;
         }

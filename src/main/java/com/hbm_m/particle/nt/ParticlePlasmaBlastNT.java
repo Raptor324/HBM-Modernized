@@ -12,8 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 1:1-Port von {@code ParticlePlasmaBlast} ("plasmablast"): eine flache, additive Stosswellenscheibe,
- * um {@code yaw} und {@code pitch} gekippt, die sich exponentiell auf {@code particleScale} oeffnet.
+ * 1:1 port of {@code ParticlePlasmaBlast} ("plasmablast"): a flat, additive shockwave disc,
+ * tilted by {@code yaw} and {@code pitch}, expanding exponentially to {@code particleScale}.
  */
 public class ParticlePlasmaBlastNT extends ParticleQuadNT {
 

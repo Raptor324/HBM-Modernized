@@ -15,14 +15,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code ContainerMachineStrandCaster}: Formplatz (57,62), sechs Ausgaben 2x3 ab (125,26), Spielerinventar ab
- * (8,132). Shift-Klick setzt eine Form ein.
+ * 1:1 {@code ContainerMachineStrandCaster}: mold slot (57,62), six outputs 2x3 starting at (125,26), player inventory starting at
+ * (8,132). Shift-click inserts a mold.
  */
 public class MachineStrandCasterMenu extends AbstractContainerMenu {
 
     private final MachineStrandCasterBlockEntity caster;
 
-    /** Sicht auf das Slot-Feld des Block-Entities. */
+    /** View of the block entity's slot field. */
     private static final class CasterContainer implements Container {
         private final MachineStrandCasterBlockEntity be;
         CasterContainer(MachineStrandCasterBlockEntity be) { this.be = be; }

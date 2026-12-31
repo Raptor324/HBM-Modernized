@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code CargoShellCraftingHandler}: leere Frachtgranate ({@code ammo_arty} Meta 8 ohne NBT) + genau ein weiterer
- * Gegenstand ohne Rueckgabe-Gegenstand = Frachtgranate mit diesem Gegenstand (eins) als {@code cargo}.
+ * 1:1 {@code CargoShellCraftingHandler}: empty cargo shell ({@code ammo_arty} meta 8 without NBT) + exactly one other
+ * item without a remainder item = cargo shell with that item (one) as {@code cargo}.
  */
 public class CargoShellCraftingRecipe extends CustomRecipe {
 

@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** 1:1 {@code ContainerPWR}: Brennstoff (0), heisser Brennstoff (1, nur Entnahme), Fluessigkeitskennung (2). */
+/** 1:1 {@code ContainerPWR}: fuel (0), hot fuel (1, take-only), fluid identifier (2). */
 public class PWRControllerMenu extends AbstractContainerMenu {
 
     private static final int MACHINE_SLOT_COUNT = 3;
@@ -38,7 +38,7 @@ public class PWRControllerMenu extends AbstractContainerMenu {
 
         this.addSlot(new Slot(machineContainer, PWRControllerBlockEntity.SLOT_FUEL_IN, 53, 5));
         this.addSlot(new Slot(machineContainer, PWRControllerBlockEntity.SLOT_FUEL_OUT, 89, 32) {
-            // Original: SlotCraftingOutput - nur Entnahme
+            // Original: SlotCraftingOutput - take-only
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         this.addSlot(new Slot(machineContainer, PWRControllerBlockEntity.SLOT_FLUID_ID, 8, 59));

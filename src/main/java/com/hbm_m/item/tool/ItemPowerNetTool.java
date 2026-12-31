@@ -24,7 +24,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** 1:1 {@code com.hbm.items.tool.ItemPowerNetTool}: Diagnose des Stromnetzes eines Kabels (Chat + Markierungen). */
+/** 1:1 {@code com.hbm.items.tool.ItemPowerNetTool}: power net diagnostics for a cable (chat + markers). */
 public class ItemPowerNetTool extends Item implements ITooltipProvider {
 
     private static final int radius = 20;

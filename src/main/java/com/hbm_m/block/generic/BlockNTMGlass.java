@@ -10,10 +10,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockNTMGlass}/{@code BlockNTMGlassCT} (Borglas, Bleiglas, Uranglas, Quarzglas,
- * Laminat ...): halbdurchsichtig (BlockBreakable, gleiche Nachbarn verdecken sich), Renderpass 0 = cutout, 1 =
- * durchscheinend (per Modell-render_type), verbundene Texturen ueber den CT-Wrapper, Drops nur mit Behutsamkeit bzw.
- * {@code doesDrop} (Loot-Tabelle).
+ * 1:1 {@link com.hbm.blocks.generic.BlockNTMGlass}/{@code BlockNTMGlassCT} (boron glass, lead glass, uranium glass, quartz glass,
+ * laminate ...): translucent (BlockBreakable, identical neighbors cull each other), render pass 0 = cutout, 1 =
+ * translucent (via model render_type), connected textures via the CT wrapper, drops only with Silk Touch or
+ * {@code doesDrop} (loot table).
  */
 public class BlockNTMGlass extends HalfTransparentBlock {
 

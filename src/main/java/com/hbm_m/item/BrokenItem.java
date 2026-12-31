@@ -11,9 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code com.hbm.items.BrokenItem}: "Broken %s" eines anderen Gegenstands (NBT itemID/itemMeta). Das Symbol ist
- * das des anderen Gegenstands mit dem Riss darueber (Port: {@code client.BrokenItemDecorator}). Die Meta-Angabe ist
- * im Port bedeutungslos und wird nur mitgeschrieben.
+ * 1:1 {@code com.hbm.items.BrokenItem}: "Broken %s" of another item (NBT itemID/itemMeta). Its icon is
+ * that of the other item with the crack overlay (port: {@code client.BrokenItemDecorator}). The metadata value is
+ * meaningless in the port and is only preserved.
  */
 public class BrokenItem extends Item {
 
@@ -21,7 +21,7 @@ public class BrokenItem extends Item {
         super(properties);
     }
 
-    /** Der gebrochene Gegenstand, oder leer. */
+    /** The broken item, or empty. */
     public static ItemStack getBrokenStack(ItemStack stack) {
         CompoundTag tag = StackNbt.read(stack);
         if (tag == null) return ItemStack.EMPTY;

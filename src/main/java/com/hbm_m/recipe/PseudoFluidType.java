@@ -90,8 +90,8 @@ public final class PseudoFluidType {
     public Component getDisplayName() { return Component.translatable("pseudofluid.hbm_m." + id); }
 
     /**
-     * W-R9B5-5 (Space-Addon): weiterer Pseudofluid-Typ (Original {@code new PseudoFluidType(...)}, z.B. MINSOL/MINSOLSEP);
-     * Anzeige ueber Lang {@code pseudofluid.hbm_m.<id>}, Zuordnung Fluid -> Typ ueber {@link #FLUID_CONVERSIONS}.
+     * W-R9B5-5 (Space addon): additional pseudo-fluid type (original {@code new PseudoFluidType(...)}, e.g., MINSOL/MINSOLSEP);
+     * displayed via lang {@code pseudofluid.hbm_m.<id>}, fluid -> type mapping via {@link #FLUID_CONVERSIONS}.
      */
     public static synchronized PseudoFluidType register(String id, int fluidConsumed, int fluidProduced,
                                                         @org.jetbrains.annotations.Nullable PseudoFluidType outputType, boolean highSpeed, ItemStack... output) {

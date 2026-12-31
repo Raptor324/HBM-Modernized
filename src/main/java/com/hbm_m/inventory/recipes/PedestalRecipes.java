@@ -22,13 +22,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code PedestalRecipes}: Sockel-Rezepte fuer Legendary-Waffen und Geheimmunition. Neun Sockel (Mitte plus je
- * zwei Bloecke diagonal bzw. drei Bloecke gerade versetzt) werden per Redstone am mittleren Sockel ausgewertet
- * ({@link com.hbm_m.block.decorations.PedestalBlock}). Eingaben muessen in Gegenstand UND Anzahl exakt stimmen.
- * Das Original laedt/schreibt zusaetzlich {@code hbmPedestal.json}; hier ist die Liste wie die Standardwerte fest
- * im Code.
+ * 1:1 {@code PedestalRecipes}: pedestal recipes for legendary weapons and secret ammo. Nine pedestals (center plus
+ * two blocks diagonally or three blocks orthogonally offset) are evaluated via redstone at the center pedestal
+ * ({@link com.hbm_m.block.decorations.PedestalBlock}). Inputs must match in both item AND count.
+ * The original also loads/writes {@code hbmPedestal.json}; here the list is hardcoded like the defaults.
  *
- * <p>OreDict-Eingaben ({@code PB.plate()} usw.) sind im Port die entsprechenden Material-Gegenstaende.</p>
+ * <p>OreDict inputs ({@code PB.plate()}, etc.) map to the corresponding material items in the port.</p>
  */
 public class PedestalRecipes {
 
@@ -40,7 +39,7 @@ public class PedestalRecipes {
 
     private static boolean initialized = false;
 
-    /** Erst nach der Registrierung aufrufen (Waffen entstehen beim ersten Registry-Zugriff). */
+    /** Call only after registration (weapons are created on first registry access). */
     public static synchronized List<PedestalRecipe> getRecipes() {
         if (!initialized) {
             initialized = true;
@@ -55,7 +54,7 @@ public class PedestalRecipes {
                 null,                           mat(ModMaterials.LEAD, MaterialShape.PLATE),        null,
                 mat(ModMaterials.GOLD, MaterialShape.PLATE), gunIn("gun_light_revolver"),            mat(ModMaterials.GOLD, MaterialShape.PLATE),
                 null,                           mat(ModMaterials.LEAD, MaterialShape.PLATE),        null);
-        // E8 (Fork, nur mit Space-Addon): Dani-Revolver nur bei Neumond
+        // E8 (Fork, Space addon only): Dani revolver only during new moon
         if (com.hbm_m.api.space.SpaceApi.forkActive()) dani.extra(PedestalExtraCondition.NEW_MOON);
         register(dani);
 
@@ -184,7 +183,7 @@ public class PedestalRecipes {
         return id(name, 1);
     }
 
-    /** Original {@code ComparableStack(ModItems.x / ModBlocks.x, n)} ueber die Registry-ID des Ports. */
+    /** Original {@code ComparableStack(ModItems.x / ModBlocks.x, n)} via the port's registry ID. */
     private static PedestalInput id(String name, int count) {
         return new PedestalInput(() -> {
             Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, name));
@@ -198,7 +197,7 @@ public class PedestalRecipes {
         NONE, FULL_MOON, NEW_MOON, SUN, GOOD_KARMA, BAD_KARMA
     }
 
-    /** Original {@code AStack}: Gegenstand plus exakte Stapelgroesse. */
+    /** Original {@code AStack}: item plus exact stack size. */
     public static class PedestalInput {
         private final Supplier<Item> item;
         public final int stacksize;
@@ -213,7 +212,7 @@ public class PedestalRecipes {
             return item.get();
         }
 
-        /** {@code matchesRecipe(stack, true)}: nur der Gegenstand, die Anzahl prueft der Sockel getrennt. */
+        /** {@code matchesRecipe(stack, true)}: item only; the pedestal checks count separately. */
         public boolean matchesRecipe(ItemStack stack, boolean ignoreSize) {
             Item it = getItem();
             if (it == null || stack.isEmpty() || !stack.is(it)) return false;

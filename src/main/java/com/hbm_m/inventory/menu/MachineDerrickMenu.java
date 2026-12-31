@@ -48,7 +48,7 @@ public class MachineDerrickMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(container, 4, 130, 58) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
-        // slots 5-6: upgrades (Original zeigt nur zwei)
+        // slots 5-6: upgrades (original only shows two)
         this.addSlot(new Slot(container, 5, 156, 36));
         this.addSlot(new Slot(container, 6, 156, 54));
 

@@ -25,11 +25,11 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Fluid-Lade-/Entladeslots aller HBM-Maschinen (Nutzer-Meldung 2026-10-13 "kann keine Fluessigkeiten einfuellen"):
- * Jede Maschine wird gesetzt, ihr Menue ueber {@code createMenu} erzeugt (wie beim Oeffnen der GUI). Nimmt ein
- * Maschinenslot einen Wassereimer an (= Fluid-Ladeslot), muss er auch die HBM-Behaelter ohne Plattform-Capability
- * annehmen (voller Fluessigkeitstank/-fass); nimmt er einen leeren Eimer an (= Entladeslot), auch die leeren
- * HBM-Behaelter. Frueher pruefte ein Teil der Slots nur die Capability und wies Kanister, Tanks und Faesser ab.
+ * Fluid fill/drain slots of all HBM machines (user report 2026-10-13 "cannot fill fluids"):
+ * Each machine is placed, its menu created via {@code createMenu} (as when opening the GUI). If a
+ * machine slot accepts a water bucket (= fluid fill slot), it must also accept HBM containers without
+ * platform capability (full fluid tank/barrel); if it accepts an empty bucket (= drain slot), also empty
+ * HBM containers. Previously some slots only checked the capability and rejected canisters, tanks, and barrels.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -96,7 +96,7 @@ public final class FluidSlotGameTest {
                 if (!(helper.getLevel().getBlockEntity(pos) instanceof MenuProvider mp)) continue;
                 menu = mp.createMenu(0, player.getInventory(), player);
             } catch (Throwable t) {
-                continue; // Mehrblock-Teile, Menues mit Zusatzdaten: hier nicht pruefbar
+                continue; // Multiblock parts, menus with extra data: not testable here
             } finally {
                 try {
                     helper.getLevel().removeBlockEntity(pos);
@@ -125,14 +125,14 @@ public final class FluidSlotGameTest {
             }
         }
         com.hbm_m.main.MainRegistry.LOGGER.info("[FluidSlotGameTest] {} Menues, {} Fluid-Slots: {}", menus, fluidSlots, found);
-        // Selbstpruefung: die Faesser mit FluidTankMenu (frueher fehlerhaft) muessen erfasst sein
+        // Self-check: barrels with FluidTankMenu (previously buggy) must be covered
         if (found.stream().noneMatch(f -> f.startsWith("barrel_plastic#"))) throw new GameTestAssertException("barrel_plastic nicht erfasst: " + found);
         if (menus < 20) throw new GameTestAssertException("nur " + menus + " Menues erzeugt - Test greift nicht");
         if (!failures.isEmpty()) throw new GameTestAssertException(failures.size() + " Fluid-Slots (von " + fluidSlots + ") verweigern HBM-Behaelter: " + String.join("; ", failures));
         helper.succeed();
     }
 
-    /** K2: der Katalytische Reformer zeigt alle 11 Faecher; Eingaenge nehmen Behaelter, Ausgaenge nichts. */
+    /** K2: the Catalytic Reformer shows all 11 slots; inputs accept containers, outputs accept nothing. */
     @GameTest(template = "empty3x3x3", batch = "fluid_slots_reformer", timeoutTicks = 100)
     public static void reformerMenuHasAllSlots(GameTestHelper helper) {
         Player player = makePlayer(helper);
@@ -156,7 +156,7 @@ public final class FluidSlotGameTest {
         helper.succeed();
     }
 
-    /** M3: solange {@code unloadDelay} laeuft, spaltet der PWR nicht und die Hitze wird genullt. */
+    /** M3: while {@code unloadDelay} is running, the PWR does not fission and heat is zeroed. */
     @GameTest(template = "empty3x3x3", batch = "pwr_unload_delay", timeoutTicks = 100)
     public static void pwrWaitsAfterLoading(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));

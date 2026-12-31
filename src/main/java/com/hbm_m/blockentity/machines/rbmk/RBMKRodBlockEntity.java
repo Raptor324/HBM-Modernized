@@ -47,7 +47,7 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     // â"€â"€â"€ Tick â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKRodBlockEntity be) {
-        if (be.isFrozen(level)) return; // Reaktor teilweise in nicht tickenden Chunks: ganz einfrieren
+        if (be.isFrozen(level)) return; // Reactor partially in non-ticking chunks: freeze completely
         if (level.isClientSide) return;
 
         if (!be.fuelSlot.isEmpty() && be.fuelSlot.getItem() instanceof RBMKRodItem rod) {

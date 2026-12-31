@@ -30,9 +30,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.items.weapon.sedna.factory.LegoClient}: HUD-Komponenten und Geschoss-Renderer. Die Renderer
- * laufen innerhalb von {@link BulletRenderers} (Pose bereits an der Entity, GunGL-Abschnitt offen); GL11/Tessellator
- * ueber {@link GunGL}, {@code RenderArcFurnace.fullbright} = {@link GunGL#fullbright(boolean)}.
+ * 1:1 {@code com.hbm.items.weapon.sedna.factory.LegoClient}: HUD components and projectile renderers. Renderers
+ * run inside {@link BulletRenderers} (pose already at entity, GunGL section open); GL11/Tessellator
+ * via {@link GunGL}, {@code RenderArcFurnace.fullbright} = {@link GunGL#fullbright(boolean)}.
  */
 public class LegoClient {
 
@@ -115,7 +115,7 @@ public class LegoClient {
 
 		GunGL.pushAttrib();
 		GunGL.enableBlend();
-		GunGL.blendFunc(GunGL.GL_SRC_ALPHA, GunGL.GL_ONE); // additiv wie 1.7.10 -> GunRenderTypes mode 2 (emissive, kein Lightmap)
+		GunGL.blendFunc(GunGL.GL_SRC_ALPHA, GunGL.GL_ONE); // additive as in 1.7.10 -> GunRenderTypes mode 2 (emissive, no lightmap)
 		GunGL.depthMask(false); // аддитив: без этого mode 2 получает COLOR_DEPTH_WRITE и не возвращает glDepthMask после батча
 		GunGL.disableTexture2D();
 		GunGL.disableCull();
@@ -182,7 +182,7 @@ public class LegoClient {
 		Tess tess = GunGL.tess();
 		tess.startDrawingQuads();
 
-		// Original ActiveRenderInfo.rotationX/Z/YZ/XY/XZ aus der Kameraausrichtung
+		// Original ActiveRenderInfo.rotationX/Z/YZ/XY/XZ from camera orientation
 		Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
 		float yawRad = camera.getYRot() * (float) Math.PI / 180F;
 		float pitchRad = camera.getXRot() * (float) Math.PI / 180F;
@@ -305,7 +305,7 @@ public class LegoClient {
 		if(length > 0) renderBulletStandard(GunGL.tess(), 0x808080, 0xFFF2A7, length * 2, true);
 	};
 
-	/** Original {@code BeamPronter.prontBeam(Vec3 delta, ...)} im aktuellen GunGL-Abschnitt */
+	/** Original {@code BeamPronter.prontBeam(Vec3 delta, ...)} in the current GunGL section */
 	private static void prontBeam(Vec3NT delta, EnumWaveType wave, EnumBeamType beam, int outerColor, int innerColor, int start, int segments, float size, int layers, float thickness) {
 		BeamPronter.prontBeam(GunGL.pose(), GunGL.buffers(), delta.toVec3(), wave, beam, outerColor, innerColor, start, segments, size, layers, thickness);
 	}
@@ -505,7 +505,7 @@ public class LegoClient {
 		GunGL.fullbright(true);
 
 		GunGL.pushMatrix();
-		// E11 (Fork, nur mit Space-Addon): groesseres Leuchtgeschoss-Flare ((4 - age) statt (1 - age))
+		// E11 (fork, only with Space addon): larger tracer flare ((4 - age) instead of (1 - age))
 		double flareBase = com.hbm_m.api.space.SpaceApi.forkActive() ? 4 : 1;
 		renderFlareSprite(bullet, interp, 1F, 1F, 1F, (flareBase - age) * 7.5 + 1.5, 0.5F * (float) age, 0.75F * (float) age);
 		GunGL.popMatrix();
@@ -655,7 +655,7 @@ public class LegoClient {
 			double iy = by + deltaY / (double)(count) * ja - sagMean;
 			double iz = bz + deltaZ / (double)(count) * ja;
 
-			// GunGL.Tess kennt nur eine Helligkeit je draw() - es gilt die des letzten Segments
+			// GunGL.Tess only supports one brightness per draw() - the last segment's value applies
 			int brightness = LevelRenderer.getLightColor(bullet.level(), BlockPos.containing(ix, iy, iz));
 			tess.setBrightness(brightness);
 

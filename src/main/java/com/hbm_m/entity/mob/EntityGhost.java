@@ -16,8 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityGhost}: erscheint 75 Bloecke vor Spielern mit Digamma, unverwundbar, wandert nur umher und
- * verschwindet, sobald ein Spieler naeher als 50 Bloecke kommt.
+ * 1:1 {@code EntityGhost}: spawns 75 blocks in front of players with digamma, invulnerable, only wanders around,
+ * and vanishes as soon as a player comes closer than 50 blocks.
  */
 public class EntityGhost extends PathfinderMob {
 
@@ -30,7 +30,7 @@ public class EntityGhost extends PathfinderMob {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new RandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(2, new RandomLookAroundGoal(this));
-        // E11 (Fork, nur mit Space-Addon): der Geist schaut Spieler an (EntityAIWatchClosest 15)
+        // E11 (Fork, only with Space addon): the ghost looks at players (EntityAIWatchClosest 15)
         if (com.hbm_m.api.space.SpaceApi.forkActive()) this.goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 15.0F));
     }
 

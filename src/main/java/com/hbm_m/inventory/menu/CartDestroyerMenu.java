@@ -12,8 +12,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ContainerCartDestroyer}: links 3x3 exakte, rechts 3x3 Platzhalter-Filter als Geisterplaetze. Ein Klick
- * legt eine Kopie des gehaltenen Gegenstands hinein (oder leert den Platz), Shift-Klick tut nichts.
+ * 1:1 {@code ContainerCartDestroyer}: left 3x3 exact, right 3x3 wildcard filters as ghost slots. Clicking
+ * puts a copy of the held item in (or clears the slot), Shift-click does nothing.
  */
 public class CartDestroyerMenu extends AbstractContainerMenu {
 
@@ -50,7 +50,7 @@ public class CartDestroyerMenu extends AbstractContainerMenu {
         return ItemStack.EMPTY;
     }
 
-    /** Original {@code slotClick}: Geisterplatz uebernimmt das gehaltene Item ohne es zu verbrauchen. */
+    /** Original {@code slotClick}: ghost slot copies the held item without consuming it. */
     @Override
     public void clicked(int index, int button, @NotNull ClickType clickType, @NotNull Player player) {
         if (index < 0 || index >= 18) {

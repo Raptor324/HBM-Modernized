@@ -20,18 +20,18 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityPileLoader} (1.7.10): die Ladevorrichtung am Eingang eines
- * Brennstoffkanals.
+ * 1:1 port of {@code TileEntityPileLoader} (1.7.10): the loading mechanism at the entrance of a
+ * fuel channel.
  *
- * <p>Sie haelt genau einen Brennstab. Ein Rechtsklick mit einem Stab legt ihn ein, ein weiterer
- * Rechtsklick - oder eine Redstoneflanke an ihrer Vorderseite - schiebt ihn in den Kanal. Der Stoss
- * dauert sieben Ticks hin, fuenf Ticks Pause, sieben zurueck; erst am Umkehrpunkt wird geladen. Der
- * neue Stab schiebt die ganze Reihe eine Stelle weiter, sodass hinten der aelteste herausfaellt.</p>
+ * <p>It holds exactly one fuel rod. Right-clicking with a rod inserts it; another right-click -
+ * or a redstone rising edge on its front - pushes it into the channel. The stroke takes seven ticks
+ * forward, five ticks pause, seven ticks back; loading occurs at the turnaround point. The new rod
+ * pushes the entire row forward by one slot so the oldest rod falls out the back.</p>
  *
- * <p>Nebenbei liest sie den hintersten Stab des Kanals samt Abbrand und die Kanaltemperatur aus.
- * Ueber Redstone-over-Radio lassen sich dieselben Werte abfragen: {@code depletion},
- * {@code deppercent}, {@code lifetime} und {@code temp} - damit laesst sich der Meiler von aussen
- * ueberwachen und der Stabwechsel selbsttaetig ausloesen.</p>
+ * <p>It also reads the rearmost rod in the channel along with its depletion and the channel
+ * temperature. The same values can be queried via Redstone-over-Radio: {@code depletion},
+ * {@code deppercent}, {@code lifetime}, and {@code temp} - allowing the pile to be monitored
+ * externally and rod replacement to be triggered automatically.</p>
  */
 public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
         implements com.hbm_m.api.redstoneoverradio.IRORValueProvider {
@@ -40,7 +40,7 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
     public static final double SPEED = 1D / 7D;
 
     private double level_ = 0D;
-    /** Original Client-Seite: geglaettete Stellung fuer den Renderer ({@code level/lastLevel/syncLevel/turnProgress}). */
+    /** Original client-side: smoothed position for the renderer ({@code level/lastLevel/syncLevel/turnProgress}). */
     public double renderLevel;
     public double lastRenderLevel;
     private int turnProgress;
@@ -49,10 +49,10 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
     private boolean wasRedstone;
     private int chanNum;
 
-    /** Der eingelegte Stab, hoechstens einer. */
+    /** The inserted rod, at most one. */
     private ItemStack stack = ItemStack.EMPTY;
 
-    /** Nur zur Anzeige: der hinterste Stab im Kanal samt Abbrand und Kanalhitze. */
+    /** Display only: the rearmost rod in the channel along with depletion and channel heat. */
     private ItemStack channelStack = ItemStack.EMPTY;
     private double channelDepletion;
     private double channelTemp;
@@ -75,12 +75,12 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
     public double getChannelTemp()    { return channelTemp; }
     public int getChannelNum()        { return chanNum; }
 
-    /** Original: {@code isItemLoadable} - nur Meilerstaebe passen hinein. */
+    /** Original: {@code isItemLoadable} - only pile rods fit inside. */
     public static boolean isItemLoadable(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof ItemPileRodMK2;
     }
 
-    /** Original: der Rechtsklick auf die Ladevorrichtung, siehe {@code onBlockActivated}. */
+    /** Original: right-clicking the loader, see {@code onBlockActivated}. */
     public boolean tryInsert(ItemStack held) {
         if (level_ > 0D || loading) return false;
 
@@ -102,7 +102,7 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
 
     public static void tick(Level level, BlockPos pos, BlockState state, PileLoaderBlockEntity be) {
         if (level.isClientSide()) {
-            // Original isRemote-Zweig: lastLevel = level; in turnProgress Schritten auf den Sync-Wert zulaufen.
+            // Original isRemote branch: lastLevel = level; approach the synced value in turnProgress steps.
             be.lastRenderLevel = be.renderLevel;
             if (be.turnProgress > 0) {
                 be.renderLevel = be.renderLevel + ((be.level_ - be.renderLevel) / (double) be.turnProgress);
@@ -184,8 +184,8 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
     // ── Redstone-over-Radio ──
 
     /**
-     * 1:1 aus {@code TileEntityPileLoader.getFunctionInfo}. {@code meta} war die Metadatenzahl des Stabs -
-     * im Port die Ordnungszahl von {@link ItemPileRodMK2.EnumPileRod} (gleiche Reihenfolge wie die Metas).
+     * 1:1 from {@code TileEntityPileLoader.getFunctionInfo}. {@code meta} was the rod's metadata value -
+     * in the port, the ordinal of {@link ItemPileRodMK2.EnumPileRod} (same order as the metas).
      */
     @Override
     public String[] getFunctionInfo() {
@@ -221,7 +221,7 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
         return null;
     }
 
-    /** Von onChunkUnloaded gesetzt: Entladen ist kein Abbau, nichts auswerfen (sonst Dupe). */
+    /** Set by onChunkUnloaded: unloading is not breaking, drop nothing (otherwise dupe). */
     private boolean unloaded = false;
 
     @Override
@@ -230,7 +230,7 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
         this.unloaded = true;
     }
 
-    /** Original: beim Abbau faellt der eingelegte Stab heraus. */
+    /** Original: when broken, the inserted rod drops out. */
     @Override
     public void setRemoved() {
         if (!unloaded && level != null && !level.isClientSide() && !stack.isEmpty()) {
@@ -241,7 +241,7 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
         super.setRemoved();
     }
 
-    /** Original deserialize: aendert sich der Sync-Wert, wird ueber zwei Ticks nachgezogen. */
+    /** Original deserialize: if the synced value changes, interpolate over two ticks. */
     @Override
     protected void applyClientUpdate(CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         double lastSync = this.level_;
@@ -283,7 +283,7 @@ public class PileLoaderBlockEntity extends LoadedMachineBlockEntity
     }
 
     //? if forge {
-    /** Original {@code ISidedInventory}: Slot {0}, nur ladbare Meilerstaebe hinein (einer), nichts heraus. */
+    /** Original {@code ISidedInventory}: slot {0}, only loadable pile rods in (one), nothing out. */
     private final net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> automation =
             net.minecraftforge.common.util.LazyOptional.of(() -> new net.minecraftforge.items.IItemHandler() {
                 @Override public int getSlots() { return 1; }

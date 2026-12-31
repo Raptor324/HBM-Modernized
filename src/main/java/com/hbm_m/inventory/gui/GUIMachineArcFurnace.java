@@ -27,8 +27,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * 1:1 {@code GUIMachineArcFurnaceLarge}: Modusschalter (151,17), Betriebslampe (7,17), Strom (8,36) und Fortschritt
- * (17,36) als Saeulen, Schmelzsaeule (152,36) mit gestapelten Materialfarben.
+ * 1:1 {@code GUIMachineArcFurnaceLarge}: mode switch (151,17), operating lamp (7,17), power (8,36) and progress
+ * (17,36) as bars, melt column (152,36) with stacked material colors.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineArcFurnace extends GuiInfoScreen<MachineArcFurnaceMenu> {

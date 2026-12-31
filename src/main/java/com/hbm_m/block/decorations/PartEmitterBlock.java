@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code PartEmitter} ({@code part_emitter}): Partikelquelle, der Handbohrer schaltet die Effekte durch. */
+/** 1:1 {@code PartEmitter} ({@code part_emitter}): particle source; the hand drill cycles through effects. */
 public class PartEmitterBlock extends BaseEntityBlock implements IToolable {
 
     public PartEmitterBlock(Properties properties) {

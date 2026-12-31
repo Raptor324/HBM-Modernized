@@ -18,8 +18,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUISoyuzLauncher}: 194x244, Original-Textur {@code gui/machine/gui_soyuz.png}, Strom bei 134, Kerosin bei 152,
- * Sauerstoff bei 170 (je 16x52 ab y 44), Modusknoepfe Fracht 79/52 und Satellit 97/52, Startknopf 88/97, Countdown 85/121.
+ * 1:1 {@code GUISoyuzLauncher}: 194x244, original texture {@code gui/machine/gui_soyuz.png}, power at 134, kerosene at 152,
+ * oxygen at 170 (each 16x52 starting at y 44), mode buttons cargo 79/52 and satellite 97/52, launch button 88/97, countdown 85/121.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUISoyuzLauncher extends GuiInfoScreen<SoyuzLauncherMenu> {

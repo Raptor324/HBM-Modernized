@@ -26,10 +26,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** 1:1 {@code com.hbm.world.gen.util.LogicBlockInteractions}: laufen beim Rechtsklick auf den Logikblock. */
+/** 1:1 {@code com.hbm.world.gen.util.LogicBlockInteractions}: run on right-click on the logic block. */
 public class LogicBlockInteractions {
 
-    /** Welt, Blockentity, x, y, z, Spieler, Seite, hitX, hitY, hitZ - in dieser Reihenfolge. */
+    /** World, block entity, x, y, z, player, side, hitX, hitY, hitZ - in that order. */
     public static LinkedHashMap<String, Consumer<Object[]>> interactions;
 
     public static Consumer<Object[]> TEST = (array) -> {
@@ -61,7 +61,7 @@ public class LogicBlockInteractions {
         }
     };
 
-    /** Original {@code IEnergyHandlerMK2.getPower()}: gespeicherte Energie eines Erzeugers oder Verbrauchers. */
+    /** Original {@code IEnergyHandlerMK2.getPower()}: stored energy of a generator or consumer. */
     private static long getPower(BlockEntity te) {
         if (te instanceof IEnergyProvider provider) return provider.getEnergyStored();
         if (te instanceof IEnergyReceiver receiver) return receiver.getEnergyStored();
@@ -111,7 +111,7 @@ public class LogicBlockInteractions {
         return new ArrayList<>(interactions.keySet());
     }
 
-    // neue Interaktionen hier registrieren
+    // register new interactions here
     static {
         initialize();
     }

@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.weapon.ItemGenericGrenade}: wirft eine {@link EntityGrenadeBouncyGeneric}. */
+/** 1:1 {@code com.hbm.items.weapon.ItemGenericGrenade}: throws an {@link EntityGrenadeBouncyGeneric}. */
 public class ItemGenericGrenade extends ItemGrenade {
 
     public ItemGenericGrenade(int fuse, Properties properties) {

@@ -10,7 +10,7 @@ public interface IControlReceiver {
 
     void receiveControl(CompoundTag data);
 
-    /** Original {@code receiveControl(EntityPlayer, NBTTagCompound)}: Variante mit dem sendenden Spieler. */
+    /** Original {@code receiveControl(EntityPlayer, NBTTagCompound)}: variant with the sending player. */
     default void receiveControl(Player player, CompoundTag data) {
         receiveControl(data);
     }

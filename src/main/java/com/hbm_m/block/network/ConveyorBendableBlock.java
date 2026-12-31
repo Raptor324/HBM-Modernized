@@ -35,7 +35,7 @@ public class ConveyorBendableBlock extends ConveyorBlockBase {
     public Direction getOutputDirection(BlockState state) {
         Direction primary = state.getValue(FACING).getOpposite();
         ConveyorBend bend = state.getValue(BEND);
-        // Original: dir 2 (+8, rechts) -> getRotation(UP), dir 1 (+4, links) -> getRotation(DOWN)
+        // Original: dir 2 (+8, right) -> getRotation(UP), dir 1 (+4, left) -> getRotation(DOWN)
         if (bend == ConveyorBend.RIGHT) return primary.getClockWise();
         if (bend == ConveyorBend.LEFT) return primary.getCounterClockWise();
         return primary;

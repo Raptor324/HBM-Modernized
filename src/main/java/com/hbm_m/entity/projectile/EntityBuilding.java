@@ -22,9 +22,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code com.hbm.entity.projectile.EntityBuilding}: das vom Himmel fallende Gebaeude (.50 BMG "Building").
- * 100 Wolkenpartikel beim ersten Tick, faellt mit bis zu 1.5 Bloecken/Tick; beim Aufschlag alter Explosionsklang,
- * Partikel, fuenf Schockwellen, 1000 Schaden ("building") im Umkreis 8 und 250 Ziegel-Truemmer.
+ * 1:1 {@code com.hbm.entity.projectile.EntityBuilding}: the building falling from the sky (.50 BMG "Building").
+ * 100 cloud particles on the first tick, falls at up to 1.5 blocks/tick; on impact old explosion sound,
+ * particles, five shockwaves, 1000 damage ("building") within radius 8, and 250 brick rubble pieces.
  */
 public class EntityBuilding extends Entity {
 
@@ -44,7 +44,7 @@ public class EntityBuilding extends Entity {
 
     @Override
     public void tick() {
-        // Original ueberschreibt onUpdate vollstaendig (kein Entity-Grundtick)
+        // Original overrides onUpdate completely (no base Entity tick)
         if (level() instanceof ServerLevel server && this.tickCount == 1) {
             for (int i = 0; i < 100; i++) {
                 CompoundTag data = new CompoundTag();
@@ -65,7 +65,7 @@ public class EntityBuilding extends Entity {
         if (motionY < -1.5) motionY = -1.5;
         this.setDeltaMovement(getDeltaMovement().x, motionY, getDeltaMovement().z);
 
-        // Original: (int) posX usw. (Richtung null gerundet)
+        // Original: (int) posX etc. (truncated toward zero)
         if (!this.level().getBlockState(new BlockPos((int) getX(), (int) getY(), (int) getZ())).isAir()) {
             SoundEvent boom = HbmSoundsNT.get("hbm:entity.oldExplosion");
             if (boom != null) this.level().playSound(null, getX(), getY(), getZ(), boom, SoundSource.PLAYERS, 10000.0F, 0.5F + this.random.nextFloat() * 0.1F);
@@ -87,7 +87,7 @@ public class EntityBuilding extends Entity {
                 vec.rotateAroundZ((float) (-random.nextFloat() * Math.PI / 2));
                 vec.rotateAroundY((float) (random.nextFloat() * Math.PI * 2));
 
-                // Original spawnt auch clientseitig; im Port nur der Server (Truemmer sind synchronisierte Entities)
+                // Original also spawns client-side; in the port server only (rubble are synchronized entities)
                 if (!level().isClientSide) {
                     RubbleEntity rubble = RubbleEntity.create(level(), getX(), getY() + 3, getZ(), Blocks.BRICKS.defaultBlockState());
                     rubble.setDeltaMovement(vec.xCoord, vec.yCoord, vec.zCoord);

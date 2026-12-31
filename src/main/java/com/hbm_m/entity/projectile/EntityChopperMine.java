@@ -20,8 +20,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityChopperMine}: Abwurfmine des Kampfhubschraubers (Kasten 12x12). Faellt beschleunigt, bremst
- * seitlich; explodiert (Staerke 5, ohne Feuer) bei Spielerberuehrung, nach 100 Ticks oder in einem Block.
+ * 1:1 {@code EntityChopperMine}: drop mine from the combat helicopter (12x12 box). Accelerates downward, decelerates
+ * laterally; explodes (strength 5, no fire) on player contact, after 100 ticks, or inside a block.
  */
 public class EntityChopperMine extends Entity {
 

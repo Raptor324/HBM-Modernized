@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Layout 1:1 aus {@code ContainerMachineHydrotreater} (1.7.10 Original): 11 Maschinenslots in Original-Reihenfolge,
- *  Ein-/Ausgabe nur entnehmbar ueber die Slotpruefung des BE (siehe {@link MachineHydrotreaterBlockEntity}). */
+/** Slot layout 1:1 from {@code ContainerMachineHydrotreater} (1.7.10 original): 11 machine slots in original order,
+ *  input/output extract-only via the BE's slot check (see {@link MachineHydrotreaterBlockEntity}). */
 public class MachineHydrotreaterMenu extends AbstractContainerMenu {
 
     private final MachineHydrotreaterBlockEntity blockEntity;
@@ -36,14 +36,14 @@ public class MachineHydrotreaterMenu extends AbstractContainerMenu {
 
         var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
         this.addSlot(new Slot(container, SLOT_BATTERY, 17, 90));
-        this.addSlot(new Slot(container, 1, 35, 90));   // Kanister Eingang
-        this.addSlot(new Slot(container, 2, 35, 108));  // Kanister Ausgang (nur entnehmbar)
-        this.addSlot(new DeprecatedSlot(container, 3, 53, 90));  // Wasserstoff ein (stillgelegt, braucht Druck)
+        this.addSlot(new Slot(container, 1, 35, 90));   // Canister input
+        this.addSlot(new Slot(container, 2, 35, 108));  // Canister output (extract-only)
+        this.addSlot(new DeprecatedSlot(container, 3, 53, 90));  // Hydrogen in (deprecated, requires pressure)
         this.addSlot(new DeprecatedSlot(container, 4, 53, 108)); // Wasserstoff aus (ebenso)
-        this.addSlot(new Slot(container, 5, 125, 90));  // entschwefeltes Oel Eingang
-        this.addSlot(new Slot(container, 6, 125, 108)); // entschwefeltes Oel Ausgang
-        this.addSlot(new Slot(container, 7, 143, 90));  // Sauergas Eingang
-        this.addSlot(new Slot(container, 8, 143, 108)); // Sauergas Ausgang
+        this.addSlot(new Slot(container, 5, 125, 90));  // desulfurized oil input
+        this.addSlot(new Slot(container, 6, 125, 108)); // desulfurized oil output
+        this.addSlot(new Slot(container, 7, 143, 90));  // sour gas input
+        this.addSlot(new Slot(container, 8, 143, 108)); // sour gas output
         this.addSlot(new Slot(container, SLOT_FLUID_ID, 17, 108));
         this.addSlot(new Slot(container, SLOT_CATALYST, 89, 36));
 
@@ -79,7 +79,7 @@ public class MachineHydrotreaterMenu extends AbstractContainerMenu {
         return MenuReach.stillValid(player, blockEntity);
     }
 
-    /** Original {@code SlotDeprecated}: haelt Altbestand, sonst weder sichtbar noch bedienbar. */
+    /** Original {@code SlotDeprecated}: holds legacy items, otherwise neither visible nor usable. */
     private static final class DeprecatedSlot extends Slot {
         DeprecatedSlot(net.minecraft.world.Container c, int id, int x, int y) { super(c, id, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return false; }
@@ -100,7 +100,7 @@ public class MachineHydrotreaterMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                // Original transferStackInSlot: Batterie -> 0, Fluidkennung -> 9, Katalysator -> 10, sonst 1/3/5/7
+                // Original transferStackInSlot: battery -> 0, fluid identifier -> 9, catalyst -> 10, otherwise 1/3/5/7
                 if (com.hbm_m.api.energy.ItemEnergyAccess.isEnergySource(slotStack)) {
                     if (!this.moveItemStackTo(slotStack, SLOT_BATTERY, SLOT_BATTERY + 1, false)) return ItemStack.EMPTY;
                 } else if (slotStack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier) {

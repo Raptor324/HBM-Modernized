@@ -18,10 +18,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIForceField} (1.7.10), Textur {@code gui_field.png}.
+ * 1:1 port of {@code GUIForceField} (1.7.10), texture {@code gui_field.png}.
  *
- * <p>Links der Energiebalken, daneben die Schildstaerke - beide 16 mal 52 gross und von unten
- * gefuellt. Rechts bei (142, 34) sitzt der Schalter; leuchtet er, laeuft das Feld.</p>
+ * <p>On the left is the energy bar, next to it the shield strength - both 16 by 52 and filled from the
+ * bottom. On the right at (142, 34) is the switch; when lit, the field is active.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIForceField extends AbstractContainerScreen<ForceFieldMenu> {
@@ -29,7 +29,7 @@ public class GUIForceField extends AbstractContainerScreen<ForceFieldMenu> {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/gui/gui_field.png");
 
-    /** Original: beide Balken sind 52 Bildpunkte hoch und enden auf Hoehe 69. */
+    /** Original: both bars are 52 pixels tall and end at y = 69. */
     private static final int BAR_HEIGHT = 52;
     private static final int BAR_BOTTOM = 69;
 
@@ -49,13 +49,13 @@ public class GUIForceField extends AbstractContainerScreen<ForceFieldMenu> {
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
 
-        // Energie: Original {@code getPowerScaled(52)}.
+        // Energy: original {@code getPowerScaled(52)}.
         long power = menu.getBlockEntity().getEnergyStored();
         long maxPower = menu.getBlockEntity().getMaxEnergyStored();
         int i = maxPower > 0 ? (int) (power * BAR_HEIGHT / maxPower) : 0;
         guiGraphics.blit(TEXTURE, leftPos + 8, topPos + BAR_BOTTOM - i, 176, BAR_HEIGHT - i, 16, i);
 
-        // Schild: Original {@code getHealthScaled(52)}.
+        // Shield: original {@code getHealthScaled(52)}.
         int maxHealth = Math.max(1, menu.getMaxHealth());
         int j = menu.getHealth() * BAR_HEIGHT / maxHealth;
         guiGraphics.blit(TEXTURE, leftPos + 62, topPos + BAR_BOTTOM - j, 192, BAR_HEIGHT - j, 16, j);
@@ -86,7 +86,7 @@ public class GUIForceField extends AbstractContainerScreen<ForceFieldMenu> {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
 
-        // Die beiden Balken zeigen ihre Werte im Original als Kurzhinweis.
+        // In the original, both bars display their values as tooltips.
         if (isOver(mouseX, mouseY, 8)) {
             guiGraphics.renderComponentTooltip(font, List.of(
                     Component.literal(menu.getBlockEntity().getEnergyStored() + " / "

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** 1:1 {@code FloodlightBeam} (+{@code BlockBeamBase}): unsichtbarer Luftblock mit Licht 15, gehoert zu einem Flutlicht. */
+/** 1:1 {@code FloodlightBeam} (+{@code BlockBeamBase}): invisible air block with light 15, belongs to a floodlight. */
 public class FloodlightBeamBlock extends BaseEntityBlock {
 
     public FloodlightBeamBlock(Properties properties) {

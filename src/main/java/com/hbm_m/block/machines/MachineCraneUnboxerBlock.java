@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code CraneUnboxer}: nimmt Pakete nur ueber die Ausgangsseite an (Teile gar nicht), entpackt sie in seine 21 Plaetze
- * und gibt den Inhalt am Eingang auf das Band. Komparator: Fuellstand.
+ * 1:1 {@code CraneUnboxer}: accepts packages only via the output side (never loose items), unpacks them into its 21 slots,
+ * and outputs the contents onto the belt at the input. Comparator: fill level.
  */
 public class MachineCraneUnboxerBlock extends CraneBaseBlock implements IEnterablePackageBlock {
 

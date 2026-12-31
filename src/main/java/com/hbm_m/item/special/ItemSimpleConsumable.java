@@ -24,8 +24,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemSimpleConsumable}: Rechtsklick- und Schlag-Aktionen
- * (Client/Server getrennt), plus die in {@code init()} definierten Spritzen, Blutbeutel und RadAway.
+ * 1:1 {@code com.hbm.items.special.ItemSimpleConsumable}: right-click and hit actions
+ * (client/server separated), plus the syringes, blood bags, and RadAway defined in {@code init()}.
  */
 public class ItemSimpleConsumable extends ItemCustomLore {
 

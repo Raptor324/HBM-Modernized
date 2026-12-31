@@ -21,13 +21,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code RadioTelex} (1.7.10): der Fernschreiber am Funknetz.
+ * 1:1 port of {@code RadioTelex} (1.7.10): the telex machine on the radio network.
  *
- * <p>Er belegt wie im Original zwei Felder nebeneinander ({@code getDimensions {0,0,0,0,1,0}}) -
- * der Kern und eine Dummyzelle nach Westen.</p>
+ * <p>Like the original, it occupies two blocks side by side ({@code getDimensions {0,0,0,0,1,0}}) -
+ * the core and a dummy cell to the west.</p>
  *
- * <p><b>Nicht portiert:</b> die OpenComputers-Komponente ({@code ntm_telex}) - dafuer gibt es in
- * diesem Port an keiner Stelle eine Anbindung.</p>
+ * <p><b>Not ported:</b> the OpenComputers component ({@code ntm_telex}) - there is no
+ * integration for it anywhere in this port.</p>
  */
 public class RadioTelexBlock extends DummyableMachineBlock {
 
@@ -35,7 +35,7 @@ public class RadioTelexBlock extends DummyableMachineBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: getDimensions {0,0,0,0,1,0}, getOffset 0, keine Zusatzzellen.
+        // Original: getDimensions {0,0,0,0,1,0}, getOffset 0, no extra cells.
         return DummyableStructureBuilder.create()
                 .box(0, 0, 0, 0, 1, 0)
                 .placementOffset(0)

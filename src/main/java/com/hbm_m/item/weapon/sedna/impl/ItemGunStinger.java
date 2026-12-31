@@ -14,9 +14,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code ItemGunStinger}: Zielsuchender Raketenwerfer. Mit gehaltener Sekundaertaste und angelegter Waffe wird
- * das naechste Ziel im Sichtkegel 60 Ticks lang aufgeschaltet. Das HUD (Fadenkreuz + Aufschaltbalken, Original
- * {@code renderHUD}) zeichnet {@code com.hbm_m.client.weapon.StingerClient}.
+ * 1:1 {@code ItemGunStinger}: homing rocket launcher. Holding secondary fire while aiming locks onto
+ * the nearest target in the view cone over 60 ticks. The HUD (reticle + lock-on bar, original
+ * {@code renderHUD}) is drawn by {@code com.hbm_m.client.weapon.StingerClient}.
  */
 public class ItemGunStinger extends ItemGunBaseNT {
 
@@ -35,7 +35,7 @@ public class ItemGunStinger extends ItemGunBaseNT {
         super.inventoryTick(stack, world, entity, slot, isHeld);
 
         if (entity instanceof Player player) {
-            isHeld = isHeld && player.getMainHandItem() == stack; // wie ItemGunBaseNT: nur die Haupthand zaehlt
+            isHeld = isHeld && player.getMainHandItem() == stack; // like ItemGunBaseNT: only the main hand counts
             if (!world.isClientSide && !isHeld && getIsLockingOn(stack)) {
                 setIsLockingOn(stack, false);
             }
@@ -91,7 +91,7 @@ public class ItemGunStinger extends ItemGunBaseNT {
         double y = player.getY() + player.getEyeHeight();
         double z = player.getZ();
 
-        // Original Vec3NT.multiply/add/rotateAroundYDeg (mutierend) - der Port-Vec3NT hat sie nicht, daher von Hand
+        // Original Vec3NT.multiply/add/rotateAroundYDeg (mutating) - port Vec3NT lacks them, so done manually
         Vec3NT delta = new Vec3NT(player.getViewVector(1F));
         delta.setComponents(delta.xCoord * distance, delta.yCoord * distance, delta.zCoord * distance);
         Vec3NT look = new Vec3NT(delta.xCoord + x, delta.yCoord + y, delta.zCoord + z);
@@ -126,7 +126,7 @@ public class ItemGunStinger extends ItemGunBaseNT {
         return closestEntity == null ? -1 : closestEntity.getId();
     }
 
-    /** Original {@code Vec3NT.rotateAroundYDeg}: dreht diesen Vektor um die Y-Achse (Grad). */
+    /** Original {@code Vec3NT.rotateAroundYDeg}: rotates this vector around the Y axis (degrees). */
     private static Vec3NT rotateAroundYDeg(Vec3NT v, double alpha) {
         double rad = alpha / 180D * Math.PI;
         double cos = Math.cos(rad);

@@ -3,8 +3,8 @@ package com.hbm_m.effect;
 import net.minecraft.world.effect.MobEffectCategory;
 
 /**
- * 1:1-Port von {@code HbmPotion.radx} (1.7.10): reiner Markiereffekt. Er hebt den
- * Strahlenschutz um 0.2 - ausgewertet in {@link com.hbm_m.handler.HazmatRegistry#getResistance}.
+ * 1:1 port of {@code HbmPotion.radx} (1.7.10): pure marker effect. Increases
+ * radiation protection by 0.2 - evaluated in {@link com.hbm_m.handler.HazmatRegistry#getResistance}.
  */
 public class RadXEffect extends HbmEffect {
 

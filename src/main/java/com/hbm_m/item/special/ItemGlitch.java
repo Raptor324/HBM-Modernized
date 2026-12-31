@@ -38,10 +38,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemGlitch} ("It's a gamble!"): Rechtsklick verbraucht das Teil (Haltbarkeit 1,
- * 5 Schaden) und wuerfelt einen von 31 Effekten. Das Bild folgt wie beim Polaroid der Polaroid-Zahl.
- * Die Waffen aus Fall 13 und 18 (lilmac, maresleg, G12-Munition) werden ueber ihre Registry-ID gesucht und
- * fehlen, solange das Waffensystem noch nicht portiert ist.
+ * 1:1 {@code com.hbm.items.special.ItemGlitch} ("It's a gamble!"): right-click consumes the item (durability 1,
+ * 5 damage) and rolls one of 31 effects. Like the Polaroid, the icon follows the Polaroid number.
+ * The weapons from cases 13 and 18 (lilmac, maresleg, G12 ammo) are looked up by registry ID and
+ * are absent while the weapon system is not yet ported.
  */
 public class ItemGlitch extends Item implements IBatteryItem, ITooltipProvider {
 
@@ -84,7 +84,7 @@ public class ItemGlitch extends Item implements IBatteryItem, ITooltipProvider {
             case 4:
                 player.hurt(ModDamageSources.blackHole(world), 1000);
                 break;
-            // BlockMeteoriteTreasure.getItemDropped ist nicht ueberschrieben: der Block selbst
+            // BlockMeteoriteTreasure.getItemDropped is not overridden: the block itself
             case 5:
                 give(player, new ItemStack(ModBlocks.BLOCK_METEOR_TREASURE.get()));
                 break;

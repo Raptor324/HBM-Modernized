@@ -24,21 +24,21 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code com.hbm.world.gen.util.LogicBlockConditions}: Bedingungen der Logikbloecke; true = naechste Phase.
+ * 1:1 {@code com.hbm.world.gen.util.LogicBlockConditions}: logic block conditions; true = next phase.
  */
 public class LogicBlockConditions {
 
     public static LinkedHashMap<String, Function<LogicBlockEntity, Boolean>> conditions;
 
     /**
-     * Nachbau von {@code AxisAlignedBB.getBoundingBox(minX, minY, minZ, maxX, maxY, maxZ).expand(ex, ey, ez)} der 1.7.10:
-     * dort wurden min/max nicht sortiert, die Erweiterung wirkt also auf die Rohwerte.
+     * Replica of {@code AxisAlignedBB.getBoundingBox(minX, minY, minZ, maxX, maxY, maxZ).expand(ex, ey, ez)} from 1.7.10:
+     * min/max were not sorted there, so the expansion applies to the raw values.
      */
     public static AABB box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, double ex, double ey, double ez) {
         return new AABB(minX - ex, minY - ey, minZ - ez, maxX + ex, maxY + ey, maxZ + ez);
     }
 
-    /** {@code getEntitiesWithinAABB(EntityPlayer.class, ...)}: leer, wenn der Kasten "umgedreht" ist (wie im Original). */
+    /** {@code getEntitiesWithinAABB(EntityPlayer.class, ...)}: empty if the box is "inverted" (as in the original). */
     public static List<Player> players(Level world, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, double ex, double ey, double ez) {
         return entities(world, Player.class, minX, minY, minZ, maxX, maxY, maxZ, ex, ey, ez);
     }
@@ -48,7 +48,7 @@ public class LogicBlockConditions {
         return world.getEntitiesOfClass(clazz, box(minX, minY, minZ, maxX, maxY, maxZ, ex, ey, ez));
     }
 
-    /** Fuer Interaktionen, die alle Bedingungen selbst behandeln. */
+    /** For interactions that handle all conditions themselves. */
     public static Function<LogicBlockEntity, Boolean> EMPTY = (tile) -> false;
 
     public static Function<LogicBlockEntity, Boolean> ABERRATOR = (tile) -> {
@@ -144,7 +144,7 @@ public class LogicBlockConditions {
         return new ArrayList<>(conditions.keySet());
     }
 
-    // neue Bedingungen hier registrieren
+    // register new conditions here
     static {
         initialize();
     }
@@ -159,7 +159,7 @@ public class LogicBlockConditions {
 
         conditions.put("BOMB_CRANE", BOMB_CRANE);
 
-        // Beispielbedingungen
+        // Example conditions
         conditions.put("ABERRATOR", ABERRATOR);
         conditions.put("REDSTONE", REDSTONE);
         conditions.put("PUZZLE_TEST", PUZZLE_TEST);

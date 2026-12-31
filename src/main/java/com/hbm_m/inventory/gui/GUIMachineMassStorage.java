@@ -19,8 +19,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIMassStorage} (1.7.10 Original): Fuellstandsbalken (97, 17-105) mit
- * Anzahl/Prozent, Knopf "ausgeben" (62, 72) und Ausgabe-Schalter (80, 72).
+ * 1:1 port of {@code GUIMassStorage} (1.7.10 original): fill-level bar (97, 17-105) with
+ * count/percentage, "dispense" button (62, 72), and output toggle (80, 72).
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineMassStorage extends GuiInfoScreen<MachineMassStorageMenu> {

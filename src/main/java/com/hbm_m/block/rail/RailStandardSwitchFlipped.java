@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
-/** 1:1 {@code RailStandardSwitchFlipped} ({@code rail_large_switch_flipped}): Normalspur-Weiche 15 m, rechts abzweigend. */
+/** 1:1 {@code RailStandardSwitchFlipped} ({@code rail_large_switch_flipped}): standard-gauge switch 15 m, branching right. */
 public class RailStandardSwitchFlipped extends BlockRailWaypointSystem implements EntityBlock {
 
     public RailStandardSwitchFlipped(Properties properties) {
@@ -90,7 +90,7 @@ public class RailStandardSwitchFlipped extends BlockRailWaypointSystem implement
     }
     private InteractionResult hbmUse(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
     *///?}
-        if (!world.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!world.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server false
         return RailStandardSwitch.useSwitch(this, world, pos, player, hand);
     }
 
@@ -98,7 +98,7 @@ public class RailStandardSwitchFlipped extends BlockRailWaypointSystem implement
     protected boolean checkRequirement(Level world, int x, int y, int z, ForgeDirection dir, int o) {
         if (!super.checkRequirement(world, x, y, z, dir, o)) return false;
 
-        // Original prueft hier mit UP (nicht DOWN wie beim Setzen)
+        // Original checks with UP here (not DOWN as when placing)
         ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
         dir = dir.getOpposite();
 

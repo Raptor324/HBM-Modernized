@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUICompressor}: Druckstufenwahl (0-4 PU) per Klick, Tanks, Fortschritt, Energie. */
+/** 1:1 {@code GUICompressor}: compression level selection (0-4 PU) by click, tanks, progress, energy. */
 public class GUIMachineCompressor extends GuiInfoScreen<MachineCompressorMenu> {
 
     private static final ResourceLocation TEXTURE =

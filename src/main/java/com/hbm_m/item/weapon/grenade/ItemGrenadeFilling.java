@@ -53,9 +53,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code ItemGrenadeFilling}: jede Original-Meta ist ein eigener Gegenstand {@code grenade_filling_<typ>}.
- * Die Geschosskonfigurationen entstehen im Original im Item-Konstruktor (vor {@code GunFactory.init()}); im Port in
- * {@link #initConfigs()}, das {@code GunFactory.init()} als Erstes aufruft (gleiche ID-Reihenfolge).
+ * 1:1 {@code ItemGrenadeFilling}: each original meta is a separate item {@code grenade_filling_<type>}.
+ * In the original, bullet configs are created in the item constructor (before {@code GunFactory.init()}); in this port in
+ * {@link #initConfigs()}, which {@code GunFactory.init()} calls first (same ID order).
  */
 public class ItemGrenadeFilling extends Item {
 
@@ -124,7 +124,7 @@ public class ItemGrenadeFilling extends Item {
     public static Consumer<EntityGrenadeUniversal> EXPLODE_NUKE_DEMO = L.EXPLODE_NUKE_DEMO;
     public static Consumer<EntityGrenadeUniversal> EXPLODE_SCHRAB = L.EXPLODE_SCHRAB;
 
-    /** Lambdas in einer Halterklasse, damit sie vor den Enum-Konstanten stehen. */
+    /** Lambdas in a holder class so they are initialized before the enum constants. */
     static final class L {
 
         static final Consumer<EntityGrenadeUniversal> EXPLODE_POWDER = (grenade) -> { standardExplode(grenade, 5F, 10F, 5F, 0F); };
@@ -260,7 +260,7 @@ public class ItemGrenadeFilling extends Item {
         };
     }
 
-    /** Gemeinsamer Teil von EXPLODE_INC/EXPLODE_WP: Feuer auf Luftbloecke neben brennbaren Bloecken. */
+    /** Shared part of EXPLODE_INC/EXPLODE_WP: places fire on air blocks adjacent to flammable blocks. */
     private static void igniteAround(EntityGrenadeUniversal grenade, int r) {
         Level world = grenade.level();
         for (int dx = -r; dx <= r; dx++) for (int dy = -r; dy <= r; dy++) for (int dz = -r; dz <= r; dz++) {

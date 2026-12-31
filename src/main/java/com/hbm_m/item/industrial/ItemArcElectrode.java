@@ -10,9 +10,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemArcElectrode}: Elektrode des Lichtbogenofens, je Werkstoff ein eigenes Item (Original: Meta). Jeder
- * Schmelzvorgang erhoeht {@code durability} im NBT; ist die Haltbarkeit des Typs erreicht, wird sie zur
- * {@link ItemArcElectrodeBurnt geschmolzenen Elektrode}.
+ * 1:1 {@code ItemArcElectrode}: arc furnace electrode, one separate item per material (original: meta). Each
+ * smelting operation increments {@code durability} in NBT; once the type's durability is reached, it becomes the
+ * {@link ItemArcElectrodeBurnt melted electrode}.
  */
 public class ItemArcElectrode extends Item {
 
@@ -42,7 +42,7 @@ public class ItemArcElectrode extends Item {
         return tag.getInt("durability");
     }
 
-    /** Original {@code damage}: true, wenn die Elektrode damit verbraucht ist. */
+    /** Original {@code damage}: true if the electrode is consumed by this. */
     public static boolean damage(ItemStack stack) {
         if (stack.isEmpty() || !(stack.getItem() instanceof ItemArcElectrode)) return false;
         CompoundTag tag = StackNbt.orCreate(stack);

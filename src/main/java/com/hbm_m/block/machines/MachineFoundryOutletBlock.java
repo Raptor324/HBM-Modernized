@@ -98,7 +98,7 @@ public class MachineFoundryOutletBlock extends BaseEntityBlock implements com.hb
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof MachineFoundryOutletBlockEntity outlet)) return InteractionResult.PASS;
 
-        // Original: Schrott in der Hand setzt den Filter, sonst wird die Redstone-Logik umgekehrt
+        // Original: scrap in hand sets the filter, otherwise redstone logic is inverted
         com.hbm_m.inventory.material.Mats.MaterialStack mat = com.hbm_m.item.material.ItemScraps.getMats(player.getItemInHand(hand));
         if (mat != null) {
             outlet.filter = mat.material;
@@ -109,7 +109,7 @@ public class MachineFoundryOutletBlock extends BaseEntityBlock implements com.hb
         return InteractionResult.CONSUME;
     }
 
-    /** Original {@code onScrew}: Schraubenzieher loescht den Filter, Handbohrer kehrt ihn um. */
+    /** Original {@code onScrew}: screwdriver clears the filter, hand drill inverts it. */
     @Override
     public boolean onScrew(Level world, Player player, BlockPos pos, Direction side, float fX, float fY, float fZ, InteractionHand hand, ToolType tool) {
         if (!(world.getBlockEntity(pos) instanceof MachineFoundryOutletBlockEntity tile)) return false;

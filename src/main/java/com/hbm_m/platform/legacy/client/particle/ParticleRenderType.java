@@ -3,12 +3,12 @@ package com.hbm_m.platform.legacy.client.particle;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * [26.x] Ersatz für das alte {@code net.minecraft.client.particle.ParticleRenderType}-Interface (1.21.1).
+ * [26.x] Replacement for the legacy {@code net.minecraft.client.particle.ParticleRenderType} interface (1.21.1).
  *
- * <p>In 26.x ist {@code ParticleRenderType} ein Record, der nur eine Partikel-Gruppe benennt, und die
- * {@code begin()}-Hooks gibt es nicht mehr. Stonecutter biegt den Import auf diese Klasse um
- * (Regel {@code mc26_particles}); eigene Render-Typen bestimmen über {@link #legacyRenderType()},
- * mit welchem {@link RenderType} {@link LegacyParticleGroup} ihre Vertices abgibt.
+ * <p>In 26.x {@code ParticleRenderType} is a record that only names a particle group, and the
+ * {@code begin()} hooks no longer exist. Stonecutter redirects the import to this class
+ * (rule {@code mc26_particles}); custom render types specify via {@link #legacyRenderType()}
+ * which {@link RenderType} {@link LegacyParticleGroup} uses to submit their vertices.
  */
 public interface ParticleRenderType {
 

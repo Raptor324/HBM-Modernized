@@ -22,19 +22,19 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityCoreReceiver} (1.7.10): das Gegenstueck zum Strahler.
+ * 1:1 port of {@code TileEntityCoreReceiver} (1.7.10): the counterpart to the emitter.
  *
- * <p>Er nimmt den Laserstrahl entgegen und rechnet ihn in Netzenergie um - <b>und zwar mit dem
- * Faktor {@value #HE_PER_SPK}</b>. Das ist der eigentliche Sinn der ganzen Anlage: der Strahler
- * setzt fuenftausend Energieeinheiten in ein Spk um, der Kern vervielfacht das, und hier wird
- * wieder Netzenergie daraus. Ohne diesen Faktor waere ein Fusionsreaktor ein Verlustgeschaeft.</p>
+ * <p>It receives the laser beam and converts it into grid energy - <b>using the
+ * factor {@value #HE_PER_SPK}</b>. That is the entire point of the setup: the emitter
+ * turns 5000 energy units into one Spk, the core multiplies that, and here it is converted
+ * back into grid energy. Without this factor, a fusion reactor would operate at a net loss.</p>
  *
- * <p><b>Nur von vorn.</b> Trifft ihn ein Strahl von der falschen Seite, fliegt er in die Luft -
- * das Original nennt das ausdruecklich so, und es verhindert, dass sich ein Empfaenger seitlich
- * an eine bestehende Strecke haengen laesst.</p>
+ * <p><b>Front only.</b> If a beam hits it from the wrong side, it explodes -
+ * the original explicitly states this, preventing a receiver from tapping sideways
+ * into an existing beam path.</p>
  *
- * <p>Wie der Strahler braucht auch er Cryogel: 20 mB je Tick, solange etwas ankommt. Geht der Tank
- * leer, wird der Block zu fliessender Lava.</p>
+ * <p>Like the emitter, it also requires cryogel: 20 mB per tick while receiving energy. If the tank
+ * runs dry, the block turns into flowing lava.</p>
  */
 public class MachineCoreReceiverBlockEntity extends BaseMachineBlockEntity
         implements ILaserable, com.hbm_m.api.fluids.IFluidStandardReceiverMK2 {
@@ -46,15 +46,15 @@ public class MachineCoreReceiverBlockEntity extends BaseMachineBlockEntity
     public static final int COOLANT_CAPACITY_MB = 64_000;
 
     /**
-     * Das Original hat hier keinen Deckel - {@code getMaxPower()} gibt schlicht die eben erzeugte
-     * Menge zurueck, der Empfaenger ist ein reiner Durchlauf. Dieser Port braucht eine feste
-     * Obergrenze fuer den Speicher; sie ist so hoch gewaehlt, dass sie im Spiel nicht greift.
+     * The original has no cap here - {@code getMaxPower()} simply returns the amount just
+     * generated, making the receiver a pure pass-through. This port needs a fixed
+     * storage upper limit; it is set high enough that it never triggers in normal gameplay.
      */
     public static final long MAX_POWER = 1_000_000_000_000L;
 
     private final FluidTank coolantTank = new FluidTank(ModFluids.CRYOGEL.getSource(), COOLANT_CAPACITY_MB);
 
-    /** Original: {@code joules} - was in diesem Tick angekommen ist. */
+    /** Original: {@code joules} - amount received this tick. */
     private long joules;
 
     public MachineCoreReceiverBlockEntity(BlockPos pos, BlockState state) {
@@ -97,7 +97,7 @@ public class MachineCoreReceiverBlockEntity extends BaseMachineBlockEntity
         }
         be.ensureNetworkInitialized();
 
-        // Original: power = joules * 5000, jeden Tick neu gesetzt statt aufaddiert.
+        // Original: power = joules * 5000, reset each tick instead of accumulated.
         be.setEnergyStored(Math.min(MAX_POWER, be.joules * HE_PER_SPK));
 
         if (be.joules > 0) {
@@ -123,8 +123,8 @@ public class MachineCoreReceiverBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1-Port von {@code addEnergy}: nur Strahlen von vorn werden angenommen. Alles andere
-     * sprengt den Empfaenger.
+     * 1:1 port of {@code addEnergy}: only beams from the front are accepted. Anything else
+     * blows up the receiver.
      */
     @Override
     public boolean addLaserEnergy(Level level, BlockPos pos, long energy, Direction beamDirection) {

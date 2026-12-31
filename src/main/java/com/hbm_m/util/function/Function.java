@@ -7,16 +7,16 @@ import com.hbm_m.util.BobMathUtil;
 import net.minecraft.ChatFormatting;
 
 /**
- * 1:1 {@code com.hbm.util.function.Function}: einfache Funktionstypen (linear, log, Wurzel ...) fuer
- * Brennstoff-Reaktivitaeten, z.B. der Watz-Pellets. Anders als bei den RBMK-Funktionen stecken keine
- * Konstanten in der Rechnung.
+ * 1:1 {@code com.hbm.util.function.Function}: simple function types (linear, log, root ...) for
+ * fuel reactivities, e.g., Watz pellets. Unlike RBMK functions, no constants are baked into
+ * the calculation.
  */
 public abstract class Function {
 
     protected double div = 1D;
     protected double off = 0;
 
-    /** die deutsche Aussprache von f(x) - "F von X" */
+    /** German pronunciation of f(x) - "F von X" */
     public abstract double effonix(double x);
     public abstract String getLabelForFuel();
     public abstract String getDangerFromFuel();

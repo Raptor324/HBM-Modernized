@@ -224,7 +224,7 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
 
     private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {
-            // Original ReactorZirnox.onBlockActivated: Bedienen ohne Schleichen markiert fuer die FBI-Razzia
+            // Original ReactorZirnox.onBlockActivated: interacting without sneaking marks for the FBI raid
             if (!player.isShiftKeyDown()) com.hbm_m.handler.BossSpawnHandler.markFBI((ServerPlayer) player);
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MenuProvider menuProvider) {
@@ -238,7 +238,7 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-        // w16b: nur die Kernzelle (Klicks fallen nicht in fremde Zellen); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (clicks do not fall into foreign cells); outline of the whole machine: MultiblockOutlineForge
             return helper.getControllerCellShape(state.getValue(FACING));
         }
         return Shapes.block();

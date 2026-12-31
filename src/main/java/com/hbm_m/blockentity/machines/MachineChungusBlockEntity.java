@@ -36,23 +36,22 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /**
- * Chungus / Leviathan Steam Turbine BlockEntity - das Endgame-Upgrade zur Industrial Turbine.
- * Kein Inventar/GUI (wie im Original) - Dampf kommt ausschlieГџlich Гјber Rohre an den
- * UNIVERSAL_CONNECTOR-PhantomblГ¶cken der Multiblock-Struktur an, Energie geht Гјber den
- * ENERGY_CONNECTOR-Phantomblock raus. Verbraucht (anders als die Industrial Turbine) pro Tick
- * 100% des verfГјgbaren Dampfs; wie im Original ({@code TileEntityTurbineBase}) gibt es keinen Energiespeicher,
- * die Leistung eines Ticks wird im selben Tick abgegeben.
-
- * <p>
- * Dampfumsatz, Ausgabefluid und Energie kommen wie im Original ({@code TileEntityTurbineBase})
- * aus der {@code FT_Coolable}-Eigenschaft; der Ausgang ist die naechstniedrigere Dampfstufe.
- * <p><b>Der Hebel</b> schaltet wie im Original die Dampfstufe durch: Dampf, Heissdampf,
- * Ueberhitzter, Ultraheisser und wieder zurueck. Der Ausgang folgt jeweils eine Stufe darunter.
- * Solange die Turbine laeuft, laesst sich nichts umstellen - man muss sie erst leerlaufen
- * lassen.</p>
+ * Chungus / Leviathan Steam Turbine BlockEntity - the endgame upgrade to the Industrial Turbine.
+ * No inventory/GUI (as in the original) - steam enters exclusively via pipes at the
+ * UNIVERSAL_CONNECTOR phantom blocks of the multiblock structure, and power exits via the
+ * ENERGY_CONNECTOR phantom block. Unlike the Industrial Turbine, consumes 100% of available
+ * steam per tick; as in the original ({@code TileEntityTurbineBase}), there is no energy buffer,
+ * and each tick's output power is emitted in the same tick.
  *
- * <p>{@code operational} ist dabei <b>kein Schalter</b>, sondern das Ergebnis: die Turbine gilt
- * als laufend, solange tatsaechlich Dampf umgesetzt wird.</p>
+ * <p>
+ * Steam conversion ratio, output fluid, and energy come from the {@code FT_Coolable} trait as
+ * in the original ({@code TileEntityTurbineBase}); the output is the next lower steam tier.
+ * <p><b>The lever</b> cycles the steam tier as in the original: steam, hot steam,
+ * superheated, ultra-hot, and back again. The output always follows one tier below.
+ * Nothing can be switched while the turbine is running - you must let it drain first.</p>
+ *
+ * <p>{@code operational} is <b>not a toggle</b>, but a result: the turbine is considered
+ * running as long as steam is actually being processed.</p>
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineChungusBlockEntity extends BaseMachineBlockEntity
@@ -61,28 +60,28 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         com.hbm_m.world.gen.nbt.INBTTileEntityTransformable, com.hbm_m.api.block.IPersistentNBT {
 
     /**
-     * E9 (Fork, nur mit Space-Addon): beschaedigt (aus NBT-Strukturen oder nach einer Explosion). Steht still, bis
-     * mit dem Schweissbrenner repariert. Ohne Addon wird das Feld nie gesetzt.
+     * E9 (Fork, Space addon only): damaged (from NBT structures or after an explosion). Remains idle until
+     * repaired with a blowtorch. Without the addon, this field is never set.
      */
     public boolean damaged;
     public net.minecraft.world.level.Explosion lastExplosion;
 
-    // Original TileEntityTurbineBase: kein Speicher - powerBuffer ist die Leistung dieses Ticks (getMaxPower == powerBuffer)
+    // Original TileEntityTurbineBase: no storage - powerBuffer is this tick's output power (getMaxPower == powerBuffer)
     private static final long ENERGY_CAPACITY = 0L;
     private static final long ENERGY_EXTRACT_RATE = Long.MAX_VALUE;
-    // 1:1 mit TileEntityChungus.inputTankSize/outputTankSize. Die Groesse ist beim Leviathan
-    // Absicht, nicht Willkuer: consumptionPercent() ist 1.0, die Turbine leert ihren Eingangstank
-    // also jeden Tick vollstaendig ("consumes all availible steam per tick") und muss dafuer einen
-    // ganzen Dampfstoss auf einmal aufnehmen koennen. Der Port hatte hier 1_024_000 - rund das
-    // Tausendstel davon.
+    // 1:1 with TileEntityChungus.inputTankSize/outputTankSize. For the Leviathan, the size is
+    // intentional, not arbitrary: consumptionPercent() is 1.0, so the turbine drains its input
+    // tank completely every tick ("consumes all availible steam per tick") and therefore must be
+    // able to hold an entire steam surge at once. The port used to have 1_024_000 here - roughly
+    // a thousandth of that.
     private static final int STEAM_CAPACITY = 1_000_000_000;
     private static final int SPENT_STEAM_CAPACITY = 1_000_000_000;
 
     // Conversion constants
-    private static final double CONSUMPTION_PERCENT = 1.0D; // Original: consumptionPercent() = 1D (alles pro Tick)
+    private static final double CONSUMPTION_PERCENT = 1.0D; // Original: consumptionPercent() = 1D (everything per tick)
     private static final double EFFICIENCY = 0.85D;         // Original: efficiency-Feld, Default 0.85
 
-    // Original TileEntityChungus: kein Schwungrad (das hat nur die Industrieturbine), sondern Rotor mit Anlaufkurve
+    // Original TileEntityChungus: no flywheel (only the industrial turbine has one), instead a rotor with spin-up curve
     public long powerBuffer;
     private int turnTimer;
     public float rotor;
@@ -97,8 +96,8 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     private TurbineFluidHandler ports;
 
     /**
-     * Ergebnis, kein Schalter: wird in {@link #processTurbine} jeden Tick aus dem tatsaechlichen
-     * Durchsatz neu bestimmt ({@code operational = ops > 0}), genau wie in
+     * Result, not a toggle: recalculated every tick in {@link #processTurbine} from actual
+     * throughput ({@code operational = ops > 0}), exactly as in
      * {@code TileEntityTurbineBase.updateEntity}.
      */
     private boolean operational = false;
@@ -107,9 +106,9 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         super(ModBlockEntities.MACHINE_CHUNGUS_BE.get(), pos, state,
               0, ENERGY_CAPACITY, 0L, ENERGY_EXTRACT_RATE);
 
-        // StandardmГ¤Гџig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
-        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen EinfГјllen
-        // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignoriert Tanks ohne Typ).
+        // Defaults to normal steam (just like spentSteamTank to SPENTSTEAM) so the fluid network
+        // recognizes the tank immediately rather than only after the first manual fill
+        // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignores untyped tanks).
         this.steamTank = new FluidTank(ModFluids.STEAM.getSource(), STEAM_CAPACITY);
         this.spentSteamTank = new FluidTank(ModFluids.SPENTSTEAM.getSource(), SPENT_STEAM_CAPACITY);
 
@@ -128,7 +127,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
 
         be.powerBuffer = 0;
         if (be.damaged) {
-            // E9: Space TileEntityChungus - beschaedigt nur synchronisieren
+            // E9: Space TileEntityChungus - only sync damaged state
             be.capacity = 0;
             be.energy = 0;
             be.operational = false;
@@ -162,7 +161,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         if (operational) turnTimer = 25;
     }
 
-    /** Original {@code onClientTick}: Rotor beschleunigt mit zufaelligem Versatz, Abdampffahne, Klang nach Drehzahl. */
+    /** Original {@code onClientTick}: rotor accelerates with random offset, exhaust steam plume, pitch/sound by RPM. */
     private void onClientTick(Level level, BlockPos pos) {
 
         this.lastRotor = this.rotor;
@@ -186,10 +185,10 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1-Port von {@code onLeverPull}: die naechste Dampfstufe. Ein- und Ausgang wandern zusammen
-     * weiter, damit der Ausgang immer die Stufe darunter ist.
+     * 1:1 port of {@code onLeverPull}: cycles to the next steam tier. Input and output advance
+     * together so the output is always one tier below.
      *
-     * @return false, wenn gerade gearbeitet wird - dann bleibt alles stehen
+     * @return false if currently running - nothing changes in that case
      */
     public boolean pullLever() {
         if (operational) return false;
@@ -206,7 +205,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
             steamTank.setTankType(ModFluids.ULTRAHOTSTEAM.getSource());
             spentSteamTank.setTankType(ModFluids.SUPERHOTSTEAM.getSource());
         } else {
-            // Ultraheiss und alles Unbekannte fallen auf gewoehnlichen Dampf zurueck.
+            // Ultra-hot and anything unknown fall back to regular steam.
             steamTank.setTankType(ModFluids.STEAM.getSource());
             spentSteamTank.setTankType(ModFluids.SPENTSTEAM.getSource());
         }
@@ -216,7 +215,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         return true;
     }
 
-    /** Alt: schaltete den Betrieb von Hand. Bleibt fuer den Aufrufer im Block bestehen. */
+    /** Legacy: manually toggled operation. Kept for the caller in the block class. */
     public boolean toggleOperational() {
         this.operational = !this.operational;
         setChanged();
@@ -229,13 +228,13 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     private void processTurbine() {
-        // 1. Dampf verbrauchen (100% des Tankinhalts/Tick, nur solange operational) und Energie-Potential
-        // in das Flywheel laden.
+        // 1. Consume steam (100% of tank contents/tick, only while operational) and charge energy
+        // potential into the flywheel.
         //
-        // 1:1 aus TileEntityTurbineBase: Umsatzverhaeltnis, Ausgabefluid und Energie kommen aus der
-        // FT_Coolable-Eigenschaft des Dampfes. Der Ausgang ist damit die naechstniedrigere
-        // Dampfstufe (coolsTo), nicht pauschal Altdampf.
-        // 1:1: operational ergibt sich aus dem Durchsatz, es ist kein Schalter.
+        // 1:1 from TileEntityTurbineBase: conversion ratio, output fluid, and energy come from the
+        // steam's FT_Coolable trait. Thus the output is the next lower steam tier (coolsTo),
+        // not always spent steam.
+        // 1:1: operational is derived from throughput, it is not a toggle.
         operational = false;
         FT_Coolable trait = FluidType.getTrait(steamTank.getTankType(), FT_Coolable.class);
 
@@ -264,9 +263,9 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Annahmepruefung des Fluid-Handlers. Sie muss dieselbe Bedingung stellen wie die
-     * Verarbeitung, seit diese ueber {@link FT_Coolable} laeuft - sonst nimmt die Turbine Dampf an,
-     * den sie anschliessend nicht verwerten kann.
+     * Fluid handler acceptance check. Must enforce the same condition as processing since it
+     * now uses {@link FT_Coolable} - otherwise the turbine would accept steam it cannot
+     * subsequently process.
      */
     private boolean acceptsAsSteam(net.minecraft.world.level.material.Fluid fluid) {
         FT_Coolable trait = FluidType.getTrait(fluid, FT_Coolable.class);
@@ -277,7 +276,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     public void drops() {
-        // Kein Inventar - nichts zu droppen.
+        // No inventory - nothing to drop.
     }
 
     @Override
@@ -298,7 +297,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI, wie im Original (nur Look-Overlay-HUD, hier per Chat-Nachricht ersetzt)
+        return null; // No GUI, as in the original (look-overlay HUD only, replaced here by a chat message)
     }
 
     @Override
@@ -307,10 +306,10 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Abdampffahne vor der Turbine, 1:1 aus {@code TileEntityChungus.onClientTick}: zehn
-     * Cloud-Partikel pro Tick, seitlich gaussverteilt, mit leichter Drift zurueck zur Maschine.
-     * Fehlte komplett - eine laufende Turbine war rein optisch nicht von einer stehenden zu
-     * unterscheiden.
+     * Exhaust steam plume in front of the turbine, 1:1 from {@code TileEntityChungus.onClientTick}:
+     * ten cloud particles per tick, Gaussian-distributed laterally, with slight drift back toward
+     * the machine. Was missing entirely - visually a running turbine was indistinguishable from an
+     * idle one.
      */
     private void spawnExhaust(Level level, BlockPos pos) {
         net.minecraft.core.Direction dir = getBlockState()
@@ -330,10 +329,9 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Anschlusspunkte der Struktur, an denen die Turbine mit dem Fluidnetz redet: jeder
-     * UNIVERSAL_/FLUID_CONNECTOR-Phantomblock, dazu die Nachbarfelder, die nicht selbst zur
-     * Struktur gehoeren. Wird einmal pro BlockEntity berechnet (Position und Blickrichtung
-     * aendern sich nicht mehr).
+     * Structure connection points where the turbine communicates with the fluid network: every
+     * UNIVERSAL_/FLUID_CONNECTOR phantom block, plus adjacent positions not belonging to the
+     * structure itself. Computed once per BlockEntity (position and facing no longer change).
      */
     private java.util.List<com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Direction>> fluidPorts;
 
@@ -368,20 +366,20 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1 mit dem Schluss von {@code TileEntityTurbineBase.updateEntity}, das pro Tick ueber alle
-     * {@code getConPos()} laeuft und dort <b>beides</b> tut: {@code tryProvide(tanks[1], ...)} und
+     * 1:1 with the end of {@code TileEntityTurbineBase.updateEntity}, which iterates over all
+     * {@code getConPos()} every tick and does <b>both</b>: {@code tryProvide(tanks[1], ...)} and
      * {@code trySubscribe(tanks[0].getTankType(), ...)}.
      * <p>
-     * Genau das fehlte hier komplett - die Turbine hat weder Dampf angefordert noch Altdampf
-     * abgegeben, sondern rein passiv darauf gewartet, bedient zu werden. Der Altdampftank lief
-     * damit voll, und weil {@code outputOps = (maxFill - fill) / amountProduced} den Durchsatz
-     * begrenzt, ging {@code ops} auf 0: die Turbine hoerte auf, ueberhaupt Dampf zu verbrauchen.
-     * Bei Heissdampf faellt das sofort auf, weil dort aus 1 mB Eingang 10 mB Ausgang werden - der
-     * Ausgangstank ist also zehnmal schneller voll, als der Eingang leer wird. Das ist die
-     * Ursache von "unable to release steam because the Leviathan turbines aren't working".
+     * That exact logic was completely missing here - the turbine neither requested steam nor
+     * pushed spent steam, passively waiting to be served instead. As a result, the spent steam
+     * tank filled up, and because {@code outputOps = (maxFill - fill) / amountProduced} caps
+     * throughput, {@code ops} dropped to 0: the turbine stopped consuming steam altogether.
+     * With hot steam this is immediately noticeable because 1 mB input produces 10 mB output - so
+     * the output tank fills ten times faster than the input drains. This is the root cause of
+     * "unable to release steam because the Leviathan turbines aren't working".
      * <p>
-     * Der RBMK-Boiler und der Dampfauslass machen es im Port bereits genauso
-     * ({@code RBMKBoilerBlockEntity.exchangeFluids}) - die Turbine war die Ausnahme.
+     * The RBMK boiler and steam vent already do the same in this port
+     * ({@code RBMKBoilerBlockEntity.exchangeFluids}) - the turbine was the exception.
      */
     private void exchangeFluids(Level level) {
         var ports = getFluidPorts();
@@ -396,7 +394,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-PhantomblГ¶cke der Multiblock-Struktur) ---
+    // --- MK2 Fluid Network (UNIVERSAL_CONNECTOR phantom blocks of the multiblock structure) ---
 
     @Override
     public FluidTank[] getAllTanks() {
@@ -432,7 +430,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         return turnTimer > 0;
     }
 
-    /** Original {@code fanAcceleration / 25}: 0 = Stillstand, 1 = volle Drehzahl (Klang). */
+    /** Original {@code fanAcceleration / 25}: 0 = standstill, 1 = full speed (sound). */
     public double getSpin() {
         return fanAcceleration / 25F;
     }
@@ -445,7 +443,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         return com.hbm_m.sound.ClientSoundBootstrap.createChungusLoop(this, sound);
     }
 
-    /** Rotorwinkel in Grad (Original {@code lastRotor + (rotor - lastRotor) * interp}). */
+    /** Rotor angle in degrees (Original {@code lastRotor + (rotor - lastRotor) * interp}). */
     public float getAnim(float partialTicks) {
         return lastRotor + (rotor - lastRotor) * partialTicks;
     }
@@ -474,7 +472,7 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
         damaged = tag.getBoolean("damaged");
     }
 
-    // ==================== E9: Beschaedigung / Reparatur (Space-Fork) ====================
+    // ==================== E9: Damage / Repair (Space fork) ====================
 
     @Override
     public boolean isDamaged() { return damaged; }
@@ -502,19 +500,19 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
     @Override
     public void tryExtinguish(Level world, BlockPos pos, EnumExtinguishType type) { }
 
-    /** Space: aus NBT-Strukturen immer beschaedigt - nur mit Addon. */
+    /** Space: always damaged when loaded from NBT structures - addon only. */
     @Override
     public void transformTE(net.minecraft.world.level.LevelAccessor world, int coordBaseMode) {
         if (com.hbm_m.api.space.SpaceApi.forkActive()) damaged = true;
     }
 
-    /** Space {@code writeNBT}: nur der Schaden wandert in den Drop. */
+    /** Space {@code writeNBT}: only the damage flag is saved into the drop. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         if (damaged) nbt.putBoolean("damaged", true);
     }
 
-    /** Space {@code onBlockExploded}: erster Treffer beschaedigt. */
+    /** Space {@code onBlockExploded}: first hit damages. */
     public void markDamaged() {
         damaged = true;
         setChanged();
@@ -655,8 +653,8 @@ public class MachineChungusBlockEntity extends BaseMachineBlockEntity
 
     @Override
     public AABB getRenderBoundingBox() {
-        // Struktur reicht (richtungsabhГ¤ngig) bis zu 10 BlГ¶cke nach hinten, 4-5 nach vorne/seitlich
-        // und 5 nach oben - groГџzГјgig symmetrisch geschГ¤tzt, unabhГ¤ngig von der Facing-Richtung.
+        // Structure extends (depending on direction) up to 10 blocks backward, 4-5 forward/sideways,
+        // and 5 upward - generously estimated symmetrically, independent of facing direction.
         return new AABB(worldPosition).inflate(12.0, 0.0, 12.0).expandTowards(0.0, 5.0, 0.0);
     }
 

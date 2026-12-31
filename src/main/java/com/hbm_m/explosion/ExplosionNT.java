@@ -36,11 +36,11 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1-Port von {@code ExplosionNT} (1.7.10): die Vanilla-Explosion mit Zusatzattributen
- * ({@link ExAttrib}) - Feuer/Balefire/Lava auf den Kraterboden, Digamma-Asche, Erosion von Beton,
- * wahlweise ohne Drops, ohne Schaden, ohne Partikel oder ohne Klang, und mit einstellbarer
- * Strahlaufloesung. Im Original als {@code @Deprecated} markiert, aber von Mini-Nukes,
- * Vulkanschrapnell und etlichen Bomben weiter benutzt.
+ * 1:1 port of {@code ExplosionNT} (1.7.10): vanilla explosion with extra attributes
+ * ({@link ExAttrib}) - fire/balefire/lava on the crater floor, digamma ash, concrete erosion,
+ * optionally without drops, without damage, without particles, or without sound, and with configurable
+ * ray resolution. Marked {@code @Deprecated} in the original, but still used by mini-nukes,
+ * volcanic shrapnel, and various bombs.
  */
 public class ExplosionNT {
 
@@ -343,7 +343,7 @@ public class ExplosionNT {
         return null;
     }
 
-    /** Fuer die Deko-Runde: {@code concrete_smooth} kommt hinzu, sobald der Block existiert. */
+    /** For the deco pass: {@code concrete_smooth} will be added once the block exists. */
     public static void addErosion(Supplier<Block> from, Supplier<Block> into) {
         EROSION.put(from, into);
     }

@@ -22,8 +22,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemKitNBT}: ein Paket, dessen Inhalt als Stapelliste im NBT steht. Rechtsklick legt alles ins Inventar
- * (Ueberlauf faellt wie im Original ins Leere - {@code addItemStackToInventory} ohne Rueckgabe), Tooltip listet den Inhalt.
+ * 1:1 {@code ItemKitNBT}: a kit whose contents are stored as a stack list in NBT. Right-click puts everything into the inventory
+ * (overflow is discarded as in the original - {@code addItemStackToInventory} without return check); tooltip lists the contents.
  */
 public class ItemKitNBT extends Item implements ITooltipProvider {
 

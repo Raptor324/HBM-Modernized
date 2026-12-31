@@ -14,9 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie des Fraktionierturms (siehe {@link FractionTowerRecipe}).
+ * JEI category for the Fractionating Tower (see {@link FractionTowerRecipe}).
  *
- * <p>Eine Eingangsfluessigkeit, zwei Fraktionen.</p>
+ * <p>One input fluid, two fractions.</p>
  */
 public class FractionTowerJeiCategory extends JeiFluidRecipeCategory<FractionTowerRecipe> {
 

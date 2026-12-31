@@ -8,7 +8,7 @@ import com.hbm_m.satellite.DetectorEvents.RadiationBurst;
 
 import net.minecraft.server.level.ServerLevel;
 
-/** 1:1 {@code SatelliteDetector} (Breitband-Strahlungsdetektor): liest die Ausbrueche aus {@link DetectorEvents}. */
+/** 1:1 {@code SatelliteDetector} (broadband radiation detector): reads bursts from {@link DetectorEvents}. */
 public class SatelliteDetector extends Satellite {
 
     public List<RadiationBurst> cachedResults = new ArrayList<>();
@@ -33,7 +33,7 @@ public class SatelliteDetector extends Satellite {
     public void onCommandImpl(ServerLevel world, String... cmd) {
         if (cmd.length <= 0) return;
 
-        // Original: kein return nach survey
+        // Original: no return after survey
         if (cmd[0].equals(CMD_SURVEY)) {
             cachedResults.clear();
             cachedResults.addAll(DetectorEvents.bursts(world.dimension()));

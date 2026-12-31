@@ -5,23 +5,23 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * [26.x] Ersatz für das entfernte {@code net.minecraft.client.renderer.MultiBufferSource}.
+ * [26.x] Replacement for the removed {@code net.minecraft.client.renderer.MultiBufferSource}.
  *
- * <p>26.x zeichnet nicht mehr sofort, sondern sammelt Aufträge über {@code SubmitNodeCollector}.
- * Stonecutter biegt den alten Import auf dieses Interface um (Regel {@code mc26_multibuffersource});
- * die Implementierung {@link RecordingBufferSource} zeichnet die Vertices auf und reicht sie als
- * {@code submitCustomGeometry} an den Collector weiter.
+ * <p>26.x no longer draws immediately, instead collecting submissions via {@code SubmitNodeCollector}.
+ * Stonecutter redirects the old import to this interface (rule {@code mc26_multibuffersource});
+ * the {@link RecordingBufferSource} implementation records the vertices and forwards them to the
+ * collector via {@code submitCustomGeometry}.
  */
 public interface MultiBufferSource {
 
     VertexConsumer getBuffer(RenderType renderType);
 
-    /** {@code MultiBufferSource.immediate(buffer)} aus 1.21.1: aufzeichnender Puffer (Argument wird ignoriert). */
+    /** {@code MultiBufferSource.immediate(buffer)} from 1.21.1: recording buffer (argument is ignored). */
     static BufferSource immediate(Object buffer) {
         return new BufferSource();
     }
 
-    /** Gegenstück zu {@code MultiBufferSource.BufferSource}: hier nur ein aufzeichnender Puffer. */
+    /** Counterpart to {@code MultiBufferSource.BufferSource}: here just a recording buffer. */
     class BufferSource extends RecordingBufferSource {
         public void endBatch() {
             flushToCurrent();

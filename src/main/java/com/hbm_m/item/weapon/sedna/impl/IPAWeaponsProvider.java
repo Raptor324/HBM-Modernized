@@ -7,15 +7,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.items.armor.IPAWeaponsProvider}: von Power-Armor-Brustteilen (Original ArmorNCRPA, ArmorRPA)
- * implementiert, liefert Nah-/Fernkampfkomponente fuer {@code gun_pa_melee}/{@code gun_pa_ranged}.
- * Original {@code armorInventory[2]} = Brustplatte.
+ * 1:1 {@code com.hbm.items.armor.IPAWeaponsProvider}: implemented by power armor chestplates (original ArmorNCRPA, ArmorRPA),
+ * provides melee/ranged component for {@code gun_pa_melee}/{@code gun_pa_ranged}.
+ * Original {@code armorInventory[2]} = chestplate.
  */
 public interface IPAWeaponsProvider {
 
     public IPAMelee getMeleeComponent(Player entity);
 
-    /** Nur clientseitig aufrufen. */
+    /** Call client-side only. */
     @Nullable
     public static IPAMelee getMeleeComponentClient() {
         return getMeleeComponentCommon(com.hbm_m.client.weapon.GunClientHooks.clientPlayer());
@@ -33,7 +33,7 @@ public interface IPAWeaponsProvider {
 
     public IPARanged getRangedComponent(Player entity);
 
-    /** Nur clientseitig aufrufen. */
+    /** Call client-side only. */
     @Nullable
     public static IPARanged getRangedComponentClient() {
         return getRangedComponentCommon(com.hbm_m.client.weapon.GunClientHooks.clientPlayer());

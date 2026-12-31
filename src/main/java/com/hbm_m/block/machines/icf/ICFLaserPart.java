@@ -3,29 +3,29 @@ package com.hbm_m.block.machines.icf;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * 1:1-Port von {@code BlockICFLaserComponent.EnumICFPart} (1.7.10): die sechs Bauteile des
- * Laseraufbaus.
+ * 1:1 port of {@code BlockICFLaserComponent.EnumICFPart} (1.7.10): the six components of the
+ * laser assembly.
  *
- * <p>Die Reihenfolge entspricht den Metadaten des Originals, weil der Phantomblock sie so
- * abspeichert.</p>
+ * <p>The order matches the original's metadata values, because the phantom block stores them that
+ * way.</p>
  *
- * <p><b>Abweichung:</b> im Original sind das sechs Metadaten <b>eines</b> Blocks. In 1.20 gibt es
- * dafuer keine Gegenstandsmetadaten mehr, darum registriert dieser Port sechs eigene Bloecke -
- * dieses Enum haelt sie zusammen.</p>
+ * <p><b>Deviation:</b> in the original these are six metadata values of <b>one</b> block. In 1.20
+ * item metadata no longer exists for this, so this port registers six separate blocks - this enum
+ * ties them together.</p>
  */
 public enum ICFLaserPart implements StringRepresentable {
 
-    /** Huelle. Beendet die Suche, sie gehoert zur Aussenhaut. */
+    /** Casing. Terminates the search as part of the outer shell. */
     CASING("casing"),
-    /** Anschluss. Wie die Huelle, nimmt aber Energie ins Netz auf. */
+    /** Port. Like the casing, but accepts power into the network. */
     PORT("port"),
-    /** Laserzelle. Muss in gerader Linie vom Steuerpult weg liegen. */
+    /** Laser cell. Must lie in a straight line away from the controller. */
     CELL("cell"),
-    /** Strahler. Zaehlt nur, wenn er an einer gueltigen Zelle liegt. */
+    /** Emitter. Only counts when adjacent to a valid cell. */
     EMITTER("emitter"),
-    /** Kondensator. Zaehlt nur an einem gueltigen Strahler; bestimmt die Speicherleistung. */
+    /** Capacitor. Only counts next to a valid emitter; determines storage capacity. */
     CAPACITOR("capacitor"),
-    /** Turbolader. Zaehlt nur an einem gueltigen Kondensator; hebt die Leistung weiter an. */
+    /** Turbocharger. Only counts next to a valid capacitor; boosts output further. */
     TURBO("turbocharger");
 
     private final String name;
@@ -39,7 +39,7 @@ public enum ICFLaserPart implements StringRepresentable {
         return name;
     }
 
-    /** true, wenn das Bauteil zur Aussenhaut gehoert und die Suche dort endet. */
+    /** true if the part belongs to the outer shell and the search terminates there. */
     public boolean isCasing() {
         return this == CASING || this == PORT;
     }

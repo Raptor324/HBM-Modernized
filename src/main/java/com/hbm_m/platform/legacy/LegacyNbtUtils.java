@@ -7,9 +7,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] {@link NbtUtils#readBlockState} liest seit DataVersion 5006 nur noch {@code id}/{@code properties}. Strukturdateien
- * (NBTStructure, DataVersion 1.20.1) und alte Block-Entity-Daten schreiben {@code Name}/{@code Properties}; ohne
- * Umbenennung wurde daraus Luft. Liest beide Formate (Regel {@code mc26_legacy_block_state}).
+ * [26.x] Since DataVersion 5006, {@link NbtUtils#readBlockState} only reads {@code id}/{@code properties}. Structure files
+ * (NBTStructure, DataVersion 1.20.1) and old block entity data write {@code Name}/{@code Properties}; without
+ * renaming, these turned into air. Reads both formats (rule {@code mc26_legacy_block_state}).
  */
 public final class LegacyNbtUtils {
 
@@ -26,7 +26,7 @@ public final class LegacyNbtUtils {
 			}
 			tag = modern;
 		}
-		// Leerzeichen vor dem Punkt: sonst schreibt die Regel mc26_legacy_block_state diesen Aufruf auf sich selbst um.
+		// Space before the dot: otherwise rule mc26_legacy_block_state rewrites this call to itself.
 		return NbtUtils .readBlockState(blocks, tag);
 	}
 }

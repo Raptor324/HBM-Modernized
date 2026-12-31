@@ -19,8 +19,8 @@ import net.minecraft.world.level.pathfinder.BlockPathTypes;
 //?}
 
 /**
- * 1:1 {@code EntityBlockSpider} ({@code entity_taintcrawler}): ein Block auf acht Beinen. {@link #makeBlock} setzt den
- * getragenen Block; die Lebenspunkte entsprechen dann seinem Explosionswiderstand (mindestens 1).
+ * 1:1 {@code EntityBlockSpider} ({@code entity_taintcrawler}): a block on eight legs. {@link #makeBlock} sets the
+ * carried block; health is then set to its blast resistance (minimum 1).
  */
 public class EntityBlockSpider extends Monster {
 

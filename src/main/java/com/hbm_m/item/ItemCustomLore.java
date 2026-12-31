@@ -14,9 +14,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.ItemCustomLore}: Tooltip aus {@code <descriptionId>.desc} (bzw.
- * {@code .desc.P11} bei Polaroid 11), Zeilen mit {@code $} getrennt; optionale Seltenheit und
- * Verzauberungsglanz ({@code setEffect}).
+ * 1:1 {@code com.hbm.items.ItemCustomLore}: tooltip from {@code <descriptionId>.desc} (or
+ * {@code .desc.P11} for Polaroid 11), lines separated by {@code $}; optional rarity and
+ * enchantment glint ({@code setEffect}).
  */
 public class ItemCustomLore extends Item implements ITooltipProvider {
 
@@ -35,15 +35,15 @@ public class ItemCustomLore extends Item implements ITooltipProvider {
         addLore(this.getDescriptionId(), tooltip);
     }
 
-    /** Die Lore-Logik als statische Hilfe, damit auch Nicht-Unterklassen sie nutzen koennen. */
+    /** Lore logic as a static helper so non-subclasses can also use it. */
     public static void addLore(String unlocalized, List<Component> tooltip) {
         String p11Key = unlocalized + ".desc.P11";
         boolean p11 = net.minecraft.locale.Language.getInstance().has(p11Key);
         String key = (Polaroid.id() == 11 && p11) ? p11Key : unlocalized + ".desc";
         String loc = net.minecraft.locale.Language.getInstance().getOrDefault(key);
         if (loc.equals(key)) return;
-        loc = loc.replace("%%", "%"); // I18n.format des Originals loest %% auf
-        // 1.7.10 faerbt jede Zusatzzeile grau (GuiContainer.renderToolTip); Farbcodes im Text gelten weiter
+        loc = loc.replace("%%", "%"); // Original I18n.format resolves %%
+        // 1.7.10 colors each additional line gray (GuiContainer.renderToolTip); color codes in text still apply
         for (String s : loc.split("\\$")) tooltip.add(Component.literal(s).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 

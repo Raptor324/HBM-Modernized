@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten (176x186 Textur) 1:1 aus {@code ContainerElectricFurnace} (1.7.10 Original)
- *  uebernommen: Batterie (152,54), Input (20,35), Output (80,35). Der Upgrade-Slot (152,20) des
- *  Originals entfaellt - siehe {@link MachineElectricFurnaceBlockEntity}. */
+/** Slot coordinates (176x186 texture) taken 1:1 from {@code ContainerElectricFurnace} (1.7.10 original):
+ *  battery (152,54), input (20,35), output (80,35). The original's upgrade slot (152,20)
+ *  is omitted - see {@link MachineElectricFurnaceBlockEntity}. */
 public class MachineElectricFurnaceMenu extends AbstractContainerMenu {
 
     public final MachineElectricFurnaceBlockEntity blockEntity;

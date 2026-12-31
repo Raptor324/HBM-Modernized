@@ -6,8 +6,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1 {@code com.hbm.module.NumberDisplay} (UFFR): Siebensegmentanzeige fuer GUIs aus einfarbigen Rechtecken.
- * Koordinaten relativ zur GUI-Ecke; gezeichnet wird mit {@link #drawNumber(GuiGraphics, int, int, Number)}.
+ * 1:1 {@code com.hbm.module.NumberDisplay} (UFFR): seven-segment display for GUIs made of solid rectangles.
+ * Coordinates relative to the GUI corner; drawn using {@link #drawNumber(GuiGraphics, int, int, Number)}.
  */
 public class NumberDisplay {
 
@@ -105,7 +105,7 @@ public class NumberDisplay {
         renderSegment(guiLeft + displayX + dispOffset + thickness, guiTop + displayY + offset, horizontalLength, thickness);
     }
 
-    /** Original rechnet die Y-Lage des Punkts mit {@code getGuiLeft()} - so uebernommen. */
+    /** Original computes the Y position of the dot using {@code getGuiLeft()} - kept as-is. */
     private void drawPeriod() {
         renderSegment(guiLeft + displayX + dispOffset + padding - (int) Math.ceil(padding / 2) + (horizontalLength + thickness),
                 guiLeft + displayY + 2 * (verticalLength + thickness), thickness, thickness);

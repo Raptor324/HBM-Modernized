@@ -16,8 +16,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.commands.CommandSatellites} ({@code /ntmsatellites}): {@code orbit} schiesst den gehaltenen
- * Satelliten in den Orbit, {@code descend <freq>} loescht einen, {@code list} zeigt alle (nur fuer Spieler).
+ * 1:1 {@code com.hbm.commands.CommandSatellites} ({@code /ntmsatellites}): {@code orbit} launches the held
+ * satellite into orbit, {@code descend <freq>} deletes one, {@code list} shows all (players only).
  */
 public final class CommandSatellites {
 
@@ -54,7 +54,7 @@ public final class CommandSatellites {
         return player;
     }
 
-    /** Space: Satellitendaten an der Position des Ausfuehrenden ({@code getData(world, posX, posZ)}). */
+    /** Space: satellite data at the executor's position ({@code getData(world, posX, posZ)}). */
     private static SatelliteManager satData(CommandSourceStack src) {
         return SatelliteManager.get(src.getLevel(), (int) Math.floor(src.getPosition().x), (int) Math.floor(src.getPosition().z));
     }

@@ -6,7 +6,7 @@ import com.hbm_m.inventory.material.NTMMaterial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code TileEntityFoundryMold}: flache Giessform fuer die kleinen Formen (Groesse 0). */
+/** 1:1 {@code TileEntityFoundryMold}: shallow casting mold for small molds (size 0). */
 public class MachineFoundryMoldBlockEntity extends MachineFoundryCastingBaseBlockEntity implements IRenderFoundry {
 
     public MachineFoundryMoldBlockEntity(BlockPos pos, BlockState state) {

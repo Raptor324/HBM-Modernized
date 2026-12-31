@@ -13,8 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Clientteil von {@code TileEntityLaunchpadLambda#updateEntity}: Dampf aus dem Silo, solange die aufgerichtete Rakete
- * betankt ist, und die Schleifentoene von Silotueren, Aufrichter, Rotor und Countdown-Sirene samt Stopp-Geraeuschen.
+ * Client part of {@code TileEntityLaunchpadLambda#updateEntity}: steam from the silo while the erected rocket
+ * is fueled, and the looping sounds of silo doors, erector, rotor, and countdown siren including stop sounds.
  */
 public final class LaunchpadLambdaClient {
 
@@ -100,7 +100,7 @@ public final class LaunchpadLambdaClient {
         return new Vec3(p.getX() + 0.5, p.getY() + 3 + (index == 2 ? 12 : 0), p.getZ() + 0.5);
     }
 
-    /** Original {@code playSoundClient(x, y, z, sound, volume, pitch)}; die Lautstaerke steht dort fuer die Reichweite. */
+    /** Original {@code playSoundClient(x, y, z, sound, volume, pitch)}; volume represents range there. */
     private static void play(Level world, double x, double y, double z, String sound, float volume, float pitch) {
         net.minecraft.sounds.SoundEvent ev = HbmSoundsNT.get(sound);
         if (ev != null) {

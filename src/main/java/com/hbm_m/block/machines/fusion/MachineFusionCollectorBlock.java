@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionCollector} (1.7.10) - erhoeht die Bonusausbeute des Torus.
+ * 1:1 port of {@code MachineFusionCollector} (1.7.10) - increases the torus bonus yield.
  */
 public class MachineFusionCollectorBlock extends FusionMultiblockBlock {
 

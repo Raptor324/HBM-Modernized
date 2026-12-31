@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * audit10: 1:1 {@code TileEntityMachineDetector} ({@code detector}): nimmt an allen Seiten Strom an (Puffer 5 HE,
- * Prioritaet HIGH), verbraucht 1 HE je Tick und ist dabei "an" (Original-Metadate 1 = Redstone 15).
+ * audit10: 1:1 {@code TileEntityMachineDetector} ({@code detector}): accepts power on all sides (buffer 5 HE,
+ * priority HIGH), consumes 1 HE per tick, and is "on" while doing so (original metadata 1 = redstone 15).
  */
 public class MachineDetectorBlockEntity extends BlockEntity implements IEnergyReceiver, com.hbm_m.platform.HbmCapabilityProvider {
 
@@ -83,7 +83,7 @@ public class MachineDetectorBlockEntity extends BlockEntity implements IEnergyRe
         nbt.putLong("power", power);
     }
 
-    // --- Energie (IEnergyReceiverMK2) ---
+    // --- Energy (IEnergyReceiverMK2) ---
 
     @Override public long getEnergyStored() { return power; }
     @Override public long getMaxEnergyStored() { return 5; }

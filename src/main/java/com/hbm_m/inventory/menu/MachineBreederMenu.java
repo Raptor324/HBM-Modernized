@@ -164,7 +164,7 @@ public class MachineBreederMenu extends AbstractContainerMenu implements ILongEn
         int playerStart = MACHINE_SLOTS;
         int playerEnd = slots.size();
 
-        // Original ContainerMachineReactorBreeding: index <= 2 raus, nur Brutstaebe hinein
+        // Original ContainerMachineReactorBreeding: index <= 2 out, only breeding rods in
         if (index <= 2) {
             if (!moveItemStackTo(stack, playerStart, playerEnd, true)) {
                 return ItemStack.EMPTY;

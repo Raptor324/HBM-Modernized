@@ -27,18 +27,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumaticStorageBase} (1.7.10): die Grundlage aller Lager im
- * Druckluft-Lagernetz.
+ * 1:1 port of {@code TileEntityPneumaticStorageBase} (1.7.10): base class for all storages in the
+ * pneumatic storage network.
  *
- * <p>Ein Lager ist nur <b>erreichbar, solange Druckluft anliegt</b> - laeuft der Tank leer,
- * verschwindet sein ganzer Inhalt aus allen Terminals. Der Verbrauch steigt mit dem Fuellstand,
- * das Lager saugt also von selbst so viel wie es bekommen kann. Die eingestellte Druckstufe
- * bestimmt, wie weit ein Terminal entfernt stehen darf: dieselbe Staffel wie beim Rohr, von zehn
- * Bloecken bei Stufe eins bis tausend bei Stufe fuenf.</p>
+ * <p>A storage is only <b>reachable while compressed air is supplied</b> - if the tank runs empty,
+ * its entire contents disappear from all terminals. Consumption scales with fill level,
+ * so the storage automatically draws as much as it can get. The configured pressure level
+ * determines how far away a terminal may be: the same tiers as pipes, from ten
+ * blocks at level one up to a thousand at level five.</p>
  *
- * <p>Jeder Platz bekommt einen {@link SlotMonitor Waechter}, der Aenderungen an die Terminals
- * meldet. Aendert sich die Erreichbarkeit - Luft alle, Druckstufe umgestellt -, werden alle
- * Waechter angestossen, statt jeden Tick alle Entfernungen nachzurechnen.</p>
+ * <p>Each slot receives a {@link SlotMonitor monitor} that reports changes to the terminals.
+ * When reachability changes - out of air, pressure level switched - all
+ * monitors are triggered instead of recalculating all distances every tick.</p>
  */
 public abstract class PneumaticStorageBlockEntity extends BaseMachineBlockEntity
         implements IPneumaticConnector, IFluidStandardReceiverMK2, ISlotMonitorProvider {
@@ -62,7 +62,7 @@ public abstract class PneumaticStorageBlockEntity extends BaseMachineBlockEntity
 
     public FluidTank getTank() { return compair; }
 
-    /** Original: die Druckstufe laeuft im Kreis von 1 bis 5 und aendert die Reichweite. */
+    /** Original: the pressure level cycles from 1 to 5 and changes the range. */
     public void nextPressure() {
         int pressure = compair.getPressure() + 1;
         if (pressure > 5) pressure = 1;
@@ -72,7 +72,7 @@ public abstract class PneumaticStorageBlockEntity extends BaseMachineBlockEntity
         setChanged();
     }
 
-    /** 1:1-Port des Rumpfs von {@code updateEntity}. */
+    /** 1:1 port of the body of {@code updateEntity}. */
     protected void tickStorage(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel serverLevel)) return;
 
@@ -106,7 +106,7 @@ public abstract class PneumaticStorageBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        // Original: der Verbrauch steigt mit dem Fuellstand - ein volles Lager zieht am meisten.
+        // Original: consumption scales with fill level - a full storage draws the most.
         if (compair.getFill() > 0) {
             int consumption = (int) Math.ceil(compair.getFill() * 9D / compair.getMaxFill()) + 1;
             compair.setFill(Math.max(compair.getFill() - consumption, 0));
@@ -115,7 +115,7 @@ public abstract class PneumaticStorageBlockEntity extends BaseMachineBlockEntity
         updateMonitors();
     }
 
-    /** Original: {@code isAvailable} - ohne Druckluft ist das Lager fuer das Netz nicht da. */
+    /** Original: {@code isAvailable} - without compressed air the storage is unavailable to the network. */
     public boolean isAvailable() {
         return level != null && !isRemoved() && level.isLoaded(worldPosition) && compair.getFill() > 0;
     }
@@ -132,7 +132,7 @@ public abstract class PneumaticStorageBlockEntity extends BaseMachineBlockEntity
         return node.net;
     }
 
-    /** Original: {@code isAvailableToCache} - die Druckstufe entscheidet ueber die Reichweite. */
+    /** Original: {@code isAvailableToCache} - the pressure level determines the range. */
     @Override
     public boolean isAvailableToCache(StackCache cache) {
         if (!isAvailable()) return false;

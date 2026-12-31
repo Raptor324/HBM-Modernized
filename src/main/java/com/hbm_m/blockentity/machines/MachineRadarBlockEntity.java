@@ -157,7 +157,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
     public final java.util.Map<Integer, String> contactCustomNames = new java.util.HashMap<>();
 
     public MachineRadarBlockEntity(BlockPos pos, BlockState state) {
-        // Original: maxPower = 100_000, Annahme bis zum vollen Speicher
+        // Original: maxPower = 100_000, acceptance up to full buffer
         super(ModBlockEntities.RADAR_BE.get(), pos, state, SLOT_COUNT, 100_000L, 100_000L, 0L);
     }
 
@@ -1058,8 +1058,8 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             return false;
         }
 
-        // 1:1 TileEntityMachineRadarNT.receiveControl: ein Relais-Satellitenchip im Linkplatz schickt die
-        // Koordinaten (y = 60) als onCoordAction an den Satelliten seiner Frequenz.
+        // 1:1 TileEntityMachineRadarNT.receiveControl: a relay satellite chip in the link slot sends the
+        // coordinates (y = 60) as onCoordAction to the satellite on its frequency.
         net.minecraft.world.item.ItemStack linkStack = inventory.getStackInSlot(linkSlot);
         if (!linkStack.isEmpty() && linkStack.is(com.hbm_m.item.ModItems.SAT_RELAY.get())) {
             if (action == ACTION_LAUNCH_AT_COORDS && player != null && level instanceof net.minecraft.server.level.ServerLevel server) {
@@ -1297,7 +1297,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        setEnergyCapacity(100_000L); // alte Welten: frueher 250000
+        setEnergyCapacity(100_000L); // old worlds: previously 250000
 
         progress = tag.getInt("progress");
         maxProgress = tag.getInt("max_progress");

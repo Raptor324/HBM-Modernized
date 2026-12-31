@@ -9,8 +9,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Original {@code PermaSyncHandler}, Abschnitt "TOM IMPACT DATA": Feuer, Staub und Einschlag der Welt des Spielers.
- * Clientseitig landen die Werte in {@link ImpactWorldHandler} und gelten nur fuer die Welt, in der sie ankamen.
+ * Original {@code PermaSyncHandler}, "TOM IMPACT DATA" section: fire, dust, and impact for the player's world.
+ * Client-side the values land in {@link ImpactWorldHandler} and apply only to the world they arrived in.
  */
 public class ImpactSyncPacket implements S2CPacket {
 

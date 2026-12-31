@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockGasRadonDense} (1.7.10): dichtes Radon aus einer Kernschmelze.
- * Verwandelt Gras darunter in verseuchte Erde und hinterlaesst beim Zerfall Fallout.
+ * 1:1 port of {@code BlockGasRadonDense} (1.7.10): dense radon from a nuclear meltdown.
+ * Turns grass underneath into contaminated dirt and leaves fallout upon decay.
  */
 public class BlockGasRadonDense extends BlockGasBase {
 

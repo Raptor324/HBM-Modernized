@@ -5,9 +5,9 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
- * [26.x] {@code Tesselator} aus 1.21.1 ({@code getInstance().begin(mode, format)}): liefert einen echten
- * {@link BufferBuilder} über einen gemeinsamen Puffer. Gezeichnet wird über {@link BufferUploader}.
- * Stonecutter ersetzt den Import (Regel {@code mc26_immediate}).
+ * [26.x] {@code Tesselator} from 1.21.1 ({@code getInstance().begin(mode, format)}): provides a real
+ * {@link BufferBuilder} backed by a shared buffer. Drawing goes through {@link BufferUploader}.
+ * Stonecutter replaces the import (rule {@code mc26_immediate}).
  */
 public final class Tesselator {
 

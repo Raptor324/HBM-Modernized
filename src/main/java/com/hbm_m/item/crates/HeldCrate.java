@@ -36,10 +36,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1-Port von {@code ItemBlockStorageCrate.onItemRightClick} + {@code InventoryCrate}: mit
- * {@code CRATE_OPEN_HELD} oeffnet sich eine Kiste direkt aus der Hand. Der Inhalt bleibt dabei im Item
- * ({@code BlockEntityTag} wie beim Abbauen) und wird bei jeder Aenderung zurueckgeschrieben; ein Schloss
- * oeffnet nur, wenn ein passender Schluessel im Inventar liegt, und Spinnen springen beim Spieler heraus.
+ * 1:1 port of {@code ItemBlockStorageCrate.onItemRightClick} + {@code InventoryCrate}: with
+ * {@code CRATE_OPEN_HELD}, a crate opens directly from the hand. Contents remain in the item
+ * ({@code BlockEntityTag} just like when mined) and are written back on every change; a lock
+ * opens only if a matching key is in the inventory, and spiders jump out at the player.
  */
 public final class HeldCrate {
 
@@ -56,16 +56,16 @@ public final class HeldCrate {
         if (beTag != null && beTag.getBoolean("isLocked")) {
             int lock = beTag.getInt("lock");
             for (ItemStack item : player.getInventory().items) {
-                if (item.isEmpty()) continue; // kein Item
-                if (!(item.getItem() instanceof ItemKey)) continue; // kein Schluessel
-                if (!StackNbt.has(item)) continue; // ohne NBT oeffnet er sowieso nichts
+                if (item.isEmpty()) continue; // no item
+                if (!(item.getItem() instanceof ItemKey)) continue; // no key
+                if (!StackNbt.has(item)) continue; // without NBT it opens nothing anyway
                 if (ItemKeyPin.getPins(item) == lock) { // passende Stifte
                     spawnSpiders(player, stack);
                     open(player, stack, block);
                     break;
                 }
             }
-            return; // verschlossen: hier Schluss
+            return; // Locked: stop here
         }
 
         spawnSpiders(player, stack);
@@ -74,7 +74,7 @@ public final class HeldCrate {
 
     private static void open(ServerPlayer player, ItemStack stack, Block block) {
         if (!(block instanceof EntityBlock entityBlock)) return;
-        // ausserhalb der Welt: der Client findet dort keinen Blockentity und baut sein leeres Gegenstueck
+        // outside the world: the client finds no block entity there and builds its empty counterpart
         BlockPos fake = new BlockPos(0, player.level().getMinBuildHeight() - 1, 0);
         BlockEntity be = entityBlock.newBlockEntity(fake, block.defaultBlockState());
         if (!(be instanceof BaseCrateBlockEntity crate)) return;
@@ -83,7 +83,7 @@ public final class HeldCrate {
         CompoundTag beTag = readBlockEntityTag(stack);
         if (beTag != null) BlockHooks.loadCustomOnly(crate, beTag, player.level().registryAccess());
 
-        // InventoryCrate: ohne NBT ein Zufallsschluessel, damit sich die offene Kiste nicht stapelt
+        // InventoryCrate: random key when no NBT is present so the open crate does not stack
         if (!StackNbt.has(stack) && beTag == null) {
             StackNbt.putLong(stack, "stacklock", rand.nextLong());
         }
@@ -104,13 +104,13 @@ public final class HeldCrate {
         MenuRegistry.openExtendedMenu(player, provider, buf -> buf.writeBlockPos(fake));
         if (player.containerMenu instanceof BaseCrateMenu menu && menu.getBlockEntity() == crate) {
             menu.bindHeldCrate(stack);
-            // ItemInventory.openInventory: Oeffnen am Spieler, Tonhoehe 0.8
+            // ItemInventory.openInventory: open at player, pitch 0.8
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     com.hbm_m.sound.ModSounds.CRATE_OPEN.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
         }
     }
 
-    /** Original {@code spawnSpiders(player, world, ItemStack)}: drei Hoehlenspinnen um den Spieler. */
+    /** Original {@code spawnSpiders(player, world, ItemStack)}: three cave spiders around the player. */
     private static void spawnSpiders(ServerPlayer player, ItemStack crate) {
         CompoundTag beTag = readBlockEntityTag(crate);
         if (beTag == null || !beTag.getBoolean("spiders")) return;
@@ -128,29 +128,29 @@ public final class HeldCrate {
         writeBlockEntityTag(crate, beTag);
     }
 
-    /** Original {@code InventoryCrate.markDirty}: Inhalt sofort ins Item, Stapelsperre neu. */
+    /** Original {@code InventoryCrate.markDirty}: write contents immediately to item, refresh stack lock. */
     public static void markDirty(BaseCrateBlockEntity crate, ItemStack target) {
         clearBlockEntityTag(target);
-        // wie beim Abbauen: leere, offene Kisten ohne Schloss/Spinnen tragen keinen Inhalt
+        // just like when mined: empty, unlocked crates without spiders carry no contents
         if (!crate.isEmpty() || crate.isLocked() || crate.hasSpiders) crate.saveToItem(target);
-        // nie den ganzen Tag entfernen - ohne ihn wuerde die offene Kiste stapelbar
+        // never remove the entire tag - without it the open crate would become stackable
         removeRootKey(target, "stacklock");
         StackNbt.putLong(target, "stacklock", rand.nextLong());
     }
 
-    /** Original {@code InventoryCrate.closeInventory}: 6-kB-Pruefung, dann Stapelsperre nur, wenn noch Daten da sind. */
+    /** Original {@code InventoryCrate.closeInventory}: 6 kB check, then stack lock only if data remains. */
     public static void closeInventory(BaseCrateBlockEntity crate, ItemStack target, Player player) {
         markDirty(crate, target);
         checkNBT(crate, target, player);
 
         removeRootKey(target, "stacklock");
-        // keine Daten mehr -> Tag weg, Kiste wieder stapelbar; sonst neue Stapelsperre
+        // no data left -> remove tag, crate stackable again; otherwise new stack lock
         if (StackNbt.has(target) || readBlockEntityTag(target) != null) {
             StackNbt.putLong(target, "stacklock", rand.nextLong());
         }
     }
 
-    /** Original {@code ItemInventory.checkNBT}: ueber 6000 Byte komprimiert wird der Inhalt ausgeworfen. */
+    /** Original {@code ItemInventory.checkNBT}: if over 6000 bytes compressed, contents are ejected. */
     private static void checkNBT(BaseCrateBlockEntity crate, ItemStack target, Player player) {
         //? if < 1.21.1 {
         CompoundTag nbt = target.getTag();
@@ -180,7 +180,7 @@ public final class HeldCrate {
         } catch (IOException ignored) { }
     }
 
-    // ---- Versionshuellen fuer BlockEntityTag ----
+    // ---- Version wrappers for BlockEntityTag ----
 
     public static @Nullable CompoundTag readBlockEntityTag(ItemStack stack) {
         return com.hbm_m.platform.BlockEntityItemData.read(stack);

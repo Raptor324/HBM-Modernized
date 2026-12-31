@@ -5,7 +5,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** [26.x] Ersatz für {@code PrefixGameTestTemplate}: {@code false} = Template ohne Klassennamen-Präfix. */
+/** [26.x] Replacement for {@code PrefixGameTestTemplate}: {@code false} = template without class name prefix. */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface PrefixGameTestTemplate {

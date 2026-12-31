@@ -12,8 +12,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 
 /**
- * Ersatz fuer die {@code GL_LINES}-Zeichnungen mit {@code glLineWidth} der Original-GUIs: eine Linie als duennes,
- * opakes Viereck senkrecht zur Strecke.
+ * Replacement for the {@code GL_LINES} draws with {@code glLineWidth} from the original GUIs: a line as a thin,
+ * opaque quad perpendicular to the segment.
  */
 public final class GuiLineHelper {
 

@@ -27,9 +27,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * 1:1 {@code com.hbm.inventory.material.Mats}: alle Giesserei-Materialien des Originals mit ihren IDs (Ordnungszahl
- * *100 + Massenzahl, Legierungen ab 30), Farben, Formen und Umwandlungen. Wo das Original das Ore Dictionary fragt
- * ({@code <praefix><Material>}), loest der Port ueber die Port-Item-IDs, die Vanilla-Items und Forge-Tags auf.
+ * 1:1 {@code com.hbm.inventory.material.Mats}: all foundry materials of the original with their IDs (atomic number
+ * *100 + mass number, alloys starting at 30), colors, shapes, and conversions. Where the original queries the Ore Dictionary
+ * ({@code <prefix><Material>}), the port resolves via the port item IDs, vanilla items, and Forge tags.
  */
 public class Mats {
 
@@ -37,11 +37,11 @@ public class Mats {
     public static Map<String, MaterialShapes> prefixByName = MaterialShapes.prefixByName;
     public static HashMap<Integer, NTMMaterial> matById = new HashMap<>();
     public static HashMap<String, NTMMaterial> matByName = new HashMap<>();
-    /** Original {@code materialEntries}: feste Zuordnungen je Item. */
+    /** Original {@code materialEntries}: fixed mappings per item. */
     public static Map<Item, List<MaterialStack>> materialEntries = new LinkedHashMap<>();
-    /** Original {@code materialOreEntries}: je Erz-Schluessel (Forge-Tag, z. B. {@code forge:ores/iron}). */
+    /** Original {@code materialOreEntries}: per ore key (Forge tag, e.g., {@code forge:ores/iron}). */
     public static Map<String, List<MaterialStack>> materialOreEntries = new LinkedHashMap<>();
-    /** Port: Erzbloecke ohne passenden Forge-Tag -> Erz-Schluessel. */
+    /** Port: ore blocks without a matching Forge tag -> ore key. */
     public static Map<String, String> oreItemKeys = new HashMap<>();
 
     public static final int _VS = 0;
@@ -186,25 +186,25 @@ public class Mats {
         return new NTMMaterial(id, dict).smeltable(SmeltingBehavior.NOT_SMELTABLE).setSolidColor(solidColorLight, solidColorDark).setMoltenColor(moltenColor);
     }
 
-    // ═══════════════════════════ Item <-> Form (Ersatz fuer das Ore Dictionary) ═══════════════════════════
+    // ═══════════════════════════ Item <-> Shape (replacement for the Ore Dictionary) ═══════════════════════════
 
-    /** Material und Form eines Formen-Items (Original: {@code <praefix><Name>} im Ore Dictionary). */
+    /** Material and shape of a shape item (original: {@code <prefix><Name>} in the Ore Dictionary). */
     public record MatShape(NTMMaterial material, MaterialShapes shape) { }
 
     private static Map<Item, MatShape> itemShapes;
     private static Map<NTMMaterial, Map<MaterialShapes, Item>> shapeItems;
     private static Map<String, NTMMaterial> matByTagName;
 
-    /** Space-API W-R4b-1: von Addons angemeldete Formen-Items (fremde Namensraeume). */
+    /** Space-API W-R4b-1: shape items registered by addons (external namespaces). */
     private record ExtraShape(NTMMaterial material, MaterialShapes shape, Supplier<? extends ItemLike> item) { }
     private static final List<ExtraShape> EXTRA_SHAPES = new ArrayList<>();
 
     /**
-     * Space-API (W-R4b-1): meldet ein Formen-Item eines beliebigen Namensraums an (Original: Ore-Dictionary-Eintrag
-     * {@code <praefix><Material>}). Danach erkennen {@link #getShape} (Schmelzwert, Lichtbogenofen, Amboss ...) das Item
-     * direkt und {@link #getItemForShape} (Giessformen, Drehrohrofen, Bedrock-Fragmente) kann es ausgeben; HBM-eigene
-     * Items bleiben bei Giessformen bevorzugt. Das Item wird erst beim Aufbau der Tabellen aufgeloest (Supplier).
-     * Ein so angemeldetes Item gehoert <b>nicht</b> zusaetzlich in {@link #materialEntries} (sonst doppelter Wert).
+     * Space API (W-R4b-1): registers a shape item from any namespace (original: Ore Dictionary entry
+     * {@code <prefix><Material>}). Afterward, {@link #getShape} (smelting value, arc furnace, anvil, etc.) recognizes
+     * the item directly and {@link #getItemForShape} (casting molds, rotary kiln, bedrock fragments) can output it;
+     * HBM's own items remain preferred for casting molds. The item is resolved lazily when building tables (Supplier).
+     * An item registered this way must <b>not</b> also be added to {@link #materialEntries} (otherwise duplicate value).
      */
     public static synchronized void registerShapeItem(NTMMaterial material, MaterialShapes shape, Supplier<? extends ItemLike> item) {
         EXTRA_SHAPES.add(new ExtraShape(material, shape, item));
@@ -221,7 +221,7 @@ public class Mats {
         Map<NTMMaterial, Map<MaterialShapes, Item>> fwd = new IdentityHashMap<>();
         Map<String, NTMMaterial> tagNames = new HashMap<>();
 
-        // Vanilla zuerst, wie die Ore-Dictionary-Eintraege des Originals
+        // Vanilla first, matching the original's Ore Dictionary entries
         vanilla(rev, fwd, MAT_IRON, INGOT, Items.IRON_INGOT);
         vanilla(rev, fwd, MAT_IRON, NUGGET, Items.IRON_NUGGET);
         vanilla(rev, fwd, MAT_IRON, BLOCK, Items.IRON_BLOCK);
@@ -253,7 +253,7 @@ public class Mats {
         for (NTMMaterial mat : orderedList) {
             for (String name : mat.names) tagNames.put(snake(name), mat);
             for (String portId : mat.portIds) {
-                // W-R4b-1: "namensraum:alias" sucht die Muster in fremden Namensraeumen (Standard hbm_m)
+                // W-R4b-1: "namespace:alias" looks up patterns in external namespaces (default hbm_m)
                 int colon = portId.indexOf(':');
                 String ns = colon < 0 ? RefStrings.MODID : portId.substring(0, colon);
                 String alias = colon < 0 ? portId : portId.substring(colon + 1);
@@ -269,13 +269,13 @@ public class Mats {
             }
         }
 
-        // W-R4b-1: Addon-Formen nach den HBM-Items (Giessformen bevorzugen HBM)
+        // W-R4b-1: addon shapes after HBM items (casting molds prefer HBM)
         for (ExtraShape extra : EXTRA_SHAPES) {
             Item item;
             try {
                 item = extra.item().get().asItem();
             } catch (RuntimeException e) {
-                continue; // noch nicht registriert
+                continue; // not yet registered
             }
             if (item == null || item == Items.AIR) continue;
             rev.putIfAbsent(item, new MatShape(extra.material(), extra.shape()));
@@ -302,7 +302,7 @@ public class Mats {
         return camel.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
     }
 
-    /** Form und Material eines Items, oder {@code null}. Port-Items und Vanilla zuerst, dann Forge-/c:-Tags fremder Mods. */
+    /** Shape and material of an item, or {@code null}. Port items and Vanilla first, then Forge/c: tags from other mods. */
     @Nullable
     public static MatShape getShape(ItemStack stack) {
         if (stack.isEmpty()) return null;
@@ -311,14 +311,14 @@ public class Mats {
         return getTagShape(stack);
     }
 
-    /** Nur die festen Tabellen (Port-, Vanilla- und angemeldete Addon-Items). */
+    /** Fixed tables only (port, Vanilla, and registered addon items). */
     @Nullable
     private static MatShape getDirectShape(ItemStack stack) {
         buildItemTables();
         return itemShapes.get(stack.getItem());
     }
 
-    /** Rueckfall ueber {@code forge:}- bzw. (NeoForge) {@code c:}-Tags {@code <ordner>/<material>}. */
+    /** Fallback via {@code forge:} or (NeoForge) {@code c:} tags {@code <folder>/<material>}. */
     @Nullable
     private static MatShape getTagShape(ItemStack stack) {
         buildItemTables();
@@ -340,7 +340,7 @@ public class Mats {
         return null;
     }
 
-    /** Original {@code MoldShape.getOutput}: das Item einer Form, NTM-Items bevorzugt. */
+    /** Original {@code MoldShape.getOutput}: the item for a shape, preferring NTM items. */
     @Nullable
     public static Item getItemForShape(NTMMaterial mat, MaterialShapes shape) {
         buildItemTables();
@@ -348,7 +348,7 @@ public class Mats {
         return map != null ? map.get(shape) : null;
     }
 
-    // ═══════════════════════════ Materialien aus Items ═══════════════════════════
+    // ═══════════════════════════ Materials from Items ═══════════════════════════
 
     /** will not respect stacksizes - all stacks will be treated as a singular */
     public static List<MaterialStack> getMaterialsFromItem(ItemStack stack) {
@@ -377,8 +377,8 @@ public class Mats {
             MatShape shape = getDirectShape(stack);
             if (shape == null) {
                 shape = getTagShape(stack);
-                // W-R4b-1: ein nur ueber Tags erkanntes Item, das schon feste Eintraege desselben Materials hat,
-                // nicht doppelt zaehlen
+                // W-R4b-1: do not double-count an item recognized only via tags if it already has fixed entries
+                // for the same material
                 if (shape != null && entries != null) {
                     NTMMaterial m = shape.material();
                     for (MaterialStack x : entries) {
@@ -447,7 +447,7 @@ public class Mats {
         return format.toString().trim();
     }
 
-    /** Hilfsfunktion fuer Rezepttabellen: alle Erz-Schluessel und festen Eintraege. */
+    /** Helper for recipe tables: all ore keys and fixed entries. */
     public static Iterable<Entry<String, List<MaterialStack>>> oreEntries() {
         MatDistribution.ensureLoaded();
         return materialOreEntries.entrySet();

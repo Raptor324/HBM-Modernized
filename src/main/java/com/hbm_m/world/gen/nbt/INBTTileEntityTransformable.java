@@ -3,12 +3,12 @@ package com.hbm_m.world.gen.nbt;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.world.gen.nbt.INBTTileEntityTransformable}: Blockentities, die sich beim Aufbau aus einer
- * .nbt-Struktur selbst anpassen (z.B. Logikbloecke, die sich scharf schalten). Port: auch waehrend der
- * Weltgenerierung (WorldGenLevel), daher {@link LevelAccessor}.
+ * 1:1 {@code com.hbm.world.gen.nbt.INBTTileEntityTransformable}: block entities that adapt themselves when
+ * placed from an .nbt structure (e.g., logic blocks arming themselves). Port: also during
+ * world generation (WorldGenLevel), hence {@link LevelAccessor}.
  */
 public interface INBTTileEntityTransformable {
 
-    /** Wird aufgerufen, sobald das Blockentity in einer NBT-Struktur gesetzt wurde. */
+    /** Called once the block entity has been placed in an NBT structure. */
     void transformTE(LevelAccessor world, int coordBaseMode);
 }

@@ -5,11 +5,11 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 
 /**
- * [26.x] Alte {@code MobEffects}-Namen (1.21.1) auf die neuen Konstanten.
+ * [26.x] Maps legacy {@code MobEffects} names (1.21.1) to the new constants.
  *
- * <p>Stonecutter schreibt {@code MobEffects.DAMAGE_BOOST} zu {@code MobEffectNames.DAMAGE_BOOST} um
- * (Regel {@code mc26_mobeffects}). Die Feldnamen müssen den alten Namen entsprechen, sonst greift die
- * Rückwärts-Regel nicht.
+ * <p>Stonecutter rewrites {@code MobEffects.DAMAGE_BOOST} to {@code MobEffectNames.DAMAGE_BOOST}
+ * (rule {@code mc26_mobeffects}). Field names must match the legacy names, otherwise the
+ * reverse rule does not apply.
  */
 public final class MobEffectNames {
 

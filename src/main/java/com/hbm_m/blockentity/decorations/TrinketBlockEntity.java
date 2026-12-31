@@ -13,8 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityBobble} / {@code TileEntitySnowglobe} / {@code TileEntityPlushie}: der Figurentyp (Ordnungszahl,
- * als Byte "type" gespeichert). Plueschtiere haben zusaetzlich den clientseitigen Quetsch-Zaehler.
+ * 1:1 {@code TileEntityBobble} / {@code TileEntitySnowglobe} / {@code TileEntityPlushie}: the figure type (ordinal,
+ * stored as byte "type"). Plushies additionally have the client-side squish counter.
  */
 public class TrinketBlockEntity extends BaseHbmBlockEntity implements com.hbm_m.world.gen.nbt.INBTTileEntityTransformable {
 
@@ -25,7 +25,7 @@ public class TrinketBlockEntity extends BaseHbmBlockEntity implements com.hbm_m.
         super(ModBlockEntities.TRINKET.get(), pos, state);
     }
 
-    /** Original TileEntityBobble/TileEntityPlushie.transformTE: in NBT-Strukturen eine zufaellige Figur (nie NONE); Schneekugel bleibt. */
+    /** Original TileEntityBobble/TileEntityPlushie.transformTE: in NBT structures, a random figure (never NONE); snowglobe stays as is. */
     @Override
     public void transformTE(net.minecraft.world.level.LevelAccessor world, int coordBaseMode) {
         if (!(getBlockState().getBlock() instanceof com.hbm_m.block.decorations.TrinketBlock block)) return;

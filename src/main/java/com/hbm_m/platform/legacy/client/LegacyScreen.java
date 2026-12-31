@@ -9,8 +9,8 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 
 /**
- * [26.x] Basis für einfache GUIs (ohne Container) im 1.21.1-Stil. Stonecutter ersetzt {@code extends Screen}
- * durch {@code extends LegacyScreen} (Regel {@code mc26_screen}). Abbildung wie {@link LegacyContainerScreen}.
+ * [26.x] Base class for simple (non-container) 1.21.1-style GUIs. Stonecutter replaces {@code extends Screen}
+ * with {@code extends LegacyScreen} (rule {@code mc26_screen}). Mapping matches {@link LegacyContainerScreen}.
  */
 @SuppressWarnings("unused")
 public abstract class LegacyScreen extends net.minecraft.client.gui.screens.Screen {
@@ -36,7 +36,7 @@ public abstract class LegacyScreen extends net.minecraft.client.gui.screens.Scre
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     }
 
-    // ---------------------------------------------------------------- Eingabe
+    // ---------------------------------------------------------------- Input
 
     private MouseButtonEvent mouse(double x, double y, int button) {
         return new MouseButtonEvent(x, y, new MouseButtonInfo(button, lastMouseModifiers));

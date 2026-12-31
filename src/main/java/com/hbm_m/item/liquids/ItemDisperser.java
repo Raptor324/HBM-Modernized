@@ -19,8 +19,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.weapon.ItemDisperser} ({@code disperser_canister}, {@code glyphid_gland}): wird geworfen und
- * setzt beim Aufprall eine Nebelwolke der Fluessigkeit frei ({@link EntityDisperserCanister}).
+ * 1:1 {@code com.hbm.items.weapon.ItemDisperser} ({@code disperser_canister}, {@code glyphid_gland}): thrown item that
+ * releases a mist cloud of the fluid on impact ({@link EntityDisperserCanister}).
  */
 public class ItemDisperser extends ItemFluidTank {
 
@@ -52,7 +52,7 @@ public class ItemDisperser extends ItemFluidTank {
     protected boolean accepts(Fluid f) {
         FluidType type = FluidType.forFluid(f);
         if (type.isDispersable() && this == ModItems.DISPERSER_CANISTER.get()) return true;
-        // Original-Klammerung: PHEROMONE immer, SULFURIC_ACID nur fuer die Druese
+        // Original parenthesization: PHEROMONE always, SULFURIC_ACID only for the gland
         return f == ModFluids.PHEROMONE.getSource() || f == ModFluids.SULFURIC_ACID.getSource() && this == ModItems.GLYPHID_GLAND.get();
     }
 

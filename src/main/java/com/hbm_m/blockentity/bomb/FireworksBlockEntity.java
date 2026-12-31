@@ -17,8 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityFireworks}: mit Redstone-Signal alle 30 Ticks eine Rakete je Buchstabe der Nachricht (3x3-Raster
- * auf dem Block), bis die Ladungen verbraucht sind; nach der ganzen Nachricht 100 Ticks Pause.
+ * 1:1 {@code TileEntityFireworks}: with redstone signal, one rocket every 30 ticks per letter of the message (3x3 grid
+ * on the block) until charges are depleted; 100 ticks pause after the full message.
  */
 public class FireworksBlockEntity extends BaseHbmBlockEntity {
 

@@ -18,11 +18,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPneumoStorageClutter} (1.7.10), 200x235.
+ * 1:1 port of {@code GUIPneumoStorageClutter} (1.7.10), 200x235.
  *
- * <p>Sechs Reihen zu neun Plaetzen. Rechts oben die runde Druckluftanzeige bei (184, 25), darunter
- * der Druckstufenregler bei (174, 36): ein Klick darauf schaltet die Stufe weiter und damit die
- * Reichweite, in der Terminals dieses Lager noch sehen.</p>
+ * <p>Six rows of nine slots. At the top right is the round compressed air gauge at (184, 25),
+ * below it the pressure level selector at (174, 36): clicking it cycles the level and thus the
+ * range at which terminals can still see this storage.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPneumoStorageClutter extends AbstractContainerScreen<PneumoStorageClutterMenu> {
@@ -30,12 +30,12 @@ public class GUIPneumoStorageClutter extends AbstractContainerScreen<PneumoStora
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/gui/storage/gui_pneumatic_clutter.png");
 
-    /** Original: der Regler ist 20 mal 8 gross und liegt bei (174, 36). */
+    /** Original: the selector is 20 by 8 in size and located at (174, 36). */
     private static final int SLIDER_X = 174;
     private static final int SLIDER_Y = 36;
     private static final int SLIDER_W = 20;
     private static final int SLIDER_H = 8;
-    /** Original: die runde Druckluftanzeige sitzt bei (184, 25). */
+    /** Original: the round compressed air gauge is at (184, 25). */
     private static final int GAUGE_X = 184;
     private static final int GAUGE_Y = 25;
 
@@ -43,7 +43,7 @@ public class GUIPneumoStorageClutter extends AbstractContainerScreen<PneumoStora
         super(menu, playerInventory, title);
         this.imageWidth = 200;
         this.imageHeight = 235;
-        // Original: der Name wird auf 176 zentriert, nicht auf die volle Breite von 200.
+        // Original: the name is centered over 176, not the full width of 200.
         this.titleLabelX = 176 / 2 - font.width(title) / 2;
         this.titleLabelY = 5;
         this.inventoryLabelY = this.imageHeight - 96 + 2;
@@ -57,7 +57,7 @@ public class GUIPneumoStorageClutter extends AbstractContainerScreen<PneumoStora
 
         var tank = menu.getBlockEntity().getTank();
 
-        // Regler: vier Bildpunkte je Druckstufe nach rechts.
+        // Selector: four pixels to the right per pressure level.
         guiGraphics.blit(TEXTURE, leftPos + SLIDER_X + 4 * (tank.getPressure() - 1), topPos + SLIDER_Y,
                 200, 0, 4, 8);
 

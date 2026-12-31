@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code FluidDuctGauge.TileEntityPipeGauge}: liest jeden Tick den Durchsatz ({@code fluidTracker}) des
- * angeschlossenen Rohrnetzes und summiert ihn sekundenweise. Per Redstone-over-Radio abfragbar.
+ * 1:1 {@code FluidDuctGauge.TileEntityPipeGauge}: reads the throughput ({@code fluidTracker}) of the
+ * connected pipe network every tick and totals it per second. Queryable via Redstone-over-Radio.
  */
 public class FluidDuctGaugeBlockEntity extends PaintableDuctBlockEntity implements IRORValueProvider {
 

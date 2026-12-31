@@ -1,10 +1,10 @@
 package com.hbm_m.main;
 
 /**
- * Gemaelde-Varianten. Ab 1.21 datengetrieben ({@code data/hbm_m/painting_variant/*.json}), in 1.20.1
- * noch ein fest eingebautes Register - ohne Anmeldung hier scheitert dort der Tag
- * {@code minecraft:placeable} ("missing following references: hbm_m:bober1").
- * Groessen wie im JSON (Bloecke) mal 16 Pixel.
+ * Painting variants. Data-driven since 1.21 ({@code data/hbm_m/painting_variant/*.json}), still a built-in
+ * registry in 1.20.1 - without registering them here, the {@code minecraft:placeable} tag fails there
+ * ("missing following references: hbm_m:bober1").
+ * Sizes as in the JSON (blocks) times 16 pixels.
  */
 public final class ModPaintings {
 

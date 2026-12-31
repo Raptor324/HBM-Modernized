@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerCrucible}: neun Schmelzplaetze (Platz 1-9 des Tiegels) im 3x3-Raster ab (107,18), je ein Stueck;
- * Spielerinventar ab (8,132). Shift-Klick verteilt in die Schmelzplaetze.
+ * 1:1 {@code ContainerCrucible}: nine smelting slots (slots 1-9 of the crucible) in a 3x3 grid from (107,18), one item each;
+ * player inventory from (8,132). Shift-click distributes into the smelting slots.
  *
  * <p>Merge note: resolved onto the machines-branch {@link MachineCrucibleBlockEntity}, which keeps the original
  * 1.7.10 layout of a 10-slot inventory where slots 1-9 are the smelting places (slot 0 unused) — hence the
@@ -87,7 +87,7 @@ public class MachineCrucibleMenu extends AbstractContainerMenu {
             if (!this.moveItemStackTo(originalStack, 9, this.slots.size(), true)) return ItemStack.EMPTY;
             slot.onQuickCraft(originalStack, stack);
         } else {
-            // Original InventoryUtil.mergeItemStack: verteilt einzeln auf die Plaetze
+            // Original InventoryUtil.mergeItemStack: distributes one item at a time across slots
             boolean moved = false;
             for (int i = 0; i < 9 && !originalStack.isEmpty(); i++) {
                 Slot target = this.slots.get(i);

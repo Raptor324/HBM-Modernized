@@ -35,11 +35,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * 1:1 {@code BobmazonOfferFactory} samt {@code GUIScreenBobmazon.Offer}/{@code Requirement}: die Angebote des
- * Bobmazon-Katalogs ({@code standard}) und des versteckten Katalogs ({@code special}). Beide Seiten bauen dieselbe
- * Liste, das Bestellpaket uebertraegt nur den Index.
+ * 1:1 {@code BobmazonOfferFactory} along with {@code GUIScreenBobmazon.Offer}/{@code Requirement}: the offers of the
+ * Bobmazon catalog ({@code standard}) and the hidden catalog ({@code special}). Both sides build the same
+ * list; the order packet only transmits the index.
  *
- * <p>{@code crucible} (alte Nahkampfwaffe) heisst im Port {@code crucible_sword}, weil "crucible" der Giesstiegel ist.</p>
+ * <p>{@code crucible} (old melee weapon) is named {@code crucible_sword} in the port, because "crucible" is the casting crucible.</p>
  */
 public final class BobmazonOfferFactory {
 
@@ -48,7 +48,7 @@ public final class BobmazonOfferFactory {
     public static final List<Offer> standard = new ArrayList<>();
     public static final List<Offer> special = new ArrayList<>();
 
-    /** Original: bei jedem WorldEvent.Load; hier einmalig beim ersten Zugriff, wenn alle Register stehen. */
+    /** Original: on every WorldEvent.Load; here once on first access, once all registries are ready. */
     private static boolean initialized = false;
 
     public static synchronized void init() {
@@ -86,7 +86,7 @@ public final class BobmazonOfferFactory {
 
         special.add(new Offer(new ItemStack(Items.IRON_INGOT, 64), Requirement.STEEL, 1));
         special.add(new Offer(ingot(ModMaterials.STEEL, 64), Requirement.STEEL, 1));
-        special.add(new Offer(new ItemStack(Items.COPPER_INGOT, 64), Requirement.STEEL, 1)); // Kupferbarren ist im Port Vanilla-Kupfer
+        special.add(new Offer(new ItemStack(Items.COPPER_INGOT, 64), Requirement.STEEL, 1)); // Copper ingot is vanilla copper in the port
         special.add(new Offer(ingot(ModMaterials.RED_COPPER, 64), Requirement.STEEL, 1));
         special.add(new Offer(ingot(ModMaterials.TITANIUM, 64), Requirement.STEEL, 1));
         special.add(new Offer(ingot(ModMaterials.TUNGSTEN, 64), Requirement.STEEL, 1));
@@ -121,11 +121,11 @@ public final class BobmazonOfferFactory {
         special.add(new Offer(st("loot_misc", 1), Requirement.STEEL, 2));
         special.add(new Offer(st("crate_can", 1), Requirement.STEEL, 1));
         special.add(new Offer(st("crate_ammo", 1), Requirement.STEEL, 2));
-        // Original new ItemStack(ModItems.crucible, 1, 3): Klinge mit Schaden 3 = ohne Ladung
+        // Original new ItemStack(ModItems.crucible, 1, 3): blade with damage 3 = no charge
         ItemStack crucible = new ItemStack(com.hbm_m.item.ModItems.CRUCIBLE_SWORD.get());
         crucible.setDamageValue(3);
         special.add(new Offer(crucible, Requirement.STEEL, 10));
-        // E8 (Fork, nur mit Space-Addon): geladene Pellets fuer 16
+        // E8 (Fork, only with Space addon): charged pellets for 16
         if (com.hbm_m.api.space.SpaceApi.forkActive())
             special.add(new Offer(new ItemStack(com.hbm_m.item.ModItems.PELLET_CHARGED.get(), 1), Requirement.STEEL, 16));
         special.add(new Offer(st("chopper", 1), Requirement.STEEL, 10));
@@ -238,7 +238,7 @@ public final class BobmazonOfferFactory {
         return new ItemStack(item, count);
     }
 
-    /** Gegenstand nach Registriername (Multiblock-Gegenstaende haben keine eigene Konstante je Block). */
+    /** Item by registry name (multiblock items do not have their own constant per block). */
     private static ItemStack st(String name, int count) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, name));
         if (item == Items.AIR) MainRegistry.LOGGER.warn("[Bobmazon] unbekannter Gegenstand {}", name);
@@ -274,9 +274,9 @@ public final class BobmazonOfferFactory {
     }
 
     /**
-     * {@code GUIScreenBobmazon.Requirement}: die Erfolge des Originals als Fortschritte. NONE war
-     * {@code openInventory}, hier der Wurzelfortschritt (erster Tick in der Welt). Das Symbol ist das des
-     * Originalerfolgs.
+     * {@code GUIScreenBobmazon.Requirement}: the original's achievements as advancements. NONE was
+     * {@code openInventory}, here the root advancement (first tick in the world). The icon is that of the
+     * original achievement.
      */
     public enum Requirement {
 

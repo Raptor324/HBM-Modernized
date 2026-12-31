@@ -46,11 +46,11 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code TileEntityMachineGasFlare}: Gasfackel mit Durchflussventil ({@code isOn}) und Zuendung ({@code doesBurn}).
- * Offenes Ventil ohne Zuendung (oder mit nicht brennbarem Fluid) blaest Gase ab (50 mB/t, Zischen, Rauchsaeule in
- * Fluidfarbe, Verschmutzung SPILL); mit Zuendung werden brennbare Fluide verbrannt (10 mB/t, Energie aus dem
- * Brennwert, Gase /5 sonst /10, Flamme, Brandschaden ueber der Spitze, Verschmutzung BURN). Upgrades: Geschwindigkeit
- * (+100 % Durchsatz je Stufe), Effizienz (+33 % Energie je Stufe). Anschluesse zwei Bloecke von der Mitte entfernt.
+ * 1:1 {@code TileEntityMachineGasFlare}: gas flare with flow valve ({@code isOn}) and ignition ({@code doesBurn}).
+ * Open valve without ignition (or with non-flammable fluid) vents gases (50 mB/t, hissing, smoke plume in
+ * fluid color, pollution SPILL); with ignition, flammable fluids are burned (10 mB/t, energy from fuel
+ * value, gases /5 otherwise /10, flame, fire damage above the tip, pollution BURN). Upgrades: speed
+ * (+100% throughput per tier), efficiency (+33% energy per tier). Ports two blocks from the center.
  */
 public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
         IControlReceiver, IUpgradeInfoProvider, IFluidCopiable {
@@ -119,7 +119,7 @@ public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity impleme
         this.fluidUsed = 0;
         this.output = 0;
 
-        // Original getConPos: zwei Bloecke von der Mitte in alle vier Richtungen
+        // Original getConPos: two blocks from the center in all four directions
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos con = pos.relative(dir, 2);
             this.tryProvide(world, con.getX(), con.getY(), con.getZ(), dir);
@@ -145,7 +145,7 @@ public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity impleme
             maxVent += maxVent * burn;
             maxBurn += maxBurn * burn;
 
-            // NTM Space: || !breatheAir(min(maxBurn, fill)) - ohne Space-Addon immer atembar
+            // NTM Space: || !breatheAir(min(maxBurn, fill)) - always breathable without Space addon
             if (!doesBurn || !type.hasTrait(FT_Flammable.class) || !breatheAir(Math.min(maxBurn, tank.getFill()))) {
 
                 if (isGas(type)) {
@@ -161,7 +161,7 @@ public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity impleme
                         com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(world, pos, tank.getTankType(), tank, FluidReleaseType.SPILL, eject * 5);
                     }
 
-                    // NTM Space CelestialBody.emitGas - ohne Space-Addon wirkungslos
+                    // NTM Space CelestialBody.emitGas - no-op without Space addon
                     if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
                         com.hbm_m.api.space.SpaceApi.emitGas(world, pos, net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(tank.getTankType()), eject);
                     }
@@ -177,7 +177,7 @@ public class MachineFlareStackBlockEntity extends BaseMachineBlockEntity impleme
                     if (!isGas(type))
                         penalty = 10;
 
-                    long powerProd = type.getTrait(FT_Flammable.class).getHeatEnergy() * eject / 1_000; // pro mB durch 1000
+                    long powerProd = type.getTrait(FT_Flammable.class).getHeatEnergy() * eject / 1_000; // divide by 1000 per mB
                     powerProd /= penalty;
                     powerProd += powerProd * yield / 3;
 

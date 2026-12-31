@@ -24,13 +24,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityBatteryREDD} (+ {@code TileEntityBatteryBase}): die FEnSU-Reddendit-Batterie. Speichert
- * beliebig viel Strom als BigInteger; dem Netz gegenueber zeigt sie hoechstens {@code maxPower / 2}
- * ({@code Long.MAX_VALUE / 100}). Redstone an einem der sechs Ports schaltet zwischen {@code redLow} und
- * {@code redHigh} (0 Eingang, 1 Puffer, 2 Ausgang, 3 aus). Clientseitig dreht sich das Rad je nach Ladung.
+ * 1:1 {@code TileEntityBatteryREDD} (+ {@code TileEntityBatteryBase}): the FEnSU Reddendite battery. Stores
+ * arbitrary amounts of energy as a BigInteger; to the network it exposes at most {@code maxPower / 2}
+ * ({@code Long.MAX_VALUE / 100}). Redstone on any of the six ports switches between {@code redLow} and
+ * {@code redHigh} (0 input, 1 buffer, 2 output, 3 off). Client-side, the wheel rotates based on charge.
  *
- * <p>Die Basisklasse rechnet mit dem {@code energy}-Feld; es spiegelt hier immer die gedeckelte Sicht auf
- * {@link #power}, und {@link #setEnergyStored} uebertraegt jede Aenderung als Differenz auf die BigInteger.</p>
+ * <p>The base class operates on the {@code energy} field; here it always mirrors the capped view of
+ * {@link #power}, and {@link #setEnergyStored} applies every change as a delta to the BigInteger.</p>
  */
 public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
         implements com.hbm_m.interfaces.IEnergyModeHolder, com.hbm_m.api.energy.PowerBuffer, com.hbm_m.api.block.IPersistentNBT {
@@ -58,9 +58,9 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
         super(ModBlockEntities.BATTERY_REDD_BE.get(), pos, state, 2, MAX_POWER, MAX_POWER, MAX_POWER);
     }
 
-    // ─── BigInteger-Speicher hinter der long-API der Basisklasse ────────────────────────────
+    // ─── BigInteger storage behind the base class's long API ────────────────────────────
 
-    /** {@code getPower()}: fuer die Abgabe hoechstens die Haelfte des Verbindungsmaximums. */
+    /** {@code getPower()}: for output, at most half of the connection maximum. */
     private long view() {
         return this.power.min(BigInteger.valueOf(MAX_POWER / 2)).max(BigInteger.ZERO).longValue();
     }
@@ -92,14 +92,14 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
 
     // ─── Betriebsart ─────────────────────────────────────────────────────────────────────────
 
-    /** {@code getRelevantMode}: Redstone an irgendeinem Port waehlt {@code redHigh}. */
+    /** {@code getRelevantMode}: redstone at any port selects {@code redHigh}. */
     public short getRelevantMode() {
         if (level == null) return redLow;
         for (BlockPos p : getPortPos()) if (level.hasNeighborSignal(p)) return redHigh;
         return redLow;
     }
 
-    /** Port-Netz: 0 = Puffer, 1 = Eingang, 2 = Ausgang, 3 = aus. */
+    /** Port network: 0 = buffer, 1 = input, 2 = output, 3 = off. */
     @Override
     public int getCurrentMode() {
         return switch (getRelevantMode()) {
@@ -194,7 +194,7 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
 
     // ─── Ports ───────────────────────────────────────────────────────────────────────────────
 
-    /** {@code getPortPos}: die sechs Anschlussfelder am Sockel. */
+    /** {@code getPortPos}: the six connection positions on the base. */
     public BlockPos[] getPortPos() {
         Direction dir = getBlockState().getValue(MachineBatteryREDDBlock.FACING);
         Direction rot = dir.getClockWise();
@@ -209,7 +209,7 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** {@code getConPos}: die Kabelfelder vor den sechs Ports (Puffermodus-Knoten). */
+    /** {@code getConPos}: the cable positions in front of the six ports (buffer-mode nodes). */
     @Override
     public com.hbm_m.api.energy.Nodespace.PowerNode createNode(BlockPos pos) {
         Direction dir = getBlockState().getValue(MachineBatteryREDDBlock.FACING);
@@ -240,7 +240,7 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
         return ports.toArray(new BlockPos[0]);
     }
 
-    // ─── Inventar / GUI ──────────────────────────────────────────────────────────────────────
+    // ─── Inventory / GUI ─────────────────────────────────────────────────────────────────────
 
     @Override
     protected Component getDefaultName() {
@@ -291,7 +291,7 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
         sync();
     }
 
-    /** Original {@code writeNBT}: nur die Ladung wandert in den Drop. */
+    /** Original {@code writeNBT}: only the charge is transferred into the drop. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         nbt.putByteArray("power", this.power.toByteArray());

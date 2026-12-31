@@ -32,13 +32,13 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Gemeinsame Basis aller Fusionsreaktor-Maschinen. Entspricht dem, was im Original
- * {@code BlockDummyable} fuer diese Bloecke leistet: Ausrichtung merken, beim Setzen die
- * Dummy-/Portzellen fuellen, beim Abbau die ganze Struktur aufloesen und die Klickinteraktion
- * an den Kern weiterreichen ({@code standardOpenBehavior}).
+ * Common base for all fusion reactor machines. Matches what {@code BlockDummyable} does for
+ * these blocks in the original: store orientation, fill dummy/port cells on placement, dismantle
+ * the entire structure on break, and forward click interaction to the core
+ * ({@code standardOpenBehavior}).
  *
- * <p>Die Struktur selbst kommt aus dem {@link com.hbm_m.multiblock.DummyableStructureBuilder},
- * der die {@code getAllDimensions()}- und {@code makeExtra()}-Angaben des Originals uebersetzt.</p>
+ * <p>The structure itself comes from {@link com.hbm_m.multiblock.DummyableStructureBuilder}, which
+ * translates the original's {@code getAllDimensions()} and {@code makeExtra()} specifications.</p>
  */
 public abstract class FusionMultiblockBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -52,10 +52,10 @@ public abstract class FusionMultiblockBlock extends BaseEntityBlock implements I
         this.structureHelper = defineStructure();
     }
 
-    /** Baut die Struktur dieser Maschine (wird genau einmal im Konstruktor aufgerufen). */
+    /** Builds this machine's structure (called exactly once in the constructor). */
     protected abstract MultiblockStructureHelper defineStructure();
 
-    /** Original: {@code onBlockActivated -> standardOpenBehavior}. Maschinen ohne GUI geben false zurueck. */
+    /** Original: {@code onBlockActivated -> standardOpenBehavior}. Machines without a GUI return false. */
     protected boolean hasMenu() {
         return false;
     }
@@ -126,7 +126,7 @@ public abstract class FusionMultiblockBlock extends BaseEntityBlock implements I
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         MultiblockStructureHelper helper = getStructureHelper();
         return helper != null ? helper.getControllerCellShape(state.getValue(FACING)) : Shapes.block();
     }
@@ -147,7 +147,7 @@ public abstract class FusionMultiblockBlock extends BaseEntityBlock implements I
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // Entspricht dem Original: {@code dir} ist die Blickrichtung des Spielers in den Block hinein.
+        // Matches the original: {@code dir} is the player's look direction into the block.
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 

@@ -10,9 +10,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemDefuser} ({@code defuser}): {@code ItemTooling(ToolType.DEFUSER, 100)}; Rechtsklick auf einen Creeper
- * entschaerft ihn ({@code ItemModDefuser.castrateCreeper}); ein sterbender {@code EntityGlyphidNuclear} wird
- * gesprengt und laesst eine Demolier-Mini-Nuke ({@code ammo_standard NUKE_DEMO}) fallen.
+ * 1:1 {@code ItemDefuser} ({@code defuser}): {@code ItemTooling(ToolType.DEFUSER, 100)}; right-click on a Creeper
+ * defuses it ({@code ItemModDefuser.castrateCreeper}); a dying {@code EntityGlyphidNuclear} is
+ * detonated and drops a demolition mini-nuke ({@code ammo_standard NUKE_DEMO}).
  */
 public class ItemDefuser extends ItemTooling {
 

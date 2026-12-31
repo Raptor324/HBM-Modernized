@@ -8,9 +8,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code DecoBlock} als {@code steel_corner}: drei Platten je Ausrichtung ({@code addCollisionBoxesToList} und
- * {@code RenderSteelCorner} verwenden dieselben Boxen). Ausrichtung und Schraubenzieher wie {@link SteelWallBlock};
- * {@code FACING} = Gegenrichtung der Meta.
+ * 1:1 {@code DecoBlock} as {@code steel_corner}: three plates per orientation ({@code addCollisionBoxesToList} and
+ * {@code RenderSteelCorner} use the same boxes). Orientation and screwdriver behavior match {@link SteelWallBlock};
+ * {@code FACING} = opposite direction of meta.
  */
 public class SteelCornerBlock extends SteelWallBlock {
 
@@ -31,7 +31,7 @@ public class SteelCornerBlock extends SteelWallBlock {
         super(props);
     }
 
-    /** Auswahlbox: {@code setBlockBoundsBasedOnState} setzt fuer die Ecke den vollen Block. */
+    /** Selection box: {@code setBlockBoundsBasedOnState} sets the full block for the corner. */
     @Override
     public VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
                                net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext ctx) {

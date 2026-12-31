@@ -29,9 +29,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code PistonInserter}: Kolben-Einschieber. Nur ueber die Kolbenseite bedienbar: mit Gegenstand legt man einen
- * ein, geschlichen wirft man ihn (eingefahren) wieder aus. Ein Redstone-Flankenwechsel startet den Hub, solange das
- * Feld davor kein Vollblock ist.
+ * 1:1 {@code PistonInserter}: piston inserter. Only operable from the piston face: with an item, inserts one;
+ * sneaking (while retracted) ejects it. A redstone rising edge starts the stroke as long as the
+ * block in front is not a full block.
  */
 public class PistonInserterBlock extends BaseEntityBlock {
 
@@ -47,7 +47,7 @@ public class PistonInserterBlock extends BaseEntityBlock {
         builder.add(FACING);
     }
 
-    /** Original {@code BlockPistonBase.determineOrientation}: Kolben zeigt zum Spieler. */
+    /** Original {@code BlockPistonBase.determineOrientation}: piston faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, ctx.getNearestLookingDirection().getOpposite());

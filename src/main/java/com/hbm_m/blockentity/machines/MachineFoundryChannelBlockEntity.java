@@ -26,9 +26,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityFoundryChannel}: Giessrinne mit 2 Barren Fassung. Alle 5 Ticks gibt sie an einen benachbarten
- * Abnehmer (keine Rinne) ab, sonst gleicht sie sich mit Nachbarrinnen aus (1:4 Tausch, sonst Halbierung). Die Rinnen
- * bilden ein Netz; gegossen werden darf nur, wenn kein Knoten ein anderes Material fuehrt.
+ * 1:1 {@code TileEntityFoundryChannel}: casting channel with 2-ingot capacity. Every 5 ticks it outputs to an
+ * adjacent receiver (not a channel), otherwise it equalizes with neighboring channels (1:4 transfer, otherwise
+ * halving). Channels form a network; pouring is only allowed when no node holds a different material.
  */
 public class MachineFoundryChannelBlockEntity extends MachineFoundryBaseBlockEntity implements com.hbm_m.interfaces.ICopiable {
 

@@ -10,8 +10,8 @@ import net.minecraft.world.item.RecordItem;
 //?}
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemModRecord} ({@code record_lc/ss/vc/glass}): Schallplatte mit dem Namen der
- * Vanilla-Platte ("Musikplatte"), Beschreibung {@code item.hbm_m.record_<name>.desc}, selten.
+ * 1:1 {@code com.hbm.items.special.ItemModRecord} ({@code record_lc/ss/vc/glass}): music disc with the name of the
+ * vanilla disc ("Music Disc"), description {@code item.hbm_m.record_<name>.desc}, rare.
  */
 //? if < 1.21.1 {
 public class ItemModRecord extends RecordItem {

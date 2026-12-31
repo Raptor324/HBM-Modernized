@@ -12,9 +12,9 @@ import net.neoforged.neoforge.client.settings.IKeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 
 /**
- * [26.x] {@code new KeyMapping(name, …, String category)} aus 1.21.1: In 26.x ist die Kategorie ein
- * {@link KeyMapping.Category}-Objekt, das einmal registriert wird. Die alte Text-Kategorie (z. B.
- * {@code key.categories.hbm_m}) wird zu {@code hbm_m:<name>}. Regel {@code mc26_key_mapping}.
+ * [26.x] {@code new KeyMapping(name, …, String category)} from 1.21.1: in 26.x the category is a
+ * {@link KeyMapping.Category} object registered once. The legacy string category (e.g.
+ * {@code key.categories.hbm_m}) becomes {@code hbm_m:<name>}. Rule {@code mc26_key_mapping}.
  */
 public final class LegacyKeyMappings {
 

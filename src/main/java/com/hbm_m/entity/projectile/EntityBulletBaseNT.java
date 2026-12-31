@@ -53,10 +53,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityBulletBaseNT} (MK2-Altsystem, entity_bullet_mk2): nur noch fuer die NPC-Geschosse (Maskman,
- * BOT Prime, UFO) und die Turbinenblaetter der Turbinen-Rakete. Konfiguration ueber {@link BulletConfigSyncingUtil},
- * Stil/Spur/Schluessel synchronisiert. Wird wie im Original nicht gespeichert.
- * Port: {@code getEntityData().homingTarget} ist das Feld {@link #homingTarget}.
+ * 1:1 {@code EntityBulletBaseNT} (MK2 legacy system, entity_bullet_mk2): only still used for NPC projectiles (Maskman,
+ * BOT Prime, UFO) and the turbine blades of the turbine rocket. Configured via {@link BulletConfigSyncingUtil},
+ * style/trail/key synced. Never saved, as in the original.
+ * Port: {@code getEntityData().homingTarget} is the field {@link #homingTarget}.
  */
 @Deprecated
 public class EntityBulletBaseNT extends EntityThrowableInterp {
@@ -116,7 +116,7 @@ public class EntityBulletBaseNT extends EntityThrowableInterp {
         return b;
     }
 
-    /** Original {@code EntityBulletBaseNT(World, int, shooter, target, motion, deviation)}: auf ein Drittel der Zielhoehe. */
+    /** Original {@code EntityBulletBaseNT(World, int, shooter, target, motion, deviation)}: aimed at one third of target height. */
     public static EntityBulletBaseNT create(Level world, int config, LivingEntity entity, LivingEntity target, float motion, float deviation) {
         EntityBulletBaseNT b = create(world, config);
         b.setThrower(entity);
@@ -279,7 +279,7 @@ public class EntityBulletBaseNT extends EntityThrowableInterp {
             }
 
             if (!victim.hurt(damagesource, damage)) {
-                // Original: lastDamage per Reflexion addieren und erneut versuchen
+                // Original: add lastDamage via reflection and retry
                 try {
                     if (victim instanceof LivingEntity living) {
                         float dmg = damage + getLastHurt(living);
@@ -303,8 +303,8 @@ public class EntityBulletBaseNT extends EntityThrowableInterp {
     }
 
     /**
-     * Geschoss stirbt am Block (oder -1/-1/-1 beim Entitaetstreffer). Port: Original prueft bY &gt; -1 / == -1 - in 1.20
-     * gibt es negative Y-Bloecke, daher der Merker {@code entityImpact}.
+     * Projectile dies on the block (or -1/-1/-1 on entity hit). Port: original checks bY &gt; -1 / == -1 - in 1.20
+     * negative Y blocks exist, hence the flag {@code entityImpact}.
      */
     private void onBlockImpact(int bX, int bY, int bZ, int sideHit, boolean entityImpact) {
         BlockPos bp = new BlockPos(bX, bY, bZ);
@@ -337,7 +337,7 @@ public class EntityBulletBaseNT extends EntityThrowableInterp {
             vnt.explode();
         }
 
-        if (entityImpact) return; // Original prueft hier Block (-1,-1,-1) = Luft
+        if (entityImpact) return; // Original checks block (-1,-1,-1) = air here
 
         if (config.destroysBlocks && !level().isClientSide) {
             if (state.getDestroySpeed(level(), bp) <= 120 && state.getDestroySpeed(level(), bp) >= 0) level().destroyBlock(bp, false);
@@ -389,7 +389,7 @@ public class EntityBulletBaseNT extends EntityThrowableInterp {
     @Override protected float getAirDrag() { return 1F; }
     @Override protected float getWaterDrag() { return 1F; }
 
-    /** Original writeToNBTOptional = false: wird nie gespeichert. */
+    /** Original writeToNBTOptional = false: never saved. */
     @Override
     public boolean shouldBeSaved() {
         return false;

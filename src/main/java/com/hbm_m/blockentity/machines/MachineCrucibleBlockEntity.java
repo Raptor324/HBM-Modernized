@@ -45,11 +45,11 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code TileEntityCrucible}: Schmelztiegel, beheizt von einer {@link IHeatSource} darunter (Diffusion 0,25, max.
- * 100000 TU). Ab halber Hitze schmilzt er Stueck fuer Stueck (20000 TU je Stueck) aus den Plaetzen 1-9 in einen
- * Rezept- und einen Abfallstapel (je 16 Bloecke). Ein per GUI gewaehltes Legierungsrezept wird in seinem Takt
- * ausgefuehrt; der Rezeptstapel giesst nach vorne aus, der Abfall nach hinten. Gegenstaende ueber dem Tiegel werden
- * eingesammelt, Wesen darin verbrannt.
+ * 1:1 {@code TileEntityCrucible}: crucible heated by an {@link IHeatSource} underneath (diffusion 0.25, max.
+ * 100000 TU). Above half heat, it smelts items one by one (20000 TU per item) from slots 1-9 into a
+ * recipe stack and a waste stack (16 blocks each). An alloying recipe selected via GUI is executed at its
+ * cadence; the recipe stack pours out the front, waste out the back. Items above the crucible are
+ * collected, entities inside are burned.
  */
 public class MachineCrucibleBlockEntity extends BaseMachineBlockEntity implements ICrucibleAcceptor, com.hbm_m.api.tile.IControlReceiver, com.hbm_m.interfaces.IMetalCopiable {
 
@@ -509,7 +509,7 @@ public class MachineCrucibleBlockEntity extends BaseMachineBlockEntity implement
     @Override public boolean canAcceptPartialFlow(Level world, BlockPos pos, Direction side, MaterialStack stack) { return false; }
     @Override @Nullable public MaterialStack flow(Level world, BlockPos pos, Direction side, MaterialStack stack) { return null; }
 
-    // ── Steuerung ────────────────────────────────────────────────────────────
+    // ── Controls ────────────────────────────────────────────────────────────
 
     @Override
     public boolean hasPermission(Player player) {
@@ -574,7 +574,7 @@ public class MachineCrucibleBlockEntity extends BaseMachineBlockEntity implement
     //? if forge {
     private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new EnumMap<>(Direction.class);
 
-    /** Original {@code getAccessibleSlotsFromSide}: Plaetze 1-9, nur Schmelzbares hinein, nichts heraus. */
+    /** Original {@code getAccessibleSlotsFromSide}: slots 1-9, smeltable items in only, nothing out. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {

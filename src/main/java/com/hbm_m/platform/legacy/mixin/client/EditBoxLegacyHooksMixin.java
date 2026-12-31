@@ -14,8 +14,8 @@ import com.hbm_m.platform.legacy.client.LegacyEditBoxHooks;
 import net.minecraft.client.gui.components.EditBox;
 
 /**
- * [26.x] Eingabefilter für {@code EditBox} wie in 1.21.1: {@code setValue} mit abgelehntem Text wird verworfen,
- * {@code insertText} mit abgelehntem Ergebnis rückgängig gemacht (Text und Cursor).
+ * [26.x] Input filter for {@code EditBox} as in 1.21.1: {@code setValue} with rejected text is discarded,
+ * {@code insertText} with a rejected result is reverted (text and cursor).
  */
 @Mixin(EditBox.class)
 public abstract class EditBoxLegacyHooksMixin implements LegacyEditBoxHooks {

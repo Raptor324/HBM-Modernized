@@ -28,12 +28,12 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * GL11-Fassade fuer die 1:1-Portierung der SEDNA-Waffen-, Geschoss- und Munitionsrenderer (1.7.10 zeichnete direkt mit
- * {@code GL11} und {@code Tessellator}). Die Methoden heissen wie ihre GL11-Gegenstuecke und schreiben in den
- * aktuellen {@link PoseStack} / {@link MultiBufferSource}; Textur, Farbe, Mischung, Backface-Culling, Tiefe und
- * Beleuchtung werden als Zustand gefuehrt und beim Zeichnen in einen passenden {@link RenderType} uebersetzt.
+ * GL11 facade for 1:1 porting of SEDNA weapon, projectile, and ammo renderers (1.7.10 drew directly with
+ * {@code GL11} and {@code Tessellator}). Methods mirror their GL11 counterparts and write into the
+ * current {@link PoseStack} / {@link MultiBufferSource}; texture, color, blending, backface culling, depth, and
+ * lighting are tracked as state and translated into a matching {@link RenderType} when drawing.
  *
- * <p>Uebersetzungstabelle fuer Portierungen:</p>
+ * <p>Porting translation table:</p>
  * <pre>
  * GL11.glPushMatrix()/glPopMatrix()        -> GunGL.pushMatrix()/popMatrix()
  * GL11.glTranslated/f(x,y,z)                -> GunGL.translate(x,y,z)
@@ -42,13 +42,13 @@ import net.minecraft.resources.ResourceLocation;
  * bindTexture(rl) / renderEngine.bindTexture -> GunGL.bindTexture(rl)
  * GL11.glColor3f/4f                         -> GunGL.color(r,g,b[,a])
  * GL11.glEnable/glDisable(GL_BLEND)         -> GunGL.enableBlend()/disableBlend()
- * OpenGlHelper.glBlendFunc / glBlendFunc     -> GunGL.blendFunc(src, dst)  (dst == GL_ONE (1) => additiv)
+ * OpenGlHelper.glBlendFunc / glBlendFunc     -> GunGL.blendFunc(src, dst)  (dst == GL_ONE (1) => additive)
  * GL11.glEnable/glDisable(GL_CULL_FACE)     -> GunGL.enableCull()/disableCull()
  * GL11.glEnable/glDisable(GL_TEXTURE_2D)    -> GunGL.enableTexture2D()/disableTexture2D()
  * GL11.glDepthMask(b)                       -> GunGL.depthMask(b)
- * GL11.glEnable/glDisable(GL_LIGHTING)      -> GunGL.enableLighting()/disableLighting()  (aus = volle Helligkeit)
+ * GL11.glEnable/glDisable(GL_LIGHTING)      -> GunGL.enableLighting()/disableLighting()  (off = fullbright)
  * OpenGlHelper.setLightmapTextureCoords(..240..) -> GunGL.fullbright(true)
- * GL11.glShadeModel / glAlphaFunc / RESCALE_NORMAL -> entfaellt
+ * GL11.glShadeModel / glAlphaFunc / RESCALE_NORMAL -> omitted
  * model.renderPart("X") / renderAll()        -> GunGL.renderPart(model, "X") / GunGL.renderAll(model)
  * Tessellator.instance                       -> GunGL.tess() (startDrawingQuads/startDrawing(GL_TRIANGLES)/
  *                                               setColorRGBA_F/setColorOpaque_F/setNormal/addVertex/addVertexWithUV/draw)
@@ -86,7 +86,7 @@ public final class GunGL {
     private record State(ResourceLocation texture, float r, float g, float b, float a, boolean blend, boolean additive,
                          boolean cull, boolean texture2D, boolean depthMask, boolean lighting, boolean fullbright) { }
 
-    /** Beginnt einen Zeichenabschnitt (setzt den GL-Zustand auf Vorgabe). */
+    /** Starts a drawing section (resets GL state to defaults). */
     public static void begin(PoseStack poseStack, MultiBufferSource bufferSource, int light) {
         begin(poseStack, bufferSource, light, OverlayTexture.NO_OVERLAY);
     }
@@ -121,7 +121,7 @@ public final class GunGL {
         stateStack.clear();
     }
 
-    /** Sichert den Zeichenzustand (Original {@code GL11.glPushAttrib}). */
+    /** Saves the drawing state (original {@code GL11.glPushAttrib}). */
     public static void pushAttrib() {
         stateStack.push(new State(texture, r, g, b, a, blend, additive, cull, texture2D, depthMask, lighting, fullbright));
     }
@@ -144,9 +144,9 @@ public final class GunGL {
     public static void pushMatrix() { pose.pushPose(); }
     public static void popMatrix() { pose.popPose(); }
     public static void translate(double x, double y, double z) { pose.translate(x, y, z); }
-    public static void scale(double x, double y, double z) { com.hbm_m.client.render.item.OrigInventoryTransform.scaleSafe(pose, (float) x, (float) y, (float) z); } // vJ: Normalen bei Spiegelung
+    public static void scale(double x, double y, double z) { com.hbm_m.client.render.item.OrigInventoryTransform.scaleSafe(pose, (float) x, (float) y, (float) z); } // vJ: normals on mirroring
 
-    /** {@code glRotate(angle, x, y, z)}: Drehung um eine beliebige Achse (Grad, rechte Hand wie OpenGL). */
+    /** {@code glRotate(angle, x, y, z)}: rotation around an arbitrary axis (degrees, right-handed like OpenGL). */
     public static void rotate(double angle, double x, double y, double z) {
         if (angle == 0) return;
         double len = Math.sqrt(x * x + y * y + z * z);
@@ -162,14 +162,14 @@ public final class GunGL {
         pose.translate(-px, -py, -pz);
     }
 
-    // ─── Zustand ───────────────────────────────────────────────────────────
+    // ─── State ─────────────────────────────────────────────────────────────
 
     public static void bindTexture(ResourceLocation tex) { texture = tex; }
     public static void color(double cr, double cg, double cb) { color(cr, cg, cb, 1D); }
     public static void color(double cr, double cg, double cb, double ca) { r = (float) cr; g = (float) cg; b = (float) cb; a = (float) ca; }
     public static void enableBlend() { blend = true; }
     public static void disableBlend() { blend = false; additive = false; }
-    /** {@code glBlendFunc(src, dst)}: {@code dst == GL_ONE} = additiv, sonst normale Alpha-Mischung. */
+    /** {@code glBlendFunc(src, dst)}: {@code dst == GL_ONE} = additive, otherwise standard alpha blending. */
     public static void blendFunc(int src, int dst) { additive = dst == GL_ONE; }
     public static void blendFunc(int src, int dst, int srcA, int dstA) { blendFunc(src, dst); }
     public static void enableCull() { cull = true; }
@@ -187,7 +187,7 @@ public final class GunGL {
     public static float alpha() { return a; }
 
     // ─── Read hooks for WeaponPartVboRenderer / WeaponRenderRegistry ────
-    /** Aktuell gebundene Textur. */
+    /** Currently bound texture. */
     public static ResourceLocation texture() { return texture2D ? texture : WHITE; }
     public static int overlay() { return overlay; }
     public static boolean isCull() { return cull; }
@@ -361,8 +361,8 @@ public final class GunGL {
     }
 
     /**
-     * Zeichnet einen Teil ueber den Quad-Pfad statt ueber den Teil-VBO (gleiches Ergebnis wie mit
-     * {@code forceVanillaImmediatePath}). Fuer Teile, die im VBO-Pfad fehlerhaft erscheinen.
+     * Draws a part via the quad path instead of the part VBO (same result as
+     * {@code forceVanillaImmediatePath}). For parts that render incorrectly via the VBO path.
      */
     public static void renderPartImmediate(ResourceLocation modelLocation, String part) {
         com.hbm_m.client.render.weapon.WeaponRenderRegistry.renderPartQuads(modelLocation, part, pose(), buffer(),
@@ -424,7 +424,7 @@ public final class GunGL {
 
     public static Tess tess() { return TESS; }
 
-    /** Ersatz fuer {@code net.minecraft.client.renderer.Tessellator} (1.7.10) ueber den aktuellen GunGL-Zustand. */
+    /** Replacement for {@code net.minecraft.client.renderer.Tessellator} (1.7.10) using the current GunGL state. */
     public static final class Tess {
 
         private static final int FLOATS_PER_VERT = 12;
@@ -446,8 +446,8 @@ public final class GunGL {
         }
 
         /**
-         * Wie der 1.7.10-Tessellator auf 0..1 begrenzt: Rauchknoten verlieren pro Tick Alpha und landen knapp unter 0;
-         * ungeklemmt wird daraus beim Byte-Cast fast volle Deckkraft (weisse Flaechen ueber den ganzen Bildschirm).
+         * Clamped to 0..1 like the 1.7.10 Tessellator: smoke nodes lose alpha per tick and land just below 0;
+         * unclamped, casting to byte turns that into nearly full opacity (white quads across the entire screen).
          */
         public void setColorRGBA_F(float r, float g, float b, float a) { cr = clamp01(r); cg = clamp01(g); cb = clamp01(b); ca = clamp01(a); hasColor = true; }
         private static float clamp01(float v) { return v < 0F ? 0F : (v > 1F ? 1F : v); }

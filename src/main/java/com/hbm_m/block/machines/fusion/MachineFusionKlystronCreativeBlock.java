@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionKlystronCreative} (1.7.10) - Kreativ-Klystron mit unbegrenzter Leistung.
+ * 1:1 port of {@code MachineFusionKlystronCreative} (1.7.10) - creative klystron with unlimited power.
  */
 public class MachineFusionKlystronCreativeBlock extends FusionMultiblockBlock {
 
@@ -27,7 +27,7 @@ public class MachineFusionKlystronCreativeBlock extends FusionMultiblockBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: MachineFusionKlystronCreative - wie das Klystron, aber ohne Anschlusszellen und ohne GUI
+        // Original: MachineFusionKlystronCreative - like the klystron, but without port cells and without a GUI
         return DummyableStructureBuilder.create()
                 .box(3, 0, 4, 3, 2, 2)
                 .box(4, -3, 4, 3, 1, 1)

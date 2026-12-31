@@ -22,16 +22,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Funnel ("Combinator Funnel") - Port von {@code TileEntityMachineFunnel} (1.7.10 Original). Kein
- * Hopper- oder Foerderband-Bezug trotz des Namens: eine passive Automations-Maschine, die in 9
- * gepaarten Input/Output-Slots stapelweise Rohmaterial zu seinem gecrafteten Vanilla-Aequivalent
- * "verdichtet" (z.B. 9x Eisenbarren -&gt; Eisenblock, 4x Bretter -&gt; die entsprechende 2x2-Rezept-
- * Ausgabe), ueber das echte Vanilla-{@link RecipeType#CRAFTING}-System (kein eigenes Rezeptformat,
- * analog zu {@link MachineAutocrafterBlockEntity}). {@link #mode} (0=3x3-dann-2x2, 1=nur-3x3,
- * 2=nur-2x2) ist 1:1 aus dem Original, per GUI-Knopf umschaltbar.
+ * Funnel ("Combinator Funnel") - port of {@code TileEntityMachineFunnel} (1.7.10 original). Despite
+ * the name, unrelated to hoppers or conveyor belts: a passive automation machine that in 9 paired
+ * input/output slots "compresses" bulk raw materials into their crafted vanilla equivalent (e.g.
+ * 9x iron ingot -&gt; iron block, 4x planks -&gt; the corresponding 2x2 recipe output) via the
+ * vanilla {@link RecipeType#CRAFTING} system (no custom recipe format, analogous to
+ * {@link MachineAutocrafterBlockEntity}). {@link #mode} (0=3x3-then-2x2, 1=3x3-only, 2=2x2-only)
+ * is 1:1 from the original, toggled via GUI button.
  * <p>
- * Kein Strom, kein Treibstoff - das Original ist rein inventar-getrieben (Hopper/Rohre fuellen die
- * Input-Slots 0-8, entnehmen aus den Output-Slots 9-17).
+ * No power, no fuel - the original is purely inventory-driven (hoppers/pipes fill input slots
+ * 0-8 and extract from output slots 9-17).
  */
 public class MachineFunnelBlockEntity extends BaseMachineBlockEntity {
 
@@ -63,7 +63,7 @@ public class MachineFunnelBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void serverTick(Level level) {
-        // 1:1 Original: jeder Tick verdichtet in allen 9 Slot-Paaren, nicht nur im ersten passenden.
+        // 1:1 original: every tick compacts across all 9 slot pairs, not only the first matching one.
         boolean changed = false;
         for (int i = 0; i < SLOT_PAIRS; i++) {
             changed |= processSlotPair(level, i);
@@ -191,7 +191,7 @@ public class MachineFunnelBlockEntity extends BaseMachineBlockEntity {
         return new MachineFunnelMenu(containerId, playerInventory, this);
     }
 
-    /** Original {@code ISidedInventory}: unten {9-17}, sonst {0-8}; unten nur Ausgaenge, seitlich Eingaenge heraus, oben nichts. */
+    /** Original {@code ISidedInventory}: bottom {9-17}, otherwise {0-8}; bottom outputs only, sides extract inputs, top nothing. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

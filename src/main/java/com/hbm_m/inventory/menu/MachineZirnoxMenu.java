@@ -131,7 +131,7 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
                 if (!this.moveItemStackTo(stack, PLAYER_SLOT_START, this.slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
-            // Original-Menueindizes: 24/25 = CO2 rein/raus, 26/27 = Wasser rein/raus
+            // Original menu indices: 24/25 = CO2 in/out, 26/27 = water in/out
             } else if (holdsFluid(stack, ModFluids.CARBONDIOXIDE.getSource())) {
                 if (!this.moveItemStackTo(stack, MENU_CO2_IN, MENU_CO2_IN + 1, false)) {
                     return ItemStack.EMPTY;
@@ -141,7 +141,7 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else if (stack.getItem() instanceof com.hbm_m.item.industrial.ZirnoxRodItem) {
-                // Original mergeItemStack(stack, 0, 24, true): von hinten auffuellen
+                // Original mergeItemStack(stack, 0, 24, true): fill from the back
                 if (!this.moveItemStackTo(stack, 0, MachineZirnoxBlockEntity.ROD_SLOT_COUNT, true)) {
                     return ItemStack.EMPTY;
                 }
@@ -166,7 +166,7 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
             return VanillaFluidEquivalence.sameSubstance(targetFluid, net.minecraft.world.level.material.Fluids.WATER);
         }
 
-        // Original: alles, was die FluidContainerRegistry als Behaelter dieser Fluessigkeit kennt
+        // Original: everything that FluidContainerRegistry knows as a container for this fluid
         return com.hbm_m.inventory.FluidContainerRegistry.getFluidContent(stack, targetFluid) > 0;
     }
 

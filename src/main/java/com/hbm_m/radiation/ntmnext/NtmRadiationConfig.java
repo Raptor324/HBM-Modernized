@@ -1,73 +1,73 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.config.RadiationConfig + Gruppe "radiation" aus
-// com.hbm.data.RadiationData), Commit 3f9a261a.
+// Ported from NTM Next (com.hbm.config.RadiationConfig + group "radiation" from
+// com.hbm.data.RadiationData), commit 3f9a261a.
 //
-// Im Original kommen die Werte aus dem Datapack-Registry "hbm:radiation_config". Im Port liest
-// NtmRadiationDataLoader beim Serverstart data/<ns>/ntm_radiation/config.json und setzt die
-// Felder hier. Die Hauptschalter des Ports (enableRadiation/enableChunkRads/worldRadEffects/
-// enableDebugLogging aus ModClothConfig) werden zusaetzlich beachtet.
+// In the original, values come from the datapack registry "hbm:radiation_config". In this port,
+// NtmRadiationDataLoader reads data/<ns>/ntm_radiation/config.json on server start and sets the
+// fields here. The port's main toggles (enableRadiation/enableChunkRads/worldRadEffects/
+// enableDebugLogging from ModClothConfig) are also respected.
 
 package com.hbm_m.radiation.ntmnext;
 
 import com.hbm_m.config.ModClothConfig;
 
-/** Globale Parameter des NTM-Next-Strahlungssystems (Vorgaben = Original). */
+/** Global parameters of the NTM-Next radiation system (defaults = original). */
 public final class NtmRadiationConfig {
 
-    /** Ab dieser Dichte (RAD) kann radioaktiver Nebel entstehen. */
+    /** Minimum density (RAD) at which radioactive fog can form. */
     static double fogRad = 100D;
-    /** Mittlere Sekunden zwischen Nebelpartikeln pro aktiver Pocket (>= 1). */
+    /** Average seconds between fog particles per active pocket (>= 1). */
     static double fogChance = 20D;
-    /** Weltzerstoerung (Gras -> Oedland, Blaetter -> tote Blaetter) aktiv. */
+    /** World destruction (grass -> wasteland, leaves -> dead leaves) enabled. */
     static boolean worldRadEffects = true;
-    /** Datapack-Schalter fuer das gesamte Chunk-Strahlungsfeld. */
+    /** Datapack toggle for the entire chunk radiation field. */
     static boolean enableChunkRads = true;
-    /** Diffusionskoeffizient (Bloecke^2/s), > 0. */
+    /** Diffusion coefficient (blocks^2/s), > 0. */
     static double diffusivity = 10D;
-    /** Halbwertszeit des Feldes in Sekunden, > 0. */
+    /** Half-life of the field in seconds, > 0. */
     static double halfLifeSeconds = 120D;
-    /** Simulationsschritt alle n Server-Ticks (Original: RadiationConfig.radTickRate). */
+    /** Simulation step every n server ticks (original: RadiationConfig.radTickRate). */
     static int radTickRate = 1;
 
     // ------------------------------------------------------------------
-    // Stufe 2: Strahlungsarten (Index = RadiationType.ordinal(), nur Feldarten)
+    // Stage 2: Radiation types (index = RadiationType.ordinal(), field types only)
     // ------------------------------------------------------------------
 
-    /** Gewicht je Art in der RAD/s-Summe fuer Spieler/Geigerzaehler (Standard 1 = HBM-Skala). */
+    /** Weight per type in the RAD/s sum for players/Geiger counters (default 1 = HBM scale). */
     static final double[] typeWeight = {1.0D, 1.0D, 1.0D};
     /**
-     * Faktor auf die Halbwertszeit je Art. Neutronen gibt es nur, solange die Quelle aktiv ist
-     * (Standard 0.1 -> 12 s), Gamma/Beta aus Fallout bleiben laenger (1.0 -> 120 s).
+     * Half-life multiplier per type. Neutrons only exist while the source is active
+     * (default 0.1 -> 12 s); gamma/beta from fallout persist longer (1.0 -> 120 s).
      */
     static final double[] halfLifeMult = {1.0D, 0.1D, 1.0D};
-    /** Faktor auf den Diffusionskoeffizienten je Art. */
+    /** Diffusion coefficient multiplier per type. */
     static final double[] diffusivityMult = {1.0D, 1.0D, 1.0D};
-    /** Faktor auf alle Halbwertsschichten der Abschirmtabelle je Art (>1 = schwaechere Abschirmung). */
+    /** Multiplier on all half-value layers in the shielding table per type (>1 = weaker shielding). */
     static final double[] hvlScale = {1.0D, 1.0D, 1.0D};
-    /** Standard-Mix (gamma, neutron, beta, alpha) fuer Quellen ohne eigenen Eintrag. */
+    /** Default mix (gamma, neutron, beta, alpha) for sources without a dedicated entry. */
     static final float[] defaultMix = {0.6F, 0.1F, 0.3F, 0.0F};
     /**
-     * Anteil der Schwellen (Nebel 100 RAD, Zerstoerung 5 RAD), den eine einzelne Art (gewichtet)
-     * erreichen muss. 0.5 = eine Art mit halber Schwelle genuegt (Summe ~ wie Stufe 1).
+     * Fraction of the thresholds (fog 100 RAD, destruction 5 RAD) that a single type (weighted)
+     * must reach. 0.5 = one type at half the threshold suffices (sum ~ like stage 1).
      */
     static double effectShare = 0.5D;
 
-    // Nahfeld (Abstandsquadratgesetz + Beer-Lambert entlang des Strahls)
+    // Near-field (inverse-square law + Beer-Lambert along the ray)
     static boolean nearEnabled = true;
-    /** Reichweite in Bloecken; am Rand faellt der Beitrag auf 0. */
+    /** Range in blocks; contribution drops to 0 at the edge. */
     static int nearRadius = 8;
-    /** Verstaerkung: Beitrag = gain * Quellrate * T / d^2 (abzgl. Randwert). */
+    /** Gain: contribution = gain * source rate * T / d^2 (minus boundary value). */
     static double nearGain = 8.0D;
-    /** Hoechstens so viele staerkste Quellen je Abfrage. */
+    /** Maximum number of strongest sources per query. */
     static int nearMaxEmitters = 32;
-    /** Cache-Dauer je Abfrageposition in Ticks. */
+    /** Cache duration per query position in ticks. */
     static int nearCacheTicks = 10;
 
     /**
-     * Stufe 3: Laengenskala der Wandwirkung im Feld. 16 = eine einzelne Schicht in einer Sektion
-     * daempft den Durchfluss genau um 2^(-1/HVL); kleiner = Waende wirken schwaecher.
+     * Stage 3: length scale of wall attenuation in the field. 16 = a single layer in a section
+     * attenuates flux by exactly 2^(-1/HVL); smaller = walls have weaker effect.
      */
     static double wallScale = 16.0D;
 
@@ -78,66 +78,66 @@ public final class NtmRadiationConfig {
     static boolean contaminationEnabled = true;
     /** Halbwertszeiten in Sekunden: SHORT 1 Spieltag, MEDIUM 14 Spieltage, LONG ~3 Spieljahre, EXOTIC 100 Tage. */
     static final double[] contamHalfLife = {1200.0D, 16800.0D, 1.0e8D, 120000.0D};
-    /** Emission ins Feld je Einheit Kontamination und Sekunde. */
+    /** Emission into the field per unit of contamination per second. */
     static final double[] contamEmission = {0.003D, 0.003D, 0.003D, 0.006D};
-    /** Arten-Mix (gamma, neutron, beta, alpha) je Gruppe; Alpha geht nicht ins Feld. */
+    /** Type mix (gamma, neutron, beta, alpha) per group; alpha does not enter the field. */
     static final float[][] contamMix = {
         {0.4F, 0.0F, 0.6F, 0.0F},
         {0.5F, 0.0F, 0.5F, 0.0F},
         {0.3F, 0.0F, 0.1F, 0.6F},
         {1.0F, 0.0F, 0.0F, 0.0F}
     };
-    /** Anteil einmaliger Emissionen, der als Kontamination liegen bleibt (Rest direkt ins Feld). */
+    /** Fraction of one-off emissions retained as contamination (remainder goes directly into the field). */
     static double oneOffContaminationFraction = 0.5D;
-    /** Aufteilung von Fallout/Luft-Emissionen auf SHORT/MEDIUM/LONG/EXOTIC. */
+    /** Distribution of fallout/air emissions across SHORT/MEDIUM/LONG/EXOTIC. */
     static final float[] falloutSplit = {0.70F, 0.25F, 0.05F, 0.0F};
-    /** Dekontamination: abgebaute Kontamination je Einheit decrementRad. */
+    /** Decontamination: removed contamination per unit of decrementRad. */
     static double deconFactor = 1.0D;
-    /** Kontaminationsschritt alle n Ticks (Emission wird entsprechend hochgerechnet). */
+    /** Contamination step every n ticks (emission is scaled up accordingly). */
     static int contamTickInterval = 20;
 
     // ------------------------------------------------------------------
-    // Stufe 4: Wetter (Wind, Regen, Wasser) fuer die Kontamination
+    // Stage 4: weather (wind, rain, water) for contamination
     // ------------------------------------------------------------------
 
-    /** Anteil der Kontamination aus Luft-Emissionen, der zunaechst luftgetragen ist. */
+    /** Fraction of contamination from air emissions that starts airborne. */
     static double airborneFraction = 1.0D;
-    /** Absinkrate luftgetragener Kontamination (1/s); 1/120 = im Mittel 2 min in der Luft. */
+    /** Settling rate of airborne contamination (1/s); 1/120 = 2 min average in the air. */
     static double settleRate = 1.0D / 120.0D;
 
     static boolean windEnabled = true;
-    /** Mittlere Windgeschwindigkeit in Bloecken/s. */
+    /** Mean wind speed in blocks/s. */
     static double windBaseSpeed = 1.5D;
-    /** Schwankung der Geschwindigkeit (+/- Bloecke/s). */
+    /** Speed variation (+/- blocks/s). */
     static double windSpeedVariation = 1.0D;
-    /** Zeitskala der Richtungsdrift in Sekunden (1200 = ca. ein Spieltag). */
+    /** Direction drift timescale in seconds (1200 = approx. one in-game day). */
     static double windDirectionPeriod = 1200.0D;
-    /** Boeen-Staerke (Bloecke/s), 0 = aus. */
+    /** Gust strength (blocks/s), 0 = disabled. */
     static double gustStrength = 0.5D;
     static double gustPeriod = 30.0D;
-    /** Hoechstens dieser Anteil einer Sektion wandert pro Schritt weiter (Stabilitaet). */
+    /** Maximum fraction of a section that advects per step (stability). */
     static double windMaxFraction = 0.5D;
 
     static boolean rainEnabled = true;
-    /** Zusaetzliche Auswaschrate bei Regen (1/s). */
+    /** Additional washout rate in rain (1/s). */
     static double washoutRate = 0.05D;
-    /** Auswaschrate bei Schnee (1/s). */
+    /** Washout rate in snow (1/s). */
     static double snowWashoutRate = 0.02D;
-    /** Faktor bei Gewitter. */
+    /** Multiplier during thunderstorms. */
     static double thunderMult = 1.5D;
-    /** Abfluss in Senken bei Regen. */
+    /** Runoff into depressions during rain. */
     static boolean runoffEnabled = true;
-    /** Anteil Bodenkontamination je Sekunde, der zur tiefsten Nachbar-Oberflaeche fliesst. */
+    /** Fraction of ground contamination per second that flows to the lowest neighboring surface. */
     static double runoffRate = 0.0005D;
-    /** Mindest-Hoehenunterschied (Bloecke) fuer Abfluss. */
+    /** Minimum height difference (blocks) for runoff. */
     static int runoffMinDrop = 2;
 
     static boolean waterEnabled = true;
-    /** Wassertiefe (Bloecke), ab der eine Spalte als Gewaesser gilt. */
+    /** Water depth (blocks) at or above which a column counts as a water body. */
     static int waterMinDepth = 2;
-    /** Austauschrate zwischen benachbarten Gewaesser-Sektionen (1/s, Richtung Ausgleich). */
+    /** Exchange rate between neighboring water body sections (1/s, toward equilibrium). */
     static double waterMixRate = 0.01D;
-    /** Verduennung im Ozean-Biom: Halbwertszeit in Sekunden (2400 = 2 Spieltage). */
+    /** Dilution in ocean biomes: half-life in seconds (2400 = 2 game days). */
     static double oceanDilutionHalfLife = 2400.0D;
 
     private NtmRadiationConfig() {}
@@ -216,18 +216,18 @@ public final class NtmRadiationConfig {
         return type.hasField ? typeWeight[type.ordinal()] : 0.0D;
     }
 
-    /** Entspricht RadiationData.ENABLE_CHUNK_RADS, zusaetzlich die Port-Hauptschalter. */
+    /** Equivalent to RadiationData.ENABLE_CHUNK_RADS, plus the port's main toggles. */
     static boolean chunkRadsEnabled() {
         ModClothConfig c = ModClothConfig.get();
         return enableChunkRads && c.enableRadiation && c.enableChunkRads;
     }
 
-    /** Entspricht RadiationData.WORLD_RAD_EFFECTS, zusaetzlich Port-Schalter worldRadEffects. */
+    /** Equivalent to RadiationData.WORLD_RAD_EFFECTS, plus the port toggle worldRadEffects. */
     static boolean worldEffectsEnabled() {
         return worldRadEffects && ModClothConfig.get().worldRadEffects;
     }
 
-    /** Entspricht RadiationConfig.enableDebugMode (Profiling-Ausgaben im Log). */
+    /** Matches RadiationConfig.enableDebugMode (profiling output in the log). */
     static boolean debug() {
         return ModClothConfig.get().enableDebugLogging;
     }

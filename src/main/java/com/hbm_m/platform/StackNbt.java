@@ -5,14 +5,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Versionsfassade fuer das Item-NBT (1.20.1: {@code ItemStack#getTag} usw.,
- * 1.21.1: Datenkomponente {@code minecraft:custom_data}).
+ * Version facade for item NBT (1.20.1: {@code ItemStack#getTag} etc.,
+ * 1.21.1: {@code minecraft:custom_data} data component).
  *
- * <p>Die 1.20.1-Seite jeder Methode ist exakt der bisherige Vanilla-Aufruf. Mechanische Umstellung:
+ * <p>The 1.20.1 side of each method is the exact previous vanilla call. Mechanical migration:
  * <pre>
  *   stack.hasTag()                    -> StackNbt.has(stack)
- *   stack.getTag()   (nur lesen)      -> StackNbt.read(stack)
- *   stack.getTag()   (wird veraendert)-> StackNbt.tag(stack)
+ *   stack.getTag()   (read-only)      -> StackNbt.read(stack)
+ *   stack.getTag()   (mutated)        -> StackNbt.tag(stack)
  *   stack.getOrCreateTag()            -> StackNbt.orCreate(stack)
  *   stack.setTag(t)                   -> StackNbt.set(stack, t)
  *   stack.removeTagKey(k)             -> StackNbt.removeKey(stack, k)
@@ -23,14 +23,14 @@ import net.minecraft.world.item.ItemStack;
  *   stack.save(tag)                   -> StackNbt.save(stack, tag)
  * </pre>
  *
- * <p><b>"Lebende" Tags auf 1.21.1</b> ({@link #tag}, {@link #orCreate}, {@link #orCreateElement}):
- * jeder Aufruf legt eine frische Kopie des custom_data-Tags an, setzt sie als neue Komponente in den
- * Stack und gibt genau dieses Tag-Objekt zurueck. Aenderungen daran landen damit im Stack wie auf
- * 1.20.1. Einschraenkung: das Tag bleibt nur so lange "lebendig", bis jemand die Komponente des
- * Stacks ersetzt (anderer {@code tag/orCreate/set}-Aufruf auf DEMSELBEN Stack) - also Tag holen,
- * sofort beschreiben, nicht ueber weitere Aufrufe hinweg festhalten.
+ * <p><b>"Live" tags on 1.21.1</b> ({@link #tag}, {@link #orCreate}, {@link #orCreateElement}):
+ * each call creates a fresh copy of the custom_data tag, sets it as the new component on the
+ * stack, and returns that exact tag instance. Modifications to it therefore land on the stack just like in
+ * 1.20.1. Limitation: the tag stays "live" only until something replaces the stack's component
+ * (another {@code tag/orCreate/set} call on the SAME stack) - so fetch the tag,
+ * write to it immediately, and do not hold onto it across further calls.
  *
- * <p>{@link #read} ist auf 1.21.1 der interne Tag OHNE Kopie - niemals veraendern.
+ * <p>On 1.21.1, {@link #read} returns the internal tag WITHOUT copying - never mutate it.
  */
 public final class StackNbt {
     private StackNbt() {}
@@ -45,8 +45,8 @@ public final class StackNbt {
     }
 
     /**
-     * {@code stack.getTag()} nur zum Lesen (null, wenn kein Tag). Auf 1.21.1 der interne
-     * Tag der Komponente ohne Kopie: NICHT veraendern.
+     * {@code stack.getTag()} for reading only (null if no tag). On 1.21.1, the component's
+     * internal tag without copying: DO NOT mutate.
      */
     public static CompoundTag read(ItemStack stack) {
         //? if < 1.21.1 {
@@ -61,7 +61,7 @@ public final class StackNbt {
         *///?}
     }
 
-    /** {@code stack.getTag()} mit Schreibzugriff (null, wenn kein Tag). Siehe Klassenkommentar. */
+    /** {@code stack.getTag()} with write access (null if no tag). See class comment. */
     public static CompoundTag tag(ItemStack stack) {
         //? if < 1.21.1 {
         return stack.getTag();
@@ -71,7 +71,7 @@ public final class StackNbt {
         *///?}
     }
 
-    /** {@code stack.getOrCreateTag()} - Aenderungen bleiben erhalten. Siehe Klassenkommentar. */
+    /** {@code stack.getOrCreateTag()} - changes are preserved. See class comment. */
     public static CompoundTag orCreate(ItemStack stack) {
         //? if < 1.21.1 {
         return stack.getOrCreateTag();
@@ -117,7 +117,7 @@ public final class StackNbt {
     }
     *///?}
 
-    /** {@code stack.setTag(tag)}; null oder leeres Tag entfernt die Komponente. */
+    /** {@code stack.setTag(tag)}; null or an empty tag removes the component. */
     public static void set(ItemStack stack, CompoundTag tag) {
         //? if < 1.21.1 {
         stack.setTag(tag);
@@ -174,7 +174,7 @@ public final class StackNbt {
         *///?}
     }
 
-    /** {@code stack.getOrCreateTagElement(key)} - Aenderungen bleiben erhalten (siehe Klassenkommentar). */
+    /** {@code stack.getOrCreateTagElement(key)} - changes are preserved (see class comment). */
     public static CompoundTag orCreateElement(ItemStack stack, String key) {
         //? if < 1.21.1 {
         return stack.getOrCreateTagElement(key);
@@ -185,7 +185,7 @@ public final class StackNbt {
         *///?}
     }
 
-    /** {@code ItemStack.isSameItemSameTags(a, b)} (1.21.1: gleiche Komponenten). Единая точка истины. */
+    /** {@code ItemStack.isSameItemSameTags(a, b)} (1.21.1: same components). Single source of truth. */
     public static boolean sameItemSameTags(ItemStack a, ItemStack b) {
         if (a.isEmpty() && b.isEmpty()) return true;
         if (a.isEmpty() || b.isEmpty()) return false;
@@ -248,9 +248,9 @@ public final class StackNbt {
     }
 
     /**
-     * {@code stack.save(tag)} - gibt {@code tag} zurueck. Auf 1.21.1 wird ein leerer Stack wie
-     * {@code saveOptional} behandelt (Tag bleibt leer, {@link #parse} liefert daraus EMPTY).
-     * Modifiziert {@code tag} in-place auf beiden Versionen.
+     * {@code stack.save(tag)} - returns {@code tag}. On 1.21.1, an empty stack is handled like
+     * {@code saveOptional} (tag remains empty, {@link #parse} returns EMPTY from it).
+     * Mutates {@code tag} in-place on both versions.
      */
     public static CompoundTag save(ItemStack stack, CompoundTag tag, net.minecraft.core.HolderLookup.Provider provider) {
         if (tag == null) tag = new CompoundTag();
@@ -375,15 +375,15 @@ public final class StackNbt {
     }
 
     /**
-     * {@code ItemStack.of(tag)}. Auf 1.21.1 mit bestmoeglichem Registry-Provider
-     * ({@link PlatformHooks#bestEffortProvider}); ohne Provider -> {@link ItemStack#EMPTY}.
+     * {@code ItemStack.of(tag)}. On 1.21.1, uses the best-effort registry provider
+     * ({@link PlatformHooks#bestEffortProvider}); without a provider -> {@link ItemStack#EMPTY}.
      */
     public static ItemStack parse(CompoundTag tag) {
         return parse(tag, null);
     }
 
     /**
-     * {@code stack.save(tag)} - gibt {@code tag} zurueck. Best-effort провайдер (1.21.1).
+     * {@code stack.save(tag)} - returns {@code tag}. Best-effort provider (1.21.1).
      */
     public static CompoundTag save(ItemStack stack, CompoundTag tag) {
         return save(stack, tag, null);
@@ -398,7 +398,7 @@ public final class StackNbt {
         *///?}
     }
 
-    /** {@code stack.setHoverName(name)} - gibt den Stack zurueck wie das Original. */
+    /** {@code stack.setHoverName(name)} - returns the stack like the original. */
     public static ItemStack setCustomName(ItemStack stack, Component name) {
         //? if < 1.21.1 {
         return stack.setHoverName(name);

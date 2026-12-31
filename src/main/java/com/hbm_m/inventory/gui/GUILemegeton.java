@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUILemegeton}: Beschriftung in der Standard-Galactic-Schrift (minecraft:alt). */
+/** 1:1 {@code GUILemegeton}: label in the Standard Galactic font (minecraft:alt). */
 public class GUILemegeton extends AbstractContainerScreen<LemegetonMenu> {
 
     public static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/processing/gui_lemegeton.png");

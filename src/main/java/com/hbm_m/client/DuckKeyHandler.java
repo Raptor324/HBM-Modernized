@@ -5,8 +5,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 
 /**
- * 1:1 {@code ModEventHandlerClient}: Taste O (fest, keine Tastenbelegung) schickt einmal pro Sitzung
- * den Enten-Wurf an den Server ({@code AuxButtonPacket 999} -> {@link com.hbm_m.network.DuckC2SPacket}).
+ * 1:1 {@code ModEventHandlerClient}: key O (fixed, no keybinding) sends the duck throw
+ * to the server once per session ({@code AuxButtonPacket 999} -> {@link com.hbm_m.network.DuckC2SPacket}).
  */
 public final class DuckKeyHandler {
 
@@ -16,7 +16,7 @@ public final class DuckKeyHandler {
 
     public static void tick(Minecraft mc) {
         if (mc.player == null) {
-            // Neue Sitzung/Welt: Flag zuruecksetzen.
+            // New session/world: reset flag.
             ducked = false;
             return;
         }

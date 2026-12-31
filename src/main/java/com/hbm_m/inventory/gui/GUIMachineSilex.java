@@ -89,7 +89,7 @@ public class GUIMachineSilex extends GuiInfoScreen<MachineSilexMenu> {
         long time = silex.getLevel() != null ? silex.getLevel().getGameTime() : 0;
 
         if (silex.mode != EnumWavelengths.NULL) {
-            // E11/W-R9A-8 (Fork, nur mit Space-Addon): 0.05F * 2^ordinal (Wellenanzeige mit XRAY halbiert)
+            // E11/W-R9A-8 (Fork, Space addon only): 0.05F * 2^ordinal (wavelength display halved with XRAY)
             float freq = com.hbm_m.api.space.SpaceApi.forkActive() ? 0.05F * (float) Math.pow(2, silex.mode.ordinal())
                     : 0.1F * (float) Math.pow(2, silex.mode.tier);
             int color = (silex.mode != EnumWavelengths.VISIBLE) ? silex.mode.guiColor : Color.HSBtoRGB(time / 50.0F, 0.5F, 1F) & 16777215;
@@ -116,7 +116,7 @@ public class GUIMachineSilex extends GuiInfoScreen<MachineSilexMenu> {
         g.blit(TEXTURE, leftPos + 8, topPos + 42, 176, silex.tank.getTankType() == ModFluids.PEROXIDE.getSource() ? 43 : 50, i, 7);
     }
 
-    /** Original {@code drawWave}: Sinus aus kurzen Liniensegmenten, laeuft mit der Weltzeit. */
+    /** Original {@code drawWave}: sine wave of short line segments, advancing with world time. */
     private void drawWave(GuiGraphics g, int x, int y, int height, int width, float resolution, float freq, int color, float thickness, long time) {
         float samples = ((float) width) / resolution;
         float scale = ((float) height) / 2F;

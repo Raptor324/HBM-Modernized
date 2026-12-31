@@ -17,7 +17,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-/** [26.x] Zeigt Transfer-API-Handler (Truhen, Eimer, fremde Mods) der Mod als die alten Handler. */
+/** [26.x] Exposes Transfer API handlers (chests, buckets, external mods) to the mod as the old handlers. */
 public final class TransferToLegacy {
 
 	private TransferToLegacy() {}
@@ -34,7 +34,7 @@ public final class TransferToLegacy {
 		return handler == null ? null : new Energy(handler);
 	}
 
-	/** Arbeitet auf einer Kopie; das Ergebnis steht wie früher in {@link IFluidHandlerItem#getContainer()}. */
+	/** Operates on a copy; as before, the result is available in {@link IFluidHandlerItem#getContainer()}. */
 	public static IFluidHandlerItem fluidItem(ItemStack stack) {
 		if (stack.isEmpty()) return null;
 		ItemAccess access = ItemAccess.forHandlerIndex(
@@ -217,7 +217,7 @@ public final class TransferToLegacy {
 			return handler.getCapacityAsInt();
 		}
 
-		/** Die Transfer-API fragt die Richtung nicht ab; das Ergebnis der Übertragung entscheidet. */
+		/** The Transfer API does not query the direction; the transfer result decides. */
 		@Override
 		public boolean canExtract() {
 			return true;

@@ -1110,26 +1110,26 @@ public class ModBlockEntities {
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.pile.PileControlBlockEntity::new,
                             ModBlocks.PILE_CONTROL.get()).build(null));
 
-    // Registry-Name bewusst exakt wie NEXT ("pile_neutrondetector", ohne Projekt-_be-Suffix).
+    // Registry name intentionally exact as NEXT ("pile_neutrondetector", without project _be suffix).
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.pile.BlockEntityPileNeutronDetector>> PILE_NEUTRONDETECTOR =
             BLOCK_ENTITIES.register("pile_neutrondetector", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.pile.BlockEntityPileNeutronDetector::new,
                             ModBlocks.BLOCK_GRAPHITE_DETECTOR.get()).build(null));
 
-    // Registry-Name bewusst exakt wie NEXT ("pile_fuel", ohne Projekt-_be-Suffix).
+    // Registry name intentionally exact as NEXT ("pile_fuel", without project _be suffix).
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.pile.BlockEntityPileFuel>> PILE_FUEL =
             BLOCK_ENTITIES.register("pile_fuel", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.pile.BlockEntityPileFuel::new,
                             ModBlocks.BLOCK_GRAPHITE_FUEL.get()).build(null));
 
-    // Registry-Name bewusst exakt wie NEXT ("pile_breedingfuel", ohne Projekt-_be-Suffix).
+    // Registry name intentionally exact as NEXT ("pile_breedingfuel", without project _be suffix).
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.pile.BlockEntityPileBreedingFuel>> PILE_BREEDINGFUEL =
             BLOCK_ENTITIES.register("pile_breedingfuel", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.pile.BlockEntityPileBreedingFuel::new,
                             ModBlocks.BLOCK_GRAPHITE_LITHIUM.get()).build(null));
 
-    // Registry-Name bewusst exakt wie NEXT ("pile_source", ohne Projekt-_be-Suffix).
-    // NEXT legt beide Bloecke als valid ab: Quelle (Flux 1) + gebruetetes Plutonium (Flux 2).
+    // Registry name intentionally exact as NEXT ("pile_source", without project _be suffix).
+    // NEXT registers both blocks as valid: source (Flux 1) + bred plutonium (Flux 2).
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.pile.BlockEntityPileSource>> PILE_SOURCE =
             BLOCK_ENTITIES.register("pile_source", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.pile.BlockEntityPileSource::new,
@@ -1301,7 +1301,7 @@ public class ModBlockEntities {
 			BlockEntityType.Builder.<LaunchPadBlockEntity>of(LaunchPadBlockEntity::new, ModBlocks.LAUNCH_PAD.get())
 				.build(null));
 
-    /** 1:1 TileEntityLaunchPadLarge (grosse Startrampe mit Aufrichter). */
+    /** 1:1 TileEntityLaunchPadLarge (large launch pad with erector). */
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.machines.LaunchPadLargeBlockEntity>> LAUNCH_PAD_LARGE_BE =
         BLOCK_ENTITIES.register("launch_pad_large_be", () ->
             BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.LaunchPadLargeBlockEntity::new,
@@ -1902,7 +1902,7 @@ public static final RegistrySupplier<BlockEntityType<TransitionSealBlockEntity>>
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.machines.MachineSatLinkerBlockEntity::new,
                             ModBlocks.MACHINE_SATLINKER.get()).build(null));
 
-    // ─── Restport: Strukturwerkzeuge, Logikbloecke, Dungeon-Spawner ───
+    // ─── Restport: structure tools, logic blocks, dungeon spawners ───
     public static final RegistrySupplier<BlockEntityType<com.hbm_m.blockentity.generic.WandStructureBlockEntity>> WAND_STRUCTURE =
             BLOCK_ENTITIES.register("wand_structure", () ->
                     BlockEntityType.Builder.of(com.hbm_m.blockentity.generic.WandStructureBlockEntity::new,

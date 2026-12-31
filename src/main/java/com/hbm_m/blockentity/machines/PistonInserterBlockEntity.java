@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code PistonInserter.TileEntityPistonInserter}: haelt einen Gegenstand; ein Redstone-Impuls faehrt den Kolben
- * in 25 Ticks aus und drueckt ihn in den {@link IInsertable}-Block zwei Felder voraus, dann 5 Ticks Pause und Rueckzug.
+ * 1:1 {@code PistonInserter.TileEntityPistonInserter}: holds one item; a redstone pulse extends the piston
+ * over 25 ticks and pushes it into the {@link IInsertable} block two blocks ahead, then pauses 5 ticks and retracts.
  */
 public class PistonInserterBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity {
 

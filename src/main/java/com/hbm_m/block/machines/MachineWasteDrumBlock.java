@@ -27,7 +27,7 @@ public class MachineWasteDrumBlock extends BaseEntityBlock {
     @Override
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
-    /** audit10: 1:1 {@code WasteDrum.breakBlock} - Inhalt faellt beim Entfernen heraus. */
+    /** audit10: 1:1 {@code WasteDrum.breakBlock} - contents drop out on removal. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
@@ -36,7 +36,7 @@ public class MachineWasteDrumBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** audit10: 1:1 {@code WasteDrum.randomDisplayTick} - an Wasserseiten (ausser unten) steigen Blasen auf. */
+    /** audit10: 1:1 {@code WasteDrum.randomDisplayTick} - bubbles rise on water-adjacent sides (except bottom). */
     @Override
     public void animateTick(BlockState state, Level world, BlockPos pos, net.minecraft.util.RandomSource rand) {
         super.animateTick(state, world, pos, rand);
@@ -78,7 +78,7 @@ public class MachineWasteDrumBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: returns false on the server when sneaking
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

@@ -7,8 +7,8 @@ import com.hbm_m.render.anim.BusAnimation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.items.armor.IPAMelee}: Nahkampf-Komponente einer Power-Armor (Brustteil liefert sie ueber
- * {@link IPAWeaponsProvider}). Liegt im Waffenpaket, weil die Power-Armor-Seite im Port sie noch nicht hat.
+ * 1:1 {@code com.hbm.items.armor.IPAMelee}: melee component of power armor (provided by chestplate via
+ * {@link IPAWeaponsProvider}). Placed in the weapon package because the power armor side lacks it in the port yet.
  */
 public interface IPAMelee {
 

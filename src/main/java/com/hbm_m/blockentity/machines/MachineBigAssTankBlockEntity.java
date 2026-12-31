@@ -14,21 +14,21 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityMachineBigAssTank} (1.7.10): der grosse Lagertank.
+ * 1:1 port of {@code TileEntityMachineBigAssTank} (1.7.10): the large storage tank.
  *
- * <p>Im Original schlicht ein {@code TileEntityBarrel} mit 16 Millionen mB.</p>
+ * <p>In the original simply a {@code TileEntityBarrel} with 16 million mB.</p>
  *
- * <p><b>Abweichungen:</b></p>
+ * <p><b>Deviations:</b></p>
  * <ul>
- *   <li>Die Durchsatzformeln des Originals ({@code max(50_000, freiesVolumen / 100)}) sind
- *   <b>nicht</b> uebernommen. {@link MachineFluidTankBlockEntity} skaliert den Durchsatz bereits
- *   nach Fuellstand und deckelt ihn zusaetzlich auf die Haelfte des Inhalts je Tick - ohne diesen
- *   Deckel koennten zwei gleich grosse Tanks ihren Inhalt jeden Tick vollstaendig tauschen. Die
- *   Originalformel kennt diesen Schutz nicht; sie hier einzusetzen waere ein Rueckschritt.</li>
+ *   <li>The original throughput formulas ({@code max(50_000, freeVolume / 100)}) are
+ *   <b>not</b> carried over. {@link MachineFluidTankBlockEntity} already scales throughput
+ *   by fill level and additionally caps it at half of the contents per tick - without this
+ *   cap, two equal-sized tanks could swap their entire contents every tick. The original
+ *   formula lacks this guard; using it here would be a regression.</li>
  * </ul>
  *
- * <p>Antimaterie sprengt den Tank wie im Original - das erledigt bereits die geerbte Pruefung aus
- * {@link MachineFluidTankBlockEntity}, ohne eigene Ueberschreibung.</p>
+ * <p>Antimatter blows up the tank as in the original - the inherited check from
+ * {@link MachineFluidTankBlockEntity} already handles this without overriding.</p>
  */
 public class MachineBigAssTankBlockEntity extends MachineFluidTankBlockEntity {
 
@@ -39,7 +39,7 @@ public class MachineBigAssTankBlockEntity extends MachineFluidTankBlockEntity {
         super(ModBlockEntities.BIGASSTANK_BE.get(), pos, state, CAPACITY);
     }
 
-    /** Original: {@code checkTilt(TiltType.UNAVOIDABLE, true)} - ohne schweres Fundament kippt der Tank immer. */
+    /** Original: {@code checkTilt(TiltType.UNAVOIDABLE, true)} - without a heavy foundation the tank always tilts. */
     @Override
     protected void updateTilt() {
         this.checkTilt(TiltType.UNAVOIDABLE, true);

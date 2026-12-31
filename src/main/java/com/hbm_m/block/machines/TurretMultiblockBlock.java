@@ -33,24 +33,24 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code TurretBaseNT} / {@code TurretArty} / {@code TurretHIMARS}: die Geschuetztuerme des Originals sind
- * {@code BlockDummyable}-Strukturen, kein Einzelblock. Sentry und beschaedigter Sentry sind im Original
- * {@code BlockContainer} (1x1) und bleiben {@link TurretBlock}.
+ * 1:1 {@code TurretBaseNT} / {@code TurretArty} / {@code TurretHIMARS}: the original turrets are
+ * {@code BlockDummyable} structures, not single blocks. Sentry and damaged Sentry are
+ * {@code BlockContainer} (1x1) in the original and remain {@link TurretBlock}.
  *
  * <ul>
- *   <li>{@link Small}: {@code getDimensions {0,0,1,0,1,0}}, {@code getOffset 0} - 2x2x1, Hitbox/Kollision
- *       je Zelle 0..0.5 hoch ({@code setBlockBoundsBasedOnState}).</li>
- *   <li>{@link Large}: {@code getDimensions {1,0,2,1,2,1}}, {@code getOffset 1} - 4x4x2, volle Bloecke.</li>
+ *   <li>{@link Small}: {@code getDimensions {0,0,1,0,1,0}}, {@code getOffset 0} - 2x2x1, hitbox/collision
+ *       0..0.5 high per cell ({@code setBlockBoundsBasedOnState}).</li>
+ *   <li>{@link Large}: {@code getDimensions {1,0,2,1,2,1}}, {@code getOffset 1} - 4x4x2, full blocks.</li>
  * </ul>
  *
- * <p>Im Original ist jede Dummy-Zelle ein {@code TileEntityProxyCombo().inventory().power()} (Fritz zusaetzlich
- * {@code .fluid()}, Tauon {@code (true, true, false)}), Howard (beschaedigt) hat gar keine Proxies. Im Port sind
- * die Zellen deshalb {@code UNIVERSAL_CONNECTOR}; Fluessigkeit reicht der Konnektor nur weiter, wenn der Kern
- * einen Tank meldet (nur Fritz).</p>
+ * <p>In the original, each dummy cell is a {@code TileEntityProxyCombo().inventory().power()} (Fritz also
+ * {@code .fluid()}, Tauon {@code (true, true, false)}), while Howard (damaged) has no proxies at all. In the port,
+ * the cells are therefore {@code UNIVERSAL_CONNECTOR}; the connector only forwards fluid if the core
+ * reports a tank (Fritz only).</p>
  *
- * <p>Alte Welten: Tuerme aus der Einzelblock-Zeit tragen {@code TurretBaseBlockEntity#isLegacySingle()}. Sie
- * bleiben als 1x1 mit Mitte in der Blockmitte voll funktionsfaehig; sobald die Struktur gebaut werden kann
- * (Auto-Reparatur beim Laden/alle 100 Ticks, nur bei freiem Platz), wird der Block zum Kern der Struktur.</p>
+ * <p>Legacy worlds: turrets from the single-block era carry {@code TurretBaseBlockEntity#isLegacySingle()}. They
+ * remain fully functional as 1x1 centered in the block center; as soon as the structure can be built
+ * (auto-repair on load/every 100 ticks, only when space is clear), the block becomes the structure core.</p>
  */
 public abstract class TurretMultiblockBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 
@@ -62,8 +62,8 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
     }
 
     /**
-     * Baut die Struktur aus {@code getDimensions()}; mit {@code proxies} wird jede Zelle ausser dem Kern
-     * Anschlusszelle (Original: alle Metas &lt; 12 bekommen {@code TileEntityProxyCombo}).
+     * Builds the structure from {@code getDimensions()}; with {@code proxies}, every cell except the core
+     * becomes a connector cell (original: all metas &lt; 12 receive {@code TileEntityProxyCombo}).
      */
     protected static MultiblockStructureHelper turretStructure(int[] dim, int offset, boolean proxies) {
         DummyableStructureBuilder builder = DummyableStructureBuilder.create().box(dim);
@@ -95,12 +95,12 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
         return turret.canConnect(fluid, dir);
     }
 
-    /** Altbestand aus der Einzelblock-Zeit, dessen Struktur (noch) nicht steht. */
+    /** Legacy turret from the single-block era whose structure is not (yet) built. */
     protected static boolean isLegacy(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity turret && turret.isLegacySingle();
     }
 
-    /** Original {@code getRenderType() == -1}: alles (auch der Sockel) zeichnet der TESR am Turm-Zentrum. */
+    /** Original {@code getRenderType() == -1}: everything (including the base) is drawn by the TESR at the turret center. */
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
@@ -115,7 +115,7 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (isLegacy(level, pos)) return getCellShape();
         VoxelShape custom = getCustomMasterVoxelShape(state);
-        // w16d: nur der Anteil der Kernzelle (Raycast pro Zelle); den Umriss der ganzen Struktur zeichnet MultiblockOutlineForge
+        // w16d: only the core cell's share (per-cell raycast); the outline of the whole structure is drawn by MultiblockOutlineForge
         return custom != null ? MultiblockStructureHelper.cellShape(custom, BlockPos.ZERO) : super.getShape(state, level, pos, context);
     }
 
@@ -124,7 +124,7 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
         return getCellShape();
     }
 
-    /** Form einer einzelnen Zelle. */
+    /** Shape of a single cell. */
     protected VoxelShape getCellShape() {
         return Shapes.block();
     }
@@ -132,7 +132,7 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide() && isLegacy(level, pos)) {
-            // Einzelblock-Altbestand: es gibt keine eigene Struktur - fremde Maschinenteile ringsum nicht abreissen
+            // Single-block legacy turret: there is no own structure - do not tear down neighboring machine parts
             MultiblockStructureHelper.runSafeRemove(() -> super.onRemove(state, level, pos, newState, isMoving));
             return;
         }
@@ -163,7 +163,7 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
     }
     *///?}
 
-    /** Original {@code standardOpenBehavior(world, x, y, z, player, 0)}: geschlichen keine GUI (Klick trotzdem verbraucht). */
+    /** Original {@code standardOpenBehavior(world, x, y, z, player, 0)}: no GUI when sneaking (click still consumed). */
     protected InteractionResult hbmOnUse(Level level, BlockPos pos, Player player) {
         if (!level.isClientSide() && !player.isShiftKeyDown()) {
             BlockEntity entity = level.getBlockEntity(pos);
@@ -174,7 +174,7 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    /** {@code TurretBaseNT}: 2x2, Kern ohne Versatz, Platte 0.5 hoch. */
+    /** {@code TurretBaseNT}: 2x2, core without offset, plate 0.5 high. */
     public static class Small extends TurretMultiblockBlock {
 
         private static final VoxelShape CELL = net.minecraft.world.level.block.Block.box(0, 0, 0, 16, 8, 16);
@@ -229,9 +229,9 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
     }
 
     /**
-     * 1:1 {@code TurretHowardDamaged}: Struktur wie {@code TurretBaseNT}, aber {@code createNewTileEntity}
-     * liefert fuer die Dummies {@code null} (keine Proxies), {@code onBlockActivated -> false},
-     * {@code getItemDropped -> null} (Loot-Tabelle leer).
+     * 1:1 {@code TurretHowardDamaged}: structure like {@code TurretBaseNT}, but {@code createNewTileEntity}
+     * returns {@code null} for dummies (no proxies), {@code onBlockActivated -> false},
+     * {@code getItemDropped -> null} (empty loot table).
      */
     public static class SmallDamaged extends Small {
 
@@ -255,7 +255,7 @@ public abstract class TurretMultiblockBlock extends DummyableMachineBlock implem
         *///?}
     }
 
-    /** {@code TurretArty} / {@code TurretHIMARS}: 4x4x2, {@code getOffset 1}, volle Bloecke. */
+    /** {@code TurretArty} / {@code TurretHIMARS}: 4x4x2, {@code getOffset 1}, full blocks. */
     public static class Large extends TurretMultiblockBlock {
 
         public Large(Properties properties, Supplier<BlockEntityType<TurretBaseBlockEntity>> beType) {

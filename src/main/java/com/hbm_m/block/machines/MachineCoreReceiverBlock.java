@@ -32,7 +32,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import dev.architectury.registry.menu.MenuRegistry;
 
 public class MachineCoreReceiverBlock extends BaseEntityBlock {
-    // Original CoreComponent: volle Sechsrichtungs-Metadate (determineOrientation), auch senkrecht
+    // Original CoreComponent: full six-direction metadata (determineOrientation), including vertical
     public static final DirectionProperty FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
 
     public MachineCoreReceiverBlock(BlockBehaviour.Properties properties) {
@@ -42,7 +42,7 @@ public class MachineCoreReceiverBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Gehaeuse zeichnet DFCRenderers.Receiver (RenderCoreComponent)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Housing is rendered by DFCRenderers.Receiver (RenderCoreComponent)
     }
 
     @Override
@@ -75,7 +75,7 @@ public class MachineCoreReceiverBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
         return openMenu(state, level, pos, player, hand, hit);
     }
     //?} else {

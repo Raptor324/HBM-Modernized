@@ -22,9 +22,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemBlueprints} ({@code blueprints}): traegt den Rezept-Pool ("pool") fuer den
- * Blaupausen-Platz der Maschinen. Rechtsklick kopiert sie gegen ein Papier (geheime Pools nicht). Das Aussehen
- * (discover/secret/528) setzt die Modell-Eigenschaft {@code hbm_m:blueprint}.
+ * 1:1 {@code com.hbm.items.machine.ItemBlueprints} ({@code blueprints}): carries the recipe pool ("pool") for the
+ * machine blueprint slot. Right-click copies it for one paper (except secret pools). Appearance
+ * (discover/secret/528) is controlled by the {@code hbm_m:blueprint} model property.
  */
 public class ItemBlueprints extends Item implements ITooltipProvider {
 
@@ -32,7 +32,7 @@ public class ItemBlueprints extends Item implements ITooltipProvider {
         super(properties);
     }
 
-    /** Modell-Eigenschaft: 0 blau, 1 discover (beige), 2 secret (schwarz), 3 528 (grau). */
+    /** Model property: 0 blue, 1 discover (beige), 2 secret (black), 3 528 (gray). */
     public static float iconIndex(ItemStack stack) {
         String poolName = grabPool(stack);
         if (poolName == null) return 0;
@@ -112,7 +112,7 @@ public class ItemBlueprints extends Item implements ITooltipProvider {
         return StackNbt.read(stack).getString("pool");
     }
 
-    /** Wie {@link #grabPool}, aber "" statt null (fuer die Pool-Vergleiche der Maschinen). */
+    /** Like {@link #grabPool}, but "" instead of null (for machine pool comparisons). */
     public static String getBlueprintPool(ItemStack stack) {
         String pool = grabPool(stack);
         return pool == null ? "" : pool;

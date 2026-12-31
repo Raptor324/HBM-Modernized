@@ -21,9 +21,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * 1:1 {@code BlockFissure} ({@code ore_volcano}): Grundgestein mit gluehender Ueberlagerung, unzerstoerbar, leuchtet.
- * Zufallsticks setzen darueber Vulkanlava ({@code CRATER} = Meta 1: radioaktive Lava); das Blockentity bietet nach
- * oben unbegrenzt Lava an.
+ * 1:1 {@code BlockFissure} ({@code ore_volcano}): bedrock with glowing overlay, indestructible, emits light.
+ * Random ticks place volcanic lava above ({@code CRATER} = meta 1: radioactive lava); the block entity provides
+ * unlimited lava upward.
  */
 public class FissureBlock extends BaseEntityBlock {
 

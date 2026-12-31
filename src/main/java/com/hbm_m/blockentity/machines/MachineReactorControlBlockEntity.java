@@ -21,20 +21,20 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityReactorControl} (1.7.10): ein Steuerpult, das einen ueber den
- * Reaktorfuehler gebundenen Forschungsreaktor waermeabhaengig regelt.
+ * 1:1 port of {@code TileEntityReactorControl} (1.7.10): a control panel that regulates a
+ * research reactor bound via the reactor sensor based on heat.
  *
- * <p>Zwischen der unteren und der oberen Waermeschwelle wird die Stabstellung nach der gewaehlten
- * Kennlinie berechnet ({@link RodFunction}), ausserhalb gilt die jeweilige Randstellung. Der
- * ermittelte Wert geht per {@code setTarget} an den Reaktor.</p>
+ * <p>Between the lower and upper heat thresholds, the rod position is computed according to the selected
+ * curve ({@link RodFunction}); outside this range, the respective boundary position applies. The
+ * computed value is sent to the reactor via {@code setTarget}.</p>
  *
- * <p>Der Block hat im Original keinen Kreativreiter-Eintrag ({@code setCreativeTab(null)}) und
- * damit auch kein Bauplanrezept - er ist ausschliesslich ueber den Assembler zu bekommen. Hier ist
- * ein Assemblerrezept ergaenzt, damit er ueberhaupt erreichbar ist.</p>
+ * <p>In the original, the block has no creative tab entry ({@code setCreativeTab(null)}) and
+ * thus no blueprint recipe either - it can only be obtained via the assembler. Here an
+ * assembler recipe is added so that it is obtainable at all.</p>
  */
 public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
 
-    /** Original: {@code super(1)} - ein Steckplatz fuer den Reaktorfuehler. */
+    /** Original: {@code super(1)} - one slot for the reactor sensor. */
     public static final int SLOT_SENSOR = 0;
     public static final int INVENTORY_SIZE = 1;
 
@@ -51,7 +51,7 @@ public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
     private double rodLevel = 0D;
 
     private double levelLower = 0D;
-    // Original: alle Schwellen starten bei 0
+    // Original: all thresholds start at 0
     private double levelUpper = 0D;
     private double heatLower = 0D;
     private double heatUpper = 0D;
@@ -95,7 +95,7 @@ public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
         be.isLinked = reactor != null;
 
         if (reactor != null) {
-            // Original: die Schwellen duerfen in beliebiger Reihenfolge stehen.
+            // Original: thresholds may appear in any order.
             double lowerBound = Math.min(be.heatLower, be.heatUpper);
             double upperBound = Math.max(be.heatLower, be.heatUpper);
 
@@ -121,8 +121,8 @@ public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * Original: {@code establishLink()} - liest die Position aus dem Fuehler und uebernimmt
-     * Fluss, Stellung und Waerme des dort stehenden Reaktors.
+     * Original: {@code establishLink()} - reads the position from the sensor and copies
+     * flux, rod level, and heat of the reactor located there.
      */
     @Nullable
     private MachineReactorResearchBlockEntity establishLink(Level level) {
@@ -155,7 +155,7 @@ public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
         };
     }
 
-    /** Original: {@code receiveControl} - die vier Schwellen kommen als Block vom Steuerfeld. */
+    /** Original: {@code receiveControl} - the four thresholds arrive as a block from the control panel. */
     public void applySettings(double levelLower, double levelUpper, double heatLower, double heatUpper) {
         if (Double.isFinite(levelLower)) this.levelLower = net.minecraft.util.Mth.clamp(levelLower, 0.0D, 100.0D);
         if (Double.isFinite(levelUpper)) this.levelUpper = net.minecraft.util.Mth.clamp(levelUpper, 0.0D, 100.0D);
@@ -164,7 +164,7 @@ public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
         setChanged();
     }
 
-    /** Original: {@code receiveControl} mit dem Schluessel {@code function}. */
+    /** Original: {@code receiveControl} with the key {@code function}. */
     public void setFunction(RodFunction function) {
         this.function = function;
         setChanged();
@@ -183,8 +183,8 @@ public class MachineReactorControlBlockEntity extends BaseMachineBlockEntity {
     public RodFunction getFunction() { return function; }
 
     /**
-     * Original: {@code getDisplayData()} - Stellung in Prozent, Fluss und die auf Grad Celsius
-     * umgerechnete Waerme.
+     * Original: {@code getDisplayData()} - rod level in percent, flux, and heat
+     * converted to degrees Celsius.
      */
     public int[] getDisplayData() {
         if (!isLinked) return new int[] { 0, 0, 0 };

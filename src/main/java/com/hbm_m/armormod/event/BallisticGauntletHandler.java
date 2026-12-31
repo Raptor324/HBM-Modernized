@@ -27,8 +27,8 @@ import net.minecraftforge.fml.common.Mod;
 *///?}
 
 /**
- * 1:1 {@code ModEventHandler.onPlayerPunch}: Mit dem ballistischen Handschuh als Servo-Mod im Brustteil feuert ein
- * Faustschlag (ohne Waffe in der Hand) eine Ladung 12-Gauge-Munition aus dem Inventar ab.
+ * 1:1 {@code ModEventHandler.onPlayerPunch}: With the ballistic gauntlet as a servo mod in the chestplate, a
+ * punch (with no weapon in hand) fires a shell of 12-gauge ammo from the inventory.
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -81,7 +81,7 @@ public class BallisticGauntletHandler {
         Lego.playSound(player, "hbm:weapon.shotgunShoot", 1.0F, 1.0F);
     }
 
-    /** {@code InventoryUtil.doesPlayerHaveAStack(player, ammo, true, true)}: eine Patrone aus dem Inventar nehmen. */
+    /** {@code InventoryUtil.doesPlayerHaveAStack(player, ammo, true, true)}: takes one shell from the inventory. */
     private static boolean consumeAmmo(Player player, ComparableStack ammo) {
         if (ammo == null) return false;
         for (ItemStack stack : player.getInventory().items) {

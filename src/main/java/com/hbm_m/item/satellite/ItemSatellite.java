@@ -12,8 +12,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemSatellite}: die Satelliten fuer die Soyuz ({@code satellite}, Meta = EnumSatType;
- * im Port je ein Gegenstand {@code satellite_<typ>}). Tooltip nur die Frequenz.
+ * 1:1 {@code com.hbm.items.special.ItemSatellite}: the satellites for the Soyuz ({@code satellite}, meta = EnumSatType;
+ * in the port, one item per {@code satellite_<type>}). Tooltip shows only the frequency.
  */
 public class ItemSatellite extends Item implements ISatChip, ITooltipProvider {
 

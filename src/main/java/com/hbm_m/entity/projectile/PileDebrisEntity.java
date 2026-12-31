@@ -17,18 +17,18 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * 1:1-Port von {@code TileEntityPileCore.pile_debris}: der brennende Graphitbrocken, den ein
- * durchgehender Uranmeiler beim Zerbersten in die Luft schleudert.
+ * 1:1 port of {@code TileEntityPileCore.pile_debris}: the burning graphite chunk flung into
+ * the air when a runaway uranium pile bursts apart.
  *
- * <p>Im Original ist das keine eigene Klasse, sondern eine {@code BulletConfig} auf
- * {@code EntityBulletBaseMK4} - dieses Geschosssystem gibt es in diesem Port nicht, die Werte sind
- * darum hier fest eingetragen: {@code setLife(200).setVel(1F).setGrav(0.1D)}, dazu der
- * Aufprallschaden 100 und die Trefferbreite 0,35 aus dem Aufruf in {@code handleMeltdown}.</p>
+ * <p>In the original this is not its own class, but a {@code BulletConfig} on
+ * {@code EntityBulletBaseMK4} - that projectile system does not exist in this port, so the values are
+ * hardcoded here: {@code setLife(200).setVel(1F).setGrav(0.1D)}, plus the
+ * impact damage 100 and hit radius 0.35 from the call in {@code handleMeltdown}.</p>
  *
- * <p>Fuenfzehn davon steigen aus der Mitte der Brennstoffkanaele auf. Jeder brennt im Flug
- * ({@code LAMBDA_FIRE}) und reisst beim Aufschlag ein Loch von fuenf Bloecken
- * ({@code LAMBDA_STANDARD_EXPLODE}) - das ist der Grund, warum ein geschmolzener Meiler nicht nur
- * ein Loch hinterlaesst, sondern eine ganze zerpfluegte Landschaft.</p>
+ * <p>Fifteen of these rise from the center of the fuel channels. Each burns in flight
+ * ({@code LAMBDA_FIRE}) and blasts a five-block crater on impact
+ * ({@code LAMBDA_STANDARD_EXPLODE}) - which is why a melted pile leaves not just
+ * a single hole, but an entire torn-up landscape.</p>
  */
 public class PileDebrisEntity extends Entity {
 
@@ -36,12 +36,12 @@ public class PileDebrisEntity extends Entity {
     public static final int MAX_AGE = 200;
     /** Original: {@code setGrav(0.1D)}. */
     public static final double GRAVITY = 0.1D;
-    /** Original: der Schadenswert im Konstruktoraufruf. */
+    /** Original: the damage value in the constructor call. */
     public static final float DAMAGE = 100F;
-    /** Original: {@code LAMBDA_STANDARD_EXPLODE} sprengt mit Staerke 5, ohne Feuer zu legen. */
+    /** Original: {@code LAMBDA_STANDARD_EXPLODE} explodes with strength 5, without starting fire. */
     public static final float EXPLOSION_STRENGTH = 5F;
 
-    /** Nur zur Anzeige: der Brocken taumelt im Flug. */
+    /** Visual only: the chunk tumbles in flight. */
     public float rot = 0F;
     public float lastRot = 0F;
 
@@ -83,19 +83,19 @@ public class PileDebrisEntity extends Entity {
         Vec3 start = position();
         Vec3 end = start.add(motion);
 
-        // Original: LAMBDA_FIRE - der Brocken brennt, solange er fliegt.
+        // Original: LAMBDA_FIRE - the chunk burns as long as it flies.
         if (level().isClientSide()) {
             level().addParticle(ParticleTypes.FLAME, getX(), getY() - 0.125D, getZ(), 0D, 0D, 0D);
             level().addParticle(ParticleTypes.SMOKE, getX(), getY() - 0.125D, getZ(), 0D, 0D, 0D);
         }
 
-        // Trifft er einen Block, endet der Flug dort.
+        // If it hits a block, its flight ends there.
         BlockHitResult blockHit = level().clip(new ClipContext(
                 start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 
         if (blockHit.getType() != HitResult.Type.MISS) end = blockHit.getLocation();
 
-        // Und alles Lebende auf dem Weg dorthin bekommt die vollen hundert ab.
+        // And every living entity along the way takes the full hundred damage.
         LivingEntity struck = firstEntityOnPath(start, end);
 
         setPos(end.x, end.y, end.z);
@@ -119,7 +119,7 @@ public class PileDebrisEntity extends Entity {
         }
     }
 
-    /** Der erste Lebende, dessen Trefferkasten die Flugbahn dieses Ticks schneidet. */
+    /** The first living entity whose hitbox intersects this tick's flight path. */
     private LivingEntity firstEntityOnPath(Vec3 start, Vec3 end) {
         AABB path = getBoundingBox().expandTowards(end.subtract(start)).inflate(0.35D);
         List<LivingEntity> candidates = level().getEntitiesOfClass(LivingEntity.class, path,
@@ -138,7 +138,7 @@ public class PileDebrisEntity extends Entity {
         return closest;
     }
 
-    /** Original: {@code LAMBDA_STANDARD_EXPLODE} - Staerke 5, Bloecke zerbrechen, kein Feuer. */
+    /** Original: {@code LAMBDA_STANDARD_EXPLODE} - strength 5, blocks break, no fire. */
     private void impact() {
         if (!level().isClientSide()) {
             level().explode(this, getX(), getY(), getZ(), EXPLOSION_STRENGTH, false,

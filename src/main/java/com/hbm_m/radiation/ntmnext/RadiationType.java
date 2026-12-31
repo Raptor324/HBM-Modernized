@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 2 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), Stage 2 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -6,9 +6,9 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 
 /**
- * Strahlungsarten. GAMMA, NEUTRON und BETA haben je ein eigenes Diffusionsfeld (eigene
- * WorldRadiationData je Dimension). ALPHA hat kein Feld: Alpha-Anteile im Quellen-Mix werden in
- * Stufe 2 verworfen und sind fuer die Kontaminationsebene (Stufe 3) reserviert.
+ * Radiation types. GAMMA, NEUTRON, and BETA each have their own diffusion field (separate
+ * WorldRadiationData per dimension). ALPHA has no field: alpha fractions in the source mix are
+ * discarded in Stage 2 and reserved for the contamination layer (Stage 3).
  */
 public enum RadiationType {
     GAMMA(true),
@@ -21,7 +21,7 @@ public enum RadiationType {
 
     public static final int FIELD_COUNT = FIELD_TYPES.length;
 
-    /** Alle Arten inkl. ALPHA (Laenge der Mix-Arrays). */
+    /** All types incl. ALPHA (length of the mix arrays). */
     public static final int MIX_COUNT = values().length;
 
     public final boolean hasField;

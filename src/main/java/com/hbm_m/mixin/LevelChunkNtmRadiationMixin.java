@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.mixin.MixinLevelChunk#hbm$radShieldEdit), Commit 3f9a261a.
+// Port from NTM Next (com.hbm.mixin.MixinLevelChunk#hbm$radShieldEdit), commit 3f9a261a.
 
 package com.hbm_m.mixin;
 
@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Meldet Blockwechsel an das NTM-Next-Strahlungsfeld (nur wenn radiationSystem = ADVANCED):
- * Wechsel von Abschirmung/Quelle -> Sektion neu aufbauen, Wechsel der Diffusivitaet -> neu mitteln.
+ * Reports block changes to the NTM-Next radiation field (only when radiationSystem = ADVANCED):
+ * shielding/source change -> rebuild section, diffusivity change -> re-average.
  */
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkNtmRadiationMixin {

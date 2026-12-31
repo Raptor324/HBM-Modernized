@@ -12,9 +12,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
 
 /**
- * [26.x] Setup-Schritte, die {@code ItemStack}s bauen. In 26.x werden die Item-Komponenten erst beim Laden der
- * Datenpakete gebunden (vorher wirft {@code new ItemStack} "Components not bound yet"). Solche Schritte laufen deshalb
- * einmalig beim ersten {@link DefaultDataComponentsBoundEvent} - oder sofort, falls die Komponenten schon gebunden sind.
+ * [26.x] Setup steps that construct {@code ItemStack}s. In 26.x, item components are only bound when loading
+ * data packs (before that, {@code new ItemStack} throws "Components not bound yet"). Such steps therefore run
+ * once on the first {@link DefaultDataComponentsBoundEvent} - or immediately if components are already bound.
  */
 public final class DeferredSetup {
 

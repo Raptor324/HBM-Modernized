@@ -39,14 +39,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 1:1 {@code com.hbm.main.ModEventHandlerImpact}: Ablauf nach dem Tom-Einschlag ({@link TomSaveData}).
+ * 1:1 {@code com.hbm.main.ModEventHandlerImpact}: post-Tom-impact behavior ({@link TomSaveData}).
  *
- * <p>Port-Abweichungen, weil 1.20 die alten Terrain-Events nicht mehr hat:
- * {@code Populate.ANIMALS} wird zum Abbruch der {@code CHUNK_GENERATION}-Spawns, {@code CheckSpawn} zum Abbruch der
- * natuerlichen/Spawner-Spawns ({@code FinalizeSpawn}); {@code PopulateChunkEvent.Post} und der Oberflaechenblock aus
- * {@code postImpactGeneration} laufen beim ersten Laden eines neu erzeugten Chunks.
- * {@code modifyVillageGen} und {@code postImpactDecoration} laufen ueber Mixins (Jigsaw-Prozessor bzw.
- * ConfiguredFeature.place), siehe {@link com.hbm_m.world.gen.ImpactWorldGen}.</p>
+ * <p>Port deviations because 1.20 no longer has the old terrain events:
+ * {@code Populate.ANIMALS} becomes canceling {@code CHUNK_GENERATION} spawns, {@code CheckSpawn} becomes canceling
+ * natural/spawner spawns ({@code FinalizeSpawn}); {@code PopulateChunkEvent.Post} and the surface block from
+ * {@code postImpactGeneration} run on the first load of a newly generated chunk.
+ * {@code modifyVillageGen} and {@code postImpactDecoration} run via mixins (jigsaw processor and
+ * ConfiguredFeature.place respectively), see {@link com.hbm_m.world.gen.ImpactWorldGen}.</p>
  */
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID)
 public class ModEventHandlerImpact {
@@ -87,7 +87,7 @@ public class ModEventHandlerImpact {
                 }
             }
 
-            // Original PermaSyncHandler: jeden Tick an alle Spieler der Welt
+            // Original PermaSyncHandler: every tick to all players in the world
             boolean active = data.impact || data.dust > 0 || data.fire > 0;
             if (active || world.getGameTime() % 20 == 0) {
                 for (ServerPlayer player : world.players()) ImpactSyncPacket.sendTo(player);
@@ -95,7 +95,7 @@ public class ModEventHandlerImpact {
         }
     }
 
-    /** Original {@code extinction} (CheckSpawn) und {@code onPopulate} (Populate.ANIMALS). */
+    /** Original {@code extinction} (CheckSpawn) and {@code onPopulate} (Populate.ANIMALS). */
     @SubscribeEvent
     public static void extinction(MobSpawnEvent.FinalizeSpawn event) {
 
@@ -132,7 +132,7 @@ public class ModEventHandlerImpact {
 
         TomSaveData.resetLastCached();
 
-        // Daten einmal auf dem Serverthread anlegen, bevor die Weltgen-Threads darauf zugreifen
+        // Initialize data once on the server thread before worldgen threads access it
         if (event.getLevel() instanceof ServerLevel world) TomSaveData.forWorld(world);
     }
 
@@ -147,8 +147,8 @@ public class ModEventHandlerImpact {
     }
 
     /**
-     * Original {@code populateChunkPost} (Gras zu Einschlagserde, Baeume/Pflanzen weg ab Staub 0,25 oder Feuer) und
-     * {@code postImpactGeneration} (Oberflaechenblock der Biome wird Einschlagserde, solange Staub oder Feuer &gt; 0).
+     * Original {@code populateChunkPost} (grass to impact dirt, trees/plants removed from dust 0.25 or fire) and
+     * {@code postImpactGeneration} (biome surface block becomes impact dirt while dust or fire &gt; 0).
      */
     @SubscribeEvent
     public static void populateChunkPost(ChunkEvent.Load event) {
@@ -190,7 +190,7 @@ public class ModEventHandlerImpact {
                             } else if (b instanceof LeavesBlock || state.is(BlockTags.LEAVES)) {
                                 replacement = air;
                             } else if (b instanceof BushBlock || b instanceof SugarCaneBlock || b instanceof CocoaBlock) {
-                                // Material.plants des Originals
+                                // Material.plants from the original
                                 replacement = air;
                             }
                         }

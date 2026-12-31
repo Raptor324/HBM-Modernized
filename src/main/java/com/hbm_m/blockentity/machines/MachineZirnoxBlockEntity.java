@@ -153,7 +153,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             }
         }
 
-        // Push steam out / pull water in via pipes (Original: gekippt keine Anschluesse)
+        // Push steam out / pull water in via pipes (Original: no ports when tipped)
         // trySubscribe (registration only, idempotent) stays behind the probeDue(20) gate —
         // pipe connections don't change per-tick, event/miss self-heals within 1 s.
         // tryProvide runs EVERY tick: its second branch is a DIRECT push to the adjacent
@@ -319,7 +319,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         return Math.max(0L, byTank + byHeat);
     }
 
-    /** 1:1 {@code generateSteam}: Wasser und Dampf werden unabhaengig voneinander begrenzt (wie im Original). */
+    /** 1:1 {@code generateSteam}: water and steam are capped independently of each other (as in the original). */
     private void generateSteam() {
         if (this.heat > 10256) {
             float mult = 7.5F; // was 5 originally
@@ -327,7 +327,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             this.output = cycle;
 
             waterTank.setFill(waterTank.getFill() - cycle);
-            // setFill klemmt selbst auf 0..Tankgroesse - wie die beiden Klemmen im Original
+            // setFill clamps itself to 0..tankSize - like the two clamps in the original
             steamTank.setFill(Math.min(steamTank.getFill() + cycle, steamTank.getMaxFill()));
         }
     }
@@ -375,7 +375,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             com.hbm_m.advancement.ModAdvancements.grantNearby(level,
                 worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D,
                 100D, com.hbm_m.advancement.ModAdvancements.ZIRNOX_BOOM);
-            // Original: radMark fuer die Strahlungs-Elementare
+            // Original: radMark for radiation elementals
             if (com.hbm_m.config.MobConfig.enableElementals()) {
                 for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
                         new net.minecraft.world.phys.AABB(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
@@ -386,7 +386,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         }
     }
 
-    /** 1:1 {@code spawnDebris}: Start 4 ueber dem Kern, Beton steiler, Waermetauscher flach und seitlich. */
+    /** 1:1 {@code spawnDebris}: starts 4 above the core, concrete steeper, heat exchangers flat and sideways. */
     private void spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType type) {
         var debris = com.hbm_m.entity.projectile.ZirnoxDebrisEntity.create(level, worldPosition.getX() + 0.5D, worldPosition.getY() + 4D, worldPosition.getZ() + 0.5D, type);
         double mx = level.random.nextGaussian() * 0.75D;
@@ -490,7 +490,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     // ── Item-slot validation ──────────────────────────────────────────────
 
-    /** Original {@code isItemValidForSlot}: nur Zirnox-Staebe in die 24 Stabplaetze (Behaelter nur per Hand im GUI). */
+    /** Original {@code isItemValidForSlot}: only Zirnox rods in the 24 rod slots (containers manually in GUI only). */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
@@ -501,7 +501,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         if (stack.isEmpty()) return false;
         if (stack.is(Items.WATER_BUCKET))
             return VanillaFluidEquivalence.sameSubstance(targetFluid, Fluids.WATER);
-        // Original: alles, was die FluidContainerRegistry als Behaelter dieser Fluessigkeit kennt
+        // Original: anything FluidContainerRegistry recognizes as a container of this fluid
         return com.hbm_m.inventory.FluidContainerRegistry.getFluidContent(stack, targetFluid) > 0;
     }
 
@@ -675,7 +675,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         }
     }
 
-    /** Original {@code ISidedInventory}: Plaetze 0-23; nur Zirnox-Staebe hinein, nur verbrauchte (keine Zirnox-Staebe mehr) heraus. */
+    /** Original {@code ISidedInventory}: slots 0-23; only Zirnox rods in, only depleted ones (no longer Zirnox rods) out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

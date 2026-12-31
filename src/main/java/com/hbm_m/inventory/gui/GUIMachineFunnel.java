@@ -18,10 +18,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Verwendet die portierte Original-Panel-Textur (nur der statische Rahmen). Der grafische Modus-
- * Umschalt-Knopf des Originals (10x10-Icon aus der Textur-Leiste) wird durch einen normalen
- * Text-Button ersetzt (keine geratenen Icon-Koordinaten aus der unbekannten Textur - siehe
- * etablierte GUI-Konvention dieser Session).
+ * Uses the ported original panel texture (static frame only). The original graphical mode-
+ * toggle button (10x10 icon from the texture strip) is replaced by a standard
+ * text button (no guessed icon coordinates from the unknown texture - see
+ * established GUI convention for this session).
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineFunnel extends AbstractContainerScreen<MachineFunnelMenu> {

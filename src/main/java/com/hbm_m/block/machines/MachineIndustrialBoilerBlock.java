@@ -166,7 +166,7 @@ public class MachineIndustrialBoilerBlock extends BaseEntityBlock implements IMu
     }
     *///?}
 
-    /** Original {@code MachineHeatBoilerIndustrial.onBlockActivated}: kein GUI, nur Fluidtyp per Fluid-ID. */
+    /** Original {@code MachineHeatBoilerIndustrial.onBlockActivated}: no GUI, only fluid type via fluid ID. */
     private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide() && !player.isShiftKeyDown()) {
             net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
@@ -217,7 +217,7 @@ public class MachineIndustrialBoilerBlock extends BaseEntityBlock implements IMu
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 

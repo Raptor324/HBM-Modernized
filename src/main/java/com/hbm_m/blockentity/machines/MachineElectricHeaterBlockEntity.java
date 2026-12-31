@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class MachineElectricHeaterBlockEntity extends BaseMachineBlockEntity implements IHeatSource, com.hbm_m.interfaces.ICopiable {
 
     public static final int MAX_SETTING = 10;
-    /** Nur fuer Anzeigen; das Original kennt keine Obergrenze. */
+    /** For display only; the original has no upper limit. */
     private static final int MAX_HEAT = 100_000;
     /** Original nimmt bis {@code getMaxPower()} beliebig schnell an. */
     private static final long MAX_RECEIVE = 1_000_000_000L;
@@ -64,7 +64,7 @@ public class MachineElectricHeaterBlockEntity extends BaseMachineBlockEntity imp
         if (wasOn != be.isOn) be.sendUpdateToClient();
     }
 
-    /** Original {@code tryPullHeat}: 85 % der Waerme des Blocks darunter, die Quelle wird geleert. */
+    /** Original {@code tryPullHeat}: 85% of the heat from the block below; the source is emptied. */
     protected void tryPullHeat() {
         if (level == null) return;
         BlockEntity con = level.getBlockEntity(worldPosition.below());

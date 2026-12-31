@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** 1:1 {@code PneumoPipeAnchor}: Rohranker fuer das pneumatische Rohrnetz, Reichweite 10 m. */
+/** 1:1 {@code PneumoPipeAnchor}: pipe anchor for the pneumatic tube network, range 10 m. */
 public class PneumaticPipeAnchorBlock extends PipeAnchorBlock {
 
     public PneumaticPipeAnchorBlock(Properties p) {

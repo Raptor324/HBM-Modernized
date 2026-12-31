@@ -19,9 +19,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Crash vom 2026-12-13 (Distant Horizons): {@code StructureTemplate.Palette#cache} wurde von mehreren
- * Worldgen-Threads gleichzeitig befuellt ({@code ConcurrentModificationException}). Der Test fragt dasselbe geteilte
- * Dorf-Template von 8 Threads mit vielen verschiedenen Bloecken ab, wie es parallele Jigsaw-Erzeugung tut.
+ * Crash from 2026-12-13 (Distant Horizons): {@code StructureTemplate.Palette#cache} was populated concurrently by multiple
+ * worldgen threads ({@code ConcurrentModificationException}). The test queries the same shared
+ * village template from 8 threads with many different blocks, as parallel Jigsaw generation does.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -53,7 +53,7 @@ public final class StructurePaletteThreadGameTest {
                         } catch (java.util.ConcurrentModificationException e) {
                             throw e;
                         } catch (RuntimeException ignored) {
-                            // Vanilla-Eigenheit einzelner Bloecke (z. B. Jigsaw-Drehung auf 1.21.1), nicht der Cache
+                            // Vanilla quirk of individual blocks (e.g., Jigsaw rotation on 1.21.1), not the cache
                         }
                     }
                 }));
@@ -72,7 +72,7 @@ public final class StructurePaletteThreadGameTest {
         h.succeed();
     }
 
-    /** Sucht per Typ (namensunabhaengig) die Paletten-Liste und darin die Cache-Map. */
+    /** Finds the palette list by type (name-independent) and the cache map inside it. */
     private static boolean paletteCacheIsConcurrent(StructureTemplate template) throws IllegalAccessException {
         for (java.lang.reflect.Field f : StructureTemplate.class.getDeclaredFields()) {
             if (!List.class.isAssignableFrom(f.getType())) continue;

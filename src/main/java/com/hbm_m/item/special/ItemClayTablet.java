@@ -13,13 +13,13 @@ import net.minecraft.world.level.Level;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemClayTablet}: beim ersten Benutzen wird ein Zufallssamen ({@code tabletSeed}) gesetzt, die
- * Tafel zeigt dann ein teilweise aufgedecktes Sockelrezept ({@code GUIScreenClayTablet}). Meta 0/1 waehlt den
- * Rezeptsatz und die Optik; im Port {@code clay_tablet} (0) und {@code clay_tablet_1} (1).
+ * 1:1 {@code ItemClayTablet}: on first use, a random seed ({@code tabletSeed}) is set, and the
+ * tablet then displays a partially revealed pedestal recipe ({@code GUIScreenClayTablet}). Meta 0/1 selects the
+ * recipe set and appearance; in the port {@code clay_tablet} (0) and {@code clay_tablet_1} (1).
  */
 public class ItemClayTablet extends Item {
 
-    /** Original-Metadatum (Rezeptsatz / GUI-Variante). */
+    /** Original metadata (recipe set / GUI variant). */
     public final int tabletMeta;
 
     public ItemClayTablet(int tabletMeta, Properties properties) {

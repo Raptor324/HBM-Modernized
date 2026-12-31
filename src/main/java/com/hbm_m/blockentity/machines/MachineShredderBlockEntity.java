@@ -65,7 +65,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     private static final long ENERGY_PER_TICK = 5L; 
 
     private int progress = 0;
-    /** Original {@code soundCycle}: alle 50 Arbeitsticks ein Lorengeraeusch (Tonhoehe 0.75). */
+    /** Original {@code soundCycle}: plays a minecart sound every 50 work ticks (pitch 0.75). */
     private int soundCycle = 0;
     private boolean isActive = false;
     private boolean clientIsActive = false;
@@ -182,7 +182,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
 @OnlyIn(Dist.CLIENT)
 
     private void clientTick() {
-        // Original: kein Dauerklang, das Geraeusch kommt serverseitig (siehe serverTick)
+        // Original: no continuous sound, the sound is played server-side (see serverTick)
     }
 
     private Object newShredderSoundInstance() {
@@ -262,7 +262,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
             } else {
                 dirty = true;
             }
-            // Original: NTMSounds.VANILLA_MINECART, Lautstaerke 1, Tonhoehe 0.75, alle 50 Ticks
+            // Original: NTMSounds.VANILLA_MINECART, volume 1, pitch 0.75, every 50 ticks
             if (soundCycle == 0) {
                 level.playSound(null, pos, SoundEvents.MINECART_RIDING, SoundSource.BLOCKS, 1.0F, 0.75F);
             }
@@ -421,7 +421,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
 
         if (recipe != null) {
             ItemStack result = recipe.getResultItem(level.registryAccess()).copy();
-            // Abgenutzte Werkzeuge/Ruestung geben nur den Rest ihres Materials zurueck.
+            // Worn tools/armor only return the remaining fraction of their material.
             if (input.isDamageableItem() && input.getDamageValue() > 0) {
                 int max = input.getMaxDamage();
                 result.setCount(result.getCount() * Math.max(0, max - input.getDamageValue()) / max);
@@ -510,7 +510,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     }
 
 
-    /** Tiegelschrott traegt seine Menge im NBT: ganze Barren -> Staub, sonst ganze Nuggets -> kleiner Staub. */
+    /** Crucible scrap carries its amount in NBT: whole ingots -> dust, otherwise whole nuggets -> tiny dust. */
     private static ItemStack dustFromScraps(ItemStack input) {
         Mats.MaterialStack mats = ItemScraps.getMats(input);
         if (mats == null) return ItemStack.EMPTY;
@@ -549,7 +549,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         return containerData;
     }
 
-    /** Original {@code ISidedInventory}: alle Slots; Eingaenge gleichmaessig befuellt, Ausgaenge und stumpfe Klingen heraus. */
+    /** Original {@code ISidedInventory}: all slots; inputs filled evenly, outputs and dull blades extracted. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

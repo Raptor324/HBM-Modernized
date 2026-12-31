@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerPneumoStorageClutter} (1.7.10): sechs Reihen zu neun Plaetzen bei
- * (8, 17), das Spielerinventar auf Hoehe 153.
+ * 1:1 port of {@code ContainerPneumoStorageClutter} (1.7.10): six rows of nine slots at
+ * (8, 17), player inventory at y 153.
  */
 public class PneumoStorageClutterMenu extends AbstractContainerMenu {
 

@@ -8,9 +8,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityFBIDrone}: Quadcopter der Razzia (35 HP). Sucht Spieler in 100 Bloecken, fliegt 7-10 Bloecke ueber
- * ihnen und wirft alle 60 Ticks eine Granate, wenn das Ziel fast senkrecht (5 Bloecke) mehr als 3 Bloecke darunter ist.
- * Die Granate ist eine Baukastengranate {@code FRAG/HE/S7}.
+ * 1:1 {@code EntityFBIDrone}: raid quadcopter (35 HP). Targets players within 100 blocks, hovers 7-10 blocks above
+ * them, and drops a grenade every 60 ticks when the target is nearly directly below (within 5 blocks horizontally, >3 blocks down).
+ * The grenade is a modular {@code FRAG/HE/S7} grenade.
  */
 public class EntityFBIDrone extends EntityUFOBase {
 

@@ -5,21 +5,21 @@ import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Stat- und Modell-Tabelle fuer alle Turret-Varianten aus dem Original
- * (WeaponRecipes.java / TileEntityTurretX / RenderTurretX). Feuerlogik ist fuer alle Varianten
- * dieselbe eigenstaendige Hitscan-MVP-Logik (siehe {@link TurretBaseBlockEntity}) - das Original
- * nutzt hier das noch nicht portierte Waffen-/Munitionssystem (BulletConfig). Arty/Himars feuern
- * im Original Artillerie-Granaten bzw. Raketen; hier vereinfacht auf denselben Hitscan-Mechanismus
- * mit hoeherem Schaden/Reichweite.
+ * Stat and model table for all turret variants from the original
+ * (WeaponRecipes.java / TileEntityTurretX / RenderTurretX). Firing logic for all variants is
+ * the same standalone hitscan MVP logic (see {@link TurretBaseBlockEntity}) - the original
+ * uses the not-yet-ported weapon/ammo system (BulletConfig) here. Arty/Himars fire
+ * artillery shells and rockets respectively in the original; simplified here to the same hitscan mechanism
+ * with higher damage/range.
  * <p>
- * Modell-Teile (basePartKey/yawPartKey/pitchPartKeys) referenzieren lose registrierte Baked-Models unter
- * {@code block/turret_parts/<key>} (siehe {@code ClientSetup#onModelRegisterAdditional}),
- * herausgeloest aus den Original-OBJs per Forge-"visibility".
+ * Model parts (basePartKey/yawPartKey/pitchPartKeys) reference loosely registered baked models under
+ * {@code block/turret_parts/<key>} (see {@code ClientSetup#onModelRegisterAdditional}),
+ * extracted from the original OBJs via Forge "visibility".
  */
 public enum TurretStats {
-    // Reichweiten der SEDNA-Tuerme = Original getDecetorRange() (Sentry 24, Chekhov/Friendly 32, Jeremy 80,
-    // Tauon 128, Richard 64, Howard 250, Fritz 48). damage/cooldownTicks werden fuer diese nicht mehr benutzt
-    // (Schaden/Takt kommen aus den Original-updateFiringTick-Werten in TurretBaseBlockEntity).
+    // Ranges of the SEDNA turrets = original getDecetorRange() (Sentry 24, Chekhov/Friendly 32, Jeremy 80,
+    // Tauon 128, Richard 64, Howard 250, Fritz 48). damage/cooldownTicks are no longer used for these
+    // (damage/rate come from the original updateFiringTick values in TurretBaseBlockEntity).
     SENTRY(24.0D, 4.0F, 10, 200L, "gui_turret_sentry", "container.hbm_m.turret_sentry",
             PitchAxis.X, 1.25D, 0D, 0D, "sentry_base", "sentry_pivot", List.of("sentry_body", "sentry_drum", "sentry_barrell", "sentry_barrelr"), 4.5, 3.0),
     CHEKHOV(32.0D, 5.0F, 9, 220L, "gui_turret_base", "container.hbm_m.turret_chekhov",
@@ -42,8 +42,8 @@ public enum TurretStats {
             PitchAxis.X, 3.0D, 0D, 0D, "arty_base", "arty_carriage", List.of("arty_cannon", "arty_barrel"), 1.0, 0.5),
     HIMARS(40.0D, 16.0F, 40, 900L, "gui_turret_himars", "container.hbm_m.turret_himars",
             PitchAxis.X, 2.25D, 2.0D, 0D, "arty_base", "himars_carriage", List.of("himars_launcher", "himars_crane"), 1.0, 0.5),
-    // Original TileEntityTurretSentryDamaged / TileEntityTurretHowardDamaged (Bunker-Deko, ohne GUI und Strom):
-    // erben Sentry/Howard, drehen mit 3/2 Grad pro Tick, Howard sieht nur 16 Bloecke weit.
+    // Original TileEntityTurretSentryDamaged / TileEntityTurretHowardDamaged (bunker deco, no GUI or power):
+    // inherit Sentry/Howard, turn at 3/2 degrees per tick, Howard only sees 16 blocks far.
     SENTRY_DAMAGED(24.0D, 4.0F, 10, 200L, "gui_turret_sentry", "container.hbm_m.turret_sentry",
             PitchAxis.X, 1.25D, 0D, 0D, "sentry_damaged_base", "sentry_damaged_pivot", List.of("sentry_damaged_body", "sentry_damaged_drum", "sentry_damaged_barrell", "sentry_damaged_barrelr"), 3.0, 2.0),
     HOWARD_DAMAGED(16.0D, 7.0F, 7, 300L, "gui_turret_howard", "container.hbm_m.turret_howard",
@@ -60,16 +60,16 @@ public enum TurretStats {
 
     /** Achse, um die die "Pitch"-Gruppe (Kanone/Body) kippt. */
     public final PitchAxis pitchAxis;
-    /** Drehpunkt der Pitch-Gruppe relativ zum Block-Ursprung. */
+    /** Pivot point of the pitch group relative to the block origin. */
     public final double pivotY;
     public final double pivotZ;
-    /** Zusaetzlicher Yaw-Offset in Grad (manche Modelle sind 90 Grad verdreht exportiert). */
+    /** Additional yaw offset in degrees (some models are exported rotated by 90 degrees). */
     public final double yawExtraOffsetDeg;
-    /** Loser Modell-Key (unter block/turret_parts/) fuer die statische Grundplatte ("Base"). */
+    /** Loose model key (under block/turret_parts/) for the static baseplate ("Base"). */
     public final String basePartKey;
-    /** Loser Modell-Key (unter block/turret_parts/) fuer den Yaw-rotierenden Unterbau ("Carriage"/"Pivot"). */
+    /** Loose model key (under block/turret_parts/) for the yaw-rotating carriage ("Carriage"/"Pivot"). */
     public final String yawPartKey;
-    /** Lose Modell-Keys, die gemeinsam mit der Pitch-Gruppe gerendert werden (Body/Kanone/Laeufe usw.). */
+    /** Loose model keys rendered together with the pitch group (body/cannon/barrels, etc.). */
     public final List<String> pitchPartKeys;
 
     /** Original getTurretYawSpeed()/getTurretPitchSpeed(), in degrees per tick. Every turret has
@@ -99,7 +99,7 @@ public enum TurretStats {
         this.pitchSpeed = pitchSpeed;
     }
 
-    /** Original {@code getMaxPower()} der einzelnen Tuerme (eigener Speicher je Geschuetz). */
+    /** Original {@code getMaxPower()} of the individual turrets (separate buffer per turret). */
     public long getMaxPower() {
         return switch (this) {
             case SENTRY, SENTRY_DAMAGED -> 1_000L;
@@ -111,7 +111,7 @@ public enum TurretStats {
         };
     }
 
-    /** Original {@code getConsumption()}: HE pro Tick, solange der Turm an ist (Basis 100). */
+    /** Original {@code getConsumption()}: HE per tick while the turret is on (base 100). */
     public long getConsumption() {
         return switch (this) {
             case SENTRY, SENTRY_DAMAGED -> 5L;
@@ -122,7 +122,7 @@ public enum TurretStats {
         };
     }
 
-    /** Original {@code getDecetorGrace()}: Mindestabstand eines Ziels (Basis 3). */
+    /** Original {@code getDecetorGrace()}: minimum distance of a target (base 3). */
     public double getDecetorGrace() {
         return switch (this) {
             case SENTRY, SENTRY_DAMAGED, FRITZ -> 2D;
@@ -133,7 +133,7 @@ public enum TurretStats {
         };
     }
 
-    /** Original {@code getTurretDepression()}: maximale Neigung nach unten in Grad (Basis 30). */
+    /** Original {@code getTurretDepression()}: maximum downward depression angle in degrees (base 30). */
     public double getTurretDepression() {
         return switch (this) {
             case SENTRY, SENTRY_DAMAGED -> 20D;
@@ -145,7 +145,7 @@ public enum TurretStats {
         };
     }
 
-    /** Original {@code getTurretElevation()}: maximale Neigung nach oben in Grad (Basis 30). */
+    /** Original {@code getTurretElevation()}: maximum upward elevation angle in degrees (base 30). */
     public double getTurretElevation() {
         return switch (this) {
             case SENTRY, SENTRY_DAMAGED -> 20D;
@@ -168,17 +168,17 @@ public enum TurretStats {
         };
     }
 
-    /** Original {@code getDecetorInterval()}: Ticks zwischen zwei Zielsuchen. */
+    /** Original {@code getDecetorInterval()}: ticks between two target searches. */
     public int getDecetorInterval() {
         return 10;
     }
 
-    /** Original {@code hasThermalVision()}: Sentry (und die beschaedigten Tuerme) sehen keine Unsichtbaren. */
+    /** Original {@code hasThermalVision()}: Sentry (and the damaged turrets) cannot see invisible targets. */
     public boolean hasThermalVision() {
         return this != SENTRY && this != SENTRY_DAMAGED && this != HOWARD_DAMAGED;
     }
 
-    /** Beschaedigte Tuerme: immer an, brauchen keinen Strom, schiessen auf alles Lebende ausser Kreativspieler. */
+    /** Damaged turrets: always on, require no power, shoot at all living entities except creative players. */
     public boolean isDamaged() {
         return this == SENTRY_DAMAGED || this == HOWARD_DAMAGED;
     }

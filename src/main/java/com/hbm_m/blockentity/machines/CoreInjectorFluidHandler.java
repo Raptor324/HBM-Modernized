@@ -8,9 +8,9 @@ import org.jetbrains.annotations.NotNull;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 
 /**
- * Forge-Fluid-Capability-Bruecke fuer den Core Injector: Tank 0 = Deuterium, Tank 1 = Tritium
- * (1:1 aus {@code TileEntityCoreInjector.tanks}). Erlaubt es Pumpen/Roehren, die beiden Tanks von
- * aussen zu befuellen; die eigentliche Weitergabe an ein Ziel entlang des Strahls erledigt
+ * Forge fluid capability bridge for the Core Injector: tank 0 = deuterium, tank 1 = tritium
+ * (1:1 from {@code TileEntityCoreInjector.tanks}). Allows pumps/pipes to fill both tanks from
+ * outside; actual transfer to a target along the beam is handled by
  * {@link MachineCoreInjectorBlockEntity#tick}.
  */
 public class CoreInjectorFluidHandler implements IFluidHandler {

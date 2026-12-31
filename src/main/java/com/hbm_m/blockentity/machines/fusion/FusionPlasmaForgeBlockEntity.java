@@ -51,12 +51,11 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionPlasmaForge} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionPlasmaForge} (1.7.10).
  *
- * <p>Die Plasmaschmiede haengt beidseitig im Plasmanetz: auf der einen Seite nimmt sie die
- * Leistung des Torus ab, auf der anderen reicht sie 75 % davon an die naechste Maschine weiter.
- * Radioaktive Isotope im Boosterslot vervierfachen die Verarbeitungsgeschwindigkeit, solange der
- * Boostervorrat laeuft.</p>
+ * <p>The plasma forge sits on both sides of the plasma network: on one side it draws power from
+ * the torus, on the other it passes 75% of it on to the next machine. Radioactive isotopes in
+ * the booster slot quadruple processing speed while the booster supply lasts.</p>
  */
 public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         implements IFusionPowerReceiver, IFluidStandardReceiverMK2, NodeNet.ILoadedEntry, IRORValueProvider {
@@ -113,14 +112,14 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
 
     // ═══════════════════════════════ Booster ═══════════════════════════════
 
-    /** Ein Boosterisotop und die Anzahl Ticks, die es traegt (1:1 aus {@code boosters}). */
+    /** A booster isotope and the number of ticks it lasts (1:1 from {@code boosters}). */
     public record Booster(Item item, int duration) {}
 
     private static List<Booster> boosters;
 
     /**
-     * 1:1 aus der statischen {@code boosters}-Liste des Originals - seit der Umstellung auf das
-     * einheitliche Materialregister sind alle zwanzig Isotopenformen vorhanden.
+     * 1:1 from the original static {@code boosters} list - since switching to the unified
+     * material registry, all twenty isotope forms are present.
      */
     public static List<Booster> getBoosters() {
         if (boosters == null) {
@@ -173,7 +172,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         this.plasmaEnergySync = this.plasmaEnergy;
         this.plasmaEnergy = 0;
 
-        // Boosterslot leeren, sobald der alte Booster aufgebraucht ist.
+        // Clear the booster slot once the old booster is depleted.
         ItemStack boosterStack = getInventory().getStackInSlot(SLOT_BOOSTER);
         if (booster <= 0 && !boosterStack.isEmpty()) {
             for (Booster b : getBoosters()) {
@@ -191,7 +190,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         if (providerNode == null || providerNode.expired) providerNode = createNode(level, pos, rot.getOpposite());
 
         if (receiverNode != null && receiverNode.hasValidNet()) receiverNode.net.addReceiver(this);
-        // Technisch ungenutzt, aber im Original vorhanden - fuer spaetere Plasmaverbraucher.
+        // Technically unused, but present in the original - for future plasma consumers.
         if (providerNode != null && providerNode.hasValidNet()) providerNode.net.addProvider(this);
 
         PlasmaForgeRecipe recipe = getRecipe(level);
@@ -272,7 +271,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         return node;
     }
 
-    /** Original: {@code getConPos()} - je fuenf Anschluesse vorn und hinten. */
+    /** Original: {@code getConPos()} - five ports each at the front and back. */
     public NodeDirPos[] getConPos(BlockPos pos, BlockState state) {
         Direction dir = state.getValue(FusionMultiblockBlock.FACING);
         Direction rot = dir.getClockWise();
@@ -317,7 +316,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         return com.hbm_m.platform.recipe.RecipeHooks.getAllRecipes(level, ModRecipes.PLASMA_FORGE_TYPE.get());
     }
 
-    /** Original: {@code ModuleMachinePlasma.setupTanks} - Tankgroesse folgt dem Rezept. */
+    /** Original: {@code ModuleMachinePlasma.setupTanks} - tank capacity follows the recipe. */
     private void setupTank(@Nullable PlasmaForgeRecipe recipe) {
         if (recipe == null) return;
         List<FluidStack> in = recipe.getFluidInputs();
@@ -356,19 +355,19 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
 
     private boolean canProcess(@Nullable PlasmaForgeRecipe recipe) {
         if (recipe == null) return false;
-        if (autoSwitch(recipe)) return false; // Umschaltung kostet diesen Tick, wie im Original
+        if (autoSwitch(recipe)) return false; // Switching costs this tick, as in the original
         if (getEnergyStored() < recipe.getPower()) return false;
         if (!hasInput(recipe)) return false;
         return canFitOutput(recipe);
     }
 
     /**
-     * 1:1-Port des Autoswitch-Blocks aus {@code ModuleMachineBase.canProcess}: liegt im ersten
-     * Eingabeslot ein Gegenstand, der zu einem <em>anderen</em> Rezept derselben Gruppe passt,
-     * schaltet die Maschine selbsttaetig dorthin um (so wechseln die Schweissplatten-Rezepte
-     * automatisch mit dem eingelegten Gussblech).
+     * 1:1 port of the autoswitch block from {@code ModuleMachineBase.canProcess}: if the first
+     * input slot holds an item matching a <em>different</em> recipe in the same group, the
+     * machine automatically switches to it (so weld-plate recipes switch automatically with the
+     * inserted cast plate).
      *
-     * @return true, wenn umgeschaltet wurde - der laufende Tick wird dann verworfen.
+     * @return true if switched - the current tick is then discarded.
      */
     private boolean autoSwitch(PlasmaForgeRecipe recipe) {
         String group = recipe.getGroup();
@@ -498,7 +497,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    /** 1:1 {@code ModuleMachineBase.isItemValid}: Rezeptzutat am passenden Slot, im ersten Slot auch jede Zutat der Umschaltgruppe. */
+    /** 1:1 {@code ModuleMachineBase.isItemValid}: recipe ingredient at its matching slot, and in the first slot any ingredient of the autoswitch group. */
     private boolean isModuleItemValid(int slot, ItemStack stack) {
         if (level == null) return false;
         PlasmaForgeRecipe recipe = getRecipe(level);
@@ -520,7 +519,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    /** 1:1 {@code ModuleMachineBase.isSlotClogged}: ein Eingangsslot mit etwas, das nicht (mehr) zum Rezept passt. */
+    /** 1:1 {@code ModuleMachineBase.isSlotClogged}: an input slot containing something that does not (or no longer) match the recipe. */
     public boolean isSlotClogged(int slot) {
         if (slot < SLOT_INPUT_FIRST || slot >= SLOT_INPUT_FIRST + SLOT_INPUT_COUNT) return false;
         ItemStack stack = getInventory().getStackInSlot(slot);
@@ -656,7 +655,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
     }
 
     public enum ForgeArmType {
-        /** Drehpunkt -> Unterarm, Unterarm -> Oberarm, Oberarm -> Halterung, Halterung -> Schlaeger, Schlaeger 1, Schlaeger 2. */
+        /** Pivot -> forearm, forearm -> upper arm, upper arm -> mount, mount -> striker, striker 1, striker 2. */
         STRIKER(6),
         /** Drehpunkt -> Unterarm, Unterarm -> Oberarm, Oberarm -> Duese, Duese (ungenutzt). */
         JET(4);
@@ -668,7 +667,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** 1:1-Port der inneren Klasse {@code ForgeArm}. */
+    /** 1:1 port of the inner class {@code ForgeArm}. */
     public static class ForgeArm {
 
         public final ForgeArmType type;
@@ -710,7 +709,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
             (type == ForgeArmType.STRIKER ? STRIKER_STATE_MACHINE : JET_STATE_MACHINE).accept(this);
         }
 
-        /** true, wenn kein Gelenk mehr in Bewegung ist. */
+        /** true if no joint is currently moving. */
         public boolean move() {
             boolean didMove = false;
 
@@ -736,7 +735,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
 
         public void playStrikerSound() {
             if (owner.level == null) return;
-            // Original: "hbm:item.boltgun" mit Lautstaerke 0,25 und Tonhoehe 1,25.
+            // Original: "hbm:item.boltgun" with volume 0.25 and pitch 1.25.
             owner.level.playLocalSound(owner.worldPosition.getX() + 0.5, owner.worldPosition.getY() + 0.5,
                     owner.worldPosition.getZ() + 0.5, com.hbm_m.sound.ModSounds.BOLTGUN.get(),
                     net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 1.25F, false);
@@ -833,7 +832,7 @@ public class FusionPlasmaForgeBlockEntity extends BaseMachineBlockEntity
         System.arraycopy(newPos, 0, arm.targetAngles, 0, newPos.length);
     }
 
-    /** Original {@code ISidedInventory}: Slots {2-15}; Zutaten und Booster nach Rezept hinein, Ergebnis und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots {2-15}; recipe ingredients and boosters in, outputs and clogged inputs out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

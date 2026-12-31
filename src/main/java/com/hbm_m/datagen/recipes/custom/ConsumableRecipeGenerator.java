@@ -21,13 +21,13 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * 1:1-Port von {@code com.hbm.crafting.ConsumableRecipes} (1.7.10), Abschnitte Nahrung, Dosen,
- * Feldflaschen, Limonaden und Medizin. Rezepte mit Fluessigkeits-Zutaten
- * ({@code Fluids.X.getDict(1000)}: Schokomilch, Kreaturen-Dose) folgen mit den Fluid-Behaeltern.
+ * 1:1 port of {@code com.hbm.crafting.ConsumableRecipes} (1.7.10), sections food, cans,
+ * canteens, sodas, and medicine. Recipes with fluid ingredients
+ * ({@code Fluids.X.getDict(1000)}: chocolate milk, canned creature) will follow with the fluid containers.
  *
- * <p>OreDict-Schluessel des Originals werden auf die entsprechenden Port-Gegenstaende abgebildet:
- * {@code KEY_ANYPANE} = Glasscheiben-Tag, {@code KEY_ORANGE} = orange Farbe,
- * {@code S.dust()} = Schwefel, {@code F.dust()} = Fluorit, {@code KNO.dust()} = Salpeter.</p>
+ * <p>Original OreDict keys are mapped to the corresponding port items:
+ * {@code KEY_ANYPANE} = glass pane tag, {@code KEY_ORANGE} = orange dye,
+ * {@code S.dust()} = sulfur, {@code F.dust()} = fluorite, {@code KNO.dust()} = saltpeter.</p>
  */
 public final class ConsumableRecipeGenerator {
 
@@ -158,10 +158,10 @@ public final class ConsumableRecipeGenerator {
         shapeless(w, ModItems.RADX, 1, coalDust, coalDust, fluorite);
         shapeless(w, ModItems.FMN, 1, coalDust, m(ModMaterials.POLONIUM, MaterialShape.POWDER), m(ModMaterials.STRONTIUM, MaterialShape.POWDER));
         shapeless(w, ModItems.FIVE_HTP, 1, coalDust, m(ModMaterials.EUPHEMIUM, MaterialShape.POWDER), ModItems.CANTEEN_VODKA);
-        // GeneralConfig.enableLBSMSimpleMedicineRecipes ist standardmaessig aus - der Normalfall des Originals:
+        // GeneralConfig.enableLBSMSimpleMedicineRecipes is disabled by default - the original's normal case:
         shapeless(w, ModItems.SIOX, 8, coalDust, m(ModMaterials.ASBESTOS, MaterialShape.POWDER), m(ModMaterials.BISMUTH, MaterialShape.NUGGET));
         shapeless(w, ModItems.XANAX, 1, coalDust, niter, m(ModMaterials.BROMINE, MaterialShape.POWDER));
-        // cigarette (braucht plant_item TOBACCO) folgt mit den Pflanzen-Items.
+        // cigarette (requires plant_item TOBACCO) will follow with the plant items.
         shapeless(w, ModItems.CRACKPIPE, 1, ModItems.CATALYTIC_CONVERTER);
 
         // Syringes
@@ -241,7 +241,7 @@ public final class ConsumableRecipeGenerator {
         shaped(w, ModItems.PADS_SLIME, 1, p("SPS", "DSD", "SPS"), 'S', Items.SLIME_BALL, 'P', ModItems.PADS_RUBBER, 'D', ModItems.DUCTTAPE);
         shaped(w, ModItems.PADS_STATIC, 1, p("CDC", "ISI", "CDC"), 'C', Items.COPPER_INGOT, 'D', ModItems.DUCTTAPE, 'I', anyRubber, 'S', ModItems.PADS_SLIME);
 
-        // Batteries: brauchen battery_pack (EnumBatteryPack-Kondensatoren) - folgen mit den Batterie-Items.
+        // Batteries: require battery_pack (EnumBatteryPack capacitors) - will follow with the battery items.
 
         // Special Mods
         Item redWireDense = m(ModMaterials.RED_COPPER, MaterialShape.WIRE_DENSE);
@@ -258,7 +258,7 @@ public final class ConsumableRecipeGenerator {
         shaped(w, ModItems.MEDAL_LIQUIDATOR, 1, p("GBG", "BFB", "GBG"), 'G', m(ModMaterials.AU198, MaterialShape.NUGGET), 'B', m(ModMaterials.BORON, MaterialShape.INGOT), 'F', ModItems.DEBRIS_FUEL);
         shapeless(w, ModItems.INJECTOR_5HTP, 1, ModItems.FIVE_HTP, ModItems.INTEGRATED_CIRCUIT, m(ModMaterials.SATURNITE, MaterialShape.PLATE));
         shapeless(w, ModItems.INJECTOR_KNIFE, 1, ModItems.INJECTOR_5HTP, Items.IRON_SWORD);
-        // shackles braucht den Block "chain" - folgt mit den Deko-Bloecken.
+        // shackles requires the "chain" block - will follow with the decorative blocks.
         shaped(w, ModItems.BLACK_DIAMOND, 1, p("NIN", "IGI", "NIN"), 'N', m(ModMaterials.AU198, MaterialShape.NUGGET), 'I', ModItems.INK, 'G', ModItems.GEM_VOLCANIC);
         shaped(w, ModItems.PROTECTION_CHARM, 1, p(" M ", "MDM", " M "), 'M', ModItems.FRAGMENT_METEORITE, 'D', Items.DIAMOND);
         shaped(w, ModItems.METEOR_CHARM, 1, p(" M ", "MDM", " M "), 'M', ModItems.FRAGMENT_METEORITE, 'D', ModItems.GEM_VOLCANIC);

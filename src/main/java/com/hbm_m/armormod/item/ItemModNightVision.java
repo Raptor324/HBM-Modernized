@@ -22,7 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModNightVision}: Nachtsicht bei voller Energie-Ruestung mit aktivem HUD. */
+/** 1:1 {@code ItemModNightVision}: night vision on full power armor with active HUD. */
 public class ItemModNightVision extends ItemArmorMod {
 
     private static final String NIGHT_VISION_ACTIVE_NBT_KEY = "ITEM_MOD_NV_ACTIVE";

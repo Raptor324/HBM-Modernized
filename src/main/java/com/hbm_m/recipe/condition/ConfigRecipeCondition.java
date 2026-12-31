@@ -11,9 +11,9 @@ import net.minecraftforge.common.crafting.conditions.ICondition;
 import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
 
 /**
- * Forge-Rezeptbedingung {@code hbm_m:config}: das Rezept existiert nur, wenn der Konfig-Schalter an ist
- * ({@code "flag"}, mit {@code !} verneint; Namen siehe {@link ConfigRecipeFlags}). Entspricht den
- * {@code if(GeneralConfig...)}-Bloecken um die Rezeptregistrierung im Original.
+ * Forge recipe condition {@code hbm_m:config}: the recipe exists only when the config flag is enabled
+ * ({@code "flag"}, negated with {@code !}; see {@link ConfigRecipeFlags} for names). Corresponds to the
+ * {@code if(GeneralConfig...)} blocks around recipe registration in the original.
  */
 public record ConfigRecipeCondition(String flag) implements ICondition {
 

@@ -21,9 +21,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code ItemMold}: die Gussformen mit fester ID, Groesse (0 = flaches Becken, 1 = Giessbecken) und ihrem
- * Ergebnis je Material. Im Original ein Metadaten-Item, im Port je Form ein {@code mold_<name>}-Item
- * ({@link ItemCastMold}); {@link #getMold(ItemStack)} verbindet beides.
+ * 1:1 {@code ItemMold}: casting molds with fixed ID, size (0 = shallow basin, 1 = casting basin), and their
+ * output per material. A metadata item in the original; in this port each mold is a {@code mold_<name>} item
+ * ({@link ItemCastMold}); {@link #getMold(ItemStack)} bridges the two.
  */
 public final class ItemMold {
 
@@ -107,7 +107,7 @@ public final class ItemMold {
         moldByName.put(mold.name, mold);
     }
 
-    /** Die Form eines Port-Formen-Items ({@code mold_<name>}), oder {@code null} fuer Formen ohne Gegenstueck im Original. */
+    /** The mold for a port mold item ({@code mold_<name>}), or {@code null} for molds without an original counterpart. */
     @Nullable
     public static Mold getMold(ItemStack stack) {
         init();
@@ -117,7 +117,7 @@ public final class ItemMold {
         return moldByName.get(path.substring("mold_".length()));
     }
 
-    /** Das Port-Item einer Form. */
+    /** The port item for a mold. */
     @Nullable
     public static Item itemOf(Mold mold) {
         return port("mold_" + mold.name);
@@ -202,7 +202,7 @@ public final class ItemMold {
         public final int amount;
         public int stacksize;
 
-        /** Eintraege: Material, Item (darf fehlen), Stapelgroesse. */
+        /** Entries: material, item (optional), stack size. */
         public MoldMulti(int id, int size, String name, int amount, Object... inputs) {
             super(id, size, name);
             this.amount = amount;

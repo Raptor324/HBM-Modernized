@@ -8,11 +8,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Seitentrennung: Zugriffe auf den Client ({@link Minecraft}) fuer Code, der in gemeinsamen Klassen
- * steht (Bloecke, Items, BEs, Pakete). Die Rueckgabetypen sind bewusst die gemeinsamen Oberklassen
- * ({@link Player} statt LocalPlayer, {@link Level} statt ClientLevel): so sieht der JVM-Verifier der
- * aufrufenden Klasse nie einen Client-Typ, und der dedizierte Server laedt diese Klasse nie
- * (Aufrufe nur hinter isClientSide-/Dist-Pruefung bzw. aus client-only Hooks wie animateTick).
+ * Side separation: client accesses ({@link Minecraft}) for code residing in common classes
+ * (blocks, items, BEs, packets). Return types are intentionally the common superclasses
+ * ({@link Player} instead of LocalPlayer, {@link Level} instead of ClientLevel): this way the JVM verifier
+ * of the calling class never sees a client type, and the dedicated server never loads this class
+ * (calls only behind an isClientSide/Dist check or from client-only hooks like animateTick).
  */
 public final class ClientAccess {
 
@@ -33,7 +33,7 @@ public final class ClientAccess {
         return Minecraft.getInstance().hitResult;
     }
 
-    /** {@code mc.particleEngine.destroy(pos, state)}, nur mit geladener Welt. */
+    /** {@code mc.particleEngine.destroy(pos, state)}, only with a loaded world. */
     public static void destroyBlockParticles(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;

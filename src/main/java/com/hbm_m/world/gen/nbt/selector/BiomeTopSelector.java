@@ -2,7 +2,7 @@ package com.hbm_m.world.gen.nbt.selector;
 
 import net.minecraft.util.RandomSource;
 
-/** 1:1 {@code BiomeTopSelector}: Oberflaechenblock des Bioms. */
+/** 1:1 {@code BiomeTopSelector}: biome top surface block. */
 public class BiomeTopSelector extends BiomeBlockSelector {
 
     @Override

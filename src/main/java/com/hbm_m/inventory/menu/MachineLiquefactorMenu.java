@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten 1:1 aus {@code ContainerLiquefactor} (1.7.10 Original), inkl. der zwei Upgrade-Plaetze (98,36/54). */
+/** Slot coordinates 1:1 from {@code ContainerLiquefactor} (1.7.10 original), including the two upgrade slots (98,36/54). */
 public class MachineLiquefactorMenu extends AbstractContainerMenu {
 
     private final MachineLiquefactorBlockEntity blockEntity;

@@ -12,9 +12,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntitySubstation} (1.7.10): Umspannwerk als Pylon (QUAD, 20 m), vier Kabelhalter auf 5,25 m Hoehe
- * quer zur Blickrichtung. Der Knoten belegt Kern und die vier Eck-Anschluesse ({@code makeExtra}) und verbindet
- * nach aussen ueber die acht Randpositionen.
+ * 1:1 {@code TileEntitySubstation} (1.7.10): substation as a pylon (QUAD, 20 m), four cable mounts at 5.25 m height
+ * perpendicular to the facing direction. The node occupies the core and the four corner ports ({@code makeExtra}) and connects
+ * outward via the eight edge positions.
  */
 public class MachineSubstationBlockEntity extends PylonBaseBlockEntity {
 
@@ -30,7 +30,7 @@ public class MachineSubstationBlockEntity extends PylonBaseBlockEntity {
     @Override
     public Vec3[] getMountPos() {
         double topOff = 5.25;
-        // Vec3(1,0,0); bei Metadaten 4/5 rotateAroundY(PI/2) -> (0,0,-1)
+        // Vec3(1,0,0); for metadata 4/5 rotateAroundY(PI/2) -> (0,0,-1)
         Direction dir = getBlockState().hasProperty(HorizontalDirectionalBlock.FACING)
                 ? getBlockState().getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
         double vx = 1, vz = 0;
@@ -74,8 +74,8 @@ public class MachineSubstationBlockEntity extends PylonBaseBlockEntity {
         node.addConnection(new NodeDirPos(x + 1, y, z - 2, Direction.NORTH));
     }
 
-    // Das Original hat keine GUI; die Zugriffe bleiben nur, damit GUIMachineSubstation/MachineSubstationMenu
-    // (nicht mehr geoeffnet) uebersetzbar bleiben. TODO(port): GUI/Menue des Umspannwerks entfernen.
+    // The original has no GUI; these accessors remain only so GUIMachineSubstation/MachineSubstationMenu
+    // (no longer opened) still compile. TODO(port): remove substation GUI/menu.
     public long getEnergyStored() { return 0; }
     public long getMaxEnergyStored() { return 0; }
     public int getProgressScaled(int scale) { return 0; }

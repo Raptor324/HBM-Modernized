@@ -15,13 +15,13 @@ import static com.hbm_m.datagen.recipes.custom.AnvilRecipeBuilder.boxStack;
 import static com.hbm_m.datagen.recipes.custom.AnvilRecipeBuilder.stirling;
 
 /**
- * 1:1-Port von {@code AnvilRecipes.registerSmithing()} und {@code AnvilRecipes.registerConstruction()} (Amboss).
+ * 1:1 port of {@code AnvilRecipes.registerSmithing()} and {@code AnvilRecipes.registerConstruction()} (Anvil).
  *
- * <p>AUTOMATISCH ERZEUGT aus dem Original ({@code com.hbm.inventory.recipes.anvil.AnvilRecipes}) durch
- * {@code rc/anvil.py} - nicht von Hand aendern. Die zweite Zahl je Rezept ist die Original-Reihenfolge (GUI-Liste,
- * erste passende Schmiede-Regel). Konfig-Fassungen ({@code if(!enable528)}, {@code exp ? ..}) ueber {@link ConfigRecipes};
- * LBSM-Ambossfreischaltung wertet {@code AnvilRecipe.Serializer} beim Laden aus.
- * Mit OFFEN markierte Rezepte haben im Port (noch) keine Entsprechung fuer Zutat oder Ergebnis.</p>
+ * <p>AUTO-GENERATED from the original ({@code com.hbm.inventory.recipes.anvil.AnvilRecipes}) by
+ * {@code rc/anvil.py} - do not edit by hand. The second number per recipe is the original order (GUI list,
+ * first matching smithing rule). Config variants ({@code if(!enable528)}, {@code exp ? ..}) via {@link ConfigRecipes};
+ * LBSM anvil unlocking is evaluated by {@code AnvilRecipe.Serializer} on load.
+ * Recipes marked with OFFEN do not (yet) have an equivalent ingredient or result in the port.</p>
  */
 public final class AnvilConstructionRecipeGenerator {
 
@@ -674,7 +674,7 @@ public final class AnvilConstructionRecipeGenerator {
                 .output(stack("hbm_m:machine_rockmill", 1))
                 .save(writer, "anvil/construction/machine_rockmill");
 
-        // Stufe 2, CONSTRUCTION [Fassungen: expensive]
+        // Tier 2, CONSTRUCTION [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AnvilRecipeBuilder.construction(2, 63, OverlayType.CONSTRUCTION)
                     .input(ore("oredict/ingot/steel"), 8)
@@ -2083,14 +2083,14 @@ public final class AnvilConstructionRecipeGenerator {
                 .output(stack("hbm_m:crate_steel", 2))
                 .save(writer, "anvil/construction/recycle_rbmk_storage");
 
-        // Stufe 4, RECYCLING [nur bei !528]
+        // Tier 4, RECYCLING [only when !528]
         AnvilRecipeBuilder.construction(4, 252, OverlayType.RECYCLING)
                 .input(Ingredient.of(item("hbm_m:rbmk_element")), 1, true)
                 .output(stack("hbm_m:rbmk_blank", 1))
                 .output(stack("hbm_m:shell_steel", 2))
                 .save(ConfigRecipes.when(writer, "!528"), "anvil/construction/recycle_rbmk_element");
 
-        // Stufe 4, RECYCLING [nur bei !528]
+        // Tier 4, RECYCLING [only when !528]
         AnvilRecipeBuilder.construction(4, 253, OverlayType.RECYCLING)
                 .input(Ingredient.of(item("hbm_m:rbmk_element_mod")), 1, true)
                 .output(stack("hbm_m:rbmk_element", 1))
@@ -2098,7 +2098,7 @@ public final class AnvilConstructionRecipeGenerator {
                 .output(stack("hbm_m:nugget_bismuth", 4))
                 .save(ConfigRecipes.when(writer, "!528"), "anvil/construction/recycle_rbmk_element_mod");
 
-        // Stufe 4, RECYCLING [nur bei !528]
+        // Tier 4, RECYCLING [only when !528]
         AnvilRecipeBuilder.construction(4, 254, OverlayType.RECYCLING)
                 .input(Ingredient.of(item("hbm_m:rbmk_boiler")), 1, true)
                 .output(stack("hbm_m:rbmk_blank", 1))
@@ -2106,7 +2106,7 @@ public final class AnvilConstructionRecipeGenerator {
                 .output(stack("hbm_m:shell_copper", 2))
                 .save(ConfigRecipes.when(writer, "!528"), "anvil/construction/recycle_rbmk_boiler");
 
-        // Stufe 4, RECYCLING [nur bei !528]
+        // Tier 4, RECYCLING [only when !528]
         AnvilRecipeBuilder.construction(4, 255, OverlayType.RECYCLING)
                 .input(Ingredient.of(item("hbm_m:rbmk_cooler")), 1, true)
                 .output(stack("hbm_m:rbmk_blank", 1))
@@ -2114,7 +2114,7 @@ public final class AnvilConstructionRecipeGenerator {
                 .output(stack("hbm_m:plate_polymer", 4))
                 .save(ConfigRecipes.when(writer, "!528"), "anvil/construction/recycle_rbmk_cooler");
 
-        // Stufe 4, RECYCLING [nur bei !528]
+        // Tier 4, RECYCLING [only when !528]
         AnvilRecipeBuilder.construction(4, 256, OverlayType.RECYCLING)
                 .input(Ingredient.of(item("hbm_m:reactor_research")), 1, true)
                 .output(stack("hbm_m:steel_ingot", 8))

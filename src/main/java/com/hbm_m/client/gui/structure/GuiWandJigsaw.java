@@ -11,8 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 /**
- * 1:1 {@code BlockWandJigsaw.GuiWandJigsaw}: Zielpool, Name, Zielname, Auswahl-/Platzierungsprioritaet und
- * Gelenkart; beim Schliessen gehen die Werte per {@code NBTControlPacket} an den Server.
+ * 1:1 {@code BlockWandJigsaw.GuiWandJigsaw}: target pool, name, target name, selection/placement priority, and
+ * joint type; on close, values are sent to the server via {@code NBTControlPacket}.
  */
 public class GuiWandJigsaw extends Screen {
 

@@ -14,8 +14,8 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 
 /**
- * Original {@code ModEventHandlerImpact.postImpactDecoration} ({@code DecorateBiomeEvent.Decorate}): nach dem
- * Tom-Einschlag werden Baeume/Riesenpilze/Pflanzen bei der Weltgenerierung verweigert, siehe
+ * Original {@code ModEventHandlerImpact.postImpactDecoration} ({@code DecorateBiomeEvent.Decorate}): after the
+ * Tom impact, trees/giant mushrooms/plants are denied during world generation, see
  * {@link ImpactWorldGen#allowDecoration}.
  */
 @Mixin(ConfiguredFeature.class)

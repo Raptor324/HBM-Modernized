@@ -12,12 +12,12 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1-Port von {@code com.hbm.inventory.recipes.FusionRecipes#registerDefaults()} (1.7.10).
+ * 1:1 port of {@code com.hbm.inventory.recipes.FusionRecipes#registerDefaults()} (1.7.10).
  *
- * <p>Alle zehn Fusionsrezepte inklusive Zuendschwelle, Plasmaleistung, Neutronenfluss und
- * Plasmafarbe. Der Neutronenfluss ist im Original als Bruchteil der Brueter-Kapazitaet
- * ({@code TileEntityFusionBreeder.capacity = 10_000}) angegeben - das ist hier ueber
- * {@link #BREEDER_CAPACITY} 1:1 nachgebildet.</p>
+ * <p>All ten fusion recipes including ignition threshold, plasma output, neutron flux, and
+ * plasma color. In the original, neutron flux is specified as a fraction of the breeder capacity
+ * ({@code TileEntityFusionBreeder.capacity = 10_000}) - replicated 1:1 here via
+ * {@link #BREEDER_CAPACITY}.</p>
  */
 public final class FusionRecipeGenerator {
 
@@ -27,13 +27,13 @@ public final class FusionRecipeGenerator {
     private static final double BREEDER_CAPACITY = 10_000D;
     /** Original: lokale Variable {@code solenoid} in {@code registerDefaults()}. */
     private static final long SOLENOID = 25_000L;
-    /** Original: {@code .setDuration(100)} bei allen Rezepten. */
+    /** Original: {@code .setDuration(100)} on all recipes. */
     private static final int DURATION = 100;
 
     public static void generate(Consumer<FinishedRecipe> writer) {
 
-        // Deuterium-Deuterium: brueten von Helium und Tritium, Energie reicht zum Zuenden von TH4.
-        // 15MHE/s bis 20MHE/s
+        // Deuterium-Deuterium: breeding helium and tritium, energy is sufficient to ignite TH4.
+        // 15MHE/s to 20MHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(750_000L).outputEnergy(1_000_000L).outputFlux(BREEDER_CAPACITY / 200)
                 .rgb(1F, 0.2F, 0.2F)
@@ -60,7 +60,7 @@ public final class FusionRecipeGenerator {
                 .addFluidOutput(ModFluids.HELIUM4.getSource(), 1_000)
                 .save(writer, "fusion/dt");
 
-        // Mittlerer Brennstoff, braucht drei Klystrons oder Tandembetrieb. 50MHE/s bis 125MHE/s
+        // Medium fuel, requires three klystrons or tandem operation. 50MHE/s to 125MHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(2_500_000L).outputEnergy(6_250_000L).outputFlux(BREEDER_CAPACITY / 20)
                 .rgb(0.8F, 0.6F, 0.4F)
@@ -79,7 +79,7 @@ public final class FusionRecipeGenerator {
                 .addFluidOutput(ModFluids.HELIUM4.getSource(), 1_000)
                 .save(writer, "fusion/h3");
 
-        // Mittlerer Brennstoff, im Tandem mit DD. 17.5MHE/s bis 80MHE/s
+        // Medium fuel, in tandem with DD. 17.5MHE/s to 80MHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(875_000L).outputEnergy(4_000_000L).outputFlux(BREEDER_CAPACITY / 20)
                 .rgb(0.2F, 0.2F, 1F)
@@ -89,8 +89,8 @@ public final class FusionRecipeGenerator {
                 .addItemOutput(new ItemStack(ModItems.PELLET_CHARGED.get()))
                 .save(writer, "fusion/th4");
 
-        // Hoher Brennstoff, Zuendschwelle uebersteigt die Klystronleistung, braucht TH4 oder H3.
-        // 75MHE/s bis 200MHE/s
+        // High-tier fuel, ignition threshold exceeds klystron output, requires TH4 or H3.
+        // 75MHE/s to 200MHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(3_750_000L).outputEnergy(10_000_000L).outputFlux(BREEDER_CAPACITY / 10)
                 .rgb(1F, 0.6F, 0.2F)
@@ -99,7 +99,7 @@ public final class FusionRecipeGenerator {
                 .addItemOutput(new ItemStack(ModItems.POWDER_CHLOROPHYTE.get()))
                 .save(writer, "fusion/cl");
 
-        // Hoher Brennstoff, braucht die Chlorphase zum Zuenden. 200MHE/s bis 500MHE/s
+        // High-tier fuel, requires the chlorine phase to ignite. 200MHE/s to 500MHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(10_000_000L).outputEnergy(25_000_000L).outputFlux(BREEDER_CAPACITY / 5)
                 .rgb(0.2F, 0.8F, 0.8F)
@@ -108,7 +108,7 @@ public final class FusionRecipeGenerator {
                 .addItemOutput(new ItemStack(ModItems.POWDER_CHLOROPHYTE.get()))
                 .save(writer, "fusion/dhc");
 
-        // Hoher Brennstoff, niedrige Zuendschwelle. 20MHE/s bis 250MHE/s
+        // High fuel, low ignition threshold. 20MHE/s to 250MHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(1_000_000L).outputEnergy(12_500_000L).outputFlux(BREEDER_CAPACITY / 5)
                 .rgb(0.2F, 1F, 0.2F)
@@ -118,7 +118,7 @@ public final class FusionRecipeGenerator {
                 .addItemOutput(new ItemStack(ModItems.POWDER_BALEFIRE.get()))
                 .save(writer, "fusion/bf");
 
-        // Hoher Brennstoff, hohe Zuendschwelle. 200MHE/s bis 1GHE/s
+        // High fuel, high ignition threshold. 200MHE/s to 1GHE/s
         FusionRecipeBuilder.fusionRecipe(DURATION, SOLENOID)
                 .inputEnergy(10_000_000L).outputEnergy(50_000_000L).outputFlux(BREEDER_CAPACITY / 1)
                 .rgb(1F, 0.4F, 0.1F)

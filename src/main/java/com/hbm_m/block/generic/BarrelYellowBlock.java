@@ -27,10 +27,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code YellowBarrel} (yellow_barrel = barrel_yellow, vitrified_barrel, frueher Port-ID barrel_vitrified):
- * strahlt alle 20 Ticks (gelb 5 RAD, verglast 0,5 RAD). Nur das gelbe Fass wird von Explosionen gezuendet
- * ({@code onBlockDestroyedByExplosion}); gezuendet: Giftblock oder Explosion 12, Verseuchung, Radongas, 35 RAD.
- * Port: FACING nur fuer die vorhandenen OBJ-Blockstates (barrel_*).
+ * 1:1 {@code YellowBarrel} (yellow_barrel = barrel_yellow, vitrified_barrel, former port ID barrel_vitrified):
+ * irradiates every 20 ticks (yellow 5 RAD, vitrified 0.5 RAD). Only the yellow barrel is detonated by explosions
+ * ({@code onBlockDestroyedByExplosion}); when detonated: toxic block or explosion strength 12, contamination, radon gas, 35 RAD.
+ * Port: FACING only for the existing OBJ blockstates (barrel_*).
  */
 public class BarrelYellowBlock extends BlockDetonatable {
 

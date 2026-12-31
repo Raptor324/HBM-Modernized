@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
-/** 1:1 {@code BlockWandTandem.GuiWandTandem}: Zielpool, Zielname und Gelenkart. */
+/** 1:1 {@code BlockWandTandem.GuiWandTandem}: target pool, target name, and joint type. */
 public class GuiWandTandem extends Screen {
 
     private final WandTandemBlockEntity jigsaw;

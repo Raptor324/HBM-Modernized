@@ -13,17 +13,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code PneumoTubePaintableBlock.TileEntityPneumoTubePaintable} (1.7.10).
+ * 1:1 port of {@code PneumoTubePaintableBlock.TileEntityPneumoTubePaintable} (1.7.10).
  *
- * <p>Ein gewoehnliches Rohr, das sich hinter einem beliebigen Block verstecken laesst. Das ist
- * kein Beiwerk: eine Lageranlage besteht aus Dutzenden Metern Rohr, und die verschwinden damit
- * sauber in Wand und Boden, statt als silbernes Geflecht durch den Raum zu laufen.</p>
+ * <p>An ordinary tube that can be disguised behind any block. This is
+ * no mere gimmick: a storage facility consists of dozens of meters of pipe, which can thus
+ * disappear cleanly into walls and floors instead of running through the room as a silver mesh.</p>
  *
- * <p>Ueberstrichen wird mit einem Rechtsklick, der Anstrich geht mit dem Handbohrer wieder ab.</p>
+ * <p>Applied by right-clicking; the disguise is removed again with the hand drill.</p>
  */
 public class PneumoTubePaintableBlockEntity extends PneumoTubeBlockEntity {
 
-    /** Original: {@code Block block} samt {@code meta} - hier der ganze Blockzustand. */
+    /** Original: {@code Block block} together with {@code meta} - here the full block state. */
     @Nullable
     private BlockState camo;
 
@@ -36,7 +36,7 @@ public class PneumoTubePaintableBlockEntity extends PneumoTubeBlockEntity {
         return camo;
     }
 
-    /** Original: die Metadatenzahl - 1 blendet die Seitenmarkierung aus. */
+    /** Original: metadata - 1 hides the side indicator overlay. */
     private boolean markingsHidden = false;
 
     public boolean areMarkingsHidden() { return markingsHidden; }

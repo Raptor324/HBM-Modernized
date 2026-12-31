@@ -32,8 +32,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
-/** Diesel Generator - Einzelblock-Port mit vorhandenem Composite-OBJ-Modell, siehe
- *  Klassenkommentar in {@link MachineDieselGeneratorBlockEntity}. */
+/** Diesel Generator - single-block port using an existing composite OBJ model, see
+ *  class comment in {@link MachineDieselGeneratorBlockEntity}. */
 public class MachineDieselGeneratorBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
@@ -43,7 +43,7 @@ public class MachineDieselGeneratorBlock extends BaseEntityBlock {
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    /** 1:1 MachineDiesel.addInformation: Wirkungsgrad je Kraftstoffklasse (TileEntityMachineDiesel.fuelEfficiency, Enum-Reihenfolge). */
+    /** 1:1 MachineDiesel.addInformation: efficiency per fuel class (TileEntityMachineDiesel.fuelEfficiency, enum order). */
     @Override
     //? if < 1.21.1 {
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter level, java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
@@ -78,12 +78,12 @@ public class MachineDieselGeneratorBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Motor-Ruetteln zeichnet DieselGenRenderer (RenderDieselGen)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Engine vibration is rendered by DieselGenRenderer (RenderDieselGen)
     }
 
     @Override
     public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return Shapes.empty(); // Original isOpaqueCube false; der Block selbst ist unsichtbar (BER)
+        return Shapes.empty(); // Original isOpaqueCube false; the block itself is invisible (BER)
     }
 
     @Nullable
@@ -106,7 +106,7 @@ public class MachineDieselGeneratorBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

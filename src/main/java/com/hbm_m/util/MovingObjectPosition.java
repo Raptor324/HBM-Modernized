@@ -10,9 +10,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Felder und Namen von {@code net.minecraft.util.MovingObjectPosition} (1.7.10) als Huelle um ein {@link HitResult}:
- * {@code typeOfHit}, {@code blockX/Y/Z}, {@code sideHit} (Forge-Zahl 0-5), {@code hitVec}, {@code entityHit}.
- * Damit lassen sich Treffer-Lambdas der Waffen- und Geschosskonfigurationen zeilengetreu portieren.
+ * Fields and names of {@code net.minecraft.util.MovingObjectPosition} (1.7.10) as a wrapper around a {@link HitResult}:
+ * {@code typeOfHit}, {@code blockX/Y/Z}, {@code sideHit} (Forge number 0-5), {@code hitVec}, {@code entityHit}.
+ * This allows porting hit lambdas of weapon and projectile configs line-for-line.
  */
 public class MovingObjectPosition {
 
@@ -22,7 +22,7 @@ public class MovingObjectPosition {
     public int blockX;
     public int blockY;
     public int blockZ;
-    /** 0 unten, 1 oben, 2 Nord, 3 Sued, 4 West, 5 Ost; -1 ohne Blocktreffer */
+    /** 0 bottom, 1 top, 2 North, 3 South, 4 West, 5 East; -1 if no block hit */
     public int sideHit = -1;
     public Vec3NT hitVec;
     @Nullable

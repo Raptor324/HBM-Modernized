@@ -14,12 +14,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.inventory.container.ContainerWeaponTable}. Slots 0-6 Mods, 7 Waffe, danach Spielerinventar.
- * Der Konfigurationswechsel (Original {@code slotClick} mit mode 999_999) laeuft ueber {@link #clickMenuButton}
- * (Vanilla-Paket ServerboundContainerButtonClick).
- * <p>Abweichung fuer 1.20: Die Waffenslot-Logik (Index zuruecksetzen, Mods aus der Waffe laden) laeuft nur serverseitig,
- * der Index wird per {@link DataSlot} an den Client gespiegelt - sonst setzt jede Slot-Synchronisation den
- * Client-Index auf 0 zurueck.</p>
+ * 1:1 {@code com.hbm.inventory.container.ContainerWeaponTable}. Slots 0-6 mods, 7 weapon, then player inventory.
+ * Configuration switching (original {@code slotClick} with mode 999_999) runs via {@link #clickMenuButton}
+ * (vanilla packet ServerboundContainerButtonClick).
+ * <p>1.20 deviation: Weapon slot logic (resetting index, loading mods from the weapon) runs server-side only,
+ * and the index is mirrored to the client via {@link DataSlot} - otherwise every slot sync resets the
+ * client index to 0.</p>
  */
 public class WeaponTableMenu extends AbstractContainerMenu {
 
@@ -182,7 +182,7 @@ public class WeaponTableMenu extends AbstractContainerMenu {
 
 			if (index < 8) {
 				if (!this.moveItemStackTo(stack, 8, this.slots.size(), true)) return ItemStack.EMPTY;
-				// Kopie statt des (jetzt leeren) Stapels: ein leerer 1.20-Stapel liefert getItem() == AIR
+				// Copy instead of the (now empty) stack: an empty 1.20 stack returns getItem() == AIR
 				slot.onTake(player, copy);
 			} else {
 				if (stack.getItem() instanceof ItemGunBaseNT) {

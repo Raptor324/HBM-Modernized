@@ -15,26 +15,26 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityPileControl} (1.7.10): der Steuerstabantrieb, der oben auf einem
- * Steuerkanal sitzt.
+ * 1:1 port of {@code TileEntityPileControl} (1.7.10): the control rod drive sitting on top of
+ * a control channel.
  *
- * <p>Er faehrt den Stab zwischen ganz eingefahren (0) und ganz gezogen (1) und braucht dafuer drei
- * Sekunden - eine Sechzigstel Bewegung je Tick. Ein Redstonesignal an seiner Rueckseite zieht den
- * Stab, das Wegfallen des Signals faehrt ihn wieder ein. Die erreichte Stellung gibt er jeden Tick
- * an den Steuerkanal weiter, aus dem der Kern seine Daempfung errechnet.</p>
+ * <p>It moves the rod between fully inserted (0) and fully withdrawn (1), taking three seconds -
+ * one sixtieth of travel per tick. A redstone signal at its back withdraws the rod; removing the
+ * signal inserts it again. Each tick it passes the reached position to the control channel, from
+ * which the core computes its damping.</p>
  *
- * <p>Ueber Redstone-over-Radio laesst er sich auch fernsteuern: {@code setrods} setzt die
- * Zielstellung auf einen Prozentwert, {@code extendrods} verschiebt sie um einen - auch
- * negativen - Betrag.</p>
+ * <p>It can also be controlled remotely via Redstone-over-Radio: {@code setrods} sets the
+ * target position to a percentage value, {@code extendrods} shifts it by a given (possibly
+ * negative) amount.</p>
  */
 public class PileControlBlockEntity extends LoadedMachineBlockEntity
         implements com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
-    /** Original: {@code SPEED = 1D / 60D}, ein voller Hub dauert drei Sekunden. */
+    /** Original: {@code SPEED = 1D / 60D}, one full stroke takes three seconds. */
     public static final double SPEED = 1D / 60D;
 
     private double level_ = 0D;
-    /** Original Client-Seite: geglaettete Stellung fuer den Renderer ({@code level/lastLevel/syncLevel/turnProgress}). */
+    /** Original client side: smoothed position for the renderer ({@code level/lastLevel/syncLevel/turnProgress}). */
     public double renderLevel;
     public double lastRenderLevel;
     private int turnProgress;
@@ -46,7 +46,7 @@ public class PileControlBlockEntity extends LoadedMachineBlockEntity
         super(ModBlockEntities.PILE_CONTROL_BE.get(), pos, state);
     }
 
-    /** Original: {@code getOrientation} - die Seite, an der das Geraet klebt. */
+    /** Original: {@code getOrientation} - the side the device is attached to. */
     public Direction getOrientation() {
         BlockState state = getBlockState();
         return state.hasProperty(HorizontalDirectionalBlock.FACING)
@@ -63,7 +63,7 @@ public class PileControlBlockEntity extends LoadedMachineBlockEntity
 
     public static void tick(Level level, BlockPos pos, BlockState state, PileControlBlockEntity be) {
         if (level.isClientSide()) {
-            // Original isRemote-Zweig: lastLevel = level; in turnProgress Schritten auf den Sync-Wert zulaufen.
+            // Original isRemote branch: lastLevel = level; approach the sync value over turnProgress steps.
             be.lastRenderLevel = be.renderLevel;
             if (be.turnProgress > 0) {
                 be.renderLevel = be.renderLevel + ((be.level_ - be.renderLevel) / (double) be.turnProgress);
@@ -107,7 +107,7 @@ public class PileControlBlockEntity extends LoadedMachineBlockEntity
             }
         }
 
-        // Original: das Signal wird an der Rueckseite des Geraets abgegriffen.
+        // Original: the signal is read from the back of the device.
         Direction dir = be.getOrientation();
         boolean redstone = level.hasSignal(pos.relative(dir), dir);
 
@@ -147,7 +147,7 @@ public class PileControlBlockEntity extends LoadedMachineBlockEntity
         return null;
     }
 
-    /** Original deserialize: aendert sich der Sync-Wert, wird ueber zwei Ticks nachgezogen. */
+    /** Original deserialize: if the sync value changes, it catches up over two ticks. */
     @Override
     protected void applyClientUpdate(CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         double lastSync = this.level_;

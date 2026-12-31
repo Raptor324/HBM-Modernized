@@ -10,9 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Die Schalter in der Oberflaeche des Druckluftrohrs. Im Original ist das
- * {@code IControlReceiverFilter.receiveControl} mit den Schluesseln {@code whitelist},
- * {@code redstone}, {@code pressure}, {@code send} und {@code receive}.
+ * Switches in the pneumatic tube GUI. In the original this is
+ * {@code IControlReceiverFilter.receiveControl} with keys {@code whitelist},
+ * {@code redstone}, {@code pressure}, {@code send}, and {@code receive}.
  */
 public class PneumoTubeControlC2SPacket implements C2SPacket {
 

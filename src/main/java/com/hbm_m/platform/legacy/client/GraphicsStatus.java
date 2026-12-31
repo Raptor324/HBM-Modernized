@@ -4,9 +4,9 @@ import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.Minecraft;
 
 /**
- * [26.x] {@code GraphicsStatus} aus 1.21.1 ({@code options.graphicsMode().get()}). 26.x hat stattdessen
- * {@link GraphicsPreset}; {@code CUSTOM} zählt als FABULOUS, wenn „verbesserte Transparenz" an ist, sonst als FANCY.
- * Regel {@code mc26_graphics_status}.
+ * [26.x] {@code GraphicsStatus} from 1.21.1 ({@code options.graphicsMode().get()}). 26.x has
+ * {@link GraphicsPreset} instead; {@code CUSTOM} counts as FABULOUS when "improved transparency" is on, otherwise as FANCY.
+ * Rule {@code mc26_graphics_status}.
  */
 public enum GraphicsStatus {
 	FAST, FANCY, FABULOUS;

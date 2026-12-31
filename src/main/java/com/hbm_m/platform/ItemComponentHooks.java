@@ -1,13 +1,13 @@
 package com.hbm_m.platform;
 
 /**
- * Versionsfassade fuer Item-Eigenschaften, die 1.21.1 als Default-Datenkomponenten fuehrt (Phase B, Agent C).
+ * Version facade for item properties handled as default data components in 1.21.1 (Phase B, Agent C).
  *
- * <p>1.20.1: {@code Item.getRarity(ItemStack)} wird von den Port-Items ueberschrieben.<br>
- * 1.21.1: Die Seltenheit ist die Komponente {@code DataComponents.RARITY}; sie wird hier vorgemerkt und bei
- * {@code ModifyDefaultComponentsEvent} (nach der Registrierung, alle {@code ModItems} sind dann aufloesbar)
- * als Default-Komponente gesetzt. Abweichung zu 1.20.1: Verzauberungen heben die Seltenheit wie bei Vanilla
- * eine Stufe an (1.21.1 hat dafuer keinen Item-Hook).</p>
+ * <p>1.20.1: {@code Item.getRarity(ItemStack)} is overridden by ported items.<br>
+ * 1.21.1: Rarity is the {@code DataComponents.RARITY} component; it is queued here and applied as a
+ * default component in {@code ModifyDefaultComponentsEvent} (after registration, when all {@code ModItems} can be resolved).
+ * Difference from 1.20.1: enchantments raise rarity by one tier as in vanilla
+ * (1.21.1 has no item hook for this).</p>
  */
 public final class ItemComponentHooks {
     private ItemComponentHooks() {}

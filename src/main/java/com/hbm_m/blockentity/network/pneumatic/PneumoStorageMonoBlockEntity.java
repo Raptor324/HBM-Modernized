@@ -16,16 +16,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumoStorageMono} (1.7.10): das Massenlager.
+ * 1:1 port of {@code TileEntityPneumoStorageMono} (1.7.10): the mass storage.
  *
- * <p>Drei Faecher, aber jedes fasst {@value #CAPACITY} Stueck. Der Gegenstand eines Fachs wird als
- * <b>Vorlage</b> in den Platz gelegt und bleibt dort; der eigentliche Bestand steht daneben als
- * blosse Zahl. Deshalb laesst dieses Lager auch keine Typfestlegung ueber das Terminal zu - was
- * hineinsoll, muss man selbst bestimmen.</p>
+ * <p>Three compartments, each holding {@value #CAPACITY} items. A compartment's item is placed
+ * into the slot as a <b>template</b> and stays there; the actual stock is stored alongside as
+ * a plain count. That is why this storage does not allow type assignment via the terminal - what
+ * goes in must be set directly.</p>
  */
 public class PneumoStorageMonoBlockEntity extends PneumaticStorageBlockEntity {
 
-    /** Original: {@code CAPACITY = 100_000} je Fach. */
+    /** Original: {@code CAPACITY = 100_000} per slot. */
     public static final int CAPACITY = 100_000;
     /** Original: {@code super(3)}. */
     public static final int INVENTORY_SIZE = 3;
@@ -50,7 +50,7 @@ public class PneumoStorageMonoBlockEntity extends PneumaticStorageBlockEntity {
         return index >= 0 && index < amounts.length ? amounts[index] : 0L;
     }
 
-    /** Original: das Massenlager legt keine Typen selbst fest. */
+    /** Original: the mass storage does not assign types automatically. */
     @Override
     public boolean allowTypeSetting() {
         return false;

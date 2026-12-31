@@ -26,9 +26,9 @@ import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
 
 /**
- * 1:1 {@code IBlockFluidDuct.changeTypeRecursively} ({@code FluidDuctBase}, {@code FluidPipeAnchor}): mit dem
- * Identifikator schleichend angeklickt, faerbt ein Rohr bis zu 64 Schritte weit alle angrenzenden Rohre der alten
- * Fluessigkeit um; Anker folgen ihrer Anschlussseite und ihren Luftleitungen.
+ * 1:1 {@code IBlockFluidDuct.changeTypeRecursively} ({@code FluidDuctBase}, {@code FluidPipeAnchor}): when
+ * sneak-clicked with an identifier, recolors a pipe and all adjacent pipes of the old fluid up to 64 steps;
+ * anchors follow their connection side and overhead lines.
  */
 public final class PipeTypeChanger {
 
@@ -44,7 +44,7 @@ public final class PipeTypeChanger {
     public static void setType(BlockEntity be, Fluid fluid) {
         if (be instanceof FluidDuctBlockEntity d) {
             d.setFluidType(fluid);
-            // Port: Standardrohre tragen die Anschluesse im Blockzustand, der haengt an der Sorte
+            // Port: standard pipes store connections in the block state, which depends on the fluid type
             Level l = d.getLevel();
             BlockPos p = d.getBlockPos();
             if (l != null && !l.isClientSide && l.getBlockState(p).getBlock() instanceof FluidDuctBlock fd) {
@@ -74,10 +74,10 @@ public final class PipeTypeChanger {
     }
 
     /**
-     * 1:1 {@code FluidDuctBase.onBlockActivated} mit Identifikator in der Hand. Ohne Schleichen und ohne TOOL_CTRL
-     * nur dieses Rohr (und nur wenn die Sorte abweicht), sonst rekursiv; TOOL_ALT kopiert die Rohrsorte in den
-     * Mehrfach-Identifikator. {@code false} = nicht verbraucht (dann tauscht der Identifikator seine Sorten).
-     * Der Client rechnet dieselbe Entscheidung nach, veraendert aber nichts.
+     * 1:1 {@code FluidDuctBase.onBlockActivated} while holding an identifier. Without sneaking and without TOOL_CTRL
+     * only this pipe (and only if the type differs), otherwise recursive; TOOL_ALT copies the pipe type into the
+     * multi-identifier. {@code false} = not consumed (the identifier then swaps its types).
+     * The client evaluates the same condition without modifying anything.
      */
     public static boolean onIdentifier(Level world, BlockPos pos, Player player, ItemStack held) {
         if (held.isEmpty() || !(held.getItem() instanceof IItemFluidIdentifier id)) return false;
@@ -114,7 +114,7 @@ public final class PipeTypeChanger {
         return true;
     }
 
-    /** {@code FluidDuctBase.onBlockActivated} mit Identifikator: schleichend rekursiv, sonst nur dieses Rohr. */
+    /** {@code FluidDuctBase.onBlockActivated} with identifier: recursive while sneaking, otherwise only this pipe. */
     public static void apply(Level world, BlockPos pos, Fluid type, boolean sneaking) {
         BlockEntity te = world.getBlockEntity(pos);
         if (te == null) return;

@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
-/** 1:1-Port von {@code com.hbm.util.ParticleUtil}: Gasflamme und Drohnen-Debuglinie. */
+/** 1:1 port of {@code com.hbm.util.ParticleUtil}: gas flame and drone debug line. */
 public final class ParticleUtil {
 
     private ParticleUtil() {}

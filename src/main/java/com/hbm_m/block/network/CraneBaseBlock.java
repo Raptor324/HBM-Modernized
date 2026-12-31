@@ -33,10 +33,10 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code BlockCraneBase}: gemeinsame Basis der Foerderband-Krane. {@link #FACING} ist die Eingangsseite (Original:
- * Metadaten), {@link #OUTPUT} die wirksame Ausgangsseite (Original: {@code outputOverride} der BlockEntity bzw. die
- * Gegenseite des Eingangs) - als Blockzustand gefuehrt, damit das Modell die Richtungstexturen des Originals zeigen kann.
- * Schraubendreher: Klick setzt den Eingang auf die angeklickte Seite, mit Schleichen den Ausgang.
+ * 1:1 {@code BlockCraneBase}: shared base for conveyor cranes. {@link #FACING} is the input side (Original:
+ * metadata), {@link #OUTPUT} is the effective output side (Original: {@code outputOverride} of the BlockEntity or the
+ * opposite side of input) - stored in the blockstate so the model can show the original's directional textures.
+ * Screwdriver: click sets input to the clicked face; sneak-click sets output.
  */
 public abstract class CraneBaseBlock extends BaseEntityBlock implements IToolable {
 
@@ -87,7 +87,7 @@ public abstract class CraneBaseBlock extends BaseEntityBlock implements IToolabl
     }
     *///?}
 
-    /** Original: {@code onBlockActivated} - Werkzeuge und Bandstab haben Vorrang, sonst GUI ohne Schleichen. */
+    /** Original: {@code onBlockActivated} - tools and conveyor wand take priority, otherwise open GUI when not sneaking. */
     protected InteractionResult activate(Level level, BlockPos pos, Player player, ItemStack held) {
         if (!held.isEmpty() && held.getItem() instanceof com.hbm_m.item.tool.ItemTooling) return InteractionResult.PASS;
         if (!held.isEmpty() && held.getItem() instanceof com.hbm_m.item.tool.ItemConveyorWand) return InteractionResult.PASS;

@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code DungeonSpawner} (dungeon_spawner): unzerstoerbarer Dungeon-Spawner, Logik im Blockentity. */
+/** 1:1 {@code DungeonSpawner} (dungeon_spawner): indestructible dungeon spawner, logic in block entity. */
 public class DungeonSpawnerBlock extends BaseEntityBlock {
 
     public DungeonSpawnerBlock(Properties properties) {

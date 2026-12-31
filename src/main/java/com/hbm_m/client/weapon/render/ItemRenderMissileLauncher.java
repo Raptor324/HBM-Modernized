@@ -96,7 +96,7 @@ public class ItemRenderMissileLauncher extends ItemRenderWeaponBase {
 
 			GunGL.enableLighting();
 			GunGL.popAttrib();
-			GunGL.disableCull(); // GL_LIGHTING_BIT sichert den Cull-Zustand nicht
+			GunGL.disableCull(); // GL_LIGHTING_BIT does not save the cull state
 			GunGL.popMatrix();
 
 			// Lichtwert zuruecksetzen: uebernimmt GunGL.popAttrib() (fullbright aus)

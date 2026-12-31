@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code CraneExtractor}: zieht aus dem Inventar am Ausgang und legt auf das Band am Eingang. */
+/** 1:1 {@code CraneExtractor}: pulls from the inventory at the output and places onto the belt at the input. */
 public class MachineCraneExtractorBlock extends CraneBaseBlock {
 
     public MachineCraneExtractorBlock(Properties properties) {
@@ -30,7 +30,7 @@ public class MachineCraneExtractorBlock extends CraneBaseBlock {
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.CRANE_EXTRACTOR_BE.get(), MachineCraneExtractorBlockEntity::tick);
     }
 
-    /** Original: {@code canConnectRedstone} immer wahr. */
+    /** Original: {@code canConnectRedstone} always true. */
     @Override
     public boolean isSignalSource(BlockState state) { return false; }
 

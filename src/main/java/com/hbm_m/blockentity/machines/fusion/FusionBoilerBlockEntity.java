@@ -27,19 +27,19 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionBoiler} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionBoiler} (1.7.10).
  *
- * <p>Der Boiler nimmt Plasmaleistung ab und wandelt damit Wasser in ueberhitzten Dampf um. Die
- * Umwandlungsrate kommt aus der {@link FT_Heatable}-Eigenschaft des Eingangsfluids
- * ({@code getFirstStep().heatReq} Waermeeinheiten pro mB) - genau wie im Original.</p>
+ * <p>The boiler draws plasma power and converts water into superheated steam. The conversion
+ * rate comes from the {@link FT_Heatable} trait of the input fluid
+ * ({@code getFirstStep().heatReq} heat units per mB) - exactly like the original.</p>
  */
 public class FusionBoilerBlockEntity extends FusionSyncedBlockEntity implements IFluidStandardTransceiverMK2, IFusionPowerReceiver {
 
     private GenNode<PlasmaNetwork> plasmaNode;
 
-    /** Im aktuellen Tick empfangene Plasmaleistung (wird jeden Tick zurueckgesetzt). */
+    /** Plasma power received in the current tick (reset every tick). */
     public long plasmaEnergy;
-    /** Wert des Vortticks - nur der wird zum Client gesendet (Original: Batch-Pakete). */
+    /** Previous tick's value - only this is sent to the client (Original: batch packets). */
     public long plasmaEnergySync;
 
     public final FluidTank[] tanks;
@@ -87,7 +87,7 @@ public class FusionBoilerBlockEntity extends FusionSyncedBlockEntity implements 
         sendUpdateToClient();
     }
 
-    /** Original: {@code getConPos()} - vier Rohranschluesse an den Ecken des Kessels. */
+    /** Original: {@code getConPos()} - four pipe connections at the corners of the boiler. */
     public NodeDirPos[] getConPos(BlockPos pos, BlockState state) {
         Direction dir = state.getValue(FusionMultiblockBlock.FACING);
         Direction rot = dir.getClockWise();
@@ -115,8 +115,8 @@ public class FusionBoilerBlockEntity extends FusionSyncedBlockEntity implements 
         if (step == null || step.heatReq <= 0) return;
 
         int waterCycles = Math.min(tanks[0].getFill(), tanks[1].getMaxFill() - tanks[1].getFill());
-        // Original: das Math.min steckt bewusst schon im Cast, damit bei absurd hoher
-        // Fusionsleistung kein long->int-Ueberlauf entsteht.
+        // Original: Math.min is intentionally inside the cast so absurdly high
+        // fusion power does not cause a long->int overflow.
         int steamCycles = (int) Math.min(fusionPower / step.heatReq, waterCycles);
 
         if (steamCycles > 0) {

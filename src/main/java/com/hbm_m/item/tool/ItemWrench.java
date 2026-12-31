@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code com.hbm.items.tool.ItemWrench}: Schwert, das Rohrleitungs-Anker verbindet und Gegner wegstoesst. */
+/** 1:1 {@code com.hbm.items.tool.ItemWrench}: sword that connects pipe anchors and knocks back enemies. */
 public class ItemWrench extends SwordItem implements ITooltipProvider {
 
     /** Original {@code ServerProxy.ID_WRENCH}. */
@@ -111,7 +111,7 @@ public class ItemWrench extends SwordItem implements ITooltipProvider {
         Vec3 vec = attacker.getLookAngle();
         entity.setDeltaMovement(entity.getDeltaMovement().add(vec.x * 0.5, vec.y * 0.5, vec.z * 0.5));
         entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 3.0F, 0.75F);
-        // Original gibt false zurueck: keine Abnutzung
+        // Original returns false: no durability loss
         return false;
     }
 

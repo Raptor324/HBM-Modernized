@@ -30,11 +30,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Liest die Stapel-Notation der 1.7.10-Konfigurationsdateien ({@code SerializableRecipe.readAStack},
- * {@code readItemStackChance}, {@code readFluidStack}) und loest die alten Namen auf Port-Gegenstaende auf:
- * {@code "hbm:item.powder_sawdust"} findet {@code hbm_m:sawdust_powder} ueber die Wortreihenfolge,
- * {@code "minecraft:paper"} bleibt Vanilla, OreDict-Namen ({@code "ingotSteel"}, {@code "plateCastSteel"}) werden
- * zu Forge-Tags oder den Materialformen des Ports. Port-eigene IDs ({@code hbm_m:...}, {@code #forge:...}) gehen direkt.
+ * Parses the stack notation from 1.7.10 config files ({@code SerializableRecipe.readAStack},
+ * {@code readItemStackChance}, {@code readFluidStack}) and resolves legacy names to ported items:
+ * {@code "hbm:item.powder_sawdust"} resolves to {@code hbm_m:sawdust_powder} via word order,
+ * {@code "minecraft:paper"} remains vanilla, OreDict names ({@code "ingotSteel"}, {@code "plateCastSteel"}) become
+ * Forge tags or the port's material forms. Native port IDs ({@code hbm_m:...}, {@code #forge:...}) pass through directly.
  */
 public final class LegacyStacks {
 
@@ -42,7 +42,7 @@ public final class LegacyStacks {
 
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
-    /** {@code AStack}: Zutat mit Menge. */
+    /** {@code AStack}: ingredient with count. */
     public record Input(Ingredient ingredient, int stacksize, String raw) {
         /** {@code matchesRecipe(stack, ignoreSize)}. */
         public boolean matches(ItemStack stack, boolean ignoreSize) {
@@ -60,7 +60,7 @@ public final class LegacyStacks {
         return String.join("_", parts);
     }
 
-    /** Alter Registry-Name -> Port-Gegenstand ({@code Items.AIR}, wenn unbekannt). */
+    /** Legacy registry name -> ported item ({@code Items.AIR} if unknown). */
     public static Item item(String name) {
         if (name == null) return Items.AIR;
         String n = name.trim();
@@ -89,7 +89,7 @@ public final class LegacyStacks {
         return tokenIndex.getOrDefault(norm(path), Items.AIR);
     }
 
-    /** Alter Blockname -> Port-Block ({@code Blocks.AIR}, wenn unbekannt). */
+    /** Legacy block name -> ported block ({@code Blocks.AIR} if unknown). */
     public static Block block(String name) {
         Item item = item(name);
         if (item instanceof net.minecraft.world.item.BlockItem bi) return bi.getBlock();
@@ -111,7 +111,7 @@ public final class LegacyStacks {
         return camel.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.US);
     }
 
-    /** OreDict-Name -> Zutat (Tag und/oder Materialform). */
+    /** OreDict name -> ingredient (tag and/or material form). */
     public static Ingredient dict(String dict) {
         if (dict.startsWith("#")) {
             ResourceLocation rl = ResourceLocation.tryParse(dict.substring(1));
@@ -185,7 +185,7 @@ public final class LegacyStacks {
 
     public record ChanceStack(ItemStack stack, float chance) { }
 
-    /** {@code readFluidStack}: {@code [name, fill, (pressure)]}; Original-Namen sind GROSS, Port-IDs klein. */
+    /** {@code readFluidStack}: {@code [name, fill, (pressure)]}; original names are UPPERCASE, port IDs are lowercase. */
     public record LegacyFluid(net.minecraft.world.level.material.Fluid type, int fill, int pressure) { }
 
     @Nullable
@@ -215,7 +215,7 @@ public final class LegacyStacks {
         return new LegacyFluid(com.hbm_m.inventory.fluid.ModFluids.NONE.getSource(), 0, 0);
     }
 
-    /** Port-Name fuer das Schreiben von Vorlagen. */
+    /** Port name for writing templates. */
     public static String name(Item item) {
         return BuiltInRegistries.ITEM.getKey(item).toString();
     }

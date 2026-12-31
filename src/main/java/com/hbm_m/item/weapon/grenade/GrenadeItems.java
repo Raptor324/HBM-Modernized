@@ -14,8 +14,8 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.world.item.Item;
 
 /**
- * Registrierung des Baukasten-Granatensystems (Original {@code grenade_shell/filling/fuze/extra} als Metadaten-Items,
- * im Port je Meta ein Gegenstand {@code grenade_<teil>_<typ>}, sowie {@code grenade_universal}).
+ * Registration of the modular grenade system (original {@code grenade_shell/filling/fuze/extra} as metadata items,
+ * in this port one item per meta {@code grenade_<part>_<type>}, plus {@code grenade_universal}).
  */
 public final class GrenadeItems {
 
@@ -29,7 +29,7 @@ public final class GrenadeItems {
 
     private static String id(Enum<?> e) { return e.name().toLowerCase(Locale.US); }
 
-    /** Von {@code ModItems} aufgerufen (Original-Reihenfolge: shell, filling, fuze, extra, universal). */
+    /** Called by {@code ModItems} (original order: shell, filling, fuze, extra, universal). */
     public static void registerAll() {
         for (EnumGrenadeShell e : EnumGrenadeShell.values()) GRENADE_SHELL.put(e, ModItems.ITEMS.register("grenade_shell_" + id(e), () -> new ItemGrenadeShell(e, new Item.Properties())));
         for (EnumGrenadeFilling e : EnumGrenadeFilling.values()) GRENADE_FILLING.put(e, ModItems.ITEMS.register("grenade_filling_" + id(e), () -> new ItemGrenadeFilling(e, new Item.Properties())));
@@ -38,7 +38,7 @@ public final class GrenadeItems {
         GRENADE_UNIVERSAL = ModItems.ITEMS.register("grenade_universal", () -> new ItemGrenadeUniversal(new Item.Properties()));
     }
 
-    /** Original {@code DispenserBehaviorHandler}: der Spender wirft Baukastengranaten mit der Wurfkraft der Huelle. */
+    /** Original {@code DispenserBehaviorHandler}: the dispenser throws modular grenades using the shell's throw force. */
     public static void registerDispenser() {
         net.minecraft.world.level.block.DispenserBlock.registerBehavior(GRENADE_UNIVERSAL.get(), new net.minecraft.core.dispenser.DefaultDispenseItemBehavior() {
             @Override

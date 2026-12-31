@@ -41,7 +41,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 //Oh my fucking god TM
 /**
- * 1:1 {@code com.hbm.world.gen.component.OfficeFeatures} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.gen.component.OfficeFeatures} (original worldgen class, ported line-for-line onto the {@code L}/{@code MB}/{@code VB} port helpers).
  */
 public class OfficeFeatures {
 	
@@ -80,7 +80,7 @@ public class OfficeFeatures {
 		}
 		
 		//Holy shit I despise this method so goddamn much
-		/** Port: Versatz nach der Hoehenmittelung beim Zusammenbau statt bei jedem Chunk-Bau. */
+		/** Port: offset after height averaging during assembly instead of during each chunk build. */
 		@Override
 		public void computeHeight(net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
 			super.computeHeight(ctx);
@@ -271,7 +271,7 @@ public class OfficeFeatures {
 			super(ComponentTypes.LargeOfficeCorner.get(), rand, minX, 64, minZ, 11, 15, 14);
 		}
 		
-		/** Port: Versatz nach der Hoehenmittelung beim Zusammenbau statt bei jedem Chunk-Bau. */
+		/** Port: offset after height averaging during assembly instead of during each chunk build. */
 		@Override
 		public void computeHeight(net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
 			super.computeHeight(ctx);

@@ -18,8 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIMachineCompactLauncher} / {@code GUIMachineLaunchTable}: Tanks, Feststoff, Strom, Statuslampen fuer
- * Rakete, Zielgeber und Treibstoffe, beim Starttisch die drei Rampengroessen, dazu die eingelegte Rakete liegend.
+ * 1:1 {@code GUIMachineCompactLauncher} / {@code GUIMachineLaunchTable}: tanks, solid fuel, power, status lamps for
+ * missile, designator, and propellants; on the launch table the three pad sizes, plus the inserted missile horizontally.
  */
 public class GUICustomLauncher extends GuiInfoScreen<CustomLauncherMenu> {
 
@@ -124,10 +124,10 @@ public class GUICustomLauncher extends GuiInfoScreen<CustomLauncherMenu> {
         drawInfoPanel(g, -16, 36, PanelType.LARGE_BLUE_INFO);
         drawInfoPanel(g, -16, 36 + 16, PanelType.LARGE_GRAY_STAR);
 
-        launcher.tanks[0].renderTank(g, leftPos + 116, topPos + 70 - 34, 16, 34); // Original: Unterkante 70, Port-renderTank erwartet die Oberkante
+        launcher.tanks[0].renderTank(g, leftPos + 116, topPos + 70 - 34, 16, 34); // Original: bottom edge 70, port renderTank expects the top edge
         launcher.tanks[1].renderTank(g, leftPos + 134, topPos + 70 - 34, 16, 34);
 
-        // DRAW MISSILE: liegend ueber dem Inventar, auf 5 Slots skaliert
+        // DRAW MISSILE: horizontally above the inventory, scaled to 5 slots
         if (launcher.isMissileValid()) {
             MissileStruct missile = launcher.getLoad();
             double height = MissilePronter.guiHeight(missile);

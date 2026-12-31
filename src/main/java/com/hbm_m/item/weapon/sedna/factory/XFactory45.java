@@ -6,7 +6,7 @@ import com.hbm_m.item.weapon.sedna.factory.GunFactory.EnumAmmo;
 import com.hbm_m.particle.SpentCasing;
 import com.hbm_m.particle.SpentCasing.CasingType;
 
-/** 1:1-Port von {@code com.hbm.items.weapon.sedna.factory.XFactory45} (nur Munition). */
+/** 1:1 port of {@code com.hbm.items.weapon.sedna.factory.XFactory45} (ammo only). */
 public class XFactory45 {
 
     public static BulletConfig p45_sp;

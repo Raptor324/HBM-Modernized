@@ -11,14 +11,14 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 
 /**
- * Port-Hilfe: die 1.7.10-Biomeigenschaften, nach denen die Original-Weltgenerierung entscheidet
- * ({@code rootHeight}, {@code heightVariation}, {@code temperature}, {@code rainfall}, Regen/Schnee,
- * {@code BiomeDictionary}-Typen und die Biomklasse fuer {@code instanceof}-Abfragen).
+ * Port helper: the 1.7.10 biome properties used by the original world generation
+ * ({@code rootHeight}, {@code heightVariation}, {@code temperature}, {@code rainfall}, rain/snow,
+ * {@code BiomeDictionary} types, and biome class for {@code instanceof} checks).
  *
- * <p>1.20 kennt Hoehe/Hoehenvarianz nicht mehr als Biomwert; jedes 1.20-Biom wird deshalb seinem
- * 1.7.10-Gegenstueck zugeordnet und uebernimmt dessen Werte (Originalzahlen aus {@code BiomeGenBase}
- * bzw. Forge {@code BiomeDictionary.registerVanillaBiomes}). Fremde Biome werden aus Temperatur,
- * Niederschlag und Tags abgeleitet.</p>
+ * <p>1.20 no longer stores height/heightVariation as biome properties; each 1.20 biome is therefore mapped to its
+ * 1.7.10 counterpart and adopts its values (original numbers from {@code BiomeGenBase}
+ * and Forge {@code BiomeDictionary.registerVanillaBiomes}). Unknown/modded biomes are derived from temperature,
+ * downfall, and tags.</p>
  */
 public final class LegacyBiome {
 
@@ -26,11 +26,11 @@ public final class LegacyBiome {
         HOT, COLD, SPARSE, DENSE, WET, DRY, SAVANNA, CONIFEROUS, JUNGLE, SPOOKY, DEAD, LUSH, NETHER, END,
         MUSHROOM, MAGICAL, OCEAN, RIVER, MESA, FOREST, PLAINS, MOUNTAIN, HILLS, SWAMP, SANDY, SNOWY,
         WASTELAND, BEACH, RARE,
-        /** Forge 1.7.10: WATER = OCEAN oder RIVER. */
+        /** Forge 1.7.10: WATER = OCEAN or RIVER. */
         WATER
     }
 
-    /** 1.7.10-Biomklasse fuer {@code instanceof}-Abfragen. */
+    /** 1.7.10 biome class for {@code instanceof} checks. */
     public enum Kind { PLAINS, DESERT, HILLS, FOREST, TAIGA, SWAMP, RIVER, OCEAN, SNOW, MUSHROOM, BEACH, STONE_BEACH, JUNGLE, SAVANNA, MESA, OTHER }
 
     /** Name des 1.7.10-Gegenstuecks ({@code BiomeGenBase.plains} -> "plains"). */
@@ -56,7 +56,7 @@ public final class LegacyBiome {
         this.types = types.length == 0 ? EnumSet.noneOf(Type.class) : EnumSet.of(types[0], types);
     }
 
-    /** Original {@code canSpawnLightningBolt}: Schnee schliesst Gewitter aus, sonst Regen. */
+    /** Original {@code canSpawnLightningBolt}: snow excludes thunderstorms, otherwise rain. */
     public boolean canSpawnLightningBolt() {
         return enableSnow ? false : enableRain;
     }
@@ -149,7 +149,7 @@ public final class LegacyBiome {
         put("badlands", new LegacyBiome("mesa", 0.1F, 0.2F, 2.0F, 0.0F, false, false, Kind.MESA, Type.MESA, Type.SANDY));
         put("wooded_badlands", new LegacyBiome("mesaPlateau_F", 1.5F, 0.025F, 2.0F, 0.0F, false, false, Kind.MESA, Type.MESA, Type.SPARSE, Type.SANDY));
         put("eroded_badlands", new LegacyBiome("mesaBryce", 0.2F, 0.4F, 2.0F, 0.0F, false, false, Kind.MESA, Type.MESA, Type.SANDY));
-        // Hoehlenbiome liegen nie an der Oberflaeche - wie Wald behandeln
+        // Cave biomes are never on the surface - treat like forest
         put("lush_caves", new LegacyBiome("forest", 0.1F, 0.2F, 0.7F, 0.8F, true, false, Kind.FOREST, Type.FOREST));
         put("dripstone_caves", new LegacyBiome("extremeHills", 1.0F, 0.5F, 0.2F, 0.3F, true, false, Kind.HILLS, Type.MOUNTAIN, Type.HILLS));
         put("deep_dark", new LegacyBiome("extremeHills", 1.0F, 0.5F, 0.2F, 0.3F, true, false, Kind.HILLS, Type.MOUNTAIN, Type.HILLS));
@@ -164,7 +164,7 @@ public final class LegacyBiome {
         return DERIVED.computeIfAbsent(biome, LegacyBiome::derive);
     }
 
-    /** Fremde Biome: aus 1.20-Werten und Tags naeherungsweise abgeleitet. */
+    /** Unknown/modded biomes: approximated from 1.20 values and tags. */
     private static LegacyBiome derive(Holder<Biome> holder) {
         Biome biome = holder.value();
         String id = key(holder);

@@ -11,13 +11,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Die Rezeptauswahl der Munitionspresse. Im Original der Schluessel {@code selection} im
- * {@code NBTControlPacket} - dort ein Listenindex, hier die Rezept-Kennung.
+ * Recipe selection of the ammo press. In the original this is the {@code selection} key in
+ * {@code NBTControlPacket} - a list index there, here the recipe identifier.
  */
 public class AmmoPressSelectC2SPacket implements C2SPacket {
 
     private final BlockPos blockPos;
-    /** Leer bedeutet: Auswahl aufheben. */
+    /** Empty means: clear selection. */
     private final String recipeId;
 
     private AmmoPressSelectC2SPacket(BlockPos blockPos, String recipeId) {

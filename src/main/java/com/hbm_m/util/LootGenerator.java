@@ -17,8 +17,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.util.LootGenerator}: befuellt Lootstapel ({@code deco_loot}, {@code BlockLoot.TileEntityLoot})
- * mit festen Arrangements bzw. Ziehungen aus den {@code ItemPoolsPile}-Pools.
+ * 1:1 {@code com.hbm.util.LootGenerator}: fills loot piles ({@code deco_loot}, {@code BlockLoot.TileEntityLoot})
+ * with fixed arrangements or draws from the {@code ItemPoolsPile} pools.
  */
 public class LootGenerator {
 
@@ -37,7 +37,7 @@ public class LootGenerator {
     public static final String LOOT_GEAR = "LOOT_GEAR";
     public static final String LOOT_SUPPLIES = "LOOT_SUPPLIES";
 
-    /** Original: switch ohne break - jeder Fall faellt bis zum default durch (alle folgenden Arrangements). */
+    /** Original: switch without break - every case falls through to default (all following arrangements). */
     public static void applyLoot(LevelAccessor world, int x, int y, int z, String name) {
         switch (name) {
             case LOOT_BOOKLET: lootBooklet(world, x, y, z);

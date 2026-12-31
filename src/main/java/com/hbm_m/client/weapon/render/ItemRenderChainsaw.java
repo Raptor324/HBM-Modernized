@@ -15,8 +15,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.render.item.weapon.ItemRenderChainsaw}: Saegenkoerper plus 20 umlaufende Zaehne (laufen nur
- * mit Treibstoff), erste Person mit Schwung-Animation ({@code SWING_ROT}/{@code SWING_TRANS}) statt Vanilla-Ausholen.
+ * 1:1 {@code com.hbm.render.item.weapon.ItemRenderChainsaw}: saw body plus 20 revolving teeth (only run
+ * with fuel), first person with swing animation ({@code SWING_ROT}/{@code SWING_TRANS}) instead of vanilla swing.
  */
 public class ItemRenderChainsaw extends ItemRenderWeaponBase {
 

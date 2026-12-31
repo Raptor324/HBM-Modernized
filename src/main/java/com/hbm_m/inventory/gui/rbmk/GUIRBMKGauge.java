@@ -17,7 +17,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * Port of {@code GUIScreenRBMKGauge} (1.7.10 Original) - four gauge units, each configured with an
  * RTTY channel, a label, a needle tint, a min/max range and an on/off toggle. Vanilla-widget
- * config screen, matching the "SCOPE-Vereinfachung" already used for the radio-torch family's
+ * config screen, matching the "scope simplification" already used for the radio-torch family's
  * config screens.
  */
 @OnlyIn(Dist.CLIENT)

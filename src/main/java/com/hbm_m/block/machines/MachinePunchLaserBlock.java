@@ -40,8 +40,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * PL-5000 Stanz-Laser-Anlage, 15 x 5 Grundflaeche, 4 hoch. Kern in der Mitte der unteren Lage.
- * Raster: Zeile 0 = Vorderseite, Spalte 0 = Entladung (Modell +X), Spalte 14 = Belader (Modell -X).
+ * PL-5000 punch-laser system, 15 x 5 footprint, 4 high. Core in the center of the bottom layer.
+ * Grid: row 0 = front side, column 0 = unloader (model +X), column 14 = loader (model -X).
  */
 public class MachinePunchLaserBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -56,7 +56,7 @@ public class MachinePunchLaserBlock extends BaseEntityBlock implements IMultiblo
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // Untere zwei Lagen voll (Sockel, Tisch, Gasflaschen, Schrank); unten = Anschlusszellen
+        // Bottom two layers full (base, table, gas cylinders, cabinet); bottom = connection cells
         String[] base = {
                 "OOOOOOOOOOOOOOO",
                 "OOOOOOOOOOOOOOO",
@@ -71,7 +71,7 @@ public class MachinePunchLaserBlock extends BaseEntityBlock implements IMultiblo
                 "XXXXXXXXXXXXXXX",
                 "XXXXXXXXXXXXXXX"
         };
-        // Oberteil des O-Rahmens, Portalsaeulen, Konsolen der Laufbalken, Laufbalken quer (seit dem Modell mit tieferen Portalen)
+        // Top of the O-frame, gantry columns, runner beam brackets, transverse runner beams (since the model with deeper portals)
         String[] upper = {
                 "X.............X",
                 "X.....XXX.....X",
@@ -79,7 +79,7 @@ public class MachinePunchLaserBlock extends BaseEntityBlock implements IMultiblo
                 "X.....XXX.....X",
                 "X...XXXXXX....X"
         };
-        // Portalbalken, Laufbalken quer, Pressenkopf, Abdeckung oben
+        // Gantry beam, transverse runner beam, press head, top cover
         String[] top = {
                 "X.............X",
                 "X.....XXX.....X",

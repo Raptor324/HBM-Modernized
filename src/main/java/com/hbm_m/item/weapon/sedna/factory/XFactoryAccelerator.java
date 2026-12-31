@@ -40,7 +40,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code XFactoryAccelerator}: Tau-Kanone, Gausskanone (Coilgun) und N I 4 N I. */
+/** 1:1 {@code XFactoryAccelerator}: tau cannon, gauss gun (coilgun), and N I 4 N I. */
 public class XFactoryAccelerator {
 
     public static MagazineBelt tauChargeMag = new MagazineBelt();

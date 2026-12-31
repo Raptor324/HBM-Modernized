@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityHeaterOven}: Feuerbuechse mit 500 TU/t Grundhitze, 500.000 TU Speicher und einem Achtel der
- * Brennzeit; zieht ausserdem Waerme aus einer Waermequelle direkt darunter (Wirkungsgrad 0,5).
+ * 1:1 {@code TileEntityHeaterOven}: firebox with 500 TU/t base heat, 500,000 TU storage, and one eighth
+ * burn time; also draws heat from a heat source directly below (0.5 efficiency).
  */
 public class HeatingOvenBlockEntity extends MachineFireboxBaseBlockEntity {
 

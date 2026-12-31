@@ -51,7 +51,7 @@ import net.minecraft.world.level.Explosion;
 
 public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.block.IToolable, com.hbm_m.interfaces.ILookOverlay {
 
-    /** Original {@code onScrew}: Schweissbrenner repariert ueber {@code IRepairable.tryRepairMultiblock}. */
+    /** Original {@code onScrew}: blowtorch repairs via {@code IRepairable.tryRepairMultiblock}. */
     @Override
     public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, InteractionHand hand, com.hbm_m.api.block.IToolable.ToolType tool) {
         if (tool != com.hbm_m.api.block.IToolable.ToolType.TORCH) return false;
@@ -210,7 +210,7 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Klicks fallen nicht in fremde Zellen); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (clicks do not fall into foreign cells); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -239,7 +239,7 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
         return structureHelper.resolvePartRole(localOffset, this);
     }
 
-    /** audit10: Original findCore - Explosionen auf Teilzellen setzen ebenfalls den ganzen Aufbau in Brand. */
+    /** audit10: Original findCore - explosions on part cells also set the entire structure on fire. */
     @Override
     public boolean forwardPartExplosions() {
         return true;

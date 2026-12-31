@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code BlockNetherCoal} ({@code ore_nether_coal}): {@code BlockOutgas(rock, false, 5, true)} mit Kohlenmonoxid -
- * beim Abbau bleibt Gas zurueck; wer darueber laeuft, brennt 3 s; an freien Seiten (ausser unten) Flammen und Rauch.
+ * 1:1 {@code BlockNetherCoal} ({@code ore_nether_coal}): {@code BlockOutgas(rock, false, 5, true)} with carbon monoxide -
+ * leaves gas behind when mined; walking over it burns for 3 s; flames and smoke on exposed sides (except bottom).
  */
 public class BlockNetherCoal extends OutgasBlock {
 

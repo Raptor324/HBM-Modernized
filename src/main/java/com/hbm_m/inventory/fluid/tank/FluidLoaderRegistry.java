@@ -9,10 +9,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.inventory.fluid.tank.FluidLoaderStandard}: Befuellen/Leeren ueber die
- * {@link FluidContainerRegistry} (Kanister, Gasflaschen, Tanks, Faesser, Zellen, Eimer ...). Umbenennungen bleiben
- * erhalten. Laeuft vor dem Capability-Lader des Ports; {@code fillItem} meldet hier Erfolg, damit derselbe Behaelter
- * nicht im selben Tick noch einmal ueber die Capability befuellt wird.
+ * 1:1 {@code com.hbm.inventory.fluid.tank.FluidLoaderStandard}: filling/emptying via
+ * {@link FluidContainerRegistry} (canisters, gas tanks, tanks, barrels, cells, buckets ...). Custom names are
+ * preserved. Runs before the port's capability loader; {@code fillItem} reports success here so the same container
+ * is not filled again via capability in the same tick.
  */
 public class FluidLoaderRegistry implements FluidTank.LoadingHandler {
 

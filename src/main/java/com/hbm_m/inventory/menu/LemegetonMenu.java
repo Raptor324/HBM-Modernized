@@ -34,7 +34,7 @@ public class LemegetonMenu extends AbstractContainerMenu {
         super(ModMenuTypes.LEMEGETON_MENU.get(), id);
         this.player = inventory.player;
 
-        // SlotCrafting: Entnehmen verbraucht eine Zutat
+        // SlotCrafting: taking output consumes one ingredient
         this.addSlot(new Slot(this.craftResult, 0, 107, 35) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
 

@@ -22,18 +22,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Conveyor Press - Port von {@code TileEntityConveyorPress} (1.7.10 Original), das dritte
- * Mitglied der Press-Familie (siehe {@link MachinePressBlockEntity}/{@link MachineEPressBlockEntity}
- * fuer Stempel+Material -&gt; Ausgabe ueber dieselbe {@link PressRecipe}-Tabelle). Anders als die
- * beiden anderen hat das Original KEIN GUI - nur ein Stempel-Slot, per Rechtsklick befuellt
- * (Original: {@code onBlockActivated}/{@code onScrew}), und zieht sein Material automatisch von
- * ueber dem Block schwebenden Foerderband-Item-Entities statt aus einem manuellen Material-Slot;
- * die Ausgabe wird wieder als Foerderband-Item-Entity an derselben Position erzeugt.
+ * Conveyor Press - port of {@code TileEntityConveyorPress} (1.7.10 original), the third
+ * member of the press family (see {@link MachinePressBlockEntity}/{@link MachineEPressBlockEntity}
+ * for stamp+material -&gt; output via the same {@link PressRecipe} table). Unlike the
+ * other two, the original has NO GUI - only a stamp slot, filled via right-click
+ * (original: {@code onBlockActivated}/{@code onScrew}), and automatically pulls its material from
+ * conveyor item entities hovering over the block instead of a manual material slot;
+ * the output is spawned again as a conveyor item entity at the same position.
  * <p>
- * <p>Sie steht wie im Original <b>drei Felder hoch</b> ({@code getDimensions {2,0,0,0,0,0}}), und
- * ihre Oberseite ist selbst ein Foerderband: Gegenstaende laufen oben durch und werden im
- * Vorbeigehen gepresst. Man haengt sie also mitten in eine Bandstrecke, statt sie zu befuellen -
- * genau dafuer ist sie da.
+ * <p>As in the original, it stands <b>three blocks tall</b> ({@code getDimensions {2,0,0,0,0,0}}), and
+ * its top surface is itself a conveyor belt: items pass across the top and are pressed as they
+ * go by. So you place it inline on a conveyor belt instead of feeding it manually -
+ * that is exactly what it is for.
  */
 public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
 
@@ -43,16 +43,16 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
     private final com.hbm_m.recipe.index.CachedRecipeResolver<PressRecipe> recipeResolver =
             new com.hbm_m.recipe.index.CachedRecipeResolver<>();
 
-    /** Original: {@code maxPower = 50000}, {@code usage = 100} HE je Hubtick, {@code speed = 0.125} je Tick. */
+    /** Original: {@code maxPower = 50000}, {@code usage = 100} HE per stroke tick, {@code speed = 0.125} per tick. */
     private static final long MAX_POWER = 50_000L;
     private static final long POWER_PER_OPERATION = 100L;
     private static final double SPEED = 0.125;
 
-    /** Original: Kolbenstellung 0..1, Richtung und Pause zwischen den Richtungswechseln. */
+    /** Original: piston position 0..1, direction, and pause between direction reversals. */
     public double press;
     public boolean isRetracting = false;
     private int delay;
-    // Client: Annaeherungs-Interpolation wie im Original
+    // Client: approach interpolation as in the original
     public double renderPress;
     public double lastPress;
     private double syncPress;
@@ -120,7 +120,7 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
         return level.getEntitiesOfClass(MovingConveyorItemEntity.class, area);
     }
 
-    /** Original {@code canExtend}: Strom, Stempel und ein passendes Einzelstueck oben; mittig liegende werden zentriert. */
+    /** Original {@code canExtend}: power, stamp, and a matching single item on top; centered items are aligned. */
     private boolean canExtend(Level level, BlockPos pos) {
         if (getEnergyStored() < POWER_PER_OPERATION) return false;
         ItemStack stamp = inventory.getStackInSlot(SLOT_STAMP);
@@ -141,7 +141,7 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
         return false;
     }
 
-    /** Original {@code process}: alle passenden Einzelstuecke oben werden gepresst, Stempel nutzt sich ab. */
+    /** Original {@code process}: all matching single items on top are pressed; the stamp wears down. */
     private void process(Level level, BlockPos pos) {
         ItemStack stamp = inventory.getStackInSlot(SLOT_STAMP);
         if (stamp.isEmpty()) return;
@@ -159,7 +159,7 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
 
         level.playSound(null, worldPosition, ModSounds.PRESS_OPERATE.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
 
-        // Original: Stempel verschleisst, ohne eigenes Bruchgeraeusch
+        // Original: stamp wears out without its own breaking sound
         if (stamp.isDamageableItem()) {
             stamp.setDamageValue(stamp.getDamageValue() + 1);
             if (stamp.getDamageValue() >= stamp.getMaxDamage()) {
@@ -210,12 +210,12 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
         return Optional.empty();
     }
 
-    /** Rechtsklick mit Stempel installiert ihn (Original: {@code onBlockActivated}, kein GUI). */
+    /** Right-click with a stamp installs it (original: {@code onBlockActivated}, no GUI). */
     public boolean tryInsertStamp(Player player, ItemStack held) {
         if (!inventory.getStackInSlot(SLOT_STAMP).isEmpty() || held.isEmpty()) return false;
         if (!(held.getItem() instanceof com.hbm_m.item.industrial.ItemStamp)) return false;
         inventory.setStackInSlot(SLOT_STAMP, held.split(1));
-        // Original MachineConveyorPress.onBlockActivated: Steckgeraeusch beim Einsetzen des Stempels
+        // Original MachineConveyorPress.onBlockActivated: insertion sound when placing the stamp
         if (level != null && !level.isClientSide) {
             level.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
                     com.hbm_m.sound.HbmSoundsNT.get("hbm:item.upgradePlug"), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -225,7 +225,7 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
         return true;
     }
 
-    /** Schraubenzieher entfernt den Stempel (Original: {@code onScrew}). */
+    /** Screwdriver removes the stamp (original: {@code onScrew}). */
     public ItemStack removeStamp() {
         ItemStack stamp = inventory.getStackInSlot(SLOT_STAMP);
         if (!stamp.isEmpty()) {
@@ -269,10 +269,10 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
     @Override
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId,
             net.minecraft.world.entity.player.Inventory playerInventory, Player player) {
-        return null; // Kein GUI im Original - reine Rechtsklick/Schraubenzieher-Bedienung.
+        return null; // No GUI in the original - pure right-click/screwdriver interaction.
     }
 
-    /** Original {@code ISidedInventory}: Slot {0}; nur Stempel hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slot {0}; only stamps in, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -282,7 +282,7 @@ public class MachineConveyorPressBlockEntity extends BaseMachineBlockEntity {
         };
     }
 
-    /** 1:1 TileEntityConveyorPress.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityConveyorPress.getRenderBoundingBox (render migration: Raptor's path culls by this box, whereas the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1, worldPosition.getX() + 2, worldPosition.getY() + 3, worldPosition.getZ() + 2);

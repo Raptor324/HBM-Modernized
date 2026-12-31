@@ -12,9 +12,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * R6 (Fehlerliste): die Montagemaschine kennt nur noch die Original-Rezepte ({@code assembler/...}).
- * Die aelteren Port-Doppel mit anderen Zutaten (Hauptordner) duerfen nicht mehr geladen sein; das Ergebnis
- * muss weiter ueber das Original-Rezept baubar sein.
+ * R6 (bug list): the assembler only knows the original recipes ({@code assembler/...}).
+ * Older port duplicates with different ingredients (root folder) must no longer be loaded; the result
+ * must still be craftable via the original recipe.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -22,7 +22,7 @@ public final class AssemblerRecipeOriginalGameTest {
 
     private AssemblerRecipeOriginalGameTest() {}
 
-    /** {alter Doppel-Pfad, Original-Pfad, Ergebnis} */
+    /** {old double path, original path, result} */
     private static final String[][] CASES = {
             {"zirnox", "assembler/cirnox", "hbm_m:zirnox"},
             {"turret_chekhov", "assembler/turretchekhov", "hbm_m:turret_chekhov"},

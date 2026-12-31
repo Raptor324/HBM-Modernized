@@ -14,15 +14,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPileBaseMK2} (1.7.10): jeder Block des Meilers ausser dem Kern.
+ * 1:1 port of {@code TileEntityPileBaseMK2} (1.7.10): every block of the pile except the core.
  *
- * <p>Er merkt sich nur, wo sein Kern steht, und faellt in einen gewoehnlichen Graphitziegel
- * zurueck, sobald dieser verschwunden ist - so zerfaellt der ganze Meiler von selbst, wenn man ihm
- * den Kern herausschlaegt.</p>
+ * <p>It only remembers where its core is located and reverts to an ordinary graphite brick as
+ * soon as the core disappears - thus the entire pile breaks down on its own if you knock out the
+ * core.</p>
  */
 public class PileBaseBlockEntity extends LoadedMachineBlockEntity implements com.hbm_m.interfaces.IRelocatable {
 
-    /** Original: {@code coreY = -999} als "noch kein Kern gesetzt". */
+    /** Original: {@code coreY = -999} meaning "no core set yet". */
     private static final int NO_CORE = -999;
 
     private BlockPos corePos = null;
@@ -56,7 +56,7 @@ public class PileBaseBlockEntity extends LoadedMachineBlockEntity implements com
     public static void tick(Level level, BlockPos pos, BlockState state, PileBaseBlockEntity be) {
         if (level.isClientSide() || be.corePos == null) return;
 
-        // Original: ist der Kern weg, aber sein Bereich geladen, faellt dieser Block zurueck.
+        // Original: if the core is gone while its area is loaded, this block reverts.
         PileCoreBlockEntity core = be.getCore(level);
         if ((core == null || core.isRemoved()) && level.isLoaded(be.corePos)) {
             level.setBlock(pos, ModBlocks.PILE_BRICK.get().defaultBlockState(), 3);

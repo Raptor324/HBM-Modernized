@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * 1:1 {@code BlockGlyphidSpawner}: Eiermasse, die Schwaerme ausbruetet (siehe {@link GlyphidSpawnerBlockEntity}).
- * Meta 0 normal, 1 befallen, 2 radioaktiv; laesst 1-3 Glyphideneier (+Glueck) fallen.
+ * 1:1 {@code BlockGlyphidSpawner}: egg mass that hatches swarms (see {@link GlyphidSpawnerBlockEntity}).
+ * Meta 0 normal, 1 infested, 2 radioactive; drops 1-3 glyphid eggs (+Fortune).
  */
 public class GlyphidSpawnerBlock extends BaseEntityBlock {
 

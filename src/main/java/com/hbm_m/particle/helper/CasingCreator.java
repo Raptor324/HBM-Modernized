@@ -9,10 +9,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.particle.helper.CasingCreator} (Server-Haelfte, Typ "casingNT"). Wird wie im Original aus den
- * Orchestras serverseitig aufgerufen und schickt das Partikelpaket an alle Spieler im Umkreis von 50 Bloecken.
- * Die Client-Haelfte (Partikel erzeugen) ist {@link com.hbm_m.client.particle.CasingClientCreator}.
- * Auf einer Client-Welt wird nichts gesendet (Original: Orchestras laufen nur mit {@code !isRemote}).
+ * 1:1 {@code com.hbm.particle.helper.CasingCreator} (server half, type "casingNT"). Called server-side from
+ * orchestras as in the original and sends the particle packet to all players within a 50-block radius.
+ * The client half (spawning particles) is {@link com.hbm_m.client.particle.CasingClientCreator}.
+ * Nothing is sent on a client world (original: orchestras only run with {@code !isRemote}).
  */
 public class CasingCreator {
 
@@ -28,7 +28,7 @@ public class CasingCreator {
 
 	/** Default casing, but with smoke*/
 	public static void composeEffect(Level world, LivingEntity player, double frontOffset, double heightOffset, double sideOffset, double frontMotion, double heightMotion, double sideMotion, double motionVariance, String casing, boolean smoking, int smokeLife, double smokeLift, int nodeLife) {
-		// wie im Original: Rauch-Parameter werden hier nicht weitergereicht
+		// as in the original: smoke parameters are not forwarded here
 		composeEffect(world, player, frontOffset, heightOffset, sideOffset, frontMotion, heightMotion, sideMotion, motionVariance, 5F, 10F, casing, false, 0, 0, 0);
 	}
 

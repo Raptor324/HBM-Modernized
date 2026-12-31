@@ -26,8 +26,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1-Port von {@code GUIScreenCalculator} (Taste N): Eingabezeile, Live-Ergebnis, sechs Zeilen
- * Verlauf (Pfeil hoch/runter waehlen, Enter uebernimmt), Tab schaltet in den QMAW-Suchmodus.
+ * 1:1 port of {@code GUIScreenCalculator} (key N): input line, live result, six lines of
+ * history (up/down arrows select, Enter applies), Tab switches to QMAW search mode.
  */
 public class GUICalculator extends Screen {
 

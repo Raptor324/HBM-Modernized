@@ -19,9 +19,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIPADipole}: drei Richtungsschalter (62, 29/43/57) mit Kompassnadeln (blau = Blickrichtung
- * des Spielers, rot = Ausgangsrichtung), Schwellenfeld (47, 77) und Lampen fuer Energie (83, 54),
- * Kuehlung (93, 54) und Spule (103, 54).
+ * 1:1 {@code GUIPADipole}: three direction switches (62, 29/43/57) with compass needles (blue = player's
+ * look direction, red = output direction), threshold field (47, 77), and lamps for power (83, 54),
+ * cooling (93, 54), and coil (103, 54).
  */
 public class GUIPADipole extends GUIPABase<PADipoleMenu> {
 
@@ -38,7 +38,7 @@ public class GUIPADipole extends GUIPABase<PADipoleMenu> {
     @Override
     protected void init() {
         super.init();
-        // Original: GuiTextField(guiLeft + 47, guiTop + 77, 66, 8), gruen, ohne Hintergrund, max. 9 Zeichen
+        // Original: GuiTextField(guiLeft + 47, guiTop + 77, 66, 8), green, no background, max. 9 chars
         threshold = new EditBox(this.font, leftPos + 47, topPos + 77, 66, 8, Component.empty());
         threshold.setTextColor(0x00ff00);
         threshold.setTextColorUneditable(0x00ff00);
@@ -82,7 +82,7 @@ public class GUIPADipole extends GUIPABase<PADipoleMenu> {
         return handled;
     }
 
-    /** Original {@code dirLower} usw. als Zahl 0-3 (N, O, S, W). */
+    /** Original {@code dirLower} etc. as number 0-3 (N, E, S, W). */
     private static int dirIndex(Direction d) {
         return switch (d) {
             case EAST -> 1;

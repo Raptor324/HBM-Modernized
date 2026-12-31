@@ -20,8 +20,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code LogicBlock} (logic_block, "Dungeon Action Block"): Traeger der Dungeon-Logik (Aktion/Bedingung/Interaktion,
- * siehe {@code LogicBlockActions} usw.). Erscheint als Tarnblock - das zeichnet der {@code LogicBlockRenderer}.
+ * 1:1 {@code LogicBlock} (logic_block, "Dungeon Action Block"): host for dungeon logic (action/condition/interaction,
+ * see {@code LogicBlockActions} etc.). Appears as a disguise block - rendered by {@code LogicBlockRenderer}.
  */
 public class LogicBlock extends BaseEntityBlock {
 
@@ -31,7 +31,7 @@ public class LogicBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // Tarnung haengt am Blockentity, daher zeichnet der BER (Tarnblock oder eigenes Modell)
+        // Disguise is stored on the block entity, so the BER renders it (disguise block or its own model)
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 

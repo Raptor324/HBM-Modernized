@@ -36,11 +36,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineTurbineGas}: Gasturbine mit Start/Stop-Knopf, Leistungsschieber (0-60), Automatik (folgt
- * Speicherstand und Kraftstoff), Anlauf ueber 580 Ticks mit Anzeigenausschlag, Auslauf ueber 225, Drehzahl- und
- * Temperaturtraegheit, geglaetteter Momentanleistung und lastabhaengiger Heissdampferzeugung. Kraftstoff (Gas-Klasse)
- * und Schmiermittel links/rechts vorn, Wasser hinten, Heissdampf rechts oben, Strom links oben. Bedienung ueber
- * {@code IControlReceiver}, Klaenge Anlauf/Lauf/Auslauf, ROR-Werte und -Funktionen.
+ * 1:1 {@code TileEntityMachineTurbineGas}: gas turbine with start/stop button, power slider (0-60), auto mode
+ * (tracks buffer level and fuel), 580-tick startup with gauge needle sweep, 225-tick spindown, RPM and
+ * thermal inertia, smoothed instantaneous power, and load-dependent hot steam generation. Fuel (gas class)
+ * and lubricant at front left/right, water at the rear, hot steam at top right, power at top left. Controlled via
+ * {@code IControlReceiver}, startup/run/spindown sounds, ROR values and functions.
  */
 public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2,
         com.hbm_m.api.tile.IControlReceiver, IRORValueProvider, IRORInteractive {
@@ -81,7 +81,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         fuelMaxCons.put(ModFluids.REFORMGAS.getSource(), 5D);
     }
 
-    /** Fuer die GUI: Speicherstand vor Abgabe ans Netz (Original {@code powerBeforeNet}). */
+    /** For the GUI: stored energy before grid output (original {@code powerBeforeNet}). */
     public long powerBeforeNet;
 
     int rpmLast;
@@ -135,14 +135,14 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
 
         powerBeforeNet = Math.min(this.energy, maxPower);
 
-        // Original: zuerst Akku und Netz bedienen, dann auf die Kapazitaet begrenzen
+        // Original: supply battery and grid first, then clamp to capacity
         chargeItemInSlot(SLOT_BATTERY);
         BlockPos powerPos = pos.relative(rot, 5).above();
         this.tryProvide(world, powerPos.getX(), powerPos.getY(), powerPos.getZ(), rot);
 
         if (this.energy > maxPower) this.energy = maxPower;
 
-        for (int i = 0; i < 2; i++) { // Kraftstoff und Schmiermittel
+        for (int i = 0; i < 2; i++) { // Fuel and lubricant
             this.trySubscribe(tanks[i].getTankType(), world, pos.relative(dir, -2).relative(rot), dir.getOpposite());
             this.trySubscribe(tanks[i].getTankType(), world, pos.relative(dir, 2).relative(rot), dir);
         }
@@ -186,7 +186,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
 
     private void startup(Level world) {
 
-        // NTM Space: ohne Sauerstoff kein Anlauf - ohne Space-Addon immer true
+        // NTM Space: no startup without oxygen - always true without the Space addon
         if (!breatheAir(0)) {
             state = 0;
             return;
@@ -207,7 +207,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         }
 
         if (counter == 580) {
-            counter = 225; // damit ein sofortiges Abschalten sauber auslaeuft
+            counter = 225; // so an immediate shutdown spins down cleanly
             state = 1;
         }
     }
@@ -241,7 +241,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** Original: Brenntemperatur aus der Verbrennungsenergie, 300 bis 800 Grad. */
+    /** Original: combustion temperature from combustion energy, 300 to 800 degrees. */
     protected int getFluidBurnTemp(Fluid type) {
         FT_Combustible trait = FluidType.getTrait(type, FT_Combustible.class);
         double dFuel = trait != null ? trait.getCombustionEnergy() : 0;
@@ -277,7 +277,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
 
         fuelToConsume += consumption;
 
-        // NTM Space - ohne Space-Addon immer true
+        // NTM Space - always true without the Space addon
         if (!breatheAir((int) Math.floor(fuelToConsume))) {
             state = 0;
             return;
@@ -327,7 +327,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         tanks[3].setFill(tanks[3].getFill() + cycles * 10);
     }
 
-    // ==================== Steuerung ====================
+    // ==================== Controls ====================
 
     @Override
     public boolean hasPermission(Player player) {
@@ -397,7 +397,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         tanks[3].writeToNBT(tag, "densesteam");
         tag.putBoolean("automode", autoMode);
         tag.putLong("power", energy);
-        // Original: nur der laufende Zustand wird gespeichert
+        // Original: only the running state is saved
         if (state == 1) {
             tag.putInt("state", this.state);
             tag.putInt("rpm", this.rpm);
@@ -450,7 +450,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         this.temp = tag.getInt("syncTemp");
         this.powerSliderPos = tag.getInt("syncSlid");
         this.throttle = tag.getInt("syncThrottle");
-        // Original serialize: im Betrieb kommt die Momentanleistung, sonst der Zaehler
+        // Original serialize: sends instantaneous power while running, otherwise the counter
         if (this.state != 1) this.counter = tag.getInt("syncCounter");
         else this.instantPowerOutput = tag.getInt("syncInst");
     }
@@ -551,7 +551,7 @@ public class MachineTurbineGasBlockEntity extends BaseMachineBlockEntity impleme
         return MachineTurbineGasMenu.create(id, inventory, this);
     }
 
-    /** Original: 11x3x11 um den Kern. */
+    /** Original: 11x3x11 around the core. */
     //? if forge {
     @Override
     //?}

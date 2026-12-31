@@ -10,7 +10,7 @@ import com.hbm_m.item.weapon.sedna.mags.IMagazine;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.render.item.weapon.ItemRenderFireExt}: klassischer IItemRenderer ohne eigene Erstperson-Projektion. */
+/** 1:1 {@code com.hbm.render.item.weapon.ItemRenderFireExt}: classic IItemRenderer without custom first-person projection. */
 public class ItemRenderFireExt extends ItemRenderWeaponBase {
 
     public ItemRenderFireExt() { }

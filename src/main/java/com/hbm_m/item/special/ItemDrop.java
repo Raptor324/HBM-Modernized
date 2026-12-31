@@ -38,13 +38,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemDrop}: Gegenstaende, die fallengelassen etwas tun - beta
- * verschwindet, Totmann-Zuender zuenden, Antimaterie/Singularitaeten/Xen-Kristall wirken beim Aufprall.
- * Jeder am Boden liegende ItemDrop-Stapel verschwindet danach.
+ * 1:1 {@code com.hbm.items.special.ItemDrop}: items that trigger an effect when dropped - beta
+ * disappears, dead-man's detonators detonate, antimatter/singularities/Xen crystal activate on impact.
+ * Every ItemDrop stack lying on the ground disappears afterward.
  */
 public class ItemDrop extends Item implements ITooltipProvider {
 
-    /** Original {@code setContainerItem}; lazy, weil cell_empty/nuclear_waste spaeter registriert werden. */
+    /** Original {@code setContainerItem}; lazy because cell_empty/nuclear_waste are registered later. */
     @Nullable
     private final java.util.function.Supplier<Item> container;
 

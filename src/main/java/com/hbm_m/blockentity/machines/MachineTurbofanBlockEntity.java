@@ -769,8 +769,8 @@ public class MachineTurbofanBlockEntity extends MachinePollutingBlockEntity
     }
 
     /**
-     * Welten von vor dem Merge haben die Original-Reihenfolge (2 Aufwertung, 3 Batterie, 4 Fluidkennung).
-     * Erkannt wird das an Gegenstaenden, die in der heutigen Reihenfolge nie in diesem Fach liegen duerfen.
+     * Pre-merge worlds use the original slot order (2 upgrade, 3 battery, 4 fluid identifier).
+     * Detected by items that are never allowed in that slot under the current order.
      */
     private void migrateOldSlotLayout() {
         var inv = getInventory();

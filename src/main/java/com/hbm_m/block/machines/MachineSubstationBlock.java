@@ -29,9 +29,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code Substation} (1.7.10): Umspannwerk als Dummyable-Pylon. {@code getDimensions {4,0,1,1,2,2}},
- * Setzversatz 1, vier Eck-Anschluesse ({@code makeExtra} bei Kern +-1/+-1). Rechtsklick faerbt das Kabel
- * ({@code setColor}), keine GUI.
+ * 1:1 {@code Substation} (1.7.10): substation as a Dummyable pylon. {@code getDimensions {4,0,1,1,2,2}},
+ * placement offset 1, four corner ports ({@code makeExtra} at core +-1/+-1). Right-click dyes the cable
+ * ({@code setColor}), no GUI.
  */
 public class MachineSubstationBlock extends DummyableMachineBlock {
 
@@ -66,7 +66,7 @@ public class MachineSubstationBlock extends DummyableMachineBlock {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        // Original breakBlock: disconnectAll vor dem Abbau
+        // Original breakBlock: disconnectAll before breaking
         if (!state.is(newState.getBlock()) && !level.isClientSide() && level.getBlockEntity(pos) instanceof PylonBaseBlockEntity pylon) {
             pylon.disconnectAll();
         }
@@ -93,7 +93,7 @@ public class MachineSubstationBlock extends DummyableMachineBlock {
         return InteractionResult.PASS;
     }
 
-    /** Original {@code addInformation}: Verbindungsart und Reichweite. */
+    /** Original {@code addInformation}: connection type and range. */
     //? if < 1.21.1 {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {

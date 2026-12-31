@@ -34,7 +34,7 @@ public class MachineDroneDockBlock extends BaseEntityBlock {
     }
 
 
-    /** audit10: 1:1 {@code DroneDock (drone_dock: Slots 0-8).breakBlock} - Inhalt faellt beim Entfernen heraus. */
+    /** audit10: 1:1 {@code DroneDock (drone_dock: Slots 0-8).breakBlock} - contents drop when broken. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.network.MachineDroneDockBlockEntity be) {
@@ -58,7 +58,7 @@ public class MachineDroneDockBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

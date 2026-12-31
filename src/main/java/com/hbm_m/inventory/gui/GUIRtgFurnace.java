@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIRtgFurnace}: Flamme, sobald ein Pellet eingelegt ist, und der Fortschrittspfeil (24 px auf 1000).
+ * 1:1 {@code GUIRtgFurnace}: flame once a pellet is inserted, and the progress arrow (24 px over 1000).
  */
 public class GUIRtgFurnace extends AbstractContainerScreen<MachineRtgFurnaceMenu> {
 

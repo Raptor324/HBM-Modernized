@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code getLoopedSound(BOILER_LOOP, x, y, z, 0.125F, 10F, 1F, 20)}, laeuft eine Sekunde nach dem Kochen nach. */
+/** Original: {@code getLoopedSound(BOILER_LOOP, x, y, z, 0.125F, 10F, 1F, 20)}, runs on for one second after boiling. */
 public final class BoilerLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

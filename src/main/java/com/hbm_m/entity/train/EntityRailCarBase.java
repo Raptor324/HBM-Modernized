@@ -33,10 +33,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityRailCarBase}: Grundlage aller Waggons des Zugsystems. Die Waggons laufen ueber {@link IRailNTM}-Schienen,
- * gekoppelte Waggons bilden eine {@link LogicalTrainUnit}, die einmal pro Welt-Tick ({@link #updateMotion}) bewegt wird.
- * Wie im Original wird {@code motionX/motionY} (hier {@code deltaMovement}) missbraucht, um Gier- und Nickwinkel zum
- * Client zu schicken.
+ * 1:1 {@code EntityRailCarBase}: base for all cars in the train system. Cars run on {@link IRailNTM} rails;
+ * coupled cars form a {@link LogicalTrainUnit}, which is moved once per world tick ({@link #updateMotion}).
+ * As in the original, {@code motionX/motionY} (here {@code deltaMovement}) is repurposed to send yaw and pitch
+ * angles to the client.
  */
 public abstract class EntityRailCarBase extends Entity {
 
@@ -44,7 +44,7 @@ public abstract class EntityRailCarBase extends Entity {
     public int ltuIndex = 0;
     public boolean isOnRail = true;
     private int turnProgress;
-    /* Clientseitige Zielposition fuer die weiche Interpolation */
+    /* Client-side target position for smooth interpolation */
     private double trainX;
     private double trainY;
     private double trainZ;
@@ -55,7 +55,7 @@ public abstract class EntityRailCarBase extends Entity {
     private double velocityX;
     private double velocityY;
     private double velocityZ;
-    /* "Echte" Position genau zwischen vorderem und hinterem Drehgestell, weicht in Kurven von der Standardposition ab */
+    /* "True" position exactly between the front and rear bogies, differs from the standard position on curves */
     public double lastRenderX;
     public double lastRenderY;
     public double lastRenderZ;
@@ -87,7 +87,7 @@ public abstract class EntityRailCarBase extends Entity {
         return interactFirst(player, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
-    /** Original {@code interactFirst}: Kuppeln mit dem Kupplungswerkzeug. */
+    /** Original {@code interactFirst}: coupling with the coupling tool. */
     public boolean interactFirst(Player player, InteractionHand hand) {
 
         if (player.getItemInHand(hand).getItem() == ModItems.COUPLING_TOOL.get()) {
@@ -135,7 +135,7 @@ public abstract class EntityRailCarBase extends Entity {
             }
         }
 
-        // DEBUG des Originals (Partikelpaket auskommentiert) entfaellt
+        // Original DEBUG (commented-out particle packet) omitted
 
         return false;
     }
@@ -300,7 +300,7 @@ public abstract class EntityRailCarBase extends Entity {
                 return null;
             }
 
-        } while (distanceToCover != 0); // solange noch Weg uebrig ist, weiter
+        } while (distanceToCover != 0); // continue while distance remains
 
         return next;
     }
@@ -312,11 +312,11 @@ public abstract class EntityRailCarBase extends Entity {
         return (float) Mth.wrapDegrees(radians * 180D / Math.PI);
     }
 
-    /** Original {@code ModEventHandler.worldTick} (Phase END, Server): bewegt alle Zugeinheiten der Welt. */
+    /** Original {@code ModEventHandler.worldTick} (Phase END, server): moves all train units in the world. */
     public static void updateMotion(ServerLevel world) {
         Set<LogicalTrainUnit> ltus = new HashSet<>();
 
-        /* alle LTUs einsammeln */
+        /* collect all LTUs */
         for (Entity o : world.getAllEntities()) {
             if (o instanceof EntityRailCarBase train) {
                 if (train.ltu != null) ltus.add(train.ltu);
@@ -372,17 +372,17 @@ public abstract class EntityRailCarBase extends Entity {
         }
     }
 
-    /** Weg in Bloecken, den der Zug pro Tick zuruecklegen soll */
+    /** Distance in blocks the train should travel per tick */
     public abstract double getCurrentSpeed();
     public abstract double getMaxRailSpeed();
-    /** Spurweite dieses Zuges */
+    /** Track gauge of this train */
     public abstract TrackGauge getGauge();
-    /** Abstand zwischen Kern und einem Drehgestell */
+    /** Distance between core and a bogie */
     public abstract double getLengthSpan();
-    /** Abstand zwischen Kern und Kollisionspunkten */
+    /** Distance between core and collision points */
     public abstract double getCollisionSpan();
 
-    /** "Wahre" Position des Zuges, also der Block, auf den er einrasten will */
+    /** "True" position of the train, i.e., the block it tries to snap onto */
     public BlockPos getCurrentAnchorPos() {
         return IRailNTM.pos(getX(), getY() + 0.25, getZ());
     }
@@ -408,7 +408,7 @@ public abstract class EntityRailCarBase extends Entity {
         this.trainPitch = this.movementPitch;
     }
 
-    /** Original {@code setVelocity}: liest wie dort die alte Bewegung als Gier-/Nickwinkel. */
+    /** Original {@code setVelocity}: reads the old motion as yaw/pitch angles as in the original. */
     @Override
     public void lerpMotion(double mX, double mY, double mZ) {
         Vec3 old = this.getDeltaMovement();
@@ -485,7 +485,7 @@ public abstract class EntityRailCarBase extends Entity {
         protected double pushForce;
         protected EntityRailCarBase[] trains;
 
-        /** Setzt voraus, dass der Waggon ein Endpunkt ist, also nur eine Kupplung belegt ist */
+        /** Assumes the car is an endpoint, i.e., only one coupling is occupied */
         public static LogicalTrainUnit generateTrain(EntityRailCarBase train) {
             List<EntityRailCarBase> links = new ArrayList<>();
             Set<EntityRailCarBase> brake = new HashSet<>();
@@ -524,7 +524,7 @@ public abstract class EntityRailCarBase extends Entity {
             return ltu;
         }
 
-        /** Entfernt die LTU aus allen Waggons */
+        /** Removes the LTU from all cars */
         public void dissolveTrain() {
             for (EntityRailCarBase train : trains) {
                 train.ltu = null;
@@ -532,7 +532,7 @@ public abstract class EntityRailCarBase extends Entity {
             }
         }
 
-        /** Mitte des Zuges bestimmen und alle Waggons dorthin ziehen, bis sich die Kupplungen etwa beruehren */
+        /** Find the center of the train and pull all cars toward it until the couplings roughly touch */
         public void combineWagons() {
 
             if (trains.length <= 1) return;
@@ -556,7 +556,7 @@ public abstract class EntityRailCarBase extends Entity {
             }
         }
 
-        /** Bewegt einen Waggon zum naechsten, bis sich die Kupplungen etwa beruehren */
+        /** Moves one car toward the next until the couplings roughly touch */
         public void moveWagonTo(EntityRailCarBase moveTo, EntityRailCarBase moving) {
             TrainCoupling prevCouple = moveTo.getCouplingFrom(moving);
             TrainCoupling nextCouple = moving.getCouplingFrom(moveTo);
@@ -569,14 +569,14 @@ public abstract class EntityRailCarBase extends Entity {
             Vec3NT trainPos = Vec3NT.createVectorHelper(moving.getX(), moving.getY(), moving.getZ());
             float yaw = EntityRailCarBase.generateYaw(prevLoc, nextLoc);
             Vec3NT newPos = EntityRailCarBase.getRelPosAlongRail(anchor, len, moving.getGauge(), moving.level(), trainPos, yaw, new MoveContext(RailCheckType.CORE, 0));
-            // Port: im Original NPE im Welt-Tick, hier stattdessen entgleisen
+            // Port: NPE in world tick in the original, derail instead here
             if (newPos == null) {
                 moving.derail();
                 this.dissolveTrain();
                 return;
             }
             moving.setPos(newPos.xCoord, newPos.yCoord, newPos.zCoord);
-            anchor = moving.getCurrentAnchorPos(); // Ursprung auf neue Position setzen
+            anchor = moving.getCurrentAnchorPos(); // Set origin to new position
             Vec3NT frontPos = moving.getRelPosAlongRail(anchor, moving.getLengthSpan(), new MoveContext(RailCheckType.FRONT, moving.getCollisionSpan() - moving.getLengthSpan()));
             Vec3NT backPos = moving.getRelPosAlongRail(anchor, -moving.getLengthSpan(), new MoveContext(RailCheckType.BACK, moving.getCollisionSpan() - moving.getLengthSpan()));
 
@@ -588,7 +588,7 @@ public abstract class EntityRailCarBase extends Entity {
             }
         }
 
-        /** Geschwindigkeit des Zuges bestimmen und ihn entlang der Schiene bewegen (im Original ungenutzt). */
+        /** Determine the train's speed and move it along the rail (unused in the original). */
         @Deprecated public void moveTrain() {
 
             EntityRailCarBase prev = trains[0];
@@ -612,7 +612,7 @@ public abstract class EntityRailCarBase extends Entity {
             this.moveTrainBy(totalSpeed);
         }
 
-        /** Bewegt den ganzen Zug um eine Geschwindigkeit entlang der Schiene (im Original ungenutzt). */
+        /** Moves the entire train by a given speed along the rail (unused in the original). */
         @Deprecated public void moveTrainBy(double totalSpeed) {
 
             for (EntityRailCarBase train : this.trains) {
@@ -648,13 +648,13 @@ public abstract class EntityRailCarBase extends Entity {
             }
         }
 
-        /** Gesamtgeschwindigkeit der LTU, negativ wenn sie relativ zum willkuerlichen "vorderen" Waggon rueckwaerts faehrt */
+        /** Total speed of the LTU, negative if moving in reverse relative to the arbitrary "front" car */
         public double getTotalSpeed() {
 
             EntityRailCarBase prev = trains[0];
             double totalSpeed = 0;
             double maxSpeed = Double.POSITIVE_INFINITY;
-            // faehrt der erste Waggon rueckwaerts, alle folgenden ebenfalls umdrehen
+            // if the first car moves in reverse, flip all following cars as well
             boolean reverseTheReverse = prev.getCouplingFrom(null) == TrainCoupling.BACK;
 
             if (trains.length == 1) {
@@ -662,7 +662,7 @@ public abstract class EntityRailCarBase extends Entity {
             }
 
             for (EntityRailCarBase train : this.trains) {
-                // falsch herum verkettete Indizes -> Waggon faehrt rueckwaerts, Geschwindigkeit negativ
+                // reversed linked indices -> car moves backward, speed negative
                 boolean reverse = false;
 
                 EntityRailCarBase conFront = train.getCoupledTo(TrainCoupling.FRONT);
@@ -686,7 +686,7 @@ public abstract class EntityRailCarBase extends Entity {
             return totalSpeed;
         }
 
-        /** Bestimmt den "vorderen" Waggon anhand der Bewegung, bewegt ihn und zieht alle anderen hinterher */
+        /** Determines the "front" car based on motion, moves it, and pulls all others behind */
         public void moveTrainByApproach(double speed) {
             EntityRailCarBase previous = null;
             EntityRailCarBase first = this.trains[0];
@@ -711,9 +711,9 @@ public abstract class EntityRailCarBase extends Entity {
                         this.dissolveTrain();
                         return;
                     } else {
-                        anchor = current.getCurrentAnchorPos(); // Ursprung auf neue Position setzen
+                        anchor = current.getCurrentAnchorPos(); // Set origin to new position
                         Vec3NT corePos = current.getRelPosAlongRail(anchor, speed * -sigNum, new MoveContext(RailCheckType.CORE, 0));
-                        // Port: im Original NPE im Welt-Tick, hier stattdessen entgleisen
+                        // Port: NPE in world tick in the original, derail instead here
                         if (corePos == null) {
                             current.derail();
                             this.dissolveTrain();
@@ -739,7 +739,7 @@ public abstract class EntityRailCarBase extends Entity {
             }
         }
 
-        /** Renderposition und Winkel eines Waggons aus vorderem und hinterem Drehgestell */
+        /** Render position and angles of a car from its front and rear bogies */
         public void setRenderPos(EntityRailCarBase current, Vec3NT frontPos, Vec3NT backPos) {
             current.renderX = (frontPos.xCoord + backPos.xCoord) / 2D;
             current.renderY = (frontPos.yCoord + backPos.yCoord) / 2D;
@@ -750,7 +750,7 @@ public abstract class EntityRailCarBase extends Entity {
             Vec3NT delta = Vec3NT.createVectorHelper(frontPos.xCoord - backPos.xCoord, frontPos.yCoord - backPos.yCoord, frontPos.zCoord - backPos.zCoord);
             current.movementPitch = (float) (Math.asin(delta.yCoord / delta.lengthVector()) * 180D / Math.PI);
             current.setXRot(current.movementPitch);
-            // motionX/Y fuer die einfache Synchronisierung zweckentfremdet
+            // motionX/Y repurposed for simple synchronization
             current.setDeltaMovement(current.getYRot() / 360D, current.getXRot() / 360D, current.getDeltaMovement().z);
             current.hurtMarked = true;
         }

@@ -61,9 +61,9 @@ import net.minecraft.world.phys.HitResult;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityChemical}: Spruehgeschoss des Chemiewerfers und des Behemoth-Saeureatems. Das Verhalten haengt am
- * Fluid: Antimaterie als Strahl, Gase als kurze Wolke, Fluessigkeiten als Sprue mit Schwerkraft, Brennbares entzuendet
- * sich. Wirkungen nach Temperatur und Fluideigenschaften (aetzend, giftig, radioaktiv, Pheromone ...).
+ * 1:1 {@code EntityChemical}: spray projectile of the chemthrower and the Behemoth acid breath. Behavior depends on the
+ * fluid: antimatter as a beam, gases as a short cloud, liquids as a spray with gravity, flammables ignite.
+ * Effects depend on temperature and fluid properties (corrosive, toxic, radioactive, pheromones ...).
  *
  */
 public class EntityChemical extends EntityThrowableNT {
@@ -466,7 +466,7 @@ public class EntityChemical extends EntityThrowableNT {
 
                 com.hbm_m.api.tile.IRepairable.EnumExtinguishType fext = this.getExtinguishingType(fluid);
                 if (fext != null) {
-                    // Original CompatExternal.getCoreFromPos: Dummy-Zellen fuehren zum Kern
+                    // Original CompatExternal.getCoreFromPos: dummy cells redirect to the core
                     BlockPos corePos = pos;
                     if (level().getBlockEntity(pos) instanceof com.hbm_m.interfaces.IMultiblockPart part && part.getControllerPos() != null) corePos = part.getControllerPos();
                     if (level().getBlockEntity(corePos) instanceof com.hbm_m.api.tile.IRepairable repairable) {
@@ -489,8 +489,8 @@ public class EntityChemical extends EntityThrowableNT {
 
                 if (fluid == ModFluids.SEEDSLURRY.getSource()) {
 
-                    // NTM Space: nur der getroffene Block; Gras nur mit passender Atmosphaere (+ Wachstum/Gasumsatz).
-                    // Ohne Space-Addon bleibt der 3x3x3-Bereich des Originals 5771.
+                    // NTM Space: only the hit block; grass only with a matching atmosphere (+ growth/gas turnover).
+                    // Without the Space addon, the 3x3x3 area of original 5771 remains.
                     int r = com.hbm_m.api.space.SpaceApi.isInstalled() ? 0 : 1;
                     for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) for (int k = -r; k <= r; k++) {
                         BlockPos p = new BlockPos(x + i, y + j, z + k);

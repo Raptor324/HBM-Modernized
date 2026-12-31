@@ -27,9 +27,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code CustomMachineRecipes} (SerializableRecipe "hbmCustomMachines.json"): Rezeptsaetze je {@code recipeKey}.
- * Liegt {@code config/hbm_m/hbmRecipes/hbmCustomMachines.json} vor, ersetzt sie die Vorgaben; sonst werden die Vorgaben
- * (Papierpresse) registriert und als Vorlage {@code _hbmCustomMachines.json} geschrieben - wie im Original.
+ * 1:1 {@code CustomMachineRecipes} (SerializableRecipe "hbmCustomMachines.json"): recipe sets per {@code recipeKey}.
+ * If {@code config/hbm_m/hbmRecipes/hbmCustomMachines.json} exists, it overrides defaults; otherwise defaults
+ * (paper press) are registered and written as a template {@code _hbmCustomMachines.json} - as in original.
  */
 public final class CustomMachineRecipes {
 

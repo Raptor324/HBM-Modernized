@@ -14,8 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.render.item.ItemRenderBoltgun}: Nietpistole, in erster Person faehrt der Lauf mit der
- * {@code RECOIL}-Animation zurueck (waehrenddessen kein Vanilla-Ausholen).
+ * 1:1 {@code com.hbm.render.item.ItemRenderBoltgun}: rivet gun, in first person the barrel retracts with the
+ * {@code RECOIL} animation (no vanilla swing during it).
  */
 public class ItemRenderBoltgun extends ItemRenderWeaponBase {
 

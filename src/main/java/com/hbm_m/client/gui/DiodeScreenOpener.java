@@ -6,7 +6,7 @@ import com.hbm_m.inventory.gui.GUIDiode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
-/** Client-Einstieg fuer {@code CableDiode.onBlockActivated} (GUI ohne Container). */
+/** Client entry point for {@code CableDiode.onBlockActivated} (GUI without container). */
 public final class DiodeScreenOpener {
 
     private DiodeScreenOpener() {}

@@ -35,13 +35,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemConveyorWand} ({@code conveyor_wand}, Metadaten REGULAR/EXPRESS/DOUBLE/TRIPLE
- * als eigene Gegenstaende): der einzige Weg, Foerderbaender zu setzen. Erster Klick merkt Start und Seite, zweiter
- * Klick baut die Strecke inklusive Kurven, Aufzuegen und Rutschen; Schleichklick setzt ein einzelnes Band bzw. wandelt
- * ein gerades Band nach oben/unten in Aufzug/Rutsche um. Im Kreativmodus reisst Schleich-Abbauen die ganze Strecke ab.
+ * 1:1 {@code com.hbm.items.tool.ItemConveyorWand} ({@code conveyor_wand}, REGULAR/EXPRESS/DOUBLE/TRIPLE metadata
+ * as separate items): the only way to place conveyors. First click records start and face, second
+ * click builds the route including bends, lifts, and chutes; sneak-click places a single conveyor or converts
+ * a straight conveyor up/down into a lift/chute. In Creative mode, sneak-breaking tears down the entire line.
  * <p>
- * Metadaten des Originals: gerade Baender {@code 2..5} (Richtung), {@code +4} Linkskurve, {@code +8} Rechtskurve;
- * Aufzug/Rutsche tragen nur die Richtung. Hier als {@link ConveyorBlockBase#FACING} / {@link ConveyorBendableBlock#BEND}.
+ * Original metadata: straight conveyors {@code 2..5} (direction), {@code +4} left bend, {@code +8} right bend;
+ * lift/chute carry direction only. Here represented as {@link ConveyorBlockBase#FACING} / {@link ConveyorBendableBlock#BEND}.
  */
 public class ItemConveyorWand extends Item implements ILookOverlay {
 
@@ -131,7 +131,7 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
             BlockPos target = pos.relative(dir);
 
             if (world.getBlockState(target).canBeReplaced()) {
-                // setBlock + onBlockPlacedBy: Ausrichtung nach Blickrichtung des Spielers
+                // setBlock + onBlockPlacedBy: orientation based on player look direction
                 world.setBlock(target, toPlace.defaultBlockState().setValue(ConveyorBlockBase.FACING, getFacing(player)), 3);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
@@ -241,12 +241,12 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
         }
     }
 
-    /** Bauschritt, der einen Block setzt ({@code World.setBlock} oder die Vorschau). */
+    /** Build step that places a block ({@code World.setBlock} or preview). */
     public interface BlockSink {
         void set(BlockPos pos, BlockState state);
     }
 
-    /** Horizontale Richtung + Kurve (Original-Metadaten) als Blockzustand. */
+    /** Horizontal direction + bend (original metadata) as block state. */
     private static BlockState stateFor(Block block, Direction facing, int bend) {
         BlockState state = block.defaultBlockState().setValue(ConveyorBlockBase.FACING, facing);
         if (state.hasProperty(ConveyorBendableBlock.BEND)) {
@@ -360,17 +360,17 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
                 || b instanceof com.hbm_m.block.machines.MachineCraneUnboxerBlock;
     }
 
-    /** ForgeDirection.getRotation(UP) fuer horizontale Richtungen, vertikale bleiben. */
+    /** ForgeDirection.getRotation(UP) for horizontal directions; vertical ones remain unchanged. */
     private static Direction rotUp(Direction d) {
         return d.getAxis().isHorizontal() ? d.getClockWise() : d;
     }
 
-    /** ForgeDirection.getRotation(DOWN) fuer horizontale Richtungen, vertikale bleiben. */
+    /** ForgeDirection.getRotation(DOWN) for horizontal directions; vertical ones remain unchanged. */
     private static Direction rotDown(Direction d) {
         return d.getAxis().isHorizontal() ? d.getCounterClockWise() : d;
     }
 
-    /** {@code getFacingMeta}: 0/1/2/3 -> 2/5/3/4, also die Gegenrichtung des Blicks. */
+    /** {@code getFacingMeta}: 0/1/2/3 -> 2/5/3/4, i.e. the opposite of the look direction. */
     public static Direction getFacing(Player player) {
         int meta = Mth.floor(player.getYRot() * 4.0F / 360.0F + 0.5D) & 3;
         switch (meta) {
@@ -418,7 +418,7 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
     //? if forge {
     @Override
     //?}
-    // NeoForge: Aufruf ueber BlockStartBreakNeoForge
+    // NeoForge: invoked via BlockStartBreakNeoForge
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player playerEntity) {
         if (!playerEntity.isShiftKeyDown()) return false;
 
@@ -477,7 +477,7 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
         }
     }
 
-    /** Fuer die Vorschau: ersetzbar laut echter Welt. */
+    /** For preview: replaceable according to the actual level. */
     public static boolean replaceable(BlockGetter world, BlockPos pos) {
         return world.getBlockState(pos).canBeReplaced();
     }

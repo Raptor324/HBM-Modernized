@@ -13,7 +13,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityDuck}: ein Huhn mit Entenlauten, dessen Tod im Chat verkuendet wird. */
+/** 1:1 {@code EntityDuck}: a chicken with duck sounds whose death is announced in chat. */
 public class EntityDuck extends Chicken {
 
     public EntityDuck(EntityType<? extends Chicken> type, Level world) {

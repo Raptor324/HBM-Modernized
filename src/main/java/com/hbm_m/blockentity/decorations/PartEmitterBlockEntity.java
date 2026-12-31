@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code PartEmitter.TileEntityPartEmitter}: Effekt 1 Gasflamme 4.5 ueber dem Block, 2 dunkle Rauchsaeule,
- * 3 breite helle Rauchsaeule ueber einer 3x3-Flaeche (Partikel an Spieler im Umkreis 150).
+ * 1:1 {@code PartEmitter.TileEntityPartEmitter}: effect 1 gas flame 4.5 above the block, 2 dark smoke plume,
+ * 3 wide light smoke plume over a 3x3 area (particles sent to players within radius 150).
  */
 public class PartEmitterBlockEntity extends BaseHbmBlockEntity {
 

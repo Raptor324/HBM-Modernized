@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * Menue des Reaktorsteuerpults. Ein Steckplatz fuer den Reaktorfuehler; die Koordinate stammt aus
+ * Menu for the reactor control panel. One slot for the reactor sensor; the coordinate comes from
  * {@code ContainerReactorControl} (1.7.10).
  */
 public class MachineReactorControlMenu extends AbstractContainerMenu {
@@ -48,7 +48,7 @@ public class MachineReactorControlMenu extends AbstractContainerMenu {
         ModItemStackHandlerContainer machineInventory =
                 new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
 
-        // Koordinaten 1:1 aus ContainerReactorControl (1.7.10).
+        // Coordinates 1:1 from ContainerReactorControl (1.7.10).
         this.addSlot(new Slot(machineInventory, MachineReactorControlBlockEntity.SLOT_SENSOR, 92, 38));
 
         for (int i = 0; i < 3; i++) {
@@ -76,7 +76,7 @@ public class MachineReactorControlMenu extends AbstractContainerMenu {
     public boolean isLinked()     { return data.get(0) != 0; }
     public int getHeat()          { return data.get(1); }
     public int getFlux()          { return data.get(2); }
-    /** Stabstellung in Prozent. */
+    /** Rod position in percent. */
     public int getRodPercent()    { return data.get(3); }
     public int getLevelLower()    { return data.get(4); }
     public int getLevelUpper()    { return data.get(5); }
@@ -89,7 +89,7 @@ public class MachineReactorControlMenu extends AbstractContainerMenu {
         return ordinal >= 0 && ordinal < values.length ? values[ordinal] : RodFunction.LINEAR;
     }
 
-    /** Original: {@code getDisplayData()[2]} - die Waerme als Temperatur in Grad Celsius. */
+    /** Original: {@code getDisplayData()[2]} - heat as temperature in degrees Celsius. */
     public int getTemperature() {
         return isLinked() ? (int) Math.round(getHeat() * 0.00002D * 980D + 20D) : 0;
     }

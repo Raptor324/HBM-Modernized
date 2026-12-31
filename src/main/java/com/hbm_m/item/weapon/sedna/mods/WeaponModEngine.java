@@ -8,7 +8,7 @@ import com.hbm_m.item.weapon.sedna.mags.MagazineLiquidEngine;
 
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code WeaponModEngine}. Die Klasse wird erst in {@link XWeaponModInit#init()} geladen, die Fluessigkeiten sind dann registriert. */
+/** 1:1 {@code WeaponModEngine}. The class is only loaded in {@link XWeaponModInit#init()}, at which point fluids are registered. */
 @SuppressWarnings("rawtypes")
 public class WeaponModEngine extends WeaponModBase {
 

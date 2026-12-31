@@ -25,8 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineSILEX}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 1}; Anschlusszellen links und rechts
- * vom Kern in Hoehe +1 (Inventar und Fluid). Der FEL-Strahl trifft sie von der Seite. Gezeichnet vom {@code SilexRenderer}.
+ * 1:1 {@code MachineSILEX}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 1}; port cells left and right
+ * of the core at height +1 (inventory and fluid). The FEL beam hits it from the side. Rendered by {@code SilexRenderer}.
  */
 public class MachineSilexBlock extends DummyableMachineBlock {
 

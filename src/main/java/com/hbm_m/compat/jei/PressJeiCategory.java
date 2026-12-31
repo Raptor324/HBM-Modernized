@@ -44,7 +44,7 @@ public class PressJeiCategory implements IRecipeCategory<PressRecipe> {
 
     private final IDrawable background;
     private final IDrawable icon;
-    /** NEI {@code drawExtras}: {@code drawProgressBar(47, 24, 0, 86, 18, 18, 20, 1)} — Richtung 1 = nach unten. */
+    /** NEI {@code drawExtras}: {@code drawProgressBar(47, 24, 0, 86, 18, 18, 20, 1)} — direction 1 = downwards. */
     private final IDrawableAnimated progress;
 
     public PressJeiCategory(IGuiHelper guiHelper) {
@@ -108,9 +108,9 @@ public class PressJeiCategory implements IRecipeCategory<PressRecipe> {
     }
 
     /**
-     * NEI zeichnet keine eigenen Slot-Rahmen — die Slot-Umrandungen sind bereits in die
-     * Backing-Textur eingebacken (Screen-Positionen {@code (47,5)}, {@code (47,41)},
-     * {@code (110,23)}; Texturkoordinaten +{@code (5,11)} des NEI-Standard-Crops).
+     * NEI does not draw separate slot frames — the slot borders are already baked into
+     * the backing texture (screen positions {@code (47,5)}, {@code (47,41)},
+     * {@code (110,23)}; texture coordinates +{@code (5,11)} of the standard NEI crop).
      */
     private IRecipeSlotBuilder addItemSlot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y) {
         return builder.addSlot(role, x, y);

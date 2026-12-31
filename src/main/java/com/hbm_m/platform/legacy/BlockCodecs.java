@@ -7,10 +7,10 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * [26.x] Blöcke haben seit 26.x kein {@code codec()} mehr, und {@code BlockBehaviour.simpleCodec}
- * ist weg. Die alten {@code CODEC}-Felder bleiben im Quelltext (für 1.21.1); Stonecutter leitet
- * {@code simpleCodec(...)} hierher um und entfernt das {@code @Override} an {@code codec()}
- * (Regeln {@code mc26_simplecodec} / {@code mc26_codec_override}). Der Codec wird nie benutzt.
+ * [26.x] Since 26.x, blocks no longer have {@code codec()}, and {@code BlockBehaviour.simpleCodec}
+ * is gone. The old {@code CODEC} fields remain in the source (for 1.21.1); Stonecutter redirects
+ * {@code simpleCodec(...)} here and removes {@code @Override} on {@code codec()}
+ * (rules {@code mc26_simplecodec} / {@code mc26_codec_override}). The codec is never used.
  */
 public final class BlockCodecs {
 

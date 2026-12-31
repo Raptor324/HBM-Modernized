@@ -26,11 +26,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineCompressor} und {@code MachineCompressorCompact}.
+ * 1:1 {@code MachineCompressor} and {@code MachineCompressorCompact}.
  * <ul>
- *   <li>Kompressor: {@code {2,0,1,2,1,1}}, {@code {3,-3,1,1,1,1}}, {@code {8,-4,0,0,1,1}}, {@code getOffset 2};
- *   Anschlusszellen hinten, links, rechts.</li>
- *   <li>Kompakter Kompressor: {@code {2,0,1,1,3,3}}, {@code getOffset 1}; sechs Anschlusszellen auf Hoehe 1.</li>
+ *   <li>Compressor: {@code {2,0,1,2,1,1}}, {@code {3,-3,1,1,1,1}}, {@code {8,-4,0,0,1,1}}, {@code getOffset 2};
+ *   port cells at the back, left, and right.</li>
+ *   <li>Compact Compressor: {@code {2,0,1,1,3,3}}, {@code getOffset 1}; six port cells at height 1.</li>
  * </ul>
  */
 public class MachineCompressorBlock extends DummyableMachineBlock {
@@ -48,7 +48,7 @@ public class MachineCompressorBlock extends DummyableMachineBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // defineStructure laeuft im Superkonstruktor, bevor 'compact' gesetzt ist - daher ueber den Registriernamen
+        // defineStructure runs in the superconstructor before 'compact' is set - therefore determined via registry name
         return isCompactConstruction() ? compactStructure() : largeStructure();
     }
 
@@ -58,7 +58,7 @@ public class MachineCompressorBlock extends DummyableMachineBlock {
         return BUILDING_COMPACT.get();
     }
 
-    /** Baut den kompakten Kompressor (die Struktur muss beim Superkonstruktor feststehen). */
+    /** Builds the compact compressor (the structure must be fixed during the superconstructor). */
     public static MachineCompressorBlock createCompact(Properties properties) {
         BUILDING_COMPACT.set(true);
         try {
@@ -118,7 +118,7 @@ public class MachineCompressorBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return open(level, pos, player);
     }
     //?} else {

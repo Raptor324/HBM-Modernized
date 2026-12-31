@@ -4,9 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 
 /**
- * [26.x] Ersatz für {@code CarverConfiguration}: In 26.x gibt es nur noch Luft-Carver ({@code CarverOutput#carve}).
- * Die 1.7.10-MapGen-Generatoren ({@code LegacyMapGenCarver}) laufen deshalb als {@link Feature}; von der Konfiguration
- * bleibt nur {@link #probability} (Standard 1.0). Regel {@code mc26_carver}.
+ * [26.x] Replacement for {@code CarverConfiguration}: in 26.x only air carvers exist ({@code CarverOutput#carve}).
+ * The 1.7.10 MapGen generators ({@code LegacyMapGenCarver}) therefore run as {@link Feature}; only {@link #probability}
+ * remains of the configuration (default 1.0). Rule {@code mc26_carver}.
  */
 public final class CarverConfiguration {
 

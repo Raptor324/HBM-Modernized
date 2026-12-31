@@ -19,10 +19,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityTowerLarge} (ein {@code TileEntityCondenser}): verdichtet Abdampf (Tank 0, 10000 mB) ohne
- * Strom zu Wasser (Tank 1, 10000 mB) - pro Tick so viel, wie im Wassertank Platz ist. Nach jeder Umsetzung
- * steigt 20 Ticks lang Dampf auf (alle 4 Ticks, Lebensdauer 750-999).
- * Anschluesse: zwoelf feste Rohrzellen fuenf Felder neben dem Kern, je Seite mittig und +-3 quer.
+ * 1:1 {@code TileEntityTowerLarge} (a {@code TileEntityCondenser}): condenses exhaust steam (tank 0, 10000 mB)
+ * without power into water (tank 1, 10000 mB) - per tick as much as fits in the water tank. After each conversion,
+ * steam rises for 20 ticks (every 4 ticks, lifetime 750-999).
+ * Ports: twelve fixed pipe cells five blocks out from the core, centered per side and +-3 laterally.
  */
 public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -44,7 +44,7 @@ public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity imple
     public int waterTimer = 0;
     protected int throughput;
 
-    /** Zuletzt an den Client geschickter Stand (Original: {@code networkPackNT(150)} jeden Tick). */
+    /** Last state sent to the client (Original: {@code networkPackNT(150)} every tick). */
     private int sentIn = -1, sentOut = -1, sentTimer = -1;
 
     public MachineCoolingTowerBlockEntity(BlockPos pos, BlockState state) {
@@ -74,14 +74,14 @@ public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity imple
 
         in.setFill(in.getFill() - convert);
         if (convert > 0) be.waterTimer = 20;
-        // NTM Space: im Tom-Feuersturm und im Vakuum verdampfen Dampf und Wasser (ohne Space-Addon nie)
+        // NTM Space: in a Tom firestorm and in vacuum, steam and water evaporate (never without Space addon)
         if (com.hbm_m.api.space.SpaceApi.condenserEvaporates(level, pos, false)) {
             out.setFill(out.getFill() - convert);
         } else {
             out.setFill(out.getFill() + convert);
         }
 
-        // subscribeToAllAround des TileEntityTowerLarge
+        // subscribeToAllAround from TileEntityTowerLarge
         for (Direction dir : DIRS) {
             Direction rot = dir.getClockWise(); // dir.getRotation(UP); +-3 ist symmetrisch
             BlockPos p = pos.relative(dir, 5);
@@ -89,7 +89,7 @@ public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity imple
             be.trySubscribe(in.getTankType(), level, p.relative(rot, 3), dir);
             be.trySubscribe(in.getTankType(), level, p.relative(rot, -3), dir);
         }
-        // sendFluidToAll des TileEntityTowerLarge
+        // sendFluidToAll from TileEntityTowerLarge
         for (Direction dir : DIRS) {
             Direction rot = dir.getClockWise();
             BlockPos p = pos.relative(dir, 5);
@@ -108,7 +108,7 @@ public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity imple
         syncIfStateChanged(lo, hi);
     }
 
-    /** Original {@code TileEntityTowerLarge}: Dampfschwaden, solange {@code waterTimer > 0}. */
+    /** Original {@code TileEntityTowerLarge}: steam plumes as long as {@code waterTimer > 0}. */
     private void clientTick(Level level, BlockPos pos) {
         if (com.hbm_m.config.ClientConfig.coolingTowerParticles && (this.waterTimer > 0 && level.getGameTime() % 4 == 0)) {
             CompoundTag data = new CompoundTag();
@@ -171,7 +171,7 @@ public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity imple
     @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
-        // Original-Schluessel: "water" = Eingang, "steam" = Ausgang
+        // Original keys: "water" = input, "steam" = output
         tanks[0].writeToNBT(tag, "water");
         tanks[1].writeToNBT(tag, "steam");
         tag.putByte("waterTimer", (byte) waterTimer);
@@ -220,7 +220,7 @@ public class MachineCoolingTowerBlockEntity extends BaseMachineBlockEntity imple
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        // Original: kein GUI
+        // Original: no GUI
         return null;
     }
 }

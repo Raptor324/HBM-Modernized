@@ -24,33 +24,33 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port des Werkzeugverhaltens von {@code BlockICFComponent} / {@code BlockToolConversion}
- * (1.7.10): die Huellenteile des ICF-Reaktors werden <b>an Ort und Stelle</b> fertiggestellt.
+ * 1:1 port of the tool behavior from {@code BlockICFComponent} / {@code BlockToolConversion}
+ * (1.7.10): the shell parts of the ICF reactor are finished <b>in place</b>.
  *
- * <p>Die Umwandlungstabelle steht unveraendert in {@code BlockToolConversion.registerRecipes()}:</p>
+ * <p>The conversion table matches {@code BlockToolConversion.registerRecipes()} verbatim:</p>
  * <ul>
- *   <li>Schneidbrenner auf die <b>Gefaesswand</b>, dazu ein Bismutbronze-Gussblech im Gepaeck,
- *       ergibt die verschweisste Wand.</li>
- *   <li>Nietwerkzeug auf das <b>Bauteil</b>, dazu ein Stahl-Gussblech und vier Bolzen, ergibt das
- *       vernietete Bauteil.</li>
+ *   <li>Blowtorch on the <b>vessel wall</b>, with a bismoid bronze cast plate in inventory,
+ *       produces the welded wall.</li>
+ *   <li>Riveting tool on the <b>component</b>, with a steel cast plate and four bolts, produces
+ *       the riveted component.</li>
  * </ul>
  *
- * <p>Das ist kein Beiwerk: der {@link ICFStructBlock Aufbaukern} verlangt ausdruecklich die
- * <b>fertigen</b> Teile - mit rohen Waenden setzt sich der Reaktor nicht zusammen.</p>
+ * <p>This is not optional: the {@link ICFStructBlock assembly core} explicitly requires the
+ * <b>finished</b> parts - the reactor will not assemble with raw walls.</p>
  *
- * <p><b>Anmerkung:</b> im Original sind das fuenf Metadaten eines Blocks, hier fuenf eigene
- * Bloecke - die Umwandlung setzt darum den Nachfolgeblock statt der Metadatenzahl. Die Zutaten
- * sind unveraendert.</p>
+ * <p><b>Note:</b> in the original these are five metadata values of one block, whereas here they
+ * are five separate blocks - conversion therefore sets the successor block instead of the metadata
+ * number. The ingredients are unchanged.</p>
  */
 public class ICFComponentBlock extends Block implements com.hbm_m.api.block.IToolable {
 
-    /** Womit umgewandelt wird - im Original {@code ToolType}. */
+    /** What is used to convert - {@code ToolType} in the original. */
     public enum Tool { TORCH, BOLT }
 
     @Nullable private final Tool tool;
     @Nullable private final Supplier<Block> result;
 
-    /** Ein Huellenteil ohne weitere Ausbaustufe. */
+    /** A shell part with no further upgrade stage. */
     public ICFComponentBlock(Properties properties) {
         this(properties, null, null);
     }
@@ -61,17 +61,17 @@ public class ICFComponentBlock extends Block implements com.hbm_m.api.block.IToo
         this.result = result;
     }
 
-    /** Das Material, das die Umwandlung kostet ({@code BlockToolConversion.registerRecipes}). */
+    /** The material consumed by the conversion ({@code BlockToolConversion.registerRecipes}). */
     private List<CostEntry> cost() {
         if (tool == Tool.TORCH) {
-            // ANY_BISMOIDBRONZE.plateCast() = Bismut- oder Arsenbronze-Gussplatte
+            // ANY_BISMOIDBRONZE.plateCast() = bismoid bronze or arsenic bronze cast plate
             return List.of(new CostEntry(List.of(
                     ModMaterialItems.item(ModMaterials.BBRONZE, MaterialShape.PLATE_CAST),
                     ModMaterialItems.item(ModMaterials.ABRONZE, MaterialShape.PLATE_CAST)), 1));
         }
         return List.of(
                 new CostEntry(List.of(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE_CAST)), 1),
-                // Original: DURA.bolt() - Durastahl heisst in diesem Port High-Speed Steel.
+                // Original: DURA.bolt() - Durasteel is called High-Speed Steel in this port.
                 new CostEntry(List.of(ModItems.BOLT_DURA_STEEL.get()), 4));
     }
 
@@ -84,7 +84,7 @@ public class ICFComponentBlock extends Block implements com.hbm_m.api.block.IToo
         if (level.isClientSide()) return false;
         if (result == null || tool == null || !tool.name().equals(toolType.name())) return false;
 
-        // Original: InventoryUtil.doesPlayerHaveAStacks(player, list, true) - erst pruefen, dann nehmen.
+        // Original: InventoryUtil.doesPlayerHaveAStacks(player, list, true) - check first, then take.
         List<CostEntry> cost = cost();
         for (CostEntry entry : cost) {
             if (countInInventory(player, entry.items()) < entry.count()) return false;

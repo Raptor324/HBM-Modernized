@@ -30,9 +30,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineRtgFurnace} (im Original {@code @Deprecated}, ohne Kreativ-Tab und ohne Rezept). Das Original tauscht
- * zwischen {@code machine_rtg_furnace_off}/{@code _on}; hier ueber {@code LIT} (Fronttextur, Licht 1.0, Rauch/Flamme).
- * Laesst sich selbst nicht fallen ({@code getItemDropped -> null}), nur den Inhalt.
+ * 1:1 {@code MachineRtgFurnace} (in the original {@code @Deprecated}, no creative tab and no recipe). The original swaps
+ * between {@code machine_rtg_furnace_off}/{@code _on}; here via {@code LIT} (front texture, light 1.0, smoke/flame).
+ * Does not drop itself ({@code getItemDropped -> null}), only its contents.
  */
 public class MachineRtgFurnaceBlock extends BaseEntityBlock {
 
@@ -49,7 +49,7 @@ public class MachineRtgFurnaceBlock extends BaseEntityBlock {
         builder.add(FACING, LIT);
     }
 
-    /** Original {@code onBlockPlacedBy}: Front zeigt zum Spieler. */
+    /** Original {@code onBlockPlacedBy}: front faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
@@ -81,7 +81,7 @@ public class MachineRtgFurnaceBlock extends BaseEntityBlock {
     }
     *///?}
 
-    /** Original {@code onBlockActivated}: ohne Schleichen GUI, mit Schleichen nichts. */
+    /** Original {@code onBlockActivated}: GUI when not sneaking, nothing when sneaking. */
     private InteractionResult activate(Level level, BlockPos pos, Player player) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!player.isShiftKeyDown()) {
@@ -93,7 +93,7 @@ public class MachineRtgFurnaceBlock extends BaseEntityBlock {
         return InteractionResult.PASS;
     }
 
-    /** Original {@code breakBlock}: Inhalt verstreuen, ausser beim reinen An/Aus-Wechsel ({@code keepInventory}). */
+    /** Original {@code breakBlock}: drop contents, except on plain on/off toggle ({@code keepInventory}). */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
@@ -105,7 +105,7 @@ public class MachineRtgFurnaceBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
-    /** Original {@code randomDisplayTick}: Rauch und Flamme vor der Front, solange er an ist. */
+    /** Original {@code randomDisplayTick}: smoke and flame in front of the face while active. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource rand) {
         if (!state.getValue(LIT)) return;

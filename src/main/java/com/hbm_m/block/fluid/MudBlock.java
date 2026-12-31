@@ -18,10 +18,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 1:1-Port von {@code MudBlock} (giftiger Schlamm): Netz-Bremse, 8 Schaden pro Beruehrung ohne
- * Vollschutzanzug, loescht benachbarte fremde Fluessigkeiten und zersetzt pro Fliess-Tick die
- * Umgebung - Stein zu Bruchstein zu Kies, Sandstein zu Sand, Terrakotta zu Ton, und alles
- * Weiche (Holz, Pflanzen, Wolle, Glas, Eis, Schnee ... bzw. Widerstand unter 1.2) verschwindet.
+ * 1:1 port of {@code MudBlock} (toxic mud): cobweb-like slowdown, 8 damage per contact without
+ * a full hazmat suit, extinguishes adjacent foreign fluids, and corrodes the surroundings per flow tick -
+ * stone to cobblestone to gravel, sandstone to sand, terracotta to clay, and anything
+ * soft (wood, plants, wool, glass, ice, snow ... or resistance below 1.2) disappears.
  */
 public class MudBlock extends HbmFluidBlock {
 
@@ -85,9 +85,9 @@ public class MudBlock extends HbmFluidBlock {
     }
 
     /**
-     * Die Materialliste des Originals (wood, cactus, cake, circuits, cloth, coral, craftedSnow,
+     * Original material list (wood, cactus, cake, circuits, cloth, coral, craftedSnow,
      * glass, gourd, ice, leaves, packedIce, piston, plants, portal, redstoneLight, snow, sponge,
-     * vine, web) - in 1.20 gibt es keine Materialien mehr, darum ueber Tags/Eigenschaften.
+     * vine, web) - 1.20 no longer has materials, so handled via tags/properties.
      */
     public static boolean isSoftMaterial(BlockState s) {
         var b = s.getBlock();

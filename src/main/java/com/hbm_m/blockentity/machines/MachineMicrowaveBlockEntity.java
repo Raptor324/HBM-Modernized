@@ -22,18 +22,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Microwave: Direktport der Kernlogik aus {@code TileEntityMicrowave} (1.7.10 Original).
+ * Microwave: direct port of the core logic from {@code TileEntityMicrowave} (1.7.10 Original).
  * <p>
- * Rezepte: das Original nutzt Vanilla {@code FurnaceRecipes.smelting()} gefiltert auf
- * {@code ItemFood}-Eingaben/-Ergebnisse - hier 1:1 uebernommen ueber die moderne
- * {@code RecipeType.SMELTING}-Suche mit einem zusaetzlichen {@code isEdible()}-Filter auf
- * Eingang ODER Ergebnis (wie der {@code instanceof ItemFood}-Check im Original). Das
- * OpenComputers-Interface des Originals entfaellt (dieser Port hat keine OC-Integration).
+ * Recipes: the original uses vanilla {@code FurnaceRecipes.smelting()} filtered to
+ * {@code ItemFood} inputs/outputs - ported 1:1 here via the modern
+ * {@code RecipeType.SMELTING} lookup with an extra {@code isEdible()} filter on
+ * input OR result (matching the {@code instanceof ItemFood} check in the original). The
+ * original's OpenComputers interface is omitted (this port has no OC integration).
  * <p>
- * WICHTIG - 1:1 aus dem Original uebernommenes Verhalten: bei {@code speed == maxSpeed} (5)
- * EXPLODIERT die Maschine sofort sobald Verarbeitung moeglich waere, statt zu verarbeiten -
- * dies ist im Original ein absichtlicher Bestrafungsmechanismus fuer die hoechste Geschwindigkeits-
- * stufe, keine Fehlportierung.
+ * IMPORTANT - behavior ported 1:1 from the original: at {@code speed == maxSpeed} (5)
+ * the machine EXPLODES immediately as soon as processing would be possible, instead of processing -
+ * in the original this is an intentional punishment mechanism for the highest speed
+ * tier, not a porting bug.
  */
 public class MachineMicrowaveBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.interfaces.ICopiable {
 
@@ -220,7 +220,7 @@ public class MachineMicrowaveBlockEntity extends BaseMachineBlockEntity implemen
         return MachineMicrowaveMenu.create(id, inv, this);
     }
 
-    /** Original {@code ISidedInventory}: unten {1}, sonst {0}; Schmelzbares hinein, Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: bottom {1}, otherwise {0}; smeltable items in, result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -230,7 +230,7 @@ public class MachineMicrowaveBlockEntity extends BaseMachineBlockEntity implemen
         };
     }
 
-    /** 1:1 TileEntityMicrowave.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityMicrowave.getRenderBoundingBox (render migration: Raptor's path culls using this box; the old BER always drew). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return com.hbm_m.platform.RenderBounds.INFINITE;

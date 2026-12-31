@@ -10,9 +10,9 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.entity.effect.EntityCloudSolinium}: die tuerkise Kugel der Solinium-Bombe.
- * Waechst jeden Tick um 1, schlaegt dabei jeden Tick einen Blitz 200 Bloecke ueber sich ein
- * und verschwindet nach {@code maxAge} (= Bombenradius) Ticks.
+ * 1:1 {@code com.hbm.entity.effect.EntityCloudSolinium}: the turquoise sphere of the Solinium bomb.
+ * Grows by 1 every tick, strikes a lightning bolt 200 blocks above itself every tick,
+ * and disappears after {@code maxAge} (= bomb radius) ticks.
  */
 public class EntityCloudSolinium extends Entity {
 
@@ -51,7 +51,7 @@ public class EntityCloudSolinium extends Entity {
     public void tick() {
         this.age++;
 
-        // Original: spawnEntityInWorld(new EntityLightningBolt(..., posY + 200, ...)) - Blitze kommen vom Server
+        // Original: spawnEntityInWorld(new EntityLightningBolt(..., posY + 200, ...)) - lightning comes from server
         if (!level().isClientSide) {
             LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level());
             if (bolt != null) {

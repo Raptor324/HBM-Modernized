@@ -23,27 +23,27 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code LogicBlock.TileEntityLogicBlock} (tileentity_ntm_logic_block): fuehrt pro Tick die Aktion aus und prueft
- * danach die Bedingung - erfuellt zaehlt {@link #phase} hoch und setzt {@link #timer} zurueck, sonst laeuft der Timer.
- * Interaktionen laufen beim Rechtsklick. Die Tarnung ist ein Blockzustand (statt Block + Meta).
+ * 1:1 {@code LogicBlock.TileEntityLogicBlock} (tileentity_ntm_logic_block): runs the action each tick and then checks
+ * the condition - when met, increments {@link #phase} and resets {@link #timer}, otherwise the timer advances.
+ * Interactions run on right-click. Disguise is a block state (instead of block + meta).
  */
 public class LogicBlockEntity extends BaseHbmBlockEntity {
 
-    // phase zaehlt je erfuellter Bedingung hoch, timer zaehlt seit der letzten Erfuellung
+    // phase increments per satisfied condition, timer counts since the last satisfaction
     public int phase = 0;
     public int timer = 0;
 
     @Nullable public BlockState disguise;
 
-    /** Aktionen laufen immer vor den Bedingungen; phase und timer steuern das Verhalten ueber die Bedingungen. */
+    /** Actions always run before conditions; phase and timer control behavior via the conditions. */
     public String conditionID = "PLAYER_CUBE_5";
     public String actionID = "FODDER_WAVE";
-    /** Interaktionen laufen beim Rechtsklick und bekommen dessen Parameter. */
+    /** Interactions run on right-click and receive its parameters. */
     @Nullable public String interactionID;
 
     public Function<LogicBlockEntity, Boolean> condition;
     public Consumer<LogicBlockEntity> action;
-    /** Welt, Blockentity, x, y, z, Spieler, Seite, hitX, hitY, hitZ - in dieser Reihenfolge. */
+    /** World, block entity, x, y, z, player, side, hitX, hitY, hitZ - in that order. */
     public Consumer<Object[]> interaction;
 
     public Player player;
@@ -78,7 +78,7 @@ public class LogicBlockEntity extends BaseHbmBlockEntity {
                 return;
             }
             action.accept(this);
-            // die Aktion kann den Block bereits ersetzt haben
+            // the action may have already replaced the block
             if (isRemoved()) return;
             if (condition.apply(this)) {
                 phase++;

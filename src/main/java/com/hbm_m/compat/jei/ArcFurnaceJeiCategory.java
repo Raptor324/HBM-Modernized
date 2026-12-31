@@ -37,33 +37,33 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * JEI category for Arc Furnace recipes — 1 Item-Eingang -&gt; bis zu 3 Item-Ausgaenge.
+ * JEI category for Arc Furnace recipes — 1 item input -&gt; up to 3 item outputs.
  *
- * <p>Port der 1.7.10 NEI-Handler {@code ArcFurnaceSolidHandler}/{@code ArcFurnaceFluidHandler}
- * (beide {@code NEIUniversalHandler}-Unterklassen, NEIRegistry.java:76-77): ein Eingang bei (48, 24),
- * Ergebnisse ueber {@code getOutputCoords}, Maschine im Rahmen bei (75, 31). Im Original wurden die
- * Solid- und Fluid-Rezeptlisten als zwei NEI-Seiten ({@code ntmArcFurnaceSolid}/
- * {@code ntmArcFurnaceFluid}) gefuehrt; hier erscheinen beide Mengen in einer Kategorie.</p>
+ * <p>Port of the 1.7.10 NEI handlers {@code ArcFurnaceSolidHandler}/{@code ArcFurnaceFluidHandler}
+ * (both {@code NEIUniversalHandler} subclasses, NEIRegistry.java:76-77): one input at (48, 24),
+ * outputs via {@code getOutputCoords}, machine in the frame at (75, 31). In the original, the
+ * solid and fluid recipe lists were kept as two NEI pages ({@code ntmArcFurnaceSolid}/
+ * {@code ntmArcFurnaceFluid}); here both sets appear in one category.</p>
  *
- * <p>Rezeptquelle ist dieselbe wie die der Maschine: die dynamische
- * {@link ArcFurnaceRecipes#getOutput} (Handrezepte, Bedrock-Erze, Autogen). Die Datapack-JSONs
- * {@code hbm_m:arc_furnace} sind keine Rezeptquelle der Maschine und werden - wie im Original -
- * nicht angezeigt. Die beiden Original-Seiten:</p>
+ * <p>The recipe source is the same as the machine's: the dynamic
+ * {@link ArcFurnaceRecipes#getOutput} (handwritten recipes, bedrock ores, autogen). The datapack JSONs
+ * {@code hbm_m:arc_furnace} are not a recipe source of the machine and are — as in the original —
+ * not displayed. The two original pages:</p>
  * <ul>
- *   <li><b>Solid</b> (Original {@code ArcFurnaceRecipes.getSolidRecipes}, :200-206): alle
- *       {@code recipeList}-Eintraege mit festem Ausgang (13 Handrezepte Sand/Kiesel/Quarz/Glasfaser/
- *       Asbest/Borax/Ilmenit, :53-66, plus Bedrock-Erz-Konversionen) gefolgt vom Ofen-Autogen
- *       (Original {@code registerFurnaceSmeltables}, :116,119-134: jeder Ofen-Eintrag, dessen
- *       Eingang oder Ausgang arcSmeltable ist, solange der Eingang nicht schon belegt ist).</li>
- *   <li><b>Fluid</b> (Original {@code ArcFurnaceRecipes.getFluidRecipes}, :208-223): alle
- *       {@code recipeList}-Eintraege mit Schmelz-Ausgang, angezeigt als {@code ItemScraps}-Stacks
- *       mit der Menge im NBT (Original :213,219 + ItemScraps.create), dazu der Formen-Autogen
- *       (Original :87-104), die Spezial-Schmelzwerte ({@code MatDistribution}, Original :107-113)
- *       und ein synthetischer Scraps&rarr;Schmelze-Eintrag je schmelzbarem Material (:217-221).</li>
+ *   <li><b>Solid</b> (original {@code ArcFurnaceRecipes.getSolidRecipes}, :200-206): all
+ *       {@code recipeList} entries with solid output (13 handwritten recipes sand/gravel/quartz/fiberglass/
+ *       asbestos/borax/ilmenite, :53-66, plus bedrock ore conversions) followed by furnace autogen
+ *       (original {@code registerFurnaceSmeltables}, :116,119-134: every furnace entry whose
+ *       input or output is arcSmeltable, as long as the input is not already occupied).</li>
+ *   <li><b>Fluid</b> (original {@code ArcFurnaceRecipes.getFluidRecipes}, :208-223): all
+ *       {@code recipeList} entries with molten output, shown as {@code ItemScraps} stacks
+ *       with the amount in NBT (original :213,219 + ItemScraps.create), plus shape autogen
+ *       (original :87-104), special smelting values ({@code MatDistribution}, original :107-113),
+ *       and a synthetic scraps&rarr;molten entry per smeltable material (:217-221).</li>
  * </ul>
  *
- * <p>Wie im Original ({@code NEIUniversalHandler} :299-300,317-318,348-349) werden Rezepte mit
- * Geheim-Items (Port der {@code item_secret}-Familie) nicht angezeigt.</p>
+ * <p>As in the original ({@code NEIUniversalHandler} :299-300,317-318,348-349), recipes with
+ * secret items (port of the {@code item_secret} family) are not displayed.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJeiCategory.Entry> {
@@ -71,7 +71,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
     public static final RecipeType<Entry> RECIPE_TYPE =
             RecipeType.create(RefStrings.MODID, "arc_furnace", Entry.class);
 
-    /** Hoechste Slotanzahl des Original-Layouts ({@code NEIUniversalHandler.getOutputCoords}). */
+    /** Maximum slot count of the original layout ({@code NEIUniversalHandler.getOutputCoords}). */
     private static final int MAX_OUTPUT_SLOTS = 8;
 
     public ArcFurnaceJeiCategory(IGuiHelper guiHelper) {
@@ -81,8 +81,8 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
     }
 
     /**
-     * Ein angezeigtes Rezept: Eingangsvarianten (Original: {@code PositionedStack} mit
-     * {@code extractForNEI}-Liste) und die Item-Ausgaenge (Fluid-Ausgaenge als {@code ItemScraps}).
+     * One displayed recipe: input variants (original: {@code PositionedStack} with
+     * {@code extractForNEI} list) and the item outputs (fluid outputs as {@code ItemScraps}).
      */
     public record Entry(List<ItemStack> inputs, List<ItemStack> outputs) { }
 
@@ -98,14 +98,14 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
 
     // ═══════════════════════════ Rezeptliste ═══════════════════════════
 
-    /** Beide Original-Seiten: feste Liste + Autogen, gleiche Reihenfolge wie im Original. */
+    /** Both original pages: fixed list + autogen, same order as in the original. */
     public static List<Entry> recipes(Level level) {
         ArcFurnaceRecipes.ensureLoaded();
         List<Entry> list = new ArrayList<>();
         addSolidRecipes(list, level);
         addFluidRecipes(list);
 
-        // Оригинал NEIUniversalHandler: Rezepte mit item_secret werden nicht angezeigt.
+        // Original NEIUniversalHandler: recipes with item_secret are not displayed.
         Set<Item> secrets = secretItems();
         list.removeIf(entry -> containsSecret(entry, secrets));
         return list;
@@ -114,7 +114,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
     /** Original {@code getSolidRecipes} (:200-206) + Ofen-Autogen ({@code registerFurnaceSmeltables}, :119-134). */
     private static void addSolidRecipes(List<Entry> list, Level level) {
 
-        // Feste Eintraege mit festem Ausgang (Handrezepte + Bedrock-Erz-Konversionen).
+        // Fixed entries with solid output (handwritten recipes + bedrock ore conversions).
         for (ArcFurnaceRecipes.Entry entry : ArcFurnaceRecipes.recipeList) {
             ArcFurnaceRecipes.ArcFurnaceRecipe recipe = entry.recipe();
             if (recipe.solidOutput == null || recipe.solidOutput.isEmpty()) continue;
@@ -123,10 +123,10 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
             list.add(new Entry(inputs, List.of(recipe.solidOutput.copy())));
         }
 
-        // Ofen-Autogen: jeder Smelting-Eintrag, dessen Eingang oder Ausgang arcSmeltable ist und
-        // dessen Eingang noch nicht durch ein festes Rezept belegt ist (Original: occupiedSolid).
-        // Die Maschine nimmt den ersten passenden Ofen-Eintrag (RecipeManager.getRecipeFor) -
-        // genau dieser erscheint hier, kein Doppel-Eintrag fuer denselben Eingang.
+        // Furnace autogen: every smelting entry whose input or output is arcSmeltable and
+        // whose input is not already occupied by a fixed recipe (original: occupiedSolid).
+        // The machine picks the first matching furnace entry (RecipeManager.getRecipeFor) -
+        // that exact one appears here, no duplicate entry for the same input.
         for (SmeltingRecipe recipe : RecipeHooks.getAllRecipes(level, net.minecraft.world.item.crafting.RecipeType.SMELTING)) {
             ItemStack result = recipe.getResultItem(level.registryAccess());
             if (result.isEmpty()) continue;
@@ -143,12 +143,12 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         }
     }
 
-    /** Original {@code getFluidRecipes} (:208-223) plus die im Original fest registrierten Autogene. */
+    /** Original {@code getFluidRecipes} (:208-223) plus the autogens statically registered in the original. */
     private static void addFluidRecipes(List<Entry> list) {
-        // Original occupiedLiquid: belegte Eingaben werden vom Autogen nicht ueberschrieben.
+        // Original occupiedLiquid: occupied inputs are not overwritten by autogen.
         Set<Item> occupied = new HashSet<>();
 
-        // Feste Eintraege mit Schmelz-Ausgang, angezeigt als ItemScraps-Stacks (Original :210-215).
+        // Fixed entries with molten output, displayed as ItemScraps stacks (original :210-215).
         for (ArcFurnaceRecipes.Entry entry : ArcFurnaceRecipes.recipeList) {
             ArcFurnaceRecipes.ArcFurnaceRecipe recipe = entry.recipe();
             if (recipe.fluidOutput == null || recipe.fluidOutput.length == 0) continue;
@@ -160,8 +160,8 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
             list.add(new Entry(inputs, outputs));
         }
 
-        // Formen-Autogen (Original :86-104, Port: lookup in ArcFurnaceRecipes): jede Form eines
-        // Materials, das in ein schmelzbares Material uebergeht, wird fluessig.
+        // Shape autogen (original :86-104, port: lookup in ArcFurnaceRecipes): every shape of a
+        // material that converts into a smeltable material becomes molten.
         for (NTMMaterial material : Mats.orderedList) {
             NTMMaterial convert = material.smeltsInto;
             if (convert.smeltable != SmeltingBehavior.SMELTABLE) continue;
@@ -179,8 +179,8 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
             }
         }
 
-        // Spezial-Schmelzwerte (Original :106-113, Port: MatDistribution) - erst die Erz-Eintraege
-        // (Forge-Tags + Port-Erzbloecke ohne Tag), dann die festen Item-Eintraege.
+        // Special smelting values (original :106-113, port: MatDistribution) - first the ore entries
+        // (Forge tags + port ore blocks without tag), then the fixed item entries.
         for (Map.Entry<String, List<MaterialStack>> entry : Mats.oreEntries()) {
             addCustomSmeltable(list, occupied, itemsForOreKey(entry.getKey()), entry.getValue());
         }
@@ -190,8 +190,8 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
             addCustomSmeltable(list, occupied, List.of(new ItemStack(entry.getKey())), entry.getValue());
         }
 
-        // Synthetische Scraps-Eintraege je schmelzbarem Material (Original :217-221):
-        // ein trockener Scraps-Stack wird zur Schmelze desselben Materials (Ingot-Menge).
+        // Synthetic scraps entries per smeltable material (original :217-221):
+        // a dry scraps stack becomes molten metal of the same material (ingot amount).
         for (NTMMaterial material : Mats.orderedList) {
             if (material.smeltable != SmeltingBehavior.SMELTABLE) continue;
             MaterialStack stack = new MaterialStack(material, MaterialShapes.INGOT.q(1));
@@ -202,7 +202,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         }
     }
 
-    /** Original {@code addCustomSmeltable} (:153-164): schmelzbare Anteile fluessig, belegte Eingaben uebersprungen. */
+    /** Original {@code addCustomSmeltable} (:153-164): smeltable parts molten, occupied inputs skipped. */
     private static void addCustomSmeltable(List<Entry> list, Set<Item> occupied, List<ItemStack> inputs, List<MaterialStack> mats) {
         if (inputs.isEmpty()) return;
         List<MaterialStack> smeltables = new ArrayList<>();
@@ -219,7 +219,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         list.add(new Entry(inputs, outputs));
     }
 
-    /** Fluid-Ausgaenge als ItemScraps-Item-Stacks mit der Menge im NBT (Original getFluidRecipes :213,219). */
+    /** Fluid outputs as ItemScraps item stacks with the amount in NBT (original getFluidRecipes :213,219). */
     private static List<ItemStack> scrapOutputs(MaterialStack[] fluidOutput) {
         List<ItemStack> outputs = new ArrayList<>();
         for (MaterialStack mat : fluidOutput) {
@@ -230,7 +230,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         return outputs;
     }
 
-    /** Display-Stacks des festen Eintrags; leeres Display (Tag vor dem Binden) ueber das Praedikat aufloesen. */
+    /** Display stacks of the fixed entry; resolve empty display (tag before binding) via the predicate. */
     private static List<ItemStack> resolveInputs(ArcFurnaceRecipes.Entry entry) {
         List<ItemStack> display = entry.display();
         if (display != null && !display.isEmpty()) return display;
@@ -245,7 +245,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         return out;
     }
 
-    /** Items eines Erz-Schluessels: Tag-Mitglieder plus Port-Erzbloecke ohne Tag ({@code Mats.oreItemKeys}). */
+    /** Items of an ore key: tag members plus port ore blocks without tag ({@code Mats.oreItemKeys}). */
     private static List<ItemStack> itemsForOreKey(String key) {
         List<ItemStack> out = new ArrayList<>();
         Set<Item> seen = new HashSet<>();
@@ -266,7 +266,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         return out;
     }
 
-    /** Original occupiedSolid: festes Rezept mit festem Ausgang besiegt den Eingang (Lookup-Reihenfolge). */
+    /** Original occupiedSolid: fixed recipe with solid output claims the input (lookup order). */
     private static boolean occupiedByStaticSolid(ItemStack stack) {
         for (ArcFurnaceRecipes.Entry entry : ArcFurnaceRecipes.recipeList) {
             ArcFurnaceRecipes.ArcFurnaceRecipe recipe = entry.recipe();
@@ -276,7 +276,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         return false;
     }
 
-    /** Original occupiedLiquid: festes Rezept mit Schmelz-Ausgang besiegt den Eingang (Lookup-Reihenfolge). */
+    /** Original occupiedLiquid: fixed recipe with molten output claims the input (lookup order). */
     private static boolean occupiedByStaticFluid(ItemStack stack) {
         for (ArcFurnaceRecipes.Entry entry : ArcFurnaceRecipes.recipeList) {
             ArcFurnaceRecipes.ArcFurnaceRecipe recipe = entry.recipe();
@@ -286,7 +286,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         return false;
     }
 
-    /** Port der Original-{@code item_secret}-Familie (ModItems, rote Kammer). */
+    /** Port of the original {@code item_secret} family (ModItems, red chamber). */
     private static Set<Item> secretItems() {
         Set<Item> secrets = new HashSet<>();
         secrets.add(ModItems.ITEM_SECRET_CANISTER.get());
@@ -297,7 +297,7 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
         return secrets;
     }
 
-    /** Оригинал NEIUniversalHandler (:299-300,317-318,348-349): Geheim-Items in Eingang oder Ausgang. */
+    /** Original NEIUniversalHandler (:299-300,317-318,348-349): secret items in input or output. */
     private static boolean containsSecret(Entry entry, Set<Item> secrets) {
         for (ItemStack stack : entry.inputs()) {
             if (!stack.isEmpty() && secrets.contains(stack.getItem())) return true;
@@ -336,8 +336,8 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
 
     @Override
     protected void addOutputSlots(IRecipeLayoutBuilder builder, Entry recipe, int outputXOffset) {
-        // 1:1 NEIUniversalHandler.getOutputCoords: 1-3 Ausgaenge in einer Reihe, der Fluid-Anteil
-        // erscheint wie im Original als ItemScraps-Stack mit der Menge im NBT.
+        // 1:1 NEIUniversalHandler.getOutputCoords: 1-3 outputs in a row; the fluid portion
+        // appears as an ItemScraps stack with the amount in NBT as in the original.
         int count = getOutputCount(recipe);
         int[][] positions = JeiNeiLayout.getUniversalOutputCoords(count);
         for (int i = 0; i < count && i < recipe.outputs().size(); i++) {
@@ -349,9 +349,9 @@ public class ArcFurnaceJeiCategory extends JeiGenericRecipeCategory<ArcFurnaceJe
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, Entry recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Arc-Furnace-Rezepte.
+        // No blueprint slot for Arc Furnace recipes.
     }
 
-    // Kein drawRecipeExtras: das Original NEIUniversalHandler zeichnet ausser den Slot-Rahmen
-    // und dem Maschinenrahmen keine Dauer/Verbrauchs-Texte.
+    // No drawRecipeExtras: the original NEIUniversalHandler draws no duration/consumption text
+    // other than the slot frames and the machine frame.
 }

@@ -82,28 +82,28 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
         }
     }
 
-    // ─── Einfrieren bei nicht tickenden Teilen ──────────────────────────────────────────────
+    // ─── Freeze on non-ticking parts ─────────────────────────────────────────────────────────
     //
-    // Im 1.7.10-Original tickten alle geladenen Tile-Entities. Modernes MC hat geladene, aber nicht
-    // tickende Chunks (Rand der Simulationsdistanz). Steht ein Teil des Reaktors dort, floss Waerme in
-    // Kuehler/Kessel/Saeulen, die nicht kuehlten, und Steuerstaebe dort reagierten nicht. Darum friert
-    // der ganze Reaktor ein, solange eine seiner Saeulen nicht tickt: keine Waerme, kein Fluss, kein
-    // Verbrauch, keine Kernschmelze - wie ein ganz ungeladener Reaktor - und laeuft danach mit
-    // denselben Werten weiter. Nur Saeulen an einer Chunkgrenze pruefen ihre Nachbarn (billig); wer
-    // einen nicht tickenden Nachbarn findet, markiert den ganzen Reaktor einmal je Tick (Flutung nur
-    // ueber bereits geladene Bloecke, nie mit Nachladen).
+    // In the 1.7.10 original, all loaded TileEntities ticked. Modern MC has loaded but non-ticking
+    // chunks (simulation distance border). If part of the reactor sits there, heat flowed into
+    // coolers/boilers/columns that did not cool, and control rods there did not respond. Therefore the
+    // entire reactor freezes as long as any of its columns is not ticking: no heat, no flux, no
+    // consumption, no meltdown - like a completely unloaded reactor - and resumes afterward with the
+    // same values. Only columns on a chunk border check their neighbors (cheap); any that find a
+    // non-ticking neighbor mark the whole reactor once per tick (flood-fill only over already loaded
+    // blocks, never force-loading).
 
-    /** Spielzeit, zu der dieser Reaktor zuletzt als eingefroren markiert wurde. */
+    /** Game time when this reactor was last marked as frozen. */
     private long frozenStamp = Long.MIN_VALUE / 2;
-    /** Tick, in dem der Reaktor dieser Saeule zuletzt geprueft wurde. */
+    /** Tick when this column's reactor was last checked. */
     private long checkedStamp = Long.MIN_VALUE / 2;
 
-    /** Nur fuer GameTests: Positionen, die als "Chunk tickt nicht" gelten. */
+    /** GameTests only: positions treated as "chunk not ticking". */
     public static final java.util.Set<BlockPos> TEST_NOT_TICKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * True, wenn diese Saeule in diesem Tick nicht laufen darf. Die erste Saeule eines Reaktors, die in einem Tick
-     * laeuft, prueft den ganzen Reaktor auf einmal; so friert er unabhaengig von der Tick-Reihenfolge ganz ein.
+     * True if this column must not run on this tick. The first column of a reactor that runs in a
+     * tick checks the whole reactor at once; thus it freezes completely regardless of tick order.
      */
     public boolean isFrozen(Level level) {
         if (level.isClientSide || !participatesInHeatNetwork()) return false;
@@ -120,11 +120,11 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
             BlockPos np = pos.relative(dir);
             boolean forced = !TEST_NOT_TICKING.isEmpty() && TEST_NOT_TICKING.contains(np);
             if (!forced) {
-                if ((np.getX() >> 4) == cx && (np.getZ() >> 4) == cz) continue; // gleicher Chunk tickt mit
+                if ((np.getX() >> 4) == cx && (np.getZ() >> 4) == cz) continue; // same chunk ticks along
                 if (level.shouldTickBlocksAt(np)) continue;
             }
-            // nicht tickend: nur einfrieren, wenn dort wirklich eine Reaktorsaeule steht (ohne Nachladen);
-            // ein gar nicht geladener Nachbar-Chunk koennte eine sein
+            // non-ticking: only freeze if a reactor column actually stands there (without loading);
+            // an unloaded neighbor chunk could contain one
             if (!level.isLoaded(np)) return true;
             if (com.hbm_m.util.Compat.getTileStandard(level, np) instanceof RBMKColumnBlockEntity n
                     && n.participatesInHeatNetwork()) return true;
@@ -132,7 +132,7 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
         return false;
     }
 
-    /** Geht alle verbundenen, geladenen Saeulen durch (ohne Nachladen) und friert alle ein, wenn eine am Rand haengt. */
+    /** Walks all connected loaded columns (without loading) and freezes all of them if one hangs on the edge. */
     private void checkReactor(Level level, long now) {
         java.util.ArrayList<RBMKColumnBlockEntity> members = new java.util.ArrayList<>();
         checkedStamp = now;
@@ -612,7 +612,7 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
     /** Returns NBT data for the RBMK console panel display. Override in subclasses with relevant data. */
     public CompoundTag getNBTForConsole() { return new CompoundTag(); }
     /** Expands the render bounding box to cover the full column height so the BESR isn't culled early. */
-    // Phase D: auf NeoForge ueber RenderBoundsProvider (HbmBerBounds), daher Methode auf beiden Loadern
+    // Phase D: on NeoForge via RenderBoundsProvider (HbmBerBounds), so method exists on both loaders
     //? if forge {
     @Override
     @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
@@ -680,7 +680,7 @@ public abstract class RBMKColumnBlockEntity extends BaseHbmBlockEntity {
         if (!diag) tag.putInt("lidState", lidState);
     }
 
-    /** Original {@code diag}: waehrend {@link #getDiagData} schreiben die Unterklassen ihre Diagnosewerte statt der Speicherdaten. */
+    /** Original {@code diag}: during {@link #getDiagData}, subclasses write their diagnostic values instead of save data. */
     protected static boolean diag = false;
 
     /**

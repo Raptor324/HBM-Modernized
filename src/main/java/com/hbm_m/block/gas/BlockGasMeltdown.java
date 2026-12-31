@@ -22,9 +22,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockGasMeltdown} (1.7.10): die Wolke ueber einer Kernschmelze. Sie
- * verstrahlt jeden im Inneren ungefiltert, setzt unter freiem Himmel Chunkstrahlung frei und
- * gebiert laufend dichtes Radon. Sehr langlebig (Zerfall 1/350).
+ * 1:1 port of {@code BlockGasMeltdown} (1.7.10): the cloud above a nuclear meltdown. It
+ * irradiates anyone inside unfiltered, releases chunk radiation under open sky, and
+ * continuously spawns dense radon. Very long-lived (decay 1/350).
  */
 public class BlockGasMeltdown extends BlockGasBase {
 

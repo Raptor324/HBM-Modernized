@@ -47,16 +47,16 @@ import net.minecraftforge.common.IPlantable;
 //?}
 
 /**
- * 1:1 {@code TileEntityMachineAutosaw}: ein drehender Saegearm. Im Suchmodus dreht er sich um 1 Grad pro Tick und
- * prueft im Ring 2-9 Bloecke um den Arm (5 Grad Kegel) nach Holz, Blaettern und Pflanzen; bei Fund faehrt der Arm aus,
- * das Saegeblatt erntet an der Spitze (zwei Armglieder zu je 4 plus Spitze 2) Pflanzen und faellt Baeume. Faellen:
- * alle Staemme im Arbeitsgebiet werden gesucht, ein 0-1-BFS (senkrecht 0, waagerecht 1, 18er-Nachbarschaft) verteilt
- * Holz und Laub auf den naechsten Stamm, nur der Baum des getroffenen Stamms wird gefaellt; im Arbeitsgebiet wird auf
- * tragfaehigem Boden ein passender Setzling gepflanzt. Wand im Weg: zurueckfahren und 5 Ticks nicht suchen.
+ * 1:1 {@code TileEntityMachineAutosaw}: a rotating saw arm. In search mode it rotates by 1 degree per tick and
+ * scans the 2-9 block ring around the arm (5 degree cone) for wood, leaves, and plants; on a hit the arm extends,
+ * and the saw blade at the tip (two 4-block segments plus 2-block tip) harvests plants and fells trees. Felling:
+ * all trunks in the work area are found, a 0-1 BFS (vertical 0, horizontal 1, 18-neighborhood) assigns
+ * wood and foliage to the nearest trunk, only the tree of the hit trunk is felled; a matching sapling is planted
+ * on viable ground in the work area. Wall in the way: retract and pause searching for 5 ticks.
  * <p>
- * Materialzuordnung (1.20 hat keine {@code Material}s mehr): Holz = Instrument Bass (so markiert Vanilla alle
- * frueheren Holz-Materialbloecke), Laub = Blaetter-Tag/{@link LeavesBlock}, Pflanzen = Busch-Bloecke ohne Gras/Farn und
- * toten Busch (im Original Material.vine), dazu Zuckerrohr, Kakao und die NTM-Hochpflanzen.
+ * Material mapping (1.20 no longer has {@code Material}s): wood = bass instrument (how vanilla tags all
+ * former wood-material blocks), foliage = leaves tag/{@link LeavesBlock}, plants = bush blocks excluding grass/fern and
+ * dead bush (Material.vine in original), plus sugar cane, cocoa, and NTM tall plants.
  */
 public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IFluidStandardReceiverMK2 {
 
@@ -68,7 +68,7 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
     private static final int FELL_VERTICAL_RANGE = 32;
     private static final int FELL_MAX_BASE_DEPTH = FELL_VERTICAL_RANGE / 2;
 
-    // 18er-Nachbarschaft: 6 Flaechen- plus 12 Kantennachbarn (genau eine Koordinate 0)
+    // 18-neighborhood: 6 face plus 12 edge neighbors (exactly one coordinate 0)
     private static final int[][] EIGHTEEN_DIRS = {
         {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1},
         {1, 1, 0}, {1, -1, 0}, {-1, 1, 0}, {-1, -1, 0},
@@ -284,14 +284,14 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
         return b.is(BlockTags.LEAVES) || b.getBlock() instanceof LeavesBlock;
     }
 
-    /** Original: {@code Material.plants} (Gras, Farn und toter Busch waren {@code Material.vine}). */
+    /** Original: {@code Material.plants} (grass, fern, and dead bush were {@code Material.vine}). */
     public static boolean isPlant(BlockState b) {
         Block block = b.getBlock();
         if (block instanceof TallGrassBlock || block instanceof DeadBushBlock) return false;
         return block instanceof BushBlock || block instanceof SugarCaneBlock || block instanceof CocoaBlock || block instanceof NTMPlants.TallPlant;
     }
 
-    /** Was weder Detektor noch Saegeblatt anruehren sollen, etwa unreife Weiden (obere Haelfte CD2/CD3). */
+    /** What neither detector nor saw blade should touch, such as immature willows (upper half CD2/CD3). */
     public static boolean shouldIgnore(Level world, BlockPos pos, BlockState b) {
         if (b.getBlock() instanceof NTMPlants.TallPlant tall) {
             return b.getValue(NTMPlants.TallPlant.HALF) == DoubleBlockHalf.UPPER
@@ -316,7 +316,7 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
             }
         }
 
-        // Zurueckfahren, wenn eine Wand im Weg ist
+        // Retract if a wall is in the way
         if (state == 1 && world.getBlockState(p).isRedstoneConductor(world, p)) {
             state = 2;
             forceSkip = 5;
@@ -351,7 +351,7 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
         int zCoord = worldPosition.getZ();
         BlockPos hitCol = new BlockPos(hitX, -1, hitZ);
 
-        // Schritt A: Arbeitsgebiet nach Staemmen absuchen (Spalte -> Stammfuss)
+        // Step A: scan work area for trunks (column -> trunk base)
         HashMap<BlockPos, BlockPos> trunks = new HashMap<>();
 
         for (int dx = -MAX_DIST; dx <= MAX_DIST; dx++) {
@@ -380,7 +380,7 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
             }
         }
 
-        // Der getroffene Stamm ist immer dabei
+        // The hit trunk is always included
         if (!trunks.containsKey(hitCol)) {
             int baseY = hitY;
             while (sawY - baseY < FELL_MAX_BASE_DEPTH && isWood(world.getBlockState(new BlockPos(hitX, baseY - 1, hitZ)))) {
@@ -389,8 +389,8 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
             trunks.put(hitCol, new BlockPos(hitX, baseY, hitZ));
         }
 
-        // Schritt B: 0-1-BFS von allen Staemmen; senkrechte Nachbarn Abstand 0, waagerechte 1.
-        // blockOwner: Blockposition -> Spalte des besitzenden Stamms
+        // Step B: 0-1 BFS from all trunks; vertical neighbors distance 0, horizontal 1.
+        // blockOwner: block position -> column of the owning trunk
         HashMap<BlockPos, BlockPos> blockOwner = new HashMap<>();
         ArrayDeque<BlockPos[]> deque = new ArrayDeque<>();
         int hitColCount = 1;
@@ -459,12 +459,12 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
             if (currentCol.equals(hitCol)) {
                 hitColCount--;
                 if (hitColCount == 0) {
-                    break; // alle Bloecke des getroffenen Baums verarbeitet
+                    break; // all blocks of the hit tree processed
                 }
             }
         }
 
-        // Schritt C: dem getroffenen Stamm zugeordnete Bloecke faellen
+        // Step C: fell blocks assigned to the hit trunk
         for (Map.Entry<BlockPos, BlockPos> entry : blockOwner.entrySet()) {
             if (!entry.getValue().equals(hitCol)) {
                 continue;
@@ -473,7 +473,7 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
             BlockPos p = entry.getKey();
             BlockState b = world.getBlockState(p);
 
-            // im Arbeitsgebiet Setzling nachpflanzen
+            // replant sapling in the work area
             if (isWood(b) && isWithinWorkingArea(p.getX(), p.getZ()) && canSupportSapling(world, p.getX(), p.getY() - 1, p.getZ())) {
                 BlockState sapling = saplingFor(b);
                 world.destroyBlock(p, true);
@@ -485,8 +485,8 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
     }
 
     /**
-     * Original: {@code Blocks.log} Meta &amp; 3 bzw. {@code Blocks.log2} (Meta &amp; 3) + 4 als Setzlingsmeta, alles andere
-     * Eiche. Im Port ueber die Holzart der Vanilla-Staemme und -Holzbloecke (auch entrindet).
+     * Original: {@code Blocks.log} meta &amp; 3 or {@code Blocks.log2} (meta &amp; 3) + 4 as sapling meta, everything else
+     * oak. In this port via the wood type of vanilla logs and wood blocks (including stripped).
      */
     private static BlockState saplingFor(BlockState log) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(log.getBlock());
@@ -567,7 +567,7 @@ public class MachineAutosawBlockEntity extends com.hbm_m.blockentity.BaseHbmBloc
         tank.readFromNBT(nbt, "t");
     }
 
-    /** Original {@code deserialize}: Drehung dreistufig nachziehen. */
+    /** Original {@code deserialize}: step rotation in three stages. */
     @Override
     protected void applyClientUpdate(CompoundTag nbt, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         this.isOn = nbt.getBoolean("isOn");

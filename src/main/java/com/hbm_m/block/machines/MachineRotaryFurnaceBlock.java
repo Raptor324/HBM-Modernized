@@ -30,9 +30,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineRotaryFurnace}: {@code getDimensions {4,0,1,1,2,2}}, {@code getOffset 1}; Anschluesse an der ganzen
- * Rueckwand, Fluid seitlich vorn, Schornstein oben, Brennstoffklappe vorn. Blickhilfe zeigt Dampf, Fluid und Brennstoff
- * je nach angeschauter Zelle.
+ * 1:1 {@code MachineRotaryFurnace}: {@code getDimensions {4,0,1,1,2,2}}, {@code getOffset 1}; ports across the entire
+ * back wall, fluid on the front sides, chimney on top, fuel hatch in front. Look overlay shows steam, fluid, and fuel
+ * depending on the looked-at cell.
  */
 public class MachineRotaryFurnaceBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -44,7 +44,7 @@ public class MachineRotaryFurnaceBlock extends DummyableMachineBlock implements 
     protected MultiblockStructureHelper defineStructure() {
         return DummyableStructureBuilder.create()
                 .box(4, 0, 1, 1, 2, 2)
-                // back (Original: rot = getRotation(DOWN), hier entlang getRotation(UP) gespiegelt)
+                // back (original: rot = getRotation(DOWN), mirrored here along getRotation(UP))
                 .extraFluidItem(-1, 0, -2)
                 .extraFluidItem(-1, 0, -1)
                 .extraFluidItem(-1, 0, 0)
@@ -89,10 +89,10 @@ public class MachineRotaryFurnaceBlock extends DummyableMachineBlock implements 
     }
     *///?}
 
-    /** Original {@code standardOpenBehavior}: ohne Schleichen die GUI. */
+    /** Original {@code standardOpenBehavior}: opens the GUI when not sneaking. */
     private InteractionResult open(Level level, BlockPos pos, Player player) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         if (level.getBlockEntity(pos) instanceof MachineRotaryFurnaceBlockEntity furnace) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, furnace, buf -> buf.writeBlockPos(pos));
         }

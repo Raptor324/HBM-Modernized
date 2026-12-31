@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockGasRadonTomb} (1.7.10): das Gas aus dem Endlager. Es geht durch jeden
- * Schutz hindurch, entfernt heilende Effekte und toetet die Vegetation darunter ab.
+ * 1:1 port of {@code BlockGasRadonTomb} (1.7.10): the gas from the repository tomb. It bypasses all
+ * protection, removes healing effects, and kills vegetation underneath.
  */
 public class BlockGasRadonTomb extends BlockGasBase {
 

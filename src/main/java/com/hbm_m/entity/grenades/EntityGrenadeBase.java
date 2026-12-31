@@ -12,8 +12,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 1:1 {@code com.hbm.entity.grenade.EntityGrenadeBase} (EntityThrowable): Wurf mit 1.5 Geschwindigkeit, bei jedem
- * Aufprall 0 Wurfschaden am getroffenen Wesen, Protokoll (enableExtendedLogging) und {@link #explode()}.
+ * 1:1 {@code com.hbm.entity.grenade.EntityGrenadeBase} (EntityThrowable): thrown at 1.5 speed, 0 impact damage
+ * to hit living entities, logging (enableExtendedLogging), and {@link #explode()}.
  */
 public abstract class EntityGrenadeBase extends ThrowableProjectile {
 
@@ -23,7 +23,7 @@ public abstract class EntityGrenadeBase extends ThrowableProjectile {
 
     protected EntityGrenadeBase(EntityType<? extends EntityGrenadeBase> type, Level world, LivingEntity living) {
         super(type, living, world);
-        // EntityThrowable(world, living): Blickrichtung, 1.5 Geschwindigkeit, 1.0 Streuung
+        // EntityThrowable(world, living): look direction, 1.5 velocity, 1.0 spread
         this.shootFromRotation(living, living.getXRot(), living.getYRot(), 0.0F, 1.5F, 1.0F);
     }
 

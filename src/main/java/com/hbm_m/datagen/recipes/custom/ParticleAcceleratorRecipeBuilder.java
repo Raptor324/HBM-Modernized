@@ -8,7 +8,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
-/** Datagen-Builder fuer {@link ParticleAcceleratorRecipe} ({@code hbm_m:particle_accelerator}). */
+/** Datagen builder for {@link ParticleAcceleratorRecipe} ({@code hbm_m:particle_accelerator}). */
 public class ParticleAcceleratorRecipeBuilder extends BaseRecipeBuilder<ParticleAcceleratorRecipeBuilder> {
 
     private final Ingredient inputA;
@@ -29,7 +29,7 @@ public class ParticleAcceleratorRecipeBuilder extends BaseRecipeBuilder<Particle
         return new ParticleAcceleratorRecipeBuilder(inputA, inputB, momentum, outputA);
     }
 
-    /** Zweites Produkt - im Original haben nur zwei Rezepte eines. */
+    /** Second output - in the original only two recipes have one. */
     public ParticleAcceleratorRecipeBuilder secondResult(ItemStack outputB) {
         this.outputB = outputB;
         return this;

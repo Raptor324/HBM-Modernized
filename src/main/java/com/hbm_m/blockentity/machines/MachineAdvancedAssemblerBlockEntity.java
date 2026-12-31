@@ -188,7 +188,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == ENERGY_SLOT) {
-            // Original-GUI: meteorite_sword_alloyed -> meteorite_sword_machined im Batterieplatz
+            // Original GUI: meteorite_sword_alloyed -> meteorite_sword_machined in the battery slot
             if (stack.is(com.hbm_m.item.ModItems.METEORITE_SWORD_ALLOYED.get())) return true;
             return isEnergyProviderItem(stack);
         }
@@ -272,7 +272,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     }
 
 
-    /** Original IEnergyReceiverMK2: Ladetempo = Speichergroesse (der Speicher waechst mit dem Rezept). */
+    /** Original IEnergyReceiverMK2: charge rate = buffer size (the buffer grows with the recipe). */
     @Override
     public long getReceiveSpeed() {
         return getMaxEnergyStored();
@@ -357,7 +357,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             assemblerModule.update(speed, pow, true, blueprintStack);
             boolean isCraftingNow = assemblerModule.isProcessing();
 
-            // Original TileEntityMachineAssemblyMachine: meteorite_sword_alloyed -> meteorite_sword_machined im Batterieplatz
+            // Original TileEntityMachineAssemblyMachine: meteorite_sword_alloyed -> meteorite_sword_machined in the battery slot
             if (isCraftingNow
                     && inventory.getStackInSlot(ENERGY_SLOT).is(com.hbm_m.item.ModItems.METEORITE_SWORD_ALLOYED.get())) {
                 inventory.setStackInSlot(ENERGY_SLOT, new ItemStack(com.hbm_m.item.ModItems.METEORITE_SWORD_MACHINED.get()));
@@ -497,7 +497,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             assemblerModule.setupTanks(recipe);
             assemblerModule.setPreferredRecipe(recipe);
             assemblerModule.resetProgress();
-            // Original GUI-Auswahl: setRecipe(selection, false) hebt den RoR-Modus auf
+            // Original GUI selection: setRecipe(selection, false) clears RoR mode
             assemblerModule.restrictedMode = false;
             if (wasCrafting) {
                 level.playSound(null, worldPosition, ModSounds.ASSEMBLER_STOP.get(),
@@ -543,7 +543,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return NonNullList.create();
     }
 
-    /** Original {@code inputTank}/{@code outputTank} - fuer die GUI-Anzeige. */
+    /** Original {@code inputTank}/{@code outputTank} - for GUI display. */
     public FluidTank getInputTank() { return inputTank; }
     public FluidTank getOutputTank() { return outputTank; }
 
@@ -818,7 +818,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return ports.toArray(new BlockPos[0]);
     }
 
-    /** Original {@code ISidedInventory}: Slots {4-16}; Zutaten nach Rezept hinein, Ausgabe 16 und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots {4-16}; ingredients matching recipe in, output 16 and clogged inputs out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -830,7 +830,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
 
     // ── Redstone-over-Radio (1:1 TileEntityMachineAssemblyMachine) ──
 
-    /** Original {@code assemblerModule.restrictedMode} - blaue Fortschrittsleiste im GUI. */
+    /** Original {@code assemblerModule.restrictedMode} - blue progress bar in the GUI. */
     public boolean isRestrictedMode() {
         return assemblerModule != null && assemblerModule.restrictedMode;
     }
@@ -855,7 +855,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
 
     @Override
     public String runRORFunction(String name, String[] params) {
-        // Original: params.length == 1; fremde Rezept-IDs ("ns:pfad") zerfallen am Parametertrenner in zwei Teile
+        // Original: params.length == 1; foreign recipe IDs ("ns:path") split into two parts at the parameter separator
         if ((PREFIX_FUNCTION + "setrecipe").equals(name) && (params.length == 1 || params.length == 2)) {
             this.setSelectedRecipe(com.hbm_m.api.redstoneoverradio.RORRecipeNames.parse(params));
             if (assemblerModule != null) assemblerModule.restrictedMode = true;

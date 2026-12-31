@@ -20,9 +20,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Обломки блоков, засасываемые чёрной дырой (порт {@code com.hbm.entity.projectile.EntityRubble}).
- * 1:1 {@code extends EntityThrowableNT}: Schwerkraft 0.03, kein Luftwiderstand (getAirDrag 1),
- * im Wasser 0.8; trifft fuer 15 rubble-Schaden und zerfaellt ab dem dritten Tick beim Aufprall.
+ * Block rubble sucked in by a black hole (port of {@code com.hbm.entity.projectile.EntityRubble}).
+ * 1:1 {@code extends EntityThrowableNT}: gravity 0.03, no air drag (getAirDrag 1),
+ * 0.8 in water; hits for 15 rubble damage and disintegrates on impact starting from the third tick.
  */
 public class RubbleEntity extends EntityThrowableNT {
 
@@ -73,7 +73,7 @@ public class RubbleEntity extends EntityThrowableNT {
             if (this.level() instanceof ServerLevel serverLevel) {
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         ModSounds.DEBRIS.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
-                // 1:1 Original: ParticleBurstPacket (volle Blockzerfallspartikel), Umkreis 50
+                // 1:1 Original: ParticleBurstPacket (full block break particles), radius 50
                 com.hbm_m.network.ParticleBurstPacket.sendAround(serverLevel, this.getX(), this.getY(), this.getZ(), 50,
                         (int) Math.floor(this.getX()), (int) this.getY(), (int) Math.floor(this.getZ()), this.getBlockState());
             }

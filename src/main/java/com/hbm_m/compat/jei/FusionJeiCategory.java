@@ -18,13 +18,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie fuer die Fusionsrezepte - Port von {@code FusionRecipeHandler} /
+ * JEI category for fusion recipes - port of {@code FusionRecipeHandler} /
  * {@code FusionRecipe.printNEIExtras} (1.7.10).
  *
- * <p>Wie im Original (NEI {@code drawExtras}) steht die Dauer ueber einer Zeile, die im
- * Sekundentakt zwischen Stromverbrauch und Zuendschwelle wechselt. Plasmaausgang und
- * Neutronenfluss zeigt das Original nur im Tooltip der Maschinen-GUI ({@code print()}),
- * nicht im NEI-Rezept.</p>
+ * <p>As in the original (NEI {@code drawExtras}), duration is shown above a line that
+ * alternates every second between power consumption and ignition threshold. Plasma output and
+ * neutron flux are shown by the original only in the machine GUI tooltip ({@code print()}),
+ * not in the NEI recipe.</p>
  */
 
 @OnlyIn(Dist.CLIENT)
@@ -117,7 +117,7 @@ public class FusionJeiCategory extends JeiGenericRecipeCategory<FusionRecipe> {
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, FusionRecipe recipe, int machineXOffset) {
-        // Fusionsrezepte sind nicht blaupausengebunden.
+        // Fusion recipes are not blueprint-bound.
     }
 
     @Override
@@ -128,7 +128,7 @@ public class FusionJeiCategory extends JeiGenericRecipeCategory<FusionRecipe> {
         String duration = JeiNeiRendering.formatShortNumber(recipe.getDuration()) + " ticks";
         graphics.drawString(font, duration, side - font.width(duration), 45, 0x404040, false);
 
-        // Original: der Verbrauch wechselt jede Sekunde mit der Zuendschwelle.
+        // Original: consumption alternates every second with the ignition threshold.
         if (System.currentTimeMillis() % 2000 < 1000) {
             String consumption = JeiNeiRendering.formatShortNumber(recipe.getPower()) + "HE/t";
             graphics.drawString(font, consumption, side - font.width(consumption), 57, 0x404040, false);

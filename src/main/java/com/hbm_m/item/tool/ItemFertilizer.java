@@ -21,9 +21,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemFertilizer} ({@code powder_fertilizer}, Port-ID {@code fertilizer_powder}):
- * duengt ein 3x3x3-Feld um den angeklickten Block, der Mittelblock waechst garantiert. Der Werfer-Effekt
- * ({@code DispenserBehaviorHandler}) haengt am Konstruktor.
+ * 1:1 {@code com.hbm.items.tool.ItemFertilizer} ({@code powder_fertilizer}, port ID {@code fertilizer_powder}):
+ * fertilizes a 3x3x3 area around the clicked block; the center block is guaranteed to grow. The dispenser behavior
+ * ({@code DispenserBehaviorHandler}) is attached in the constructor.
  */
 public class ItemFertilizer extends Item {
 

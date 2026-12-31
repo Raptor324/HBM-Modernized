@@ -17,7 +17,7 @@ public class CellularDungeonRoom {
         this.parent = parent;
     }
 
-    // je Bau nur eine Tuer; mehrere Tueren entstehen durch Verkettung. Der Startraum nutzt eine ungueltige Richtung.
+    // only one door per build; multiple doors are created by chaining. The starting room uses an invalid direction.
     public void generate(LevelAccessor world, int x, int y, int z, ForgeDirection door) {
 
         generateMain(world, x, y, z);

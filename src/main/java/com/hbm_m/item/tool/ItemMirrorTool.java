@@ -31,8 +31,8 @@ import com.hbm_m.platform.StackNbt;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * 1:1 {@code ItemMirrorTool}: Klick auf den Solarkessel merkt dessen Position (Kern, y + 1), Klick auf einen
- * Spiegel richtet ihn auf den Kessel aus (max. 100 m, Winkel min. 45 Grad). Haelt +2 Angriffsschaden.
+ * 1:1 {@code ItemMirrorTool}: clicking the solar boiler stores its position (core, y + 1), clicking a
+ * mirror aims it at the boiler (max 100 m, min angle 45 degrees). Grants +2 attack damage.
  */
 public class ItemMirrorTool extends Item implements ITooltipProvider {
 
@@ -47,7 +47,7 @@ public class ItemMirrorTool extends Item implements ITooltipProvider {
         Player player = ctx.getPlayer();
         BlockPos clicked = ctx.getClickedPos();
 
-        // BlockDummyable.findCore (im Port sind die Nebenbloecke Multiblock-Teile, daher erst den Kern aufloesen)
+        // BlockDummyable.findCore (in the port, auxiliary blocks are multiblock parts, so resolve the core first)
         BlockPos pos = MultiblockInteractionHelper.resolveControllerPos(world, clicked);
 
         if (world.getBlockState(pos).is(ModBlocks.SOLAR_BOILER.get())) {

@@ -11,11 +11,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.inventory.recipes.MixerRecipes}: je Ausgabefluid eine Liste von Rezepten (bis zu zwei Fluide, ein
- * fester Stoff), gewaehlt ueber den Fluid-ID-Platz des Mischers und den Rezeptindex. Der fruehere Inhalt von
- * {@code registerDefaults} (FFA-Tabelle) ist 1:1 ins Datagen ({@code MixerRecipeGenerator}, {@code hbm_m:mixer}-JSONs)
- * gewandert; diese Klasse ist seither der Runtime-Aggregator: {@link #getRecipes(net.minecraft.world.item.crafting.RecipeManager)}
- * gruppiert die JSON-Rezepte nach Ausgabefluid (deterministisch nach Rezept-ID sortiert) fuer Maschine/GUI/JEI auf.
+ * 1:1 {@code com.hbm.inventory.recipes.MixerRecipes}: a list of recipes per output fluid (up to two fluids, one
+ * solid), selected via the mixer's fluid ID slot and recipe index. The former contents of
+ * {@code registerDefaults} (FFA table) moved 1:1 into datagen ({@code MixerRecipeGenerator}, {@code hbm_m:mixer} JSONs);
+ * since then, this class is the runtime aggregator: {@link #getRecipes(net.minecraft.world.item.crafting.RecipeManager)}
+ * groups the JSON recipes by output fluid (deterministically sorted by recipe ID) for machine/GUI/JEI.
  */
 public final class MixerRecipes {
 
@@ -23,10 +23,10 @@ public final class MixerRecipes {
 
     private static Map<Fluid, MixerRecipe[]> recipes;
 
-    /** Fluid samt Menge (Original {@code FluidStack}). */
+    /** Fluid with amount (original {@code FluidStack}). */
     public record FluidIn(Fluid type, int fill) { }
 
-    /** Fester Stoff (Original {@code AStack}): Pruefung ohne Stueckzahl, dazu die Menge. */
+    /** Solid ingredient (original {@code AStack}): check without count, plus the amount. */
     public record SolidIn(Predicate<ItemStack> matcher, Supplier<ItemStack[]> display, int stacksize) {
         public boolean matchesRecipe(ItemStack stack) {
             return !stack.isEmpty() && matcher.test(stack);
@@ -66,10 +66,10 @@ public final class MixerRecipes {
         return recipes;
     }
 
-    /** Seit dem Data-Driven-Port leer: der FFA-Inhalt lebt 1:1 in {@code MixerRecipeGenerator} (Datagen, {@code hbm_m:mixer}). */
+    /** Empty since the data-driven port: the FFA contents live 1:1 in {@code MixerRecipeGenerator} (datagen, {@code hbm_m:mixer}). */
     private static void registerDefaults() { }
 
-    // ---------------------------------------------------------------- Datapack-Rezepte (hbm_m:mixer)
+    // ---------------------------------------------------------------- Datapack recipes (hbm_m:mixer)
 
     private static int baseVersion;
 
@@ -78,9 +78,9 @@ public final class MixerRecipes {
     private static final java.util.WeakHashMap<net.minecraft.world.item.crafting.RecipeManager, Merged> MERGED = new java.util.WeakHashMap<>();
 
     /**
-     * Alle {@code hbm_m:mixer}-Rezepte aus dem Datapack des RecipeManagers (Server oder synchronisierter Client),
-     * nach Ausgabefluid gruppiert und deterministisch nach Rezept-ID sortiert (die Datagen-IDs sind stabil, daher
-     * reicht die ID-Sortierung statt order/replace). Ohne JSONs identisch mit der (leeren) Code-Tabelle
+     * All {@code hbm_m:mixer} recipes from the RecipeManager's datapack (server or synced client),
+     * grouped by output fluid and deterministically sorted by recipe ID (datagen IDs are stable, so
+     * ID sorting suffices instead of order/replace). Without JSONs, identical to the (empty) code table
      * {@link #getRecipes()}.
      */
     public static synchronized Map<Fluid, MixerRecipe[]> getRecipes(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
@@ -114,7 +114,7 @@ public final class MixerRecipes {
         return merged;
     }
 
-    /** Datapack-Rezept ({@code hbm_m:mixer}) als Code-Rezept der FFA-Maschinentabelle. */
+    /** Datapack recipe ({@code hbm_m:mixer}) as a code recipe in the FFA machine table. */
     private static MixerRecipe fromDatapack(com.hbm_m.recipe.MixerRecipe r) {
         MixerRecipe rec = new MixerRecipe((int) Math.min(Integer.MAX_VALUE, r.getOutput().getAmount()), r.getDuration());
         if (!r.getInputA().isEmpty()) {
@@ -129,7 +129,7 @@ public final class MixerRecipes {
         return rec;
     }
 
-    /** Rezepte fuer ein Ausgabefluid inkl. Datapack ({@code level} null = nur Code-Rezepte). */
+    /** Recipes for an output fluid including datapack ({@code level} null = code recipes only). */
     @Nullable
     public static MixerRecipe[] getOutput(@Nullable net.minecraft.world.level.Level level, Fluid type) {
         return getRecipes(level != null ? level.getRecipeManager() : null).get(type);

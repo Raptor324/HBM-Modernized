@@ -9,8 +9,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
 /**
- * Original {@code getLoopedSound}: Deckelmotor {@code hbm:door.wgh_start} (0,75, Reichweite 15) und Brummen
- * {@code hbm:block.electricHum} (1,5, Tonhoehe 0,75) des grossen Lichtbogenofens. Gestoppt wird ueber den
+ * Original {@code getLoopedSound}: lid motor {@code hbm:door.wgh_start} (0.75, range 15) and hum
+ * {@code hbm:block.electricHum} (1.5, pitch 0.75) of the large arc furnace. Stopped via the
  * {@code ClientSoundManager}.
  */
 public final class ArcFurnaceLoopSoundFactory {

@@ -25,9 +25,9 @@ import static com.hbm_m.datagen.recipes.custom.OreDictIngredients.item;
 import static com.hbm_m.datagen.recipes.custom.OreDictIngredients.stack;
 
 /**
- * 1:1 {@code PrecAssRecipes.registerDefaults}: Bauplanmappen aus Papier, Farbstoff/Zinnober und Kugelfisch sowie die
- * entdeckbaren RPA-Panzerrezepte (Blaupausen-Pool {@code discover..rpa}). Die Rezepte des 528-Modus
- * ({@code if(GeneralConfig.enable528)}) stehen in {@link PrecAss528RecipeGenerator}.
+ * 1:1 {@code PrecAssRecipes.registerDefaults}: blueprint folders from paper, dye/cinnabar, and pufferfish as well as the
+ * discoverable RPA armor recipes (blueprint pool {@code discover..rpa}). The 528-mode recipes
+ * ({@code if(GeneralConfig.enable528)}) are in {@link PrecAss528RecipeGenerator}.
  */
 public final class PrecAssRecipeGenerator {
 
@@ -51,7 +51,7 @@ public final class PrecAssRecipeGenerator {
                 .out(1F, new ItemStack(ModItems.BLUEPRINT_FOLDER_DISCOVER.get()), 5, new ItemStack(Items.PAPER, 24), 95)
                 .save(writer, "precass/beigeprints");
 
-        // Discoverbare RPA-Panzerrezepte (Original: BIGMT = Saturnite im Port, parts_legendary TIER2 = parts_legendary_tier2)
+        // Discoverable RPA armor recipes (original: BIGMT = Saturnite in port, parts_legendary TIER2 = parts_legendary_tier2)
         new Builder(3 * min, 25_000L)
                 .in(Ingredient.of(item("hbm_m:plate_armor_ajr")), 12)
                 .in(Ingredient.of(item("hbm_m:plate_cast_saturnite")), 4)
@@ -90,7 +90,7 @@ public final class PrecAssRecipeGenerator {
         PrecAss528RecipeGenerator.generate(writer);
     }
 
-    /** Minimaler Datagen-Builder fuer {@link PrecAssRecipe} (Format des {@link PrecAssRecipe.Serializer}). */
+    /** Minimal datagen builder for {@link PrecAssRecipe} (format of {@link PrecAssRecipe.Serializer}). */
     public static final class Builder {
 
         private final int duration;
@@ -112,7 +112,7 @@ public final class PrecAssRecipeGenerator {
             return this;
         }
 
-        /** Eine Ausgabegruppe: abwechselnd Stack und Gewicht. */
+        /** One output group: alternating stack and weight. */
         public Builder out(float chance, Object... stackWeight) {
             outputs.add(new Object[] { chance, stackWeight });
             return this;

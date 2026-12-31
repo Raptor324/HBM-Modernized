@@ -78,16 +78,16 @@ import com.hbm_m.powerarmor.resist.DamageResistanceHandler;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Port von {@code com.hbm.main.ModEventHandler} (1.7.10), soweit nicht schon anderswo abgedeckt:
+ * Port of {@code com.hbm.main.ModEventHandler} (1.7.10), where not already covered elsewhere:
  * <ul>
- *   <li>Blockbruch (Kohlegas, Blei aus Bloecken) - {@code event/LungGasHandler}</li>
- *   <li>Gneis-Erfolg + 500 XP, Schleimball, Handwerk/Schmelzen-Erfolge, Boxcar-Creeper -
+ *   <li>Block breaking (coal gas, lead from blocks) - {@code event/LungGasHandler}</li>
+ *   <li>Gneiss advancement + 500 XP, slimeball, crafting/smelting advancements, boxcar creeper -
  *       {@code advancement/AchievementHandler}</li>
- *   <li>Inventar-Hazards des Spielers - {@code event/PlayerHazardHandler}, liegende Items -
- *       {@code event/HazardEventHandler}, Mod-Hazards/{@code modUpdate} - {@code ArmorModTickHandler}</li>
- *   <li>{@code EntityEffectHandler.onUpdate} - Mixin {@code LivingEntityRadiationMixin}</li>
- *   <li>Server-Tick (RTTY, Drohnen, Radar, UniNodespace) - {@code MainRegistry}</li>
- *   <li>{@code PermaSyncPacket} - {@code ExtPropPacket}, jeden Tick aus {@code EntityEffectHandler}</li>
+ *   <li>Player inventory hazards - {@code event/PlayerHazardHandler}, dropped items -
+ *       {@code event/HazardEventHandler}, mod hazards/{@code modUpdate} - {@code ArmorModTickHandler}</li>
+ *   <li>{@code EntityEffectHandler.onUpdate} - mixin {@code LivingEntityRadiationMixin}</li>
+ *   <li>Server tick (RTTY, drones, radar, UniNodespace) - {@code MainRegistry}</li>
+ *   <li>{@code PermaSyncPacket} - {@code ExtPropPacket}, every tick from {@code EntityEffectHandler}</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -105,7 +105,7 @@ public final class HbmForgeEvents {
 
     // ---------------------------------------------------------------- Custom Machines
 
-    /** Original: Steuerungsrezepte aus hbmCustomMachines.json per CraftingManager - hier in den RecipeManager gelegt. */
+    /** Original: controller recipes from hbmCustomMachines.json via CraftingManager - placed into RecipeManager here. */
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         // CE RBMKDials.createDials ran at FMLServerStartingEvent: dialSaveDials=false resets the
@@ -114,7 +114,7 @@ public final class HbmForgeEvents {
         injectCustomMachineRecipes(event.getServer());
     }
 
-    /** Nach /reload ist der RecipeManager neu - die Steuerungsrezepte wieder einhaengen und an alle schicken. */
+    /** After /reload the RecipeManager is recreated - re-attach the controller recipes and send them to everyone. */
     @SubscribeEvent
     public static void onDatapackSync(net.minecraftforge.event.OnDatapackSyncEvent event) {
         if (event.getPlayer() == null && injectCustomMachineRecipes(event.getPlayerList().getServer())) {
@@ -134,7 +134,7 @@ public final class HbmForgeEvents {
         return changed;
     }
 
-    // ---------------------------------------------------------------- Spieler-Lebenszyklus
+    // ---------------------------------------------------------------- Player lifecycle
 
     @SubscribeEvent
     public static void onPlayerChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -145,7 +145,7 @@ public final class HbmForgeEvents {
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
-        // Original serialisiert die kompletten Props des alten Spielers in den neuen.
+        // Original serializes all props from the old player into the new one.
         HbmPlayerProps old = HbmPlayerProps.getData(event.getOriginal());
         HbmPlayerProps now = HbmPlayerProps.getData(event.getEntity());
         now.read(old.write());
@@ -221,7 +221,7 @@ public final class HbmForgeEvents {
         Level level = entity.level();
         if (level.isClientSide) return;
 
-        // Original enableCataclysm: bei jedem Tod faellt ein brennender FOEQ aus 500 Bloecken Hoehe
+        // Original enableCataclysm: on every death, a burning FOEQ falls from 500 blocks height
         if (com.hbm_m.config.ModClothConfig.get().enableCataclysm) {
             com.hbm_m.entity.projectile.EntityBurningFOEQ foeq = com.hbm_m.entity.ModEntities.BURNING_FOEQ.get().create(level);
             if (foeq != null) {
@@ -323,7 +323,7 @@ public final class HbmForgeEvents {
         }
     }
 
-    /** Ersatz fuer {@code EntityLivingBase.previousEquipment[0]} (nur die Gegenstandsart zaehlt). */
+    /** Replacement for {@code EntityLivingBase.previousEquipment[0]} (only the item type matters). */
     private static final java.util.Map<Player, net.minecraft.world.item.Item> PREV_HELD = new java.util.WeakHashMap<>();
 
     @SubscribeEvent
@@ -368,7 +368,7 @@ public final class HbmForgeEvents {
         }
     }
 
-    // ---------------------------------------------------------------- Schaden
+    // ---------------------------------------------------------------- Damage
 
     @SubscribeEvent
     public static void onEntityAttacked(LivingAttackEvent event) {
@@ -468,7 +468,7 @@ public final class HbmForgeEvents {
         event.setAmount(DamageResistanceHandler.apply1710ArmorParity(event.getEntity(), event.getSource(), event.getAmount()));
     }
 
-    /** Original {@code ModEventHandler}: ein Schild mit dem richtigen Text wird zum versteckten Bobmazon-Katalog. */
+    /** Original {@code ModEventHandler}: a sign with the right text becomes the hidden Bobmazon catalog. */
     @SubscribeEvent
     public static void onSignClick(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         net.minecraft.world.level.Level world = event.getLevel();
@@ -729,7 +729,7 @@ public final class HbmForgeEvents {
 
     @SubscribeEvent
     public static void onAnvilRepair(AnvilRepairEvent event) {
-        // Anvil renaming no longer increments the repair cost (nur Umbenennen: rechter Slot leer).
+        // Anvil renaming no longer increments the repair cost (rename only: right slot empty).
         ItemStack left = event.getLeft();
         ItemStack right = event.getRight();
         ItemStack output = event.getOutput();

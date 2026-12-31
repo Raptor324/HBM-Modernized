@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorLiquidatorMask}: Liquidatorhaube mit Filteraufnahme. */
+/** 1:1 {@code com.hbm.items.armor.ArmorLiquidatorMask}: liquidator hood with filter slot. */
 public class ArmorLiquidatorMask extends ArmorLiquidator implements IGasMask {
 
     public ArmorLiquidatorMask(ModArmorMaterials material, Type type, Properties properties, String texture) {
@@ -66,7 +66,7 @@ public class ArmorLiquidatorMask extends ArmorLiquidator implements IGasMask {
     }
     *///?}
 
-    /** Original: nur der Masken-Tooltip, ohne FSB-Block. */
+    /** Original: only the mask tooltip, without the FSB block. */
     @Override
     public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
         GasMaskUtil.addGasMaskTooltip(stack, list, getBlacklist());

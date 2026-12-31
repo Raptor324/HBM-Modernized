@@ -14,9 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityGeysir}: nur mit Luft darueber. Chlor-Geysir: 20 Ticks Ausbruch mit je drei Agent-Orange-Wolken
- * pro Tick, dann 400-499 Ticks Ruhe. Nether-Geysir: 300/450 Ticks Ausbruch (Splitter und Gasflammen, nur mit Spielern
- * im Umkreis 32), dann 80-139 Ticks Ruhe.
+ * 1:1 {@code TileEntityGeysir}: only with air above. Chlorine geyser: 20 ticks eruption with three Agent Orange clouds
+ * per tick, then 400-499 ticks dormant. Nether geyser: 300/450 ticks eruption (shrapnel and gas flames, only with players
+ * within radius 32), then 80-139 ticks dormant.
  */
 public class GeysirBlockEntity extends BlockEntity {
 

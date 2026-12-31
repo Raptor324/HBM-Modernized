@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * Клиентский цикл звука турбины — вынесен из {@link MachineIndustrialTurbineBlockEntity}, чтобы
  * серверный класс BE не содержал в bytecode ссылок на {@link AbstractTickableSoundInstance}.
- * Pitch/Volume зависят от Flywheel-Spin (0..1), wie im Original (AudioWrapper.updatePitch/updateVolume).
+ * Pitch/Volume зависят от Flywheel-Spin (0..1), as in the original (AudioWrapper.updatePitch/updateVolume).
  */
 @OnlyIn(Dist.CLIENT)
 public final class TurbineLoopSoundFactory {

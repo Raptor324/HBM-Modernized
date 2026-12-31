@@ -19,9 +19,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemDroneLinker}: erster Klick auf einen {@link IDroneLinkable}-Block merkt die Position
- * (x/y/z im Stack-NBT), jeder weitere Klick verlinkt die gemerkte Position mit dem angeklickten Block und merkt sich diesen.
- * Klick in die Luft loescht die Position. Solange das Werkzeug in der Hand ist, zeigt das HUD "Prev pos: x / y / z".
+ * 1:1 {@code com.hbm.items.tool.ItemDroneLinker}: first click on an {@link IDroneLinkable} block stores its position
+ * (x/y/z in stack NBT); each subsequent click links the stored position with the clicked block and stores the new one.
+ * Clicking air clears the position. While held in hand, the HUD displays "Prev pos: x / y / z".
  */
 public class ItemDroneLinker extends Item {
 

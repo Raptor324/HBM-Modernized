@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten angelehnt an {@code ContainerRadiolysis} (1.7.10 Original): Fluid-ID (34,17),
- *  Batterie (8,53). RTG- und Sterilisations-Slots des Originals entfallen (siehe
+/** Slot coordinates based on {@code ContainerRadiolysis} (1.7.10 original): fluid ID (34,17),
+ *  battery (8,53). The original RTG and sterilization slots are omitted (see
  *  {@link MachineRadiolysisBlockEntity}). */
 public class MachineRadiolysisMenu extends AbstractContainerMenu {
 
@@ -34,7 +34,7 @@ public class MachineRadiolysisMenu extends AbstractContainerMenu {
         ModItemStackHandlerContainer machineContainer =
                 new ModItemStackHandlerContainer(be.getInventory(), be::setChanged);
 
-        // 1:1 aus {@code ContainerRadiolysis}: zwei Spalten zu fuenf Pelletplaetzen rechts aussen.
+        // 1:1 from {@code ContainerRadiolysis}: two columns of five pellet slots on the far right.
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 5; j++) {
                 addSlot(new Slot(machineContainer, j + i * 5, 188 + i * 18, 8 + j * 18));

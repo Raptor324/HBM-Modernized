@@ -32,11 +32,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineMissileAssembly}: Chip (0), Sprengkopf (1), Rumpf (2), Leitwerk (3, optional) und
- * Triebwerk (4) werden auf Passung geprueft und auf Knopfdruck zu einer {@code missile_custom} (5) verbaut. Die
- * Anschlussgroessen muessen passen, das Triebwerk muss den Treibstoff des Rumpfs verbrennen und mindestens so viel
- * Schub liefern wie der Sprengkopf wiegt. Der Slotinhalt wird an die Clients gespiegelt (Original:
- * TEMissileMultipartPacket), damit der Renderer die halbfertige Rakete auf dem Geruest zeigt.
+ * 1:1 {@code TileEntityMachineMissileAssembly}: chip (0), warhead (1), fuselage (2), fins (3, optional), and
+ * thruster (4) are checked for compatibility and assembled into a {@code missile_custom} (5) on button press. The
+ * connector sizes must match, the thruster must burn the fuselage's fuel and provide at least as much
+ * thrust as the warhead weighs. Slot contents are synced to clients (original:
+ * TEMissileMultipartPacket) so the renderer displays the partially assembled missile on the gantry.
  */
 public class MissileAssemblyBlockEntity extends BaseHbmBlockEntity implements MenuProvider {
 
@@ -80,7 +80,7 @@ public class MissileAssemblyBlockEntity extends BaseHbmBlockEntity implements Me
         return slot(i).getItem() instanceof ItemCustomMissilePart p ? p : null;
     }
 
-    /** Der aktuelle Slotinhalt als Raketenverbund (Renderer, GUI-Vorschau). */
+    /** Current slot contents as a rocket assembly (renderer, GUI preview). */
     public MissileStruct getStruct() {
         return new MissileStruct(slot(SLOT_WARHEAD), slot(SLOT_FUSELAGE), slot(SLOT_FINS), slot(SLOT_THRUSTER));
     }
@@ -187,7 +187,7 @@ public class MissileAssemblyBlockEntity extends BaseHbmBlockEntity implements Me
         customName = tag.contains("name") ? tag.getString("name") : null;
     }
 
-    // Phase D: auf NeoForge ueber RenderBoundsProvider (HbmBerBounds), daher Methode auf beiden Loadern
+    // Phase D: via RenderBoundsProvider (HbmBerBounds) on NeoForge, so method exists on both loaders
     //? if forge {
     @Override
     //?}

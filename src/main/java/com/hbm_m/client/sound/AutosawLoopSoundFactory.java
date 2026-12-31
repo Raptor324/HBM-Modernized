@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code createAudioLoop} = {@code getLoopedSound(ENGINE_LOOP, x, y, z, 1F, 10F, 1F + rand * 0.1F, 10)}, laeuft solange an und nicht pausiert. */
+/** Original: {@code createAudioLoop} = {@code getLoopedSound(ENGINE_LOOP, x, y, z, 1F, 10F, 1F + rand * 0.1F, 10)}, runs while on and not paused. */
 public final class AutosawLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

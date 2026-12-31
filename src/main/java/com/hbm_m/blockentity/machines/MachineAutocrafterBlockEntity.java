@@ -22,37 +22,37 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Autocrafter - Port von {@code TileEntityMachineAutocrafter} (1.7.10 Original). Craftet
- * fortlaufend jedes registrierte VANILLA-3x3-Rezept (shaped/shapeless), sobald die 9 Gitter-Slots
- * passen und genug Energie vorhanden ist - matcht ueber das echte {@link RecipeType#CRAFTING}-
- * Rezeptsystem dieses Ports (kein eigenes Rezeptformat), analog zum Original, das {@code
- * CraftingManager.getRecipeList()} durchsucht.
+ * Autocrafter - port of {@code TileEntityMachineAutocrafter} (1.7.10 original). Continuously crafts
+ * any registered VANILLA 3x3 recipe (shaped/shapeless) once the 9 grid slots match
+ * and enough power is available - matches via this port's real {@link RecipeType#CRAFTING}
+ * recipe system (no custom recipe format), analogous to the original searching {@code
+ * CraftingManager.getRecipeList()}.
  * <p>
- * <p><b>Zwei Gitter, nicht eines.</b> Oben liegt die <b>Vorlage</b> (Plaetze 0-8): dort legt man
- * ein Muster hinein, das nicht verbraucht wird. Unten das <b>Arbeitsgitter</b> (10-18), in das
- * Rohre und Trichter die tatsaechlichen Zutaten schieben. Das ist der Unterschied zu einem
- * Werktisch: die Maschine weiss, was sie bauen soll, auch wenn gerade nichts da ist.</p>
+ * <p><b>Two grids, not one.</b> On top is the <b>template</b> (slots 0-8): you place
+ * a pattern there that is never consumed. Below is the <b>work grid</b> (10-18), into which
+ * pipes and hoppers push the actual ingredients. That is the difference from a crafting
+ * table: the machine knows what to craft even when no ingredients are present.</p>
  *
- * <p>Jeder Vorlagenplatz hat einen eigenen <b>Filtermodus</b> - genau, mit Platzhalter oder ueber
- * eine Materialgruppe ({@link com.hbm_m.inventory.filter.ModulePatternMatcher}). Ein Rechtsklick
- * auf den Platz schaltet ihn weiter. Damit laesst sich zum Beispiel "irgendein Brett" statt
- * "genau Eichenbrett" fordern.</p>
+ * <p>Each template slot has its own <b>filter mode</b> - exact, wildcard, or via
+ * a material group ({@link com.hbm_m.inventory.filter.ModulePatternMatcher}). Right-clicking
+ * the slot cycles it. This lets you require, for example, "any plank" instead of
+ * "specifically oak planks".</p>
  *
- * <p>Passen mehrere Rezepte auf dieselbe Vorlage, blaettert ein Rechtsklick auf das Vorschaufeld
- * (Platz 9) durch sie hindurch.</p>
+ * <p>If multiple recipes match the same template, right-clicking the preview slot
+ * (slot 9) cycles through them.</p>
  */
 public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
 
-    /** Original: Plaetze 0-8 sind die Vorlage - sie werden nie verbraucht. */
+    /** Original: slots 0-8 are the template - they are never consumed. */
     public static final int TEMPLATE_START = 0;
     public static final int GRID_SIZE = 9;
-    /** Original: Platz 9 zeigt, was aus der Vorlage entstehen wuerde. */
+    /** Original: slot 9 shows what the template would produce. */
     public static final int SLOT_TEMPLATE_RESULT = 9;
-    /** Original: Plaetze 10-18 sind das Arbeitsgitter. */
+    /** Original: slots 10-18 are the work grid. */
     public static final int RECIPE_START = 10;
-    /** Original: Platz 19 ist die Ausgabe. */
+    /** Original: slot 19 is the output. */
     public static final int SLOT_OUTPUT = 19;
-    /** Original: Platz 20 ist die Batterie. */
+    /** Original: slot 20 is the battery. */
     public static final int SLOT_BATTERY = 20;
     private static final int SLOT_COUNT = 21;
 
@@ -63,9 +63,9 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
     private final com.hbm_m.inventory.filter.ModulePatternMatcher matcher =
             new com.hbm_m.inventory.filter.ModulePatternMatcher(GRID_SIZE);
 
-    /** Alle Rezepte, die auf die aktuelle Vorlage passen - im Original {@code recipes}. */
+    /** All recipes matching the current template - {@code recipes} in the original. */
     private java.util.List<CraftingRecipe> recipes = new java.util.ArrayList<>();
-    /** Welches davon gebaut wird - im Original {@code recipeIndex}. */
+    /** Which one of them is crafted - {@code recipeIndex} in the original. */
     private int recipeIndex = 0;
 
     public MachineAutocrafterBlockEntity(BlockPos pos, BlockState state) {
@@ -76,7 +76,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
     public int getRecipeIndex() { return recipeIndex; }
     public int getRecipeCount() { return level != null && level.isClientSide ? recipeCountClient : recipes.size(); }
 
-    /** 1:1-Port von {@code nextMode}: ein Rechtsklick schaltet den Filter dieses Platzes weiter. */
+    /** 1:1 port of {@code nextMode}: a right-click cycles this slot's filter. */
     public void nextMode(int index) {
         if (index < 0 || index >= GRID_SIZE) return;
         matcher.nextMode(index, inventory.getStackInSlot(index));
@@ -84,7 +84,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
         sendUpdateToClient();
     }
 
-    /** 1:1-Port von {@code nextTemplate}: das naechste passende Rezept. */
+    /** 1:1 port of {@code nextTemplate}: the next matching recipe. */
     public void nextTemplate() {
         if (level == null || level.isClientSide()) return;
 
@@ -97,8 +97,8 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * 1:1-Port von {@code updateTemplateGrid}: nach jeder Aenderung an der Vorlage wird neu
-     * gesucht, welche Rezepte darauf passen.
+     * 1:1 port of {@code updateTemplateGrid}: after every template change, re-searches
+     * which recipes match it.
      */
     public void updateTemplateGrid() {
         if (level == null || level.isClientSide()) return;
@@ -126,11 +126,11 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
         be.serverTick(level);
     }
 
-    /** Original {@code readFromNBT}: nach dem Laden die passenden Rezepte neu suchen, Index behalten. */
+    /** Original {@code readFromNBT}: after loading, re-search matching recipes while keeping the index. */
     private boolean recipesLoaded = false;
     private int recipeCountClient = 0;
 
-    /** Sucht alle zur Vorlage passenden Rezepte neu - im Gegensatz zu {@link #updateTemplateGrid()} bleibt der gewaehlte {@code recipeIndex} erhalten. */
+    /** Re-searches all recipes matching the template - unlike {@link #updateTemplateGrid()}, the selected {@code recipeIndex} is preserved. */
     private void reloadRecipes() {
         int keep = recipeIndex;
         recipes = com.hbm_m.platform.recipe.RecipeHooks.getAllCraftingRecipesFor(level, buildGrid(TEMPLATE_START));
@@ -147,7 +147,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
         if (getEnergyStored() < CONSUMPTION) return;
         if (recipes.isEmpty()) return;
 
-        // 1:1: gebaut wird ausschliesslich das gewaehlte Rezept - nicht irgendeines, das passt.
+        // 1:1: only the selected recipe is crafted - not just any recipe that matches.
         CraftingRecipe recipe = recipes.get(Math.min(recipeIndex, recipes.size() - 1));
         SimpleCraftingContainer grid = buildGrid(RECIPE_START);
 
@@ -189,7 +189,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
         sendUpdateToClient();
     }
 
-    /** Das 3x3-Gitter ab einem Startplatz - einmal fuer die Vorlage, einmal fuer die Arbeit. */
+    /** The 3x3 grid starting at a given slot - once for the template, once for work. */
     private SimpleCraftingContainer buildGrid(int start) {
         NonNullList<ItemStack> items = NonNullList.withSize(GRID_SIZE, ItemStack.EMPTY);
         for (int i = 0; i < GRID_SIZE; i++) {
@@ -209,31 +209,31 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * 1:1-Port von {@code isItemValidForSlot}: eingelegt wird ausschliesslich ins Arbeitsgitter,
-     * und nur, was der Filter des daruemberliegenden Vorlagenplatzes zulaesst.
+     * 1:1 port of {@code isItemValidForSlot}: items may only be inserted into the work grid,
+     * and only if allowed by the filter of the corresponding template slot above.
      */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack);
 
-        // Original: nur die neun Arbeitsplaetze nehmen etwas an.
+        // Original: only the nine crafting slots accept items.
         if (slot < RECIPE_START || slot >= RECIPE_START + GRID_SIZE) return false;
 
         int filterIndex = slot - RECIPE_START;
         ItemStack filter = inventory.getStackInSlot(TEMPLATE_START + filterIndex);
 
-        // Ohne Vorlage an dieser Stelle geht nichts hinein.
+        // Nothing goes in without a template at this position.
         if (filter.isEmpty()) return false;
 
-        // Original: gestapelte Behaelter-Items nie
+        // Original: never allow stacked container items
         if (stack.getCount() > 1 && stack.hasCraftingRemainingItem()) return false;
 
-        // Original: hoechstens vier Stueck je Platz - der Autocrafter ist kein Lager.
+        // Original: at most four items per slot - the autocrafter is not storage.
         ItemStack present = inventory.getStackInSlot(slot);
         if (!present.isEmpty() && present.getCount() + stack.getCount() > 4) return false;
         if (stack.getCount() > 4) return false;
 
-        // Original: alle Plaetze sammeln, in die das Item passen wuerde
+        // Original: collect all slots where the item would fit
         java.util.List<Integer> validSlots = new java.util.ArrayList<>();
         for (int i = 0; i < GRID_SIZE; i++) {
             ItemStack f = inventory.getStackInSlot(TEMPLATE_START + i);
@@ -241,7 +241,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
 
             if (matcher.isValidForFilter(f, i, stack)) {
                 validSlots.add(i + RECIPE_START);
-                // leerer, passender Platz: sofort ja
+                // empty matching slot: immediately yes
                 if (i + RECIPE_START == slot && present.isEmpty()) return true;
             }
         }
@@ -250,7 +250,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
 
         int size = present.getCount();
 
-        // Original: ein anderer Platz, der dasselbe Item dringender braucht, hat Vorrang
+        // Original: another slot that needs the same item more urgently takes priority
         for (Integer i : validSlots) {
             ItemStack valid = inventory.getStackInSlot(i);
             if (valid.isEmpty()) return false;
@@ -258,11 +258,11 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
             if (valid.getCount() < size) return false;
         }
 
-        // Original: Behaelter-Items nicht stapeln
+        // Original: do not stack container items
         return !stack.hasCraftingRemainingItem();
     }
 
-    /** Original {@code breakBlock}: nur die echten Plaetze ab 10 fallen heraus, die Vorlage ist ein Geisterbild. */
+    /** Original {@code breakBlock}: only the real slots from 10 onward drop, the template is a ghost grid. */
     @Override
     public void dropInventoryContents() {
         if (level == null) return;
@@ -276,7 +276,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Die Vorlage aendert sich nur ueber die Oberflaeche - danach muss neu gesucht werden. */
+    /** The template only changes via the UI - re-search must run afterwards. */
     @Override
     public void setChanged() {
         super.setChanged();
@@ -306,7 +306,7 @@ public class MachineAutocrafterBlockEntity extends BaseMachineBlockEntity {
         return new MachineAutocrafterMenu(containerId, playerInventory, this);
     }
 
-    /** Original {@code ISidedInventory}: Slots {10-19}; Zutaten nach Vorlage hinein, das Ergebnis und nicht mehr passende Zutaten heraus. */
+    /** Original {@code ISidedInventory}: slots {10-19}; ingredients matching template in, output and non-matching ingredients out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

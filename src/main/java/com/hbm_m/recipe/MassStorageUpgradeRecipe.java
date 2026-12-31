@@ -18,17 +18,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1-Port von {@code ContainerUpgradeCraftingHandler} fuer den Massenspeicher: die Aufwertung
- * <b>nimmt den Inhalt der alten Kiste mit</b>.
+ * 1:1 port of {@code ContainerUpgradeCraftingHandler} for mass storage: the upgrade
+ * <b>carries over the contents of the old crate</b>.
  *
- * <p>Ohne das waere sie eine Falle - wer eine volle Deshkiste aufwertet, wuerde hunderttausend
- * Gegenstaende verlieren. Das Original loest es mit einem eigenen Rezepttyp, der die gespeicherten
- * Daten von der Vorlage auf das Ergebnis kopiert; genau das passiert hier.</p>
+ * <p>Without that it would be a trap - anyone upgrading a full desh crate would lose a hundred thousand
+ * items. The original solves it with a dedicated recipe type that copies the stored
+ * data from the template to the result; that is exactly what happens here.</p>
  *
- * <p>Zwei Stufen, beide im Muster {@code " C " / "PMP" / " P "}:</p>
+ * <p>Two tiers, both in the pattern {@code " C " / "PMP" / " P "}:</p>
  * <ul>
- *   <li>Eisen wird mit Deshbarren und einem Bismoid-Chip zu Desh,</li>
- *   <li>Desh wird mit widerstandsfaehiger Legierung und einer fortgeschrittenen Schaltung zu Stahl.</li>
+ *   <li>Iron upgrades to Desh with desh ingots and a bismoid chip,</li>
+ *   <li>Desh upgrades to Steel with resistant alloy and an advanced circuit.</li>
  * </ul>
  */
 public class MassStorageUpgradeRecipe extends CustomRecipe {
@@ -43,7 +43,7 @@ public class MassStorageUpgradeRecipe extends CustomRecipe {
     }
     *///?}
 
-    /** Eine Aufwertungsstufe: von welcher Kiste, mit welchem Barren und welcher Schaltung, wohin. */
+    /** An upgrade tier: from which crate, with which ingot and which circuit, to what target. */
     private record Step(Block from, java.util.function.Supplier<net.minecraft.world.item.Item> plate,
                         java.util.function.Supplier<net.minecraft.world.item.Item> circuit, Block to) {}
 
@@ -67,7 +67,7 @@ public class MassStorageUpgradeRecipe extends CustomRecipe {
         ItemStack item(int index);
     }
 
-    /** Findet die Stufe, deren Muster im Gitter liegt - oder {@code null}. */
+    /** Finds the tier whose pattern is in the grid - or {@code null}. */
     private static Step match(Grid grid) {
         if (grid.width() < 3 || grid.height() < 3) return null;
 
@@ -77,7 +77,7 @@ public class MassStorageUpgradeRecipe extends CustomRecipe {
         return null;
     }
 
-    /** Das Muster {@code " C " / "PMP" / " P "} - alles andere muss leer sein. */
+    /** The pattern {@code " C " / "PMP" / " P "} - everything else must be empty. */
     private static boolean fits(Grid grid, Step step) {
         ItemStack plate = new ItemStack(step.plate().get());
 
@@ -105,7 +105,7 @@ public class MassStorageUpgradeRecipe extends CustomRecipe {
 
         ItemStack out = new ItemStack(step.to());
 
-        // Der eigentliche Sinn: den Inhalt der alten Kiste uebernehmen.
+        // The actual purpose: copy over the contents of the old crate.
         for (int i = 0; i < grid.size(); i++) {
             ItemStack stack = grid.item(i);
             if (Block.byItem(stack.getItem()) != step.from()) continue;
@@ -140,7 +140,7 @@ public class MassStorageUpgradeRecipe extends CustomRecipe {
 
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingContainer container) {
-        // Die alte Kiste wird verbraucht - sie steckt jetzt im Ergebnis.
+        // The old crate is consumed - it is now inside the result.
         return NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
     }
     //?} else {
@@ -181,7 +181,7 @@ public class MassStorageUpgradeRecipe extends CustomRecipe {
         return ModRecipes.MASS_STORAGE_UPGRADE.get();
     }
 
-    /** Wird nur als {@code MachineMassStorageBlock} verwendet - der Import haelt die Absicht fest. */
+    /** Only used as {@code MachineMassStorageBlock} - the import documents the intent. */
     static Class<?> marker() {
         return MachineMassStorageBlock.class;
     }

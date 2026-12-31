@@ -8,9 +8,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Gemeinsame Basis der Fusions-BlockEntities ohne Inventar
- * (Original: {@code TileEntityLoadedBase} - dort ebenfalls nur "bin ich geladen?" plus die
- * gebuendelten Sync-Pakete via {@code networkPackNT}).
+ * Common base for fusion BlockEntities without an inventory
+ * (Original: {@code TileEntityLoadedBase} - likewise only "am I loaded?" plus
+ * bundled sync packets via {@code networkPackNT}).
  */
 public abstract class FusionSyncedBlockEntity extends BaseHbmBlockEntity implements NodeNet.ILoadedEntry {
 
@@ -18,13 +18,13 @@ public abstract class FusionSyncedBlockEntity extends BaseHbmBlockEntity impleme
         super(type, pos, state);
     }
 
-    /** Original: {@code TileEntityLoadedBase#isLoaded} - schuetzt die Netze vor Zombie-Mitgliedern. */
+    /** Original: {@code TileEntityLoadedBase#isLoaded} - protects the networks from zombie members. */
     @Override
     public boolean isLoaded() {
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    /** Original: {@code networkPackNT(...)} - hier ueber den vanilla BlockEntity-Update-Pfad. */
+    /** Original: {@code networkPackNT(...)} - here via the vanilla BlockEntity update path. */
     protected void sendUpdateToClient() {
         if (level != null && !level.isClientSide && !isRemoved()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);

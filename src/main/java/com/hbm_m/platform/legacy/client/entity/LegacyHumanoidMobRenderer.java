@@ -25,8 +25,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
 
 /**
- * [26.x] {@code HumanoidMobRenderer<T, M>} aus 1.21.1 mit Hand-Items und Rüstung (dort zusätzlich als
- * {@code HumanoidArmorLayer} angemeldet). Kopf-Items (Kürbisse, Köpfe, Blöcke) wie {@code CustomHeadLayer}, Köpfe dabei als Item; Elytren fehlen. Regel {@code mc26_mob_renderer}.
+ * [26.x] {@code HumanoidMobRenderer<T, M>} from 1.21.1 with hand items and armor (registered there additionally as
+ * {@code HumanoidArmorLayer}). Head items (pumpkins, skulls, blocks) like {@code CustomHeadLayer}, with skulls as items; elytra omitted. Rule {@code mc26_mob_renderer}.
  */
 public abstract class LegacyHumanoidMobRenderer<T extends Mob, M extends LegacyHumanoidModel<T>> extends LegacyMobRenderer<T, M> {
 
@@ -69,7 +69,7 @@ public abstract class LegacyHumanoidMobRenderer<T extends Mob, M extends LegacyH
 		}
 	}
 
-	/** Nicht tragbare Kopf-Items, Ablauf wie {@code CustomHeadLayer.translateToHead}. */
+	/** Non-wearable head items, flow like {@code CustomHeadLayer.translateToHead}. */
 	private static final class HeadLayer<T extends Mob, M extends LegacyHumanoidModel<T>> extends LegacyRenderLayer<T, M> {
 
 		private HeadLayer(LegacyRenderLayerParent<T, M> parent) {

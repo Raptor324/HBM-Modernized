@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Drone Crate - Port von {@code DroneCrate} (1.7.10 Original). Passiver Wuerfel, keine Ausrichtung. */
+/** Drone Crate - port of {@code DroneCrate} (1.7.10 original). Passive cube, no orientation. */
 public class MachineDroneCrateBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
     public MachineDroneCrateBlock(Properties properties) {
@@ -30,8 +30,8 @@ public class MachineDroneCrateBlock extends BaseEntityBlock implements com.hbm_m
 
 
     /**
-     * Port of {@code DroneCrate.printHook}: "Next waypoint: x / y / z" - nur wenn ein
-     * naechstes Ziel gesetzt ist, sonst gar kein HUD (wie im Original).
+     * Port of {@code DroneCrate.printHook}: "Next waypoint: x / y / z" - only when a
+     * next target is set, otherwise no HUD at all (as in original).
      */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
@@ -52,7 +52,7 @@ public class MachineDroneCrateBlock extends BaseEntityBlock implements com.hbm_m
     }
 
 
-    /** audit10: 1:1 {@code DroneCrate.breakBlock} - Inhalt faellt beim Entfernen heraus. */
+    /** audit10: 1:1 {@code DroneCrate.breakBlock} - contents drop when broken. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.network.MachineDroneCrateBlockEntity be) {
@@ -76,8 +76,8 @@ public class MachineDroneCrateBlock extends BaseEntityBlock implements com.hbm_m
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
-        // Original: mit dem Drohnenverknuepfer in der Hand reagiert der Block nicht, der Linker uebernimmt
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
+        // Original: with the drone linker in hand the block does not react, the linker takes over
         if (player.getItemInHand(hand).getItem() instanceof com.hbm_m.item.tools_and_armor.ItemDroneLinker) return InteractionResult.PASS;
 
         if (!level.isClientSide()) {

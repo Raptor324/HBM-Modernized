@@ -18,10 +18,10 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.world.item.Item;
 
 /**
- * Registrierung des SEDNA-Waffensystems. Jede Original-Meta ist ein eigener Gegenstand:
- * {@code ammo_standard_<typ>}, {@code ammo_secret_<typ>}, {@code weapon_mod_<art>_<typ>}. Munition wird VOR den Waffen
- * registriert; die Waffen selbst entstehen beim ersten Registry-Zugriff gesammelt in {@link GunFactory#init()} (feste
- * Reihenfolge, weil die IDs der Geschosskonfigurationen im Magazin-NBT stehen) und werden hier nur noch abgeholt.
+ * Registration of the SEDNA weapon system. Each original meta is its own item:
+ * {@code ammo_standard_<type>}, {@code ammo_secret_<type>}, {@code weapon_mod_<kind>_<type>}. Ammo is registered BEFORE weapons;
+ * the weapons themselves are created collectively on first registry access in {@link GunFactory#init()} (fixed
+ * order, because bullet configuration IDs are stored in magazine NBT) and are only retrieved here.
  */
 public final class WeaponItems {
 
@@ -36,7 +36,7 @@ public final class WeaponItems {
     public static final Map<String, RegistrySupplier<Item>> GUNS = new LinkedHashMap<>();
     public static RegistrySupplier<Item> AMMO_DEBUG;
 
-    /** Alle Waffen-IDs in Original-Registrierungsreihenfolge. */
+    /** All weapon IDs in original registration order. */
     public static final String[] GUN_NAMES = {
             "gun_debug",
             "gun_pepperbox",
@@ -118,7 +118,7 @@ public final class WeaponItems {
         return e.name().toLowerCase(Locale.US);
     }
 
-    /** Von {@code ModItems} aufgerufen (nach den allgemeinen Gegenstaenden). */
+    /** Called by {@code ModItems} (after general items). */
     public static void registerAll() {
         AMMO_DEBUG = ModItems.ITEMS.register("ammo_debug", () -> new Item(new Item.Properties()));
         for (EnumAmmo a : EnumAmmo.values()) AMMO_STANDARD.put(a, ModItems.ITEMS.register("ammo_standard_" + id(a), () -> new Item(new Item.Properties())));
@@ -136,7 +136,7 @@ public final class WeaponItems {
     public static Item modSpecial(EnumModSpecial m) { return WEAPON_MOD_SPECIAL.get(m).get(); }
     public static Item modCaliber(EnumModCaliber m) { return WEAPON_MOD_CALIBER.get(m).get(); }
 
-    /** Original {@code ModItems.gun_x} - nach der Registrierung. */
+    /** Original {@code ModItems.gun_x} - after registration. */
     public static Item gun(String name) {
         RegistrySupplier<Item> s = GUNS.get(name);
         if (s == null) throw new IllegalArgumentException("Unknown gun " + name);

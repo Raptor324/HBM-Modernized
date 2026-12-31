@@ -21,8 +21,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.armor.ArmorFSBFueled}: FSB-Ruestung mit Treibstofftank (Dampf/Diesel).
- * Treffer verbrauchen {@code consumption} mB je Schadenspunkt, das volle Set alle 10 Ticks {@code drain}.
+ * 1:1 {@code com.hbm.items.armor.ArmorFSBFueled}: FSB armor with fuel tank (steam/diesel).
+ * Hits consume {@code consumption} mB per point of damage; the full set consumes {@code drain} every 10 ticks.
  */
 public class ModArmorFSBFueled extends ModArmorFSB implements IFillableItem {
 
@@ -74,7 +74,7 @@ public class ModArmorFSBFueled extends ModArmorFSB implements IFillableItem {
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        // 1.20: ItemStack.setTag ruft setDamageValue(0) auf - das darf nichts tun (sonst Endlosschleife).
+        // 1.20: ItemStack.setTag calls setDamageValue(0) - that must do nothing (otherwise infinite loop).
         if (damage <= 0) return;
         this.setFill(stack, Math.max(this.getFill(stack) - (damage * consumption), 0));
     }

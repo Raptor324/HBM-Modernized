@@ -12,8 +12,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
 /**
- * Original: {@code getLoopedSound("hbm:block.fel", x, y, z, 2.0F, 10F, 2.0F)}; Tonhoehe {@code (audioDuration - 10) / 100 + 0.5},
- * laeuft, solange {@code audioDuration > 10}.
+ * Original: {@code getLoopedSound("hbm:block.fel", x, y, z, 2.0F, 10F, 2.0F)}; pitch {@code (audioDuration - 10) / 100 + 0.5},
+ * runs while {@code audioDuration > 10}.
  */
 public final class FelLoopSoundFactory {
 

@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemFELCrystal}: Laserkristalle des FEL mit Wellenlaenge. */
+/** 1:1 {@code ItemFELCrystal}: FEL laser crystals with wavelength. */
 public class ItemFELCrystal extends Item implements ITooltipProvider {
 
     public EnumWavelengths wavelength = EnumWavelengths.NULL;
@@ -37,12 +37,12 @@ public class ItemFELCrystal extends Item implements ITooltipProvider {
     }
 
     /**
-     * Wellenlaengen des FEL. {@link #tier} ersetzt die Ordinalzahl des Originals in allen Rechnungen (FEL-Strom
-     * {@code 3^tier}, Strahl {@code 2^tier}, SILEX-Rezeptstufe/-Tempo, GUI-Frequenz) und haelt die HBM-Werte fest.
-     * <p>Space-API (W-R4b-4): {@code XRAY} (NTM Space, {@code laser_crystal_iron} des Addons) steht wie dort zwischen UV
-     * und GAMMA. Im Space-Zweig verschiebt es GAMMA/DRX um eine Ordinalzahl (doppelter Strom, andere SILEX-Stufen) - das
-     * wuerde HBM ohne Addon veraendern. Deshalb behalten GAMMA/DRX ihre Stufen 4/5, XRAY rechnet mit der Space-Stufe 4
-     * (Strom/Tempo exakt wie im Original), darf aber wie dort nur Rezepte bis UV ({@link #maxRecipeTier} 3) bearbeiten.
+     * FEL wavelengths. {@link #tier} replaces the original ordinal in all calculations (FEL power
+     * {@code 3^tier}, beam {@code 2^tier}, SILEX recipe tier/speed, GUI frequency) and preserves the HBM values.
+     * <p>Space API (W-R4b-4): {@code XRAY} (NTM Space, the addon's {@code laser_crystal_iron}) sits between UV
+     * and GAMMA just as upstream. In the Space branch, it shifts GAMMA/DRX by one ordinal (double power, different SILEX tiers) - which
+     * would alter HBM without the addon. Therefore GAMMA/DRX keep their tiers 4/5, while XRAY uses Space tier 4
+     * (power/speed matching the original), but as upstream may only process recipes up to UV ({@link #maxRecipeTier} 3).
      */
     public enum EnumWavelengths {
         NULL("la creatura", "6 dollar", 0x010101, 0x010101, ChatFormatting.WHITE, 0, 0), //why do you exist?
@@ -60,7 +60,7 @@ public class ItemFELCrystal extends Item implements ITooltipProvider {
         public final ChatFormatting textColor;
         /** Rechenstufe (HBM: bisherige Ordinalzahl). */
         public final int tier;
-        /** Hoechste SILEX-Rezeptstufe ({@code SilexRecipe.laser}), die diese Wellenlaenge bearbeiten darf. */
+        /** Highest SILEX recipe tier ({@code SilexRecipe.laser}) that this wavelength may process. */
         public final int maxRecipeTier;
 
         EnumWavelengths(String name, String wavelength, int color, int guiColor, ChatFormatting textColor, int tier, int maxRecipeTier) {

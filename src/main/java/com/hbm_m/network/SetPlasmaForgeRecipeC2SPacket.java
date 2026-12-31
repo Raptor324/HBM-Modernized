@@ -13,8 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Rezeptauswahl der Plasmaschmiede. Entspricht dem {@code NBTControlPacket} mit
- * {@code index = 0} aus {@code TileEntityFusionPlasmaForge.receiveControl}.
+ * Recipe selection of the plasma forge. Corresponds to {@code NBTControlPacket} with
+ * {@code index = 0} from {@code TileEntityFusionPlasmaForge.receiveControl}.
  */
 public class SetPlasmaForgeRecipeC2SPacket implements C2SPacket {
 
@@ -45,7 +45,7 @@ public class SetPlasmaForgeRecipeC2SPacket implements C2SPacket {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
-            // Original: hasPermission -> isUseableByPlayer, 8 Bloecke Radius (Vanilla-Container).
+            // Original: hasPermission -> isUseableByPlayer, 8-block radius (vanilla container).
             if (player.distanceToSqr(
                     msg.blockPos.getX() + 0.5,
                     msg.blockPos.getY() + 0.5,

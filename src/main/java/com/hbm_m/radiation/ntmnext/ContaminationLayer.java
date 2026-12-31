@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 3/4 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), stage 3/4 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -27,25 +27,25 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Kontaminationsebene einer Dimension: radioaktives Material je Sektion und Isotopengruppe,
- * getrennt in Boden- und luftgetragene Menge (Stufe 4).
+ * Contamination layer of a dimension: radioactive material per section and isotope group,
+ * separated into ground and airborne amounts (stage 4).
  *
- * <p>Je Schritt ({@link NtmRadiationConfig#contamTickInterval} Ticks):
+ * <p>Per step ({@link NtmRadiationConfig#contamTickInterval} ticks):
  * <ol>
- *   <li>Zerfall exakt exponentiell je Gruppe; zerfallene Aktivitaet geht ins Feld (Stufe 3).</li>
- *   <li>Luftgetragenes sinkt ab ({@code settle_rate}, bei Regen/Schnee zusaetzlich Auswaschung) und
- *       landet als Boden auf der Oberflaechen-Sektion der Spalte.</li>
- *   <li>Wind: Upwind-Advektion des luftgetragenen Anteils in die Nachbar-Chunks (massenerhaltend),
- *       nur ueber Gelaende; ueber hoeherem Gelaende wird angehoben, unter Tage gibt es keine
- *       Advektion (sofortiges Absetzen).</li>
- *   <li>Regen: Abfluss eines kleinen Anteils der Bodenkontamination zur tiefsten Nachbar-Oberflaeche.</li>
- *   <li>Wasser: Ausgleich zwischen benachbarten Gewaesser-Sektionen, Verduennung im Ozean.</li>
+ *   <li>Exact exponential decay per group; decayed activity goes into the field (stage 3).</li>
+ *   <li>Airborne material settles ({@code settle_rate}, with additional washout during rain/snow) and
+ *       lands as ground contamination on the surface section of the column.</li>
+ *   <li>Wind: upwind advection of the airborne fraction into neighboring chunks (mass-conserving),
+ *       only above terrain; lifted over higher terrain, no advection underground
+ *       (immediate settling).</li>
+ *   <li>Rain: runoff of a small fraction of ground contamination toward the lowest neighboring surface.</li>
+ *   <li>Water: equalization between neighboring water body sections, dilution in the ocean.</li>
  * </ol>
- * Transfers gehen nur in geladene Chunks: am Rand des geladenen Bereichs bleibt das Material
- * liegen und wandert erst weiter, wenn der Nachbar geladen ist (nie verlustbehaftet).
+ * Transfers only go into loaded chunks: at the boundary of the loaded area, material stays
+ * in place and only migrates further once the neighbor is loaded (never lossy).
  *
- * <p>Nur Server-Thread. Speicherung in {@code <dim>/hbm_m/radiation_ntmnext/contamination/},
- * Format 2 (Format 1 aus Stufe 3 wird gelesen, luftgetragen = 0).
+ * <p>Server thread only. Stored in {@code <dim>/hbm_m/radiation_ntmnext/contamination/},
+ * format 2 (format 1 from stage 3 is read with airborne = 0).
  */
 final class ContaminationLayer {
 
@@ -56,11 +56,11 @@ final class ContaminationLayer {
     private static final int[][] DIRS = {{16, 0}, {-16, 0}, {0, 16}, {0, -16}};
 
     static final class Entry {
-        /** Bodenkontamination je Gruppe. */
+        /** Ground contamination per group. */
         final double[] amount = new double[G];
-        /** Luftgetragene Kontamination je Gruppe (Stufe 4). */
+        /** Airborne contamination per group (stage 4). */
         final double[] airborne = new double[G];
-        /** Lokaler Blockindex (y<<8|z<<4|x), an dem emittiert wird. */
+        /** Local block index (y<<8|z<<4|x) at which emission occurs. */
         int anchor;
 
         double total() {
@@ -87,7 +87,7 @@ final class ContaminationLayer {
         final Int2ObjectOpenHashMap<Entry> bySectionY = new Int2ObjectOpenHashMap<>();
     }
 
-    /** Vorgemerkter Transfer (wird nach dem Durchlauf angewandt). */
+    /** Pending transfer (applied after the pass). */
     private record Transfer(int x, int y, int z, double[] amounts, boolean airborne) {}
 
     final ServerLevel level;
@@ -121,7 +121,7 @@ final class ContaminationLayer {
         dirty.add(ChunkPos.asLong(x >> 4, z >> 4));
     }
 
-    /** Eintrag der Sektion; legt ihn an, wenn {@code create}. Null, wenn Chunk nicht geladen. */
+    /** Section entry; creates it if {@code create}. Null if chunk is not loaded. */
     @Nullable
     private Entry entryFor(int x, int y, int z, boolean create) {
         int cx = x >> 4, cz = z >> 4;
@@ -149,7 +149,7 @@ final class ContaminationLayer {
         return c == null ? null : c.bySectionY.get(SectionPos.blockToSectionCoord(pos.getY()));
     }
 
-    /** Boden + luftgetragen einer Gruppe. */
+    /** Ground + airborne amount of a group. */
     double amountAt(BlockPos pos, ContaminationGroup group) {
         Entry e = entryAt(pos);
         return e == null ? 0.0D : e.amount[group.ordinal()] + e.airborne[group.ordinal()];
@@ -160,7 +160,7 @@ final class ContaminationLayer {
         return e == null ? 0.0D : e.airborne[group.ordinal()];
     }
 
-    /** Absolute Menge anteilig ueber alle Gruppen der Sektion abbauen (Absorber, Dekon). */
+    /** Reduce absolute amount proportionally across all groups of the section (absorber, decon). */
     double removeAmount(BlockPos pos, double amount) {
         if (!(amount > 0.0D)) return 0.0D;
         Entry e = entryAt(pos);
@@ -176,7 +176,7 @@ final class ContaminationLayer {
         return total * (1.0D - f);
     }
 
-    /** Anteil {@code fraction} aller Sektionen im Wuerfel um pos entfernen. */
+    /** Remove {@code fraction} of all sections in the cube around pos. */
     int decontaminate(BlockPos pos, int radius, double fraction) {
         double keep = 1.0D - Math.min(1.0D, Math.max(0.0D, fraction));
         int n = 0;
@@ -241,7 +241,7 @@ final class ContaminationLayer {
                 int ay = (sy << 4) + SectionKeys.getLocalY(e.anchor);
                 int az = (cz << 4) + SectionKeys.getLocalZ(e.anchor);
 
-                // 1) Zerfall + Emission ins Feld (Boden und Luft).
+                // 1) Decay + emission into the field (ground and air).
                 Arrays.fill(perType, 0.0D);
                 for (int g = 0; g < G; g++) {
                     double a = e.amount[g] + e.airborne[g];
@@ -270,7 +270,7 @@ final class ContaminationLayer {
             if (c.bySectionY.isEmpty()) it.remove();
         }
 
-        // Transfers anwenden (Ziele wurden beim Vormerken als geladen geprueft).
+        // Apply transfers (targets were checked as loaded when queued).
         for (Transfer t : transfers) {
             for (int g = 0; g < G; g++) {
                 if (t.amounts[g] > 0.0D) add(t.x, t.y, t.z, g, t.amounts[g], t.airborne);
@@ -282,7 +282,7 @@ final class ContaminationLayer {
         return a < MIN_AMOUNT ? 0.0D : a;
     }
 
-    /** Absetzen, Auswaschen und Wind fuer den luftgetragenen Anteil. */
+    /** Settling, washout, and wind for the airborne fraction. */
     private void weather(
             Entry e,
             int sy,
@@ -299,7 +299,7 @@ final class ContaminationLayer {
         int sectionTop = (sy << 4) + 15;
         boolean aboveGround = sectionTop >= surface;
 
-        // Absetzrate inkl. Niederschlag.
+        // Deposition rate incl. precipitation.
         double rate = NtmRadiationConfig.settleRate;
         if (raining && aboveGround) {
             BlockPos top = new BlockPos(ax, surface, az);
@@ -311,7 +311,7 @@ final class ContaminationLayer {
             if (thunder) wash *= NtmRadiationConfig.thunderMult;
             rate += wash;
         }
-        // Unter Tage keine Luftstroemung: sofort absetzen.
+        // No airflow underground: settle immediately.
         double settleFrac = aboveGround ? 1.0D - Math.exp(-rate * dt) : 1.0D;
 
         double[] settled = new double[G];
@@ -322,8 +322,8 @@ final class ContaminationLayer {
             settled[g] = s;
             e.airborne[g] = a - s;
         }
-        // Abgesetztes landet auf der Oberflaechen-Sektion der Spalte.
-        // (auf den obersten Block, damit Abfluss/Gewaesser dieselbe Sektion sehen).
+        // Settled material lands on the surface section of the column.
+        // (onto the topmost block so runoff/water bodies see the same section).
         transfers.add(new Transfer(ax, Math.min(surface - 1, sectionTop), az, settled, false));
 
         if (!wind || !aboveGround || e.airborneTotal() <= 0.0D) return;
@@ -335,20 +335,20 @@ final class ContaminationLayer {
             fx *= max / sum;
             fz *= max / sum;
         }
-        // Beide Anteile vom Ausgangsbestand (Upwind, explizit).
+        // Both components from the initial amount (upwind, explicit).
         double[] base = e.airborne.clone();
         if (fx > 0.0D) advect(e, base, sy, ax + (v[0] >= 0 ? 16 : -16), az, fx, transfers);
         if (fz > 0.0D) advect(e, base, sy, ax, az + (v[1] >= 0 ? 16 : -16), fz, transfers);
     }
 
-    /** Upwind-Schritt: Anteil {@code frac} der Luftmenge in den Nachbarchunk (nur wenn geladen). */
+    /** Upwind step: {@code frac} of airborne amount into the neighboring chunk (only if loaded). */
     private void advect(
             Entry e, double[] base, int sy, int tx, int tz, double frac, List<Transfer> transfers) {
         LevelChunk target = level.getChunkSource().getChunkNow(tx >> 4, tz >> 4);
-        if (target == null) return; // am Rand des geladenen Bereichs sammeln
+        if (target == null) return; // accumulate at the edge of the loaded area
         int tSurface = target.getHeight(Heightmap.Types.WORLD_SURFACE, tx & 15, tz & 15) + 1;
         int ty = (sy << 4) + 8;
-        if (ty < tSurface) ty = tSurface; // ueber hoeheres Gelaende anheben
+        if (ty < tSurface) ty = tSurface; // lift over higher terrain
         if (ty >= level.getMaxBuildHeight()) return;
         double[] out = new double[G];
         for (int g = 0; g < G; g++) {
@@ -359,7 +359,7 @@ final class ContaminationLayer {
         transfers.add(new Transfer(tx, ty, tz, out, true));
     }
 
-    /** Abfluss bei Regen und Gewaesser-Austausch fuer die Bodenkontamination. */
+    /** Rain runoff and water-body exchange for ground contamination. */
     private void ground(
             Entry e,
             int sy,
@@ -371,7 +371,7 @@ final class ContaminationLayer {
             boolean raining,
             List<Transfer> transfers) {
         if (e.groundTotal() <= 0.0D) return;
-        // Nur die Oberflaechen-Sektion der Spalte nimmt an Abfluss/Gewaesser teil.
+        // Only the surface section of the column participates in runoff/water exchange.
         if (SectionPos.blockToSectionCoord(surface - 1) != sy) return;
         int lx = ax & 15, lz = az & 15;
 
@@ -381,11 +381,11 @@ final class ContaminationLayer {
         if (water) {
             BlockPos here = new BlockPos(ax, surface - 1, az);
             if (level.getBiome(here).is(BiomeTags.IS_OCEAN)) {
-                // Verduennung im Ozean: Material verteilt sich und faellt aus dem Spiel.
+                // Dilution in the ocean: material disperses and drops out of play.
                 double keep = Math.pow(0.5D, dt / NtmRadiationConfig.oceanDilutionHalfLife);
                 for (int g = 0; g < G; g++) e.amount[g] = clean(e.amount[g] * keep);
             }
-            // Ausgleich mit benachbarten Gewaesser-Sektionen (Richtung geringere Menge).
+            // Equalization with neighboring water body sections (toward lower amount).
             double frac = Math.min(0.25D, NtmRadiationConfig.waterMixRate * dt);
             for (int[] d : DIRS) {
                 int nx = ax + d[0], nz = az + d[1];
@@ -413,7 +413,7 @@ final class ContaminationLayer {
 
         if (!raining || !NtmRadiationConfig.runoffEnabled) return;
         if (!level.isRainingAt(new BlockPos(ax, surface, az))) return;
-        // Abfluss zur tiefsten Nachbar-Oberflaeche (Hot-Spots in Senken).
+        // Runoff to the lowest neighboring surface (hot spots in depressions).
         int bestX = 0, bestZ = 0, bestY = surface - NtmRadiationConfig.runoffMinDrop;
         boolean found = false;
         for (int[] d : DIRS) {
@@ -456,8 +456,8 @@ final class ContaminationLayer {
         try {
             ChunkContamination c = decode(raw);
             if (c == null || c.bySectionY.isEmpty()) return;
-            // Nachzerfall fuer die Zeit, in der der Chunk nicht geladen war; Luftgetragenes hat sich
-            // nach mehr als 10 Minuten abgesetzt.
+            // Post-decay for the time the chunk was unloaded; airborne material has
+            // settled after more than 10 minutes.
             long now = level.getGameTime();
             double dt = Math.max(0L, now - c.lastTick) / 20.0D;
             for (Entry e : c.bySectionY.values()) {

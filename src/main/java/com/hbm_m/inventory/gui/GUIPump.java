@@ -18,8 +18,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPump} (1.7.10): Durchsatzfeld, Druckknopf (0-5 PU) und Prioritaetsknopf
- * nebeneinander auf Hoehe 100; beim Schliessen gehen alle drei Werte per NBTControlPacket an die Pumpe.
+ * 1:1 port of {@code GUIPump} (1.7.10): throughput field, pressure button (0-5 PU), and priority button
+ * side by side at y=100; on close, all three values are sent to the pump via NBTControlPacket.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPump extends Screen {

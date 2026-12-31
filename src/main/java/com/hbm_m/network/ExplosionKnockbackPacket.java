@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code ExplosionKnockbackPacket}: Explosions-Rueckstoss fuer den Spieler (Bewegung ist clientseitig). */
+/** 1:1 {@code ExplosionKnockbackPacket}: explosion knockback for the player (motion is client-side). */
 public class ExplosionKnockbackPacket implements S2CPacket {
 
     private final float motionX;

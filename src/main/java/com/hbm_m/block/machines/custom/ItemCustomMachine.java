@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code ItemCustomMachine}: die Steuerung als Gegenstand; der Maschinentyp steht als {@code machineType} im NBT
- * (Original: Meta {@code 100 + Index}). Name aus der Konfiguration in der Sprache des Spielers, sonst
+ * 1:1 {@code ItemCustomMachine}: the controller as an item; the machine type is stored as {@code machineType} in NBT
+ * (original: meta {@code 100 + Index}). Name from the configuration in the player's language, otherwise
  * {@code "INVALID MACHINE CONTROLLER"}.
  */
 public class ItemCustomMachine extends BlockItem {

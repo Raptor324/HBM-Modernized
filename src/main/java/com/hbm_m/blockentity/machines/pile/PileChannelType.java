@@ -3,10 +3,10 @@ package com.hbm_m.blockentity.machines.pile;
 import net.minecraft.core.Direction;
 
 /**
- * 1:1-Port von {@code TileEntityPileCore.PileChannelType}.
+ * 1:1 port of {@code TileEntityPileCore.PileChannelType}.
  *
- * <p>Senkrechte Kanaele sind immer Steuerstabkanaele. Waagerechte richten sich danach, ob sie auf
- * der Achse des Meilers liegen (Brennstoff) oder quer dazu (Lueftung).</p>
+ * <p>Vertical channels are always control rod channels. Horizontal ones depend on whether they
+ * lie along the pile's axis (fuel) or perpendicular to it (ventilation).</p>
  */
 public enum PileChannelType {
     FUEL,

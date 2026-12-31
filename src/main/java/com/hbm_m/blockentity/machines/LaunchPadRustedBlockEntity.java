@@ -31,9 +31,9 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /**
- * 1:1 {@code TileEntityLaunchPadRusted}: kein Strom, kein Treibstoff. Die Rakete ist fest eingebaut
- * ({@link #missileLoaded}, gesetzt von der Silo-Struktur) - Slot 0 Ausgabe ("Release Missile"),
- * 1 Startcodes, 2 Startschluessel, 3 Zielgeber. Gestartet wird per Redstone-Flanke oder IBomb.
+ * 1:1 {@code TileEntityLaunchPadRusted}: no power, no fuel. The missile is permanently installed
+ * ({@link #missileLoaded}, set by the silo structure) - slot 0 output ("Release Missile"),
+ * 1 launch codes, 2 launch key, 3 target designator. Launched via redstone edge or IBomb.
  */
 public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity implements IControlReceiver {
 
@@ -41,7 +41,7 @@ public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity impleme
     public static final int SLOT_LAUNCH_KEY = 2;
     private static final int RUSTED_SLOT_DESIGNATOR = 3;
 
-    /** Original: {@code missileLoaded} - die verrostete Doomsday-Rakete steht auf der Rampe. */
+    /** Original: {@code missileLoaded} - the rusted Doomsday missile is standing on the pad. */
     public boolean missileLoaded;
 
     @Override
@@ -166,7 +166,7 @@ public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity impleme
     @Override public String provideRORValue(String name) { return null; }
     @Override public String runRORFunction(String name, String[] params) { return null; }
 
-    /** Das Modell auf der Rampe (BER) zeigt die eingebaute Rakete, nicht den Ausgabeslot. */
+    /** The model on the pad (BER) displays the installed missile, not the output slot. */
     @Override
     public ItemStack getMissilePreviewStack() {
         return this.missileLoaded ? new ItemStack(ModItems.MISSILE_DOOMSDAY_RUSTED.get()) : ItemStack.EMPTY;
@@ -177,7 +177,7 @@ public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity impleme
         return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 64.0D;
     }
 
-    /** Original {@code receiveControl}: "release" gibt die Rakete als Gegenstand in Slot 0 aus. */
+    /** Original {@code receiveControl}: "release" outputs the missile as an item in slot 0. */
     @Override
     public void receiveControl(CompoundTag data) {
         if (data.contains("release")) {
@@ -218,7 +218,7 @@ public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity impleme
         return new LaunchPadRustedMenu(containerId, inv, this);
     }
 
-    /** Original: kein Strom - die verrostete Rampe ist kein Energieverbraucher. */
+    /** Original: no power - the rusted pad is not a power consumer. */
     @Override
     public boolean canConnectEnergy(Direction side) {
         return false;
@@ -229,7 +229,7 @@ public class LaunchPadRustedBlockEntity extends LaunchPadBaseBlockEntity impleme
         return this.missileLoaded;
     }
 
-    /** Original ist kein IRadarCommandReceiver: Radar-/Koordinatenbefehle starten hier nichts. */
+    /** Original is not an IRadarCommandReceiver: radar/coordinate commands do not launch anything here. */
     @Override
     public boolean launchToCoordinate(int targetX, int targetZ) {
         return false;

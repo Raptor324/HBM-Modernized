@@ -20,9 +20,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemSurveyScanner}: tastet ein 11x11-Raster (Abstand 5) von Spielerhoehe+15 bis y=2 ab.
- * Die unterste Lage des Ports ist {@code minBuildHeight} statt 0 (dort liegt das Grundgesteinserz des Originals, das im
- * Port noch fehlt). Auf Berylliumblock mit Verschraenkungskit: ab ins Ende.
+ * 1:1 {@code com.hbm.items.tool.ItemSurveyScanner}: scans an 11x11 grid (step 5) from player Y+15 down to y=2.
+ * The lowest layer in the port is {@code minBuildHeight} instead of 0 (where the original's bedrock ore sits, which is still
+ * missing in the port). On a beryllium block with entanglement kit: off to the End.
  */
 public class ItemSurveyScanner extends Item {
 
@@ -66,7 +66,7 @@ public class ItemSurveyScanner extends Item {
                         else if (block == ModBlocks.ORE_AUSTRALIUM.get()) hasAussie = true;
                     }
 
-                    // Original: Bedrock-Erz in Hoehe 0 (Port: unterste Weltschicht)
+                    // Original: bedrock ore at y=0 (Port: lowest world layer)
                     BlockPos bedrock = new BlockPos(x + a * 2, world.getMinBuildHeight(), z + b * 2);
                     if (world.getBlockState(bedrock).getBlock() == ModBlocks.ORE_BEDROCK.get()
                             && world.getBlockEntity(bedrock) instanceof com.hbm_m.blockentity.nature.OreBedrockBlockEntity ore) {

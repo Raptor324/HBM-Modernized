@@ -21,9 +21,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code SoyuzCapsule}: gelandete Frachtkapsel mit 19 Plaetzen (18 Fracht + die Rakete). Wird per Rechtsklick
- * geoeffnet (nicht geschlichen) und verstreut beim Abbau ihren Inhalt. {@code RUSTED} entspricht Meta 3 der
- * Strandkapseln aus der Weltgenerierung (verrostete Textur).
+ * 1:1 {@code SoyuzCapsule}: landed cargo capsule with 19 slots (18 cargo + the rocket). Opened by right-click
+ * (when not sneaking) and drops its contents when broken. {@code RUSTED} corresponds to meta 3 of the
+ * beach capsules from world generation (rusted texture).
  */
 public class SoyuzCapsuleBlock extends BaseEntityBlock {
 

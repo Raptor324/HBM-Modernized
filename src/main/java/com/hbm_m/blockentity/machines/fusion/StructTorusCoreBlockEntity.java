@@ -15,11 +15,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionTorusStruct} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionTorusStruct} (1.7.10).
  *
- * <p>Der Torus-Kern prueft im Sekundentakt, ob rundherum die komplette Torusform aus den richtigen
- * Fusionsbauteilen steht. Sobald das der Fall ist, verwandelt er sich selbst in den fertigen
- * {@code fusion_torus} - der beim Setzen die gesamte Struktur uebernimmt.</p>
+ * <p>The torus core checks every second whether the complete torus shape around it is built
+ * from the right fusion components. Once that is the case, it transforms itself into the finished
+ * {@code fusion_torus}, which takes over the entire structure when placed.</p>
  */
 public class StructTorusCoreBlockEntity extends BlockEntity implements com.hbm_m.api.render.RenderBoundsProvider {
 
@@ -27,7 +27,7 @@ public class StructTorusCoreBlockEntity extends BlockEntity implements com.hbm_m
         super(ModBlockEntities.STRUCT_TORUS_CORE_BE.get(), pos, state);
     }
 
-    /** Bauteil, das an einer Stelle des Musters stehen muss (Original: Metadaten 1/2/3). */
+    /** Component that must be placed at a given position in the pattern (Original: metadata 1/2/3). */
     private static Block componentForLayoutValue(int value) {
         return switch (value) {
             case 1 -> ModBlocks.FUSION_COMPONENT_BSCCO_WELDED.get();
@@ -51,7 +51,7 @@ public class StructTorusCoreBlockEntity extends BlockEntity implements com.hbm_m
 
                     int value = MachineFusionTorusBlock.layoutAt(x, y, z);
                     if (value == 0) continue;                        // Luft ignorieren
-                    if (x == 0 && y == 0 && z == 0) continue;        // die eigene Position ignorieren
+                    if (x == 0 && y == 0 && z == 0) continue;        // ignore own position
 
                     Block expected = componentForLayoutValue(value);
                     if (expected == null) continue;

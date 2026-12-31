@@ -21,17 +21,17 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code maxPower/200} receive vs {@code maxPower/600} provide ratio) and sits at LOW network
  * priority, i.e. a "last resort" sink/source. Only connects on the face it was placed against.
  * <p>
- * <p><b>Die Sammelschiene.</b> Wie im Original laesst sich der Ausgang verlaengern: hinter dem
- * Kondensator duerfen beliebig viele {@code capacitor_bus}-Bloecke in gerader Linie stehen, und
- * abgegeben wird am Ende dieser Kette. Alle Schienen muessen in dieselbe Richtung zeigen - knickt
- * die Reihe, gilt die ganze Kette als ungueltig und der Kondensator gibt nichts ab. So laesst sich
- * eine Batteriebank hinter einer Wand verstecken und trotzdem sauber anzapfen.</p>
+ * <p><b>The bus bar.</b> Like in the original, the output can be extended: any number of
+ * {@code capacitor_bus} blocks may be placed in a straight line behind the capacitor, and power
+ * is emitted at the end of this chain. All bus blocks must face the same direction - if the line
+ * bends, the entire chain is considered invalid and the capacitor outputs nothing. This lets you
+ * hide a battery bank behind a wall and still tap it cleanly.</p>
  *
- * <p>Redstone-over-Radio wie im Original ({@code fill}, {@code fillpercent}); OpenComputers gibt es hier nicht.</p>
+ * <p>Redstone-over-Radio as in the original ({@code fill}, {@code fillpercent}); OpenComputers does not exist here.</p>
  */
 public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
-    // Port der Zaehler aus TileEntityCapacitor: Leistung pro Tick + Werte des letzten Ticks.
+    // Port of the counters from TileEntityCapacitor: power per tick + previous tick values.
     public long powerReceived;
     public long powerSent;
     public long lastPowerReceived;
@@ -69,17 +69,17 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
     }
 
     /**
-     * Alle Netz-Zufuhren laufen ueber {@code transferPower} (PowerNet-Verteilung, direkte
-     * Einspeisung, FE-Bruecke) - der Default zaehlt hier NICHT mit, deshalb zaehlt der
-     * Override. Port des Original-Overrides (MachineCapacitor.java:232-244): angenommene
-     * Leistung = power - overshoot (vollem Fit entsprechend "power", bei Overflow
+     * All grid inputs go through {@code transferPower} (PowerNet distribution, direct
+     * injection, FE bridge) - the default does NOT count them here, so the override tracks
+     * them. Port of the original override (MachineCapacitor.java:232-244): accepted
+     * power = power - overshoot (full fit equals "power", on overflow
      * "maxPower - power").
      */
     @Override
     public long transferPower(long power) {
-        // Rumpf des Defaults von IEnergyReceiver.transferPower inline kopiert: ein
-        // qualified super-call ("IEnergyReceiver.super.") ist illegal, weil diese Klasse
-        // das Interface nur ueber BaseMachineBlockEntity erbt, nicht direkt implementiert.
+        // Body of IEnergyReceiver.transferPower default inlined: a
+        // qualified super-call ("IEnergyReceiver.super.") is illegal because this class
+        // only inherits the interface via BaseMachineBlockEntity, not directly.
         if (power + this.getEnergyStored() <= this.getMaxEnergyStored()) {
             this.setEnergyStored(power + this.getEnergyStored());
             this.powerReceived += power;
@@ -93,9 +93,9 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
     }
 
     /**
-     * Server-Ticker: rollt die Durchflusszaehler pro Tick (Original: Ende von
-     * {@code updateEntity}) und synchronisiert den Client alle 15 Ticks
-     * (Original: {@code networkPackNT(15)}).
+     * Server ticker: rolls the per-tick throughput counters (original: end of
+     * {@code updateEntity}) and syncs the client every 15 ticks
+     * (original: {@code networkPackNT(15)}).
      */
     public static void tick(Level level, BlockPos pos, BlockState state, MachineCapacitorBlockEntity be) {
         if (level.isClientSide) return;
@@ -125,9 +125,9 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
     }
 
     /**
-     * 1:1-Port der Schienenschleife aus {@code TileEntityCapacitor.updateEntity}: von der
-     * Rueckseite aus wird der Kette gefolgt, solange dort Schienen mit gleicher Ausrichtung
-     * stehen. Das Ende ist die Stelle, an der abgegeben wird.
+     * 1:1 port of the bus loop from {@code TileEntityCapacitor.updateEntity}: starting from the
+     * back face, follows the chain as long as bus blocks with the same orientation are present.
+     * The end of the chain is where power is emitted.
      */
     @Override
     protected BlockPos[] getExtraEnergyPorts() {
@@ -137,9 +137,9 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
         BlockPos pos = worldPosition.relative(facing.getOpposite());
 
         Direction last = null;
-        // Ohne Deckel: eine sehr lange Kette ist zulaessig, eine endlose nicht.
+        // Uncapped: a very long chain is allowed, an infinite one is not.
         for (int step = 0; step < 64; step++) {
-            // Nie Chunks nachladen: laeuft auch aus setRemoved beim Entladen/Server-Stopp.
+            // Never force-load chunks: also runs from setRemoved during unload/server stop.
             BlockState state = com.hbm_m.util.ChunkSafe.getBlockState(level, pos);
             if (state == null) break;
             if (state.getBlock() != com.hbm_m.block.ModBlocks.CAPACITOR_BUS.get()) break;
@@ -148,13 +148,13 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
             Direction current = state.getValue(MachineCapacitorBlock.FACING);
             if (last == null) last = current;
 
-            // Original: knickt die Reihe, faellt die ganze Kette weg.
+            // Original: if the row bends, the entire chain drops out.
             if (last != current) return new BlockPos[0];
 
             pos = pos.relative(current);
         }
 
-        // Keine Schiene gefunden - der Kondensator gibt an seiner eigenen Seite ab.
+        // No bus found - the capacitor outputs directly from its own face.
         if (last == null) return new BlockPos[0];
 
         return new BlockPos[] { pos };
@@ -183,8 +183,8 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
     @Override
     protected void writeNbtData(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
-        // Original serialize(): power/maxPower/powerReceived/powerSent gehen zum Client;
-        // hier läuft derselbe Kanal auch ins Datadir (Zaehler sind nach einem Tick wieder 0).
+        // Original serialize(): power/maxPower/powerReceived/powerSent are sent to the client;
+        // here the same channel also goes to save data (counters reset to 0 after one tick).
         tag.putLong("powerReceived", powerReceived);
         tag.putLong("powerSent", powerSent);
     }
@@ -196,7 +196,7 @@ public class MachineCapacitorBlockEntity extends BaseMachineBlockEntity implemen
         powerSent = tag.getLong("powerSent");
     }
 
-    /** Original {@code TileEntityCapacitor.writeNBT}: Ladung und Kapazitaet. */
+    /** Original {@code TileEntityCapacitor.writeNBT}: charge and capacity. */
     @Override
     public void writeNBT(net.minecraft.nbt.CompoundTag nbt) {
         nbt.putLong("energy", getEnergyStored());

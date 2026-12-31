@@ -13,23 +13,23 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code StackCache} (1.7.10): das Verzeichnis eines Zugangspunktes.
+ * 1:1 port of {@code StackCache} (1.7.10): the directory of an access point.
  *
- * <p>Jeder Zugangspunkt - ein Terminal, ein Ein- oder Ausgabegeraet - haelt genau einen
- * Zwischenspeicher. Darin steht, welche Gegenstaende er im Netz ueberhaupt erreichen kann und
- * wieviel davon. Gleichartige Plaetze aus verschiedenen Lagern werden dabei zu <b>einem</b>
- * {@link CacheSlot} zusammengefasst, dessen Stapelgroesse nicht bei 64 endet.</p>
+ * <p>Each access point - a terminal, an input or output device - holds exactly one
+ * cache. It lists which items it can reach in the network at all and how many of them.
+ * Matching slots from different storages are merged into <b>one</b>
+ * {@link CacheSlot}, whose stack size does not stop at 64.</p>
  *
- * <p>Der Zwischenspeicher rechnet nichts selbst nach. Er wird von den {@link SlotMonitor
- * Platzwaechtern} der Lager benachrichtigt, sobald sich dort etwas aendert - das haelt den Aufwand
- * auch bei tausenden Plaetzen klein.</p>
+ * <p>The cache does not recalculate anything itself. It is notified by the storages'
+ * {@link SlotMonitor slot monitors} as soon as something changes there - keeping the overhead
+ * small even with thousands of slots.</p>
  */
 public class StackCache {
 
     public final BlockPos pos;
     public boolean hasExpired = false;
 
-    /** Kennzahl eines Gegenstands zu dem zusammengefassten Platz. */
+    /** Maps an item identity to its merged slot. */
     public final Map<Long, CacheSlot> cacheSlots = new LinkedHashMap<>();
 
     public StackCache(BlockPos pos) {
@@ -48,8 +48,8 @@ public class StackCache {
     }
 
     /**
-     * Original: {@code consumeItemsAndReturnQuantity} - so viele Stueck wie moeglich entnehmen und
-     * zurueckgeben, wieviele es wirklich waren.
+     * Original: {@code consumeItemsAndReturnQuantity} - withdraw as many items as possible and
+     * return how many were actually taken.
      */
     public long consumeItemsAndReturnQuantity(ItemStack stack, long amount) {
         long identity = getStackIdentity(stack);
@@ -70,8 +70,8 @@ public class StackCache {
     }
 
     /**
-     * Original: {@code addItemsAndReturnQuantity} - erst in Plaetze desselben Gegenstands, dann in
-     * leere Plaetze, die eine Typfestlegung zulassen. Zurueck kommt, was nicht mehr hineinpasste.
+     * Original: {@code addItemsAndReturnQuantity} - first into slots of the same item, then into
+     * empty slots that allow type assignment. Returns whatever did not fit.
      */
     public long addItemsAndReturnQuantity(ItemStack stack, long amount) {
         long identity = getStackIdentity(stack);
@@ -110,8 +110,8 @@ public class StackCache {
     }
 
     /**
-     * 1:1-Port von {@code CacheSlot}: mehrere gleichartige Plaetze zu einem zusammengefasst - ein
-     * Platz mit unbegrenzter Stapelgroesse, der auf die einzelnen Waechter zeigt.
+     * 1:1 port of {@code CacheSlot}: multiple matching slots merged into one - a
+     * slot with unlimited stack size pointing to the individual monitors.
      */
     public class CacheSlot {
 
@@ -165,8 +165,8 @@ public class StackCache {
     }
 
     /**
-     * Original: {@code getStackIdentity}. In 1.20 gibt es keine Metadaten mehr, darum zaehlen nur
-     * noch der Gegenstand und sein NBT.
+     * Original: {@code getStackIdentity}. In 1.20 there is no metadata anymore, so only
+     * the item and its NBT count.
      */
     public static long getStackIdentity(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return getNullIdentity();

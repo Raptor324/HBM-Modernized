@@ -3,14 +3,14 @@ package com.hbm_m.block.network;
 import net.minecraft.core.Direction;
 
 /**
- * 1:1 {@code BlockCraneBase.getIcon(IBlockAccess, ...)} und {@code getRotationFromSide} fuer das Datagen: welche Textur auf
- * welcher Seite liegt, abhaengig von Eingang und wirksamem Ausgang, und wie die Oberseite gedreht ist.
+ * 1:1 {@code BlockCraneBase.getIcon(IBlockAccess, ...)} and {@code getRotationFromSide} for datagen: which texture goes on
+ * which face depending on input and effective output, and how the top face is rotated.
  */
 public final class CraneTextures {
 
     private CraneTextures() {}
 
-    /** Texturnamen eines Kranes (Original: die Icons aus {@code registerBlockIcons}). */
+    /** Texture names of a crane (Original: the icons from {@code registerBlockIcons}). */
     public record Set(String top, String side, String in, String sideIn, String out, String sideOut, String prefix, boolean extractorRotation) {
 
         public String directional() { return prefix + "_top"; }
@@ -47,12 +47,12 @@ public final class CraneTextures {
         return Direction.from3DDataValue(ROTATION_MATRIX[axis.get3DDataValue()][dir.get3DDataValue()]);
     }
 
-    /** Textur der Seite {@code side} im Weltmodell. */
+    /** Texture of face {@code side} in the world model. */
     public static String icon(Set t, Direction inputSide, Direction output, Direction side) {
         boolean outputSideOverridden = output.getOpposite() != inputSide;
         Direction outputSide = outputSideOverridden ? output : inputSide.getOpposite();
 
-        // linke Hand: Daumen = Eingang, Zeigefinger = Ausgang, Mittelfinger = diese Richtung
+        // left hand: thumb = input, index finger = output, middle finger = this direction
         Direction leftHandRotation = getRotation(outputSide, inputSide);
 
         if (side == Direction.DOWN || side == Direction.UP) {
@@ -93,7 +93,7 @@ public final class CraneTextures {
         return t.side();
     }
 
-    /** Textur im Inventar (Original: {@code getIcon(side, 0)}). */
+    /** Inventory texture (Original: {@code getIcon(side, 0)}). */
     public static String itemIcon(Set t, Direction side) {
         if (side == Direction.DOWN) return t.out();
         if (side == Direction.UP) return t.in();
@@ -101,7 +101,7 @@ public final class CraneTextures {
     }
 
     /**
-     * {@code getRotationFromSide(..., 1)} der Oberseite als {@code uvRotateTop} (0-3). Nur bei waagrechtem Eingang.
+     * {@code getRotationFromSide(..., 1)} of the top face as {@code uvRotateTop} (0-3). Only for horizontal input.
      */
     public static int topRotation(Set t, Direction inputSide, Direction output) {
         int meta = inputSide.get3DDataValue();
@@ -135,7 +135,7 @@ public final class CraneTextures {
         return 2;
     }
 
-    /** RenderBlocks {@code uvRotateTop} -> Modell-Rotation im Uhrzeigersinn. */
+    /** RenderBlocks {@code uvRotateTop} -> clockwise model rotation. */
     public static int topRotationDegrees(int uvRotateTop) {
         return switch (uvRotateTop) {
             case 1 -> 90;

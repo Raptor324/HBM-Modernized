@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code com.hbm.itempool.ItemPoolsSatellite}: die Ladung der Bergbausatelliten. {@link #getStack} entspricht
- * {@code ItemPool.getStack} (gewichtete Auswahl, Anzahl min..max). Die Gegenstaende stehen als Registry-IDs der
- * Port-Namen (Materialpulver heissen hier {@code <material>_powder}).
+ * 1:1 {@code com.hbm.itempool.ItemPoolsSatellite}: cargo of mining satellites. {@link #getStack} matches
+ * {@code ItemPool.getStack} (weighted selection, count min..max). Items are listed as registry IDs of the
+ * port names (material powders are named {@code <material>_powder} here).
  */
 public final class SatellitePools {
 
@@ -26,7 +26,7 @@ public final class SatellitePools {
 
     private record Entry(String id, int min, int max, int weight) { }
 
-    /** Ein Pool-Eintrag fuer die Anzeige (Original {@code WeightedRandomChestContent}: Stapel Menge 1 + Gewicht). */
+    /** A pool entry for display (original {@code WeightedRandomChestContent}: stack count 1 + weight). */
     public record WeightedEntry(ItemStack stack, int weight) { }
 
     private static final Map<String, List<Entry>> POOLS = new HashMap<>();
@@ -74,7 +74,7 @@ public final class SatellitePools {
 
     private SatellitePools() { }
 
-    /** Die Eintraege eines Pools als Stapel mit Mindestmenge (fuer JEI/Anzeige). */
+    /** Entries of a pool as stacks with minimum count (for JEI/display). */
     public static List<ItemStack> preview(String pool) {
         List<ItemStack> out = new ArrayList<>();
         for (Entry e : POOLS.getOrDefault(pool, List.of())) {
@@ -85,8 +85,8 @@ public final class SatellitePools {
     }
 
     /**
-     * Original {@code ItemPool.getPool(poolName)} fuer die Satellitenpools: die gewichteten Eintraege eines Pools.
-     * Die Stapel zeigen wie {@code WeightedRandomChestContent.theItemId} Menge 1, das Gewicht liegt einzeln bei.
+     * Original {@code ItemPool.getPool(poolName)} for satellite pools: the weighted entries of a pool.
+     * Like {@code WeightedRandomChestContent.theItemId}, the stacks show count 1; the weight is provided separately.
      */
     public static List<WeightedEntry> getPool(String pool) {
         List<WeightedEntry> out = new ArrayList<>();

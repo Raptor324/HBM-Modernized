@@ -17,12 +17,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockPADipole} (1.7.10): der Ablenkmagnet.
+ * 1:1 port of {@code BlockPADipole} (1.7.10): the bending dipole magnet.
  *
- * <p>Er nimmt das Teilchen aus jeder der vier waagerechten Richtungen an und schickt es je nach
- * Impuls und Redstonesignal in eine andere weiter - daraus entsteht der Ring. Die acht
- * Anschlusszellen sitzen ueber und unter den vier Seiten und sind darum in jeder Ausrichtung
- * dieselben.</p>
+ * <p>It accepts the particle from any of the four horizontal directions and sends it onward into
+ * another depending on momentum and redstone signal - this is how the ring is formed. The eight
+ * connector cells sit above and below the four sides and are therefore the same in every orientation.</p>
  */
 public class PADipoleBlock extends PAMultiblockBlock {
 
@@ -52,7 +51,7 @@ public class PADipoleBlock extends PAMultiblockBlock {
         return 1;
     }
 
-    /** audit13: Original {@code onBlockActivated -> standardOpenBehavior} - GUI des Kerns von jeder Zelle aus. */
+    /** audit13: Original {@code onBlockActivated -> standardOpenBehavior} - core GUI accessible from every cell. */
     @Override
     protected boolean hasMenu() {
         return true;

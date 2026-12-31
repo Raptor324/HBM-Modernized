@@ -38,7 +38,7 @@ public class XFactory9mm {
     public static BulletConfig p9_jhp;
     public static BulletConfig p9_ap;
 
-    /** NTMSounds-Schluessel des Originals */
+    /** Original NTMSounds keys */
     private static final String GUN_GREASEGUN_FIRE = "hbm:weapon.fire.greaseGun";
     private static final String GUN_PISTOL_FIRE = "hbm:weapon.fire.pistol";
     private static final String GUN_UZI_FIRE = "hbm:weapon.fire.uzi";
@@ -108,7 +108,7 @@ public class XFactory9mm {
                 ).setDefaultAmmo(EnumAmmo.P9_SP, 60));
     }
 
-    /** Original {@code stack.getUnlocalizedName()} ("item.gun_x"); ItemGunBaseNT setzt den Mod-Namensraum wieder ein. */
+    /** Original {@code stack.getUnlocalizedName()} ("item.gun_x"); ItemGunBaseNT restores the mod namespace. */
     private static String unloc(ItemStack stack) {
         return stack.getDescriptionId().replace("item." + RefStrings.MODID + ".", "item.");
     }
@@ -182,7 +182,7 @@ public class XFactory9mm {
                 .addBus("TURN", new BusAnimationSequence().addPos(0, 0, 0, 500).addPos(0, 0, -45, 250, IType.SIN_FULL).addPos(0, 0, -45, 750).addPos(0, 0, 0, 500, IType.SIN_FULL))
                 .addBus("HANDLE", new BusAnimationSequence().addPos(0, 0, 0, 500).addPos(0, 0, 0, 250).addPos(-90, 0, 0, 250, IType.SIN_FULL).addPos(0, 0, 0, 250, IType.SIN_FULL));
         case RELOAD:
-            // Original: MainRegistry.proxy.me().inventory (Animationen laufen nur clientseitig)
+            // Original: MainRegistry.proxy.me().inventory (animations run client-side only)
             boolean empty = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, XFactory12ga.clientInventory()) <= 0;
             return new BusAnimation()
                 .addBus("MAG", new BusAnimationSequence().addPos(0, -8, 0, 250, IType.SIN_UP).addPos(0, -8, 0, 750).addPos(0, 0, 0, 500, IType.SIN_DOWN))
@@ -231,7 +231,7 @@ public class XFactory9mm {
                 .addBus("LIFT", new BusAnimationSequence().addPos(0, 0, 0, 250).addPos(-25, 0, 0, 250, IType.SIN_FULL).addPos(-25, 0, 0, 500).addPos(0, 0, 0, 250, IType.SIN_FULL))
                 .addBus("SLIDE", new BusAnimationSequence().addPos(0, 0, 0, 500).addPos(0, 0, -2, 150, IType.SIN_FULL).addPos(0, 0, 0, 50, IType.SIN_UP));
         case RELOAD:
-            // Original: MainRegistry.proxy.me().inventory (Animationen laufen nur clientseitig)
+            // Original: MainRegistry.proxy.me().inventory (animations run client-side only)
             boolean empty = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, XFactory12ga.clientInventory()) <= 0;
             return new BusAnimation()
                 .addBus("MAG", new BusAnimationSequence().addPos(0, 0, 0, 250).addPos(0, -10, 0, 250, IType.SIN_UP).addPos(0, -10, 0, 750).addPos(0, 0, 0, 500, IType.SIN_DOWN))

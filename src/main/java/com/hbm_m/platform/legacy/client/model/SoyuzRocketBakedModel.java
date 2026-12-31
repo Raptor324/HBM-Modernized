@@ -5,7 +5,7 @@ import java.util.Map;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.resources.ResourceLocation;
 
-/** [26.x] Teile-Container (siehe {@link AbstractMultipartBakedModel}); ersetzt den gleichnamigen Typ der alten Versionen. */
+/** [26.x] Parts container (see {@link AbstractMultipartBakedModel}); replaces the identically named type of older versions. */
 public class SoyuzRocketBakedModel extends AbstractMultipartBakedModel {
     public static final String ROCKET = "Rocket";
 

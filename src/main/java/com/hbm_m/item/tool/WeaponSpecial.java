@@ -57,10 +57,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * 1:1 {@code com.hbm.items.tool.WeaponSpecial}: Schrabidium-Hammer (toetet sofort), Flaschenoeffner,
- * Ullapool Caber (Explosion), Shimmer-Vorschlaghammer/-Axt, Richterhaemmer, Stoppschilder, Meme-Loeffel
- * (Krit bei Raketensprung), umgedrehter Schraubenschluessel und pch. Treffer nutzen die Waffe nicht ab
- * (Original {@code hitEntity} ruft super nicht auf) - ausser dem Caber, der sich selbst verbraucht.
+ * 1:1 {@code com.hbm.items.tool.WeaponSpecial}: Schrabidium Hammer (instant kill), bottle opener,
+ * Ullapool Caber (explosion), Shimmer sledgehammer/axe, gavels, stop signs, meme spoon
+ * (crit while rocket jumping), flipped wrench, and pch. Hits do not wear down the weapon
+ * (original {@code hitEntity} does not call super) - except the Caber, which consumes itself.
  */
 public class WeaponSpecial extends SwordItem implements ITooltipProvider {
 
@@ -69,7 +69,7 @@ public class WeaponSpecial extends SwordItem implements ITooltipProvider {
     Random rand = new Random();
 
     public WeaponSpecial(HbmToolMaterial material, Properties properties) {
-        // ItemSword (1.7.10): 4 + Schadensbonus des Materials
+        // ItemSword (1.7.10): 4 + material damage bonus
         //? if < 1.21.1 {
         super(material, 4, -2.4F, properties);
         //?} else {
@@ -331,7 +331,7 @@ public class WeaponSpecial extends SwordItem implements ITooltipProvider {
         }
     }
 
-    /** BEWLR fuer die 1.7-IItemRenderer (ItemRenderGavel/Shim/RedstoneSword); greift nur bei builtin/entity-Itemmodellen. */
+    /** BEWLR for the 1.7 IItemRenderers (ItemRenderGavel/Shim/RedstoneSword); only applies to builtin/entity item models. */
     //? if forge {
     @Override
 @SuppressWarnings("removal")

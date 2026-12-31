@@ -4,8 +4,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 
 /**
- * 1:1 {@code com.hbm.items.tool.BigSword} ("Great Sword"): ein Schwert, dessen Rechtsklick nichts tut
- * (die Plasma-Strahl-Nutzung ist im Original auskommentiert).
+ * 1:1 {@code com.hbm.items.tool.BigSword} ("Great Sword"): a sword whose right-click does nothing
+ * (plasma beam usage is commented out in the original).
  */
 public class BigSword extends SwordItem {
 
@@ -17,7 +17,7 @@ public class BigSword extends SwordItem {
         *///?}
     }
 
-    /** BEWLR fuer die 1.7-IItemRenderer (ItemRenderBigSword); greift nur bei builtin/entity-Itemmodellen. */
+    /** BEWLR for the 1.7 IItemRenderer (ItemRenderBigSword); only applies to builtin/entity item models. */
     //? if forge {
     @Override
     @SuppressWarnings("removal")

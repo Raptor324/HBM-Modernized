@@ -14,20 +14,20 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code ItemCatalyst} (1.7.10): die Katalysatoren des Dunklen Fusionskerns.
+ * 1:1 port of {@code ItemCatalyst} (1.7.10): the catalysts of the Dark Fusion Core (AMS).
  *
- * <p>In den Kern gehoeren <b>zwei</b> davon, und beide zusammen bestimmen, welche Farbe die
- * Reaktion annimmt - der Kern mischt schlicht die beiden Farbwerte. Ohne zwei Katalysatoren
- * bleibt die Farbe null, und ohne Farbe laeuft der Kern gar nicht erst an.</p>
+ * <p><b>Two</b> of them go into the core, and together they determine what color the
+ * reaction takes on - the core simply blends both color values. Without two catalysts,
+ * the color stays zero, and without color the core will not even start.</p>
  *
- * <p>Die vier Kennzahlen wirken so: {@link #powerAbs} ist ein fester Zuschlag auf die Ausbeute,
- * {@link #powerMod} ein Faktor darauf, {@link #heatMod} regelt die Hitzeentwicklung und
- * {@link #fuelMod} den Brennstoffverbrauch. Sie sind gegeneinander abgestimmt - wer mehr Leistung
- * will, zahlt mit Hitze oder Brennstoff.</p>
+ * <p>The four metrics work as follows: {@link #powerAbs} is a flat bonus to output,
+ * {@link #powerMod} a multiplier on it, {@link #heatMod} controls heat generation, and
+ * {@link #fuelMod} fuel consumption. They are balanced against each other - wanting more power
+ * costs heat or fuel.</p>
  *
- * <p><b>Anmerkung:</b> im Original liest der Kern zwar {@code getColor()} aus, die drei uebrigen
- * Kennzahlen aber nirgends - {@code getPowerAbs} und Geschwister haben dort keinen einzigen
- * Aufrufer. Dieser Port fuehrt sie trotzdem mit, damit sie beim Feinschliff bereitstehen.</p>
+ * <p><b>Note:</b> in the original, the core reads {@code getColor()}, while the other three
+ * metrics are never read anywhere - {@code getPowerAbs} and its siblings have not a single
+ * caller there. This port keeps them anyway so they are ready for fine-tuning.</p>
  */
 public class ItemAMSCatalyst extends Item implements ITooltipProvider {
 
@@ -53,7 +53,7 @@ public class ItemAMSCatalyst extends Item implements ITooltipProvider {
 
     public int getColor() { return color; }
 
-    // ── Statische Abfragen, wie im Original ─────────────────────────────────
+    // ── Static queries, as in the original ──────────────────────────────────
 
     public static long getPowerAbs(@Nullable ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemAMSCatalyst c ? c.powerAbs : 0L;
@@ -71,7 +71,7 @@ public class ItemAMSCatalyst extends Item implements ITooltipProvider {
         return stack != null && stack.getItem() instanceof ItemAMSCatalyst c ? c.fuelMod : 0F;
     }
 
-    /** Die Farbe eines Katalysators, oder 0 wenn es keiner ist. */
+    /** The color of a catalyst, or 0 if it is not one. */
     public static int colorOf(@Nullable ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemAMSCatalyst c ? c.color : 0;
     }

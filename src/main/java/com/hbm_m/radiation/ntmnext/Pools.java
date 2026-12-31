@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.util.ObjectPool, com.hbm.lib.TLPool,
-// com.hbm.lib.queues.MpscUnboundedXaddArrayLongQueue), Commit 3f9a261a.
-// Die Unsafe-/JCTools-Varianten des Originals sind durch einfache JDK-17-Strukturen ersetzt
-// (gleiche Semantik: Pool mit Reset, MPSC-Long-Queue mit EMPTY-Sentinel).
+// Ported from NTM Next (com.hbm.util.ObjectPool, com.hbm.lib.TLPool,
+// com.hbm.lib.queues.MpscUnboundedXaddArrayLongQueue), commit 3f9a261a.
+// The original's Unsafe/JCTools variants are replaced with simple JDK 17 structures
+// (same semantics: pool with reset, MPSC long queue with EMPTY sentinel).
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -20,7 +20,7 @@ final class Pools {
 
     private Pools() {}
 
-    /** Einfacher, nicht threadsicherer Objektpool (nur Server-Thread bzw. waehrend der Sim). */
+    /** Simple non-thread-safe object pool (server thread or during simulation only). */
     static final class ObjectPool<T> {
         private final Object[] pool;
         private final Supplier<? extends T> factory;
@@ -61,8 +61,8 @@ final class Pools {
     }
 
     /**
-     * Threadsicherer Pool (ersetzt TLPool). Wird parallel aus den Rebuild-Tasks benutzt.
-     * Ein ThreadLocal-Vorcache wie im Original ist fuer die Pocket-Arrays nicht noetig.
+     * Thread-safe pool (replaces TLPool). Used concurrently by rebuild tasks.
+     * A ThreadLocal pre-cache as in the original is unnecessary for the pocket arrays.
      */
     static final class ConcurrentPool<T> {
         private final ConcurrentLinkedQueue<T> shared = new ConcurrentLinkedQueue<>();
@@ -97,8 +97,8 @@ final class Pools {
     }
 
     /**
-     * Mehr-Produzenten-Long-Queue mit {@link #EMPTY} als Leer-Sentinel. Produzenten sind die
-     * Sim-Worker (Nebel/Zerstoerung), Konsument ist der Server-Thread.
+     * Multi-producer long queue with {@link #EMPTY} as the empty sentinel. Producers are the
+     * sim workers (fog/destruction); consumer is the server thread.
      */
     static final class LongQueue {
         static final long EMPTY = Long.MIN_VALUE;
@@ -125,7 +125,7 @@ final class Pools {
             }
         }
 
-        /** {@code trim} gibt wie im Original den Speicher frei. */
+        /** {@code trim} frees memory as in the original. */
         void clear(boolean trim) {
             synchronized (queue) {
                 queue.clear();

@@ -15,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityDummy}: Testpuppe. Zeigt dauerhaft "Leben / Maximum" als Namen, laesst sich per Rechtsklick mit
- * einer Ruestung (Kopie) einkleiden und wirft keine Ausruestung ab.
+ * 1:1 {@code EntityDummy}: test dummy. Permanently displays "health / max" as its name, can be equipped with
+ * armor (copied) via right-click, and drops no equipment.
  */
 public class EntityDummy extends Mob {
 

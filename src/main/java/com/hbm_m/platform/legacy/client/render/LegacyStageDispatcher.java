@@ -28,18 +28,18 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
- * [26.x] Ruft die alten {@code RenderLevelStageEvent}-Handler ({@link LegacyStageListener}) aus den Stage-Events von
- * NeoForge 26 auf. Zuordnung der alten Stages:
+ * [26.x] Invokes the legacy {@code RenderLevelStageEvent} handlers ({@link LegacyStageListener}) from the NeoForge 26
+ * stage events. Mapping of the legacy stages:
  *
  * <ul>
  * <li>{@code AfterSky} → {@code AFTER_SKY}</li>
- * <li>{@code SubmitCustomGeometryEvent} → alle Stages dazwischen, in alter Reihenfolge</li>
+ * <li>{@code SubmitCustomGeometryEvent} → all stages in between, in legacy order</li>
  * <li>{@code AfterLevel} → {@code AFTER_LEVEL}</li>
  * </ul>
  *
- * <p>Die mittleren Stage-Events taugen nicht: Während ihres RenderPass darf nicht eigenständig gezeichnet werden, mit
- * verbesserter Transparenz (OIT) bleiben sie teils ganz aus. Beim Einsammeln landet die Geometrie der alten Handler über
- * {@link RecordingBufferSource#currentCollector()} im laufenden Frame.
+ * <p>The intermediate stage events are unsuitable: custom drawing is disallowed during their RenderPass, and with
+ * Order-Independent Transparency (OIT) they are partially skipped altogether. During collection, the geometry from
+ * legacy handlers lands in the current frame via {@link RecordingBufferSource#currentCollector()}.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyStageDispatcher {
@@ -117,8 +117,8 @@ public final class LegacyStageDispatcher {
 	}
 
 	/**
-	 * Waffen zeichnen die Hand im Blickraum (leere Modelview). 26.x zeichnet erst nach dem Einsammeln und multipliziert dann
-	 * mit seiner eigenen Modelview; deren Umkehrung hebt das auf.
+	 * Weapons draw the hand in view space (empty modelview). 26.x draws only after collection and then multiplies
+	 * by its own modelview; its inverse cancels that out.
 	 */
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void beforeHand(RenderHandEvent event) {

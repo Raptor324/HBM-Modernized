@@ -5,12 +5,12 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Rezeptnamen fuer Funk-Werte ({@code VAL:recipe}) und Funk-Befehle ({@code FUN:setrecipe!name}).
+ * Recipe names for radio values ({@code VAL:recipe}) and radio commands ({@code FUN:setrecipe!name}).
  * <p>
- * Im Original sind Rezeptnamen schlichte Zeichenketten ohne Doppelpunkt ({@code GenericRecipe.getInternalName}).
- * Im Port sind es Rezept-IDs ({@code hbm_m:pfad}); der Doppelpunkt ist aber auch der Parametertrenner
- * ({@link IRORInteractive#PARAM_SEPARATOR}). Daher: eigene Rezepte werden ohne Namensraum gemeldet und
- * angenommen, fremde mit - und zerlegte Parameter werden wieder zusammengesetzt.
+ * In the original, recipe names are plain strings without colons ({@code GenericRecipe.getInternalName}).
+ * In the port, they are recipe IDs ({@code hbm_m:path}); however, the colon is also the parameter separator
+ * ({@link IRORInteractive#PARAM_SEPARATOR}). Therefore: own recipes are reported and accepted without
+ * namespace, external ones with namespace - and split parameters are reassembled.
  */
 public final class RORRecipeNames {
 
@@ -18,13 +18,13 @@ public final class RORRecipeNames {
 
     private RORRecipeNames() { }
 
-    /** Original {@code getRecipeName()}: ohne Rezept {@code "null"}. */
+    /** Original {@code getRecipeName()}: without a recipe, {@code "null"}. */
     public static String name(@Nullable ResourceLocation id) {
         if (id == null) return "null";
         return NAMESPACE.equals(id.getNamespace()) ? id.getPath() : id.toString();
     }
 
-    /** Rezept-ID aus den Befehlsparametern; {@code null} bei leerem oder ungueltigem Namen. */
+    /** Recipe ID from command parameters; {@code null} for empty or invalid names. */
     @Nullable
     public static ResourceLocation parse(String[] params) {
         if (params == null || params.length == 0) return null;

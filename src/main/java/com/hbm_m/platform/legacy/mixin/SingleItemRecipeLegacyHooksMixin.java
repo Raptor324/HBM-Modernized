@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 
-/** [26.x] Implementiert {@link LegacySingleItemRecipeHooks#getResultItem} über das geschützte {@code result()}. */
+/** [26.x] Implements {@link LegacySingleItemRecipeHooks#getResultItem} via the protected {@code result()}. */
 @Mixin(SingleItemRecipe.class)
 public abstract class SingleItemRecipeLegacyHooksMixin implements LegacySingleItemRecipeHooks {
 

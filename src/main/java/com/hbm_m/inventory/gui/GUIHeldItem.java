@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** {@code GUILeadBox}, {@code GUIPlasticBag}, {@code GUICasingBag}, {@code GUIAmmoBag} 1:1 (Texturen, Groessen, Beschriftungen). */
+/** {@code GUILeadBox}, {@code GUIPlasticBag}, {@code GUICasingBag}, {@code GUIAmmoBag} 1:1 (textures, sizes, labels). */
 public class GUIHeldItem extends AbstractContainerScreen<HeldItemMenu> {
 
     private final ResourceLocation texture;

@@ -12,9 +12,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityRocketLambda} (mit {@code EntityRocketBase}): steigt beschleunigt senkrecht auf und bringt auf
- * Hoehe 600 den Satelliten aus dem einzigen Nutzlastplatz per {@link com.hbm_m.satellite.SatelliteManager#orbit} in
- * die Umlaufbahn (bzw. liefert ihn als Bauteil an einen vorhandenen Satelliten derselben Frequenz).
+ * 1:1 {@code EntityRocketLambda} (with {@code EntityRocketBase}): accelerates vertically and at
+ * altitude 600 launches the satellite from its single payload slot into orbit via
+ * {@link com.hbm_m.satellite.SatelliteManager#orbit} (or delivers it as a part to an existing satellite on the same frequency).
  */
 public class LambdaRocketEntity extends Entity {
 

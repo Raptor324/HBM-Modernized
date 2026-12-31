@@ -16,13 +16,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockPABeamline} (1.7.10): das blosse Strahlrohr.
+ * 1:1 port of {@code BlockPABeamline} (1.7.10): the bare beamline pipe.
  *
- * <p>Drei Felder lang entlang der Strahlachse - je eine Dummyzelle vor und hinter dem Kern. Das
- * Teilchen tritt an der vorderen ein und verlaesst das Rohr zwei Felder hinter dem Kern, also
- * genau dort, wo das naechste Bauteil seine Eingangszelle hat.</p>
+ * <p>Three blocks long along the beam axis - one dummy cell in front of and one behind the core. The
+ * particle enters at the front one and exits the pipe two blocks behind the core, i.e.
+ * right where the next component has its entry cell.</p>
  *
- * <p>Der Schraubendreher schaltet das Sichtfenster um.</p>
+ * <p>The screwdriver toggles the viewing window.</p>
  */
 public class PABeamlineBlock extends PAMultiblockBlock implements com.hbm_m.api.block.IToolable {
 
@@ -32,7 +32,7 @@ public class PABeamlineBlock extends PAMultiblockBlock implements com.hbm_m.api.
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: BlockPABeamline - getDimensions {0,0,0,0,1,1}, getOffset 0, keine Zusatzzellen.
+        // Original: BlockPABeamline - getDimensions {0,0,0,0,1,1}, getOffset 0, no extra cells.
         return DummyableStructureBuilder.create()
                 .box(0, 0, 0, 0, 1, 1)
                 .placementOffset(0)
@@ -40,8 +40,8 @@ public class PABeamlineBlock extends PAMultiblockBlock implements com.hbm_m.api.
     }
 
     /**
-     * 1:1-Port von {@code onScrew} (IToolable, kein onBlockActivated): der Schraubendreher schaltet das
-     * Sichtfenster um; der Server meldet wie im Original {@code false} (keine Abnutzung).
+     * 1:1 port of {@code onScrew} (IToolable, no onBlockActivated): the screwdriver toggles the
+     * viewing window; as in the original, the server returns {@code false} (no durability loss).
      */
     @Override
     public boolean onScrew(Level world, net.minecraft.world.entity.player.Player player, BlockPos pos, net.minecraft.core.Direction side,
@@ -61,7 +61,7 @@ public class PABeamlineBlock extends PAMultiblockBlock implements com.hbm_m.api.
         return new PABeamlineBlockEntity(pos, state);
     }
 
-    /** Original updateEntity: Aufleuchten beim Durchflug (Client) und dessen Meldung (Server). */
+    /** Original updateEntity: flash on particle transit (client) and its notification (server). */
     @Nullable
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
@@ -69,7 +69,7 @@ public class PABeamlineBlock extends PAMultiblockBlock implements com.hbm_m.api.
         return createTickerHelper(type, com.hbm_m.blockentity.ModBlockEntities.PA_BEAMLINE_BE.get(), PABeamlineBlockEntity::tick);
     }
 
-    /** Rohr, Fenster und leuchtendes Glas zeichnet PABeamlineRenderer (RenderPABeamline). */
+    /** Pipe, window, and glowing glass are drawn by PABeamlineRenderer (RenderPABeamline). */
     @Override
     public net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
         return net.minecraft.world.level.block.RenderShape.ENTITYBLOCK_ANIMATED;

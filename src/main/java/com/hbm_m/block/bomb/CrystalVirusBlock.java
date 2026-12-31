@@ -12,9 +12,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code CrystalVirus} (Dunkelkristall): frisst sich bei Zufallsticks in alle sechs Nachbarn (ausser Luft und
- * Kristall) und verhaertet dabei selbst; verhaertet auch, sobald er rundum nur noch Luft oder Kristall beruehrt.
- * Ausbreitung nur mit {@code enableVirus}.
+ * 1:1 {@code CrystalVirus} (dark crystal): eats into all six neighbors on random ticks (except air and
+ * crystal) and hardens itself in the process; also hardens as soon as it only touches air or crystal on all sides.
+ * Spreads only when {@code enableVirus} is enabled.
  */
 public class CrystalVirusBlock extends Block {
 

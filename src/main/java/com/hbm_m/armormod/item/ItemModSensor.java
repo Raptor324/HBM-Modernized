@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModSensor} (gas_tester): piept bei gefaehrlichen Gasen, auch im Inventar. */
+/** 1:1 {@code ItemModSensor} (gas_tester): beeps near hazardous gases, even in inventory. */
 public class ItemModSensor extends ItemArmorMod {
 
     public ItemModSensor() {

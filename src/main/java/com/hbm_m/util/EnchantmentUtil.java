@@ -5,21 +5,21 @@ import com.hbm_m.platform.StackNbt;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * XP-Teil von {@code com.hbm.util.EnchantmentUtil}. Die Stufenkurve ist die des laufenden Spiels
- * ({@link #xpBarCap}), so wie das Original die seiner Version benutzt - sonst wuerden
- * {@link #getTotalExperience} und {@link #addExperience} verschiedene Kurven mischen.
+ * XP part of {@code com.hbm.util.EnchantmentUtil}. The level curve is that of the running game
+ * ({@link #xpBarCap}), just as the original uses that of its version - otherwise
+ * {@link #getTotalExperience} and {@link #addExperience} would mix different curves.
  */
 public final class EnchantmentUtil {
 
     private EnchantmentUtil() {}
 
     //? if < 1.21.1 {
-    /** Original {@code addEnchantment}: haengt die Verzauberung an (ohne vorhandene zu pruefen). */
+    /** Original {@code addEnchantment}: appends the enchantment (without checking existing ones). */
     public static void addEnchantment(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment, int level) {
         stack.enchant(enchantment, level);
     }
 
-    /** Original {@code removeEnchantment}: entfernt den ersten Eintrag dieser Verzauberung, egal welche Stufe. */
+    /** Original {@code removeEnchantment}: removes the first entry of this enchantment, regardless of level. */
     public static void removeEnchantment(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
         if (StackNbt.read(stack) == null || !StackNbt.read(stack).contains(net.minecraft.world.item.ItemStack.TAG_ENCH, 9)) return;
         net.minecraft.nbt.ListTag list = stack.getEnchantmentTags();
@@ -101,7 +101,7 @@ public final class EnchantmentUtil {
     }
     *///?}
 
-    /** Gleich {@code Player.getXpNeededForNextLevel()} fuer eine beliebige Stufe. */
+    /** Equivalent to {@code Player.getXpNeededForNextLevel()} for an arbitrary level. */
     public static int xpBarCap(int level) {
         return level >= 30 ? 112 + (level - 30) * 9 : (level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2);
     }

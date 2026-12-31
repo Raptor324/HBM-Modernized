@@ -21,13 +21,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * [26.x] {@code ItemRenderer} mit der API aus 1.21.1 ({@code renderStatic}, {@code render}, {@code getModel}) für
- * BERs/Entity-Renderer/BEWLRs, die Items in der Welt zeichnen. In 26.x läuft das über {@code ItemModelResolver} und
- * {@code ItemStackRenderState#submit}; als Ziel dient der {@code SubmitNodeCollector} des laufenden Legacy-Renderers
- * ({@link RecordingBufferSource#currentCollector()}). Regeln {@code mc26_item_renderer*}.
+ * [26.x] {@code ItemRenderer} with the 1.21.1 API ({@code renderStatic}, {@code render}, {@code getModel}) for
+ * BERs/entity renderers/BEWLRs that draw items in the world. In 26.x this runs through {@code ItemModelResolver} and
+ * {@code ItemStackRenderState#submit}; the target is the {@code SubmitNodeCollector} of the running legacy renderer
+ * ({@link RecordingBufferSource#currentCollector()}). Rules {@code mc26_item_renderer*}.
  *
- * <p>{@link #getModel} liefert ein neutrales Modell ohne Display-Transformationen: Die Transformation wendet in 26.x
- * schon die Item-Definition an; die BEWLRs, die sie selbst noch einmal anwenden, bekommen so die Identität.
+ * <p>{@link #getModel} returns a neutral model without display transforms: in 26.x the item definition already applies
+ * the transform, so BEWLRs that apply it again themselves get the identity.
  */
 public final class ItemRenderer {
 
@@ -50,15 +50,15 @@ public final class ItemRenderer {
 		if (stack == null || stack.isEmpty()) {
 			return;
 		}
-		// Vanilla zeichnet das ÜBERGEBENE Modell (Display-Transformation + Quads) - nicht das Modell des Stacks.
-		// Letzteres ist bei BEWLR-Items der Special-Renderer genau dieses Stacks; er käme hier wieder herein
-		// (Endlos-Rekursion, z. B. GunB92ItemRenderer mit seiner flachen Icon-Modell).
+		// Vanilla draws the PASSED model (display transform + quads) - not the stack's model.
+		// For BEWLR items, the latter is the special renderer of this very stack; it would re-enter here
+		// (infinite recursion, e.g. GunB92ItemRenderer with its flat icon model).
 		if (model != null && model != BakedModel.EMPTY && !model.isCustomRenderer()) {
 			submitModel(stack, context, leftHand, light, overlay, poseStack, model);
 			return;
 		}
-		// Kein auf 26.x aufbaubares Modell (z. B. Vanille-Blockmodell): wie bisher das eigene Item-Modell
-		// zeichnen - aber nie aus dem BEWLR desselben Items heraus.
+		// No 26.x-composable model (e.g. vanilla block model): draw its own item model as before
+		// - but never from within the BEWLR of the same item.
 		if (LegacyBewlrSpecialRenderer.renderingItem() == stack.getItem()) {
 			return;
 		}
@@ -70,7 +70,7 @@ public final class ItemRenderer {
 		return BakedModel.EMPTY;
 	}
 
-	/** Das übergebene Modell für den Stack: Display-Transformation des Kontexts, dann seine Quads. */
+	/** The passed model for the stack: display transform of the context, then its quads. */
 	private static void submitModel(ItemStack stack, ItemDisplayContext context, boolean leftHand, int light, int overlay,
 			PoseStack poseStack, BakedModel model) {
 		SubmitNodeCollector collector = RecordingBufferSource.currentCollector();
@@ -85,7 +85,7 @@ public final class ItemRenderer {
 		ItemQuads itemQuads = ItemQuads.split(quads);
 		int[] tints = tints(stack, quads);
 		ItemTransform transform = model.getTransforms().getTransform(context);
-		// ItemTransform#apply enthält die Zentrierung (-0.5), die früher ItemRenderer#render selbst gemacht hat.
+		// ItemTransform#apply includes the centering (-0.5) that ItemRenderer#render used to do itself.
 		BiConsumer<PoseStack, SubmitNodeCollector> job = (pose, target) -> {
 			transform.apply(leftHand, pose);
 			target.submitItem(pose, context, light, overlay, 0, tints, itemQuads, ItemStackRenderState.FoilType.NONE);
@@ -99,7 +99,7 @@ public final class ItemRenderer {
 		}
 	}
 
-	/** Farbtabelle nach Tint-Index (wie ItemRenderer.renderQuadList in 1.21.1: getColor(stack, tintIndex)). */
+	/** Color table by tint index (like ItemRenderer.renderQuadList in 1.21.1: getColor(stack, tintIndex)). */
 	private static int[] tints(ItemStack stack, List<BakedQuad> quads) {
 		int max = -1;
 		for (BakedQuad quad : quads) {
@@ -116,8 +116,8 @@ public final class ItemRenderer {
 	}
 
 	/**
-	 * Stacks, deren Modell gerade aufgelöst oder gezeichnet wird. Ein BEWLR, der für denselben Stack wieder hierher
-	 * zeigt (etwa ein Ersatz-Icon), landete sonst wieder im eigenen BEWLR: StackOverflowError (B92 im Inventar).
+	 * Stacks whose model is currently being resolved or drawn. A BEWLR that points back here for the same stack
+	 * (such as a fallback icon) would otherwise end up back in its own BEWLR: StackOverflowError (B92 in inventory).
 	 */
 	private static final java.util.Set<ItemStack> ACTIVE = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 

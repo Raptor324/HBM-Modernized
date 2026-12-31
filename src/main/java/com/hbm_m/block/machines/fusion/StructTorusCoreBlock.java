@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockFusionTorusStruct} (1.7.10): ein gewoehnlicher Block, der zum fertigen
- * Fusionstorus wird, sobald die Torusform um ihn herum vollstaendig ist. Er ist im Original
- * ausdruecklich kein voller Block ({@code isOpaqueCube() == false}).
+ * 1:1 port of {@code BlockFusionTorusStruct} (1.7.10): a regular block that turns into the
+ * completed fusion torus once the torus shape around it is complete. In the original it is
+ * explicitly not a full cube ({@code isOpaqueCube() == false}).
  */
 public class StructTorusCoreBlock extends BaseEntityBlock {
 

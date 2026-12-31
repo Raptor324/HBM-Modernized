@@ -12,9 +12,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1-Port von {@code ItemBlockBlastInfo}: Baustoffe zeigen ihren Explosionswiderstand
- * ({@code "Blast Resistance: " + getExplosionResistance}) in Gold. Die Liste sind genau die Bloecke, die das
- * Original mit dieser Item-Klasse registriert (Meta-Varianten = eigene IDs im Port).
+ * 1:1 port of {@code ItemBlockBlastInfo}: building materials show their blast resistance
+ * ({@code "Blast Resistance: " + getExplosionResistance}) in gold. The list matches the exact blocks that the
+ * original registers with this item class (meta variants = separate IDs in the port).
  */
 public final class ItemBlockBlastInfo {
 
@@ -51,7 +51,7 @@ public final class ItemBlockBlastInfo {
         return id != null && RefStrings.MODID.equals(id.getNamespace()) && BLOCKS.contains(id.getPath());
     }
 
-    /** Original {@code addInformation}: nach den Block-Tooltips die Widerstandszeile. */
+    /** Original {@code addInformation}: blast resistance line after the block tooltips. */
     public static void appendTooltip(Block block, List<Component> list) {
         if (!has(block)) return;
         list.add(Component.literal("Blast Resistance: " + block.getExplosionResistance()).withStyle(ChatFormatting.GOLD));

@@ -15,8 +15,8 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 
 /**
- * [26.x] Verbindet {@link LegacyCaps} mit der Transfer-API: eigene Blöcke nach außen, fremde Blöcke und Items nach innen.
- * Eigene Items (Batterien, Fässer) bietet {@link LegacyItemToTransfer} fremden Maschinen an.
+ * [26.x] Bridges {@link LegacyCaps} with the Transfer API: mod blocks outward, external blocks and items inward.
+ * Mod items (batteries, barrels) are exposed to external machines by {@link LegacyItemToTransfer}.
  */
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class TransferBridge {
@@ -43,7 +43,7 @@ public final class TransferBridge {
 		event.registerBlock(LegacyCaps.ENERGY_BLOCK, (level, pos, state, be, side) -> TransferToLegacy.energy(
 				Capabilities.Energy.BLOCK.getCapability(level, pos, state, be, side)), blocks);
 
-		// Eigene Items mit alten Handlern (Batterien, Fässer …) nach außen anbieten, bevor die Gegenrichtung sie überdeckt.
+		// Expose mod items with old handlers (batteries, barrels …) outward before the reverse direction shadows them.
 		Item[] ownFluid = BuiltInRegistries.ITEM.stream().filter(i -> event.isItemRegistered(LegacyCaps.FLUID_HANDLER_ITEM, i)
 				&& !event.isItemRegistered(Capabilities.Fluid.ITEM, i)).toArray(Item[]::new);
 		Item[] ownEnergy = BuiltInRegistries.ITEM.stream().filter(i -> event.isItemRegistered(LegacyCaps.ENERGY_ITEM, i)

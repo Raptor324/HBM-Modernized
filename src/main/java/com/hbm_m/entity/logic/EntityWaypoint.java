@@ -20,9 +20,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code EntityWaypoint}: unsichtbarer Sammelpunkt der Glyphiden. Glyphiden im Radius uebernehmen alle zwei
- * Sekunden die Aufgabe des Wegpunkts (und erzeugen ggf. den Anschlusswegpunkt); danach verschwindet er, ausser beim
- * Nestbau, wo nur ein Spaeher ihn aufloest. Mit {@code waypointDebug} sieht man ihn als farbige Rauchsaeule.
+ * 1:1 {@code EntityWaypoint}: invisible rally point for glyphids. Glyphids within radius adopt the
+ * waypoint's task every two seconds (and spawn the follow-up waypoint if applicable); it then disappears, except
+ * during nest building where only a scout resolves it. With {@code waypointDebug}, it renders as a colored smoke plume.
  */
 public class EntityWaypoint extends Entity {
 

@@ -37,11 +37,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachinePUREX}: 13 Slots (Batterie, Blueprint-Ordner, zwei Upgrades, drei Eingaenge, sechs
- * Ausgaenge), drei Eingangs- und ein Ausgangstank zu je 24.000 mB, Rezept per Rezeptwaehler. Der Energiespeicher
- * waechst mit dem Rezept ({@code power * 100}, mindestens 1.000.000). Upgrades: Tempo/Strom/Overdrive je bis 3.
- * Zwanzig Anschluesse rund um den Sockelrand. Clientseitig dreht sich der Luefter, pumpt der Kolben und das Geruest
- * erscheint, sobald ueber der Anlage ein Block sitzt.
+ * 1:1 {@code TileEntityMachinePUREX}: 13 slots (battery, blueprint folder, two upgrades, three inputs, six
+ * outputs), three input tanks and one output tank of 24,000 mB each, recipe chosen via recipe selector. Energy buffer
+ * scales with the recipe ({@code power * 100}, minimum 1,000,000). Upgrades: speed/power/overdrive up to 3 each.
+ * Twenty connections around the base perimeter. Client-side, the fan spins, the piston pumps, and the frame
+ * appears whenever a block is placed above the machine.
  */
 public class MachinePUREXBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2,
         com.hbm_m.interfaces.IUpgradeInfoProvider, IRORValueProvider, com.hbm_m.interfaces.IFrameSupportable {
@@ -191,7 +191,7 @@ public class MachinePUREXBlockEntity extends BaseMachineBlockEntity implements I
         return inventory.getStackInSlot(SLOT_BLUEPRINT);
     }
 
-    /** Original {@code GUIScreenRecipeSelector}: alle Rezepte, deren Pool frei oder im Ordner installiert ist. */
+    /** Original {@code GUIScreenRecipeSelector}: all recipes whose pool is unlocked or installed in the folder. */
     public List<PurexRecipe> getAvailableRecipes() {
         if (level == null) return List.of();
         String installedPool = com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(getBlueprintFolder());
@@ -202,7 +202,7 @@ public class MachinePUREXBlockEntity extends BaseMachineBlockEntity implements I
         }).toList();
     }
 
-    /** Fortschritt 0..1 wie {@code purexModule.progress} im Original. */
+    /** Progress 0..1 like {@code purexModule.progress} in the original. */
     public double getProgressFraction() {
         return purexModule.getProgressPercent();
     }
@@ -322,14 +322,14 @@ public class MachinePUREXBlockEntity extends BaseMachineBlockEntity implements I
         return new MachinePUREXMenu(containerId, playerInventory, this);
     }
 
-    /** Original: 5x5x5 um den Kern. */
+    /** Original: 5x5x5 around the core. */
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 2, worldPosition.getY(), worldPosition.getZ() - 2,
                 worldPosition.getX() + 3, worldPosition.getY() + 5, worldPosition.getZ() + 3);
     }
 
-    /** Original {@code ISidedInventory}: Slots {4-12}; Zutaten nach Rezept hinein, Ausgaben 7-12 und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots {4-12}; recipe ingredients in, outputs 7-12 and jammed inputs out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

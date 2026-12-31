@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: Contributors to Hbm's Nuclear Tech Mod
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (RadiationSystemNT: scanResistantMask, scanSectionSources,
-// scanSectionDiffusivity, harmonicByPocket, SectionMask, SectionSources), Commit 3f9a261a.
+// Port from NTM Next (RadiationSystemNT: scanResistantMask, scanSectionSources,
+// scanSectionDiffusivity, harmonicByPocket, SectionMask, SectionSources), commit 3f9a261a.
 //
-// Port-Abweichung: das Original liest die gepackten Palettenwoerter direkt
-// (PalettedContainer.data, BitStorage.getRaw) ueber Access-Widener. 1.20.1 bietet dafuer keine
-// oeffentliche API; der Port nutzt maybeHas() als schnellen Vorfilter, count() (Paletten-
-// Histogramm) fuer pocketfreie Sektionen und sonst get(x,y,z) je Block. Ergebnis identisch,
-// nur die Summationsreihenfolge im Diffusivitaetsmittel kann minimal abweichen.
+// Port deviation: the original reads packed palette words directly (PalettedContainer.data,
+// BitStorage.getRaw) via access widener. 1.20.1 offers no public API for this; the port uses
+// maybeHas() as a fast prefilter, count() (palette histogram) for pocket-free sections, and
+// otherwise get(x,y,z) per block. Identical result, only the summation order in the diffusivity
+// average may differ slightly.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
-/** Liest Abschirmung, Quellen und Diffusivitaet einer Chunk-Sektion aus. */
+/** Reads shielding, sources, and diffusivity of a chunk section. */
 final class SectionScanner {
 
     static final int SECTION_BLOCK_COUNT = 4096;
@@ -30,10 +30,10 @@ final class SectionScanner {
     private SectionScanner() {}
 
     // ------------------------------------------------------------------
-    // Abschirmung
+    // Shielding
     // ------------------------------------------------------------------
 
-    /** Bitmaske der abschirmenden Bloecke, {@code null} wenn keine vorhanden. */
+    /** Bitmask of shielding blocks, {@code null} if none present. */
     static @Nullable SectionMask scanResistantMask(@Nullable LevelChunkSection section) {
         if (section == null || section.hasOnlyAir()) return null;
         if (RadiationShielding.RAD_RESISTANT_STATES.isEmpty()) return null;
@@ -54,7 +54,7 @@ final class SectionScanner {
     }
 
     // ------------------------------------------------------------------
-    // Konstante Quellen
+    // Constant sources
     // ------------------------------------------------------------------
 
     static @Nullable SectionSources scanSectionSources(
@@ -76,7 +76,7 @@ final class SectionScanner {
             if (source == null) continue;
             int pi = pocketData == null ? 0 : pocketData[local];
             if (pi < 0 || pi >= pocketCount) continue;
-            // Stufe 2: nur der Anteil dieser Strahlungsart am Mix des Quellblocks.
+            // Stage 2: only the fraction of this radiation type in the source block's mix.
             float share = SourceMixTable.mixFor(state)[type.ordinal()];
             if (!(share > 0.0F)) continue;
             if (out == null) out = new SectionSources();
@@ -86,7 +86,7 @@ final class SectionScanner {
     }
 
     // ------------------------------------------------------------------
-    // Diffusivitaet (harmonisches Mittel je Pocket)
+    // Diffusivity (harmonic mean per pocket)
     // ------------------------------------------------------------------
 
     static float scanSectionDiffusivity(
@@ -108,7 +108,7 @@ final class SectionScanner {
         }
 
         if (pocketData == null) {
-            // Ganze Sektion ist eine Pocket: Histogramm statt 4096 Einzelzugriffen.
+            // Entire section is one pocket: histogram instead of 4096 individual lookups.
             double[] reciprocal = {0.0D};
             container.count(
                     (state, n) -> {
@@ -153,7 +153,7 @@ final class SectionScanner {
     // Hilfsstrukturen
     // ------------------------------------------------------------------
 
-    /** 4096-Bit-Maske ueber die Bloecke einer Sektion. */
+    /** 4096-bit mask over the blocks of a section. */
     static final class SectionMask {
         static final SectionMask ALL_SET = new SectionMask();
 
@@ -179,7 +179,7 @@ final class SectionScanner {
         }
     }
 
-    /** Zusammengefasste konstante Quellen einer Sektion, je Pocket. */
+    /** Aggregated constant sources of a section, per pocket. */
     static final class SectionSources {
         short[] pocket = new short[4];
         double[] emission = new double[4];
@@ -188,7 +188,7 @@ final class SectionScanner {
         int size;
 
         void add(int p, RadiationSources.RadSource source, int[] pocketVolumes, float share) {
-            // Emission wird auf das Pocketvolumen normiert (Dichte statt Masse).
+            // Emission is normalized to the pocket volume (density instead of mass).
             double scale =
                     share * (double) SECTION_BLOCK_COUNT / (double) Math.max(1, pocketVolumes[p]);
             double e = source.emission() * scale;
@@ -217,7 +217,7 @@ final class SectionScanner {
             size++;
         }
 
-        /** Ein Zeitschritt Emission fuer Pocket {@code p} bei aktueller Dichte {@code c}. */
+        /** One timestep of emission for pocket {@code p} at current density {@code c}. */
         double relax(int p, double c) {
             double weight = 0.0D;
             double numerator = 0.0D;

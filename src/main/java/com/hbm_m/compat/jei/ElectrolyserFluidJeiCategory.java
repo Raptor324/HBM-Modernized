@@ -16,11 +16,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI category for Electrolyser fluid-mode recipes - 1 Fluid-Eingang -> bis zu 2 Fluid-Ausgaenge
- * + Byprodukt-Items (siehe {@link ElectrolyserFluidRecipe}).
+ * JEI category for Electrolyser fluid-mode recipes - 1 fluid input -> up to 2 fluid outputs
+ * + byproduct items (see {@link ElectrolyserFluidRecipe}).
  *
- * <p>Data-driven: рецепты читаются напрямую aus {@code RecipeManager} (JSON {@code hbm_m:electrolyser_fluid}),
- * ранее — статический {@code ElectrolyserRecipes} (fluid-mode).</p>
+ * <p>Data-driven: recipes are read directly from {@code RecipeManager} (JSON {@code hbm_m:electrolyser_fluid}),
+ * previously static {@code ElectrolyserRecipes} (fluid-mode).</p>
  */
 public class ElectrolyserFluidJeiCategory extends JeiGenericRecipeCategory<ElectrolyserFluidRecipe> {
 
@@ -66,8 +66,8 @@ public class ElectrolyserFluidJeiCategory extends JeiGenericRecipeCategory<Elect
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, ElectrolyserFluidRecipe recipe, int inputXOffset) {
-        // ElectrolyserFluidHandler extends NEIUniversalHandler: dessen getInputCoords(1) setzt das
-        // Eingangsfluid auf {48,24} (direkt am Pfeil) — wie in 1.7.10.
+        // ElectrolyserFluidHandler extends NEIUniversalHandler: its getInputCoords(1) places the
+        // input fluid at {48,24} (right next to the arrow) — same as in 1.7.10.
         int[][] positions = JeiNeiLayout.getUniversalInputCoords(1);
         addFluidSlot(builder, RecipeIngredientRole.INPUT,
                 positions[0][0] + inputXOffset, positions[0][1],
@@ -111,6 +111,6 @@ public class ElectrolyserFluidJeiCategory extends JeiGenericRecipeCategory<Elect
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, ElectrolyserFluidRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Electrolyser-Fluid-Rezepte.
+        // No blueprint slot for Electrolyser fluid recipes.
     }
 }

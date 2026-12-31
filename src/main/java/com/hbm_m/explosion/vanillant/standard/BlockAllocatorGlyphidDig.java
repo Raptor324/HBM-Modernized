@@ -11,8 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockAllocatorGlyphidDig}: wie die Standard-Strahlverfolgung, bricht aber an Bloecken ueber
- * {@code maximum} Widerstand (und am Glyphiden-Spawner, sobald es ihn gibt) ab.
+ * 1:1 {@code BlockAllocatorGlyphidDig}: like standard raycasting, but stops at blocks above
+ * {@code maximum} resistance (and at the glyphid spawner once it exists).
  */
 public class BlockAllocatorGlyphidDig implements IBlockAllocator {
 

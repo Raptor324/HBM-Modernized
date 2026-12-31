@@ -35,7 +35,7 @@ public class DFCStabilizerBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    /** Original {@code isOpaqueCube() = false}: der unsichtbare Block darf Nachbarflaechen nicht verdecken. */
+    /** Original {@code isOpaqueCube() = false}: the invisible block must not occlude neighboring faces. */
     @Override
     public net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         return net.minecraft.world.phys.shapes.Shapes.empty();
@@ -43,7 +43,7 @@ public class DFCStabilizerBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Gehaeuse und Strahl zeichnet DFCRenderers.Stabilizer (RenderCoreComponent)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Casing and beam are drawn by DFCRenderers.Stabilizer (RenderCoreComponent)
     }
 
     @Override
@@ -54,7 +54,7 @@ public class DFCStabilizerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        // Original: BlockPistonBase.determineOrientation - der Block zeigt zum Spieler.
+        // Original: BlockPistonBase.determineOrientation - the block faces the player.
         return defaultBlockState().setValue(FACING, DFCOrientation.determineOrientation(ctx));
     }
 
@@ -73,7 +73,7 @@ public class DFCStabilizerBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: returns false on server when sneaking
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
         }

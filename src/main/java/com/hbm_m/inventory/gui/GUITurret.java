@@ -48,7 +48,7 @@ public class GUITurret extends AbstractContainerScreen<TurretMenu> {
         this.inventoryLabelX = 8;
         this.inventoryLabelY = this.imageHeight - 96 + 2;
 
-        // Original GuiTextField (10/65, 50x14, 25 Zeichen); gezeichnet wird der Text selbst (halbe Groesse, gruen)
+        // Original GuiTextField (10/65, 50x14, 25 chars); the text itself is drawn directly (half size, green)
         this.field = new EditBox(this.font, this.leftPos + 10, this.topPos + 65, 50, 14, Component.empty());
         this.field.setBordered(false);
         this.field.setMaxLength(25);
@@ -94,22 +94,22 @@ public class GUITurret extends AbstractContainerScreen<TurretMenu> {
             }
         }
 
-        // GUITurretFritz: Tankanzeige
+        // GUITurretFritz: tank gauge
         if (turret.getStats() == TurretStats.FRITZ) {
             turret.getTank().renderTankInfo(gui, this.font, mouseX, mouseY, this.leftPos + 134, this.topPos + 63, 7, 52);
         }
 
-        // GUITurretArty: Modusanzeige
+        // GUITurretArty: mode indicator
         if (isArty() && isMouseOver(mouseX, mouseY, 151, 16, 18, 18)) {
             int mode = turret.getFireMode();
             String m = mode == TurretBaseBlockEntity.ARTY_MODE_ARTILLERY ? "artillery" : mode == TurretBaseBlockEntity.ARTY_MODE_CANNON ? "cannon" : "manual";
-            // I18nUtil.resolveKeyArray: "$" trennt die Zeilen
+            // I18nUtil.resolveKeyArray: "$" separates the lines
             List<Component> lines = new ArrayList<>();
             for (String line : Component.translatable("turret.arty." + m).getString().split("\\$")) lines.add(Component.literal(line));
             gui.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         }
 
-        // GUITurretHIMARS: Modusanzeige
+        // GUITurretHIMARS: mode indicator
         if (isHimars() && isMouseOver(mouseX, mouseY, 151, 16, 18, 18)) {
             String m = turret.getFireMode() == 0 ? "artillery_rocket" : "manual_rocket";
             List<Component> lines = new ArrayList<>();
@@ -117,7 +117,7 @@ public class GUITurret extends AbstractContainerScreen<TurretMenu> {
             gui.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         }
 
-        // Munitionsanzeige ueber dem leeren Munitionsraster
+        // Ammo indicator over the empty ammo grid
         if (menu.getCarried().isEmpty() && this.leftPos + 79 <= mouseX && this.leftPos + 79 + 54 > mouseX && this.topPos + 62 < mouseY && this.topPos + 62 + 54 >= mouseY) {
             boolean draw = true;
             for (int i = 1; i < 10; i++) { // Menue-Slots 1-9 = Munition (wie Original)
@@ -131,7 +131,7 @@ public class GUITurret extends AbstractContainerScreen<TurretMenu> {
         }
     }
 
-    /** Original {@code drawStackText}: Zeilen mit Munitionssymbolen, das gerade gewaehlte darunter mit Namen. */
+    /** Original {@code drawStackText}: rows of ammo icons, with the currently selected one and its name below. */
     private void drawAmmoTypes(GuiGraphics gui, TurretBaseBlockEntity turret, int mouseX, int mouseY) {
         List<ItemStack> list = new ArrayList<>(turret.getAmmoTypesForDisplay());
         if (list.isEmpty()) return;
@@ -244,7 +244,7 @@ public class GUITurret extends AbstractContainerScreen<TurretMenu> {
             return true;
         }
 
-        // GUITurretArty: Modus umschalten
+        // GUITurretArty: toggle mode
         if ((isArty() || isHimars()) && inRect(x, y, 151, 16, 18, 18)) { // GUITurretHIMARS ebenso
             click();
             TurretControlPacket.sendToServer(turret.getBlockPos(), TurretControlPacket.ACTION_CYCLE_FIRE_MODE);

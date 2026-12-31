@@ -12,7 +12,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** 1:1 {@code com.hbm.items.machine.ItemMuffler} ({@code upgrade_muffler}): macht eine Maschine dauerhaft leise. */
+/** 1:1 {@code com.hbm.items.machine.ItemMuffler} ({@code upgrade_muffler}): permanently silences a machine. */
 public class ItemMuffler extends Item {
 
     public ItemMuffler(Properties properties) {

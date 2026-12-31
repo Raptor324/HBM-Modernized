@@ -24,22 +24,22 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * [26.x] Nachbau von {@code RenderStateShard}/{@code RenderType.CompositeState} (1.21.1) für die Mod-RenderTypes.
+ * [26.x] Reimplementation of {@code RenderStateShard}/{@code RenderType.CompositeState} (1.21.1) for the mod RenderTypes.
  *
- * <p>Mod-Klassen erben in 1.21.1 von {@code RenderType}, um an die geschützten Shards und an
- * {@code create(name, format, mode, size, crumbling, sort, state)} zu kommen. Stonecutter lässt sie auf 26.x von
- * dieser Klasse erben und biegt {@code RenderType.CompositeState}/{@code RenderStateShard} hierher um
- * (Regeln {@code mc26_render_states*}). {@link #create} baut daraus eine {@link RenderPipeline} und ein
- * {@link RenderSetup}:
+ * <p>In 1.21.1, mod classes extend {@code RenderType} to access the protected shards and
+ * {@code create(name, format, mode, size, crumbling, sort, state)}. On 26.x, Stonecutter makes them extend
+ * this class and redirects {@code RenderType.CompositeState}/{@code RenderStateShard} here
+ * (rules {@code mc26_render_states*}). {@link #create} builds a {@link RenderPipeline} and a
+ * {@link RenderSetup} from it:
  *
  * <ul>
- * <li>Shader: auf Vanilla-Shader abgebildet ({@code position_color}, {@code position_tex_color}, {@code particle} für
- * Licht, {@code rendertype_lightning}) bzw. auf eine fertige Vanilla-Pipeline (Entity/Glint/Block). Eigene Mod-Shader
- * ({@code ShaderStateShard(Supplier)}) fallen vorerst auf den zum Vertex-Format passenden Vanilla-Shader zurück.</li>
- * <li>Blend: aus der Konstante; eigene {@link TransparencyStateShard}s werden einmal im Mitschnitt-Modus von
- * {@link LegacyRenderSystem} ausgeführt und die gesetzte Blend-Funktion übernommen.</li>
- * <li>Tiefe: 26.x nutzt Reverse-Z, {@code LEQUAL} entspricht daher {@code GREATER_THAN_OR_EQUAL}.</li>
- * <li>Ohne Wirkung: Ausgabe-Ziele, Layering, Texturing (Glint-Texturmatrix), Linienbreite.</li>
+ * <li>Shaders: mapped to vanilla shaders ({@code position_color}, {@code position_tex_color}, {@code particle} for
+ * light, {@code rendertype_lightning}) or a prebuilt vanilla pipeline (Entity/Glint/Block). Custom mod shaders
+ * ({@code ShaderStateShard(Supplier)}) fall back for now to the vanilla shader matching the vertex format.</li>
+ * <li>Blend: from the constant; custom {@link TransparencyStateShard}s are executed once in recording mode of
+ * {@link LegacyRenderSystem} and the configured blend function is adopted.</li>
+ * <li>Depth: 26.x uses reverse-Z, so {@code LEQUAL} corresponds to {@code GREATER_THAN_OR_EQUAL}.</li>
+ * <li>No effect: output targets, layering, texturing (glint texture matrix), line width.</li>
  * </ul>
  */
 public class RenderStateShard {
@@ -81,7 +81,7 @@ public class RenderStateShard {
 			this.custom = null;
 		}
 
-		/** Für {@code new ShaderStateShard(GameRenderer::getXxxShader)} (Regel {@code mc26_render_states_shader}). */
+		/** For {@code new ShaderStateShard(GameRenderer::getXxxShader)} (rule {@code mc26_render_states_shader}). */
 		public static ShaderStateShard vanilla(String gameRendererGetter) {
 			String key = gameRendererGetter.replaceFirst("^get", "").replaceFirst("Shader$", "");
 			return new ShaderStateShard(key.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT));
@@ -131,7 +131,7 @@ public class RenderStateShard {
 			this.none = none;
 		}
 
-		/** Blend-Funktion; {@code null} = kein Blending. */
+		/** Blend function; {@code null} = no blending. */
 		BlendFunction blend() {
 			if (none) {
 				return null;
@@ -143,7 +143,7 @@ public class RenderStateShard {
 			try {
 				setup.run();
 			} catch (RuntimeException ignored) {
-				// Setup, das mehr als Blend-Aufrufe macht: was bis dahin mitgeschnitten wurde, zählt.
+				// Setup that does more than blend calls: whatever was recorded up to that point counts.
 			} finally {
 				LegacyRenderSystem.endCapture();
 			}
@@ -212,7 +212,7 @@ public class RenderStateShard {
 		}
 	}
 
-	/** Layering, Ausgabe-Ziel, Texturing, Linienbreite: auf 26.x ohne Wirkung (siehe Klassenkommentar). */
+	/** Layering, output target, texturing, line width: no effect on 26.x (see class comment). */
 	public static class LayeringStateShard extends Shard {
 		public LayeringStateShard(String name, Runnable setup, Runnable clear) {
 			super(name);
@@ -237,7 +237,7 @@ public class RenderStateShard {
 		}
 	}
 
-	// ---------------------------------------------------------------- Konstanten wie in 1.21.1
+	// ---------------------------------------------------------------- Constants as in 1.21.1
 
 	public static final ShaderStateShard NO_SHADER = new ShaderStateShard("position_color");
 	public static final ShaderStateShard POSITION_SHADER = new ShaderStateShard("position");
@@ -355,7 +355,7 @@ public class RenderStateShard {
 
 	// ---------------------------------------------------------------- create
 
-	/** Gleicher Konstruktor wie {@code RenderType} 1.21.1; die Mod-Unterklassen dienen nur als Namensraum. */
+	/** Same constructor as {@code RenderType} 1.21.1; the mod subclasses only serve as a namespace. */
 	protected RenderStateShard(String name, VertexFormat format, LegacyVertexMode mode, int bufferSize,
 			boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
 	}
@@ -421,7 +421,7 @@ public class RenderStateShard {
 		return builder.build();
 	}
 
-	/** Shader, für die es in 26.x eine fertige Pipeline gibt (Zustände aus dem CompositeState werden dann ignoriert). */
+	/** Shaders that have a prebuilt pipeline in 26.x (states from CompositeState are then ignored). */
 	private static RenderPipeline vanillaPipeline(ShaderStateShard shader) {
 		if (shader == null || shader.vanilla == null) {
 			return null;
@@ -439,7 +439,7 @@ public class RenderStateShard {
 		};
 	}
 
-	/** Vanilla-Shader für die freien Pipelines; eigene Mod-Shader nach Vertex-Format. */
+	/** Vanilla shaders for the free pipelines; custom mod shaders by vertex format. */
 	private static String shaderFor(ShaderStateShard shader, VertexFormat format) {
 		if (shader != null && shader.vanilla != null) {
 			return switch (shader.vanilla) {

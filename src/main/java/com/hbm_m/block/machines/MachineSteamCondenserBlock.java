@@ -23,8 +23,8 @@ public class MachineSteamCondenserBlock extends BaseEntityBlock implements com.h
     }
 
     /**
-     * 1:1 {@code MachineCondenser.printHook} (NTM Space): Warnung ohne Atmosphaere, dann "-> Dampf" / "<- Wasser"
-     * mit Fuellstand.
+     * 1:1 {@code MachineCondenser.printHook} (NTM Space): warning without atmosphere, then "-> Steam" / "<- Water"
+     * with fill level.
      */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {

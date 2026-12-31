@@ -17,10 +17,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1-Port von {@code CoriumFinite} ({@code corium_block}): endliche, extrem schwere Schmelze
- * (5 Quanten, Tickrate 30), die sich mit einer Chance je nach Explosionswiderstand durch Bloecke
- * frisst, Beruehrende anzuendet, bestrahlt und langsam zu {@code block_corium} bzw.
- * {@code block_corium_cobble} erstarrt.
+ * 1:1 port of {@code CoriumFinite} ({@code corium_block}): finite, extremely heavy melt
+ * (5 quanta, tick rate 30) that eats through blocks with a chance based on blast resistance,
+ * ignites touching entities, irradiates, and slowly solidifies into {@code block_corium} or
+ * {@code block_corium_cobble}.
  */
 public class CoriumFiniteBlock extends FiniteFluidBlock {
 

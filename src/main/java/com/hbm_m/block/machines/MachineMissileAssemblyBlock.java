@@ -29,9 +29,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineMissileAssembly}: Montagetisch, zum Setzenden hin ausgerichtet (Original-Metadaten 2/5/3/4 bei
- * Blick nach Sueden/Westen/Norden/Osten), Rechtsklick ohne Schleichen oeffnet die Montage und markiert den Spieler
- * fuer das FBI, beim Abbau faellt das Inventar heraus.
+ * 1:1 {@code MachineMissileAssembly}: assembly table, oriented toward the placer (original metadata 2/5/3/4 when
+ * facing South/West/North/East); right-click without sneaking opens the assembly GUI and flags the player
+ * for the FBI; breaking drops the inventory.
  */
 public class MachineMissileAssemblyBlock extends BaseEntityBlock {
 

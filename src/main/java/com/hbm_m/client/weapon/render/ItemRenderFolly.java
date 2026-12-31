@@ -153,7 +153,7 @@ public class ItemRenderFolly extends ItemRenderWeaponBase {
 			GunGL.popAttrib();
 			GunGL.popMatrix();
 
-			// Original: Lichtkarte wieder auf die Welthelligkeit
+			// Original: restore lightmap to world brightness
 			GunGL.fullbright(false);
 		} else {
 			jingle = false;

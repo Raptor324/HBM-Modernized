@@ -25,15 +25,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 
 /**
- * 1.20-Nachbau von {@code ModEventHandlerImpact.modifyVillageGen} und {@code postImpactDecoration}.
- * Beide Original-Ereignisse gibt es nicht mehr:
+ * 1.20 recreation of {@code ModEventHandlerImpact.modifyVillageGen} and {@code postImpactDecoration}.
+ * Neither original event exists anymore:
  * <ul>
- *   <li>{@code BiomeEvent.GetVillageBlockID} -> {@link #VILLAGE} als Strukturprozessor, den
- *       {@code ImpactSinglePoolElementMixin} an alle Jigsaw-Teile aus {@code village/...} haengt.</li>
- *   <li>{@code DecorateBiomeEvent.Decorate} -> {@link #allowDecoration} ueber {@code ImpactConfiguredFeatureMixin}
- *       (nur bei der Weltgenerierung, also in einer {@link WorldGenRegion}). Die Typen TREE/BIG_SHROOM/GRASS/REED/
- *       FLOWERS/DEAD_BUSH/CACTUS/PUMPKIN/LILYPAD entsprechen in 1.20 TREE, HUGE_*_MUSHROOM, RANDOM_PATCH, FLOWER und
- *       BLOCK_COLUMN (Kaktus). Das Original wuerfelt das 1/9 je Chunk und Typ - hier ebenso, ueber Weltseed + Chunk.</li>
+ *   <li>{@code BiomeEvent.GetVillageBlockID} -> {@link #VILLAGE} as a structure processor attached by
+ *       {@code ImpactSinglePoolElementMixin} to all jigsaw pieces under {@code village/...}.</li>
+ *   <li>{@code DecorateBiomeEvent.Decorate} -> {@link #allowDecoration} via {@code ImpactConfiguredFeatureMixin}
+ *       (only during world generation, i.e., in a {@link WorldGenRegion}). The types TREE/BIG_SHROOM/GRASS/REED/
+ *       FLOWERS/DEAD_BUSH/CACTUS/PUMPKIN/LILYPAD map in 1.20 to TREE, HUGE_*_MUSHROOM, RANDOM_PATCH, FLOWER, and
+ *       BLOCK_COLUMN (cactus). The original rolls 1/9 per chunk and type - done identically here via world seed + chunk.</li>
  * </ul>
  */
 public final class ImpactWorldGen {
@@ -58,12 +58,12 @@ public final class ImpactWorldGen {
 
         @Override
         protected StructureProcessorType<?> getType() {
-            // wird nie serialisiert (nur zur Platzierung angehaengt)
+            // never serialized (attached for placement only)
             return StructureProcessorType.NOP;
         }
     };
 
-    /** 1:1 {@code modifyVillageGen}; {@code null} = Block bleibt. */
+    /** 1:1 {@code modifyVillageGen}; {@code null} = keep block. */
     public static BlockState villageReplacement(BlockState state, RandomSource rand) {
         Block b = state.getBlock();
 
@@ -85,7 +85,7 @@ public final class ImpactWorldGen {
         return null;
     }
 
-    /** {@code Material.wood}: in 1.20 Holzbloecke = brennbar + Bass-Instrument. */
+    /** {@code Material.wood}: in 1.20 wooden blocks = ignitable + bass instrument. */
     private static boolean isWood(BlockState state) {
         return state.ignitedByLava() && state.instrument() == NoteBlockInstrument.BASS;
     }
@@ -95,7 +95,7 @@ public final class ImpactWorldGen {
         return state.is(BlockTags.IMPERMEABLE) || state.is(Blocks.GLASS_PANE) || state.getBlock() instanceof net.minecraft.world.level.block.StainedGlassPaneBlock || state.is(Blocks.GLOWSTONE);
     }
 
-    /** {@code Material.cloth}: Wolle und Betten. */
+    /** {@code Material.cloth}: wool and beds. */
     private static boolean isCloth(BlockState state) {
         return state.is(BlockTags.WOOL) || state.is(BlockTags.BEDS);
     }
@@ -105,7 +105,7 @@ public final class ImpactWorldGen {
     //? if <26.1 {
     /** @return false = Dekoration verweigert ({@code Result.DENY}). */
     public static boolean allowDecoration(WorldGenLevel level, Feature<?> feature, FeatureConfiguration config, BlockPos pos, RandomSource random) {
-        if (!(level instanceof WorldGenRegion)) return true; // nur Weltgen, nicht Setzlinge/Knochenmehl
+        if (!(level instanceof WorldGenRegion)) return true; // worldgen only, not saplings/bonemeal
         if (!(feature == Feature.TREE || isBigShroom(feature) || feature == Feature.RANDOM_PATCH || feature == Feature.FLOWER
                 || feature == Feature.NO_BONEMEAL_FLOWER || config instanceof BlockColumnConfiguration)) return true;
 
@@ -134,7 +134,7 @@ public final class ImpactWorldGen {
     private static boolean isCactus(FeatureConfiguration config, RandomSource random, BlockPos pos) {
         if (!(config instanceof BlockColumnConfiguration column)) return false;
         for (BlockColumnConfiguration.Layer layer : column.layers()) {
-            // eigener Zufall, damit die Weltgen-Zufallsfolge unberuehrt bleibt
+            // separate RNG so the worldgen random sequence remains untouched
             if (layer.state().getState(RandomSource.create(0L), pos).is(Blocks.CACTUS)) return true;
         }
         return false;
@@ -172,7 +172,7 @@ public final class ImpactWorldGen {
     }
     *///?}
 
-    /** Original {@code world.rand.nextInt(9) == 0} einmal je Chunk und Dekorationstyp. */
+    /** Original {@code world.rand.nextInt(9) == 0} once per chunk and decoration type. */
     private static boolean chunkRoll(WorldGenLevel level, BlockPos pos, long salt) {
         long cx = pos.getX() >> 4;
         long cz = pos.getZ() >> 4;

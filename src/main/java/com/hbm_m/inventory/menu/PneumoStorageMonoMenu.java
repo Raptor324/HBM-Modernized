@@ -16,11 +16,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerPneumoStorageMono} (1.7.10): drei Vorlagenplaetze uebereinander bei
- * (8, 17), das Spielerinventar auf Hoehe 99.
+ * 1:1 port of {@code ContainerPneumoStorageMono} (1.7.10): three template slots stacked vertically at
+ * (8, 17), player inventory at y 99.
  *
- * <p>Die drei Plaetze sind <b>Vorlagen</b>: ein Klick legt fest, was in dieses Fach gehoert, der
- * Gegenstand bleibt dabei in der Hand. Der eigentliche Bestand steht als Zahl daneben.</p>
+ * <p>The three slots are <b>templates</b>: a click defines what belongs in that compartment, while
+ * the item stays in the cursor. The actual stock is shown as a number next to it.</p>
  */
 public class PneumoStorageMonoMenu extends AbstractContainerMenu {
 
@@ -37,7 +37,7 @@ public class PneumoStorageMonoMenu extends AbstractContainerMenu {
         super(ModMenuTypes.PNEUMO_STORAGE_MONO_MENU.get(), id);
         this.blockEntity = blockEntity;
 
-        // Die Bestaende laufen ueber ContainerData, damit der Bildschirm sie sieht.
+        // Stock counts are synced via ContainerData so the screen can see them.
         this.amounts = new ContainerData() {
             @Override
             public int get(int index) {
@@ -90,7 +90,7 @@ public class PneumoStorageMonoMenu extends AbstractContainerMenu {
         return index >= 0 && index < MACHINE_SLOTS ? amounts.get(index) : 0;
     }
 
-    /** 1:1-Port von {@code slotClick}: der Vorlagenplatz uebernimmt, was in der Hand liegt. */
+    /** 1:1 port of {@code slotClick}: the template slot copies whatever is held in the cursor. */
     @Override
     public void clicked(int index, int button, ClickType clickType, Player player) {
         if (index < 0 || index >= MACHINE_SLOTS) {
@@ -104,7 +104,7 @@ public class PneumoStorageMonoMenu extends AbstractContainerMenu {
         blockEntity.setChanged();
     }
 
-    /** Original: {@code transferStackInSlot} gibt null - Umlagern gibt es hier nicht. */
+    /** Original: {@code transferStackInSlot} returns null - shift-transfer is not supported here. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         return ItemStack.EMPTY;

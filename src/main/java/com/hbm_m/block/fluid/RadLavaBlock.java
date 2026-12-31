@@ -19,9 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 1:1-Port von {@code RadBlock} (verstrahlte Lava): wie die Vulkanlava, erstarrt aber zu
- * {@code sellafield_slaked} bzw. Sellafield-Erzen (Metadaten 5-7 = Farbstufe), bestrahlt mit 5 RAD
- * pro Beruehrung und verwandelt Uranerz in verbranntes Sellafield-Uran bzw. -Schrabidium.
+ * 1:1 port of {@code RadBlock} (irradiated lava): like volcanic lava, but solidifies into
+ * {@code sellafield_slaked} or Sellafield ores (metadata 5-7 = color tier), irradiates with 5 RAD
+ * per contact, and converts uranium ore into scorched Sellafield uranium or schrabidium.
  */
 public class RadLavaBlock extends VolcanicBlock {
 

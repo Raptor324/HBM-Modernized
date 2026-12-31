@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemFusionShield}: Blanket des alten Fusionsreaktors, Schaden als long in NBT "damage". */
+/** 1:1 {@code ItemFusionShield}: blanket of the old fusion reactor, damage stored as a long in NBT "damage". */
 public class ItemFusionShield extends Item implements ITooltipProvider {
 
     public long maxDamage;

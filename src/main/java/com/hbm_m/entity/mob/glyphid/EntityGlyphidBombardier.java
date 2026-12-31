@@ -10,7 +10,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityGlyphidBombardier}: wirft alle drei Sekunden fuenf Saeurekugeln auf vorausberechneter Flugbahn. */
+/** 1:1 {@code EntityGlyphidBombardier}: throws five acid balls every three seconds along a predicted trajectory. */
 public class EntityGlyphidBombardier extends EntityGlyphid {
 
     public EntityGlyphidBombardier(EntityType<? extends EntityGlyphidBombardier> type, Level world) {

@@ -10,8 +10,8 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 1:1-Port von {@code HbmPotion.radiation} (1.7.10): verstrahlt den Traeger jeden Tick um
- * {@code (Stufe + 1) * 0.05} RAD.
+ * 1:1 port of {@code HbmPotion.radiation} (1.7.10): irradiates the wearer every tick by
+ * {@code (level + 1) * 0.05} RAD.
  */
 public class RadiationEffect extends HbmEffect {
 

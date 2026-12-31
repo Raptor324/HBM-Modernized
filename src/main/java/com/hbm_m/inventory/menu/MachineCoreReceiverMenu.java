@@ -13,15 +13,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Port von {@code ContainerCoreReceiver} (1.7.10 Original). Das Original besitzt keinerlei
- * maschinen-eigene Slots (der Core Receiver hat keine ItemHandler-Interaktion, nur einen Laser-
- * Energieempfang und einen Cryogel-Tank) - nur Spielerinventar + Hotbar werden registriert, mit
- * exakt den Original-Koordinaten (Inventar bei y=84, Hotbar bei y=142).
+ * Port of {@code ContainerCoreReceiver} (1.7.10 original). The original has no machine-owned
+ * slots at all (the Core Receiver has no ItemHandler interaction, only laser energy reception
+ * and a cryogel tank) - only player inventory + hotbar are registered, with exact original
+ * coordinates (inventory at y=84, hotbar at y=142).
  * <p>
- * Der modernisierte {@link MachineCoreReceiverBlockEntity} besitzt zwar (geerbt von
- * {@code BaseMachineBlockEntity}) einen 4-Slot-ItemHandler, dieser wird aber ueberall als ungueltig
- * markiert ({@code isItemValidForSlot} liefert immer {@code false}) und im Original existiert kein
- * Aequivalent dazu - es werden daher bewusst keine Slots dafuer angelegt, um 1:1 zum Original zu bleiben.
+ * Although the modernized {@link MachineCoreReceiverBlockEntity} inherits a 4-slot ItemHandler
+ * from {@code BaseMachineBlockEntity}, it is marked invalid everywhere ({@code isItemValidForSlot}
+ * always returns {@code false}) and no equivalent exists in the original - therefore slots are
+ * intentionally omitted to stay 1:1 with the original.
  */
 public class MachineCoreReceiverMenu extends AbstractContainerMenu {
 
@@ -70,8 +70,8 @@ public class MachineCoreReceiverMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Original: transferStackInSlot liefert immer null - es gibt keine maschinen-eigenen Slots,
-        // in/aus denen verschoben werden koennte.
+        // Original: transferStackInSlot always returns null - there are no machine-owned slots
+        // to move items into or out of.
         return ItemStack.EMPTY;
     }
 }

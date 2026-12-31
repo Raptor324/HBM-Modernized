@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
-/** 1:1 {@code api.hbm.fluidmk2.IFillableItem}; der Fluessigkeitstyp ist im Port die Quell-{@link Fluid}. */
+/** 1:1 {@code api.hbm.fluidmk2.IFillableItem}; in the port, the fluid type is the source {@link Fluid}. */
 public interface IFillableItem {
 
     /** Whether this stack can be filled with this type. Not particularly useful for normal operations */

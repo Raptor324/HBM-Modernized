@@ -31,8 +31,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineLiquefactor}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; Anschlusszellen oben auf der
- * Saeule und an den vier Seiten in der zweiten Ebene. Gezeichnet vom {@code SolidifierRenderer.liquefactor}.
+ * 1:1 {@code MachineLiquefactor}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}; connection cells on top of the
+ * column and on the four sides in the second layer. Rendered by {@code SolidifierRenderer.liquefactor}.
  */
 public class MachineLiquefactorBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 

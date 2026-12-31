@@ -6,7 +6,7 @@ import com.hbm_m.platform.legacy.client.LegacyKeyMappingHooks;
 
 import net.minecraft.client.KeyMapping;
 
-/** [26.x] Hängt {@link LegacyKeyMappingHooks} an {@code KeyMapping} (Gegenstück zur Interface-Injection). */
+/** [26.x] Attaches {@link LegacyKeyMappingHooks} to {@code KeyMapping} (counterpart to interface injection). */
 @Mixin(KeyMapping.class)
 public abstract class KeyMappingLegacyHooksMixin implements LegacyKeyMappingHooks {
 }

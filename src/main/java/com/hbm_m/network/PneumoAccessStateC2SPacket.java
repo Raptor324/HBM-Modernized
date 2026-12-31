@@ -8,13 +8,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Der Anzeigezustand des Zugangsterminals: Blaetterstelle, Suchtext, Sortierweise und die
- * ausfuehrliche Suche.
+ * Display state of the access terminal: page offset, search text, sort mode, and detailed search.
  *
- * <p>Im Original teilen sich beide Seiten denselben Container, und der Bildschirm schiebt die
- * Blaetterstelle mit einem Klick auf die Sonderplatznummer {@code -666} hinueber. In 1.20 baut der
- * Server das Schaufenster allein, darum geht der ganze Zustand hier als eigenes Paket - sonst
- * blieben Suche und Sortierung reine Anzeige ohne Wirkung.</p>
+ * <p>In the original both sides share the same container, and the screen pushes the page offset
+ * across via a click on the special slot {@code -666}. In 1.20 the server builds the display window
+ * alone, so the entire state travels as a dedicated packet here - otherwise search and sorting would
+ * remain purely visual with no effect.</p>
  */
 public class PneumoAccessStateC2SPacket implements C2SPacket {
 
@@ -53,7 +52,7 @@ public class PneumoAccessStateC2SPacket implements C2SPacket {
             menu.setSorting(msg.sorting);
             menu.setDetailedSearch(msg.detailedSearch);
             menu.setSearchString(msg.search);
-            // Zuletzt, weil die drei davor die Anzeige an den Anfang setzen.
+            // Last, because the three before reset the display to the beginning.
             menu.setListingStart(msg.listingStart);
         });
     }

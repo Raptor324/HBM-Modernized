@@ -19,10 +19,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 
 /**
- * 1:1 {@code com.hbm.inventory.gui.GUIScreenGuide}: Anleitungsbuch mit Deckblatt ({@code book_cover.png}) und
- * Doppelseiten ({@code book.png}, beide 512x512). Klick aufs Deckblatt schlaegt das Buch auf, die Pfeile unten
- * blaettern. Texte werden wie im Original wortweise umbrochen und um den Faktor {@code scale} verkleinert;
- * "$" trennt Zeilen im Deckblatttitel, {@code <titel>.scale} in der Sprachdatei ueberschreibt die Titelgroesse.
+ * 1:1 {@code com.hbm.inventory.gui.GUIScreenGuide}: guidebook with cover ({@code book_cover.png}) and
+ * double pages ({@code book.png}, both 512x512). Clicking the cover opens the book, the arrows at the bottom
+ * turn pages. Texts are word-wrapped as in the original and scaled down by {@code scale};
+ * "$" separates lines in the cover title, {@code <title>.scale} in the lang file overrides the title size.
  */
 public class GUIScreenGuide extends Screen {
 
@@ -97,7 +97,7 @@ public class GUIScreenGuide extends Screen {
         }
     }
 
-    /** Ganze Textur auf dimX x dimY gestreckt (Original: Tessellator-Quad mit UV 0..1). */
+    /** Entire texture stretched to dimX x dimY (Original: Tessellator quad with UV 0..1). */
     public static void drawImage(GuiGraphics g, ResourceLocation image, int x, int y, int dimX, int dimY) {
         g.blit(image, x, y, 0.0F, 0.0F, dimX, dimY, dimX, dimY);
     }

@@ -20,11 +20,11 @@ import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
- * [26.x] Zeigt die alten Handler der Mod nach außen als Transfer-API (Trichter, Rohre fremder Mods).
+ * [26.x] Exposes the mod's old handlers externally as Transfer API (hoppers, pipes from other mods).
  *
- * <p>Die alten Handler kennen kein Zurückrollen. Innerhalb einer Transaktion wird deshalb nur simuliert und vorgemerkt,
- * ausgeführt wird beim Abschluss. Je altem Handler gibt es nur einen Adapter, damit sich zwei Abfragen derselben
- * Transaktion dieselben Vormerkungen teilen.
+ * <p>The old handlers do not support rollback. Within a transaction, operations are therefore only simulated and queued,
+ * and executed on commit. There is only one adapter per old handler so two queries in the same
+ * transaction share the same pending entries.
  */
 public final class LegacyToTransfer {
 
@@ -46,7 +46,7 @@ public final class LegacyToTransfer {
 		return storage == null ? null : ENERGY.computeIfAbsent(storage, Energy::new);
 	}
 
-	/** Vormerkung: positive Menge = einlegen, negative = entnehmen. */
+	/** Pending entry: positive amount = insert, negative = extract. */
 	private record Pending<R>(R resource, int amount) {}
 
 	private static final class Items extends SnapshotJournal<Map<Integer, Pending<ItemResource>>> implements ResourceHandler<ItemResource> {
@@ -143,7 +143,7 @@ public final class LegacyToTransfer {
 	private static final class Fluids extends SnapshotJournal<Map<FluidResource, Integer>> implements ResourceHandler<FluidResource> {
 
 		private final IFluidHandler handler;
-		/** Je Flüssigkeit, nicht je Tank: der alte Handler verteilt selbst. */
+		/** Per fluid, not per tank: the old handler distributes internally. */
 		private Map<FluidResource, Integer> pending = new HashMap<>();
 
 		private Fluids(IFluidHandler handler) {

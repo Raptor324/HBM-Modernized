@@ -18,10 +18,10 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code DecoBlock} mit {@code TileEntityDecoBlock} und {@code RenderDecoBlock}: {@code boxcar} (Gueterwagen)
- * und {@code boat} (Duchess Gambit). Ein Block, das grosse Modell zeichnet der Blockentity-Renderer.
- * {@code FACING} = Meta: beim Setzen die Blickrichtung ({@code onBlockPlacedBy}), Standardzustand {@code UP} steht fuer
- * Meta 0, die {@code EntityBoxcar}/{@code EntityDuchessGambit} beim Aufschlag hinterlassen (Wagen steht dann senkrecht).
+ * 1:1 {@code DecoBlock} with {@code TileEntityDecoBlock} and {@code RenderDecoBlock}: {@code boxcar} (freight car)
+ * and {@code boat} (Duchess Gambit). Single block; the large model is drawn by the block entity renderer.
+ * {@code FACING} = meta: when placed, the look direction ({@code onBlockPlacedBy}); default state {@code UP} stands for
+ * meta 0, which {@code EntityBoxcar}/{@code EntityDuchessGambit} leave behind on impact (car then stands upright).
  */
 public class DecoModelTEBlock extends BaseEntityBlock {
 

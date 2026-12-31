@@ -18,8 +18,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemToolAbilityPower}: Faehigkeitswerkzeug mit Akku. Abnutzung entlaedt
- * ({@code setDamage}), ohne Ladung ({@code charge < consumption}) arbeitet es nicht.
+ * 1:1 {@code com.hbm.items.tool.ItemToolAbilityPower}: ability tool with battery. Wear discharges
+ * ({@code setDamage}); without charge ({@code charge < consumption}) it does not work.
  */
 public class ItemToolAbilityPower extends ItemToolAbility implements IBatteryItem {
 
@@ -28,7 +28,7 @@ public class ItemToolAbilityPower extends ItemToolAbility implements IBatteryIte
     public long consumption;
 
     public ItemToolAbilityPower(float damage, double movement, Tier material, EnumToolType type, long maxPower, long chargeRate, long consumption) {
-        // Original setMaxDamage(1) mit "damage > max" als Bruch; 1.20 bricht bei "damage >= max", daher 2
+        // Original setMaxDamage(1) with "damage > max" as break condition; 1.20 breaks at "damage >= max", hence 2
         super(damage, movement, material, type, new Properties().durability(2), true);
         this.maxPower = maxPower;
         this.chargeRate = chargeRate;
@@ -130,7 +130,7 @@ public class ItemToolAbilityPower extends ItemToolAbility implements IBatteryIte
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        // 1.20: ItemStack.setTag ruft setDamageValue(0) auf - das darf nichts tun (sonst Endlosschleife).
+        // 1.20: ItemStack.setTag calls setDamageValue(0) - this must do nothing (otherwise infinite loop).
         if (damage <= 0) return;
         this.dischargeBattery(stack, damage * consumption);
     }

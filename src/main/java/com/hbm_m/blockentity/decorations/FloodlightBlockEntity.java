@@ -22,10 +22,10 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code Floodlight.TileEntityFloodlight}: verbraucht 100 HE/Tick (Puffer 5000, Anschluss nur an der
- * Befestigungsseite), wirft 15 Lichtstrahlen (Faecher 5 x 3 um den Neigungswinkel, bis 64 Bloecke) und setzt an deren
- * Ende {@code floodlight_beam}-Lichtbloecke; im Betrieb wird alle 5 Ticks ein Strahl neu berechnet. Ohne Strom 60 Ticks
- * Sperre, Lichter weg.
+ * 1:1 {@code Floodlight.TileEntityFloodlight}: consumes 100 HE/tick (buffer 5000, connection only on the
+ * mounting side), casts 15 light beams (5 x 3 fan around the tilt angle, up to 64 blocks) and places
+ * {@code floodlight_beam} light blocks at their ends; while active, one beam is recalculated every 5 ticks. Without power, 60 ticks
+ * lockout, lights gone.
  */
 public class FloodlightBlockEntity extends BlockEntity implements IEnergyReceiver, com.hbm_m.api.render.RenderBoundsProvider, com.hbm_m.platform.HbmCapabilityProvider {
 
@@ -109,7 +109,7 @@ public class FloodlightBlockEntity extends BlockEntity implements IEnergyReceive
         if (level.getBlockState(newPos).is(Blocks.AIR)) {
             level.setBlock(newPos, ModBlocks.FLOODLIGHT_BEAM.get().defaultBlockState(), 2);
             BlockEntity tile = level.getBlockEntity(newPos);
-            if (tile instanceof FloodlightBeamBlockEntity beam) beam.setSource(this, newPos, index); // Original: Strahlkoordinaten als "Quelle"
+            if (tile instanceof FloodlightBeamBlockEntity beam) beam.setSource(this, newPos, index); // Original: beam coordinates as "source"
             this.lightPos[index] = newPos;
         }
 
@@ -118,7 +118,7 @@ public class FloodlightBlockEntity extends BlockEntity implements IEnergyReceive
         }
     }
 
-    // 1.7-Vec3-Drehungen
+    // 1.7 Vec3 rotations
     private static double[] rotZ(double[] v, double a) {
         double c = Math.cos(a), s = Math.sin(a);
         return new double[] { v[0] * c + v[1] * s, v[1] * c - v[0] * s, v[2] };
@@ -158,7 +158,7 @@ public class FloodlightBlockEntity extends BlockEntity implements IEnergyReceive
 
             BlockPos ip = new BlockPos(iX, iY, iZ);
             BlockState block = level.getBlockState(ip);
-            // getLightOpacity < 127: alles, was nicht voll lichtundurchlaessig ist
+            // getLightOpacity < 127: anything that is not fully opaque
             if (!block.canOcclude() || block.getLightBlock(level, ip) < 15) continue;
 
             int fX = (int) Math.floor(xCoord + 0.5 + dir[0] * (i - 1));
@@ -255,7 +255,7 @@ public class FloodlightBlockEntity extends BlockEntity implements IEnergyReceive
         return com.hbm_m.platform.BlockHooks.aabb(worldPosition.offset(-1, -1, -1), worldPosition.offset(2, 2, 2));
     }
 
-    // --- Energie (IEnergyReceiverMK2) ---
+    // --- Energy (IEnergyReceiverMK2) ---
 
     @Override public long getEnergyStored() { return power; }
     @Override public long getMaxEnergyStored() { return maxPower; }

@@ -30,9 +30,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * 1:1 {@code TileEntityCraneGrabber}: 9 Filter, Stapel- und Auswurf-Upgrade. Greift Teile vom Band vor dem Eingang
- * (Reichweite halb bzw. ein Drittel bei Doppel-/Dreifachband) und legt sie auf das Band am Ausgang oder setzt sie in das
- * Inventar dort ein.
+ * 1:1 {@code TileEntityCraneGrabber}: 9 filters, stack and ejector upgrades. Grabs items from the belt in front of the input
+ * (reach halved or one-third for double/triple belts) and places them onto the output belt or inserts them into the
+ * inventory there.
  */
 public class MachineCraneGrabberBlockEntity extends CraneBaseBlockEntity implements IControlReceiver, CraneBaseBlockEntity.ControlReceiverFilter {
 
@@ -76,7 +76,7 @@ public class MachineCraneGrabberBlockEntity extends CraneBaseBlockEntity impleme
             IConveyorBelt belt = CraneInventoryUtil.beltAt(level, pos.relative(outputSide));
 
             double reach = 1D;
-            if (inputSide.get3DDataValue() > 1) { // ignorieren, wenn nach oben oder unten gerichtet
+            if (inputSide.get3DDataValue() > 1) { // ignore when facing up or down
                 Block b = level.getBlockState(pos.relative(inputSide)).getBlock();
                 if (b == ModBlocks.CONVEYOR_DOUBLE.get()) reach = 0.5D;
                 if (b == ModBlocks.CONVEYOR_TRIPLE.get()) reach = 0.33D;
@@ -203,7 +203,7 @@ public class MachineCraneGrabberBlockEntity extends CraneBaseBlockEntity impleme
         lastGrabbedTick = tag.getLong("lastGrabbedTick");
     }
 
-    /** Original: {@code TileEntityMachineBase}-Vorgaben - kein Automatisierungszugriff. */
+    /** Original: {@code TileEntityMachineBase} defaults - no automation access. */
     @Override protected boolean isItemValidForSlot(int slot, ItemStack stack) { return false; }
     @Override protected int[] getAccessibleSlots() { return new int[0]; }
 

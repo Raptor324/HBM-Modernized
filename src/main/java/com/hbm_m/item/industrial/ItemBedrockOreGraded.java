@@ -16,13 +16,13 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * Eine Veredelungsstufe der Bedrock-Ore-Progression (Mining Drill). 1:1-Port der Namens-/Tooltip-
- * Logik aus {@code ItemBedrockOreNew} (Original-Repo, 1.7.10): Anzeigename = Grade-Vorlage mit dem
- * Typnamen als Platzhalter ("Actinide Bedrock Ore, Roasted Primary Fraction"), Tooltip = eine Zeile
- * pro {@link Trait} des Grades (Faerbung/Text bereits in den lang-Werten enthalten, wie im Original).
- * Die eigentliche Verarbeitungslogik (welche Maschine welchen Grade in welchen ueberfuehrt) lebt in
- * den jeweiligen Rezept-Registrierungen (Centrifuge/Crystallizer/Combination Oven/Arc Furnace), nicht
- * hier - dieser Enum traegt nur Anzeige-Metadaten, exakt wie im Original.
+ * A refinement stage of bedrock ore progression (Mining Drill). 1:1 port of the naming/tooltip
+ * logic from {@code ItemBedrockOreNew} (original repo, 1.7.10): display name = grade template with the
+ * type name as placeholder ("Actinide Bedrock Ore, Roasted Primary Fraction"), tooltip = one line
+ * per {@link Trait} of the grade (coloring/text already included in lang values, as in the original).
+ * The actual processing logic (which machine converts which grade into which) lives in
+ * the respective recipe registrations (Centrifuge/Crystallizer/Combination Oven/Arc Furnace), not
+ * here - this enum only carries display metadata, exactly as in the original.
  */
 public class ItemBedrockOreGraded extends Item implements ITooltipProvider {
 

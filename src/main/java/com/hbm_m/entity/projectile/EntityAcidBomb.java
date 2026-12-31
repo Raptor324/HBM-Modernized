@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** 1:1 {@code EntityAcidBomb}: Saeurekugel der Bombardier- und Blaster-Glyphiden; Glyphiden bleiben unberuehrt. */
+/** 1:1 {@code EntityAcidBomb}: acid ball of Bombardier and Blaster glyphids; glyphids are unaffected. */
 public class EntityAcidBomb extends EntityThrowableNT implements net.minecraft.world.entity.projectile.ItemSupplier {
 
     /** Original: {@code RenderSnowball(Items.slime_ball)}. */

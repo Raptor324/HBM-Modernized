@@ -45,7 +45,7 @@ public class RadioRecBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-        // Original onBlockPlacedBy: Meta 3/4/2/5 fuer Blick S/W/N/O = Blickrichtung (RenderDecoBlock dreht danach)
+        // Original onBlockPlacedBy: meta 3/4/2/5 for facing S/W/N/E = look direction (RenderDecoBlock rotates accordingly)
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
     }
 

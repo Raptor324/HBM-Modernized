@@ -12,10 +12,10 @@ import com.hbm_m.render.anim.BusAnimation;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Die vom Waffensystem genutzten Eintraege des Original-{@code ResourceManager} (gleiche Feldnamen): OBJ-Modelle als
- * {@link SimpleObjModel} (Teile per {@code GunGL.renderPart(model, "Name")}), Texturen, Blender-Animationen
+ * Entries from the original {@code ResourceManager} used by the weapon system (same field names): OBJ models as
+ * {@link SimpleObjModel} (parts via {@code GunGL.renderPart(model, "Name")}), textures, Blender animations
  * ({@code ResourceManager.x_anim.get("Name")} -> {@code WeaponResources.x_anim.get().get("Name")}).
- * Generiert aus {@code com.hbm.main.ResourceManager}.
+ * Generated from {@code com.hbm.main.ResourceManager}.
  */
 public final class WeaponResources {
 

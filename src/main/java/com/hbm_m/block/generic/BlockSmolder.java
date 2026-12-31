@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code BlockSmolder} ({@code ore_nether_smoldering}): wer darueber laeuft, brennt 3 s; ist oben Luft,
- * steigen Lava- und Flammenpartikel auf.
+ * 1:1 {@code BlockSmolder} ({@code ore_nether_smoldering}): walking over it burns for 3 s; if air is above,
+ * lava and flame particles rise.
  */
 public class BlockSmolder extends Block {
 

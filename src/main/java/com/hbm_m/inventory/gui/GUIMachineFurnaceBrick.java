@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** GUI des Ziegelofens - Fortschrittspfeil + Brennstoffanzeige im Stil der Vanilla-Ofen-GUI. */
+/** Brick furnace GUI - progress arrow + fuel gauge in the style of the vanilla furnace GUI. */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineFurnaceBrick extends AbstractContainerScreen<MachineFurnaceBrickMenu> {
 
@@ -32,7 +32,7 @@ public class GUIMachineFurnaceBrick extends AbstractContainerScreen<MachineFurna
         int y = topPos;
         guiGraphics.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
 
-        // UV-Koordinaten und Rechtecke 1:1 aus GUIFurnaceBrick (1.7.10 Original) uebernommen.
+        // UV coordinates and rectangles copied 1:1 from GUIFurnaceBrick (1.7.10 original).
         if (menu.isLit()) {
             int b = menu.getBurnProgressScaled(13);
             guiGraphics.blit(TEXTURE, x + 62, y + 54 + 12 - b, 176, 12 - b, 14, b + 1);

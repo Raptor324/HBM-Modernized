@@ -12,8 +12,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.entity.logic.EntityDeathBlast} (Orbitaler Todesstrahl): nach 60 Ticks Strahl eine
- * MK5-Explosion der Staerke 40 ohne Fallout, Muke-Partikel und Explosionsklang.
+ * 1:1 {@code com.hbm.entity.logic.EntityDeathBlast} (Orbital Death Ray): after 60 ticks of beam, triggers an
+ * MK5 explosion of strength 40 without fallout, Muke particles, and explosion sound.
  */
 public class EntityDeathBlast extends Entity {
 

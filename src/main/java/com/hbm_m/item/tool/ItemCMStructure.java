@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemCMStructure}: Klick auf den Custom-Machine-Anker setzt den Kern, danach Position 1 und 2;
- * der dritte Klick schreibt alle Bloecke dazwischen (relativ zum Anker, nach dessen Ausrichtung gedreht) als
- * {@code components}-Liste nach {@code CMstructureOutput.txt} im Konfigordner.
+ * 1:1 {@code ItemCMStructure}: clicking the Custom Machine anchor sets the core, then positions 1 and 2;
+ * the third click writes all blocks between them (relative to the anchor, rotated by its facing) as a
+ * {@code components} list to {@code CMstructureOutput.txt} in the config directory.
  */
 public class ItemCMStructure extends Item implements ILookOverlay, ITooltipProvider {
 
@@ -60,7 +60,7 @@ public class ItemCMStructure extends Item implements ILookOverlay, ITooltipProvi
         StackNbt.putInt(stack, "anchorZ", z);
     }
 
-    /** Alter Blockname + Metadatum: CM-Bloecke als {@code hbm:tile.cm_*} mit Enum-Ordinal (wie sie {@code CustomMachineConfigJSON} liest). */
+    /** Legacy block name + metadata: CM blocks as {@code hbm:tile.cm_*} with enum ordinal (as read by {@code CustomMachineConfigJSON}). */
     private static Object[] legacyName(BlockState state) {
         Block b = state.getBlock();
         Object[] cm = cmLookup(ModBlocks.CM_BLOCK, "cm_block", b);
@@ -70,7 +70,7 @@ public class ItemCMStructure extends Item implements ILookOverlay, ITooltipProvi
         if (cm == null) cm = cmLookup(ModBlocks.CM_ENGINE, "cm_engine", b);
         if (cm == null) cm = cmLookup(ModBlocks.CM_CIRCUIT, "cm_circuit", b);
         if (cm != null) return cm;
-        // Port hat keine Metadaten mehr: Registry-ID, Meta 0
+        // Port no longer has metadata: registry ID, meta 0
         return new Object[] { BuiltInRegistries.BLOCK.getKey(b).toString(), 0 };
     }
 
@@ -92,7 +92,7 @@ public class ItemCMStructure extends Item implements ILookOverlay, ITooltipProvi
         int x2 = StackNbt.getInt(stack, "x2");
         int y2 = StackNbt.getInt(stack, "y2");
         int z2 = StackNbt.getInt(stack, "z2");
-        // ForgeDirection.getOrientation(meta des Ankers)
+        // ForgeDirection.getOrientation(anchor meta)
         BlockState anchorState = world.getBlockState(new BlockPos(anchorX, anchorY, anchorZ));
         Direction dir = anchorState.hasProperty(CMBlocks.Anchor.FACING) ? anchorState.getValue(CMBlocks.Anchor.FACING) : Direction.DOWN;
         int minX = Math.min(x1, x2);

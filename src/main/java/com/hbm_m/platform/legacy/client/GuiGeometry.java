@@ -26,9 +26,9 @@ import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEven
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * [26.x] Räumliche Geometrie in der GUI (Raketen-, Waffen- und Maschinenvorschau). Sie wird in GUI-Koordinaten
- * aufgezeichnet und als bildschirmgroßes Bild-im-Bild abgegeben: bei {@code endBatch()}/{@code flush()}, spätestens am
- * Ende des Bildschirms. Nur auf dem Render-Thread.
+ * [26.x] 3D geometry in the GUI (rocket, weapon, and machine previews). Recorded in GUI coordinates
+ * and submitted as a screen-sized picture-in-picture: on {@code endBatch()}/{@code flush()}, or at the
+ * end of the screen pass at the latest. Render thread only.
  */
 public final class GuiGeometry {
 
@@ -41,7 +41,7 @@ public final class GuiGeometry {
 
 	public static MultiBufferSource.BufferSource source(GuiGraphics gui) {
 		if (target != gui) {
-			// Reste eines anderen Bildes
+			// Leftovers of another image
 			BUFFER.clear();
 			DEFERRED.clear();
 			target = gui;
@@ -49,17 +49,17 @@ public final class GuiGeometry {
 		return BUFFER;
 	}
 
-	/** Ob gerade GUI-Geometrie gesammelt wird. */
+	/** Whether GUI geometry is currently being collected. */
 	public static boolean active() {
 		return target != null;
 	}
 
-	/** Deckkraft der nächsten Abgabe. */
+	/** Opacity of the next submission. */
 	public static void setAlpha(float value) {
 		alpha = value;
 	}
 
-	/** Stellt einen Auftrag zurück; die Pose (GUI-Koordinaten) wird festgehalten. */
+	/** Defers a draw submission; the pose (GUI coordinates) is captured. */
 	public static void defer(PoseStack pose, BiConsumer<PoseStack, SubmitNodeCollector> job) {
 		Matrix4f matrix = new Matrix4f(pose.last().pose());
 		DEFERRED.add((base, collector) -> {
@@ -144,7 +144,7 @@ public final class GuiGeometry {
 				super.blitTexture(state, gui);
 				return;
 			}
-			// Textur hat vormultiplizierte Deckkraft: alle vier Kanäle abschwächen.
+			// Texture has premultiplied alpha: attenuate all four channels.
 			int color = (int) (state.opacity * 255.0F) * 0x01010101;
 			super.blitTexture(state, new GuiRenderState() {
 				@Override

@@ -5,14 +5,14 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 
 /**
- * Original {@code TileEntityProxyDyn.IProxyDelegateProvider} (Fluidanteil): der Kern liefert fuer eine
- * bestimmte Anschlusszelle einen eigenen Fluid-Teilnehmer (z.B. nur die Kuehltanks der Chemiefabrik).
- * Die Anschlusszellen ({@code UniversalMachinePartBlockEntity}) fragen mit ihrer eigenen Position;
- * {@code null} heisst: der Kern selbst.
+ * Original {@code TileEntityProxyDyn.IProxyDelegateProvider} (fluid part): the core provides a
+ * dedicated fluid participant for a specific port cell (e.g. only the chemical plant's cooling tanks).
+ * The port cells ({@code UniversalMachinePartBlockEntity}) query using their own position;
+ * {@code null} means: the core itself.
  */
 public interface IFluidPartDelegateProvider {
 
-    /** Ein {@code IFluidUserMK2} (Sender/Empfaenger) fuer diese Zelle oder {@code null}. */
+    /** An {@code IFluidUserMK2} (sender/receiver) for this cell or {@code null}. */
     @Nullable
     Object getFluidDelegateForPart(BlockPos partPos);
 }

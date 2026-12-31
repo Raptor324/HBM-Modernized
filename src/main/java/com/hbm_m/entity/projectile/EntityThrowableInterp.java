@@ -5,8 +5,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityThrowableInterp}: nur der Server simuliert, der Client interpoliert gleitend zur Serverposition
- * (statt selbst zu simulieren und dann zurueckzuspringen).
+ * 1:1 {@code EntityThrowableInterp}: only the server simulates; the client smoothly interpolates toward the server position
+ * (instead of simulating on its own and snapping back).
  */
 public abstract class EntityThrowableInterp extends EntityThrowableNT {
 
@@ -34,7 +34,7 @@ public abstract class EntityThrowableInterp extends EntityThrowableNT {
         if (!level().isClientSide) {
             super.tick();
         } else {
-            this.baseTick(); // setzt xo/yo/zo (lastTickPos)
+            this.baseTick(); // sets xo/yo/zo (lastTickPos)
             if (this.turnProgress > 0) {
                 double interpX = this.getX() + (this.syncPosX - this.getX()) / (double) this.turnProgress;
                 double interpY = this.getY() + (this.syncPosY - this.getY()) / (double) this.turnProgress;

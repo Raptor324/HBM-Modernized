@@ -27,10 +27,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineCoker}: Verkokungsturm ohne Strom, beheizt von einer {@link IHeatSource} direkt unter
- * dem Kern (Diffusion 0,25, max. 100000 TU). Fortschritt {@code heat / 100} pro Tick bis 20000; das Rezept haengt am
- * Fluidtyp von Tank 0 ({@link CokerRecipe}), das Nebenprodukt fliesst in Tank 1. Acht Anschluesse um den Sockel,
- * Russ in die Umwelt, Rauchfahne oben am Turm (22 hoch).
+ * 1:1 {@code TileEntityMachineCoker}: unpowered coker tower heated by an {@link IHeatSource} directly beneath
+ * the core (diffusion 0.25, max. 100000 TU). Progress {@code heat / 100} per tick up to 20000; the recipe depends on
+ * the fluid type of tank 0 ({@link CokerRecipe}), with the byproduct flowing into tank 1. Eight ports around the base,
+ * soot emitted into the environment, smoke plume at the top of the tower (22 blocks high).
  */
 public class MachineCokerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -145,7 +145,7 @@ public class MachineCokerBlockEntity extends BaseMachineBlockEntity implements I
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {
@@ -212,7 +212,7 @@ public class MachineCokerBlockEntity extends BaseMachineBlockEntity implements I
         this.heat = Math.max(this.heat - Math.max(this.heat / 1000, 1), 0);
     }
 
-    /** Original {@code CokerRecipes.getOutput(type)} - hier ueber die datengetriebenen {@link CokerRecipe}. */
+    /** Original {@code CokerRecipes.getOutput(type)} - handled here via data-driven {@link CokerRecipe}. */
     @org.jetbrains.annotations.Nullable
     private CokerRecipe findCokerRecipe() {
         if (level == null) return null;
@@ -222,7 +222,7 @@ public class MachineCokerBlockEntity extends BaseMachineBlockEntity implements I
         return null;
     }
 
-    // ── Inventar-Hilfen ──────────────────────────────────────────────────────
+    // ── Inventory helpers ────────────────────────────────────────────────────
 
     private ItemStack[] inventorySlotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];
@@ -320,7 +320,7 @@ public class MachineCokerBlockEntity extends BaseMachineBlockEntity implements I
         return bb;
     }
 
-    /** Original {@code ISidedInventory}: Slot {1}; nichts hinein, das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slot {1}; nothing in, result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

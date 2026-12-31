@@ -18,7 +18,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import com.hbm_m.platform.BlockEntityItemData;
 
-/** {@code IPersistentNBT.getDrops}: schreibt die persistenten Daten der Blockentitaet als BlockEntityTag in den Drop. */
+/** {@code IPersistentNBT.getDrops}: writes the block entity's persistent data as BlockEntityTag into the drop. */
 public class PersistentNbtFunction extends LootItemConditionalFunction {
 
     //? if < 1.21.1 {

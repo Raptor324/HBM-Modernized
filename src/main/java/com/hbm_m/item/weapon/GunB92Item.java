@@ -41,10 +41,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * 1:1 {@code GunB92} (Altwaffe, "Star Blaster"): Rechtsklick mit Ladung = Bogen-Spannen, Loslassen nach &ge; 10 Ticks
- * feuert je gespeicherter Ladung einen {@link EntityB92Beam} (Streuung waechst je Strahl um 0,2 bis 1). Schleichen +
- * Rechtsklick startet die 30-Tick-Ladeanimation; bei Tick 15 kommt eine Ladung dazu, mehr als 10 Ladungen zuenden eine
- * FLEIJA-Explosion (Radius 50). Port: NBT nur serverseitig (Client bekommt den Stapel synchronisiert).
+ * 1:1 {@code GunB92} (legacy weapon, "Star Blaster"): right-click with charge = bow draw, releasing after &ge; 10 ticks
+ * fires one {@link EntityB92Beam} per stored charge (spread increases by 0.2 per beam up to 1). Sneak +
+ * right-click starts the 30-tick charge animation; at tick 15 one charge is added, more than 10 charges trigger a
+ * FLEIJA explosion (radius 50). Port: NBT is server-side only (client receives synced stack).
  */
 public class GunB92Item extends Item {
 
@@ -62,7 +62,7 @@ public class GunB92Item extends Item {
         //?} else {
         /*int j = this.getUseDuration(stack, living) - timeLeft;
         *///?}
-        // Original: ArrowLooseEvent (Forge) - hier ohne Ereignis, die Ladung ist die Haltedauer.
+        // Original: ArrowLooseEvent (Forge) - no event here; charge is the hold duration.
         if (j < 10.0D) return;
 
         if (!level.isClientSide) {
@@ -82,7 +82,7 @@ public class GunB92Item extends Item {
                     beam.yRotO = beam.getYRot();
                     beam.xRotO = beam.getXRot();
                 }
-                // damageItem(1): Gegenstand ohne Haltbarkeit - im Original wirkungslos
+                // damageItem(1): item without durability - no-op in the original
                 level.addFreshEntity(beam);
             }
             level.playSound(null, player.getX(), player.getY(), player.getZ(), HbmSoundsNT.get("hbm:weapon.sparkShoot"), SoundSource.PLAYERS, 5.0F, 1.0F);
@@ -137,7 +137,7 @@ public class GunB92Item extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        // Original: onItemRightClick gibt immer den Stack zurueck -> SUCCESS (mit Arm-Schwung)
+        // Original: onItemRightClick always returns the stack -> SUCCESS (with arm swing)
         if (!player.isShiftKeyDown() && getPower(stack) > 0) {
             if (getAnim(stack) == 0) {
                 player.startUsingItem(hand);
@@ -235,7 +235,7 @@ public class GunB92Item extends Item {
     }
     *///?}
 
-    // ---- NBT wie im Original: "animation" / "energy" ----
+    // ---- NBT as in original: "animation" / "energy" ----
 
     public static int getAnim(ItemStack stack) {
         return StackNbt.getInt(stack, "animation");

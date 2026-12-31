@@ -17,11 +17,11 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * R9: Einhaengepunkte der 1.7.10-Weltgenerierung als 1.20-Merkmale (einmal pro Chunk):
+ * R9: Hooks for 1.7.10 world generation as 1.20 features (once per chunk):
  * <ul>
- * <li>{@link #strata}: die Ereignis-Generatoren aus {@code MainRegistry} ({@code DecorateBiomeEvent.Pre}) -
- * Gneisschiefer, Schwefel-/Asbesthoehlen, Haematit/Bauxit/Malachit-Lagen (in dieser Reihenfolge registriert);</li>
- * <li>{@link #worldgen}: {@link HbmWorldGen} ({@code IWorldGenerator}, nach der Dekoration).</li>
+ * <li>{@link #strata}: the event generators from {@code MainRegistry} ({@code DecorateBiomeEvent.Pre}) -
+ * gneiss schist, sulfur/asbestos caves, hematite/bauxite/malachite layers (registered in that order);</li>
+ * <li>{@link #worldgen}: {@link HbmWorldGen} ({@code IWorldGenerator}, after decoration).</li>
  * </ul>
  */
 public class HbmWorldGenFeature extends Feature<NoneFeatureConfiguration> {

@@ -18,8 +18,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIScreenSatCoord}: drei Felder X/Y/Z; nur mit Verbindung ("connected") bedienbar, der Knopf bei
- * (133,52) schickt die Koordinaten (Y darf leer sein) und schliesst das Fenster.
+ * 1:1 {@code GUIScreenSatCoord}: three X/Y/Z fields; only operable when connected ("connected"), the button at
+ * (133,52) sends the coordinates (Y may be empty) and closes the screen.
  */
 public class GUIScreenSatCoord extends Screen {
 

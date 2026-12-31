@@ -31,9 +31,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineTurbofan}: {@code getDimensions {2,0,1,1,3,3}}, {@code getOffset 1}; die vier Anschluesse liegen an
- * den Zellen beiderseits des Kerns (Extras vor/hinter dem Kern und deren linke Nachbarn). Gezeichnet von der
- * Nucleus-Spec in {@code MachineTurbofanRenderer}.
+ * 1:1 {@code MachineTurbofan}: {@code getDimensions {2,0,1,1,3,3}}, {@code getOffset 1}; the four ports are on
+ * the cells on both sides of the core (extras in front/behind the core and their left neighbors). Rendered from the
+ * Nucleus spec in {@code MachineTurbofanRenderer}.
  */
 public class MachineTurbofanBlock extends DummyableMachineBlock {
 
@@ -43,7 +43,7 @@ public class MachineTurbofanBlock extends DummyableMachineBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original fillSpace nutzt die Setzposition (Kern + dir), nicht den Kern
+        // Original fillSpace uses the placement position (core + dir), not the core
         return DummyableStructureBuilder.create()
                 .box(2, 0, 1, 1, 3, 3)
                 .extra(1, 0, 0)

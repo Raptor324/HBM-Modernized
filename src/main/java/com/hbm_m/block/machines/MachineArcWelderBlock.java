@@ -62,7 +62,7 @@ public class MachineArcWelderBlock extends BaseEntityBlock implements IMultibloc
                 "OOO"
         };
 
-        // Original: jede Dummyzelle ist ein TileEntityProxyCombo (Inventar/Strom/Fluessigkeit)
+        // Original: every dummy cell is a TileEntityProxyCombo (inventory/power/fluid)
         Map<Character, PartRole> roleMap = Map.of(
                 'O', PartRole.UNIVERSAL_CONNECTOR,
                 'C', PartRole.CONTROLLER
@@ -131,7 +131,7 @@ public class MachineArcWelderBlock extends BaseEntityBlock implements IMultibloc
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return openMenu(state, level, pos, player, hand, hit);
     }
     //?} else {
@@ -154,7 +154,7 @@ public class MachineArcWelderBlock extends BaseEntityBlock implements IMultibloc
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -173,7 +173,7 @@ public class MachineArcWelderBlock extends BaseEntityBlock implements IMultibloc
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Tisch und Rezeptanzeige zeichnet WorkbenchMachineRenderers.ArcWelder (RenderArcWelder)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Table and recipe display are drawn by WorkbenchMachineRenderers.ArcWelder (RenderArcWelder)
     }
 
     @Nullable

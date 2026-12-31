@@ -23,7 +23,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * Port of {@code GUIOilburner} (1.7.10 Original). Also used for the {@code oilburner_hp} variant
  * (uses {@code gui_oilburner_hp.png}, chosen by looking at which block the block entity belongs to).
- * Ein Klick auf den Schalter (80,54) schickt wie im Original ein {@code NBTControlPacket "toggle"}.
+ * Clicking the switch (80,54) sends an {@code NBTControlPacket "toggle"} as in the original.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineOilburner extends GuiInfoScreen<MachineOilburnerMenu> {
@@ -102,7 +102,7 @@ public class GUIMachineOilburner extends GuiInfoScreen<MachineOilburnerMenu> {
         List<Component> heatTooltip = new ArrayList<>();
         heatTooltip.add(Component.literal(
                 String.format(Locale.US, "%,d", Math.min(heat, maxHeat)) + " / " + String.format(Locale.US, "%,d", maxHeat) + " TU"));
-        // GuiInfoScreen erwartet relative Koordinaten
+        // GuiInfoScreen expects relative coordinates
         drawCustomInfoStat(guiGraphics, mouseX, mouseY,
                 116, 17, 16, 52,
                 mouseX, mouseY, heatTooltip.toArray(new Component[0]));

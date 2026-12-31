@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUIBatteryREDD}: 176x181, Ladung und Aenderung pro Sekunde in halber Schriftgroesse, drei Schaltknoepfe. */
+/** 1:1 {@code GUIBatteryREDD}: 176x181, charge and delta per second at half font scale, three toggle buttons. */
 public class GUIBatteryREDD extends AbstractContainerScreen<BatteryREDDMenu> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/storage/gui_battery_redd.png");

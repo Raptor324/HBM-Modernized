@@ -8,7 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityMinecartSemtex}: Lore mit Semtexblock (rein optisch). */
+/** 1:1 {@code EntityMinecartSemtex}: minecart with semtex block (visual only). */
 public class EntityMinecartSemtex extends EntityMinecartNTM {
 
     public EntityMinecartSemtex(EntityType<?> type, Level world) {

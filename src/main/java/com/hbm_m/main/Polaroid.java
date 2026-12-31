@@ -3,10 +3,10 @@ package com.hbm_m.main;
 import java.util.Random;
 
 /**
- * Port von {@code MainRegistry.polaroidID}: beim Start ausgewuerfelte Zahl 1-18 (ohne 4 und 9),
- * die an vielen Stellen kleine Ostereier steuert - bei 11 etwa Balefire-Blitze statt Muke,
- * andere Getraenke-Tooltips und "Reda" statt "Radar". Das Polaroid-Item zeigt sie an.
- * {@code generalOverride} entspricht {@code polaroidOverride} in der Konfiguration.
+ * Port of {@code MainRegistry.polaroidID}: number 1-18 (excluding 4 and 9) rolled at startup,
+ * controlling small Easter eggs in many places - e.g. at 11, balefire flashes instead of Muke,
+ * different drink tooltips, and "Reda" instead of "Radar". The Polaroid item displays it.
+ * {@code generalOverride} corresponds to {@code polaroidOverride} in the config.
  */
 public final class Polaroid {
 

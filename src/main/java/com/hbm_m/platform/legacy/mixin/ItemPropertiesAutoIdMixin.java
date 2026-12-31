@@ -14,12 +14,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 
 /**
- * [26.x] Setzt die Item-ID aus {@link RegistrationContext}, bevor der Item-Konstruktor sie liest
- * ("Item id not set"). Items mit gleichnamigem Block bekommen wie in Vanilla ({@code Items.registerBlock})
- * {@code useBlockDescriptionPrefix()}, damit die Uebersetzungen weiter unter {@code block.hbm_m.*} greifen.
+ * [26.x] Sets the item ID from {@link RegistrationContext} before the item constructor reads it
+ * ("Item id not set"). Items with a same-named block receive {@code useBlockDescriptionPrefix()} just like
+ * in vanilla ({@code Items.registerBlock}), so translations continue to resolve under {@code block.hbm_m.*}.
  *
- * <p>Auch an {@code effectiveDescriptionId}: dort wird das Feld {@code descriptionId} gelesen, bevor
- * {@code itemIdOrThrow} laeuft - der Praefix muss also vorher gesetzt sein.</p>
+ * <p>Also on {@code effectiveDescriptionId}: the {@code descriptionId} field is read there before
+ * {@code itemIdOrThrow} runs - so the prefix must be set beforehand.</p>
  */
 @Mixin(Item.Properties.class)
 public abstract class ItemPropertiesAutoIdMixin {

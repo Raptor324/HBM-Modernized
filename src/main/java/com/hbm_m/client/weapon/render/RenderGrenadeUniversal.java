@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code RenderGrenadeUniversal}: dreht die Granate im Flug, liegt sie, kippt sie zur Seite. */
+/** 1:1 {@code RenderGrenadeUniversal}: rotates the grenade in flight; when resting on the ground, tips it sideways. */
 public class RenderGrenadeUniversal extends EntityRenderer<EntityGrenadeUniversal> {
 
     public RenderGrenadeUniversal(EntityRendererProvider.Context ctx) {

@@ -16,9 +16,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code ParticleGiblet} ("giblets"): ein wegfliegender Fleisch-/Schleim-/Metallbrocken,
- * der im Flug trudelt und eine Spur aus Blockstaub (Redstone- bzw. Melonenblock) hinterlaesst.
- * Typ 2 (Metall) faellt doppelt so schnell und staubt nicht.
+ * 1:1 port of {@code ParticleGiblet} ("giblets"): a flying flesh/slime/metal chunk
+ * that tumbles in flight and leaves a trail of block dust (redstone or melon block).
+ * Type 2 (metal) falls twice as fast and leaves no dust.
  */
 public class ParticleGibletNT extends ParticleQuadNT {
 

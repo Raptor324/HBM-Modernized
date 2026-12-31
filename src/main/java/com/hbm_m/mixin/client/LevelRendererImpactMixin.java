@@ -18,9 +18,9 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.level.Level;
 
 /**
- * Original {@code RenderNTMSkyboxImpact}: Sonne, Mond und Sterne werden nach dem Einschlag mit
- * {@code max(1 - dust * 2, 0) * (1 - rain)} statt nur {@code (1 - rain)} gezeichnet. Vanilla nimmt dafuer genau den
- * Regenwert aus {@code getRainLevel} in {@code renderSky}; der wird hier entsprechend umgerechnet.
+ * Original {@code RenderNTMSkyboxImpact}: after the impact, sun, moon, and stars are rendered with
+ * {@code max(1 - dust * 2, 0) * (1 - rain)} instead of just {@code (1 - rain)}. Vanilla takes the exact
+ * rain value from {@code getRainLevel} in {@code renderSky} for this; it is remapped here accordingly.
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererImpactMixin {
@@ -43,10 +43,10 @@ public abstract class LevelRendererImpactMixin {
     @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getRainLevel(F)F"), require = 0)
     private float hbm_m$impactRain(ClientLevel level, float partialTick, Operation<Float> original) {
         float rain = original.call(level, partialTick);
-        // Original: der Impact-Himmel wird nur mit 1.31_enableSkyboxes eingesetzt
+        // Original: the impact sky is only used when 1.31_enableSkyboxes is enabled
         if (!com.hbm_m.config.GeneralConfig.enableSkyboxes) return rain;
         if (level.dimension() != Level.OVERWORLD) return rain;
-        if (com.hbm_m.api.space.SpaceApi.overridesSky(level)) return rain; // Space-Addon zeichnet den Himmel selbst
+        if (com.hbm_m.api.space.SpaceApi.overridesSky(level)) return rain; // Space addon renders the sky itself
         float atmosphericDust = ImpactWorldHandler.getDustForClient(level);
         float fire = ImpactWorldHandler.getFireForClient(level);
         if (atmosphericDust <= 0 && fire <= 0) return rain;
@@ -55,8 +55,8 @@ public abstract class LevelRendererImpactMixin {
     }
 
     /**
-     * {@code RenderNTMSkyboxImpact.render} zeichnet kein Morgen-/Abendrot - solange Staub oder Feuer in der Luft
-     * liegen, faellt es am Himmel weg (der Nebel nutzt weiter {@code getSunriseColor} mit {@code (1 - dust)}).
+     * {@code RenderNTMSkyboxImpact.render} draws no sunrise/sunset glow - as long as dust or fire are in the air,
+     * it is omitted from the sky (fog still uses {@code getSunriseColor} with {@code (1 - dust)}).
      */
     @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"), require = 0)
     private float[] hbm_m$impactSunrise(net.minecraft.client.renderer.DimensionSpecialEffects effects, float timeOfDay, float partialTick, Operation<float[]> original) {

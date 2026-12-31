@@ -17,26 +17,26 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 /**
- * Datagen-Hilfen fuer Rezepte, die im Original von Konfig-Schaltern abhaengen (LBSM, 528, Expensive):
+ * Datagen helpers for recipes that depend on config flags in the original (LBSM, 528, Expensive):
  * <ul>
- *   <li>{@link #when}: Rezept existiert nur bei passenden Schaltern (Forge {@code "conditions"} mit
+ *   <li>{@link #when}: recipe exists only with matching flags (Forge {@code "conditions"} with
  *       {@link ConfigRecipeCondition}),</li>
- *   <li>{@link #variants}: gleiche Rezept-ID, andere Fassung je Schalter ({@value ConfigRecipeFlags#VARIANTS_KEY},
- *       aufgeloest in {@code PlatformRecipeSerializer} - nur fuer Maschinenrezepte).</li>
+ *   <li>{@link #variants}: same recipe ID, different variant per flag ({@value ConfigRecipeFlags#VARIANTS_KEY},
+ *       resolved in {@code PlatformRecipeSerializer} - only for machine recipes).</li>
  * </ul>
- * Schalternamen siehe {@link ConfigRecipeFlags}.
+ * For flag names, see {@link ConfigRecipeFlags}.
  */
 public final class ConfigRecipes {
 
     private ConfigRecipes() {}
 
-    /** Haengt die Bedingungen (alle muessen gelten) an jedes Rezept, das ueber den Rueckgabe-Writer gespeichert wird. */
+    /** Attaches the conditions (all must hold) to every recipe saved through the returned writer. */
     public static Consumer<FinishedRecipe> when(Consumer<FinishedRecipe> writer, String... flags) {
         if (flags.length == 0) return writer;
         return r -> writer.accept(new Wrapped(r, flags, null));
     }
 
-    /** Wie {@link #when}, aber nur fuer die genannten Rezept-IDs (Port-eigene Rezepte, die im Original bedingt sind). */
+    /** Like {@link #when}, but only for the specified recipe IDs (port-specific recipes that are conditional in the original). */
     public static Consumer<FinishedRecipe> byId(Consumer<FinishedRecipe> writer, Map<String, String[]> idFlags) {
         return r -> {
             String[] flags = idFlags.get(r.getId().toString());
@@ -51,13 +51,13 @@ public final class ConfigRecipes {
     private static JsonArray conditions(String[] flags) {
         JsonArray arr = new JsonArray();
         for (String f : flags) {
-            ConfigRecipeFlags.test(f); // Tippfehler im Datagen abfangen
+            ConfigRecipeFlags.test(f); // Catch typos in datagen
             arr.add(ConfigRecipeCondition.Serializer.INSTANCE.getJson(new ConfigRecipeCondition(f)));
         }
         return arr;
     }
 
-    /** Sammelt Grundfassung und Konfig-Fassungen eines Rezepts (je ein {@code save} auf den uebergebenen Writer). */
+    /** Collects the base variant and config variants of a recipe (one {@code save} each to the passed writer). */
     public static final class Variants {
         private final Consumer<FinishedRecipe> writer;
         private FinishedRecipe base;
@@ -74,14 +74,14 @@ public final class ConfigRecipes {
             return this;
         }
 
-        /** Fassung, die gilt, wenn alle Schalter an sind; die erste passende gewinnt. */
+        /** Variant that applies when all flags are enabled; the first matching one wins. */
         public Variants variant(Consumer<Consumer<FinishedRecipe>> save, String... flags) {
             this.flags.add(flags);
             this.recipes.add(capture(save));
             return this;
         }
 
-        /** Zusaetzliche Existenzbedingung fuer das ganze Rezept. */
+        /** Additional existence condition for the entire recipe. */
         public Variants when(String... flags) {
             this.conditions = flags;
             return this;

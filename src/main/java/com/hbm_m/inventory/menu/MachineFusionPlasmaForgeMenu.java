@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerMachinePlasmaForge} (1.7.10): Batterie (152/82), Blaupause (35/81),
- * Booster (98/116), 3x4 Eingaben ab (8/18), Ausgabe (116/36), Spielerinventar ab (8/162).
+ * 1:1 port of {@code ContainerMachinePlasmaForge} (1.7.10): battery (152/82), blueprint (35/81),
+ * booster (98/116), 3x4 inputs from (8/18), output (116/36), player inventory from (8/162).
  */
 public class MachineFusionPlasmaForgeMenu extends AbstractContainerMenu {
 
@@ -93,7 +93,7 @@ public class MachineFusionPlasmaForgeMenu extends AbstractContainerMenu {
         if (index < MACHINE_SLOTS) {
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // Original: Blaupause -> Slot 1, Batterie -> Slot 0, alles andere in Booster/Eingaben.
+            // Original: blueprint -> slot 1, battery -> slot 0, everything else into booster/inputs.
             if (copy.is(ModItems.BLUEPRINTS.get())) {
                 if (!moveItemStackTo(stack, FusionPlasmaForgeBlockEntity.SLOT_BLUEPRINT,
                         FusionPlasmaForgeBlockEntity.SLOT_BLUEPRINT + 1, false)) return ItemStack.EMPTY;

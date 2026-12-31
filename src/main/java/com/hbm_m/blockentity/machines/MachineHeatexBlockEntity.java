@@ -26,10 +26,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
- * 1:1 {@code TileEntityHeaterHeatex}: Waermetauscher. Heisses Fluid (Typ per Fluid-ID im Platz 0) wird nach
- * {@code FT_Coolable}/HEATEXCHANGER abgekuehlt; je Zyklus hoechstens {@code amountToCool} Vorgaenge, ein Zyklus alle
- * {@code tickDelay} Ticks (beides in der GUI einstellbar). Die Waerme verfaellt je Tick um 0,1 %.
- * Rohranschluesse vor und hinter den vier Ecken ({@code getConPos}), nur in Blickrichtung und entgegen.
+ * 1:1 {@code TileEntityHeaterHeatex}: heat exchanger. Hot fluid (type set by fluid ID in slot 0) is cooled via
+ * {@code FT_Coolable}/HEATEXCHANGER; up to {@code amountToCool} operations per cycle, one cycle every
+ * {@code tickDelay} ticks (both configurable in the GUI). Heat decays by 0.1% per tick.
+ * Pipe connections in front of and behind the four corners ({@code getConPos}), facing direction and opposite only.
  */
 public class MachineHeatexBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, IHeatSource, com.hbm_m.api.tile.IControlReceiver,
@@ -123,7 +123,7 @@ public class MachineHeatexBlockEntity extends BaseMachineBlockEntity
         this.heatEnergy += trait.heatEnergy * ops * trait.getEfficiency(CoolingType.HEATEXCHANGER);
     }
 
-    /** Original getConPos: {Position, Marker} - Marker ZERO = Richtung dir, sonst dir.getOpposite(). */
+    /** Original getConPos: {position, marker} - marker ZERO = dir, otherwise dir.getOpposite(). */
     private BlockPos[][] getConPos() {
         Direction dir = getDir();
         Direction rot = dir.getClockWise();
@@ -164,7 +164,7 @@ public class MachineHeatexBlockEntity extends BaseMachineBlockEntity
         setChanged();
     }
 
-    /** Wie der Machines-Port: direkter Aufruf aus {@code SetHeatexControlC2SPacket} (NOT_SET = Feld freilassen). */
+    /** Like the Machines port: called directly from {@code SetHeatexControlC2SPacket} (NOT_SET = leave field unchanged). */
     public void receiveControl(int toCool, int tickDelay) {
         if (toCool != com.hbm_m.network.SetHeatexControlC2SPacket.NOT_SET)
             this.amountToCool = Mth.clamp(toCool, 1, tanks[0].getMaxFill());

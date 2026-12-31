@@ -27,7 +27,7 @@ public class MachineKeyforgeBlock extends BaseEntityBlock {
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
 
-    /** audit10: 1:1 {@code MachineKeyForge.breakBlock} - Inhalt faellt beim Entfernen heraus. */
+    /** audit10: 1:1 {@code MachineKeyForge.breakBlock} - contents drop out on removal. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.machines.MachineKeyforgeBlockEntity be) {
@@ -49,7 +49,7 @@ public class MachineKeyforgeBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

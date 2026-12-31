@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
 
 /**
- * Menue des Bauteils "Quadrupol". Slotkoordinaten 1:1 aus {@code ContainerPAQuadrupole} (1.7.10).
+ * Menu for the "Quadrupole" component. Slot coordinates 1:1 from {@code ContainerPAQuadrupole} (1.7.10).
  */
 public class PAQuadrupoleMenu extends PAMenu {
 

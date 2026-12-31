@@ -26,7 +26,7 @@ import com.hbm_m.render.anim.BusAnimationSequence;
 
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1-Port von {@code com.hbm.items.weapon.sedna.factory.XFactory22lr} (AM-180, Star F). */
+/** 1:1 port of {@code com.hbm.items.weapon.sedna.factory.XFactory22lr} (AM-180, Star F). */
 public class XFactory22lr {
 
     public static BulletConfig p22_sp;
@@ -34,7 +34,7 @@ public class XFactory22lr {
     public static BulletConfig p22_jhp;
     public static BulletConfig p22_ap;
 
-    /** NTMSounds-Schluessel des Originals */
+    /** Original NTMSounds keys */
     private static final String GUN_GREASEGUN_FIRE = "hbm:weapon.fire.greaseGun";
     private static final String GUN_STARF_FIRE = "hbm:weapon.fire.pistolLight";
 
@@ -93,7 +93,7 @@ public class XFactory22lr {
                 ).setDefaultAmmo(EnumAmmo.P22_SP, 30));
     }
 
-    /** Original {@code stack.getUnlocalizedName()} ("item.gun_x"); ItemGunBaseNT setzt den Mod-Namensraum wieder ein. */
+    /** Original {@code stack.getUnlocalizedName()} ("item.gun_x"); ItemGunBaseNT restores the mod namespace. */
     private static String unloc(ItemStack stack) {
         return stack.getDescriptionId().replace("item." + RefStrings.MODID + ".", "item.");
     }
@@ -155,7 +155,7 @@ public class XFactory22lr {
     };
 
     @SuppressWarnings("incomplete-switch") public static BiFunction<ItemStack, GunAnimation, BusAnimation> LAMBDA_STAR_F_ANIMS = (stack, type) -> {
-        // Original: MainRegistry.proxy.me().inventory (Animationen laufen nur clientseitig)
+        // Original: MainRegistry.proxy.me().inventory (animations run client-side only)
         int ammo = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, XFactory12ga.clientInventory());
         switch(type) {
         case EQUIP: return new BusAnimation()

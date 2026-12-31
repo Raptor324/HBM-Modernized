@@ -3,8 +3,8 @@ package com.hbm_m.util;
 import net.minecraft.core.Direction;
 
 /**
- * 1:1 {@code net.minecraftforge.common.util.ForgeDirection} (Forge 1.7.10): Reihenfolge, Versatz und Drehmatrizen
- * wie im Original, damit portierter Code mit {@code sideHit}-Zahlen und {@code getRotation} unveraendert rechnet.
+ * 1:1 {@code net.minecraftforge.common.util.ForgeDirection} (Forge 1.7.10): order, offsets, and rotation matrices
+ * as in the original, so ported code computes unchanged with {@code sideHit} numbers and {@code getRotation}.
  */
 public enum ForgeDirection {
     /** -Y */ DOWN(0, -1, 0),
@@ -52,7 +52,7 @@ public enum ForgeDirection {
         return getOrientation(ROTATION_MATRIX[axis.ordinal()][ordinal()]);
     }
 
-    /** Port-Bruecke: Vanilla-Richtung zur Forge-Richtung (Ordinalwerte sind identisch). */
+    /** Port bridge: Vanilla Direction to ForgeDirection (ordinal values are identical). */
     public static ForgeDirection of(Direction d) {
         return d == null ? UNKNOWN : VALID_DIRECTIONS[d.get3DDataValue()];
     }

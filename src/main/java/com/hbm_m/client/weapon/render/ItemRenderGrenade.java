@@ -12,7 +12,7 @@ import com.hbm_m.render.anim.HbmAnimations;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.render.item.ItemRenderGrenade}: Baukastengranate aus Grundtextur + eingefaerbten Schichten. */
+/** 1:1 {@code com.hbm.render.item.ItemRenderGrenade}: modular grenade built from base texture + tinted layers. */
 public class ItemRenderGrenade extends ItemRenderWeaponBase {
 
     @Override public boolean customFirstPerson() { return false; }
@@ -123,7 +123,7 @@ public class ItemRenderGrenade extends ItemRenderWeaponBase {
         }
     }
 
-    /** {@code renderType == null}: Darstellung als geworfenes Entity. */
+    /** {@code renderType == null}: rendering as thrown entity. */
     public static void renderGrenade(ItemStack stack, ItemRenderType renderType) {
         EnumGrenadeShell shell = ItemGrenadeUniversal.getShell(stack);
 

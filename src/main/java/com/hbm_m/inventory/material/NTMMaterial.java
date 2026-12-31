@@ -9,9 +9,9 @@ import java.util.Set;
 import net.minecraft.network.chat.Component;
 
 /**
- * 1:1 {@code com.hbm.inventory.material.NTMMaterial}: ein Stoff des Giessereisystems mit fester ID, Ore-Dictionary-
- * Namen, Schmelzverhalten, Farben und Umwandlung (Kohle -> Kohlenstoff usw.). Mengen werden in Quanten gerechnet
- * (1 Barren = 72). Zusaetzlich kennt jedes Material die Port-IDs, unter denen seine Formen-Items registriert sind.
+ * 1:1 {@code com.hbm.inventory.material.NTMMaterial}: a foundry-system material with fixed ID, Ore Dictionary
+ * names, smelting behavior, colors, and conversion (coal -> carbon, etc.). Quantities are measured in quanta
+ * (1 ingot = 72). Each material also knows the port IDs under which its shape items are registered.
  */
 public class NTMMaterial {
 
@@ -28,7 +28,7 @@ public class NTMMaterial {
     public int convIn;
     public int convOut;
 
-    /** Port: Material-IDs der Port-Items ({@code <id>_ingot}, {@code plate_<id>} ...). */
+    /** Port: material IDs of the port items ({@code <id>_ingot}, {@code plate_<id>} ...). */
     public final List<String> portIds = new ArrayList<>();
 
     public NTMMaterial(int id, String... names) {
@@ -95,7 +95,7 @@ public class NTMMaterial {
         return this;
     }
 
-    /** Port: Item-IDs dieses Materials im Port. */
+    /** Port: item IDs of this material in the port. */
     public NTMMaterial port(String... ids) {
         for (String s : ids) this.portIds.add(s);
         return this;

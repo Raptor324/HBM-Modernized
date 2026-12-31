@@ -26,8 +26,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityPlasticBag} ("Copy-pasted shit from the squid class"): treibt wie ein Tintenfisch durchs Meer,
- * jeder Treffer laesst sie als schwimmende Plastiktuete zerfallen. Spawnt nur zwischen Y 45 und 63 (1/10).
+ * 1:1 {@code EntityPlasticBag} ("Copy-pasted shit from the squid class"): drifts through the ocean like a squid,
+ * any hit pops it into a floating plastic bag item. Spawns only between Y 45 and 63 (1/10).
  */
 public class EntityPlasticBag extends WaterAnimal {
 
@@ -59,7 +59,7 @@ public class EntityPlasticBag extends WaterAnimal {
         return true;
     }
 
-    /** Original {@code entityDropItem}: als {@link EntityItemBuoyant}, Aufhebeverzoegerung 10. */
+    /** Original {@code entityDropItem}: as {@link EntityItemBuoyant}, pickup delay 10. */
     @Nullable
     @Override
     public ItemEntity spawnAtLocation(@NotNull ItemStack stack, float offset) {
@@ -97,7 +97,7 @@ public class EntityPlasticBag extends WaterAnimal {
         return MovementEmission.NONE;
     }
 
-    /** Original: Wasser im um 0.6 nach unten verkleinerten Kasten. */
+    /** Original: water check in bounding box contracted downward by 0.6. */
     @Override
     public boolean isInWater() {
         AABB bb = this.getBoundingBox().inflate(0.0D, -0.6D, 0.0D);
@@ -176,7 +176,7 @@ public class EntityPlasticBag extends WaterAnimal {
         }
     }
 
-    /** Original {@code getCanSpawnHere}: nur zwischen Y 45 und 63, 1/10. */
+    /** Original {@code getCanSpawnHere}: only between Y 45 and 63, 1/10. */
     public static boolean checkBagSpawnRules(EntityType<EntityPlasticBag> type, LevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         return pos.getY() > 45 && pos.getY() < 63 && random.nextInt(10) == 0 && WaterAnimal.checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random);
     }

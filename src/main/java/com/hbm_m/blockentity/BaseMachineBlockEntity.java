@@ -138,7 +138,7 @@ public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implemen
         this.capacity = capacity;
         this.maxReceive = maxReceive;
         this.maxExtract = maxExtract;
-        // neo-pendant: getHbmCapability-Zweig unten (itemHandler/feLow/feHigh als LazyCap)
+        // neo counterpart: getHbmCapability branch below (itemHandler/feLow/feHigh as LazyCap)
         //? if forge {
         this.feCapabilityProvider = new PackedEnergyCapabilityProvider(this);//?}
     }

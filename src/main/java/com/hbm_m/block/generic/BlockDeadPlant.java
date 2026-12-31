@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockDeadPlant} ({@code plant_dead}, Metadaten GENERIC/GRASS/FLOWER/BIGFLOWER/FERN
- * als eigene Bloecke {@code plant_dead} = GENERIC und {@code plant_dead_<art>}): kreuzfoermige tote Pflanze ohne
- * Kollision, nur auf Gras, Erde, Oedland-Erde, oeliger und toter Erde, faellt ohne Drop ab.
+ * 1:1 {@link com.hbm.blocks.generic.BlockDeadPlant} ({@code plant_dead}, metadata GENERIC/GRASS/FLOWER/BIGFLOWER/FERN
+ * as separate blocks {@code plant_dead} = GENERIC and {@code plant_dead_<type>}): cross-shaped dead plant without
+ * collision, valid only on grass, dirt, wasteland dirt, oily dirt, and dead dirt, breaks with no drop.
  */
 public class BlockDeadPlant extends BushBlock {
 

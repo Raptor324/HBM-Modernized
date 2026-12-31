@@ -20,8 +20,8 @@ import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 /**
- * [26.x] Sammelt die Client-Extensions der Mod-Items aus den alten {@code initializeClient}-Overrides, meldet sie bei
- * {@link RegisterClientExtensionsEvent} an und registriert {@link LegacyBewlrSpecialRenderer} als {@code hbm_m:legacy_bewlr}.
+ * [26.x] Collects the client extensions of mod items from the legacy {@code initializeClient} overrides, registers them
+ * with {@link RegisterClientExtensionsEvent}, and registers {@link LegacyBewlrSpecialRenderer} as {@code hbm_m:legacy_bewlr}.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyItemRenderers {
@@ -52,7 +52,7 @@ public final class LegacyItemRenderers {
 		event.register(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_color"), ItemColors.LegacyTint.MAP_CODEC);
 	}
 
-	/** Niedrige Priorität: explizite Anmeldungen (z. B. Power-Armor in {@code ClientSetup}) gehen vor. */
+	/** Low priority: explicit registrations (e.g. power armor in {@code ClientSetup}) take precedence. */
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
 		for (Item item : BuiltInRegistries.ITEM) {
@@ -68,14 +68,14 @@ public final class LegacyItemRenderers {
 				try {
 					event.registerItem(extensions, item);
 				} catch (IllegalStateException alreadyRegistered) {
-					// Schon anderweitig angemeldet; der Renderer bleibt trotzdem über EXTENSIONS erreichbar.
+					// Already registered elsewhere; the renderer still remains reachable via EXTENSIONS.
 				}
 			});
 			if (item instanceof net.minecraft.world.item.ArmorItem && !EXTENSIONS.containsKey(item)) {
 				try {
 					event.registerItem(new IClientItemExtensions() {}, item);
 				} catch (IllegalStateException alreadyRegistered) {
-					// Schon anderweitig angemeldet.
+					// Already registered elsewhere.
 				}
 			}
 		}

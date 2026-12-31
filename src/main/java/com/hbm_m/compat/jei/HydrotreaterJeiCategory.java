@@ -16,12 +16,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie des Hydrotreaters (siehe {@link HydrotreaterRecipe}).
+ * JEI category for the Hydrotreater (see {@link HydrotreaterRecipe}).
  *
- * <p>Eingang plus Wasserstoff ergibt die behandelte Fluessigkeit und Sauergas. Das Slot-Layout
- * folgt dem Original-{@code NEIUniversalHandler} ({@code HydrotreatingHandler}): das Hauptfluid
- * steht rechts im Eingangsfeld (48,24), der Wasserstoff links daneben (30,24) - genau wie die
- * beiden Ausgaenge (102,24) und (120,24).</p>
+ * <p>Input plus hydrogen yields the treated fluid and sour gas. The slot layout
+ * follows the original {@code NEIUniversalHandler} ({@code HydrotreatingHandler}): the main fluid
+ * is on the right in the input area (48,24), hydrogen to the left of it (30,24) - just like the
+ * two outputs (102,24) and (120,24).</p>
  */
 public class HydrotreaterJeiCategory extends JeiFluidRecipeCategory<HydrotreaterRecipe> {
 
@@ -50,9 +50,9 @@ public class HydrotreaterJeiCategory extends JeiFluidRecipeCategory<Hydrotreater
     }
 
     /**
-     * Original-Layout ({@code NEIUniversalHandler.getInputCoords(2)}): Hauptfluid in (48,24),
-     * Wasserstoff in (30,24). Die generische Basis wuerde beide Plätze tauschen, darum hier
-     * die universellen Koordinaten.
+     * Original layout ({@code NEIUniversalHandler.getInputCoords(2)}): main fluid at (48,24),
+     * hydrogen at (30,24). The generic base would swap both slots, hence using
+     * the universal coordinates here.
      */
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, HydrotreaterRecipe recipe, int inputXOffset) {

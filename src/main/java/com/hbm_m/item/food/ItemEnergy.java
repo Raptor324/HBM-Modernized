@@ -27,13 +27,13 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code com.hbm.items.food.ItemEnergy}: Energydrinks in Dosen, Limonaden in Flaschen
- * (brauchen einen Flaschenoeffner im Inventar), Kaffee und Schokomilch.
+ * 1:1 port of {@code com.hbm.items.food.ItemEnergy}: energy drinks in cans, sodas in bottles
+ * (require a bottle opener in inventory), coffee, and chocolate milk.
  *
- * <p>Jedes Getraenk setzt fuenf Sekunden Unvertraeglichkeit, gibt seine Effekte, bei Flaschen den
- * Kronkorken und bei Dosen den Ringverschluss zurueck und hinterlaesst den leeren Behaelter. Ein
- * FakePlayer (Maschine), der trinkt, loest eine Explosion der Staerke 5 aus - so im Original.
- * Die Schokomilch ist Nitroglyzerin und explodiert mit Staerke 50.</p>
+ * <p>Each drink applies five seconds of intolerance, grants its effects, returns the bottle cap for bottles
+ * and the pull tab for cans, and leaves the empty container behind. A FakePlayer (machine)
+ * drinking triggers an explosion of strength 5 - just like in the original.
+ * Chocolate milk is nitroglycerin and explodes with strength 50.</p>
  */
 public class ItemEnergy extends Item {
 
@@ -59,7 +59,7 @@ public class ItemEnergy extends Item {
         return this;
     }
 
-    /** Original {@code setContainerItem(bottle)}: die leere Flasche bleibt beim Craften zurueck. */
+    /** Original {@code setContainerItem(bottle)}: the empty bottle remains after crafting. */
     private boolean craftingContainer = false;
 
     public ItemEnergy withCraftingContainer() {

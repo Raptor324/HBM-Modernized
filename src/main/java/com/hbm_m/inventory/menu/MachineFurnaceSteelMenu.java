@@ -16,12 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten (176x166 Textur) 1:1 aus {@code ContainerFurnaceSteel} (1.7.10 Original)
- *  uebernommen: drei Eingaenge (35,17+18i), drei Ausgaenge (125,17+18i). Das Original hatte
- *  keine Brennstoff-Slots (reine Waermequelle) - der Port folgt dem Original und dem
- *  {@link MachineFurnaceSteelBlockEntity} (6 Slots, kein Brennstoff). Die Anzeigewerte
- *  (Hitze bis 100000, Fortschritt bis 40000) liest die GUI direkt aus dem synchronisierten
- *  BE - ContainerData uebertraegt nur 16 Bit. */
+/** Slot coordinates (176x166 texture) taken 1:1 from {@code ContainerFurnaceSteel} (1.7.10 original):
+ *  three inputs (35,17+18i), three outputs (125,17+18i). The original had
+ *  no fuel slots (pure heat source) - the port follows the original and
+ *  {@link MachineFurnaceSteelBlockEntity} (6 slots, no fuel). Display values
+ *  (heat up to 100000, progress up to 40000) are read directly by the GUI from the synced
+ *  BE - ContainerData only transfers 16 bits. */
 public class MachineFurnaceSteelMenu extends AbstractContainerMenu {
 
     public final MachineFurnaceSteelBlockEntity blockEntity;
@@ -87,7 +87,7 @@ public class MachineFurnaceSteelMenu extends AbstractContainerMenu {
                 if (!this.moveItemStackTo(slotStack, PLAYER_INV_START, PLAYER_INV_END, true)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (!this.moveItemStackTo(slotStack, 0, 3, false)) { // Original: mergeItemStack in die Eingaenge
+            } else if (!this.moveItemStackTo(slotStack, 0, 3, false)) { // Original: mergeItemStack into inputs
                 return ItemStack.EMPTY;
             }
 

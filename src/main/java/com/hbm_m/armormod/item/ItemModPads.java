@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModPads}: weniger Fallschaden, statische Pads laden Energie-Ruestung beim Gehen. */
+/** 1:1 {@code ItemModPads}: reduced fall damage; static pads charge power armor while walking. */
 public class ItemModPads extends ItemArmorMod {
 
     float damageMod;

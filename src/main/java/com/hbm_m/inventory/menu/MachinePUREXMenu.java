@@ -93,7 +93,7 @@ public class MachinePUREXMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // audit13: Original isUseableByPlayer (<= 128 zur Kernmitte) oder Huelle <= 64; Vanilla 64 schloss die GUI an grossen Maschinen
+        // audit13: Original isUseableByPlayer (<= 128 to core center) or hull <= 64; vanilla 64 closed the GUI on large machines
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 

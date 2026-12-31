@@ -138,7 +138,7 @@ public class RBMKPelletItem extends Item {
             list.add(Component.translatableWithFallback("desc.hbm_m.pellet.xenon", "High Xenon Poison").withStyle(ChatFormatting.DARK_PURPLE));
     }
 
-    /** Original: ItemRBMKPellet extends ItemNuclearWaste - fallengelassen unverwundbar und ohne Verschwinde-Timer. */
+    /** Original: ItemRBMKPellet extends ItemNuclearWaste - invulnerable when dropped and with no despawn timer. */
     @Override
     public boolean onEntityItemUpdate(ItemStack stack, net.minecraft.world.entity.item.ItemEntity entity) {
         if (!entity.isInvulnerable()) {

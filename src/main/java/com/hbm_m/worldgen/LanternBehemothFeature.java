@@ -20,9 +20,9 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * 1:1 {@code HbmWorldGen} (Oberwelt, 1/2000 pro Chunk): eine kaputte Signallaterne ({@code lantern_behemoth}, Meta 12,
- * {@code fillSpace {4,0,0,0,0,0}} nach Norden) auf festem Boden; mit 50 % zwei Bloecke noerdlich eine Fundstelle mit
- * dem Beacon-Handbuch ({@code LootGenerator.lootBooklet}).
+ * 1:1 {@code HbmWorldGen} (Overworld, 1/2000 per chunk): a broken signal lantern ({@code lantern_behemoth}, meta 12,
+ * {@code fillSpace {4,0,0,0,0,0}} facing north) on solid ground; 50% chance two blocks north for a cache with
+ * the beacon booklet ({@code LootGenerator.lootBooklet}).
  */
 public class LanternBehemothFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -35,13 +35,13 @@ public class LanternBehemothFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel world = context.level();
         RandomSource rand = context.random();
 
-        // Original: innerhalb des enableDungeons-Blocks (nur Oberwelt)
+        // Original: inside the enableDungeons block (Overworld only)
         if (!com.hbm_m.lib.HbmWorldGen.dungeonsEnabled(world) || world.getLevel().dimension() != net.minecraft.world.level.Level.OVERWORLD) return false;
         if (rand.nextInt(2000) != 0) return false;
 
         int i = context.origin().getX() & ~15;
         int j = context.origin().getZ() & ~15;
-        int x = i + rand.nextInt(16); // Original ohne +8
+        int x = i + rand.nextInt(16); // Original without +8
         int z = j + rand.nextInt(16);
         int y = world.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 

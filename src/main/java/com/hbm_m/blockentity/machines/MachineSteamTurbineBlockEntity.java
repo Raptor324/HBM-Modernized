@@ -75,7 +75,7 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
         }
 
         // Original TileEntityMachineTurbine: tanks[0].setType(0, 1, slots); tanks[0].loadTank(2, 3, slots);
-        // chargeItemsFromTE(slots, 4, ...); ... tanks[1].unloadTank(5, 6, slots) - fehlte im Port ganz.
+        // chargeItemsFromTE(slots, 4, ...); ... tanks[1].unloadTank(5, 6, slots) - was completely missing in the port.
         ItemStack[] slots = new ItemStack[be.inventory.getSlots()];
         for (int i = 0; i < slots.length; i++) slots[i] = be.inventory.getStackInSlot(i);
         boolean items = be.tanks[0].setType(SLOT_FLUID_ID_IN, SLOT_FLUID_ID_OUT, slots);
@@ -121,16 +121,16 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
     }
 
     /**
-     * 1:1 aus {@code TileEntityMachineTurbine}: Umsatzverhaeltnis, Ausgabefluid und Energie kommen
-     * aus der {@link FT_Coolable}-Eigenschaft des Dampfes. Der Ausgang ist damit die
-     * naechstniedrigere Dampfstufe ({@code coolsTo}), nicht pauschal Altdampf - erst so laesst sich
-     * eine Turbinenkaskade bauen. Auch die Verhaeltnisse kommen von dort: Dampf setzt 100 mB zu
-     * 1 mB Altdampf um, die heissen Stufen 1 zu 10.
+     * 1:1 from {@code TileEntityMachineTurbine}: conversion ratio, output fluid, and energy come
+     * from the steam's {@link FT_Coolable} trait. The output is thus the
+     * next lower steam tier ({@code coolsTo}), not unconditionally spent steam - this is what enables
+     * building a turbine cascade. The ratios also come from there: steam converts 100 mB to
+     * 1 mB spent steam, the hotter tiers 1 to 10.
      */
     /**
-     * Annahmepruefung des Fluid-Handlers. Sie muss dieselbe Bedingung stellen wie die
-     * Verarbeitung, seit diese ueber {@link FT_Coolable} laeuft - sonst nimmt die Turbine Dampf an,
-     * den sie anschliessend nicht verwerten kann.
+     * Acceptance check for the fluid handler. It must enforce the same condition as
+     * processing since it uses {@link FT_Coolable} - otherwise the turbine accepts steam
+     * that it cannot subsequently process.
      */
     private boolean acceptsAsSteam(Fluid fluid) {
         FT_Coolable trait = FluidType.getTrait(fluid, FT_Coolable.class);
@@ -242,7 +242,7 @@ public class MachineSteamTurbineBlockEntity extends BaseMachineBlockEntity imple
         return switch (slot) {
             case SLOT_FLUID_ID_IN -> stack.getItem() instanceof IItemFluidIdentifier || stack.getItem() instanceof FluidIdentifierItem;
             case SLOT_FLUID_ID_OUT, SLOT_INPUT_IO_OUT, SLOT_OUTPUT_IO_OUT -> false;
-            case SLOT_INPUT_IO_IN, SLOT_OUTPUT_IO_IN -> com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack); // auch Registry-Behaelter ohne Capability
+            case SLOT_INPUT_IO_IN, SLOT_OUTPUT_IO_IN -> com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack); // also registry containers without capability
             case SLOT_BATTERY -> stack.getItem() instanceof ItemCreativeBattery || isEnergyProviderItem(stack) || isEnergyReceiverItem(stack);
             default -> false;
         };

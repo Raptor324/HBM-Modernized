@@ -16,11 +16,10 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Basis der Welt-Fluessigkeiten (Port von Forges {@code BlockFluidClassic} in der Form, wie HBM sie
- * benutzt). Die Fluessigkeit selbst ({@link com.hbm_m.inventory.fluid.HbmFlowingFluid}) ruft bei jedem
- * Fliess-Tick {@link #onFluidTick} - das entspricht dem {@code updateTick} des Originals, in dem die
- * Bloecke ihre Umgebung zersetzen. {@link #canDisplace} bildet das {@code canDisplace} des Originals
- * ab und entscheidet, wohin die Fluessigkeit ueberhaupt fliessen darf.
+ * Base for world fluids (port of Forge's {@code BlockFluidClassic} as used by HBM).
+ * The fluid itself ({@link com.hbm_m.inventory.fluid.HbmFlowingFluid}) calls {@link #onFluidTick}
+ * on each flow tick - matching the original {@code updateTick}, where blocks corrode their surroundings.
+ * {@link #canDisplace} mirrors the original {@code canDisplace} and decides where the fluid may flow.
  */
 public class HbmFluidBlock extends ArchitecturyLiquidBlock {
 
@@ -28,10 +27,10 @@ public class HbmFluidBlock extends ArchitecturyLiquidBlock {
         super(fluid, properties);
     }
 
-    /** Original {@code updateTick} nach {@code super.updateTick} - pro Fliess-Tick. */
+    /** Original {@code updateTick} after {@code super.updateTick} - per flow tick. */
     public void onFluidTick(Level level, BlockPos pos, BlockState state) { }
 
-    /** Original {@code updateTick} ueber {@code setTickRandomly(true)} - Zufallstick. */
+    /** Original {@code updateTick} via {@code setTickRandomly(true)} - random tick. */
     public void onRandomFluidTick(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) { }
 
     public boolean ticksRandomly() {
@@ -39,9 +38,9 @@ public class HbmFluidBlock extends ArchitecturyLiquidBlock {
     }
 
     /**
-     * Original {@code canDisplace}: {@code null} = Vanilla entscheiden lassen, sonst erzwungen.
-     * {@code BlockFluidClassic} verdraengt im Original keine anderen Fluessigkeiten, wenn der Block
-     * es wie Schlamm/Saeure ausdruecklich verbietet.
+     * Original {@code canDisplace}: {@code null} = let Vanilla decide, otherwise forced.
+     * In the original, {@code BlockFluidClassic} does not displace other fluids if the block
+     * explicitly forbids it, like mud/acid.
      */
     public Boolean canDisplace(BlockGetter level, BlockPos pos, BlockState target) {
         return null;
@@ -58,6 +57,6 @@ public class HbmFluidBlock extends ArchitecturyLiquidBlock {
         if (!level.isClientSide) onNeighborChange(level, pos, state);
     }
 
-    /** Original {@code onNeighborBlockChange} nach {@code super}. */
+    /** Original {@code onNeighborBlockChange} after {@code super}. */
     protected void onNeighborChange(Level level, BlockPos pos, BlockState state) { }
 }

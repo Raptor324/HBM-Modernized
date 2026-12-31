@@ -11,8 +11,8 @@ import com.hbm_m.util.Vec3NT;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code BlockRailWaypointSystem}: Schiene, deren Fahrweg aus Wegpunkt-Ketten ({@link RailDef}) besteht
- * (Weichen). Die Debug-Linien ({@code spawnDroneLine}) des Originals bleiben erhalten.
+ * 1:1 {@code BlockRailWaypointSystem}: rail whose track consists of waypoint chains ({@link RailDef})
+ * (switches). The debug lines ({@code spawnDroneLine}) from the original are preserved.
  */
 public abstract class BlockRailWaypointSystem extends RailDummyableBlock implements IRailNTM {
 
@@ -22,7 +22,7 @@ public abstract class BlockRailWaypointSystem extends RailDummyableBlock impleme
         super(properties);
     }
 
-    /** Ob der Zug an FROM entlang railDef zum Wegpunkt TO fahren darf; Kernposition wird mitgegeben. */
+    /** Whether the train may travel at FROM along railDef to waypoint TO; core position is passed along. */
     public boolean canCross(Level world, int x, int y, int z, Vec3NT from, Vec3NT to, RailDef def) {
         return true;
     }
@@ -75,7 +75,7 @@ public abstract class BlockRailWaypointSystem extends RailDummyableBlock impleme
         double angularDiff;
         double linkAngle;
         double dist = Double.MAX_VALUE;
-        /* Richtung */
+        /* Direction */
         boolean d = true;
 
         for (List<Link> chain : links) {
@@ -135,7 +135,7 @@ public abstract class BlockRailWaypointSystem extends RailDummyableBlock impleme
                 double newYaw = EntityRailCarBase.generateYaw(nextNode, currentPos);
                 if (Math.abs(BobMathUtil.angularDifference(newYaw, moveAngle)) < 45) info.yaw = (float) newYaw;
                 else info.yaw = (float) moveAngle;
-                delta.normalize(); // Ergebnis verworfen wie im Original
+                delta.normalize(); // Result discarded as in the original
                 return Vec3NT.createVectorHelper(currentPos.xCoord - delta.xCoord * distRemaining / len, currentPos.yCoord - delta.yCoord * distRemaining / len, currentPos.zCoord - delta.zCoord * distRemaining / len);
             }
 
@@ -163,7 +163,7 @@ public abstract class BlockRailWaypointSystem extends RailDummyableBlock impleme
         return Vec3NT.createVectorHelper(pointA.xCoord + ab.xCoord * dist, pointA.yCoord + (pointB.yCoord - pointA.yCoord) * dist, pointA.zCoord + ab.zCoord * dist);
     }
 
-    /** Weltposition eines Wegpunkts aus Wegpunkt und Kernposition. */
+    /** World position of a waypoint from waypoint and core position. */
     public Vec3NT getPositionFromNode(Level world, int x, int y, int z, Vec3NT core, Vec3NT node, int meta) {
         float rotation = 0;
         if (meta == 12) rotation = 90F / 180F * (float) Math.PI;

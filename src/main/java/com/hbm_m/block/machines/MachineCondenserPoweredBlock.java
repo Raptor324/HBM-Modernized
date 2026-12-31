@@ -30,8 +30,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineCondenserPowered}: {@code getDimensions {2,0,1,1,3,3}}, {@code getOffset 1}, sechs
- * Anschlusszellen auf Hoehe 1, Anzeige beim Hinsehen. Gezeichnet vom {@code CondenserPoweredRenderer}.
+ * 1:1 {@code MachineCondenserPowered}: {@code getDimensions {2,0,1,1,3,3}}, {@code getOffset 1}, six
+ * port cells at height 1, HUD overlay on look. Rendered by {@code CondenserPoweredRenderer}.
  */
 public class MachineCondenserPoweredBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay, com.hbm_m.api.block.IToolable {
 
@@ -74,7 +74,7 @@ public class MachineCondenserPoweredBlock extends DummyableMachineBlock implemen
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineCondenserPoweredBlockEntity tower)) return;
-        // E9: beschaedigt nur die Reparaturliste (Space MachineCondenserPowered.printHook)
+        // E9: only damages the repair list (Space MachineCondenserPowered.printHook)
         if (tower.damaged) {
             com.hbm_m.api.tile.IRepairable.addGenericOverlay(g, world, pos, Component.translatable(getDescriptionId()));
             return;
@@ -95,22 +95,22 @@ public class MachineCondenserPoweredBlock extends DummyableMachineBlock implemen
     }
 
 
-    // -------------------- E9 (Fork, nur mit Space-Addon): Schaden + Reparatur --------------------
+    // -------------------- E9 (fork, only with Space addon): damage + repair --------------------
 
-    /** Space {@code onScrew}: Schweissbrenner repariert ueber {@code IRepairable.tryRepairMultiblock}. */
+    /** Space {@code onScrew}: blowtorch repairs via {@code IRepairable.tryRepairMultiblock}. */
     @Override
     public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, InteractionHand hand, com.hbm_m.api.block.IToolable.ToolType tool) {
         if (tool != com.hbm_m.api.block.IToolable.ToolType.TORCH) return false;
         return com.hbm_m.api.tile.IRepairable.tryRepairMultiblock(world, pos, player);
     }
 
-    /** Explosionen auf Teilzellen erreichen den Kern (Space {@code findCore}) - nur mit Addon. */
+    /** Explosions on part cells reach the core (Space {@code findCore}) - addon only. */
     @Override
     public boolean forwardPartExplosions() {
         return com.hbm_m.api.space.SpaceApi.forkActive();
     }
 
-    /** Space {@code onBlockExploded}: erster Treffer beschaedigt, der zweite zerstoert den Kern. */
+    /** Space {@code onBlockExploded}: first hit damages, second hit destroys the core. */
     @Override
     public void onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         if (!com.hbm_m.api.space.SpaceApi.forkActive() || !(level.getBlockEntity(pos) instanceof MachineCondenserPoweredBlockEntity core)) {
@@ -127,7 +127,7 @@ public class MachineCondenserPoweredBlock extends DummyableMachineBlock implemen
         }
     }
 
-    /** Space {@code canDropFromExplosion = false} - nur mit Addon. */
+    /** Space {@code canDropFromExplosion = false} - addon only. */
     @Override
     public boolean dropFromExplosion(net.minecraft.world.level.Explosion explosion) {
         return !com.hbm_m.api.space.SpaceApi.forkActive() && super.dropFromExplosion(explosion);

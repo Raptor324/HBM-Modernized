@@ -10,9 +10,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.entity.grenade.EntityWastePearl} ("entity_waste_pearl"): beim Aufprall wird ein 7x7x7-Wuerfel
- * zu einem Drittel mit Fallout bedeckt, die uebrige Luft mit Radongas (dicht oder normal) gefuellt.
- * Im Original gibt es weder Gegenstand noch Spawnstelle, die diese Entity erzeugt.
+ * 1:1 {@code com.hbm.entity.grenade.EntityWastePearl} ("entity_waste_pearl"): on impact, one third of a 7x7x7 cube
+ * is covered with fallout, and the remaining air is filled with radon gas (dense or normal).
+ * In the original there is neither an item nor a spawn site that creates this entity.
  */
 public class EntityWastePearl extends EntityGrenadeBase {
 

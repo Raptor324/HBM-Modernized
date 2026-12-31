@@ -28,11 +28,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code Watz} ({@code BlockDummyable}): achteckiger 7x7x3-Reaktor, dessen Kern in der Mitte der untersten Lage
- * sitzt. Neun Anschlusszellen ({@code makeExtra}, Original {@code TileEntityProxyCombo().inventory().fluid()}) an den
- * vier Seitenmitten unten und oben sowie mittig oben. Wird der Kern zerstoert, fallen die Bauteile (48 Stabilitaets-
- * elemente, 3x64 HSS-Bolzen, 36 Reaktionskammern, 26 Superkuehler, 1 Kernbauteil) heraus; der Block selbst droppt nicht.
- * Gebaut wird er ueber {@code struct_watz_core}.
+ * 1:1 {@code Watz} ({@code BlockDummyable}): octagonal 7x7x3 reactor with its core centered in the bottom layer.
+ * Nine port cells ({@code makeExtra}, original {@code TileEntityProxyCombo().inventory().fluid()}) at the
+ * four side centers on bottom and top plus top center. When the core is destroyed, the parts (48 casing
+ * elements, 3x64 HSS bolts, 36 reaction chambers, 26 supercoolers, 1 core component) drop out; the block itself does not drop.
+ * Built via {@code struct_watz_core}.
  */
 public class MachineWatzPowerplantBlock extends DummyableMachineBlock implements IFluidConnectorBlock {
 
@@ -98,7 +98,7 @@ public class MachineWatzPowerplantBlock extends DummyableMachineBlock implements
 
     /** Original: {@code standardOpenBehavior}. */
     private InteractionResult openMenu(Level level, BlockPos pos, Player player) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p)
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));
         return InteractionResult.sidedSuccess(level.isClientSide());

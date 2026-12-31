@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * [26.x] Setzt die Block-ID aus {@link RegistrationContext}, bevor der Block-Konstruktor sie liest
- * (effectiveDrops / effectiveDescriptionId werfen sonst "Block id not set").
+ * [26.x] Sets the block ID from {@link RegistrationContext} before the block constructor reads it
+ * (effectiveDrops / effectiveDescriptionId otherwise throw "Block id not set").
  */
 @Mixin(BlockBehaviour.Properties.class)
 public abstract class BlockPropertiesAutoIdMixin {

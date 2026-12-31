@@ -31,9 +31,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineSuperComputer}: 8 Slots (Batterie, Blueprint-Ordner, drei Eingaenge, drei Ausgaenge),
- * je ein Ein- und Ausgangstank (4.000 mB, waechst mit dem Rezept), Rezept per Rezeptwaehler. Der Energiespeicher
- * waechst mit dem Rezept ({@code power * 100}, mindestens 100.000). Fuenf Anschluesse am vorderen Ausleger.
+ * 1:1 {@code TileEntityMachineSuperComputer}: 8 slots (battery, blueprint folder, three inputs, three outputs),
+ * one input and one output tank each (4,000 mB, scales with recipe), recipe via recipe selector. The energy buffer
+ * scales with the recipe ({@code power * 100}, minimum 100,000). Five ports on the front boom.
  */
 public class MachineSuperComputerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -72,8 +72,8 @@ public class MachineSuperComputerBlockEntity extends BaseMachineBlockEntity impl
     private record DirPos(BlockPos pos, Direction dir) { }
 
     /**
-     * Original {@code getPorts}: vorne am Ausleger ({@code dir * 8}) sowie seitlich bei {@code dir * 7} und
-     * {@code dir * 5}; verbunden wird jeweils mit dem Nachbarblock ausserhalb der Anlage.
+     * Original {@code getPorts}: at the front of the boom ({@code dir * 8}) as well as laterally at {@code dir * 7} and
+     * {@code dir * 5}; each connects to the neighboring block outside the machine.
      */
     private DirPos[] getConPos() {
         Direction dir = getBlockState().hasProperty(DummyableMachineBlock.FACING)
@@ -138,7 +138,7 @@ public class MachineSuperComputerBlockEntity extends BaseMachineBlockEntity impl
         return inventory.getStackInSlot(SLOT_BLUEPRINT);
     }
 
-    /** Original {@code GUIScreenRecipeSelector}: alle Rezepte, deren Pool frei oder im Ordner installiert ist. */
+    /** Original {@code GUIScreenRecipeSelector}: all recipes whose pool is free or installed in the folder. */
     public List<SuperComputerRecipe> getAvailableRecipes() {
         if (level == null) return List.of();
         String installedPool = com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(getBlueprintFolder());
@@ -221,14 +221,14 @@ public class MachineSuperComputerBlockEntity extends BaseMachineBlockEntity impl
         return new MachineSuperComputerMenu(containerId, playerInventory, this);
     }
 
-    /** Original: 17x9x17 um den Kern. */
+    /** Original: 17x9x17 around the core. */
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 8, worldPosition.getY(), worldPosition.getZ() - 8,
                 worldPosition.getX() + 9, worldPosition.getY() + 9, worldPosition.getZ() + 9);
     }
 
-    /** Original {@code ISidedInventory}: Slots 2-7; Zutaten nach Rezept hinein, Ausgaben 5-7 und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots 2-7; ingredients in per recipe, outputs 5-7 and jammed inputs out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

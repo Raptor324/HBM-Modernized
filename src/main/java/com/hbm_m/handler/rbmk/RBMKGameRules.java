@@ -67,7 +67,7 @@ public class RBMKGameRules {
                 GameRules.Category.MISC, GameRules.IntegerValue.create(10));
     }
 
-    /** Nur 26.x relevant (siehe dort); vor 26.1 registriert {@link #register()} direkt. */
+    /** Only relevant on 26.x (see there); before 26.1 {@link #register()} registers directly. */
     public static void onRegisterEvent(Object registryKey) {}
 
     /**

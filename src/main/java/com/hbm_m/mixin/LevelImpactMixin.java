@@ -12,9 +12,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
 /**
- * Original {@code WorldProviderNTM.getSunBrightnessFactor}/{@code isDaytime} (Oberwelt): der Tom-Staub dimmt die
- * Sonne - {@code calculateSkylightSubtracted} wird mit {@code sunBr * (1 - dust)} gerechnet. In 1.20 steckt das
- * in {@code skyDarken} ({@code isDay} = {@code skyDarken < 4}, ab Staub 0,75 ist es daher nie Tag).
+ * Original {@code WorldProviderNTM.getSunBrightnessFactor}/{@code isDaytime} (Overworld): Tom dust dims the
+ * sun - {@code calculateSkylightSubtracted} is computed with {@code sunBr * (1 - dust)}. In 1.20 this lives
+ * in {@code skyDarken} ({@code isDay} = {@code skyDarken < 4}, so from dust 0.75 onward it is never day).
  */
 @Mixin(Level.class)
 public abstract class LevelImpactMixin {
@@ -24,13 +24,13 @@ public abstract class LevelImpactMixin {
     @Inject(method = "updateSkyBrightness", at = @At("TAIL"))
     private void hbm_m$impactSkyDarken(CallbackInfo ci) {
         Level self = (Level) (Object) this;
-        if (!com.hbm_m.config.GeneralConfig.enableImpactWorldProvider) return; // Original: nur mit WorldProviderNTM
+        if (!com.hbm_m.config.GeneralConfig.enableImpactWorldProvider) return; // Original: only with WorldProviderNTM
         if (self.dimension() != Level.OVERWORLD) return;
         float dust;
         try {
             dust = ImpactWorldHandler.getImpactDust(self);
         } catch (RuntimeException e) {
-            return; // Weltspeicher noch nicht bereit (Konstruktor)
+            return; // Level storage not ready yet (constructor)
         }
         if (dust <= 0) return;
         double d0 = 1.0D - (double) (self.getRainLevel(1.0F) * 5.0F) / 16.0D;

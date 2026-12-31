@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
 import com.hbm_m.handler.guncfg.GunNPCFactory;
 import com.hbm_m.handler.guncfg.LegacyBulletConfigFactory;
 
-/** 1:1 {@code BulletConfigSyncingUtil}: Schluessel -&gt; Konfiguration; der Schluessel wird zum Client synchronisiert. */
+/** 1:1 {@code BulletConfigSyncingUtil}: key -&gt; configuration; the key is synced to the client. */
 @Deprecated
 public final class BulletConfigSyncingUtil {
 
@@ -33,7 +33,7 @@ public final class BulletConfigSyncingUtil {
 
     private static boolean loaded = false;
 
-    /** Original beim Start; hier beim ersten Zugriff (beide Seiten). */
+    /** Original on startup; here on first access (both sides). */
     public static synchronized void loadConfigsForSync() {
         if (loaded) return;
         loaded = true;

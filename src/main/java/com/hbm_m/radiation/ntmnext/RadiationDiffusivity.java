@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.RadiationDiffusivity), Commit 3f9a261a.
-// Stufe 2: die Block-Diffusivitaet kommt je Strahlungsart aus RadiationShieldingTable
-// (Halbwertsschichten, D = exp(-mu)); die JSON-Gruppe "rad_diffusivity" des Originals ist
-// darin aufgegangen. Kanten-/Zerfallsformeln unveraendert.
+// Ported from NTM Next (com.hbm.handler.radiation.RadiationDiffusivity), commit 3f9a261a.
+// Stage 2: block diffusivity per radiation type comes from RadiationShieldingTable
+// (half-value layers, D = exp(-mu)); the original's JSON group "rad_diffusivity" has been
+// folded into it. Edge/decay formulas unchanged.
 
 package com.hbm_m.radiation.ntmnext;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Blockabhaengige Diffusivitaet je Strahlungsart (1.0 = Luft). */
+/** Block-dependent diffusivity per radiation type (1.0 = air). */
 public final class RadiationDiffusivity {
 
     public static final float NEUTRAL = 1.0F;
@@ -37,7 +37,7 @@ public final class RadiationDiffusivity {
         return Math.min(Math.max(value, MIN), MAX);
     }
 
-    /** Effektive Kanten-Diffusivitaet zweier Zellen (Reihenschaltung, harmonisch gewichtet). */
+    /** Effective edge diffusivity of two cells (series connection, harmonically weighted). */
     static double edge(double lenA, double diffA, double lenB, double diffB) {
         if (!(diffA > 0.0D) || !(diffB > 0.0D)) return 0.0D;
         double denom = (lenA / diffA) + (lenB / diffB);

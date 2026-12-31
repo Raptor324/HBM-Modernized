@@ -9,13 +9,13 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /**
- * [26.x] Basisklasse für Mod-Entities, die in 1.21.1 direkt von {@link Entity} erben (Regel {@code mc26_legacy_entity}).
+ * [26.x] Base class for mod entities that inherit directly from {@link Entity} in 1.21.1 (rule {@code mc26_legacy_entity}).
  *
- * <p>Implementiert die in 26.x neuen abstrakten Methoden. Die Speicherdaten laufen weiter über die alten
- * {@code CompoundTag}-Overrides ({@link LegacyEntitySaveData}); hier bleibt der {@code ValueInput}-Teil leer.
+ * <p>Implements the new abstract methods introduced in 26.x. Save data continues to go through the legacy
+ * {@code CompoundTag} overrides ({@link LegacyEntitySaveData}); the {@code ValueInput} part stays empty here.
  */
-// Mit Leerzeichen im Namen: "extends Entity {" / "extends net.minecraft.world.entity.Entity {" würden sonst
-// von den Regeln mc26_legacy_entity(_fq) getroffen.
+// With spaces in the name: "extends Entity {" / "extends net.minecraft.world.entity.Entity {" would otherwise
+// be matched by the rules mc26_legacy_entity(_fq).
 public abstract class LegacyEntity extends net.minecraft.world.entity. Entity {
 
 	protected LegacyEntity(EntityType<?> type, Level level) {
@@ -30,7 +30,7 @@ public abstract class LegacyEntity extends net.minecraft.world.entity. Entity {
 	protected void addAdditionalSaveData(ValueOutput output) {
 	}
 
-	/** Wie {@code Entity#hurt} in 1.21.1 ohne Override: kein Schaden. */
+	/** Like {@code Entity#hurt} in 1.21.1 without override: no damage. */
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		return false;

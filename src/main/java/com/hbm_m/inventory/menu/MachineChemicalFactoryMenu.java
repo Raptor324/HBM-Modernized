@@ -131,8 +131,8 @@ public class MachineChemicalFactoryMenu extends AbstractContainerMenu {
         return blockEntity;
     }
 
-    // === ContainerData layout (1:1 mit MachineChemicalFactoryBlockEntity.data):
-    // 0..3 progress, 4..7 max progress, 8/9 energy, 10/11 max energy, 12 didProcess-Bitmaske ===
+    // === ContainerData layout (1:1 with MachineChemicalFactoryBlockEntity.data):
+    // 0..3 progress, 4..7 max progress, 8/9 energy, 10/11 max energy, 12 didProcess bitmask ===
 
     public int getLaneProgress(int lane) { return data.get(lane); }
     public int getLaneMaxProgress(int lane) { return data.get(LANE_COUNT + lane); }

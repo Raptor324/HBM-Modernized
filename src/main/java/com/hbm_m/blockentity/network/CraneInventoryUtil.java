@@ -23,15 +23,15 @@ import net.minecraftforge.items.wrapper.InvWrapper;
 //?}
 import net.minecraftforge.items.IItemHandler;
 
-/** Gemeinsame Helfer der Krane: {@code CraneInserter.addToInventory}, {@code InventoryUtil.masquerade}, Band-Ausgabe. */
+/** Shared crane helpers: {@code CraneInserter.addToInventory}, {@code InventoryUtil.masquerade}, belt output. */
 public final class CraneInventoryUtil {
 
     private CraneInventoryUtil() {}
 
     //? if forge {
     /**
-     * Zielinventar an {@code pos}, von Seite {@code side} aus betrachtet. Original {@code InventoryUtil.masquerade}: Oefen
-     * nehmen von jeder Seite Brennstoff (1) und Eingabe (0) an.
+     * Target inventory at {@code pos} viewed from {@code side}. Original {@code InventoryUtil.masquerade}: furnaces
+     * accept fuel (1) and input (0) from any side.
      */
     @Nullable
     public static IItemHandler inventoryAt(Level level, BlockPos pos, Direction side) {
@@ -49,8 +49,8 @@ public final class CraneInventoryUtil {
     }
 
     /**
-     * 1:1 {@code CraneInserter.addToInventory}: erst auf gleiche Stapel auffuellen, dann leere Plaetze belegen.
-     * Veraendert {@code toAdd}; gibt den Rest zurueck ({@link ItemStack#EMPTY} = alles untergebracht).
+     * 1:1 {@code CraneInserter.addToInventory}: fill matching stacks first, then populate empty slots.
+     * Mutates {@code toAdd}; returns the remainder ({@link ItemStack#EMPTY} = all inserted).
      */
     public static ItemStack addToInventory(IItemHandler inv, ItemStack toAdd) {
         for (int i = 0; i < inv.getSlots() && !toAdd.isEmpty(); i++) {
@@ -70,7 +70,7 @@ public final class CraneInventoryUtil {
         return toAdd.isEmpty() ? ItemStack.EMPTY : toAdd;
     }
 
-    /** Sicht auf ausgewaehlte Plaetze eines Inventars (Original: {@code access}-Array). */
+    /** View of selected slots of an inventory (original: {@code access} array). */
     public static class SlotView implements IItemHandler {
         private final IItemHandler inv;
         private final int[] access;
@@ -83,7 +83,7 @@ public final class CraneInventoryUtil {
         @Override public boolean isItemValid(int slot, ItemStack stack) { return inv.isItemValid(access[slot], stack); }
     }
 
-    /** Vanilla {@code Container.calcRedstoneFromInventory} fuer einen Item-Handler. */
+    /** Vanilla {@code Container.calcRedstoneFromInventory} for an item handler. */
     public static int comparator(IItemHandler inv) {
         int nonEmpty = 0;
         float f = 0.0F;
@@ -168,7 +168,7 @@ public final class CraneInventoryUtil {
     }
     *///?}
 
-    /** Original: {@code getClosestSnappingPosition} fuer ein aus {@code from} in Richtung {@code dir} ausgegebenes Objekt. */
+    /** Original: {@code getClosestSnappingPosition} for an object emitted from {@code from} in direction {@code dir}. */
     public static Vec3 snap(Level level, BlockPos from, Direction dir, IConveyorBelt belt) {
         Vec3 pos = new Vec3(from.getX() + 0.5 + dir.getStepX() * 0.55, from.getY() + 0.5 + dir.getStepY() * 0.55, from.getZ() + 0.5 + dir.getStepZ() * 0.55);
         return belt.getClosestSnappingPosition(level, from.relative(dir), pos);
@@ -180,7 +180,7 @@ public final class CraneInventoryUtil {
         return b instanceof IConveyorBelt belt ? belt : null;
     }
 
-    /** Legt ein Teil auf das Band vor {@code from} (Original: {@code EntityMovingItem} an der Einrastposition). */
+    /** Places an item onto the belt in front of {@code from} (Original: {@code EntityMovingItem} at the snap position). */
     public static MovingConveyorItemEntity sendItem(Level level, BlockPos from, Direction dir, IConveyorBelt belt, ItemStack stack) {
         Vec3 snap = snap(level, from, dir, belt);
         MovingConveyorItemEntity moving = MovingConveyorItemEntity.create(level, snap.x, snap.y, snap.z, stack);
@@ -188,7 +188,7 @@ public final class CraneInventoryUtil {
         return moving;
     }
 
-    /** Wie {@link #sendItem}, aber mit sofortigem Eintritt in einen {@link IEnterableBlock} (Original: Extraktor). */
+    /** Like {@link #sendItem}, but with immediate entry into an {@link IEnterableBlock} (Original: extractor). */
     public static void sendItemAndEnter(Level level, BlockPos from, Direction dir, IConveyorBelt belt, ItemStack stack) {
         MovingConveyorItemEntity moving = sendItem(level, from, dir, belt, stack);
         if (belt instanceof IEnterableBlock enterable) {

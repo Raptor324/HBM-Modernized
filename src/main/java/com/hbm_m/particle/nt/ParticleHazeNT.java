@@ -14,11 +14,11 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 1:1-Port von {@code ParticleHaze}: ein grosser, kaum sichtbarer Hitzeschleier aus 25 Fetzen,
- * der pro Tick einen Lava-Funken auf die Oberflaeche in der Umgebung setzt.
+ * 1:1 port of {@code ParticleHaze}: a large, barely visible heat haze made of 25 wisps
+ * that spawns one lava spark per tick on nearby surfaces.
  *
- * <p>Die Fetzen liegen im Original kumulativ versetzt, weil {@code glTranslatef} innerhalb der
- * Schleife ohne Push/Pop steht - das bleibt so.</p>
+ * <p>In the original, the wisps are cumulatively offset because {@code glTranslatef} is inside the
+ * loop without push/pop - kept as-is.</p>
  */
 public class ParticleHazeNT extends ParticleQuadNT {
 

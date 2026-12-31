@@ -19,7 +19,7 @@ public class FlameCreator {
 		IParticleCreator.sendPacket(world, x, y, z, 50, data);
 	}
 
-	/** Nur auf dem Client aufrufen. */
+	/** Call only on the client. */
 	public static void composeEffectClient(double x, double y, double z, int meta) {
 		CompoundTag data = new CompoundTag();
 		data.putString("type", "flamethrower");

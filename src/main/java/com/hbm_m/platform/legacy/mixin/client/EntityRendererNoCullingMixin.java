@@ -10,7 +10,7 @@ import com.hbm_m.platform.legacy.NoCulling;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.world.entity.Entity;
 
-/** [26.x] Entities mit dem alten {@code noCulling = true} werden nicht per Frustum weggecullt. */
+/** [26.x] Entities with the old {@code noCulling = true} are not frustum-culled. */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererNoCullingMixin {
 

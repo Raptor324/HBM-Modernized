@@ -29,17 +29,17 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityB92Beam} (entity_beam_bomb): Strahl der B92. Fliegt ohne Schwerkraft geradeaus, lebt 100 Ticks.
- * Trifft er ein Lebewesen, zuendet er eine FLEIJA-Explosion (Radius 10) samt Regenbogenwolke - und fliegt weiter
- * wie im Original (kein setDead beim Entitaetstreffer). Ein Blocktreffer merkt sich den Block, im naechsten Tick
- * folgt Explosion und Ende; ebenso im Wasser.
+ * 1:1 {@code EntityB92Beam} (entity_beam_bomb): B92 beam. Flies straight without gravity, lives 100 ticks.
+ * When hitting a living entity, it triggers a FLEIJA explosion (radius 10) with a rainbow cloud - and keeps flying
+ * as in the original (no setDead on entity hit). A block hit remembers the block, and on the next tick
+ * explosion and removal follow; same in water.
  */
 public class EntityB92Beam extends Entity implements TraceableEntity {
 
     private int xTile = -1;
     private int yTile = -1;
     private int zTile = -1;
-    /** Port: im Original liegt (-1,-1,-1) ausserhalb der Welt (Luft); in 1.20 ist Y -1 Fels - daher Merker. */
+    /** Port: in the original (-1,-1,-1) is outside the world (air); in 1.20 Y -1 is stone - hence a flag. */
     private boolean hasTile;
     @Nullable public Entity shootingEntity;
     private int ticksInAir;
@@ -55,7 +55,7 @@ public class EntityB92Beam extends Entity implements TraceableEntity {
         return this.shootingEntity;
     }
 
-    /** Original-Konstruktor (World, EntityLivingBase, float): Abschuss aus Augenhoehe in Blickrichtung. */
+    /** Original constructor (World, EntityLivingBase, float): fired from eye height in look direction. */
     public static EntityB92Beam shoot(Level level, LivingEntity shooter, float speed) {
         EntityB92Beam beam = new EntityB92Beam(ModEntities.B92_BEAM.get(), level);
         beam.shootingEntity = shooter;
@@ -72,7 +72,7 @@ public class EntityB92Beam extends Entity implements TraceableEntity {
         return beam;
     }
 
-    /** 1:1 setThrowableHeading: normieren, kleine Streuung, Geschwindigkeit, Winkel aus der Bewegung. */
+    /** 1:1 setThrowableHeading: normalize, small spread, speed, angles from motion. */
     public void setThrowableHeading(double x, double y, double z, float speed, float inaccuracy) {
         float f2 = Mth.sqrt((float) (x * x + y * y + z * z));
         x /= f2;

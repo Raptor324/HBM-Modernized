@@ -5,9 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code api.hbm.block.IInsertable}: Bloecke, in die der Kolben-Einschieber Gegenstaende druecken kann. */
+/** 1:1 {@code api.hbm.block.IInsertable}: blocks into which the piston inserter can push items. */
 public interface IInsertable {
 
-    /** @param dir Richtung, in die geschoben wird (vom Einschieber weg). */
+    /** @param dir direction in which items are pushed (away from the inserter). */
     boolean insertItem(Level world, BlockPos pos, Direction dir, ItemStack stack);
 }

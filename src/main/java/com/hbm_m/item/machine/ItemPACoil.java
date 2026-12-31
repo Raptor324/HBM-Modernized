@@ -12,14 +12,14 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code ItemPACoil} (1.7.10): die Magnetspulen des Teilchenbeschleunigers.
+ * 1:1 port of {@code ItemPACoil} (1.7.10): the magnet coils of the particle accelerator.
  *
- * <p>Das Original ist ein einzelnes Item mit vier Metadaten-Varianten. Da dieser Port keine
- * Metadaten-Items kennt, gibt es vier eigene Items, die sich denselben {@link CoilType} teilen.</p>
+ * <p>The original is a single item with four metadata variants. Since this port does not use
+ * metadata items, there are four separate items sharing the same {@link CoilType}.</p>
  *
- * <p>Die vier Werte je Sorte begrenzen, womit ein Quadrupol beziehungsweise ein Dipol umgehen kann:
- * unterhalb von {@code quadMin}/{@code diMin} arbeitet das Bauteil zwar, braucht aber die zehnfache
- * Energie; oberhalb von {@code quadMax}/{@code diMax} verliert der Strahl die Spur.</p>
+ * <p>The four thresholds per tier limit what a quadrupole or dipole can handle:
+ * below {@code quadMin}/{@code diMin} the component still operates but consumes ten times
+ * the energy; above {@code quadMax}/{@code diMax} the beam loses track.</p>
  */
 public class ItemPACoil extends Item {
 
@@ -30,13 +30,13 @@ public class ItemPACoil extends Item {
         BSCCO(7_500, 15_000, 7_500, 15_000, 27),
         CHLOROPHYTE(14_500, 75_000, 14_500, 75_000, 51);
 
-        /** Impuls, ab dem der Quadrupol sparsam arbeitet. */
+        /** Momentum above which the quadrupole operates efficiently. */
         public final int quadMin;
-        /** Impuls, ab dem der Quadrupol den Strahl verliert. */
+        /** Momentum above which the quadrupole loses the beam. */
         public final int quadMax;
         public final int diMin;
         public final int diMax;
-        /** Mindeststrecke seit der letzten Ablenkung, damit der Dipol sparsam arbeitet. */
+        /** Minimum distance since the last deflection for the dipole to operate efficiently. */
         public final int diDistMin;
 
         CoilType(int quadMin, int quadMax, int diMin, int diMax, int diDistMin) {
@@ -59,7 +59,7 @@ public class ItemPACoil extends Item {
         return type;
     }
 
-    /** Liefert die Sorte, wenn der Stapel eine Spule ist - sonst {@code null}. */
+    /** Returns the coil type if the stack is a coil, or {@code null} otherwise. */
     @Nullable
     public static CoilType typeOf(ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemPACoil coil ? coil.getCoilType() : null;

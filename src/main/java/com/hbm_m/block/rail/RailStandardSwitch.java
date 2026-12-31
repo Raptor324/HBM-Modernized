@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
-/** 1:1 {@code RailStandardSwitch} ({@code rail_large_switch}): Normalspur-Weiche 15 m, links abzweigend. */
+/** 1:1 {@code RailStandardSwitch} ({@code rail_large_switch}): standard-gauge switch 15 m, branching left. */
 public class RailStandardSwitch extends BlockRailWaypointSystem implements EntityBlock {
 
     public RailStandardSwitch(Properties properties) {
@@ -54,7 +54,7 @@ public class RailStandardSwitch extends BlockRailWaypointSystem implements Entit
         side.nodes.add(Vec3NT.createVectorHelper(8.5, 0.1875, 0.5));
     }
 
-    /** Port: die Weichenstellung liegt nur im Kern (im Original hat jede Zelle ein ungenutztes TE). */
+    /** Port: switch state is stored only in the core (in the original, every cell has an unused TE). */
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

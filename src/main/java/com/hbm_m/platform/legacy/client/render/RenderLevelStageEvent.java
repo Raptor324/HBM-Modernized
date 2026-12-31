@@ -12,11 +12,11 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 
 /**
- * [26.x] {@code RenderLevelStageEvent} mit der API aus 1.21.1 ({@link #getStage()}, {@link Stage}, Kamera, Matrizen).
+ * [26.x] {@code RenderLevelStageEvent} with the 1.21.1 API ({@link #getStage()}, {@link Stage}, camera, matrices).
  *
- * <p>In NeoForge 26 ist das Event abstrakt und hat eine Unterklasse pro Stage. Diese Klasse trägt dessen Daten;
- * {@link LegacyStageDispatcher} ruft damit die alten Handler auf. Stonecutter biegt den Typ hierher um
- * (Regel {@code mc26_stage_event}).
+ * <p>In NeoForge 26, the event is abstract and has one subclass per stage. This class carries its data;
+ * {@link LegacyStageDispatcher} uses it to invoke the legacy handlers. Stonecutter redirects the type here
+ * (rule {@code mc26_stage_event}).
  */
 public class RenderLevelStageEvent {
 

@@ -7,11 +7,11 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 
 /**
- * [26.x] Nachbau von {@code net.minecraft.world.item.ArmorItem} (in 1.21.2 entfernt; Rüstung ist dort nur noch
- * {@code Item.Properties#humanoidArmor} plus Komponenten). Stonecutter biegt den Import um (Regel {@code mc26_armor}).
+ * [26.x] Recreation of {@code net.minecraft.world.item.ArmorItem} (removed in 1.21.2; armor there is only
+ * {@code Item.Properties#humanoidArmor} plus components). Stonecutter redirects the import (rule {@code mc26_armor}).
  *
- * <p>Konstruktor und Getter wie in 1.21.1, {@link Type} mit den alten Konstanten. Rüstungswerte, Attribute,
- * Haltbarkeit und Ausrüstungs-Slot setzt {@code humanoidArmor} als Komponenten.
+ * <p>Constructor and getters as in 1.21.1, {@link Type} with the old constants. Armor values, attributes,
+ * durability, and equipment slot are set by {@code humanoidArmor} as components.
  */
 public class ArmorItem extends Item {
 
@@ -62,9 +62,9 @@ public class ArmorItem extends Item {
 	}
 
 	/**
-	 * {@code humanoidArmor} ruft in 26.x {@code enchantable(enchantmentValue)} auf, das bei 0 wirft
-	 * ("Enchantment value must be positive"). Frueher hiess 0 "nicht verzauberbar" (z. B. FSB-Power-Armor):
-	 * dann mit Wert 1 aufbauen und die ENCHANTABLE-Komponente wieder entfernen (null entfernt sie).
+	 * In 26.x, {@code humanoidArmor} calls {@code enchantable(enchantmentValue)}, which throws on 0
+	 * ("Enchantment value must be positive"). Previously, 0 meant "not enchantable" (e.g. FSB Power Armor):
+	 * in that case build with value 1 and remove the ENCHANTABLE component again (null removes it).
 	 */
 	private static Item.Properties armorProperties(Item.Properties properties, ArmorMaterial material,
 			net.minecraft.world.item.equipment.ArmorType armorType) {
@@ -98,15 +98,15 @@ public class ArmorItem extends Item {
 		return material.value().toughness();
 	}
 
-	/** Platzhalter für {@code ArmorMaterial.Layer} aus 1.21.1 (Regel {@code mc26_armor_layer}). */
+	/** Placeholder for {@code ArmorMaterial.Layer} from 1.21.1 (rule {@code mc26_armor_layer}). */
 	public static final class Layer {
 		private Layer() {
 		}
 	}
 
 	/**
-	 * Rüstungstextur im Stil von NeoForge 1.21.1 ({@code IItemExtension#getArmorTexture}). In 26.x fragt
-	 * {@code LegacyArmorTextures} sie ab (ohne Entity); {@code null} heißt Standardtextur des Materials.
+	 * Armor texture in the style of NeoForge 1.21.1 ({@code IItemExtension#getArmorTexture}). In 26.x,
+	 * {@code LegacyArmorTextures} queries it (without entity); {@code null} means the material's default texture.
 	 */
 	public net.minecraft.resources.ResourceLocation getArmorTexture(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.Entity entity,
 			EquipmentSlot slot, Layer layer, boolean innerModel) {
@@ -114,8 +114,8 @@ public class ArmorItem extends Item {
 	}
 
 	/**
-	 * Anlege-Geräusch wie in 1.21.1. In 26.x spielt das Spiel das Geräusch der {@code EQUIPPABLE}-Komponente
-	 * (aus dem Material); Overrides ändern daran nichts. TODO(26.x): bei Bedarf über die Komponente setzen.
+	 * Equip sound as in 1.21.1. In 26.x, the game plays the sound from the {@code EQUIPPABLE} component
+	 * (from the material); overrides have no effect. TODO(26.x): set via the component if needed.
 	 */
 	public Holder<net.minecraft.sounds.SoundEvent> getEquipSound() {
 		return material.value().equipSound();

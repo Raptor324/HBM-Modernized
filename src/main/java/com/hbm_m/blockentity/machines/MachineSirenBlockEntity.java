@@ -16,10 +16,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityMachineSiren}: Kassette im Platz 0 waehlt den Titel ({@code ItemCassette.TrackType}).
- * LOOP-Titel laufen als Schleife, solange Redstone anliegt; PASS/SOUND spielen bei jeder steigenden Flanke einmal.
- * Den Klang spielt der Client ({@code TESirenPacket}/{@code SoundLoopSiren}) - im Port ueber den Blockentity-Sync und
- * {@code client.sound.SirenSoundClient}, Reichweite = {@code TrackType.getVolume()}.
+ * 1:1 {@code TileEntityMachineSiren}: cassette in slot 0 selects the track ({@code ItemCassette.TrackType}).
+ * LOOP tracks loop while Redstone is powered; PASS/SOUND play once on each rising edge.
+ * Sound is played on the client ({@code TESirenPacket}/{@code SoundLoopSiren}) - in the port via block entity sync and
+ * {@code client.sound.SirenSoundClient}, range = {@code TrackType.getVolume()}.
  */
 public class MachineSirenBlockEntity extends BaseMachineBlockEntity {
 
@@ -27,7 +27,7 @@ public class MachineSirenBlockEntity extends BaseMachineBlockEntity {
 
     public enum SoundType { LOOP, PASS, SOUND }
 
-    /** Original {@code ItemCassette.TrackType} (Titel, Klang, Art, Farbe, Reichweite). */
+    /** Original {@code ItemCassette.TrackType} (title, sound, type, color, range). */
     public enum TrackType {
         NULL(" ", null, SoundType.SOUND, 0, 0),
         HATCH("Hatch Siren", "hbm:alarm.hatch", SoundType.LOOP, 3358839, 250),
@@ -50,7 +50,7 @@ public class MachineSirenBlockEntity extends BaseMachineBlockEntity {
         EAS_ALARM("EAS Alarm Screech", "hbm:alarm.easAlarm", SoundType.LOOP, 0xb3a8c1, 50),
         APC_PASS("APC Pass", "hbm:alarm.apcPass", SoundType.PASS, 3422163, 50),
         RAZORTRAIN("Razortrain Horn", "hbm:alarm.razortrainHorn", SoundType.SOUND, 7819501, 250),
-        // E11 (NTM-Space-Fork): Titel ohne HBM-Kassette - die Kassetten und Klaenge liefert das Space-Addon
+        // E11 (NTM-Space-Fork): tracks without an HBM cassette - cassettes and sounds are provided by the Space addon
         DISEMBODIED("Ducc", "space_m:alarm.ducc", SoundType.LOOP, 0xb3a8c1, 50),
         SUICIDE("Xbox Live", "space_m:alarm.mama", SoundType.LOOP, 0xb3a8c1, 70);
 
@@ -75,7 +75,7 @@ public class MachineSirenBlockEntity extends BaseMachineBlockEntity {
 
     public boolean lock = false;
 
-    /** Client-Sync: aktueller Titel, LOOP an/aus, Zaehler der PASS/SOUND-Ausloesungen. */
+    /** Client sync: current track, LOOP on/off, counter of PASS/SOUND triggers. */
     private int syncTrack = 0;
     private boolean syncActive = false;
     private int syncPulse = 0;
@@ -141,7 +141,7 @@ public class MachineSirenBlockEntity extends BaseMachineBlockEntity {
         return getTrack(inventory.getStackInSlot(0).getItem());
     }
 
-    /** Original {@code ItemCassette.getType(stack)}: der Track steckt im Kassetten-Gegenstand. */
+    /** Original {@code ItemCassette.getType(stack)}: the track is stored in the cassette item. */
     public static TrackType getTrack(Item item) {
         return item instanceof com.hbm_m.item.machine.ItemCassette c ? c.track : TrackType.NULL;
     }
@@ -183,7 +183,7 @@ public class MachineSirenBlockEntity extends BaseMachineBlockEntity {
         if (level == null) clientPulse = syncPulse;
     }
 
-    /** Original {@code ISidedInventory}: Slot {0}; weder hinein noch heraus. */
+    /** Original {@code ISidedInventory}: slot {0}; neither insertion nor extraction. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

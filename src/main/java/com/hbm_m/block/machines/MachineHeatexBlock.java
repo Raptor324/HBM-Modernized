@@ -26,11 +26,11 @@ import com.hbm_m.multiblock.DummyableStructureBuilder;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 
 /**
- * 1:1-Port von {@code HeaterHeatex} (1.7.10): der Waermetauscher.
+ * 1:1 port of {@code HeaterHeatex} (1.7.10): the heat exchanger.
  *
- * <p>Ein Feld hoch, drei mal drei breit ({@code getDimensions {0,0,1,1,1,1}}) - und die vier
- * <b>Ecken</b> sind die Anschlusszellen. Das ist der Grund, warum man die Rohre bei diesem Geraet
- * diagonal ansetzt und nicht gerade.</p>
+ * <p>One block high, three by three wide ({@code getDimensions {0,0,1,1,1,1}}) - and the four
+ * <b>corners</b> are the connection cells. That is why pipes are attached diagonally
+ * rather than straight on this device.</p>
  */
 public class MachineHeatexBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -72,7 +72,7 @@ public class MachineHeatexBlock extends DummyableMachineBlock implements com.hbm
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);
-            // Original HeaterHeatex: geschlichen stellt der Identifikator tanks[0], keine GUI
+            // Original HeaterHeatex: while sneaking, the identifier sets tanks[0], no GUI
             if (player.isShiftKeyDown()) {
                 net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
                 if (entity instanceof MachineHeatexBlockEntity heatex && !held.isEmpty()

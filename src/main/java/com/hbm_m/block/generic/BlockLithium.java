@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockLithium} ({@code block_lithium}, Leuchtfeuer-Sockel): beruehrt Wasser -&gt;
- * Block weg und Explosion Staerke 15 (mit Blockschaden, ohne Feuer); unter freiem Himmel raucht er.
+ * 1:1 {@link com.hbm.blocks.generic.BlockLithium} ({@code block_lithium}, beacon base): touches water -&gt;
+ * block removed and explosion strength 15 (with block damage, no fire); smokes under open sky.
  */
 public class BlockLithium extends Block {
 

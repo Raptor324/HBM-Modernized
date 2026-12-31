@@ -2,7 +2,7 @@ package com.hbm_m.api.item;
 
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code api.hbm.energymk2.IBatteryItem}: Gegenstaende mit eigenem Ladestand ("charge"). */
+/** 1:1 {@code api.hbm.energymk2.IBatteryItem}: items with their own charge level ("charge"). */
 public interface IBatteryItem {
 
     void chargeBattery(ItemStack stack, long i);

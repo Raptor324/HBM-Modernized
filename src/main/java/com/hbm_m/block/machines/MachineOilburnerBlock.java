@@ -34,10 +34,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1-Port von {@code HeaterOilburner} (1.7.10), auch fuer {@code oilburner_hp}: der Oelbrenner.
+ * 1:1 port of {@code HeaterOilburner} (1.7.10), also for {@code oilburner_hp}: the oil burner.
  *
- * <p>Zwei Felder hoch und drei mal drei breit ({@code getDimensions {1,0,1,1,1,1}}). Angeschlossen
- * wird an den vier Seiten und oben - fuenf Zellen, an denen Rohre andocken koennen.</p>
+ * <p>Two blocks high and three by three wide ({@code getDimensions {1,0,1,1,1,1}}). Connections
+ * are on the four sides and on top - five cells where pipes can attach.</p>
  */
 public class MachineOilburnerBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -45,7 +45,7 @@ public class MachineOilburnerBlock extends DummyableMachineBlock implements com.
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: getDimensions {1,0,1,1,1,1}, getOffset 1, fuenf Zusatzzellen (vier Seiten + oben).
+        // Original: getDimensions {1,0,1,1,1,1}, getOffset 1, five extra cells (four sides + top).
         return DummyableStructureBuilder.create()
                 .box(1, 0, 1, 1, 1, 1)
                 .extra(1, 0, 0)
@@ -77,7 +77,7 @@ public class MachineOilburnerBlock extends DummyableMachineBlock implements com.
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return hbmOnUse(state, level, pos, player, hand);
     }
     //?} else {
@@ -107,7 +107,7 @@ public class MachineOilburnerBlock extends DummyableMachineBlock implements com.
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    /** Port HeaterOilburner.printHook: Brennstoff und Abwaerme in TU/t. */
+    /** Port HeaterOilburner.printHook: fuel and waste heat in TU/t. */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
@@ -120,7 +120,7 @@ public class MachineOilburnerBlock extends DummyableMachineBlock implements com.
         var tankType = heater.getOilTank().getTankType();
         FT_Flammable trait = FluidType.getTrait(tankType, FT_Flammable.class);
         if (trait != null) {
-            // Original: heatEnergy * setting / 1000 (Multiplikation VOR der Division).
+            // Original: heatEnergy * setting / 1000 (multiply BEFORE dividing).
             long heat = trait.getHeatEnergy() * (long) heater.getSetting() / 1000L;
             text.add(Component.literal("<- ").withStyle(ChatFormatting.RED)
                     .append(Component.literal(String.format(java.util.Locale.US, "%,d", heat) + " TU/t")));

@@ -8,12 +8,12 @@ import com.hbm_m.platform.PlatformHooks;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * Direkter Java-Port von {@code ItemPlateFuel} (1.7.10 Original, {@code
- * com.hbm.items.machine.ItemPlateFuel}) - Brennstoffplatte fuer den Research Reactor. Die
- * verbleibende Lebensdauer wird (anders als im Original, das dafuer die geerbte {@code
- * ItemFuelRod}-Basisklasse nutzt) direkt als NBT-Tag {@code "lifetime"} auf dem Stack
- * gespeichert - funktional identisch, aber ohne die volle {@code ItemFuelRod}-Hierarchie
- * (Reparatur/Wiederaufbereitung dieser Klasse werden vom Research Reactor nicht benoetigt).
+ * Direct Java port of {@code ItemPlateFuel} (1.7.10 original, {@code
+ * com.hbm.items.machine.ItemPlateFuel}) - fuel plate for the Research Reactor. The
+ * remaining lifetime is stored directly as an NBT tag {@code "lifetime"} on the stack
+ * (unlike the original, which uses the inherited {@code ItemFuelRod} base class for this)
+ * - functionally identical, but without the full {@code ItemFuelRod} hierarchy
+ * (repair/reprocessing of this class are not needed by the Research Reactor).
  */
 public class ItemPlateFuel extends Item {
 
@@ -64,7 +64,7 @@ public class ItemPlateFuel extends Item {
         };
     }
 
-    /** 1:1 aus dem Original ({@code react(World, ItemStack, int)}). */
+    /** 1:1 from the original ({@code react(World, ItemStack, int)}). */
     public int react(Level level, ItemStack stack, int flux) {
         if (function != FunctionEnum.PASSIVE) {
             setLifeTime(stack, getLifeTime(stack) + flux);

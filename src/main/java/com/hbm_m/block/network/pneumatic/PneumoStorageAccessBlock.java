@@ -12,18 +12,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code PneumoStorageAccess} (1.7.10). Das Zugangsterminal: zeigt alles, was im Netz in Reichweite liegt, als eine Liste.
- * Die 6-Wege-Ausrichtung ({@link #FACING}) bestimmt im Original nur die Fronttextur - das Tile liest kein Metadatum.
+ * Port of {@code PneumoStorageAccess} (1.7.10). The access terminal: shows everything within range in the network as a list.
+ * The 6-way orientation ({@link #FACING}) only determines the front texture in the original - the tile does not read metadata.
  */
 public class PneumoStorageAccessBlock extends PneumaticStorageBlockBase {
 
-    /** Original Metadatum 0-5 aus {@code BlockPistonBase.determineOrientation}; die Seite {@code meta == side} zeigt die Front. */
+    /** Original metadata 0-5 from {@code BlockPistonBase.determineOrientation}; the side {@code meta == side} shows the front. */
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
 
     public PneumoStorageAccessBlock(Properties properties) {
         super(properties);
-        // Original-Standardmetadatum 0 = unten
+        // Original default metadata 0 = down
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.DOWN));
     }
 
@@ -32,7 +32,7 @@ public class PneumoStorageAccessBlock extends PneumaticStorageBlockBase {
         builder.add(FACING);
     }
 
-    /** Original {@code onBlockPlacedBy}: {@code BlockPistonBase.determineOrientation}, Front zeigt zum Spieler. */
+    /** Original {@code onBlockPlacedBy}: {@code BlockPistonBase.determineOrientation}, front faces the player. */
     @Nullable
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
@@ -83,7 +83,7 @@ public class PneumoStorageAccessBlock extends PneumaticStorageBlockBase {
                 (lvl, p, st, be) -> PneumoStorageAccessBlockEntity.tick(lvl, p, st, (PneumoStorageAccessBlockEntity) be));
     }
 
-    /** audit10: Original PneumoStorageAccess hat kein breakBlock - beim Entfernen faellt nichts heraus. */
+    /** audit10: Original PneumoStorageAccess has no breakBlock - nothing drops when removed. */
     @Override
     protected boolean spillOnRemove(Level level, BlockPos pos) {
         return false;

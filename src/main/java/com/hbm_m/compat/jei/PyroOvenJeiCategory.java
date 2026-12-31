@@ -17,18 +17,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * JEI-Kategorie des Pyrolyseofens (siehe {@link PyroOvenRecipe}).
+ * JEI category for the Pyrolysis Oven (see {@link PyroOvenRecipe}).
  *
- * <p>Der Ofen nimmt wahlweise einen Gegenstand, eine Fluessigkeit oder beides und gibt
- * ebenso beides zurueck - darum sind hier alle vier Seiten wahlfrei.</p>
+ * <p>The oven accepts either an item, a fluid, or both, and returns both as well -
+ * therefore all four sides are optional here.</p>
  *
- * <p>1:1 zum 1.7.10 {@code PyroHandler} ({@code NEIUniversalHandler}): dort steht das
- * Eingangsfeld als {@code [Fluessigkeitsicon, Item]} auf {@code getInputCoords} - die
- * Fluessigkeit landet auf (48, 24), das Item auf (30, 24); das Ausgangsfeld als
- * {@code [Item, Fluessigkeitsicon]} auf {@code getOutputCoords} - das Item auf (102, 24),
- * die Fluessigkeit auf (120, 24). Die Basis-Kategorie ({@link JeiFluidRecipeCategory})
- * nutzt stattdessen die {@code NEIGenericRecipeHandler}-Anordnung und zaehlt Fluessigkeiten
- * zuerst, darum wird hier beides ueberschrieben.</p>
+ * <p>1:1 with the 1.7.10 {@code PyroHandler} ({@code NEIUniversalHandler}): there the
+ * input array is {@code [fluid icon, item]} on {@code getInputCoords} - the fluid ends
+ * up at (48, 24), the item at (30, 24); the output array is {@code [item, fluid icon]}
+ * on {@code getOutputCoords} - the item at (102, 24), the fluid at (120, 24). The base
+ * category ({@link JeiFluidRecipeCategory}) instead uses the {@code NEIGenericRecipeHandler}
+ * layout and counts fluids first, so both are overridden here.</p>
  */
 public class PyroOvenJeiCategory extends JeiFluidRecipeCategory<PyroOvenRecipe> {
 
@@ -89,7 +88,7 @@ public class PyroOvenJeiCategory extends JeiFluidRecipeCategory<PyroOvenRecipe> 
         }
     }
 
-    /** Das Original zeigt die AStack-Stackgroesse ({@code extractForNEI}) - Biomasse/Teer x4. */
+    /** The original shows the AStack stack size ({@code extractForNEI}) - biomass/tar x4. */
     private static List<ItemStack> countedItems(PyroOvenRecipe recipe, Ingredient ingredient) {
         List<ItemStack> stacks = new ArrayList<>();
         for (ItemStack base : ingredient.getItems()) {

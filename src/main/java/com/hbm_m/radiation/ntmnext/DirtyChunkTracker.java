@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Contributors to Hbm's Nuclear Tech Mod
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.DirtyChunkTracker), Commit 3f9a261a.
+// Port from NTM Next (com.hbm.handler.radiation.DirtyChunkTracker), commit 3f9a261a.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -10,8 +10,8 @@ import it.unimi.dsi.fastutil.HashCommon;
 import java.util.Arrays;
 
 /**
- * Epochen-Hashtabelle "Chunk -> Bitmaske schmutziger Sektionen" (offene Adressierung).
- * {@link #reset()} leert in O(1) ueber den Epochenzaehler.
+ * Epoch hash table "Chunk -> bitmask of dirty sections" (open addressing).
+ * {@link #reset()} clears in O(1) via the epoch counter.
  */
 final class DirtyChunkTracker {
     static final float LOAD_FACTOR = 0.6f;
@@ -41,7 +41,7 @@ final class DirtyChunkTracker {
         epoch = 1;
     }
 
-    /** Markiert eine einzelne Sektion (slot) des Chunks. */
+    /** Marks a single section (slot) of the chunk. */
     void add(long ck, int id, int slot) {
         if (wordsPerChunk == 1) addCompact(ck, id, slot);
         else addWide(ck, id, slot);
@@ -105,7 +105,7 @@ final class DirtyChunkTracker {
         }
     }
 
-    /** Markiert alle Sektionen des Chunks. */
+    /** Marks all sections of the chunk. */
     void add(long ck, int id) {
         if (wordsPerChunk == 1) addCompact(ck, id);
         else addWide(ck, id);

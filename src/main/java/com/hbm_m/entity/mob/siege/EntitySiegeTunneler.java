@@ -32,10 +32,10 @@ import com.hbm_m.platform.AttributeHooks;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code com.hbm.entity.mob.siege.EntitySiegeTunneler}: grabender Belagerungsbohrer (1x1). Panzerung, Leben
- * (Stufe x 0,5) und Schadensmultiplikator kommen aus der {@link SiegeTier}.
+ * 1:1 {@code com.hbm.entity.mob.siege.EntitySiegeTunneler}: digging siege tunneler (1x1). Armor, health
+ * (tier x 0.5), and damage multiplier come from {@link SiegeTier}.
  *
- * <p>Im Original nicht in {@code EntityMappings} eingetragen; im Port registriert (per /summon), ohne Spawn-Ei.</p>
+ * <p>Not registered in {@code EntityMappings} in the original; registered in the port (via /summon), without a spawn egg.</p>
  */
 public class EntitySiegeTunneler extends EntityBurrowingSwingingBase {
 
@@ -72,7 +72,7 @@ public class EntitySiegeTunneler extends EntityBurrowingSwingingBase {
             return false;
         }
 
-        // noFF: von anderen Mobs nicht verletzbar
+        // noFF: cannot be damaged by other mobs
         if (tier.noFriendlyFire && source.getEntity() != null && !(source.getEntity() instanceof Player))
             return false;
 

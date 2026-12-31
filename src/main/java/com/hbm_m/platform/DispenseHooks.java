@@ -10,10 +10,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Versionsfassade fuer den Werfer-Kontext {@code BlockSource} (Phase B, Agent C).
- * 1.20.1: Interface {@code net.minecraft.core.BlockSource} ({@code getLevel/getPos/getBlockState/x/y/z}).
- * 1.21.1: Record {@code net.minecraft.core.dispenser.BlockSource} ({@code level/pos/state/center}).
- * Aufrufer weichen nur die Import-Zeile von {@code BlockSource}.
+ * Version facade for dispenser context {@code BlockSource} (Phase B, Agent C).
+ * 1.20.1: interface {@code net.minecraft.core.BlockSource} ({@code getLevel/getPos/getBlockState/x/y/z}).
+ * 1.21.1: record {@code net.minecraft.core.dispenser.BlockSource} ({@code level/pos/state/center}).
+ * Callers only need to branch the {@code BlockSource} import line.
  */
 public final class DispenseHooks {
     private DispenseHooks() {}

@@ -7,9 +7,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 
 /**
- * 1:1 {@code BlockPistonBase.determineOrientation}, wie es {@code CoreComponent.onBlockPlacedBy} fuer
- * Emitter, Empfaenger, Injektor und Stabilisator nutzt: der Block zeigt zum Spieler, senkrecht nur,
- * wenn der Spieler waagerecht naeher als 2 Bloecke steht.
+ * 1:1 {@code BlockPistonBase.determineOrientation}, as used by {@code CoreComponent.onBlockPlacedBy} for
+ * emitter, receiver, injector, and stabilizer: the block faces the player, vertically only
+ * when the player is horizontally closer than 2 blocks.
  */
 public final class DFCOrientation {
 

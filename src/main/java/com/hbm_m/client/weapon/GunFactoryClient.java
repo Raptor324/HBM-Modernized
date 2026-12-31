@@ -33,8 +33,8 @@ import com.hbm_m.item.weapon.sedna.ItemGunBaseNT;
 import com.hbm_m.item.weapon.sedna.WeaponItems;
 
 /**
- * 1:1 {@code GunFactoryClient}: Item-Renderer der Waffen, Projektil-Renderer der BulletConfigs und HUD-Komponenten.
- * Laeuft clientseitig nach {@code GunFactory.init()} (FMLClientSetupEvent, enqueueWork).
+ * 1:1 {@code GunFactoryClient}: weapon item renderers, BulletConfig projectile renderers, and HUD components.
+ * Runs client-side after {@code GunFactory.init()} (FMLClientSetupEvent, enqueueWork).
  */
 public class GunFactoryClient {
 
@@ -113,14 +113,14 @@ public class GunFactoryClient {
         GunItemRenderer.register(WeaponItems.gun("gun_n_i_4_n_i"), new ItemRenderNI4NI());
         GunItemRenderer.register(WeaponItems.gun("gun_pa_melee"), new ItemRenderPAMelee());
         
-        // Original ClientProxy: Feuerloescher und Baukastengranate (eigene IItemRenderer ausserhalb von GunFactoryClient)
+        // Original ClientProxy: fire extinguisher and modular grenade (custom IItemRenderers outside GunFactoryClient)
         GunItemRenderer.register(WeaponItems.gun("gun_fireext"), new ItemRenderFireExt());
         GunItemRenderer.register(com.hbm_m.item.weapon.grenade.GrenadeItems.GRENADE_UNIVERSAL.get(), new ItemRenderGrenade());
         GunItemRenderer.register(com.hbm_m.item.ModItems.CRUCIBLE_SWORD.get(), new com.hbm_m.client.weapon.render.ItemRenderCrucible());
         // Original ClientProxy: ItemRenderChainsaw, ItemRenderBoltgun
         GunItemRenderer.register(com.hbm_m.item.ModItems.CHAINSAW.get(), new com.hbm_m.client.weapon.render.ItemRenderChainsaw());
         GunItemRenderer.register(com.hbm_m.item.ModItems.BOLTGUN.get(), new com.hbm_m.client.weapon.render.ItemRenderBoltgun());
-        // Original ClientProxy: ItemRenderShim, ItemRenderGavel, ItemRenderRedstoneSword (Inventar = flaches Symbol)
+        // Original ClientProxy: ItemRenderShim, ItemRenderGavel, ItemRenderRedstoneSword (inventory = flat icon)
         com.hbm_m.client.weapon.render.ItemRenderShim shim = new com.hbm_m.client.weapon.render.ItemRenderShim();
         GunItemRenderer.register(com.hbm_m.item.ModItems.SHIMMER_SLEDGE.get(), shim);
         GunItemRenderer.register(com.hbm_m.item.ModItems.SHIMMER_AXE.get(), shim);

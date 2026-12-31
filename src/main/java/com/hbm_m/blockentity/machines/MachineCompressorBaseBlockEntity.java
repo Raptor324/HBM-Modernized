@@ -30,9 +30,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityMachineCompressorBase}: verdichtet das Eingangsfluid um eine Druckstufe (oder nach
- * {@link CompressorRecipe} in ein anderes Fluid). Die Eingangsdruckstufe (0-4) waehlt man in der GUI; Upgrades
- * Geschwindigkeit (ohne Rezept 60/20/10 Ticks, mit Rezept Dauer/(n+1)), Energiesparen und Overdrive.
+ * 1:1 {@code TileEntityMachineCompressorBase}: compresses the input fluid by one pressure stage (or into another
+ * fluid per {@link CompressorRecipe}). The input pressure stage (0-4) is selected in the GUI; upgrades support
+ * speed (without recipe 60/20/10 ticks, with recipe duration/(n+1)), power saving, and overdrive.
  */
 public abstract class MachineCompressorBaseBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, com.hbm_m.api.tile.IControlReceiver, com.hbm_m.interfaces.IUpgradeInfoProvider {
@@ -68,12 +68,12 @@ public abstract class MachineCompressorBaseBlockEntity extends BaseMachineBlockE
         super(type, pos, state, 4, maxPower, maxPower, 0L);
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port with direction (original {@code DirPos}). */
     public record DirPos(BlockPos pos, Direction dir) { }
 
     public abstract DirPos[] getConPos();
 
-    /** Original {@code ForgeDirection.getOrientation(meta - offset)} - im Port die FACING-Richtung. */
+    /** Original {@code ForgeDirection.getOrientation(meta - offset)} - in this port, the FACING direction. */
     protected Direction dir() {
         BlockState state = getBlockState();
         return state.hasProperty(com.hbm_m.block.machines.DummyableMachineBlock.FACING)
@@ -191,7 +191,7 @@ public abstract class MachineCompressorBaseBlockEntity extends BaseMachineBlockE
         }
     }
 
-    // ==================== Steuerung ====================
+    // ==================== Controls ====================
 
     @Override
     public boolean hasPermission(Player player) {
@@ -217,7 +217,7 @@ public abstract class MachineCompressorBaseBlockEntity extends BaseMachineBlockE
         }
     }
 
-    // ==================== Inventar ====================
+    // ==================== Inventory ====================
 
     private ItemStack[] slotsArray() {
         ItemStack[] arr = new ItemStack[4];

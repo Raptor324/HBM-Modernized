@@ -25,9 +25,9 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code com.hbm.entity.projectile.EntitySiegeLaser} ("entity_ntm_siege_laser"): schwerelose Laserbolzen des
- * Belagerungsschiffs. Lebt 60 Ticks; Treffer verursachen "laser"-Schaden, optional Feuer, Explosion (ohne
- * Blockschaden) und eine Chance, den getroffenen Block abzubauen. Die Farbe liegt im Datenwaechter (Original-Slot 12).
+ * 1:1 {@code com.hbm.entity.projectile.EntitySiegeLaser} ("entity_ntm_siege_laser"): weightless laser bolts of the
+ * siege ship. Lives 60 ticks; hits deal "laser" damage, optional fire, explosion (without
+ * block damage), and a chance to break the hit block. Color is stored in the data watcher (original slot 12).
  */
 public class EntitySiegeLaser extends ThrowableProjectile {
 
@@ -48,7 +48,7 @@ public class EntitySiegeLaser extends ThrowableProjectile {
 
     public EntitySiegeLaser(Level world, LivingEntity entity) {
         super(ModEntities.SIEGE_LASER.get(), entity, world);
-        // EntityThrowable(world, living): Blickrichtung, 1.5 Geschwindigkeit, 1.0 Streuung
+        // EntityThrowable(world, living): look direction, 1.5 velocity, 1.0 spread
         this.shootFromRotation(entity, entity.getXRot(), entity.getYRot(), 0.0F, 1.5F, 1.0F);
     }
 
@@ -129,7 +129,7 @@ public class EntitySiegeLaser extends ThrowableProjectile {
                 if (this.incendiary)
                     MobHooks.setSecondsOnFire(entityHit, 3);
 
-                // newExplosion(..., smoking = false): keine Blockzerstoerung
+                // newExplosion(..., smoking = false): no block destruction
                 if (this.explosive > 0 && !level().isClientSide)
                     this.level().explode(this, hitVec.x, hitVec.y, hitVec.z, this.explosive, this.incendiary, Level.ExplosionInteraction.NONE);
             }

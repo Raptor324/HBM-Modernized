@@ -16,20 +16,20 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code ParticleHadron} (1.7.10): der aufblitzende Ring ueber einem Teilchenaufprall.
+ * 1:1 port of {@code ParticleHadron} (1.7.10): the flashing ring over a particle impact.
  *
- * <p>Er sitzt still an seinem Platz und tut nur zweierlei: er waechst
- * ({@code scale = alter * 0.15}) und verblasst gleichzeitig linear ueber seine zehn Ticks. Das
- * ergibt den kurzen, hellen Stoss, den der ICF-Reaktor und der Lichtbogenschweisser bei jedem
- * Arbeitsschritt ausstossen.</p>
+ * <p>It stays stationary in place and only does two things: it grows
+ * ({@code scale = age * 0.15}) while linearly fading out over its ten ticks. That
+ * produces the brief, bright burst emitted by the ICF reactor and the arc welder on every
+ * work step.</p>
  *
- * <p>Die Textur ist ein voll deckendes Blatt auf schwarzem Grund und funktioniert nur additiv -
- * siehe {@link AdditiveParticleRenderType}.</p>
+ * <p>The texture is a fully opaque sheet on a black background and only works additively -
+ * see {@link AdditiveParticleRenderType}.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class HadronParticle extends TextureSheetParticle {
 
-    /** Original: {@code particleScale} 1.0, halbiert im kleinen Modus. */
+    /** Original: {@code particleScale} 1.0, halved in small mode. */
     private final float baseScale;
 
     protected HadronParticle(ClientLevel level, double x, double y, double z, boolean small, SpriteSet sprites) {
@@ -52,7 +52,7 @@ public class HadronParticle extends TextureSheetParticle {
     public void tick() {
         super.tick();
 
-        // Original: alpha = 1 - alter/hoechstalter, scale = alter * 0.15 * grundgroesse.
+        // Original: alpha = 1 - age/maxAge, scale = age * 0.15 * baseSize.
         float progress = Math.min(1F, this.age / (float) this.lifetime);
         this.alpha = 1F - progress;
         this.quadSize = this.age * 0.15F * baseScale;
@@ -78,7 +78,7 @@ public class HadronParticle extends TextureSheetParticle {
         @Override
         public Particle createParticle(@NotNull SimpleParticleType type, @NotNull ClientLevel level,
                                        double x, double y, double z, double xd, double yd, double zd) {
-            // Der Spawner reicht den kleinen Modus ueber die x-Geschwindigkeit durch.
+            // The spawner passes small mode through the x-velocity.
             return new HadronParticle(level, x, y, z, xd > 0, sprites);
         }
     }

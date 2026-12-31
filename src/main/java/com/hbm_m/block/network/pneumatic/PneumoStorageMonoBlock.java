@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * Port von {@code PneumoStorageMono} (1.7.10). Das Massenlager: drei Faecher zu je 100.000 Stueck eines festgelegten Gegenstands.
+ * Port of {@code PneumoStorageMono} (1.7.10). The bulk storage: three compartments of 100,000 items each of a fixed item.
  */
 public class PneumoStorageMonoBlock extends PneumaticStorageBlockBase {
 
@@ -34,16 +34,16 @@ public class PneumoStorageMonoBlock extends PneumaticStorageBlockBase {
                 (lvl, p, st, be) -> PneumoStorageMonoBlockEntity.tick(lvl, p, st, (PneumoStorageMonoBlockEntity) be));
     }
 
-    /** audit10: Original PneumoStorageMono hat kein breakBlock - der Inhalt geht nur ueber das NBT-Item mit. */
+    /** audit10: Original PneumoStorageMono has no breakBlock - contents only transfer via the NBT item. */
     @Override
     protected boolean spillOnRemove(Level level, BlockPos pos) {
         return false;
     }
 
     /**
-     * audit10: 1:1 {@code removedByPlayer} - im Ueberlebensmodus faellt der Block mit Inhalt und Mengen (NBT) heraus;
-     * das Original liess danach ueber harvestBlock zusaetzlich einen leeren Block fallen (Doppel-Drop), das entfaellt.
-     * {@code onBlockPlacedBy} (Inhalt zurueckladen) uebernimmt BlockItem ueber den BlockEntityTag.
+     * audit10: 1:1 {@code removedByPlayer} - in survival mode, the block drops with contents and counts (NBT);
+     * the original additionally dropped an empty block via harvestBlock (double drop), which is omitted.
+     * {@code onBlockPlacedBy} (reloading contents) is handled by BlockItem via BlockEntityTag.
      */
     //? if < 1.21.1 {
     @Override
@@ -70,7 +70,7 @@ public class PneumoStorageMonoBlock extends PneumaticStorageBlockBase {
         net.minecraft.world.level.block.Block.popResource(level, pos, drop);
     }
 
-    /** Statt des Original-harvestBlock-Drops (siehe oben) nur Statistik/Erschoepfung. */
+    /** Instead of the original harvestBlock drop (see above), only stats/exhaustion. */
     @Override
     public void playerDestroy(Level level, net.minecraft.world.entity.player.Player player, BlockPos pos, BlockState state,
                               @Nullable BlockEntity be, net.minecraft.world.item.ItemStack tool) {

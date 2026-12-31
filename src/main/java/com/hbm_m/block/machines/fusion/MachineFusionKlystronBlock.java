@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionKlystron} (1.7.10) - Freie-Elektronen-Laser, der den Torus zuendet.
+ * 1:1 port of {@code MachineFusionKlystron} (1.7.10) - free-electron laser that ignites the torus.
  */
 public class MachineFusionKlystronBlock extends FusionMultiblockBlock {
 

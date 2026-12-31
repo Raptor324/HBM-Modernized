@@ -7,16 +7,16 @@ import mezz.jei.api.helpers.IGuiHelper;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * NEI-Press-Texturkoordinaten, 1:1 zum Original-Handler {@code PressRecipeHandler}:
+ * NEI Press texture coordinates, 1:1 with the original handler {@code PressRecipeHandler}:
  *
  * <ul>
- *   <li>Die Textur {@code gui_nei_press.png} ist eine byte-identische Kopie der
- *       1.7.10-Original-Assets; NEIs Standard-{@code drawBackground} schneidet daraus
- *       {@code (5,11,166,65)} und zeichnet es bei {@code (0,0)} — Slot-Rahmen sind im
- *       Backpanel eingebacken ({@code (47,5)}, {@code (47,41)}, {@code (110,23)} auf
- *       Screen-Ebene), NEI zeichnet keine eigenen Slot-Drawables.</li>
+ *   <li>The texture {@code gui_nei_press.png} is a byte-identical copy of the
+ *       1.7.10 original assets; NEI's default {@code drawBackground} crops
+ *       {@code (5,11,166,65)} from it and draws it at {@code (0,0)} — slot frames are baked
+ *       into the backpanel ({@code (47,5)}, {@code (47,41)}, {@code (110,23)} in
+ *       screen space), NEI does not draw separate slot drawables.</li>
  *   <li>NEI {@code drawExtras}: {@code drawProgressBar(47, 24, 0, 86, 18, 18, 20, 1)} —
- *       Fortschritts-Sprite aus der Textur bei {@code (0,86)}, 20 Ticks nach unten.</li>
+ *       progress sprite from the texture at {@code (0,86)}, 20 ticks downward.</li>
  * </ul>
  */
 public final class JeiPressTextures {

@@ -57,9 +57,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code XFactoryTool}: Feuerloescher (Wasser/Schaum/Bor-Sand) und Ladungswerfer (Haken, Moerser).
- * Portabweichung: {@code ammo_fireext} meta 0/1/2 sind im Port {@code ammo_fireext}, {@code ammo_fireext_foam},
- * {@code ammo_fireext_sand}; Schicht-Metadaten (foam_layer/sand_boron_layer) = {@link SnowLayerBlock#LAYERS} - 1.
+ * 1:1 {@code XFactoryTool}: fire extinguisher (water/foam/boron sand) and charge thrower (hook, mortar).
+ * Port deviation: {@code ammo_fireext} meta 0/1/2 are {@code ammo_fireext}, {@code ammo_fireext_foam},
+ * {@code ammo_fireext_sand} in the port; layer metadata (foam_layer/sand_boron_layer) = {@link SnowLayerBlock#LAYERS} - 1.
  */
 public class XFactoryTool {
 
@@ -82,7 +82,7 @@ public class XFactoryTool {
         return state.is(BlockTags.FIRE);
     }
 
-    /** Original: Schicht-Block um eine Stufe erhoehen ({@code meta + 1}), ab meta 6 in den Vollblock umwandeln. */
+    /** Original: increment layer block by one step ({@code meta + 1}), convert to full block starting at meta 6. */
     private static void growLayer(Level world, BlockPos pos, BlockState current, Block full) {
         int meta = current.getValue(SnowLayerBlock.LAYERS) - 1;
         if (meta < 6) world.setBlock(pos, current.setValue(SnowLayerBlock.LAYERS, meta + 1 + 1), 3);
@@ -158,7 +158,7 @@ public class XFactoryTool {
             BlockPos pos = new BlockPos(ix, iy, iz);
             BlockState b = world.getBlockState(pos);
             Block foam = ModBlocks.FOAM_LAYER.get();
-            // Original isReplaceable: Material des Schaums war ersetzbar, im Port explizit
+            // Original isReplaceable: foam material was replaceable, explicit in port
             if ((b.canBeReplaced() || b.getBlock() == foam) && foam.defaultBlockState().canSurvive(world, pos)) {
                 if (b.getBlock() != foam) {
                     world.setBlockAndUpdate(pos, foam.defaultBlockState());
@@ -204,7 +204,7 @@ public class XFactoryTool {
                 if (b.getBlock() != layer) {
                     world.setBlockAndUpdate(pos, layer.defaultBlockState());
                 } else {
-                    // Original: sand_mix meta BORON -> im Port eigener Block sand_boron
+                    // Original: sand_mix meta BORON -> separate block sand_boron in this port
                     growLayer(world, pos, b, ModBlocks.SAND_BORON.get());
                 }
                 if (isFire(b)) hiss(bullet);
@@ -219,7 +219,7 @@ public class XFactoryTool {
             data.putString("type", "vanillaExt");
             data.putString("mode", "blockdust");
             data.putInt("block", Block.getId(ModBlocks.SAND_BORON.get().defaultBlockState()));
-            data.putInt("meta", 0); // Original: EnumSandType.BORON.ordinal() - im Port eigener Block
+            data.putInt("meta", 0); // Original: EnumSandType.BORON.ordinal() - separate block in this port
             data.putDouble("posX", bullet.getX()); data.putDouble("posY", bullet.getY()); data.putDouble("posZ", bullet.getZ());
             data.putDouble("mX", m.x + bullet.level().random.nextGaussian() * 0.1);
             data.putDouble("mY", m.y - 0.2 + bullet.level().random.nextGaussian() * 0.1);
@@ -265,7 +265,7 @@ public class XFactoryTool {
         if (mop.typeOfHit == MovingObjectType.ENTITY && bullet.tickCount < 3 && mop.entityHit == bullet.getThrower()) return;
         ExplosionVNT vnt = new ExplosionVNT(bullet.level(), mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 15, bullet.getThrower());
         vnt.setBlockAllocator(new BlockAllocatorStandard());
-        // Original: BlockMutatorDebris(block_slag, 1) - Metadaten gibt es im Port nicht
+        // Original: BlockMutatorDebris(block_slag, 1) - metadata does not exist in port
         vnt.setBlockProcessor(new BlockProcessorStandard().setNoDrop().withBlockEffect(new BlockMutatorDebris(ModBlocks.BLOCK_SLAG.get())));
         vnt.setEntityProcessor(new EntityProcessorCrossSmooth(1, bullet.damage).setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent));
         vnt.setPlayerProcessor(new PlayerProcessorStandard());

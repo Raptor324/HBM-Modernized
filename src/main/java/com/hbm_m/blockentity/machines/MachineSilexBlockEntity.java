@@ -32,12 +32,12 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntitySILEX}: Peroxidtank (16.000 mB, Typ per Fluidkennung, Kanister ueber Platz 2/3), Ladeleiste bis
- * 16.000 mB fuer genau ein Material ({@code current}). Items werden alle 21 Ticks mit ihrer Ladung ({@code fluid_produced})
- * an Peroxid eingeladen, passende Fluide (UF6, PUF6, Todesfluessigkeit ...) direkt mit 50 mB/Tick. Gearbeitet wird
- * nur, solange ein FEL die noetige Wellenlaenge liefert ({@code mode}, jeden Tick zurueckgesetzt); mehr Wellenlaenge =
- * doppelt so schnell. Die gewichtete Ausgabe rotiert ueber eine Primzahl, statt zu wuerfeln. Ausgabe ueber Platz 4 in die
- * Warteschlange 5-10.
+ * 1:1 {@code TileEntitySILEX}: peroxide tank (16,000 mB, type by fluid ID, canisters via slots 2/3), buffer bar up to
+ * 16,000 mB for a single material ({@code current}). Items are loaded every 21 ticks using their peroxide charge
+ * ({@code fluid_produced}), matching fluids (UF6, PUF6, death fluid, etc.) directly at 50 mB/tick. Work proceeds
+ * only while an FEL supplies the required wavelength ({@code mode}, reset every tick); higher wavelength =
+ * twice as fast. Weighted output rotates via a prime number instead of rolling randomly. Output via slot 4 into
+ * queue 5-10.
  */
 public class MachineSilexBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
         com.hbm_m.api.tile.IControlReceiver {
@@ -49,9 +49,9 @@ public class MachineSilexBlockEntity extends BaseMachineBlockEntity implements I
     public EnumWavelengths mode = EnumWavelengths.NULL;
     public final FluidTank tank = new FluidTank(ModFluids.PEROXIDE.getSource(), 16000);
 
-    /** Original {@code current}: eingeladenes Item (Menge 1) ... */
+    /** Original {@code current}: loaded item (count 1) ... */
     public ItemStack currentItem = ItemStack.EMPTY;
-    /** ... oder eingeladenes Fluid. */
+    /** ... or loaded fluid. */
     @Nullable public Fluid currentFluid = null;
     public int currentFill;
     public int progress;
@@ -125,7 +125,7 @@ public class MachineSilexBlockEntity extends BaseMachineBlockEntity implements I
         if (data.contains("void")) voidContents();
     }
 
-    /** Original {@code handleButtonPacket}: Inhalt der Ladeleiste verwerfen. */
+    /** Original {@code handleButtonPacket}: discard contents of the loading bar. */
     public void voidContents() {
         this.currentFill = 0;
         this.currentItem = ItemStack.EMPTY;
@@ -212,7 +212,7 @@ public class MachineSilexBlockEntity extends BaseMachineBlockEntity implements I
         if (recipe == null)
             return false;
 
-        // W-R9B5-3: Space-XRAY-Rezepte - XRAY/GAMMA/DRX, Tempo nach Space-Stufe (XRAY 4, GAMMA 5, DRX 6)
+        // W-R9B5-3: Space-XRAY recipes - XRAY/GAMMA/DRX, speed by Space tier (XRAY 4, GAMMA 5, DRX 6)
         int spaceTier = switch (this.mode) { case XRAY -> 4; case GAMMA -> 5; case DRX -> 6; default -> -1; };
         if (recipe.isXray() ? spaceTier < 4 : recipe.getLaser() > this.mode.maxRecipeTier)
             return false;
@@ -283,7 +283,7 @@ public class MachineSilexBlockEntity extends BaseMachineBlockEntity implements I
         }
     }
 
-    /** Fuer GUI/Tooltip: Name des geladenen Materials. */
+    /** For GUI/tooltip: name of the loaded material. */
     public Component getCurrentName() {
         if (currentFluid != null) return com.hbm_m.inventory.fluid.FluidType.forFluid(currentFluid).getLocalizedName();
         return currentItem.isEmpty() ? Component.empty() : currentItem.getHoverName();
@@ -367,14 +367,14 @@ public class MachineSilexBlockEntity extends BaseMachineBlockEntity implements I
         return MachineSilexMenu.create(id, inventory, this);
     }
 
-    /** Original: 3x3x3 um den Kern. */
+    /** Original: 3x3x3 around the core. */
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
                 worldPosition.getX() + 2, worldPosition.getY() + 3, worldPosition.getZ() + 2);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 5-10}; Rezepteingang hinein, 5-10 heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 5-10}; recipe input in, 5-10 out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

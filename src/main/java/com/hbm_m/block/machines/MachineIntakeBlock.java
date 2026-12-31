@@ -34,9 +34,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code MachineIntake}: {@code getDimensions {0,0,1,0,1,0}}, Offset 0 - Kern, dahinter (-dir), daneben (+rot)
- * und schraeg (+rot -dir); alle drei Nebenzellen sind Strom-/Fluid-Proxies ({@code TileEntityProxyCombo().power().fluid()}).
- * Kein GUI.
+ * 1:1 {@code MachineIntake}: {@code getDimensions {0,0,1,0,1,0}}, offset 0 - core, behind (-dir), beside (+rot),
+ * and diagonal (+rot -dir); all three secondary cells are power/fluid proxies ({@code TileEntityProxyCombo().power().fluid()}).
+ * No GUI.
  */
 public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
 
@@ -50,7 +50,7 @@ public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockCo
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // Raster bei FACING=NORTH: +X = rot (Osten), +Z = -dir (Sueden)
+        // Grid at FACING=NORTH: +X = rot (east), +Z = -dir (south)
         String[] layer0 = {
             "CB",
             "BB"
@@ -63,7 +63,7 @@ public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockCo
 
         Map<Character, Supplier<BlockState>> symbolMap = Map.of();
 
-        // Original canConnect: alle Seiten ausser oben/unten
+        // Original canConnect: all sides except top/bottom
         Map<Character, boolean[]> energySideMap = Map.of(
             'B', MultiblockSideTuples.energy(true, true, true, true, false, false),
             'C', MultiblockSideTuples.energy(true, true, true, true, false, false)
@@ -117,13 +117,13 @@ public class MachineIntakeBlock extends BaseEntityBlock implements IMultiblockCo
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // Original RenderIntake (BER, IntakeRenderer); Blockmodell nur noch fuer Partikel/Item
+        // Original RenderIntake (BER, IntakeRenderer); block model only for particles/item
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 

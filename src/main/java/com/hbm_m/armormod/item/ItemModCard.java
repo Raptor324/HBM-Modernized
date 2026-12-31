@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModCard} (card_aos / card_qos). Die AoS-Munitionsersparnis kommt mit dem Waffensystem. */
+/** 1:1 {@code ItemModCard} (card_aos / card_qos). The AoS ammo saving will come with the weapon system. */
 public class ItemModCard extends ItemArmorMod {
 
     public ItemModCard() {

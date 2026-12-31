@@ -30,9 +30,9 @@ import net.minecraft.world.level.pathfinder.BlockPathTypes;
 //?}
 
 /**
- * 1:1 {@code EntityCyberCrab}: kleine Robo-Krabbe (4 HP) mit Tau-Geschossen (RangedAttack 60-80 Ticks, 15 Bloecke),
- * meidet Wasser, nimmt in Naesse/Feuer 10 Schaden pro Tick, platzt beim Tod mit einer Mini-Explosion und ist gegen
- * Tau immun. Nahkampf macht keinen Schaden.
+ * 1:1 {@code EntityCyberCrab}: small robo-crab (4 HP) with tau projectiles (RangedAttack 60-80 ticks, 15 blocks),
+ * avoids water, takes 10 damage per tick when wet or on fire, bursts on death with a mini-explosion, and is immune
+ * to tau. Melee deals no damage.
  */
 public class EntityCyberCrab extends Monster implements RangedAttackMob, IRadiationImmune {
 
@@ -125,7 +125,7 @@ public class EntityCyberCrab extends Monster implements RangedAttackMob, IRadiat
         this.playSound(HbmSoundsNT.get("hbm:weapon.sawShoot"), 1.0F, 2.0F);
     }
 
-    /** {@code dropRareDrop}: 1.7-Formel {@code rand(200) - looting < 5} bei Spielertreffer. */
+    /** {@code dropRareDrop}: 1.7 formula {@code rand(200) - looting < 5} on player hit. */
     protected void dropRareDrop() { }
 
     //? if < 1.21.1 {

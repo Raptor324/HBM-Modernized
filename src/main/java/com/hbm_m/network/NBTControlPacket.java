@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
-/** 1:1 {@code NBTControlPacket}: GUI -> Blockentity, geprueft ueber {@link IControlReceiver#hasPermission}. */
+/** 1:1 {@code NBTControlPacket}: GUI -> BlockEntity, checked via {@link IControlReceiver#hasPermission}. */
 public class NBTControlPacket implements C2SPacket {
 
     private final BlockPos pos;

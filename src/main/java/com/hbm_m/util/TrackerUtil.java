@@ -6,8 +6,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
 /**
- * {@code TrackerUtil}: erzwungene Positionssynchronisation. Das Original greift per Reflexion in den Entity-Tracker;
- * in 1.20 genuegt ein Teleport-Paket an alle Beobachter (der Client interpoliert dann wie beim Original).
+ * {@code TrackerUtil}: forced position synchronization. The original accesses the entity tracker via reflection;
+ * in 1.20 a teleport packet to all watchers suffices (the client then interpolates just like in the original).
  */
 public class TrackerUtil {
 

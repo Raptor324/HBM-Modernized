@@ -19,10 +19,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityTowerSmall} (ein {@code TileEntityCondenser}): verdichtet Abdampf (Tank 0, 1000 mB) ohne
- * Strom zu Wasser (Tank 1, 1000 mB) - pro Tick so viel, wie im Wassertank Platz ist. Nach jeder Umsetzung
- * steigt 20 Ticks lang Dampf aus der Spitze (alle 2 Ticks, 18 Bloecke hoch, Lebensdauer 250-499).
- * Anschluesse: vier feste Rohrzellen drei Felder neben dem Kern (+-X, +-Z, unabhaengig von der Drehung).
+ * 1:1 {@code TileEntityTowerSmall} (a {@code TileEntityCondenser}): condenses exhaust steam (tank 0, 1000 mB) into
+ * water (tank 1, 1000 mB) without power - as much per tick as fits in the water tank. After each conversion,
+ * steam rises from the top for 20 ticks (every 2 ticks, 18 blocks high, lifetime 250-499).
+ * Ports: four fixed pipe cells three blocks from the core (+-X, +-Z, independent of rotation).
  */
 public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -44,7 +44,7 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
     public int waterTimer = 0;
     protected int throughput;
 
-    /** Zuletzt an den Client geschickter Stand (Original: {@code networkPackNT(150)} jeden Tick). */
+    /** State last sent to the client (Original: {@code networkPackNT(150)} every tick). */
     private int sentIn = -1, sentOut = -1, sentTimer = -1;
 
     public MachineTowerSmallBlockEntity(BlockPos pos, BlockState state) {
@@ -71,14 +71,14 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
 
         in.setFill(in.getFill() - convert);
         if (convert > 0) be.waterTimer = 20;
-        // NTM Space: im Tom-Feuersturm und im Vakuum verdampfen Dampf und Wasser (ohne Space-Addon nie)
+        // NTM Space: in a Tom firestorm and in a vacuum, steam and water evaporate (never without the Space addon)
         if (com.hbm_m.api.space.SpaceApi.condenserEvaporates(level, pos, false)) {
             out.setFill(out.getFill() - convert);
         } else {
             out.setFill(out.getFill() + convert);
         }
 
-        // subscribeToAllAround / sendFluidToAll des TileEntityTowerSmall
+        // subscribeToAllAround / sendFluidToAll of TileEntityTowerSmall
         for (Direction dir : CON_DIRS) be.trySubscribe(in.getTankType(), level, pos.relative(dir, 3), dir);
         for (Direction dir : CON_DIRS) be.tryProvide(out, level, pos.relative(dir, 3), dir);
 
@@ -86,7 +86,7 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
         be.syncIfChanged();
     }
 
-    /** Library.POS_X, NEG_X, POS_Z, NEG_Z in Original-Reihenfolge. */
+    /** Library.POS_X, NEG_X, POS_Z, NEG_Z in original order. */
     private static final Direction[] CON_DIRS = { Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH };
 
     private void syncIfChanged() {
@@ -95,7 +95,7 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
         syncIfStateChanged(lo, hi);
     }
 
-    /** Original {@code TileEntityTowerSmall}: Dampfschwaden aus der Spitze, solange {@code waterTimer > 0}. */
+    /** Original {@code TileEntityTowerSmall}: steam plumes from the top while {@code waterTimer > 0}. */
     private void clientTick(Level level, BlockPos pos) {
         if (com.hbm_m.config.ClientConfig.coolingTowerParticles && (this.waterTimer > 0 && level.getGameTime() % 2 == 0)) {
             CompoundTag data = new CompoundTag();
@@ -158,7 +158,7 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
     @Override
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
-        // Original-Schluessel: "water" = Eingang, "steam" = Ausgang
+        // Original keys: "water" = input, "steam" = output
         tanks[0].writeToNBT(tag, "water");
         tanks[1].writeToNBT(tag, "steam");
         tag.putByte("waterTimer", (byte) waterTimer);
@@ -207,7 +207,7 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        // Original: kein GUI
+        // Original: no GUI
         return null;
     }
 }

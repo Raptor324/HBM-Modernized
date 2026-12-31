@@ -26,9 +26,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityLaunchPadLarge} (1.7.10): grosse Startrampe mit Aufrichter. Liegt eine gueltige Rakete im
- * Schacht, klappt der Aufrichter (erector, 90 -> 0 Grad) hoch, der Hubtisch (lift, 1 -> 0) faehrt ein und die
- * Rakete steht ({@code erected}); nach dem Start faehrt alles zurueck. Alles nur mit mindestens 75.000 HE.
+ * 1:1 {@code TileEntityLaunchPadLarge} (1.7.10): large launch pad with erector. If a valid missile is in
+ * the bay, the erector folds up (erector, 90 -> 0 degrees), the lift lowers (lift, 1 -> 0), and the
+ * missile stands ready ({@code erected}); after launch everything retracts. All only with at least 75,000 HE.
  */
 public class LaunchPadLargeBlockEntity extends LaunchPadBaseBlockEntity {
 
@@ -186,7 +186,7 @@ public class LaunchPadLargeBlockEntity extends LaunchPadBaseBlockEntity {
         // super.updateEntity(): Netze, Batterie, Tanks, Treibstoffart, Redstone-Flanke, Sync
         commonServerTick(level, pos, state, this);
 
-        // networkPackNT: Bewegung jeden Tick an den Client (dort ueber 3 Ticks geglaettet)
+        // networkPackNT: movement sent to client every tick (smoothed there over 3 ticks)
         if (this.liftMoving || this.erectorMoving || prevLiftMoving != this.liftMoving || prevErectorMoving != this.erectorMoving) {
             sendUpdateToClient();
         }
@@ -261,7 +261,7 @@ public class LaunchPadLargeBlockEntity extends LaunchPadBaseBlockEntity {
 
     @Override
     protected void finalizeLaunch(Entity missile) {
-        // Basis setzt die Abklingzeit der kleinen Rampe (delay = 100) - das Original der grossen Rampe nicht.
+        // Base sets the small pad's cooldown (delay = 100) - the original large pad does not.
         int keep = this.delay;
         super.finalizeLaunch(missile);
         this.delay = keep;
@@ -291,7 +291,7 @@ public class LaunchPadLargeBlockEntity extends LaunchPadBaseBlockEntity {
         float l = tag.contains("lift") ? tag.getFloat("lift") : 1F;
         float e = tag.contains("erector") ? tag.getFloat("erector") : 90F;
         if (level != null && level.isClientSide) {
-            // deserialize: Zielwerte, Glaettung ueber drei Ticks
+            // deserialize: target values, smoothed over three ticks
             this.syncLift = l;
             this.syncErector = e;
             if (this.lift != this.syncLift || this.erector != this.syncErector) this.sync = 3;

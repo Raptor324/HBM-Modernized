@@ -12,8 +12,8 @@ import com.hbm_m.particle.SpentCasing;
 import com.hbm_m.particle.SpentCasing.CasingType;
 
 /**
- * 1:1 {@code XFactoryTurret}: Geschosse der Geschuetztuerme (DGK, 240-mm-Granaten).
- * Portabweichung: {@code ammo_shell.stackFromEnum(Ammo240Shell.X)} ist im Port je Typ ein eigener Gegenstand.
+ * 1:1 {@code XFactoryTurret}: turret projectiles (DGK, 240mm shells).
+ * Port deviation: {@code ammo_shell.stackFromEnum(Ammo240Shell.X)} is a separate item per type in the port.
  */
 public class XFactoryTurret {
 

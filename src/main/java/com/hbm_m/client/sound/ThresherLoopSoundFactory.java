@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code createAudioLoop} = {@code getLoopedSound("hbm:block.engine", x, y, z, 1F, 10F, 1F, 20)}, laeuft solange an und nicht pausiert. */
+/** Original: {@code createAudioLoop} = {@code getLoopedSound("hbm:block.engine", x, y, z, 1F, 10F, 1F, 20)}, plays while on and not paused. */
 public final class ThresherLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

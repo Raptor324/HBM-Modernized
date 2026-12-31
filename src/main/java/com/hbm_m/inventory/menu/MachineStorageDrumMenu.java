@@ -31,7 +31,7 @@ public class MachineStorageDrumMenu extends AbstractContainerMenu {
 
         var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
 
-        // Original ContainerStorageDrum: 24 Plaetze als Achteck im 6x6-Raster ab (35,24), je ein Stueck
+        // Original ContainerStorageDrum: 24 slots as an octagon in a 6x6 grid starting at (35,24), one item each
         int index = 0;
         for (int j = 0; j < 6; j++) {
             for (int i = 0; i < 6; i++) {

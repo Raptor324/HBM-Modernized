@@ -43,14 +43,14 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineHeatBoiler}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}, Anschlusszellen links und
- * rechts ({@code rot}) sowie oben auf Hoehe 3. Fluidkennung stellt das Eingangsfluid um (nur, was im Boiler heizbar
- * ist), Anzeige beim Hinsehen, geplatzt nur noch 4 Stahlbarren und 8 Kupferplatten. Gezeichnet vom
+ * 1:1 {@code MachineHeatBoiler}: {@code getDimensions {3,0,1,1,1,1}}, {@code getOffset 1}, port cells on left and
+ * right ({@code rot}) as well as top at height 3. Fluid identifier switches input fluid (only what is heatable in the
+ * boiler), look HUD, when exploded drops only 4 steel ingots and 8 copper plates. Drawn by
  * {@code BoilerRenderer}.
  */
 public class MachineBoilerBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
-    /** Geplatzt - steuert Drops und das Item (Original {@code hasExploded} / Metadaten 1). */
+    /** Exploded - controls drops and the item (original {@code hasExploded} / metadata 1). */
     public static final BooleanProperty EXPLODED = BooleanProperty.create("exploded");
 
     public MachineBoilerBlock(Properties properties) {
@@ -136,7 +136,7 @@ public class MachineBoilerBlock extends DummyableMachineBlock implements com.hbm
         return InteractionResult.SUCCESS;
     }
 
-    /** Original {@code getDrops}: geplatzt nur noch Stahl und Kupfer. */
+    /** Original {@code getDrops}: when exploded, only steel and copper remain. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         if (state.getValue(EXPLODED)) {

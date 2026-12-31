@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineExposureChamber}: Kammer {@code {4,0,2,2,2,2}} ({@code getOffset 2}), daneben die Beschleuniger-
- * strecke nach {@code -rot} ({@code rot = dir.getRotation(UP)}) mit Magnetringen und dem Endstueck bei 7-8 Bloecken;
- * dort sitzen die fuenf Anschlusszellen. Gezeichnet vom {@code ExposureChamberRenderer}.
+ * 1:1 {@code MachineExposureChamber}: chamber {@code {4,0,2,2,2,2}} ({@code getOffset 2}), beside it the accelerator
+ * line along {@code -rot} ({@code rot = dir.getRotation(UP)}) with magnet rings and the end cap at 7-8 blocks;
+ * the five port cells sit there. Rendered by {@code ExposureChamberRenderer}.
  */
 public class MachineExposureChamberBlock extends DummyableMachineBlock {
 
@@ -36,7 +36,7 @@ public class MachineExposureChamberBlock extends DummyableMachineBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: rot = dir.getRotation(UP).getOpposite() - im Builder also negative side-Werte
+        // Original: rot = dir.getRotation(UP).getOpposite() - therefore negative side values in the builder
         return DummyableStructureBuilder.create()
                 .box(4, 0, 2, 2, 2, 2)
                 .box(3, 0, 0, 0, -3, 8)
@@ -74,7 +74,7 @@ public class MachineExposureChamberBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return open(level, pos, player);
     }
     //?} else {

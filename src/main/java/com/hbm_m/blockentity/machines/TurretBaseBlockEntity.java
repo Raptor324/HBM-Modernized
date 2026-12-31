@@ -65,21 +65,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Port aller Turret-Varianten aus der 1.7.10-Originalmod (TileEntityTurretBaseNT-Familie).
- * Eine gemeinsame Klasse fuer alle 11 Varianten, parametrisiert per {@link TurretStats}.
+ * Port of all turret variants from the 1.7.10 original mod (TileEntityTurretBaseNT family).
+ * One shared class for all 11 variants, parameterized via {@link TurretStats}.
  *
- * <p>Die Geschuetztuerme Sentry, Chekhov, Friendly, Jeremy, Tauon, Richard, Howard und Fritz laufen
- * wie im Original ueber das SEDNA-Waffensystem: Munition = {@link BulletConfig#ammo} der Configs aus
- * {@code getAmmoList()}, Projektile = {@link EntityBulletBaseMK4} (Original {@code spawnBullet}),
- * Feuertakt/Schaden/Sounds/Partikel aus den jeweiligen {@code TileEntityTurretX#updateFiringTick}.
- * Arty/Himars (eigene Artilleriegranaten/Raketen) und Maxwell (Upgrades) sind davon unberuehrt.</p>
+ * <p>The Sentry, Chekhov, Friendly, Jeremy, Tauon, Richard, Howard, and Fritz turrets run
+ * via the SEDNA weapon system as in the original: ammo = {@link BulletConfig#ammo} from the configs in
+ * {@code getAmmoList()}, projectiles = {@link EntityBulletBaseMK4} (original {@code spawnBullet}),
+ * fire rate/damage/sounds/particles from the respective {@code TileEntityTurretX#updateFiringTick}.
+ * Arty/Himars (dedicated artillery shells/rockets) and Maxwell (upgrades) are unaffected by this.</p>
  */
 public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2, com.hbm_m.blockentity.IRadarCommandReceiver,
         com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     private static final int AMMO_SLOT_COUNT = 9;
     private static final int BATTERY_SLOT = 9;
-    /** Original Slot 0 (KI-Chip {@code turret_chip}); im Port hinten angehaengt, damit bestehende Slots gleich bleiben. */
+    /** Original slot 0 (AI chip {@code turret_chip}); appended at the end in the port so existing slots remain unchanged. */
     public static final int CHIP_SLOT = 10;
     private static final int SLOT_COUNT = 11;
 
@@ -111,7 +111,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private boolean targetMobs = true;
     private boolean targetMachines = true;
 
-    /** Yaw/Pitch der Zielverfolgung in Grad, synchronisiert fuer die clientseitige Animation. */
+    /** Target-tracking yaw/pitch in degrees, synchronized for client-side animation. */
     public float yaw, prevYaw;
     public float pitch, prevPitch;
     private float desiredYaw;
@@ -120,14 +120,14 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private boolean hadTargetLastTick = false;
     @Nullable private LivingEntity lastTarget = null;
 
-    /** Original {@code target}/{@code tPos}/{@code searchTimer}/{@code aligned}/{@code stattrak} (Strichliste der Abschuesse). */
+    /** Original {@code target}/{@code tPos}/{@code searchTimer}/{@code aligned}/{@code stattrak} (kill tally). */
     @Nullable private Entity target = null;
     @Nullable private Vec3 tPos = null;
     private int searchTimer;
     private boolean aligned = false;
     private int stattrak;
 
-    /** Rueckstoss-Animation der beiden Sentry-Laeufe (abwechselnd, Original: {@code RenderTurretSentry}). */
+    /** Recoil animation of the two sentry barrels (alternating, Original: {@code RenderTurretSentry}). */
     public float barrelLeftOffset, prevBarrelLeftOffset;
     public float barrelRightOffset, prevBarrelRightOffset;
 
@@ -135,14 +135,14 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private float spin = 0.0F;
     public float barrelSpinAngle, prevBarrelSpinAngle;
 
-    // --- SEDNA-Feuerlogik (Original: Felder der einzelnen TileEntityTurretX) ---
-    /** {@code timer} aller Geschuetztuerme. */
+    // --- SEDNA firing logic (Original: fields of the individual TileEntityTurretX classes) ---
+    /** {@code timer} of all turrets. */
     private int timer = 0;
     /** {@code TileEntityTurretSentry#shotSide}. */
     private boolean shotSide = false;
-    /** {@code TileEntityTurretJeremy#reload} bzw. {@code TileEntityTurretRichard#reload}. */
+    /** {@code TileEntityTurretJeremy#reload} and {@code TileEntityTurretRichard#reload}, respectively. */
     private int reload = 0;
-    /** {@code TileEntityTurretHoward#loaded} bzw. {@code TileEntityTurretRichard#loaded}. */
+    /** {@code TileEntityTurretHoward#loaded} and {@code TileEntityTurretRichard#loaded}, respectively. */
     private int loaded = 0;
     /** {@code TileEntityTurretBaseNT#casingDelay} + {@code cachedCasingConfig}. */
     private int casingDelay = 0;
@@ -155,7 +155,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private float syncYaw, syncPitch, syncHimarsCraneProgress;
     private static final float HIMARS_FIXED_PITCH = 45.0F;
 
-    /** Feuermodus (aktuell nur Arty: 0=Artillerie/indirekt, 1=Kanone/direkt+LOS, 2=Manuell/vereinfacht=Artillerie). */
+    /** Firing mode (currently Arty only: 0=artillery/indirect, 1=cannon/direct+LOS, 2=manual/simplified=artillery). */
     public static final int ARTY_MODE_ARTILLERY = 0;
     public static final int ARTY_MODE_CANNON = 1;
     public static final int ARTY_MODE_MANUAL = 2;
@@ -163,13 +163,13 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     public float barrelRecoilOffset, prevBarrelRecoilOffset;
 
     public TurretBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, TurretStats stats) {
-        // Original getMaxPower() je Geschuetz; IEnergyReceiverMK2 nimmt bis zum Fuellstand auf
+        // Original getMaxPower() per turret; IEnergyReceiverMK2 accepts up to capacity
         super(type, pos, state, SLOT_COUNT, stats.getMaxPower(), stats.getMaxPower(), 0L);
         this.stats = stats;
         this.tank = new FluidTank(ModFluids.DIESEL.getSource(), 16000);
     }
 
-    // --- Statische Fabrikmethoden fuer die BlockEntityType-Registrierung (siehe ModBlockEntities) ---
+    // --- Static factory methods for BlockEntityType registration (see ModBlockEntities) ---
     public static TurretBaseBlockEntity createSentry(BlockPos pos, BlockState state)   { return new TurretBaseBlockEntity(ModBlockEntities.TURRET_SENTRY_BE.get(), pos, state, TurretStats.SENTRY); }
     public static TurretBaseBlockEntity createChekhov(BlockPos pos, BlockState state)  { return new TurretBaseBlockEntity(ModBlockEntities.TURRET_CHEKHOV_BE.get(), pos, state, TurretStats.CHEKHOV); }
     public static TurretBaseBlockEntity createFriendly(BlockPos pos, BlockState state) { return new TurretBaseBlockEntity(ModBlockEntities.TURRET_FRIENDLY_BE.get(), pos, state, TurretStats.FRIENDLY); }
@@ -192,7 +192,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         be.serverTick(level, pos);
     }
 
-    /** Die Geschuetztuerme, die im Original ueber SEDNA-BulletConfigs bzw. {@code EntityBulletBaseMK4} feuern. */
+    /** The turrets that fire via SEDNA BulletConfigs or {@code EntityBulletBaseMK4} in the original. */
     private boolean isSednaTurret() {
         return stats == TurretStats.SENTRY || stats == TurretStats.CHEKHOV || stats == TurretStats.FRIENDLY
                 || stats == TurretStats.JEREMY || stats == TurretStats.TAUON || stats == TurretStats.RICHARD
@@ -209,7 +209,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         tickLegacyMigration(level, pos);
         chargeFromBatterySlot(BATTERY_SLOT);
 
-        // SEDNA-Tuerme: Original-Ablauf (Energie pro Tick, Zielsuche, Sichtlinie) - siehe serverTickSedna
+        // SEDNA turrets: original flow (energy per tick, target search, line of sight) - see serverTickSedna
         if (isSednaTurret()) {
             serverTickSedna(level, pos);
             return;
@@ -225,7 +225,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         barrelRightOffset *= 0.6F;
         barrelRecoilOffset *= 0.7F;
 
-        // Arty/Himars: eigene updateEntity() (TileEntityTurretArty / TileEntityTurretHIMARS)
+        // Arty/Himars: own updateEntity() (TileEntityTurretArty / TileEntityTurretHIMARS)
         if (stats == TurretStats.ARTY || stats == TurretStats.HIMARS) {
             tickArtillery(level, pos);
             return;
@@ -343,7 +343,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
      * which is why its tracking never lined up with where the rounds went.</p>
      */
     private Vec3 turretOrigin(BlockPos pos) {
-        // Original getTurretPos(): xCoord + getHorizontalOffset(), yCoord + getHeightOffset() - Mitte der Grundplatte und Drehpunkt
+        // Original getTurretPos(): xCoord + getHorizontalOffset(), yCoord + getHeightOffset() - center of the baseplate and pivot point
         Vec3 offset = getHorizontalOffset();
         return new Vec3(pos.getX() + offset.x, pos.getY() + stats.pivotY, pos.getZ() + offset.z);
     }
@@ -356,8 +356,8 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     // --- Mehrblockstruktur (Original BlockDummyable) ---
 
     /**
-     * Turm aus der Einzelblock-Zeit des Ports, dessen 2x2/4x4-Struktur (noch) nicht steht. Er zielt und
-     * zeichnet weiter um die Blockmitte, bis die Auto-Reparatur die Dummy-Zellen setzen konnte.
+     * Turret from the single-block era of the port whose 2x2/4x4 structure is not (yet) placed. It continues
+     * aiming and rendering around the block center until auto-repair can place the dummy cells.
      */
     private boolean legacySingle = false;
 
@@ -366,10 +366,10 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     }
 
     /**
-     * Original {@code TileEntityTurretBaseNT#getHorizontalOffset()}: XZ-Versatz vom Kern zur Mitte der
-     * 2x2-Grundplatte, je nach Ausrichtung ({@code meta - offset}: 2=N, 4=W, 5=O, sonst 0). Arty/HIMARS
-     * erben das unveraendert; Sentry ({@code TileEntityTurretSentry}) liefert die Blockmitte.
-     * Port-FACING entspricht dem Original-{@code dir} (siehe DummyableStructureBuilder).
+     * Original {@code TileEntityTurretBaseNT#getHorizontalOffset()}: XZ offset from core to center of the
+     * 2x2 baseplate, depending on orientation ({@code meta - offset}: 2=N, 4=W, 5=E, else 0). Arty/HIMARS
+     * inherit this unchanged; Sentry ({@code TileEntityTurretSentry}) returns the block center.
+     * Port FACING matches the original {@code dir} (see DummyableStructureBuilder).
      */
     public Vec3 getHorizontalOffset() {
         BlockState state = getBlockState();
@@ -383,13 +383,13 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return new Vec3(0, 0, 0);
     }
 
-    /** Struktur steht vollstaendig - dann entfaellt die Pruefung bis zum naechsten Laden. */
+    /** Structure is fully intact - check is then skipped until the next load. */
     private boolean structureVerified = false;
 
     /**
-     * Migration alter Welten und Weltgen-Kerne (Silo: {@code placeCore} setzt nur den Kern, {@code fillSpace} ist
-     * im Port leer): solange die Struktur unvollstaendig ist, wird alle 100 Ticks die Auto-Reparatur versucht
-     * (setzt die Zellen nur auf freiem Platz). Ein Einzelblock-Turm wird dabei zum Kern.
+     * Migration of old worlds and worldgen cores (Silo: {@code placeCore} only places the core, {@code fillSpace} is
+     * empty in the port): while the structure is incomplete, auto-repair is attempted every 100 ticks
+     * (only places cells into free space). A single-block turret thereby becomes the core.
      */
     private void tickLegacyMigration(Level level, BlockPos pos) {
         if (structureVerified || level.getGameTime() % 100L != 0L) return;
@@ -423,7 +423,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return true;
     }
 
-    /** Original {@code getRenderBoundingBox() -> INFINITE_EXTENT_AABB}: Laeufe ragen weit ueber den Kern hinaus. */
+    /** Original {@code getRenderBoundingBox() -> INFINITE_EXTENT_AABB}: barrels extend far beyond the core. */
     //? if forge {
     @Override
     //?}
@@ -451,7 +451,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return current + delta;
     }
 
-    /** Original {@code getAcceptableInaccuracy()}: 15 Grad fuer Sentry/Chekhov/Friendly/Fritz, sonst 5. */
+    /** Original {@code getAcceptableInaccuracy()}: 15 degrees for Sentry/Chekhov/Friendly/Fritz, otherwise 5. */
     private float aimTolerance() {
         if (stats == TurretStats.SENTRY || stats == TurretStats.CHEKHOV || stats == TurretStats.FRIENDLY || stats == TurretStats.FRITZ) return 15.0F;
         if (isSednaTurret()) return 5.0F;
@@ -464,19 +464,19 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                 && Math.abs(Mth.wrapDegrees(pitch - desiredPitch)) < tol;
     }
 
-    /** Original {@code rotationYaw} (Bogenmass, MC-Konvention) aus der Port-Ausrichtung in Grad. */
+    /** Original {@code rotationYaw} (radians, MC convention) derived from the port orientation in degrees. */
     private double origRotationYaw() {
         return Math.toRadians(yaw - stats.yawExtraOffsetDeg - 90.0D);
     }
 
-    /** Original {@code rotationPitch} (Bogenmass, positiv = nach oben). */
+    /** Original {@code rotationPitch} (radians, positive = upward). */
     private double origRotationPitch() {
         return Math.toRadians(pitch);
     }
 
     @Nullable
     private LivingEntity findTarget(Level level, BlockPos pos) {
-        // Original seekNewTarget(): Suchbox und Abstand ab getTurretPos() zum getEntityPos() des Ziels
+        // Original seekNewTarget(): search box and distance from getTurretPos() to the target's getEntityPos()
         Vec3 turretCenter = turretOrigin(pos);
         AABB area = new AABB(turretCenter, turretCenter).inflate(getDetectorRange());
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, area,
@@ -498,8 +498,8 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     }
 
     /**
-     * Ziel-Kategorie-Filter fuer Arty/Himars/Maxwell: Original {@code TileEntityTurretBaseNT#entityAcceptableTarget}
-     * (siehe {@link #entityAcceptableTarget}).
+     * Target category filter for Arty/Himars/Maxwell: original {@code TileEntityTurretBaseNT#entityAcceptableTarget}
+     * (see {@link #entityAcceptableTarget}).
      */
     private boolean isAcceptableTarget(LivingEntity e) {
         return entityAcceptableTarget(e);
@@ -517,7 +517,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     // SEDNA (Original: TileEntityTurretBaseNT#getAmmoList / getFirstConfigLoaded / spawnBullet / conusmeAmmo)
     // ------------------------------------------------------------------------------------------
 
-    /** Original {@code getAmmoList()} der einzelnen Tuerme ("Yes, new turrets fire BulletNTs."). */
+    /** Original {@code getAmmoList()} of the individual turrets ("Yes, new turrets fire BulletNTs."). */
     public List<BulletConfig> getAmmoList() {
         List<BulletConfig> configs = new ArrayList<>();
         switch (kind()) {
@@ -542,7 +542,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         List<ItemStack> stacks = new ArrayList<>();
         if (stats == TurretStats.FRITZ) {
             stacks.add(new ItemStack(WeaponItems.ammo(EnumAmmo.FLAME_DIESEL)));
-            // TileEntityTurretFritz: alle brennbaren Fluessigkeiten (FT_Combustible + FT_Liquid) als Fluessigkeitssymbol
+            // TileEntityTurretFritz: all combustible fluids (FT_Combustible + FT_Liquid) as fluid icon
             for (com.hbm_m.inventory.fluid.ModFluids.FluidEntry entry : com.hbm_m.api.fluids.HbmFluidRegistry.getOrderedFluids()) {
                 Fluid type = entry.getSource();
                 if (FluidType.hasTrait(type, com.hbm_m.inventory.fluid.trait.FT_Combustible.class) && FluidType.hasTrait(type, com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Liquid.class)) {
@@ -611,7 +611,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return stats == TurretStats.JEREMY ? 22 : 0;
     }
 
-    /** Laufmuendung: {@code getTurretPos() + (barrelLength,0,0)} gedreht wie im Original. */
+    /** Barrel muzzle: {@code getTurretPos() + (barrelLength,0,0)} rotated as in the original. */
     private Vec3NT muzzleOffset(double length) {
         Vec3NT vec = Vec3NT.createVectorHelper(length, 0, 0);
         vec.rotateAroundZ((float) -origRotationPitch());
@@ -619,7 +619,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return vec;
     }
 
-    /** Original {@code spawnBullet(BulletConfig, float)}. Richard setzt zusaetzlich {@code lockonTarget}. */
+    /** Original {@code spawnBullet(BulletConfig, float)}. Richard additionally sets {@code lockonTarget}. */
     private void spawnBullet(Level level, BlockPos pos, BulletConfig bullet, float baseDamage, @Nullable Entity lockon) {
         Vec3 tp = turretOrigin(pos);
         Vec3NT vec = muzzleOffset(getBarrelLength());
@@ -654,7 +654,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         IParticleCreator.sendPacket(server, x, y, z, 50, data);
     }
 
-    /** Laeuft jeden Server-Tick (Original: die {@code updateEntity()}-Overrides der einzelnen Tuerme). */
+    /** Runs every server tick (Original: the {@code updateEntity()} overrides of the individual turrets). */
     private void preTickSedna(Level level, BlockPos pos) {
         if (!isSednaTurret()) return;
 
@@ -673,7 +673,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
 
         if (isGatling()) {
-            // TileEntityTurretChekhov#updateEntity (Server): ohne Ziel laeuft der Timer zurueck
+            // TileEntityTurretChekhov#updateEntity (server): without a target, the timer counts back down
             if (tPos == null) {
                 timer--;
                 if (timer > 20) timer = 20;
@@ -710,9 +710,9 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
     }
 
-    /** Original {@code updateFiringTick()} der einzelnen Tuerme (nur wenn ausgerichtet). */
+    /** Original {@code updateFiringTick()} of the individual turrets (only when aligned). */
     private void updateFiringTickSedna(Level level, BlockPos pos, Entity target) {
-        // Energie: Original verbraucht getConsumption() pro Tick in serverTickSedna, nicht pro Schuss.
+        // Energy: original consumes getConsumption() per tick in serverTickSedna, not per shot.
         Vec3 tp = turretOrigin(pos);
 
         switch (stats) {
@@ -790,7 +790,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                             dPart.putByte("count", (byte) 5);
                             IParticleCreator.sendPacket(server, tp.x + vec.xCoord, tp.y + vec.yCoord, tp.z + vec.zCoord, 50, dPart);
                         }
-                        // Original: this.shot = true; networkPackNT -> Client setzt beam = 3 (RenderTurretTauon)
+                        // Original: this.shot = true; networkPackNT -> client sets beam = 3 (RenderTurretTauon)
                         tauShots++;
                     }
                 }
@@ -862,7 +862,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                 }
             }
             case SENTRY_DAMAGED -> {
-                // TileEntityTurretSentryDamaged#updateFiringTick: ohne Munition, nur jeder zweite Schuss ist echt
+                // TileEntityTurretSentryDamaged#updateFiringTick: no ammo, only every second shot is real
                 timer++;
                 if (timer % 10 == 0) {
                     BulletConfig conf = XFactory9mm.p9_fmj;
@@ -902,7 +902,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                 }
             }
             case HOWARD_DAMAGED -> {
-                // TileEntityTurretHowardDamaged#updateFiringTick: halbe Trefferquote, ohne Munition
+                // TileEntityTurretHowardDamaged#updateFiringTick: half hit rate, no ammo
                 timer++;
                 if (this.tPos != null) {
                     if (timer % 4 == 0) {
@@ -927,9 +927,9 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
     }
 
-    /** Original {@code TileEntityTurretFritz#updateEntity}: Tank aus Slots befuellen, Diesel-Munition = 1000 mB. */
+    /** Original {@code TileEntityTurretFritz#updateEntity}: fill tank from slots, diesel ammo = 1000 mB. */
     private void tickFritzTank() {
-        // Original: Slot 9 = Typ-Identifikator, Slots 1..8 = Behaelter -> Port: Slot 8 bzw. 0..7
+        // Original: slot 9 = type identifier, slots 1..8 = containers -> Port: slot 8 and 0..7 respectively
         ItemStack[] slots = new ItemStack[AMMO_SLOT_COUNT];
         for (int i = 0; i < AMMO_SLOT_COUNT; i++) slots[i] = inventory.getStackInSlot(i).copy();
         boolean changed = tank.setType(8, 8, slots);
@@ -989,7 +989,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
             return;
         }
 
-        // CasingEjector der Tuerme: {motionX, motionY, motionZ, angleRange}
+        // CasingEjector of the turrets: {motionX, motionY, motionZ, angleRange}
         double mx, my, mz;
         float factor;
         switch (kind()) {
@@ -1039,9 +1039,9 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     }
 
     // ------------------------------------------------------------------------------------------
-    // Original TileEntityTurretBaseNT#updateEntity (Serverteil) fuer die SEDNA-Tuerme:
-    // Energiemodell (getConsumption pro Tick), Zielsuche alle getDecetorInterval Ticks, Sichtlinie mit
-    // Mindestabstand und Hoehen-/Neigungsgrenzen, KI-Chip-Freundesliste und Kompatibilitaetslisten.
+    // Original TileEntityTurretBaseNT#updateEntity (server part) for the SEDNA turrets:
+    // energy model (getConsumption per tick), target search every getDecetorInterval ticks, line of sight with
+    // minimum distance and elevation/depression limits, AI chip whitelist, and compatibility lists.
     // ------------------------------------------------------------------------------------------
 
     /** Beschaedigte Varianten erben Sentry/Howard (Ammo, Laufaenge, Huelsen). */
@@ -1051,12 +1051,12 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return stats;
     }
 
-    /** Original {@code hasPower()}: beschaedigte Tuerme brauchen keinen Strom. */
+    /** Original {@code hasPower()}: damaged turrets require no power. */
     public boolean hasPower() {
         return stats.isDamaged() || getEnergyStored() >= stats.getConsumption();
     }
 
-    /** Original {@code isOn()}: beschaedigte Tuerme sind immer an. */
+    /** Original {@code isOn()}: damaged turrets are always on. */
     private boolean isOnNT() {
         return stats.isDamaged() || isOn;
     }
@@ -1073,7 +1073,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         prevPitch = pitch;
 
         this.aligned = false;
-        // updateConnections: Fritz haengt sich zusaetzlich mit seinem Tank ans Rohrnetz
+        // updateConnections: Fritz also connects its tank to the pipe network
         if (stats == TurretStats.FRITZ) updateFluidConnections(level);
 
         if (this.target != null && !this.target.isAlive()) {
@@ -1132,14 +1132,14 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
             updateFiringTickSedna(level, pos, this.target);
         }
 
-        // updateEntity()-Teile der einzelnen Tuerme (Nachladen, Gatling-Timer, Fritz-Tank, Huelsen)
+        // updateEntity() parts of the individual turrets (reloading, gatling timer, Fritz tank, casings)
         preTickSedna(level, pos);
 
         setChanged();
         sendUpdateToClient();
     }
 
-    /** Original {@code turnTowards}/{@code turnTowardsAngle}: dreht mit Yaw-/Pitch-Geschwindigkeit, setzt {@code aligned}. */
+    /** Original {@code turnTowards}/{@code turnTowardsAngle}: rotates at yaw/pitch speed, sets {@code aligned}. */
     private void alignTurret(BlockPos pos) {
         Vec3 center = turretOrigin(pos);
         Vec3 to = this.tPos.subtract(center);
@@ -1160,12 +1160,12 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
     }
 
-    /** Original {@code getEntityPos}: Koerpermitte des Ziels. */
+    /** Original {@code getEntityPos}: body center of the target. */
     private Vec3 getEntityPos(Entity e) {
         return new Vec3(e.getX(), e.getY() + e.getBbHeight() * 0.5D, e.getZ());
     }
 
-    /** Original {@code seekNewTarget()}: naechstes erlaubtes Ziel in Reichweite und Sichtlinie. */
+    /** Original {@code seekNewTarget()}: nearest allowed target in range and line of sight. */
     private void seekNewTarget(Level level, BlockPos blockPos) {
         Vec3 pos = turretOrigin(blockPos);
         double range = stats.range;
@@ -1198,13 +1198,13 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         if (target != null)
             this.tPos = this.getEntityPos(this.target);
 
-        // TileEntityTurretSentry#seekNewTarget: Aufschaltton am neuen Ziel
+        // TileEntityTurretSentry#seekNewTarget: lock-on sound on new target
         if (kind() == TurretStats.SENTRY && lastTarget != this.target && this.target != null) {
             level.playSound(null, this.target.getX(), this.target.getY(), this.target.getZ(), HbmSoundsNT.get("hbm:turret.sentry_lockon"), SoundSource.BLOCKS, 2.0F, 1.5F);
         }
     }
 
-    /** Original {@code entityInLOS}: Sichtlinie, Unsichtbarkeit, Mindest-/Hoechstabstand und Schwenkbereich. */
+    /** Original {@code entityInLOS}: line of sight, invisibility, min/max distance, and traverse range. */
     public boolean entityInLOS(Entity e) {
         if (!e.isAlive()) return false;
 
@@ -1226,7 +1226,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         if (pitchDeg < -stats.getTurretDepression() || pitchDeg > stats.getTurretElevation())
             return false;
 
-        // Library.isObstructedOpaque: Strahl vom Ziel zum Turm durch kollidierende Bloecke
+        // Library.isObstructedOpaque: ray from target to turret through colliding blocks
         BlockHitResult hit = level.clip(new ClipContext(ent, pos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
         return hit.getType() == HitResult.Type.MISS;
     }
@@ -1271,7 +1271,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
 
         if (targetAnimals) {
-            // 1.7.10 IAnimals: alle Tiere, Wassertiere, Golems und (ueber IMob) auch Monster
+            // 1.7.10 IAnimals: all animals, water mobs, golems, and (via IMob) monsters as well
             if (e instanceof net.minecraft.world.entity.Mob && !(e instanceof net.minecraft.world.entity.npc.Npc)) return true;
             if (e instanceof net.minecraft.world.entity.npc.Npc) return true;
             for (Class<?> c : com.hbm_m.util.CompatExternal.turretTargetFriendly) if (c.isAssignableFrom(e.getClass())) return true;
@@ -1353,7 +1353,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
     }
 
-    /** Original {@code receiveControl}: Namen hinzufuegen ({@code name}) bzw. loeschen ({@code del}). */
+    /** Original {@code receiveControl}: add ({@code name}) or delete ({@code del}) name. */
     public void handleNameControl(int action, String name, int index) {
         if (action == com.hbm_m.network.TurretControlPacket.ACTION_DEL_NAME) {
             this.removeName(index);
@@ -1365,9 +1365,9 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     }
 
     /**
-     * Original {@code TileEntityTurretFritz#updateConnections()}: Tank an die acht Rohrpositionen rund um die
-     * 2x2-Grundplatte ({@code dir = (meta - offset).getOpposite()}, {@code rot = dir.getRotation(UP)}).
-     * Einzelblock-Altbestand: die vier Nachbarn des Blocks.
+     * Original {@code TileEntityTurretFritz#updateConnections()}: tank at the eight pipe positions around the
+     * 2x2 baseplate ({@code dir = (meta - offset).getOpposite()}, {@code rot = dir.getRotation(UP)}).
+     * Single-block legacy fallback: the four neighbors of the block.
      */
     private void updateFluidConnections(Level level) {
         if (!(level instanceof ServerLevel server)) return;
@@ -1397,11 +1397,11 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
 
     // --- Client (Original: updateEntity mit worldObj.isRemote) ---
 
-    /** Tauon: Strahl ({@code beam}), Rotor ({@code spin}) und Strahllaenge ({@code lastDist}). */
+    /** Tauon: beam ({@code beam}), rotor ({@code spin}), and beam length ({@code lastDist}). */
     public int beam;
     public float tauSpin, lastTauSpin;
     public double lastDist;
-    /** Zaehlt die Tauon-Schuesse; aendert sich der Wert beim Client, wird der Strahl gezeigt (Original: {@code shot}-Paket). */
+    /** Counts Tauon shots; when the value changes on the client, the beam is shown (Original: {@code shot} packet). */
     private int tauShots;
     private boolean clientSynced;
 
@@ -1425,7 +1425,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         if (beam > 0)
             beam--;
 
-        // Original TileEntityTurretMaxwell: nur Strahllaenge und Abklingen, kein Rotor
+        // Original TileEntityTurretMaxwell: only beam length and decay, no rotor
         if (stats == TurretStats.MAXWELL) return;
 
         this.lastTauSpin = this.tauSpin;
@@ -1445,15 +1445,15 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     public long getMaxPower() { return stats.getMaxPower(); }
 
     // ------------------------------------------------------------------------------------------
-    // Arty / Himars / Maxwell (nicht SEDNA)
+    // Arty / Himars / Maxwell (non-SEDNA)
     // ------------------------------------------------------------------------------------------
 
-    /** Munitionsakzeptanz je Turret-Typ. */
+    /** Ammo acceptance per turret type. */
     private boolean isAcceptedAmmo(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stats == TurretStats.FRITZ) {
-            // Original: isItemValidForSlot -> true (Behaelter, Typ-Identifikator, Diesel-Munition);
-            // Batterien gehen hier per Shift-Klick weiter in den Batterieslot.
+            // Original: isItemValidForSlot -> true (containers, type identifier, diesel ammo);
+            // batteries pass through here via shift-click into the battery slot.
             return !isEnergyProviderItem(stack);
         }
         if (isSednaTurret()) {
@@ -1463,7 +1463,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
             return false;
         }
         if (stats == TurretStats.HIMARS) {
-            // ItemAmmoHIMARS: alle acht Raketentypen
+            // ItemAmmoHIMARS: all eight rocket types
             return stack.getItem() instanceof com.hbm_m.item.weapon.ItemAmmoHIMARS;
         }
         if (stats == TurretStats.MAXWELL) {
@@ -1477,7 +1477,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                     || stack.is(ModItems.UPGRADE_5G.get()) || stack.is(ModItems.UPGRADE_SCREM.get());
         }
         if (stats == TurretStats.ARTY) {
-            // ItemAmmoArty: alle zwoelf Granatentypen
+            // ItemAmmoArty: all twelve shell types
             return stack.getItem() instanceof com.hbm_m.item.weapon.ItemAmmoArty;
         }
         return false;
@@ -1497,7 +1497,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     public int himarsTypeLoaded = -1;
     public int himarsAmmo = 0;
 
-    /** Arty {@code MODE_MANUAL} (2) bzw. Himars {@code MODE_MANUAL} (1). */
+    /** Arty {@code MODE_MANUAL} (2) or Himars {@code MODE_MANUAL} (1). */
     private boolean artilleryManual() {
         return stats == TurretStats.ARTY ? fireMode == ARTY_MODE_MANUAL : fireMode == 1;
     }
@@ -1525,7 +1525,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return stats == TurretStats.ARTY ? 9D : 0.5D;
     }
 
-    /** Original {@code getTurretPos()}: Hoehe {@code getHeightOffset()} (Arty 3, Himars 5) ueber dem Kern. */
+    /** Original {@code getTurretPos()}: height {@code getHeightOffset()} (Arty 3, Himars 5) above the core. */
     private Vec3 artilleryTurretPos(BlockPos pos) {
         Vec3 c = turretOrigin(pos);
         return new Vec3(c.x, pos.getY() + (stats == TurretStats.ARTY ? 3D : 5D), c.z);
@@ -1541,8 +1541,8 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     }
 
     /**
-     * Original {@code turnTowardsAngle(targetPitch, targetYaw)} in Bogenmass und Original-Ausrichtung; schreibt das
-     * Ergebnis in {@link #yaw}/{@link #pitch} zurueck. Rueckgabe = {@code aligned}.
+     * Original {@code turnTowardsAngle(targetPitch, targetYaw)} in radians and original orientation; writes the
+     * result back into {@link #yaw}/{@link #pitch}. Return value = {@code aligned}.
      */
     private boolean turnTowardsAngle(double targetPitch, double targetYaw, double inaccuracyDeg) {
 
@@ -1590,7 +1590,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return deltaAngle <= Math.toRadians(inaccuracyDeg);
     }
 
-    /** {@code TileEntityTurretArty#alignTurret}: ballistische Loesung ab der Laufmuendung (hoher Bogen, Kanone flach). */
+    /** {@code TileEntityTurretArty#alignTurret}: ballistic solution from the barrel muzzle (high arc, cannon flat). */
     private boolean alignArty(BlockPos pos) {
 
         Vec3 tp = artilleryTurretPos(pos);
@@ -1613,7 +1613,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         double targetPitch = Math.atan((v02 + Math.sqrt(v02 * v02 - g * (g * x * x + 2 * y * v02)) * upperLower) / (g * x));
 
         if (Double.isNaN(targetPitch)) {
-            // ausser Reichweite: Original laeuft mit NaN weiter und richtet sich nie aus
+            // out of range: original continues with NaN and never aligns
             turnTowardsAngle(origRotationPitch(), targetYaw, 0);
             return false;
         }
@@ -1621,7 +1621,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return turnTowardsAngle(targetPitch, targetYaw, 0);
     }
 
-    /** {@code TileEntityTurretHIMARS#alignTurret}: feste 45 Grad Erhoehung. */
+    /** {@code TileEntityTurretHIMARS#alignTurret}: fixed 45-degree elevation. */
     private boolean alignHimars(BlockPos pos) {
         Vec3 tp = artilleryTurretPos(pos);
         double targetYaw = -Math.atan2(artyTPos.x - tp.x, artyTPos.z - tp.z);
@@ -1682,7 +1682,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return this.himarsTypeLoaded >= 0 && this.himarsAmmo > 0;
     }
 
-    /** {@code updateEntity()} von Arty und Himars (Server). */
+    /** {@code updateEntity()} of Arty and Himars (server). */
     private void tickArtillery(Level level, BlockPos pos) {
 
         prevYaw = yaw;
@@ -1793,7 +1793,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         sendUpdateToClient();
     }
 
-    /** {@code TileEntityTurretArty#updateFiringTick}: Artillerie alle 300 Ticks, Kanone/Manuell alle 40. */
+    /** {@code TileEntityTurretArty#updateFiringTick}: artillery every 300 ticks, cannon/manual every 40. */
     private void updateFiringTickArty(Level level, BlockPos pos) {
 
         timer++;
@@ -1814,7 +1814,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
                 playSoundNT(level, pos, "hbm:turret.jeremy_fire", 25.0F, 1.0F);
                 Vec3 tp = artilleryTurretPos(pos);
                 Vec3NT vec = muzzleOffset(artilleryBarrelLength());
-                // didJustShoot: Ruecklauf des Rohrs
+                // didJustShoot: barrel recoil
                 prevBarrelRecoilOffset = barrelRecoilOffset;
                 barrelRecoilOffset = -0.4F;
 
@@ -1861,7 +1861,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         casingDelay = 7;
     }
 
-    /** {@code TileEntityTurretArty#spawnCasing}: Huelse am Drehpunkt, raucht. */
+    /** {@code TileEntityTurretArty#spawnCasing}: casing at pivot point, smoking. */
     private void spawnArtyCasing(Level level, BlockPos pos) {
 
         if (cachedCasingConfig == null) return;
@@ -1877,7 +1877,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         cachedCasingConfig = null;
     }
 
-    /** {@code TileEntityTurretHIMARS#updateFiringTick}: alle 40 Ticks eine Rakete aus dem geladenen Satz. */
+    /** {@code TileEntityTurretHIMARS#updateFiringTick}: one rocket from the loaded pod every 40 ticks. */
     private void updateFiringTickHimars(Level level, BlockPos pos) {
 
         timer++;
@@ -1919,7 +1919,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         level.addFreshEntity(proj);
     }
 
-    /** {@code TileEntityTurretBaseArtillery#enqueueTarget} (oeffentlich wie im Original, fuer designator_arty_range). */
+    /** {@code TileEntityTurretBaseArtillery#enqueueTarget} (public as in original, for designator_arty_range). */
     public void enqueueTarget(double x, double y, double z) {
         Vec3 tp = artilleryTurretPos(worldPosition);
         if (new Vec3(x - tp.x, y - tp.y, z - tp.z).length() <= artilleryDetectorRange()) {
@@ -1927,7 +1927,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
     }
 
-    /** Original {@code IRadarCommandReceiver} nur fuer Arty/Himars ({@code TileEntityTurretBaseArtillery}). */
+    /** Original {@code IRadarCommandReceiver} only for Arty/Himars ({@code TileEntityTurretBaseArtillery}). */
     @Override
     public boolean sendCommandPosition(BlockPos target) {
         if (stats != TurretStats.ARTY && stats != TurretStats.HIMARS) return false;
@@ -1943,10 +1943,10 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     }
 
     /**
-     * Maxwell-Mikrowellenwaffe (Original: {@code TileEntityTurretMaxwell}): kein Munitionsverbrauch,
-     * kontinuierlicher Tick-Schaden waehrend Ausrichtung, skaliert per nicht-verbrauchten Upgrade-Karten
-     * in den Munitionsslots (Original-Formel {@code (blackLevel*10 + redLevel + 1) * 0.25}, hier
-     * powerLevel/effectLevel genannt).
+     * Maxwell microwave weapon (Original: {@code TileEntityTurretMaxwell}): no ammo consumption,
+     * continuous tick damage while aligned, scaled by non-consumed upgrade cards
+     * in the ammo slots (original formula {@code (blackLevel*10 + redLevel + 1) * 0.25}, here
+     * named powerLevel/effectLevel).
      */
     private void tickMaxwell(Level level, BlockPos pos, LivingEntity target) {
         if (!isAimed()) return;
@@ -1980,7 +1980,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         }
 
         setEnergyStored(getEnergyStored() - demand);
-        // Original: shot = true; networkPackNT -> Client setzt beam = 5 (RenderTurretMaxwell)
+        // Original: shot = true; networkPackNT -> client sets beam = 5 (RenderTurretMaxwell)
         tauShots++;
 
         if (tickCountForSound++ % 10 == 0) {
@@ -1993,9 +1993,9 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     private static final float MAXWELL_BASE_DAMAGE = 0.25F;
     private int maxwellRed, maxwellGreen, maxwellBlue, maxwellBlack, maxwellPink;
     private boolean maxwell5g, maxwellScrem;
-    private long maxwellLastCheck = -100L; // nicht Long.MIN_VALUE: now - MIN_VALUE laeuft ueber
+    private long maxwellLastCheck = -100L; // not Long.MIN_VALUE: now - MIN_VALUE overflows
 
-    /** Original TileEntityTurretMaxwell.updateEntity: alle 20 Ticks die Upgrade-Stufen der Munitionsfaecher aufsummieren. */
+    /** Original TileEntityTurretMaxwell.updateEntity: sum the upgrade levels of the ammo slots every 20 ticks. */
     private void refreshMaxwellUpgrades(Level level) {
         long now = level.getGameTime();
         if (now - maxwellLastCheck < 20) return;
@@ -2027,7 +2027,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return maxwell5g ? 10L : 10_000L - maxwellBlue * 300L;
     }
 
-    /** Original getDecetorRange; Maxwell: 64 + 3 je Effekt-Stufe. */
+    /** Original getDecetorRange; Maxwell: 64 + 3 per effect level. */
     public double getDetectorRange() {
         if (stats == TurretStats.MAXWELL) {
             if (level != null && !level.isClientSide()) refreshMaxwellUpgrades(level);
@@ -2038,14 +2038,14 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
 
     private int tickCountForSound = 0;
 
-    /** Schaltet Arty zwischen Artillerie/Kanone/Manuell, Himars zwischen Auto/Manuell (Original handleButtonPacket meta 5). */
+    /** Switches Arty between Artillery/Cannon/Manual, Himars between Auto/Manual (original handleButtonPacket meta 5). */
     private void cycleFireMode() {
         fireMode = (fireMode + 1) % (stats == TurretStats.HIMARS ? 2 : 3);
         this.artyTPos = null;
         this.targetQueue.clear();
     }
 
-    /** Original {@code TileEntityTurretChekhov}: accel +2 bis 45 Grad/Tick mit Ziel, sonst -2. */
+    /** Original {@code TileEntityTurretChekhov}: accel +2 up to 45 deg/tick with target, otherwise -2. */
     private void tickGatlingSpin(boolean revUp) {
         if (revUp) {
             spin = Math.min(45.0F, spin + 2.0F);
@@ -2069,7 +2069,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         return -1;
     }
 
-    /** Arty im Kanonenmodus (direkter Treffer). */
+    /** Arty in cannon mode (direct hit). */
     private void fire(Level level, BlockPos pos, LivingEntity target, int ammoSlot) {
         inventory.getStackInSlot(ammoSlot).shrink(1);
         setEnergyStored(getEnergyStored() - stats.energyPerShot);
@@ -2106,7 +2106,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
     public boolean isTargetingMobs() { return targetMobs; }
     public boolean isTargetingMachines() { return targetMachines; }
 
-    /** Verarbeitet Klicks auf die GUI-Buttons (siehe {@link com.hbm_m.network.TurretControlPacket}). */
+    /** Handles clicks on the GUI buttons (see {@link com.hbm_m.network.TurretControlPacket}). */
     public void handleButtonPress(int action) {
         switch (action) {
             case com.hbm_m.network.TurretControlPacket.ACTION_TOGGLE_ON -> isOn = !isOn;
@@ -2123,7 +2123,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
 
     public int getFireMode() { return fireMode; }
 
-    // --- Fluid (nur Fritz, Original IFluidStandardReceiver) ---
+    // --- Fluid (Fritz only, Original IFluidStandardReceiver) ---
 
     @Override
     public FluidTank[] getReceivingTanks() {
@@ -2203,7 +2203,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
             tag.putDouble("tpos_z", tPos.z);
         }
         if (stats == TurretStats.FRITZ) tag.put("diesel", tank.writeNBT(new CompoundTag()));
-        // Mehrblock-Format: fehlt der Schluessel, stammt der Turm aus der Einzelblock-Zeit
+        // Multiblock format: if the key is missing, the turret originates from the single-block era
         tag.putInt("mb_format", 1);
         tag.putBoolean("mb_legacy", legacySingle);
     }
@@ -2296,7 +2296,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
 
     // ── Redstone-over-Radio (1:1 TileEntityTurretBaseNT / TileEntityTurretBaseArtillery) ──
 
-    /** Original {@code instanceof TileEntityTurretBaseArtillery}: Arty und HIMARS. */
+    /** Original {@code instanceof TileEntityTurretBaseArtillery}: Arty and HIMARS. */
     private boolean isArtilleryROR() {
         return stats == TurretStats.ARTY || stats == TurretStats.HIMARS;
     }
@@ -2343,7 +2343,7 @@ public class TurretBaseBlockEntity extends BaseMachineBlockEntity implements IFl
         if ((PREFIX_FUNCTION + "targetmachines").equals(name) && params.length > 0) {
             try { this.targetMachines = (Integer.parseInt(params[0]) == 1); this.markChangedROR(); } catch (NumberFormatException e) {}
         }
-        // Original ruft whitelist.contains ohne Nullpruefung auf - ohne Chip haette das den Server-Tick abgebrochen
+        // Original calls whitelist.contains without a null check - without a chip this would have aborted the server tick
         if ((PREFIX_FUNCTION + "addwhitelist").equals(name) && params.length > 0) {
             String playerName = params[0];
             List<String> whitelist = this.getWhitelist();

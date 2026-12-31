@@ -26,10 +26,10 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineVacuumDistill}: 12 Slots (Batterie, zwei stillgelegte Kanisterplaetze, je Ausgang ein
- * Paar Fuell-/Ausgabeplaetze, Fluidkennung), Eingangstank 64.000 mB unter Druck 2, vier Ausgangstanks je 24.000 mB.
- * Jeden Tick 100 mB Eingang + 10.000 HE -> vier Fraktionen ({@code VacuumRefineryRecipes}). Strom und Fluide an acht
- * Anschluessen; Kochgeraeusch, solange sie arbeitet.
+ * 1:1 {@code TileEntityMachineVacuumDistill}: 12 slots (battery, two defunct canister slots, a fill/output pair per
+ * output, fluid identifier), 64,000 mB input tank at pressure 2, four 24,000 mB output tanks.
+ * Each tick 100 mB input + 10,000 HE -> four fractions ({@code VacuumRefineryRecipes}). Power and fluids on eight
+ * ports; boiling sound while operating.
  */
 public class MachineVacuumDistillBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardTransceiverMK2 {
 
@@ -143,7 +143,7 @@ public class MachineVacuumDistillBlockEntity extends BaseMachineBlockEntity impl
         if (level != null && level.isClientSide) com.hbm_m.sound.ClientSoundBootstrap.updateSound(this, false, null);
     }
 
-    /** Fuer den Loop-Sound: laeuft 20 Ticks nach dem letzten Arbeitstick nach. */
+    /** For the loop sound: keeps running for 20 ticks after the last active tick. */
     public boolean isAudible() {
         return audioTime > 0 || isOn;
     }
@@ -236,7 +236,7 @@ public class MachineVacuumDistillBlockEntity extends BaseMachineBlockEntity impl
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack);
         if (slot == 11) return true;
-        // Original: Platz 1/2 stillgelegt (Kanister brauchen Druck), Ausgaben nur entnehmbar
+        // Original: slots 1/2 defunct (canisters require pressure), outputs extract-only
         return slot == 3 || slot == 5 || slot == 7 || slot == 9;
     }
 
@@ -246,7 +246,7 @@ public class MachineVacuumDistillBlockEntity extends BaseMachineBlockEntity impl
         return MachineVacuumDistillMenu.create(id, inventory, this);
     }
 
-    /** Original: 3x9x3 um den Kern. */
+    /** Original: 3x9x3 around the core. */
     //? if forge {
     @Override
     //?}
@@ -255,7 +255,7 @@ public class MachineVacuumDistillBlockEntity extends BaseMachineBlockEntity impl
                 worldPosition.getX() + 2, worldPosition.getY() + 9, worldPosition.getZ() + 2);
     }
 
-    /** Original {@code TileEntityMachineVacuumDistill.writeNBT}: die fuenf Tanks, sofern einer etwas enthaelt. */
+    /** Original {@code TileEntityMachineVacuumDistill.writeNBT}: the five tanks, if any contains fluid. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         boolean empty = true;

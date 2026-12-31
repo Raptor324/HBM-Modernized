@@ -22,9 +22,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemAmmoContainer}: gibt fuer bis zu drei Waffen im Inventar die Standardmunition.
- * Meta 1 (Behelfskiste, Textur {@code ammo_container_alt}) ist im Port {@code ammo_container_1}:
- * halbe Menge, keine teure Munition.
+ * 1:1 {@code ItemAmmoContainer}: provides standard ammo for up to three weapons in inventory.
+ * Meta 1 (makeshift box, texture {@code ammo_container_alt}) is {@code ammo_container_1} in the port:
+ * half quantity, no expensive ammo.
  */
 public class ItemAmmoContainer extends Item implements ITooltipProvider {
 
@@ -38,7 +38,7 @@ public class ItemAmmoContainer extends Item implements ITooltipProvider {
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        // Im Original laeuft das beidseitig; Inventar wird nur serverseitig veraendert (sonst Geisterstapel).
+        // In the original this runs on both sides; inventory is only modified server-side (otherwise ghost stacks).
         if (world.isClientSide) return InteractionResultHolder.success(stack);
 
         List<ItemStack> stacks = new ArrayList<>();

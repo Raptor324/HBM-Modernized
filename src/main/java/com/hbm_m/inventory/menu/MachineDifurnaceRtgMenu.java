@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerMachineDiFurnaceRTG}: Eingaenge (80,18)/(80,54), Ausgang (134,36), Pellets 2x3 ab (22,18),
- * Spielerinventar ab y 84. Rechtsklick mit leerer Hand auf einen leeren Eingang dreht dessen Eingabeseite weiter.
+ * 1:1 {@code ContainerMachineDiFurnaceRTG}: inputs (80,18)/(80,54), output (134,36), pellets 2x3 from (22,18),
+ * player inventory from y 84. Right-clicking an empty input with an empty hand cycles its input side.
  */
 public class MachineDifurnaceRtgMenu extends AbstractContainerMenu {
 
@@ -91,7 +91,7 @@ public class MachineDifurnaceRtgMenu extends AbstractContainerMenu {
         return MenuReach.stillValid(player, blockEntity);
     }
 
-    /** Original {@code transferStackInSlot}: Pellets in die Pelletplaetze, alles andere in die Eingaenge. */
+    /** Original {@code transferStackInSlot}: pellets into pellet slots, everything else into inputs. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack result = ItemStack.EMPTY;

@@ -29,8 +29,8 @@ import net.minecraft.world.phys.AABB;
  * (see {@link com.hbm_m.item.ItemTeleLink}), which records a position by sneak-right-clicking any
  * block, then applies it by right-clicking a teleporter.
  * <p>
- * Interdimensional wie im Original fuer Spieler und alle anderen Entities (dort per Reflection auf
- * EntityTracker/Netty geloest, hier ueber {@code Entity#teleportTo(ServerLevel, ...)}).
+ * Interdimensional as in the original for players and all other entities (solved there via reflection on
+ * EntityTracker/Netty, here via {@code Entity#teleportTo(ServerLevel, ...)}).
  */
 public class MachineTeleporterBlockEntity extends BaseMachineBlockEntity {
 
@@ -48,7 +48,7 @@ public class MachineTeleporterBlockEntity extends BaseMachineBlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineTeleporterBlockEntity be) {
         if (level.isClientSide()) {
-            // Original: blaue reddust-Partikel, solange ein Ziel gesetzt und genug Strom da ist
+            // Original: blue reddust particles while a destination is set and sufficient power is available
             if (be.targetY != -1 && be.getEnergyStored() >= CONSUMPTION) {
                 double x = pos.getX() + 0.5 + level.random.nextGaussian() * 0.25D;
                 double y = pos.getY() + 1 + level.random.nextDouble() * 2D;
@@ -94,7 +94,7 @@ public class MachineTeleporterBlockEntity extends BaseMachineBlockEntity {
             entity.teleportTo(destLevel, tx, ty, tz, java.util.Set.of(), entity.getYRot(), entity.getXRot());
         }
 
-        // Original: zweiter Ton an der Entity-Position nach dem Sprung
+        // Original: second sound at the entity's position after the teleport
         level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1.0F, 1.0F);
 
         setEnergyStored(getEnergyStored() - CONSUMPTION);

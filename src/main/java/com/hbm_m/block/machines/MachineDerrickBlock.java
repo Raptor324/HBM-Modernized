@@ -141,15 +141,15 @@ public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockC
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
-    /** audit10: Explosionen auf Teilzellen laufen wie im Original ueber findCore hierher. */
+    /** audit10: explosions on part cells route here via findCore as in the original. */
     @Override
     public boolean forwardPartExplosions() {
         return true;
     }
 
     /**
-     * audit10: 1:1 {@code MachineOilWell.onBlockExploded} - der Turm wird zerstoert; war noch Oel oder Gas in den
-     * Tanks, explodiert er zusaetzlich (VNT 15, Aufloesung 24, ohne Drops) mit grosser Explosionswolke.
+     * audit10: 1:1 {@code MachineOilWell.onBlockExploded} - the derrick is destroyed; if oil or gas remained in the
+     * tanks, it also explodes (VNT 15, resolution 24, no drops) with a large explosion cloud.
      */
     @Override
     public void onBlockExploded(BlockState state, Level world, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
@@ -205,7 +205,7 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); full machine outline: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 

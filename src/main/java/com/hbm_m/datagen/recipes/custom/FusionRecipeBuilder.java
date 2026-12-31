@@ -19,9 +19,9 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Datagen-Builder fuer {@link FusionRecipe} ({@code hbm_m:fusion}).
+ * Datagen builder for {@link FusionRecipe} ({@code hbm_m:fusion}).
  *
- * <p>1:1-Abbild des 1.7.10-Builders {@code new FusionRecipe(name).setInputEnergy(..).setOutputEnergy(..)
+ * <p>1:1 counterpart of the 1.7.10 builder {@code new FusionRecipe(name).setInputEnergy(..).setOutputEnergy(..)
  * .setOutputFlux(..).setRGB(..).setPower(..).setDuration(..).inputFluids(..).outputFluids(..)/outputItems(..)}.</p>
  */
 public class FusionRecipeBuilder extends BaseRecipeBuilder<FusionRecipeBuilder> {
@@ -58,19 +58,19 @@ public class FusionRecipeBuilder extends BaseRecipeBuilder<FusionRecipeBuilder> 
         return new FusionRecipeBuilder(duration, power);
     }
 
-    /** Original: {@code setInputEnergy} - minimale Klystron-Energie zum Zuenden. */
+    /** Original: {@code setInputEnergy} - minimum klystron energy for ignition. */
     public FusionRecipeBuilder inputEnergy(long ignitionTemp) {
         this.ignitionTemp = ignitionTemp;
         return this;
     }
 
-    /** Original: {@code setOutputEnergy} - Plasmaleistung bei Vollast. */
+    /** Original: {@code setOutputEnergy} - plasma power at full load. */
     public FusionRecipeBuilder outputEnergy(long outputTemp) {
         this.outputTemp = outputTemp;
         return this;
     }
 
-    /** Original: {@code setOutputFlux} - Neutronenfluss bei Vollast. */
+    /** Original: {@code setOutputFlux} - neutron flux at full load. */
     public FusionRecipeBuilder outputFlux(double outputFlux) {
         this.outputFlux = outputFlux;
         return this;

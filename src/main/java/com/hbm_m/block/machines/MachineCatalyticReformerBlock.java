@@ -193,13 +193,13 @@ public class MachineCatalyticReformerBlock extends BaseEntityBlock implements IM
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Anlage (Original-Ausrichtung) und Polaroid-11-Pony zeichnet CatalyticReformerRenderer
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Plant (original orientation) and Polaroid-11 pony are drawn by CatalyticReformerRenderer
     }
 
     @Override
@@ -222,7 +222,7 @@ public class MachineCatalyticReformerBlock extends BaseEntityBlock implements IM
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return openMenu(state, level, pos, player, hand, hit);
     }
     //?} else {

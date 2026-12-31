@@ -27,7 +27,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * 1:1 {@code XFactoryPA}: Power-armor conditional weapons (melee controller and ranged attack remote).
- * Die Komponenten liefert das Brustteil ueber {@link IPAWeaponsProvider} (Original ArmorNCRPA/ArmorRPA).
+ * The chestplate provides the components via {@link IPAWeaponsProvider} (original ArmorNCRPA/ArmorRPA).
  */
 public class XFactoryPA {
 
@@ -40,7 +40,7 @@ public class XFactoryPA {
                 .anim(LAMBDA_MELEE_ANIMS).orchestra(ORCHESTRA)
                 ));
 
-        // Original zusaetzlich setFull3D().setTextureName("gun_pa_ranged") - im Port ueber Modell/Textur geregelt
+        // Original also calls setFull3D().setTextureName("gun_pa_ranged") - handled via model/texture in port
         GunFactory.reg("gun_pa_ranged", new ItemGunPA(WeaponQuality.UTILITY, new GunConfig()
                 .draw(0).crosshair(Crosshair.CROSS)
                 .rec(new Receiver(0))

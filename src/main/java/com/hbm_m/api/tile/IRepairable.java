@@ -17,12 +17,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code IRepairable}: beschaedigte Maschinen (z. B. explodierte Tanks), die mit dem Schweissbrenner und den
- * angegebenen Materialien repariert werden, und brennende Maschinen, die sich loeschen lassen.
+ * 1:1 {@code IRepairable}: damaged machines (e.g., exploded tanks) repaired with the blowtorch and the
+ * specified materials, and burning machines that can be extinguished.
  */
 public interface IRepairable {
 
-    /** Gegenstueck zu {@code AStack}: Zutat und Menge. */
+    /** Counterpart to {@code AStack}: ingredient and count. */
     record RepairStack(Ingredient ingredient, int count) {
         public ItemStack display(long time) {
             ItemStack[] items = ingredient.getItems();
@@ -49,7 +49,7 @@ public interface IRepairable {
 
         ItemStack held = player.getMainHandItem();
 
-        // E9 (Fork, nur mit Space-Addon): Liste auch ohne Schweissbrenner in der Hand
+        // E9 (Fork, only with space addon): list also shown without blowtorch in hand
         if (!com.hbm_m.api.space.SpaceApi.forkActive() && (held.isEmpty() || !(held.getItem() instanceof ItemBlowtorch))) return null;
 
         BlockEntity be = world.getBlockEntity(core);
@@ -59,7 +59,7 @@ public interface IRepairable {
         return repairable.getRepairMaterials();
     }
 
-    /** {@code tryRepairMultiblock}: mit allen Materialien im Inventar (die dabei verbraucht werden) wird repariert. */
+    /** {@code tryRepairMultiblock}: repairs using all materials in inventory (consuming them in the process). */
     static boolean tryRepairMultiblock(Level world, BlockPos core, Player player) {
 
         BlockEntity be = world.getBlockEntity(core);
@@ -76,7 +76,7 @@ public interface IRepairable {
         return false;
     }
 
-    /** {@code InventoryUtil.doesPlayerHaveAStacks}: erst auf einer Kopie pruefen, nur bei vollstaendigem Fund abziehen. */
+    /** {@code InventoryUtil.doesPlayerHaveAStacks}: check on a copy first, deduct only if all are found. */
     static boolean doesPlayerHaveStacks(Player player, List<RepairStack> stacks, boolean shouldRemove) {
 
         var original = player.getInventory().items;
@@ -110,7 +110,7 @@ public interface IRepairable {
         return true;
     }
 
-    /** {@code addGenericOverlay}: "Repair with:" und die Materialliste. */
+    /** {@code addGenericOverlay}: "Repair with:" and the material list. */
     static void addGenericOverlay(com.hbm_m.interfaces.LookOverlaySink sink, Level world, BlockPos core, Component title) {
 
         Player me = sink.player();
@@ -122,7 +122,7 @@ public interface IRepairable {
         List<Component> text = new ArrayList<>();
         text.add(Component.literal("Repair with:").withStyle(ChatFormatting.GOLD));
 
-        // E9 (Fork, nur mit Space-Addon): Hinweis auf das Werkzeug
+        // E9 (Fork, only with space addon): hint for the tool
         ItemStack held = me.getMainHandItem();
         if (com.hbm_m.api.space.SpaceApi.forkActive() && (held.isEmpty() || !(held.getItem() instanceof ItemBlowtorch))) {
             text.add(Component.literal("Tool: Blowtorch"));

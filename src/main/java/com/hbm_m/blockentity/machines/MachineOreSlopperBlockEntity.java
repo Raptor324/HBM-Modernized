@@ -49,15 +49,15 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code TileEntityMachineOreSlopper}: schlaemmt Grundgestein-Erz ({@code bedrock_ore_base}) mit Wasser zu den sechs
- * sortierten Basiserzen; das Wasser wird 1:1 zu Schlamm (SLOP). 200 HE/t, ein Vorgang dauert {@code 600 - speed*150}
- * Ticks; Effizienz-Upgrades steigern die Ausbeute um 10 % je Stufe. Wesen im Schredderbereich ueber dem Becken werden
- * zerhackt. Animation: Schaufel senkt/hebt sich, Schlitten faehrt zum Schredder und zurueck, Messer und Luefter drehen.
+ * 1:1 {@code TileEntityMachineOreSlopper}: washes bedrock ore ({@code bedrock_ore_base}) with water into the six
+ * sorted base ores; water turns 1:1 into slop (SLOP). 200 HE/t, one operation takes {@code 600 - speed*150}
+ * ticks; efficiency upgrades increase yield by 10% per level. Entities in the shredder zone above the basin are
+ * chopped up. Animation: shovel lowers/raises, carriage moves to the shredder and back, blades and fan spin.
  */
 public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2,
         com.hbm_m.interfaces.IUpgradeInfoProvider {
 
-    /** Original: 0 Batterie, 1 Fluid-ID, 2 Eingang, 3-8 Ausgaenge, 9-10 Upgrades. */
+    /** Original: 0 battery, 1 fluid ID, 2 input, 3-8 outputs, 9-10 upgrades. */
     public static final int SLOT_BATTERY = 0;
     public static final int SLOT_FLUID_ID = 1;
     public static final int SLOT_INPUT = 2;
@@ -84,8 +84,8 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
     public float prevSlider;
     public float bucket;
     public float prevBucket;
-    /** Client-seitige Animation (siehe MachineOreSlopperRenderer): 1:1 Pivot-/Achsenwerte aus
-     *  {@code RenderOreSlopper} (Original), Rotationsgeschwindigkeit nach FFA-Rework. */
+    /** Client-side animation (see MachineOreSlopperRenderer): 1:1 pivot/axis values from
+     *  {@code RenderOreSlopper} (Original), rotation speed per FFA rework. */
     public float bladesRotation;
     public float prevBladesRotation;
     public float fanRotation;
@@ -97,7 +97,7 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
             new FluidTank(ModFluids.SLOP.getSource(), 16_000)
     };
     public double[] ores = new double[BedrockOreDensity.Type.values().length];
-    /** NTM Space (W-R8B-1): Mengen der Addon-Sorten (Reihenfolge = Ausgabereihenfolge), ohne Addon immer leer. */
+    /** NTM Space (W-R8B-1): amounts of addon ore types (order = output order), always empty without addon. */
     public final java.util.LinkedHashMap<net.minecraft.resources.ResourceLocation, Double> addonOres = new java.util.LinkedHashMap<>();
 
     public final UpgradeManager upgradeManager = new UpgradeManager();
@@ -176,7 +176,7 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
                 ItemStack input = inventory.getStackInSlot(SLOT_INPUT);
                 java.util.Map<net.minecraft.resources.ResourceLocation, Double> spaceAmounts = com.hbm_m.api.space.SpaceApi.bedrockOres().oreAmounts(input);
                 if (spaceAmounts != null) {
-                    // Original NTM Space: Sorten des Abbau-Koerpers
+                    // Original NTM Space: types for the mined celestial body
                     for (java.util.Map.Entry<net.minecraft.resources.ResourceLocation, Double> e : spaceAmounts.entrySet()) {
                         addonOres.merge(e.getKey(), e.getValue() * (1D + efficiency * 0.1), Double::sum);
                     }
@@ -249,7 +249,7 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
         sendUpdateToClient();
     }
 
-    /** Ausgabe der Addon-Sorten (gleiche Stapellogik wie oben, Original {@code make(BASE, type)}). */
+    /** Output of addon ore types (same stacking logic as above, original {@code make(BASE, type)}). */
     private void emitAddonOres() {
         for (java.util.Map.Entry<net.minecraft.resources.ResourceLocation, Double> e : addonOres.entrySet()) {
             ItemStack proto = com.hbm_m.api.space.SpaceApi.bedrockOres().slopperOutput(e.getKey());
@@ -351,14 +351,14 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** Original {@code MainRegistry.proxy.me()}: der lokale Spieler dieser Client-Welt. */
+    /** Original {@code MainRegistry.proxy.me()}: the local player of this client world. */
     @Nullable
     private static Player clientPlayer(Level level) {
         for (Player p : level.players()) if (p.isLocalPlayer()) return p;
         return null;
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Connection with direction (Original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {
@@ -394,7 +394,7 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
         return null;
     }
 
-    // ── Inventar-Hilfen ──────────────────────────────────────────────────────
+    // ── Inventory helpers ────────────────────────────────────────────────────
 
     private ItemStack[] slotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];
@@ -409,7 +409,7 @@ public class MachineOreSlopperBlockEntity extends BaseMachineBlockEntity impleme
         setChanged();
     }
 
-    /** Original {@code isItemValidForSlot}: nur Slot 2 (Grundgestein-Erz) automatisiert; GUI-Plaetze zusaetzlich offen. */
+    /** Original {@code isItemValidForSlot}: only slot 2 (bedrock ore) automated; GUI slots remain open as well. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_INPUT) return stack.getItem() == ModItems.BEDROCK_ORE_BASE.get();

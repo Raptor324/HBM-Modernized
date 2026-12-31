@@ -23,25 +23,25 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityCoreStabilizer} (1.7.10): der Feldstabilisator des Dunklen
- * Fusionsreaktors.
+ * 1:1 port of {@code TileEntityCoreStabilizer} (1.7.10): the field stabilizer of the Dark
+ * Fusion Reactor.
  *
- * <p>Er schiesst einen Strahl in seine Blickrichtung und haelt damit das Feld des Kerns aufrecht -
- * ohne ihn sprengt sich der Kern beim ersten Tick, in dem Hitze anliegt. Der Strahl reicht
- * {@value #RANGE} Bloecke und wird von jedem festen Block aufgehalten.</p>
+ * <p>It fires a beam in its facing direction to maintain the core's field - without it, the core
+ * detonates on the first tick heat is present. The beam reaches {@value #RANGE} blocks and is
+ * stopped by any solid block.</p>
  *
- * <p><b>Der Preis ist steil.</b> Der Verbrauch ist {@code Watt hoch vier}: ein Watt kostet eine
- * Energieeinheit je Tick, hundert Watt kosten hundert Millionen. Wer den Kern schwer belastet,
- * zahlt also nicht doppelt, sondern um Groessenordnungen mehr. Dazu verschleisst die
- * {@link ItemAMSLens Linse} um die eingestellten Watt je Tick.</p>
+ * <p><b>The cost is steep.</b> Consumption is {@code watts to the fourth power}: one watt costs
+ * one energy unit per tick, one hundred watts cost one hundred million. Heavily loading the core
+ * therefore costs not double, but orders of magnitude more. Additionally, the
+ * {@link ItemAMSLens lens} wears down by the configured watts per tick.</p>
  *
- * <p>Mehrere Stabilisatoren summieren sich nicht - der Kern nimmt jeweils den <b>hoechsten</b>
- * gelieferten Wert. Sie dienen der Ausfallsicherheit, nicht der Steigerung.</p>
+ * <p>Multiple stabilizers do not stack - the core always takes the <b>highest</b> supplied
+ * value. They serve for redundancy, not amplification.</p>
  *
- * <p>Eingestellt wird in der Oberflaeche oder ueber Redstone-over-Radio: {@code setwatts} setzt
- * die Wattzahl, {@code watts}, {@code beam} und {@code power} lassen sich auslesen. Damit laesst
- * sich das Feld an die tatsaechliche Hitze des Kerns anpassen, statt dauerhaft auf Maximum zu
- * fahren - bei einem Verbrauch in der vierten Potenz lohnt das erheblich.</p>
+ * <p>Configuration is done via the GUI or Redstone-over-Radio: {@code setwatts} sets the
+ * wattage, while {@code watts}, {@code beam}, and {@code power} can be queried. This allows
+ * tuning the field to the actual core heat instead of running at maximum continuously - with
+ * fourth-power consumption, that pays off significantly.</p>
  */
 public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
         implements com.hbm_m.api.redstoneoverradio.IRORValueProvider,
@@ -56,7 +56,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
     public static final int RANGE = 15;
 
     private int watts = 1;
-    /** Wie weit der Strahl zuletzt kam - nur zur Anzeige. */
+    /** How far the beam reached most recently - for display only. */
     private int beam;
 
     protected final ContainerData data = new ContainerData() {
@@ -65,7 +65,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
             return switch (index) {
                 case 0 -> watts;
                 case 1 -> beam;
-                // Der Energiestand sprengt den int-Bereich, darum als Promille.
+                // Energy level exceeds the int range, so store as permille.
                 case 2 -> (int) (getMaxEnergyStored() > 0
                         ? getEnergyStored() * 1000L / getMaxEnergyStored() : 0L);
                 default -> 0;
@@ -97,7 +97,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
         setChanged();
     }
 
-    /** Original: {@code demand = Math.pow(watts, 4)} - der Verbrauch steigt in der vierten Potenz. */
+    /** Original: {@code demand = Math.pow(watts, 4)} - consumption scales to the fourth power. */
     public long getDemand() {
         return (long) Math.pow(watts, 4);
     }
@@ -120,7 +120,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
         be.sendUpdateToClient();
     }
 
-    /** 1:1-Port der Strahlschleife: der erste Kern auf der Achse bekommt das Feld. */
+    /** 1:1 port of the beam loop: the first core along the axis receives the field. */
     private void fireBeam(Level level, BlockPos pos, ItemStack lens, long demand) {
         Direction dir = getBeamDirection();
 
@@ -133,7 +133,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
                 setEnergyStored(getEnergyStored() - demand);
                 beam = i;
 
-                // Die Linse verschleisst um die gefahrenen Watt - bei hundert also hundertfach.
+                // The lens wears by the active wattage - at one hundred, 100x per tick.
                 long damage = ItemAMSLens.getLensDamage(lens) + watts;
                 if (damage >= ItemAMSLens.maxDamageOf(lens)) {
                     getInventory().setStackInSlot(SLOT_LENS, ItemStack.EMPTY);
@@ -143,12 +143,12 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
                 return;
             }
 
-            // Original: alles Feste haelt den Strahl auf.
+            // Original: anything solid stops the beam.
             if (!level.getBlockState(at).isAir()) return;
         }
     }
 
-    /** Die Blickrichtung des Blocks - im Original die Metadatenzahl. */
+    /** Facing direction of the block - in the original, the metadata value. */
     public Direction getBeamDirection() {
         BlockState state = getBlockState();
         return state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)
@@ -158,7 +158,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
 
     // ── Redstone-over-Radio ──
 
-    /** 1:1 aus {@code TileEntityCoreStabilizer}: Linsenhaltbarkeit und Leistungsvorgabe in Prozent. */
+    /** 1:1 from {@code TileEntityCoreStabilizer}: lens durability and power setpoint in percent. */
     @Override
     public String[] getFunctionInfo() {
         return new String[] {
@@ -189,7 +189,7 @@ public class DFCStabilizerBlockEntity extends BaseMachineBlockEntity
     @Override
     public String runRORFunction(String name, String[] params) {
         if ((PREFIX_FUNCTION + "setpower").equals(name) && params.length > 0) {
-            // Original: this.watts = parseInt(params[0], 0, 100) - ohne die Klemmung von setWatts
+            // Original: this.watts = parseInt(params[0], 0, 100) - without the clamping of setWatts
             this.watts = com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0], 0, 100);
             setChanged();
             sendUpdateToClient();

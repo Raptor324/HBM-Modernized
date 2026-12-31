@@ -30,8 +30,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code MachineTapeDrive} (Laufwerksgehaeuse): drehbarer Einzelblock, vorne 4 px schmaler; die Rueckseite muss
- * an einem Satelliten-Uplink liegen. Gezeichnet vom {@code TapeDriveRenderer}.
+ * 1:1 {@code MachineTapeDrive} (tape drive enclosure): rotatable single block, 4 px narrower at the front; the back must
+ * be adjacent to a satellite uplink. Rendered by {@code TapeDriveRenderer}.
  */
 public class MachineTapeDriveBlock extends BaseEntityBlock {
 

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** 1:1 {@code CableSwitch} (Hand) und {@code CableDetector} (Redstone): Kabelbloecke, die das Netz trennen. */
+/** 1:1 {@code CableSwitch} (manual) and {@code CableDetector} (redstone): cable blocks that disconnect the grid. */
 public final class CableSwitchBlocks {
 
     private CableSwitchBlocks() {}
@@ -53,7 +53,7 @@ public final class CableSwitchBlocks {
         }
     }
 
-    /** 1:1 {@code CableSwitch}: Rechtsklick (nicht schleichend) schaltet um. */
+    /** 1:1 {@code CableSwitch}: right-click (not sneaking) toggles state. */
     public static class Switch extends Base {
         public Switch(Properties p) { super(p); }
 
@@ -79,7 +79,7 @@ public final class CableSwitchBlocks {
         }
     }
 
-    /** 1:1 {@code CableDetector}: folgt dem Redstone-Signal. */
+    /** 1:1 {@code CableDetector}: follows the redstone signal. */
     public static class Detector extends Base {
         public Detector(Properties p) { super(p); }
 

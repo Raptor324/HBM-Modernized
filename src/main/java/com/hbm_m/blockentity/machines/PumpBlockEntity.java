@@ -62,7 +62,7 @@ public abstract class PumpBlockEntity extends com.hbm_m.blockentity.BaseHbmBlock
             groundCheckDelay--;
         } else {
             onGround = PumpGroundCheck.check(level, pos);
-            PumpGroundCheck.applyWaterTable(level, water); // NTM Space: Wassertabelle des Koerpers
+            PumpGroundCheck.applyWaterTable(level, water); // NTM Space: water table of the celestial body
             groundCheckDelay = 20;
         }
 
@@ -87,7 +87,7 @@ public abstract class PumpBlockEntity extends com.hbm_m.blockentity.BaseHbmBlock
         }
     }
 
-    /** Original: Takt-Geraeusch der Dampfmaschine und Platschen bei jeder vollen Umdrehung. */
+    /** Original: steam engine chug sound and splash on every full revolution. */
     static void playCycleSound(Level level, BlockPos pos) {
         if (level == null) return;
         level.playLocalSound(pos.getX(), pos.getY(), pos.getZ(), com.hbm_m.sound.ModSounds.STEAM_ENGINE_OPERATE.get(),
@@ -96,7 +96,7 @@ public abstract class PumpBlockEntity extends com.hbm_m.blockentity.BaseHbmBlock
                 net.minecraft.sounds.SoundSource.BLOCKS, 1F, 0.5F, false);
     }
 
-    /** Original {@code getRenderBoundingBox}: 3x5x3 um den Kern. */
+    /** Original {@code getRenderBoundingBox}: 3x5x3 around the core. */
     //? if forge {
     @Override
     //?}

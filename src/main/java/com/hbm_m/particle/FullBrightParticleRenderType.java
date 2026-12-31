@@ -111,5 +111,5 @@ public class FullBrightParticleRenderType implements ParticleRenderType {
     //?}
     // 1.21.1: ParticleRenderType.end(Tesselator) удалён из интерфейса — сброс RenderSystem-стейта
     // выполняет движок после flush. Паритет с LongRangeParticleRenderType (else-ветки для end() нет).
-    // (Cull, Blend, Nebel) uebernimmt ParticleRenderStateNeoForge nach dem Partikel-Pass.
+    // (Cull, blend, fog) is handled by ParticleRenderStateNeoForge after the particle pass.
 }

@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** 1:1 {@code SatellitePrecisionLaser} (Orbitaler Praezisionslaser): alle 5 Sekunden ein {@link EntityOrbitalLaser}. */
+/** 1:1 {@code SatellitePrecisionLaser} (orbital precision laser): one {@link EntityOrbitalLaser} every 5 seconds. */
 public class SatellitePrecisionLaser extends Satellite {
 
     public static final String CMD_FIRE = "fire";

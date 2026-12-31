@@ -117,7 +117,7 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
             getStructureHelper().placeStructure(level, pos, state.getValue(FACING), this);
 
-            // audit10: 1:1 ZirnoxDestroyed.onBlockAdded - im Original fuer jede Zelle (Kern und Dummies)
+            // audit10: 1:1 ZirnoxDestroyed.onBlockAdded - in the original for every cell (core and dummies)
             if (level instanceof net.minecraft.server.level.ServerLevel server) {
                 for (BlockPos p : allCells(pos, state)) {
                     if (level.random.nextInt(4) == 0) {
@@ -134,7 +134,7 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
         }
     }
 
-    /** Kern und alle Teilzellen - im Original ticken alle Zellen des BlockDummyable einzeln. */
+    /** Core and all part cells - in the original all cells of BlockDummyable tick individually. */
     private java.util.List<BlockPos> allCells(BlockPos pos, BlockState state) {
         java.util.List<BlockPos> cells = new java.util.ArrayList<>();
         cells.add(pos);
@@ -148,8 +148,8 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
     }
 
     /**
-     * audit10: 1:1 {@code ZirnoxDestroyed.updateTick} je Zelle: ueber Luft mit 1/10 (zweimal gewuerfelt) Kernschmelzgas,
-     * unter Schaum mit 1/25 erlischt das Feuer des Kerns.
+     * audit10: 1:1 {@code ZirnoxDestroyed.updateTick} per cell: above air with 1/10 (rolled twice) meltdown gas,
+     * under foam with 1/25 the core fire is extinguished.
      */
     @Override
     public void tick(BlockState state, net.minecraft.server.level.ServerLevel world, BlockPos pos, net.minecraft.util.RandomSource rand) {
@@ -203,7 +203,7 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-            return helper.getControllerCellShape(state.getValue(FACING)); // w16b: nur die Kernzelle; Umriss der ganzen Maschine: MultiblockOutlineForge
+            return helper.getControllerCellShape(state.getValue(FACING)); // w16b: core cell only; outline of the whole machine: MultiblockOutlineForge
         }
         return Shapes.block();
     }

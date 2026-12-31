@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModPolish}: 5% Chance, Schaden aufzuheben. */
+/** 1:1 {@code ItemModPolish}: 5% chance to negate damage. */
 public class ItemModPolish extends ItemArmorMod {
 
     public ItemModPolish() {

@@ -8,8 +8,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
 /**
- * Port: Registrierung der Bauteil-Typen (Original {@code MapGenStructureIO.func_143031_a(..., "NTM...")} in
- * {@code CivilianFeatures}/{@code OfficeFeatures}/{@code BunkerComponents.registerComponents} und {@code HbmWorld}).
+ * Port: registration of component types (original {@code MapGenStructureIO.func_143031_a(..., "NTM...")} in
+ * {@code CivilianFeatures}/{@code OfficeFeatures}/{@code BunkerComponents.registerComponents} and {@code HbmWorld}).
  */
 public final class ComponentTypes {
 

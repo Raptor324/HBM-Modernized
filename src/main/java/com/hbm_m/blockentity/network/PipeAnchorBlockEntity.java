@@ -35,8 +35,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityPipeAnchor} ({@code TileEntityPipelineBase}): Rohranker, per Schraubenschluessel mit anderen
- * Ankern bis 10 m verbunden; der Knoten verbindet die Anschlussseite und alle Gegenanker.
+ * 1:1 {@code TileEntityPipeAnchor} ({@code TileEntityPipelineBase}): pipe anchor, linked via wrench to other
+ * anchors up to 10 m away; the node connects the port side and all counterpart anchors.
  */
 public class PipeAnchorBlockEntity extends BaseHbmBlockEntity implements IFluidPipeMK2, IPipelineBase {
 
@@ -48,7 +48,7 @@ public class PipeAnchorBlockEntity extends BaseHbmBlockEntity implements IFluidP
         super(ModBlockEntities.PIPE_ANCHOR.get(), pos, state);
     }
 
-    /** Anschlussseite: Gegenseite der Anbringflaeche ({@code getOrientation(meta).getOpposite()}). */
+    /** Connection side: opposite side of the mounting face ({@code getOrientation(meta).getOpposite()}). */
     private Direction mountDir() {
         return getBlockState().getValue(BlockStateProperties.FACING).getOpposite();
     }
@@ -122,14 +122,14 @@ public class PipeAnchorBlockEntity extends BaseHbmBlockEntity implements IFluidP
         setChanged();
     }
 
-    /** Von onChunkUnloaded gesetzt: das folgende setRemoved ist ein Entladen, kein Abbau. */
+    /** Set by onChunkUnloaded: the subsequent setRemoved is an unload, not a removal/break. */
     private boolean unloaded = false;
 
-    /** {@code disconnectAll}: Gegenanker vergessen diesen Anker, die Knoten werden neu gebaut. */
+    /** {@code disconnectAll}: counterpart anchors forget this anchor; nodes are rebuilt. */
     public void disconnectAll() {
         if (!(level instanceof ServerLevel sl)) return;
         for (BlockPos p : connected) {
-            // Nie Chunks nachladen (setRemoved laeuft auch beim Entladen/Server-Stopp).
+            // Never force-load chunks (setRemoved also runs on chunk unload / server stop).
             BlockEntity te = com.hbm_m.util.ChunkSafe.getBlockEntity(level, p);
             if (te == this) continue;
             if (te instanceof PipeAnchorBlockEntity other) {
@@ -146,11 +146,11 @@ public class PipeAnchorBlockEntity extends BaseHbmBlockEntity implements IFluidP
 
     @Override
     public void setRemoved() {
-        // Entladen ist kein Abbau (Original: invalidate nur beim Abbau) - Verbindungen bleiben stehen.
+        // Unloading is not breaking (Original: invalidate only on break) - connections remain intact.
         if (!unloaded) {
             disconnectAll();
         } else if (level instanceof ServerLevel sl) {
-            // nur die eigenen Knoten, Nachbarn bleiben unberuehrt
+            // own nodes only, neighbors remain untouched
             UniNodespace.destroyNode(sl, worldPosition, FluidNetProvider.forFluid(type));
             node = null;
         }

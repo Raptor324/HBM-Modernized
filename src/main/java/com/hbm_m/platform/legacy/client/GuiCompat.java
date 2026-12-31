@@ -23,14 +23,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * [26.x] Alte {@code GuiGraphics}-Aufrufe (1.21.1) auf {@code GuiGraphics} (26.x) abgebildet.
+ * [26.x] Maps legacy {@code GuiGraphics} calls (1.21.1) to {@code GuiGraphics} (26.x).
  *
- * <p>Stonecutter schreibt {@code guiGraphics.blit(a, b)} zu {@code GuiCompat.blit(guiGraphics, a, b)} um
- * (Regeln {@code mc26_gui_calls}/{@code mc26_gui_noarg}). Die Methodennamen müssen den alten Namen
- * entsprechen, sonst greift die Rückwärts-Regel nicht.
+ * <p>Stonecutter rewrites {@code guiGraphics.blit(a, b)} to {@code GuiCompat.blit(guiGraphics, a, b)}
+ * (rules {@code mc26_gui_calls}/{@code mc26_gui_noarg}). Method names must match the old names,
+ * otherwise the reverse rule does not apply.
  *
- * <p>Unterschiede zu 1.21.1: Texte brauchen in 26.x eine Alpha-Komponente (wird wie früher im Font
- * ergänzt), {@code blitOffset}/z wird ignoriert, {@code setColor} gibt es nicht mehr.
+ * <p>Differences from 1.21.1: text requires an alpha component in 26.x (added as before in Font),
+ * {@code blitOffset}/z is ignored, and {@code setColor} no longer exists.
  */
 @SuppressWarnings("unused")
 public final class GuiCompat {
@@ -39,14 +39,14 @@ public final class GuiCompat {
 
     private static final RenderPipeline TEX = RenderPipelines.GUI_TEXTURED;
 
-    /** Wie der alte Font: Farben ohne Alpha (&lt; 4) werden deckend gezeichnet. */
+    /** Like the old Font: colors without alpha (&lt; 4) are drawn opaque. */
     private static int argb(int color) {
         return (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
     }
 
     // ---------------------------------------------------------------- blit
 
-    /** blit(tex, x, y, u, v, w, h) auf einer 256x256-Textur. */
+    /** blit(tex, x, y, u, v, w, h) on a 256x256 texture. */
     public static void blit(GuiGraphics gx, ResourceLocation tex, int x, int y, int u, int v, int w, int h) {
         gx.blit(TEX, tex, x, y, u, v, w, h, 256, 256);
     }
@@ -221,24 +221,24 @@ public final class GuiCompat {
         gx.outline(x, y, w, h, color);
     }
 
-    // ---------------------------------------------------------------- Zustand
+    // ---------------------------------------------------------------- State
 
-    /** {@code RenderSystem.setShaderColor}-artige Tönung gibt es für GUI-Aufträge nicht mehr. */
+    /** {@code RenderSystem.setShaderColor}-style tinting no longer exists for GUI submissions. */
     public static void setColor(GuiGraphics gx, float r, float gr, float b, float a) {
     }
 
-    /** Gibt gesammelte räumliche Geometrie ab ({@link GuiGeometry}); alles andere sammelt 26.x selbst. */
+    /** Flushes collected 3D geometry ({@link GuiGeometry}); 26.x collects everything else itself. */
     public static void flush(GuiGraphics gx) {
         GuiGeometry.flush();
     }
 
     public static Pose pose(GuiGraphics gx) {
-        // Immediate-Mode-Aufrufer holen sich vorher die Pose: Kontext für LegacyGuiMesh merken.
+        // Immediate-mode callers grab the pose beforehand: remember context for LegacyGuiMesh.
         com.hbm_m.platform.legacy.client.render.LegacyGuiMesh.use(gx);
         Matrix3x2fStack stack = gx.pose();
         Pose cached = lastPose;
-        // Gleiche GUI (Identität) und innerhalb eines eigenen pushPose: weiterverwenden, damit 3D-Anteile (z, Drehungen
-        // um x/y) zwischen mehreren pose(g)-Aufrufen erhalten bleiben. Sonst neu aus der 2D-Matrix starten.
+        // Same GUI (identity) and inside our own pushPose: reuse so 3D parts (z, rotations around x/y)
+        // persist across multiple pose(g) calls. Otherwise restart from the 2D matrix.
         if (cached == null || cached.stack != stack || cached.isEmpty()) {
             cached = new Pose(stack);
             lastPose = cached;
@@ -249,10 +249,10 @@ public final class GuiCompat {
     private static Pose lastPose;
 
     /**
-     * PoseStack-Hülle um die 2D-Matrix ({@code Matrix3x2fStack}) von 26.x. Jede Transformation geht an beide: die
-     * 2D-Matrix (z-Anteile entfallen, Drehungen nur um z) für GUI-Aufträge, und den geerbten 3D-{@link PoseStack}
-     * (gestartet mit der 2D-Matrix) für Welt-Renderer, die in der GUI zeichnen (Raketen-, Waffen-, Geister-Item-Vorschau
-     * über {@code LegacyClient.guiBufferSource}). Dadurch kann die GUI-Pose direkt als {@code PoseStack} übergeben werden.
+     * PoseStack wrapper around 26.x's 2D matrix ({@code Matrix3x2fStack}). Every transform goes to both: the
+     * 2D matrix (z components dropped, rotations only around z) for GUI submissions, and the inherited 3D {@link PoseStack}
+     * (seeded from the 2D matrix) for world renderers drawing in the GUI (rocket, weapon, and ghost-item previews
+     * via {@code LegacyClient.guiBufferSource}). This lets the GUI pose be passed directly as a {@code PoseStack}.
      */
     public static final class Pose extends com.mojang.blaze3d.vertex.PoseStack {
         private final Matrix3x2fStack stack;
@@ -283,7 +283,7 @@ public final class GuiCompat {
             translate((float) x, (float) y, (float) z);
         }
 
-        /** Ganzzahl-Variante: sonst ist {@code translate(int, int, int)} zwischen float/double mehrdeutig. */
+        /** Integer overload: otherwise {@code translate(int, int, int)} is ambiguous between float and double. */
         public void translate(int x, int y, int z) {
             translate((float) x, (float) y, (float) z);
         }
@@ -313,7 +313,7 @@ public final class GuiCompat {
             super.mulPose (m); // Leerzeichen: sonst greift die mulPose-Regel
         }
 
-        /** {@code pose().last().pose()} aus 1.21.1: die aktuelle Matrix (3D-Stapel, gestartet aus der 2D-Matrix). */
+        /** {@code pose().last().pose()} from 1.21.1: the current matrix (3D stack seeded from the 2D matrix). */
         public org.joml.Matrix4f pose() {
             return super.last().pose();
         }

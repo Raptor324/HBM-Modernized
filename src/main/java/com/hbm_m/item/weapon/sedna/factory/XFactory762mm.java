@@ -30,7 +30,7 @@ import com.hbm_m.util.MovingObjectPosition;
 
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code XFactory762mm}: Karabiner, Minigun (auch Lacunae/Dual) und MAS-36. */
+/** 1:1 {@code XFactory762mm}: carbine, minigun (also Lacunae/Dual), and MAS-36. */
 public class XFactory762mm {
 
     public static BulletConfig r762_sp;
@@ -50,7 +50,7 @@ public class XFactory762mm {
     };
 
     /** Original {@code new ItemStack(ModItems.ingot_polymer, 2)}. */
-    /** Lazy (Supplier): wird waehrend der Item-Registrierung uebergeben, ItemStack erst beim Zugriff. */
+    /** Lazy (Supplier): passed during item registration, ItemStack resolved only on access. */
     private static java.util.function.Supplier<ItemStack> polymer(int count) {
         return () -> {
             ItemStack stack = ModMaterialItems.stack(ModMaterials.POLYMER, MaterialShape.INGOT, count);

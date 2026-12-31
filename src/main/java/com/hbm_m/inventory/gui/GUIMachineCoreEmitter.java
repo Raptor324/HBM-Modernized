@@ -18,11 +18,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUICoreEmitter} (1.7.10), 176x166.
+ * 1:1 port of {@code GUICoreEmitter} (1.7.10), 176x166.
  *
- * <p>Links der Cryogeltank bei (8, 17), daneben der Energiebalken bei (26, 17). In der Mitte das
- * Eingabefeld bei (57, 57) mit dem Fuellbalken darueber bei (53, 45), rechts daneben bei (97, 52)
- * der Knopf, der die Zahl uebernimmt, und bei (133, 52) der An/Aus-Schalter.</p>
+ * <p>On the left is the cryogel tank at (8, 17), next to it the energy bar at (26, 17). In the center is the
+ * input field at (57, 57) with the fill bar above it at (53, 45), to its right at (97, 52)
+ * the button that applies the number, and at (133, 52) the on/off switch.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineCoreEmitter extends GuiInfoScreen<MachineCoreEmitterMenu> {
@@ -73,7 +73,7 @@ public class GUIMachineCoreEmitter extends GuiInfoScreen<MachineCoreEmitterMenu>
 
         if (emitter == null) return; // тайл может отсутствовать в реплее Flashback
 
-        // Original: der Rahmen erscheint nur, solange das Feld den Zeiger hat.
+        // Original: the border is drawn only while the field has focus.
         if (wattsField != null && wattsField.isFocused()) {
             guiGraphics.blit(TEXTURE, leftPos + 53, topPos + 53, 210, 4, 34, 16);
         }
@@ -82,7 +82,7 @@ public class GUIMachineCoreEmitter extends GuiInfoScreen<MachineCoreEmitterMenu>
             guiGraphics.blit(TEXTURE, leftPos + TOGGLE_X, topPos + TOGGLE_Y, 192, 0, 18, 18);
         }
 
-        // Der Fuellbalken ueber dem Feld zeigt die eingestellte Wattzahl.
+        // The fill bar above the field shows the configured wattage.
         guiGraphics.blit(TEXTURE, leftPos + 53, topPos + 45, 210, 0, emitter.getWatts() * 34 / 100, 4);
 
         int energy = (int) (emitter.getEnergyStored() * 52L / Math.max(emitter.getMaxEnergyStored(), 1L));
@@ -130,7 +130,7 @@ public class GUIMachineCoreEmitter extends GuiInfoScreen<MachineCoreEmitterMenu>
         int mx = (int) mouseX;
         int my = (int) mouseY;
 
-        // Original: der Knopf uebernimmt die eingetippte Zahl, auf 1 bis 100 begrenzt.
+        // Original: the button applies the entered number, clamped to 1 through 100.
         if (isOver(APPLY_X, APPLY_Y, mx, my)) {
             try {
                 int watts = Math.max(1, Math.min(100, Integer.parseInt(wattsField.getValue())));
@@ -138,7 +138,7 @@ public class GUIMachineCoreEmitter extends GuiInfoScreen<MachineCoreEmitterMenu>
                 playClick();
                 CoreEmitterControlC2SPacket.sendWatts(emitter.getBlockPos(), watts);
             } catch (NumberFormatException ignored) {
-                // Original: bei ungueltiger Eingabe passiert schlicht nichts.
+                // Original: invalid input is simply ignored.
             }
             return true;
         }
@@ -154,7 +154,7 @@ public class GUIMachineCoreEmitter extends GuiInfoScreen<MachineCoreEmitterMenu>
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // Solange das Eingabefeld den Zeiger hat, darf "e" die Oberflaeche nicht schliessen.
+        // While the input field has focus, "e" must not close the GUI.
         if (wattsField != null && wattsField.isFocused() && keyCode != 256) {
             return wattsField.keyPressed(keyCode, scanCode, modifiers) || wattsField.canConsumeInput();
         }

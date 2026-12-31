@@ -18,11 +18,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie des Teilchenbeschleunigers ({@code hbm_m:particle_accelerator}).
+ * JEI category for the Particle Accelerator ({@code hbm_m:particle_accelerator}).
  *
- * <p>Zwei Ausgangsstoffe, zwei Ergebnisse. Der noetige <b>Impuls</b> steht nicht in den Plaetzen,
- * sondern als Zeile unter dem Rezept - er ist die eigentliche Bedingung: erreicht das Teilchen ihn
- * am Detektor nicht, kommt gar nichts heraus.</p>
+ * <p>Two inputs, two outputs. The required <b>momentum</b> is not shown in the slots,
+ * but as a line below the recipe - it is the actual condition: if the particle does not
+ * reach it at the detector, nothing comes out at all.</p>
  */
 public class ParticleAcceleratorJeiCategory extends JeiUniversalRecipeCategory<ParticleAcceleratorRecipe> {
 
@@ -76,9 +76,9 @@ public class ParticleAcceleratorJeiCategory extends JeiUniversalRecipeCategory<P
                      double mouseX, double mouseY) {
         super.draw(recipe, recipeSlotsView, guiGraphics, mouseX, mouseY);
 
-        // Original drawExtras (ParticleAcceleratorHandler.java:24-36): "Momentum: %,d" bei (8, 52),
-        // Farbe 0x404040, hardcoded Englisch mit US-Zifferngruppierung - wie beim Crystallizer
-        // wird der Originaltext 1:1 uebernommen statt ihn zu uebersetzen.
+        // Original drawExtras (ParticleAcceleratorHandler.java:24-36): "Momentum: %,d" at (8, 52),
+        // color 0x404040, hardcoded English with US digit grouping - like the Crystallizer,
+        // the original text is kept 1:1 instead of translating it.
         String momentum = Component.translatable("gui.hbm_m.pa.momentum", String.format(Locale.US, "%,d", recipe.getMomentum())).getString();
         guiGraphics.drawString(Minecraft.getInstance().font, momentum, 8, 52, 0x404040, false);
     }

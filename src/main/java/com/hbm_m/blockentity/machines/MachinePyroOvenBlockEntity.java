@@ -37,11 +37,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachinePyroOven}: Pyrolyseofen. Strom und Fluid kommen ueber fuenf Anschluesse an der
- * Laengsseite ({@code rot * 3}, {@code rot = dir.getRotation(DOWN)}), das Produktfluid geht dort hinaus, der Rauch
- * oben aus dem Schornstein ({@code -rot}, drei Bloecke hoch). Upgrades Geschwindigkeit/Energiesparen/Overdrive.
- * Auf dem Client laufen Schieber und Luefter ({@code anim}), der Betriebsloop und Dampfwolken ueber den Oeffnungen;
- * laeuft der Rauchpuffer ueber, blaest der Schornstein ab.
+ * 1:1 {@code TileEntityMachinePyroOven}: pyrolysis oven. Power and fluid enter via five ports on the
+ * long side ({@code rot * 3}, {@code rot = dir.getRotation(DOWN)}), product fluid exits there, and smoke exits
+ * out the top of the chimney ({@code -rot}, three blocks high). Upgrades: speed/power saving/overdrive.
+ * On the client, sliders and fans ({@code anim}), the operating sound loop, and steam plumes above the vents run;
+ * if the smoke buffer overflows, the chimney vents.
  */
 public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePollutingBlockEntity
         implements IFluidStandardTransceiverMK2, com.hbm_m.interfaces.IUpgradeInfoProvider {
@@ -77,13 +77,13 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
     public final UpgradeManager upgradeManager = new UpgradeManager();
 
     public MachinePyroOvenBlockEntity(BlockPos pos, BlockState state) {
-        // Original: super(6, 50) - sechs Slots, 50 mB Rauchpuffer je Sorte.
+        // Original: super(6, 50) - six slots, 50 mB exhaust buffer per type.
         super(ModBlockEntities.PYROOVEN_BE.get(), pos, state, INVENTORY_SIZE, maxPower, maxPower, 0L, 50);
-        // Original pollute(): laeuft ein Rauchtank ueber, blaest der Ofen ab.
+        // Original pollute(): if a smoke tank overflows, the oven vents.
         smokeTanks.onOverflow(() -> this.isVenting = true);
     }
 
-    /** Original {@code setInventorySlotContents}: Upgrade einstecken macht das Steckgeraeusch. */
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the insertion sound. */
     @Override
     protected ModItemStackHandler createInventoryHandler(int size) {
         return new ModItemStackHandler(size) {
@@ -105,7 +105,7 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
         };
     }
 
-    /** Original: {@code ForgeDirection.getOrientation(meta - 10)} - im Port die FACING-Richtung. */
+    /** Original: {@code ForgeDirection.getOrientation(meta - 10)} - in the port, the FACING direction. */
     private Direction dir() {
         BlockState state = getBlockState();
         return state.hasProperty(com.hbm_m.block.machines.MachinePyroOvenBlock.FACING)
@@ -236,10 +236,10 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
     public boolean canProcess() {
         int speed = upgradeManager.getLevel(UpgradeType.SPEED);
         int powerSaving = upgradeManager.getLevel(UpgradeType.POWER);
-        if (getEnergyStored() < getConsumption(speed, powerSaving)) return false; // zu wenig Strom
+        if (getEnergyStored() < getConsumption(speed, powerSaving)) return false; // insufficient power
 
         PyroOvenRecipe recipe = this.getMatchingRecipe();
-        if (recipe == null) return false; // kein passendes Rezept
+        if (recipe == null) return false; // no matching recipe
         if (recipe.getInputFluid() != null && tank0.getFill() < recipe.getInputFluidMb()) return false; // zu wenig Eingangsfluid
         ItemStack itemIn = inventory.getStackInSlot(SLOT_ITEM_IN);
         if (recipe.getInputItem() != null && itemIn.getCount() < recipe.getInputItemCount()) return false; // zu wenig Eingangsitem
@@ -249,7 +249,7 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
         ItemStack result = recipe.getOutputItem();
         if (result != null && !result.isEmpty() && !out.isEmpty()) {
             if (result.getCount() + out.getCount() > out.getMaxStackSize()) return false; // zu viel Ausgangsitem
-            if (!com.hbm_m.platform.StackNbt.sameItemSameTags(out, result)) return false; // Ausgangsitem passt nicht
+            if (!com.hbm_m.platform.StackNbt.sameItemSameTags(out, result)) return false; // output item does not match
         }
 
         return true;
@@ -278,7 +278,7 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port along with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     protected DirPos[] getConPos() {
@@ -295,7 +295,7 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
         };
     }
 
-    // ── Inventar-Hilfen ──────────────────────────────────────────────────────
+    // ── Inventory helpers ────────────────────────────────────────────────────
 
     private ItemStack[] inventorySlotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];
@@ -411,7 +411,7 @@ public class MachinePyroOvenBlockEntity extends com.hbm_m.blockentity.MachinePol
         return bb;
     }
 
-    /** Original {@code ISidedInventory}: Slots {1, 2}; Eingang hinein, Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {1, 2}; input in, result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

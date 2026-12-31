@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUITapeDrive}: Titel weiss und mittig, sonst nur der Hintergrund. */
+/** 1:1 {@code GUITapeDrive}: title in white and centered, otherwise just the background. */
 public class GUITapeDrive extends AbstractContainerScreen<MachineTapeDriveMenu> {
 
     private static final ResourceLocation TEXTURE =

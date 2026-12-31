@@ -19,13 +19,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityCraneBase}: fuehrt den per Schraubendreher gesetzten Ausgang ({@code outputOverride}) und haelt den
- * Blockzustand ({@link CraneBaseBlock#FACING} = Eingang, {@link CraneBaseBlock#OUTPUT}) damit synchron. Kopierwerkzeug:
- * Eintrag 0 = Filter (falls {@link ControlReceiverFilter}), Eintrag 1 = Ausrichtung.
+ * 1:1 {@code TileEntityCraneBase}: tracks the output set via screwdriver ({@code outputOverride}) and keeps the
+ * block state ({@link CraneBaseBlock#FACING} = input, {@link CraneBaseBlock#OUTPUT}) in sync with it. Copy tool:
+ * entry 0 = filter (if {@link ControlReceiverFilter}), entry 1 = orientation.
  */
 public abstract class CraneBaseBlockEntity extends BaseMachineBlockEntity implements ICopiable {
 
-    /** Original: Erweiterung des Metadatensystems; {@code null} = {@code ForgeDirection.UNKNOWN}. */
+    /** Original: extension of the metadata system; {@code null} = {@code ForgeDirection.UNKNOWN}. */
     @Nullable private Direction outputOverride = null;
 
     protected CraneBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots) {
@@ -60,7 +60,7 @@ public abstract class CraneBaseBlockEntity extends BaseMachineBlockEntity implem
     }
 
     public void setInput(Direction direction) {
-        outputOverride = getOutputSide(); // aktuellen Ausgang festhalten, falls noch nicht gespeichert
+        outputOverride = getOutputSide(); // record current output if not yet stored
 
         Direction oldSide = getInputSide();
         if (oldSide == direction) direction = direction.getOpposite();
@@ -102,18 +102,18 @@ public abstract class CraneBaseBlockEntity extends BaseMachineBlockEntity implem
         nbt.putByte("CraneOutputOverride", (byte) (outputOverride == null ? 6 : outputOverride.get3DDataValue()));
     }
 
-    /** Original: {@code getAccessibleSlotsFromSide} - die fuer Automatisierung sichtbaren Plaetze. */
+    /** Original: {@code getAccessibleSlotsFromSide} - slots visible to automation. */
     protected int[] getAccessibleSlots() {
         int[] all = new int[inventory.getSlots()];
         for (int i = 0; i < all.length; i++) all[i] = i;
         return all;
     }
 
-    /** Original: {@code canExtractItem} - Standard von {@code TileEntityMachineBase} ist nein. */
+    /** Original: {@code canExtractItem} - default from {@code TileEntityMachineBase} is false. */
     protected boolean canExtractItem(int slot, ItemStack stack) { return false; }
 
     //? if forge {
-    /** {@code ISidedInventory}-Sicht: nur zugaengliche Plaetze, Entnahme nach {@link #canExtractItem}. */
+    /** {@code ISidedInventory} view: accessible slots only, extraction per {@link #canExtractItem}. */
     private class AutomationView extends CraneInventoryUtil.SlotView {
         private final int[] access;
         AutomationView() { this(getAccessibleSlots()); }
@@ -180,7 +180,7 @@ public abstract class CraneBaseBlockEntity extends BaseMachineBlockEntity implem
     }
     *///?}
 
-    /** Original: Zugriff aus 20 Bloecken Entfernung. */
+    /** Original: access from 20 blocks away. */
     public boolean hasPermission(Player player) {
         return Math.sqrt(player.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ())) < 20;
     }
@@ -232,7 +232,7 @@ public abstract class CraneBaseBlockEntity extends BaseMachineBlockEntity implem
                         CompoundTag slotNBT = items.getCompound(count);
                         byte slot = slotNBT.getByte("slot");
                         ItemStack loaded = StackNbt.parse(slotNBT);
-                        // Original: "router"-Pruefung ist durch "index * + 5" immer falsch
+                        // Original: "router" check is always false due to "index * + 5"
                         boolean router = nbt.contains("modes") && slot > index * 5 && slot < index * +5;
                         if (!loaded.isEmpty() && (slot < filter.getFilterSlots()[1] || router)) {
                             inventory.setStackInSlot(slot + filter.getFilterSlots()[0], loaded);
@@ -251,11 +251,11 @@ public abstract class CraneBaseBlockEntity extends BaseMachineBlockEntity implem
         return new String[] { "copytool.filter", "copytool.orientation" };
     }
 
-    /** 1:1 {@code IControlReceiverFilter}: Filterplaetze per Geisterklick belegen und Modus weiterschalten. */
+    /** 1:1 {@code IControlReceiverFilter}: populate filter slots via ghost click and cycle mode. */
     public interface ControlReceiverFilter {
         void nextMode(int i);
 
-        /** Anfang (inklusive) und Ende (exklusive) der Filterplaetze. */
+        /** Start (inclusive) and end (exclusive) of the filter slots. */
         int[] getFilterSlots();
 
         default void setFilterContents(CompoundTag nbt) {

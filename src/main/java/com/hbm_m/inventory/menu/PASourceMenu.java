@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
 
 /**
- * Menue des Bauteils "Teilchenquelle". Slotkoordinaten 1:1 aus {@code ContainerPASource} (1.7.10).
+ * Menu for the "Particle source" component. Slot coordinates 1:1 from {@code ContainerPASource} (1.7.10).
  */
 public class PASourceMenu extends PAMenu {
 
@@ -26,10 +26,10 @@ public class PASourceMenu extends PAMenu {
                 SlotSpec.out(PASourceBlockEntity.SLOT_CONTAINER_B, 80, 43));
     }
 
-    /** Zustand des Strahls als Index in {@code PAState.values()}. */
+    /** Beam state as an index into {@code PAState.values()}. */
     public int getStateOrdinal() { return data().get(0); }
     /** Zuletzt gemessener Impuls. */
     public int getLastSpeed()    { return data().get(1); }
-    /** Aktuelle Streuung des Strahls. */
+    /** Current beam dispersion. */
     public int getDefocus()      { return data().get(2); }
 }

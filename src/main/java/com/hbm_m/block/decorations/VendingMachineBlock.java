@@ -27,9 +27,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockVendingMachine} ({@code vending_machine}, Untertyp 0 Limonade / 1 Snacks als eigene Bloecke):
- * zwei Bloecke hoch ({@code getDimensions {1,0,0,0,0,0}}). Eine Muenze ({@code coin_token}) wirft eine zufaellige
- * Ware aus {@code ItemPoolsVendingMachine} vor der Front aus.
+ * 1:1 {@code BlockVendingMachine} ({@code vending_machine}, subtype 0 soda / 1 snacks as separate blocks):
+ * two blocks tall ({@code getDimensions {1,0,0,0,0,0}}). Inserting a coin ({@code coin_token}) dispenses a random
+ * item from {@code ItemPoolsVendingMachine} in front of the machine.
  */
 public class VendingMachineBlock extends DummyableMachineBlock {
 
@@ -89,7 +89,7 @@ public class VendingMachineBlock extends DummyableMachineBlock {
         return InteractionResult.SUCCESS;
     }
 
-    /** {@code ItemPoolsVendingMachine}: POOL_SODA / POOL_SNACKS (Gewichte wie im Original). */
+    /** {@code ItemPoolsVendingMachine}: POOL_SODA / POOL_SNACKS (weights match original). */
     private static ItemStack pick(boolean snacks, RandomSource rand) {
         Object[][] pool = snacks
                 ? new Object[][] { { ModItems.DEFINITELYFOOD, 10 }, { ModItems.CANNED_BEEF, 5 }, { ModItems.CANNED_TUBE, 5 },

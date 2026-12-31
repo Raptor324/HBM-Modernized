@@ -64,7 +64,7 @@ public class MachineDroneWaypointRequestBlock extends BaseEntityBlock {
         return com.hbm_m.block.machines.radio.AttachedTorchShape.canStayWaypoint(level, pos, state.getValue(FACING));
     }
 
-    /** Original {@code onNeighborBlockChange}: ohne Halt faellt der Block als Gegenstand ab. */
+    /** Original {@code onNeighborBlockChange}: drops as an item when support is removed. */
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction dir, BlockState neighbor,
                                   net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -92,7 +92,7 @@ public class MachineDroneWaypointRequestBlock extends BaseEntityBlock {
                 (lvl, pos, st, be) -> MachineDroneWaypointRequestBlockEntity.tick(lvl, pos, st, (MachineDroneWaypointRequestBlockEntity) be));
     }
 
-    // Original DroneWaypointRequest: kein onBlockActivated - die Hoehe bleibt fest bei 5 (addHeight wird nie gerufen).
+    // Original DroneWaypointRequest: no onBlockActivated - height stays fixed at 5 (addHeight is never called).
 
     //? if >1.20.1 {
     /*public static final com.mojang.serialization.MapCodec<MachineDroneWaypointRequestBlock> CODEC = simpleCodec(MachineDroneWaypointRequestBlock::new);

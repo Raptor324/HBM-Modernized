@@ -8,8 +8,8 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 1:1-Port von {@code HbmPotion.lead} (1.7.10): Bleivergiftung. Alle drei Sekunden Schaden in
- * Hoehe der Stufe + 1.
+ * 1:1 port of {@code HbmPotion.lead} (1.7.10): lead poisoning. Deals damage equal to
+ * amplifier + 1 every three seconds.
  */
 public class LeadEffect extends HbmEffect {
 

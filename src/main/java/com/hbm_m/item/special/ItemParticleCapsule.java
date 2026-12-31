@@ -4,8 +4,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Partikelkapsel mit Behaelter: Original {@code setContainerItem(ModItems.particle_empty)}. Der leere Behaelter wird
- * erst beim Abfragen aufgeloest, weil einige Kapseln vor {@code particle_empty} registriert werden.
+ * Particle capsule with container: original {@code setContainerItem(ModItems.particle_empty)}. The empty container is
+ * resolved lazily on query because some capsules are registered before {@code particle_empty}.
  */
 public class ItemParticleCapsule extends Item {
 

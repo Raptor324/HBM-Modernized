@@ -124,7 +124,7 @@ public class ItemRenderAberrator extends ItemRenderWeaponBase {
 		renderFireball(gun.lastShot[0]);
 		GunGL.popMatrix();
 
-		// Original: Items.golden_sword-Icon aus dem Item-Atlas
+		// Original: Items.golden_sword icon from the item atlas
 		TextureAtlasSprite icon = RenderHelperA.bindItemIcon("minecraft:item/golden_sword");
 
 		GunGL.disableCull();

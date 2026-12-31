@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code MachineDeuteriumExtractor}: Seiten deuterium_extractor_side, oben/unten ..._top_water; Blickanzeige mit Strom und Tanks. */
+/** 1:1 {@code MachineDeuteriumExtractor}: sides deuterium_extractor_side, top/bottom ..._top_water; look HUD with power and tanks. */
 public class DeuteriumExtractorBlock extends BaseEntityBlock implements ILookOverlay {
 
     public DeuteriumExtractorBlock(Properties properties) {

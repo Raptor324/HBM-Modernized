@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
-/** 1:1 {@code ItemStructureRandomly}: randomlyFillWithBlocks-Zeile mit dem Zielblock (letzter Block zaehlt). */
+/** 1:1 {@code ItemStructureRandomly}: randomlyFillWithBlocks line with the target block (last block counts). */
 public class ItemStructureRandomly extends ItemStructureTool {
 
     public ItemStructureRandomly(Properties properties) {
@@ -59,7 +59,7 @@ public class ItemStructureRandomly extends ItemStructureTool {
         int maxX = Math.max(savedX, x) - pos.getX();
         int maxY = Math.max(savedY, y) - pos.getY();
         int maxZ = Math.max(savedZ, z) - pos.getZ();
-        // Annahme: der zuletzt gewaehlte Block steht fuer alle
+        // Assumption: the last selected block represents all
         BlockState b = world.getBlockState(new BlockPos(x, y, z));
 
         String line = "randomlyFillWithBlocks(world, box, rand, <limit>, " + minX + ", " + minY + ", " + minZ + ", " + maxX + ", " + maxY + ", " + maxZ + ", " + blockName(b) + ");\n";

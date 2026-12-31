@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** 1:1 {@code ContainerMixer}: Batterie (12,72), fester Stoff (52,72), Fluid-ID (126,72), Upgrades (148,18/36). */
+/** 1:1 {@code ContainerMixer}: battery (12,72), solid (52,72), fluid ID (126,72), upgrades (148,18/36). */
 public class MachineMixerMenu extends AbstractContainerMenu {
 
     private static final int MACHINE_SLOTS = MachineMixerBlockEntity.SLOT_COUNT;

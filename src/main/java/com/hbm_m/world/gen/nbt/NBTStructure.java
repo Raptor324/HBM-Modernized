@@ -55,20 +55,20 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code com.hbm.world.gen.nbt.NBTStructure}: .nbt-Strukturen speichern/laden/aufbauen und als Weltgen-Strukturen
- * mit Jigsaw-Verbindungen, Spawnbedingungen und Pools generieren (Start/Component/GenStructure: {@link NBTStructureGen}).
+ * 1:1 {@code com.hbm.world.gen.nbt.NBTStructure}: save/load/build .nbt structures and generate them as worldgen
+ * structures with jigsaw connections, spawn conditions, and pools (Start/Component/GenStructure: {@link NBTStructureGen}).
  *
- * <p>Abweichungen durch 1.20: Die Palette fuehrt echte Blockzustaende ({@code Name} + {@code Properties}) statt der
- * 1.7.10-Metadaten; die Original-Dateien wurden dafuer einmalig umgesetzt (Strukturbloecke wand_jigsaw/loot/logic/
- * tandem samt Daten bleiben erhalten). Die eigene {@code itemPalette} entfaellt, Gegenstaende stehen per Namen in der
- * Datei. Gedreht wird ueber {@link BlockState#rotate} statt ueber die Meta-Tabellen von {@code INBTBlockTransformable}.
- * Geladen wird beim ersten Zugriff (beim Klassenladen sind die Bloecke noch nicht registriert).</p>
+ * <p>1.20 differences: the palette stores real block states ({@code Name} + {@code Properties}) instead of
+ * 1.7.10 metadata; the original files were converted once for this (structure blocks wand_jigsaw/loot/logic/
+ * tandem including data remain preserved). The custom {@code itemPalette} is omitted; items are stored by name in the
+ * file. Rotation uses {@link BlockState#rotate} instead of {@code INBTBlockTransformable} meta tables.
+ * Loading happens on first access (blocks are not yet registered during class loading).</p>
  */
 public class NBTStructure {
 
     /*
-     * Die Strukturart wird im Bauteil gespeichert, daher kann diese Klasse beliebige Strukturen erzeugen,
-     * ohne jede einzeln definieren und registrieren zu muessen.
+     * The structure type is stored in the component, so this class can generate arbitrary structures
+     * without having to define and register each one individually.
      */
 
     private static final Map<String, SpawnCondition> namedMap = new HashMap<>();
@@ -76,22 +76,22 @@ public class NBTStructure {
     protected static final Map<Integer, List<SpawnCondition>> spawnMap = new HashMap<>();
     protected static final Map<Integer, List<SpawnCondition>> customSpawnMap = new HashMap<>();
 
-    // Uebersetzung alter Blocknamen auf neue (Original "BOB PATCH")
+    // Translate old block names to new ones (original "BOB PATCH")
     private static final Map<String, String> substitutions = new HashMap<>();
     static {
         substitutions.put("hbm:tile.ore_coal_oil", "minecraft:coal_ore");
-        // Alte Vanilla-Namen in den umgesetzten Dateien (das Bett heisst seit 1.13 nach seiner Farbe)
+        // Legacy vanilla names in the converted files (beds are named by color since 1.13)
         substitutions.put("minecraft:bed", "minecraft:red_bed");
         //? if >= 1.21.1 {
         /*substitutions.put("minecraft:grass", "minecraft:short_grass");
         *///?}
-        // 26.x: die Kette heisst seit den Kupferketten iron_chain (Vorlagen tragen DataVersion 1.20.1, kein Datafixer)
+        // 26.x: chain is named iron_chain since copper chains were added (templates have DataVersion 1.20.1, no datafixer)
         //? if >= 26.1 {
         /*substitutions.put("minecraft:chain", "minecraft:iron_chain");
         *///?}
     }
 
-    /** Neuer Blockname fuer einen alten Namen aus einer Strukturdatei (sonst unveraendert). */
+    /** New block name for a legacy name from a structure file (otherwise unchanged). */
     public static String substitute(String blockName) {
         return substitutions.getOrDefault(blockName, blockName);
     }
@@ -110,7 +110,7 @@ public class NBTStructure {
     private Map<String, List<JigsawConnection>> toHorizontalConnections;
 
     public NBTStructure(ResourceLocation resource) {
-        // erst beim ersten Zugriff laden (Original: sofort im statischen StructureManager)
+        // load on first access (original: immediately in the static StructureManager)
         this.lazyResource = resource;
         this.name = resource.getPath();
     }
@@ -130,7 +130,7 @@ public class NBTStructure {
     private synchronized void ensureLoaded() {
         if (lazyResource == null) return;
         ResourceLocation resource = lazyResource;
-        // Server kennen keine Client-Ressourcen, daher wie im Original ueber den Klassenpfad
+        // Servers have no client resources, so load via classpath as in the original
         InputStream stream = NBTStructure.class.getResourceAsStream("/assets/" + resource.getNamespace() + "/" + resource.getPath());
         if (stream != null) {
             loadStructure(stream);
@@ -150,9 +150,9 @@ public class NBTStructure {
 
     public boolean isLoaded() { ensureLoaded(); return isLoaded; }
 
-    // ======================== Registrierung der Weltgen-Strukturen ========================
+    // ======================== Worldgen structure registration ========================
 
-    /** Registriert eine Struktur fuer eine Dimension (0 = Oberwelt, -1 = Nether, 1 = End). */
+    /** Registers a structure for a dimension (0 = Overworld, -1 = Nether, 1 = End). */
     public static void registerStructure(int dimensionId, SpawnCondition spawn) {
         if (namedMap.containsKey(spawn.name) && namedMap.get(spawn.name) != spawn)
             throw new IllegalStateException("A severe error has occurred in NBTStructure! A SpawnCondition has been registered with the same name as another: " + spawn.name);
@@ -179,7 +179,7 @@ public class NBTStructure {
         }
     }
 
-    // Chance, dass an einem gueltigen Ort nichts erscheint
+    // Chance that nothing spawns at a valid location
     public static void registerNullWeight(int dimensionId, int weight) {
         registerNullWeight(dimensionId, weight, null);
     }
@@ -191,7 +191,7 @@ public class NBTStructure {
         spawnList.add(spawn);
     }
 
-    // Liste aller (bisher) registrierten Strukturen
+    // List of all structures registered (so far)
     public static List<String> listStructures() {
         NTMWorldGenerator.init();
         List<String> names = new ArrayList<>(namedMap.keySet());
@@ -199,7 +199,7 @@ public class NBTStructure {
         return names;
     }
 
-    // Registrierte Struktur nach Namen, sonst null
+    // Registered structure by name, otherwise null
     public static SpawnCondition getStructure(String name) {
         NTMWorldGenerator.init();
         return name == null ? null : namedMap.get(name);
@@ -214,7 +214,7 @@ public class NBTStructure {
         return dir;
     }
 
-    /** Speichert den Bereich als NBT-Struktur (+ Blockentities); {@code exclude} wird uebersprungen. */
+    /** Saves the area as an NBT structure (+ block entities); {@code exclude} is skipped. */
     public static CompoundTag saveArea(Level world, int x1, int y1, int z1, int x2, int y2, int z2, Set<BlockState> exclude) {
         CompoundTag structure = new CompoundTag();
         ListTag nbtBlocks = new ListTag();
@@ -286,7 +286,7 @@ public class NBTStructure {
         return structure;
     }
 
-    /** Schreibt den Bereich als .nbt-Datei mit dem gegebenen Namen in das Strukturverzeichnis. */
+    /** Writes the area as a .nbt file with the given name into the structure directory. */
     public static File quickSaveArea(String filename, Level world, int x1, int y1, int z1, int x2, int y2, int z2, Set<BlockState> exclude) {
         CompoundTag structure = saveArea(world, x1, y1, z1, x2, y2, z2, exclude);
 
@@ -302,7 +302,7 @@ public class NBTStructure {
         }
     }
 
-    // ======================== Laden ========================
+    // ======================== Loading ========================
 
     private void loadStructure(InputStream inputStream) {
         try {
@@ -312,7 +312,7 @@ public class NBTStructure {
             /*CompoundTag data = NbtIo.readCompressed(inputStream, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
             *///?}
 
-            // GROESSE (fuer die Zentrierung)
+            // SIZE (for centering)
             int[] size = parsePos(data.getList("size", Tag.TAG_INT));
             sizeX = size[0];
             sizeY = size[1];
@@ -339,7 +339,7 @@ public class NBTStructure {
                 }
             }
 
-            // BLOECKE
+            // BLOCKS
             ListTag blockData = data.getList("blocks", Tag.TAG_COMPOUND);
             blockArray = new StructBlockState[sizeX][sizeY][sizeZ];
 
@@ -356,7 +356,7 @@ public class NBTStructure {
                     CompoundTag nbt = block.getCompound("nbt");
                     blockState.nbt = nbt;
 
-                    // Verbindungspunkte der Jigsaw-Bloecke einlesen
+                    // Read connection points of the jigsaw blocks
                     if (blockState.definition.getBlock() == ModBlocks.WAND_JIGSAW.get()) {
                         if (toTopConnections == null) toTopConnections = new HashMap<>();
                         if (toBottomConnections == null) toBottomConnections = new HashMap<>();
@@ -399,13 +399,13 @@ public class NBTStructure {
             normalizeDoors();
             expandMultiblocks();
 
-            // VERBINDUNGEN + PRIORITAETEN
+            // CONNECTIONS + PRIORITIES
             if (connections.size() > 0) {
                 fromConnections = new ArrayList<>();
 
                 connections.sort((a, b) -> b.selectionPriority - a.selectionPriority); // absteigend, hoechste zuerst
 
-                // pro Prioritaetsstufe eine eigene Liste
+                // one separate list per priority level
                 List<JigsawConnection> innerList = null;
                 int currentPriority = 0;
                 for (JigsawConnection connection : connections) {
@@ -434,10 +434,10 @@ public class NBTStructure {
 
     // ======================== Mehrblock-Maschinen (Wunsch W-R3b-1) ========================
 
-    /** Statistik der letzten Mehrblock-Umsetzung dieser Struktur (fuer Tests/Debug). */
+    /** Statistics of the last multiblock conversion of this structure (for tests/debug). */
     private int mbControllers, mbParts, mbAdded, mbDropped, mbBlocked;
 
-    /** {Steuerbloecke, gesetzte Teile, davon neu (Original ohne Dummy), verworfene Dummies, blockierte Teile}. */
+    /** {controller blocks, placed parts, of which new (original without dummy), discarded dummies, blocked parts}. */
     public int[] getMultiblockStats() {
         ensureLoaded();
         return new int[] { mbControllers, mbParts, mbAdded, mbDropped, mbBlocked };
@@ -448,13 +448,13 @@ public class NBTStructure {
     }
 
     /**
-     * Original-.nbt speichern Mehrblock-Maschinen als Kern + Dummy-Bloecke (1.7.10 {@code BlockDummyable}). Der
-     * Konverter setzt den Kern als HBM-Steuerblock (mit {@code facing}) und jeden Dummy als
-     * {@code universal_machine_part}. Hier werden die Teile nach der HBM-Schablone des Steuerblocks
-     * ({@link MultiblockStructureHelper}) gesetzt: jedes Teil bekommt {@code facing} und den drehungsunabhaengigen
-     * {@code LocalOffset}; Steuerblock-Position, Rolle und Seiten setzt das Teil beim ersten Tick selbst
-     * ({@code relinkOrphanedPartDeterministic}). Auch Kerne ohne Dummy-Bloecke werden erweitert. Uebrige Teile ohne
-     * Steuerblock werden Luft.
+     * Original .nbt files store multiblock machines as core + dummy blocks (1.7.10 {@code BlockDummyable}). The
+     * converter places the core as an HBM controller block (with {@code facing}) and each dummy as
+     * {@code universal_machine_part}. Here the parts are placed according to the controller block's HBM template
+     * ({@link MultiblockStructureHelper}): each part receives {@code facing} and the rotation-independent
+     * {@code LocalOffset}; the part sets controller position, role, and sides itself on its first tick
+     * ({@code relinkOrphanedPartDeterministic}). Cores without dummy blocks are also expanded. Remaining parts without
+     * a controller block become air.
      */
     private void normalizeDoors() {
         for (int x = 0; x < sizeX; x++) {
@@ -538,8 +538,8 @@ public class NBTStructure {
     }
 
     /**
-     * {@code BlockState.rotate} fuer Strukturdrehungen. Mehrblock-Steuerbloecke und ihre Teile ueberschreiben
-     * {@code rotate} meist nicht - ihr {@code facing} wird hier mitgedreht (sonst passt die Schablone nicht mehr).
+     * {@code BlockState.rotate} for structure rotations. Multiblock controllers and their parts usually do not
+     * override {@code rotate} - their {@code facing} is rotated here too (otherwise the template no longer matches).
      */
     private static BlockState rotateState(BlockState state, Rotation rotation) {
         BlockState rotated = state.rotate(rotation);
@@ -566,8 +566,8 @@ public class NBTStructure {
         BlockEntity te = world.getBlockEntity(pos);
         if (te == null) return null;
 
-        // Struktur-.nbt speichern Gegenstaende im 1.20-Format ({id, Count, tag}); ab 1.21 liest der Item-Codec
-        // {id, count, components} - ohne Umsetzung wuerden Kisten-/Truheninhalte zu Einzelstuecken ohne Daten.
+        // Structure .nbt files store items in 1.20 format ({id, Count, tag}); starting in 1.21 the item codec reads
+        // {id, count, components} - without conversion chest contents would become single items without data.
         //? if >= 1.21.1 {
         /*legacyItemsToComponents(nbt);
         *///?}
@@ -587,9 +587,9 @@ public class NBTStructure {
     }
 
     /**
-     * Setzt Gegenstands-Compounds im 1.20-Format ({@code id} + {@code Count} [+ {@code tag}]) rekursiv auf das
-     * 1.21-Format um ({@code count} als int, {@code tag} -> {@code components."minecraft:custom_data"}). Andere
-     * Schluessel bleiben unveraendert; Compounds ohne {@code Count} (z.B. der Tile-Entity-Wurzeleintrag) ebenso.
+     * Recursively converts 1.20-format item compounds ({@code id} + {@code Count} [+ {@code tag}]) to 1.21
+     * format ({@code count} as int, {@code tag} -> {@code components."minecraft:custom_data"}). Other
+     * keys remain unchanged; compounds without {@code Count} (e.g. the tile entity root entry) do as well.
      */
     static void legacyItemsToComponents(Tag tag) {
         if (tag instanceof CompoundTag c) {
@@ -663,7 +663,7 @@ public class NBTStructure {
         }
     }
 
-    /** Fuer Tandems: Teil direkt an Koordinaten bauen. */
+    /** For tandems: build piece directly at coordinates. */
     public void build(LevelAccessor world, JigsawPiece piece, int x, int y, int z, int coordBaseMode, String structureName) {
         ensureLoaded();
         BoundingBox bb;
@@ -680,7 +680,7 @@ public class NBTStructure {
         build(world, piece, bb, bb, coordBaseMode, structureName, world.getRandom());
     }
 
-    /** Baut den Teil von {@code totalBounds}, der in {@code generatingBounds} liegt (Weltgen: der aktuelle Chunk). */
+    /** Builds the part of {@code totalBounds} that lies inside {@code generatingBounds} (worldgen: the current chunk). */
     protected boolean build(LevelAccessor world, JigsawPiece piece, BoundingBox totalBounds, BoundingBox generatingBounds, int coordBaseMode, String structureName, RandomSource rand) {
         ensureLoaded();
         if (!isLoaded) {
@@ -691,13 +691,13 @@ public class NBTStructure {
         int sizeX = totalBounds.maxX() - totalBounds.minX();
         int sizeZ = totalBounds.maxZ() - totalBounds.minZ();
 
-        // Voxelgitter-Transformationen koennen einen fertig machen
+        // Voxel grid transformations can wear you out
         int absMinX = Math.max(generatingBounds.minX() - totalBounds.minX(), 0);
         int absMaxX = Math.min(generatingBounds.maxX() - totalBounds.minX(), sizeX);
         int absMinZ = Math.max(generatingBounds.minZ() - totalBounds.minZ(), 0);
         int absMaxZ = Math.min(generatingBounds.maxZ() - totalBounds.minZ(), sizeZ);
 
-        // liegt der zu erzeugende Bereich ueberhaupt im Teil?
+        // does the area to generate overlap the piece at all?
         if (absMinX > sizeX || absMaxX < 0 || absMinZ > sizeZ || absMaxZ < 0) return true;
 
         int rotMinX = unrotateX(absMinX, absMinZ, coordBaseMode);
@@ -778,18 +778,18 @@ public class NBTStructure {
     }
 
     /**
-     * 1.7.10 {@code World.getTopSolidOrLiquidBlock}: oberster bewegungsblockierender Block ohne Laub (Wasser zaehlt
-     * dabei nicht) + 1 - entspricht der Gelaende-Hoehenkarte vor der Dekoration.
+     * 1.7.10 {@code World.getTopSolidOrLiquidBlock}: topmost motion-blocking block excluding leaves (water does not
+     * count here) + 1 - matches the terrain heightmap before decoration.
      */
     public static int getTopSolidOrLiquidBlock(LevelAccessor world, int x, int z) {
-        // waehrend der Weltgenerierung die Gelaendekarte, in fertigen Chunks (Tandem) die laufende Karte
+        // during world generation use the terrain heightmap, in finished chunks (tandem) use the current map
         return world.getHeight(world instanceof net.minecraft.server.level.WorldGenRegion ? Heightmap.Types.OCEAN_FLOOR_WG : Heightmap.Types.OCEAN_FLOOR, x, z);
     }
 
     private BlockState transformBlock(BlockState definition, Map<Block, BlockSelector> blockTable, RandomSource rand, Rotation rotation, int coordBaseMode) {
         if (blockTable != null && blockTable.containsKey(definition.getBlock())) {
             final BlockSelector selector = blockTable.get(definition.getBlock());
-            // Port: Chunks werden parallel bebaut, Selektoren sind geteilt
+            // Port: chunks are built in parallel, selectors are shared
             synchronized (selector) {
                 selector.selectBlocks(rand, 0, 0, 0, false);
                 return selector.getSelected();
@@ -810,7 +810,7 @@ public class NBTStructure {
         return toHorizontalConnections == null ? null : toHorizontalConnections.get(target);
     }
 
-    /** coordBaseMode der 1.7.10 als Vanilla-Drehung (1 = Ost->Sued, 2 = halbe Drehung, 3 = Ost->Nord). */
+    /** 1.7.10 coordBaseMode as vanilla rotation (1 = East->South, 2 = half turn, 3 = East->North). */
     public static Rotation toRotation(int coordBaseMode) {
         switch (coordBaseMode) {
             case 1: return Rotation.CLOCKWISE_90;
@@ -872,16 +872,16 @@ public class NBTStructure {
         }
     }
 
-    /** Jeder Jigsaw-Block einer Struktur erzeugt eine dieser Verbindungen. */
+    /** Each jigsaw block in a structure creates one of these connections. */
     public static class JigsawConnection {
 
         public final int[] pos;
         public final ForgeDirection dir;
 
-        // in welchem Pool nach einem Anschluss gesucht wird
+        // which pool to search for a connection
         final String poolName;
 
-        // welche Verbindungen im gefundenen Teil angesteuert werden
+        // which connections in the found piece are targeted
         final String targetName;
 
         final boolean isRollable;

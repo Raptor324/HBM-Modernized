@@ -51,8 +51,8 @@ public class MachineIndustrialTurbineBlock extends BaseEntityBlock implements IM
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // 1:1 MachineIndustrialTurbine: getDimensions {2,0,3,3,1,1}, getOffset 3 (Kern in der Mitte, 3x3x7 laengs dir);
-        // makeExtra (fluid+power) bei dir*3 +- rot, -dir +- rot, dir*3 / -dir auf Hoehe 2, -dir*3 auf Hoehe 1.
+        // 1:1 MachineIndustrialTurbine: getDimensions {2,0,3,3,1,1}, getOffset 3 (core in the center, 3x3x7 along dir);
+        // makeExtra (fluid+power) at dir*3 +- rot, -dir +- rot, dir*3 / -dir at height 2, -dir*3 at height 1.
         return com.hbm_m.multiblock.DummyableStructureBuilder.create()
                 .box(2, 0, 3, 3, 1, 1)
                 .extra(3, 0, 1)
@@ -142,7 +142,7 @@ public class MachineIndustrialTurbineBlock extends BaseEntityBlock implements IM
     }
     *///?}
 
-    /** 1:1-Port von {@code onBlockActivated}: der Hebel schaltet die Dampfstufe. */
+    /** 1:1 port of {@code onBlockActivated}: the lever toggles the steam stage. */
     private net.minecraft.world.InteractionResult pullLever(Level level, BlockPos pos,
             net.minecraft.world.entity.player.Player player) {
 
@@ -166,7 +166,7 @@ public class MachineIndustrialTurbineBlock extends BaseEntityBlock implements IM
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 

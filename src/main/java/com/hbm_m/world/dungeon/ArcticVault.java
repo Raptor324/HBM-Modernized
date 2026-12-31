@@ -28,7 +28,7 @@ import net.minecraft.world.level.LevelAccessor;
 
 
 /**
- * 1:1 {@code com.hbm.world.dungeon.ArcticVault} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.dungeon.ArcticVault} (original worldgen class, ported line-for-line onto the port helpers {@code L}/{@code MB}/{@code VB}).
  */
 public class ArcticVault {
 	

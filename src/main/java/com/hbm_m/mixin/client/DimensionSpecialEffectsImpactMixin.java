@@ -20,9 +20,9 @@ public abstract class DimensionSpecialEffectsImpactMixin {
         float[] col = cir.getReturnValue();
         if (col == null) return;
         Level level = Minecraft.getInstance().level;
-        if (!com.hbm_m.config.GeneralConfig.enableImpactWorldProvider) return; // Original: nur mit WorldProviderNTM
+        if (!com.hbm_m.config.GeneralConfig.enableImpactWorldProvider) return; // Original: only with WorldProviderNTM
         if (level == null || level.dimension() != Level.OVERWORLD) return;
-        if (com.hbm_m.api.space.SpaceApi.overridesSky(level)) return; // Space-Addon zeichnet den Himmel selbst
+        if (com.hbm_m.api.space.SpaceApi.overridesSky(level)) return; // Space addon renders the sky itself
         float dust = ImpactWorldHandler.getDustForClient(level);
         if (dust <= 0) return;
         float[] out = new float[] { col[0] * (1 - dust), col[1] * (1 - dust), col[2] * (1 - dust), col[3] * (1 - dust) };

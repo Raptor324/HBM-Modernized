@@ -45,15 +45,15 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineAssemblyFactory}: vier Montage-Module ({@code ModuleMachineAssembler}) mit je eigener
- * Rezeptwahl und Bauplanmappe, gemeinsamer Kuehlkreis (Wasser -&gt; Abdampf, 100 mB je arbeitendem Modul).
- * Rezepte laufen doppelt so schnell, brauchen aber doppelt so viel Strom ({@code speed * 2}, {@code pow * 2}).
+ * 1:1 {@code TileEntityMachineAssemblyFactory}: four assembly modules ({@code ModuleMachineAssembler}), each with its own
+ * recipe selection and blueprint folder, shared coolant loop (water -&gt; spent steam, 100 mB per active module).
+ * Recipes run twice as fast but require twice as much power ({@code speed * 2}, {@code pow * 2}).
  *
- * <p>Slots wie im Original (60): 0 Batterie, 1-3 Upgrades, je Modul i: {@code 4+i*14} Bauplanmappe,
- * {@code 5..16+i*14} zwoelf Eingaenge, {@code 17+i*14} Ausgang. Kuehlleitungen reichen nur Wasser/Abdampf
- * durch ({@code DelegateAssemblyFactoy}), die vier Item-Anschluesse ({@code getIOPos}) speisen nur ihr Modul.</p>
+ * <p>Slots as in original (60): 0 battery, 1-3 upgrades, per module i: {@code 4+i*14} blueprint folder,
+ * {@code 5..16+i*14} twelve inputs, {@code 17+i*14} output. Coolant ports only pass water/spent steam
+ * ({@code DelegateAssemblyFactoy}), the four item ports ({@code getIOPos}) feed only their own module.</p>
  *
- * <p>Die Arm-Animation ({@link TragicYuri}) laeuft wie im Original nur auf dem Client.</p>
+ * <p>The arm animation ({@link TragicYuri}) runs on the client only, as in the original.</p>
  */
 public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, IUpgradeInfoProvider, IFluidPartDelegateProvider,
@@ -91,7 +91,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
     private boolean tanksDirty = false;
 
     private final MachineModuleAdvancedAssembler[] assemblerModule = new MachineModuleAdvancedAssembler[LANE_COUNT];
-    /** Gewaehlte Rezepte je Modul (Original {@code ModuleMachineBase.recipe}, wird mitgespeichert). */
+    /** Selected recipes per module (original {@code ModuleMachineBase.recipe}, persisted). */
     private final ResourceLocation[] selectedRecipe = new ResourceLocation[LANE_COUNT];
     public final boolean[] didProcess = new boolean[LANE_COUNT];
     private final UpgradeManager upgradeManager = new UpgradeManager();
@@ -155,7 +155,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         allTanks[allTanks.length - 1] = lps;
 
         for (int i = 0; i < LANE_COUNT; i++) {
-            // Original ModuleMachineAssembler: kein automatisches Rezeptsuchen, nur das gewaehlte Rezept zaehlt
+            // Original ModuleMachineAssembler: no automatic recipe lookup, only the selected recipe counts
             assemblerModule[i] = new MachineModuleAdvancedAssembler(i, this, inventory, null) {
                 @Override @Nullable public AssemblerRecipe findRecipeForInputs() { return null; }
             }.setInputSlots(inputSlot(i, 0), 12).setOutputSlot(outputSlot(i)).setFluidTanks(inputTanks[i], outputTanks[i]);
@@ -243,7 +243,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
             be.tanksDirty = false;
         }
 
-        // Original networkPackNT(100): laufender Fortschritt wird regelmaessig nachgeschoben
+        // Original networkPackNT(100): ongoing progress is synced periodically
         if (be.isAnyProcessing() && level.getGameTime() % 20L == 0L) markDirty = true;
 
         if (markDirty) {
@@ -269,7 +269,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
 //? if forge {
     //?}
     private void clientTick() {
-        // Original: ELECTRIC_MOTOR_LOOP (Lautstaerke 0.5, Tonhoehe 0.75), solange ein Modul arbeitet
+        // Original: ELECTRIC_MOTOR_LOOP (volume 0.5, pitch 0.75) while any module is working
         ClientSoundBootstrap.updateSound(this, isAnyProcessing(), this::newSoundInstance);
     }
 
@@ -289,21 +289,21 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** Original {@code MainRegistry.proxy.playSoundClient} - nur auf dem Client aufgerufen. */
+    /** Original {@code MainRegistry.proxy.playSoundClient} - called on client only. */
     private void playSoundClient(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         if (level == null || !level.isClientSide) return;
         level.playLocalSound(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
                 sound, SoundSource.BLOCKS, volume, pitch, false);
     }
 
-    // ── Richtungen (Original: dir = meta - 10, rot = dir.getRotation(UP)) ─────────────
+    // ── Directions (original: dir = meta - 10, rot = dir.getRotation(UP)) ─────────────
 
     private Direction getDir() {
         BlockState state = getBlockState();
         return state.hasProperty(HorizontalDirectionalBlock.FACING) ? state.getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
     }
 
-    /** Original {@code coolantLine}: die vier Proxies, hinter denen nur der Kuehlkreis liegt. */
+    /** Original {@code coolantLine}: the four proxies exposing only the coolant loop. */
     public BlockPos[] coolantLine() {
         Direction dir = getDir();
         Direction rot = dir.getClockWise();
@@ -316,7 +316,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** Original {@code getIOPos}, zurueckgerechnet auf die Proxyzelle davor (Index = Modul). */
+    /** Original {@code getIOPos}, mapped back to the preceding proxy cell (index = module). */
     public BlockPos[] ioParts() {
         Direction dir = getDir();
         Direction rot = dir.getClockWise();
@@ -336,7 +336,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         return null;
     }
 
-    /** Original {@code DelegateAssemblyFactoy}: an den Kuehlleitungen nur Wasser rein, Abdampf raus. */
+    /** Original {@code DelegateAssemblyFactoy}: on the cooling pipes only water in, exhaust steam out. */
     public class DelegateAssemblyFactory implements IFluidStandardTransceiverMK2 {
         @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { water }; }
         @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { lps }; }
@@ -348,7 +348,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
 
     public MachineModuleAdvancedAssembler[] getModules() { return assemblerModule; }
 
-    /** Original {@code isItemValidForSlot} (Automatisierung). */
+    /** Original {@code isItemValidForSlot} (automation). */
     public boolean isItemValidForAutomation(int slot, ItemStack stack) {
         if (slot == SLOT_BATTERY) return true;
         for (int i = 0; i < LANE_COUNT; i++) if (slot == blueprintSlot(i) && stack.getItem() instanceof ItemBlueprints) return true;
@@ -357,7 +357,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    /** Original {@code ModuleMachineAssembler.isItemValid}: nur Zutaten des gewaehlten Rezepts. */
+    /** Original {@code ModuleMachineAssembler.isItemValid}: only ingredients of the selected recipe. */
     private boolean isValidForLane(int lane, int slot, ItemStack stack) {
         if (slot < inputSlot(lane, 0) || slot > inputSlot(lane, 11)) return false;
         AssemblerRecipe recipe = getRecipe(lane);
@@ -366,7 +366,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    /** Original {@code canExtractItem}: Ausgaenge und verstopfte Eingaenge. */
+    /** Original {@code canExtractItem}: outputs and clogged inputs. */
     public boolean canExtractAutomated(int slot) {
         for (int k = 0; k < LANE_COUNT; k++) if (slot == outputSlot(k)) return true;
         for (int k = 0; k < LANE_COUNT; k++) {
@@ -402,7 +402,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         return super.getCapability(cap, side);
     }
 
-    /** Sicht auf ausgewaehlte Slots mit den Original-Regeln fuer Einfuegen/Entnehmen. */
+    /** View over selected slots with the original insert/extract rules. */
     private class SlotView implements net.minecraftforge.items.IItemHandler {
         private final int[] map;
         SlotView(int[] map) { this.map = map; }
@@ -462,7 +462,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
     }
     *///?}
 
-    /** Menue/GUI: Eingaenge frei bestueckbar wie im Original-Container, Ausgaenge gesperrt (Original addOutputSlots). */
+    /** Menu/GUI: inputs freely fillable like in the original container, outputs locked (original addOutputSlots). */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_BATTERY) {
@@ -512,7 +512,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         return inventory.getStackInSlot(blueprintSlot(lane));
     }
 
-    /** Rezepte, die mit der Mappe des Moduls waehlbar sind (Original {@code ItemBlueprints.grabPool}). */
+    /** Recipes selectable with the module's blueprint folder (original {@code ItemBlueprints.grabPool}). */
     public List<AssemblerRecipe> getAvailableRecipes(int lane) {
         if (level == null) return List.of();
         String installedPool = ItemBlueprints.getBlueprintPool(getBlueprintFolder(lane));
@@ -623,7 +623,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    // ── Animation (Original TragicYuri, nur Client) ─────────────────────────
+    // ── Animation (original TragicYuri, client-only) ─────────────────────────
 
     /**
      * Carriage consisting of two arms - a striker and a saw.
@@ -650,7 +650,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         public void update(boolean working) {
             this.prevSlider = this.slider;
 
-            // eine der Arme muss etwas tun, egal welcher oder wo der Schlitten steht
+            // at least one arm must have work to do, regardless of which or where the carriage is
             if (didProcess[striker.recipeIndex] || didProcess[saw.recipeIndex]) switch (state) {
                 case WORKING -> {
                     timeUntilReposition--;
@@ -659,7 +659,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
                     }
                 }
                 case RETIRING -> {
-                    if (striker.state == ArmState.WAIT && saw.state == ArmState.WAIT) { // erst weiter, wenn beide Arme fertig sind
+                    if (striker.state == ArmState.WAIT && saw.state == ArmState.WAIT) { // do not proceed until both arms are done
                         state = YuriState.SLIDING;
                         direction = !direction;
                         playSoundClient(ModSounds.ASSEMBLER_START.get(), 0.25F, 1.25F + (level != null ? level.random.nextFloat() : 0F) * 0.25F);
@@ -700,7 +700,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
             public double[] speed = new double[4];
             public double sawAngle;
             public double prevSawAngle;
-            /** Index des bedienten Sockels bei Schlitten in Grundstellung. */
+            /** Index of the served pedestal when the carriage is at home position. */
             public int recipeIndex;
 
             ArmState state = ArmState.REPOSITION;
@@ -745,7 +745,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
                 }
 
                 switch (state) {
-                    // Bewegen; danach kurze Pause und EXTEND
+                    // Move; then brief pause and EXTEND
                     case REPOSITION -> {
                         if (move()) {
                             actionDelay = 2;
@@ -866,14 +866,14 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
     }
 
     /*
-     * Arme laufen REPOSITION -> EXTEND -> CUT (nur Saege) -> RETRACT.
-     * Ist eine Fahrt geplant, wechselt der Schlitten auf RETIRING; jeder Arm geht nach RETRACT in RETIRE,
-     * in Nullstellung dann WAIT. Warten beide Arme, faehrt der Schlitten (SLIDING), danach wieder WORKING.
+     * Arms run REPOSITION -> EXTEND -> CUT (saw only) -> RETRACT.
+     * If a move is scheduled, the carriage switches to RETIRING; each arm enters RETIRE after RETRACT,
+     * then WAIT at zero position. Once both arms are waiting, the carriage moves (SLIDING), then resumes WORKING.
      */
     public enum YuriState {
         WORKING,
-        RETIRING, // wartet, bis die Arme in WAIT sind
-        SLIDING   // Fahrt zur naechsten Position
+        RETIRING, // waits until arms are in WAIT
+        SLIDING   // Move to the next position
     }
 
     public enum ArmState {
@@ -881,8 +881,8 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         EXTEND,
         CUT,
         RETRACT,
-        RETIRE, // zurueck in Nullstellung fuer die Schlittenfahrt
-        WAIT    // wartet auf die Fahrt oder ist mitten drin
+        RETIRE, // return to zero position for carriage travel
+        WAIT    // waiting for travel or currently moving
     }
 
     // ── Redstone-over-Radio (1:1 TileEntityMachineAssemblyFactory) ──
@@ -906,7 +906,7 @@ public class MachineAssemblyFactoryBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** 1:1 inklusive Original-Eigenheit: die Abfrage zaehlt 0-3, die Liste nennt 1-4. */
+    /** 1:1 including original quirk: the query uses 0-3, the list uses 1-4. */
     @Override
     public String provideRORValue(String name) {
         if ((PREFIX_VALUE + "anyactive").equals(name))          return "" + ((this.didProcess[0] || this.didProcess[1] || this.didProcess[2] || this.didProcess[3]) ? 1 : 0);

@@ -53,7 +53,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code XFactoryEnergy}: Tesla-Kanone, Laserpistolen und Lasergewehr. */
+/** 1:1 {@code XFactoryEnergy}: tesla cannon, laser pistols, and laser rifle. */
 public class XFactoryEnergy {
 
     public static final ResourceLocation scope_luna = ResourceLocation.fromNamespaceAndPath("hbm_m", "textures/misc/scope_amat.png");
@@ -162,7 +162,7 @@ public class XFactoryEnergy {
         }
     };
 
-    /** Lazy (Supplier): wird waehrend der Item-Registrierung uebergeben, ItemStack erst beim Zugriff. */
+    /** Lazy (Supplier): passed during item registration, ItemStack resolved only on access. */
     private static java.util.function.Supplier<ItemStack> polymer(int n) {
         return () -> new ItemStack(ModMaterialItems.item(ModMaterials.POLYMER, MaterialShape.INGOT), n);
     }

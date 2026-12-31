@@ -11,13 +11,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Einstellungen des Reaktorsteuerpults. Entspricht {@code TileEntityReactorControl.receiveControl}:
- * entweder die Kennlinie ({@code function}) oder die vier Schwellen als Block.
+ * Settings of the reactor control panel. Corresponds to {@code TileEntityReactorControl.receiveControl}:
+ * either the response curve ({@code function}) or the four thresholds as a block.
  */
 public class SetReactorControlC2SPacket implements C2SPacket {
 
     private final BlockPos blockPos;
-    /** true = nur die Kennlinie setzen, false = die vier Schwellen setzen. */
+    /** true = set only the characteristic curve, false = set the four thresholds. */
     private final boolean functionOnly;
     private final int function;
     private final double levelLower;
@@ -57,7 +57,7 @@ public class SetReactorControlC2SPacket implements C2SPacket {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
-            // Reichweitenpruefung wie bei den uebrigen Steuerpaketen dieses Ports.
+            // Range check as in the other control packets of this port.
             if (player.distanceToSqr(msg.blockPos.getX() + 0.5, msg.blockPos.getY() + 0.5,
                     msg.blockPos.getZ() + 0.5) > 20 * 20) return;
 
@@ -75,13 +75,13 @@ public class SetReactorControlC2SPacket implements C2SPacket {
         });
     }
 
-    /** Original: {@code receiveControl} mit dem Schluessel {@code function}. */
+    /** Original: {@code receiveControl} with key {@code function}. */
     public static void sendFunction(BlockPos pos, RodFunction function) {
         ModPacketHandler.sendToServer(ModPacketHandler.SET_REACTOR_CONTROL,
                 new SetReactorControlC2SPacket(pos, true, function.ordinal(), 0, 0, 0, 0));
     }
 
-    /** Original: {@code receiveControl} mit den vier Schwellenwerten. */
+    /** Original: {@code receiveControl} with the four threshold values. */
     public static void sendBounds(BlockPos pos, double levelLower, double levelUpper,
                                   double heatLower, double heatUpper) {
         ModPacketHandler.sendToServer(ModPacketHandler.SET_REACTOR_CONTROL,

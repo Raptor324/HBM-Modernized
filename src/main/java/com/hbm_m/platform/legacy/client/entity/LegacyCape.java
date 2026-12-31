@@ -8,8 +8,8 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 
 /**
- * [26.x] Ersatz für {@code PlayerModel#renderCloak} (entfernt; Umhänge haben in 26.x ein eigenes
- * {@code PlayerCapeModel}). Zeichnet den Umhang-Teil der Vanilla-Umhangschicht. Regel {@code mc26_living_layer}.
+ * [26.x] Replacement for {@code PlayerModel#renderCloak} (removed; capes have their own
+ * {@code PlayerCapeModel} in 26.x). Draws the cape part of the vanilla cape layer. Rule {@code mc26_living_layer}.
  */
 public final class LegacyCape {
 
@@ -37,7 +37,7 @@ public final class LegacyCape {
 		return cape;
 	}
 
-	/** Cache bei Ressourcen-Reload verwerfen. */
+	/** Clear cache on resource reload. */
 	public static void clear() {
 		cape = null;
 	}

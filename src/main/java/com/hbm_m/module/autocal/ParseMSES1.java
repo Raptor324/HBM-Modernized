@@ -8,7 +8,7 @@ import com.hbm_m.module.autocal.IParse.EnumStatementReturn;
 import com.hbm_m.module.autocal.IParse.ParseContext;
 import com.hbm_m.util.Calculator;
 
-/** 1:1 {@code com.hbm.module.ParseMSES1}: MS-ES1, die Skriptsprache des AUTOCAL. */
+/** 1:1 {@code com.hbm.module.ParseMSES1}: MS-ES1, the scripting language of AUTOCAL. */
 public class ParseMSES1 implements IParse {
 
     @Override

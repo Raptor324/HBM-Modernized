@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code TileEntityCrashedBomb}: alle 2 Ticks Strahlung auf Lebewesen, linear abfallend bis zum Radius. */
+/** 1:1 {@code TileEntityCrashedBomb}: radiation on living entities every 2 ticks, decaying linearly up to radius. */
 public class CrashedBombBlockEntity extends BlockEntity implements com.hbm_m.api.render.RenderBoundsProvider {
 
     public CrashedBombBlockEntity(BlockPos pos, BlockState state) {

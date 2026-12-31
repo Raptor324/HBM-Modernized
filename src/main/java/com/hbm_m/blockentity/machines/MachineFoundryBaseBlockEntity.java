@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityFoundryBase}: Basis aller Giesserei-Bloecke (Rinnen, Formen, Becken, Tanks). Haelt genau ein
- * Material in Quanten und gibt Aenderungen an den Client weiter.
+ * 1:1 {@code TileEntityFoundryBase}: base for all foundry blocks (channels, molds, basins, tanks). Holds exactly
+ * one material in quanta and syncs changes to the client.
  */
 public abstract class MachineFoundryBaseBlockEntity extends BaseHbmBlockEntity implements ICrucibleAcceptor {
 

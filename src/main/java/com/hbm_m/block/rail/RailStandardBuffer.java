@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code RailStandardBuffer} ({@code rail_large_buffer}): Normalspur, 5 m mit Prellbock. */
+/** 1:1 {@code RailStandardBuffer} ({@code rail_large_buffer}): standard gauge, 5 m with buffer stop. */
 public class RailStandardBuffer extends RailDummyableBlock implements IRailNTM {
 
     public RailStandardBuffer(Properties properties) {
@@ -34,7 +34,7 @@ public class RailStandardBuffer extends RailDummyableBlock implements IRailNTM {
         return snapAndMove(world, x, y, z, trainX, trainY, trainZ, motionX, motionY, motionZ, speed, info, context);
     }
 
-    /* Einrastposition bestimmen und bei Bedarf die Bewegung aufaddieren. */
+    /* Determine snap position and add movement if needed. */
     public Vec3NT snapAndMove(Level world, int x, int y, int z, double trainX, double trainY, double trainZ, double motionX, double motionY, double motionZ, double speed, RailContext info, MoveContext context) {
         int[] pos = this.findCore(world, x, y, z);
         if (pos == null) return Vec3NT.createVectorHelper(trainX, trainY, trainZ);
@@ -90,7 +90,7 @@ public class RailStandardBuffer extends RailDummyableBlock implements IRailNTM {
             double pZ = (dir == ForgeDirection.NORTH ? 0 - context.collisionBogieDistance : 3);
             double buffer = Mth.clamp(targetZ, cZ - nZ, cZ + pZ);
 
-            // Original vergleicht hier mit xCoord (Tippfehler im Original, 1:1 uebernommen)
+            // Original compares with xCoord here (typo in original, kept 1:1)
             if (buffer != vec.xCoord) {
                 context.collision = true;
                 context.overshoot = Math.abs(buffer - vec.zCoord);

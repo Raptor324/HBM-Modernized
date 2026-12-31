@@ -12,7 +12,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code ItemStructureSingle}: gibt genau eine placeBlockAtCurrentPosition-Zeile fuer den Zielblock aus. */
+/** 1:1 {@code ItemStructureSingle}: outputs a single placeBlockAtCurrentPosition line for the target block. */
 public class ItemStructureSingle extends ItemStructureTool {
 
     public ItemStructureSingle(Properties properties) {

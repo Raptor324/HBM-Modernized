@@ -8,8 +8,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockCoke} ({@code block_coke}, Metadaten COAL/LIGNITE/PETROLEUM als
- * {@code block_coke_coal/_lignite/_petroleum}): brennbar (Entflammbarkeit 5, Ausbreitung 10).
+ * 1:1 {@link com.hbm.blocks.generic.BlockCoke} ({@code block_coke}, metadata COAL/LIGNITE/PETROLEUM as
+ * {@code block_coke_coal/_lignite/_petroleum}): flammable (flammability 5, spread 10).
  */
 public class BlockCoke extends Block {
 

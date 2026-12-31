@@ -17,9 +17,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
 /**
- * [26.x] Ruft {@link LegacyBlockRemoval#onRemove} dort auf, wo 1.21.1 {@code BlockState#onRemove} aufrief:
- * direkt nachdem der neue Zustand im Section steht, nur auf dem Server, bevor Vanilla das alte
- * Block-Entity entfernt (die HBM-Implementierungen droppen dort noch BE-Inhalte).
+ * [26.x] Calls {@link LegacyBlockRemoval#onRemove} where 1.21.1 called {@code BlockState#onRemove}:
+ * immediately after the new state is placed in the section, on the server only, before vanilla removes
+ * the old block entity (the HBM implementations still drop BE contents there).
  */
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkLegacyRemovalMixin {

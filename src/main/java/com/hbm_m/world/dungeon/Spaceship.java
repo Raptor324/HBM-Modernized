@@ -30,7 +30,7 @@ import net.minecraft.world.level.LevelAccessor;
 
 
 /**
- * 1:1 {@code com.hbm.world.dungeon.Spaceship} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.dungeon.Spaceship} (original worldgen class, ported line-for-line onto the port helpers {@code L}/{@code MB}/{@code VB}).
  */
 public class Spaceship {
 	LB Block1 = MB.deco_tungsten;

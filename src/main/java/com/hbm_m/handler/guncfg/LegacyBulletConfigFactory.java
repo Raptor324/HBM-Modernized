@@ -3,8 +3,8 @@ package com.hbm_m.handler.guncfg;
 import com.hbm_m.handler.BulletConfiguration;
 
 /**
- * Die vom NPC-Altsystem noch gebrauchten Teile von {@code BulletConfigFactory} (standardBullet/Rocket/Grenade),
- * {@code GunRocketFactory.getRocketConfig} und {@code GunEnergyFactory.getTurbineConfig} - Werte 1:1.
+ * The parts of {@code BulletConfigFactory} (standardBullet/Rocket/Grenade), {@code GunRocketFactory.getRocketConfig},
+ * and {@code GunEnergyFactory.getTurbineConfig} still needed by the NPC legacy system - values 1:1.
  */
 @Deprecated
 public final class LegacyBulletConfigFactory {
@@ -89,7 +89,7 @@ public final class LegacyBulletConfigFactory {
         return bullet;
     }
 
-    /** {@code GunEnergyFactory.getTurbineConfig}: Turbinenblaetter der Turbinen-Rakete. */
+    /** {@code GunEnergyFactory.getTurbineConfig}: turbine blades of the turbine rocket. */
     public static BulletConfiguration getTurbineConfig() {
         BulletConfiguration bullet = new BulletConfiguration();
         bullet.dmgMin = 100;

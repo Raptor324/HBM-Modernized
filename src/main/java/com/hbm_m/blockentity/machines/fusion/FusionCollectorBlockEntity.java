@@ -17,12 +17,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionCollector} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionCollector} (1.7.10).
  *
- * <p>Der Kollektor haengt nur als Empfaenger im Plasmanetz, verbraucht selbst nichts und
- * implementiert bewusst <b>nicht</b> {@code IFusionPowerReceiver}: der Torus zaehlt ihn getrennt
- * und erhoeht dafuer die Bonusgeschwindigkeit des Rezepts
- * (siehe {@code TileEntityFusionTorus.updateEntity}, {@code collectors * 0.5D}).</p>
+ * <p>The collector only sits on the plasma network as a receiver, consumes nothing itself, and
+ * intentionally does <b>not</b> implement {@code IFusionPowerReceiver}: the torus counts it
+ * separately and increases the recipe bonus speed accordingly
+ * (see {@code TileEntityFusionTorus.updateEntity}, {@code collectors * 0.5D}).</p>
  */
 public class FusionCollectorBlockEntity extends BlockEntity
         implements com.hbm_m.api.render.RenderBoundsProvider, com.hbm_m.api.network.NodeNet.ILoadedEntry {

@@ -27,8 +27,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUICrucible}: Abfall- (links) und Rezeptstapel (Mitte) als farbige Saeulen je Material, Fortschritts- und
- * Hitzebalken mit TU-Tooltips, das Rezeptfeld (106,80) oeffnet den Rezeptwaehler und zeigt das gewaehlte Rezept.
+ * 1:1 {@code GUICrucible}: waste (left) and recipe (center) stacks as colored columns per material, progress and
+ * heat bars with TU tooltips; the recipe slot (106,80) opens the recipe selector and displays the selected recipe.
  *
  * <p>Merge note: resolved onto the machines-branch {@link MachineCrucibleBlockEntity}; all read fields
  * (progress, heat, recipeStack, wasteStack, recipe, processTime, maxHeat, recipeZCapacity, wasteZCapacity)

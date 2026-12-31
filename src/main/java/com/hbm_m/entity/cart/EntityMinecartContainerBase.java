@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityMinecartContainerBase}: NTM-Lore mit Inventar beliebiger Groesse. Der Inhalt faellt beim
- * Zerstoeren nicht heraus (die Kisten-Lore nimmt ihn im Gegenstand mit).
+ * 1:1 {@code EntityMinecartContainerBase}: NTM minecart with arbitrary-size inventory. Contents do not
+ * drop on destruction (the crate cart carries them inside its item).
  */
 public abstract class EntityMinecartContainerBase extends AbstractMinecartContainer implements INTMCart {
 

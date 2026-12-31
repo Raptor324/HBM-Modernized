@@ -13,16 +13,16 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1-Port von {@code ItemBlockLore}: feste Zusatzzeilen fuer Fass, Meteoritenbatterie und Diamantkies sowie die
- * Seltenheit (Diamantkies selten, Euphemiumbloecke episch). Hier zentral fuer alle Block-Items, weil der Port
- * dafuer keine eigenen Item-Klassen registriert; haengt auch {@link ItemBlockBlastInfo} und den
- * Massenspeicher-Tooltip ({@code BlockMassStorage.addInformation}) an.
+ * 1:1 port of {@code ItemBlockLore}: fixed extra lines for barrel, meteorite battery, and diamond gravel as well as
+ * rarity (diamond gravel rare, euphemium blocks epic). Centralized here for all block items because the port
+ * does not register separate item classes for them; also appends {@link ItemBlockBlastInfo} and the
+ * mass storage tooltip ({@code BlockMassStorage.addInformation}).
  */
 public final class ItemBlockLore {
 
     private ItemBlockLore() {}
 
-    /** Original {@code getRarity}, nach Registriername (wird beim Anlegen des Block-Items abgefragt). */
+    /** Original {@code getRarity}, by registry name (queried when creating the block item). */
     public static Rarity getRarity(String name) {
         if ("gravel_diamond".equals(name)) return Rarity.RARE;
         if ("block_euphemium".equals(name) || "block_euphemium_cluster".equals(name)) return Rarity.EPIC;
@@ -35,7 +35,7 @@ public final class ItemBlockLore {
         if (!(stack.getItem() instanceof BlockItem blockItem)) return;
         Block block = blockItem.getBlock();
 
-        // Original ItemBlockBase: zuerst die Infos des Blocks selbst
+        // Original ItemBlockBase: block info itself first
         if (block instanceof MachineMassStorageBlock storage) {
             storage.addInformation(stack, list);
         }

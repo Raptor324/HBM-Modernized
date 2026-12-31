@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1-Port von {@code GUIWasteDrum} (1.7.10 Original): 176x189, Info-Panel links mit Kuehlhinweis. */
+/** 1:1 port of {@code GUIWasteDrum} (1.7.10 original): 176x189, info panel on the left with cooling note. */
 public class GUIMachineWasteDrum extends GuiInfoScreen<MachineWasteDrumMenu> {
 
     private static final ResourceLocation TEXTURE =

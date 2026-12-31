@@ -6,13 +6,13 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Audit 7: einfacher Block-Gegenstand, dessen Original-Itemrenderer (ItemRenderBase) zeitabhaengig animiert
- * (Stirling-Zahnrad, Saege, Dreschwerk ...). Darstellung ueber builtin/entity + AnimatedMachineItemRenderer.
- * Mehrblock-Maschinen bekommen dasselbe ueber {@link com.hbm_m.multiblock.MultiblockBlockItem}.
+ * Audit 7: simple block item whose original item renderer (ItemRenderBase) animates over time
+ * (Stirling gear, saw, thresher, ...). Rendered via builtin/entity + AnimatedMachineItemRenderer.
+ * Multiblock machines get the same behavior via {@link com.hbm_m.multiblock.MultiblockBlockItem}.
  */
 public class AnimatedBlockItem extends BlockItem {
 
-    /** Registrierungsnamen der einfachen Bloecke mit animiertem Gegenstand. */
+    /** Registry names of simple blocks with animated items. */
     public static final Set<String> NAMES = Set.of("autosaw", "thresher", "pump_steam", "pump_electric", "turret_sentry", "turret_sentry_damaged", "machine_precass"); // vJ: Sentry-Icon 1:1 RenderTurretSentry#getRenderer // Stirling ist jetzt Mehrblock (MultiblockBlockItem) // machine_precass: 4 манипулятора как в 1.7.10 renderArm×4 (PrecAssItemRenderer)
 
     public AnimatedBlockItem(Block block, Properties properties) {

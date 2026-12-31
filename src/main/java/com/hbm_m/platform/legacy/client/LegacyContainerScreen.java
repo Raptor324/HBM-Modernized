@@ -11,21 +11,21 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /**
- * [26.x] Basis für Container-GUIs im 1.21.1-Stil. Stonecutter ersetzt
- * {@code extends AbstractContainerScreen<} durch {@code extends LegacyContainerScreen<} (Regel
+ * [26.x] Base class for 1.21.1-style container GUIs. Stonecutter replaces
+ * {@code extends AbstractContainerScreen<} with {@code extends LegacyContainerScreen<} (rule
  * {@code mc26_container_screen}).
  *
- * <p>Abbildung:
+ * <p>Mapping:
  * <ul>
  *   <li>{@code render/renderBg/renderLabels/renderTooltip} &lt;- {@code extractRenderState/extractBackground/
  *       extractLabels/extractTooltip}</li>
  *   <li>{@code mouseClicked(x, y, button)}, {@code keyPressed(key, scan, mods)}, {@code charTyped(char, mods)} ... &lt;-
- *       die Event-Varianten von 26.x</li>
- *   <li>{@code imageWidth/imageHeight} sind in 26.x final; die Felder hier verdecken sie, damit
- *       {@code this.imageWidth = 200} in Konstruktoren weiter geht. {@link #init()} rechnet
- *       {@code leftPos/topPos} damit neu.</li>
+ *       26.x event variants</li>
+ *   <li>{@code imageWidth/imageHeight} are final in 26.x; the fields here shadow them so
+ *       {@code this.imageWidth = 200} in constructors still compiles. {@link #init()} recomputes
+ *       {@code leftPos/topPos} from them.</li>
  * </ul>
- * {@code renderBackground(...)} ist ein No-op, weil 26.x den Hintergrund selbst zeichnet.
+ * {@code renderBackground(...)} is a no-op because 26.x draws the background itself.
  */
 @SuppressWarnings("unused")
 public abstract class LegacyContainerScreen<T extends AbstractContainerMenu> extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<T> {
@@ -96,7 +96,7 @@ public abstract class LegacyContainerScreen<T extends AbstractContainerMenu> ext
         super.extractTooltip(g, mouseX, mouseY);
     }
 
-    // ---------------------------------------------------------------- Eingabe
+    // ---------------------------------------------------------------- Input
 
     private MouseButtonEvent mouse(double x, double y, int button) {
         return new MouseButtonEvent(x, y, new MouseButtonInfo(button, lastMouseModifiers));

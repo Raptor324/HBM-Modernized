@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (WorldRadiationData: runExactExchangeSweeps, sweepX/Y/Z, diffuseXZ(Wide),
+// Port from NTM Next (WorldRadiationData: runExactExchangeSweeps, sweepX/Y/Z, diffuseXZ(Wide),
 // exchangeUni, exchangeFaceExact(Y), runDecayEmissionAndEffects, DiffuseX/Y/ZTask,
-// DecayEmissionTask), Commit 3f9a261a. Im Original Teil von WorldRadiationData; im Port als
-// eigene Klasse herausgeloest, Logik unveraendert (Java-Pfad).
+// DecayEmissionTask), commit 3f9a261a. Originally part of WorldRadiationData; extracted as its
+// own class in the port, logic unchanged (Java path).
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -19,15 +19,14 @@ import java.util.concurrent.RecursiveAction;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
- * Loeser fuer eine Dimension: pro Schritt erst Zerfall + Quellen-Emission (je Sektion), dann
- * exakte paarweise Austausch-Sweeps in X, Y und Z (Reihenfolge rotiert jeden Schritt).
+ * Solver for a dimension: per step, first decay + source emission (per section), then exact
+ * pairwise exchange sweeps in X, Y, and Z (order rotates each step).
  *
- * <p>Parallelisierung: Chunks liegen in 4 Paritaets-Eimern (x&1, z&1). Alle Paare eines Eimers
- * beruehren disjunkte Chunks und laufen parallel im {@link NtmRadiationSystem#RAD_POOL}.
+ * <p>Parallelization: chunks reside in 4 parity buckets (x&1, z&1). All pairs in a bucket touch
+ * disjoint chunks and run in parallel on {@link NtmRadiationSystem#RAD_POOL}.
  *
- * <p>Erweiterungspunkte (Stufe 2-4): weitere Felder (Strahlungsarten, Kontamination) koennen
- * eigene Sweep-Phasen bekommen; Wind/Regen als zusaetzlicher Advektionsschritt nach den
- * Diffusions-Sweeps.
+ * <p>Extension points (Stage 2-4): additional fields (radiation types, contamination) can get
+ * their own sweep phases; wind/rain as an additional advection step after the diffusion sweeps.
  */
 final class RadiationSolver {
 
@@ -71,7 +70,7 @@ final class RadiationSolver {
         int perm = s % 6;
         if (perm < 0) perm += 6;
 
-        // Reihenfolge der Achsen wechselt jeden Schritt (Operator-Splitting ohne Vorzugsrichtung).
+        // Axis order alternates each step (operator splitting without directional bias).
         switch (perm) {
             case 0 -> {
                 sweepX(xa, xb, xc0, xc1, xc2, xc3, xth0, xth1, xth2, xth3, fx);
@@ -250,7 +249,7 @@ final class RadiationSolver {
         return count == 32 ? 0x5555555555555555L : 0x5555555555555555L & ((1L << (count * 2)) - 1L);
     }
 
-    /** Variante fuer Dimensionen mit mehr als 32 Sektionen je Chunk. */
+    /** Variant for dimensions with more than 32 sections per chunk. */
     void diffuseXZWide(int aId, int bId, int faceA, int faceB) {
         int wordsPerChunk = g.wordsPerChunk;
         int sectionsPerChunk = g.sectionsPerChunk;
@@ -305,7 +304,7 @@ final class RadiationSolver {
 
     static final int AXIS_X = 0, AXIS_Y = 1, AXIS_Z = 2;
 
-    /** Austausch zweier uniformer Sektionen entlang einer Achse (Stufe 3: Achsen-Diffusivitaet). */
+    /** Exchange of two uniform sections along an axis (Stage 3: axis diffusivity). */
     boolean exchangeUni(double[] uni, int idxA, int idxB, int axis) {
         if (!g.diffusivityTransport) return exchangeUniExactXZ(uni, idxA, idxB, g.uuE);
         return exchangeUniExactDiffusive(
@@ -552,7 +551,7 @@ final class RadiationSolver {
                             }
                         }
                     }
-                    // Wortgrenze: Sektion 31 mit Sektion 32 koppeln.
+                    // Word boundary: couple section 31 with section 32.
                     if (parity == 1
                             && word + 1 < wordsPerChunk
                             && ((active >>> 31) | (chunkActiveDirty[at + 1] & 1L)) != 0L) {
@@ -574,7 +573,7 @@ final class RadiationSolver {
         }
     }
 
-    /** Zerfall (Halbwertszeit) + konstante Quellen + Nebel/Zerstoerungs-Kandidaten. */
+    /** Decay (half-life) + constant sources + fog/destruction candidates. */
     final class DecayEmissionTask extends RecursiveAction {
         final int[] chunks;
         final int lo, hi, threshold;

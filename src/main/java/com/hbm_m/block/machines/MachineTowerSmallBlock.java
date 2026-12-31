@@ -24,11 +24,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineTowerSmall}: {@code getDimensions {18,0,2,2,2,2}} (voller 5x5x19-Quader, Kern unten mittig),
- * {@code getOffset 2}, je Seite eine Anschlusszelle zwei Felder neben dem Kern ({@code makeExtra}), kein
- * {@code onBlockActivated} (kein GUI, Rechtsklick ohne Wirkung), Anzeige beim Hinsehen. Gezeichnet vom
- * {@code CoolingTowerRenderer} (ungedreht wie {@code RenderSmallTower}).
- * <p>Alte Port-Welten (hohler Schaft mit Leiter): {@code attemptAutoRepair} baut die Teile beim Laden um.</p>
+ * 1:1 {@code MachineTowerSmall}: {@code getDimensions {18,0,2,2,2,2}} (solid 5x5x19 cuboid, core at bottom center),
+ * {@code getOffset 2}, one port cell per side two blocks next to the core ({@code makeExtra}), no
+ * {@code onBlockActivated} (no GUI, right-click has no effect), look overlay. Rendered by
+ * {@code CoolingTowerRenderer} (unrotated like {@code RenderSmallTower}).
+ * <p>Old port worlds (hollow shaft with ladder): {@code attemptAutoRepair} rebuilds the parts on load.</p>
  */
 public class MachineTowerSmallBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -38,8 +38,8 @@ public class MachineTowerSmallBlock extends DummyableMachineBlock implements com
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // fillSpace: makeExtra(x + dr2.offsetX * 2, y, z + dr2.offsetZ * 2) fuer die vier Seiten
-        // (i = 6 ist UNKNOWN und trifft den Kern selbst - dort passiert nichts).
+        // fillSpace: makeExtra(x + dr2.offsetX * 2, y, z + dr2.offsetZ * 2) for the four sides
+        // (i = 6 is UNKNOWN and hits the core itself - nothing happens there).
         return DummyableStructureBuilder.create()
                 .box(18, 0, 2, 2, 2, 2)
                 .extra(2, 0, 0)
@@ -65,7 +65,7 @@ public class MachineTowerSmallBlock extends DummyableMachineBlock implements com
         if (!(be instanceof MachineTowerSmallBlockEntity tower)) return;
 
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
-        // NTM Space (FFA): Warnung ohne Atmosphaere (Original printHook, vacuumOptimised = false)
+        // NTM Space (FFA): warning without atmosphere (original printHook, vacuumOptimised = false)
         if (com.hbm_m.api.space.SpaceApi.condenserNeedsAtmosphere(level, false)) {
             text.add(com.hbm_m.api.space.SpaceApi.noVacuumWarning());
         }

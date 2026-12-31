@@ -1,8 +1,8 @@
 package com.hbm_m.block.decorations;
 
 /**
- * Die Typen der Sammelfiguren des Originals: {@code BlockBobble.BobbleType}, {@code BlockSnowglobe.SnowglobeType},
- * {@code BlockPlushie.PlushieType} (Werte, Reihenfolge und Texte 1:1; die Ordnungszahl steht im Gegenstand/Block).
+ * Original collectible figurine types: {@code BlockBobble.BobbleType}, {@code BlockSnowglobe.SnowglobeType},
+ * {@code BlockPlushie.PlushieType} (values, order, and texts 1:1; ordinal is stored in the item/block).
  */
 public final class TrinketTypes {
 
@@ -35,14 +35,14 @@ public final class TrinketTypes {
         MELLOW("MELLOWARPEGGIATION", "Mellow", "NBT Structures, industrial lighting, animation tools", "Make something cool now, ask for permission later.", true, "card_processor"),
         ABEL("Abel1502", "Abel1502", "Abilities GUI, optimizations and many QoL improvements", "NANTO SUBARASHII", true, "cpu_register");
 
-        /** Titel im Fenster. */
+        /** Window title. */
         public final String title;
-        /** Gravur am Sockel. */
+        /** Engraving on the base. */
         public final String label;
         public final String contribution;
         public final String inscription;
         public final boolean skinLayers;
-        /** {@code ScrapType} fuer den Schredder (Plastikschrott-Untertyp). */
+        /** {@code ScrapType} for the shredder (plastic scrap subtype). */
         public final String scrap;
 
         BobbleType(String title, String label, String contribution, String inscription, boolean layers, String scrap) {

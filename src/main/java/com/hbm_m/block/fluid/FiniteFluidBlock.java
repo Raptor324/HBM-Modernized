@@ -23,10 +23,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 /**
- * 1:1-Port von Forges {@code BlockFluidFinite} (1.7.10), wie HBM ihn fuer {@code concrete_liquid}
- * (4 Quanten) und {@code corium_block} (5 Quanten) benutzt: die Fluessigkeit hat eine feste Menge,
- * die sich bei jedem Tick auf die niedrigeren Nachbarn verteilt, statt wie Wasser endlos
- * nachzufliessen. {@link #LEVEL} ist das Original-Metadatum ({@code Quanten - 1}).
+ * 1:1 port of Forge's {@code BlockFluidFinite} (1.7.10), as used by HBM for {@code concrete_liquid}
+ * (4 quanta) and {@code corium_block} (5 quanta): the fluid has a fixed volume that
+ * distributes into lower neighbors on each tick instead of flowing infinitely like water.
+ * {@link #LEVEL} is the original metadata ({@code quanta - 1}).
  */
 public class FiniteFluidBlock extends Block {
 
@@ -90,7 +90,7 @@ public class FiniteFluidBlock extends Block {
 
     // ------------------------------------------------------------------ BlockFluidBase
 
-    /** {@code getQuantaValue}: Luft 0, eigener Block Meta+1, sonst -1. */
+    /** {@code getQuantaValue}: air 0, own block meta+1, otherwise -1. */
     protected int getQuantaValue(BlockGetter level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (s.isAir()) return 0;
@@ -104,7 +104,7 @@ public class FiniteFluidBlock extends Block {
         return quantaRemaining;
     }
 
-    /** Original {@code canDisplace}: Luft/ersetzbar ja, andere Fluessigkeiten nein. */
+    /** Original {@code canDisplace}: air/replaceable yes, other fluids no. */
     public boolean canDisplace(Level level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (s.isAir()) return true;
@@ -216,7 +216,7 @@ public class FiniteFluidBlock extends Block {
             return amtToInput;
         } else {
             BlockState below = level.getBlockState(other);
-            // Dichte "unendlich" = kein Fluid: verdraengen, falls moeglich.
+            // Density "infinite" = not a fluid: displace if possible.
             if (below.getFluidState().isEmpty() && below.getBlock() != this) {
                 if (displaceIfPossible(level, other)) {
                     level.setBlock(other, defaultBlockState().setValue(LEVEL, amtToInput - 1), 3);

@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code com.hbm.inventory.recipes.LemegetonRecipes}: Materialaufwertung 1 -> 1 im Lemegeton. Die OreDict-
- * Eintraege ({@code ingotX}) werden als Port-Materialgegenstand plus Forge-Tag {@code forge:ingots/x} geprueft.
+ * 1:1 {@code com.hbm.inventory.recipes.LemegetonRecipes}: 1 -> 1 material upgrading in the Lemegeton. OreDict
+ * entries ({@code ingotX}) are checked as the ported material item plus Forge tag {@code forge:ingots/x}.
  */
 public final class LemegetonRecipes {
 
@@ -38,7 +38,7 @@ public final class LemegetonRecipes {
         return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("forge", path));
     }
 
-    /** OreDictStack(X.ingot()): Port-Barren oder Forge-Tag ingots/x. */
+    /** OreDictStack(X.ingot()): ported ingot or Forge tag ingots/x. */
     private static Predicate<ItemStack> ore(Supplier<Item> item, String tag) {
         TagKey<Item> key = forge(tag);
         return s -> s.is(item.get()) || s.is(key);

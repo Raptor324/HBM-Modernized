@@ -42,9 +42,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockCrashedBomb} ({@code crashed_bomb}, Untertypen als Bloecke {@code dud_balefire/conventional/nuke/
- * salted}): Blindgaenger, unzerstoerbar. Der Defuser zerlegt ihn in seine Bestandteile, ein Zuender bringt ihn
- * hoch. Das Blockentity strahlt (Balefire/Atom/gesalzen).
+ * 1:1 {@code BlockCrashedBomb} ({@code crashed_bomb}, subtypes as blocks {@code dud_balefire/conventional/nuke/
+ * salted}): dud bomb, indestructible. The defuser disassembles it into its components, a detonator sets it
+ * off. The block entity radiates (balefire/nuclear/salted).
  */
 public class CrashedBombBlock extends BaseEntityBlock implements IBomb {
 

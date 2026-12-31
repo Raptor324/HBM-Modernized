@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineAnnihilator}: Grundkoerper {@code {2,0,4,4,1,1}} ({@code getOffset 4}), dazu der Schlot drei
- * Bloecke hinter dem Kern ({@code {8,-2,1,1,1,1}}), Anschlusszellen vorn ({@code dir*4}) und seitlich bei
- * {@code dir*3 +- rot} ({@code rot = dir.getRotation(UP)}). Gezeichnet vom {@code AnnihilatorRenderer}.
+ * 1:1 {@code MachineAnnihilator}: main body {@code {2,0,4,4,1,1}} ({@code getOffset 4}), plus the chimney three
+ * blocks behind the core ({@code {8,-2,1,1,1,1}}), port cells in front ({@code dir*4}) and on the sides at
+ * {@code dir*3 +- rot} ({@code rot = dir.getRotation(UP)}). Drawn by {@code AnnihilatorRenderer}.
  */
 public class MachineAnnihilatorBlock extends DummyableMachineBlock {
 
@@ -67,7 +67,7 @@ public class MachineAnnihilatorBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return open(level, pos, player);
     }
     //?} else {

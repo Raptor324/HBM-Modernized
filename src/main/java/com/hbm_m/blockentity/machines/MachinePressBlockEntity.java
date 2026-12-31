@@ -35,7 +35,7 @@ import com.hbm_m.platform.recipe.RecipeInputWrapper;
 public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     
     // Слоты
-    /** Original {@code super(13)}: 4 Arbeitsslots + 9 Ablageslots (4-12, "Extra Storage") unter der Presse. */
+    /** Original {@code super(13)}: 4 working slots + 9 storage slots (4-12, "Extra Storage") under the press. */
     private static final int SLOT_COUNT = 13;
     private static final int FUEL_SLOT = 0;
     private static final int STAMP_SLOT = 1;
@@ -117,7 +117,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         return false;
     }
 
-    /** Original: alle Seiten {0, 1, 2, 3}, einfuegen nach isItemValidForSlot, entnehmen nur den Ausgang. */
+    /** Original: all sides {0, 1, 2, 3}, insert per isItemValidForSlot, extract output only. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -154,7 +154,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
-            // Original isItemValidForSlot: Stempel nur in Slot 1, Brennbares in Slot 0, alles andere in Slot 2
+            // Original isItemValidForSlot: stamps only in slot 1, combustibles in slot 0, everything else in slot 2
             case FUEL_SLOT -> !(stack.getItem() instanceof com.hbm_m.item.industrial.ItemStamp) && com.hbm_m.platform.ItemHooks.getFuelBurnTime(stack) > 0;
             case STAMP_SLOT -> stack.getItem() instanceof com.hbm_m.item.industrial.ItemStamp;
             case MATERIAL_SLOT -> !(stack.getItem() instanceof com.hbm_m.item.industrial.ItemStamp);
@@ -208,7 +208,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         }
 
         boolean canProcess = canProcess();
-        // Original: Vorheizer an einer beliebigen der sechs Seiten
+        // Original: preheater on any of the six sides
         boolean preheated = false;
         for (Direction dir : Direction.values()) {
             if (level.getBlockState(worldPosition.relative(dir)).is(com.hbm_m.block.ModBlocks.PRESS_PREHEATER.get())) {
@@ -345,7 +345,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
 
             // Если штамп сломался - удаляем его
             if (stamp.getDamageValue() >= stamp.getMaxDamage()) {
-                // Original: der Stempel verschwindet ohne eigenes Geraeusch
+                // Original: the stamp disappears without a dedicated sound
                 inventory.setStackInSlot(STAMP_SLOT, ItemStack.EMPTY);
             }
         }

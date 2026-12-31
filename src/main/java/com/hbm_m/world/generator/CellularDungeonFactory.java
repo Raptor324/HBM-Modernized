@@ -3,8 +3,8 @@ package com.hbm_m.world.generator;
 import com.hbm_m.world.generator.room.*;
 
 /**
- * 1:1 {@code com.hbm.world.generator.CellularDungeonFactory}. Port: Das Original hielt ein statisches Verlies mit
- * Zustand; da 1.20 parallel baut, liefert {@link #jungle()} je Bau eine frische Instanz mit denselben Raeumen.
+ * 1:1 {@code com.hbm.world.generator.CellularDungeonFactory}. Port: the original held a static dungeon with
+ * state; since 1.20 generates in parallel, {@link #jungle()} returns a fresh instance with the same rooms per build.
  */
 public class CellularDungeonFactory {
 

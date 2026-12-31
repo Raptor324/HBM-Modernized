@@ -4,15 +4,15 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.world.effect.MobEffect;
 
 /**
- * Versionsfassade fuer Mod-Effekte: 1.20.1 erwartet {@link MobEffect}, 1.21.1 {@code Holder<MobEffect>}
- * (MobEffectInstance-Konstruktor, hasEffect, removeEffect, getEffect ...).
+ * Version facade for mod effects: 1.20.1 expects {@link MobEffect}, 1.21.1 expects {@code Holder<MobEffect>}
+ * (MobEffectInstance constructor, hasEffect, removeEffect, getEffect, etc.).
  *
  * <pre>
  *   new MobEffectInstance(ModEffects.RADIATION.get(), t, a) -> new MobEffectInstance(EffectHooks.of(ModEffects.RADIATION), t, a)
  *   living.hasEffect(ModEffects.RADX.get())                 -> living.hasEffect(EffectHooks.of(ModEffects.RADX))
  * </pre>
- * Auf 1.21.1 ist ein Architectury-{@code RegistrySupplier} selbst ein {@code Holder}.
- * Vanilla-{@code MobEffects.X} sind auf 1.21.1 bereits Holder und brauchen keine Fassade.
+ * On 1.21.1, an Architectury {@code RegistrySupplier} is itself a {@code Holder}.
+ * Vanilla {@code MobEffects.X} are already Holders on 1.21.1 and need no facade.
  */
 public final class EffectHooks {
     private EffectHooks() {}

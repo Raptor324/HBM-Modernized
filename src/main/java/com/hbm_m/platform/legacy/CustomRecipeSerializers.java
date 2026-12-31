@@ -11,8 +11,8 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 /**
- * [26.x] Ersatz für {@code SimpleCraftingRecipeSerializer} (entfernt): ein Serializer, der nur die Kategorie
- * speichert, wie in 1.21.1 ({@code "category"}, Standard {@code misc}). Regel {@code mc26_simple_crafting_serializer}.
+ * [26.x] Replacement for {@code SimpleCraftingRecipeSerializer} (removed): a serializer that only stores the
+ * category, as in 1.21.1 ({@code "category"}, default {@code misc}). Rule {@code mc26_simple_crafting_serializer}.
  */
 public final class CustomRecipeSerializers {
 

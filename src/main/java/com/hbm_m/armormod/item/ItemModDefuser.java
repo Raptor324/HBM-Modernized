@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModDefuser} (defuser_gold): entschaerft Creeper im Umkreis von 5. */
+/** 1:1 {@code ItemModDefuser} (defuser_gold): defuses Creepers within a radius of 5. */
 public class ItemModDefuser extends ItemArmorMod {
 
     public ItemModDefuser() {

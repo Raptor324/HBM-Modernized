@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 1:1 {@code IMagazine}: The magazine simply provides the receiver it's attached to with ammo, the receiver does not
  * care where it comes from. Therefore it is the mag's responsibility to handle reloading, any type restrictions as
- * well as belt-like action from "magless" guns. Inventar = {@link Container} (Spielerinventar oder Geschuetz).
+ * well as belt-like action from "magless" guns. Inventory = {@link Container} (player inventory or turret).
  *
  * @author hbm
  */

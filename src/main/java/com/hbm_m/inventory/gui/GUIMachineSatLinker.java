@@ -10,8 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Screen for the "Satellite ID Manager" - 1:1-Port von {@code GUIMachineSatLinker} (1.7.10):
- * 176x186, zwei Info-Panels links (Chip kopieren / Zufallsfrequenz).
+ * Screen for the "Satellite ID Manager" - 1:1 port of {@code GUIMachineSatLinker} (1.7.10):
+ * 176x186, two info panels on the left (copy chip / random frequency).
  */
 public class GUIMachineSatLinker extends GuiInfoScreen<MachineSatLinkerMenu> {
 

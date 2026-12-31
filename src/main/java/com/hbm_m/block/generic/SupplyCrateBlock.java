@@ -31,9 +31,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockSupplyCrate} (crate_supply): die Kiste, die der C-130-Abwurf hinterlaesst. Haelt eine beliebig lange
- * Liste von Gegenstaenden. Abgebaut (nicht kreativ) faellt sie samt Inhalt als NBT-Gegenstand
- * ({@code amount}/{@code slotN}) heraus und nimmt ihn beim Setzen wieder mit; die Brechstange hebelt sie auf.
+ * 1:1 {@code BlockSupplyCrate} (crate_supply): the crate dropped by the C-130 airdrop. Holds an arbitrarily long
+ * list of items. When broken (non-Creative), it drops with its contents as an NBT item
+ * ({@code amount}/{@code slotN}) and restores them when placed; the crowbar pries it open.
  */
 public class SupplyCrateBlock extends BaseEntityBlock {
 

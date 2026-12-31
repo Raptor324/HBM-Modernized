@@ -12,16 +12,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 
 /**
- * 1:1-Port von {@code BlockClorineSeal} + {@code TileEntityChlorineSeal} (1.7.10): solange der
- * Block Redstonestrom bekommt, fuellt er den angrenzenden Hohlraum mit Chlorgas.
+ * 1:1 port of {@code BlockClorineSeal} + {@code TileEntityChlorineSeal} (1.7.10): while the
+ * block receives redstone power, it fills the adjacent cavity with chlorine gas.
  *
- * <p>Das Original nutzt dafuer eine TileEntity, deren {@code updateEntity} jeden Tick laeuft. Hier
- * uebernimmt das ein geplanter Blocktick mit Verzoegerung 1 - gleiche Frequenz, aber ohne eine
- * eigene BlockEntity fuer einen Block ohne jeden Zustand.</p>
+ * <p>The original uses a TileEntity whose {@code updateEntity} runs every tick. Here,
+ * a scheduled block tick with delay 1 handles this - same frequency, but without a dedicated
+ * BlockEntity for a completely stateless block.</p>
  */
 public class ChlorineSealBlock extends Block {
 
-    /** Original: {@code if(index > 50) return;} - begrenzt die Rekursionstiefe je Tick. */
+    /** Original: {@code if(index > 50) return;} - limits recursion depth per tick. */
     private static final int MAX_DEPTH = 50;
 
     public ChlorineSealBlock() {
@@ -44,7 +44,7 @@ public class ChlorineSealBlock extends Block {
     @Deprecated
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
                                 BlockPos fromPos, boolean isMoving) {
-        // Nur einplanen, wenn noch nichts laeuft - sonst schaukelt sich das Gas selbst hoch.
+        // Only schedule if nothing is already running - otherwise the gas escalates itself.
         if (!level.isClientSide() && level.hasNeighborSignal(pos)
                 && !level.getBlockTicks().hasScheduledTick(pos, this)) {
             level.scheduleTick(pos, this, 1);
@@ -61,8 +61,8 @@ public class ChlorineSealBlock extends Block {
     }
 
     /**
-     * Original: {@code TileEntityChlorineSeal.spread} - setzt Chlorgas und laeuft dann in genau
-     * eine zufaellige Richtung weiter, solange dort schon Gas oder ein weiterer Versiegler steht.
+     * Original: {@code TileEntityChlorineSeal.spread} - places chlorine gas and then continues in
+     * exactly one random direction as long as gas or another seal is already there.
      */
     private void spread(ServerLevel level, BlockPos pos, int depth, RandomSource random) {
         if (depth > MAX_DEPTH) return;

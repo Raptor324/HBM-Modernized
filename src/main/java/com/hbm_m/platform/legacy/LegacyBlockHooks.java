@@ -8,11 +8,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 /**
- * [26.x] {@code Block#appendHoverText} (1.21.1) gibt es in 26.x nicht mehr.
+ * [26.x] {@code Block#appendHoverText} (1.21.1) no longer exists in 26.x.
  *
- * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf {@code Block};
- * zur Laufzeit hängt es {@link com.hbm_m.platform.legacy.mixin.BlockLegacyHooksMixin} an. Aufgerufen wird es wie in
- * 1.21.1 aus dem Tooltip des {@code BlockItem} ({@link com.hbm_m.platform.legacy.mixin.ItemLegacyHooksMixin}).
+ * <p>Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees this interface on {@code Block};
+ * at runtime, {@link com.hbm_m.platform.legacy.mixin.BlockLegacyHooksMixin} attaches it. It is called as in
+ * 1.21.1 from the tooltip of {@code BlockItem} ({@link com.hbm_m.platform.legacy.mixin.ItemLegacyHooksMixin}).
  */
 public interface LegacyBlockHooks {
 

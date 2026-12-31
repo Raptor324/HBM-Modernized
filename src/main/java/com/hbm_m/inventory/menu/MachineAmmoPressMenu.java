@@ -35,8 +35,8 @@ public class MachineAmmoPressMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
-                // 1:1 aus {@code ContainerMachineAmmoPress}: das Eingaberaster sitzt rechts.
-                // Was hier hineinpasst, entscheidet das gewaehlte Rezept (siehe BlockEntity).
+                // 1:1 from {@code ContainerMachineAmmoPress}: the input grid is on the right.
+                // What fits here is determined by the selected recipe (see BlockEntity).
                 this.addSlot(new Slot(container, row * 3 + col, 116 + col * 18, 18 + row * 18));
             }
         }
@@ -44,7 +44,7 @@ public class MachineAmmoPressMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(container, SLOT_OUTPUT, 134, 72) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return false; // Nur Entnahme - wird von der Maschine befuellt.
+                return false; // Extraction only - filled by the machine.
             }
         });
 

@@ -18,17 +18,17 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Blockentities der Chicago Pile MK1 ({@code com.hbm.tileentity.machine.pile}, LEGACY). */
+/** Block entities of the Chicago Pile MK1 ({@code com.hbm.tileentity.machine.pile}, LEGACY). */
 public final class GraphitePileBlockEntities {
 
     private GraphitePileBlockEntities() {}
 
-    /** Tick-Einstieg fuer den gemeinsamen Ticker von {@code DrilledTE}. */
+    /** Tick entry point for the shared ticker of {@code DrilledTE}. */
     public interface Ticking {
         void serverTick();
     }
 
-    /** 1:1 {@code TileEntityPileBase}: wirft Neutronenstrahlen in eine Zufallsrichtung. */
+    /** 1:1 {@code TileEntityPileBase}: emits neutron rays in a random direction. */
     public abstract static class Base extends BlockEntity implements Ticking {
 
         protected Base(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
@@ -57,7 +57,7 @@ public final class GraphitePileBlockEntities {
 
     // ================================================================================================
 
-    /** 1:1 {@code TileEntityPileFuel}: Uranstab - Hitze, Abbrand, Pu-239-Anreicherung, Ueberhitzung sprengt in dichtes Radon. */
+    /** 1:1 {@code TileEntityPileFuel}: uranium rod - heat, burnup, Pu-239 enrichment, overheating blasts into dense radon. */
     public static class Fuel extends Base implements IPileNeutronReceiver {
 
         public int heat;
@@ -161,7 +161,7 @@ public final class GraphitePileBlockEntities {
         }
     }
 
-    /** 1:1 {@code TileEntityPileBreedingFuel}: Lithium wird zu Tritium. */
+    /** 1:1 {@code TileEntityPileBreedingFuel}: lithium turns into tritium. */
     public static class BreedingFuel extends Base implements IPileNeutronReceiver {
 
         public int neutrons;
@@ -220,7 +220,7 @@ public final class GraphitePileBlockEntities {
         }
     }
 
-    /** 1:1 {@code TileEntityPileNeutronDetector} (kein PileBase - wirft selbst keine Strahlen). */
+    /** 1:1 {@code TileEntityPileNeutronDetector} (not a PileBase - does not emit rays itself). */
     public static class Detector extends BlockEntity implements IPileNeutronReceiver, Ticking {
 
         public int lastNeutrons;
@@ -271,7 +271,7 @@ public final class GraphitePileBlockEntities {
         }
     }
 
-    /** 1:1 {@code TileEntityPileSource}: zwoelf Strahlen je Tick (Plutonium 2, Quelle 1 Neutron). */
+    /** 1:1 {@code TileEntityPileSource}: twelve rays per tick (plutonium 2, source 1 neutron). */
     public static class Source extends Base {
 
         public Source(BlockPos pos, BlockState state) { super(ModBlockEntities.GRAPHITE_PILE_SOURCE.get(), pos, state); }

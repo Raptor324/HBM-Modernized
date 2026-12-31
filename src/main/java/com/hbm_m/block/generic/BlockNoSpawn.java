@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockNoSpawn} ({@code concrete_smooth}, {@code ducrete_smooth}): keine
- * Kreaturen-Spawns darauf, Tooltip {@code tile.nospawn} in Rot.
+ * 1:1 {@link com.hbm.blocks.generic.BlockNoSpawn} ({@code concrete_smooth}, {@code ducrete_smooth}): no
+ * mob spawns on top, tooltip {@code tile.nospawn} in red.
  */
 public class BlockNoSpawn extends Block {
 

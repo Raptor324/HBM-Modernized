@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerICF} (1.7.10). Oben die fuenf Vorratsplaetze bei (80, 18), darunter
- * die Kammer bei (116, 54), unten die fuenf Ausgabeplaetze bei (80, 90) und links davon der Platz
- * fuer die Fluessigkeitskennung bei (44, 90). Das Spielerinventar sitzt bei (44, 140).
+ * 1:1 port of {@code ContainerICF} (1.7.10). At the top the five supply slots at (80, 18), below them
+ * the chamber at (116, 54), at the bottom the five output slots at (80, 90), and to the left of them the slot
+ * for the fluid identifier at (44, 90). The player inventory sits at (44, 140).
  */
 public class MachineICFMenu extends AbstractContainerMenu {
 
@@ -45,7 +45,7 @@ public class MachineICFMenu extends AbstractContainerMenu {
         }
         this.addSlot(new Slot(container, MachineICFBlockEntity.SLOT_CHAMBER, 116, 54));
         for (int i = 0; i < 5; i++) {
-            // Ausgabeplaetze: nur entnehmen, nicht befuellen.
+            // Output slots: extract-only, cannot insert.
             this.addSlot(new Slot(container, MachineICFBlockEntity.SLOT_OUTPUT_START + i, 80 + i * 18, 90) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
@@ -74,7 +74,7 @@ public class MachineICFMenu extends AbstractContainerMenu {
 
     public MachineICFBlockEntity getBlockEntity() { return blockEntity; }
 
-    /** Laserleistung in Promille des Hoechstwerts - die Rohwerte sprengen den int-Bereich. */
+    /** Laser power in per-mille of the maximum value - raw values overflow the int range. */
     public int getLaserPermille() { return data.get(0); }
     public int getHeatPermille()  { return data.get(1); }
     public int getConsumption()   { return data.get(2); }
@@ -92,7 +92,7 @@ public class MachineICFMenu extends AbstractContainerMenu {
         if (index < MACHINE_SLOTS) {
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // Kapseln wandern in den Vorrat, alles andere bleibt liegen.
+            // Capsules go into the supply, everything else stays put.
             if (!moveItemStackTo(stack, MachineICFBlockEntity.SLOT_INPUT_START,
                     MachineICFBlockEntity.SLOT_INPUT_END + 1, false)) {
                 return ItemStack.EMPTY;

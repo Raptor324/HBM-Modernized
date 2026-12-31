@@ -31,9 +31,9 @@ import com.hbm_m.platform.BlockHooks;
 import com.hbm_m.platform.BlockEntityItemData;
 
 /**
- * 1:1 {@code BlockVolcano} ({@code volcano_core}, {@code volcano_rad_core}): Vulkankern mit fuenf Arten (Meta als
- * {@code MODE}, der Gegenstand traegt sie als {@code BlockStateTag}): 0 aktiv, 1 aktiv/erlischt, 2 waechst, 3 waechst/
- * erlischt, 4 Schildvulkan (schwelend).
+ * 1:1 {@code BlockVolcano} ({@code volcano_core}, {@code volcano_rad_core}): volcano core with five modes (meta as
+ * {@code MODE}, carried by the item as {@code BlockStateTag}): 0 active, 1 active/extinguishing, 2 growing, 3 growing/
+ * extinguishing, 4 shield volcano (smoldering).
  */
 public class VolcanoBlock extends BaseEntityBlock {
 
@@ -61,7 +61,7 @@ public class VolcanoBlock extends BaseEntityBlock {
     public static boolean isGrowing(int meta) { return meta == META_GROWING_ACTIVE || meta == META_GROWING_EXTINGUISHING; }
     public static boolean isExtinguishing(int meta) { return meta == META_STATIC_EXTINGUISHING || meta == META_GROWING_EXTINGUISHING; }
 
-    /** Gegenstand einer Art (Original: Item-Schaden). */
+    /** Item for a mode (original: item damage). */
     public static ItemStack stack(Item item, int mode) {
         ItemStack s = new ItemStack(item);
         CompoundTag bst = new CompoundTag();

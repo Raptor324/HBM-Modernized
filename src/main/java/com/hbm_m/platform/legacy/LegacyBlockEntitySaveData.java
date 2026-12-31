@@ -4,13 +4,13 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * [26.x] Alte Block-Entity-Speicher-Hooks mit {@link CompoundTag} (1.21.1). Ab 1.21.6 laufen sie über
+ * [26.x] Old block entity save hooks using {@link CompoundTag} (1.21.1). From 1.21.6 onward, they go through
  * {@code ValueInput}/{@code ValueOutput}.
  *
- * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf
- * {@code BlockEntity}; zur Laufzeit ruft {@link com.hbm_m.platform.legacy.mixin.BlockEntityLegacySaveDataMixin} es am Ende
- * von {@code saveAdditional/loadAdditional(ValueOutput/ValueInput)} mit dem kompletten BE-Tag auf (Format wie 1.21.1).
- * Die Regel {@code mc26_be_savedata_public} macht die {@code protected}-Overrides im Mod-Code {@code public}.
+ * <p>Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees this interface on
+ * {@code BlockEntity}; at runtime, {@link com.hbm_m.platform.legacy.mixin.BlockEntityLegacySaveDataMixin} calls it at the end
+ * of {@code saveAdditional/loadAdditional(ValueOutput/ValueInput)} with the complete BE tag (format as in 1.21.1).
+ * Rule {@code mc26_be_savedata_public} makes the {@code protected} overrides in mod code {@code public}.
  */
 public interface LegacyBlockEntitySaveData {
 

@@ -105,17 +105,17 @@ public class AnnihilatorPoolManager extends SavedData {
     //  1:1 AnnihilatorSavedData.pushToPool / AnnihilatorPool.increment
     // ═════════════════════════════════════════════════════════════════════════════════════
 
-    /** Sammel-Oredict-Namen des Originals ohne eigenen Tag im Port. */
+    /** Aggregate OreDict names from the original without a dedicated tag in the port. */
     public static final String ANY_PLASTIC = "hbm_m:any_plastic";
     public static final String ANY_HARDPLASTIC = "hbm_m:any_hardplastic";
     public static final String ANY_RESISTANTALLOY = "hbm_m:any_resistantalloy";
 
     public static String itemKey(Item item) { return "item:" + BuiltInRegistries.ITEM.getKey(item); }
-    /** Original {@code ComparableStack(stack).makeSingular()} - im Port ohne Metadaten gleich der Item-ID. */
+    /** Original {@code ComparableStack(stack).makeSingular()} - in the port without metadata, equal to the item ID. */
     public static String compKey(ItemStack stack) { return "comp:" + BuiltInRegistries.ITEM.getKey(stack.getItem()); }
     public static String fluidKey(Fluid fluid) { return "fluid:" + BuiltInRegistries.FLUID.getKey(fluid); }
 
-    /** Original {@code ItemStackUtil.getOreDictNames}: die Item-Tags plus die Sammelnamen ANY_*. */
+    /** Original {@code ItemStackUtil.getOreDictNames}: item tags plus the collective ANY_* names. */
     public static List<String> dictNames(ItemStack stack) {
         List<String> names = new ArrayList<>();
         //? if forge {
@@ -132,7 +132,7 @@ public class AnnihilatorPoolManager extends SavedData {
         return names;
     }
 
-    /** Original {@code AnnihilatorPool.increment}: zaehlt hoch und liefert ggf. die Meilenstein-Auszahlung. */
+    /** Original {@code AnnihilatorPool.increment}: increments and returns the milestone payout if reached. */
     public ItemStack increment(String pool, String key, long amount, boolean alwaysPayOut) {
         Map<String, BigInteger> counts = pools.computeIfAbsent(pool, p -> new HashMap<>());
         ItemStack payout;
@@ -149,14 +149,14 @@ public class AnnihilatorPoolManager extends SavedData {
         return payout;
     }
 
-    /** Fuer Fluide. */
+    /** For fluids. */
     public ItemStack pushToPool(String pool, Fluid type, long amount, boolean alwaysPayOut) {
         ItemStack payout = increment(pool, fluidKey(type), amount, alwaysPayOut);
         this.setDirty();
         return payout;
     }
 
-    /** Fuer Items: Item (Wildcard), Item+Meta und alle Oredict-Namen. */
+    /** For items: item (wildcard), item+meta, and all OreDict names. */
     public ItemStack pushToPool(String pool, ItemStack stack, boolean alwaysPayOut) {
         ItemStack itemPayout = increment(pool, itemKey(stack.getItem()), stack.getCount(), alwaysPayOut);
         ItemStack compPayout = increment(pool, compKey(stack), stack.getCount(), alwaysPayOut);
@@ -172,7 +172,7 @@ public class AnnihilatorPoolManager extends SavedData {
         return dictPayout != null ? dictPayout : compPayout != null ? compPayout : itemPayout;
     }
 
-    /** Original {@code monitor}: Zaehlerstand des Schluessels, sonst null (wie {@code pool.items.get(type)}). */
+    /** Original {@code monitor}: count for the key, otherwise null (like {@code pool.items.get(type)}). */
     public BigInteger getOrNull(String pool, String key) {
         Map<String, BigInteger> counts = pools.get(pool);
         return counts == null ? null : counts.get(key);

@@ -32,7 +32,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Steinmuehlen-Rezept (Original {@code RockMillRecipes}, GenericRecipe-Format mit Zufallsausgaben, wie der Supercomputer).
+ * Rock mill recipe (original {@code RockMillRecipes}, GenericRecipe format with random outputs, like the supercomputer).
  *
  * <p>Важно: {@link #matchesRecipe(RecipeInputWrapper, Level)} здесь не используется машиной напрямую — химзавод
  * работает позиционно по своим слотам/бакам и выбирает рецепт по ID. Тем не менее, рецепт должен быть
@@ -65,12 +65,12 @@ public class RockMillRecipe extends PlatformRecipe {
     @Nullable
     private final String blueprintPool;
 
-    /** Eine Variante einer Zufallsausgabe (Original {@code ChanceOutput}). */
+    /** One variant of a random output (original {@code ChanceOutput}). */
     public record WeightedStack(ItemStack stack, int weight) {}
 
     /**
-     * Zufallsausgaben (Original {@code ChanceOutputMulti}): aus jeder Gruppe wird pro Durchlauf genau eine Variante
-     * nach Gewicht gezogen. JSON: {@code "chance_outputs": [[{"item":..,"count":..,"weight":..}, ...], ...]}.
+     * Random outputs (original {@code ChanceOutputMulti}): from each group, exactly one variant is drawn
+     * per run by weight. JSON: {@code "chance_outputs": [[{"item":..,"count":..,"weight":..}, ...], ...]}.
      */
     private final List<List<WeightedStack>> chanceOutputs;
 
@@ -131,7 +131,7 @@ public class RockMillRecipe extends PlatformRecipe {
         return chanceOutputs;
     }
 
-    /** Zieht aus jeder Zufallsgruppe eine Variante (Original {@code ChanceOutputMulti.collapse}). */
+    /** Draws one variant from each random group (original {@code ChanceOutputMulti.collapse}). */
     public List<ItemStack> rollChanceOutputs(net.minecraft.util.RandomSource random) {
         List<ItemStack> out = new ArrayList<>();
         for (List<WeightedStack> group : chanceOutputs) {

@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockDetonatable}: von einer Explosion getroffen wird der Block zu einem gezuendeten Sprengkoerper mit
- * kurzer Zufallslunte ({@code popFuse}), er faellt nie als Gegenstand heraus. Feuer daneben zuendet ihn ebenfalls.
+ * 1:1 {@code BlockDetonatable}: when hit by an explosion, the block turns into an ignited explosive with a
+ * short random fuse ({@code popFuse}); it never drops as an item. Adjacent fire also ignites it.
  */
 public abstract class BlockDetonatable extends BlockFlammable implements IFuckingExplode {
 
@@ -51,7 +51,7 @@ public abstract class BlockDetonatable extends BlockFlammable implements IFuckin
         }
     }
 
-    /** Von Geschossen getroffen ({@code onShot}): nur wenn {@code detonateOnShot}, dann sofort. */
+    /** When hit by projectiles ({@code onShot}): only if {@code detonateOnShot}, then immediately. */
     public void onShot(Level world, BlockPos pos) {
         if (!detonateOnShot) return;
         world.removeBlock(pos, false);

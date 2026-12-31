@@ -13,11 +13,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Port von {@code ContainerCoreEmitter} (1.7.10). Das Original besitzt ausschliesslich
- * Spieler-Inventar-Slots (kein Maschinen-Slot) - {@code transferStackInSlot} ist im Original
- * faktisch ein No-Op (gibt immer {@code null}/nichts zurueck). Die modernisierte
- * {@link MachineCoreEmitterBlockEntity} besitzt ebenfalls keine nutzbaren Item-Slots
- * ({@code isItemValidForSlot} liefert immer {@code false}), daher 1:1-Port ohne Maschinen-Slots.
+ * Port of {@code ContainerCoreEmitter} (1.7.10). The original has only player inventory slots
+ * (no machine slots) - {@code transferStackInSlot} in the original is effectively a no-op
+ * (always returns {@code null}/nothing). The modernized {@link MachineCoreEmitterBlockEntity}
+ * likewise has no usable item slots ({@code isItemValidForSlot} always returns {@code false}),
+ * hence 1:1 port without machine slots.
  */
 public class MachineCoreEmitterMenu extends AbstractContainerMenu {
 
@@ -31,7 +31,7 @@ public class MachineCoreEmitterMenu extends AbstractContainerMenu {
         super(ModMenuTypes.CORE_EMITTER_MENU.get(), id);
         this.blockEntity = blockEntity;
 
-        // Original: 3x9 Spieler-Hauptinventar bei y=84, dann Hotbar bei y=142 (kein Maschinen-Slot).
+        // Original: 3x9 main player inventory at y=84, then hotbar at y=142 (no machine slots).
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
@@ -67,7 +67,7 @@ public class MachineCoreEmitterMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Original transferStackInSlot ist ein No-Op (kein Maschinen-Slot zum Verschieben).
+        // Original transferStackInSlot is a no-op (no machine slots to move items into/out of).
         return ItemStack.EMPTY;
     }
 }

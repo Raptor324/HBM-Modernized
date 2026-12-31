@@ -19,9 +19,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Drone Provider - Port von {@code TileEntityDroneProvider} (1.7.10 Original, Pipeline B). Reiner
- * Item-Vorrat: 9 Slots, kein Filter, kein Hopper-Auszug ({@code canExtractItem=false} im Original -
- * nur {@link com.hbm_m.entity.drone.EntityRequestDrone}s duerfen programmatisch entnehmen).
+ * Drone Provider - Port of {@code TileEntityDroneProvider} (1.7.10 Original, Pipeline B). Pure
+ * item buffer: 9 slots, no filter, no hopper extraction ({@code canExtractItem=false} in original -
+ * only {@link com.hbm_m.entity.drone.EntityRequestDrone}s may extract programmatically).
  */
 public class MachineDroneProviderBlockEntity extends BaseMachineBlockEntity {
 
@@ -52,7 +52,7 @@ public class MachineDroneProviderBlockEntity extends BaseMachineBlockEntity {
 
     /** Pulls up to {@code amount} of the first slot matching {@code pattern} (used by EntityRequestDrone's pickup step). */
     public ItemStack extractMatching(com.hbm_m.blockentity.network.request.RequestNetwork.RequestStack pattern) {
-        // Original: der ganze passende Stapel wird mitgenommen
+        // Original: the entire matching stack is taken
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
             if (stack.isEmpty() || !pattern.matches(stack)) continue;
@@ -100,7 +100,7 @@ public class MachineDroneProviderBlockEntity extends BaseMachineBlockEntity {
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return MachineDroneProviderMenu.create(id, inventory, this);
     }
-    /** Original {@code ISidedInventory}: Slots {0-8}; alles hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slots {0-8}; everything in, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

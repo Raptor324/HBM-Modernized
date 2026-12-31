@@ -8,8 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 1:1 {@code com.hbm.util.ShadyUtil}: UUIDs fuer Accessoires/Sonderverhalten, die Schild-Hashes
- * (Bobmazon-Geheimkatalog) und {@link #smoosh}.
+ * 1:1 {@code com.hbm.util.ShadyUtil}: UUIDs for accessories/special behavior, shield hashes
+ * (Bobmazon secret catalog) and {@link #smoosh}.
  */
 public final class ShadyUtil {
 
@@ -101,12 +101,12 @@ public final class ShadyUtil {
     public static final UUID BARNABY99_X_UUID = UUID.fromString(Barnaby99_x);
     public static final UUID LE_PEEPER_SAUVAGE_UUID = UUID.fromString(LePeeperSauvage);
 
-    /** Spieler-Pruefung wie im Original: UUID oder Anzeigename (ohne UUID.toString()-Allokation). */
+    /** Player check matching original: UUID or display name (without UUID.toString() allocation). */
     public static boolean is(net.minecraft.world.entity.player.Player player, UUID uuid, String name) {
         return player.getUUID().equals(uuid) || player.getGameProfile().getName().equals(name);
     }
 
-    /** Spieler-Pruefung wie im Original: UUID oder Anzeigename. */
+    /** Player check matching original: UUID or display name. */
     public static boolean is(net.minecraft.world.entity.player.Player player, String uuid, String name) {
         return player.getUUID().toString().equals(uuid) || player.getGameProfile().getName().equals(name);
     }

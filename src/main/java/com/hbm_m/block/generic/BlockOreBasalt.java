@@ -18,10 +18,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockOreBasalt}: fuenf Basalterze aus erstarrter Vulkanlava. Das Asbesterz
- * duenstet beim Darueberlaufen Asbestgas aus (1:10, mit Aura-Partikeln) und hinterlaesst beim
- * Abbau eine Gaswolke. Im Original ein Block mit Metadaten; der Port folgt seiner Konvention und
- * teilt in fuenf Bloecke ({@code ore_basalt_<typ>} = die {@code getUnlocalizedMultiName}-Namen).
+ * 1:1 port of {@code BlockOreBasalt}: five basalt ores from solidified volcanic lava. Asbestos ore
+ * emits asbestos gas when walked over (1:10, with aura particles) and leaves behind a gas cloud when
+ * mined. Originally one block with metadata; the port follows its convention and
+ * splits into five blocks ({@code ore_basalt_<typ>} = the {@code getUnlocalizedMultiName} names).
  */
 public class BlockOreBasalt extends Block {
 
@@ -74,7 +74,7 @@ public class BlockOreBasalt extends Block {
     @Override
     public void destroy(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
         super.destroy(level, pos, state);
-        // Original dropBlockAsItemWithChance: Asbesterz hinterlaesst eine Gaswolke.
+        // Original dropBlockAsItemWithChance: asbestos ore leaves a gas cloud behind.
         if (type == Type.ASBESTOS && !level.isClientSide()) {
             level.setBlock(pos, ModBlocks.GAS_ASBESTOS.get().defaultBlockState(), 3);
         }

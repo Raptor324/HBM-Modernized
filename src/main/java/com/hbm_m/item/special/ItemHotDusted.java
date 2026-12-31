@@ -13,9 +13,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemHotDusted} ({@code ingot_steel_dusted}, Meta 0-9 = Anzahl Faltungen). Die
- * Metas sind im Port eigene Gegenstaende ({@code steel_dusted_ingot}, {@code steel_dusted_ingot_1} ... {@code _9}).
- * Das statische {@code getMaxHeat} des Originals verdeckt nur und wird nie aufgerufen - die Hitze ist die von ItemHot.
+ * 1:1 {@code com.hbm.items.special.ItemHotDusted} ({@code ingot_steel_dusted}, meta 0-9 = fold count). The
+ * metadata variants are separate items in the port ({@code steel_dusted_ingot}, {@code steel_dusted_ingot_1} ... {@code _9}).
+ * The original's static {@code getMaxHeat} only shadows and is never called - the heat comes from ItemHot.
  */
 public class ItemHotDusted extends ItemHot implements ITooltipProvider {
 

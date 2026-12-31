@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1-Port von {@code ParticleBlackPowderSpark}: gelber Funke aus dem Mündungsfeuer, voll hell. */
+/** 1:1 port of {@code ParticleBlackPowderSpark}: yellow spark from muzzle flash, fullbright. */
 public class ParticleBlackPowderSparkNT extends ParticleQuadNT {
 
     public ParticleBlackPowderSparkNT(ClientLevel level, double x, double y, double z, double mX, double mY, double mZ) {

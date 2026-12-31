@@ -23,15 +23,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 zweiter Teil von {@code BlockRebar.renderRebar}: haelt man den {@code rebar_placer} mit gesetztem ersten
- * Punkt, zeigt ein weisser Rahmen den Bereich bis zum angeschauten Block und der Hinweis "vorhanden / benoetigt"
- * (rot, wenn es nicht reicht).
+ * 1:1 second part of {@code BlockRebar.renderRebar}: when holding the {@code rebar_placer} with the first
+ * point set, a white outline shows the region up to the targeted block and the hint "available / required"
+ * (red if insufficient).
  */
 public final class RebarPlacerPreview {
 
     private RebarPlacerPreview() { }
 
-    /** Kennung des Hinweisfelds (Original ServerProxy.ID_CABLE). */
+    /** Hint box ID (original ServerProxy.ID_CABLE). */
     private static final int ID_CABLE = 3;
 
     public static void render(PoseStack pose, Vec3 camera) {

@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1:1-Port von {@code TileEntityPileCore.PileSegment}: eine senkrechte Scheibe des Meilers, von
- * vorn gesehen.
+ * 1:1 port of {@code TileEntityPileCore.PileSegment}: a vertical slice of the pile, viewed from
+ * the front.
  *
- * <p>Die Aufteilung in Scheiben macht die Simulation ueberschaubar: Neutronen wandern innerhalb
- * einer Scheibe frei und von Scheibe zu Scheibe nur noch gedaempft. Alle Kanaele einer Scheibe sind
- * durch die Bauform zwangslaeufig derselben Art.</p>
+ * <p>Splitting into slices keeps the simulation manageable: neutrons move freely within a slice
+ * and are attenuated from slice to slice. By construction, all channels in a slice are necessarily
+ * of the same type.</p>
  */
 public class PileSegment {
 
@@ -26,18 +26,17 @@ public class PileSegment {
     }
 
     /**
-     * Original: {@code getNeutronMult} - wieviel Fluss diese Scheibe durchlaesst.
+     * Original: {@code getNeutronMult} - how much flux this slice lets through.
      *
-     * <p>Nur Steuerscheiben daempfen ueberhaupt. {@code size} ist die Tiefe minus eins, weil ein
-     * Muster aus Stab-Luecke-Stab-Luecke bei geradem Abzug genau die Haelfte abdeckt; darum ist
-     * auch bei ganz eingefahrenen Staeben bei 0,5 Schluss - ein Meiler laesst sich nie voellig
-     * abwuergen.</p>
+     * <p>Only control slices attenuate at all. {@code size} is depth minus one because a
+     * rod-gap-rod-gap pattern with an even subtraction covers exactly half; therefore, even with
+     * rods fully inserted it bottoms out at 0.5 - a pile can never be completely choked off.</p>
      */
     public double getNeutronMult(PileCoreBlockEntity core) {
         if (segType != PileChannelType.CONTROL) return 1D;
 
         int size = core.getDepth() - 1;
-        if (size < 3) return 0D; // so kleine Meiler gibt es gar nicht
+        if (size < 3) return 0D; // piles that small do not exist
 
         double total = 0D;
         for (PileChannel chan : channels) total += chan.control;

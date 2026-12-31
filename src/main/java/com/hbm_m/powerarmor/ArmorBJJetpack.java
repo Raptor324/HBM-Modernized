@@ -21,7 +21,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorBJJetpack}: Mondbrustplatte mit Ionen-Jetpack und Gleiter. */
+/** 1:1 {@code com.hbm.items.armor.ArmorBJJetpack}: lunar chestplate with ion jetpack and glider. */
 public class ArmorBJJetpack extends ArmorBJ {
 
     public ArmorBJJetpack(ModArmorMaterials material, Type type, Properties properties, String texture,

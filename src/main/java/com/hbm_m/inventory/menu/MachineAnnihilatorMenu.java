@@ -15,12 +15,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerMachineAnnihilator}: Muell, Fluidkennung, sechs Auszahlungsslots, Monitor, Auszahlungsanfrage
- * und deren Ausgabe.
+ * 1:1 {@code ContainerMachineAnnihilator}: trash, fluid identifier, six payout slots, monitor, payout request,
+ * and its output.
  */
 public class MachineAnnihilatorMenu extends AbstractContainerMenu {
 
-    // SLOT_COUNT ist in der BE privat; abgeleitet aus dem hoechsten oeffentlichen Slot-Index (SLOT_PAYOUT=10) => 11.
+    // SLOT_COUNT is private in the BE; derived from the highest public slot index (SLOT_PAYOUT=10) => 11.
     private static final int MACHINE_SLOT_COUNT = MachineAnnihilatorBlockEntity.SLOT_PAYOUT + 1;
 
     private final MachineAnnihilatorBlockEntity blockEntity;
@@ -39,9 +39,9 @@ public class MachineAnnihilatorMenu extends AbstractContainerMenu {
 
         // Muell
         this.addSlot(new Slot(container, 0, 17, 45));
-        // Fluidkennung
+        // Fluid identifier
         this.addSlot(new Slot(container, 1, 35, 45));
-        // Ausgabe (addOutputSlots 2, 80, 36, 2 Reihen, 3 Spalten)
+        // Output (addOutputSlots 2, 80, 36, 2 rows, 3 columns)
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 3; col++) {
                 this.addSlot(new OutputSlot(container, 2 + row * 3 + col, 80 + col * 18, 36 + row * 18));
@@ -51,7 +51,7 @@ public class MachineAnnihilatorMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(container, MachineAnnihilatorBlockEntity.SLOT_MONITOR, 152, 18));
         // Auszahlungsanfrage
         this.addSlot(new Slot(container, MachineAnnihilatorBlockEntity.SLOT_REQUEST, 152, 62));
-        // Auszahlung
+        // Output
         this.addSlot(new OutputSlot(container, MachineAnnihilatorBlockEntity.SLOT_PAYOUT, 152, 80));
 
         for (int row = 0; row < 3; row++) {

@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Teil von {@code com.hbm.util.CompatExternal}: Blockentity des Multiblock-Kerns zu einer Position, Zielregeln der Geschuetze. */
+/** Part of {@code com.hbm.util.CompatExternal}: BlockEntity of the multiblock core for a position, targeting rules of turrets. */
 public final class CompatExternal {
 
     private CompatExternal() {}
@@ -16,7 +16,7 @@ public final class CompatExternal {
     @Nullable
     public static BlockEntity getCoreFromPos(Level world, BlockPos pos) {
         BlockEntity te = world.getBlockEntity(pos);
-        // Original: BlockDummyable.findCore; im Port fuehren Teilbloecke die Kernposition selbst.
+        // Original: BlockDummyable.findCore; in the port, part blocks carry the core position themselves.
         if (te instanceof UniversalMachinePartBlockEntity part) {
             BlockPos core = part.getControllerPos();
             if (core != null) return world.getBlockEntity(core);

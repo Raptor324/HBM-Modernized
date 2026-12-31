@@ -23,9 +23,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUIScreenRadioAUTOCAL}: drei Schalter (Ein/Aus, Fehler ignorieren, Neustart), Programm aus
- * {@code hbmComputerUpload/script.txt} hochladen, Datei oeffnen, Herunterladen (wie im Original nicht unterstuetzt),
- * Dokumentation oeffnen; darunter der Verlauf in Gruen.
+ * 1:1 {@code GUIScreenRadioAUTOCAL}: three switches (On/Off, ignore errors, reboot), upload program from
+ * {@code hbmComputerUpload/script.txt}, open file, download (unsupported as in the original),
+ * open documentation; below it the history log in green.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIRadioAutocal extends Screen {

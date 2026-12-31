@@ -12,8 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.SlotItemHandler;
 
-/** Slot-Koordinaten 1:1 aus {@code ContainerMicrowave} (1.7.10 Original): Input (80,35),
- *  Output (140,35, extraktionsonly), Batterie (8,53). */
+/** Slot coordinates 1:1 from {@code ContainerMicrowave} (1.7.10 original): Input (80,35),
+ *  Output (140,35, extract-only), Battery (8,53). */
 public class MachineMicrowaveMenu extends AbstractContainerMenu {
 
     private final MachineMicrowaveBlockEntity blockEntity;

@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code LaunchpadLambda}: 15x15-Plattform ({1,0,7,7,7,7}) mit zwei Bloecke breitem Rand eine Ebene hoeher und
- * fuenf Anschluessen an der Vorderkante ({@code -2..-6, 1, 7}), Offset 7. Gezeichnet vom
+ * 1:1 {@code LaunchpadLambda}: 15x15 platform ({1,0,7,7,7,7}) with a two-block-wide rim one level higher and
+ * five ports on the front edge ({@code -2..-6, 1, 7}), offset 7. Drawn by
  * {@code LaunchpadLambdaRenderer}.
  */
 public class LaunchpadLambdaBlock extends DummyableMachineBlock {

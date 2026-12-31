@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUIStorageDrum}: achteckiges Lager, links der Fluessig-, rechts der Gasabfall als Pegel (106 px hoch).
+ * 1:1 {@code GUIStorageDrum}: octagonal storage, liquid waste level on the left, gas waste level on the right (106 px high).
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineStorageDrum extends GuiInfoScreen<MachineStorageDrumMenu> {

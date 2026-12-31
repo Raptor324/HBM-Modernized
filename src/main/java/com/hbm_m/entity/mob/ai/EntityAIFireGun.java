@@ -12,9 +12,9 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code EntityAIFireGun}: Mobs mit einer SEDNA-Waffe in der Hand druecken die Tasten der Waffe selbst
- * (Feuern in zufaelligen Salven, Nachladen bei leerem Magazin), bleiben in Reichweite stehen und streuen um
- * {@link #inaccuracy} Grad multipliziert mit der Hueftfeuerstreuung.
+ * 1:1 {@code EntityAIFireGun}: mobs holding a SEDNA weapon press the weapon's keys themselves
+ * (firing in random bursts, reloading on an empty magazine), stop within range, and spread by
+ * {@link #inaccuracy} degrees multiplied by hipfire spread.
  */
 public class EntityAIFireGun extends Goal {
 
@@ -111,7 +111,7 @@ public class EntityAIFireGun extends Goal {
         state = toState;
         stateTimer = time;
 
-        // wie im Original ohne break: jeder Zustand faellt bis zum Loslassen durch
+        // as in the original without break: each state falls through until release
         switch (state) {
             case FIRING: updateKeybind(gun, stack, EnumKeybind.GUN_PRIMARY);
             case RELOADING: updateKeybind(gun, stack, EnumKeybind.RELOAD);

@@ -10,8 +10,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * 1:1 {@code com.hbm.inventory.gui.GUIScreenHolotape}: dunkelgruenes, halbtransparentes Feld 300x150 mit dem
- * zentrierten, umbrochenen Bandtext in 0x009900; Oeffnen spielt {@code hbm:block.bobble}, das Spiel laeuft weiter.
+ * 1:1 {@code com.hbm.inventory.gui.GUIScreenHolotape}: dark green, semi-transparent 300x150 box with the
+ * centered, wrapped tape text in 0x009900; opening plays {@code hbm:block.bobble}, the game keeps running.
  */
 public class GUIScreenHolotape extends Screen {
 

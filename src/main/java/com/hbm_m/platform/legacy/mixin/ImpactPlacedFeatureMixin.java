@@ -14,8 +14,8 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
- * [26.x] Ersatz für {@code ImpactConfiguredFeatureMixin}: {@code ConfiguredFeature} gibt es nicht mehr, deshalb
- * fragt der Filter beim Platzieren des {@link PlacedFeature} (siehe {@link ImpactWorldGen#allowDecoration}).
+ * [26.x] Replacement for {@code ImpactConfiguredFeatureMixin}: {@code ConfiguredFeature} no longer exists, so
+ * the filter checks when placing the {@link PlacedFeature} (see {@link ImpactWorldGen#allowDecoration}).
  */
 @Mixin(PlacedFeature.class)
 public abstract class ImpactPlacedFeatureMixin {

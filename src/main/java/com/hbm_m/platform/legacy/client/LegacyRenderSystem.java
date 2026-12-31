@@ -19,19 +19,19 @@ import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * [26.x] Ersatz für die Immediate-State-Methoden von {@code RenderSystem} (1.21.1), die es mit den
- * RenderPipelines von 26.x nicht mehr gibt. Stonecutter leitet {@code RenderSystem.xyz(...)} hierher um
- * (Regeln {@code mc26_rendersystem*}).
+ * [26.x] Replacement for {@code RenderSystem}'s immediate state methods (1.21.1), which no longer exist
+ * with 26.x RenderPipelines. Stonecutter redirects {@code RenderSystem.xyz(...)} here
+ * (rules {@code mc26_rendersystem*}).
  *
- * <p>Verhalten:
+ * <p>Behavior:
  * <ul>
- *   <li>Mit OpenGL-Backend werden Zustandsänderungen (Blend, Depth, Cull, Texturen, ...) an
- *       {@link GlStateManager} durchgereicht, damit roher GL-Code (Nucleus) weiter funktioniert und der
- *       Zustands-Cache von renderpearl konsistent bleibt.</li>
- *   <li>Mit Vulkan-Backend sind alle Zustandsmethoden No-ops (es gibt keinen GL-Kontext).</li>
- *   <li>Shader-Farbe/-Textur werden nur gemerkt (z. B. für {@link GuiCompat}).</li>
- *   <li>Projektion/Modelview: {@link #setLegacyMatrices} setzt {@code LegacyStageDispatcher} vor jeder
- *       Stage aus dem Kamera-Zustand des Frames.</li>
+ *   <li>With the OpenGL backend, state changes (blend, depth, cull, textures, ...) are forwarded to
+ *       {@link GlStateManager} so raw GL code (Nucleus) keeps working and renderpearl's state cache
+ *       stays consistent.</li>
+ *   <li>With the Vulkan backend, all state methods are no-ops (there is no GL context).</li>
+ *   <li>Shader color/texture are only recorded (e.g. for {@link GuiCompat}).</li>
+ *   <li>Projection/modelview: {@link #setLegacyMatrices} populates {@code LegacyStageDispatcher} before each
+ *       stage from the frame's camera state.</li>
  * </ul>
  */
 @SuppressWarnings("unused")
@@ -43,7 +43,7 @@ public final class LegacyRenderSystem {
 
     private static Boolean openGl;
 
-    /** true, wenn renderpearl das OpenGL-Backend nutzt (nur dann ist roher GL-Code erlaubt). */
+    /** true when renderpearl uses the OpenGL backend (only then is raw GL code allowed). */
     public static boolean isOpenGl() {
         Boolean cached = openGl;
         if (cached != null) return cached;
@@ -55,7 +55,7 @@ public final class LegacyRenderSystem {
         return gl;
     }
 
-    // ---------------------------------------------------------------- Shader-Farbe / -Textur / -Shader
+    // ---------------------------------------------------------------- Shader color / texture / shader
 
     private static final float[] SHADER_COLOR = {1f, 1f, 1f, 1f};
     private static final ResourceLocation[] SHADER_TEXTURES = new ResourceLocation[12];
@@ -74,13 +74,13 @@ public final class LegacyRenderSystem {
         return SHADER_COLOR;
     }
 
-    /** Gemerkte Shader-Farbe als ARGB (für GUI-Aufträge mit Farbparameter). */
+    /** Recorded shader color as ARGB (for GUI submissions with a color parameter). */
     public static int shaderColorArgb() {
         return ((int) (SHADER_COLOR[3] * 255f) & 0xFF) << 24 | ((int) (SHADER_COLOR[0] * 255f) & 0xFF) << 16
                 | ((int) (SHADER_COLOR[1] * 255f) & 0xFF) << 8 | ((int) (SHADER_COLOR[2] * 255f) & 0xFF);
     }
 
-    /** Alt: {@code RenderSystem.setShader(GameRenderer::getXxxShader)}. Es gibt keine globalen Shader mehr. */
+    /** Legacy: {@code RenderSystem.setShader(GameRenderer::getXxxShader)}. Global shaders no longer exist. */
     public static void setVanillaShader(String gameRendererGetter) {
         vanillaShader = gameRendererGetter;
         shader = null;
@@ -91,7 +91,7 @@ public final class LegacyRenderSystem {
         vanillaShader = null;
     }
 
-    /** Aktueller Shader als Mod-{@link net.minecraft.client.renderer.ShaderInstance} (sonst {@code null}). */
+    /** Current shader as mod {@link net.minecraft.client.renderer.ShaderInstance} (otherwise {@code null}). */
     public static net.minecraft.client.renderer.ShaderInstance getShaderInstance() {
         return getShader() instanceof net.minecraft.client.renderer.ShaderInstance s ? s : null;
     }
@@ -153,14 +153,14 @@ public final class LegacyRenderSystem {
         }
     }
 
-    // ----- Blend-Mitschnitt: LegacyRenderStates führt die setup-Lambdas eigener TransparencyStateShards einmal im
-    // Capture-Modus aus und liest daraus die BlendFunction für die RenderPipeline ab (ohne GL zu berühren). -----
+    // ----- Blend capture: LegacyRenderStates runs custom TransparencyStateShard setup lambdas once in
+    // capture mode and extracts the BlendFunction for the RenderPipeline (without touching GL). -----
 
     private static boolean capturing;
     private static boolean capturedBlendEnabled;
     private static final int[] CAPTURED_BLEND = new int[4];
 
-    /** Startet den Mitschnitt; bis {@link #endCapture()} werden Blend-Aufrufe nur aufgezeichnet. */
+    /** Starts capture; until {@link #endCapture()}, blend calls are only recorded. */
     public static void beginCapture() {
         capturing = true;
         capturedBlendEnabled = false;
@@ -178,7 +178,7 @@ public final class LegacyRenderSystem {
         return capturedBlendEnabled;
     }
 
-    /** {srcColor, dstColor, srcAlpha, dstAlpha} als GL-Konstanten. */
+    /** {srcColor, dstColor, srcAlpha, dstAlpha} as GL constants. */
     public static int[] capturedBlend() {
         return CAPTURED_BLEND.clone();
     }
@@ -240,7 +240,7 @@ public final class LegacyRenderSystem {
 
     // ---------------------------------------------------------------- Depth / Cull / Mask
 
-    /** Zuletzt gesetzter Immediate-Zustand (Blend/Depth/Cull) für {@code LegacyWorldMesh}; unabhängig vom Backend. */
+    /** Last set immediate state (blend/depth/cull) for {@code LegacyWorldMesh}; backend-independent. */
     public static final class ImmediateState {
         public boolean blend;
         public final int[] blendFunc = {0x0302, 0x0303, 1, 0};
@@ -252,7 +252,7 @@ public final class LegacyRenderSystem {
 
     public static final ImmediateState STATE = new ImmediateState();
 
-    /** Name des zuletzt per {@code setShader(GameRenderer::getXxxShader)} gewählten Vanilla-Shaders (oder {@code null}). */
+    /** Name of the vanilla shader last selected via {@code setShader(GameRenderer::getXxxShader)} (or {@code null}). */
     public static String getVanillaShader() {
         return vanillaShader;
     }
@@ -273,9 +273,9 @@ public final class LegacyRenderSystem {
     }
 
     /**
-     * 26.x rendert mit umgekehrter Tiefe (Reverse-Z: Tiefenpuffer mit 0 gelöscht, Vanilla testet mit {@code >=}).
-     * Die Mod-Aufrufer denken weiter in der alten Richtung ({@code GL_LEQUAL}); hier wird auf die GL-Richtung
-     * übersetzt. Per {@code glGetInteger} gesicherte Werte ({@code GL_GEQUAL}/{@code GL_GREATER}) bleiben unverändert.
+     * 26.x renders with reverse depth (reverse-Z: depth buffer cleared to 0, vanilla tests with {@code >=}).
+     * Mod callers still think in the old direction ({@code GL_LEQUAL}); this translates to the GL direction.
+     * Values saved via {@code glGetInteger} ({@code GL_GEQUAL}/{@code GL_GREATER}) remain unchanged.
      */
     public static void depthFunc(int func) {
         int gl = switch (func) {
@@ -344,8 +344,8 @@ public final class LegacyRenderSystem {
     }
 
     public static void clear(int mask) {
-        // Seit 26.x leert jeder Pass seine Ziele selbst (umgekehrte Tiefe, Leerwert 0); rohes glClear würde das
-        // gerade gebundene Ziel mit dem falschen Wert löschen.
+        // Since 26.x each pass clears its own targets (reverse depth, clear value 0); raw glClear would clear the
+        // currently bound target with the wrong value.
     }
 
     public static void clear(int mask, boolean checkError) {
@@ -356,8 +356,8 @@ public final class LegacyRenderSystem {
     private static int linearSampler;
 
     /**
-     * Bindet für rohen GL-Code ein passendes Sampler-Objekt. In 26.x liegen die Filter in Sampler-Objekten, die nach
-     * Vanilla-Draws an der Einheit hängen bleiben und die Textur-Parameter überstimmen; Vanilla bindet pro Pass neu.
+     * Binds a matching sampler object for raw GL code. In 26.x filters live in sampler objects that remain
+     * attached to the unit after vanilla draws and override texture parameters; vanilla rebinds per pass.
      */
     public static void bindSamplerFor(int unit, String samplerName) {
         if (!isOpenGl()) return;
@@ -390,13 +390,13 @@ public final class LegacyRenderSystem {
     private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
     private static Object vertexSorting;
 
-    /** Pro Frame aus dem Level-Render-Hook setzen (Ersatz für den globalen Matrix-Zustand von 1.21.1). */
+    /** Set per frame from the level render hook (replaces 1.21.1's global matrix state). */
     public static void setLegacyMatrices(Matrix4f projection, Matrix3f inverseViewRotation) {
         PROJECTION.set(projection);
         INVERSE_VIEW_ROTATION.set(inverseViewRotation);
     }
 
-    /** Kopie: Aufrufer sichern damit die Projektion, um sie später wiederherzustellen. */
+    /** Copy: callers save the projection with this to restore it later. */
     public static Matrix4f getProjectionMatrix() {
         return new Matrix4f(PROJECTION);
     }
@@ -426,7 +426,7 @@ public final class LegacyRenderSystem {
         return RenderSystem.getModelViewStack();
     }
 
-    /** In 26.x liest jeder Pass die Modelview-Matrix selbst; nichts zu tun. */
+    /** In 26.x each pass reads the modelview matrix itself; nothing to do. */
     public static void applyModelViewMatrix() {
     }
 
@@ -444,7 +444,7 @@ public final class LegacyRenderSystem {
 
     // ---------------------------------------------------------------- Nebel
 
-    /** NaN = kein Override, es gilt der Nebel des laufenden Frames. */
+    /** NaN = no override, the current frame's fog applies. */
     private static float fogStart = Float.NaN;
     private static float fogEnd = Float.NaN;
     private static final float[] FOG_COLOR = {0f, 0f, 0f, 0f};
@@ -476,7 +476,7 @@ public final class LegacyRenderSystem {
     }
 
     public static void setShaderFogStart(float start) {
-        // Zurücksetzen auf den Frame-Wert (Save/Restore der Partikel) hebt den Override auf.
+        // Resetting to the frame value (particle save/restore) clears the override.
         fogStart = start == frameFogStart() ? Float.NaN : start;
     }
 
@@ -508,13 +508,13 @@ public final class LegacyRenderSystem {
     }
 
     static {
-        // Sicherstellen, dass die GL-Konstanten-Klassen gebunden sind (nur für IDE-Navigation).
+        // Ensure the GL constant classes are referenced (for IDE navigation only).
         @SuppressWarnings("unused") int unusedBlend = GL14.GL_FUNC_ADD + GL11.GL_ONE;
     }
 
     /**
-     * {@code GameRenderer.getXxxShader()} als Rückfall-Shader: In 26.x gibt es keine globalen Vanilla-Shader-Objekte mehr
-     * (Pipelines). Liefert {@code null}; Aufrufer behandeln das wie „Shader noch nicht geladen“. Regel {@code mc26_game_renderer}.
+     * {@code GameRenderer.getXxxShader()} fallback shader: in 26.x global vanilla shader objects no longer exist
+     * (pipelines). Returns {@code null}; callers treat this as "shader not yet loaded". Rule {@code mc26_game_renderer}.
      */
     public static net.minecraft.client.renderer.ShaderInstance vanillaShaderInstance(String gameRendererGetter) {
         return null;

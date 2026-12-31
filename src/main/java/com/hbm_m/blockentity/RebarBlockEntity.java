@@ -33,9 +33,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code BlockRebar.TileEntityRebar}: nimmt fluessigen Beton aus Rohren an und verteilt ihn ueber das
- * Bewehrungsnetz gleichmaessig auf die unterste noch nicht volle Lage (hoechstens 50 mB pro Block und Transfer).
- * Die gewaehlte Betonsorte steht als Registry-Name in "block" (Original: Block-ID + "meta").
+ * 1:1 {@code BlockRebar.TileEntityRebar}: accepts liquid concrete from pipes and distributes it across the
+ * rebar network evenly to the lowest non-full layer (at most 50 mB per block and transfer).
+ * The selected concrete type is stored as a registry name in "block" (original: block ID + "meta").
  */
 public class RebarBlockEntity extends BaseHbmBlockEntity implements IFluidReceiverMK2, NodeNet.ILoadedEntry {
 
@@ -105,7 +105,7 @@ public class RebarBlockEntity extends BaseHbmBlockEntity implements IFluidReceiv
         }
     }
 
-    /** Original networkPackNT(100): nur der Fortschritt, ohne den Block neu zu zeichnen. */
+    /** Original networkPackNT(100): only the progress, without re-rendering the block. */
     private void networkPackNT(ServerLevel serverLevel) {
         //? if < 1.21.1 {
         ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this, be -> {

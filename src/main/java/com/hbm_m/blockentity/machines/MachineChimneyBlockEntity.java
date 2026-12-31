@@ -25,10 +25,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityChimneyBase}/{@code Brick}/{@code Industrial}: nimmt an den vier Seitenzellen Rauch (normal,
- * verbleit, giftig) in beliebiger Menge an und gibt ihn sofort als Verschmutzung ab - der Ziegelschornstein mit
- * Faktor 0,25, der Industrieschornstein mit 0,1. Ein Aschekasten direkt darunter faengt Flugasche (beide) bzw. Russ
- * (nur Industrie) im Verhaeltnis zur Rauchmenge auf. Solange Rauch kommt, qualmt die Spitze.
+ * 1:1 {@code TileEntityChimneyBase}/{@code Brick}/{@code Industrial}: accepts smoke (normal,
+ * leaded, poisoned) in arbitrary amounts on the four side cells and immediately vents it as pollution -
+ * the brick chimney with factor 0.25, the industrial chimney with 0.1. An ashpit directly underneath
+ * catches fly ash (both) or soot (industrial only) proportional to the smoke volume. Smoke particles
+ * rise from the top while smoke is being received.
  */
 public class MachineChimneyBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2 {
 
@@ -99,7 +100,7 @@ public class MachineChimneyBlockEntity extends BaseMachineBlockEntity implements
         }
     }
 
-    /** Original: Ziegel 0,25, Industrie 0,1; im Rampant-Modus {@code rampantSmokeStackOverride} (Industrie halbiert). */
+    /** Original: brick 0.25, industrial 0.1; in Rampant mode {@code rampantSmokeStackOverride} (halves industrial). */
     public double getPollutionMod() {
         boolean rampant = com.hbm_m.config.ModClothConfig.get().rampantMode;
         double override = com.hbm_m.config.MobConfig.rampantSmokeStackOverride();
@@ -181,7 +182,7 @@ public class MachineChimneyBlockEntity extends BaseMachineBlockEntity implements
         return null;
     }
 
-    /** Original: 3x13x3 (Ziegel) bzw. 3x23x3 (Industrie). */
+    /** Original: 3x13x3 (brick) or 3x23x3 (industrial). */
     //? if forge {
     @Override
     //?}

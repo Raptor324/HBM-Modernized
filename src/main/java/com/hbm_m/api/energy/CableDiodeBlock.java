@@ -37,9 +37,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code CableDiode}: begrenzt den Durchsatz und laesst Strom nur in eine Richtung - weg vom Setzenden
- * ({@code FACING} zeigt wie beim Kolben zum Spieler, Ausgang ist die Gegenseite). Die Kabelarme folgen den
- * Nachbarn wie {@code Library.canConnect}.
+ * 1:1 {@code CableDiode}: limits throughput and allows power only in one direction - away from the placer
+ * ({@code FACING} points toward the player like a piston; output is the opposite side). Cable arms follow
+ * neighbors as in {@code Library.canConnect}.
  */
 public class CableDiodeBlock extends BaseEntityBlock implements ILookOverlay {
 
@@ -65,7 +65,7 @@ public class CableDiodeBlock extends BaseEntityBlock implements ILookOverlay {
         return s;
     }
 
-    /** {@code Library.canConnect}: Energie-Verbinder, der von dieser Seite aus verbinden will. */
+    /** {@code Library.canConnect}: energy connector attempting to connect from this side. */
     private static boolean connects(LevelAccessor world, BlockPos p, Direction side) {
         BlockEntity be = world.getBlockEntity(p);
         return be instanceof IEnergyConnector c && c.canConnectEnergy(side);

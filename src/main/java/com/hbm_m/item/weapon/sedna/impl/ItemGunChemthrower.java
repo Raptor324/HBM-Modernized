@@ -20,8 +20,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code ItemGunChemthrower}: Chemiewerfer, wird ueber {@link IFillableItem} an Fluessigkeitsquellen (Tanks,
- * Betanker) gefuellt. Portabweichung: Fluidtyp = Vanilla-{@link Fluid} statt {@code FluidType}-ID (siehe {@link MagazineFluid}).
+ * 1:1 {@code ItemGunChemthrower}: chemthrower, filled from fluid sources (tanks,
+ * refuelers) via {@link IFillableItem}. Port deviation: fluid type = vanilla {@link Fluid} instead of {@code FluidType} ID (see {@link MagazineFluid}).
  */
 public class ItemGunChemthrower extends ItemGunBaseNT implements IFillableItem {
 

@@ -29,20 +29,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * Electric Furnace: Direktport der Kernlogik aus {@code TileEntityMachineElectricFurnace}
- * (1.7.10 Original). Bereits im Original ein einzelner Block (kein Multiblock).
+ * Electric Furnace: direct port of the core logic from {@code TileEntityMachineElectricFurnace}
+ * (1.7.10 original). Already a single block in the original (not a multiblock).
  * <p>
- * <p><b>Aufwertungen</b> wie im Original, Slot 3: jede Stufe Tempo nimmt fuenfundzwanzig Ticks
- * vom Durchlauf und legt fuenfzig auf den Verbrauch; jede Stufe Sparsamkeit nimmt fuenfzehn vom
- * Verbrauch und legt zehn Ticks drauf. Drei Stufen Tempo bringen den Ofen also auf ein Viertel der
- * Zeit bei dem Vierfachen des Verbrauchs - und wer beides mischt, kann sich das genau
- * ausrechnen.</p>
+ * <p><b>Upgrades</b> as in the original, slot 3: each speed tier subtracts 25 ticks from the
+ * cycle and adds 50 to consumption; each power-saving tier subtracts 15 from consumption
+ * and adds 10 ticks. Three speed tiers thus bring the furnace to a quarter of the time
+ * at four times the consumption - and anyone mixing both can calculate the exact result.</p>
  *
- * <p>Der Russausstoss (SOOT_PER_SECOND im Sekundentakt) laeuft ueber
+ * <p>Soot emission (SOOT_PER_SECOND every second) runs via
  * {@link com.hbm_m.handler.pollution.PollutionHandler}.</p>
  * <p>
- * 100% Vanilla-Schmelzrezepte, Energie via {@link BaseMachineBlockEntity#chargeFromBatterySlot(int)}
- * aus Slot 0 (Batterie-Item), maxPower = 100'000.
+ * 100% vanilla smelting recipes, energy via {@link BaseMachineBlockEntity#chargeFromBatterySlot(int)}
+ * from slot 0 (battery item), maxPower = 100'000.
  */
 public class MachineElectricFurnaceBlockEntity extends BaseMachineBlockEntity {
 
@@ -61,13 +60,13 @@ public class MachineElectricFurnaceBlockEntity extends BaseMachineBlockEntity {
     private final com.hbm_m.inventory.UpgradeManager upgradeManager = new com.hbm_m.inventory.UpgradeManager();
 
     private static final long MAX_POWER = 100_000L;
-    /** Original: {@code consumption = 50} ohne Aufwertungen. */
+    /** Original: {@code consumption = 50} without upgrades. */
     private static final long CONSUMPTION = 50L;
-    /** Original: {@code maxProgress = 100} ohne Aufwertungen. */
+    /** Original: {@code maxProgress = 100} without upgrades. */
     private static final int MAX_PROGRESS = 100;
 
     private int progress = 0;
-    /** Der aus den Aufwertungen gerechnete Durchlauf und Verbrauch dieses Ticks. */
+    /** Duration and consumption for this tick calculated from upgrades. */
     private int maxProgress = MAX_PROGRESS;
     private long consumption = CONSUMPTION;
 
@@ -116,7 +115,7 @@ public class MachineElectricFurnaceBlockEntity extends BaseMachineBlockEntity {
         be.chargeFromBatterySlot(SLOT_BATTERY);
         be.upgradeManager.checkSlots(be.inventory, SLOT_UPGRADE, SLOT_UPGRADE, VALID_UPGRADES);
 
-        // 1:1 aus dem Original: die Werte werden jeden Tick neu aus den Aufwertungen gerechnet.
+        // 1:1 from the original: values are recalculated every tick from upgrades.
         int speedLevel = Math.min(be.upgradeManager.getLevel(UpgradeType.SPEED), 3);
         int powerLevel = Math.min(be.upgradeManager.getLevel(UpgradeType.POWER), 3);
 
@@ -133,7 +132,7 @@ public class MachineElectricFurnaceBlockEntity extends BaseMachineBlockEntity {
         if (hasPower && be.canSmelt(level)) {
             be.progress++;
 
-            // Original: SOOT_PER_SECOND im Sekundentakt, solange geschmolzen wird.
+            // Original: SOOT_PER_SECOND once per second while smelting.
             if (level.getGameTime() % 20 == 0) {
                 PollutionHandler.incrementPollution(level, pos, PollutionType.SOOT,
                         PollutionHandler.SOOT_PER_SECOND);
@@ -246,7 +245,7 @@ public class MachineElectricFurnaceBlockEntity extends BaseMachineBlockEntity {
         return new MachineElectricFurnaceMenu(id, inv, this, data);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 1, 2}; Akku und Schmelzgut hinein, nur das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 1, 2}; battery and input material in, only result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

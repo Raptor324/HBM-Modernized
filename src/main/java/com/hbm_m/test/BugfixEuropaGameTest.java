@@ -184,7 +184,7 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** Die fuenf Seeminen des Flugzeugtraegers; die Vorlage nannte sie noch naval_mine, das auf Forge zu Luft wird. */
+    /** The five naval mines of the aircraft carrier; the template still called them naval_mine, which becomes air on Forge. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void aircraftCarrierHasNavalMines(GameTestHelper helper) {
         int mines = helper.getLevel().getServer().getStructureManager()
@@ -195,7 +195,7 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** Minen, Gas und Blindgaenger kommen nur aus HbmWorldGen, nicht zusaetzlich aus dem Datapack. */
+    /** Mines, gas, and duds come only from HbmWorldGen, not additionally from the datapack. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void minesAndGasAreNotPlacedTwice(GameTestHelper helper) {
         var placed = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE);
@@ -205,8 +205,8 @@ public final class BugfixEuropaGameTest {
     }
 
     /**
-     * Verschmutzung kommt im Raster an: direkt, ueber den Rauchtank-Ueberlauf (Maschinen) und ueber
-     * das Verbrennen eines Treibstoffs (FT_Polluting); die Ausbreitung haelt die Werte.
+     * Pollution arrives in the grid: directly, via smoke tank overflow (machines), and via
+     * burning a fuel (FT_Polluting); dispersion retains the values.
      */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void pollutionReachesGrid(GameTestHelper helper) {
@@ -220,7 +220,7 @@ public final class BugfixEuropaGameTest {
         var poison = com.hbm_m.inventory.fluid.trait.PollutionType.POISON;
         var heavy = com.hbm_m.inventory.fluid.trait.PollutionType.HEAVYMETAL;
         com.hbm_m.handler.pollution.PollutionHandler.incrementPollution(level, pos, poison, 2F);
-        // 50 mB Puffer, 3 Einheiten = 300 mB -> 250 mB Ueberlauf = 2.5 Schwermetall
+        // 50 mB buffer, 3 units = 300 mB -> 250 mB overflow = 2.5 heavy metal
         new com.hbm_m.blockentity.SmokeTankSet(50).pollute(level, pos, heavy, 3F);
         com.hbm_m.blockentity.SmokeTankSet tanks = new com.hbm_m.blockentity.SmokeTankSet(0);
         tanks.pollute(level, pos, com.hbm_m.inventory.fluid.ModFluids.DIESEL.getSource(),
@@ -266,8 +266,8 @@ public final class BugfixEuropaGameTest {
     }
 
     /**
-     * Original-Strukturen mit NBT-Vorlage entstehen nur ueber das ntm-Raster (NTMWorldGenerator, Haeufigkeit wie
-     * im Original), nicht zusaetzlich als eigener Jigsaw-Strukturdatensatz.
+     * Original structures with NBT template spawn only via the ntm grid (NTMWorldGenerator, frequency as
+     * in original), not additionally as a separate Jigsaw structure dataset.
      */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void originalStructuresAreNotPlacedTwice(GameTestHelper helper) {
@@ -283,10 +283,10 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** Jede Block-ID in den Strukturvorlagen existiert; unbekannte IDs werden beim Laden still zu Luft. */
+    /** Every block ID in the structure templates exists; unknown IDs silently become air on load. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void structureTemplatesUseKnownBlocks(GameTestHelper helper) {
-        // 1.20.1: data/hbm_m/structures, ab 1.21: data/hbm_m/structure (der Build benennt den Ordner um)
+        // 1.20.1: data/hbm_m/structures, from 1.21 on: data/hbm_m/structure (the build renames the folder)
         var rm = helper.getLevel().getServer().getResourceManager();
         java.util.Map<ResourceLocation, net.minecraft.server.packs.resources.Resource> resources = new java.util.HashMap<>();
         for (String dir : new String[] { "structures", "structure" })
@@ -300,7 +300,7 @@ public final class BugfixEuropaGameTest {
                 unknown.add(entry.getKey() + " unreadable: " + ex);
             }
         }
-        // ntm-Raster (assets): die Vorlage, deren HEV-Batterie falsch hiess
+        // ntm grid (assets): the template whose HEV battery had the wrong name
         try (InputStream in = BugfixEuropaGameTest.class.getResourceAsStream("/assets/hbm_m/structures/tower_base.nbt")) {
             check(in != null, "assets tower_base.nbt missing");
             unknownBlocks(in, "assets/tower_base", unknown);
@@ -319,16 +319,16 @@ public final class BugfixEuropaGameTest {
         *///?}
         var palette = data.getList("palette", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < palette.size(); i++) {
-            // Wie beim Laden: NBTStructure uebersetzt alte Namen (bed, grass ab 1.21, chain ab 26.x)
+            // Same as on load: NBTStructure translates legacy names (bed, grass from 1.21+, chain from 26.x+)
             String name = com.hbm_m.world.gen.nbt.NBTStructure.substitute(palette.getCompound(i).getString("Name"));
             ResourceLocation id = ResourceLocation.tryParse(name);
-            // Vorlagen mit DataVersion 1.20.1: Vanilla wandelt minecraft:grass ab 1.21 beim Laden in short_grass um
+            // Templates with DataVersion 1.20.1: Vanilla converts minecraft:grass to short_grass on load from 1.21+
             if (name.equals("minecraft:grass") && BuiltInRegistries.BLOCK.containsKey(ResourceLocation.withDefaultNamespace("short_grass"))) continue;
             if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) unknown.add(file + ": " + name);
         }
     }
 
-    /** Original IEnergyReceiverMK2: Ladetempo = Speichergroesse; Montagemaschine waechst wie das Chemiewerk mit. */
+    /** Original IEnergyReceiverMK2: charge rate = capacity; assembly machine scales along with chemical plant. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void machinesChargeAsFastAsOriginal(GameTestHelper helper) {
         BlockPos p = helper.absolutePos(BlockPos.ZERO);
@@ -347,7 +347,7 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** Rezepte wie im Original: DFC-Emitter, Elektrolyseur, Pyrolyseofen, ass.nitra (Zufallsausgabe). */
+    /** Recipes as in original: DFC emitter, electrolyzer, pyrolysis oven, ass.nitra (random output). */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void recipesMatchOriginal(GameTestHelper helper) {
         var rm = helper.getLevel().getRecipeManager();
@@ -372,7 +372,7 @@ public final class BugfixEuropaGameTest {
         return n;
     }
 
-    /** Morning Glory 30 Schaden, Smaragd-Munition Ruestungsdurchschlag 50/75/50 wie im Original. */
+    /** Morning Glory 30 damage, emerald ammo armor piercing 50/75/50 as in original. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void morningGloryMatchesOriginal(GameTestHelper helper) {
         check(com.hbm_m.item.weapon.sedna.factory.XFactoryEnergy.energy_emerald.armorThresholdNegation == 50F
@@ -387,7 +387,7 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** Maxwell wie im Original: Reichweite 64 + 3 je Effekt-Stufe (addiert), Verbrauch 10000 - 300 je Power-Stufe, 5G 10. */
+    /** Maxwell as in original: range 64 + 3 per effect level (added), consumption 10000 - 300 per power level, 5G 10. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void maxwellUpgradesMatchOriginal(GameTestHelper helper) {
         var be = com.hbm_m.blockentity.machines.TurretBaseBlockEntity.createMaxwell(helper.absolutePos(BlockPos.ZERO),
@@ -407,9 +407,9 @@ public final class BugfixEuropaGameTest {
     }
 
     /**
-     * Die grossen Bauwerke aus HbmWorldGen (Wuesten-Kraftwerk, Raumschiff, Dschungelverlies, Pyramide) behalten die
-     * Haeufigkeit des Originals (1 in n Chunks): spacing^2 = n, je ein eigenes Set. Kein Raster mit Abstand 1, sonst
-     * prueft /locate jeden Chunk.
+     * The large structures from HbmWorldGen (desert power plant, spaceship, jungle dungeon, pyramid) keep the
+     * original's frequency (1 in n chunks): spacing^2 = n, each with its own set. No grid with spacing 1, otherwise
+     * /locate checks every chunk.
      */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void legacyDungeonsKeepOriginalRate(GameTestHelper helper) {
@@ -431,13 +431,13 @@ public final class BugfixEuropaGameTest {
             if (found != 1) bad.add(dungeon + " in " + found + " sets");
         }
         check(bad.isEmpty(), bad.toString());
-        // Die Erzvorkommen der frueher gemeinsamen Sets haben je ein eigenes Set
+        // The ore deposits of the previously shared sets each have their own set
         for (String ore : new String[] { "buraxclaster", "multiclaster", "cinnabarclaster", "bedrockoiltest", "recon_outpost_k14" }) {
             boolean placed = sets.stream().anyMatch(set -> set.structures().stream()
                     .anyMatch(s -> s.structure().is(ResourceLocation.fromNamespaceAndPath("hbm_m", ore))));
             check(placed, ore + " lost its structure set");
         }
-        // hbm_spread darf sehr dichten Sets (Abstand 1) nicht ausweichen, sonst entsteht keine dieser Strukturen mehr
+        // hbm_spread must not avoid very dense sets (spacing 1), otherwise none of these structures will generate anymore
         var state = helper.getLevel().getChunkSource().getGeneratorState();
         var silo = sets.get(ResourceLocation.fromNamespaceAndPath("hbm_m", "silo"));
         check(silo != null && silo.placement() instanceof com.hbm_m.world.gen.HbmSpreadPlacement, "silo is not on hbm_spread");
@@ -452,7 +452,7 @@ public final class BugfixEuropaGameTest {
         helper.succeed();
     }
 
-    /** /locate und hbm_spread fragen das NTM-Raster mit Chunk-Koordinaten; die Antwort muss in derselben Zelle liegen. */
+    /** /locate and hbm_spread query the NTM grid with chunk coordinates; the answer must lie in the same cell. */
     @GameTest(template = "empty3x3x3", batch = "bugfix_europa")
     public static void ntmGridAnswersInChunkCoordinates(GameTestHelper helper) {
         var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
@@ -470,8 +470,8 @@ public final class BugfixEuropaGameTest {
     }
 
     /**
-     * RBMK teilweise in nicht tickenden Chunks: der ganze Reaktor friert ein (keine Waerme, kein Kuehlen) und laeuft
-     * danach mit denselben Werten weiter. Den nicht tickenden Chunk stellt TEST_NOT_TICKING nach.
+     * RBMK partially in non-ticking chunks: the whole reactor freezes (no heat, no cooling) and resumes
+     * afterward with the same values. TEST_NOT_TICKING simulates the non-ticking chunk.
      */
     @GameTest(template = "empty15x7x15", batch = "bugfix_europa_rbmk", timeoutTicks = 200)
     public static void rbmkFreezesWhenPartlyNotTicking(GameTestHelper helper) {
@@ -502,12 +502,12 @@ public final class BugfixEuropaGameTest {
         });
     }
 
-    /** Alter Soyuz-Launcher: mit dem Item setzen und ein paar Sekunden ticken lassen (Absturz nach dem Platzieren). */
+    /** Old Soyuz launcher: place with the item and let it tick for a few seconds (crash after placing). */
     @GameTest(template = "empty15x7x15", batch = "bugfix_europa_soyuz", timeoutTicks = 200)
     public static void soyuzLauncherPlacesAndTicks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        // Die volle Struktur ragt bis zu 2 Bloecke ueber die 15x15-Flaeche hinaus; am Boden steht dort unter
-        // 1.21.1 der Testrahmen im Weg. Deshalb auf einem eigenen Block hoch ueber der Testflaeche setzen.
+        // The full structure protrudes up to 2 blocks beyond the 15x15 area; on the ground under
+        // 1.21.1 the test frame gets in the way there. Therefore place on its own block high above the test area.
         BlockPos floor = helper.absolutePos(new BlockPos(7, 12, 7));
         level.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
         Player player = makePlayer(helper);

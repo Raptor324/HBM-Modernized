@@ -92,7 +92,7 @@ public abstract class MagazineSingleTypeBase implements IMagazine<BulletConfig> 
         return nextConfig != null;
     }
 
-    /** Original {@code ModItems.ammo_bag / ammo_bag_infinite} + {@code InventoryAmmoBag} (8 Plaetze im Gegenstands-NBT). */
+    /** Original {@code ModItems.ammo_bag / ammo_bag_infinite} + {@code InventoryAmmoBag} (8 slots in item NBT). */
     public static boolean isAmmoBag(ItemStack slot) {
         return slot.is(ModItems.AMMO_BAG.get()) || slot.is(ModItems.AMMO_BAG_INFINITE.get());
     }

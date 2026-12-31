@@ -5,8 +5,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * [26.x] Ersatz für das alte {@code net.minecraft.client.resources.model.Material} (Atlas + Textur).
- * 26.x hat {@code sprite.Material} ohne Atlas; die Rüstungs-Layer brauchen aber weiter {@link #sprite()}.
+ * [26.x] Replacement for the legacy {@code net.minecraft.client.resources.model.Material} (atlas + texture).
+ * 26.x has {@code sprite.Material} without an atlas, while armor layers still need {@link #sprite()}.
  */
 public record Material(ResourceLocation atlasLocation, ResourceLocation texture) {
 
@@ -14,7 +14,7 @@ public record Material(ResourceLocation atlasLocation, ResourceLocation texture)
         return Minecraft.getInstance().getModelManager().getAtlas(atlasId()).getSprite(texture);
     }
 
-    /** Alte Atlas-Textur-Pfade ({@code textures/atlas/blocks.png}) auf die 26.x-Atlas-IDs abbilden. */
+    /** Map legacy atlas texture paths ({@code textures/atlas/blocks.png}) to 26.x atlas IDs. */
     private ResourceLocation atlasId() {
         String p = atlasLocation.getPath();
         if (p.startsWith("textures/atlas/") && p.endsWith(".png")) {

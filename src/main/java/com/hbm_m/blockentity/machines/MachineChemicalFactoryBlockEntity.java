@@ -45,13 +45,13 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineChemicalFactory}: vier Chemiewerk-Module ({@link MachineModuleChemplant}) mit je
- * eigener Rezeptwahl und Bauplanmappe, gemeinsamer Kuehlkreis (Wasser -&gt; Abdampf, 100 mB je arbeitendem Modul).
+ * 1:1 {@code TileEntityMachineChemicalFactory}: four chemical plant modules ({@link MachineModuleChemplant}), each
+ * with its own recipe selection and blueprint folder, sharing a cooling loop (water -&gt; spent steam, 100 mB per active module).
  *
- * <p>Slots wie im Original: 0 Batterie, 1-3 Upgrades, je Modul i: {@code 4+i*7} Bauplanmappe,
- * {@code 5..7+i*7} Eingaenge, {@code 8..10+i*7} Ausgaenge. Die Kuehlleitungen (Original-Proxies mit
- * {@code DelegateChemicalFactoy}) reichen nur Wasser/Abdampf durch, die uebrigen Anschluesse nur die Rezepttanks;
- * die vier Item-Anschluesse ({@code getIOPos}) speisen jeweils nur ihr eigenes Modul.</p>
+ * <p>Slots as in the original: 0 battery, 1-3 upgrades, per module i: {@code 4+i*7} blueprint folder,
+ * {@code 5..7+i*7} inputs, {@code 8..10+i*7} outputs. The cooling lines (original proxies with
+ * {@code DelegateChemicalFactoy}) only pass through water/spent steam, the remaining ports only the recipe tanks;
+ * the four item ports ({@code getIOPos}) each feed only their own module.</p>
  */
 public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, IUpgradeInfoProvider, IFluidPartDelegateProvider,
@@ -284,7 +284,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
     //? if forge {
     //?}
     private void clientTick() {
-        // Original: CHEMPLANT_LOOP, solange ein Modul arbeitet
+        // Original: CHEMPLANT_LOOP, while any module is working
         prevAnim = anim;
         if (isAnyProcessing()) anim++;
         ClientSoundBootstrap.updateSound(this, isAnyProcessing(), this::newSoundInstance);
@@ -307,14 +307,14 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    // ── Richtungen (Original: dir = meta - 10, rot = dir.getRotation(UP)) ─────────────
+    // ── Directions (Original: dir = meta - 10, rot = dir.getRotation(UP)) ─────────────
 
     private Direction getDir() {
         BlockState state = getBlockState();
         return state.hasProperty(HorizontalDirectionalBlock.FACING) ? state.getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
     }
 
-    /** Original {@code coolantLine}: die vier Proxies, hinter denen nur der Kuehlkreis liegt. */
+    /** Original {@code coolantLine}: the four proxies behind which only the cooling loop is exposed. */
     private BlockPos[] coolantLine() {
         Direction dir = getDir();
         Direction rot = dir.getClockWise();
@@ -327,7 +327,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** Original {@code getIOPos}, zurueckgerechnet auf die Proxyzelle davor (Index = Modul). */
+    /** Original {@code getIOPos}, offset back to the proxy cell in front of it (index = module). */
     private BlockPos[] ioParts() {
         Direction dir = getDir();
         Direction rot = dir.getClockWise();
@@ -348,7 +348,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         return null;
     }
 
-    /** Original {@code DelegateChemicalFactoy}: an den Kuehlleitungen nur Wasser rein, Abdampf raus. */
+    /** Original {@code DelegateChemicalFactoy}: only water in, exhaust steam out on the coolant lines. */
     public class DelegateChemicalFactory implements IFluidStandardTransceiverMK2 {
         @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { water }; }
         @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { lps }; }
@@ -360,7 +360,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
 
     public MachineModuleChemplant[] getModules() { return chemplantModule; }
 
-    /** Original {@code isItemValidForSlot} (Automatisierung). */
+    /** Original {@code isItemValidForSlot} (automation). */
     public boolean isItemValidForAutomation(int slot, ItemStack stack) {
         if (slot == SLOT_BATTERY) return true;
         for (int i = 0; i < LANE_COUNT; i++) if (slot == blueprintSlot(i) && stack.getItem() instanceof ItemBlueprints) return true;
@@ -369,7 +369,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    /** Original {@code canExtractItem}: Ausgaenge und verstopfte Eingaenge. */
+    /** Original {@code canExtractItem}: outputs and clogged inputs. */
     public boolean canExtractAutomated(int slot) {
         for (int i = 0; i < LANE_COUNT; i++) {
             if (slot >= outputSlot(i, 0) && slot <= outputSlot(i, 2)) return true;
@@ -405,7 +405,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         return super.getCapability(cap, side);
     }
 
-    /** Sicht auf ausgewaehlte Slots mit den Original-Regeln fuer Einfuegen/Entnehmen. */
+    /** View of selected slots using the original insertion/extraction rules. */
     private class SlotView implements net.minecraftforge.items.IItemHandler {
         private final int[] map;
         SlotView(int[] map) { this.map = map; }
@@ -468,7 +468,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
     }
     *///?}
 
-    /** Menue/GUI: Eingaenge frei bestueckbar wie im Original-Container, Ausgaenge gesperrt. */
+    /** Menu/GUI: inputs can be populated freely as in the original container, outputs are locked. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_BATTERY) {
@@ -507,7 +507,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         return inventory.getStackInSlot(blueprintSlot(lane));
     }
 
-    /** Rezepte, die mit der Mappe des Moduls waehlbar sind (Original {@code ItemBlueprints.grabPool}). */
+    /** Recipes selectable with the module's blueprint folder (original {@code ItemBlueprints.grabPool}). */
     public List<ChemicalPlantRecipe> getAvailableRecipes(int lane) {
         if (level == null) return List.of();
         String installedPool = ItemBlueprints.getBlueprintPool(getBlueprintFolder(lane));
@@ -647,7 +647,7 @@ public class MachineChemicalFactoryBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** 1:1 inklusive Original-Eigenheit: die Abfrage zaehlt 0-3, die Liste nennt 1-4. */
+    /** 1:1 including original quirk: the query indexes 0-3, while the list reports 1-4. */
     @Override
     public String provideRORValue(String name) {
         if ((PREFIX_VALUE + "anyactive").equals(name))          return "" + ((this.didProcess[0] || this.didProcess[1] || this.didProcess[2] || this.didProcess[3]) ? 1 : 0);

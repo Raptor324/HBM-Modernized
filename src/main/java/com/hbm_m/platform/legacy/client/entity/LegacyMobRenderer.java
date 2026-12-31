@@ -22,12 +22,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 
 /**
- * [26.x] {@code MobRenderer}/{@code LivingEntityRenderer} aus 1.21.1 für die Mob-Renderer des Mods. Bildet den alten
- * {@code render}-Ablauf nach (Körperdrehung, {@code scale(-1,-1,1)}, {@code scale}-Hook, Modell-Animation,
- * {@code getRenderType}, Layer) und zeichnet über {@link LegacyEntityRenderer} in den Submit-Collector.
- * Stonecutter ersetzt {@code extends MobRenderer<} (Regel {@code mc26_mob_renderer}).
+ * [26.x] {@code MobRenderer}/{@code LivingEntityRenderer} from 1.21.1 for the mod's mob renderers. Replicates the legacy
+ * {@code render} flow (body rotation, {@code scale(-1,-1,1)}, {@code scale} hook, model animation,
+ * {@code getRenderType}, layers) and draws via {@link LegacyEntityRenderer} in the submit collector.
+ * Stonecutter replaces {@code extends MobRenderer<} (rule {@code mc26_mob_renderer}).
  *
- * <p>Nicht nachgebildet: Leinen-Rendering; Hand-Items und Rüstung siehe {@link LegacyHumanoidMobRenderer}.
+ * <p>Not replicated: leash rendering; for hand items and armor see {@link LegacyHumanoidMobRenderer}.
  */
 public abstract class LegacyMobRenderer<T extends LivingEntity, M extends LegacyEntityModel<T>> extends LegacyEntityRenderer<T>
 		implements LegacyRenderLayerParent<T, M> {

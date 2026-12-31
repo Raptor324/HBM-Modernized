@@ -288,7 +288,7 @@ public class RBMKCraneConsoleBlockEntity extends RBMKColumnBlockEntity {
         loadedItem = tag.contains("loadedItem") ? com.hbm_m.platform.StackNbt.parse(tag.getCompound("loadedItem"), registries) : ItemStack.EMPTY;
     }
 
-    /** 1:1 TileEntityCraneConsole.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityCraneConsole.getRenderBoundingBox (render migration: Raptor's path culls by this box, the old BER always rendered). */
     //? if forge {
     @Override
     @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)

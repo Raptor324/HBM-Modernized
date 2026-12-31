@@ -25,8 +25,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** 1:1 {@code com.hbm.handler.ability.IToolAreaAbility}. */
 public interface IToolAreaAbility extends IBaseAbility {
-    /** W-R9A-6: weitere "Stein"-Bloecke fuer die Aderabbau-Sperre (leer ohne Addon; Space: Planetengestein). */
-    /** E15: OreDict {@code stone}/{@code cobblestone} des Originals als Gegenstands-Tags (Forge {@code forge:}, NeoForge {@code c:}). */
+    /** W-R9A-6: additional "stone" blocks for the vein-mine lock (empty without addon; Space: planetary rock). */
+    /** E15: Original's OreDict {@code stone}/{@code cobblestone} as item tags (Forge {@code forge:}, NeoForge {@code c:}). */
     //? if forge {
     net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FORK_STONE = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.tryParse("forge:stone"));
     net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FORK_COBBLESTONE = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.tryParse("forge:cobblestone"));
@@ -73,8 +73,8 @@ public interface IToolAreaAbility extends IBaseAbility {
         public boolean onDig(int level, Level world, BlockPos p, Player player, ItemToolAbility tool) {
             Block b = world.getBlockState(p).getBlock();
 
-            // NTM Space (W-R9A-6): Planetengestein zaehlt als Stein - Block-Tag hbm_m:area_ability_stone (ohne Addon leer)
-            // E15 (Fork, nur mit Space-Addon): alles mit Stein-/Bruchstein-OreDict ist "Stein" (Space IToolAreaAbility)
+            // NTM Space (W-R9A-6): planetary rock counts as stone - block tag hbm_m:area_ability_stone (empty without addon)
+            // E15 (Fork, only with Space addon): anything with stone/cobblestone OreDict is "stone" (Space IToolAreaAbility)
             if ((b == Blocks.STONE || world.getBlockState(p).is(AREA_ABILITY_STONE)
                     || (com.hbm_m.api.space.SpaceApi.forkActive() && (b.asItem().getDefaultInstance().is(FORK_STONE) || b.asItem().getDefaultInstance().is(FORK_COBBLESTONE))))
                     && !ModClothConfig.get().toolRecursiveStone) {
@@ -136,9 +136,9 @@ public interface IToolAreaAbility extends IBaseAbility {
             BlockState b = world.getBlockState(p);
             BlockState r = world.getBlockState(ref);
 
-            // Original verglich zusaetzlich die Metadaten - in 1.7.10 die Sorte (Holzart, Wollfarbe ...). Seit
-            // 1.13 sind Sorten eigene Bloecke; im BlockState stehen nur noch Ausrichtung/Haelfte/Verbindungen.
-            // Ein State-Vergleich wuerde nur gleich ausgerichtete Treppen, Staemme, Zaeune ... abbauen (Issue #255).
+            // Original additionally compared metadata - in 1.7.10 the variant (wood type, wool color ...). Since
+            // 1.13 variants are separate blocks; the BlockState only stores orientation/half/connections.
+            // A state comparison would only mine identically oriented stairs, logs, fences ... (Issue #255).
             if (!isSameBlock(b.getBlock(), r.getBlock()))
                 return;
 
@@ -151,7 +151,7 @@ public interface IToolAreaAbility extends IBaseAbility {
         }
 
         private boolean isSameBlock(Block b1, Block b2) {
-            // 1.20 hat kein lit_redstone_ore mehr (Zustand LIT), die Gleichsetzung ist damit schon b1 == b2
+            // 1.20 no longer has lit_redstone_ore (LIT state), so equality is already b1 == b2
             return b1 == b2;
         }
     };

@@ -27,10 +27,10 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineHephaestus}: Erdwaermetauscher. Jede Sekunde wird reihum eine der zehn Schichten unter
- * dem Kern in 15x15 abgetastet (Lava 5, Vulkanlava 150, Vulkanerz 300 - letzteres verdreifacht die Summe fuer 20
- * Ticks); mit der Summe erhitzt er das Eingangsfluid nach dessen erster Waermetauscherstufe. Acht Anschluesse unten
- * und oben. Im Betrieb drehen sich die Rotoren, der Kern glueht und Dampfwolken steigen auf.
+ * 1:1 {@code TileEntityMachineHephaestus}: geothermal heat exchanger. Every second, one of the ten 15x15 layers
+ * beneath the core is scanned in rotation (lava 5, volcanic lava 150, volcanic ore 300 - the last triples the sum
+ * for 20 ticks); the sum heats the input fluid using its first heat-exchanger stage. Eight connectors at bottom
+ * and top. While operating, the rotors spin, the core glows, and steam clouds rise.
  */
 public class MachineHephaestusBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -191,7 +191,7 @@ public class MachineHephaestusBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Connection with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {
@@ -219,7 +219,7 @@ public class MachineHephaestusBlockEntity extends BaseMachineBlockEntity impleme
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    /** Original: nur seitlich. */
+    /** Original: sides only. */
     @Override
     public boolean canConnect(Fluid fluid, Direction fromDir) {
         return fromDir != null && fromDir != Direction.UP && fromDir != Direction.DOWN;
@@ -263,7 +263,7 @@ public class MachineHephaestusBlockEntity extends BaseMachineBlockEntity impleme
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return null; // Kein GUI im Original.
+        return null; // No GUI in the original.
     }
 
     private AABB bb = null;

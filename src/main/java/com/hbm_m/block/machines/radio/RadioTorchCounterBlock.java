@@ -22,7 +22,7 @@ public class RadioTorchCounterBlock extends RadioTorchBaseBlock {
 
     public RadioTorchCounterBlock(Properties properties) { super(properties); }
 
-    /** Original {@code printHook}: je belegtem Kanal Frequenz und letzter Zaehlstand. */
+    /** Original {@code printHook}: frequency and last count per assigned channel. */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof RadioTorchCounterBlockEntity radio)) return;

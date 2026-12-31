@@ -24,9 +24,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIMachineAssemblyFactory} (256x240): vier Felder im 2x2-Raster (Versatz 109/56), je Rezeptknopf
- * (6,53) mit Auswahlfenster, Fortschrittsbalken (37 px), zwei LEDs, Geister-Eingaenge, Ein-/Ausgangstank;
- * Strom (234,18) und Kuehlkreis rechts unten.
+ * 1:1 {@code GUIMachineAssemblyFactory} (256x240): four panels in a 2x2 grid (offset 109/56), each with recipe button
+ * (6,53) and selector window, progress bar (37 px), two LEDs, ghost inputs, input/output tank;
+ * power (234,18) and cooling loop at bottom right.
  */
 public class GUIMachineAssemblyFactory extends AbstractContainerScreen<MachineAssemblyFactoryMenu> {
 

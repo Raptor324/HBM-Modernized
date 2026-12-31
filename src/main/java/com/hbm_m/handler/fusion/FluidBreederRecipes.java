@@ -10,18 +10,17 @@ import com.hbm_m.inventory.fluid.ModFluids;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1-Port von {@code com.hbm.inventory.recipes.FluidBreederRecipes} (1.7.10).
+ * 1:1 port of {@code com.hbm.inventory.recipes.FluidBreederRecipes} (1.7.10).
  *
- * <p>Bestrahlung von Fluiden im Fusionsbrueter. Wie beim bereits portierten
- * {@code RBMKOutgasserRecipes} liegt die Tabelle statisch im Code - das Original haelt sie
- * ebenfalls in einer statischen {@code HashMap} (dort ueber {@code SerializableRecipe}
- * zusaetzlich per JSON ueberschreibbar).</p>
+ * <p>Irradiation of fluids in the fusion breeder. As with the already ported
+ * {@code RBMKOutgasserRecipes}, the table is static in code - the original also keeps it
+ * in a static {@code HashMap} (there additionally overridable via JSON through {@code SerializableRecipe}).</p>
  */
 public final class FluidBreederRecipes {
 
     private FluidBreederRecipes() {}
 
-    /** Ein Rezept: {@code amountIn} mB Eingangsfluid werden zu {@code amountOut} mB Ausgangsfluid. */
+    /** A recipe: {@code amountIn} mB of input fluid becomes {@code amountOut} mB of output fluid. */
     public record FluidBreederRecipe(int amountIn, Fluid output, int amountOut) {}
 
     private static final Map<Fluid, FluidBreederRecipe> RECIPES = new LinkedHashMap<>();

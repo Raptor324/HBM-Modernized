@@ -22,9 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code BlockOre} als {@code block_meteor_molten}: leuchtet (0.75), kuehlt bei einem Zufallstick zu
- * {@code block_meteor_cobble} ab (Zischen), setzt Wesen, die darueber laufen, 5 s in Brand und wird beim Abbauen
- * durch einen Spieler zu Lava. Ohne Behutsamkeit laesst er nichts fallen (Beutetabelle). Erbt das uebrige BlockOre-Verhalten.
+ * 1:1 {@code BlockOre} as {@code block_meteor_molten}: glows (0.75), cools on a random tick into
+ * {@code block_meteor_cobble} (hissing), sets entities walking on it on fire for 5 s, and turns into lava when mined
+ * by a player. Without Silk Touch it drops nothing (loot table). Inherits the rest of BlockOre's behavior.
  */
 public class BlockMeteorMolten extends BlockOre {
 
@@ -46,9 +46,9 @@ public class BlockMeteorMolten extends BlockOre {
     }
 
     /**
-     * Issue #277 (bewusste Abweichung vom Original): Mit Behutsamkeit droppt der Block sich selbst (Beutetabelle
-     * createSilkTouchOnlyTable) - dann entsteht keine Lava mehr. Sonst gab es Block UND Lava, im Wasser also
-     * jedes Mal zusaetzlich Obsidian. playerWillDestroy laeuft im selben Thread direkt vor destroy().
+     * Issue #277 (intentional deviation from original): With Silk Touch the block drops itself (loot table
+     * createSilkTouchOnlyTable) - in that case no lava is created. Otherwise both block AND lava appeared, producing
+     * extra obsidian in water every time. playerWillDestroy runs on the same thread right before destroy().
      */
     private static final ThreadLocal<Boolean> SILK_HARVEST = new ThreadLocal<>();
 
@@ -74,7 +74,7 @@ public class BlockMeteorMolten extends BlockOre {
     }
     *///?}
 
-    /** Original {@code onBlockDestroyedByPlayer}: auch im Kreativmodus, vor den Drops (Block#destroy). */
+    /** Original {@code onBlockDestroyedByPlayer}: also in Creative mode, before drops (Block#destroy). */
     @Override
     public void destroy(net.minecraft.world.level.LevelAccessor world, BlockPos pos, BlockState state) {
         boolean silk = Boolean.TRUE.equals(SILK_HARVEST.get());

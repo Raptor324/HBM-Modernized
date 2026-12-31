@@ -19,7 +19,7 @@ public final class PumpGroundCheck {
 
     public static final int GROUND_HEIGHT = 70;
     public static final int GROUND_DEPTH = 4;
-    /** NTM Space {@code TileEntityMachinePumpBase.nonWaterDebuff}: andere Wassertabellen als Wasser pumpen 100x langsamer. */
+    /** NTM Space {@code TileEntityMachinePumpBase.nonWaterDebuff}: water tables other than water pump 100x slower. */
     public static final int NON_WATER_DEBUFF = 100;
 
     private static final Set<Block> VALID_GROUND = new HashSet<>();
@@ -42,8 +42,8 @@ public final class PumpGroundCheck {
     public static boolean check(Level level, BlockPos pos) {
         init();
         if (!level.dimensionType().hasSkyLight()) return false;
-        // NTM Space: im Orbit (WorldProviderOrbit) und ohne Wassertabelle (CBT_Water) kein Pumpen - ohne Space-Addon
-        // gibt es immer die Wassertabelle "Wasser"
+        // NTM Space: no pumping in orbit (WorldProviderOrbit) or without a water table (CBT_Water) - without the Space addon
+        // the "Water" water table is always present
         if (com.hbm_m.api.space.SpaceApi.waterTableFluid(level, com.hbm_m.inventory.fluid.ModFluids.WATER.getSource()) == null) return false;
 
         int valid = 0, invalid = 0;
@@ -63,8 +63,8 @@ public final class PumpGroundCheck {
     }
 
     /**
-     * NTM Space {@code checkGround}: {@code water.setTankType(table.fluid)} - der Pumpentank folgt der Wassertabelle des
-     * Koerpers. Ohne Space-Addon ist das immer HBM-Wasser (Tank bleibt unveraendert).
+     * NTM Space {@code checkGround}: {@code water.setTankType(table.fluid)} - the pump tank follows the celestial body's
+     * water table. Without the Space addon this is always HBM water (tank remains unchanged).
      */
     public static void applyWaterTable(Level level, com.hbm_m.inventory.fluid.tank.FluidTank water) {
         if (!com.hbm_m.api.space.SpaceApi.isInstalled()) return;

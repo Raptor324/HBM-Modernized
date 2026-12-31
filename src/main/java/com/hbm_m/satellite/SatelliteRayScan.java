@@ -8,7 +8,7 @@ import com.hbm_m.satellite.RayScanEvents.RayEvent;
 
 import net.minecraft.server.level.ServerLevel;
 
-/** 1:1 {@code SatelliteRayScan} (Schmalband-Emissionsscanner): liest {@link RayScanEvents} im Umkreis von 250. */
+/** 1:1 {@code SatelliteRayScan} (narrowband emission scanner): reads {@link RayScanEvents} within a radius of 250. */
 public class SatelliteRayScan extends Satellite {
 
     public List<RayEvent> cachedResults = new ArrayList<>();

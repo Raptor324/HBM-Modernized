@@ -82,7 +82,7 @@ public class GUIMachineHydrotreater extends GuiInfoScreen<MachineHydrotreaterMen
             }
         }
 
-        if (isPointInRect(CATALYST_X, CATALYST_Y, 16, 16, mouseX, mouseY) && menu.getCarried().isEmpty() && !menu.getSlot(10).hasItem()) { // Original: nur bei leerem Katalysator-Slot (10)
+        if (isPointInRect(CATALYST_X, CATALYST_Y, 16, 16, mouseX, mouseY) && menu.getCarried().isEmpty() && !menu.getSlot(10).hasItem()) { // Original: only when catalyst slot (10) is empty
             ItemStack converter = new ItemStack(ModItems.CATALYTIC_CONVERTER.get());
             guiGraphics.renderTooltip(font, converter, mouseX, mouseY);
         }

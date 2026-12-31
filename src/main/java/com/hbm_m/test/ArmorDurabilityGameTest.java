@@ -20,11 +20,11 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Ruestung verliert Haltbarkeit wie im Original.
+ * Armor loses durability as in the original.
  *
- * <p>Im Release v0.3.0-beta.2 bekam auf NeoForge 1.21.1 keine HBM-Ruestung eine Haltbarkeit
- * (ArmorItem nimmt sie dort nicht mehr aus dem Material), Stahl- und Titanruestung nutzten sich
- * also nie ab. Diese Tests halten den Fix (ModArmorMaterialsAccess.withDurability) fest.
+ * <p>In release v0.3.0-beta.2 on NeoForge 1.21.1, no HBM armor received durability
+ * (ArmorItem no longer takes it from the material there), so steel and titanium armor
+ * never wore down. These tests pin the fix (ModArmorMaterialsAccess.withDurability).
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -63,8 +63,8 @@ public final class ArmorDurabilityGameTest {
             "trenchmaster_helmet", "trenchmaster_plate", "trenchmaster_legs", "trenchmaster_boots");
 
     /**
-     * Jedes HBM-Ruestungsteil hat eine Haltbarkeit wie im Original. Ausnahmen wie im Original: die Teile mit
-     * {@code setMaxDamage(0)} und Powerruestung ({@code ArmorFSBPowered.setDamage} entlaedt den Akku statt zu verschleissen).
+     * Every HBM armor piece has durability as in the original. Exceptions as in the original: pieces with
+     * {@code setMaxDamage(0)} and power armor ({@code ArmorFSBPowered.setDamage} drains the battery instead of wearing down).
      */
     @GameTest(template = "empty3x3x3", batch = "armor_durability")
     public static void allHbmArmorHasDurability(GameTestHelper helper) {
@@ -89,7 +89,7 @@ public final class ArmorDurabilityGameTest {
         Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
         check(zombie != null, "Zombie muss erzeugbar sein");
 
-        // 10 Schaden liegt ueber der Schadensschwelle des Sets (Stahl 2, Titan 3), der Treffer kommt also durch.
+        // 10 damage exceeds the set's damage threshold (steel 2, titanium 3), so the hit gets through.
         player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 10.0F);
 
         for (int i = 0; i < 4; i++) {

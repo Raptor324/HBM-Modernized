@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code SlotPattern}: Geister-Filterplatz - nimmt eine Kopie (Anzahl 1) auf, laesst sich nicht herausnehmen. */
+/** 1:1 {@code SlotPattern}: ghost filter slot - stores a copy (count 1), cannot be extracted. */
 public class PatternSlot extends Slot {
 
     public PatternSlot(Container container, int index, int x, int y) {
@@ -30,10 +30,10 @@ public class PatternSlot extends Slot {
     }
 
     /**
-     * Original {@code slotClick} der Filter-Container: Rechtsklick auf einen belegten Filter schaltet den Modus weiter,
-     * sonst wird das gehaltene Item als Geist gesetzt (bzw. geleert) und das Muster neu belegt.
+     * Original {@code slotClick} of the filter containers: right-clicking an occupied filter cycles the mode,
+     * otherwise the held item is set as a ghost (or cleared) and the pattern is reassigned.
      *
-     * @return true, wenn der Klick hier behandelt wurde
+     * @return true if the click was handled here
      */
     public static boolean handle(AbstractContainerMenu menu, int slotId, int button, ClickType clickType, Player player,
                                  int start, int end, IntConsumer nextMode, BiConsumer<Integer, ItemStack> initPattern) {

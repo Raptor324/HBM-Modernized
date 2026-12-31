@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code TrainCargoTramTrailer}: antriebsloser Anhaenger der Tram mit 45 Ladeplaetzen; Rechtsklick oeffnet das GUI.
+ * 1:1 {@code TrainCargoTramTrailer}: unpowered tram trailer with 45 cargo slots; right-click opens the GUI.
  *
  * <pre>
  *                         &lt;--

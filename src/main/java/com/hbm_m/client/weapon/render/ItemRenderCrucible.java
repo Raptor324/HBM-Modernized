@@ -14,10 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.render.item.weapon.ItemRenderCrucible}: Griff, zwei klappbare Parierstangen ({@code GUARD_ROT})
- * und die leuchtende Klinge (nur mit Ladung); erste Person mit Schwung-Animation ({@code SWING_ROT}/{@code SWING_TRANS}).
- * Der Original-Trick mit {@code equippedProgress} (kein Ausholen beim Wechseln) entfaellt: der Port-Renderer fuer
- * IAnimatedItem setzt keine Ausholbewegung.
+ * 1:1 {@code com.hbm.render.item.weapon.ItemRenderCrucible}: hilt, two foldable crossguards ({@code GUARD_ROT})
+ * and the glowing blade (only when charged); first person with swing animation ({@code SWING_ROT}/{@code SWING_TRANS}).
+ * The original {@code equippedProgress} trick (no equip swing when switching) is omitted: the port renderer for
+ * IAnimatedItem does not apply equip swing motion.
  */
 public class ItemRenderCrucible extends ItemRenderWeaponBase {
 
@@ -153,7 +153,7 @@ public class ItemRenderCrucible extends ItemRenderWeaponBase {
         GunGL.popMatrix();
     }
 
-    /** Klinge mit voller Helligkeit und ohne Backface-Culling. */
+    /** Blade with full brightness and without backface culling. */
     private static void renderBlade() {
         GunGL.pushMatrix();
         GunGL.pushAttrib();

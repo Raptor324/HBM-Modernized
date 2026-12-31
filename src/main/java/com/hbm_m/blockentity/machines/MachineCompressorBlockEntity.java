@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineCompressor}: der grosse Kompressor mit Pumpenkolben (der langsam hochfaehrt und mit
- * einem Bolzenschlag herunterfaellt) und Luefter. Anschluesse links, rechts und hinten.
+ * 1:1 {@code TileEntityMachineCompressor}: the large compressor with pump piston (which rises slowly and slams
+ * down with a bolt impact) and fan. Ports on the left, right, and back.
  */
 public class MachineCompressorBlockEntity extends MachineCompressorBaseBlockEntity {
 
@@ -63,8 +63,8 @@ public class MachineCompressorBlockEntity extends MachineCompressorBaseBlockEnti
     @Override
     public DirPos[] getConPos() {
         Direction dir = dir();
-        // Original: dir.getRotation(DOWN) - Gegenrichtung zu getRotation(UP)/getClockWise.
-        // Das Set (+rot, -rot) ist spiegelsymmetrisch, daher ist getClockWise aequivalent.
+        // Original: dir.getRotation(DOWN) - opposite direction to getRotation(UP)/getClockWise.
+        // The set (+rot, -rot) is mirror-symmetric, so getClockWise is equivalent.
         Direction rot = dir.getClockWise();
 
         return new DirPos[] {

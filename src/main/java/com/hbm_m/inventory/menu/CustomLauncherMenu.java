@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerCompactLauncher} / {@code ContainerLaunchTable} (identische Belegung): Rakete, Zielgeber,
- * Treibstoff- und Oxidatorkanister samt Ausgaben, Feststoff, Batterie.
+ * 1:1 {@code ContainerCompactLauncher} / {@code ContainerLaunchTable} (identical layout): rocket, target designator,
+ * fuel and oxidizer canisters with outputs, solid fuel, battery.
  */
 public class CustomLauncherMenu extends AbstractContainerMenu {
 

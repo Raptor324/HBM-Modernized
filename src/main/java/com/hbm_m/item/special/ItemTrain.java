@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code ItemTrain}: setzt einen Waggon auf eine {@link IRailNTM}-Schiene passender Spurweite. Das Meta-Item des
- * Originals ({@code train}) ist hier je Typ ein eigener Gegenstand ({@code train_cargo_tram}, {@code train_cargo_tram_trailer}).
+ * 1:1 {@code ItemTrain}: places a railcar on an {@link IRailNTM} track of matching gauge. The original's meta item
+ * ({@code train}) is a separate item per type here ({@code train_cargo_tram}, {@code train_cargo_tram_trailer}).
  */
 public class ItemTrain extends Item {
 

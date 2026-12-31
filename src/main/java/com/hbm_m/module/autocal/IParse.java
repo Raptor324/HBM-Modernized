@@ -5,7 +5,7 @@ import java.util.HashMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.module.IParse}: Interpreter-Schnittstelle des AUTOCAL samt Laufzeitkontext. */
+/** 1:1 {@code com.hbm.module.IParse}: AUTOCAL interpreter interface including runtime context. */
 public interface IParse {
 
     EnumStatementReturn eval(ParseContext ctx, String line);

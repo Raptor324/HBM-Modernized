@@ -8,7 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityMinecartPowder}: Lore mit Schiesspulverladung (rein optisch). */
+/** 1:1 {@code EntityMinecartPowder}: minecart with gunpowder load (visual only). */
 public class EntityMinecartPowder extends EntityMinecartNTM {
 
     public EntityMinecartPowder(EntityType<?> type, Level world) {

@@ -15,9 +15,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemTooling} ({@code hand_drill}, {@code hand_drill_desh}): Handwerkzeug, das im
- * Raster bleibt und sich bei jeder erfolgreichen Werkzeug-Aktion eines Blocks ({@code IToolable.onScrew} liefert
- * true) um 1 abnutzt, sofern es Haltbarkeit hat. Die Bloecke rufen dafuer {@link #onScrewed} auf.
+ * 1:1 {@code com.hbm.items.tool.ItemTooling} ({@code hand_drill}, {@code hand_drill_desh}): hand tool that stays
+ * in the crafting grid and takes 1 durability damage on each successful block tool action ({@code IToolable.onScrew}
+ * returns true), provided it has durability. Blocks call {@link #onScrewed} for this.
  */
 public class ItemTooling extends ItemCraftingDegradation {
 
@@ -46,7 +46,7 @@ public class ItemTooling extends ItemCraftingDegradation {
         return InteractionResult.PASS;
     }
 
-    /** Original: {@code if(this.getMaxDamage() > 0) stack.damageItem(1, player)} nach erfolgreichem onScrew. */
+    /** Original: {@code if(this.getMaxDamage() > 0) stack.damageItem(1, player)} after successful onScrew. */
     public static void onScrewed(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.getItem() instanceof ItemTooling && stack.getMaxDamage() > 0) {

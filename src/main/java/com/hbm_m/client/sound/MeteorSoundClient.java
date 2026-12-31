@@ -13,8 +13,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Client-Teil von {@code EntityMeteor}: der Schleifenklang {@code hbm:entity.meteoriteFallingLoop} (Lautstaerke 1,
- * Tonhoehe 0.9-1.1) startet, sobald der Spieler naeher als 210 Bloecke ist, und folgt dem Meteor.
+ * Client part of {@code EntityMeteor}: the looping sound {@code hbm:entity.meteoriteFallingLoop} (volume 1,
+ * pitch 0.9-1.1) starts as soon as the player is closer than 210 blocks and follows the meteor.
  */
 public final class MeteorSoundClient {
 
@@ -57,14 +57,14 @@ public final class MeteorSoundClient {
             this.looping = true;
             this.delay = 0;
             this.pitch = pitch;
-            // Issue #271: Vanilla-LINEAR reicht bei Lautstaerke 1 nur 16 Bloecke - erst Stille, dann schlagartig
-            // volle Lautstaerke. Das Original (AudioWrapper, Reichweite 200) blendet ueber 200 Bloecke ein; die
-            // Abschwaechung rechnen wir deshalb selbst (NONE = keine Vanilla-Abschwaechung, Richtung bleibt).
+            // Issue #271: Vanilla LINEAR only reaches 16 blocks at volume 1 - silence first, then abruptly
+            // full volume. The original (AudioWrapper, range 200) fades in over 200 blocks; therefore we
+            // compute the attenuation ourselves (NONE = no vanilla attenuation, direction is preserved).
             this.attenuation = SoundInstance.Attenuation.NONE;
             update();
         }
 
-        /** Reichweite des Original-AudioWrappers. */
+        /** Range of the original AudioWrapper. */
         private static final double RANGE = 200.0;
 
         private void update() {
@@ -72,7 +72,7 @@ public final class MeteorSoundClient {
             this.y = meteor.getY() + meteor.getBbHeight() / 2;
             this.z = meteor.getZ();
 
-            // Weicher Verlauf: in der Ferne kaum hoerbar, beim Naeherkommen quadratisch lauter.
+            // Smooth curve: barely audible in the distance, quadratically louder when approaching.
             Player player = Minecraft.getInstance().player;
             double d = player != null ? Math.sqrt(player.distanceToSqr(this.x, this.y, this.z)) : RANGE;
             double v = Math.max(0.0, 1.0 - d / RANGE);
@@ -83,7 +83,7 @@ public final class MeteorSoundClient {
             this.stop();
         }
 
-        /** Am Rand der Reichweite ist die Lautstaerke 0 - trotzdem starten, damit der Klang einblendet. */
+        /** At the edge of the range volume is 0 - start anyway so the sound fades in. */
         @Override
         public boolean canStartSilent() {
             return true;

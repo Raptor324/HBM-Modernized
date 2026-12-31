@@ -118,7 +118,7 @@ public class LaunchpadSoyuzMenu extends AbstractContainerMenu {
                 return isEnergyProviderItem(stack) || stack.getItem() instanceof ItemCreativeBattery;
             }
         });
-        // Fracht: drei Spalten zu sechs, von rechts nach links (Original ContainerLaunchpadSoyuz)
+        // Cargo: three columns of six, right to left (original ContainerLaunchpadSoyuz)
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 6; j++) {
                 final int cargoSlot = j + i * 6 + LaunchpadSoyuzBlockEntity.CARGO_START;
@@ -191,7 +191,7 @@ public class LaunchpadSoyuzMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else if (!moveItemStackTo(stack, LaunchpadSoyuzBlockEntity.SLOT_ROCKET, LaunchpadSoyuzBlockEntity.SLOT_ROCKET + 1, false)) {
-            // Original: Shift-Klick aus dem Inventar geht nur in den Raketenplatz
+            // Original: Shift-click from inventory goes only into the rocket slot
             return ItemStack.EMPTY;
         }
 

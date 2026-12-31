@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerRtgFurnace}: Eingang (56,17), Pellets (38/56/74,53), Ausgang (116,35), Spielerinventar ab y 84.
- * {@code dualCookTime} wird als Fortschrittsbalken 0 synchronisiert.
+ * 1:1 {@code ContainerRtgFurnace}: input (56,17), pellets (38/56/74,53), output (116,35), player inventory starting at y 84.
+ * {@code dualCookTime} is synchronized as progress bar 0.
  */
 public class MachineRtgFurnaceMenu extends AbstractContainerMenu {
 
@@ -82,7 +82,7 @@ public class MachineRtgFurnaceMenu extends AbstractContainerMenu {
         return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
     }
 
-    /** Original {@code transferStackInSlot}: Maschine -> Spieler, Spieler -> Slots 0-3. */
+    /** Original {@code transferStackInSlot}: machine -> player, player -> slots 0-3. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack var3 = ItemStack.EMPTY;

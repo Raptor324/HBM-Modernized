@@ -4,8 +4,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.input.KeyEvent;
 
 /**
- * [26.x] {@code KeyMapping#matches(keyCode, scanCode)} aus 1.21.1 (26.x: {@code matches(KeyEvent)}).
- * Interface-Injection auf {@code KeyMapping} + {@code KeyMappingLegacyHooksMixin}.
+ * [26.x] {@code KeyMapping#matches(keyCode, scanCode)} from 1.21.1 (26.x: {@code matches(KeyEvent)}).
+ * Interface injection on {@code KeyMapping} + {@code KeyMappingLegacyHooksMixin}.
  */
 public interface LegacyKeyMappingHooks {
 

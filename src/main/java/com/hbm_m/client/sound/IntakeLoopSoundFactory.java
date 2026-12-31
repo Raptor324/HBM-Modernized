@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code getLoopedSound(NTMSounds.ELECTRIC_MOTOR_LOOP, x, y, z, 0.25F, 10F, 1.0F, 20)}, solange der Lufteinlass laeuft. */
+/** Original: {@code getLoopedSound(NTMSounds.ELECTRIC_MOTOR_LOOP, x, y, z, 0.25F, 10F, 1.0F, 20)}, while the air intake is running. */
 public final class IntakeLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

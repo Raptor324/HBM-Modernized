@@ -76,8 +76,8 @@ public class ConveyorBlockBase extends Block implements IConveyorBelt, com.hbm_m
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // Original onBlockPlacedBy: floor((yaw*4/360)+0.5)&3 = 0/1/2/3 -> meta 2/5/3/4 (NORTH/EAST/SOUTH/WEST),
-        // d.h. Blick nach Sueden (Yaw 0) ergibt NORTH - die Gegenrichtung des Blicks. Items laufen gegen
-        // FACING (snap - dir * speed), also vom Spieler weg.
+        // i.e. facing south (yaw 0) yields NORTH - the opposite of facing. Items move against
+        // FACING (snap - dir * speed), i.e., away from the player.
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
@@ -99,17 +99,17 @@ public class ConveyorBlockBase extends Block implements IConveyorBelt, com.hbm_m
         return itemPos.add(motion.scale(speed / len));
     }
 
-    /** Original {@code getInputDirection}: die Seite, von der Items kommen (= Metadaten-Richtung). */
+    /** Original {@code getInputDirection}: the side items come from (= metadata direction). */
     public Direction getInputDirection(BlockState state) {
         return state.getValue(FACING);
     }
 
-    /** Original {@code getOutputDirection}: die Seite, zu der Items laufen. */
+    /** Original {@code getOutputDirection}: the side items move toward. */
     public Direction getOutputDirection(BlockState state) {
         return state.getValue(FACING).getOpposite();
     }
 
-    /** Original {@code getItemDropped}/{@code getItem}: alle Foerderbaender werden als {@code conveyor_wand} gehalten. */
+    /** Original {@code getItemDropped}/{@code getItem}: all conveyors are held as {@code conveyor_wand}. */
     public net.minecraft.world.item.Item getWandItem() {
         return com.hbm_m.item.ModItems.CONVEYOR_WAND_REGULAR.get();
     }

@@ -22,15 +22,15 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPneumoTube} (1.7.10), 176×185.
+ * 1:1 port of {@code GUIPneumoTube} (1.7.10), 176×185.
  *
- * <p>Links der Drucklufttank samt Druckstufenregler, darunter der Redstoneschalter. In der Mitte
- * die fuenfzehn Vorlagenplaetze mit dem Weiss/Schwarz-Schalter daneben. Rechts die beiden
- * Reihenfolgeknoepfe - oben fuer die Empfaenger, unten fuer die Plaetze des Quellinventars.</p>
+ * <p>On the left is the compressed air tank with pressure level selector, below it the redstone switch.
+ * In the middle are the fifteen template slots with the whitelist/blacklist switch next to them. On the
+ * right are the two order buttons - top for the receivers, bottom for the slots of the source inventory.</p>
  *
- * <p>Ein Auswurfrohr ohne Einzugsseite bekommt die schmalere Oberflaeche
- * {@code gui_pneumatic_endpoint.png}: dort gibt es nur den Filter, denn Druckstufe und
- * Reihenfolge betreffen allein das Senden.</p>
+ * <p>An ejection tube without an intake side gets the narrower interface
+ * {@code gui_pneumatic_endpoint.png}: there is only the filter there, since pressure level and
+ * ordering only apply to sending.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPneumoTube extends AbstractContainerScreen<PneumoTubeMenu> {
@@ -51,7 +51,7 @@ public class GUIPneumoTube extends AbstractContainerScreen<PneumoTubeMenu> {
         this.titleLabelY = 5;
     }
 
-    /** Ein reines Auswurfrohr zeigt nur den Filter - siehe Klassenkommentar. */
+    /** A pure ejection tube shows only the filter - see class comment. */
     private boolean endpointOnly() {
         return tube != null && !tube.isCompressor();
     }
@@ -66,7 +66,7 @@ public class GUIPneumoTube extends AbstractContainerScreen<PneumoTubeMenu> {
 
         if (tube == null) return;
 
-        // Weiss- oder Schwarzliste: der Zeiger sitzt oben oder unten am Schalter.
+        // Whitelist or blacklist: the indicator sits at the top or bottom of the switch.
         guiGraphics.blit(tex, leftPos + 139, topPos + (tube.isWhitelist() ? 33 : 47), 176, 0, 3, 6);
 
         if (endpointOnly()) return;
@@ -77,10 +77,10 @@ public class GUIPneumoTube extends AbstractContainerScreen<PneumoTubeMenu> {
         guiGraphics.blit(tex, leftPos + 151, topPos + 16, 197, 18 * tube.getReceiveOrder(), 18, 18);
         guiGraphics.blit(tex, leftPos + 151, topPos + 52, 215, 18 * tube.getSendOrder(), 18, 18);
 
-        // Druckstufenregler: der Schieber sitzt vier Bildpunkte je Stufe weiter rechts.
+        // Pressure level selector: the slider sits four pixels further right per level.
         guiGraphics.blit(tex, leftPos + 6 + 4 * (tube.getTank().getPressure() - 1), topPos + 36, 179, 18, 4, 8);
 
-        // Fuellstand des Tanks. Das Original zeichnet hier eine runde Anzeige; hier ein Balken.
+        // Tank fill level. The original draws a round gauge here; here it is a bar.
         int fill = tube.getTank().getMaxFill() > 0
                 ? tube.getTank().getFill() * 16 / tube.getTank().getMaxFill() : 0;
         guiGraphics.fill(leftPos + 8, topPos + 33 - fill, leftPos + 24, topPos + 33, 0xFFCA6C43);
@@ -127,7 +127,7 @@ public class GUIPneumoTube extends AbstractContainerScreen<PneumoTubeMenu> {
             }
         }
 
-        // Vergleichsart der Vorlage unter dem Zeiger, wie im Original ueber dem Platz.
+        // Comparison mode of the template under the cursor, drawn above the slot as in the original.
         if (menu.getCarried().isEmpty()) {
             for (int i = 0; i < PneumoTubeBlockEntity.FILTER_SLOTS; i++) {
                 Slot slot = menu.slots.get(i);

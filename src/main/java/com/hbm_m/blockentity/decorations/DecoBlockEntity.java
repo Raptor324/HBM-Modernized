@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code TileEntityDecoBlock}: traegt nur das Modell (Boxcar, Duchess Gambit). */
+/** 1:1 {@code TileEntityDecoBlock}: only holds the model (Boxcar, Duchess Gambit). */
 public class DecoBlockEntity extends BlockEntity implements com.hbm_m.api.render.RenderBoundsProvider {
 
     public DecoBlockEntity(BlockPos pos, BlockState state) {

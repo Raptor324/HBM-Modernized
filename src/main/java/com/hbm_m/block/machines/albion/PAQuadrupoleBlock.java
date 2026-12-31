@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockPAQuadrupole} (1.7.10): die Fokussierspule.
+ * 1:1 port of {@code BlockPAQuadrupole} (1.7.10): the focusing coil.
  *
- * <p>Ein Wuerfel von drei mal drei mal drei, dazu vier Anschlusszellen - vorn, hinten, oben und
- * unten. Sie buendelt den Strahl wieder, den die Ablenkmagnete auffaechern.</p>
+ * <p>A three-by-three-by-three cube, plus four connector cells - front, back, top, and
+ * bottom. It refocuses the beam fanned out by the dipole magnets.</p>
  */
 public class PAQuadrupoleBlock extends PAMultiblockBlock {
 
@@ -46,7 +46,7 @@ public class PAQuadrupoleBlock extends PAMultiblockBlock {
         return 1;
     }
 
-    /** audit13: Original {@code onBlockActivated -> standardOpenBehavior} - GUI des Kerns von jeder Zelle aus. */
+    /** audit13: Original {@code onBlockActivated -> standardOpenBehavior} - core GUI accessible from every cell. */
     @Override
     protected boolean hasMenu() {
         return true;

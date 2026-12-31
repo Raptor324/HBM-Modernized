@@ -23,7 +23,7 @@ public class RadioTorchSenderBlockEntity extends RadioTorchBaseBlockEntity {
         RTTYNetwork.tickIfNeeded(level.getGameTime());
 
         Direction facing = state.hasProperty(RadioTorchBaseBlock.FACING) ? state.getValue(RadioTorchBaseBlock.FACING) : Direction.UP;
-        // FACING zeigt in den Halteblock (Original: getOrientation(meta).getOpposite())
+        // FACING points into the support block (original: getOrientation(meta).getOpposite())
         BlockPos sourcePos = pos.relative(facing);
         int input = level.getBlockState(sourcePos).getSignal(level, sourcePos, facing.getOpposite());
 

@@ -19,9 +19,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Clientbefehle des Originals ({@code ClientCommandHandler}): {@code /ntmclient}
- * ({@code CommandReloadClient}) und {@code /dumpthreadsandcrashgame} ({@code SuicideThreadDump}).
- * Registriert aus dem Client-Befehlsereignis in {@code ClientSetup}.
+ * Client commands from the original ({@code ClientCommandHandler}): {@code /ntmclient}
+ * ({@code CommandReloadClient}) and {@code /dumpthreadsandcrashgame} ({@code SuicideThreadDump}).
+ * Registered from the client command event in {@code ClientSetup}.
  */
 public final class HbmClientCommandsNT {
 
@@ -44,7 +44,7 @@ public final class HbmClientCommandsNT {
                     ThreadInfo[] threads = ManagementFactory.getThreadMXBean().dumpAllThreads(true, true);
                     for (ThreadInfo thread : threads) dumpThread(thread);
 
-                    // Original: FMLCommonHandler.exitJava(0, true) - harter Abbruch ohne Herunterfahren.
+                    // Original: FMLCommonHandler.exitJava(0, true) - hard exit without shutdown.
                     if (mode.equals("crash")) Runtime.getRuntime().halt(0);
                     return 1;
                 })));

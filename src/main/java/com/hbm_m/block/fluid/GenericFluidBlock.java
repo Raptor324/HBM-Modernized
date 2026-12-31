@@ -21,10 +21,10 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code GenericFluidBlock} (hier: Schwefelsaeure): Gegenstaende bleiben stehen,
- * zischen und nehmen alle 20 Ticks 10 % des Schadens, Lebewesen werden im Fall gebremst und
- * bekommen den vollen Schaden. Ein aufgeloester Schleimball gibt allen Spielern im Umkreis von
- * 10 Bloecken {@code achSulfuric}.
+ * 1:1 port of {@code GenericFluidBlock} (here: sulfuric acid): items stay in place,
+ * fizz, and take 10% of the damage every 20 ticks; living entities have their fall slowed and
+ * take full damage. A dissolved slimeball grants {@code achSulfuric} to all players within
+ * 10 blocks.
  */
 public class GenericFluidBlock extends HbmFluidBlock {
 

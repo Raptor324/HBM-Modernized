@@ -46,9 +46,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockWandLogic} (wand_logic): Strukturplatzhalter fuer einen Logikblock. Schraubenzieher/Entschaerfer/
- * Handbohrer schalten Aktion/Bedingung/Interaktion durch (Schleichen = rueckwaerts), ein Block in der Hand wird zur
- * Tarnung, ein Zuender (IBomb) verwandelt ihn in den eigentlichen Logikblock. Die Oberseite zeigt die Ausrichtung.
+ * 1:1 {@code BlockWandLogic} (wand_logic): structure placeholder for a logic block. Screwdriver/defuser/
+ * hand drill cycle through action/condition/interaction (sneaking = backwards), a block in hand sets the
+ * disguise, a detonator (IBomb) converts it into the actual logic block. The top face shows the orientation.
  */
 public class BlockWandLogic extends BaseEntityBlock implements ILookOverlay, IToolable, IBomb {
 
@@ -118,7 +118,7 @@ public class BlockWandLogic extends BaseEntityBlock implements ILookOverlay, ITo
             Block block = ib.getBlock();
             BlockState disguise = block.defaultBlockState();
 
-            // Original renderAsNormalBlock: nur volle, normal gerenderte Wuerfel
+            // Original renderAsNormalBlock: only full, normally rendered cubes
             if (disguise.getRenderShape() == RenderShape.MODEL && Block.isShapeFullBlock(disguise.getShape(world, pos)) && block != this) {
 
                 if (world.getBlockEntity(pos) instanceof WandLogicBlockEntity logic) {
@@ -226,7 +226,7 @@ public class BlockWandLogic extends BaseEntityBlock implements ILookOverlay, ITo
 
     @Override
     public BombReturnCode explode(Level world, BlockPos pos) {
-        // Original null - im Port UNDEFINED, damit die Zuender nicht ins Leere greifen
+        // Original null - UNDEFINED in the port so detonators do not target nothing
         if (!(world.getBlockEntity(pos) instanceof WandLogicBlockEntity logic)) return BombReturnCode.UNDEFINED;
 
         logic.setTriggerReplace();

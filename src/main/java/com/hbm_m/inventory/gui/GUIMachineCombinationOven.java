@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIFurnaceCombo}: Fortschrittsbalken (45,37) und Hitzebalken (45,46) mit TU-Tooltips, Tank 16x52 bei
+ * 1:1 {@code GUIFurnaceCombo}: progress bar (45,37) and heat bar (45,46) with TU tooltips, 16x52 tank at
  * (118,18).
  */
 public class GUIMachineCombinationOven extends GuiInfoScreen<MachineCombinationOvenMenu> {

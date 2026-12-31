@@ -7,7 +7,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.NormalCraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 
-/** [26.x] Zugriff auf die Rezept-Metadaten, um ein {@code ShapedRecipe} in eine Unterklasse zu kopieren ({@code ContainerUpgradeRecipe}). */
+/** [26.x] Accesses the recipe metadata to copy a {@code ShapedRecipe} into a subclass ({@code ContainerUpgradeRecipe}). */
 @Mixin(NormalCraftingRecipe.class)
 public interface NormalCraftingRecipeAccessor {
 

@@ -11,10 +11,10 @@ import net.minecraft.world.level.block.GrassBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.blocks.generic.BlockDirt} ({@code impact_dirt}) und {@code BlockNTMDirt} ({@code ntm_dirt}):
- * wird zu Erde, sobald Gras daneben liegt, waechst bei genug Licht wieder zu Gras (Tom-Staub/-Brand aus
- * {@code TomSaveData} daempfen das Licht), wirft Erde ab.
- * {@code ntm_dirt} heisst wie Erde und tickt nicht.
+ * 1:1 {@code com.hbm.blocks.generic.BlockDirt} ({@code impact_dirt}) and {@code BlockNTMDirt} ({@code ntm_dirt}):
+ * turns into dirt when grass is adjacent, regrows into grass with enough light (Tom dust/fire from
+ * {@code TomSaveData} dampen the light), and drops dirt.
+ * {@code ntm_dirt} is named like dirt and does not tick.
  */
 public class BlockDirtHbm extends Block {
 
@@ -32,7 +32,7 @@ public class BlockDirtHbm extends Block {
         return tick;
     }
 
-    /** BlockNTMDirt.getLocalizedName: der Name der Vanilla-Erde. */
+    /** BlockNTMDirt.getLocalizedName: the vanilla dirt name. */
     @Override
     public String getDescriptionId() {
         return namedDirt ? Blocks.DIRT.getDescriptionId() : super.getDescriptionId();
@@ -41,7 +41,7 @@ public class BlockDirtHbm extends Block {
     @Override
     public void neighborChanged(BlockState state, Level world, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
         super.neighborChanged(state, world, pos, block, fromPos, isMoving);
-        // E14 (Fork, nur mit Space-Addon): Space BlockDirt - Nachbar-Update auskommentiert
+        // E14 (fork, Space addon only): Space BlockDirt - neighbor update commented out
         if (world.isClientSide || com.hbm_m.api.space.SpaceApi.forkActive()) return;
         for (int i = -1; i < 2; i++) {
             for (int j = -1; j < 2; j++) {
@@ -63,7 +63,7 @@ public class BlockDirtHbm extends Block {
         int light = Math.max(world.getBrightness(LightLayer.BLOCK, pos.above()), (int) (world.getMaxLocalRawBrightness(pos.above()) * (1 - dust)));
         if (light >= 9 && fire == 0) {
             world.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
-            // E14 (Fork, nur mit Space-Addon): Erde darunter wird Einschlagerde
+            // E14 (fork, only with Space addon): dirt underneath becomes impact dirt
             if (com.hbm_m.api.space.SpaceApi.forkActive() && world.getBlockState(pos.below()).is(Blocks.DIRT)) {
                 world.setBlock(pos.below(), com.hbm_m.block.ModBlocks.IMPACT_DIRT.get().defaultBlockState(), 3);
             }

@@ -37,7 +37,7 @@ public class GUIMachineWatzPowerplant extends GuiInfoScreen<MachineWatzPowerplan
         com.hbm_m.client.GuiCompat.renderBackground(this, g, x, y, interp);
         super.render(g, x, y, interp);
 
-        // Tile kann in einer Flashback-Wiedergabe fehlen
+        // Tile may be missing during a Flashback replay
         if (watz != null) {
             drawCustomInfoStat(g, x, y, 13, 100, 18, 18, x, y, Component.literal(String.format(Locale.US, "%,d", watz.heat) + " TU"));
             drawCustomInfoStat(g, x, y, 143, 71, 16, 16, x, y,
@@ -97,7 +97,7 @@ public class GUIMachineWatzPowerplant extends GuiInfoScreen<MachineWatzPowerplan
 
         GuiGaugeNeedle.draw(g, leftPos + 22, topPos + 109, 1D - col, 5, 2, 1, 0x7F0000);
 
-        // Original: renderTank(x, yUnten, z, 4, 43) - hier mit oberer Kante
+        // Original: renderTank(x, yUnten, z, 4, 43) - here with top edge
         watz.tanks[0].renderTank(g, leftPos + 143, topPos + 69 - 43, 4, 43);
         watz.tanks[1].renderTank(g, leftPos + 149, topPos + 69 - 43, 4, 43);
         watz.tanks[2].renderTank(g, leftPos + 155, topPos + 69 - 43, 4, 43);

@@ -33,9 +33,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineCrucible}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}, alle Zellen sind
- * Inventarzugaenge. Rechtsklick oeffnet die GUI, mit der Schaufel wird der ganze Inhalt als Schrott ausgeschoepft.
- * Beim Abbau faellt der Inhalt als Schrott heraus. Gezeichnet vom {@code CrucibleRenderer}.
+ * 1:1 {@code MachineCrucible}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}, all cells are
+ * inventory ports. Right-click opens the GUI; using a shovel scoops out the entire contents as scrap.
+ * When broken, the contents drop as scrap. Rendered by {@code CrucibleRenderer}.
  */
 public class MachineCrucibleBlock extends DummyableMachineBlock {
 
@@ -43,7 +43,7 @@ public class MachineCrucibleBlock extends DummyableMachineBlock {
         super(properties);
     }
 
-    /** w16b: Original {@code MachineCrucible.bounding} (detaillierte Hitbox, um die Kernmitte), je FACING gedreht. */
+    /** w16b: original {@code MachineCrucible.bounding} (detailed hitbox around core center), rotated per FACING. */
     private static final java.util.Map<net.minecraft.core.Direction, net.minecraft.world.phys.shapes.VoxelShape> BOUNDING_W16B =
             com.hbm_m.multiblock.MultiblockStructureHelper.boundingMasters(new double[][] {
             {-1.5D, 0D, -1.5D, 1.5D, 0.5D, 1.5D},

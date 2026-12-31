@@ -27,9 +27,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code TileEntityFluidValve} / {@code TileEntityFluidCounterValve} ({@code TileEntityPipeBaseNT} mit
- * {@code shouldCreateNode = meta == 1}): im Zustand AUS gibt es keinen Knoten, das Netz ist getrennt. Das
- * Zaehlventil addiert jeden Tick den Durchsatz seines Netzes ({@code fluidTracker}) und ist per Funk abfrag- und schaltbar.
+ * 1:1 {@code TileEntityFluidValve} / {@code TileEntityFluidCounterValve} ({@code TileEntityPipeBaseNT} with
+ * {@code shouldCreateNode = meta == 1}): in the OFF state there is no node, the network is disconnected. The
+ * counter valve sums its network's throughput every tick ({@code fluidTracker}) and can be queried and toggled via radio.
  */
 public class FluidValveBlockEntity extends BaseHbmBlockEntity implements IFluidPipeMK2, IRORValueProvider, IRORInteractive {
 
@@ -86,7 +86,7 @@ public class FluidValveBlockEntity extends BaseHbmBlockEntity implements IFluidP
         }
     }
 
-    /** {@code updateState}: AUS zerstoert den Knoten. */
+    /** {@code updateState}: OFF destroys the node. */
     public void updateState() {
         if (level instanceof ServerLevel sl && !isOn()) destroyCurrentNode(sl);
     }
@@ -122,7 +122,7 @@ public class FluidValveBlockEntity extends BaseHbmBlockEntity implements IFluidP
         super.onChunkUnloaded();
     }
 
-    // ---- Redstone ueber Funk (nur Zaehlventil) ----
+    // ---- Redstone over Radio (counter valve only) ----
     private void setState(int state) {
         if (level != null) FluidValveBlock.setState(level, worldPosition, state == 1, 1.0F);
     }

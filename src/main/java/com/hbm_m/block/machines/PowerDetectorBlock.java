@@ -21,9 +21,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * audit10: 1:1 {@code PowerDetector} ({@code detector}): Redstonequelle, gibt 15 ab, solange Strom ankommt
- * (Original-Metadate 1 -> hier {@link #POWERED}). Original {@code getIcon}: Metadate 1 = {@code machine_detector}, sonst
- * {@code machine_detector_off} - im Blockstate ueber {@link #POWERED} (Modelle detector / detector_on).
+ * audit10: 1:1 {@code PowerDetector} ({@code detector}): redstone source, emits 15 while power is supplied
+ * (original metadata 1 -> here {@link #POWERED}). Original {@code getIcon}: metadata 1 = {@code machine_detector}, else
+ * {@code machine_detector_off} - in blockstate via {@link #POWERED} (models detector / detector_on).
  */
 public class PowerDetectorBlock extends BaseEntityBlock {
 

@@ -26,9 +26,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockWandStructure} (wand_structure): Meta 0 = Speicherblock ({@code wand_structure_save}), Meta 1 =
- * Ladeblock ({@code wand_structure_load}). Rechtsklick oeffnet die GUI; mit einem Block in der Hand wird dieser in
- * die Ausschlussliste aufgenommen bzw. daraus entfernt.
+ * 1:1 {@code BlockWandStructure} (wand_structure): meta 0 = save block ({@code wand_structure_save}), meta 1 =
+ * load block ({@code wand_structure_load}). Right-click opens the GUI; holding a block adds or removes it from
+ * the exclusion list.
  */
 public class BlockWandStructure extends BaseEntityBlock implements ILookOverlay {
 

@@ -11,10 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 1:1-Gegenstueck zu {@code ExtPropPacket} (1.7.10): schickt dem Spieler jeden Tick seine
- * {@link HbmLivingProps} und {@link HbmPlayerProps}, damit Schild-/Dash-Anzeige, Kontamination,
- * Digamma usw. clientseitig stimmen. Uebertragen wird der NBT-Zweig statt des ByteBufs.
- * Dazu kommen die fluechtigen Dash-Werte, die im Original ueber {@code PermaSyncPacket} laufen.
+ * 1:1 counterpart to {@code ExtPropPacket} (1.7.10): sends the player their {@link HbmLivingProps}
+ * and {@link HbmPlayerProps} every tick so shield/dash display, contamination, digamma, etc. match
+ * client-side. Transfers the NBT branch instead of the ByteBuf, plus the volatile dash values
+ * which run via {@code PermaSyncPacket} in the original.
  */
 public class ExtPropPacket implements S2CPacket {
 

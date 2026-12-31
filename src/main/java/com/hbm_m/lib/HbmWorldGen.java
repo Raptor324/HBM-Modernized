@@ -29,15 +29,15 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code com.hbm.lib.HbmWorldGen} ({@code IWorldGenerator}, nach der Chunk-Dekoration): Blumen, Gasblasen,
- * Erze, Tiefenerze, Bauwerke und Kleinkram je Dimension. Aufgerufen pro Chunk von
+ * 1:1 {@code com.hbm.lib.HbmWorldGen} ({@code IWorldGenerator}, after chunk decoration): flowers, gas bubbles,
+ * ores, depth ores, structures, and miscellaneous features per dimension. Called per chunk by
  * {@link com.hbm_m.worldgen.HbmWorldGenFeature}.
  *
- * <p>Teile, die der Port bereits als eigene Merkmale/Strukturen fuehrt, sind hier nur vermerkt:
- * Standard-Erze (ModWorldGenProvider, Hoehen an 1.18+ angepasst), Glyphidennester, Landekapsel, Signallaterne,
- * Coltan-Lagerstaette, Grundgesteinserz, Schluesselloch-Stein. Die grossen Bauwerke (Wuesten-Kraftwerk, Raumschiff,
- * Dschungelverlies, Pyramide) sind groesser als das 3x3-Chunkfenster der 1.20-Merkmale und laufen deshalb als
- * Strukturen ({@link com.hbm_m.world.gen.LegacyDungeonStructure}).</p>
+ * <p>Parts that the port already handles as separate features/structures are only noted here:
+ * standard ores (ModWorldGenProvider, heights adjusted for 1.18+), glyphid hives, landing capsule, signal lantern,
+ * coltan deposit, bedrock ore, keyhole stone. The large structures (desert power plant, spaceship,
+ * jungle dungeon, pyramid) exceed the 3x3 chunk window of 1.20 features and therefore run as
+ * structures ({@link com.hbm_m.world.gen.LegacyDungeonStructure}).</p>
  */
 public class HbmWorldGen {
 
@@ -57,7 +57,7 @@ public class HbmWorldGen {
         }
     }
 
-    /** Original {@code generateSurface}: Weltschalter "Strukturen", von {@code GeneralConfig.enableDungeons} 0/1 uebersteuert. */
+    /** Original {@code generateSurface}: world toggle "Structures", overridden by {@code GeneralConfig.enableDungeons} 0/1. */
     public static boolean dungeonsEnabled(WorldGenLevel world) {
         boolean enableDungeons = world.getLevel().getServer().getWorldData().worldGenOptions().generateStructures();
         if (GeneralConfig.enableDungeons == 1) enableDungeons = true;
@@ -124,7 +124,7 @@ public class HbmWorldGen {
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.rareSpawn, 6, 30, 10, MB.ore_gneiss_rare, MB.stone_gneiss);
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.gassshaleSpawn * 3, 10, 30, 10, MB.ore_gneiss_gas, MB.stone_gneiss);
 
-            // Standard-Erze (ore_uranium ... ore_cobalt): im Port ueber ModWorldGenProvider (Hoehen an 1.18+ angepasst)
+            // Standard ores (ore_uranium ... ore_cobalt): handled via ModWorldGenProvider in the port (heights adjusted for 1.18+)
 
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.ironClusterSpawn, 6, 15, 45, MB.cluster_iron);
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.titaniumClusterSpawn, 6, 15, 30, MB.cluster_titanium);
@@ -133,8 +133,8 @@ public class HbmWorldGen {
 
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.limestoneSpawn, 16, 25, 30, MB.stone_resource, 4); // LIMESTONE
 
-            // BedrockOre.generateAuto: im Port ore_bedrock_mineral (BedrockOreFeature)
-            // Coltan (Lagerstaette + 528-Zufallsadern): im Port ColtanDepositFeature
+            // BedrockOre.generateAuto: ore_bedrock_mineral (BedrockOreFeature) in this port
+            // Coltan (deposit + 528 random veins): ColtanDepositFeature in this port
 
             for (int k = 0; k < rand.nextInt(4); k++) {
                 int randPosX = i + rand.nextInt(16);
@@ -150,7 +150,7 @@ public class HbmWorldGen {
 
         if (enableDungeons &&world.getLevel().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
 
-            // Glyphidennester: im Port GlyphidHiveFeature
+            // Glyphid nests: GlyphidHiveFeature in this port
 
             if (biome.temperature >= 0.4F && biome.rainfall <= 0.6F) {
                 if (WorldConfig.antennaStructure > 0 && rand.nextInt(WorldConfig.antennaStructure) == 0) {
@@ -168,7 +168,7 @@ public class HbmWorldGen {
 
             if (WorldConfig.dungeonStructure > 0 && rand.nextInt(WorldConfig.dungeonStructure) == 0) {
                 int x = i + rand.nextInt(16);
-                // Original: y aus 0-255 der 1.7.10-Welt
+                // Original: y from 0-255 of the 1.7.10 world
                 int y = rand.nextInt(256);
                 int z = j + rand.nextInt(16);
                 new LibraryDungeon().generate(world, rand, x, y, z);
@@ -225,7 +225,7 @@ public class HbmWorldGen {
                 }
             }
 
-            // Signallaterne (1/2000): im Port LanternBehemothFeature
+            // Signal lantern (1/2000): LanternBehemothFeature in this port
 
             if (GeneralConfig.enable528BosniaSimulator() && rand.nextInt(16) == 0) {
                 int x = i + rand.nextInt(16);
@@ -250,7 +250,7 @@ public class HbmWorldGen {
                     new Geyser().generate(world, rand, x, y, z);
             }
 
-            // Landekapsel (capsuleStructure, Strand): im Port SoyuzCapsuleFeature
+            // Landing capsule (capsuleStructure, beach): SoyuzCapsuleFeature in this port
 
             if (rand.nextInt(1000) == 0) {
                 int x = i + rand.nextInt(16);
@@ -259,7 +259,7 @@ public class HbmWorldGen {
                 boolean done = false;
 
                 for (int k = world.getMinBuildHeight(); k < world.getMaxBuildHeight(); k++) {
-                    // Original: Blocks.log mit Meta 0 = Eichenstamm (aufrecht)
+                    // Original: Blocks.log with meta 0 = oak log (upright)
                     if (L.getState(world, x, k, z) == VB.log.state(0)) {
                         L.setBlock(world, x, k, z, MB.pink_log);
                         done = true;
@@ -303,7 +303,7 @@ public class HbmWorldGen {
                         safe.setPins(rand.nextInt(999) + 1);
                         safe.lock();
 
-                        if (rand.nextInt(10) < 3) safe.fillWithSpiders(); // 30 %: die Tresore stehen schon ewig herum, da wohnen Spinnen drin
+                        if (rand.nextInt(10) < 3) safe.fillWithSpiders(); // 30%: the safes have been sitting around forever, spiders live inside them
                     }
 
                     if (GeneralConfig.enableDebugMode)
@@ -332,14 +332,14 @@ public class HbmWorldGen {
                 (new com.hbm_m.worldgen.Meteorite()).generateWorldgen(world, net.minecraft.util.RandomSource.create(rand.nextLong()), x, y, z);
         }
 
-        // Schluesselloch-Stein (1/4, y -40..35 Dreieck, Stein + Tiefenschiefer): im Port stone_keyhole (ModWorldGenProvider)
+        // Keyhole stone (1/4, y -40..35 triangle, stone + deepslate): stone_keyhole (ModWorldGenProvider) in this port
 
         genBlueprintChest(world, rand, i, j, 5000, 5000);
     }
 
     private static void genBlueprintChest(WorldGenLevel world, Random rand, int i, int j, int boundsX, int boundsZ) {
         if (Math.abs(i) < 100 && Math.abs(j) < 100) return;
-        if (rand.nextInt(20) < 10) return; // nextBoolean haette eine merkwuerdige Periodizitaet
+        if (rand.nextInt(20) < 10) return; // nextBoolean would have a weird periodicity
 
         int cX = Math.abs(i) % boundsX;
         int cZ = Math.abs(j) % boundsZ;
@@ -364,7 +364,7 @@ public class HbmWorldGen {
     private void generateNether(WorldGenLevel world, Random rand, int i, int j) {
 
         if (WorldConfig.netherOre) {
-            // Audit 11: Netherhoehe in 1.18+ unveraendert -> Erze 1:1 hier statt ueber ModWorldGenProvider
+            // Audit 11: Nether height unchanged in 1.18+ -> ores 1:1 here instead of via ModWorldGenProvider
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.netherUraniumuSpawn, 6, 0, 127, MB.ore_nether_uranium, VB.netherrack);
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.netherTungstenSpawn, 10, 0, 127, MB.ore_nether_tungsten, VB.netherrack);
             DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.netherSulfurSpawn, 12, 0, 127, MB.ore_nether_sulfur, VB.netherrack);
@@ -375,7 +375,7 @@ public class HbmWorldGen {
             if (GeneralConfig.enablePlutoniumOre)
                 DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.netherPlutoniumSpawn, 4, 0, 127, MB.ore_nether_plutonium, VB.netherrack);
 
-            // Grundgesteinserz des Nethers: im Port NetherBedrockOreFeature
+            // Nether bedrock ore: NetherBedrockOreFeature in the port
 
             DepthDeposit.generateConditionNether(world, i, 0, 3, j, 7, 0.6D, MB.ore_depth_nether_neodymium, rand, 16);
             DepthDeposit.generateConditionNether(world, i, 125, 3, j, 7, 0.6D, MB.ore_depth_nether_neodymium, rand, 16);

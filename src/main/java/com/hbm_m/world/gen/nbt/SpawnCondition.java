@@ -14,48 +14,48 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
-/** 1:1 {@code com.hbm.world.gen.nbt.SpawnCondition}: Bedingungen und Aufbau einer Weltgen-Struktur. */
+/** 1:1 {@code com.hbm.world.gen.nbt.SpawnCondition}: conditions and layout of a worldgen structure. */
 public class SpawnCondition {
 
     public final String name;
 
-    /** Gesetzt: ein einzelnes Jigsaw-Teil (Einzelstrukturen). */
+    /** If set: a single jigsaw piece (single structures). */
     public JigsawPiece structure;
 
-    /** Gesetzt: eine Bauteil-Struktur ohne .nbt (Original {@code StructureStart}-Fabrik). */
+    /** Set: a component-based structure without .nbt (original {@code StructureStart} factory). */
     public Function<StartContext, List<? extends StructurePiece>> start;
 
-    /** Gesetzt: ersetzt die normale Platzsuche (feste Koordinaten oder Sonderregeln). */
+    /** Set: replaces normal placement search (fixed coordinates or special rules). */
     public Predicate<WorldCoordinate> checkCoordinates;
 
-    /** Darf im aktuellen Biom erscheinen. */
+    /** Allowed to spawn in the current biome. */
     public Predicate<LegacyBiome> canSpawn;
 
-    /** Haeufigkeit relativ zu den anderen Strukturen. */
+    /** Frequency relative to the other structures. */
     public int spawnWeight = 1;
 
-    /** Benannte Jigsaw-Pools, auf die die Jigsaw-Bloecke der Struktur verweisen. */
+    /** Named jigsaw pools referenced by the structure's jigsaw blocks. */
     public Map<String, JigsawPool> pools;
 
-    /** Name des Startpools (muss in {@link #pools} stehen). */
+    /** Name of the start pool (must exist in {@link #pools}). */
     public String startPool;
 
     /**
-     * Hoechstzahl an Teilen; danach nur noch Ersatzteile.
-     * Hartes Limit von 1024 Teilen gegen endlose Generierung, auch bei Pflichtteilen!
+     * Maximum number of pieces; only fallback pieces afterward.
+     * Hard limit of 1024 pieces to prevent infinite generation, even for required pieces!
      */
     public int sizeLimit = 8;
 
-    /** Wie weit die Struktur horizontal vom Mittelpunkt reichen darf, hoechstens 128. */
+    /** How far the structure may extend horizontally from its center, at most 128. */
     public int rangeLimit = 128;
 
-    /** Hoehengrenzen fuer den Start (U-Boote unter Wasser, Bunker unter der Erde ...). */
+    /** Height limits for the start (submarines underwater, bunkers underground ...). */
     public int minHeight = 1;
 
     /** @see #minHeight */
     public int maxHeight = 128;
 
-    /** Wenn true, wird die Struktur verworfen, sobald ihre Grundflaeche Wasser oder Meeresniveau trifft. */
+    /** If true, the structure is discarded whenever its footprint hits water or sea level. */
     public boolean requireDryGround = false;
 
     protected SpawnCondition(int weight, Predicate<LegacyBiome> predicate) {
@@ -68,7 +68,7 @@ public class SpawnCondition {
         this.name = name;
     }
 
-    // Darf im aktuellen Biom erscheinen
+    // Allowed to spawn in the current biome
     protected boolean isValid(LegacyBiome biome) {
         if (canSpawn == null) return true;
         return canSpawn.test(biome);
@@ -79,7 +79,7 @@ public class SpawnCondition {
         return pool != null ? pool.copy() : null;
     }
 
-    /** Baut alle Pools in Reihen auf (nur mit Struktur-Debug, nie waehrend der Generierung). */
+    /** Builds all pools in rows (only with structure debug, never during generation). */
     public void buildAll(Level world, int x, int y, int z) {
         if (!ModClothConfig.get().structureDebug) return;
 
@@ -102,7 +102,7 @@ public class SpawnCondition {
         }
     }
 
-    /** Informationen zum aktuellen Strukturchunk; fuer konsistentes Seeding den enthaltenen Zufall nutzen! */
+    /** Information about the current structure chunk; use the included RNG for consistent seeding! */
     public static class WorldCoordinate {
 
         public final Structure.GenerationContext context;

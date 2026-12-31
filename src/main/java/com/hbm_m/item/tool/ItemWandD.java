@@ -22,13 +22,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 1:1 {@code ItemWandD} (Debug-Zauberstab): Rechtsklick baut {@code StructureManager.crane}
- * ({@code crane_mod.nbt}) zentriert auf der Oberflaeche ueber dem anvisierten Block (bis 500 m).
- * Die auskommentierten Testaufrufe des Originals sind nicht uebernommen (dort ebenfalls inaktiv).
+ * 1:1 {@code ItemWandD} (debug wand): right-click builds {@code StructureManager.crane}
+ * ({@code crane_mod.nbt}) centered on the surface above the targeted block (up to 500 m).
+ * Commented-out test calls from the original are omitted (inactive there as well).
  */
 public class ItemWandD extends Item implements ITooltipProvider {
 
-    /** {@code StructureManager.crane}: im Port liegt crane_mod.nbt unter data/hbm_m/structures. */
+    /** {@code StructureManager.crane}: in this port crane_mod.nbt resides under data/hbm_m/structures. */
     private static NBTStructure crane;
 
     private static NBTStructure crane() {
@@ -50,7 +50,7 @@ public class ItemWandD extends Item implements ITooltipProvider {
         if (world.isClientSide)
             return InteractionResultHolder.pass(stack);
 
-        // Space-API: NTM Space ersetzt ItemWandD vollstaendig (Teleporter/Atmosphaere/Sonne); ohne Addon wirkungslos
+        // Space API: NTM Space completely replaces ItemWandD (teleporter/atmosphere/sun); no-op without addon
         if (com.hbm_m.api.space.SpaceApi.wandD().active())
             return com.hbm_m.api.space.SpaceApi.wandD().use(world, player, hand, stack);
 

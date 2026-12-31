@@ -26,10 +26,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityDiFurnaceRTG}: Hochofen-Rezepte, beheizt von sechs RTG-Pellets. Arbeitet erst ab Hitze 15, der
- * Fortschritt waechst um die Hitze je Tick bis 1200. Die Pellets altern bei jedem {@code hasPower()}-Aufruf - genau wie
- * im Original also auch beim reinen Pruefen. Die Eingabeseiten der beiden Eingaenge sind (Rechtsklick auf den leeren
- * Platz) einstellbar; der Block leuchtet, solange er arbeitet.
+ * 1:1 {@code TileEntityDiFurnaceRTG}: blast furnace recipes, heated by six RTG pellets. Only operates at heat >= 15;
+ * progress increases by the heat per tick up to 1200. Pellets decay on every {@code hasPower()} call - just like
+ * in the original, even when only checking. The input sides of both inputs are configurable (right-click on the
+ * empty slot); the block lights up while operating.
  */
 public class MachineDifurnaceRtgBlockEntity extends BaseMachineBlockEntity {
 
@@ -102,7 +102,7 @@ public class MachineDifurnaceRtgBlockEntity extends BaseMachineBlockEntity {
         container.setItem(2, bottom);
         return com.hbm_m.platform.recipe.RecipeHooks
                 .getAllRecipes(level, BlastFurnaceRecipe.Type.INSTANCE).stream()
-                .filter(r -> !r.isNT()) // Original: Legierungsofen nutzt BlastFurnaceRecipes, nicht die NT-Liste
+                .filter(r -> !r.isNT()) // Original: alloy furnace uses BlastFurnaceRecipes, not the NT list
                 .filter(r -> r.matchesRecipe(new com.hbm_m.platform.recipe.RecipeInputWrapper(container), level))
                 .findFirst();
     }
@@ -130,7 +130,7 @@ public class MachineDifurnaceRtgBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Original {@code hasPower}: summiert die Pelletwaerme (und laesst sie altern), arbeitet ab 15. */
+    /** Original {@code hasPower}: sums pellet heat (and decays them), operates starting at 15. */
     public boolean hasPower() {
         processSpeed = (short) ItemRTGPellet.updateRTGs(inventory, rtgIn);
         return processSpeed >= 15;
@@ -142,7 +142,7 @@ public class MachineDifurnaceRtgBlockEntity extends BaseMachineBlockEntity {
     public int getProgress() { return progress; }
     public int getMaxProgress() { return timeRequired; }
 
-    /** Original {@code ContainerMachineDiFurnaceRTG.slotClick}: Rechtsklick auf leeren Eingang dreht die Seite weiter. */
+    /** Original {@code ContainerMachineDiFurnaceRTG.slotClick}: right-clicking an empty input cycles the side. */
     public void cycleSide(int slot) {
         if (slot == 0) sideUpper = (byte) ((sideUpper + 1) % 6);
         if (slot == 1) sideLower = (byte) ((sideLower + 1) % 6);
@@ -157,7 +157,7 @@ public class MachineDifurnaceRtgBlockEntity extends BaseMachineBlockEntity {
         return true;
     }
 
-    /** Original {@code canInsertItem}: Eingaenge nur von ihrer eingestellten Seite. */
+    /** Original {@code canInsertItem}: inputs only from their configured side. */
     private boolean canInsertFrom(int slot, @Nullable Direction side) {
         if (side == null) return true;
         if (slot == 0 && sideUpper != side.get3DDataValue()) return false;
@@ -165,7 +165,7 @@ public class MachineDifurnaceRtgBlockEntity extends BaseMachineBlockEntity {
         return true;
     }
 
-    /** Original {@code canExtractItem}: Ausgang, und abgebrannte (nicht mehr RTG-)Reste aus den Pelletplaetzen. */
+    /** Original {@code canExtractItem}: output, and depleted (no longer RTG) residues from the pellet slots. */
     private boolean canExtractFrom(int slot) {
         if (slot > 2) return !(inventory.getStackInSlot(slot).getItem() instanceof ItemRTGPellet);
         return slot == 2;

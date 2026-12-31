@@ -11,11 +11,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Port von {@code com.hbm.util.EntityDamageUtil}. Das 1.7.10-Original kennt zwei Wege: den "SEDNA-Patch" (die
- * Vanilla-Schadensrechnung von Hand nachgebaut) und den "Super-Kompatibilitaetsmodus" (Vanilla-Schaden, aber eigene
- * Unverwundbarkeitszeit und eigener Rueckstoss). In 1.20 sind die Interna von {@code LivingEntity.hurt} nicht mehr
- * nachbaubar, ohne Forge-Ereignisse zu umgehen - hier laeuft daher immer der Kompatibilitaetsweg, mit
- * {@link DamageResistanceHandler#setup(float, float)} fuer Schwellwert- und Prozentdurchschlag wie im Original.
+ * Port of {@code com.hbm.util.EntityDamageUtil}. The 1.7.10 original knows two paths: the "SEDNA patch" (the
+ * Vanilla damage calculation rebuilt by hand) and the "super compatibility mode" (Vanilla damage, but custom
+ * invulnerability time and custom knockback). In 1.20 the internals of {@code LivingEntity.hurt} can no longer be
+ * rebuilt without bypassing Forge events - therefore the compatibility path always runs here, with
+ * {@link DamageResistanceHandler#setup(float, float)} for threshold and percentage piercing as in the original.
  */
 public final class EntityDamageUtil {
 
@@ -26,8 +26,8 @@ public final class EntityDamageUtil {
     public static boolean attackEntityFromIgnoreIFrame(Entity victim, DamageSource src, float damage) {
         if (!victim.hurt(src, damage)) {
             if (victim instanceof LivingEntity living) {
-                // Original: damage += lastDamage, damit der Treffer die Unverwundbarkeit durchschlaegt - in 1.20 ist
-                // lastHurt nicht erreichbar, die Unverwundbarkeit wird stattdessen aufgehoben (gleiche Wirkung).
+                // Original: damage += lastDamage, so the hit pierces invulnerability - in 1.20
+                // lastHurt is not reachable, invulnerability is cleared instead (same effect).
                 if (living.invulnerableTime > living.invulnerableDuration / 2.0F) living.invulnerableTime = 0;
             }
             return victim.hurt(src, damage);
@@ -89,7 +89,7 @@ public final class EntityDamageUtil {
         }
     }
 
-    /** 1:1 {@code EntityDamageUtil.getMouseOver}: Blick-Raytrace mit Bloecken und Wesen (Reichweite, Trefferzuschlag). */
+    /** 1:1 {@code EntityDamageUtil.getMouseOver}: look raytrace with blocks and entities (range, hit margin). */
     public static com.hbm_m.util.MovingObjectPosition getMouseOver(net.minecraft.world.entity.player.Player attacker, double reach) {
         return getMouseOver(attacker, reach, 0D);
     }

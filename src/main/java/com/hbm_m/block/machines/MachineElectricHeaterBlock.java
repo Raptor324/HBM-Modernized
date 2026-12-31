@@ -26,15 +26,15 @@ import com.hbm_m.multiblock.DummyableStructureBuilder;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 
 /**
- * 1:1-Port von {@code HeaterElectric} (1.7.10): der elektrische Waermeerzeuger.
+ * 1:1 port of {@code HeaterElectric} (1.7.10): the electric heater.
  *
- * <p>Er ist wie im Original <b>zwei Felder tief und drei breit</b>
- * ({@code getDimensions {0,0,1,2,1,1}}, Setzversatz 2) - die vordere Zelle ist zugleich der
- * Anschluss, an dem das Kabel andockt.</p>
+ * <p>Like the original, it is <b>two blocks deep and three wide</b>
+ * ({@code getDimensions {0,0,1,2,1,1}}, placement offset 2) - the front cell is also the
+ * port where the cable connects.</p>
  */
 public class MachineElectricHeaterBlock extends DummyableMachineBlock implements com.hbm_m.api.block.IToolable, com.hbm_m.interfaces.ILookOverlay {
 
-    /** w16b: Original {@code HeaterElectric.printHook} (Kern ueber findCore - Dummy-Zellen reichen an den Kern weiter). */
+    /** w16b: original {@code HeaterElectric.printHook} (core via findCore - dummy cells forward to the core). */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineElectricHeaterBlockEntity heater)) return;
@@ -58,8 +58,8 @@ public class MachineElectricHeaterBlock extends DummyableMachineBlock implements
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original: getDimensions {0,0,1,2,1,1}, getOffset 2, makeExtra(x, y, z) auf dem angeklickten Feld
-        // (Kern = Klick + dir * -2, also Fassade = Kern plus zwei in Blickrichtung dir).
+        // Original: getDimensions {0,0,1,2,1,1}, getOffset 2, makeExtra(x, y, z) on the clicked block
+        // (core = click + dir * -2, so facade = core plus two in look direction dir).
         return DummyableStructureBuilder.create()
                 .box(0, 0, 1, 2, 1, 1)
                 .extra(2, 0, 0)
@@ -78,7 +78,7 @@ public class MachineElectricHeaterBlock extends DummyableMachineBlock implements
                 (lvl, pos, st, be) -> MachineElectricHeaterBlockEntity.tick(lvl, pos, st, (MachineElectricHeaterBlockEntity) be));
     }
 
-    /** 1:1 {@code HeaterElectric.onScrew}: Schraubenzieher schaltet die Heizstufe um (kein onBlockActivated, kein GUI). */
+    /** 1:1 {@code HeaterElectric.onScrew}: screwdriver cycles the heat setting (no onBlockActivated, no GUI). */
     @Override
     public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, InteractionHand hand, ToolType tool) {
         if (tool != ToolType.SCREWDRIVER) return false;

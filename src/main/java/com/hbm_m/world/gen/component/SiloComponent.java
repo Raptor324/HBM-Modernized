@@ -40,7 +40,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 
 /**
- * 1:1 {@code com.hbm.world.gen.component.SiloComponent} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.gen.component.SiloComponent} (original worldgen class, ported line-for-line onto the {@code L}/{@code MB}/{@code VB} port helpers).
  */
 public class SiloComponent extends Component {
 	
@@ -72,7 +72,7 @@ public class SiloComponent extends Component {
 		this.freqHatch = nbt.getInt("freqHatch");
 	}
 	
-	/** Port: Original bestimmt hpos im ersten bebauten Chunk aus der Silo-Deckflaeche; hier beim Zusammenbau. */
+	/** Port: original determines hpos in the first built chunk from the silo top surface; done here during assembly. */
 	@Override
 	public void computeHeight(net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
 		BoundingBox area = getRotatedBoundingBox(getXWithOffset(13, 2), getYWithOffset(25), getZWithOffset(13, 2), 29, 3, 18);
@@ -85,7 +85,7 @@ public class SiloComponent extends Component {
 	@Override
 	public boolean addComponentParts(LevelAccessor world, Random rand, BoundingBox box) {
 		//seems to work
-		// Port: Hoehe beim Zusammenbau (computeHeight)
+		// Port: height during assembly (computeHeight)
 
 		/*if(!this.setAverageHeight(world, box, this.boundingBox.minY())) {
 			return false;

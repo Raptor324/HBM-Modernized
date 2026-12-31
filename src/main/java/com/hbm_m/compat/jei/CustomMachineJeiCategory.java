@@ -33,10 +33,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code CustomMachineHandler}: eine Kategorie je Maschine aus {@code hbmCustomMachines.json}
- * ({@code NEIConfig}: {@code registerHandlerBypass} fuer jede Konfiguration). Bis zu drei
- * Fluessigkeiten oben, sechs Gegenstaende in zwei Reihen, Maschine bei (75, 42), dazu die Zeilen
- * fuer Strahlung, Verschmutzung, Fluss und Hitze aus {@code drawExtras}.
+ * 1:1 {@code CustomMachineHandler}: one category per machine from {@code hbmCustomMachines.json}
+ * ({@code NEIConfig}: {@code registerHandlerBypass} for each configuration). Up to three
+ * fluids at the top, six items in two rows, machine at (75, 42), plus the lines
+ * for radiation, pollution, flux, and heat from {@code drawExtras}.
  */
 public class CustomMachineJeiCategory implements IRecipeCategory<CustomMachineRecipe> {
 

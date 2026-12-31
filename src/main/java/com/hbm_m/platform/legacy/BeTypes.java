@@ -7,9 +7,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
- * [26.x] Ersatz für {@code BlockEntityType.Builder} (entfernt in 1.21.2). Hält die Aufrufkette
- * {@code of(factory, blocks...).build(null)} aus ModBlockEntities unverändert; Stonecutter
- * leitet {@code BlockEntityType.Builder.of(} hierher um (Regel {@code mc26_be_builder}).
+ * [26.x] Replacement for {@code BlockEntityType.Builder} (removed in 1.21.2). Keeps the call chain
+ * {@code of(factory, blocks...).build(null)} from ModBlockEntities unchanged; Stonecutter
+ * redirects {@code BlockEntityType.Builder.of(} here (rule {@code mc26_be_builder}).
  */
 public final class BeTypes {
 
@@ -28,10 +28,10 @@ public final class BeTypes {
             this.blocks = blocks;
         }
 
-        /** Das Argument (früher der DataFixer-Typ) wird ignoriert. */
+        /** The argument (formerly the DataFixer type) is ignored. */
         public BlockEntityType<T> build(Object ignoredDataType) {
-            // Set.copyOf statt Set.of: der alte Builder hat doppelt uebergebene Bloecke toleriert
-            // (z. B. red_cable_box), Set.of wirft bei Duplikaten.
+            // Set.copyOf instead of Set.of: the old builder tolerated duplicate blocks
+            // (e.g. red_cable_box), whereas Set.of throws on duplicates.
             return new BlockEntityType<>(factory, Set.copyOf(java.util.Arrays.asList(blocks)));
         }
     }

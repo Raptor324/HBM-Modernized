@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.special.ItemDemonCore}: faellt der offene Kern zu Boden, klappt er zu und der Schraubenzieher faellt heraus. */
+/** 1:1 {@code com.hbm.items.special.ItemDemonCore}: when the open core drops to the ground, it snaps shut and the screwdriver pops out. */
 public class ItemDemonCore extends Item implements ITooltipProvider {
 
     public ItemDemonCore(Properties properties) {

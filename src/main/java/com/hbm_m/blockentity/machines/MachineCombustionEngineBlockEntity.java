@@ -31,9 +31,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineCombustionEngine}: Verbrennungsmotor fuer jedes {@link FT_Combustible}-Fluid. Mit
- * Zuendung und Drossel ({@code setting}, 0-30) verbrennt er {@code setting * 2} Zehntel-mB je Tick; der Kolbensatz
- * bestimmt ueber {@link #efficiency} den Ertrag.
+ * 1:1 {@code TileEntityMachineCombustionEngine}: combustion engine for any {@link FT_Combustible} fluid. With
+ * ignition and throttle ({@code setting}, 0-30) it burns {@code setting * 2} tenths of an mB per tick; the piston set
+ * determines the yield via {@link #efficiency}.
  */
 public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.MachinePollutingBlockEntity
         implements IFluidStandardTransceiverMK2, IControlReceiver,
@@ -49,7 +49,7 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
     public static final int MAX_THROTTLE = 30;
     public static final long maxPower = 2_500_000;
 
-    /** Original {@code EnumPistonType.eff}: Wirkungsgrad je Treibstoffgrad (LOW, MEDIUM, HIGH, AVIATION, GASEOUS). */
+    /** Original {@code EnumPistonType.eff}: efficiency per fuel grade (LOW, MEDIUM, HIGH, AVIATION, GASEOUS). */
     public static final double[][] PISTON_EFF = {
             { 1.00, 0.75, 0.25, 0.00, 0.00 }, // STEEL
             { 0.50, 1.00, 0.90, 0.50, 0.00 }, // DURA
@@ -69,11 +69,11 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
     public int tenth = 0;
 
     public MachineCombustionEngineBlockEntity(BlockPos pos, BlockState state) {
-        // Original: super(5, 50) - fuenf Slots, 50 mB Rauchpuffer je Sorte.
+        // Original: super(5, 50) - five slots, 50 mB exhaust buffer per type.
         super(ModBlockEntities.COMBUSTION_ENGINE_BE.get(), pos, state, SLOT_COUNT, maxPower, 0L, maxPower, 50);
     }
 
-    /** Original {@code EnumPistonType}-Ordinal des Kolbensatzes, -1 ohne. */
+    /** Original {@code EnumPistonType} ordinal of the piston set, -1 if absent. */
     public static int pistonType(Item piston) {
         if (piston == ModItems.PISTON_SET_STEEL.get()) return 0;
         if (piston == ModItems.PISTON_SET_DURA.get()) return 1;
@@ -82,7 +82,7 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
         return -1;
     }
 
-    /** Wirkungsgrad des eingesetzten Kolbensatzes fuer das Fluid, 0 ohne Kolben oder ohne Verbrennbarkeit. */
+    /** Efficiency of the installed piston set for the fluid, 0 without pistons or if non-combustible. */
     public static double efficiency(ItemStack piston, Fluid fluid) {
         int type = pistonType(piston.getItem());
         FT_Combustible trait = FluidType.getTrait(fluid, FT_Combustible.class);
@@ -115,7 +115,7 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
 
             double eff = efficiency(piston, tank.getTankType());
 
-            // NTM Space: Verbrennung nur mit Sauerstoff (breatheAir) - ohne Space-Addon immer true
+            // NTM Space: combustion requires oxygen (breatheAir) - always true without Space addon
             if (eff > 0 && breatheAir(world.getGameTime() % 5 == 0 ? setting : 0)) {
                 int speed = setting * 2;
 
@@ -175,7 +175,7 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {
@@ -193,7 +193,7 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
         };
     }
 
-    /** Original {@code openInventory}/{@code closeInventory} - fuer die Wartungsklappe. */
+    /** Original {@code openInventory}/{@code closeInventory} - for the maintenance hatch. */
     public void openInventory() { if (level != null && !level.isClientSide) this.playersUsing++; }
     public void closeInventory() { if (level != null && !level.isClientSide) this.playersUsing--; }
 
@@ -282,7 +282,7 @@ public class MachineCombustionEngineBlockEntity extends com.hbm_m.blockentity.Ma
     @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { tank }; }
     @Override public FluidTank[] getSendingTanks() { return this.getSmokeTanks(); }
 
-    /** Original: kein Anschluss von unten. */
+    /** Original: no connection from below. */
     @Override
     public boolean canConnect(Fluid fluid, Direction fromDir) {
         return fromDir != Direction.DOWN;

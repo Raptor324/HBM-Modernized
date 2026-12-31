@@ -21,7 +21,7 @@ import com.hbm_m.platform.ModItemStackHandler;
 
 public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2 {
 
-    /** Original {@code setInventorySlotContents}: Aufwertung einstecken macht das Steckgeraeusch. */
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the install sound. */
     @Override
     protected com.hbm_m.platform.ModItemStackHandler createInventoryHandler(int size) {
         return new com.hbm_m.platform.ModItemStackHandler(size) {
@@ -56,7 +56,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
     public static final int SLOT_UPG1  = 9, SLOT_UPG2 = 10; // upgrades
 
     // ─── Energy constants ─────────────────────────────────────────────────────
-    /** Original: {@code maxPower = 2_000}, ohne Rezept {@code consumption = 100}; mit Rezept {@code maxPower = consumption * 20}. */
+    /** Original: {@code maxPower = 2_000}, without recipe {@code consumption = 100}; with recipe {@code maxPower = consumption * 20}. */
     public static final long MAX_ENERGY  = 2_000L;
     public static final long CONSUMPTION =   100L;
     /** Original nimmt beliebig viel an (bis maxPower). */
@@ -69,7 +69,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
     private final com.hbm_m.inventory.UpgradeManager upgradeManager = new com.hbm_m.inventory.UpgradeManager();
 
     // ─── Processing state ─────────────────────────────────────────────────────
-    /** Original {@code display}: Ergebnis des passenden Rezepts, nur zur Darstellung synchronisiert. */
+    /** Original {@code display}: result of the matching recipe, synced for rendering only. */
     public ItemStack display = ItemStack.EMPTY;
     public int  progress    = 0;
     public int  processTime = 1;
@@ -110,7 +110,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
     public static void tick(Level level, BlockPos pos, BlockState state, MachineSolderingStationBlockEntity be) {
         if (level.isClientSide) return;
 
-        // Original: Strom- und Fluessigkeitsanschluesse rund um den Sockel
+        // Original: power and fluid ports around the base
         be.ensureNetworkInitialized();
         if (level.getGameTime() % 20 == 0) be.subscribeFluid(level);
 
@@ -129,11 +129,11 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
         be.tank.setType(SLOT_FLUID, slotArr);
 
         SolderingRecipe recipe = be.findSolderingRecipe(level);
-        // Original serialize: das Rezeptergebnis geht als display an den Client (Renderer zeigt es auf dem Tisch)
+        // Original serialize: the recipe result is sent to the client as display (renderer shows it on the table)
         be.display = recipe != null ? recipe.getOutput() : ItemStack.EMPTY;
         long intendedMaxPower;
 
-        // 1:1 Original: Tempo (rot), Sparsamkeit (blau), Overdrive (schwarz)
+        // 1:1 Original: speed (red), economy (blue), overdrive (black)
         be.upgradeManager.checkSlots(be.inventory, SLOT_UPG1, SLOT_UPG2, VALID_UPGRADES);
         int redLevel = be.upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED);
         int blueLevel = be.upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.POWER);
@@ -159,7 +159,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
         if (canProcess) {
             be.progress += (1 + blackLevel);
 
-            // Original: alle 20 Ticks drei Tau-Funken ueber der Loetstelle
+            // Original: three tau sparks above the solder joint every 20 ticks
             if (level.getGameTime() % 20 == 0 && level instanceof net.minecraft.server.level.ServerLevel serverLevel
                     && state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) {
                 net.minecraft.core.Direction dir = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
@@ -267,7 +267,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
     /** 1:1 Original {@code canProcess(recipe)}. */
     public boolean canProcess(SolderingRecipe recipe) {
         if (energy < consumption) return false;
-        // Original: Kollisionsschutz nur fuer Rezepte ohne Fluessigkeit
+        // Original: collision check only for recipes without fluid
         if (collisionPrevention && recipe.getFluid() == null && tank.getFill() > 0) return false;
         ItemStack out = inventory.getStackInSlot(SLOT_OUT);
         if (!out.isEmpty()) {
@@ -370,7 +370,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
         tank.readFromNBT(tag, "tank");
     }
 
-    /** Original {@code ISidedInventory}: Slots {0-6}; Bauteile nach isItemValidForSlot hinein, nur das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0-6}; components in per isItemValidForSlot, only result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -380,11 +380,11 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
         };
     }
 
-    // ─── Anschluesse (Original getConPos: Strom und Fluessigkeit rund um den Sockel) ───────────────────────
+    // ─── Ports (Original getConPos: power and fluid around the base) ───────────────────────
 
     private net.minecraft.core.BlockPos[] structureCells = null;
 
-    /** Alle Zellen der unteren Lage; Kabel und Rohre an jeder Seite davon zaehlen als Anschluss. */
+    /** All cells of the bottom layer; cables and pipes on any side of them count as ports. */
     private net.minecraft.core.BlockPos[] baseCells() {
         if (structureCells != null) return structureCells;
         java.util.List<net.minecraft.core.BlockPos> cells = new java.util.ArrayList<>();
@@ -407,7 +407,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
         return baseCells();
     }
 
-    /** Original: {@code trySubscribe(tank.getTankType(), ...)} an allen Anschluessen, alle 20 Ticks. */
+    /** Original: {@code trySubscribe(tank.getTankType(), ...)} on all ports, every 20 ticks. */
     private void subscribeFluid(Level level) {
         if (tank.getTankType() == com.hbm_m.inventory.fluid.ModFluids.NONE.getSource()
                 || tank.getTankType() == net.minecraft.world.level.material.Fluids.EMPTY) return;
@@ -420,7 +420,7 @@ public class MachineSolderingStationBlockEntity extends BaseMachineBlockEntity i
         }
     }
 
-    /** 1:1 TileEntityMachineSolderingStation.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityMachineSolderingStation.getRenderBoundingBox (render migration: Raptor's path culls by this box, the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1, worldPosition.getX() + 2, worldPosition.getY() + 3, worldPosition.getZ() + 2);

@@ -1,6 +1,6 @@
-// Port-eigene Klasse (NTM Modernized): bindet das portierte NTM-Next-Strahlungssystem an Raptors
-// Schnittstelle com.hbm_m.radiation.ChunkRadiationHandler an. Raptors Code bleibt unveraendert;
-// ChunkRadiationManager.getProxy() liefert diesen Handler, wenn radiationSystem = ADVANCED.
+// Port-specific class (NTM Modernized): binds the ported NTM-Next radiation system to Raptor's
+// interface com.hbm_m.radiation.ChunkRadiationHandler. Raptor's code remains unchanged;
+// ChunkRadiationManager.getProxy() returns this handler when radiationSystem = ADVANCED.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -15,32 +15,32 @@ import net.minecraftforge.event.level.ChunkEvent;
 //?}
 
 /**
- * Adapter Raptor-API -> NTM-Next-Feld.
+ * Adapter Raptor API -> NTM-Next field.
  *
- * <p>Abbildung:
+ * <p>Mapping:
  * <ul>
- *   <li>getRadiation -> gewichtete Summe der Arten-Felder + Nahfeld an der Position (>= 0,
- *       ohne Hintergrund; den Nether-Hintergrund liefert weiterhin EntityEffectHandler).</li>
- *   <li>incrementRad / decrementRad -> additiver Eintrag (+/-), Arten-Mix aus dem Block an der
- *       Position (SourceMixTable), wirkt im naechsten Schritt.</li>
- *   <li>setRadiation -> Dichte der Pocket setzen.</li>
- *   <li>updateSystem / handleWorldDestruction -> leer; der Solver laeuft jeden Tick ueber
- *       {@link RadiationSystemSelector} (eigener SERVER_POST-Hook), Weltzerstoerung inklusive.</li>
- *   <li>clearSystem -> im laufenden Spiel alle Daten der Dimension verwerfen (/ntmrad clear),
- *       beim Herunterfahren nur speichern und freigeben.</li>
+ *   <li>getRadiation -> weighted sum of species fields + near-field at the position (>= 0,
+ *       without background; Nether background is still provided by EntityEffectHandler).</li>
+ *   <li>incrementRad / decrementRad -> additive entry (+/-), species mix from the block at the
+ *       position (SourceMixTable), takes effect on the next step.</li>
+ *   <li>setRadiation -> set density of the pocket.</li>
+ *   <li>updateSystem / handleWorldDestruction -> empty; the solver runs every tick via
+ *       {@link RadiationSystemSelector} (dedicated SERVER_POST hook), world destruction included.</li>
+ *   <li>clearSystem -> during gameplay, discard all dimension data (/ntmrad clear);
+ *       on shutdown, only save and release.</li>
  * </ul>
  */
 public class ChunkRadiationHandlerNTMNext extends ChunkRadiationHandler {
 
     @Override
     public void updateSystem() {
-        // Bewusst leer: Schritt laeuft in NtmRadiationSystem.tickSim (jeden Server-Tick).
+        // Intentionally empty: step runs in NtmRadiationSystem.tickSim (every server tick).
     }
 
     @Override
     public float getRadiation(Level level, int x, int y, int z) {
         if (!(level instanceof ServerLevel server)) return 0F;
-        // Stufe 2: gewichtete Summe Gamma + Neutron + Beta inkl. Nahfeld (RAD/s, HBM-Skala).
+        // Stage 2: weighted sum gamma + neutron + beta incl. near-field (RAD/s, HBM scale).
         double field = NtmRadiationSystem.totalAt(server, new BlockPos(x, y, z), true);
         return field > 0.0D ? (float) Math.min(field, Float.MAX_VALUE) : 0F;
     }
@@ -63,13 +63,13 @@ public class ChunkRadiationHandlerNTMNext extends ChunkRadiationHandler {
         if (!(level instanceof ServerLevel server)) return;
         BlockPos pos = new BlockPos(x, y, z);
         if (rad < 0.0F) {
-            // Manche Aufrufer erhoehen ueber negatives decrementRad.
+            // Some callers increase via negative decrementRad.
             NtmRadiationSystem.incrementRadClassified(server, pos, -rad);
             return;
         }
-        // Stufe 3: Absorber/Dekon bauen zusaetzlich Kontamination ab.
+        // Stage 3: absorbers/decon additionally reduce contamination.
         NtmRadiationSystem.decontaminateAmount(server, pos, rad * NtmRadiationConfig.deconFactor);
-        // Untergrenze 0 (bzw. -Hintergrund) erzwingt der Solver ueber minBound.
+        // Lower bound 0 (or -background) is enforced by the solver via minBound.
         NtmRadiationSystem.incrementRad(server, pos, -rad);
     }
 
@@ -85,7 +85,7 @@ public class ChunkRadiationHandlerNTMNext extends ChunkRadiationHandler {
 
     @Override
     public void onBlockUpdated(Level level, BlockPos pos) {
-        // Blockwechsel werden bereits per Mixin (LevelChunk#setBlockState) erfasst.
+        // Block changes are already captured via mixin (LevelChunk#setBlockState).
         NtmRadiationSystem.markSectionForRebuild(level, pos);
     }
 
@@ -122,6 +122,6 @@ public class ChunkRadiationHandlerNTMNext extends ChunkRadiationHandler {
 
     @Override
     public void handleWorldDestruction() {
-        // Bewusst leer: Zerstoerung und Nebel laufen in NtmRadiationSystem.runWorldEffects.
+        // Intentionally empty: destruction and fog run in NtmRadiationSystem.runWorldEffects.
     }
 }

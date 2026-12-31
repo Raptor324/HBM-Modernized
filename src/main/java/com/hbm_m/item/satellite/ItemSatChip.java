@@ -13,8 +13,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemSatChip}: Satellitenchip mit Frequenz (NBT "freq"); die Frequenz
- * setzt der Satelliten-Verknuepfer. Der fruehere Port-eigene Schleichen+Rechtsklick-Zaehler ist entfernt.
+ * 1:1 {@code com.hbm.items.machine.ItemSatChip}: satellite chip with frequency (NBT "freq"); the frequency
+ * is set by the satellite linker. The port's previous sneak+right-click counter has been removed.
  */
 public class ItemSatChip extends Item implements ISatChip, ITooltipProvider {
 
@@ -28,7 +28,7 @@ public class ItemSatChip extends Item implements ISatChip, ITooltipProvider {
 
         list.add(Component.translatable("satchip.frequency").append(": " + getFreq(itemstack)).withStyle(net.minecraft.ChatFormatting.AQUA));
 
-        // W-R6C-4: Addon (NTM Space ItemSatellite) kann die Typbeschreibung durch eigene Zeilen ersetzen
+        // W-R6C-4: Addon (NTM Space ItemSatellite) can replace the type description with its own lines
         if (!com.hbm_m.api.space.SpaceApi.satellites().showHbmChipDescription(itemstack)) return;
 
         if (this == ModItems.SAT_FOEQ.get())

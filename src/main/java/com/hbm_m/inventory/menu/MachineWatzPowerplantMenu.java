@@ -43,7 +43,7 @@ public class MachineWatzPowerplantMenu extends AbstractContainerMenu {
             for (int i = 0; i < 6; i++) {
                 if (i + j > 1 && i + j < 9 && 5 - i + j > 1 && i + 5 - j > 1) {
                     this.addSlot(new Slot(machineContainer, index, 17 + i * 18, 8 + j * 18) {
-                        // Original: SlotNonRetarded -> isItemValidForSlot, Stapelgrenze 1
+                        // Original: SlotNonRetarded -> isItemValidForSlot, stack limit 1
                         @Override public boolean mayPlace(ItemStack stack) { return blockEntity.getInventory().isItemValid(getContainerSlot(), stack); }
                         @Override public int getMaxStackSize() { return 1; }
                     });

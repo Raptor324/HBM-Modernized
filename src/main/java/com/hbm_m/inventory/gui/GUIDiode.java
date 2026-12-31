@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** 1:1 {@code GUIDiode}: Durchsatzfeld und Prioritaetsknopf, beim Schliessen per {@code NBTControlPacket} gesendet. */
+/** 1:1 {@code GUIDiode}: throughput field and priority button, sent via {@code NBTControlPacket} on close. */
 @OnlyIn(Dist.CLIENT)
 public class GUIDiode extends Screen {
 

@@ -14,8 +14,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.entity.logic.EntityOrbitalLaser} (Orbitaler Praezisionslaser): Explosion der Staerke 5 mit
- * 1000 Schaden (durchschlagend 50/0.5) und Waffen-Effekt, danach 5 Ticks roter Strahl.
+ * 1:1 {@code com.hbm.entity.logic.EntityOrbitalLaser} (Orbital Precision Laser): strength 5 explosion with
+ * 1000 damage (armor-piercing 50/0.5) and weapon effect, followed by 5 ticks of red beam.
  */
 public class EntityOrbitalLaser extends Entity {
 

@@ -30,14 +30,14 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
-/** Silo-Luke des Originals: {@code BlockSeal} ({@code seal_controller}) und {@code BlockHatch} ({@code seal_hatch}). */
+/** Original silo hatch: {@code BlockSeal} ({@code seal_controller}) and {@code BlockHatch} ({@code seal_hatch}). */
 public final class SealBlocks {
 
     private SealBlocks() {}
 
     /**
-     * 1:1 {@code BlockSeal}: sucht hinter sich einen quadratischen Rahmen ({@code seal_frame}/Steuerbloecke, Groesse
-     * 1-6) und fuellt dessen Innenflaeche mit Lukenbloecken bzw. raeumt sie; Klick, Redstone-Flanke oder Zuender.
+     * 1:1 {@code BlockSeal}: searches behind itself for a square frame ({@code seal_frame}/controller blocks, size
+     * 1-6) and fills or clears its interior with hatch blocks; triggered by click, redstone edge, or detonator.
      */
     public static class Controller extends Block implements IBomb {
         public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -55,7 +55,7 @@ public final class SealBlocks {
             return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
         }
 
-        /** Rahmenmitte liegt {@code size} Bloecke hinter der Vorderseite. */
+        /** Frame center is {@code size} blocks behind the front face. */
         public static int[] off(Level world, BlockPos pos, int size) {
             BlockState s = world.getBlockState(pos);
             Direction back = s.hasProperty(FACING) ? s.getValue(FACING).getOpposite() : Direction.SOUTH;
@@ -188,7 +188,7 @@ public final class SealBlocks {
         }
     }
 
-    /** 1:1 {@code BlockHatch}: unzerstoerbarer Lukenblock, verschwindet ohne gueltigen Steuerblock samt Rahmen. */
+    /** 1:1 {@code BlockHatch}: indestructible hatch block; disappears without a valid controller block and frame. */
     public static class Hatch extends BaseEntityBlock {
         public Hatch(Properties p) { super(p); }
 

@@ -15,9 +15,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemSatDesignator}: Rechtsklick zielt 300 Bloecke weit und loest beim Satelliten
- * mit gleicher Frequenz {@link Satellite#onCoordAction} am Block vor der getroffenen Seite aus. Die Frequenz setzt
- * wie bei allen Chips der Satelliten-Verknuepfer.
+ * 1:1 {@code com.hbm.items.tool.ItemSatDesignator}: right-click targets 300 blocks away and triggers
+ * {@link Satellite#onCoordAction} on the satellite with the matching frequency at the block in front of the hit face. Frequency is set
+ * by the satellite linker, as with all chips.
  */
 public class ItemSatDesignator extends ItemSatChip {
 

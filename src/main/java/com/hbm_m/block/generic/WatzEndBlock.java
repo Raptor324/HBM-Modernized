@@ -13,8 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * {@code watz_end} Meta 0 als {@code BlockToolConversion}: BOLT + 4 {@code DURA.bolt()} -> {@code watz_end} Meta 1
- * (im Port {@code watz_end_bolted}).
+ * {@code watz_end} meta 0 as {@code BlockToolConversion}: BOLT + 4 {@code DURA.bolt()} -> {@code watz_end} meta 1
+ * (in port {@code watz_end_bolted}).
  */
 public class WatzEndBlock extends Block implements IToolable {
 

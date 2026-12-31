@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** 1:1-Port von {@code GUIMachineKeyForge} (1.7.10 Original): weisser Titel, zwei Info-Panels links. */
+/** 1:1 port of {@code GUIMachineKeyForge} (1.7.10 original): white title, two info panels on the left. */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineKeyforge extends GuiInfoScreen<MachineKeyforgeMenu> {
 

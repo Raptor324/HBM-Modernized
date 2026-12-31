@@ -39,11 +39,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityHunterChopper}: der Kampfhubschrauber. Fliegt wie ein Ghast Wegpunkte 10-25 Bloecke ueber dem
- * Boden an, zielt auf das naechste Lebewesen (250 Bloecke), feuert ab Zaehler 120 jeden zweiten Tick
- * Hubschraubergeschosse und wirft Minen. Nur explosionsartiger Schaden ohne Verursacher wirkt (alles mit Entity wird
- * abgewiesen, der Rest auf 10 % gesenkt ausser Splitter/Atom/Schwarzes Loch/Explosion). Toedlicher Schaden laesst ihn
- * brennend abstuerzen; am Boden 15er-Explosion und Kampfschrott.
+ * 1:1 {@code EntityHunterChopper}: the gunship helicopter. Flies like a ghast to waypoints 10-25 blocks above
+ * ground, targets the nearest living entity (250 blocks), fires chopper bullets every other tick starting at
+ * counter 120, and drops mines. Only non-entity explosive damage applies (all entity-sourced damage is deflected,
+ * the rest reduced to 10% except shrapnel/nuclear/black hole/explosion). Fatal damage sends it crashing in flames;
+ * on impact, strength 15 explosion and combat scrap.
  */
 public class EntityHunterChopper extends FlyingMob implements Enemy, IRadiationImmune {
 
@@ -106,7 +106,7 @@ public class EntityHunterChopper extends FlyingMob implements Enemy, IRadiationI
                 || source.is(ModDamageTypes.TAU) || source.getMsgId().startsWith("subAtomic")))
             amount *= 0.1F;
 
-        // Original: "source instanceof EntityDamageSource" - alles, was von einer Entity ausgeht, prallt ab
+        // Original: "source instanceof EntityDamageSource" - any damage originating from an entity is deflected
         boolean entitySource = source.getEntity() != null || (source.getDirectEntity() != null && !source.is(DamageTypeTags.IS_EXPLOSION));
 
         if (this.isInvulnerableTo(source) || entitySource || this.getHealth() <= 0.1F) {
@@ -214,7 +214,7 @@ public class EntityHunterChopper extends FlyingMob implements Enemy, IRadiationI
                 }
 
                 if (this.attackCounter % 2 == 0 && attackCounter >= 120) {
-                    // Original: "hbm:weapon.osiprShoot" - diesen Klang gibt es im Original nicht (stumm)
+                    // Original: "hbm:weapon.osiprShoot" - this sound does not exist in the original (silent)
                     EntityBullet entityarrow = new EntityBullet(level(), this, 3.0F, 35, 45, false, "chopper");
                     Vec3 vec2 = new Vec3(d5 - 1 + random.nextInt(3), d6 - 1 + random.nextInt(3), d7 - 1 + random.nextInt(3)).normalize();
                     double motion = 3;
@@ -299,7 +299,7 @@ public class EntityHunterChopper extends FlyingMob implements Enemy, IRadiationI
             this.yRotO = yaw = yaw - 10;
         if (yaw - tgtYaw <= -10)
             this.yRotO = yaw = yaw + 10;
-        // Original-Bedingung "< 10 && > 10" ist nie erfuellt - bleibt so
+        // Original condition "< 10 && > 10" is never satisfied - kept as-is
         setYRot(yaw);
         float pitch = (float) (Math.atan2(motionY, f3) * 180.0D / Math.PI);
         this.xRotO = pitch;
@@ -348,7 +348,7 @@ public class EntityHunterChopper extends FlyingMob implements Enemy, IRadiationI
         return true;
     }
 
-    /** {@code Library.getClosestEntityForChopper}: naechstes lebendes Wesen (kein Hubschrauber), Schleichen = 80 % Reichweite. */
+    /** {@code Library.getClosestEntityForChopper}: nearest living entity (not a chopper), sneaking = 80% range. */
     @Nullable
     public static LivingEntity getClosestEntityForChopper(Level world, double x, double y, double z, double radius) {
         double d4 = -1.0D;
@@ -429,7 +429,7 @@ public class EntityHunterChopper extends FlyingMob implements Enemy, IRadiationI
         return this.entityData.get(DYING) == 1;
     }
 
-    // ─── Bossleiste (Original: BossStatus aus dem Renderer) ──────────────────
+    // ─── Boss bar (original: BossStatus from the renderer) ───────────────────
 
     private final net.minecraft.server.level.ServerBossEvent bossEvent =
             new net.minecraft.server.level.ServerBossEvent(this.getDisplayName(),

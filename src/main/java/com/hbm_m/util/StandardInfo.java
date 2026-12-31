@@ -6,7 +6,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
-/** 1:1 {@code ITooltipProvider.addStandardInfo}: mit gedrueckter Umschalttaste die $-getrennte Beschreibung, sonst der Hinweis. */
+/** 1:1 {@code ITooltipProvider.addStandardInfo}: shows $-separated description while Shift is held, otherwise the hint. */
 public final class StandardInfo {
 
     private StandardInfo() {}

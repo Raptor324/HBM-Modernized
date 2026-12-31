@@ -10,12 +10,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import static com.hbm_m.datagen.recipes.custom.OreDictIngredients.*;
 
 /**
- * 1:1-Port von {@code AssemblyMachineRecipes.registerDefaults()} (Montagemaschine), mit den Konfig-Fassungen ({@link ConfigRecipes}: Expensive {@code inputItemsEx}, 528-Pools und -Ausschluesse).
+ * 1:1 port of {@code AssemblyMachineRecipes.registerDefaults()} (assembly machine), with config variants ({@link ConfigRecipes}: Expensive {@code inputItemsEx}, 528 pools and exclusions).
  *
- * <p>AUTOMATISCH ERZEUGT aus dem Original ({@code com.hbm.inventory.recipes.AssemblyMachineRecipes}) durch {@code rc/transpile.py} - nicht von Hand
- * aendern, sondern Zuordnungen im Skript pflegen. OreDict-Schluessel des Originals sind Item-Tags
- * {@code hbm_m:oredict/...} ({@link OreDictTagProvider}). Mit OFFEN markierte Rezepte haben im Port
- * (noch) keine Entsprechung fuer Zutat oder Ergebnis.</p>
+ * <p>AUTO-GENERATED from the original ({@code com.hbm.inventory.recipes.AssemblyMachineRecipes}) by {@code rc/transpile.py} - do not edit
+ * manually, maintain mappings in the script instead. Original OreDict keys are item tags
+ * {@code hbm_m:oredict/...} ({@link OreDictTagProvider}). Recipes marked OFFEN do not
+ * (yet) have a matching ingredient or result in the port.</p>
  */
 public final class AssemblyMachineRecipeGenerator {
 
@@ -235,7 +235,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("minecraft:paper")), 1)
                 .save(writer, "assembler/filtercoal");
 
-        // ass.chip [nur bei !528]
+        // ass.chip [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:microchip", 1), 50, 250)
                 .addIngredient(Ingredient.of(item("hbm_m:plate_polymer")), 1)
                 .addIngredient(Ingredient.of(item("hbm_m:silicon_circuit")), 1)
@@ -244,7 +244,7 @@ public final class AssemblyMachineRecipeGenerator {
     }
 
     private static void part1(Consumer<FinishedRecipe> writer) {
-        // ass.chipBismoid [nur bei !528]
+        // ass.chipBismoid [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:bismoid_chip", 1), 100, 1500)
                 .addIngredient(Ingredient.of(item("hbm_m:plate_polymer")), 2)
                 .addIngredient(Ingredient.of(item("hbm_m:silicon_circuit")), 2)
@@ -252,7 +252,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/wire_fine/gold"), 2)
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/chipbismoid");
 
-        // ass.chipQuantum [nur bei !528]
+        // ass.chipQuantum [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:quantum_chip", 1), 200, 15000)
                 .addIngredient(ore("oredict/ingot/any_hard_plastic"), 2)
                 .addIngredient(ore("oredict/wire_dense/bscco"), 1)
@@ -260,14 +260,14 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/wire_fine/gold"), 8)
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/chipquantum");
 
-        // ass.atomicClock [nur bei !528]
+        // ass.atomicClock [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:atomic_clock", 1), 300, 1000)
                 .addIngredient(ore("oredict/ingot/any_plastic"), 2)
                 .addIngredient(Ingredient.of(item("hbm_m:microchip")), 3)
                 .addIngredient(ore("oredict/dust/strontium"), 1)
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/atomicclock");
 
-        // ass.analogAlt [nur bei !528]
+        // ass.analogAlt [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:analog_circuit", 1), 200, 250)
                 .addIngredient(Ingredient.of(item("hbm_m:pcb")), 4)
                 .addIngredient(ore("oredict/ingot/any_plastic"), 4)
@@ -276,7 +276,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .withBlueprintPool("alt..circuit")
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/analogalt");
 
-        // ass.factorioChip [nur bei !528]
+        // ass.factorioChip [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:integrated_circuit", 1), 300, 20000)
                 .addIngredient(ore("oredict/ingot/rubber"), 2)
                 .addIngredient(ore("oredict/plate/iron"), 4)
@@ -284,7 +284,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .withBlueprintPool("alt..circuit")
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/factoriochip");
 
-        // ass.atomicClockAlt [nur bei !528]
+        // ass.atomicClockAlt [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:atomic_clock", 4), 300, 20000)
                 .addIngredient(ore("oredict/ingot/any_plastic"), 4)
                 .addIngredient(Ingredient.of(item("hbm_m:microchip")), 3)
@@ -621,7 +621,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:cap_korl")), 64)
                 .save(writer, "assembler/capkorl");
 
-        // ass.shredder [Fassungen: expensive]
+        // ass.shredder [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:shredder", 1), 100, 100)
                     .addIngredient(ore("oredict/plate/steel"), 8)
@@ -635,7 +635,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/shredder"), "expensive")
                 .save();
 
-        // ass.sal9000 [Fassungen: expensive]
+        // ass.sal9000 [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_supercomputer", 1), 400, 1000)
                     .addIngredient(ore("oredict/ingot/any_resistant_alloy"), 16)
@@ -662,7 +662,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 1)
                 .save(writer, "assembler/assembler");
 
-        // ass.chemplant [Fassungen: expensive]
+        // ass.chemplant [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:chemical_plant", 1), 200, 100)
                     .addIngredient(ore("oredict/ingot/steel"), 8)
@@ -682,7 +682,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/chemplant"), "expensive")
                 .save();
 
-        // ass.chemplantAlt [Fassungen: expensive]
+        // ass.chemplantAlt [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:chemical_plant", 1), 200, 100)
                     .addIngredient(ore("oredict/plate/dura_steel"), 8)
@@ -698,7 +698,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/chemplantalt"), "expensive")
                 .save();
 
-        // ass.purex [Fassungen: expensive]
+        // ass.purex [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:purex", 1), 300, 100)
                     .addIngredient(ore("oredict/shell/steel"), 4)
@@ -716,7 +716,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/purex"), "expensive")
                 .save();
 
-        // ass.precass [Fassungen: expensive]
+        // ass.precass [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_precass", 1), 1200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 8)
@@ -732,7 +732,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/precass"), "expensive")
                 .save();
 
-        // ass.centrifuge [Fassungen: expensive]
+        // ass.centrifuge [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_centrifuge", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:centrifuge_element")), 1)
@@ -750,7 +750,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/centrifuge"), "expensive")
                 .save();
 
-        // ass.gascent [Fassungen: 528+expensive; 528; expensive]
+        // ass.gascent [variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_gascent", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:centrifuge_element")), 4)
@@ -782,7 +782,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/gascent"), "expensive")
                 .save();
 
-        // ass.arcfurnace [Fassungen: expensive]
+        // ass.arcfurnace [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:arc_furnace", 1), 200, 100)
                     .addIngredient(ore("oredict/any/concrete"), 12)
@@ -803,7 +803,7 @@ public final class AssemblyMachineRecipeGenerator {
     }
 
     private static void part3(Consumer<FinishedRecipe> writer) {
-        // ass.acidizer [Fassungen: expensive]
+        // ass.acidizer [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:crystallizer", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 2)
@@ -820,7 +820,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/acidizer"), "expensive")
                 .save();
 
-        // ass.electrolyzer [Fassungen: expensive]
+        // ass.electrolyzer [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:electrolyser", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 8)
@@ -847,7 +847,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/ingot/any_plastic"), 4)
                 .save(writer, "assembler/rtg");
 
-        // ass.derrick [Fassungen: 528+expensive; 528; expensive]
+        // ass.derrick [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:derrick", 1), 200, 100)
                     .addIngredient(ore("oredict/plate/steel"), 8)
@@ -879,7 +879,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/derrick"), "expensive")
                 .save();
 
-        // ass.pumpjack [Fassungen: 528+expensive; 528; expensive]
+        // ass.pumpjack [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pumpjack", 1), 400, 100)
                     .addIngredient(ore("oredict/plate/dura_steel"), 8)
@@ -911,7 +911,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pumpjack"), "expensive")
                 .save();
 
-        // ass.fracker [Fassungen: 528+expensive; 528; expensive]
+        // ass.fracker [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:hydraulic_frackining_tower", 1), 600, 100)
                     .addIngredient(ore("oredict/shell/steel"), 24)
@@ -953,7 +953,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fracker"), "expensive")
                 .save();
 
-        // ass.flarestack [Fassungen: 528+expensive; 528; expensive]
+        // ass.flarestack [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:flare_stack", 1), 100, 100)
                     .addIngredient(ore("oredict/plate/steel"), 12)
@@ -981,7 +981,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/flarestack"), "expensive")
                 .save();
 
-        // ass.refinery [Fassungen: expensive]
+        // ass.refinery [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:refinery", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 3)
@@ -999,7 +999,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/refinery"), "expensive")
                 .save();
 
-        // ass.crackingtower [Fassungen: 528+expensive; 528; expensive]
+        // ass.crackingtower [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:cracking_tower", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:steel_scaffold")), 16)
@@ -1029,7 +1029,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/crackingtower"), "expensive")
                 .save();
 
-        // ass.radiolysis [Fassungen: expensive]
+        // ass.radiolysis [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:radiolysis", 1), 200, 100)
                     .addIngredient(ore("oredict/shell/steel"), 4)
@@ -1048,7 +1048,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/radiolysis"), "expensive")
                 .save();
 
-        // ass.coker [Fassungen: 528+expensive; 528; expensive]
+        // ass.coker [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:coker", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 8)
@@ -1080,7 +1080,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/coker"), "expensive")
                 .save();
 
-        // ass.vaccumrefinery [Fassungen: expensive]
+        // ass.vaccumrefinery [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:vacuum_distill", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 16)
@@ -1101,7 +1101,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/vaccumrefinery"), "expensive")
                 .save();
 
-        // ass.reformer [Fassungen: 528+expensive; 528; expensive]
+        // ass.reformer [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:catalytic_reformer", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 12)
@@ -1145,7 +1145,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/reformer"), "expensive")
                 .save();
 
-        // ass.hydrotreater [Fassungen: 528+expensive; 528; expensive]
+        // ass.hydrotreater [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:hydrotreater", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 8)
@@ -1189,7 +1189,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/hydrotreater"), "expensive")
                 .save();
 
-        // ass.pyrooven [Fassungen: 528+expensive; 528; expensive]
+        // ass.pyrooven [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pyrooven", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 16)
@@ -1225,7 +1225,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pyrooven"), "expensive")
                 .save();
 
-        // ass.liquefactor [Fassungen: expensive]
+        // ass.liquefactor [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:liquefactor", 1), 200, 100)
                     .addIngredient(ore("oredict/shell/steel"), 4)
@@ -1241,7 +1241,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/liquefactor"), "expensive")
                 .save();
 
-        // ass.solidifier [Fassungen: expensive]
+        // ass.solidifier [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:solidifier", 1), 200, 100)
                     .addIngredient(ore("oredict/shell/steel"), 4)
@@ -1257,7 +1257,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/solidifier"), "expensive")
                 .save();
 
-        // ass.compressor [Fassungen: expensive]
+        // ass.compressor [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:compressor", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 8)
@@ -1274,7 +1274,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/compressor"), "expensive")
                 .save();
 
-        // ass.compactcompressor [Fassungen: expensive]
+        // ass.compactcompressor [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:compressor_compact", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 8)
@@ -1291,7 +1291,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/compactcompressor"), "expensive")
                 .save();
 
-        // PL-5000 Stanz-Laser-Anlage (Erweiterung): Elektropresse + Laser, Gasversorgung, Steuerung
+        // PL-5000 punch-laser system (extension): electric press + laser, gas supply, controls
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:punch_laser", 1), 600, 1000)
                 .addIngredient(Ingredient.of(item("hbm_m:epress")), 1)
                 .addIngredient(ore("oredict/plate/steel"), 16)
@@ -1301,7 +1301,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 4)
                 .save(writer, "assembler/punch_laser");
 
-        // ass.epress [Fassungen: expensive]
+        // ass.epress [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:epress", 1), 100, 100)
                     .addIngredient(ore("oredict/plate/steel"), 8)
@@ -1316,7 +1316,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/epress"), "expensive")
                 .save();
 
-        // ass.fel [Fassungen: expensive]
+        // ass.fel [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:fel", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lithium")), 1)
@@ -1336,7 +1336,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fel"), "expensive")
                 .save();
 
-        // ass.silex [Fassungen: expensive]
+        // ass.silex [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:silex", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:glass_quartz")), 16)
@@ -1436,7 +1436,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:analog_circuit")), 1)
                 .save(writer, "assembler/slopper");
 
-        // ass.mininglaser [Fassungen: expensive]
+        // ass.mininglaser [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mining_laser", 1), 400, 100)
                     .addIngredient(ore("oredict/plate/steel"), 16)
@@ -1465,7 +1465,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lithium")), 1)
                 .save(writer, "assembler/teleporter");
 
-        // ass.radar [Fassungen: expensive]
+        // ass.radar [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:radar", 1), 300, 100)
                     .addIngredient(ore("oredict/plate/steel"), 12)
@@ -1484,7 +1484,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/radar"), "expensive")
                 .save();
 
-        // ass.radarlarge [Fassungen: expensive]
+        // ass.radarlarge [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:large_radar", 1), 400, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 6)
@@ -1508,7 +1508,7 @@ public final class AssemblyMachineRecipeGenerator {
 
         // ass.forcefield — duplicate removed; 1:1 recipe lives in AssemblerRecipeGenerator ("machine_forcefield")
 
-        // ass.strandcaster [Fassungen: expensive]
+        // ass.strandcaster [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:strand_caster", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:firebrick")), 16)
@@ -1525,7 +1525,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/strandcaster"), "expensive")
                 .save();
 
-        // ass.assemfac [Fassungen: expensive]
+        // ass.assemfac [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:assembly_factory", 1), 400, 100)
                     .addIngredient(ore("oredict/ingot/dura_steel"), 16)
@@ -1547,7 +1547,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/assemfac"), "expensive")
                 .save();
 
-        // ass.chemfac [Fassungen: expensive]
+        // ass.chemfac [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:chemical_factory", 1), 400, 100)
                     .addIngredient(ore("oredict/ingot/dura_steel"), 16)
@@ -1570,7 +1570,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/chemfac"), "expensive")
                 .save();
 
-        // ass.dieselgen [Fassungen: expensive]
+        // ass.dieselgen [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:dieselgen", 1), 200, 100)
                     .addIngredient(ore("oredict/shell/steel"), 1)
@@ -1584,7 +1584,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/dieselgen"), "expensive")
                 .save();
 
-        // ass.combustiongen [Fassungen: expensive]
+        // ass.combustiongen [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:combustion_engine", 1), 300, 100)
                     .addIngredient(ore("oredict/plate/steel"), 16)
@@ -1635,7 +1635,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/ntmpipe/dura_steel"), 4)
                 .save(writer, "assembler/pistonsetstar");
 
-        // ass.turbofan [Fassungen: expensive]
+        // ass.turbofan [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turbofan", 1), 300, 100)
                     .addIngredient(ore("oredict/shell/titanium"), 8)
@@ -1654,7 +1654,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/turbofan"), "expensive")
                 .save();
 
-        // ass.gasturbine [Fassungen: expensive]
+        // ass.gasturbine [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turbinegas", 1), 400, 100)
                     .addIngredient(ore("oredict/shell/steel"), 10)
@@ -1674,7 +1674,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/gasturbine"), "expensive")
                 .save();
 
-        // ass.hephaestus [Fassungen: expensive]
+        // ass.hephaestus [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:hephaestus", 1), 200, 100)
                     .addIngredient(ore("oredict/ntmpipe/steel"), 12)
@@ -1692,7 +1692,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/hephaestus"), "expensive")
                 .save();
 
-        // ass.iturbine [Fassungen: expensive]
+        // ass.iturbine [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:industrial_turbine", 1), 200, 100)
                     .addIngredient(ore("oredict/plate/steel"), 16)
@@ -1711,7 +1711,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/iturbine"), "expensive")
                 .save();
 
-        // ass.leviturbine [Fassungen: expensive]
+        // ass.leviturbine [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_chungus", 1), 600, 100)
                     .addIngredient(ore("oredict/shell/steel"), 6)
@@ -1735,7 +1735,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/leviturbine"), "expensive")
                 .save();
 
-        // ass.radgen [Fassungen: expensive]
+        // ass.radgen [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_radgen", 1), 400, 100)
                     .addIngredient(ore("oredict/ingot/steel"), 8)
@@ -1759,7 +1759,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/radgen"), "expensive")
                 .save();
 
-        // ass.hpcondenser [Fassungen: expensive]
+        // ass.hpcondenser [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:condenser_powered", 1), 600, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 8)
@@ -1814,7 +1814,7 @@ public final class AssemblyMachineRecipeGenerator {
     }
 
     private static void part5(Consumer<FinishedRecipe> writer) {
-        // ass.tank [Fassungen: expensive]
+        // ass.tank [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:fluid_tank", 1), 200, 100)
                     .addIngredient(ore("oredict/plate/steel"), 8)
@@ -1826,7 +1826,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/tank"), "expensive")
                 .save();
 
-        // ass.bigasstank [Fassungen: expensive]
+        // ass.bigasstank [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:machine_bigasstank", 1), 200, 100)
                     .addIngredient(ore("oredict/plate/steel"), 16)
@@ -1840,7 +1840,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/bigasstank"), "expensive")
                 .save();
 
-        // ass.orbus [Fassungen: expensive]
+        // ass.orbus [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:orbus", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 8)
@@ -1856,7 +1856,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/orbus"), "expensive")
                 .save();
 
-        // ass.cyclotron [Fassungen: expensive]
+        // ass.cyclotron [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:cyclotron", 1), 600, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lithium")), 1)
@@ -1875,7 +1875,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/cyclotron"), "expensive")
                 .save();
 
-        // ass.beamline [Fassungen: 528+expensive; 528; expensive]
+        // ass.beamline [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:beamline", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 8)
@@ -1901,7 +1901,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/beamline"), "expensive")
                 .save();
 
-        // ass.rfc [Fassungen: 528+expensive; 528; expensive]
+        // ass.rfc [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:rfc", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:beamline")), 3)
@@ -1935,7 +1935,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/rfc"), "expensive")
                 .save();
 
-        // ass.quadrupole [Fassungen: 528+expensive; 528; expensive]
+        // ass.quadrupole [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:quadrupole", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:beamline")), 1)
@@ -1967,7 +1967,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/quadrupole"), "expensive")
                 .save();
 
-        // ass.dipole [Fassungen: 528+expensive; 528; expensive]
+        // ass.dipole [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:dipole", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:beamline")), 2)
@@ -1999,7 +1999,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/dipole"), "expensive")
                 .save();
 
-        // ass.source [Fassungen: 528+expensive; 528; expensive]
+        // ass.source [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pa_source", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:beamline")), 3)
@@ -2035,7 +2035,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/source"), "expensive")
                 .save();
 
-        // ass.detector [Fassungen: 528+expensive; 528; expensive]
+        // ass.detector [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pa_detector", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:beamline")), 3)
@@ -2096,7 +2096,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:powder_chlorophyte")), 16)
                 .save(writer, "assembler/pachlorophyte");
 
-        // ass.exposurechamber [Fassungen: 528+expensive; 528; expensive]
+        // ass.exposurechamber [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:exposure_chamber", 1), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/aluminum"), 12)
@@ -2136,7 +2136,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/exposurechamber"), "expensive")
                 .save();
 
-        // ass.pileblock [Fassungen: expensive]
+        // ass.pileblock [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pile_brick", 1), 20, 250)
                     .addIngredient(ore("oredict/plank_wood"), 1)
@@ -2150,7 +2150,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pileblock"), "expensive")
                 .save();
 
-        // ass.cirnox [Fassungen: expensive]
+        // ass.cirnox [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:zirnox", 1), 600, 100)
                     .addIngredient(ore("oredict/shell/steel"), 4)
@@ -2170,7 +2170,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/cirnox"), "expensive")
                 .save();
 
-        // ass.rbmk [Fassungen: 528+expensive; 528; expensive]
+        // ass.rbmk [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:rbmk_blank", 1), 100, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:concrete_asbestos")), 4)
@@ -2198,7 +2198,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/rbmk"), "expensive")
                 .save();
 
-        // ass.rbmkautoloader [Fassungen: 528+expensive; 528; expensive]
+        // ass.rbmkautoloader [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:rbmk_autoloader", 1), 100, 100)
                     .addIngredient(ore("oredict/plate_sextuple/steel"), 4)
@@ -2224,7 +2224,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/rbmkautoloader"), "expensive")
                 .save();
 
-        // ass.pwrfuel [Fassungen: expensive]
+        // ass.pwrfuel [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_fuel", 4), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/lead"), 4)
@@ -2236,7 +2236,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrfuel"), "expensive")
                 .save();
 
-        // ass.pwrcontrol [Fassungen: expensive]
+        // ass.pwrcontrol [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_control", 4), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/steel"), 2)
@@ -2250,7 +2250,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrcontrol"), "expensive")
                 .save();
 
-        // ass.pwrchannel [Fassungen: expensive]
+        // ass.pwrchannel [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_channel", 4), 200, 500)
                     .addIngredient(ore("oredict/ntmpipe/steel"), 4)
@@ -2262,7 +2262,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrchannel"), "expensive")
                 .save();
 
-        // ass.pwrheatex [Fassungen: expensive]
+        // ass.pwrheatex [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_heatex", 4), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/copper"), 4)
@@ -2275,7 +2275,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrheatex"), "expensive")
                 .save();
 
-        // ass.pwrheatsink [Fassungen: expensive]
+        // ass.pwrheatsink [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_heatsink", 4), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/saturnite"), 4)
@@ -2287,7 +2287,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrheatsink"), "expensive")
                 .save();
 
-        // ass.pwrreflector [Fassungen: expensive]
+        // ass.pwrreflector [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_reflector", 4), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/steel"), 2)
@@ -2299,7 +2299,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrreflector"), "expensive")
                 .save();
 
-        // ass.pwrreflectoralt [Fassungen: expensive]
+        // ass.pwrreflectoralt [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_reflector", 4), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/steel"), 2)
@@ -2311,7 +2311,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrreflectoralt"), "expensive")
                 .save();
 
-        // ass.pwrcasing [Fassungen: expensive]
+        // ass.pwrcasing [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_casing", 4), 200, 500)
                     .addIngredient(ore("oredict/plate/lead"), 4)
@@ -2323,7 +2323,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrcasing"), "expensive")
                 .save();
 
-        // ass.pwrcontroller [Fassungen: expensive]
+        // ass.pwrcontroller [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_controller", 1), 200, 500)
                     .addIngredient(ore("oredict/plate_triple/lead"), 4)
@@ -2336,7 +2336,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrcontroller"), "expensive")
                 .save();
 
-        // ass.pwrport [Fassungen: expensive]
+        // ass.pwrport [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_port", 4), 200, 500)
                     .addIngredient(ore("oredict/plate/lead"), 4)
@@ -2350,7 +2350,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/pwrport"), "expensive")
                 .save();
 
-        // ass.pwrneutronsource [Fassungen: expensive]
+        // ass.pwrneutronsource [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:pwr_neutron_source", 1), 200, 500)
                     .addIngredient(ore("oredict/plate_sextuple/zirconium"), 1)
@@ -2365,7 +2365,7 @@ public final class AssemblyMachineRecipeGenerator {
     }
 
     private static void part6(Consumer<FinishedRecipe> writer) {
-        // ass.fusioncore [Fassungen: 528+expensive; 528; expensive]
+        // ass.fusioncore [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:struct_torus_core", 1), 600, 100)
                     .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 8)
@@ -2397,7 +2397,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusioncore"), "expensive")
                 .save();
 
-        // ass.fusionbscco [Fassungen: 528+expensive; 528; expensive]
+        // ass.fusionbscco [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:fusion_component", 2), 100, 100)
                     .addIngredient(ore("oredict/wire_dense/bscco"), 1)
@@ -2425,7 +2425,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionbscco"), "expensive")
                 .save();
 
-        // ass.fusionblanket [Fassungen: 528+expensive; 528; expensive]
+        // ass.fusionblanket [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:fusion_component_blanket", 4), 100, 100)
                     .addIngredient(ore("oredict/plate_sextuple/tungsten"), 1)
@@ -2451,7 +2451,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionblanket"), "expensive")
                 .save();
 
-        // ass.fusionpipes [Fassungen: 528+expensive; 528; expensive]
+        // ass.fusionpipes [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:fusion_component_motor", 4), 100, 100)
                     .addIngredient(ore("oredict/ingot/any_hard_plastic"), 4)
@@ -2479,7 +2479,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionpipes"), "expensive")
                 .save();
 
-        // ass.fusionklystron [Fassungen: expensive]
+        // ass.fusionklystron [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:klystron", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_sextuple/tungsten"), 4)
@@ -2497,7 +2497,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionklystron"), "expensive")
                 .save();
 
-        // ass.fusioncollector [Fassungen: expensive]
+        // ass.fusioncollector [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:collector", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_triple/any_resistant_alloy"), 4)
@@ -2512,7 +2512,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusioncollector"), "expensive")
                 .save();
 
-        // ass.fusionbreeder [Fassungen: expensive]
+        // ass.fusionbreeder [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:breeder_fusion", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_triple/any_resistant_alloy"), 4)
@@ -2527,7 +2527,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionbreeder"), "expensive")
                 .save();
 
-        // ass.fusionboiler [Fassungen: expensive]
+        // ass.fusionboiler [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:boiler_fusion", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_triple/any_resistant_alloy"), 16)
@@ -2542,7 +2542,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionboiler"), "expensive")
                 .save();
 
-        // ass.fusionmhdt [Fassungen: 528+expensive; 528; expensive]
+        // ass.fusionmhdt [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mhdt", 1), 1200, 100)
                     .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 16)
@@ -2574,7 +2574,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionmhdt"), "expensive")
                 .save();
 
-        // ass.fusioncoupler [Fassungen: expensive]
+        // ass.fusioncoupler [Variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:coupler", 1), 300, 100)
                     .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 4)
@@ -2589,7 +2589,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusioncoupler"), "expensive")
                 .save();
 
-        // ass.fusionplasmaforge [Fassungen: 528+expensive; 528; expensive]
+        // ass.fusionplasmaforge [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:plasma_forge", 1), 1200, 100)
                     .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 8)
@@ -2619,7 +2619,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fusionplasmaforge"), "expensive")
                 .save();
 
-        // ass.watzrod [Fassungen: 528+expensive; 528; expensive]
+        // ass.watzrod [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:watz_element", 3), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 2)
@@ -2647,7 +2647,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/watzrod"), "expensive")
                 .save();
 
-        // ass.watzcooler [Fassungen: 528+expensive; 528; expensive]
+        // ass.watzcooler [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:watz_cooler", 3), 200, 100)
                     .addIngredient(ore("oredict/plate_triple/steel"), 2)
@@ -2671,7 +2671,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/watzcooler"), "expensive")
                 .save();
 
-        // ass.watzcasing [Fassungen: 528+expensive; 528; expensive]
+        // ass.watzcasing [Variants: 528+expensive; 528; expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:watz_end", 3), 100, 100)
                     .addIngredient(ore("oredict/plate_sextuple/any_resistant_alloy"), 1)
@@ -2695,7 +2695,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/watzcasing"), "expensive")
                 .save();
 
-        // ass.overdrive1 [nur bei !528]
+        // ass.overdrive1 [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:upgrade_overdrive_1", 1), 200, 100)
                 .addIngredient(Ingredient.of(item("hbm_m:upgrade_speed_3")), 1)
                 .addIngredient(Ingredient.of(item("hbm_m:upgrade_effect_3")), 1)
@@ -2704,7 +2704,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:advanced_circuit")), 16)
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/overdrive1");
 
-        // ass.overdrive2 [nur bei !528]
+        // ass.overdrive2 [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:upgrade_overdrive_2", 1), 600, 100)
                 .addIngredient(Ingredient.of(item("hbm_m:upgrade_overdrive_1")), 1)
                 .addIngredient(Ingredient.of(item("hbm_m:upgrade_speed_3")), 1)
@@ -2714,7 +2714,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:capacitor_board")), 16)
                 .save(ConfigRecipes.when(writer, "!528"), "assembler/overdrive2");
 
-        // ass.overdrive3 [nur bei !528]
+        // ass.overdrive3 [only when !528]
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:upgrade_overdrive_3", 1), 1200, 100)
                 .addIngredient(Ingredient.of(item("hbm_m:upgrade_overdrive_2")), 1)
                 .addIngredient(Ingredient.of(item("hbm_m:upgrade_speed_3")), 1)
@@ -2762,7 +2762,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/ingot/any_plasticexplosive"), 24)
                 .save(writer, "assembler/minenaval");
 
-        // ass.gadget [Fassungen: 528]
+        // ass.gadget [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_gadget", 1), 300, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:sphere_steel")), 1)
@@ -2781,7 +2781,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/gadget"), "528")
                 .save();
 
-        // ass.littleboy [Fassungen: 528]
+        // ass.littleboy [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_boy", 1), 300, 100)
                     .addIngredient(ore("oredict/shell/steel"), 2)
@@ -2798,7 +2798,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/littleboy"), "528")
                 .save();
 
-        // ass.thinman (own content, not in the original) [Fassungen: 528]
+        // ass.thinman (own content, not in the original) [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_thin_man", 1), 200, 100)
                     .addIngredient(ore("oredict/shell/steel"), 3)
@@ -2815,7 +2815,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/thinman"), "528")
                 .save();
 
-        // ass.fatman [Fassungen: 528]
+        // ass.fatman [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_fat_man", 1), 300, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:sphere_steel")), 1)
@@ -2834,7 +2834,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fatman"), "528")
                 .save();
 
-        // ass.ivymike [Fassungen: 528]
+        // ass.ivymike [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_mike", 1), 600, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:sphere_steel")), 1)
@@ -2851,7 +2851,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/ivymike"), "528")
                 .save();
 
-        // ass.tsarbomba [Fassungen: 528]
+        // ass.tsarbomba [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_tsar", 1), 1200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:sphere_steel")), 1)
@@ -2872,7 +2872,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/tsarbomba"), "528")
                 .save();
 
-        // ass.ninadidnothingwrong [Fassungen: 528]
+        // ass.ninadidnothingwrong [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_prototype", 1), 300, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:dysfunctional_reactor")), 1)
@@ -2889,7 +2889,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/ninadidnothingwrong"), "528")
                 .save();
 
-        // ass.fleija [Fassungen: 528]
+        // ass.fleija [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_fleija", 1), 300, 100)
                     .addIngredient(ore("oredict/shell/aluminum"), 1)
@@ -2906,7 +2906,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fleija"), "528")
                 .save();
 
-        // ass.solinium [Fassungen: 528]
+        // ass.solinium [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_solinium", 1), 300, 100)
                     .addIngredient(ore("oredict/shell/steel"), 2)
@@ -2925,7 +2925,7 @@ public final class AssemblyMachineRecipeGenerator {
     }
 
     private static void part7(Consumer<FinishedRecipe> writer) {
-        // ass.n2mine [Fassungen: 528]
+        // ass.n2mine [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_n2", 1), 200, 100)
                     .addIngredient(ore("oredict/shell/steel"), 6)
@@ -2942,7 +2942,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/n2mine"), "528")
                 .save();
 
-        // ass.balefirebomb [Fassungen: 528]
+        // ass.balefirebomb [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_fstbmb", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:sphere_steel")), 1)
@@ -2963,7 +2963,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/balefirebomb"), "528")
                 .save();
 
-        // ass.customnuke [Fassungen: 528]
+        // ass.customnuke [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nuke_custom", 1), 300, 100)
                     .addIngredient(ore("oredict/shell/steel"), 2)
@@ -3142,7 +3142,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:biomass_compressed")), 4)
                 .save(writer, "assembler/soliniumcharge");
 
-        // ass.turretchekhov [Fassungen: 528]
+        // ass.turretchekhov [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_chekhov", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lead")), 1)
@@ -3167,7 +3167,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/turretchekhov"), "528")
                 .save();
 
-        // ass.turretfriendly [Fassungen: 528]
+        // ass.turretfriendly [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_friendly", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lead")), 1)
@@ -3192,7 +3192,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/turretfriendly"), "528")
                 .save();
 
-        // ass.turretjeremy [Fassungen: 528]
+        // ass.turretjeremy [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_jeremy", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lead")), 1)
@@ -3219,7 +3219,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/turretjeremy"), "528")
                 .save();
 
-        // ass.turrettauon [Fassungen: 528]
+        // ass.turrettauon [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_tauon", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_capacitor_niobium")), 1)
@@ -3248,7 +3248,7 @@ public final class AssemblyMachineRecipeGenerator {
     }
 
     private static void part8(Consumer<FinishedRecipe> writer) {
-        // ass.turretrichard [Fassungen: 528]
+        // ass.turretrichard [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_richard", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lead")), 1)
@@ -3275,7 +3275,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/turretrichard"), "528")
                 .save();
 
-        // ass.turrethoward [Fassungen: 528]
+        // ass.turrethoward [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_howard", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lead")), 1)
@@ -3302,7 +3302,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/turrethoward"), "528")
                 .save();
 
-        // ass.maxwell [Fassungen: 528]
+        // ass.maxwell [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_maxwell", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_capacitor_niobium")), 1)
@@ -3329,7 +3329,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/maxwell"), "528")
                 .save();
 
-        // ass.fritz [Fassungen: 528]
+        // ass.fritz [Variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_fritz", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lead")), 1)
@@ -3352,7 +3352,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/fritz"), "528")
                 .save();
 
-        // ass.arty [Fassungen: 528]
+        // ass.arty [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_arty", 1), 1200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lithium")), 1)
@@ -3379,7 +3379,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/arty"), "528")
                 .save();
 
-        // ass.himars [Fassungen: 528]
+        // ass.himars [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:turret_himars", 1), 1200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:battery_pack_battery_lithium")), 1)
@@ -3571,7 +3571,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/ingot/any_highexplosive"), 8)
                 .save(writer, "assembler/warheadbb3");
 
-        // ass.warheadnuke [Fassungen: 528]
+        // ass.warheadnuke [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:warhead_nuclear", 1), 400, 100)
                     .addIngredient(ore("oredict/plate_triple/titanium"), 12)
@@ -3590,7 +3590,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/warheadnuke"), "528")
                 .save();
 
-        // ass.warheadthermonuke [Fassungen: 528]
+        // ass.warheadthermonuke [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:warhead_mirv", 1), 600, 100)
                     .addIngredient(ore("oredict/plate_triple/titanium"), 12)
@@ -3953,7 +3953,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 2)
                 .save(writer, "assembler/mpw10bus");
 
-        // ass.mpw10nukesmall [Fassungen: 528]
+        // ass.mpw10nukesmall [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mp_warhead_10_nuclear", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:seg_10")), 1)
@@ -3974,7 +3974,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/mpw10nukesmall"), "528")
                 .save();
 
-        // ass.mpw10nukelarge [Fassungen: 528]
+        // ass.mpw10nukelarge [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mp_warhead_10_nuclear_large", 1), 200, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:seg_10")), 1)
@@ -4029,7 +4029,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:integrated_circuit")), 3)
                 .save(writer, "assembler/mpw15inc");
 
-        // ass.mpw15nuke [Fassungen: 528]
+        // ass.mpw15nuke [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mp_warhead_15_nuclear", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:seg_15")), 1)
@@ -4050,7 +4050,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/mpw15nuke"), "528")
                 .save();
 
-        // ass.mpw15n2 [Fassungen: 528]
+        // ass.mpw15n2 [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mp_warhead_15_n2", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:seg_15")), 1)
@@ -4067,7 +4067,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/mpw15n2"), "528")
                 .save();
 
-        // ass.mpw15bf [Fassungen: 528]
+        // ass.mpw15bf [variants: 528]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:mp_warhead_15_balefire", 1), 400, 100)
                     .addIngredient(Ingredient.of(item("hbm_m:seg_15")), 1)
@@ -4138,7 +4138,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .withBlueprintPool("discover.soyuz")
                 .save(writer, "assembler/soyuzcore");
 
-        // ass.soyuz [Fassungen: 528] - Original: Flugsimulationsdaten statt Blaupause, Pool nur im 528-Modus
+        // ass.soyuz [Variants: 528] - Original: flight simulation data instead of blueprint, pool only in 528 mode
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:missile_soyuz", 1), 6000, 25000)
                     .addIngredient(ore("oredict/shell/titanium"), 32)
@@ -4163,7 +4163,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/soyuz"), "528")
                 .save();
 
-        // ass.lander [Fassungen: 528] - Original: Flugsimulationsdaten statt Blaupause, Pool nur im 528-Modus
+        // ass.lander [Variants: 528] - Original: flight simulation data instead of blueprint, pool only in 528 mode
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:missile_soyuz_lander", 1), 2400, 25000)
                     .addIngredient(ore("oredict/shell/aluminum"), 4)
@@ -4186,7 +4186,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .save(v, "assembler/lander"), "528")
                 .save();
 
-        // ass.launchpadlambda [Fassungen: expensive]
+        // ass.launchpadlambda [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:launchpad_lambda", 1), 1200, 5000)
                     .addIngredient(Ingredient.of(item("hbm_m:concrete_rebar")), 64)
@@ -4202,7 +4202,7 @@ public final class AssemblyMachineRecipeGenerator {
                     .addIngredient(Ingredient.of(item("hbm_m:drive_disk_flightdata_processed")), 16)
                     .save(v, "assembler/launchpadlambda"), "expensive")
                 .save();
-        // ass.launchpadsoyuz [Fassungen: expensive] (Original AssemblyMachineRecipes.java:951-953)
+        // ass.launchpadsoyuz [variants: expensive] (original AssemblyMachineRecipes.java:951-953)
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:launchpad_soyuz", 1), 1200, 5000)
                     .addIngredient(Ingredient.of(item("hbm_m:concrete_rebar")), 64)
@@ -4233,7 +4233,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(ore("oredict/ingot/any_plastic"), 8)
                 .save(writer, "assembler/titaniumconstruction");
 
-        // ass.lambdarocket [Fassungen: 528] - Original: Flugdaten statt Blaupause, Pool nur im 528-Modus
+        // ass.lambdarocket [Variants: 528] - Original: flight data instead of blueprint, pool only in 528 mode
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:missile_lambda", 1), 1200, 50000)
                     .addIngredient(Ingredient.of(item("hbm_m:part_generic_alclad")), 32)
@@ -4262,7 +4262,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:controller")), 1)
                 .save(writer, "assembler/spacelab");
 
-        // ass.sensorrelay [Fassungen: expensive]
+        // ass.sensorrelay [variants: expensive]
         ConfigRecipes.variants(writer)
                 .base(w -> AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:satellite_science_sensor", 1), 600, 25000)
                     .addIngredient(ore("oredict/shell/aluminum"), 1)
@@ -4427,7 +4427,7 @@ public final class AssemblyMachineRecipeGenerator {
                 .addIngredient(Ingredient.of(item("hbm_m:controller")), 1)
                 .save(writer, "assembler/satlink");
 
-        // ass.nitra (Original setupNamed(200, 500), ChanceOutputMulti: eine Variante je Durchlauf)
+        // ass.nitra (Original setupNamed(200, 500), ChanceOutputMulti: one variant per run)
         AssemblerRecipeBuilder.assemblerRecipe(stack("hbm_m:nitra", 1), 200, 500)
                 .addIngredient(Ingredient.of(item("hbm_m:nitra")), 1)
                 .addChanceGroup(

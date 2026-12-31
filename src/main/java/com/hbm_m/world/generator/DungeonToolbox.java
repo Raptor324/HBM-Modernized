@@ -13,7 +13,7 @@ import com.hbm_m.world.gen.legacy.WorldGenMinable;
 
 import net.minecraft.world.level.LevelAccessor;
 
-/** 1:1 {@code com.hbm.world.generator.DungeonToolbox}: Kisten, Zufallsauswahl, Erzadern und Blumen fuer die Altklassen. */
+/** 1:1 {@code com.hbm.world.generator.DungeonToolbox}: chests, random selection, ore veins, and flowers for legacy classes. */
 public class DungeonToolbox {
 
     public static void generateBox(LevelAccessor world, int x, int y, int z, int sx, int sy, int sz, List<MetaBlock> blocks) {
@@ -36,7 +36,7 @@ public class DungeonToolbox {
         generateBox(world, x, y, z, sx, sy, sz, new MetaBlock(block));
     }
 
-    // Kopie statt Huelle, damit keine Einzellisten entstehen
+    // Copy instead of wrapper so no singleton lists are created
     public static void generateBox(LevelAccessor world, int x, int y, int z, int sx, int sy, int sz, MetaBlock block) {
 
         for (int i = x; i < x + sx; i++) {
@@ -48,7 +48,7 @@ public class DungeonToolbox {
         }
     }
 
-    // mit Vektoren fuer bequeme Drehungen
+    // with vectors for convenient rotations
     public static void generateBox(LevelAccessor world, int x, int y, int z, Vec3NT size, List<MetaBlock> blocks) {
         generateBox(world, x, y, z, (int) size.xCoord, (int) size.yCoord, (int) size.zCoord, blocks);
     }

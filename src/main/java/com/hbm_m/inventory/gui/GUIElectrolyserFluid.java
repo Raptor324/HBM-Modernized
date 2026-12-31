@@ -18,8 +18,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIElectrolyserFluid}: Tanks (42/96/116, 18), Strom (186,18), Fortschritt (62,26); der Knopf (8,82) wechselt
- * zur Metallseite.
+ * 1:1 {@code GUIElectrolyserFluid}: tanks (42/96/116, 18), power (186,18), progress (62,26); button (8,82) switches
+ * to the metal page.
  */
 public class GUIElectrolyserFluid extends GuiInfoScreen<MachineElectrolyserFluidMenu> {
 

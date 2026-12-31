@@ -35,9 +35,9 @@ import net.minecraft.world.level.Level;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemSwordAbility}: Schwert mit festem Schaden, Bewegungsmodifikator und
- * Waffenfaehigkeiten. Angriffsschaden = 1 + {@code damage}; die Angriffsgeschwindigkeit ist die des
- * 1.20-Schwerts (-2.4), wie bei allen portierten Schwertern.
+ * 1:1 {@code com.hbm.items.tool.ItemSwordAbility}: sword with fixed damage, movement modifier, and
+ * weapon abilities. Attack damage = 1 + {@code damage}; attack speed is that of the
+ * 1.20 sword (-2.4), as with all ported swords.
  */
 public class ItemSwordAbility extends SwordItem implements ITooltipProvider {
 
@@ -51,11 +51,11 @@ public class ItemSwordAbility extends SwordItem implements ITooltipProvider {
     }
 
     public ItemSwordAbility(float damage, double movement, Tier material, Properties properties) {
-        // unzerstoerbare Materialien (Haltbarkeit 0) wuerden sonst stapelbar
+        // indestructible materials (durability 0) would otherwise be stackable
         this(damage, movement, material, material.getUses() == 0 ? properties.stacksTo(1) : properties, true);
     }
 
-    /** Fuer Unterklassen, die ihre Haltbarkeit selbst setzen (Akku, unzerstoerbar). */
+    /** For subclasses that manage their own durability (battery, indestructible). */
     protected ItemSwordAbility(float damage, double movement, Tier material, Properties prepared, boolean preparedMarker) {
         //? if < 1.21.1 {
         super(material, 0, -2.4F, prepared);
@@ -135,7 +135,7 @@ public class ItemSwordAbility extends SwordItem implements ITooltipProvider {
         return true;
     }
 
-    /** BEWLR fuer die 1.7-IItemRenderer (ItemRenderGavel/Shim/RedstoneSword); greift nur bei builtin/entity-Itemmodellen. */
+    /** BEWLR for 1.7 IItemRenderers (ItemRenderGavel/Shim/RedstoneSword); only applies to builtin/entity item models. */
     //? if forge {
     @Override
 @SuppressWarnings("removal")

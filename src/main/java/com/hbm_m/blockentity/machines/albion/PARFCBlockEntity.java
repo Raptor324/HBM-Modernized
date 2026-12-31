@@ -13,16 +13,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityPARFC} (1.7.10): die Beschleunigerzelle (Radio Frequency Cavity).
+ * 1:1 port of {@code TileEntityPARFC} (1.7.10): the accelerator cavity (Radio Frequency Cavity).
  *
- * <p>Sie ist das einzige Bauteil, das dem Teilchen Impuls gibt - {@link #MOMENTUM_GAIN} je
- * Durchgang. Dafuer faechert sie den Strahl um denselben Betrag auf, weshalb hinter jeder Zelle
- * genug Quadrupole stehen muessen, sonst reisst der Strahl ab.</p>
+ * <p>It is the only component that adds momentum to the particle - {@link #MOMENTUM_GAIN} per
+ * pass. In return, it defocuses the beam by the same amount, so enough quadrupoles must follow
+ * each cavity or the beam will crash.</p>
  *
- * <p>Mit neun Bloecken Streckengewinn ist sie das ergiebigste Bauteil des Rings.</p>
- * <p><b>Es ist ein Multiblock.</b> Wie im Original steht das Teilchen nie auf dem Kern, sondern
- * auf einer seiner Dummyzellen; der Kern wird von dort aus gesucht. Daraus ergeben sich die
- * Spruenge von zwei bis fuenf Feldern - und damit die tatsaechliche Groesse eines Rings.</p>
+ * <p>With nine blocks of distance gained, it is the highest-yield component in the ring.</p>
+ * <p><b>It is a multiblock.</b> As in the original, the particle never lands on the core, but
+ * on one of its dummy cells; the core is looked up from there. This results in jumps of two
+ * to five blocks - and thus the actual size of a ring.</p>
  */
 public class PARFCBlockEntity extends CooledMachineBlockEntity implements IParticleUser, com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
@@ -39,8 +39,8 @@ public class PARFCBlockEntity extends CooledMachineBlockEntity implements IParti
     private static final long MAX_POWER = 1_000_000L;
     /** Original: {@code addDistance(9)}. */
     private static final int DISTANCE = 9;
-    /** Kettenbetrieb: einen Block weiter (siehe Klassenkommentar). */
-    /** Original: {@code offset(rfcDir, -4)} - die Kammer ist neun Felder lang. */
+    /** Chained operation: one block further (see class comment). */
+    /** Original: {@code offset(rfcDir, -4)} - the cavity is nine blocks long. */
     private static final int ENTRY_OFFSET = -4;
     /** Original: {@code offset(beamlineDir, 5)}. */
     private static final int EXIT_OFFSET = 5;
@@ -65,7 +65,7 @@ public class PARFCBlockEntity extends CooledMachineBlockEntity implements IParti
 
     @Override
     public boolean canParticleEnter(Particle particle, Direction dir, int x, int y, int z) {
-        // 1:1-Port: die Eingangszelle liegt vier Felder vor dem Kern.
+        // 1:1 port: the entry cell is four blocks ahead of the core.
         BlockPos input = worldPosition.relative(beamAxis(), ENTRY_OFFSET);
         return input.getX() == x && input.getY() == y && input.getZ() == z && beamAxis() == dir;
     }
@@ -128,7 +128,7 @@ public class PARFCBlockEntity extends CooledMachineBlockEntity implements IParti
     @Override
     protected void readNbtData(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        setEnergyCapacity(MAX_POWER); // alte Welten: frueherer Speicherwert
+        setEnergyCapacity(MAX_POWER); // old worlds: previous stored value
     }
 
     // ── Redstone-over-Radio (1:1 TileEntityPARFC) ──

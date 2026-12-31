@@ -15,7 +15,7 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Forge-Ereignisse des Waffensystems, siehe {@link GunClientHooks}. */
+/** Forge events of the weapon system, see {@link GunClientHooks}. */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class GunClientEventsForge {
 
@@ -24,8 +24,8 @@ public final class GunClientEventsForge {
     @SubscribeEvent
     public static void onRenderHand(RenderHandEvent event) {
         if (!GunClientHooks.holdingGun()) return;
-        // Externe Renderer-Bridge (TACZ) uebernimmt die Erstperson-Darstellung (Waffe UND Haende):
-        // HBM zeichnet nicht und bricht das Ereignis nicht ab, damit der externe Handler es nehmen kann.
+        // External renderer bridge (TACZ) handles first-person rendering (weapon AND hands):
+        // HBM skips drawing and does not cancel the event so the external handler can take it.
         if (ExternalGunRenderBridge.get().isHandled(GunClientHooks.clientPlayer().getMainHandItem())) return;
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
             if (GunClientHooks.renderHand(event.getPartialTick())) event.setCanceled(true);
@@ -39,16 +39,16 @@ public final class GunClientEventsForge {
         if (!GunClientHooks.holdingGun()) return;
         boolean external = ExternalGunRenderBridge.get().isHandled(GunClientHooks.clientPlayer().getMainHandItem());
         if (event.getOverlay() == VanillaGuiOverlay.CROSSHAIR.type()) {
-            // Externe Bridge besitzt die Fadenkreuz-Unterdrueckung (ADS) und das Zielfernrohr:
-            // weder HBM-Fadenkreuz noch Vanilla-Fadenkreuz anfassen.
+            // External bridge owns crosshair suppression (ADS) and the scope:
+            // do not touch either the HBM crosshair or the vanilla crosshair.
             if (!external && GunClientHooks.renderCrosshair(event.getGuiGraphics())) event.setCanceled(true);
         } else if (event.getOverlay() == VanillaGuiOverlay.HOTBAR.type()) {
-            // HUD-Komponenten (Munition/Haltbarkeit) bleiben; das Scope-Overlay skippt renderHotbarExtras selbst.
+            // HUD components (ammo/durability) remain; the scope overlay skips renderHotbarExtras itself.
             GunClientHooks.renderHotbarExtras(event.getGuiGraphics());
         }
     }
 
-    /** Original {@code HbmKeybinds}: mit Waffe in der Hand wird statt anzugreifen/Bloecke zu waehlen geschossen/gezielt. */
+    /** Original {@code HbmKeybinds}: while holding a weapon, fire/aim instead of attacking or picking blocks. */
     @SubscribeEvent
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         if (!GunClientHooks.holdingGun()) return;
@@ -58,7 +58,7 @@ public final class GunClientEventsForge {
         }
     }
 
-    /** Original {@code ModEventHandlerRenderer.onDrawHighlight}: der Bohrer zeichnet seinen eigenen Abbaubereich. */
+    /** Original {@code ModEventHandlerRenderer.onDrawHighlight}: the drill renders its own mining area. */
     @SubscribeEvent
     public static void onBlockHighlight(net.minecraftforge.client.event.RenderHighlightEvent.Block event) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
@@ -70,7 +70,7 @@ public final class GunClientEventsForge {
         }
     }
 
-    /** Original {@code ModEventHandlerClient}: Rueckstoss, pro Frame integriert (siehe {@link GunClientHooks#onRenderFrame}). */
+    /** Original {@code ModEventHandlerClient}: recoil, integrated per frame (see {@link GunClientHooks#onRenderFrame}). */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) GunClientHooks.onRenderFrame();
@@ -79,7 +79,7 @@ public final class GunClientEventsForge {
     @SubscribeEvent
     public static void onFov(ComputeFovModifierEvent event) {
         if (!GunClientHooks.holdingGun()) return;
-        // Externe Bridge besitzt das ADS-FOV (CameraSetupEvent) - HBM-Zoom auslassen.
+        // External bridge owns the ADS FOV (CameraSetupEvent) - skip HBM zoom.
         if (ExternalGunRenderBridge.get().isHandled(GunClientHooks.clientPlayer().getMainHandItem())) return;
         event.setNewFovModifier(GunClientHooks.modifyFov(event.getNewFovModifier()));
     }

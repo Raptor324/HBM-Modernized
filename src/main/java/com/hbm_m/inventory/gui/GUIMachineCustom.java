@@ -18,8 +18,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * 1:1 {@code GUIMachineCustom}: Tanks, Strom, Fortschritt, gesperrte Plaetze nach Konfiguration, Waermezeiger und
- * Flussanzeige; Name in der Sprache des Spielers.
+ * 1:1 {@code GUIMachineCustom}: tanks, power, progress, locked slots per configuration, heat indicator, and
+ * flux display; name in the player's language.
  */
 public class GUIMachineCustom extends GuiInfoScreen<CustomMachineMenu> {
 
@@ -123,7 +123,7 @@ public class GUIMachineCustom extends GuiInfoScreen<CustomMachineMenu> {
         }
 
         for (int i = 0; i < custom.inputTanks.length; i++) {
-            custom.inputTanks[i].renderTank(g, leftPos + 8 + 18 * i, topPos + 52 - 34, 16, 34); // Original: Unterkante 52, Port-renderTank erwartet die Oberkante
+            custom.inputTanks[i].renderTank(g, leftPos + 8 + 18 * i, topPos + 52 - 34, 16, 34); // Original: bottom edge 52, port renderTank expects the top edge
         }
         for (int i = 0; i < custom.outputTanks.length; i++) {
             custom.outputTanks[i].renderTank(g, leftPos + 78 + 18 * i, topPos + 52 - 34, 16, 34);

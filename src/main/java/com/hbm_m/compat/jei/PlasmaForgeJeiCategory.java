@@ -21,8 +21,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie der Plasmaschmiede - Port von {@code PlasmaForgeRecipe.printNEIExtras} (1.7.10):
- * die untere Zeile wechselt im Sekundentakt zwischen Stromverbrauch und benoetigter Plasmaleistung.
+ * JEI category for the Plasma Forge - port of {@code PlasmaForgeRecipe.printNEIExtras} (1.7.10):
+ * the bottom line alternates every second between power consumption and required plasma power.
  */
 
 @OnlyIn(Dist.CLIENT)
@@ -126,8 +126,8 @@ public class PlasmaForgeJeiCategory extends JeiGenericRecipeCategory<PlasmaForge
     }
 
     /**
-     * Original NEI: erst die Item-Ausgaenge, dahinter die Fluid-Ausgaenge als Icon
-     * ({@code NEIGenericRecipeHandler.RecipeSet}, {@code outputItem} dann {@code outputFluid}).
+     * Original NEI: item outputs first, followed by fluid outputs as icons
+     * ({@code NEIGenericRecipeHandler.RecipeSet}, {@code outputItem} then {@code outputFluid}).
      */
     @Override
     protected void addOutputSlots(IRecipeLayoutBuilder builder, PlasmaForgeRecipe recipe, int outputXOffset) {

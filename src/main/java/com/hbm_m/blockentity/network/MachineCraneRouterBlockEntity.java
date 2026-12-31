@@ -25,8 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityCraneRouter}: je Seite 5 Filter mit eigenem Matcher und ein Modus (aus, Weissliste, Schwarzliste,
- * Wildcard). {@link #sort} verteilt Stapel auf die Richtungen; Index 6 = nicht zuzuordnen.
+ * 1:1 {@code TileEntityCraneRouter}: 5 filters per side with their own matcher and mode (off, whitelist, blacklist,
+ * wildcard). {@link #sort} distributes stacks across directions; index 6 = unassigned.
  */
 public class MachineCraneRouterBlockEntity extends BaseMachineBlockEntity
         implements IControlReceiver, ICopiable, CraneBaseBlockEntity.ControlReceiverFilter {
@@ -48,7 +48,7 @@ public class MachineCraneRouterBlockEntity extends BaseMachineBlockEntity
         for (int i = 0; i < patterns.length; i++) patterns[i] = new ModulePatternMatcher(5);
     }
 
-    /** Verteilt Kopien der Stapel auf die Richtungen (Index = 3D-Datenwert, 6 = unbekannt). */
+    /** Distributes copies of the stacks across directions (index = 3D facing value, 6 = unknown). */
     @SuppressWarnings("unchecked")
     public List<ItemStack>[] sort(ItemStack... stacks) {
         List<ItemStack>[] output = new List[7];
@@ -65,12 +65,12 @@ public class MachineCraneRouterBlockEntity extends BaseMachineBlockEntity
     public Direction getOutputDir(ItemStack stack) {
         List<Direction> validDirs = new ArrayList<>();
 
-        // Filter aller Seiten pruefen
+        // check filters of all sides
         for (int side = 0; side < 6; side++) {
             ModulePatternMatcher matcher = patterns[side];
             int mode = modes[side];
 
-            // abgeschaltete und Wildcard-Seiten ueberspringen
+            // skip disabled and wildcard sides
             if (mode == MODE_NONE || mode == MODE_WILDCARD) continue;
 
             boolean matchesFilter = false;
@@ -79,7 +79,7 @@ public class MachineCraneRouterBlockEntity extends BaseMachineBlockEntity
                 ItemStack filter = inventory.getStackInSlot(side * 5 + slot);
                 if (filter.isEmpty()) continue;
 
-                // ein Treffer genuegt
+                // one match is enough
                 if (matcher.isValidForFilter(filter, slot, stack)) {
                     matchesFilter = true;
                     break;
@@ -91,7 +91,7 @@ public class MachineCraneRouterBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        // noch keine Richtung: Wildcard-Seiten
+        // no direction yet: wildcard sides
         if (validDirs.isEmpty()) {
             for (int side = 0; side < 6; side++) {
                 if (modes[side] == MODE_WILDCARD) validDirs.add(Direction.from3DDataValue(side));
@@ -231,7 +231,7 @@ public class MachineCraneRouterBlockEntity extends BaseMachineBlockEntity
         this.modes = loaded.length == 6 ? loaded : new int[6];
     }
 
-    /** Original: kein Automatisierungszugriff ({@code TileEntityMachineBase}). */
+    /** Original: no automation access ({@code TileEntityMachineBase}). */
     @Override protected boolean isItemValidForSlot(int slot, ItemStack stack) { return false; }
 
     @Override

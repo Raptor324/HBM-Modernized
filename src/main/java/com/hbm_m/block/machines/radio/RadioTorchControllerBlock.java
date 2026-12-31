@@ -19,13 +19,13 @@ public class RadioTorchControllerBlock extends RadioTorchBaseBlock {
 
     public RadioTorchControllerBlock(Properties properties) { super(properties); }
 
-    /** Original {@code canBlockStay}: haelt nur an einem steuerbaren Funk-Baustein ({@code IRORInteractive}). */
+    /** Original {@code canBlockStay}: only attaches to an interactive ROR block ({@code IRORInteractive}). */
     @Override
     protected boolean canBlockStay(net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction facing) {
         return com.hbm_m.api.redstoneoverradio.IRORInfo.resolve(level, pos.relative(facing)) instanceof com.hbm_m.api.redstoneoverradio.IRORInteractive;
     }
 
-    /** Original {@code printHook}: die Frequenz. */
+    /** Original {@code printHook}: the frequency. */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof RadioTorchControllerBlockEntity radio)) return;

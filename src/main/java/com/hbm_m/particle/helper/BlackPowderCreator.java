@@ -3,7 +3,7 @@ package com.hbm_m.particle.helper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 
-/** Server-Haelfte von {@code BlackPowderCreator} (1.7.10, "blackPowder") - Muendungsdampf und Funken. */
+/** Server half of {@code BlackPowderCreator} (1.7.10, "blackPowder") - muzzle smoke and sparks. */
 public class BlackPowderCreator {
 
 	public static void composeEffect(ServerLevel world, double x, double y, double z, double headingX, double headingY, double headingZ,

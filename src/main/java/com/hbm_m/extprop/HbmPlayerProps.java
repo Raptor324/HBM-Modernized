@@ -15,25 +15,25 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1-Port von {@code com.hbm.extprop.HbmPlayerProps} (1.7.10): Spielerdaten, die nicht an einer
- * einzelnen Mechanik haengen - Tastenzustaende, Umschalter (HUD/Jetpack/Magnet), Dash-Ausdauer,
- * Ruestungs-"Plink"-Abklingzeit, die Schildinfusion, Laternen-Ruf, der Leiter-Hack fuer Multiblocks,
- * das Granaten-Ziehen und der Maskman-Timer.
+ * 1:1 port of {@code com.hbm.extprop.HbmPlayerProps} (1.7.10): player data not tied to a single
+ * mechanic - key states, toggles (HUD/jetpack/magnet), dash stamina,
+ * armor "plink" cooldown, shield infusion, lantern call, the ladder hack for multiblocks,
+ * grenade pin-pulling, and the Maskman timer.
  *
- * <p>Die dauerhaften Werte liegen im {@code PlayerPersisted}-Zweig der Entity-NBT, womit sie wie im
- * Original ({@code onPlayerClone}) den Tod ueberleben. Die fluechtigen Werte (Tasten, Dash) haelt
- * ein Objekt je Spielerinstanz.</p>
+ * <p>Persistent values live in the {@code PlayerPersisted} branch of the entity NBT, surviving
+ * death as in the original ({@code onPlayerClone}). Volatile values (keys, dash) are held by
+ * one object per player instance.</p>
  */
 public final class HbmPlayerProps {
 
     public static final String KEY = "HbmPlayerProps";
 
     /**
-     * Ein Objekt je Spielerinstanz wie im Original (IExtendedEntityProperties). Schluessel nach Identitaet
-     * (MapMaker.weakKeys vergleicht mit ==): Entity.equals/hashCode gehen ueber die Entity-ID, und im
-     * Einzelspieler haben LocalPlayer und ServerPlayer dieselbe ID - mit WeakHashMap teilten sich Client
-     * und Server ein Objekt (u.a. zaehlte grenadeDeployment doppelt, und der Client-Wurf setzte es vor dem
-     * Server-Wurf zurueck: Universalgranaten warfen im Kreativmodus nie). Nebenlaeufig, da beide Threads zugreifen.
+     * One object per player instance as in the original (IExtendedEntityProperties). Keyed by identity
+     * (MapMaker.weakKeys compares with ==): Entity.equals/hashCode use the entity ID, and in
+     * singleplayer LocalPlayer and ServerPlayer share the same ID - with WeakHashMap, client and
+     * server shared one object (among other issues, grenadeDeployment counted twice, and the client throw
+     * reset it before the server throw: universal grenades never threw in creative mode). Concurrent, as both threads access it.
      */
     private static final Map<Player, HbmPlayerProps> CACHE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
@@ -97,7 +97,7 @@ public final class HbmPlayerProps {
         return CACHE.computeIfAbsent(player, HbmPlayerProps::new);
     }
 
-    /** Alias fuer die Aufrufstellen des Originals ({@code getData}). */
+    /** Alias for the original's call sites ({@code getData}). */
     public static HbmPlayerProps getData(Player player) {
         return get(player);
     }
@@ -139,7 +139,7 @@ public final class HbmPlayerProps {
                 save();
             }
             if (key == EnumKeybind.TRAIN && !player.level().isClientSide) {
-                // Original: GUI des Waggons oeffnen, auf dem der Spieler sitzt (IGUIProvider).
+                // Original: open GUI of the cart the player is sitting on (IGUIProvider).
                 if (player.getVehicle() instanceof com.hbm_m.interfaces.ITrainGuiProvider provider && player instanceof ServerPlayer sp) {
                     provider.openTrainGui(sp);
                 }
@@ -166,7 +166,7 @@ public final class HbmPlayerProps {
         }
     }
 
-    /** Maximaler Schild inklusive eines Schild-Moduls ({@code ItemModShield}) im Kevlar-Slot der Brust. */
+    /** Maximum shield including a shield module ({@code ItemModShield}) in the chestplate Kevlar slot. */
     public float getEffectiveMaxShield() {
         float max = this.maxShield;
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
@@ -222,13 +222,13 @@ public final class HbmPlayerProps {
         read(root().getCompound(KEY));
     }
 
-    /** Schreibt und synchronisiert (Original: {@code ExtPropPacket} jeden Tick). */
+    /** Writes and syncs (original: {@code ExtPropPacket} every tick). */
     public void sync(Player p) {
         save();
         if (p instanceof ServerPlayer sp) com.hbm_m.network.ExtPropPacket.sendTo(sp);
     }
 
-    /** Clientseitig vom {@code ExtPropPacket} gesetzt. */
+    /** Set client-side by {@code ExtPropPacket}. */
     public void clientRead(CompoundTag tag) {
         read(tag);
     }

@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.entity.grenade.EntityGrenadeBouncyGeneric}: die Granate zu einem {@link ItemGenericGrenade};
- * Zeitzuender, Abprall und Explosion kommen vom Gegenstand. Anzeige als geworfenes Item (RenderGenericGrenade).
+ * 1:1 {@code com.hbm.entity.grenade.EntityGrenadeBouncyGeneric}: grenade for an {@link ItemGenericGrenade};
+ * fuse timer, bounce, and explosion come from the item. Rendered as a thrown item (RenderGenericGrenade).
  */
 public class EntityGrenadeBouncyGeneric extends EntityGrenadeBouncyBase implements ItemSupplier {
 

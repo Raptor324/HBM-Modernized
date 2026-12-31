@@ -7,9 +7,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityDecoBlockAltF}: reiner Traeger fuer den Statuen-Renderer ({@code RenderDecoBlockAlt}),
- * ohne eigene Logik. Das Original kennt dazu noch die Varianten ohne Zubehoer, mit Uhr (W) und mit Gewehr (G);
- * registriert ist aber nur {@code statue_elb_f} mit Uhr und Gewehr.
+ * 1:1 {@code TileEntityDecoBlockAltF}: pure carrier for the statue renderer ({@code RenderDecoBlockAlt}),
+ * without its own logic. The original also has variants without accessories, with watch (W), and with rifle (G);
+ * however, only {@code statue_elb_f} with watch and rifle is registered.
  */
 public class StatueBlockEntity extends BlockEntity {
 

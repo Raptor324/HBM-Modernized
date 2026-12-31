@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
-/** 1:1 {@code ItemStructureSolid}: fillWithMetadataBlocks/fillWithBlocks-Zeile fuer die Auswahl (letzter Block zaehlt). */
+/** 1:1 {@code ItemStructureSolid}: fillWithMetadataBlocks/fillWithBlocks line for the selection (last block counts). */
 public class ItemStructureSolid extends ItemStructureTool {
 
     public ItemStructureSolid(Properties properties) {
@@ -59,7 +59,7 @@ public class ItemStructureSolid extends ItemStructureTool {
         int maxX = Math.max(savedX, x) - pos.getX();
         int maxY = Math.max(savedY, y) - pos.getY();
         int maxZ = Math.max(savedZ, z) - pos.getZ();
-        // Annahme: der zuletzt gewaehlte Block steht fuer alle
+        // Assumption: the last selected block represents all
         BlockState b = world.getBlockState(new BlockPos(x, y, z));
 
         String line;

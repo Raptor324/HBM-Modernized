@@ -49,11 +49,11 @@ public class ItemGrenadeFishing extends ItemGenericGrenade {
     }
 
     /**
-     * {@code FishingHooks.getRandomFishable(rand, chance, luck 0, speed 100)}: die Geschwindigkeit 100 drueckt Muell- und
-     * Schatzchance unter null, also immer ein Fisch (Beutetabelle gameplay/fishing/fish).
+     * {@code FishingHooks.getRandomFishable(rand, chance, luck 0, speed 100)}: speed 100 pushes junk and
+     * treasure chances below zero, so it always yields a fish (loot table gameplay/fishing/fish).
      */
     public static ItemStack getRandomLoot(ServerLevel world, Vec3 pos) {
-        // NTM Space (W-R9A-5): Fische des Himmelskoerpers (ohne Addon null -> Vanilla)
+        // NTM Space (W-R9A-5): celestial body fish (null without addon -> vanilla)
         ItemStack celestial = com.hbm_m.api.space.SpaceApi.env().fishingOverride(world, world.random);
         if (celestial != null) return celestial;
         //? if < 1.21.1 {

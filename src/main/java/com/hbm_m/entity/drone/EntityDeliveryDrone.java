@@ -21,10 +21,10 @@ import java.util.Arrays;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * Port von {@code com.hbm.entity.item.EntityDeliveryDrone} (1.7.10 Original) - Pipeline A ("manuelle
- * Verlinkung"). Reiner "Lastesel": traegt 18 Item-Slots (oder alternativ eine {@link FluidTank}) und
- * hat selbst keinerlei Entscheidungsfindung - Crates/Waypoints setzen sein Ziel und laden/entladen
- * seine Fracht extern (siehe {@link com.hbm_m.blockentity.network.MachineDroneCrateBlockEntity}).
+ * Port of {@code com.hbm.entity.item.EntityDeliveryDrone} (1.7.10 original) - Pipeline A ("manual
+ * linking"). Pure "pack mule": carries 18 item slots (or alternatively a {@link FluidTank}) and
+ * has no decision-making of its own - crates/waypoints set its target and load/unload its cargo
+ * externally (see {@link com.hbm_m.blockentity.network.MachineDroneCrateBlockEntity}).
  */
 public class EntityDeliveryDrone extends EntityDroneBase {
 

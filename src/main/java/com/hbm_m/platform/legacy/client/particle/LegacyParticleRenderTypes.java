@@ -17,13 +17,13 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 /**
- * [26.x] RenderTypes für Partikel im alten Stil ({@link TextureSheetParticle#render}).
+ * [26.x] RenderTypes for legacy-style particles ({@link TextureSheetParticle#render}).
  *
- * <p>Alle zeichnen auf den Partikel-Atlas im Format der Vanilla-Partikel (Position, UV, Farbe, Licht).
- * Normale, Fullbright- und Long-Range-Partikel teilen sich die Vanilla-Pipeline {@code TRANSLUCENT_PARTICLE};
- * Fullbright entsteht wie bisher über {@code getLightColor() == FULL_BRIGHT}. Additive Partikel
- * (RBMK-Flammen, schwarz hinterlegte Sheets) bekommen eine eigene Pipeline mit
- * {@code glBlendFunc(SRC_ALPHA, ONE)} wie im 1.7.10-Original.
+ * <p>All draw onto the particle atlas in vanilla particle format (position, UV, color, light).
+ * Normal, fullbright, and long-range particles share the vanilla {@code TRANSLUCENT_PARTICLE} pipeline;
+ * fullbright is still achieved via {@code getLightColor() == FULL_BRIGHT}. Additive particles
+ * (RBMK flames, black-backed sheets) get their own pipeline with
+ * {@code glBlendFunc(SRC_ALPHA, ONE)} as in the 1.7.10 original.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyParticleRenderTypes {

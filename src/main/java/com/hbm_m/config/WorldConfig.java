@@ -1,16 +1,16 @@
 package com.hbm_m.config;
 
 /**
- * 1:1 {@code com.hbm.config.WorldConfig} - wirksame Standardwerte des Originals (Vorgaben aus {@code loadFromConfig},
- * z.B. Uran 7, Asbest 2, Meteorit 200). Restport: statisch an {@code ConfigSchema} gebunden (server.json),
- * Kategorien "ores" (2.xx) und "dungeons" (4.xx). capsuleStructure liest der Port aus {@link ModClothConfig}.
+ * 1:1 {@code com.hbm.config.WorldConfig} - effective defaults of the original (defaults from {@code loadFromConfig},
+ * e.g., uranium 7, asbestos 2, meteorite 200). Restport: statically bound to {@code ConfigSchema} (server.json),
+ * categories "ores" (2.xx) and "dungeons" (4.xx). The port reads capsuleStructure from {@link ModClothConfig}.
  */
 public final class WorldConfig {
 
     private WorldConfig() { }
 
-    // 2.Bxx Bedrock-Erz-Gewichte. Im Original liest nur BedrockOre (Nether: Glowstone/Phosphor/Quarz) sie;
-    // die 19 Overworld-Gewichte waren schon dort tot (altes Bedrock-Erz-System) und wurden aus dem Port entfernt.
+    // 2.Bxx Bedrock ore weights. In the original, only BedrockOre (Nether: glowstone/phosphorus/quartz) reads them;
+    // the 19 Overworld weights were already dead code there (old bedrock ore system) and were removed from the port.
     public static int bedrockGlowstoneSpawn = 100;
     public static int bedrockPhosphorusSpawn = 50;
     public static int bedrockQuartzSpawn = 100;

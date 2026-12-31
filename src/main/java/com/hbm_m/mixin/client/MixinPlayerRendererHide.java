@@ -14,8 +14,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Original {@code ModEventHandlerRenderer.onRenderPlayerPre} (IArmorDisableModel): Ruestungen koennen Teile
- * des Spielermodells ausblenden ({@code ArmorFSB.hides}), z. B. die Hutschicht unter Helmen.
+ * Original {@code ModEventHandlerRenderer.onRenderPlayerPre} (IArmorDisableModel): armor can hide parts
+ * of the player model ({@code ArmorFSB.hides}), e.g. the hat layer under helmets.
  */
 @Mixin(PlayerRenderer.class)
 public abstract class MixinPlayerRendererHide {

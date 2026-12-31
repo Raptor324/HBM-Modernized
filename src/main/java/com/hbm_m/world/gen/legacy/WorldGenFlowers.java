@@ -5,7 +5,7 @@ import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
 
-/** 1:1 {@code net.minecraft.world.gen.feature.WorldGenFlowers} (1.7.10): 64 Versuche im Umkreis. */
+/** 1:1 {@code net.minecraft.world.gen.feature.WorldGenFlowers} (1.7.10): 64 attempts nearby. */
 public class WorldGenFlowers {
 
     private LB flower;

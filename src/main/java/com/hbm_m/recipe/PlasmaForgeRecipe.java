@@ -27,12 +27,12 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code com.hbm.inventory.recipes.PlasmaForgeRecipe} (1.7.10) als datapack-faehiger
- * Rezepttyp {@code hbm_m:plasma_forge}.
+ * 1:1 port of {@code com.hbm.inventory.recipes.PlasmaForgeRecipe} (1.7.10) as datapack-capable
+ * recipe type {@code hbm_m:plasma_forge}.
  *
- * <p>Die Plasmaschmiede laeuft nur, wenn der Torus ihr mindestens {@code ignition_temp} TU/t
- * Plasmaleistung liefert; ansonsten verhaelt sie sich wie eine gewoehnliche Werkbankmaschine mit
- * bis zu zwoelf Item-Eingaben und einer Fluid-Eingabe.</p>
+ * <p>The plasma forge only runs when the torus supplies it with at least {@code ignition_temp} TU/t
+ * of plasma power; otherwise it behaves like a regular crafting machine with
+ * up to twelve item inputs and one fluid input.</p>
  */
 public class PlasmaForgeRecipe extends PlatformRecipe {
 
@@ -48,7 +48,7 @@ public class PlasmaForgeRecipe extends PlatformRecipe {
     private final long ignitionTemp;
     @Nullable
     private final String blueprintPool;
-    /** Original: {@code setGroup(...)} - Rezepte einer Gruppe schalten automatisch um. */
+    /** Original: {@code setGroup(...)} - recipes in a group switch automatically. */
     private final String autoSwitchGroup;
 
     public PlasmaForgeRecipe(ResourceLocation id,
@@ -75,20 +75,20 @@ public class PlasmaForgeRecipe extends PlatformRecipe {
 
     public List<CountedIngredient> getItemInputs() { return itemInputs; }
     public List<FluidStack> getFluidInputs() { return fluidInputs; }
-    /** Original {@code GenericRecipe.outputFluid} - nur Anzeige, die Maschine hat keinen Ausgangstank. */
+    /** Original {@code GenericRecipe.outputFluid} - display only, the machine has no output tank. */
     public List<FluidStack> getFluidOutputs() { return fluidOutputs; }
     public ItemStack getOutput() { return output.copy(); }
     public int getDuration() { return duration; }
     public long getPower() { return power; }
-    /** Original: {@code ignitionTemp} - minimale Plasmaleistung des Torus. */
+    /** Original: {@code ignitionTemp} - minimum plasma power of the torus. */
     public long getIgnitionTemp() { return ignitionTemp; }
 
     @Nullable
     public String getBlueprintPool() { return blueprintPool; }
 
     /**
-     * 1:1 zu {@code GenericRecipe.autoSwitchGroup}: die Maschine wechselt selbsttaetig zu dem
-     * Rezept derselben Gruppe, dessen erste Zutat im Eingabeslot liegt.
+     * 1:1 to {@code GenericRecipe.autoSwitchGroup}: the machine automatically switches to the
+     * recipe in the same group whose first ingredient is in the input slot.
      */
     @Override
     public String getGroup() {
@@ -101,7 +101,7 @@ public class PlasmaForgeRecipe extends PlatformRecipe {
 
     @Override
     public boolean matchesRecipe(@NotNull RecipeInputWrapper container, @NotNull Level level) {
-        return false; // Auswahl per ID, kein Shaped-Matching.
+        return false; // Selection by ID, no shaped matching.
     }
 
     @Override

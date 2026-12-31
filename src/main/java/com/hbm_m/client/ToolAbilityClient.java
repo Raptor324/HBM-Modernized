@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
-/** Clientteil von {@link ItemToolAbility}: Einstellungsfenster und Fadenkreuz-Anzeige ({@code renderHUD}). */
+/** Client part of {@link ItemToolAbility}: settings screen and crosshair HUD ({@code renderHUD}). */
 public final class ToolAbilityClient {
 
     private ToolAbilityClient() {}

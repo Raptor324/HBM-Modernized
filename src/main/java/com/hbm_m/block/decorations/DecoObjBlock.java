@@ -20,14 +20,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Deko-Modellbloecke des Originals, deren Modell ein ISBRH/TESR je Meta dreht (DecoTapeRecorder, DecoSteelPoles,
- * DecoPoleTop, DecoPoleSatelliteReceiver, BlockDecoModel, BlockDecoCRT, BlockDecoToaster). Die Drehung steckt in den
- * gebackenen Blockstates; {@link Placement} bildet {@code onBlockPlacedBy} nach:
+ * Decorative model blocks of the original whose model is rotated per meta by an ISBRH/TESR (DecoTapeRecorder, DecoSteelPoles,
+ * DecoPoleTop, DecoPoleSatelliteReceiver, BlockDecoModel, BlockDecoCRT, BlockDecoToaster). The rotation is stored in the
+ * baked blockstates; {@link Placement} replicates {@code onBlockPlacedBy}:
  * <ul>
- * <li>{@code OPPOSITE}: Meta 2/5/3/4 fuer Blick S/W/N/O - also der Gegenrichtung des Blicks (Tape Recorder, Masten,
- * Satellitenschuessel, BlockDecoModel);</li>
- * <li>{@code LOOK}: {@code meta & 3} = Blickrichtung S/W/N/O (CRT, Toaster);</li>
- * <li>{@code NONE}: ohne Ausrichtung (Antennenspitze).</li>
+ * <li>{@code OPPOSITE}: meta 2/5/3/4 for facing S/W/N/E - i.e., opposite to look direction (tape recorder, poles,
+ * satellite dish, BlockDecoModel);</li>
+ * <li>{@code LOOK}: {@code meta & 3} = look direction S/W/N/E (CRT, toaster);</li>
+ * <li>{@code NONE}: no orientation (pole top).</li>
  * </ul>
  */
 public class DecoObjBlock extends Block {
@@ -81,8 +81,8 @@ public class DecoObjBlock extends Block {
     }
 
     /**
-     * {@code BlockDecoModel.setBlockBoundsBasedOnState}: Grundbox (Sued) je Ausrichtung gespiegelt/gedreht.
-     * {@code facing} ist die Meta-Richtung (Nord = Blick nach Sueden).
+     * {@code BlockDecoModel.setBlockBoundsBasedOnState}: base box (South) mirrored/rotated per orientation.
+     * {@code facing} is the meta direction (North = looking South).
      */
     public static Function<Direction, VoxelShape> decoModelBounds(double mnX, double mnY, double mnZ, double mxX, double mxY, double mxZ) {
         return d -> switch (d) {

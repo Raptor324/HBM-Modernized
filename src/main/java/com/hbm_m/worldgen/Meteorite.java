@@ -26,18 +26,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code com.hbm.world.feature.Meteorite}: der Einschlagskoerper eines {@code EntityMeteor}. Grosse, mittlere
- * oder kleine Meteoriten aus Huelle, aeusserer/innerer Fuellung und Kern; mit {@code enableSpecialMeteors} in 1/300
- * der Faelle eine Sonderform (reine Erz-/Schatzmeteoriten, Giftkern, Taint, "Bamboozle", Star Blaster).
- * Die Listen des Originals (ItemStacks mit Metadaten) sind hier Blocklisten, die Metadaten sind eigene Bloecke.
+ * 1:1 {@code com.hbm.world.feature.Meteorite}: the impactor of an {@code EntityMeteor}. Large, medium,
+ * or small meteorites made of shell, outer/inner fill, and core; with {@code enableSpecialMeteors}, 1/300
+ * chance for a special variant (pure ore/treasure meteorites, poison core, taint, "Bamboozle", Star Blaster).
+ * The original's lists (ItemStacks with metadata) are block lists here; metadata values are separate blocks.
  */
 public class Meteorite {
 
     public static boolean safeMode = false;
 
     /**
-     * R9: Weltgenerierung ({@code HbmWorldGen}: {@code generate(world, rand, x, y, z, false, false, false)}) - ohne
-     * Sonderformen und Einschlagschaden, daher auch fuer {@code WorldGenLevel}.
+     * R9: World generation ({@code HbmWorldGen}: {@code generate(world, rand, x, y, z, false, false, false)}) - without
+     * special variants and impact damage, thus also usable for {@code WorldGenLevel}.
      */
     public void generateWorldgen(net.minecraft.world.level.LevelAccessor world, RandomSource rand, int x, int y, int z) {
         safeMode = false;
@@ -425,7 +425,7 @@ public class Meteorite {
         setCore(world, rand, x, y, z, core);
     }
 
-    /** Fuellt den Quader [a0,a1) x [b0,b1) x [c0,c1) um (x,y,z), je Block zufaellig aus der Liste. */
+    /** Fills the cuboid [a0,a1) x [b0,b1) x [c0,c1) around (x,y,z), picking randomly from the list per block. */
     private void fill(net.minecraft.world.level.LevelAccessor world, RandomSource rand, int x, int y, int z, List<Block> set, int a0, int a1, int b0, int b1, int c0, int c1) {
         for (int a = a0; a < a1; a++)
             for (int b = b0; b < b1; b++)

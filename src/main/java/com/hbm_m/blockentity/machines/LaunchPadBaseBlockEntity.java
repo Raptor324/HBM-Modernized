@@ -146,7 +146,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MISSILES.put(ModItems.MISSILE_DOOMSDAY_RUSTED.get(), ModEntities.MISSILE_DOOMSDAY_RUSTED.get());
     }
 
-    /** Rakete zu einem Raketen-Gegenstand, noch ohne Startpunkt und Ziel. Fuer Startfahrzeuge ohne Rampe. */
+    /** Converts a missile to a missile item, without launch point and target yet. For launch vehicles without a pad. */
     @Nullable
     public static MissileBaseEntity createMissile(ServerLevel server, Item item) {
         EntityType<? extends MissileBaseEntity> type = MISSILES.get(item);
@@ -212,8 +212,8 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     public abstract NodeDirPos[] getConPos();
 
     /**
-     * Kleine Rampe (TileEntityLaunchPad): Abklingzeit/Zustand im gemeinsamen Tick. Die grosse Rampe
-     * (TileEntityLaunchPadLarge) rechnet Zustand und Verzoegerung selbst (Aufrichter) und schaltet das ab.
+     * Small pad (TileEntityLaunchPad): cooldown/state in the shared tick. The large pad
+     * (TileEntityLaunchPadLarge) computes state and delay itself (erector) and disables this.
      */
     protected boolean usesPadDelayLogic() {
         return true;
@@ -729,9 +729,9 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Startpunkt der Rakete in Weltkoordinaten. Standard ist die Mitte des Controllerblocks,
-     * um {@link #getLaunchOffset()} angehoben. Rampen, deren Rakete nicht ueber der Mitte steht
-     * - etwa die mobile Startrampe mit ihrem Aufrichter am Heck - ueberschreiben das hier.
+     * Missile launch point in world coordinates. Defaults to the center of the controller block,
+     * raised by {@link #getLaunchOffset()}. Pads whose missile does not stand above the center
+     * - such as the mobile launch pad with its rear erector - override this.
      */
     protected net.minecraft.world.phys.Vec3 getLaunchOrigin() {
         return new net.minecraft.world.phys.Vec3(
@@ -745,7 +745,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     // -----------------------
 
     
-    /** Wer die Anlage aufgestellt hat, fuer die Freund-Feind-Erkennung. */
+    /** Who placed the installation, for friend-foe identification. */
     @org.jetbrains.annotations.Nullable
     private java.util.UUID ownerUuid;
 
@@ -915,7 +915,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         return fromDir != Direction.UP && fromDir != Direction.DOWN;
     }
 
-    /** Original {@code ISidedInventory}: Slot {0}; nur gueltige Raketen hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slot {0}; valid rockets in only, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

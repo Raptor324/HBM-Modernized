@@ -39,12 +39,12 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineThresher}: Brennstoffwahl per Fluessigkeitskennung (nur erlaubte Brennstoffe), Pausieren per
- * Schraubendreher, Anzeige beim Hinsehen. Gezeichnet wird er vom {@code ThresherRenderer} (beweglicher Arm).
+ * 1:1 {@code MachineThresher}: fuel selection by fluid identifier (only allowed fuels), pause via
+ * screwdriver, look overlay. Rendered by {@code ThresherRenderer} (moving arm).
  */
 public class MachineThresherBlock extends BaseEntityBlock implements IToolable, com.hbm_m.interfaces.ILookOverlay {
 
-    /** Richtung des Arms entgegengesetzt; entspricht {@code getOrientation(meta).getOpposite()} des Originals. */
+    /** Arm direction opposite; corresponds to {@code getOrientation(meta).getOpposite()} in the original. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public MachineThresherBlock(Properties properties) {

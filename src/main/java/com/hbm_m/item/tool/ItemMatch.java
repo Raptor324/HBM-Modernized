@@ -11,7 +11,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
-/** 1:1 {@code com.hbm.items.tool.ItemMatch}: zuendet den angeklickten Nachbarblock an und wird verbraucht. */
+/** 1:1 {@code com.hbm.items.tool.ItemMatch}: ignites the adjacent block face clicked and is consumed. */
 public class ItemMatch extends Item {
 
     public ItemMatch(Properties properties) {

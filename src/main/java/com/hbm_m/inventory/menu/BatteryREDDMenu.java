@@ -64,7 +64,7 @@ public class BatteryREDDMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(@NotNull Player player) {
-        // w16b: Original 128 vom Kern; der REDD ist 9x10x5 gross -> zusaetzlich Huelle der Maschine
+        // w16b: original 128 from core; the REDD is 9x10x5 -> plus machine hull
         return MultiblockMenuReach.stillValidCore(battery, player, 128.0D);
     }
 }

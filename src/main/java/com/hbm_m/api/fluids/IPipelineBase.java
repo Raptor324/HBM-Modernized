@@ -5,20 +5,20 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Port-Schnittstelle fuer {@code com.hbm.tileentity.network.TileEntityPipelineBase} (Rohrleitungs-Anker, die mit
- * dem Schraubenschluessel per Luftleitung verbunden werden). Die Anker-Bloecke selbst ({@code pipe_anchor}) kommen
- * mit der Block-Runde; der Schraubenschluessel arbeitet schon gegen diese Schnittstelle.
+ * Port interface for {@code com.hbm.tileentity.network.TileEntityPipelineBase} (pipeline anchors connected
+ * via overhead lines using the wrench). The anchor blocks themselves ({@code pipe_anchor}) arrive in the
+ * block pass; the wrench already operates against this interface.
  */
 public interface IPipelineBase {
 
     enum ConnectionType { SMALL }
 
-    /** Original {@code TileEntityPipelineBase.NetworkType}: Anker verschiedener Netze lassen sich nicht verbinden. */
+    /** Original {@code TileEntityPipelineBase.NetworkType}: anchors of different networks cannot be connected. */
     enum NetworkType { FLUID, EXHAUST, PNEUMATIC }
 
     default NetworkType getNetworkType() { return NetworkType.FLUID; }
 
-    /** Verbundene Gegenanker (fuer den Renderer). */
+    /** Connected target anchors (for the renderer). */
     java.util.List<BlockPos> getConnected();
 
     ConnectionType getConnectionType();

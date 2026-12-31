@@ -6,7 +6,7 @@ import com.hbm_m.platform.legacy.LegacyInventoryHooks;
 
 import net.minecraft.world.entity.player.Inventory;
 
-/** [26.x] Hängt {@link LegacyInventoryHooks} an {@code Inventory} (Gegenstück zur Interface-Injection). */
+/** [26.x] Attaches {@link LegacyInventoryHooks} to {@code Inventory} (counterpart to interface injection). */
 @Mixin(Inventory.class)
 public abstract class InventoryLegacyHooksMixin implements LegacyInventoryHooks {
 }

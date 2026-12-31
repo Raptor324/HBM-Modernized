@@ -197,7 +197,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                 this.level);
     }
 
-    /** Original IEnergyReceiverMK2: Ladetempo = Speichergroesse (der Speicher waechst mit dem Rezept). */
+    /** Original IEnergyReceiverMK2: charge rate = storage capacity (storage scales with the recipe). */
     @Override
     public long getReceiveSpeed() {
         return getMaxEnergyStored();
@@ -251,7 +251,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
         if (entity.module.getDidProcess()) {
             ItemStack maybeSword = entity.inventory.getStackInSlot(SLOT_BATTERY);
-            // Original: meteorite_sword_machined -> meteorite_sword_treated im Batterieplatz
+            // Original: meteorite_sword_machined -> meteorite_sword_treated in the battery slot
             if (!maybeSword.isEmpty() && maybeSword.is(com.hbm_m.item.ModItems.METEORITE_SWORD_MACHINED.get())) {
                 entity.inventory.setStackInSlot(SLOT_BATTERY, new ItemStack(com.hbm_m.item.ModItems.METEORITE_SWORD_TREATED.get()));
                 dirty = true;
@@ -461,7 +461,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         if (slot == SLOT_BATTERY) {
             if (stack.isEmpty()) return false;
             if (stack.getItem() instanceof ItemCreativeBattery) return true;
-            // Original-GUI prueft den Platz nicht; die Schwertkette legt das Schwert hier ab
+            // Original GUI does not check space; the sword chain deposits the sword here
             if (stack.is(com.hbm_m.item.ModItems.METEORITE_SWORD_MACHINED.get())) return true;
             return isEnergyProviderItem(stack);
         }
@@ -481,7 +481,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             (slot >= SLOT_FLUID_OUTPUT_START && slot <= SLOT_FLUID_OUTPUT_END) ||
             (slot >= SLOT_FLUID_INPUT_EMPTY_START && slot <= SLOT_FLUID_INPUT_EMPTY_END) ||
             (slot >= SLOT_FLUID_OUTPUT_EMPTY_START && slot <= SLOT_FLUID_OUTPUT_EMPTY_END)) {
-            return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack); // auch Registry-Behaelter ohne Capability
+            return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack); // also registry containers without capability
 
         }
         return false;
@@ -538,7 +538,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId) {
         module.setSelectedRecipe(recipeId);
-        // Original GUI-Auswahl: setRecipe(selection, false) hebt den RoR-Modus auf
+        // Original GUI selection: setRecipe(selection, false) clears RoR mode
         module.restrictedMode = false;
         if (level != null && !level.isClientSide) {
             module.syncTankConfigurationToRecipe(level);
@@ -710,7 +710,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         }
         return ports.toArray(new BlockPos[0]);
     }
-    /** Original {@code ISidedInventory}: Slots {4-9}; Feststoffe nach Rezept hinein, Ausgaben 7-9 und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots {4-9}; solids inserted per recipe, outputs 7-9 and clogged inputs extracted. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -722,7 +722,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
     // ── Redstone-over-Radio (1:1 TileEntityMachineChemicalPlant) ──
 
-    /** Original {@code chemplantModule.restrictedMode} - blaue Fortschrittsleiste im GUI. */
+    /** Original {@code chemplantModule.restrictedMode} - blue progress bar in the GUI. */
     public boolean isRestrictedMode() {
         return module != null && module.restrictedMode;
     }
@@ -747,7 +747,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
     @Override
     public String runRORFunction(String name, String[] params) {
-        // Original: params.length == 1; fremde Rezept-IDs ("ns:pfad") zerfallen am Parametertrenner in zwei Teile
+        // Original: params.length == 1; foreign recipe IDs ("ns:path") split into two parts at the parameter delimiter
         if ((PREFIX_FUNCTION + "setrecipe").equals(name) && (params.length == 1 || params.length == 2)) {
             this.setSelectedRecipe(com.hbm_m.api.redstoneoverradio.RORRecipeNames.parse(params));
             module.restrictedMode = true;

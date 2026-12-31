@@ -11,8 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemKitCustom}: wie {@link ItemKitNBT}, aber mit zwei per NBT ({@code color1}/{@code color2})
- * eingefaerbten Overlay-Schichten ({@code kit_1}/{@code kit_2}), eigenem Namen und Lore. Nicht im Kreativmenue.
+ * 1:1 {@code ItemKitCustom}: like {@link ItemKitNBT}, but with two overlay layers ({@code kit_1}/{@code kit_2})
+ * tinted via NBT ({@code color1}/{@code color2}), custom name, and lore. Not in the creative menu.
  */
 public class ItemKitCustom extends ItemKitNBT {
 
@@ -20,7 +20,7 @@ public class ItemKitCustom extends ItemKitNBT {
         super(properties);
     }
 
-    /** Original {@code getColorFromItemStack}: Pass 1/2 aus dem NBT, Grundschicht weiss. */
+    /** Original {@code getColorFromItemStack}: pass 1/2 from NBT, base layer white. */
     public static int getRenderColor(ItemStack stack, int pass) {
         if (pass == 1) return getColor(stack, 1);
         if (pass == 2) return getColor(stack, 2);
@@ -36,7 +36,7 @@ public class ItemKitCustom extends ItemKitNBT {
         setColor(stack, color2, 2);
 
         if (lore != null) addTooltipToStack(stack, lore.split("\\$"));
-        // EnumChatFormatting.RESET: Name ohne die Kursivschrift umbenannter Gegenstaende
+        // EnumChatFormatting.RESET: name without the italic formatting of renamed items
         StackNbt.setCustomName(stack, Component.literal(name).withStyle(s -> s.withItalic(false)));
         HeldItemInventory.addStacksToNBT(stack, contents);
 

@@ -5,7 +5,7 @@ import java.math.MathContext;
 import java.util.Locale;
 import java.util.Stack;
 
-/** 1:1-Port von {@code com.hbm.util.Calculator}: wertet vom Spieler getippte Ausdruecke aus. */
+/** 1:1 port of {@code com.hbm.util.Calculator}: evaluates expressions typed by the player. */
 public class Calculator {
 
 	/**

@@ -125,8 +125,8 @@ public class ItemRenderFatMan extends ItemRenderWeaponBase {
 			renderBalefire(interp);
 		} else {
 			GunGL.bindTexture(WeaponResources.fatman_mininuke_tex);
-			// Issue #243: im Teil-VBO-Pfad wird die Mini-Nuke zerfetzt gezeichnet (Modell, .nmesh und Textur
-			// sind korrekt, der Quad-Pfad zeigt sie richtig) - deshalb ueber den Quad-Pfad.
+			// Issue #243: in the partial VBO path the mini-nuke is drawn shredded (model, .nmesh, and texture
+			// are correct, the quad path displays it properly) - therefore use the quad path.
 			GunGL.renderPartImmediate(WeaponResources.fatman, "MiniNuke");
 		}
 	}
@@ -135,8 +135,8 @@ public class ItemRenderFatMan extends ItemRenderWeaponBase {
 
 		Minecraft mc = Minecraft.getInstance();
 		GunGL.bindTexture(WeaponResources.fatman_balefire_tex);
-		GunGL.renderPartImmediate(WeaponResources.fatman, "MiniNuke"); // Issue #243, siehe renderNuke
-		// glintBF + disableLightmap: Glanz-RenderType in RenderHelperA (Glint-Shader ohne Lichtkarte)
+		GunGL.renderPartImmediate(WeaponResources.fatman, "MiniNuke"); // Issue #243, see renderNuke
+		// glintBF + disableLightmap: glint RenderType in RenderHelperA (glint shader without lightmap)
 
 		float scale = 2F;
 		float r = 0F;

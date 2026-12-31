@@ -25,10 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code TileEntityMachineCatalyticCracker} ("cracking_tower" in diesem Port): alle 5 Ticks bis zu zweimal
- * 100 mB Eingangsfluid (Typ per Fluidkennung am Block gesetzt) + 200 mB Dampf -> zwei Fraktionen + 2 mB Altdampf
- * ({@code CrackingRecipes}). Kein GUI im Original, nur das Blick-Overlay. Eingaenge an allen acht Anschlusszellen jeden
- * Tick, Ausgaenge alle 10 Ticks.
+ * 1:1 {@code TileEntityMachineCatalyticCracker} ("cracking_tower" in this port): every 5 ticks, up to twice
+ * 100 mB input fluid (type set via fluid identifier on the block) + 200 mB steam -> two fractions + 2 mB spent steam
+ * ({@code CrackingRecipes}). No GUI in the original, only the look overlay. Inputs at all eight port cells every
+ * tick, outputs every 10 ticks.
  */
 public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, com.hbm_m.interfaces.IFluidCopiable {
 
@@ -69,7 +69,7 @@ public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         be.syncIfStateChanged(0L, be.tankSyncSignature());
     }
 
-    /** Anti-Spam-Signatur: Typ + Fuellstand aller fuenf Tanks (Muster wie CatalyticReformer/VacuumDistill). */
+    /** Anti-spam signature: type + fill level of all five tanks (pattern like CatalyticReformer/VacuumDistill). */
     private long tankSyncSignature() {
         long h = 0L;
         for (FluidTank tank : tanks) h = h * 31L + tankFingerprint(tank);
@@ -112,7 +112,7 @@ public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity impl
                 tanks[1].setFill(tanks[1].getFill() - 200);
                 tanks[2].setFill(tanks[2].getFill() + left);
                 tanks[3].setFill(tanks[3].getFill() + right);
-                tanks[4].setFill(tanks[4].getFill() + 2); // Altdampf hat die Dichte von Wasser, nicht von Dampf
+                tanks[4].setFill(tanks[4].getFill() + 2); // Spent steam has the density of water, not steam
             }
         }
     }
@@ -136,7 +136,7 @@ public class MachineCrackingTowerBlockEntity extends BaseMachineBlockEntity impl
         }
     }
 
-    /** Original: 7x16x7 um den Kern. */
+    /** Original: 7x16x7 around the core. */
     //? if forge {
     @Override
     //?}

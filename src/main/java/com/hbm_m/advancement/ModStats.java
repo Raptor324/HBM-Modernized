@@ -11,8 +11,8 @@ import net.minecraft.stats.StatFormatter;
 import net.minecraft.stats.Stats;
 
 /**
- * Eigene Statistiken des Originals ({@code MainRegistry.statBullets} = "stat.bullets", abgefeuerte Kugeln;
- * {@code MainRegistry.statLegendary} = "stat.ntmLegendary", am Sockel hergestellte legendaere Gegenstaende).
+ * Custom stats from the original ({@code MainRegistry.statBullets} = "stat.bullets", bullets fired;
+ * {@code MainRegistry.statLegendary} = "stat.ntmLegendary", legendary items crafted at the pedestal).
  */
 public final class ModStats {
 
@@ -23,13 +23,13 @@ public final class ModStats {
     private static final ResourceLocation BULLETS_ID = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "bullets");
     public static final RegistrySupplier<ResourceLocation> BULLETS_KEY = STATS.register("bullets", () -> BULLETS_ID);
 
-    /** Stat-Objekt (legt den Eintrag in {@code Stats.CUSTOM} beim ersten Zugriff an). */
+    /** Stat object (creates the entry in {@code Stats.CUSTOM} on first access). */
     public static final java.util.function.Supplier<Stat<ResourceLocation>> BULLETS = () -> Stats.CUSTOM.get(BULLETS_KEY.get(), StatFormatter.DEFAULT);
 
     private static final ResourceLocation LEGENDARY_ID = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legendary");
     public static final RegistrySupplier<ResourceLocation> LEGENDARY_KEY = STATS.register("legendary", () -> LEGENDARY_ID);
 
-    /** Original {@code statLegendary}: vergibt {@code BlockPedestal} an alle Spieler im Umkreis von 50 Bloecken. */
+    /** Original {@code statLegendary}: grants {@code BlockPedestal} to all players within a 50-block radius. */
     public static final java.util.function.Supplier<Stat<ResourceLocation>> LEGENDARY = () -> Stats.CUSTOM.get(LEGENDARY_KEY.get(), StatFormatter.DEFAULT);
 
     public static void init() {

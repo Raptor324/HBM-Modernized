@@ -15,9 +15,9 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemChainsaw}: treibstoffbetriebene Axt mit Kettensaegen-Faehigkeiten und
- * Schwung-Animation ({@code SWING_ROT}/{@code SWING_TRANS}) bei jedem Schlag.
- * {@code IHeldSoundProvider} ist im Original eine leere Markierung ohne Verwendung.
+ * 1:1 {@code com.hbm.items.tool.ItemChainsaw}: fuel-powered axe with chainsaw abilities and
+ * swing animation ({@code SWING_ROT}/{@code SWING_TRANS}) on every hit.
+ * {@code IHeldSoundProvider} is an unused marker interface in the original.
  */
 public class ItemChainsaw extends ItemToolAbilityFueled implements IAnimatedItem<ToolAnimation> {
 
@@ -26,7 +26,7 @@ public class ItemChainsaw extends ItemToolAbilityFueled implements IAnimatedItem
         super(damage, movement, material, type, maxFuel, consumption, fillRate, acceptedFuels);
     }
 
-    /** Original {@code onEntitySwing}: Schwung-Animation bei jedem Schlag. */
+    /** Original {@code onEntitySwing}: swing animation on every hit. */
     private boolean doEntitySwing(ItemStack stack, LivingEntity entityLiving) {
 
         if (!(entityLiving instanceof ServerPlayer player))
@@ -101,7 +101,7 @@ public class ItemChainsaw extends ItemToolAbilityFueled implements IAnimatedItem
     }
 
     //? if forge {
-    /** Original ClientProxy: eigener Itemrenderer (ItemRenderChainsaw) ueber den Waffen-BEWLR. */
+    /** Original ClientProxy: custom item renderer (ItemRenderChainsaw) via the weapon BEWLR. */
     @Override
 @SuppressWarnings("removal")
     public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {

@@ -66,9 +66,9 @@ public class CrackingTowerJeiCategory extends JeiGenericRecipeCategory<CrackingT
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, CrackingTowerRecipe recipe, int inputXOffset) {
-        // CrackingHandler extends NEIUniversalHandler: dessen getInputCoords(2) legt das
-        // Eingangsfluid auf {48,24} (direkt am Pfeil) und den Dampf auf {30,24} — genau
-        // umgekehrt zur NEIGenericRecipeHandler-Reihenfolge. getUniversalInputCoords spiegelt das.
+        // CrackingHandler extends NEIUniversalHandler: its getInputCoords(2) places the
+        // input fluid at {48,24} (right next to the arrow) and steam at {30,24} — the exact
+        // reverse of the NEIGenericRecipeHandler order. getUniversalInputCoords mirrors this.
         int[][] positions = JeiNeiLayout.getUniversalInputCoords(2);
         addFluidSlot(builder, RecipeIngredientRole.INPUT,
                 positions[0][0] + inputXOffset, positions[0][1],
@@ -114,6 +114,6 @@ public class CrackingTowerJeiCategory extends JeiGenericRecipeCategory<CrackingT
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, CrackingTowerRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Cracking-Tower-Rezepte.
+        // No blueprint slot for Cracking Tower recipes.
     }
 }

@@ -30,9 +30,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code DecoBlockAlt} ({@code statue_elb_f}): unzerstoerbare Statue, nur der Sockel (8 Pixel hoch) ist fest,
- * gezeichnet wird alles vom {@code RenderDecoBlockAlt}-Port. Mit dem roten Schluessel (auch dem rissigen, der dabei
- * verbraucht wird) laesst sie sich abbauen und faellt als Gegenstand heraus.
+ * 1:1 {@code DecoBlockAlt} ({@code statue_elb_f}): indestructible statue; only the pedestal (8 pixels high) is solid,
+ * and everything is rendered by the {@code RenderDecoBlockAlt} port. Can be mined with the red key (including the
+ * cracked one, which is consumed in the process) and drops as an item.
  */
 public class StatueBlock extends BaseEntityBlock {
 
@@ -49,7 +49,7 @@ public class StatueBlock extends BaseEntityBlock {
         builder.add(FACING);
     }
 
-    /** onBlockPlacedBy: Meta 2/5/3/4 fuer Blick S/W/N/O, also gegen die Blickrichtung. */
+    /** onBlockPlacedBy: meta 2/5/3/4 for facing S/W/N/E, i.e., opposite to the player's look direction. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());

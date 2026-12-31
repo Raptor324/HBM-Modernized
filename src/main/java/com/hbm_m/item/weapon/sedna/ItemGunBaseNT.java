@@ -46,10 +46,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 
 /**
- * 1:1 {@code ItemGunBaseNT}: Grundklasse aller SEDNA-Waffen. Der gesamte Waffenzustand (Zustandsautomat, Timer,
- * Abnutzung, Tasten, Animationen, Magazine) steht im Item-NBT; Logik und Aussehen kommen aus den {@link GunConfig}s.
- * Tasten (Primaer/Sekundaer/Tertiaer/Nachladen) kommen ueber das HBM-Tastensystem ({@code KeybindPacket}), die
- * Animationen ueber {@link HbmAnimationPacket}. Clientseitiges (Zielen, Rauch, HUD, Rueckstoss) liegt in
+ * 1:1 {@code ItemGunBaseNT}: base class for all SEDNA weapons. All weapon state (state machine, timers,
+ * wear, keybinds, animations, magazines) lives in item NBT; logic and appearance come from the {@link GunConfig}s.
+ * Keybinds (primary/secondary/tertiary/reload) arrive via the HBM keybind system ({@code KeybindPacket}),
+ * animations via {@link HbmAnimationPacket}. Client-side logic (aiming, smoke, HUD, recoil) lives in
  * {@code com.hbm_m.client.weapon}.
  */
 public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtectiveItem {
@@ -82,8 +82,8 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
     public static List<Item> secrets = new ArrayList<>();
     public List<ComparableStack> recognizedMods = new ArrayList<>();
 
-    // Lazy: Waffen werden waehrend der Item-Registrierung gebaut, ItemStacks darf man in 26.x aber erst
-    // danach erzeugen ("Components not bound yet"). Darum nur Typ/Menge merken, Stack beim ersten Zugriff.
+    // Lazy: weapons are created during item registration, but in 26.x ItemStacks can only be created
+    // afterwards ("Components not bound yet"). Store type/count only, build stack on first access.
     private EnumAmmo defaultAmmoType;
     private int defaultAmmoAmount;
     private ItemStack defaultAmmo;
@@ -168,7 +168,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
         if (quality == WeaponQuality.LEGENDARY || quality == WeaponQuality.SECRET || quality == WeaponQuality.CORRUPTED) secrets.add(this);
     }
 
-    /** Original: A_SIDE, SPECIAL und UTILITY stehen im Waffen-Reiter. */
+    /** Original: A_SIDE, SPECIAL, and UTILITY appear in the weapons tab. */
     public boolean isInCreativeTab() {
         return quality == WeaponQuality.A_SIDE || quality == WeaponQuality.SPECIAL || quality == WeaponQuality.UTILITY;
     }
@@ -299,11 +299,11 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
             LambdaContext ctx = new LambdaContext(config, entity, inventory, i);
 
             if (newState && !entity.level().isClientSide) {
-                // Issue #242: Kreativspieler schiessen auch mit leerem Magazin
+                // Issue #242: creative players shoot even with an empty magazine
                 if ((keybind == EnumKeybind.GUN_PRIMARY || keybind == EnumKeybind.GUN_SECONDARY) && IMagazine.isCreative(inventory) && getState(stack, i) == GunState.IDLE) {
                     for (Receiver rec : config.getReceivers(stack)) rec.getMagazine(stack).primeCreative(stack, inventory);
                 }
-                // Issue #232: Schleichen + Nachladen entlaedt die Waffe
+                // Issue #232: sneaking + reloading unloads the weapon
                 if (keybind == EnumKeybind.RELOAD && !getReloadKey(stack, i) && entity.isShiftKeyDown() && entity instanceof Player player && tryUnload(player, stack, config, i)) {
                     setReloadKey(stack, i, true);
                     continue;
@@ -321,7 +321,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
         }
     }
 
-    /** Gibt die geladene Munition aller Magazine dieser Konfiguration zurueck. Nur serverseitig und nur in Ruhe. */
+    /** Returns the loaded ammo across all magazines of this configuration. Server-side and at rest only. */
     private static boolean tryUnload(Player player, ItemStack stack, GunConfig config, int index) {
         if (getState(stack, index) != GunState.IDLE) return false;
         boolean unloaded = false;
@@ -421,8 +421,8 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
         }
 
         /// SPECTATOR: NO GUN USE ///
-        // Zustandsautomat und Tastenstillstand einfrieren, damit kein Refire/Nachladen aus einem
-        // vor dem Spectator-Wechsel gedrueckten Zustand heraus laufen kann.
+        // Freeze state machine and key state so refire/reload cannot continue from inputs
+        // pressed before switching to Spectator.
         if (player != null && player.isSpectator()) {
             for (int i = 0; i < confNo; i++) {
                 setPrimary(stack, i, false);
@@ -457,7 +457,7 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
         ExternalGunCommonBridge.get().onPostInventoryTick(this, stack, world, entity, slot, true);
     }
 
-    /** Waffen schwingen nicht und bauen keine Bloecke ab (Original: MouseEvent wird fuer Waffen abgefangen). */
+    /** Weapons do not swing or break blocks (original: MouseEvent is intercepted for weapons). */
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return false;
@@ -480,15 +480,15 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IProtective
         consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
             @Override
             public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                // Externe Renderer-Bridge (TACZ): dynamisch pro Abruf, damit eine spaete Registrierung greift
+                // External renderer bridge (TACZ): fetched dynamically per call so late registration takes effect
                 return com.hbm_m.client.render.weapon.bridge.ExternalGunRenderBridge.get()
                         .resolveCustomRenderer(com.hbm_m.client.weapon.GunItemRenderer.INSTANCE);
             }
 
-            /** Original ModEventHandlerRenderer: Waffen halten den Arm wie beim Bogen ({@code aimedBow}). */
+            /** Original ModEventHandlerRenderer: weapons hold the arm like a bow ({@code aimedBow}). */
             @Override
             public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(LivingEntity entity, net.minecraft.world.InteractionHand hand, ItemStack stack) {
-                // Externe Bridge uebernimmt die 3rd-Person-Arme (TACZ playerAnimator) - nicht BOW_AND_ARROW dazwischenfunken
+                // External bridge handles 3rd-person arms (TACZ playerAnimator) - do not interfere with BOW_AND_ARROW
                 if (com.hbm_m.client.render.weapon.bridge.ExternalGunRenderBridge.get().isHandled(stack)) {
                     return net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
                 }

@@ -12,7 +12,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code ItemGrenadeFuze}: jede Original-Meta ist ein eigener Gegenstand {@code grenade_fuze_<typ>}. */
+/** 1:1 {@code ItemGrenadeFuze}: each original meta is a separate item {@code grenade_fuze_<type>}. */
 public class ItemGrenadeFuze extends Item {
 
     public final EnumGrenadeFuze type;
@@ -48,7 +48,7 @@ public class ItemGrenadeFuze extends Item {
     public static BiConsumer<EntityGrenadeUniversal, MovingObjectPosition> FUZE_IMPACT = FuzeLambdas.FUZE_IMPACT;
     public static Consumer<EntityGrenadeUniversal> FUZE_AIRBURST = FuzeLambdas.FUZE_AIRBURST;
 
-    /** Die Lambdas muessen vor den Enum-Konstanten initialisiert sein (Java-Initialisierungsreihenfolge). */
+    /** The lambdas must be initialized before the enum constants (Java initialization order). */
     static final class FuzeLambdas {
         static final Consumer<EntityGrenadeUniversal> FUZE_3S = (grenade) -> { if (grenade.getTimer() >= 60) grenade.explode(); };
         static final Consumer<EntityGrenadeUniversal> FUZE_7S = (grenade) -> { if (grenade.getTimer() >= 140) grenade.explode(); };

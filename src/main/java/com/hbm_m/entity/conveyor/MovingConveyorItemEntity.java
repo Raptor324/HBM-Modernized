@@ -109,7 +109,7 @@ public class MovingConveyorItemEntity extends Entity implements ItemSupplier {
         this.level().addFreshEntity(item);
     }
 
-    /** Original: {@code onLeaveConveyor} - mit doppeltem Schwung abwerfen, 60 s Lebensdauer. */
+    /** Original: {@code onLeaveConveyor} - eject with double momentum, 60 s lifetime. */
     private void onLeaveConveyor() {
         this.discard();
         Vec3 m = getDeltaMovement();

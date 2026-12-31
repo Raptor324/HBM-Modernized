@@ -31,9 +31,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockTNTBase} (dynamite, semtex, tnt_ntm, fissure_bomb): Redstone, Feuer daneben, Feuerzeug und brennende
- * Pfeile zuenden (80 Ticks Lunte). {@code IGNITE_ON_BREAK} ist Meta-Bit 1 des Originals: der Schraubenzieher schaltet,
- * ob Abbauen zuendet; der Defuser baut den Block gefahrlos ab.
+ * 1:1 {@code BlockTNTBase} (dynamite, semtex, tnt_ntm, fissure_bomb): redstone, adjacent fire, flint and steel, and
+ * burning arrows ignite (80 ticks fuse). {@code IGNITE_ON_BREAK} is meta bit 1 of the original: the screwdriver
+ * toggles whether breaking ignites; the defuser safely dismantles the block.
  */
 public abstract class BlockTNTBase extends BlockDetonatable implements IToolable {
 
@@ -78,7 +78,7 @@ public abstract class BlockTNTBase extends BlockDetonatable implements IToolable
         }
     }
 
-    /** {@code onBlockDestroyedByPlayer(meta)}: zuendet nur mit gesetztem Meta-Bit. */
+    /** {@code onBlockDestroyedByPlayer(meta)}: only detonates when meta bit is set. */
     @Override
     public void destroy(LevelAccessor level, BlockPos pos, BlockState state) {
         if (level instanceof Level world) prime(world, pos, state.getValue(IGNITE_ON_BREAK), null);

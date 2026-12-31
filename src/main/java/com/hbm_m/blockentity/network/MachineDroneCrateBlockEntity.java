@@ -22,16 +22,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Crane Drone Crate - Port von {@code TileEntityDroneCrate} (1.7.10 Original, Pipeline A). 18
- * Item-Slots ODER ein {@link FluidTank} (per {@code itemType}-Flag), dazu ein {@code sendingMode}-
- * Flag (senden/empfangen). Erkennt untaetige {@link EntityDeliveryDrone}s direkt ueber sich und
- * laedt/entlaedt sie komplett in einem Rutsch - kein Filter/Whitelist, reiner Bulk-Transfer, exakt
- * wie im Original.
+ * Crane Drone Crate - Port of {@code TileEntityDroneCrate} (1.7.10 Original, Pipeline A). 18
+ * item slots OR one {@link FluidTank} (via {@code itemType} flag), plus a {@code sendingMode}
+ * flag (send/receive). Detects idle {@link EntityDeliveryDrone}s directly above it and
+ * loads/unloads them completely in one go - no filter/whitelist, pure bulk transfer, exact
+ * match to original.
  * <p>
- * <p>Im Fluessigkeitsbetrieb haengt die Kiste wie im Original am <b>Rohrnetz</b>: im Sendebetrieb
- * zieht sie sich voll, im Empfangsbetrieb schiebt sie ab, was die Drohnen abgeladen haben. Erst
- * damit laesst sich eine Drohnenstrecke ohne Handarbeit betreiben - man haengt sie an beiden Enden
- * an Rohre und laesst laufen.</p>
+ * <p>In fluid mode, just like in the original, the crate connects to the <b>pipe network</b>: in send mode
+ * it pulls fluid until full; in receive mode it pushes out what the drones dropped off. This
+ * allows running a drone route without manual intervention - attach pipes on both ends
+ * and let it run.</p>
  */
 public class MachineDroneCrateBlockEntity extends BaseMachineBlockEntity
         implements IDroneLinkable, com.hbm_m.api.fluids.IFluidStandardTransceiverMK2 {
@@ -60,7 +60,7 @@ public class MachineDroneCrateBlockEntity extends BaseMachineBlockEntity
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    /** Nur im Fluessigkeitsbetrieb haengt die Kiste am Rohrnetz - als Kiste hat sie nichts zu melden. */
+    /** Only in fluid mode is the crate attached to the pipe network - as an item crate it has nothing to report. */
     @Override
     public FluidTank[] getAllTanks() {
         return itemType ? new FluidTank[0] : new FluidTank[] { fluidTank };
@@ -72,7 +72,7 @@ public class MachineDroneCrateBlockEntity extends BaseMachineBlockEntity
         return !itemType && sendingMode ? new FluidTank[] { fluidTank } : new FluidTank[0];
     }
 
-    /** Im Empfangsbetrieb gibt sie ab, was die Drohnen gebracht haben. */
+    /** In receive mode, it outputs what the drones delivered. */
     @Override
     public FluidTank[] getSendingTanks() {
         return !itemType && !sendingMode ? new FluidTank[] { fluidTank } : new FluidTank[0];
@@ -81,7 +81,7 @@ public class MachineDroneCrateBlockEntity extends BaseMachineBlockEntity
     private void serverTick(Level level, BlockPos pos) {
         applyFluidIdentifier();
 
-        // 1:1: die Rohranbindung laeuft nur im Fluessigkeitsbetrieb.
+        // 1:1: pipe connection only runs in fluid mode.
         // trySubscribe — раз в 20 тиков (регистрация, идемпотентно). tryProvide — каждый тик:
         // его вторая ветка — прямой пуш в соседний приёмник, гейт делит пропускную способность
         // выдачи. Fill-проверка пропускает зонд, пока бак пуст.
@@ -253,7 +253,7 @@ public class MachineDroneCrateBlockEntity extends BaseMachineBlockEntity
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return MachineDroneCrateMenu.create(id, inventory, this);
     }
-    /** Original {@code ISidedInventory}: Slots {0-17}; alles hinein und heraus. */
+    /** Original {@code ISidedInventory}: slots {0-17}; insert and extract everything. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

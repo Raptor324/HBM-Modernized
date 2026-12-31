@@ -21,15 +21,15 @@ import net.minecraft.world.entity.monster.Enemy;
 import com.hbm_m.platform.AttributeHooks;
 
 /**
- * Haengt {@link PollutionHandler} an den Serverlauf - im Original sind das die
- * {@code @SubscribeEvent}-Methoden derselben Klasse.
+ * Hooks {@link PollutionHandler} into the server loop - in the original these are the
+ * {@code @SubscribeEvent} methods of the same class.
  *
- * <p>Rampant-Modus: {@code rampantTargetSetter} (Schlafplatz als Ziel) und {@code rampantScoutPopulator}
- * (Spaeher samt Graeber-Eskorte unter freiem Himmel in stark verrusster Oberwelt).</p>
+ * <p>Rampant mode: {@code rampantTargetSetter} (sleeping spot as target) and {@code rampantScoutPopulator}
+ * (scouts with digger escort under open sky in heavily sooted overworld).</p>
  */
 public final class PollutionEvents {
 
-    /** Original: {@code eggTimer < 60} - die Ausbreitung laeuft alle 60 Serverticks. */
+    /** Original: {@code eggTimer < 60} - spreading runs every 60 server ticks. */
     private static final int SPREAD_INTERVAL = 60;
 
     private static int spreadTimer = 0;
@@ -41,8 +41,8 @@ public final class PollutionEvents {
         if (registered) return;
         registered = true;
 
-        // Original: updateSystem laeuft in TickEvent.ServerTickEvent, Phase END. Dort steht die
-        // Weltzersetzung vor dem Zaehler, laeuft also jeden Tick, die Ausbreitung nur jeden 60.
+        // Original: updateSystem runs in TickEvent.ServerTickEvent, Phase END. There,
+        // world destruction comes before the counter, so it runs every tick while spreading runs only every 60th.
         TickEvent.SERVER_POST.register(server -> {
             if (!ModClothConfig.get().enablePollution) return;
 
@@ -116,16 +116,16 @@ public final class PollutionEvents {
         }
     }
 
-    // ═══════════════════════════ Mob-Verstaerkung ═══════════════════════════
+    // ═══════════════════════════ Mob reinforcement ═══════════════════════════
 
     public static final UUID MAX_HEALTH_ID = UUID.fromString("25462f6c-2cb2-4ca8-9b47-3a011cc61207");
     public static final UUID ATTACK_DAMAGE_ID = UUID.fromString("8f442d7c-d03f-49f6-a040-249ae742eed9");
 
     /**
-     * 1:1-Port von {@code decorateMob}: wo genug Russ liegt, kommen Monster mit doppeltem Leben
-     * und deutlich mehr Schaden aus dem Boden.
+     * 1:1 port of {@code decorateMob}: where enough soot lies, monsters emerge from the ground with double health
+     * and significantly more damage.
      *
-     * <p>Aufzurufen, wenn eine Kreatur in der Welt erscheint - im Original haengt das an
+     * <p>To be called when a mob spawns in the world - in the original this hooks into
      * {@code LivingSpawnEvent}.</p>
      */
     public static void decorateMob(LivingEntity living, LevelAccessor world, double x, double y, double z) {
@@ -139,7 +139,7 @@ public final class PollutionEvents {
 
         if (data.get(PollutionType.SOOT) <= ModClothConfig.get().buffMobThreshold) return;
 
-        // Original: Operation 1 = MULTIPLY_BASE, Werte 1.0 (doppeltes Leben) und 1.5.
+        // Original: operation 1 = MULTIPLY_BASE, values 1.0 (double health) and 1.5.
         AttributeInstance health = living.getAttribute(Attributes.MAX_HEALTH);
         if (health != null && !com.hbm_m.platform.AttributeHooks.hasModifier(health, MAX_HEALTH_ID)) {
             health.addPermanentModifier(com.hbm_m.platform.AttributeHooks.modifier(

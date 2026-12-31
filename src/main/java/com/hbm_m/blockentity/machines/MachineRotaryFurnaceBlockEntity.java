@@ -41,10 +41,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineRotaryFurnace}: 5x5-Drehrohrofen ohne Strom. Bis zu drei Eingaben plus optionales Fluid
- * (Typ ueber den Identifikator in Slot 3) werden mit Festbrennstoff (Slot 4, Brenndauer halbiert, Waermebonus des
- * {@link #burnModule} beschleunigt den Vorgang) und Dampf zu einer Schmelze; der Ofen giesst sie 2,875 Bloecke seitlich
- * in eine Giessanlage. Verbrauchter Dampf kommt als Abdampf (1 je 100) zurueck, Russ geht ueber den Schornstein.
+ * 1:1 {@code TileEntityMachineRotaryFurnace}: 5x5 rotary furnace without power. Up to three inputs plus optional fluid
+ * (type via identifier in slot 3) are combined with solid fuel (slot 4, burn time halved, heat bonus from
+ * {@link #burnModule} speeds up the process) and steam into a smelt; the furnace pours it 2.875 blocks to the side
+ * into a casting basin. Spent steam returns as low-pressure steam (1 per 100), soot exits via the chimney.
  */
 public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity implements IFluidStandardTransceiverMK2, IConditionalInvAccess {
 
@@ -84,7 +84,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
         tanks[0] = new FluidTank(ModFluids.NONE.getSource(), 16_000);
         tanks[1] = new FluidTank(ModFluids.STEAM.getSource(), 12_000);
         tanks[2] = new FluidTank(ModFluids.SPENTSTEAM.getSource(), 120);
-        // Original pollute(): Ueberlauf eines Rauchtanks laesst den Ofen abblasen
+        // Original pollute(): overflow of an exhaust tank causes the furnace to vent
         this.smokeTanks.onOverflow(() -> this.isVenting = true);
     }
 
@@ -194,8 +194,8 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
             this.progress = 0;
         }
 
-        // Original: networkPackNT nach dem Ruecksetzen von isVenting - hier wird vorher gesendet, damit der
-        // Client das Abblasen ueberhaupt sieht (die Pollute-Ueberlaeufe passieren innerhalb dieses Ticks)
+        // Original: networkPackNT after resetting isVenting - sent beforehand here so the
+        // client actually sees the venting (the pollute overflows happen within this tick)
         setChanged();
         sendUpdateToClient();
         this.isVenting = false;
@@ -234,7 +234,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
         }
     }
 
-    /** Original {@code getSteamPos()}: hinter der Rueckwand, Richtung {@code dir.getOpposite()}. */
+    /** Original {@code getSteamPos()}: behind the back wall, direction {@code dir.getOpposite()}. */
     public BlockPos[] getSteamPos() {
         Direction dir = getDir();
         Direction rot = dir.getCounterClockWise();
@@ -245,7 +245,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
         };
     }
 
-    /** Original {@code getFluidPos()}: Seitenanschluesse vorn und hinten, Richtung {@code rot}. */
+    /** Original {@code getFluidPos()}: side ports front and back, direction {@code rot}. */
     public BlockPos[] getFluidPos() {
         Direction dir = getDir();
         Direction rot = dir.getCounterClockWise();
@@ -274,7 +274,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
             if (this.output.amount + recipe.output.amount > maxOutput) return false;
         }
 
-        // NTM Space: canBreathe = breatheAir(1) - ohne Space-Addon immer true
+        // NTM Space: canBreathe = breatheAir(1) - always true without Space addon
         return breatheAir(1);
     }
 
@@ -296,7 +296,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
         }
     }
 
-    // ── Inventar ─────────────────────────────────────────────────────────────
+    // ── Inventory ────────────────────────────────────────────────────────────
 
     private ItemStack[] slotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];
@@ -311,7 +311,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
         setChanged();
     }
 
-    /** Original {@code isItemValidForSlot}: Eingaben und Brennstoff; Slot 3 nimmt in der GUI den Identifikator. */
+    /** Original {@code isItemValidForSlot}: inputs and fuel; slot 3 accepts the identifier in the GUI. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_FLUID_ID) return stack.getItem() instanceof IItemFluidIdentifier;
@@ -320,8 +320,8 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
 
     //? if forge {
     /**
-     * Original {@code getAccessibleSlotsFromSide(x, y, z, side)}: die drei Rueckwandzellen (rot, gelb, gruen) fuehren
-     * je in einen Eingabeslot, die vordere Brennstoffklappe in Slot 4. Entnehmen ist nirgends moeglich.
+     * Original {@code getAccessibleSlotsFromSide(x, y, z, side)}: the three back-wall cells (red, yellow, green) each feed
+     * into an input slot, the front fuel hatch into slot 4. Extraction is not possible anywhere.
      */
     @Override
     public net.minecraftforge.items.IItemHandler getConditionalItemHandler(BlockPos part, @Nullable Direction side) {
@@ -351,7 +351,7 @@ public class MachineRotaryFurnaceBlockEntity extends MachinePollutingBlockEntity
         };
     }
 
-    /** Original {@code getAccessibleSlotsFromSide(side)}: der Kern selbst bietet keinen Zugriff. */
+    /** Original {@code getAccessibleSlotsFromSide(side)}: the core itself provides no access. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {

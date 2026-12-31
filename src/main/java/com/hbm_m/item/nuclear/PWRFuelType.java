@@ -5,8 +5,8 @@ import com.hbm_m.util.function.Function.FunctionLogarithmic;
 import com.hbm_m.util.function.Function.FunctionSqrt;
 
 /**
- * 1:1 {@code ItemPWRFuel.EnumPWRFuel}. Wie im Original setzt der Konstruktor mit Ertragsparameter den Ertrag nicht -
- * auch die BFB-Staebe haben daher {@code yield = 1_000_000_000}.
+ * 1:1 {@code ItemPWRFuel.EnumPWRFuel}. Just as in the original, the constructor taking a yield parameter does not set yield -
+ * the BFB rods therefore also have {@code yield = 1_000_000_000}.
  */
 public enum PWRFuelType {
 

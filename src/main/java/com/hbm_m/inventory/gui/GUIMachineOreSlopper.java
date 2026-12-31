@@ -13,8 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIOreSlopper}: Wasser- (26,18) und Schlammtank (116,18), Energiebalken (8,18), Fortschritt als
- * steigender Pegel (62,52), Betriebslampe (12,4) sobald genug Strom fuer einen Tick da ist.
+ * 1:1 {@code GUIOreSlopper}: water (26,18) and slurry (116,18) tanks, energy bar (8,18), progress as
+ * a rising level (62,52), operating lamp (12,4) lit when enough power is available for one tick.
  */
 public class GUIMachineOreSlopper extends GuiInfoScreen<MachineOreSlopperMenu> {
 

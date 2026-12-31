@@ -8,20 +8,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * [26.x] Sammelstelle für kleine API-Lücken ohne direktes Gegenstück (Regel {@code mc26_compat}). Jede Methode nennt,
- * was sie ersetzt; Platzhalter ohne Wirkung sind als solche markiert.
+ * [26.x] Collection point for small API gaps without a direct counterpart (rule {@code mc26_compat}). Each method states
+ * what it replaces; no-op placeholders are marked as such.
  */
 public final class Compat26 {
 
 	private Compat26() {
 	}
 
-	/** {@code Level#getMoonPhase()}: Mondphase 0..7 aus dem Umgebungsattribut. */
+	/** {@code Level#getMoonPhase()}: moon phase 0..7 from the environment attribute. */
 	public static int moonPhase(Level level) {
 		return level.environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, net.minecraft.core.BlockPos.ZERO).index();
 	}
 
-	/** {@code DimensionType#natural()}: Näherung „Oberwelt-artig“ (Himmelslicht, keine Decke). */
+	/** {@code DimensionType#natural()}: "overworld-like" approximation (sky light, no ceiling). */
 	public static boolean naturalDimension(Level level) {
 		return level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
 	}
@@ -31,7 +31,7 @@ public final class Compat26 {
 		return level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, net.minecraft.core.BlockPos.ZERO);
 	}
 
-	/** {@code AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0)}: Brennzeit über die COOKING_FUEL-Komponente. */
+	/** {@code AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0)}: burn time via the COOKING_FUEL component. */
 	public static int fuelTime(Item item) {
 		return com.hbm_m.platform.ItemHooks.getFuelBurnTime(new ItemStack(item));
 	}
@@ -41,19 +41,19 @@ public final class Compat26 {
 		return com.hbm_m.platform.ItemHooks.getFuelBurnTime(stack) > 0;
 	}
 
-	/** {@code FogRenderer.setupNoFog()}: Nebel kommt in 26.x aus dem Render-State. Platzhalter ohne Wirkung. */
+	/** {@code FogRenderer.setupNoFog()}: in 26.x, fog comes from the render state. No-op placeholder. */
 	public static void setupNoFog() {
 	}
 
-	/** {@code MobEffectInstance#getCures().clear()}: Heilmittel gibt es in 26.x nicht mehr. Platzhalter ohne Wirkung. */
+	/** {@code MobEffectInstance#getCures().clear()}: cures no longer exist in 26.x. No-op placeholder. */
 	public static void clearCures(net.minecraft.world.effect.MobEffectInstance effect) {
 	}
 
-	/** {@code entity.swinging = false}: das Feld ist in 26.x nicht mehr zugänglich. Platzhalter ohne Wirkung. */
+	/** {@code entity.swinging = false}: the field is no longer accessible in 26.x. No-op placeholder. */
 	public static void stopSwinging(LivingEntity entity) {
 	}
 
-	/** {@code Minecraft.useShaderTransparency()} (Fabulous-Grafik) gibt es in 26.x nicht mehr. */
+	/** {@code Minecraft.useShaderTransparency()} (Fabulous graphics) no longer exists in 26.x. */
 	public static boolean useShaderTransparency() {
 		return false;
 	}
@@ -63,12 +63,12 @@ public final class Compat26 {
 		return 20;
 	}
 
-	/** {@code Player#bob/oBob} (Kamerawippen beim Gehen) gibt es in 26.x am Spieler nicht mehr. */
+	/** {@code Player#bob/oBob} (camera bobbing while walking) no longer exists on Player in 26.x. */
 	public static float bob(Player player) {
 		return 0.0F;
 	}
 
-	/** Lesesicht auf {@code BLOCK_ENTITY_DATA} wie das alte {@code CustomData} ({@code copyTag()}). */
+	/** Read-only view of {@code BLOCK_ENTITY_DATA} like the old {@code CustomData} ({@code copyTag()}). */
 	public record BeData(net.minecraft.nbt.CompoundTag tag) {
 		public net.minecraft.nbt.CompoundTag copyTag() {
 			return tag.copy();
@@ -82,7 +82,7 @@ public final class Compat26 {
 		return typed == null ? null : new BeData(typed.getUnsafe());
 	}
 
-	/** {@code stack.set(BLOCK_ENTITY_DATA, CustomData.of(tag))}: Typ aus vorhandener Komponente, "id" oder dem Block. */
+	/** {@code stack.set(BLOCK_ENTITY_DATA, CustomData.of(tag))}: type from existing component, "id", or the block. */
 	public static void setBlockEntityData(ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
 		net.minecraft.world.level.block.entity.BlockEntityType<?> type = blockEntityType(stack, tag);
 		if (type == null) return;
@@ -106,7 +106,7 @@ public final class Compat26 {
 		return null;
 	}
 
-	/** {@code ContainerHelper.loadAllItems(tag, items, registries)} (1.21.1): Liste "Items" mit "Slot". */
+	/** {@code ContainerHelper.loadAllItems(tag, items, registries)} (1.21.1): "Items" list with "Slot". */
 	public static void loadAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<ItemStack> items,
 			net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.ListTag list = tag.getListOrEmpty("Items");
@@ -132,7 +132,7 @@ public final class Compat26 {
 		return tag;
 	}
 
-	/** {@code StateHolder#getValues()} als Map (26.x liefert einen Stream bzw. keine Map mehr). */
+	/** {@code StateHolder#getValues()} as a Map (26.x returns a Stream or no Map anymore). */
 	public static java.util.Map<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> valuesMap(
 			net.minecraft.world.level.block.state.StateHolder<?, ?> state) {
 		java.util.Map<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> map = new java.util.LinkedHashMap<>();
@@ -163,28 +163,28 @@ public final class Compat26 {
 	}
 
 	/**
-	 * {@code RenderLivingEvent#getEntity()}: 26.x liefert nur den Render-State; die Entity hängt
-	 * {@code client.RenderedEntity26} als Render-Daten an (nur clientseitig aufrufen).
+	 * {@code RenderLivingEvent#getEntity()}: 26.x only provides the render state; {@code client.RenderedEntity26}
+	 * attaches the entity as render data (call client-side only).
 	 */
 	public static LivingEntity renderedEntity(Object renderLivingEvent) {
 		return com.hbm_m.platform.legacy.client.RenderedEntity26.of(renderLivingEvent);
 	}
 
-	/** {@code new BlendMode(...)}: Mojangs GL-Blendzustand gibt es in 26.x nicht mehr. Platzhalter. */
+	/** {@code new BlendMode(...)}: Mojang's GL blend state no longer exists in 26.x. Placeholder. */
 	public static Object blendMode(int... args) {
 		return null;
 	}
 
-	/** Integration ohne 26.x-Fassung (Create, Curios …): Aufruf entfällt. */
+	/** Integration without a 26.x version (Create, Curios …): call omitted. */
 	public static void unavailable(String integration) {
 	}
 
-	/** Integration ohne 26.x-Fassung: leerer Stack. */
+	/** Integration without a 26.x version: empty stack. */
 	public static ItemStack unavailableStack(String integration) {
 		return ItemStack.EMPTY;
 	}
 
-	/** {@code DhRenderBridge.isIrisLodOverrideActive()}: ohne Distant Horizons in 26.x immer {@code false}. */
+	/** {@code DhRenderBridge.isIrisLodOverrideActive()}: without Distant Horizons in 26.x, always {@code false}. */
 	public static boolean dhLodOverrideActive() {
 		return false;
 	}

@@ -1,4 +1,4 @@
-// neo-pendant: keins - reines Entwickler-Werkzeug fuer den 1.20.1-Forge-Dev-Client
+// neo-counterpart: none - pure developer tool for the 1.20.1-Forge dev client
 //? if forge {
 package com.hbm_m.client.dev;
 
@@ -67,19 +67,19 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Entwickler-Werkzeug (nur mit {@code -Dhbm.iconExport=true}, sonst ohne jede Wirkung): zeichnet fuer jedes Item des
- * Mods (alle Creative-Tabs inkl. NBT-Varianten, dazu Items ohne Tab) das GUI-Icon genau wie im Inventar
- * ({@code GuiGraphics.renderItem} + {@code renderItemDecorations}) in einen Offscreen-Puffer: 64x64 GUI-Einheiten,
- * Slot 16x16 mittig (24..40), Skalierung 4 -> 256x256-PNG. Ein zweites Bild folgt fruehestens 0,5 s spaeter
- * (Animationspruefung), ein drittes ({@code _bg}) mit undurchsichtigem Inventar-Hintergrund bei z=0
- * (zeigt Icons, die im echten Inventar hinter dem GUI verschwinden). Danach beendet sich das Spiel.
+ * Developer tool (only with {@code -Dhbm.iconExport=true}, no-op otherwise): renders for every item of the
+ * mod (all creative tabs incl. NBT variants, plus items without a tab) the GUI icon just like in the inventory
+ * ({@code GuiGraphics.renderItem} + {@code renderItemDecorations}) into an offscreen buffer: 64x64 GUI units,
+ * 16x16 slot centered (24..40), scale 4 -> 256x256 PNG. A second frame follows at least 0.5 s later
+ * (animation check), a third ({@code _bg}) with an opaque inventory background at z=0
+ * (reveals icons that disappear behind the GUI in the real inventory). Then the game exits.
  *
- * <p>Optionen: {@code -Dhbm.iconExportDir=<pfad>} (Standard {@code icon_export} im Laufverzeichnis),
- * {@code -Dhbm.iconExportFilter=<regex auf die Item-ID>}, {@code -Dhbm.iconExportWorld=true} (vorher automatisch eine
- * Superflat-Kreativwelt anlegen und betreten, Export erst in der geladenen Welt - viele Item-Renderer greifen auf
- * Level/Spieler zu). Ausgabe: {@code <idx>_<id>[_v<n>]_f1.png}/{@code _f2.png}/{@code _bg.png}, {@code manifest.tsv}
- * (inkl. GL-Zustandslecks je Item) und {@code log_errors.tsv} (alle WARN/ERROR-Logzeilen und STDERR, mit dem gerade
- * gezeichneten Item bzw. {@code <laden>}).</p>
+ * <p>Options: {@code -Dhbm.iconExportDir=<path>} (default {@code icon_export} in the run directory),
+ * {@code -Dhbm.iconExportFilter=<regex on item ID>}, {@code -Dhbm.iconExportWorld=true} (automatically create and
+ * enter a superflat creative world first, export only in the loaded world - many item renderers access
+ * Level/Player). Output: {@code <idx>_<id>[_v<n>]_f1.png}/{@code _f2.png}/{@code _bg.png}, {@code manifest.tsv}
+ * (incl. GL state leaks per item) and {@code log_errors.tsv} (all WARN/ERROR log lines and STDERR, with the currently
+ * rendered item or {@code <laden>}).</p>
  */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class IconExportHook {
@@ -102,7 +102,7 @@ public final class IconExportHook {
 
     private record Entry(int idx, String id, int variant, ItemStack stack, String tab, String name) {}
 
-    private static int phase;          // 0 warten, 1 Bild 1, 2 Pause, 3 Bild 2, 4 fertig; 10 Welt laedt
+    private static int phase;          // 0 waiting, 1 image 1, 2 pause, 3 image 2, 4 done; 10 world loading
     private static int titleTicks;
     private static int worldTicks;
     private static int cursor;
@@ -112,7 +112,7 @@ public final class IconExportHook {
     private static Path outDir;
     private static TextureTarget target;
 
-    /** gerade gezeichnetes Item fuer die Log-Zuordnung */
+    /** currently rendered item for log attribution */
     private static volatile String current = "<laden>";
     private static final List<String> LOG_LINES = new ArrayList<>();
 
@@ -222,7 +222,7 @@ public final class IconExportHook {
         phase = 1;
     }
 
-    /** Superflat-Kreativwelt anlegen (alte Testwelten vorher loeschen) */
+    /** create superflat creative world (delete old test worlds first) */
     private static void startWorld(Minecraft mc) {
         mc.options.pauseOnLostFocus = false;
         Path saves = mc.gameDirectory.toPath().resolve("saves");
@@ -288,7 +288,7 @@ public final class IconExportHook {
     private static void add(ItemStack s, String tab, Pattern filter, Map<String, Entry> seen,
                             Map<String, Integer> variants, List<Entry> list) {
         ResourceLocation key = BuiltInRegistries.ITEM.getKey(s.getItem());
-        // Vanilla-Kontrollen fuer die Animationspruefung (animierte Texturen: Seelaterne, Magmablock)
+        // Vanilla controls for the animation check (animated textures: sea lantern, magma block)
         boolean control = key.equals(ResourceLocation.withDefaultNamespace("sea_lantern")) || key.equals(ResourceLocation.withDefaultNamespace("magma_block"));
         if (!RefStrings.MODID.equals(key.getNamespace()) && !control) return;
         String id = key.getPath();
@@ -302,7 +302,7 @@ public final class IconExportHook {
         list.add(e);
     }
 
-    /** @return true, wenn der Durchgang fertig ist */
+    /** @return true when the pass is finished */
     private static boolean renderBatch(Minecraft mc, int frame) throws Exception {
         int end = Math.min(entries.size(), cursor + PER_FRAME);
         Matrix4f oldProj = new Matrix4f(RenderSystem.getProjectionMatrix());
@@ -311,7 +311,7 @@ public final class IconExportHook {
         mv.pushPose();
         try {
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0F, CANVAS, CANVAS, 0F, 1000F, 21000F), VertexSorting.ORTHOGRAPHIC_Z);
-            // Vanilla-Aufwaermzeichnung: GL-Zustand wie nach einem normalen Inventar-Icon (Basis fuer die Leckpruefung)
+            // Vanilla warm-up draw: GL state as after a normal inventory icon (baseline for the leak check)
             renderOne(mc, new Entry(-1, "stone", 0, new ItemStack(net.minecraft.world.item.Items.STONE), "-", "<warmup>"), 0, false, false);
             for (; cursor < end; cursor++) {
                 Entry e = entries.get(cursor);
@@ -342,7 +342,7 @@ public final class IconExportHook {
         return cursor >= entries.size();
     }
 
-    /** GL-Zustand, den Item-Renderer haeufig verstellen (unsichtbare Folge-Icons im echten Inventar) */
+    /** GL state that item renderers often alter (invisible subsequent icons in the real inventory) */
     private static String glState() {
         float[] c = RenderSystem.getShaderColor();
         java.nio.ByteBuffer bb = org.lwjgl.BufferUtils.createByteBuffer(16);
@@ -460,7 +460,7 @@ public final class IconExportHook {
         } catch (Throwable ignored) { }
     }
 
-    /** Modellklasse, Sonderrenderer, fehlendes Modell, fehlende Texturen. */
+    /** Model class, custom renderer, missing model, missing textures. */
     private static void describe(Minecraft mc, Entry e, String[] row) {
         try {
             BakedModel m = mc.getItemRenderer().getModel(e.stack, mc.level, mc.player, 0);

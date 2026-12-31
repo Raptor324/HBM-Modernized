@@ -1,6 +1,6 @@
 package com.hbm_m.client.util;
 
-/** Sprachcode des Clients (Original {@code ClientProxy.getLanguageCode}); nur clientseitig laden. */
+/** Client language code (original {@code ClientProxy.getLanguageCode}); load client-side only. */
 public final class ClientLang {
 
     private ClientLang() { }

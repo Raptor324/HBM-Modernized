@@ -18,9 +18,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemColtanCompass} ({@code coltan_tool}): der Server schreibt beim ersten Tick die
- * Lage der Coltan-Lagerstaette ({@code colX}/{@code colZ}, siehe {@link ColtanDepositFeature}) ins NBT, der Client
- * zeigt die Entfernung an und die Nadel ({@code TextureColtass}, Eigenschaft {@code hbm_m:angle}) zeigt dorthin.
+ * 1:1 {@code com.hbm.items.tool.ItemColtanCompass} ({@code coltan_tool}): on the first tick, the server writes the
+ * coltan deposit coordinates ({@code colX}/{@code colZ}, see {@link ColtanDepositFeature}) to NBT; the client
+ * displays the distance and the needle ({@code TextureColtass}, property {@code hbm_m:angle}) points there.
  */
 public class ItemColtanCompass extends Item {
 
@@ -81,9 +81,9 @@ public class ItemColtanCompass extends Item {
     private static long lastFrame = -1;
 
     /**
-     * Bildnummer 0..frames-1 wie {@code TextureColtass.updateAnimation}: Ziel angepeilt, solange die Lease gilt und die
-     * Welt eine Oberwelt ist, sonst Zufallswinkel; die Nadel schwingt gedaempft nach (Delta 0.1, Daempfung 0.8).
-     * Einmal pro Spieltick fortgeschrieben, wie die Texturanimation.
+     * Frame index 0..frames-1 matching {@code TextureColtass.updateAnimation}: locks onto target while the lease is valid and the
+     * world is an Overworld, otherwise random angle; the needle wobbles with damping (delta 0.1, damping 0.8).
+     * Advanced once per game tick, like the texture animation.
      */
     public static float needleFrame(@Nullable Level world, double x, double z, double yaw, int frames) {
         long now = world != null ? world.getGameTime() : 0;

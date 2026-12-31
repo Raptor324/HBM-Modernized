@@ -7,27 +7,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1:1-Port der statischen Ereignisliste aus {@code SatelliteDetector} (1.7.10).
+ * 1:1 port of the static event list from {@code SatelliteDetector} (1.7.10).
  *
- * <p>Jede Detonation und jede starke Strahlungsquelle traegt sich hier ein. Der Kniff des
- * Originals ist die <b>eingebaute Ungenauigkeit</b>: ein schwaches Ereignis wird um bis zu
- * zehntausend Bloecke daneben gemeldet, ein starkes nur um fuenfhundert. Aus einer Zuendung von
- * Nachbarn laesst sich also die Richtung ablesen, aber nicht der Ort - dafuer braucht es eine
- * grosse Bombe oder mehrere Messungen.</p>
+ * <p>Every detonation and every strong radiation source registers itself here. The original's
+ * trick is <b>built-in inaccuracy</b>: a weak event is reported up to ten thousand blocks off,
+ * a strong one only by five hundred. From a neighbor's detonation one can therefore infer the
+ * direction, but not the location - that requires a large bomb or multiple measurements.</p>
  *
- * <p>Wie bei {@link RayScanEvents} ist das hier die <b>sendende</b> Haelfte und vollstaendig; der
- * Detektorsatellit, der die Liste abfragt, gehoert zum Satellitenzweig, von dem dieser Port
- * bislang nur {@link SatelliteHorizons} kennt.</p>
+ * <p>As with {@link RayScanEvents}, this is the <b>sending</b> half and complete; the detector
+ * satellite that queries the list belongs to the satellite branch, of which this port so far
+ * only knows {@link SatelliteHorizons}.</p>
  */
 public final class DetectorEvents {
 
     private DetectorEvents() {}
 
-    /** Original: eine Mininuke bleibt fuenfzehn Sekunden sichtbar. */
+    /** Original: a mini nuke remains visible for fifteen seconds. */
     public static final int DURATION_LOW = 15 * 20;
-    /** Original: Beschleuniger und Radar nur eine halbe Sekunde. */
+    /** Original: accelerators and radar only half a second. */
     public static final int DURATION_MEDIUM = 20 / 2;
-    /** Original: eine ausgewachsene Atombombe eine volle Minute. */
+    /** Original: a full-sized nuclear bomb for a full minute. */
     public static final int DURATION_HIGH = 60 * 20;
 
     public static final double INACCURACY_LOW = 10_000D;
@@ -37,13 +36,13 @@ public final class DetectorEvents {
     /** Original: {@code BurstIntensity}. */
     public enum BurstIntensity { LOW, MEDIUM, HIGH }
 
-    /** Ein gemeldeter Ausbruch - im Original {@code RadiationBurst}. */
+    /** A reported burst - in the original {@code RadiationBurst}. */
     public record RadiationBurst(ResourceKey<Level> dimension, long expiresOn,
                                  BurstIntensity intensity, int x, int z) {}
 
     private static final List<RadiationBurst> BURSTS = new ArrayList<>();
 
-    /** 1:1-Port von {@code reportEvent} samt der Streuung im Konstruktor. */
+    /** 1:1 port of {@code reportEvent} including the scatter in the constructor. */
     public static void reportEvent(Level level, int lifetime, BurstIntensity intensity, double x, double z) {
         if (level == null || level.isClientSide()) return;
 
@@ -65,7 +64,7 @@ public final class DetectorEvents {
         BURSTS.removeIf(b -> level.dimension() == b.dimension() && level.getGameTime() > b.expiresOn());
     }
 
-    /** Alles, was in dieser Dimension gerade gemeldet ist. */
+    /** Everything currently reported in this dimension. */
     public static List<RadiationBurst> bursts(ResourceKey<Level> dimension) {
         List<RadiationBurst> out = new ArrayList<>();
         for (RadiationBurst b : BURSTS) {

@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gemeinsame Geometrie von {@code FluidDuctBox}, {@code FluidDuctBoxExhaust} und {@code PowerCableBox} samt
- * {@code RenderBoxDuct}: Teilquader, je Seite die Textur ({@code getIcon}) und die {@code uvRotate}-Werte.
- * Seiten wie in 1.7.10: 0 unten, 1 oben, 2 Nord (-Z), 3 Sued (+Z), 4 West (-X), 5 Ost (+X).
+ * Shared geometry for {@code FluidDuctBox}, {@code FluidDuctBoxExhaust}, and {@code PowerCableBox} along with
+ * {@code RenderBoxDuct}: sub-boxes, per-face texture ({@code getIcon}), and {@code uvRotate} values.
+ * Faces as in 1.7.10: 0 bottom, 1 top, 2 north (-Z), 3 south (+Z), 4 west (-X), 5 east (+X).
  */
 public final class BoxDuctGeometry {
 
@@ -16,10 +16,10 @@ public final class BoxDuctGeometry {
 
     private static final String[] MATERIALS = { "silver", "copper", "white" };
 
-    /** Ein zu zeichnender Quader: Grenzen und uvRotate {Bottom, Top, East, West, North, South}. */
+    /** A box to render: bounds and uvRotate {Bottom, Top, East, West, North, South}. */
     public record Part(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int[] uvRotate) {}
 
-    /** {lower, upper, jLower, jUpper} je nach Groesse. */
+    /** {lower, upper, jLower, jUpper} depending on size. */
     public static double[] sizes(Kind kind, int meta) {
         double lower = 0.125D, upper = 0.875D, jLower, jUpper;
         if (kind == Kind.CABLE) {
@@ -75,7 +75,7 @@ public final class BoxDuctGeometry {
         return out;
     }
 
-    /** Textur-Grundname je Seite ({@code getIcon(world, x, y, z, side)}), ohne Namensraum. */
+    /** Base texture name per face ({@code getIcon(world, x, y, z, side)}), without namespace. */
     public static String icon(Kind kind, int meta, int side, boolean pX, boolean nX, boolean pY, boolean nY, boolean pZ, boolean nZ) {
         int mask = mask(pX, nX, pY, nY, pZ, nZ);
         int count = Integer.bitCount(mask);
@@ -158,7 +158,7 @@ public final class BoxDuctGeometry {
         return bbs;
     }
 
-    /** Alle Texturnamen eines Typs (fuer den Atlas). */
+    /** All texture names of a type (for the atlas). */
     public static List<String> allIcons(Kind kind) {
         List<String> out = new ArrayList<>();
         if (kind == Kind.CABLE) {

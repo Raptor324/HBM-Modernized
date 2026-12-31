@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorBJ}: Mondrustung; ohne Ladung wirft der Helm den Traeger ab (lunar). */
+/** 1:1 {@code com.hbm.items.armor.ArmorBJ}: lunar armor; without charge the helmet ejects the wearer (lunar). */
 public class ArmorBJ extends ModPowerArmorItem {
 
     public ArmorBJ(ModArmorMaterials material, Type type, Properties properties, String texture,

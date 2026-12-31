@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code getLoopedSound("hbm:block.igeneratorOperate", x, y, z, 1F, 10F, 1F, 20)}, solange der Motor brennt. */
+/** Original: {@code getLoopedSound("hbm:block.igeneratorOperate", x, y, z, 1F, 10F, 1F, 20)}, while the engine is burning. */
 public final class CombustionEngineLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

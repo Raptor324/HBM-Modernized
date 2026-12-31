@@ -11,21 +11,21 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * 1:1-Port von {@code PollutionHandler.PollutionPerWorld} (1.7.10).
+ * 1:1 port of {@code PollutionHandler.PollutionPerWorld} (1.7.10).
  *
- * <p>Das Original schreibt eine eigene Datei {@code hbmpollution.dat} und haengt sich dafuer an
- * {@code WorldEvent.Load/Save}. Hier uebernimmt das die {@link SavedData} der Welt - dieselbe
- * Ablage, die im Port auch {@code AnnihilatorPoolManager} und {@code SatelliteManager} nutzen.
- * Das NBT-Format innerhalb der Liste {@code entries} ist unveraendert.</p>
+ * <p>The original writes a separate file {@code hbmpollution.dat} and hooks into
+ * {@code WorldEvent.Load/Save}. Here the world's {@link SavedData} handles it - the same
+ * storage that {@code AnnihilatorPoolManager} and {@code SatelliteManager} also use in the port.
+ * The NBT format inside the {@code entries} list is unchanged.</p>
  */
 public class PollutionSavedData extends SavedData {
 
     private static final String DATA_NAME = "hbm_modernized_pollution";
 
     /**
-     * Schluessel ist <b>keine</b> Chunkposition, sondern eine Rasterzelle von 64x64 Bloecken
-     * ({@code x >> 6}) - genau wie im Original, das dafuer ebenfalls
-     * {@code ChunkCoordIntPair} zweckentfremdet.
+     * Key is <b>not</b> a chunk position, but a grid cell of 64x64 blocks
+     * ({@code x >> 6}) - just like in the original, which also repurposes
+     * {@code ChunkCoordIntPair} for this.
      */
     public final Map<ChunkPos, PollutionData> pollution = new HashMap<>();
 

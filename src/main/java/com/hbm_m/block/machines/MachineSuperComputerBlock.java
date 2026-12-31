@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineSuperComputer}: Hauptkoerper {5,0,3,3,3,3} um den Kern, Antennenkreuz ganz oben, ein Ausleger
- * nach vorne ({2,0,-3,8,1,1}) mit fuenf Anschluessen, Offset 8. Gezeichnet vom {@code SuperComputerRenderer}.
+ * 1:1 {@code MachineSuperComputer}: main body {5,0,3,3,3,3} around the core, antenna cross at the very top, a boom
+ * to the front ({2,0,-3,8,1,1}) with five ports, offset 8. Rendered by {@code SuperComputerRenderer}.
  */
 public class MachineSuperComputerBlock extends DummyableMachineBlock {
 

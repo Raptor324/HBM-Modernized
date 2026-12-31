@@ -25,35 +25,35 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 
 /**
- * E7 (Fork-Abweichung, <b>nur mit Space-Addon</b>, {@link SpaceApi#forkActive()}): 1:1 NTM Space
- * {@code BlockDummyable.onBlockPlaced/onBlockPlacedBy/drawHighlight}. Multiblock-Maschinen lassen sich an Waende und
- * Decken setzen - die angeklickte Seite bestimmt die Lage:
+ * E7 (Fork divergence, <b>only with Space addon</b>, {@link SpaceApi#forkActive()}): 1:1 NTM Space
+ * {@code BlockDummyable.onBlockPlaced/onBlockPlacedBy/drawHighlight}. Multiblock machines can be placed on walls and
+ * ceilings - the clicked face determines the orientation:
  * <ul>
- *   <li>Boden/Decke: Blickrichtung des Spielers wie bisher ({@code facingDir} aus dem Gierwinkel).</li>
- *   <li>Wand: {@code facingDir = placedSide} (die angeklickte Seite zeigt aus der Wand heraus).</li>
- *   <li>Kern: {@code placed + dir * -getOffset()}, y + {@code getHeightOffset()} (wie bisher).</li>
- *   <li>Decke ({@code placedSide == DOWN}): Kern um die volle Hoehe ({@code up + down}) nach unten.</li>
- *   <li>Wand: Kern so weit von der Wand weg, dass die Struktur an ihr anliegt
+ *   <li>Floor/Ceiling: player look direction as before ({@code facingDir} from yaw angle).</li>
+ *   <li>Wall: {@code facingDir = placedSide} (the clicked face points out from the wall).</li>
+ *   <li>Core: {@code placed + dir * -getOffset()}, y + {@code getHeightOffset()} (as before).</li>
+ *   <li>Ceiling ({@code placedSide == DOWN}): core shifted down by full height ({@code up + down}).</li>
+ *   <li>Wall: core offset far enough from the wall that the structure sits flush against it
  *       ({@code placed + placedSide * rotDim[placedSide.getOpposite()]}).</li>
  * </ul>
- * Dazu darf der Spieler im gerade gesetzten Multiblock stehen, bis er ihn verlaesst ({@code internalPlayers}).
+ * Additionally, the player may stand inside the newly placed multiblock until leaving it ({@code internalPlayers}).
  *
- * <p>Ohne Addon wird nichts hiervon benutzt - {@link MultiblockBlockItem} und {@link DummyableStructureBuilder}
- * arbeiten exakt wie bisher.
+ * <p>Without the addon none of this is used - {@link MultiblockBlockItem} and {@link DummyableStructureBuilder}
+ * work exactly as before.
  *
- * <p>Technische Abweichung: HBM kennt je Maschine nur die fertige Struktur (kein {@code getDimensions()} des
- * Hauptquaders), daher werden die Ausdehnungen aus allen Teilen der gedrehten Struktur bestimmt.
+ * <p>Technical deviation: HBM only knows the finished structure per machine (no {@code getDimensions()} of the
+ * main bounding box), so dimensions are determined from all parts of the rotated structure.
  */
 public final class ForkMultiblockPlacement {
 
     private ForkMultiblockPlacement() {}
 
-    /** Spieler, die gerade in einem frisch gesetzten Multiblock stehen (Original {@code internalPlayers}). */
+    /** Players currently standing inside a newly placed multiblock (original {@code internalPlayers}). */
     private static final Map<UUID, Boolean> INTERNAL_PLAYERS = new ConcurrentHashMap<>();
 
     /**
-     * Platzierungskontext am Kern nach den Fork-Regeln, oder null (Fork aus / kein Multiblock). Der Kontext liefert
-     * als Blickrichtung {@code facingDir.getOpposite()}, damit {@code getStateForPlacement} die Fork-Ausrichtung setzt.
+     * Placement context at the core according to the fork rules, or null (fork off / not a multiblock). The context
+     * provides {@code facingDir.getOpposite()} as the look direction so {@code getStateForPlacement} sets the fork orientation.
      */
     @Nullable
     public static BlockPlaceContext shift(BlockPlaceContext context, Block block) {
@@ -73,8 +73,8 @@ public final class ForkMultiblockPlacement {
 
         int offset = controller.getOffset();
         if (offset < 0) offset = helper.getPlacementOffset();
-        // Original: placed + facingDir * -getOffset(). HBM legt den Kern (wie MultiblockBlockItem) ueber die
-        // Blockausrichtung fest - fuer Maschinen ohne getDirModified ist das dieselbe Zelle.
+        // Original: placed + facingDir * -getOffset(). HBM determines the core (like MultiblockBlockItem) via the
+        // block orientation - for machines without getDirModified this is the same cell.
         int ox = placed.getX() - dir.getStepX() * offset;
         int oy = placed.getY() + controller.getHeightOffset();
         int oz = placed.getZ() - dir.getStepZ() * offset;
@@ -92,7 +92,7 @@ public final class ForkMultiblockPlacement {
         return withLook(context, look, core);
     }
 
-    /** Kontext mit fester Blickrichtung, optional an einen anderen Block versetzt (Klickseite bleibt). */
+    /** Context with fixed look direction, optionally offset to another block (clicked face preserved). */
     private static BlockPlaceContext withLook(BlockPlaceContext context, Direction look, @Nullable BlockPos at) {
         BlockPos pos = at != null ? at : context.getClickedPos();
         BlockHitResult hit = new BlockHitResult(at != null ? Vec3.atCenterOf(pos) : context.getClickLocation(),
@@ -121,7 +121,7 @@ public final class ForkMultiblockPlacement {
         };
     }
 
-    /** {minY, maxY} der gedrehten Struktur relativ zum Kern (Kern eingeschlossen). */
+    /** {minY, maxY} of the rotated structure relative to the core (core inclusive). */
     private static int[] bounds(MultiblockStructureHelper helper, Direction facing) {
         int min = 0, max = 0;
         for (BlockPos rel : helper.getPartOffsets()) {
@@ -132,7 +132,7 @@ public final class ForkMultiblockPlacement {
         return new int[] { min, max };
     }
 
-    /** Wie weit die gedrehte Struktur vom Kern aus in Richtung {@code toward} reicht (Original {@code rotDim[..]}). */
+    /** How far the rotated structure extends from the core in direction {@code toward} (original {@code rotDim[..]}). */
     private static int extent(MultiblockStructureHelper helper, Direction facing, Direction toward) {
         int ext = 0;
         for (BlockPos rel : helper.getPartOffsets()) {
@@ -142,15 +142,15 @@ public final class ForkMultiblockPlacement {
         return ext;
     }
 
-    // ───────────────────────────── Spieler im Multiblock ─────────────────────────────
+    // ───────────────────────────── Players in multiblock ─────────────────────────────
 
-    /** Nach dem Setzen: steht der Spieler in der Struktur, darf er bis zum Verlassen hindurchgehen. */
+    /** After placement: if the player is standing inside the structure, they may walk through until leaving. */
     public static void onPlaced(Level level, @Nullable Player player) {
         if (player == null || !SpaceApi.forkActive()) return;
         if (isPlayerInside(level, player)) INTERNAL_PLAYERS.put(player.getUUID(), Boolean.TRUE);
     }
 
-    /** true = keine Kollision fuer dieses Teil (Original {@code addCollisionBoxesToList}: {@code internalPlayers.contains}). */
+    /** true = no collision for this part (original {@code addCollisionBoxesToList}: {@code internalPlayers.contains}). */
     public static boolean ignoresCollision(BlockGetter level, CollisionContext context) {
         if (INTERNAL_PLAYERS.isEmpty() || !(context instanceof EntityCollisionContext ec)) return false;
         Entity entity = ec.getEntity();
@@ -160,7 +160,7 @@ public final class ForkMultiblockPlacement {
         return false;
     }
 
-    /** Original {@code isPlayerInside}: Fuss- oder Kopfblock ist Teil eines Multiblocks. */
+    /** Original {@code isPlayerInside}: feet or head block is part of a multiblock. */
     private static boolean isPlayerInside(BlockGetter level, Player player) {
         BlockPos feet = BlockPos.containing(player.getX(), player.getY() + 0.1D, player.getZ());
         return isMultiblock(level.getBlockState(feet)) || isMultiblock(level.getBlockState(feet.above()));

@@ -22,11 +22,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionCoupler} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionCoupler} (1.7.10).
  *
- * <p>Der Koppler haengt mit einer Seite als Empfaenger im Plasmanetz und mit der anderen als
- * Anbieter im Klystronnetz: die abgenommene Plasmaleistung wird unveraendert als Klystronenergie
- * in den dort haengenden Torus geschoben (Tandembetrieb zweier Reaktoren).</p>
+ * <p>The coupler sits as a receiver on the plasma network on one side and as a provider on the
+ * klystron network on the other: drawn plasma power is pushed unchanged as klystron energy
+ * into the attached torus (tandem operation of two reactors).</p>
  */
 public class FusionCouplerBlockEntity extends FusionSyncedBlockEntity implements IFusionPowerReceiver {
 

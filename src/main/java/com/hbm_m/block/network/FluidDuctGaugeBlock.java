@@ -40,8 +40,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code FluidDuctGauge}: Vollblock-Rohr aus Stahl mit Rohrmarkierung, auf der Vorderseite (zum Spieler) ein
- * Messfenster. Die Blickanzeige nennt die Fluessigkeit und den Durchsatz des Netzes in mB/t und mB/s.
+ * 1:1 {@code FluidDuctGauge}: full-block steel pipe with pipe marking, with a gauge window on the front (facing the player).
+ * The look HUD shows the fluid and network throughput in mB/t and mB/s.
  */
 public class FluidDuctGaugeBlock extends BaseEntityBlock implements ILookOverlay {
 
@@ -69,7 +69,7 @@ public class FluidDuctGaugeBlock extends BaseEntityBlock implements ILookOverlay
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.FLUID_DUCT_GAUGE_BE.get(), FluidDuctGaugeBlockEntity::gaugeTick);
     }
 
-    /** {@code FluidDuctBase.onBlockActivated}: Fluessigkeitsidentifikator stellt die Rohrsorte (geschlichen: ganzes Netz). */
+    /** {@code FluidDuctBase.onBlockActivated}: fluid identifier sets the duct type (sneaking: entire network). */
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

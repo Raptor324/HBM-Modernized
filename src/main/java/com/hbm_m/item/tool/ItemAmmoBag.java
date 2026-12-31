@@ -10,10 +10,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemAmmoBag} ({@code ammo_bag}, {@code ammo_bag_infinite}): Rechtsklick oeffnet
- * das Inventar mit 8 Plaetzen ({@code InventoryAmmoBag}, nur Stapel ohne NBT), Nachladen ueber
- * {@code MagazineSingleTypeBase.isAmmoBag/openAmmoBag}. Die Haltbarkeitsleiste zeigt den Fuellstand
- * (nicht bei der unendlichen Tasche).
+ * 1:1 {@code com.hbm.items.tool.ItemAmmoBag} ({@code ammo_bag}, {@code ammo_bag_infinite}): right-click opens
+ * the 8-slot inventory ({@code InventoryAmmoBag}, only stacks without NBT); reloading via
+ * {@code MagazineSingleTypeBase.isAmmoBag/openAmmoBag}. The durability bar shows the fill level
+ * (not on the infinite bag).
  */
 public class ItemAmmoBag extends ItemHeldInventory {
 

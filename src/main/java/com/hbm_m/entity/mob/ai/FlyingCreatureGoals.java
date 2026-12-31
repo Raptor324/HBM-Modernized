@@ -20,13 +20,13 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 1:1 {@code EntityAIStartFlying}, {@code EntityAIStopFlying}, {@code EntityAISwimmingConditional},
- * {@code EntityAIWanderConditional} und {@code EntityAIEatBread}.
+ * {@code EntityAIWanderConditional} and {@code EntityAIEatBread}.
  */
 public final class FlyingCreatureGoals {
 
     private FlyingCreatureGoals() { }
 
-    /** Abheben bei Angriff, Feuer oder zufaellig (im Schnitt 30 s). */
+    /** Take off when attacked, on fire, or randomly (30 s on average). */
     public static class StartFlying extends Goal {
         private final LivingEntity living;
         private final IFlyingCreature flying;
@@ -77,7 +77,7 @@ public final class FlyingCreatureGoals {
         }
     }
 
-    /** Wie die Schwimm-KI, aber nur wenn die Bedingung gilt. */
+    /** Like the swimming AI, but only when the condition holds. */
     public static class SwimmingConditional extends Goal {
         private final Mob living;
         private final Predicate<Mob> condition;
@@ -102,7 +102,7 @@ public final class FlyingCreatureGoals {
         }
     }
 
-    /** Umherwandern (1/120, Ziel 10/7) nur, wenn die Bedingung gilt. */
+    /** Wander (1/120, target 10/7) only when the condition holds. */
     public static class WanderConditional extends Goal {
         private final PathfinderMob creature;
         private final double speed;
@@ -150,7 +150,7 @@ public final class FlyingCreatureGoals {
         }
     }
 
-    /** Laeuft zu Brot in 10 Bloecken, frisst (1/3 verbraucht eines) und wird dick. */
+    /** Walks to bread within 10 blocks, eats (1/3 consumes one), and grows fat. */
     public static class EatBread extends Goal {
         private final EntityPigeon pigeon;
         private final double speed;

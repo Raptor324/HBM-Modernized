@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * JEI-Kategorie des Brutreaktors (siehe {@link BreederRecipe}).
+ * JEI category for the Breeder Reactor (see {@link BreederRecipe}).
  *
- * <p>Ein Gegenstand hinein, ein Gegenstand heraus - der Neutronenfluss macht den Rest.</p>
+ * <p>One item in, one item out - neutron flux does the rest.</p>
  */
 public class BreederJeiCategory extends JeiFluidRecipeCategory<BreederRecipe> {
 

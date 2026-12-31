@@ -19,10 +19,10 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 /**
- * 1:1 die Bauteile des Custom-Machine-Systems ({@code BlockCM}, {@code BlockCMGlass}, {@code BlockCMPort},
- * {@code BlockCMAnchor}) samt ihrer Metadaten-Enums ({@code EnumCMMaterials}, {@code EnumCMEngines},
- * {@code EnumCMCircuit}). Jede Meta ist im Port ein eigener Block {@code cm_<art>_<enum>}; die Reihenfolge der
- * Enum-Konstanten entspricht den Original-Metadaten, damit Konfigurationen mit {@code "metas": [..]} weiter passen.
+ * 1:1 components of the custom machine system ({@code BlockCM}, {@code BlockCMGlass}, {@code BlockCMPort},
+ * {@code BlockCMAnchor}) along with their metadata enums ({@code EnumCMMaterials}, {@code EnumCMEngines},
+ * {@code EnumCMCircuit}). Each meta is a separate block {@code cm_<art>_<enum>} in the port; the order of the
+ * enum constants matches the original metadata so configurations with {@code "metas": [..]} continue to match.
  */
 public final class CMBlocks {
 
@@ -32,7 +32,7 @@ public final class CMBlocks {
     public enum CMEngine { STANDARD, DESH, BISMUTH; public String id() { return name().toLowerCase(Locale.US); } }
     public enum CMCircuit { ALUMINIUM, COPPER, RED_COPPER, GOLD, SCHRABIDIUM; public String id() { return name().toLowerCase(Locale.US); } }
 
-    /** {@code BlockCMGlass}: durchsichtig, gleiche Nachbarn verbergen ihre Kontaktflaechen. */
+    /** {@code BlockCMGlass}: transparent, identical neighbors hide their contact faces. */
     public static class Glass extends Block {
         public Glass(Properties props) { super(props.noOcclusion()); }
 
@@ -52,7 +52,7 @@ public final class CMBlocks {
         }
     }
 
-    /** {@code BlockCMPort}: {@code TileEntityProxyCombo().inventory().power().fluid()} - reicht alles an die Steuerung. */
+    /** {@code BlockCMPort}: {@code TileEntityProxyCombo().inventory().power().fluid()} - forwards everything to the controller. */
     public static class Port extends BaseEntityBlock {
         public Port(Properties props) { super(props); }
 
@@ -70,7 +70,7 @@ public final class CMBlocks {
         *///?}
     }
 
-    /** {@code BlockCMAnchor}: reiner Lageanker, Vorderseite zum Setzenden (Meta 2/5/3/4). */
+    /** {@code BlockCMAnchor}: pure position anchor, front faces the placer (meta 2/5/3/4). */
     public static class Anchor extends Block {
         public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 

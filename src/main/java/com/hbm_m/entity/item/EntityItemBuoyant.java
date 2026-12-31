@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 
-/** 1:1 {@code com.hbm.entity.item.EntityItemBuoyant}: Gegenstand, der in stehendem Wasser nach oben treibt. */
+/** 1:1 {@code com.hbm.entity.item.EntityItemBuoyant}: item that floats upward in still water. */
 public class EntityItemBuoyant extends ItemEntity {
 
     public EntityItemBuoyant(EntityType<? extends EntityItemBuoyant> type, Level world) {
@@ -30,7 +30,7 @@ public class EntityItemBuoyant extends ItemEntity {
     public void tick() {
         BlockPos pos = new BlockPos(Mth.floor(getX()), Mth.floor(getY() - 0.0625), Mth.floor(getZ()));
         FluidState fluid = this.level().getFluidState(pos);
-        // Material.water && meta < 8: Wasser, das nicht faellt
+        // Material.water && meta < 8: non-falling water
         if (fluid.is(FluidTags.WATER) && !fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING)) {
             this.setDeltaMovement(this.getDeltaMovement().add(0, 0.045D, 0));
         }

@@ -50,7 +50,7 @@ import com.hbm_m.platform.MobHooks;
  * the first 200 ticks, homing rockets for the last 100. Anything caught under it while the beam
  * is on takes 1000 damage, catches fire and is irradiated.</p>
  *
- * <p>Geschosse wie im Original: {@code EntityBulletBaseNT} (WORM_LASER, zielsuchende UFO_ROCKET).</p>
+ * <p>Projectiles as in the original: {@code EntityBulletBaseNT} (WORM_LASER, homing UFO_ROCKET).</p>
  */
 public class EntityUFO extends Mob implements Enemy, IRadiationImmune {
 
@@ -308,7 +308,7 @@ public class EntityUFO extends Mob implements Enemy, IRadiationImmune {
                 target.getY() + target.getBbHeight() / 2 - pivotY,
                 target.getZ() - pivotZ).normalize();
 
-        // Restport: 1:1 EntityBulletBaseNT mit WORM_LASER
+        // Restport: 1:1 EntityBulletBaseNT with WORM_LASER
         com.hbm_m.entity.projectile.EntityBulletBaseNT bullet = com.hbm_m.entity.projectile.EntityBulletBaseNT.create(this.level(),
                 com.hbm_m.handler.BulletConfigSyncingUtil.WORM_LASER);
         bullet.setThrower(this);
@@ -320,7 +320,7 @@ public class EntityUFO extends Mob implements Enemy, IRadiationImmune {
                 com.hbm_m.sound.HbmSoundsNT.get("hbm:weapon.ballsLaser"), SoundSource.HOSTILE, 5.0F, 1.0F);
     }
 
-    /** Zielsuchende UFO-Rakete (EntityBulletBaseNT, UFO_ROCKET), Ziel vorbelegt wie im Original. */
+    /** Homing UFO rocket (EntityBulletBaseNT, UFO_ROCKET), target pre-set as in the original. */
     private void rocketAttack(Entity target) {
         Vec3 heading = new Vec3(
                 target.getX() - this.getX(),

@@ -36,10 +36,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityPigeon}: Taube mit Lauf-/Flugzustand. Fliegt zufaellig auf (oder bei Angriff/Feuer), haelt sich
- * hoechstens 10 Bloecke ueber dem Boden, frisst Brot und wird dick; dicke Tauben duengen im Flug den Boden unter sich
- * (1/50, Wollpartikel) und werden wieder schlank (1/10). Ein Treffer ueber doppelter Maximalgesundheit zerreisst sie
- * in 10 Federn. Kein Fallschaden, keine Laute.
+ * 1:1 {@code EntityPigeon}: pigeon with walking/flying state. Takes off randomly (or when attacked/on fire),
+ * stays at most 10 blocks above ground, eats bread and gets fat; fat pigeons fertilize the ground below while flying
+ * (1/50, wool particles) and slim down again (1/10). A hit exceeding twice its max health shreds it into
+ * 10 feathers. No fall damage, no sounds.
  */
 public class EntityPigeon extends PathfinderMob implements IFlyingCreature {
 
@@ -113,7 +113,7 @@ public class EntityPigeon extends PathfinderMob implements IFlyingCreature {
         this.playSound(SoundEvents.CHICKEN_STEP, 0.15F, 1.0F);
     }
 
-    /** Original {@code dropFewItems}: 0-2 (+ Pluenderung) Federn und ein (gebratenes) Huhn, dick drei. */
+    /** Original {@code dropFewItems}: 0-2 (+ Looting) feathers and one (cooked) chicken, three if fat. */
     //? if < 1.21.1 {
     @Override
     protected void dropCustomDeathLoot(@NotNull DamageSource source, int looting, boolean recentlyHit) {
@@ -225,7 +225,7 @@ public class EntityPigeon extends PathfinderMob implements IFlyingCreature {
         }
     }
 
-    /** {@code ItemFertilizer.fertilize(..., force = true)}: waechst garantiert, wenn wachstumsfaehig. */
+    /** {@code ItemFertilizer.fertilize(..., force = true)}: guaranteed growth if fertilizable. */
     private static boolean fertilize(ServerLevel world, BlockPos pos) {
         BlockState state = world.getBlockState(pos);
         if (state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock growable) {
@@ -241,7 +241,7 @@ public class EntityPigeon extends PathfinderMob implements IFlyingCreature {
         return false;
     }
 
-    /** Original {@code moveForward = 1.5F} im Flug. */
+    /** Original {@code moveForward = 1.5F} in flight. */
     @Override
     public void travel(@NotNull Vec3 input) {
         if (this.getFlyingState() == IFlyingCreature.STATE_FLYING) input = new Vec3(input.x, input.y, 1.5F);

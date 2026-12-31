@@ -13,7 +13,7 @@ import com.hbm_m.item.weapon.sedna.mags.MagazineBelt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorNCRPARanged}: Schulterraketen der NCR-Powerarmor (gelenkt/ungelenkt). */
+/** 1:1 {@code com.hbm.items.armor.ArmorNCRPARanged}: NCR power armor shoulder rockets (guided/unguided). */
 public class ArmorNCRPARanged implements IPARanged {
 
     public static MagazineBelt rocketSteerMag = new MagazineBelt();

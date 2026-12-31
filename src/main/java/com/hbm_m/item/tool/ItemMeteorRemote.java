@@ -21,8 +21,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemMeteorRemote}: ruft einen Meteor auf den Spieler herab (wie ein natuerlicher
- * Einschlag im Umkreis von 100 Bloecken). Zwei Benutzungen, nicht reparierbar.
+ * 1:1 {@code com.hbm.items.tool.ItemMeteorRemote}: summons a meteor down onto the player (like a natural
+ * strike within 100 blocks). Two uses, not repairable.
  */
 public class ItemMeteorRemote extends Item implements ITooltipProvider {
 

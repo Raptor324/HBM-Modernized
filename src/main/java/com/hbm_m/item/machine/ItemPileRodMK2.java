@@ -17,21 +17,21 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code ItemPileRodMK2} (1.7.10): die Brennstaebe des Uranmeilers.
+ * 1:1 port of {@code ItemPileRodMK2} (1.7.10): fuel rods for the Chicago Pile reactor.
  *
- * <p>Ein Stab hat drei Kennzahlen. Der <b>Reaktionsfaktor</b> sagt, wie stark er auf ankommende
- * Neutronen antwortet - und zwar nicht geradlinig, sondern ueber die Wurzelkurve
- * {@link #squirt(double)} des Originals, weshalb ein Stab bei viel Fluss immer weniger zusetzt.
- * Die <b>Lebensdauer</b> ist die Menge Neutronen, die er vertraegt, bevor er sich in den naechsten
- * Stab der Reihe verwandelt. Der <b>Waermefaktor</b> sagt, wieviel Hitze je erzeugtem Neutron im
- * Kanal bleibt.</p>
+ * <p>Each rod has three parameters. The <b>reactivity</b> defines how strongly it responds to incoming
+ * neutrons - not linearly, but via the original's square-root curve
+ * {@link #squirt(double)}, so a rod adds less and less output at high flux.
+ * The <b>lifespan</b> is the amount of neutrons it can endure before turning into the next
+ * rod in the chain. The <b>heat factor</b> determines how much heat per generated neutron remains in
+ * the channel.</p>
  *
- * <p>Die beiden Quellen ({@code RA226BE}, {@code PO210BE}) reagieren gar nicht, sondern geben
- * stumpf ein Neutron je Tick ab - ohne sie kommt der Meiler nie in Gang. Zirkonium ist ein reiner
- * Platzhalter ohne jede Wirkung.</p>
+ * <p>The two sources ({@code RA226BE}, {@code PO210BE}) do not react at all, instead emitting
+ * a flat one neutron per tick - without them, the pile never starts. Zirconium is a pure
+ * placeholder with no effect.</p>
  *
- * <p>Der Abbrand steht als {@code depletion} im NBT des Stapels und wird beim Auswerfen aus dem
- * Kanal wieder entfernt, damit sich Staebe im Lager wieder stapeln.</p>
+ * <p>Depletion is stored as {@code depletion} in the stack's NBT and cleared when ejected from the
+ * channel so rods can stack again in storage.</p>
  */
 public class ItemPileRodMK2 extends Item implements ITooltipProvider {
 
@@ -39,8 +39,8 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
     public static final String KEY_NBT_DEPLETION = "depletion";
 
     /**
-     * Original: {@code EnumPileRod}. Die Reihenfolge entspricht den Metadaten des Originals, weil
-     * {@link #turnsInto} genau darauf zeigt.
+     * Original: {@code EnumPileRod}. The order matches the original's metadata because
+     * {@link #turnsInto} indexes directly into it.
      */
     public enum EnumPileRod {
         /* 0 */ RA226BE(1D),
@@ -57,10 +57,10 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
         public final double life;
         public final double heatMult;
         public final double neutronSource;
-        /** Index des Stabs, in den sich dieser nach Ablauf der Lebensdauer verwandelt. */
+        /** Index of the rod this rod turns into once its lifespan is exhausted. */
         public final int turnsInto;
 
-        /** Neutronenquelle: reagiert nicht, gibt nur ab. */
+        /** Neutron source: does not react, only emits. */
         EnumPileRod(double neutronSource) {
             this.neutronSource = neutronSource;
             this.reactionMult = 0D;
@@ -94,9 +94,9 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
     }
 
     /**
-     * Original: {@code BobMathUtil.squirt} - eine gedaempfte Wurzel, die bei null durch null geht
-     * und mit wachsendem Fluss immer flacher wird. Sie sorgt dafuer, dass ein Meiler nicht
-     * beliebig hochlaeuft, sondern in eine Saettigung geht.
+     * Original: {@code BobMathUtil.squirt} - a damped square-root curve passing through zero at zero
+     * and flattening as flux grows. It ensures a pile does not
+     * run away indefinitely, instead reaching saturation.
      */
     public static double squirt(double x) {
         return Math.sqrt(x + 1D / ((x + 2D) * (x + 2D))) - 1D / (x + 2D);
@@ -113,7 +113,7 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
         StackNbt.orCreate(stack).putDouble(KEY_NBT_DEPLETION, depletion);
     }
 
-    /** Original: {@code getDepletionPercent}. Gibt 0 zurueck, wenn der Stab nicht abbrennt. */
+    /** Original: {@code getDepletionPercent}. Returns 0 if the rod does not deplete. */
     public static double getDepletionPercent(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0D;
         EnumPileRod rod = rodOf(stack);
@@ -129,7 +129,7 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
 
     // ── Reaktion ────────────────────────────────────────────────────────────
 
-    /** Original: {@code getReactivity} - Quellenanteil plus gedaempfte Antwort auf den Zufluss. */
+    /** Original: {@code getReactivity} - source term plus damped response to incoming flux. */
     public static double getReactivity(ItemStack stack, double inFlux) {
         EnumPileRod rod = rodOf(stack);
         if (rod == null) return 0D;
@@ -147,8 +147,8 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
     }
 
     /**
-     * Original: {@code react} - erhoeht den Abbrand und gibt den Nachfolgestab zurueck, sobald die
-     * Lebensdauer erschoepft ist.
+     * Original: {@code react} - increments depletion and returns the successor rod once
+     * lifespan is exhausted.
      */
     public static ItemStack react(ItemStack stack, double inFlux) {
         EnumPileRod rod = rodOf(stack);
@@ -174,7 +174,7 @@ public class ItemPileRodMK2 extends Item implements ITooltipProvider {
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        // Voller Balken bei frischem Stab, leer bei erschoepftem - wie die Haltbarkeitsanzeige.
+        // Full bar for a fresh rod, empty when depleted - matching the durability bar.
         double left = 1D - getDepletionPercent(stack) / 100D;
         return (int) Math.round(13D * Math.max(0D, Math.min(1D, left)));
     }

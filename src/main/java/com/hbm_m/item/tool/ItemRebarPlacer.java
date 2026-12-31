@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemRebarPlacer} ({@code rebar_placer}): erster Klick auf einen Block merkt die
- * Ecke ("pos", der Block vor der angeklickten Seite), der zweite fuellt den Quader mit Bewehrung aus dem Inventar.
- * Die Betonsorte, zu der die Bewehrung spaeter aushaertet, waehlt man im Schleich-Rechtsklick-Menue (Musterplatz).
+ * 1:1 {@code com.hbm.items.tool.ItemRebarPlacer} ({@code rebar_placer}): first click on a block stores the
+ * corner ("pos", the block in front of the clicked face), the second fills the box with rebar from inventory.
+ * The concrete type into which the rebar later cures is chosen in the sneak-right-click menu (pattern slot).
  */
 public class ItemRebarPlacer extends Item {
 
@@ -87,7 +87,7 @@ public class ItemRebarPlacer extends Item {
         return acceptableConk;
     }
 
-    /** Die Metadaten des Originals sind im Port eigene Bloecke, {@code meta} ist immer 0. */
+    /** Original metadata values are separate blocks in the port; {@code meta} is always 0. */
     public static boolean isValidConk(Item item, int meta) {
 
         for (Block conk : getAcceptableConk()) {

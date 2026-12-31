@@ -48,7 +48,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2 {
 
-    /** Original {@code setInventorySlotContents}: Aufwertung einstecken macht das Steckgeraeusch. */
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the socket sound. */
     @Override
     protected com.hbm_m.platform.ModItemStackHandler createInventoryHandler(int size) {
         return new com.hbm_m.platform.ModItemStackHandler(size) {
@@ -92,7 +92,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     /** Original: {@code demand = 1000}. */
     private static final int BASE_POWER_PER_TICK = 1_000;
 
-    /** Original getValidUpgrades: Tempo, Wirkung, Overdrive je bis 3. */
+    /** Original getValidUpgrades: speed, effectiveness, overdrive up to 3 each. */
     private static final java.util.Map<com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType, Integer> VALID_UPGRADES = java.util.Map.of(
             com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED, 3,
             com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT, 3,
@@ -182,7 +182,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         entity.upgradeManager.checkSlots(entity.inventory, SLOT_UPGRADE_1, SLOT_UPGRADE_2, VALID_UPGRADES);
         entity.duration = entity.calcDuration(recipe);
 
-        // 1:1 Original: bis zu getCycleCount() Durchlaeufe pro Tick (Overdrive)
+        // 1:1 Original: up to getCycleCount() cycles per tick (Overdrive)
         for (int i = 0; i < entity.getCycleCount(); i++) {
 
             if (recipe != null && entity.canProcess(recipe)) {
@@ -193,7 +193,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
                 if (entity.progress > entity.duration) {
                     entity.progress = 0;
                     entity.processItem(recipe);
-                    // nach dem Verbrauch kann sich das Rezept erledigt haben
+                    // after consumption, the recipe may no longer be valid
                     ItemStack in = entity.inventory.getStackInSlot(SLOT_INPUT);
                     if (in.isEmpty() || in.getCount() < recipe.getInputCount()) recipe = null;
                 }
@@ -291,7 +291,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             tank.drainMb(recipe.getAcidAmount());
         }
 
-        // Original getFreeChance: nur mit Wirkungs-Aufwertung, min(Stufe * productivity, 0.99)
+        // Original getFreeChance: only with effectiveness upgrade, min(level * productivity, 0.99)
         float freeChance = getFreeChance(recipe);
         if (freeChance == 0f || freeChance < level.random.nextFloat()) {
             inventory.getStackInSlot(SLOT_INPUT).shrink(recipe.getInputCount());
@@ -337,9 +337,9 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         ItemStack fillStack = inventory.getStackInSlot(SLOT_FLUID_INPUT);
         if (fillStack.isEmpty()) return;
 
-        // Original TileEntityMachineCrystallizer: tank.loadTank(3, 4, slots) - ueber die Loader-Kette, also auch die
-        // HBM-Behaelter der FluidContainerRegistry (Kanister, Tanks, Faesser ...), die keine Plattform-Capability tragen;
-        // Capability-Behaelter (Eimer, Fremdmods) laufen dort ueber FluidLoaderStandard.
+        // Original TileEntityMachineCrystallizer: tank.loadTank(3, 4, slots) - via the loader chain, thus including
+        // HBM containers from FluidContainerRegistry (canisters, tanks, barrels...) without a platform capability;
+        // capability containers (buckets, other mods) are handled there via FluidLoaderStandard.
         ItemStack[] slots = new ItemStack[inventory.getSlots()];
         for (int i = 0; i < slots.length; i++) slots[i] = inventory.getStackInSlot(i);
         if (tank.loadTank(SLOT_FLUID_INPUT, SLOT_FLUID_OUTPUT, slots)) {
@@ -358,7 +358,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         chargeFromBatterySlot(SLOT_BATTERY);
     }
 
-    /** Original {@code getDuration}: Grundzeit (600 ohne Rezept), Tempo kuerzt um je 25 % bis auf 25 %. */
+    /** Original {@code getDuration}: base duration (600 without recipe), speed upgrades reduce by 25% each down to 25%. */
     private int calcDuration(@Nullable CrystallizerRecipe recipe) {
         int base = recipe != null ? recipe.getDuration() : DEFAULT_DURATION;
         int speed = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED);
@@ -376,7 +376,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         return 0;
     }
 
-    /** Original {@code getCycleCount}: 1 + 2 je Overdrive-Stufe, hoechstens 7. */
+    /** Original {@code getCycleCount}: 1 + 2 per overdrive level, at most 7. */
     public float getCycleCount() {
         int speed = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE);
         return Math.min(1 + speed * 2, 7);
@@ -545,7 +545,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         setFluidHandler(tank);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 2}; nur der Eingang hinein, nur das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 2}; only input goes in, only output comes out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

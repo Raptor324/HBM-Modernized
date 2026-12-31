@@ -30,8 +30,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemSettingsTool}: Schleich-Rechtsklick kopiert die Einstellungen einer
- * {@link ICopiable}-Maschine, Rechtsklick fuegt sie ein; die Alt-Taste (TOOL_ALT) waehlt den Eintrag.
+ * 1:1 {@code com.hbm.items.tool.ItemSettingsTool}: sneak-right-click copies settings from an
+ * {@link ICopiable} machine, right-click pastes them; the Alt key (TOOL_ALT) selects the entry.
  */
 public class ItemSettingsTool extends Item implements ITooltipProvider {
 
@@ -113,7 +113,7 @@ public class ItemSettingsTool extends Item implements ITooltipProvider {
                     }
                     settings.put("displayInfo", displayInfo);
                 }
-                // 1.21.1: set() kopiert das Tag -> nach dem Befuellen erneut setzen (1.20.1: dasselbe Objekt, wirkungslos)
+                // 1.21.1: set() copies the tag -> set again after populating (1.20.1: same object, no-op)
                 StackNbt.set(stack, settings);
                 if (world.isClientSide) {
                     player.sendSystemMessage(prefix.copy().append(Component.literal("Copied settings of ").append(copiable.getSettingsSourceDisplay(block)).withStyle(ChatFormatting.AQUA)));

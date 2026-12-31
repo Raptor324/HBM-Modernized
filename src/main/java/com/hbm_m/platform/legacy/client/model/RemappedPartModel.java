@@ -3,8 +3,8 @@ package com.hbm_m.platform.legacy.client.model;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 /**
- * [26.x] Platzhalter für {@code client.loader.RemappedPartModel} (die alten Loader sind für 26.x ausgeschlossen, Türen
- * laufen über NMesh). Wird nie instanziiert; {@code instanceof}-Prüfungen schlagen daher immer fehl.
+ * [26.x] Placeholder for {@code client.loader.RemappedPartModel} (legacy loaders are excluded on 26.x; doors
+ * go through NMesh). Never instantiated; {@code instanceof} checks therefore always fail.
  */
 public interface RemappedPartModel extends BakedModel {
 

@@ -9,9 +9,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * [26.x] Nachbau von {@code net.minecraft.world.entity.FlyingMob} (in 26.x entfernt; Ghast & Co. erben direkt von
- * {@link Mob} und fliegen über {@code travelFlying}). Verhalten wie 1.21.1: kein Fallschaden, nicht kletternd,
- * Flugbewegung mit Luftreibung. Stonecutter biegt den Import um (Regel {@code mc26_flying_mob}).
+ * [26.x] Recreation of {@code net.minecraft.world.entity.FlyingMob} (removed in 26.x; Ghast & Co. inherit directly from
+ * {@link Mob} and fly via {@code travelFlying}). Behavior as in 1.21.1: no fall damage, not climbable,
+ * flight movement with air friction. Stonecutter redirects the import (rule {@code mc26_flying_mob}).
  */
 public abstract class FlyingMob extends Mob {
 

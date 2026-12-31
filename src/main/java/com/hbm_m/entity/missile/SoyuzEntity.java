@@ -23,16 +23,16 @@ import com.hbm_m.platform.StackNbt;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntitySoyuz}: steigt beschleunigt senkrecht auf (ohne Kollision), verbrennt alles im Abgasstrahl und
- * liefert auf Hoehe 600 die Nutzlast aus: Satellitenmodus (0) bringt den Satelliten per
- * {@link com.hbm_m.satellite.SatelliteManager#orbit} in die Umlaufbahn, Frachtmodus (1) schickt eine
- * {@link SoyuzCapsuleEntity} mit der Fracht zum Ziel des Zielmarkierers.
+ * 1:1 {@code EntitySoyuz}: accelerates vertically (without collision), incinerates everything in its exhaust plume,
+ * and delivers its payload at altitude 600: satellite mode (0) puts the satellite into orbit via
+ * {@link com.hbm_m.satellite.SatelliteManager#orbit}, cargo mode (1) sends a {@link SoyuzCapsuleEntity} with the cargo
+ * to the designator target.
  */
 public class SoyuzEntity extends Entity {
 
     private static final double DEPLOY_HEIGHT = 600.0D;
 
-    /** Original Datawatcher 8: Skin der Rakete (0-2). */
+    /** Original Datawatcher 8: rocket skin (0-2). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SKIN =
             net.minecraft.network.syncher.SynchedEntityData.defineId(SoyuzEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
 
@@ -78,7 +78,7 @@ public class SoyuzEntity extends Entity {
             setDeltaMovement(getDeltaMovement().x, getDeltaMovement().y + acceleration, getDeltaMovement().z);
         }
 
-        // Original setLocationAndAngles: fliegt ohne Kollision durch alles hindurch
+        // Original setLocationAndAngles: flies through everything without collision
         Vec3 m = getDeltaMovement();
         this.setPos(getX() + m.x, getY() + m.y, getZ() + m.z);
         this.setYRot(0);
@@ -120,7 +120,7 @@ public class SoyuzEntity extends Entity {
         }
     }
 
-    /** Original: {@code effectNT} type exhaust, mode soyuz (Breite wie im Original rand * 0.25 - 0.5). */
+    /** Original: {@code effectNT} type exhaust, mode soyuz (width as in original rand * 0.25 - 0.5). */
     private void spawnExhaust(double x, double y, double z) {
         CompoundTag data = new CompoundTag();
         data.putString("type", "exhaust");

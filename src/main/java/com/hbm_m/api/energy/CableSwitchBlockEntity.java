@@ -21,8 +21,8 @@ import net.minecraftforge.common.util.LazyOptional;
 //?}
 
 /**
- * 1:1 {@code TileEntityCableSwitch} (fuer {@code cable_switch} und {@code cable_detector}): ein Kabelstueck, das nur
- * im Zustand AN (Metadaten 1) einen Netzknoten bildet - nach allen sechs Seiten wie {@code TileEntityCableBaseNT}.
+ * 1:1 {@code TileEntityCableSwitch} (for {@code cable_switch} and {@code cable_detector}): a cable segment that
+ * only forms a grid node in the ON state (metadata 1) - on all six sides like {@code TileEntityCableBaseNT}.
  */
 public class CableSwitchBlockEntity extends BlockEntity implements PowerConductor, com.hbm_m.platform.HbmCapabilityProvider {
 
@@ -47,7 +47,7 @@ public class CableSwitchBlockEntity extends BlockEntity implements PowerConducto
         if (te.on() && Nodespace.getNode(sl, pos) == null) Nodespace.createNode(sl, te.createNode(pos));
     }
 
-    /** {@code updateState}: AUS zerstoert den Knoten, danach tritt der Block keinem Netz mehr bei. */
+    /** {@code updateState}: OFF destroys the node; afterward the block no longer joins any grid. */
     public void updateState() {
         if (level instanceof ServerLevel sl && !on() && Nodespace.getNode(sl, worldPosition) != null) Nodespace.destroyNode(sl, worldPosition);
     }

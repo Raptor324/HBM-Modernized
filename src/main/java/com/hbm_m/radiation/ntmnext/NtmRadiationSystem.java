@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: Contributors to Hbm's Nuclear Tech Mod
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.RadiationSystemNT), Commit 3f9a261a.
-// Quelle: github.com/Warfactory-Official/ntm-next
+// Ported from NTM Next (com.hbm.handler.radiation.RadiationSystemNT), commit 3f9a261a.
+// Source: github.com/Warfactory-Official/ntm-next
 //
-// Nur der Java-Pfad. Entfallen: RadsimBackend/native Bibliothek, RadVis-Debugansicht,
-// asynchrones Mitlesen der Daten im IOWorker (MixinIOWorker/hbm$getRadiation) -- der Port liest
-// die eigene Chunk-Datei synchron beim Chunk-Load. Paletten-Scans siehe SectionScanner.
+// Java path only. Omitted: RadsimBackend/native library, RadVis debug view,
+// asynchronous reading in IOWorker (MixinIOWorker/hbm$getRadiation) -- the port reads
+// its own chunk file synchronously on chunk load. For palette scans, see SectionScanner.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -45,12 +45,12 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Orchestrierung des NTM-Next-Strahlungsfeldes: Tick-Ablauf, asynchroner Solver, Chunk-
- * Ereignisse, Weltwirkungen (Nebel/Zerstoerung) und die statische Abfrage-/Schreib-API.
+ * Orchestration of the NTM Next radiation field: tick lifecycle, async solver, chunk
+ * events, world effects (fog/destruction), and the static query/write API.
  *
- * <p>Ablauf je Sim-Schritt (Server-Tick-Ende): auf vorherigen Schritt warten -> Weltwirkungen ->
- * schmutzige Sektionen neu aufbauen -> naechsten Schritt asynchron im {@link #RAD_POOL} starten.
- * Abfragen ({@link #getRadForCoord}) warten nur, falls der Schritt noch laeuft.
+ * <p>Flow per sim step (end of server tick): wait for previous step -> world effects ->
+ * rebuild dirty sections -> start next step asynchronously in {@link #RAD_POOL}.
+ * Queries ({@link #getRadForCoord}) only wait if the step is still running.
  */
 public final class NtmRadiationSystem {
 
@@ -64,14 +64,14 @@ public final class NtmRadiationSystem {
     static final int[] FACE_DX = {0, 0, 0, 0, -1, 1},
             FACE_DY = {-1, 1, 0, 0, 0, 0},
             FACE_DZ = {0, 0, -1, 1, 0, 0};
-    /** Je Flaeche (unten, oben, N, S, W, O) die 256 lokalen Blockindizes der Randebene. */
+    /** For each face (down, up, N, S, W, E), the 256 local block indices of the boundary plane. */
     static final int[] FACE_PLANE = new int[6 * 256];
 
-    /** Je Dimension ein Feld pro Strahlungsart (Index = RadiationType.ordinal()). */
+    /** One field per radiation type per dimension (index = RadiationType.ordinal()). */
     static final Map<ServerLevel, WorldRadiationData[]> worldMap = new HashMap<>(4);
-    /** Nahfeld (Punktquellen) je Dimension. */
+    /** Near-field (point sources) per dimension. */
     static final Map<ServerLevel, NearFieldTracker> nearFields = new HashMap<>(4);
-    /** Kontaminationsebene je Dimension (Stufe 3). */
+    /** Contamination layer per dimension (Stage 3). */
     static final Map<ServerLevel, ContaminationLayer> contaminations = new HashMap<>(4);
     private static final Map<ServerLevel, Double> disabledAmbient = new HashMap<>(4);
     static final int[] BOUNDARY_MASKS = {0, 0, 0xF00, 0xF00, 0xFF0, 0xFF0},
@@ -83,7 +83,7 @@ public final class NtmRadiationSystem {
     static final int FMT8_MAX_BYTES =
             5 + MAX_SECTIONS_PER_CHUNK * (4 + 1 + 2 + 2 + 512 + MAX_POCKETS * 10);
 
-    /** Eigener Fork/Join-Pool des Solvers (Original: commonPool). */
+    /** Dedicated Fork/Join pool of the solver (original: commonPool). */
     static final ForkJoinPool RAD_POOL = createPool();
     static final int TARGET_TASK_CNT = RAD_POOL.getParallelism() << 2;
     static final RegionChunkRadiationStorage SIDE_CAR = new RegionChunkRadiationStorage();
@@ -173,7 +173,7 @@ public final class NtmRadiationSystem {
                 false);
     }
 
-    /** Fuehrt einen Task im RAD_POOL aus (vom Server-Thread aus blockierend). */
+    /** Runs a task in RAD_POOL (blocking from the server thread). */
     static void invokeInPool(ForkJoinTask<?> task) {
         if (ForkJoinTask.getPool() == RAD_POOL) task.invoke();
         else RAD_POOL.invoke(task);
@@ -184,7 +184,7 @@ public final class NtmRadiationSystem {
         return Math.max(minGrain, th);
     }
 
-    /** Nach dem Laden der Daten (Serverstart): Tickrate und Parameter pruefen. */
+    /** After loading data (server start): validate tick rate and parameters. */
     static void onLoadComplete() {
         tickDelay = NtmRadiationConfig.radTickRate;
         if (tickDelay <= 0) throw new IllegalStateException("Radiation tick rate must be positive");
@@ -197,7 +197,7 @@ public final class NtmRadiationSystem {
             throw new IllegalStateException("Radiation HalfLife must be positive and finite");
     }
 
-    /** Wahrscheinlichkeit p in [0,1] als vorzeichenlose 64-Bit-Schwelle. */
+    /** Probability p in [0,1] as an unsigned 64-bit threshold. */
     static long probU64(double p) {
         if (!(p > 0.0D) || !Double.isFinite(p)) return 0L;
         if (p >= 1.0D) return -1L;
@@ -220,7 +220,7 @@ public final class NtmRadiationSystem {
         ticks++;
         if ((ticks + 17) % tickDelay != 0) return;
         awaitSimulation();
-        // Stufe 3: Kontamination zerfaellt und speist das Feld (Server-Thread, Sim ruht gerade).
+        // Stage 3: contamination decays and feeds into the field (server thread, sim is currently idle).
         if (NtmRadiationConfig.contaminationEnabled
                 && ticks % Math.max(1, NtmRadiationConfig.contamTickInterval) == 0) {
             for (ContaminationLayer layer : contaminations.values()) {
@@ -339,7 +339,7 @@ public final class NtmRadiationSystem {
             }
             if (!nearGround) continue;
 
-            // Original: EffectNT RadFog an alle Spieler im Umkreis von 100 Bloecken.
+            // Original: EffectNT RadFog sent to all players within a 100-block radius.
             double fx = x + 0.5D, fy = y + 0.5D, fz = z + 0.5D;
             for (ServerPlayer player : world.players()) {
                 if (player.distanceToSqr(fx, fy, fz) > 100.0D * 100.0D) continue;
@@ -466,7 +466,7 @@ public final class NtmRadiationSystem {
         }
     }
 
-    /** Welt-Speichern (Autosave / /save-all): geaenderte Chunks einer Dimension schreiben. */
+    /** World save (autosave / /save-all): write modified chunks of a dimension. */
     static void onLevelSave(ServerLevel level) {
         if (!NtmRadiationConfig.chunkRadsEnabled()) return;
         WorldRadiationData[] all = worldMap.get(level);
@@ -589,12 +589,12 @@ public final class NtmRadiationSystem {
         }
     }
 
-    /** Alle Strahlungsdaten einer Dimension verwerfen (/ntmrad clear). */
+    /** Discard all radiation data for a dimension (/ntmrad clear). */
     // Server-Thread
     public static boolean jettisonData(ServerLevel world) {
         WorldRadiationData[] all = worldMap.get(world);
         awaitSimulation();
-        // Unterordner (Neutron, Beta) zuerst schliessen und loeschen, zuletzt den Gamma-Stamm.
+        // Close and delete subdirectories (Neutron, Beta) first, and the Gamma root last.
         java.nio.file.Path root = RegionChunkRadiationStorage.dimensionRoot(world);
         ContaminationLayer contamLayer = contaminations.get(world);
         if (contamLayer != null) contamLayer.clear();
@@ -632,15 +632,15 @@ public final class NtmRadiationSystem {
     // ------------------------------------------------------------------
 
     /**
-     * Additiver Eintrag (RAD) an einer Blockposition, wird zum naechsten Schritt angewandt. Der
-     * Strahlungsarten-Mix kommt aus dem Block an der Position (SourceMixTable).
+     * Additive entry (RAD) at a block position, applied on the next step. The
+     * radiation type mix comes from the block at that position (SourceMixTable).
      */
     // Server-Thread
     public static void incrementRad(ServerLevel world, BlockPos pos, double amount) {
         incrementRad(world, pos, amount, (float[]) null);
     }
 
-    /** Additiver Eintrag mit explizitem Mix (gamma, neutron, beta, alpha); null = aus Block. */
+    /** Additive entry with an explicit mix (gamma, neutron, beta, alpha); null = from block. */
     // Server-Thread
     public static void incrementRad(
             ServerLevel world, BlockPos pos, double amount, @Nullable float[] mix) {
@@ -650,7 +650,7 @@ public final class NtmRadiationSystem {
         addOrEmit(world, pos, amount, 0.0D, false, mix);
     }
 
-    /** Saettigende Emission: zieht die Dichte mit Rate {@code emission} gegen {@code saturation}. */
+    /** Saturating emission: pulls the density toward {@code saturation} at rate {@code emission}. */
     // Server-Thread
     public static void incrementRad(
             ServerLevel world, BlockPos pos, double emission, double saturation) {
@@ -709,7 +709,7 @@ public final class NtmRadiationSystem {
         if (nearAmounts != null) nearField(world).record(pos, nearAmounts);
     }
 
-    /** Dichte der Pocket an {@code pos} hart setzen (je Art Anteil laut Mix des Blocks). */
+    /** Hard-set the pocket density at {@code pos} (split per type according to the block's mix). */
     // Server-Thread
     public static void setRadForCoord(ServerLevel world, BlockPos pos, double amount) {
         if (!NtmRadiationConfig.chunkRadsEnabled() || isOutsideWorld(world, pos)) return;
@@ -721,7 +721,7 @@ public final class NtmRadiationSystem {
         }
     }
 
-    /** Dichte einer Art an {@code pos} hart setzen (letzter Aufruf gewinnt). */
+    /** Hard-set the density of a single type at {@code pos} (last call wins). */
     // Server-Thread
     public static void setRadForCoord(
             ServerLevel world, BlockPos pos, RadiationType type, double amount) {
@@ -756,7 +756,7 @@ public final class NtmRadiationSystem {
     // Abfrage-API
     // ------------------------------------------------------------------
 
-    /** Hintergrundstrahlung der Dimension (radiation_settings: ambient_rad, zaehlt als Gamma). */
+    /** Background radiation of the dimension (radiation_settings: ambient_rad, counts as gamma). */
     public static double ambientRad(ServerLevel world) {
         if (!NtmRadiationConfig.chunkRadsEnabled()) {
             return disabledAmbient.computeIfAbsent(
@@ -765,7 +765,7 @@ public final class NtmRadiationSystem {
         return getWorldRadData(world, RadiationType.GAMMA).ambientRad;
     }
 
-    /** Dosisleistung: gewichtete Feldsumme + Nahfeld, mindestens Hintergrund. */
+    /** Dose rate: weighted field sum + near-field, at least background. */
     public static double doseAt(ServerLevel world, BlockPos pos) {
         double field = totalAt(world, pos, true);
         double ambient = ambientRad(world);
@@ -773,8 +773,8 @@ public final class NtmRadiationSystem {
     }
 
     /**
-     * Gewichtete Summe aller Arten (RAD/s), optional mit Nahfeld. Das ist der Wert, den die
-     * Raptor-Schnittstelle (Spieler, Geigerzaehler) sieht.
+     * Weighted sum of all types (RAD/s), optionally including the near field. This is the value
+     * seen by the Raptor interface (players, Geiger counters).
      */
     // Server-Thread
     public static double totalAt(ServerLevel world, BlockPos pos, boolean withNearField) {
@@ -789,7 +789,7 @@ public final class NtmRadiationSystem {
         return sum;
     }
 
-    /** Ungewichtete Feldsumme aller Arten (wie Stufe 1). */
+    /** Unweighted field sum of all types (as in Stage 1). */
     // Server-Thread
     public static double getRadForCoord(ServerLevel world, BlockPos pos) {
         double sum = 0.0D;
@@ -797,7 +797,7 @@ public final class NtmRadiationSystem {
         return sum;
     }
 
-    /** Nahfeld (RAD/s je Feldart) an der Position; nicht veraendern. */
+    /** Near field (RAD/s per field type) at the position; do not mutate. */
     // Server-Thread
     public static float[] nearFieldAt(ServerLevel world, BlockPos pos) {
         if (!NtmRadiationConfig.chunkRadsEnabled() || isOutsideWorld(world, pos))
@@ -805,7 +805,7 @@ public final class NtmRadiationSystem {
         return nearField(world).query(pos);
     }
 
-    /** Felddichte (RAD) einer Art in der Pocket an {@code pos}; 0 in Abschirmbloecken. */
+    /** Field density (RAD) of one type in the pocket at {@code pos}; 0 inside shielding blocks. */
     // Server-Thread
     public static double getRadForCoord(ServerLevel world, BlockPos pos, RadiationType type) {
         if (!type.hasField) return 0D;
@@ -854,7 +854,7 @@ public final class NtmRadiationSystem {
     }
 
     // ------------------------------------------------------------------
-    // Topologie-Aenderungen
+    // Topology changes
     // ------------------------------------------------------------------
 
     // Server-Thread
@@ -909,7 +909,7 @@ public final class NtmRadiationSystem {
         }
     }
 
-    /** Ganzen Chunk neu aufbauen (Port: fuer recalculateChunkRadiation nach Explosionen). */
+    /** Rebuild the entire chunk (port: for recalculateChunkRadiation after explosions). */
     // Server-Thread
     static void markChunkForRebuild(ServerLevel world, LevelChunk chunk) {
         if (!NtmRadiationConfig.chunkRadsEnabled()) return;
@@ -962,8 +962,8 @@ public final class NtmRadiationSystem {
 
     static void onChunkLoad(ServerLevel server, LevelChunk chunk) {
         if (!NtmRadiationConfig.chunkRadsEnabled()) return;
-        // Port: waehrend des Herunterfahrens keine neuen Weltdaten anlegen (Original setzte hier
-        // serverStopping zurueck; der Port tut das beim naechsten Serverstart).
+        // Port: do not create new world data during shutdown (the original reset
+        // serverStopping here; the port does so on the next server start).
         if (serverStopping) return;
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         if (((cx ^ (cx << 10) >> 10) | (cz ^ (cz << 10) >> 10)) != 0) return;
@@ -973,7 +973,7 @@ public final class NtmRadiationSystem {
             int id = data.onChunkLoaded(cx, cz, chunk);
             data.dirtyCk.add(ChunkPos.asLong(cx, cz), id);
 
-            // Port: eigene Chunk-Datei synchron lesen (Original: vom IOWorker mitgelesen).
+            // Port: read own chunk file synchronously (original: read alongside by IOWorker).
             byte[] payload = readSidecar(data, chunk.getPos());
             if (payload == null) continue;
             try {
@@ -1010,7 +1010,7 @@ public final class NtmRadiationSystem {
         }
     }
 
-    /** Dimension entladen (nur beim Herunterfahren): Daten sichern, Speicher freigeben. */
+    /** Unload dimension (on shutdown only): save data, free memory. */
     static void onLevelUnload(ServerLevel level) {
         WorldRadiationData[] all = worldMap.get(level);
         if (all == null) return;
@@ -1046,7 +1046,7 @@ public final class NtmRadiationSystem {
         return raw;
     }
 
-    /** Alle Felder (eine Instanz je Strahlungsart) einer Dimension. */
+    /** All fields (one instance per radiation type) of a dimension. */
     static WorldRadiationData[] getAllRadData(ServerLevel world) {
         return worldMap.computeIfAbsent(
                 world,
@@ -1075,8 +1075,8 @@ public final class NtmRadiationSystem {
     // ------------------------------------------------------------------
 
     /**
-     * Feldeintrag je Art ohne Mix-Ermittlung und ohne Nahfeld (Emission der Kontamination: diffus,
-     * keine Punktquelle).
+     * Field deposit per type without mix lookup and without near field (contamination emission:
+     * diffuse, not a point source).
      */
     // Server-Thread
     static void addFieldDirect(ServerLevel world, BlockPos pos, double[] perType) {
@@ -1105,13 +1105,13 @@ public final class NtmRadiationSystem {
     }
 
     /**
-     * Eingehende Port-Emission klassifizieren (nur Handler-Pfad, alte API):
+     * Classify incoming port emission (handler path only, legacy API):
      * <ul>
-     *   <li>negativ -> Feld (Absorber).</li>
-     *   <li>Emission in Luft/ohne Kollision/Fluessigkeit (Explosion, Fallout-Regen, Gas, Leck) ->
-     *       Anteil {@code one_off_fraction} als Kontamination, Rest ins Feld.</li>
-     *   <li>Block, der wiederholt emittiert, oder bekannter Quellblock (source_mix) -> Feld.</li>
-     *   <li>sonstige einmalige Emission an einem Block -> wie Luft.</li>
+     *   <li>negative -> field (absorber).</li>
+     *   <li>emission in air/non-colliding/fluid (explosion, fallout rain, gas, leak) ->
+     *       {@code one_off_fraction} as contamination, remainder into the field.</li>
+     *   <li>block that emits repeatedly, or known source block (source_mix) -> field.</li>
+     *   <li>other one-off emission at a block -> treated like air.</li>
      * </ul>
      */
     // Server-Thread
@@ -1144,7 +1144,7 @@ public final class NtmRadiationSystem {
         if (!(contam > 0.0D)) return;
         float[] split = SourceMixTable.contaminationSplitFor(state);
         ContaminationLayer layer = contamination(world);
-        // Stufe 4: Emission in Luft startet (anteilig) luftgetragen und wird vom Wind verfrachtet.
+        // Stage 4: emission in air starts (partially) airborne and is transported by wind.
         double air = airLike ? NtmRadiationConfig.airborneFraction : 0.0D;
         for (ContaminationGroup g : ContaminationGroup.values()) {
             float share = split[g.ordinal()];
@@ -1155,7 +1155,7 @@ public final class NtmRadiationSystem {
         }
     }
 
-    /** Luftgetragene Kontamination eintragen (API, Stufe 4). */
+    /** Record airborne contamination (API, Stage 4). */
     // Server-Thread
     public static void contaminateAirborne(
             ServerLevel world, BlockPos pos, ContaminationGroup group, double amount) {
@@ -1170,7 +1170,7 @@ public final class NtmRadiationSystem {
         return layer == null ? 0.0D : layer.airborneAt(pos, group);
     }
 
-    /** Kontamination eintragen (API). */
+    /** Record contamination (API). */
     // Server-Thread
     public static void contaminate(
             ServerLevel world, BlockPos pos, ContaminationGroup group, double amount) {
@@ -1185,14 +1185,14 @@ public final class NtmRadiationSystem {
         return layer == null ? 0.0D : layer.amountAt(pos, group);
     }
 
-    /** Absorber/Dekon (decrementRad): absolute Menge anteilig abbauen. Rueckgabe: abgebaut. */
+    /** Absorber/decon (decrementRad): proportionally remove an absolute amount. Returns: amount removed. */
     // Server-Thread
     public static double decontaminateAmount(ServerLevel world, BlockPos pos, double amount) {
         ContaminationLayer layer = contaminations.get(world);
         return layer == null ? 0.0D : layer.removeAmount(pos, amount);
     }
 
-    /** Anteil der Kontamination aller Sektionen im Radius entfernen. Rueckgabe: Sektionen. */
+    /** Remove a fraction of contamination from all sections within radius. Returns: sections affected. */
     // Server-Thread
     public static int decontaminate(ServerLevel world, BlockPos pos, int radius, double fraction) {
         ContaminationLayer layer = contaminations.get(world);
@@ -1200,8 +1200,8 @@ public final class NtmRadiationSystem {
     }
 
     /**
-     * Zeit in Sekunden, bis sich die Kontamination der Sektion halbiert hat (gemischte Gruppen,
-     * Bisektion). Unendlich, wenn nichts da ist.
+     * Time in seconds until section contamination halves (mixed groups,
+     * bisection). Infinite if empty.
      */
     public static double contaminationHalvingSeconds(ServerLevel world, BlockPos pos) {
         ContaminationLayer layer = contaminations.get(world);
@@ -1227,7 +1227,7 @@ public final class NtmRadiationSystem {
     }
 
 
-    /** Flache Liste aller Feldinstanzen (alle Dimensionen, alle Arten). */
+    /** Flat list of all field instances (all dimensions, all types). */
     static java.util.List<WorldRadiationData> allData() {
         java.util.List<WorldRadiationData> out = new java.util.ArrayList<>(worldMap.size() * 3);
         for (WorldRadiationData[] arr : worldMap.values()) java.util.Collections.addAll(out, arr);
@@ -1239,9 +1239,9 @@ public final class NtmRadiationSystem {
     }
 
     /**
-     * Blockwechsel im Chunk (Mixin auf LevelChunk#setBlockState, vor der Aenderung). Aendert sich
-     * Abschirmung oder Quelle, wird die Sektion neu aufgebaut; aendert sich nur die
-     * Materialdaempfung, wird nur diese neu gemittelt.
+     * Block change in chunk (mixin on LevelChunk#setBlockState, before the change). If shielding
+     * or a source changes, the section is rebuilt; if only material
+     * attenuation changes, only that is re-averaged.
      */
     // Server-Thread
     public static void onBlockStateReplaced(LevelChunk chunk, BlockPos pos, BlockState next) {
@@ -1287,7 +1287,7 @@ public final class NtmRadiationSystem {
         return y < world.getMinBuildHeight() || y >= world.getMaxBuildHeight();
     }
 
-    /** Pocket-Schluessel: Sektionsschluessel mit (slot << 11 | pocket) im Y-Feld. */
+    /** Pocket key: section key with (slot << 11 | pocket) in the Y field. */
     static long pocketKey(long sectionKey, int pocketIndex, int slot) {
         int yz = (slot << 11) | pocketIndex;
         return SectionKeys.setSectionY(sectionKey, yz);
@@ -1298,7 +1298,7 @@ public final class NtmRadiationSystem {
         return Math.max(Math.min(v, RAD_MAX), minBound);
     }
 
-    /** Exakte Loesung des Zwei-Zellen-Austauschs (gleiche Volumina) ueber einen Zeitschritt. */
+    /** Exact solution of two-cell exchange (equal volumes) over one time step. */
     static boolean exchangeUniExactXZ(double[] uni, int idxA, int idxB, double uuE) {
         double ra = uni[idxA], rb = uni[idxB];
         if (ra == rb) return false;

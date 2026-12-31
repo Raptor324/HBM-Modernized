@@ -30,9 +30,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemToolBox} ({@code toolbox}): 24 Plaetze in drei Achterreihen. Rechtsklick tauscht
- * die Hotbar (ohne die Kiste selbst) reihum mit den Reihen der Kiste, Schleich-Rechtsklick oeffnet sie
- * ({@code isOpen} zeigt dabei die offene Kiste). Werkzeugkisten in der Hotbar fallen beim Tausch heraus.
+ * 1:1 {@code com.hbm.items.tool.ItemToolBox} ({@code toolbox}): 24 slots in three rows of eight. Right-click swaps
+ * the hotbar (excluding the box itself) in rotation with the box rows; sneak-right-click opens it
+ * ({@code isOpen} shows the open box). Toolboxes in the hotbar are dropped during the swap.
  */
 public class ItemToolBox extends Item {
 
@@ -243,7 +243,7 @@ public class ItemToolBox extends Item {
         return InteractionResultHolder.success(stack);
     }
 
-    /** InventoryToolBox.closeInventory: Kiste wieder zu, Zufallswert erzwingt die Synchronisierung. */
+    /** InventoryToolBox.closeInventory: close box again, random value forces synchronization. */
     public static void onClose(Player player, ItemStack box) {
         if (StackNbt.has(box)) {
             StackNbt.tag(box).remove("isOpen");

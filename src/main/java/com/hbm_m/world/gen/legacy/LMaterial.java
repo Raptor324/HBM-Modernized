@@ -6,8 +6,8 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Port-Hilfe: die 1.7.10-{@code Material}-Klassen, die die alten Weltgen-Klassen abfragen, aus einem
- * 1.20-Blockzustand abgeleitet.
+ * Port helper: the 1.7.10 {@code Material} classes queried by the legacy worldgen classes, derived from a
+ * 1.20 block state.
  */
 public enum LMaterial {
 

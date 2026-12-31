@@ -20,9 +20,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityUFOBase}: Flugkoerper mit Wegpunkt (synchronisiert), Spielersuche alle {@link #getScanDelay} Ticks
- * im Radius {@link #getScanRange} und Kursplanung um das Ziel herum. Kindklassen rufen in
- * {@link #customServerAiStep} zuerst {@code super} auf (setzt die Bewegung auf 0 und plant).
+ * 1:1 {@code EntityUFOBase}: flying craft with synced waypoint, player scan every {@link #getScanDelay} ticks
+ * within {@link #getScanRange}, and course planning around the target. Subclasses call {@code super} first in
+ * {@link #customServerAiStep} (resets motion to 0 and plans course).
  */
 public abstract class EntityUFOBase extends FlyingMob implements Enemy {
 
@@ -79,7 +79,7 @@ public abstract class EntityUFOBase extends FlyingMob implements Enemy {
         }
     }
 
-    /** Naechster Spieler (nicht kreativ, nicht unsichtbar), Pruefung nur alle {@link #getScanDelay} Ticks. */
+    /** Nearest player (non-creative, non-invisible), checked only every {@link #getScanDelay} ticks. */
     protected void scanForTarget() {
 
         int range = getScanRange();

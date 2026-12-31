@@ -29,12 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code TileEntityMachineDiesel}: verbrennt jedes {@code FT_Combustible} ausser Grad LOW mit konstant
- * 1 mB/Tick, Ertrag {@code combustionEnergy / 1000 * fuelEfficiency[grade]} (MEDIUM 0.5, HIGH 0.75, AERO 0.1).
+ * 1:1 {@code TileEntityMachineDiesel}: burns any {@code FT_Combustible} except grade LOW at a constant
+ * 1 mB/tick, yielding {@code combustionEnergy / 1000 * fuelEfficiency[grade]} (MEDIUM 0.5, HIGH 0.75, AERO 0.1).
  *
- * <p>Slots wie im Original: 0 voller Kanister (rein), 1 leerer Kanister (raus), 2 Batterie, 3 Fluid-Identifier
- * (stellt den Tank um). Laeuft nur mit Zuendung ({@code isOn}) und ohne Redstone-Signal; Strom, Rauch und
- * Treibstoff gehen an alle sechs Seiten. Faelle volle Batterie: verbrennt trotzdem weiter (Original).</p>
+ * <p>Slots as in the original: 0 full canister (in), 1 empty canister (out), 2 battery, 3 fluid identifier
+ * (switches the tank). Runs only with ignition ({@code isOn}) and without a redstone signal; power, smoke, and
+ * fuel connect on all six sides. Full battery case: still keeps burning (original).</p>
  */
 public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.MachinePollutingBlockEntity
         implements IFluidStandardTransceiverMK2, IControlReceiver {
@@ -54,13 +54,13 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
 
     private final FluidTank tank = new FluidTank(ModFluids.DIESEL.getSource(), TANK_CAPACITY_MB);
 
-    /** Original: {@code isOn} - der Knopf in der Oberflaeche. */
+    /** Original: {@code isOn} - the button in the GUI. */
     private boolean isOn = false;
-    /** Original: {@code wasOn} - ob im letzten Tick wirklich verbrannt wurde (Laufanzeige und Ton). */
+    /** Original: {@code wasOn} - whether fuel was actually burned in the last tick (running indicator and sound). */
     private boolean wasOn = false;
 
     public MachineDieselGeneratorBlockEntity(BlockPos pos, BlockState state) {
-        // Original: super(4, 100) - vier Slots, 100 mB Rauchpuffer je Sorte.
+        // Original: super(4, 100) - four slots, 100 mB exhaust buffer per type.
         super(ModBlockEntities.DIESEL_GENERATOR_BE.get(), pos, state, SLOT_COUNT, MAX_POWER, 0L, MAX_POWER, SMOKE_BUFFER_MB);
     }
 
@@ -93,7 +93,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
     }
 
     private void clientTick() {
-        // Original: ENGINE_LOOP (Lautstaerke 1, Reichweite 10) solange wasOn
+        // Original: ENGINE_LOOP (volume 1, range 10) while wasOn
         com.hbm_m.sound.ClientSoundBootstrap.updateSound(this, wasOn, this::createAudioLoop);
     }
 
@@ -118,7 +118,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         if (level.hasNeighborSignal(pos)) return;
         if (!hasAcceptableFuel()) return;
         if (tank.getFill() <= 0) return;
-        if (!breatheAir(1)) return; // NTM Space - ohne Space-Addon immer true
+        if (!breatheAir(1)) return; // NTM Space - always true without Space addon
 
         this.wasOn = true;
         tank.setFill(tank.getFill() - 1);
@@ -140,7 +140,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
     public boolean hasAcceptableFuel() { return getHEFromFuel() > 0; }
     public long getHEFromFuel() { return getHEFromFuel(tank.getTankType()); }
 
-    /** Original {@code getHEFromFuel(FluidType)}: LOW wird abgelehnt, sonst feste Effizienz je Grad. */
+    /** Original {@code getHEFromFuel(FluidType)}: LOW is rejected, otherwise fixed efficiency per grade. */
     public static long getHEFromFuel(Fluid type) {
         FT_Combustible fuel = FluidType.getTrait(type, FT_Combustible.class);
         if (fuel != null) {
@@ -167,7 +167,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         for (int i = 0; i < SLOT_COUNT; i++) inventory.setStackInSlot(i, arr[i] == null ? ItemStack.EMPTY : arr[i]);
     }
 
-    // ==================== Steuerung (Original IControlReceiver) ====================
+    // ==================== Controls (Original IControlReceiver) ====================
 
     @Override
     public boolean hasPermission(Player player) {
@@ -180,7 +180,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         syncIfStateChanged(getEnergyStored(), (isOn ? 1L : 0L) | (wasOn ? 2L : 0L) | (((long) tank.getFill()) << 2));
     }
 
-    /** Original: {@code receiveControl} mit dem Schluessel {@code turnOn}. */
+    /** Original: {@code receiveControl} with key {@code turnOn}. */
     public void toggleIgnition() {
         CompoundTag data = new CompoundTag();
         data.putBoolean("turnOn", true);
@@ -240,7 +240,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         return getDefaultName();
     }
 
-    /** Original {@code isItemValidForSlot}: Slot 0 nur passende volle Behaelter, Slot 2 nur Batterien. */
+    /** Original {@code isItemValidForSlot}: slot 0 only matching full containers, slot 2 only batteries. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_FLUID_IN) return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack, tank.getTankType());
@@ -263,7 +263,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         return isOn;
     }
 
-    /** Original: {@code wasOn} - laeuft der Motor gerade wirklich? */
+    /** Original: {@code wasOn} - is the engine actually running right now? */
     public boolean wasOn() {
         return wasOn;
     }
@@ -272,7 +272,7 @@ public class MachineDieselGeneratorBlockEntity extends com.hbm_m.blockentity.Mac
         return hasAcceptableFuel() && tank.getFill() > 0;
     }
 
-    /** Original {@code ISidedInventory}: unten {1, 2}, oben {0}, Seiten {2}; leere Kanister und volle Akkus heraus. */
+    /** Original {@code ISidedInventory}: bottom {1, 2}, top {0}, sides {2}; extracts empty canisters and full batteries. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

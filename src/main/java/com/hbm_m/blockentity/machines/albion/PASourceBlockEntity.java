@@ -19,17 +19,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPASource} (1.7.10): die Teilchenquelle und zugleich der Kopf des
- * ganzen Beschleunigers.
+ * 1:1 port of {@code TileEntityPASource} (1.7.10): the particle source and head of the entire
+ * accelerator.
  *
- * <p>Sie erzeugt aus zwei Ausgangsstoffen ein {@link Particle} und laesst es Schritt fuer Schritt
- * durch den Ring wandern. Je schneller es ist, desto mehr Schritte macht es pro Tick - bis zu zehn
- * bei 9.000 Impuls und mehr. Bei jedem Schritt sucht sie das Bauteil an der Teilchenposition, fragt
- * es, ob der Strahl dort hinein darf, laesst es wirken und holt sich die naechste Position.</p>
+ * <p>It creates a {@link Particle} from two input items and steps it through the ring. The faster
+ * it is, the more steps it takes per tick - up to ten at 9,000 momentum and above. On each step,
+ * it looks up the component at the particle position, checks whether the beam may enter there,
+ * applies its effect, and retrieves the next position.</p>
  *
- * <p>Faellt der Strahl aus der Strecke, trifft er ein Bauteil von der falschen Seite oder fehlt es
- * an Kuehlung, Energie oder Spule, endet der Lauf mit dem passenden {@link PAState} - den zeigt die
- * Quelle bis zum naechsten Start an.</p>
+ * <p>If the beam leaves the track, hits a component from the wrong side, or lacks coolant,
+ * power, or a coil, the run ends with the matching {@link PAState} - which the source displays
+ * until the next start.</p>
  */
 public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAParticleHost, com.hbm_m.api.tile.IControlReceiver, com.hbm_m.interfaces.IConditionalInvAccess,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
@@ -37,17 +37,17 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     public static final int SLOT_BATTERY = 0;
     public static final int SLOT_INPUT_A = 1;
     public static final int SLOT_INPUT_B = 2;
-    /** Original: Rueckgabe der Behaelter (z. B. leere Zellen) der beiden Ausgangsstoffe, nur entnehmbar. */
+    /** Original: return slots for containers (e.g. empty cells) of the two input items, extract-only. */
     public static final int SLOT_CONTAINER_A = 3;
     public static final int SLOT_CONTAINER_B = 4;
     public static final int INVENTORY_SIZE = 5;
 
-    /** Original: {@code usage = 100_000} je Start. */
+    /** Original: {@code usage = 100_000} per start. */
     private static final long USAGE = 100_000L;
     /** Original {@code getMaxPower() = 10_000_000}. */
     private static final long MAX_POWER = 10_000_000L;
     /**
-     * Multiblock: das Teilchen startet 5 Bloecke vor dem Kern (Original: {@code offset * 5}).
+     * Multiblock: the particle starts 5 blocks ahead of the core (Original: {@code offset * 5}).
      */
     private static final int SPAWN_OFFSET = 5;
     /** Original: {@code 1 + clamp(momentum / 1000, 0, 9)}. */
@@ -57,7 +57,7 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     @Nullable
     private Particle particle;
     private PAState state = PAState.IDLE;
-    /** Original: {@code lastSpeed} - zuletzt gemessener Impuls, nur zur Anzeige. */
+    /** Original: {@code lastSpeed} - last measured momentum, display only. */
     private int lastSpeed;
     private int syncedDefocus;
 
@@ -93,7 +93,7 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
         be.chargeFromBatterySlot(SLOT_BATTERY);
         be.tickCooling(level, pos);
 
-        // Original: schnellere Teilchen machen mehr Schritte je Tick.
+        // Original: faster particles take more steps per tick.
         int steps = 1;
         if (be.particle != null) {
             steps = 1 + Math.max(0, Math.min(be.particle.momentum / MOMENTUM_PER_STEP, MAX_STEPS - 1));
@@ -116,14 +116,14 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     }
 
     /**
-     * 1:1-Port von {@code steppy()}: ein Schritt des Teilchens durch die Strecke.
+     * 1:1 port of {@code steppy()}: one step of the particle along the track.
      */
     private void step(Level level) {
         if (particle == null) return;
 
         BlockPos at = particle.pos();
 
-        // Original: in ungeladenen Bereichen wird angehalten, nicht abgestuerzt.
+        // Original: pause in unloaded chunks instead of crashing.
         if (!level.isLoaded(at)) {
             state = PAState.PAUSE_UNLOADED;
             return;
@@ -149,22 +149,22 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     }
 
     /**
-     * 1:1-Port der {@code findCore}-Zeile aus {@code steppy()}.
+     * 1:1 port of the {@code findCore} line from {@code steppy()}.
      *
-     * <p>Das Teilchen steht nie auf dem Kern eines Bauteils, sondern immer auf einer seiner
-     * <b>Dummyzellen</b> - beim Strahlrohr ein Feld davor, bei der Hochfrequenzkammer vier. Hier
-     * wird von dieser Zelle aus der Kern gesucht, der die Logik traegt.</p>
+     * <p>The particle never stands on a component's core, but always on one of its
+     * <b>dummy cells</b> - one block ahead for a beamline, four for an RF cavity. From this cell,
+     * the core that holds the logic is looked up here.</p>
      *
-     * @return das Bauteil, oder {@code null} wenn dort keines steht - dann entgleist das Teilchen
+     * @return the component, or {@code null} if none is there - in which case the particle derails
      */
     @Nullable
     private static IParticleUser resolveUser(Level level, BlockPos at) {
         BlockEntity be = level.getBlockEntity(at);
 
-        // Der Kern selbst - kommt vor, wenn zwei Bauteile unmittelbar aneinanderstossen.
+        // The core itself - happens when two components abut directly.
         if (be instanceof IParticleUser user) return user;
 
-        // Eine Dummyzelle: sie zeigt auf ihren Kern.
+        // A dummy cell: it points to its core.
         if (be instanceof com.hbm_m.interfaces.IMultiblockPart part) {
             BlockPos core = part.getControllerPos();
             if (core == null) return null;
@@ -176,11 +176,11 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
         return null;
     }
 
-    /** 1:1-Port von {@code tryRun()}: die Quelle schiesst ein neues Teilchen los. */
+    /** 1:1 port of {@code tryRun()}: the source fires a new particle. */
     private void tryRun(Level level, BlockPos pos) {
         if (!isCool()) return;
 
-        // Original: Behaelter der Ausgangsstoffe wandern in die Slots 3/4 - ist dort belegt, startet nichts
+        // Original: input item containers move into slots 3/4 - nothing starts if occupied
         ItemStack inA = getInventory().getStackInSlot(SLOT_INPUT_A);
         ItemStack inB = getInventory().getStackInSlot(SLOT_INPUT_B);
         if (inA.hasCraftingRemainingItem() && !getInventory().getStackInSlot(SLOT_CONTAINER_A).isEmpty()) return;
@@ -205,14 +205,14 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
         setChanged();
     }
 
-    /** Bricht den laufenden Strahl ab - im Original der {@code cancel}-Funktionsaufruf. */
+    /** Cancels the running beam - the {@code cancel} function call in the original. */
     public void cancel() {
         particle = null;
         state = PAState.IDLE;
         setChanged();
     }
 
-    /** Original {@code receiveControl}: "cancel" aus dem GUI bricht den Lauf ab. */
+    /** Original {@code receiveControl}: "cancel" from the GUI aborts the run. */
     @Override
     public void receiveControl(net.minecraft.nbt.CompoundTag data) {
         if (data.contains("cancel")) cancel();
@@ -223,7 +223,7 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
         return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 256.0D;
     }
 
-    /** Original {@code usage} - fuer die Bereitschaftsanzeige im GUI. */
+    /** Original {@code usage} - for the readiness indicator in the GUI. */
     public static long getUsage() { return USAGE; }
     // ── PAParticleHost ──────────────────────────────────────────────────────
 
@@ -278,7 +278,7 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        setEnergyCapacity(MAX_POWER); // alte Welten: frueherer Speicherwert
+        setEnergyCapacity(MAX_POWER); // old worlds: previous stored value
         PAState[] values = PAState.values();
         int ordinal = tag.getInt("state");
         state = ordinal >= 0 && ordinal < values.length ? values[ordinal] : PAState.IDLE;
@@ -321,7 +321,7 @@ public class PASourceBlockEntity extends CooledMachineBlockEntity implements PAP
     private static final int[] SLOTS_RED = new int[] {1, 3, 4};
     private static final int[] SLOTS_YELLOW = new int[] {2, 3, 4};
 
-    /** Original: gelbe Zellen fuehren Slot 2, rote Slot 1, alle anderen nur die Behaelterslots 3/4. */
+    /** Original: yellow cells expose slot 2, red slot 1, all others only container slots 3/4. */
     @Override
     public net.minecraftforge.items.IItemHandler getConditionalItemHandler(BlockPos part, @Nullable Direction side) {
         BlockState state = getBlockState();

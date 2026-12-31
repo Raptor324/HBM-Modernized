@@ -11,10 +11,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Das Original hatte NIE ein GUI ({@code provideGUI()} gab {@code null} zurueck - der Block war
- * faktisch tot, siehe Klassenkommentar in {@link MachineIndustrialGeneratorBlockEntity}). Da keine
- * Original-Textur existiert, wird das Panel rein aus Fuellrechtecken gezeichnet statt eine Textur
- * zu erfinden.
+ * The original NEVER had a GUI ({@code provideGUI()} returned {@code null} - the block was
+ * effectively dead, see class comment in {@link MachineIndustrialGeneratorBlockEntity}). Since no
+ * original texture exists, the panel is drawn purely from filled rectangles instead of inventing a texture.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineIndustrialGenerator extends AbstractContainerScreen<MachineIndustrialGeneratorMenu> {

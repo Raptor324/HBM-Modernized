@@ -18,18 +18,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Deuterium Tower - 1:1-Port von {@code TileEntityDeuteriumTower}/{@code TileEntityDeuteriumExtractor}
- * (1.7.10-Original): destilliert Wasser zu Schwerwasser. Pro Tick, wenn genug Energie und Wasser
- * vorhanden sind, wird Wasser im Verhaeltnis 50:1 in Schwerwasser umgewandelt (Original:
- * {@code convert = min(tanks[1].maxFill, tanks[0].fill) / 50}, Energiekosten {@code maxPower/20}).
- * Tankgroessen 1:1 aus dem Original (Tower-Variante, nicht die kleinere Extractor-Basis):
- * Wasser 50000mB, Schwerwasser 5000mB.
+ * Deuterium Tower - 1:1 port of {@code TileEntityDeuteriumTower}/{@code TileEntityDeuteriumExtractor}
+ * (1.7.10 original): distills water into heavy water. Each tick, when enough power and water are
+ * available, water is converted to heavy water at a 50:1 ratio (original:
+ * {@code convert = min(tanks[1].maxFill, tanks[0].fill) / 50}, energy cost {@code maxPower/20}).
+ * Tank sizes 1:1 from the original (tower variant, not the smaller extractor base):
+ * water 50000mB, heavy water 5000mB.
  * <p>
- * <p>Er steht wie im Original als voller Turm da - zwei mal zwei Felder, zehn hoch, mit
- * Anschlusszellen an den Sockelecken (siehe {@code MachineDeuteriumTowerBlock}).</p>
+ * <p>Like in the original, it stands as a full tower - two by two blocks, ten high, with
+ * connector cells at the base corners (see {@code MachineDeuteriumTowerBlock}).</p>
  *
- * <p><b>Anmerkung:</b> die Rohranbindung laeuft ueber die Fluid-Schnittstelle von 1.20 statt der
- * manuellen Nachbarabfrage des Originals - dasselbe Ergebnis, anderer Weg.
+ * <p><b>Note:</b> pipe connection goes through the 1.20 fluid interface instead of the
+ * original's manual neighbor polling - same result, different path.
  */
 public class MachineDeuteriumTowerBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardTransceiverMK2 {
 
@@ -39,7 +39,7 @@ public class MachineDeuteriumTowerBlockEntity extends BaseMachineBlockEntity imp
     private static final int WATER_CAPACITY = 50_000;
     private static final int HEAVY_WATER_CAPACITY = 5_000;
     private static final int CONVERT_RATIO = 50; // 50mB Wasser -> 1mB Schwerwasser
-    private static final long ENERGY_PER_TICK = 5_000L; // getMaxPower()/20 im Original (100_000/20)
+    private static final long ENERGY_PER_TICK = 5_000L; // getMaxPower()/20 in the original (100_000/20)
 
     private final FluidTank[] tanks = new FluidTank[] {
             new FluidTank(ModFluids.WATER.getSource(), WATER_CAPACITY),
@@ -75,7 +75,7 @@ public class MachineDeuteriumTowerBlockEntity extends BaseMachineBlockEntity imp
         FluidTank heavyWater = be.tanks[TANK_HEAVY_WATER];
 
         boolean dirty = false;
-        // E8 (Fork, nur mit Space-Addon): Original erbt von TileEntityDeuteriumExtractor -> getMaxPower()/100 und power > 200
+        // E8 (fork, only with Space addon): original inherits from TileEntityDeuteriumExtractor -> getMaxPower()/100 and power > 200
         boolean fork = com.hbm_m.api.space.SpaceApi.forkActive();
         long perTick = fork ? ENERGY_PER_TICK * 20 / DeuteriumExtractorBlockEntity.powerDivisor() : ENERGY_PER_TICK;
         if (be.getEnergyStored() >= perTick && (!fork || be.getEnergyStored() > 200)
@@ -93,7 +93,7 @@ public class MachineDeuteriumTowerBlockEntity extends BaseMachineBlockEntity imp
             }
         }
 
-        // Original getConPos/subscribeToAllAround/sendFluidToAll: alle acht Nachbarfelder rund um den 2x2-Sockel
+        // Original getConPos/subscribeToAllAround/sendFluidToAll: all eight neighbor blocks around the 2x2 base
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             java.util.Set<BlockPos> base = be.basePositions(state);
             boolean probeDue = be.probeDue(20);
@@ -114,7 +114,7 @@ public class MachineDeuteriumTowerBlockEntity extends BaseMachineBlockEntity imp
         }
     }
 
-    /** Anti-Spam-Signatur: Typ + Fuellstand beider Tanks (Muster wie CatalyticReformer/VacuumDistill). */
+    /** Anti-spam signature: type + fill level of both tanks (pattern like CatalyticReformer/VacuumDistill). */
     private long tankSyncSignature() {
         long h = tankFingerprint(tanks[TANK_WATER]);
         return h * 31L + tankFingerprint(tanks[TANK_HEAVY_WATER]);

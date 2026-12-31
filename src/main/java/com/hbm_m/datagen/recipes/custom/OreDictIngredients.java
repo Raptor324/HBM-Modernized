@@ -16,15 +16,15 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.common.crafting.PartialNBTIngredient;
 
 /**
- * Hilfen fuer die automatisch uebersetzten Original-Rezepte: Gegenstaende ueber ihre Registry-ID (unbekannte IDs
- * brechen den Datagen-Lauf ab, statt still ein leeres Rezept zu schreiben), OreDict-Schluessel als Item-Tags
- * {@code hbm_m:oredict/...} und {@code Fluids.X.getDict(menge)} als Fluessigkeitsbehaelter-Zutat.
+ * Helpers for the auto-translated original recipes: items via their registry ID (unknown IDs
+ * abort the datagen run instead of silently writing an empty recipe), OreDict keys as item tags
+ * {@code hbm_m:oredict/...}, and {@code Fluids.X.getDict(amount)} as a fluid container ingredient.
  */
 public final class OreDictIngredients {
 
     private OreDictIngredients() {}
 
-    /** Unbekannte IDs eines Laufs: werden gesammelt und am Ende von {@link #checkMissing} gemeldet. */
+    /** Unknown IDs of a run: collected and reported at the end by {@link #checkMissing}. */
     private static final java.util.Set<String> MISSING = new java.util.TreeSet<>();
 
     public static Item item(String id) {
@@ -37,7 +37,7 @@ public final class OreDictIngredients {
         return item;
     }
 
-    /** Bricht den Datagen-Lauf ab, wenn eine uebersetzte Zuordnung auf einen nicht registrierten Gegenstand zeigt. */
+    /** Aborts the datagen run if a translated mapping points to an unregistered item. */
     public static void checkMissing(String where) {
         if (!MISSING.isEmpty()) throw new IllegalStateException("Rezept-Uebersetzung (" + where + "): unbekannte Gegenstaende " + MISSING);
     }
@@ -50,18 +50,18 @@ public final class OreDictIngredients {
         return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, path));
     }
 
-    /** {@code OreDictStack(KEY)} des Originals. */
+    /** {@code OreDictStack(KEY)} from the original. */
     public static Ingredient ore(String path) {
         if (!OreDictTagData.TAGS.containsKey(path)) throw new IllegalStateException("OreDict-Tag ohne Inhalt: " + path);
         return Ingredient.of(oreTag(path));
     }
 
-    /** {@code Fluids.X.getDict(menge)}: jeder volle Behaelter mit genau dieser Menge. */
+    /** {@code Fluids.X.getDict(amount)}: any full container with exactly this amount. */
     public static Ingredient container(Fluid fluid, int amount) {
         return FluidContainerIngredient.of(fluid, amount);
     }
 
-    /** {@code ComparableStack(behaelter, n, Fluids.X.getID())}: genau dieser Behaelter mit dieser Fluessigkeit. */
+    /** {@code ComparableStack(container, n, Fluids.X.getID())}: this exact container with this fluid. */
     public static Ingredient filled(String id, Fluid fluid) {
         CompoundTag tag = new CompoundTag();
         tag.putString("type", BuiltInRegistries.FLUID.getKey(fluid).toString());

@@ -6,7 +6,7 @@ import com.hbm_m.blockentity.generic.WandTandemBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
-/** Clientseitiges Oeffnen der Jigsaw-/Tandem-GUIs (Original {@code provideGUI}). */
+/** Client-side opening of the jigsaw/tandem GUIs (original {@code provideGUI}). */
 public final class WandScreenOpener {
 
     private WandScreenOpener() {}

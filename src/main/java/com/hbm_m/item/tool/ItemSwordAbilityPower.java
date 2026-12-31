@@ -17,7 +17,7 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ItemSwordAbilityPower}: Faehigkeitsschwert mit Akku. */
+/** 1:1 {@code com.hbm.items.tool.ItemSwordAbilityPower}: ability sword with battery. */
 public class ItemSwordAbilityPower extends ItemSwordAbility implements IBatteryItem {
 
     public long maxPower = 1;
@@ -25,7 +25,7 @@ public class ItemSwordAbilityPower extends ItemSwordAbility implements IBatteryI
     public long consumption;
 
     public ItemSwordAbilityPower(float damage, double movement, Tier material, long maxPower, long chargeRate, long consumption) {
-        // Original setMaxDamage(1) mit "damage > max" als Bruch; 1.20 bricht bei "damage >= max", daher 2
+        // Original setMaxDamage(1) breaking at "damage > max"; 1.20 breaks at "damage >= max", hence 2
         super(damage, movement, material, new Properties().durability(2), true);
         this.maxPower = maxPower;
         this.chargeRate = chargeRate;
@@ -116,7 +116,7 @@ public class ItemSwordAbilityPower extends ItemSwordAbility implements IBatteryI
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        // 1.20: ItemStack.setTag ruft setDamageValue(0) auf - das darf nichts tun (sonst Endlosschleife).
+        // 1.20: ItemStack.setTag calls setDamageValue(0) - this must be a no-op (otherwise infinite loop).
         if (damage <= 0) return;
         this.dischargeBattery(stack, damage * consumption);
     }

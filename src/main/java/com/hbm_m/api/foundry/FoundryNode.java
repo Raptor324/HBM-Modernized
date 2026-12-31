@@ -7,7 +7,7 @@ import com.hbm_m.inventory.material.NTMMaterial;
 
 import net.minecraft.core.BlockPos;
 
-/** 1:1 {@code FoundryChannel.FoundryNode}: Knoten einer Giessrinne mit dem Material, das gerade in ihr steht. */
+/** 1:1 {@code FoundryChannel.FoundryNode}: node of a casting channel with the material currently inside it. */
 public class FoundryNode extends GenNode<FoundryNetwork> {
 
     public NTMMaterial type;

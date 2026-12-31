@@ -36,7 +36,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     private static final long TRANSFER_RATE = 100_000_000_000L;
 
     // Режимы работы (0 = BOTH, 1 = INPUT, 2 = OUTPUT, 3 = DISABLED)
-    // Original: redLow = mode_input, redHigh = mode_output (Port-Zaehlung: 1 = INPUT, 2 = OUTPUT)
+    // Original: redLow = mode_input, redHigh = mode_output (port numbering: 1 = INPUT, 2 = OUTPUT)
     public int modeOnNoSignal = 1;
     public int modeOnSignal = 2;
     private Priority priority = Priority.LOW;
@@ -50,7 +50,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
         this(ModBlockEntities.MACHINE_BATTERY_BE.get(), pos, state, getCapacityFromState(state), TRANSFER_RATE);
     }
 
-    /** Fuer Unterklassen mit eigenem Typ, eigener Kapazitaet und eigenem Uebertragungslimit (FEnSU). */
+    /** For subclasses with their own type, capacity, and transfer limit (FEnSU). */
     protected MachineBatteryBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state,
                                         long capacity, long transferRate) {
         super(
@@ -124,7 +124,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     public long getProvideSpeed() {
         int mode = getCurrentMode();
         if (mode != 0 && mode != 2) return 0;
-        // Original: getMaxPower() / 600 (FEnSU: fester maxTransfer)
+        // Original: getMaxPower() / 600 (FEnSU: fixed maxTransfer)
         return this instanceof MachineFENSUBlockEntity ? super.getProvideSpeed() : getMaxEnergyStored() / 600;
     }
 
@@ -132,7 +132,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     public long getReceiveSpeed() {
         int mode = getCurrentMode();
         if (mode != 0 && mode != 1) return 0;
-        // Original: getMaxPower() / 200 (FEnSU: fester maxTransfer)
+        // Original: getMaxPower() / 200 (FEnSU: fixed maxTransfer)
         return this instanceof MachineFENSUBlockEntity ? super.getReceiveSpeed() : getMaxEnergyStored() / 200;
     }
 
@@ -246,7 +246,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
         }
     }
 
-    /** Original {@code writeNBT}: nur Ladung, Redstone-Modi und Prioritaet wandern in den Drop, nicht das Inventar. */
+    /** Original {@code writeNBT}: only charge, redstone modes, and priority go into the drop, not the inventory. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         nbt.putLong("energy", this.getEnergyStored());
@@ -275,7 +275,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     }
     *///?}
 
-    /** Original {@code ISidedInventory}: unten {0, 1}, oben {0}, Seiten {1}; Akkus hinein, leere aus 0 und volle aus 1 heraus. */
+    /** Original {@code ISidedInventory}: bottom {0, 1}, top {0}, sides {1}; batteries in, empty out from 0 and full out from 1. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -313,8 +313,8 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     }
 
     /**
-     * Original-Zaehlung der Modi (0 = Eingang, 1 = Puffer, 2 = Ausgang, 3 = aus) - der Port zaehlt
-     * 0 = Puffer, 1 = Eingang; die Funkbefehle bleiben bei der Original-Zaehlung.
+     * Original mode numbering (0 = input, 1 = buffer, 2 = output, 3 = off) - the port counts
+     * 0 = buffer, 1 = input; radio commands keep the original numbering.
      */
     private static int swapModeROR(int mode) {
         return mode == 0 ? 1 : mode == 1 ? 0 : mode;
@@ -322,7 +322,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
 
     @Override
     public String runRORFunction(String name, String[] params) {
-        // redLow = Modus ohne Redstone, redHigh = Modus mit Redstone
+        // redLow = mode without redstone, redHigh = mode with redstone
         if ((PREFIX_FUNCTION + "setmode").equals(name) && params.length > 0) {
             int mode = com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0], 0, 3);
             if (mode != swapModeROR(this.modeOnNoSignal)) {

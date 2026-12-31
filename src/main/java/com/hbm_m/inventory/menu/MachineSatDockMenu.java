@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerSatDock}: 15 Entnahme-Plaetze (5x3 ab 71,18), der Chip-Platz bei (26,36) nur fuer
- * Satellitenchips, Spielerinventar ab y 104.
+ * 1:1 {@code ContainerSatDock}: 15 extraction slots (5x3 starting at 71,18), the chip slot at (26,36) only for
+ * satellite chips, player inventory starting at y 104.
  */
 public class MachineSatDockMenu extends AbstractContainerMenu {
 

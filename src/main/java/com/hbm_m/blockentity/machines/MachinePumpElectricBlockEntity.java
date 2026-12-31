@@ -53,7 +53,7 @@ public class MachinePumpElectricBlockEntity extends BaseMachineBlockEntity imple
     }
 
     private void serverTick(ServerLevel level, BlockPos pos) {
-        // Original: alle 20 Ticks Stromanschluss an den vier Anschluessen
+        // Original: every 20 ticks power connection at the four terminals
         if (level.getGameTime() % 20 == 0) for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos conPos = pos.relative(dir, 2);
             trySubscribe(level, conPos.getX(), conPos.getY(), conPos.getZ(), dir);
@@ -71,7 +71,7 @@ public class MachinePumpElectricBlockEntity extends BaseMachineBlockEntity imple
         } else {
             onGround = PumpGroundCheck.check(level, pos);
             groundCheckDelay = 20;
-            PumpGroundCheck.applyWaterTable(level, water); // NTM Space: Wassertabelle des Koerpers
+            PumpGroundCheck.applyWaterTable(level, water); // NTM Space: water table of the body
         }
 
         isOn = false;
@@ -109,7 +109,7 @@ public class MachinePumpElectricBlockEntity extends BaseMachineBlockEntity imple
 
     public FluidTank getWaterTank() { return water; }
 
-    /** Original {@code getRenderBoundingBox}: 3x5x3 um den Kern. */
+    /** Original {@code getRenderBoundingBox}: 3x5x3 around the core. */
     //? if forge {
     @Override
     //?}

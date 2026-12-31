@@ -28,10 +28,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineSatDock}: mit einem Bergbausatelliten-Chip in Platz 15 landet alle 10 Minuten
- * (Echtzeit, wie im Original ueber {@code System.currentTimeMillis}) ein {@link EntityMinerRocket}; beim Entladen
- * kommen 10-15 Ziehungen aus dem Frachtpool in die Plaetze 0-14, die in Container zwei Bloecke entfernt ausgeworfen
- * werden. Eine Rakete mit fremder Frequenz explodiert als Mini-Atombombe.
+ * 1:1 {@code TileEntityMachineSatDock}: with a mining satellite chip in slot 15, an {@link EntityMinerRocket} lands
+ * every 10 minutes (real time, via {@code System.currentTimeMillis} as in the original); when unloading,
+ * 10-15 rolls from the cargo pool go into slots 0-14, which are ejected into containers two blocks away.
+ * A rocket with a foreign frequency explodes as a mini-nuke.
  */
 public class MachineSatDockBlockEntity extends BaseMachineBlockEntity {
 
@@ -53,7 +53,7 @@ public class MachineSatDockBlockEntity extends BaseMachineBlockEntity {
         int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
         SatelliteManager data = SatelliteManager.get(world, x, z);
 
-        // Original (neueres TileEntityMachineSatDock): mit Satelliten-Chip einmal je Sekunde fertige Fracht anfordern
+        // Original (newer TileEntityMachineSatDock): request ready cargo once per second with satellite chip
         long time = world.getGameTime() + worldPosition.asLong();
         if (time % 20 == 0 && slot(SLOT_CHIP).is(com.hbm_m.item.ModItems.SAT_CHIP.get())) {
             Satellite sat = data.getSatFromFreq(ISatChip.getFreqS(slot(SLOT_CHIP)));
@@ -62,8 +62,8 @@ public class MachineSatDockBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * Original {@code InventoryUtil.tryAddItemToInventory(slots, 0, 14, stack)} fuer die Landekapsel: fuellt gleiche
-     * Stapel auf, dann freie Plaetze; gibt den Rest zurueck.
+     * Original {@code InventoryUtil.tryAddItemToInventory(slots, 0, 14, stack)} for the landing capsule: fills matching
+     * stacks first, then free slots; returns the remainder.
      */
     public ItemStack tryAddToInventory(ItemStack stack) {
         ItemStack rest = stack.copy();
@@ -111,7 +111,7 @@ public class MachineSatDockBlockEntity extends BaseMachineBlockEntity {
                 worldPosition.getX() + 2, worldPosition.getY() + 1, worldPosition.getZ() + 2);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0-14}; nichts hinein (nur der Chip-Platz 15 waere gueltig), alles heraus. */
+    /** Original {@code ISidedInventory}: slots {0-14}; nothing in (only chip slot 15 would be valid), everything out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

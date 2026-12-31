@@ -11,11 +11,11 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Port von {@code ParticleAcceleratorRecipes.register()} (1.7.10).
+ * Port of {@code ParticleAcceleratorRecipes.register()} (1.7.10).
  *
- * <p>Elf der zwoelf Rezepte des Originals. Das fehlende ({@code item_expensive} Golddust plus
- * Schrabidium-Barren zu entartetem Material) haengt am {@code item_expensive}-System, das dieser
- * Port nicht hat.</p>
+ * <p>Eleven of the twelve original recipes. The missing one ({@code item_expensive} gold dust plus
+ * schrabidium ingot to degenerate matter) depends on the {@code item_expensive} system, which this
+ * port does not have.</p>
  */
 public final class ParticleAcceleratorRecipeGenerator {
 
@@ -39,7 +39,7 @@ public final class ParticleAcceleratorRecipeGenerator {
                           OreDictIngredients.stack("hbm_m:item_expensive_degenerate_matter", 1))
                 .save(writer, "particle_accelerator/degenerate_matter");
 
-        // Original: liefert zusaetzlich Staub.
+        // Original: additionally yields dust.
         ParticleAcceleratorRecipeBuilder
                 .paRecipe(Ingredient.of(ModItems.PARTICLE_STRANGE.get()),
                           Ingredient.of(ModItems.POWDER_MAGIC.get()),
@@ -48,7 +48,7 @@ public final class ParticleAcceleratorRecipeGenerator {
                 .secondResult(new ItemStack(ModItems.DUST.get()))
                 .save(writer, "particle_accelerator/sparkticle");
 
-        // Original: das Huhn-Rezept, zwei Nuggets als Ausbeute.
+        // Original: the chicken recipe, yields two nuggets.
         ParticleAcceleratorRecipeBuilder
                 .paRecipe(Ingredient.of(Items.CHICKEN), Ingredient.of(Items.CHICKEN), 100,
                           new ItemStack(ModItems.NUGGET.get()))

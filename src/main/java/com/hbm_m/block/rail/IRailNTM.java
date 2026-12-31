@@ -8,45 +8,45 @@ import net.minecraft.world.level.Level;
 /** 1:1 {@code IRailNTM} - "in retrospect, not the best name i could have chosen". */
 public interface IRailNTM {
 
-    /** Liefert den naechsten Einrastpunkt ausgehend von der Startposition. */
+    /** Returns the nearest snap point starting from the initial position. */
     Vec3NT getSnappingPos(Level world, int x, int y, int z, double trainX, double trainY, double trainZ);
 
     /**
-     * Position auf der Schiene anhand der X/Y/Z-Bewegungsrichtung des Zuges und der Wunschgeschwindigkeit entlang der Schiene.
-     * Verlaesst der Zug die Schiene in diesem Tick, ist das Ergebnis die letzte gueltige Position auf dieser Schiene.
-     * Die Bewegung kommt aus der Drehung des Zuges (rueckwaerts um 180 Grad gedreht), nur die Richtung zaehlt.
-     * {@link RailContext} liefert Ueberschuss und Endgierwinkel.
+     * Position on the rail based on the train's X/Y/Z movement direction and desired speed along the rail.
+     * If the train leaves the rail on this tick, the result is the last valid position on this rail.
+     * The movement comes from the train's rotation (reversed by 180 degrees), only the direction matters.
+     * {@link RailContext} provides overspill and final yaw angle.
      */
     Vec3NT getTravelLocation(Level world, int x, int y, int z, double trainX, double trainY, double trainZ, double motionX, double motionY, double motionZ, double speed, RailContext info, MoveContext context);
 
-    /** Spurweite der Schiene. Passt sie nicht, entgleist der Zug. */
+    /** Track gauge of the rail. If it does not match, the train derails. */
     TrackGauge getGauge(Level world, int x, int y, int z);
 
     enum TrackGauge {
-        STANDARD,   // etwa 1,5 m
-        NARROW      // etwa 0,75 m
+        STANDARD,   // about 1.5 m
+        NARROW      // about 0.75 m
     }
 
-    /** Alles, was beim Verlassen einer Schiene gebraucht wird. */
+    /** Everything needed when leaving a rail. */
     class RailContext {
-        /** Gierwinkel, mit dem der Zug diese Schiene verlaesst */
+        /** Yaw angle at which the train leaves this rail */
         public float yaw;
-        /** Restweg nach dem Ende dieser Schiene */
+        /** Remaining distance after the end of this rail */
         public double overshoot;
-        /** Austrittsposition dieser Schiene */
+        /** Exit position of this rail */
         public BlockPos pos;
         public RailContext yaw(float y) { this.yaw = y; return this; }
         public RailContext dist(double d) { this.overshoot = d; return this; }
         public RailContext pos(BlockPos d) { this.pos = d; return this; }
     }
 
-    /** Zusatzinfos wie Prellbock-Halt und Art der Pruefung. */
+    /** Additional info such as buffer stop and check type. */
     class MoveContext {
         public RailCheckType type;
         public double collisionBogieDistance;
         /** ob ein Prellbock o.ae. greift */
         public boolean collision = false;
-        /** wie viel des Wegs abgeschnitten wurde */
+        /** how much of the path was cut off */
         public double overshoot;
 
         public MoveContext(RailCheckType type, double collisionBogieDistance) {
@@ -62,7 +62,7 @@ public interface IRailNTM {
         OTHER
     }
 
-    /** Original {@code fauxpointtwelve.BlockPos(double, double, double)}: abgerundete Koordinaten. */
+    /** Original {@code fauxpointtwelve.BlockPos(double, double, double)}: floored coordinates. */
     static BlockPos pos(double x, double y, double z) {
         return new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
     }

@@ -21,8 +21,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code CraneBoxer}: nimmt Teile ueber den Eingang und Pakete von jeder Seite (entpackt) in seine 21 Plaetze auf und
- * verpackt sie; was nicht passt, faellt heraus. Komparator: Fuellstand.
+ * 1:1 {@code CraneBoxer}: accepts items via the input and packages from any side (unpacked) into its 21 slots and
+ * packs them; anything that does not fit drops out. Comparator: fill level.
  */
 public class MachineCraneBoxerBlock extends CraneBaseBlock implements IEnterableBlock, IEnterablePackageBlock {
 

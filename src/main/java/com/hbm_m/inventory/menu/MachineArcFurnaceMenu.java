@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1 {@code ContainerMachineArcFurnaceLarge}: Elektroden (62-98,22), Batterie (8,108), Upgrade (152,108), 4x5
- * Eingabefelder ab (44,54) mit {@code SlotArcFurnace}-Regeln, Warteschlange (44-116,129), Spielerinventar ab (8,174).
+ * 1:1 {@code ContainerMachineArcFurnaceLarge}: electrodes (62-98,22), battery (8,108), upgrade (152,108), 4x5
+ * input slots from (44,54) with {@code SlotArcFurnace} rules, queue (44-116,129), player inventory from (8,174).
  */
 public class MachineArcFurnaceMenu extends AbstractContainerMenu {
 
@@ -66,15 +66,15 @@ public class MachineArcFurnaceMenu extends AbstractContainerMenu {
     }
 
     /**
-     * 1:1 {@code ArcFurnaceRecipes.getOutput}: feste Rezeptliste plus Autogen; {@code level}
-     * fuer die Ofenrezepte (Original: FurnaceRecipes, hier der RecipeManager).
+     * 1:1 {@code ArcFurnaceRecipes.getOutput}: fixed recipe list plus autogen; {@code level}
+     * for furnace recipes (original: FurnaceRecipes, here RecipeManager).
      */
     @Nullable
     private static ArcFurnaceRecipes.ArcFurnaceRecipe findRecipe(@Nullable Level level, ItemStack stack, boolean liquid) {
         return ArcFurnaceRecipes.getOutput(stack, liquid, level);
     }
 
-    /** Original {@code SlotArcFurnace}: im Fest-Modus nur passende Mengen, Stapelgrenze nach Upgrade. */
+    /** Original {@code SlotArcFurnace}: in solid mode only matching quantities, stack limit per upgrade. */
     private class SlotArcFurnace extends Slot {
 
         SlotArcFurnace(Container inventory, int id, int x, int y) {

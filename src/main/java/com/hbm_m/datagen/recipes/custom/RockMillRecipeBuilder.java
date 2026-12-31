@@ -45,7 +45,7 @@ public class RockMillRecipeBuilder implements RecipeBuilder {
     private final List<FluidAmount> fluidInputs = new ArrayList<>();
     private final List<ItemStack> itemOutputs = new ArrayList<>();
     private final List<FluidAmount> fluidOutputs = new ArrayList<>();
-    /** Zufallsausgaben: je Gruppe Paare (Stack, Gewicht). */
+    /** Random outputs: pairs of (stack, weight) per group. */
     private final List<List<java.util.Map.Entry<ItemStack, Integer>>> chanceOutputs = new ArrayList<>();
 
     @Nullable
@@ -87,7 +87,7 @@ public class RockMillRecipeBuilder implements RecipeBuilder {
         return this;
     }
 
-    /** Original {@code ChanceOutputMulti}: abwechselnd ItemStack und Gewicht, z. B. {@code (a, 95, b, 5)}. */
+    /** Original {@code ChanceOutputMulti}: alternating ItemStack and weight, e.g. {@code (a, 95, b, 5)}. */
     public RockMillRecipeBuilder addChanceOutput(Object... stackWeightPairs) {
         List<java.util.Map.Entry<ItemStack, Integer>> group = new ArrayList<>();
         for (int i = 0; i + 1 < stackWeightPairs.length; i += 2) group.add(java.util.Map.entry((ItemStack) stackWeightPairs[i], (Integer) stackWeightPairs[i + 1]));

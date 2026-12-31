@@ -19,8 +19,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIFusionKlystron} (1.7.10). Das Textfeld schickt bei jeder Aenderung den
- * neuen Zielwert an den Server - genau wie das {@code NBTControlPacket} des Originals.
+ * 1:1 port of {@code GUIFusionKlystron} (1.7.10). On every change, the text field sends the
+ * new target value to the server - just like the original's {@code NBTControlPacket}.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineFusionKlystron extends GuiInfoScreen<MachineFusionKlystronMenu> {
@@ -54,7 +54,7 @@ public class GUIMachineFusionKlystron extends GuiInfoScreen<MachineFusionKlystro
         this.addRenderableWidget(this.field);
     }
 
-    /** Original: {@code keyTyped} - fuehrende Null abschneiden, leeres Feld als 0 behandeln. */
+    /** Original: {@code keyTyped} - strip leading zero, treat empty field as 0. */
     private void onFieldChanged(String text) {
         if (text.startsWith("0") && text.length() > 1) {
             this.field.setValue(text.substring(1));
@@ -94,7 +94,7 @@ public class GUIMachineFusionKlystron extends GuiInfoScreen<MachineFusionKlystro
         double airGauge = (double) be.compair.getFill() / (double) be.compair.getMaxFill();
         double powerGauge = FusionTorusBlockEntity.getSpeedScaled(be.getMaxEnergyStored(), be.getEnergyStored());
 
-        // Strom-LED
+        // Power LED
         if (powerGauge >= 0.5 && be.output > 0) guiGraphics.blit(TEXTURE, this.leftPos + 160, this.topPos + 71, 210, 8, 8, 8);
         else if (powerGauge > 0) guiGraphics.blit(TEXTURE, this.leftPos + 160, this.topPos + 71, 210, 0, 8, 8);
         // Kuehl-LED
@@ -147,7 +147,7 @@ public class GUIMachineFusionKlystron extends GuiInfoScreen<MachineFusionKlystro
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // Das Textfeld soll Tippen abfangen, ohne dass "E" das GUI schliesst.
+        // The text field should capture typing without "E" closing the GUI.
         if (this.field != null && this.field.isFocused() && keyCode != 256) {
             return this.field.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
         }

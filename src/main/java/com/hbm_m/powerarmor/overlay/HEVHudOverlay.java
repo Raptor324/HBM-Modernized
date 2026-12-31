@@ -25,8 +25,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 *///?}
 
 /**
- * 1:1 {@code ArmorHEV.handleOverlay}/{@code renderOverlay}: Mit dem HEV-Anzug ersetzen Zahlen die
- * Herz- und Ruestungsleiste (+Gesundheit x5, ||Ladung, Strahlungsbalken, RAD/s).
+ * 1:1 {@code ArmorHEV.handleOverlay}/{@code renderOverlay}: With the HEV suit, numbers replace the
+ * health and armor bars (+health x5, ||charge, radiation bar, RAD/s).
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)

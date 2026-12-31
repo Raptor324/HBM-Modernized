@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code BlockWandStructure.TileEntityWandStructure} (tileentity_wand_structure): Name, Groesse und Ausschlussliste
- * eines Strukturbereichs oberhalb des Blocks; speichert ihn als .nbt bzw. laedt eine Datei und baut sie auf.
+ * 1:1 {@code BlockWandStructure.TileEntityWandStructure} (tileentity_wand_structure): name, size, and exclusion list
+ * of a structure region above the block; saves it as .nbt or loads a file and builds it.
  */
 public class WandStructureBlockEntity extends BaseHbmBlockEntity implements IControlReceiver {
 
@@ -47,7 +47,7 @@ public class WandStructureBlockEntity extends BaseHbmBlockEntity implements ICon
         super(ModBlockEntities.WAND_STRUCTURE.get(), pos, state);
     }
 
-    /** Original {@code networkPackNT}: Zustand an die Clients schicken. */
+    /** Original {@code networkPackNT}: send state to clients. */
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -133,7 +133,7 @@ public class WandStructureBlockEntity extends BaseHbmBlockEntity implements ICon
 
             structure.build(level, worldPosition.getX(), worldPosition.getY() + 1, worldPosition.getZ(), 0, false, true);
 
-            // Original: Meta 0 -> der Block wird zum Speicherblock und behaelt Name, Groesse und Ausschlussliste
+            // Original: meta 0 -> the block becomes the save block and retains name, size, and exclusion list
             String keepName = name;
             int kx = sizeX, ky = sizeY, kz = sizeZ;
             Set<BlockState> keepBlacklist = blacklist;
@@ -184,7 +184,7 @@ public class WandStructureBlockEntity extends BaseHbmBlockEntity implements ICon
         }
     }
 
-    /** Fuer die GUI: kompletter Datensatz wie {@code writeToNBT}. */
+    /** For the GUI: full data record like {@code writeToNBT}. */
     public CompoundTag writeSettings() {
         CompoundTag tag = new CompoundTag();
         writeNbtData(tag, null);

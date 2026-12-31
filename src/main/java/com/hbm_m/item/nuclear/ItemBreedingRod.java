@@ -6,9 +6,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemBreedingRod} ({@code rod}, {@code rod_dual}, {@code rod_quad}): Brutstab fuer den Brutreaktor.
- * Original {@code setContainerItem(rod_empty / rod_dual_empty / rod_quad_empty)}: beim Verarbeiten in der
- * Werkbank bleibt der leere Stab zurueck.
+ * 1:1 {@code ItemBreedingRod} ({@code rod}, {@code rod_dual}, {@code rod_quad}): breeding rod for the breeder reactor.
+ * Original {@code setContainerItem(rod_empty / rod_dual_empty / rod_quad_empty)}: crafting leaves
+ * the empty rod behind.
  */
 public class ItemBreedingRod extends Item {
 

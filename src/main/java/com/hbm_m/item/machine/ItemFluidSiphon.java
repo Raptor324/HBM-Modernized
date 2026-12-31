@@ -19,9 +19,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemFluidSiphon}: saugt die Empfangstanks einer Maschine in leere Behaelter
- * im Inventar (Behaelter = Gegenstaende mit Fluessigkeits-Capability statt FluidContainerRegistry), den Rest bis
- * 1000 mB in eine passende Pipette (keine Laborpipette, keine, die zerfallen wuerde).
+ * 1:1 {@code com.hbm.items.machine.ItemFluidSiphon}: siphons a machine's receiving tanks into empty containers
+ * in the inventory (containers = items with fluid capability instead of FluidContainerRegistry), and the remainder up to
+ * 1000 mB into a matching pipette (not a laboratory pipette, and not one that would decay).
  */
 public class ItemFluidSiphon extends Item {
 
@@ -67,7 +67,7 @@ public class ItemFluidSiphon extends Item {
 
                     if (inventoryStack.getItem() instanceof ItemPipette) continue;
 
-                    // FluidContainerRegistry.getContainer: ein leerer Behaelter, der genau diese Fluessigkeit aufnimmt
+                    // FluidContainerRegistry.getContainer: an empty container that accepts this exact fluid
                     ItemStack single = inventoryStack.copyWithCount(1);
                     if (FluidHooks.extractFluidFromItem(single, Integer.MAX_VALUE, true).amount() > 0) continue;
                     int content = FluidHooks.getItemFluidCapacity(single);

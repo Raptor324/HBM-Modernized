@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** GUI der PL-5000: Stickstoff- und CO2-Tank links, Werkzeug/Material/Fertigteil, Strom rechts. */
+/** PL-5000 GUI: nitrogen and CO2 tanks on the left, tool/material/finished part, power on the right. */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachinePunchLaser extends GuiInfoScreen<MachinePunchLaserMenu> {
 

@@ -24,16 +24,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code com.hbm.util.MobUtil} - die Slot-Pools fuer Logik-/Dungeonbloecke ("gob block", Aktionsbloecke) und
- * {@link #assignItemsToEntity}. Die Russ-Pools fuer den natuerlichen Spawn liegen bereits in {@code MobGearHandler}.
- * Slots wie im Original: 0 Hand, 1 Stiefel, 2 Hose, 3 Brust, 4 Helm. Gegenstaende werden per Registry-ID aufgeloest
- * (beim ersten Zugriff), fehlende IDs fallen aus dem Pool.
+ * 1:1 {@code com.hbm.util.MobUtil} - the slot pools for logic/dungeon blocks ("gob block", action blocks) and
+ * {@link #assignItemsToEntity}. The soot pools for natural spawning are already in {@code MobGearHandler}.
+ * Slots as in the original: 0 hand, 1 boots, 2 leggings, 3 chest, 4 helmet. Items are resolved by registry ID
+ * (on first access), missing IDs drop out of the pool.
  */
 public final class MobUtil {
 
     private MobUtil() {}
 
-    /** {@code WeightedRandomObject}: Gegenstand (null = nichts) mit Gewicht. */
+    /** {@code WeightedRandomObject}: item (null = nothing) with weight. */
     public record WeightedEntry(ItemStack stack, int weight) { }
 
     public static Map<Integer, List<WeightedEntry>> slotPoolCommon = new LinkedHashMap<>();
@@ -53,7 +53,7 @@ public final class MobUtil {
 
     private static boolean initialized = false;
 
-    /** Original {@code intializeMobPools} (nur der Teil fuer Logik-/Dungeonbloecke), lazy beim ersten Zugriff. */
+    /** Original {@code intializeMobPools} (only the part for logic/dungeon blocks), lazy on first access. */
     public static synchronized void intializeMobPools() {
         if (initialized) return;
         initialized = true;
@@ -132,7 +132,7 @@ public final class MobUtil {
                 {"wrench", 20}
         }));
 
-        // Fuer Aktionsbloecke
+        // For action blocks
         slotPoolGunsTier1.put(0, createSlotPool(0, new Object[][] {
                 {"gun_light_revolver", 16}, {"gun_greasegun", 8}, {"gun_maresleg", 2}, {"gun_flaregun", 1}
         }));
@@ -231,20 +231,20 @@ public final class MobUtil {
 
             entity.setItemSlot(slot(slot), stack);
 
-            // Skelette mit Waffe bekommen die Feuer-KI
+            // Skeletons with weapon get the fire AI
             if (slot == 0 && entity instanceof Skeleton skeleton && pool == slotPools.get(0)) {
                 addFireTask(skeleton);
             }
         }
     }
 
-    /** Die Aufgaben stapeln sich sonst - nur einmal anhaengen. */
+    /** Tasks would otherwise stack - attach only once. */
     public static void addFireTask(Mob entity) {
         addFireTask(entity, new EntityAIFireGun(entity));
     }
 
     public static void addFireTask(Mob entity, EntityAIFireGun gunTask) {
-        entity.setDropChance(EquipmentSlot.MAINHAND, 0F); // Waffen nicht fallen lassen
+        entity.setDropChance(EquipmentSlot.MAINHAND, 0F); // Do not drop weapons
 
         GoalSelector tasks = ((MobAccessor) entity).hbm_m$getGoalSelector();
         for (WrappedGoal task : tasks.getAvailableGoals()) {

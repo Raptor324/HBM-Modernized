@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code TileEntitySoyuzCapsule}: Inventar mit 19 Plaetzen, Name {@code container.soyuzCapsule}. */
+/** 1:1 {@code TileEntitySoyuzCapsule}: 19-slot inventory, name {@code container.soyuzCapsule}. */
 public class SoyuzCapsuleBlockEntity extends BaseContainerBlockEntity implements com.hbm_m.api.render.RenderBoundsProvider {
 
     private NonNullList<ItemStack> slots = NonNullList.withSize(19, ItemStack.EMPTY);

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code GUIPAQuadrupole}: Lampen Kuehlung (75, 64), Spule (85, 64), Energie (65, 64) und Spulenbild (65, 30). */
+/** 1:1 {@code GUIPAQuadrupole}: cooling (75, 64), coil (85, 64), and power (65, 64) lamps, and coil graphic (65, 30). */
 public class GUIPAQuadrupole extends GUIPABase<PAQuadrupoleMenu> {
 
     public GUIPAQuadrupole(PAQuadrupoleMenu menu, Inventory playerInventory, Component title) {

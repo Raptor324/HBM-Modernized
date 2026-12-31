@@ -26,8 +26,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemAnchorRemote}: Akku (1 MHE, 10 kHE/t Laden) - verknuepft sich mit einem
- * Teleportanker und teleportiert fuer 10 kHE dorthin (kleine Explosion am Ziel). Ohne NBT ist er wie im Original voll.
+ * 1:1 {@code com.hbm.items.tool.ItemAnchorRemote}: battery (1 MHE, 10 kHE/t charge) - links to a
+ * teleport anchor and teleports there for 10 kHE (small explosion at destination). Without NBT, it is full as in the original.
  */
 public class ItemAnchorRemote extends ModBatteryItem {
 

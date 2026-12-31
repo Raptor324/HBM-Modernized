@@ -25,9 +25,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * 1:1 {@code TurretSentry}: im Original ein {@code BlockContainer}, also wirklich ein Einzelblock.
- * Alle anderen Geschuetztuerme sind {@code BlockDummyable} - siehe {@link TurretMultiblockBlock}.
- * Logik: {@link TurretBaseBlockEntity} / {@link com.hbm_m.blockentity.machines.TurretStats}.
+ * 1:1 {@code TurretSentry}: in the original a {@code BlockContainer}, so truly a single block.
+ * All other turrets are {@code BlockDummyable} - see {@link TurretMultiblockBlock}.
+ * Logic: {@link TurretBaseBlockEntity} / {@link com.hbm_m.blockentity.machines.TurretStats}.
  */
 public class TurretBlock extends BaseEntityBlock {
 

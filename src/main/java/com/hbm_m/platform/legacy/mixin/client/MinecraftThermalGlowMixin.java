@@ -10,7 +10,7 @@ import com.hbm_m.powerarmor.overlay.HbmThermalHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 
-/** [26.x] Wärmebild: warme Entities zeichnen sich in den Umriss-Puffer, der dem Shader als Maske dient. */
+/** [26.x] Thermal vision: warm entities render into the outline buffer, which serves as a mask for the shader. */
 @Mixin(Minecraft.class)
 public abstract class MinecraftThermalGlowMixin {
 

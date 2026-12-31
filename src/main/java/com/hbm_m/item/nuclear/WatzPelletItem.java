@@ -19,8 +19,8 @@ import net.minecraft.world.level.Level;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemWatzPellet} fuer {@code watz_pellet} und {@code watz_pellet_depleted}. Die Metadaten des Originals
- * sind im Port je ein Item pro {@link WatzPelletType}; der Restertrag liegt wie dort als Double {@code yield} im NBT.
+ * 1:1 {@code ItemWatzPellet} for {@code watz_pellet} and {@code watz_pellet_depleted}. Each original metadata value
+ * is a separate item per {@link WatzPelletType} in the port; the remaining yield is stored as a double {@code yield} in NBT as in the original.
  */
 public class WatzPelletItem extends Item implements com.hbm_m.item.ITooltipProvider {
 
@@ -85,7 +85,7 @@ public class WatzPelletItem extends Item implements com.hbm_m.item.ITooltipProvi
     @Override
     public void onCraftedBy(ItemStack stack, Level level, Player player) {
         if (depleted) return;
-        setNBTDefaults(stack); // Fenster fuer NBT-Fehler so klein wie moeglich halten
+        setNBTDefaults(stack); // Keep window for NBT errors as small as possible
     }
 
     private double getDurabilityForDisplay(ItemStack stack) {

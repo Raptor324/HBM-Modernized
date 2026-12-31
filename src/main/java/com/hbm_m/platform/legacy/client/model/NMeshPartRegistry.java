@@ -46,14 +46,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] NMesh-Teile-Registry: liefert den Nucleus-Renderern ihre Modellteile.
+ * [26.x] NMesh part registry: supplies Nucleus renderers with their model parts.
  *
- * <p>Auf den alten Versionen holten die Renderer die Teile aus den gebackenen BakedModels
- * ({@code getBlockModel(state)} / {@code ModelManager.getModel(id)}). Auf 26.x gibt es diese Modelle
- * nicht mehr; Stonecutter leitet die Aufrufe hierher um. Gebaut wird lazy pro Modell-JSON:
- * Modell-JSON (inkl. {@code parent}-Kette) → {@link NMeshData} → ein {@link NMeshPartBakedModel}
- * pro Teil, Sprites aus dem Block-Atlas. Die Teile werden wie in {@code AbstractObjPartModelLoader}
- * ohne Blockstate-Rotation gebacken (die Ausrichtung übernimmt der BER).
+ * <p>In older versions, renderers fetched parts from baked BakedModels
+ * ({@code getBlockModel(state)} / {@code ModelManager.getModel(id)}). On 26.x these models no longer
+ * exist; Stonecutter redirects those calls here. Built lazily per model JSON:
+ * model JSON (including {@code parent} chain) → {@link NMeshData} → one {@link NMeshPartBakedModel}
+ * per part, sprites from the block atlas. Parts are baked without blockstate rotation, just like in
+ * {@code AbstractObjPartModelLoader} (the BER handles orientation).
  */
 public final class NMeshPartRegistry {
 
@@ -62,7 +62,7 @@ public final class NMeshPartRegistry {
     private static final Map<Block, ResourceLocation> BLOCK_MODEL_IDS = new ConcurrentHashMap<>();
 
     static {
-        // Sprites hängen am Block-Atlas: bei jedem Cache-Invalidate (Ressourcen-Reload) neu bauen.
+        // Sprites belong to the block atlas: rebuild on every cache invalidation (resource reload).
         com.hbm_m.client.render.cache.RenderCacheManager.register(reason -> clear());
     }
 
@@ -74,18 +74,18 @@ public final class NMeshPartRegistry {
         BLOCK_MODEL_IDS.clear();
     }
 
-    /** Ersatz für {@code getBlockRenderer().getBlockModel(state)}. */
+    /** Replacement for {@code getBlockRenderer().getBlockModel(state)}. */
     public static BakedModel blockModel(BlockState state) {
         ResourceLocation id = BLOCK_MODEL_IDS.computeIfAbsent(state.getBlock(), NMeshPartRegistry::findBlockModelId);
         return model(id);
     }
 
-    /** Ersatz für {@code ModelManager.getModel(...)}: {@code ns:block/x}, {@code ns:item/x} usw. */
+    /** Replacement for {@code ModelManager.getModel(...)}: {@code ns:block/x}, {@code ns:item/x}, etc. */
     public static BakedModel model(ResourceLocation modelId) {
         return MODELS.computeIfAbsent(modelId, NMeshPartRegistry::build);
     }
 
-    // ------------------------------------------------------------------ Blockstate → Modell-ID
+    // ------------------------------------------------------------------ Blockstate → Model ID
 
     private static ResourceLocation findBlockModelId(Block block) {
         ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
@@ -141,9 +141,9 @@ public final class NMeshPartRegistry {
     // ------------------------------------------------------------------ Flache Item-Modelle
 
     /**
-     * Ersatz für die alten Client-Item-JSONs ({@code parent: item/generated}, {@code layer0..N}), z. B. das
-     * Icon-Modell des B92 ({@code LoaderHooks.getItemModel}). Geometrie wie beim Vanilla-ItemModelGenerator:
-     * pro Layer Front/Back bei {@code z = 15.5 - i} (Blockteile 0..16) plus die vier 0.5 dicken Ränder.
+     * Replacement for the legacy client item JSONs ({@code parent: item/generated}, {@code layer0..N}), e.g. the
+     * B92 icon model ({@code LoaderHooks.getItemModel}). Geometry matches vanilla ItemModelGenerator:
+     * front/back per layer at {@code z = 15.5 - i} (block units 0..16) plus the four 0.5-thick edges.
      */
     private static BakedModel buildFlatItem(ResourceLocation modelId) {
         Map<String, String> textures = new HashMap<>();
@@ -178,7 +178,7 @@ public final class NMeshPartRegistry {
                 layers.get(0));
     }
 
-    /** Item-Texturen liegen seit 1.21.11 im eigenen Atlas ({@code AtlasIds.ITEMS}); Fallback Block-Atlas. */
+    /** Item textures live in their own atlas since 1.21.11 ({@code AtlasIds.ITEMS}); fallback block atlas. */
     private static @Nullable TextureAtlasSprite itemSprite(Map<String, String> tex, String key) {
         String v = tex.get(key);
         for (int guard = 0; v != null && v.startsWith("#") && guard < 8; guard++) v = tex.get(v.substring(1));
@@ -222,7 +222,7 @@ public final class NMeshPartRegistry {
                 Mth.clamp(v.z * factor, -limit, limit));
     }
 
-    /** Flaches {@code item/generated}-Modell: Front/Back-Quads pro Layer und die {@code display}-Transformationen. */
+    /** Flat {@code item/generated} model: front/back quads per layer and {@code display} transforms. */
     private record FlatItemModel(List<BakedQuad> quads, ItemTransforms transforms, TextureAtlasSprite particle) implements BakedModel {
 
         @Override
@@ -239,14 +239,14 @@ public final class NMeshPartRegistry {
         @Override
         public TextureAtlasSprite getParticleIcon() { return particle; }
 
-        /** Blockraum 0..1; Ecken gegen den Uhrzeigersinn zur Flächennormale (wie Vanille-Blockflächen). */
+        /** Block space 0..1; vertices counter-clockwise around the face normal (like vanilla block faces). */
         static List<BakedQuad> bake(List<TextureAtlasSprite> layers) {
             List<BakedQuad> out = new ArrayList<>();
             for (int i = 0; i < layers.size(); i++) {
                 TextureAtlasSprite s = layers.get(i);
                 float zc = (15.5f - i) / 16f, z0 = (15f - i) / 16f, z1 = (16f - i) / 16f;
                 float u0 = s.getU0(), v0 = s.getV0(), u1 = s.getU1(), v1 = s.getV1();
-                // {x, y, z, u, v}; V wächst nach unten wie im Sprite.
+                // {x, y, z, u, v}; V increases downward as in the sprite.
                 out.add(quad(s, Direction.SOUTH, new float[][] {{0, 0, zc, u0, v1}, {1, 0, zc, u1, v1}, {1, 1, zc, u1, v0}, {0, 1, zc, u0, v0}}));
                 out.add(quad(s, Direction.NORTH, new float[][] {{1, 0, zc, u0, v1}, {0, 0, zc, u1, v1}, {0, 1, zc, u1, v0}, {1, 1, zc, u0, v0}}));
                 out.add(quad(s, Direction.WEST, new float[][] {{0, 0, z0, u0, v1}, {0, 0, z1, u0, v1}, {0, 1, z1, u0, v0}, {0, 1, z0, u0, v0}}));
@@ -285,7 +285,7 @@ public final class NMeshPartRegistry {
     }
 
     private static Map<String, BakedModel> bakeParts(NMeshData data, ModelJson json) {
-        // Teilname → (OBJ-Gruppe, optionale Textur)
+        // Part name → (OBJ group, optional texture)
         Map<String, String[]> specs = new LinkedHashMap<>();
         JsonElement p = json.parts();
         if (p != null && p.isJsonObject()) {
@@ -308,7 +308,7 @@ public final class NMeshPartRegistry {
             if (out.containsKey(name)) continue;
             NMeshPartBakedModel baked = bakePart(data, json, name, e.getValue()[0], e.getValue()[1]);
             out.put(name, baked);
-            // Objekt/Gruppe als Alias (wie im alten Loader)
+            // Object/group as alias (as in the old loader)
             for (NMeshData.SubMesh sm : data.subMeshes()) {
                 if (sm.objectName.isEmpty() || sm.groupName.isEmpty() || sm.objectName.equals(sm.groupName)) continue;
                 if (name.equals(sm.objectName)) out.putIfAbsent(sm.groupName, baked);
@@ -338,7 +338,7 @@ public final class NMeshPartRegistry {
         return new NMeshPartBakedModel(bound, json.flipV(), json.root(), ItemTransforms.NO_TRANSFORMS);
     }
 
-    /** Gleiche Reihenfolge wie {@code SinglePartBakingContext#getMaterial} der alten Loader. */
+    /** Same order as {@code SinglePartBakingContext#getMaterial} in the old loaders. */
     private static @Nullable TextureAtlasSprite partSprite(Map<String, String> tex, String part, String material) {
         String lower = part.toLowerCase(Locale.ROOT);
         List<String> keys = new ArrayList<>();

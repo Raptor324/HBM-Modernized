@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * 1:1 {@code BlockVolcano.TileEntityVolcanoCore}: alle 10 Ticks Magmakanal (zwei Lavaexplosionen), Lava anheben,
- * Magmakammer/Oberflaeche schmelzen (Schildvulkan), Lavabrocken spucken, Rauch, Lavakugel 3x3x3. Nach der
- * Artrate waechst der Kern einen Block hoch oder erlischt zu Lava.
+ * 1:1 {@code BlockVolcano.TileEntityVolcanoCore}: every 10 ticks magma conduit (two lava explosions), raise lava,
+ * melt magma chamber/surface (shield volcano), eject lava blobs, smoke, 3x3x3 lava sphere. According to the
+ * type rate, the core grows up one block or extinguishes into lava.
  */
 public class VolcanoCoreBlockEntity extends BaseHbmBlockEntity {
 

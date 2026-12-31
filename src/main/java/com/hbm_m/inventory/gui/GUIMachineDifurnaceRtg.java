@@ -20,8 +20,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * 1:1 {@code GUIMachineDiFurnaceRTG}: Waermeanzeige (ab 15 leuchtend), Fortschrittspfeil, zwei Info-Felder (Beschreibung,
- * Pelletliste mit Waerme) und der Hinweis, von welcher Seite die Eingaenge befuellt werden.
+ * 1:1 {@code GUIMachineDiFurnaceRTG}: heat gauge (lit from 15 onward), progress arrow, two info panels (description,
+ * pellet list with heat), and the note indicating which side fills which input.
  */
 public class GUIMachineDifurnaceRtg extends GuiInfoScreen<MachineDifurnaceRtgMenu> {
 

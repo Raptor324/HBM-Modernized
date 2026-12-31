@@ -13,9 +13,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.entity.mob.siege.SiegeTier}: Stufen der Belagerungseinheiten (Panzerung DT/DR, Leben, Schaden,
- * Tempo, Feuerfestigkeit, Laser). Die Beute wird als Lieferant gehalten, weil die Stufen sonst vor den Gegenstaenden
- * angelegt wuerden.
+ * 1:1 {@code com.hbm.entity.mob.siege.SiegeTier}: tiers of siege units (armor DT/DR, health, damage,
+ * speed, fire immunity, laser). Drops are held as a supplier because the tiers would otherwise be
+ * initialized before the items.
  */
 public class SiegeTier {
 
@@ -53,7 +53,7 @@ public class SiegeTier {
     }
 
     /**
-     * E5 (Fork, nur mit Addon): Beute je Stufe 1:1 NTM Space {@code SiegeTier.registerTiers}
+     * E5 (Fork, addon only): loot per tier 1:1 NTM Space {@code SiegeTier.registerTiers}
      * ({@code circuit CAPACITOR} = {@code hbm_m:capacitor}, {@code ADVANCED} = {@code hbm_m:advanced_circuit}).
      */
     private static void registerForkDrops() {
@@ -94,10 +94,10 @@ public class SiegeTier {
     public boolean noFall = false;
     public boolean noFriendlyFire = false;
     public List<Supplier<ItemStack>> dropItem = new ArrayList<>();
-    /** E5: Beute des Space-Forks (nur mit Addon, s. {@link #drops()}). */
+    /** E5: Space fork drops (only with addon, see {@link #drops()}). */
     public List<Supplier<ItemStack>> forkDropItem = new ArrayList<>();
 
-    /** Beute dieser Stufe: Master {@link #dropItem}, mit Space-Addon {@link #forkDropItem}. */
+    /** Drops of this tier: master {@link #dropItem}, with Space addon {@link #forkDropItem}. */
     public List<Supplier<ItemStack>> drops() {
         return com.hbm_m.api.space.SpaceApi.forkActive() ? forkDropItem : dropItem;
     }

@@ -17,15 +17,15 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionBoiler} (1.7.10) - macht aus Plasmaleistung ueberhitzten Dampf.
+ * 1:1 port of {@code MachineFusionBoiler} (1.7.10) - turns plasma power into superheated steam.
  *
- * <p><b>Modellausrichtung:</b> {@code boiler_fusion.obj} ist mit seiner Laengsachse auf X gebaut
- * (X von -4.5 bis 4.5, Z nur von -2 bis 2). Die Struktur unten liegt aber genau andersherum:
- * {@code getDimensions {3,0,4,4,1,1}} heisst N/S = 4+4+1 = 9 Zellen entlang Z und W/E = 1+1+1 = 3
- * Zellen entlang X. Das Modell lag also quer ueber der eigenen Hitbox und den eigenen Dummyzellen.
- * Korrigiert wird das in {@code models/block/machines/boiler_fusion.json} ueber
- * {@code transform.rotation = [0, 90, 0]} - im Blockmodell und nicht hier, weil der Boiler keinen
- * BlockEntityRenderer hat, der mitgedreht werden muesste.</p>
+ * <p><b>Model orientation:</b> {@code boiler_fusion.obj} is built with its long axis along X
+ * (X from -4.5 to 4.5, Z only from -2 to 2). The structure below is oriented the opposite way:
+ * {@code getDimensions {3,0,4,4,1,1}} means N/S = 4+4+1 = 9 cells along Z and W/E = 1+1+1 = 3
+ * cells along X. The model therefore lay sideways across its own hitbox and dummy cells. This is
+ * fixed in {@code models/block/machines/boiler_fusion.json} via
+ * {@code transform.rotation = [0, 90, 0]} - in the block model rather than here, because the
+ * boiler has no BlockEntityRenderer that would need to rotate along with it.</p>
  */
 public class MachineFusionBoilerBlock extends FusionMultiblockBlock implements com.hbm_m.interfaces.ILookOverlay {
 

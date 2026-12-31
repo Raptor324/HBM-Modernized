@@ -96,7 +96,7 @@ public class MachineFoundryChannelBlock extends BaseEntityBlock {
                 .setValue(WEST,  canConnectTo(level, pos.relative(Direction.WEST), Direction.WEST));
     }
 
-    /** Original {@code canConnectTo}: Rinnen, flache Formen und Ausguesse/Abstiche, die von dieser Rinne weg zeigen. */
+    /** Original {@code canConnectTo}: channels, flat molds, and spouts/outlets pointing away from this channel. */
     private boolean canConnect(LevelAccessor level, BlockPos nb) {
         return canConnectTo(level, nb, null);
     }
@@ -171,7 +171,7 @@ public class MachineFoundryChannelBlock extends BaseEntityBlock {
     /** Оригинал FoundryChannel.breakBlock: шлак остатка расплава. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        // FFA-Delta: nicht auf dem Client abwerfen (Ghost-Items verhindern)
+        // FFA-Delta: do not drop on the client (prevent ghost items)
         if (!state.is(newState.getBlock()) && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof MachineFoundryChannelBlockEntity channel
                 && channel.amount > 0 && channel.type != null) {

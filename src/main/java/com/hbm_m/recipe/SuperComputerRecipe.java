@@ -32,7 +32,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Supercomputer-Rezept (Original {@code SuperComputerRecipes}, GenericRecipe-Format): 1:1 Kopie des PUREX-Rezepttyps.
+ * Supercomputer recipe (original {@code SuperComputerRecipes}, GenericRecipe format): 1:1 copy of the PUREX recipe type.
  *
  * <p>Важно: {@link #matchesRecipe(RecipeInputWrapper, Level)} здесь не используется машиной напрямую — химзавод
  * работает позиционно по своим слотам/бакам и выбирает рецепт по ID. Тем не менее, рецепт должен быть
@@ -65,12 +65,12 @@ public class SuperComputerRecipe extends PlatformRecipe {
     @Nullable
     private final String blueprintPool;
 
-    /** Eine Variante einer Zufallsausgabe (Original {@code ChanceOutput}). */
+    /** One variant of a chance output (original {@code ChanceOutput}). */
     public record WeightedStack(ItemStack stack, int weight) {}
 
     /**
-     * Zufallsausgaben (Original {@code ChanceOutputMulti}): aus jeder Gruppe wird pro Durchlauf genau eine Variante
-     * nach Gewicht gezogen. JSON: {@code "chance_outputs": [[{"item":..,"count":..,"weight":..}, ...], ...]}.
+     * Chance outputs (original {@code ChanceOutputMulti}): exactly one variant is drawn by weight from each group
+     * per run. JSON: {@code "chance_outputs": [[{"item":..,"count":..,"weight":..}, ...], ...]}.
      */
     private final List<List<WeightedStack>> chanceOutputs;
 
@@ -131,7 +131,7 @@ public class SuperComputerRecipe extends PlatformRecipe {
         return chanceOutputs;
     }
 
-    /** Zieht aus jeder Zufallsgruppe eine Variante (Original {@code ChanceOutputMulti.collapse}). */
+    /** Draws one variant from each chance group (original {@code ChanceOutputMulti.collapse}). */
     public List<ItemStack> rollChanceOutputs(net.minecraft.util.RandomSource random) {
         List<ItemStack> out = new ArrayList<>();
         for (List<WeightedStack> group : chanceOutputs) {

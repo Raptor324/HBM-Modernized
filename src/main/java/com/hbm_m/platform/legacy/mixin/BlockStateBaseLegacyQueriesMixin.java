@@ -6,7 +6,7 @@ import com.hbm_m.platform.legacy.LegacyBlockStateQueries;
 
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-/** [26.x] Hängt {@link LegacyBlockStateQueries} an alle BlockStates (Gegenstück zur Interface-Injection im Build). */
+/** [26.x] Attaches {@link LegacyBlockStateQueries} to all BlockStates (counterpart to build-time interface injection). */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseLegacyQueriesMixin implements LegacyBlockStateQueries {
 }

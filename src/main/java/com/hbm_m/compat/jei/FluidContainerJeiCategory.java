@@ -21,9 +21,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code FluidRecipeHandler} ("Fluid Containers"): Fluessigkeit und leerer Behaelter links,
- * gefuellter Behaelter rechts, Textur {@code gui_nei_fluid.png}. Quelle ist wie im Original
- * {@code FluidContainerRegistry.allContainers}.
+ * 1:1 {@code FluidRecipeHandler} ("Fluid Containers"): fluid and empty container on the left,
+ * filled container on the right, texture {@code gui_nei_fluid.png}. Source is {@code FluidContainerRegistry.allContainers}
+ * as in the original.
  */
 public class FluidContainerJeiCategory implements IRecipeCategory<FluidContainer> {
 

@@ -33,9 +33,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Solidifier - Port von {@code TileEntityMachineSolidifier} (1.7.10 Original). Reiner Fluid-
- * Empfaenger (kein Versand-Tank), Rezepte data-driven aus {@link SolidificationRecipe}
- * (Fluid -> Item, 1:1). Upgrade-Slots (Speed/Power) via {@link UpgradeManager}, analog zu
+ * Solidifier - port of {@code TileEntityMachineSolidifier} (1.7.10 original). Pure fluid
+ * receiver (no sending tank), data-driven recipes from {@link SolidificationRecipe}
+ * (fluid -> item, 1:1). Upgrade slots (Speed/Power) via {@link UpgradeManager}, analogous to
  * {@code OilDrillBaseBlockEntity}.
  */
 public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
@@ -77,7 +77,7 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
         ItemStack[] slots = inventorySlotArray();
         if (tank.setType(SLOT_FLUID_ID, slots)) applySlotsArray(slots);
 
-        // Original getConPos: oben (y+4), unten (y-1) und an den vier Seiten in Hoehe y+1
+        // Original getConPos: top (y+4), bottom (y-1), and on the four sides at height y+1
         if (level instanceof net.minecraft.server.level.ServerLevel world) {
             BlockPos[] cons = { pos.above(4), pos.below(), pos.offset(2, 1, 0), pos.offset(-2, 1, 0), pos.offset(0, 1, 2), pos.offset(0, 1, -2) };
             Direction[] dirs = { Direction.UP, Direction.DOWN, Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH };
@@ -195,7 +195,7 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** Original: 3x4x3 um den Kern. */
+    /** Original: 3x4x3 around the core. */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
@@ -290,7 +290,7 @@ public class MachineSolidifierBlockEntity extends BaseMachineBlockEntity impleme
         return MachineSolidifierMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: Slot {0}; nichts hinein, das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slot {0}; nothing in, result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

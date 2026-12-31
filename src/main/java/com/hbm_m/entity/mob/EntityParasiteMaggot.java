@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 
 /**
- * 1:1 {@code EntityParasiteMaggot}: Made aus befallenen Glyphiden, 8 Leben, 2 Schaden, alte {@code EntityMob}-KI
- * (Spieler bis 16 Bloecke, Nahkampf unter 2 Bloecken alle 20 Ticks), lautlos beim Laufen.
+ * 1:1 {@code EntityParasiteMaggot}: maggot from infested glyphids, 8 HP, 2 damage, legacy {@code EntityMob} AI
+ * (targets players up to 16 blocks, melee under 2 blocks every 20 ticks), silent footsteps.
  */
 public class EntityParasiteMaggot extends Monster {
 
@@ -81,7 +81,7 @@ public class EntityParasiteMaggot extends Monster {
         }
 
         if (pathToEntity != null && getNavigation().getPath() != pathToEntity) {
-            // Alte KI: Grundfaktor 0,1, Vorwaertsanteil = Geschwindigkeitswert (hoechstens 1)
+            // Legacy AI: base factor 0.1, forward component = speed value (at most 1)
             double attr = getAttributeValue(Attributes.MOVEMENT_SPEED);
             getNavigation().moveTo(pathToEntity, com.hbm_m.entity.mob.glyphid.EntityGlyphid.legacySpeedMod(attr));
         }
@@ -94,7 +94,7 @@ public class EntityParasiteMaggot extends Monster {
         super.tick();
     }
 
-    /** Original {@code canTriggerWalking() = false}: keine Schritte. */
+    /** Original {@code canTriggerWalking() = false}: no footsteps. */
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) { }
 

@@ -18,8 +18,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code HEVBattery} (1.7.10 Original): Einweg-Ladepad. Rechtsklick (ohne Schleichen) mit vollem FSB-Satz und
- * strombetriebenem Helm laedt alle Anzugteile um 150.000 HE und verbraucht den Block.
+ * 1:1 {@code HEVBattery} (1.7.10 original): single-use charging pad. Right-click (without sneaking) with a full FSB set and
+ * powered helmet charges all armor pieces by 150,000 HE and consumes the block.
  */
 public class HevBatteryBlock extends Block {
 

@@ -1,36 +1,36 @@
 package com.hbm_m.blockentity.machines.albion;
 
 /**
- * 1:1-Port von {@code TileEntityPASource.PAState} (1.7.10): der Zustand des Strahls, wie ihn die
- * Quelle anzeigt. Die Farbe ist dieselbe wie im Original.
+ * 1:1 port of {@code TileEntityPASource.PAState} (1.7.10): the beam state as displayed by the
+ * source. The color matches the original.
  */
 public enum PAState {
 
-    /** Kein Teilchen unterwegs. */
+    /** No particle in flight. */
     IDLE(0x8080ff),
-    /** Laeuft ohne Beanstandung. */
+    /** Running normally. */
     RUNNING(0xffff00),
-    /** Rezept fertig. */
+    /** Recipe completed. */
     SUCCESS(0x00ff00),
-    /** Angehalten, weil der Strahl in ungeladene Bereiche gelaufen ist. */
+    /** Paused because the beam entered unloaded chunks. */
     PAUSE_UNLOADED(0x808080),
-    /** Absturz durch zu grosse Streuung. */
+    /** Crash due to excessive defocus. */
     CRASH_DEFOCUS(0xff0000),
-    /** Absturz, weil der Strahl die Strecke verlassen hat. */
+    /** Crash because the beam left the track. */
     CRASH_DERAIL(0xff0000),
-    /** Absturz, weil ein Bauteil von der falschen Seite getroffen wurde. */
+    /** Crash because a component was hit from the wrong side. */
     CRASH_CANNOT_ENTER(0xff0000),
-    /** Absturz mangels Kuehlung. */
+    /** Crash due to lack of cooling. */
     CRASH_NOCOOL(0xff0000),
-    /** Absturz mangels Energie. */
+    /** Crash due to insufficient power. */
     CRASH_NOPOWER(0xff0000),
-    /** Absturz, weil in Quadrupol oder Dipol keine Spule steckt. */
+    /** Crash because no coil is installed in a quadrupole or dipole. */
     CRASH_NOCOIL(0xff0000),
-    /** Absturz, weil der Impuls die Spule ueberfordert. */
+    /** Crash because momentum exceeds the coil rating. */
     CRASH_OVERSPEED(0xff0000),
-    /** Absturz, weil das Rezept mehr Impuls verlangt. */
+    /** Crash because the recipe requires higher momentum. */
     CRASH_UNDERSPEED(0xff0000),
-    /** Absturz, weil kein Rezept passt. */
+    /** Crash because no recipe matches. */
     CRASH_NORECIPE(0xff0000);
 
     public final int color;

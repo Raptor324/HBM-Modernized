@@ -21,8 +21,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code MachineICFPress} (1.7.10): die Kapselpresse. Ein voller Wuerfel ohne
- * Blickrichtung - das Original hat auch keine.
+ * Port of {@code MachineICFPress} (1.7.10): the capsule press. A full cube with no facing
+ * direction - the original has none either.
  */
 public class MachineICFPressBlock extends BaseEntityBlock {
 
@@ -60,7 +60,7 @@ public class MachineICFPressBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
         }
@@ -77,7 +77,7 @@ public class MachineICFPressBlock extends BaseEntityBlock {
     }
     *///?}
 
-    /** Original {@code addInformation}: alle {@code .desc}-Zeilen gelb, ohne Umschalttaste. */
+    /** Original {@code addInformation}: all {@code .desc} lines yellow, without Shift. */
     @Override
     //? if < 1.21.1 {
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter level,

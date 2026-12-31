@@ -1,9 +1,9 @@
 package com.hbm_m.world.gen.legacy;
 
 /**
- * 1.7.10 {@code Blocks} (Vanilla) als Meta-Tabellen.
- * Automatisch erzeugt (scratchpad/wg_lbgen.py) aus dem Strukturkonverter und den Blockstate-Schemata;
- * Index = 1.7.10-Metadatum. Einziger Lufteintrag ist {@code Blocks.air} selbst.
+ * 1.7.10 {@code Blocks} (vanilla) as meta tables.
+ * Auto-generated (scratchpad/wg_lbgen.py) from the structure converter and blockstate schemas;
+ * index = 1.7.10 metadata. The only air entry is {@code Blocks.air} itself.
  */
 public final class VB {
 

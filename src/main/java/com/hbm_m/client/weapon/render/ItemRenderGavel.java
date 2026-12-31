@@ -12,8 +12,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.render.item.weapon.ItemRenderGavel}: 3D-Richterhammer in der Hand und am Boden
- * (Inventar bleibt das flache Symbol, siehe Itemmodell mit {@code forge:separate_transforms}).
+ * 1:1 {@code com.hbm.render.item.weapon.ItemRenderGavel}: 3D gavel in hand and on the ground
+ * (inventory keeps the flat icon, see item model with {@code forge:separate_transforms}).
  */
 public class ItemRenderGavel extends ItemRenderWeaponBase {
 

@@ -38,10 +38,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityFurnaceIron}: Eisenofen, 2x2x2 ({@code getDimensions {1,0,1,0,1,0}}). Zwei Brennstoffplaetze,
- * Brennzeit nach {@link ModuleBurnTime} (Kohle/Braunkohle x1,25, Koks x1,5, Fest-/Raketen-/Balefirebrennstoff x2);
- * gebrannt wird nur, solange geschmolzen wird. Geschwindigkeitsupgrade: {@code 160 - 80 * Stufe / 3} Ticks. Russ in die
- * Umwelt, Knistern, Rauch und Flammen am Schornstein.
+ * 1:1 {@code TileEntityFurnaceIron}: iron furnace, 2x2x2 ({@code getDimensions {1,0,1,0,1,0}}). Two fuel slots,
+ * burn time via {@link ModuleBurnTime} (coal/lignite x1.25, coke x1.5, solid/rocket/balefire fuel x2);
+ * fuel is consumed only while smelting. Speed upgrade: {@code 160 - 80 * level / 3} ticks. Soot pollution,
+ * crackling, smoke, and flames at the chimney.
  */
 public class MachineFurnaceIronBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements MenuProvider, com.hbm_m.interfaces.IUpgradeInfoProvider {
 
@@ -168,7 +168,7 @@ public class MachineFurnaceIronBlockEntity extends com.hbm_m.blockentity.BaseHbm
             }
         }
 
-        // NTM Space: && breatheAir(t % 5 == 0 ? 1 : 0) - ohne Space-Addon immer true
+        // NTM Space: && breatheAir(t % 5 == 0 ? 1 : 0) - always true without Space addon
         if (canSmelt(world) && breatheAir(world.getGameTime() % 5 == 0 ? 1 : 0)) {
             wasOn = true;
             this.progress++;
@@ -267,7 +267,7 @@ public class MachineFurnaceIronBlockEntity extends com.hbm_m.blockentity.BaseHbm
         return i == SLOT_UPGRADE; // Menue-Slot (SlotUpgrade)
     }
 
-    /** Fuer die Brennstoffslots des Menues. */
+    /** For the menu fuel slots. */
     public static boolean isFuel(ItemStack stack) {
         return com.hbm_m.handler.FuelHandler.getBurnTimeFromCache(stack) > 0;
     }
@@ -338,7 +338,7 @@ public class MachineFurnaceIronBlockEntity extends com.hbm_m.blockentity.BaseHbm
         return new MachineFurnaceIronMenu(id, inv, this, data);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0-3}; Schmelzgut in 0, Brennstoff in 1-2, nur das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0-3}; smeltable items in 0, fuel in 1-2, result out only. */
     @Override
     protected net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
         return this.inventory;
@@ -353,7 +353,7 @@ public class MachineFurnaceIronBlockEntity extends com.hbm_m.blockentity.BaseHbm
         };
     }
 
-    /** 1:1 TileEntityFurnaceIron.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityFurnaceIron.getRenderBoundingBox (render migration: Raptor's path culls against this box, the old BER always drew). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1, worldPosition.getX() + 2, worldPosition.getY() + 3, worldPosition.getZ() + 2);

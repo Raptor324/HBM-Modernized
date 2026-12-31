@@ -10,15 +10,15 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * [26.x] Client-Hilfen mit der API aus 1.21.1, die es so nicht mehr gibt:
- * {@code Minecraft#getTextureAtlas(location)} und die statischen {@code Lighting.setupFor*Items()}.
- * Regeln {@code mc26_texture_atlas}, {@code mc26_lighting}.
+ * [26.x] Client helpers for 1.21.1 APIs that no longer exist in that form:
+ * {@code Minecraft#getTextureAtlas(location)} and the static {@code Lighting.setupFor*Items()} methods.
+ * Rules {@code mc26_texture_atlas}, {@code mc26_lighting}.
  */
 public final class LegacyClient {
 
 	private LegacyClient() {}
 
-	/** Atlas über seine Texturposition (z. B. {@code textures/atlas/blocks.png}), wie 1.21.1. */
+	/** Looks up an atlas by its texture location (e.g. {@code textures/atlas/blocks.png}), as in 1.21.1. */
 	public static Function<ResourceLocation, TextureAtlasSprite> getTextureAtlas(ResourceLocation textureLocation) {
 		TextureAtlas[] found = new TextureAtlas[1];
 		Minecraft.getInstance().getAtlasManager().forEach((id, atlas) -> {
@@ -52,16 +52,16 @@ public final class LegacyClient {
 	private static final MultiBufferSource.BufferSource BUFFER_SOURCE = new MultiBufferSource.BufferSource();
 
 	/**
-	 * {@code Minecraft#renderBuffers().bufferSource()} aus 1.21.1: ein aufzeichnender Puffer, dessen {@code endBatch()}
-	 * an den Collector des laufenden Legacy-Renderers geht. Regel {@code mc26_render_buffers}.
+	 * {@code Minecraft#renderBuffers().bufferSource()} from 1.21.1: a recording buffer whose {@code endBatch()}
+	 * submits to the active legacy renderer's collector. Rule {@code mc26_render_buffers}.
 	 */
 	public static MultiBufferSource.BufferSource bufferSource(Minecraft minecraft) {
 		return BUFFER_SOURCE;
 	}
 
 	/**
-	 * {@code gameRenderer.lightTexture().turnOnLightLayer()}: RenderPipelines binden die Lightmap in 26.x selbst, der
-	 * rohe GL-Code (Nucleus) braucht sie aber weiterhin als Shader-Textur 2 und auf der aktiven Einheit.
+	 * {@code gameRenderer.lightTexture().turnOnLightLayer()}: RenderPipelines bind the lightmap themselves in 26.x,
+	 * but raw GL code (Nucleus) still needs it as shader texture 2 and on the active unit.
 	 */
 	public static void turnOnLightLayer(Minecraft minecraft) {
 		if (!LegacyRenderSystem.isOpenGl()) return;
@@ -95,27 +95,27 @@ public final class LegacyClient {
 		consumer.putBakedQuad(pose, quad, instance);
 	}
 
-	/** 1.20.1-Form ohne Alpha ({@code putBulkData(pose, quad, r, g, b, light, overlay)}). */
+	/** 1.20.1 overload without alpha ({@code putBulkData(pose, quad, r, g, b, light, overlay)}). */
 	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
 			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad,
 			float r, float g, float b, int light, int overlay) {
 		putBulkData(consumer, pose, quad, r, g, b, 1.0F, light, overlay);
 	}
 
-	/** NeoForge-1.21.1-Form mit {@code readExistingColor}/AO-Flag; das Flag hat in 26.x keine Entsprechung. */
+	/** NeoForge 1.21.1 overload with {@code readExistingColor}/AO flag; the flag has no equivalent in 26.x. */
 	public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer,
 			com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad,
 			float r, float g, float b, float a, int light, int overlay, boolean flag) {
 		putBulkData(consumer, pose, quad, r, g, b, a, light, overlay);
 	}
 
-	/** {@code gameRenderer.overlayTexture().setupOverlayColor()}: das Overlay bindet in 26.x die Pipeline selbst. */
+	/** {@code gameRenderer.overlayTexture().setupOverlayColor()}: the pipeline binds the overlay itself in 26.x. */
 	public static void setupOverlayColor(Object minecraft) {}
 
 	/** {@code gameRenderer.overlayTexture().teardownOverlayColor()}: siehe {@link #setupOverlayColor}. */
 	public static void teardownOverlayColor(Object minecraft) {}
 
-	/** Linienquader wie {@code LevelRenderer#renderLineBox} (1.21.1; in 26.x entfernt), Regel {@code mc26_line_box}. */
+	/** Wireframe box matching {@code LevelRenderer#renderLineBox} (1.21.1; removed in 26.x), rule {@code mc26_line_box}. */
 	public static void renderLineBox(com.mojang.blaze3d.vertex.PoseStack poseStack, com.mojang.blaze3d.vertex.VertexConsumer consumer,
 			net.minecraft.world.phys.AABB box, float r, float g, float b, float a) {
 		renderLineBox(poseStack, consumer, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, r, g, b, a);
@@ -126,7 +126,7 @@ public final class LegacyClient {
 		com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
 		float x0 = (float) minX, y0 = (float) minY, z0 = (float) minZ;
 		float x1 = (float) maxX, y1 = (float) maxY, z1 = (float) maxZ;
-		// 12 Kanten, je zwei Eckpunkte mit Kantenrichtung als Normale (wie im Original)
+		// 12 edges, two vertices each with edge direction as normal (as in the original)
 		edge(pose, consumer, x0, y0, z0, x1, y0, z0, r, g, b, a);
 		edge(pose, consumer, x0, y0, z0, x0, y1, z0, r, g, b, a);
 		edge(pose, consumer, x0, y0, z0, x0, y0, z1, r, g, b, a);
@@ -151,8 +151,8 @@ public final class LegacyClient {
 	private static final java.util.Map<String, Integer> DYNAMIC_COUNTERS = new java.util.HashMap<>();
 
 	/**
-	 * {@code TextureManager#register(String, DynamicTexture)} aus 1.21.1 (in 26.x entfernt): vergibt
-	 * {@code minecraft:dynamic/<präfix>_<n>} wie das Original und meldet die Textur an. Regel {@code mc26_texture_misc}.
+	 * {@code TextureManager#register(String, DynamicTexture)} from 1.21.1 (removed in 26.x): assigns
+	 * {@code minecraft:dynamic/<prefix>_<n>} like the original and registers the texture. Rule {@code mc26_texture_misc}.
 	 */
 	public static ResourceLocation registerDynamic(net.minecraft.client.renderer.texture.TextureManager manager, String prefix,
 			net.minecraft.client.renderer.texture.DynamicTexture texture) {
@@ -162,7 +162,7 @@ public final class LegacyClient {
 		return id;
 	}
 
-	/** {@code GameRenderer#lightTexture().updateLightTexture(pt)}: in 26.x pflegt das Spiel die Lightmap selbst (Regel {@code mc26_game_renderer}). */
+	/** {@code GameRenderer#lightTexture().updateLightTexture(pt)}: in 26.x the game maintains the lightmap itself (rule {@code mc26_game_renderer}). */
 	public static void updateLightTexture(float partialTick) {
 	}
 }

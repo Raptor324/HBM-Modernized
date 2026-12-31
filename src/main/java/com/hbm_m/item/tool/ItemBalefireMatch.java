@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ItemBalefireMatch}: wie Feuerzeug, setzt Balefire (256 Haltbarkeit). */
+/** 1:1 {@code com.hbm.items.tool.ItemBalefireMatch}: like flint and steel, places balefire (256 durability). */
 public class ItemBalefireMatch extends Item {
 
     public ItemBalefireMatch(Properties properties) {

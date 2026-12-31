@@ -8,31 +8,31 @@ import net.minecraft.world.level.block.Block;
 /** 1:1 {@code com.hbm.world.gen.nbt.JigsawPiece}: ein baubares NBT-Teil samt Bau-Modifikatoren. */
 public class JigsawPiece {
 
-    // Uebersetzt einen Namen in ein Teil (Serialisierung)
+    // Translates a name into a piece (serialization)
     protected static final Map<String, JigsawPiece> jigsawMap = new HashMap<>();
 
     public final String name;
     public final NBTStructure structure;
 
-    /** Ersetzt passende Bloecke durch das Ergebnis eines BlockSelectors. */
+    /** Replaces matching blocks with the result of a BlockSelector. */
     public Map<Block, BlockSelector> blockTable;
 
-    /** Verschiebt jede einzelne Spalte auf das Gelaende (Graeben, natuerliche Formationen). */
+    /** Shifts each individual column onto the terrain (trenches, natural formations). */
     public boolean conformToTerrain = false;
 
-    /** Richtet dieses Teil einzeln auf die Gelaendehoehe aus, ohne Spalten zu verschieben (wie Dorfhaeuser). */
+    /** Aligns this piece as a whole to the terrain height without shifting individual columns (like village houses). */
     public boolean alignToTerrain = false;
 
-    /** Hoehenversatz; -1 versenkt den Boden buendig im Gelaende. */
+    /** Height offset; -1 sinks the floor flush into the terrain. */
     public int heightOffset = 0;
 
-    /** Fuellt Luft unter dem Teil mit dem gegebenen Selector auf. */
+    /** Fills air beneath the piece using the given selector. */
     public BlockSelector platform;
 
-    /** Groesser 0: begrenzt, wie oft dieses Teil in einer Struktur vorkommen darf. */
+    /** Greater than 0: limits how often this piece may appear in a structure. */
     public int instanceLimit = 0;
 
-    /** Gesetzt: Generierung laeuft ueber die Grenzen hinaus weiter, bis dieses Teil mindestens einmal existiert. */
+    /** Set: generation continues beyond the limits until this piece exists at least once. */
     public boolean required = false;
 
     public JigsawPiece(String name, NBTStructure structure) {

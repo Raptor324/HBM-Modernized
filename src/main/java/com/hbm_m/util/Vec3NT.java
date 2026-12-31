@@ -4,10 +4,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Veraenderlicher Vektor mit exakt der API und Rechenweise von {@code net.minecraft.util.Vec3} (1.7.10):
- * {@code xCoord/yCoord/zCoord} als Felder, {@code rotateAroundX/Y/Z} veraendern den Vektor selbst,
- * {@code normalize/addVector/subtract/crossProduct} liefern neue Vektoren. Fuer 1:1-Portierungen von Code, der
- * Vektoren schrittweise dreht und verschiebt (Waffen, Partikel).
+ * Mutable vector with the exact API and math of {@code net.minecraft.util.Vec3} (1.7.10):
+ * {@code xCoord/yCoord/zCoord} as fields, {@code rotateAroundX/Y/Z} mutate the vector itself,
+ * {@code normalize/addVector/subtract/crossProduct} return new vectors. For 1:1 ports of code that
+ * incrementally rotates and translates vectors (weapons, particles).
  */
 public class Vec3NT {
 
@@ -82,7 +82,7 @@ public class Vec3NT {
         return Math.sqrt(this.xCoord * this.xCoord + this.yCoord * this.yCoord + this.zCoord * this.zCoord);
     }
 
-    /** Dreht um die X-Achse (Bogenmass), veraendert diesen Vektor. */
+    /** Rotates around the X axis (radians), mutates this vector. */
     public void rotateAroundX(float angle) {
         float f1 = Mth.cos(angle);
         float f2 = Mth.sin(angle);
@@ -94,7 +94,7 @@ public class Vec3NT {
         this.zCoord = d2;
     }
 
-    /** Dreht um die Y-Achse (Bogenmass), veraendert diesen Vektor. */
+    /** Rotates around the Y axis (radians), mutates this vector. */
     public void rotateAroundY(float angle) {
         float f1 = Mth.cos(angle);
         float f2 = Mth.sin(angle);
@@ -106,7 +106,7 @@ public class Vec3NT {
         this.zCoord = d2;
     }
 
-    /** Dreht um die Z-Achse (Bogenmass), veraendert diesen Vektor. */
+    /** Rotates around the Z axis (radians), mutates this vector. */
     public void rotateAroundZ(float angle) {
         float f1 = Mth.cos(angle);
         float f2 = Mth.sin(angle);
@@ -118,7 +118,7 @@ public class Vec3NT {
         this.zCoord = d2;
     }
 
-    // ---- Erweiterungen des Original-com.hbm.util.Vec3NT (1:1) ----
+    // ---- Extensions of the original com.hbm.util.Vec3NT (1:1) ----
 
     public Vec3NT() { this(0, 0, 0); }
     public Vec3NT(net.minecraft.world.entity.Entity e) { this(e.getX(), e.getY(), e.getZ()); }

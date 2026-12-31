@@ -12,9 +12,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 1:1-Port von {@code BlockGasMonoxide} (1.7.10): Kohlenmonoxid. Ohne Atemschutz 1 Schaden je Tick
- * Kontakt, mit Schutz nutzt sich stattdessen der Filter ab. Das Gas ist schwerer als Luft und
- * sinkt zu Boden; es haelt sich lange (Zerfall 1/100).
+ * 1:1 port of {@code BlockGasMonoxide} (1.7.10): carbon monoxide. Without respiratory protection, 1 damage per tick
+ * of contact; with protection, the filter wears down instead. The gas is heavier than air and
+ * sinks to the ground; it lingers for a long time (decay 1/100).
  */
 public class BlockGasMonoxide extends BlockGasBase {
 

@@ -46,10 +46,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockWandLoot} (wand_loot): Platzhalter fuer Lootbehaelter/-stapel in .nbt-Strukturen.
- * Schraubenzieher = Mindestzahl, Handbohrer = Hoechstzahl, Entschaerfer = Pool durchschalten (Schleichen = zurueck),
- * ein Behaelterblock in der Hand wird zum Ersatzblock, ein Vorhaengeschloss legt das Schloss fest, ein Zuender loest
- * den Austausch aus. Die Oberseite zeigt die Ausrichtung (IBlockSideRotation).
+ * 1:1 {@code BlockWandLoot} (wand_loot): placeholder for loot containers/piles in .nbt structures.
+ * Screwdriver = min count, hand drill = max count, defuser = cycle pool (sneaking = backwards),
+ * a container block in hand sets the replacement block, a padlock sets the lock, a detonator triggers
+ * the replacement. The top face shows the orientation (IBlockSideRotation).
  */
 public class BlockWandLoot extends BaseEntityBlock implements ILookOverlay, IToolable, IBomb {
 
@@ -231,7 +231,7 @@ public class BlockWandLoot extends BaseEntityBlock implements ILookOverlay, IToo
 
     @Override
     public BombReturnCode explode(Level world, BlockPos pos) {
-        // Original null - im Port UNDEFINED
+        // Original null - in port UNDEFINED
         if (!(world.getBlockEntity(pos) instanceof WandLootBlockEntity loot)) return BombReturnCode.UNDEFINED;
 
         loot.setTriggerReplace();

@@ -3,30 +3,31 @@ package com.hbm_m.block.machines.pile;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * 1:1-Port der neun Metadaten von {@code BlockPile} (1.7.10), hier als Zustandseigenschaft.
+ * 1:1 port of the nine metadata values of {@code BlockPile} (1.7.10), represented here as a
+ * blockstate property.
  *
- * <p>Die Reihenfolge entspricht den Metadatenzahlen des Originals ({@code META_DUMMY = 0} bis
- * {@code META_EDGE = 8}), damit sich der Aufbau des Meilers Zeile fuer Zeile vergleichen laesst.</p>
+ * <p>The order matches the original's metadata numbers ({@code META_DUMMY = 0} to
+ * {@code META_EDGE = 8}), so the pile layout can be compared line by line.</p>
  */
 public enum PileBlockType implements StringRepresentable {
 
-    /** Blindblock - daraus besteht der Meiler groesstenteils. */
+    /** Dummy block - makes up most of the pile. */
     DUMMY("dummy"),
-    /** Der Kern; genau einer je Meiler, er traegt die Rechnung. */
+    /** The core; exactly one per pile, running the simulation. */
     CORE("core"),
-    /** Mittelstueck eines Kanals, gegen Kreuzungen. */
+    /** Middle section of a channel, prevents intersections. */
     CHANNEL("channel"),
-    /** Anfang eines Brennstoffkanals. */
+    /** Start of a fuel channel. */
     FUEL_IN("fuel_in"),
-    /** Ende eines Brennstoffkanals. */
+    /** End of a fuel channel. */
     FUEL_OUT("fuel_out"),
-    /** Anfang eines Lueftungskanals. */
+    /** Start of a ventilation channel. */
     AIR_IN("air_in"),
-    /** Ende eines Lueftungskanals. */
+    /** End of a ventilation channel. */
     AIR_OUT("air_out"),
-    /** Steuerstabkanal - Anfang und Ende sehen gleich aus. */
+    /** Control rod channel - start and end look the same. */
     CONTROL("control"),
-    /** Kante des Wuerfels; hier darf nicht gebohrt werden. */
+    /** Edge of the cube; drilling is not allowed here. */
     EDGE("edge");
 
     private final String name;

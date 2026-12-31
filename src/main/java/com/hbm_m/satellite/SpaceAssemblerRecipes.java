@@ -13,8 +13,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code SpaceAssemblerRecipes}: was die 0G-Fabrik des Weltraumlabors aus einer per Rakete nachgelieferten
- * Orbital-Baugruppe baut. Eine Zutat, bis zu neun Ausgaben, kein Strom.
+ * 1:1 {@code SpaceAssemblerRecipes}: what the space laboratory's 0G factory builds from an orbital assembly
+ * resupplied by rocket. One ingredient, up to nine outputs, no power.
  */
 public final class SpaceAssemblerRecipes {
 

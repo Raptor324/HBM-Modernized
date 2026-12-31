@@ -12,13 +12,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
- * [26.x] Brücke für Entity-Renderer im alten Stil
+ * [26.x] Bridge for legacy-style entity renderers
  * ({@code render(entity, yaw, partialTick, poseStack, buffers, light)} + {@code getTextureLocation}).
- * Stonecutter ersetzt {@code extends EntityRenderer<X>} durch {@code extends LegacyEntityRenderer<X>}
- * (Regel {@code mc26_entity_renderer}).
+ * Stonecutter replaces {@code extends EntityRenderer<X>} with {@code extends LegacyEntityRenderer<X>}
+ * (rule {@code mc26_entity_renderer}).
  *
- * <p>Wie bei {@link LegacyBer} hält der Render-State die Entity; Extraktion und Submit laufen auf dem
- * Render-Thread.
+ * <p>As with {@link LegacyBer}, the render state holds the entity; extraction and submit run on the
+ * render thread.
  */
 public abstract class LegacyEntityRenderer<T extends Entity> extends EntityRenderer<T, LegacyEntityRenderer.State<T>> {
 
@@ -26,12 +26,12 @@ public abstract class LegacyEntityRenderer<T extends Entity> extends EntityRende
         super(context);
     }
 
-    /** Alter Einstiegspunkt. Der Standard tut nichts (früher: Namensschild). */
+    /** Legacy entry point. Default does nothing (previously: name tag). */
     public void render(T entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
     }
 
-    /** Alte Textur-Abfrage; wird von 26.x selbst nicht mehr benutzt. */
+    /** Legacy texture lookup; no longer used by 26.x itself. */
     public ResourceLocation getTextureLocation(T entity) {
         return null;
     }
@@ -39,7 +39,7 @@ public abstract class LegacyEntityRenderer<T extends Entity> extends EntityRende
     /** Partial-Tick des laufenden {@link #shouldRender(Entity, Frustum, double, double, double, float)}-Aufrufs. */
     private float cullPartialTick = 1.0F;
 
-    /** Alte Culling-Abfrage (1.21.1, ohne Partial-Tick); Standard = Vanilla. */
+    /** Legacy culling check (1.21.1, without partialTick); default = vanilla. */
     public boolean shouldRender(T entity, Frustum frustum, double camX, double camY, double camZ) {
         return super.shouldRender(entity, frustum, camX, camY, camZ, this.cullPartialTick);
     }

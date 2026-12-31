@@ -29,9 +29,9 @@ import net.minecraft.world.level.block.state.properties.Property;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemStructureTool}: Basis der Strukturwerkzeuge (structure_single/solid/pattern/randomized/randomly).
- * Klick auf einen {@code structure_anchor} setzt den Anker; danach wird relativ dazu Quelltext fuer die alten
- * Strukturklassen ausgegeben (Konsole und - im Debugmodus - {@code structureOutput.txt} im Konfigordner).
+ * 1:1 {@code ItemStructureTool}: base class for structure tools (structure_single/solid/pattern/randomized/randomly).
+ * Clicking a {@code structure_anchor} sets the anchor; subsequent output generates source code relative to it for the legacy
+ * structure classes (console and - in debug mode - {@code structureOutput.txt} in the config directory).
  */
 public abstract class ItemStructureTool extends Item implements ILookOverlay {
 
@@ -136,12 +136,12 @@ public abstract class ItemStructureTool extends Item implements ILookOverlay {
 
     protected abstract void doTheThing(ItemStack stack, Level world, int x, int y, int z);
 
-    /** Ersatz fuer {@code getUnlocalizedName()} eines Blocks. */
+    /** Replacement for a block's {@code getUnlocalizedName()}. */
     protected static String blockName(BlockState state) {
         return state.getBlock().getDescriptionId();
     }
 
-    /** Ersatz fuer die 1.7.10-Metadaten: Eigenschaften des Blockzustands, ohne Eigenschaften "0". */
+    /** Replacement for 1.7.10 metadata: block state properties, or "0" if none. */
     protected static String metaOf(BlockState state) {
         if (state.getValues().isEmpty()) return "0";
         StringBuilder sb = new StringBuilder("\"");

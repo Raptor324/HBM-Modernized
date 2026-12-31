@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code ItemGunChargeThrower}: Ladungswerfer mit Enterhaken (Primaer = einholen, Sekundaer = bremsen, sonst Seil straff halten). */
+/** 1:1 {@code ItemGunChargeThrower}: charge thrower with grappling hook (primary = reel in, secondary = brake, otherwise keep rope taut). */
 public class ItemGunChargeThrower extends ItemGunBaseNT {
 
     public static final String KEY_LASTHOOK = "lasthook";
@@ -32,7 +32,7 @@ public class ItemGunChargeThrower extends ItemGunBaseNT {
             if (getLastHook(stack) != -1) setLastHook(stack, -1);
         }
 
-        // Im Zuschauermodus kein Enterhaken-Zug (stattdessen letzter Haken verworfen)
+        // No grappling hook pull in spectator mode (last hook discarded instead)
         if (isHeld && entity instanceof Player player && !player.isSpectator()) {
             Entity e = world.getEntity(getLastHook(stack));
             if (e != null && e.isAlive() && e instanceof EntityBulletBaseMK4 hook && hook.config == XFactoryTool.ct_hook && hook.velocity < 0.01) {

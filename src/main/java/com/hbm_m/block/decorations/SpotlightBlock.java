@@ -36,12 +36,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code com.hbm.blocks.machine.Spotlight} und {@code SpotlightModular}: Lampe an einer Flaeche (Metadaten
- * Seite &lt;&lt; 1 = {@link #FACING}, Bit 0 = kaputt = {@link #BROKEN}). Anders als eine Redstonelampe AN ohne Signal und
- * aus mit Signal (wie eine Redstonefackel, 4 Ticks Verzoegerung beim Ausschalten). Wirft einen Strahl aus
- * {@link SpotlightBeamBlock}-Lichtbloecken in Blickrichtung ({@link #beamLength}). Kaputte Lampen (aus Strukturen)
- * leuchten nicht und werden per Rechtsklick samt verbundener gleicher Lampen repariert. Die Neonroehre
- * ({@link LightType#FLUORESCENT}) verbindet sich seitlich zu Endstueck/Mittelstueck ({@link #PART}/{@link #CONN}).
+ * 1:1 {@code com.hbm.blocks.machine.Spotlight} and {@code SpotlightModular}: surface-mounted lamp (metadata
+ * side &lt;&lt; 1 = {@link #FACING}, bit 0 = broken = {@link #BROKEN}). Unlike a redstone lamp, ON without signal
+ * and off with signal (like a redstone torch, 4-tick turn-off delay). Casts a beam of
+ * {@link SpotlightBeamBlock} light blocks in the facing direction ({@link #beamLength}). Broken lamps (from
+ * structures) do not emit light and are repaired on right-click along with connected identical lamps. The
+ * fluorescent tube ({@link LightType#FLUORESCENT}) connects laterally into end/middle pieces ({@link #PART}/{@link #CONN}).
  */
 public class SpotlightBlock extends Block implements ISpotlight {
 
@@ -70,7 +70,7 @@ public class SpotlightBlock extends Block implements ISpotlight {
     private final Supplier<Block> on;
 
     public SpotlightBlock(Properties properties, int beamLength, LightType type, boolean isOn, Supplier<Block> off, Supplier<Block> on) {
-        // Original: if(isOn) setLightLevel(1.0F) - gilt fuer den ganzen Block, auch kaputt (nur der Strahl fehlt dann)
+        // Original: if(isOn) setLightLevel(1.0F) - applies to the whole block, even when broken (only the beam is missing then)
         super(isOn ? properties.lightLevel(s -> 15) : properties);
         this.beamLength = beamLength;
         this.type = type;
@@ -87,7 +87,7 @@ public class SpotlightBlock extends Block implements ISpotlight {
         builder.add(FACING, BROKEN, PART, CONN);
     }
 
-    // --- Form: halbe Groessen je Typ, an der Befestigungsseite ---
+    // --- Shape: half sizes per type, against the mounting face ---
 
     private float[] getBounds() {
         switch (type) {
@@ -157,7 +157,7 @@ public class SpotlightBlock extends Block implements ISpotlight {
         return s.isFaceSturdy(world, support, dir);
     }
 
-    // --- Neonroehren-Verbindung (RenderLight) ---
+    // --- Fluorescent tube connection (RenderLight) ---
 
     public boolean canConnectTo(BlockGetter world, BlockPos pos) {
         return world.getBlockState(pos).getBlock() == this;
@@ -188,7 +188,7 @@ public class SpotlightBlock extends Block implements ISpotlight {
         return connect(state, world, pos);
     }
 
-    // --- Strom / Strahl ---
+    // --- Power / Beam ---
 
     protected Block getOff() { return off.get(); }
     protected Block getOn() { return on.get(); }

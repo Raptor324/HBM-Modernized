@@ -12,9 +12,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Gemeinsame 1:1-Logik von {@code RadioTorchBase} und {@code DroneWaypoint}: die Auswahlbox reicht von der Haltewand
- * bis zur Mitte ({@code collisionRayTrace}), keine Kollision, und der Block faellt ab, wenn der Halt verschwindet
- * ({@code canBlockStay}). Im Port zeigt {@code FACING} in den Halteblock - die Original-Richtung ist das Gegenteil.
+ * Shared 1:1 logic of {@code RadioTorchBase} and {@code DroneWaypoint}: the selection box spans from the supporting wall
+ * to the center ({@code collisionRayTrace}), no collision, and the block drops when its support disappears
+ * ({@code canBlockStay}). In this port {@code FACING} points into the supporting block - the original direction is the opposite.
  */
 public final class AttachedTorchShape {
 
@@ -39,14 +39,14 @@ public final class AttachedTorchShape {
         return SHAPES.get(facing);
     }
 
-    /** Original {@code RadioTorchBase.canBlockStay}: feste Seite, Komparator-/Redstonequelle oder ein voller Block. */
+    /** Original {@code RadioTorchBase.canBlockStay}: solid face, comparator/redstone source, or a full block. */
     public static boolean canStay(LevelReader level, BlockPos pos, Direction facing) {
         BlockPos supportPos = pos.relative(facing);
         BlockState b = level.getBlockState(supportPos);
         return canStayWaypoint(level, pos, facing) || b.hasAnalogOutputSignal() || b.isSignalSource();
     }
 
-    /** Original {@code DroneWaypoint}/{@code DroneWaypointRequest}: feste Seite oder ein voller Block. */
+    /** Original {@code DroneWaypoint}/{@code DroneWaypointRequest}: solid face or a full block. */
     public static boolean canStayWaypoint(LevelReader level, BlockPos pos, Direction facing) {
         BlockPos supportPos = pos.relative(facing);
         BlockState b = level.getBlockState(supportPos);

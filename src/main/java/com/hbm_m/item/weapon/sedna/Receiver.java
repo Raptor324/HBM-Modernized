@@ -117,9 +117,9 @@ public class Receiver {
 	public Vec3NT getProjectileOffsetScoped(ItemStack stack) {	return XWeaponModManager.eval(this.projectileOffsetScoped_DNA, stack, O_PROJECTILEOFFSETSCOPED, this, parent.index); }
 	
 	/**
-	 * Issue #274 (bewusste Abweichung vom Original, dort nur Ladehemmung/halber Schaden): bei voller Abnutzung
-	 * kann die Waffe nicht mehr feuern, bis sie repariert ist - der Aufrufer faellt dann in den Leerschuss-Zweig.
-	 * Zentral hier, weil Lego, GunStateDecider und einige Factories canFire jeweils selbst abfragen.
+	 * Issue #274 (intentional deviation from original, which only jams/halves damage): at full wear
+	 * the weapon can no longer fire until repaired - the caller falls back to the dry-fire branch.
+	 * Centralized here because Lego, GunStateDecider, and some Factories each check canFire themselves.
 	 */
 	public BiFunction<ItemStack, LambdaContext, Boolean> getCanFire(ItemStack stack) {
 		BiFunction<ItemStack, LambdaContext, Boolean> base = XWeaponModManager.eval(this.canFire_DNA, stack, FUN_CANFIRE, this, parent.index);
@@ -127,7 +127,7 @@ public class Receiver {
 		return (s, ctx) -> !isWornOut(s) && base.apply(s, ctx);
 	}
 
-	/** Volle Abnutzung erreicht (Waffen ohne Haltbarkeit, also Haltbarkeit <= 0, nutzen sich nie ab). */
+	/** Full wear reached (weapons without durability, i.e. durability <= 0, never wear out). */
 	public boolean isWornOut(ItemStack stack) {
 		float dura = parent.getDurability(stack);
 		return dura > 0F && ItemGunBaseNT.getWear(stack, parent.index) >= dura;

@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code getLoopedSound(HEPHAESTUS_LOOP, x, y + 5, z, 0.75F, 10F, 1F)}, solange Waerme ansteht. */
+/** Original: {@code getLoopedSound(HEPHAESTUS_LOOP, x, y + 5, z, 0.75F, 10F, 1F)}, while heat is present. */
 public final class HephaestusLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

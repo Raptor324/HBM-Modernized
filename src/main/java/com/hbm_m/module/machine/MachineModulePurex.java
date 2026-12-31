@@ -20,9 +20,9 @@ import net.minecraft.world.level.material.Fluids;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ModuleMachinePUREX}: drei Item- und drei Fluid-Eingaenge, sechs Item- und ein Fluid-Ausgang; das Rezept
- * wird per Rezeptwaehler gesetzt und durch den Blueprint-Pool im Ordnerslot begrenzt (gleiche Semantik wie das
- * Chemiewerk-Modul).
+ * 1:1 {@code ModuleMachinePUREX}: three item and three fluid inputs, six item and one fluid output; the recipe
+ * is set via recipe selector and constrained by the blueprint pool in the folder slot (same semantics as the
+ * chemical plant module).
  */
 public class MachineModulePurex extends MachineModuleBase<PurexRecipe> {
 
@@ -42,7 +42,7 @@ public class MachineModulePurex extends MachineModuleBase<PurexRecipe> {
 
     public int[] getInputSlots() { return inputSlots; }
 
-    /** @return true, wenn ein Sync noetig ist */
+    /** @return true if a sync is needed */
     public boolean updateAndGetDirty(double speed, double powerMul, boolean extraCondition, ItemStack blueprint) {
         PurexRecipe r = getRecipeByIdCached(getRecipeType(), selectedRecipeId);
         if (r != null && !isRecipeAllowedByBlueprint(r, blueprint)) {
@@ -202,7 +202,7 @@ public class MachineModulePurex extends MachineModuleBase<PurexRecipe> {
             inputTanks[i].drainMb(fluidInputs.get(i).amount());
         }
 
-        // Original ChanceOutput: jede Ausgabe faellt nur mit ihrer Wahrscheinlichkeit an
+        // Original ChanceOutput: each output is only produced according to its probability
         List<ItemStack> outputs = new java.util.ArrayList<>();
         net.minecraft.util.RandomSource rand = level != null ? level.random : net.minecraft.util.RandomSource.create();
         for (int i = 0; i < recipe.getItemOutputs().size(); i++) {

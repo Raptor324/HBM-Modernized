@@ -17,31 +17,30 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityCharger} (1.7.10): eine Ladeplatte, die die Ausruestung der
- * darauf stehenden Spieler auflaedt.
+ * 1:1 port of {@code TileEntityCharger} (1.7.10): a charging pad that recharges the equipment
+ * of players standing on it.
  *
- * <p>Der Ablauf des Originals ist uebernommen: die Platte faehrt erst ueber {@link #DELAY} Ticks
- * aus, bevor sie Energie abgibt, und faehrt ebenso wieder ein, wenn niemand mehr etwas zu laden
- * hat. Geladen werden Haupthand und die vier Ruestungsteile - im Original sind das die
- * Ausruestungsplaetze 0 bis 4.</p>
+ * <p>The original flow is preserved: the pad first extends over {@link #DELAY} ticks before
+ * delivering energy, and retracts similarly when nobody has anything left to charge. It charges
+ * the main hand and the four armor pieces - in the original these are equipment slots 0 to 4.</p>
  *
- * <p><b>Abweichung:</b> Das Original spricht Gegenstaende ueber {@code IBatteryItem} an; dieser
- * Port nutzt durchweg Energie-Faehigkeiten, darum laeuft das Laden ueber
- * {@link BaseMachineBlockEntity#chargeStack}. Wirkung und Reihenfolge bleiben gleich.</p>
+ * <p><b>Deviation:</b> The original accesses items via {@code IBatteryItem}; this port uses
+ * energy capabilities throughout, so charging goes through {@link BaseMachineBlockEntity#chargeStack}.
+ * Effect and order remain identical.</p>
  */
 public class ChargerBlockEntity extends BaseMachineBlockEntity {
 
     private static final long MAX_POWER = 100_000L;
-    /** Original: {@code delay = 20} - so lange braucht die Platte zum Ausfahren. */
+    /** Original: {@code delay = 20} - time required for the pad to extend. */
     private static final int DELAY = 20;
-    /** Original: {@code Math.max(power / 5, 1)} je Gegenstand und Tick. */
+    /** Original: {@code Math.max(power / 5, 1)} per item and tick. */
     private static final int SPLIT = 5;
 
     private int usingTicks = 0;
     private int lastUsingTicks = 0;
-    /** Original: {@code lastOp} - haelt die Partikel/Klaenge noch ein paar Ticks am Laufen. */
+    /** Original: {@code lastOp} - keeps particles/sounds running for a few extra ticks. */
     private int lastOp = 0;
-    /** Original {@code charge > 0} / {@code particles}: synchronisiert, der Client faehrt die Platte selbst (RenderCharger). */
+    /** Original {@code charge > 0} / {@code particles}: synchronized; the client animates the pad extension itself (RenderCharger). */
     private boolean charging = false;
     private boolean particlesSync = false;
 
@@ -64,7 +63,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
                 ? level.getEntitiesOfClass(Player.class, chargeArea(pos))
                 : java.util.Collections.emptyList();
 
-        // Original: erst zaehlen, wieviel ueberhaupt gebraucht wird - daran haengt das Ausfahren.
+        // Original: first count how much is needed at all - extension depends on this.
         boolean anythingToCharge = false;
         for (Player player : players) {
             for (ItemStack stack : chargeables(player)) {
@@ -85,7 +84,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
 
         be.lastUsingTicks = be.usingTicks;
 
-        // Original: Ausfahren, solange etwas zu laden ist; sonst wieder einfahren.
+        // Original: extend as long as something needs charging; otherwise retract.
         if ((anythingToCharge || particles) && be.usingTicks < DELAY) {
             be.usingTicks++;
             if (be.usingTicks == 2) {
@@ -99,7 +98,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
             }
         }
 
-        // Original: erst bei voll ausgefahrener Platte fliesst Strom.
+        // Original: power flows only once the pad is fully extended.
         if (be.usingTicks != prevUsingTicks) {
             // Фронт плиты: немедленный ре-скан, чтобы зарядка началась в тик полного
             // выдвижения, а не в ближайший probe-тик.
@@ -114,7 +113,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
         be.syncIfStateChanged(be.getEnergyStored(), (be.charging ? 1L : 0L) | (be.particlesSync ? 2L : 0L) | ((long) be.usingTicks << 2));
     }
 
-    /** Original updateEntity auf dem Client: Platte aus-/einfahren und magicCrit-Partikel ({@code -dir}). */
+    /** Original updateEntity on the client: extend/retract pad and spawn magicCrit particles ({@code -dir}). */
     private void clientTick(Level level, BlockPos pos) {
         lastUsingTicks = usingTicks;
 
@@ -137,7 +136,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Original: {@code transferPower} - jeder Gegenstand bekommt hoechstens ein Fuenftel. */
+    /** Original: {@code transferPower} - each item receives at most one fifth. */
     private void doCharge(List<Player> players) {
         for (Player player : players) {
             for (ItemStack stack : chargeables(player)) {
@@ -152,7 +151,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Original: Ausruestungsplaetze 0 bis 4 - Haupthand und die vier Ruestungsteile. */
+    /** Original: equipment slots 0 to 4 - main hand and the four armor pieces. */
     private static Iterable<ItemStack> chargeables(Player player) {
         List<ItemStack> stacks = new java.util.ArrayList<>();
         stacks.add(player.getMainHandItem());
@@ -160,12 +159,12 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
         return stacks;
     }
 
-    /* chargeStack(ItemStack, long) kommt aus BaseMachineBlockEntity (protected): laedt den
-       Gegenstand und zieht die aufgenommene Energie vom eigenen Puffer ab - doCharge's
-       "if (getEnergyStored() <= 0) return;" setzt genau auf diese Abziehung. Die fruehere
-       private Lokalkopie schattierte die Basismethode und zog KEINE Energie ab. */
+    /* chargeStack(ItemStack, long) comes from BaseMachineBlockEntity (protected): charges the
+       item and deducts the transferred energy from its own buffer - doCharge's
+       "if (getEnergyStored() <= 0) return;" relies on this deduction. The earlier
+       private local copy shadowed the base method and did NOT deduct energy. */
 
-    /** Original: eine flache Box auf der Platte, waagerecht um einen halben Block erweitert. */
+    /** Original: a flat box on the pad, expanded horizontally by half a block. */
     private static AABB chargeArea(BlockPos pos) {
         return new AABB(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                         pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D)
@@ -177,7 +176,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return false; // Original: kein Inventar.
+        return false; // Original: no inventory.
     }
 
     @Override
@@ -188,7 +187,7 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
         tag.putBoolean("particles", particlesSync);
     }
 
-    /** Original synchronisiert nur charge/particles; usingTicks rechnet der Client selbst weiter. */
+    /** Original only synchronizes charge/particles; the client advances usingTicks on its own. */
     @Override
     protected void applyClientUpdate(CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         int keep = usingTicks;
@@ -223,6 +222,6 @@ public class ChargerBlockEntity extends BaseMachineBlockEntity {
     @Override
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(
             int id, net.minecraft.world.entity.player.Inventory inv, Player player) {
-        return null; // Original: kein GUI.
+        return null; // Original: no GUI.
     }
 }

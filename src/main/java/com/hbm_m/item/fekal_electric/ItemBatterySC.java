@@ -15,9 +15,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemBatterySC} ({@code battery_sc}, Meta = {@link EnumBatterySC}; im Port je
- * {@code battery_sc_<typ>}): selbstladende Radioisotopenbatterie - immer voll, gibt pro Tick ihre Leistung ab und
- * nimmt nichts auf. Ueber {@link IBatteryItem} bleibt die Ladung in jeder Maschine konstant.
+ * 1:1 {@code com.hbm.items.machine.ItemBatterySC} ({@code battery_sc}, meta = {@link EnumBatterySC}; in the port
+ * {@code battery_sc_<typ>} each): self-charging radioisotope battery - always full, outputs its power per tick and
+ * accepts none. Via {@link IBatteryItem}, the charge remains constant in every machine.
  */
 public class ItemBatterySC extends ModBatteryItem implements IBatteryItem {
 

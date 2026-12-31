@@ -13,8 +13,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPneumoStorageImporter} (1.7.10), 176x185. Drei mal drei Plaetze in der
- * Mitte - was dort liegt, wandert von selbst ins Lagernetz.
+ * 1:1 port of {@code GUIPneumoStorageImporter} (1.7.10), 176x185. Three by three slots in the
+ * center - anything placed there automatically moves into the storage network.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPneumoStorageImporter extends AbstractContainerScreen<PneumoStorageImporterMenu> {

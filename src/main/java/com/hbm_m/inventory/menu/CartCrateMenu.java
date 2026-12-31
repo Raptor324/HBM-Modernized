@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code ContainerCrateSteel} fuer die Kisten-Lore: 9x6 Plaetze, Spielerinventar ab Y 140. */
+/** 1:1 {@code ContainerCrateSteel} for the crate minecart: 9x6 slots, player inventory starting at Y 140. */
 public class CartCrateMenu extends AbstractContainerMenu {
 
     public final Container cart;

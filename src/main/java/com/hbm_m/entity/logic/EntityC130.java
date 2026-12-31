@@ -25,9 +25,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityC130}: Transportflugzeug, das 100 Bloecke ueber dem Ziel einfliegt und zur Haelfte seiner
- * Lebensdauer eine Fallschirmkiste abwirft (Versorgung: 5 Ziehungen aus {@code POOL_SUPPLIES}; Waffen: 1-2 Waffen
- * und 6 Munitionsziehungen). Ausgeloest wird es im Original nur von der 40-mm-Signalgranate.
+ * 1:1 {@code EntityC130}: transport aircraft that flies in 100 blocks above the target and drops a parachute
+ * crate halfway through its lifetime (supplies: 5 rolls from {@code POOL_SUPPLIES}; weapons: 1-2 weapons
+ * and 6 ammo rolls). In the original, it is only triggered by the 40mm flare grenade.
  */
 public class EntityC130 extends EntityPlaneBase {
 
@@ -110,9 +110,9 @@ public class EntityC130 extends EntityPlaneBase {
         this.payload = payload;
 
         this.moveTo(x - vector.x * 100, y + 100, z - vector.z * 100, 0.0F, 0.0F);
-        // Bootstrap-Fix: das Flugzeug spawnt ~7 Chunks vom Ziel entfernt — ohne eigenes Ticket auf dem
-        // SPAWN-Chunk waere dieser nie entity-ticking, das Flugzeug wuerde nie ticken und erst auftauen,
-        // wenn ein Spieler die Gegend laedt. Der Zielchunk wird zusaetzlich verankert (Abwurfzone).
+        // Bootstrap fix: the aircraft spawns ~7 chunks from the target — without its own ticket on the
+        // SPAWN chunk it would never be entity-ticking, so the plane would never tick and only unfreeze
+        // once a player loads the area. The target chunk is additionally pinned (drop zone).
         this.loadNeighboringChunks(net.minecraft.util.Mth.floor(this.getX() / 16D), net.minecraft.util.Mth.floor(this.getZ() / 16D));
         this.anchorChunk(net.minecraft.util.Mth.floor(x / 16D), net.minecraft.util.Mth.floor(z / 16D));
 
@@ -227,9 +227,9 @@ public class EntityC130 extends EntityPlaneBase {
     private static ItemStack ammo(EnumAmmo type) { return new ItemStack(WeaponItems.ammo(type)); }
 
     /**
-     * Original {@code ItemPoolsC130.init()}: die drei Pools stehen auch in {@link com.hbm_m.itempool.ItemPool},
-     * denn Loot-Staebe in Strukturen (Flugzeugtraeger, Militaerbasis, Labor ...) nennen POOL_AMMO, POOL_SUPPLIES und
-     * POOL_WEAPONS. Ohne diese Eintraege bekamen deren Kisten den Ersatzpool (Brot und Stoecke).
+     * Original {@code ItemPoolsC130.init()}: the three pools are also in {@link com.hbm_m.itempool.ItemPool},
+     * because loot sticks in structures (aircraft carrier, military base, lab ...) name POOL_AMMO, POOL_SUPPLIES and
+     * POOL_WEAPONS. Without these entries, their crates got the fallback pool (bread and sticks).
      */
     public static void registerItemPools() {
         for (String name : new String[] { POOL_SUPPLIES, POOL_WEAPONS, POOL_AMMO }) {
@@ -238,7 +238,7 @@ public class EntityC130 extends EntityPlaneBase {
         }
     }
 
-    /** {@code ItemPool.getStack}: gewichtete Auswahl, Anzahl min..max. */
+    /** {@code ItemPool.getStack}: weighted selection, count min..max. */
     public static ItemStack getStack(String name, RandomSource rand) {
         List<Entry> entries = pool(name);
         if (entries.isEmpty()) return ItemStack.EMPTY;

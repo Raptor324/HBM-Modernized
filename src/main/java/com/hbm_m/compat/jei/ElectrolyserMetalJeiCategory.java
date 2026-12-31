@@ -19,14 +19,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI category for Electrolyser metal-mode recipes - Kristall + 100mB Salpetersaeure -> 2 Metall-Ausgaenge +
- * Byprodukt-Items (siehe {@link ElectrolyserMetalRecipe}).
+ * JEI category for Electrolyser metal-mode recipes - crystal + 100mB nitric acid -> 2 metal outputs +
+ * byproduct items (see {@link ElectrolyserMetalRecipe}).
  *
- * <p>Wie im 1.7.10-NEI ({@code ElectrolyserMetalRecipes.getRecipes}) wird die Salpetersaeure als zweiter
- * Eingang gezeigt — die Maschine verbraucht 100mB pro Durchlauf (Tank 3).</p>
+ * <p>As in 1.7.10 NEI ({@code ElectrolyserMetalRecipes.getRecipes}), nitric acid is shown as the second
+ * input — the machine consumes 100mB per cycle (tank 3).</p>
  *
- * <p>Data-driven: рецепты читаются напрямую aus {@code RecipeManager} (JSON {@code hbm_m:electrolyser_metal}),
- * ранее — статический {@code ElectrolyserRecipes} (metal-mode).</p>
+ * <p>Data-driven: recipes are read directly from {@code RecipeManager} (JSON {@code hbm_m:electrolyser_metal}),
+ * previously static {@code ElectrolyserRecipes} (metal-mode).</p>
  */
 public class ElectrolyserMetalJeiCategory extends JeiGenericRecipeCategory<ElectrolyserMetalRecipe> {
 
@@ -34,7 +34,7 @@ public class ElectrolyserMetalJeiCategory extends JeiGenericRecipeCategory<Elect
             RecipeType.create(RefStrings.MODID, "electrolyser_metal", ElectrolyserMetalRecipe.class);
 
     private static final int FLUID_RENDERER_CAPACITY = 4_000;
-    /** 100mB Salpetersaeure pro Durchlauf, wie im Original (NEI-Eingang 2 + Tank 3 der Maschine). */
+    /** 100mB nitric acid per cycle, as in the original (NEI input 2 + machine tank 3). */
     private static final long NITRIC_ACID_PER_OPERATION = 100;
 
     public ElectrolyserMetalJeiCategory(IGuiHelper guiHelper) {
@@ -75,8 +75,8 @@ public class ElectrolyserMetalJeiCategory extends JeiGenericRecipeCategory<Elect
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, ElectrolyserMetalRecipe recipe, int inputXOffset) {
-        // ElectrolyserMetalHandler extends NEIUniversalHandler: dessen getInputCoords(2) setzt den
-        // Kristall auf {48,24} (direkt am Pfeil) und die Salpetersaeure auf {30,24} — wie in 1.7.10.
+        // ElectrolyserMetalHandler extends NEIUniversalHandler: its getInputCoords(2) places the
+        // crystal at {48,24} (right next to the arrow) and nitric acid at {30,24} — same as in 1.7.10.
         int[][] positions = JeiNeiLayout.getUniversalInputCoords(2);
 
         // Ingredient-вход (кристалл): NEI чередовал все варианты ингредиента — показываем все.
@@ -129,6 +129,6 @@ public class ElectrolyserMetalJeiCategory extends JeiGenericRecipeCategory<Elect
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, ElectrolyserMetalRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Electrolyser-Metal-Rezepte.
+        // No blueprint slot for Electrolyser metal recipes.
     }
 }

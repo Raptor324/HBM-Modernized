@@ -30,9 +30,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code ItemPWRPrinter}: auf einen PWR-Controller angewandt flutet er die Traeger ab, schickt Grenzen, Richtung und
- * Bauteile an den Client und oeffnet dort den Schnittdrucker ({@code GUIScreenSlicePrinter}), der jede Lage als PNG nach
- * {@code .minecraft/printer/} schreibt.
+ * 1:1 {@code ItemPWRPrinter}: when used on a PWR controller, flood-fills the girders, sends bounds, facing, and
+ * components to the client, and opens the slice printer ({@code GUIScreenSlicePrinter}), which writes each layer as a PNG to
+ * {@code .minecraft/printer/}.
  */
 public class PWRFuelPrinterItem extends Item implements com.hbm_m.item.ITooltipProvider {
 
@@ -42,7 +42,7 @@ public class PWRFuelPrinterItem extends Item implements com.hbm_m.item.ITooltipP
 
     private final Set<BlockPos> fill = new HashSet<>();
 
-    /** Original: {@code whitelist} - nur Traeger und Controller werden gedruckt. */
+    /** Original: {@code whitelist} - only girders and controllers are printed. */
     public static Set<Block> whitelist() {
         Set<Block> set = new HashSet<>();
         set.add(ModBlocks.PWR_BLOCK.get());

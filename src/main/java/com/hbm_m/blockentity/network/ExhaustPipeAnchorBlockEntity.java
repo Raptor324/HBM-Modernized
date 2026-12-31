@@ -31,8 +31,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityPipeExhaustAnchor}: Rohranker fuer Abgas. Wie der Fluessigkeits-Anker, aber fest auf die drei
- * Rauchsorten (SMOKE, SMOKE_LEADED, SMOKE_POISON) - je Sorte ein eigener Knoten an derselben Position.
+ * 1:1 {@code TileEntityPipeExhaustAnchor}: pipe anchor for exhaust. Like the fluid anchor, but fixed to the three
+ * smoke types (SMOKE, SMOKE_LEADED, SMOKE_POISON) - one separate node per type at the same position.
  */
 public class ExhaustPipeAnchorBlockEntity extends BaseHbmBlockEntity implements IFluidPipeMK2, IPipelineBase {
 
@@ -53,7 +53,7 @@ public class ExhaustPipeAnchorBlockEntity extends BaseHbmBlockEntity implements 
 
     @Override public List<BlockPos> getConnected() { return connected; }
 
-    /** Mehrere Sorten - wie die Abgasleitung ohne festen Typ. */
+    /** Multiple types - like the exhaust pipe without a fixed type. */
     @Override public Fluid getFluidType() { return null; }
 
     @Override
@@ -95,7 +95,7 @@ public class ExhaustPipeAnchorBlockEntity extends BaseHbmBlockEntity implements 
     @Override public ConnectionType getConnectionType() { return ConnectionType.SMALL; }
     @Override public Vec3 getMountPos() { return new Vec3(0.5, 0.5, 0.5); }
     @Override public double getMaxPipeLength() { return 10; }
-    /** Fester Typ, damit der Fluessigkeitsvergleich in {@link IPipelineBase#canConnect} zwischen Abgas-Ankern greift. */
+    /** Fixed type so the fluid comparison in {@link IPipelineBase#canConnect} applies between exhaust anchors. */
     @Override public Fluid getPipelineFluid() { return ModFluids.SMOKE.getSource(); }
     @Override public void setPipelineFluid(Fluid fluid) { }
     @Override public BlockPos getPipelinePos() { return worldPosition; }
@@ -118,14 +118,14 @@ public class ExhaustPipeAnchorBlockEntity extends BaseHbmBlockEntity implements 
         for (Fluid smoke : smokes()) UniNodespace.destroyNode(sl, p, FluidNetProvider.forFluid(smoke));
     }
 
-    /** Von onChunkUnloaded gesetzt: das folgende setRemoved ist ein Entladen, kein Abbau. */
+    /** Set by onChunkUnloaded: the subsequent setRemoved is an unload, not a removal/break. */
     private boolean unloaded = false;
 
-    /** {@code disconnectAll}: Gegenanker vergessen diesen Anker, die Knoten werden neu gebaut. */
+    /** {@code disconnectAll}: counterpart anchors forget this anchor; nodes are rebuilt. */
     public void disconnectAll() {
         if (!(level instanceof ServerLevel sl)) return;
         for (BlockPos p : connected) {
-            // Nie Chunks nachladen (setRemoved laeuft auch beim Entladen/Server-Stopp).
+            // Never force-load chunks (setRemoved also runs on chunk unload / server stop).
             BlockEntity te = com.hbm_m.util.ChunkSafe.getBlockEntity(level, p);
             if (te == this) continue;
             if (te instanceof ExhaustPipeAnchorBlockEntity other) {
@@ -142,11 +142,11 @@ public class ExhaustPipeAnchorBlockEntity extends BaseHbmBlockEntity implements 
 
     @Override
     public void setRemoved() {
-        // Entladen ist kein Abbau (Original: invalidate nur beim Abbau) - Verbindungen bleiben stehen.
+        // Unloading is not breaking (Original: invalidate only on break) - connections remain intact.
         if (!unloaded) {
             disconnectAll();
         } else if (level instanceof ServerLevel sl) {
-            // nur die eigenen Knoten, Nachbarn bleiben unberuehrt
+            // own nodes only, neighbors remain untouched
             destroyNodes(sl, worldPosition);
             java.util.Arrays.fill(nodes, null);
         }

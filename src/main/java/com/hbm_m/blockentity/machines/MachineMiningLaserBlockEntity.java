@@ -62,19 +62,19 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code TileEntityMachineMiningLaser}: haengt unter der Decke und tastet sich Ebene fuer Ebene nach unten. Pro
- * Ebene wird das erste abbaubare Feld im Quadrat {@code (2*range+1)} gesucht, mit dem Strahl angebrochen
- * ({@code 1/(Haerte*15/Tempo)} Fortschritt pro Durchgang) und abgebaut; Fluessigkeiten werden entfernt und rundherum
- * mit Barrikaden abgedaemmt. Drops im Umkreis werden in die 21 Ausgabeslots gesaugt, Oelerz fuellt den
- * 64.000-mB-Oeltank (+500 mB), Lebewesen am Ziel fangen Feuer. Sonder-Upgrades: Kristallisierer, Zentrifuge,
- * Schredder, Schmelzer, Nullifizierer (verwirft Bruchgestein) und Screm. Ausgabe an Kisten/Truhen/Tresor/Trichter und
- * Oel an Rohre an den vier Anschluessen zwei Bloecke vom Kern; Strom kommt von oben, Redstone an einem der
- * Anschlussbloecke haelt an.
+ * 1:1 {@code TileEntityMachineMiningLaser}: hangs from the ceiling and scans downward layer by layer. On each
+ * layer it finds the first mineable block in the {@code (2*range+1)} square, cracks it with the beam
+ * ({@code 1/(hardness*15/speed)} progress per pass) and breaks it; fluids are removed and sealed around the perimeter
+ * with barricades. Nearby drops are vacuumed into the 21 output slots, oil ore fills the
+ * 64,000 mB oil tank (+500 mB), and entities at the target catch fire. Special upgrades: crystallizer, centrifuge,
+ * shredder, smelter, nullifier (discards cobblestone), and screm. Outputs items to crates/chests/safes/hoppers and
+ * oil to pipes at the four connections two blocks from the core; power enters from above, redstone at any
+ * connection block pauses operation.
  */
 public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implements IFluidStandardSenderMK2,
         com.hbm_m.interfaces.IUpgradeInfoProvider {
 
-    /** Original: Slot 0 Batterie, 1-8 Upgrades, 9-29 Ausgabe. */
+    /** Original: slot 0 battery, 1-8 upgrades, 9-29 output. */
 
     public static final int SLOT_BATTERY = 0;
     public static final int UPGRADE_START = 1;
@@ -158,7 +158,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
 
         chargeFromBatterySlot(SLOT_BATTERY);
 
-        // Fortschritt zuruecksetzen, wenn sich das Ziel aendert
+        // Reset progress when target changes
         if (lastTargetX != targetX || lastTargetY != targetY || lastTargetZ != targetZ)
             breakProgress = 0;
 
@@ -195,7 +195,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
 
                 energy -= consumption;
 
-                // Original: targetY <= 0 -> neu ab yCoord - 2 (hier die Weltuntergrenze)
+                // Original: targetY <= 0 -> restart from yCoord - 2 (here the world bottom)
                 if (targetY <= world.getMinBuildHeight())
                     targetY = pos.getY() - 2;
 
@@ -261,7 +261,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
             if (!stack.isEmpty()) {
                 int prev = stack.getCount();
                 ItemStack rest = stack.copy();
-                // Original InventoryUtil.tryAddItemToInventory: erst aufstocken, dann leere Slots
+                // Original InventoryUtil.tryAddItemToInventory: top up existing stacks first, then empty slots
                 for (int j = 0; j < handler.getSlots() && !rest.isEmpty(); j++) {
                     if (!handler.getStackInSlot(j).isEmpty()) rest = handler.insertItem(j, rest, false);
                 }
@@ -333,7 +333,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
 
         if (doesBreak) {
             if (normal) {
-                // Original dropBlockAsItem(..., fortune): Werkzeug mit Glueck fuer die Beutetabellen
+                // Original dropBlockAsItem(..., fortune): tool with Fortune for loot tables
                 ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
                 if (fortune > 0) com.hbm_m.platform.ItemHooks.setEnchantmentLevel(tool, world, "minecraft:fortune", fortune);
                 Block.dropResources(state, world, target, world.getBlockEntity(target), null, tool);
@@ -539,7 +539,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
 
     public FluidTank getTank() { return tank; }
 
-    /** Original: {@code AuxButtonPacket} des An/Aus-Knopfs. */
+    /** Original: {@code AuxButtonPacket} of the on/off button. */
 
     public void toggleOn() {
         isOn = !isOn;
@@ -547,7 +547,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
         sendUpdateToClient();
     }
 
-    /** Original {@code setInventorySlotContents}: Upgrade einstecken macht das Steckgeraeusch. */
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the socket sound. */
     @Override
     protected ModItemStackHandler createInventoryHandler(int size) {
         return new ModItemStackHandler(size) {
@@ -690,7 +690,7 @@ public class MachineMiningLaserBlockEntity extends BaseMachineBlockEntity implem
         return RenderBounds.INFINITE;
     }
 
-    /** Original {@code ISidedInventory}: Slots {9-29}; nichts hinein, alles heraus. */
+    /** Original {@code ISidedInventory}: slots {9-29}; nothing in, everything out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

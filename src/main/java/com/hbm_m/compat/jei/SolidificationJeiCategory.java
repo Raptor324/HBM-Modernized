@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * JEI-Kategorie der Verfestigung (siehe {@link SolidificationRecipe}).
+ * JEI category for Solidification (see {@link SolidificationRecipe}).
  *
- * <p>Der umgekehrte Weg: Fluessigkeit hinein, fester Stoff heraus.</p>
+ * <p>The reverse path: fluid in, solid out.</p>
  */
 public class SolidificationJeiCategory extends JeiFluidRecipeCategory<SolidificationRecipe> {
 

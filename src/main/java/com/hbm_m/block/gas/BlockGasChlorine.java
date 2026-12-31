@@ -13,9 +13,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 1:1-Port von {@code BlockGasClorine} (1.7.10, Tippfehler im Original): Chlorgas. Ohne
- * Vollschutz setzt es gleich fuenf Effekte, mit Schutz nutzt sich nur der Filter ab.
- * Sinkt zu Boden, steigt mit 1/5 auch mal auf, Zerfall 1/10.
+ * 1:1 port of {@code BlockGasClorine} (1.7.10, typo in original): chlorine gas. Without
+ * full protection it applies five effects at once; with protection only the filter wears down.
+ * Sinks to the ground, occasionally rises with 1/5 chance, decays at 1/10.
  */
 public class BlockGasChlorine extends BlockGasBase {
 

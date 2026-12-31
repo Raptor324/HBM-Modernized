@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.SlotItemHandler;
 
-/** Menue der PL-5000: Werkzeug, Rohmaterial, Fertigteil, Batterie, zwei Aufwertungen. */
+/** Menu of the PL-5000: tool, raw material, finished part, battery, two upgrades. */
 public class MachinePunchLaserMenu extends AbstractContainerMenu {
 
     private static final int MACHINE_SLOTS = MachinePunchLaserBlockEntity.SLOTS;
@@ -70,7 +70,7 @@ public class MachinePunchLaserMenu extends AbstractContainerMenu {
         if (index < MACHINE_SLOTS) {
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // Batterie, Aufwertungen, Werkzeug, dann Rohmaterial (Slot-Gueltigkeit entscheidet)
+            // Battery, upgrades, tool, then raw material (slot validity decides)
             if (!moveItemStackTo(stack, 3, 4, false)
                     && !moveItemStackTo(stack, 4, 6, false)
                     && !moveItemStackTo(stack, 0, 1, false)

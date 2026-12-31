@@ -24,8 +24,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 1:1 {@code XWeaponModManager}: The mod manager operates by scraping upgrades from a gun, then iterating over them and
  * evaluating the given value, passing the modified value to successive mods. The way that mods stack (additive vs
- * multiplicative) depends on the order the mod is installed in. Die Zuordnung Mod-Gegenstand -> Waffe steht in
- * {@link XWeaponModInit#init()} (Original {@code init()}), weil sie alle Waffen und Geschosskonfigurationen braucht.
+ * multiplicative) depends on the order the mod is installed in. The mod item -> weapon mapping is in
+ * {@link XWeaponModInit#init()} (original {@code init()}), because it requires all weapons and bullet configs.
  *
  * @author hbm
  */
@@ -168,7 +168,7 @@ public class XWeaponModManager {
             modIds[i] = idToMod.inverse().get(mod);
             onInstallStack(stack, modToStack.get(mod), cfg);
         }
-        // 1.21.1: onInstallStack ersetzt die custom_data-Komponente -> Tag hier neu holen (1.20.1: dasselbe Objekt)
+        // 1.21.1: onInstallStack replaces the custom_data component -> re-fetch tag here (1.20.1: same object)
         StackNbt.orCreate(stack).putIntArray(KEY_MOD_LIST + cfg, modIds);
         restoreMagState(stack, cfg);
     }

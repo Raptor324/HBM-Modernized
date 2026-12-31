@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionMHDT} (1.7.10) - magnetohydrodynamische Turbine, wandelt Plasma direkt in Strom.
+ * 1:1 port of {@code MachineFusionMHDT} (1.7.10) - magnetohydrodynamic turbine, converts plasma directly into power.
  */
 public class MachineFusionMhdtBlock extends FusionMultiblockBlock implements com.hbm_m.interfaces.ILookOverlay {
 

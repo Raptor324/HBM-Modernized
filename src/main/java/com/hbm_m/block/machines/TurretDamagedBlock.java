@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code TurretSentryDamaged} (Einzelblock; Howard beschaedigt ist {@code TurretMultiblockBlock.SmallDamaged}): ohne GUI
- * ({@code onBlockActivated} -> false) und ohne Drop ({@code getItemDropped} -> null, Loot-Tabelle leer).
+ * 1:1 {@code TurretSentryDamaged} (single block; damaged Howard is {@code TurretMultiblockBlock.SmallDamaged}): no GUI
+ * ({@code onBlockActivated} -> false) and no drop ({@code getItemDropped} -> null, empty loot table).
  */
 public class TurretDamagedBlock extends TurretBlock {
 

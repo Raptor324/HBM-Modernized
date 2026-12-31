@@ -23,12 +23,12 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 1:1-Port von {@code EntityShrapnel} (1.7.10): Splitter aus Explosionen. Typ im Datenwort 16:
- * 0 = normal, 1 = mit Flammenspur, 2 = Vulkanbrocken, 3 = Watz-Schlamm, 4 = verstrahlter
- * Vulkanbrocken. Trifft ein Splitter nach mehr als fuenf Ticks, verschwindet er zischend; die
- * Vulkanvarianten setzen beim Fallen Lava plus Kohlenmonoxidwolke, beim Steigen eine kleine
- * {@link ExplosionNT} mit Lava-Attribut; der Watz-Splitter hinterlaesst giftigen Schlamm.
- * Wird nie gespeichert (Original: {@code writeToNBTOptional = false}).
+ * 1:1 port of {@code EntityShrapnel} (1.7.10): shrapnel from explosions. Type in data word 16:
+ * 0 = normal, 1 = with flame trail, 2 = volcanic chunk, 3 = Watz mud, 4 = irradiated
+ * volcanic chunk. If shrapnel hits after more than five ticks, it vanishes with a hiss; the
+ * volcanic variants place lava plus a carbon monoxide cloud while falling, and a small
+ * {@link ExplosionNT} with lava attribute while rising; the Watz shrapnel leaves toxic mud.
+ * Never saved (original: {@code writeToNBTOptional = false}).
  */
 public class EntityShrapnel extends ThrowableProjectile {
 

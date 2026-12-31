@@ -13,8 +13,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockWriting} ({@code brick_concrete_marked}): Rechtsklick (nicht schleichend)
- * zeigt die Warnbotschaft fuer Atommuell-Endlager (WIPP-Text) in Rot.
+ * 1:1 {@link com.hbm.blocks.generic.BlockWriting} ({@code brick_concrete_marked}): right-click (without sneaking)
+ * displays the nuclear waste repository warning message (WIPP text) in red.
  */
 public class BlockWriting extends Block {
 

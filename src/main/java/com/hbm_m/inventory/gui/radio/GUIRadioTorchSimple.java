@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code GUIScreenRadioTorch} (Sender/Empfaenger): Kanalfeld, Schalter "Eigene Zuordnung", "Abfrage",
- * "Speichern"; mit eigener Zuordnung die 16 Zuordnungsfelder auf der Original-Textur.
+ * 1:1 {@code GUIScreenRadioTorch} (transmitter/receiver): channel field, "Custom mapping" toggle, "Poll",
+ * "Save"; with custom mapping, the 16 mapping fields on the original texture.
  */
 public class GUIRadioTorchSimple extends Screen {
 

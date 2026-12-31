@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerSILEX}: Eingang (80,12), Fluidkennung (8,24), Kanister ein/aus (26/44,24), Ausgang (116,90),
- * Warteschlange 2x3 ab (134,72), Spielerinventar ab y 140.
+ * 1:1 {@code ContainerSILEX}: input (80,12), fluid identifier (8,24), canisters in/out (26/44,24), output (116,90),
+ * queue 2x3 starting at (134,72), player inventory starting at y 140.
  */
 public class MachineSilexMenu extends AbstractContainerMenu {
 
@@ -35,14 +35,14 @@ public class MachineSilexMenu extends AbstractContainerMenu {
         var handler = blockEntity != null ? blockEntity.getInventory() : new ModItemStackHandler.Dummy(MACHINE_SLOTS);
         var container = new ModItemStackHandlerContainer(handler, blockEntity != null ? blockEntity::setChanged : () -> { });
 
-        // Eingang
+        // Input
         this.addSlot(new Slot(container, 0, 80, 12));
-        // Fluidkennung
+        // Fluid identifier
         this.addSlot(new Slot(container, 1, 8, 24));
         // Kanister
         this.addSlot(new Slot(container, 2, 8 + 18, 24));
         this.addSlot(new Slot(container, 3, 8 + 18 * 2, 24) { @Override public boolean mayPlace(ItemStack s) { return false; } });
-        // Ausgang
+        // Output
         this.addSlot(new Slot(container, 4, 116, 90) { @Override public boolean mayPlace(ItemStack s) { return false; } });
         // Warteschlange
         int[][] q = { {134, 72}, {152, 72}, {134, 90}, {152, 90}, {134, 108}, {152, 108} };
@@ -87,7 +87,7 @@ public class MachineSilexMenu extends AbstractContainerMenu {
         return MenuReach.stillValid(player, blockEntity);
     }
 
-    /** Original {@code transferStackInSlot}: Maschine -> Spieler, sonst in den Eingang. */
+    /** Original {@code transferStackInSlot}: machine -> player, otherwise into the input. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack result = ItemStack.EMPTY;

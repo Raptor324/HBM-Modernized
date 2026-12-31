@@ -46,7 +46,7 @@ public class GUILaunchpadSoyuz extends AbstractContainerScreen<LaunchpadSoyuzMen
             guiGraphics.blit(TEXTURE, leftPos + 134, topPos + 96 - power, 194, 52 - power, 16, power);
         }
 
-        // Modus-Indikator (Original: cargoMode schiebt die Markierung eine Zelle nach links)
+        // Mode indicator (original: cargoMode shifts the marker one cell to the left)
         boolean cargoMode = menu.isCargoMode();
         guiGraphics.blit(TEXTURE, leftPos + 97 - (cargoMode ? 18 : 0), topPos + 52,
                 228 - (cargoMode ? 18 : 0), 26, 18, 18);
@@ -60,7 +60,7 @@ public class GUILaunchpadSoyuz extends AbstractContainerScreen<LaunchpadSoyuzMen
             guiGraphics.blit(TEXTURE, leftPos + 79, topPos + 25, 210 + (l - 1) * 18, 8, 18, 18);
         }
 
-        // Raketen-Steckplatz-Markierung (Original: loadedType)
+        // Rocket slot indicator (original: loadedType)
         if (menu.getLoadedType() == -1) {
             guiGraphics.blit(TEXTURE, leftPos + 97, topPos + 79, 210, 8, 18, 18);
         } else {
@@ -117,7 +117,7 @@ public class GUILaunchpadSoyuz extends AbstractContainerScreen<LaunchpadSoyuzMen
         }
     }
 
-    /** Original {@code GuiInfoContainer.drawConstrainedLabel}: Skalierung auf 22 px Breite, zentriert. */
+    /** Original {@code GuiInfoContainer.drawConstrainedLabel}: scaled to 22 px width, centered. */
     private void drawConstrainedLabel(GuiGraphics guiGraphics, String label, int x, int y, int color) {
         float scale = Math.min(1F, 22F / (float) this.font.width(label));
         guiGraphics.pose().pushPose();
@@ -163,7 +163,7 @@ public class GUILaunchpadSoyuz extends AbstractContainerScreen<LaunchpadSoyuzMen
         if (clickBe == null) return result;
         var pos = clickBe.getBlockPos();
 
-        // Оригинальные клик-регионы: (79,52) cargo=true, (97,52) cargo=false, (88,97) launch (nur READY).
+        // Original click regions: (79,52) cargo=true, (97,52) cargo=false, (88,97) launch (READY only).
         if (inRegion(mouseX, mouseY, 79, 52)) {
             playClick();
             ModPacketHandler.sendToServer(ModPacketHandler.LAUNCHPAD_SOYUZ_CONTROL,

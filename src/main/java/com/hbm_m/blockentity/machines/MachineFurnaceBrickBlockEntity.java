@@ -34,15 +34,15 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Brick Furnace: 1:1-Port von {@code TileEntityFurnaceBrick} (1.7.10 Original).
+ * Brick Furnace: 1:1 port of {@code TileEntityFurnaceBrick} (1.7.10 original).
  * <p>
- * Asche wie im Original: jede verbrannte Brennstoffeinheit zaehlt ihre Brenndauer auf den Holz-, Kohle- oder
- * Sonstiges-Zaehler ({@code getAshFromFuel}); ab 2000 wandert ein Aschehaeufchen in Slot 3. Die Zaehler werden
- * wie im Original nicht gespeichert.
+ * Ash as in the original: each burned fuel item adds its burn time to the wood, coal, or misc
+ * counter ({@code getAshFromFuel}); at 2000 an ash pile is placed into slot 3. Like in the
+ * original, counters are not persisted.
  * <p>
- * 100% Vanilla-Schmelzrezepte, Vanilla-Brennstoff-Erkennung wie bei {@code MachineFurnaceIron}.
- * Einzigartig an dieser Maschine: eine vom Eingangs-Item abhaengige Geschwindigkeitsmultiplikator
- * ({@link #getBurnSpeed(ItemStack)}), 1:1 aus dem Original uebernommen.
+ * 100% vanilla smelting recipes, vanilla fuel detection like {@code MachineFurnaceIron}.
+ * Unique to this machine: an input-item-dependent speed multiplier
+ * ({@link #getBurnSpeed(ItemStack)}), ported 1:1 from the original.
  */
 public class MachineFurnaceBrickBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements MenuProvider {
 
@@ -127,7 +127,7 @@ public class MachineFurnaceBrickBlockEntity extends com.hbm_m.blockentity.BaseHb
         if (level.isClientSide()) return;
 
         boolean wasLit = be.isLit();
-        // NTM Space: canOperate = breatheAir(wasBurning && t % 5 == 0 ? 1 : 0) - ohne Space-Addon immer true
+        // NTM Space: canOperate = breatheAir(wasBurning && t % 5 == 0 ? 1 : 0) - always true without Space addon
         boolean canOperate = be.breatheAir(wasLit && level.getGameTime() % 5 == 0 ? 1 : 0);
         boolean dirty = false;
 
@@ -177,7 +177,7 @@ public class MachineFurnaceBrickBlockEntity extends com.hbm_m.blockentity.BaseHb
         if (item == Blocks.COBBLESTONE.asItem()) return 2;
         if (item == Blocks.SAND.asItem()) return 2;
         if (input.is(ItemTags.LOGS)) return 2;
-        // NTM Space: Planetengestein/-sand (Addon) ueber SpaceResources.registerBrickFurnaceSpeed
+        // NTM Space: planetary stone/sand (addon) via SpaceResources.registerBrickFurnaceSpeed
         int space = com.hbm_m.api.space.SpaceResources.brickFurnaceSpeed(item);
         if (space > 0) return space;
         return 1;
@@ -210,7 +210,7 @@ public class MachineFurnaceBrickBlockEntity extends com.hbm_m.blockentity.BaseHb
         return true;
     }
 
-    /** Original {@code processAsh}: legt bei erreichter Schwelle ein Aschehaeufchen in Slot 3, falls es passt. */
+    /** Original {@code processAsh}: places an ash pile in slot 3 when threshold is reached, if it fits. */
     protected boolean processAsh(int level, net.minecraft.world.item.Item ash, int threshold) {
         if (level >= threshold) {
             ItemStack slot = inventory.getStackInSlot(SLOT_ASH);
@@ -326,7 +326,7 @@ public class MachineFurnaceBrickBlockEntity extends com.hbm_m.blockentity.BaseHb
         return new MachineFurnaceBrickMenu(id, inv, this, data);
     }
 
-    /** Original {@code ISidedInventory}: unten {2, 1, 3}, oben {0}, Seiten {1}; Schmelzgut oben, Brennstoff seitlich, unten Ergebnis und Asche heraus. */
+    /** Original {@code ISidedInventory}: bottom {2, 1, 3}, top {0}, sides {1}; input from top, fuel from sides, output and ash from bottom. */
     @Override
     protected net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
         return this.inventory;

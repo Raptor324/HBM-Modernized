@@ -5,16 +5,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1-Port von {@code TileEntityPASource.Particle} (1.7.10): das Teilchen, das durch den Ring
- * wandert.
+ * 1:1 port of {@code TileEntityPASource.Particle} (1.7.10): the particle traveling through
+ * the ring.
  *
- * <p>Es merkt sich Position und Richtung, seinen Impuls, wie stark der Strahl aufgefaechert ist
- * ({@link #defocus}) und wie weit es seit der letzten Ablenkung gekommen ist. Die beiden
- * Ausgangsstoffe reist es mit - der Detektor wertet sie am Ende gegen die Rezepte aus.</p>
+ * <p>It tracks position and direction, its momentum, how strongly the beam is spread
+ * ({@link #defocus}), and how far it has traveled since the last deflection. It carries the
+ * two input items along - the detector evaluates them against recipes at the end.</p>
  */
 public class Particle {
 
-    /** Original: {@code maxDefocus = 1000} - darueber zerfaellt der Strahl. */
+    /** Original: {@code maxDefocus = 1000} - above this the beam decays. */
     public static final int MAX_DEFOCUS = 1000;
 
     private final PAParticleHost source;
@@ -47,7 +47,7 @@ public class Particle {
         return new BlockPos(x, y, z);
     }
 
-    /** Beendet den Lauf und meldet der Quelle, woran es lag. */
+    /** Ends the run and reports the cause to the source. */
     public void crash(PAState state) {
         this.invalid = true;
         this.source.updateState(state);
@@ -68,13 +68,13 @@ public class Particle {
         this.distanceTraveled = 0;
     }
 
-    /** Faechert den Strahl auf; ab {@link #MAX_DEFOCUS} ist er verloren. */
+    /** Defocuses the beam; at {@link #MAX_DEFOCUS} it is lost. */
     public void defocus(int amount) {
         this.defocus += amount;
         if (this.defocus > MAX_DEFOCUS) crash(PAState.CRASH_DEFOCUS);
     }
 
-    /** Buendelt den Strahl wieder - der Quadrupol tut das. */
+    /** Refocuses the beam - performed by the quadrupole. */
     public void focus(int amount) {
         this.defocus -= amount;
         if (this.defocus < 0) this.defocus = 0;

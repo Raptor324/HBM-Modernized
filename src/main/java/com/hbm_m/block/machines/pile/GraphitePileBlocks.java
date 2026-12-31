@@ -45,9 +45,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * Chicago Pile MK1 des Originals ({@code com.hbm.blocks.machine.pile}, LEGACY): gebohrte Graphitbloecke mit Staeben.
- * Die 1.7.10-Metadaten bleiben als {@code META} (0-15) erhalten: Bit 0-1 Achse der Bohrung (0 = hoch, 1 = Nord/Sued,
- * 2 = West/Ost), Bit 2 Aluminiumhuelle, Bit 3 je nach Block Pu-239-reich / Stab herausgezogen / Melder ausgeloest.
+ * Original Chicago Pile MK1 ({@code com.hbm.blocks.machine.pile}, LEGACY): drilled graphite blocks with rods.
+ * The 1.7.10 metadata is preserved as {@code META} (0-15): bits 0-1 bore axis (0 = up, 1 = north/south,
+ * 2 = west/east), bit 2 aluminum sleeve, bit 3 depending on block: Pu-239-rich / rod retracted / detector triggered.
  */
 public final class GraphitePileBlocks {
 
@@ -67,7 +67,7 @@ public final class GraphitePileBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockGraphiteDrilledBase}: Graphit-Huelle, Schraubenzieher zieht den Stab, Kolben-Einschieber schiebt bis zu drei Staebe weiter. */
+    /** 1:1 {@code BlockGraphiteDrilledBase}: graphite sleeve, screwdriver pulls the rod, piston pusher pushes up to three rods forward. */
     public abstract static class DrilledBase extends BlockFlammable implements IToolable, IInsertable {
 
         protected DrilledBase(Properties p) {
@@ -111,7 +111,7 @@ public final class GraphitePileBlocks {
             return drops;
         }
 
-        /** {@code checkInteractions}: welcher Block ein eingeschobener Gegenstand wird. */
+        /** {@code checkInteractions}: which block an inserted item turns into. */
         @Nullable
         private static Block blockFor(ItemStack stack) {
             if (stack.is(ModItems.PILE_ROD_URANIUM.get()) || stack.is(ModItems.PILE_ROD_PU239.get())) return ModBlocks.BLOCK_GRAPHITE_FUEL.get();
@@ -134,7 +134,7 @@ public final class GraphitePileBlocks {
             final int pureMeta = meta(world.getBlockState(pos)) & 3;
             if (!isFront(pureMeta, dir)) return false;
 
-            // erst pruefen, ob sich ueberhaupt etwas herausschieben laesst (hoechstens drei)
+            // first check whether anything can be pushed out at all (at most three)
             for (int i = 0; i <= 3; i++) {
                 BlockPos p = pos.relative(dir, i);
                 BlockState s = world.getBlockState(p);
@@ -192,7 +192,7 @@ public final class GraphitePileBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockGraphiteDrilled}: leere Bohrung - Stab, Tritiumzelle, Aluminiumhuelle oder Graphitbarren einsetzen. */
+    /** 1:1 {@code BlockGraphiteDrilled}: empty bore - insert rod, tritium cell, aluminum sleeve, or graphite ingot. */
     public static class Drilled extends DrilledBase {
         public Drilled(Properties p) { super(p); }
 
@@ -254,7 +254,7 @@ public final class GraphitePileBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockGraphiteDrilledTE}: Varianten mit Blockentity. */
+    /** 1:1 {@code BlockGraphiteDrilledTE}: variants with block entity. */
     public abstract static class DrilledTE extends DrilledBase implements EntityBlock {
         protected DrilledTE(Properties p) { super(p); }
 
@@ -265,7 +265,7 @@ public final class GraphitePileBlocks {
         }
     }
 
-    /** 1:1 {@code BlockGraphiteFuel}: Uranstab (Bit 3 = Pu-239-reich), Komparator = Abbrand, Handbohrer zeigt Werte, Ventilator kuehlt. */
+    /** 1:1 {@code BlockGraphiteFuel}: uranium rod (bit 3 = Pu-239-rich), comparator = burnup, hand drill displays values, fan cools. */
     public static class Fuel extends DrilledTE implements IBlowable {
         public Fuel(Properties p) { super(p); }
 
@@ -314,7 +314,7 @@ public final class GraphitePileBlocks {
         }
     }
 
-    /** 1:1 {@code BlockGraphiteRod}: Borsteuerstab, per Klick auf die Stirnseite samt Nachbarn der gleichen Reihe ein-/ausgefahren. */
+    /** 1:1 {@code BlockGraphiteRod}: boron control rod, retracted/extended along with neighbors in the same row by clicking the end face. */
     public static class Rod extends DrilledBase {
         public Rod(Properties p) { super(p); }
 
@@ -354,7 +354,7 @@ public final class GraphitePileBlocks {
         @Override protected Item getInsertedItem() { return ModItems.PILE_ROD_BORON.get(); }
     }
 
-    /** 1:1 {@code BlockGraphiteSource}: Plutonium- (2 Neutronen) bzw. Ra-Be-Quelle (1 Neutron) je Strahl. */
+    /** 1:1 {@code BlockGraphiteSource}: plutonium (2 neutrons) or Ra-Be source (1 neutron) per beam. */
     public static class Source extends DrilledTE {
         private final boolean plutonium;
 
@@ -405,7 +405,7 @@ public final class GraphitePileBlocks {
         @Override protected Item getInsertedItem() { return ModItems.CELL_TRITIUM.get(); }
     }
 
-    /** 1:1 {@code BlockGraphiteNeutronDetector}: faehrt bei Ueber-/Unterschreiten der Schwelle die Steuerstaebe seiner Achse. */
+    /** 1:1 {@code BlockGraphiteNeutronDetector}: drives the control rods along its axis when crossing above/below the threshold. */
     public static class Detector extends DrilledTE {
         public Detector(Properties p) { super(p); }
 

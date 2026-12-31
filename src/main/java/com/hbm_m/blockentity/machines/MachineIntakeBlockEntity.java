@@ -22,9 +22,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineIntake}: Lufteinlass, 2x2. Hat er mindestens ein Zwanzigstel seines Puffers (100 von
- * 2000 HE), zieht er das ab und fuellt den Drucklufttank (1000 mB) ganz auf; die Luft geht an alle Anschluesse.
- * Kein GUI. Auf dem Client dreht sich der Luefter ({@link #fan}) und der Elektromotor laeuft (Lautstaerke 0,25).
+ * 1:1 {@code TileEntityMachineIntake}: air intake, 2x2. If it has at least one-twentieth of its buffer (100 of
+ * 2000 HE), it consumes that and completely fills the compressed air tank (1000 mB); air is distributed to all
+ * connections. No GUI. On the client, the fan ({@link #fan}) rotates and the electric motor runs (volume 0.25).
  */
 public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements IFluidStandardSenderMK2 {
 
@@ -40,8 +40,8 @@ public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements 
     }
 
     /**
-     * NTM Space {@code canCompress}: 1 mB Umgebungsgas -> 100 mB Druckluft ({@code max(1, fehlend / 100)}), voller
-     * Tank prueft nur den Druck. Ohne Space-Addon immer true.
+     * NTM Space {@code canCompress}: 1 mB ambient gas -> 100 mB compressed air ({@code max(1, missing / 100)}); a full
+     * tank only checks pressure. Always true without the Space addon.
      */
     private boolean canCompress() {
         int consumption = this.compair.getMaxFill() - this.compair.getFill();
@@ -60,8 +60,8 @@ public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements 
                 be.setEnergyStored(be.getEnergyStored() - MAX_POWER / 20);
             }
 
-            // Die drei Nebenzellen geben als UNIVERSAL_CONNECTOR selbst ab, die Kernzelle nicht - ohne das hier
-            // bliebe ein Rohr am Kern leer.
+            // The three auxiliary cells output on their own as UNIVERSAL_CONNECTOR, while the core cell does not - without this,
+            // a pipe at the core would stay empty.
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos at = pos.relative(dir);
                 if (level.getBlockState(at).is(com.hbm_m.block.ModBlocks.UNIVERSAL_MACHINE_PART.get())) continue;
@@ -106,7 +106,7 @@ public class MachineIntakeBlockEntity extends BaseMachineBlockEntity implements 
         if (level != null && level.isClientSide) com.hbm_m.sound.ClientSoundBootstrap.updateSound(this, false, null);
     }
 
-    // ==================== Anschluesse (Original: nicht oben/unten) ====================
+    // ==================== Connections (Original: not top/bottom) ====================
 
     @Override
     public boolean canConnectEnergy(Direction side) {

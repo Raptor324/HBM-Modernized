@@ -28,12 +28,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Drone Waypoint - Port von {@code DroneWaypoint} (1.7.10 Original). Duenner "Sensor"-Block, an
- * jeder Seite montierbar (FACING = Montagerichtung); Rechtsklick (ohne Schraubenzieher) verstellt
- * die Projektionsdistanz ({@link MachineDroneWaypointBlockEntity#getHeight()}), Rechtsklick mit
- * {@link com.hbm_m.item.tools_and_armor.ItemDroneLinker} verlinkt stattdessen ({@code use()} gibt dann PASS).
+ * Drone Waypoint - port of {@code DroneWaypoint} (1.7.10 original). Thin "sensor" block, mountable on
+ * any face (FACING = mounting direction); right-click (without screwdriver) adjusts
+ * projection distance ({@link MachineDroneWaypointBlockEntity#getHeight()}), right-click with
+ * {@link com.hbm_m.item.tools_and_armor.ItemDroneLinker} links instead ({@code use()} then returns PASS).
  * <p>
- * Auswahlbox, fehlende Kollision und Abfallen ohne Halt wie im Original ({@link com.hbm_m.block.machines.radio.AttachedTorchShape}).
+ * Selection box, no collision, and popping off without support as in original ({@link com.hbm_m.block.machines.radio.AttachedTorchShape}).
  */
 public class MachineDroneWaypointBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -71,7 +71,7 @@ public class MachineDroneWaypointBlock extends BaseEntityBlock implements com.hb
         return com.hbm_m.block.machines.radio.AttachedTorchShape.canStayWaypoint(level, pos, state.getValue(FACING));
     }
 
-    /** Original {@code onNeighborBlockChange}: ohne Halt faellt der Block als Gegenstand ab. */
+    /** Original {@code onNeighborBlockChange}: drops as an item when support is removed. */
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction dir, BlockState neighbor,
                                   net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -122,7 +122,7 @@ public class MachineDroneWaypointBlock extends BaseEntityBlock implements com.hb
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Original: mit dem Drohnenverknuepfer in der Hand reagiert der Block nicht, der Linker uebernimmt
+        // Original: with the drone linker in hand the block does not react, the linker takes over
         if (player.getItemInHand(hand).getItem() instanceof com.hbm_m.item.tools_and_armor.ItemDroneLinker) return InteractionResult.PASS;
 
         if (level.isClientSide()) return InteractionResult.SUCCESS;

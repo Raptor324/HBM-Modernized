@@ -19,8 +19,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.inventory.gui.GUIBookLore}: Doppelseite 272x182 (Textur 512x512, Einband in {@code cov_col}
- * eingefaerbt), je Seite ein 100 px breiter Textblock, {@code $} erzwingt einen Zeilenumbruch.
+ * 1:1 {@code com.hbm.inventory.gui.GUIBookLore}: two-page spread 272x182 (texture 512x512, cover tinted with {@code cov_col}),
+ * one 100 px wide text block per page, {@code $} forces a line break.
  */
 public class GUIBookLore extends Screen {
 

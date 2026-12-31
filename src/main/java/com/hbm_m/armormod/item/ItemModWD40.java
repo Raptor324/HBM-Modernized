@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import com.hbm_m.platform.AttributeHooks;
 
-/** 1:1 {@code ItemModWD40}: -80% Ruestungsverschleiss, +4 HP, rote Funken bei Treffer. */
+/** 1:1 {@code ItemModWD40}: -80% armor wear, +4 HP, red sparks on hit. */
 public class ItemModWD40 extends ItemArmorMod {
 
     public ItemModWD40() {

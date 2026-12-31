@@ -6,8 +6,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * 1:1 {@code BlockGlyphid}: Nestmasse, Meta 0 normal, 1 befallen, 2 radioaktiv (je zwei Texturvarianten nach Position,
- * im Blockzustand als gewichtete Modellliste). Laesst nichts fallen.
+ * 1:1 {@code BlockGlyphid}: hive mass, meta 0 normal, 1 infested, 2 radioactive (two texture variants each by position,
+ * defined in the blockstate as a weighted model list). Drops nothing.
  */
 public class GlyphidBlock extends Block {
 

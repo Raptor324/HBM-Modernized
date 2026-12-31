@@ -4,8 +4,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 
 /**
- * [26.x] Nachbau von {@code HoeItem} (1.21.1) als {@link DiggerItem} auf {@code mineable/hoe}. Das Umpflügen von
- * Erde (Vanilla-{@code useOn}) fehlt noch.
+ * [26.x] Recreation of {@code HoeItem} (1.21.1) as {@link DiggerItem} on {@code mineable/hoe}. Tilling
+ * dirt (vanilla {@code useOn}) is still missing.
  */
 public class HoeItem extends DiggerItem {
 

@@ -67,9 +67,9 @@ public class PrecAssJeiCategory extends JeiGenericRecipeCategory<PrecAssRecipe> 
     }
 
     /**
-     * Keine X-Offsets: das Original {@code PrecAssRecipeHandler} ueberschreibt weder
-     * {@code getInputXOffset} noch {@code getOutputXOffset}/{@code getMachineXOffset} -
-     * anders als der Assembler-Handler bleiben alle Slots auf ihren Grundpositionen.
+     * No X offsets: the original {@code PrecAssRecipeHandler} overrides neither
+     * {@code getInputXOffset} nor {@code getOutputXOffset}/{@code getMachineXOffset} -
+     * unlike the Assembler handler, all slots remain at their base positions.
      */
 
     @Override

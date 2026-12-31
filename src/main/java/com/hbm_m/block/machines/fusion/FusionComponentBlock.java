@@ -19,22 +19,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1-Port des Werkzeugverhaltens von {@code BlockFusionComponent} / {@code BlockToolConversion}
- * (1.7.10): Ein Schneidbrenner verschweisst die rohe BSCCO-Spule zum fertigen Bauteil, wenn der
- * Spieler eine gegossene Stahlplatte dabei hat.
+ * 1:1 port of the tool behavior of {@code BlockFusionComponent} / {@code BlockToolConversion}
+ * (1.7.10): a blowtorch welds the raw BSCCO coil into the finished component when the
+ * player has a cast steel plate.
  *
- * <p>Im Original sind das vier Metadaten eines Blocks; in diesem Port existieren die Varianten seit
- * jeher als eigene Bloecke, deshalb setzt die Umwandlung hier den Nachbarblock statt der Metadaten.
- * Die Umwandlungstabelle steht 1:1 in {@code BlockToolConversion.registerRecipes()}:
+ * <p>In the original, these are four metadata variants of one block; in this port, the variants have
+ * always existed as separate blocks, so conversion sets the adjacent block instead of metadata.
+ * The conversion table is 1:1 in {@code BlockToolConversion.registerRecipes()}:
  * {@code ToolType.TORCH + fusion_component:0 + STEEL.plateCast() -> fusion_component:1}.</p>
  */
 public class FusionComponentBlock extends Block implements com.hbm_m.interfaces.ILookOverlay, com.hbm_m.api.block.IToolable {
 
     /**
-     * 1:1-Port von {@code BlockToolConversion.printHook}: solange der Spieler den Brenner in der
-     * Hand haelt, steht am Fadenkreuz, was die Umwandlung kostet. Ohne diese Anzeige gibt es
-     * im Spiel keinen Hinweis darauf, dass die rohe Spule ueberhaupt verschweisst werden muss -
-     * und der Toruskern nimmt nur die verschweisste Variante an.
+     * 1:1 port of {@code BlockToolConversion.printHook}: while the player holds the blowtorch in
+     * hand, the crosshair HUD shows the conversion cost. Without this display, there is no
+     * hint in-game that the raw coil needs to be welded at all -
+     * and the torus core only accepts the welded variant.
      */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
@@ -74,7 +74,7 @@ public class FusionComponentBlock extends Block implements com.hbm_m.interfaces.
         if (level.isClientSide()) return false;
         if (tool != com.hbm_m.api.block.IToolable.ToolType.TORCH) return false;
 
-        // Original: InventoryUtil.doesPlayerHaveAStacks(player, list, true) - Material wird verbraucht.
+        // Original: InventoryUtil.doesPlayerHaveAStacks(player, list, true) - material is consumed.
         if (!consumePlate(player)) return false;
 
         level.setBlock(pos, ModBlocks.FUSION_COMPONENT_BSCCO_WELDED.get().defaultBlockState(), 3);

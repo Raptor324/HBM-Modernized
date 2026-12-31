@@ -35,11 +35,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityHeatBoiler}: zieht Waerme aus der {@link IHeatSource} unter dem Kern (Diffusion 0,1, max.
- * 3,2 Mio. TU) und wandelt das Eingangsfluid nach dessen erster {@link FT_Heatable}-Stufe um (Wasser -> Dampf); der
- * Ausgangstank waechst mit dem Umrechnungsverhaeltnis. Anschluesse seitlich zwei Bloecke vom Kern ({@code rot}) und
- * oben. Laeuft der Ausgangstank voll, platzt der Kessel (oberer Teil wird geraeumt, Explosion Staerke 5); danach
- * liefert er nur noch Stahl und Kupfer. Im Tom-Feuersturm heizt er sich unter freiem Himmel von selbst auf (TomSaveData.fire).
+ * 1:1 {@code TileEntityHeatBoiler}: draws heat from the {@link IHeatSource} beneath the core (diffusion 0.1, max
+ * 3.2M TU) and converts the input fluid per its first {@link FT_Heatable} step (water -> steam); the
+ * output tank scales with the conversion ratio. Ports on the sides two blocks from the core ({@code rot}) and
+ * on top. If the output tank overflows, the boiler bursts (upper part is cleared, explosion strength 5); afterwards
+ * it only drops steel and copper. During a Tom firestorm it heats up on its own under open sky (TomSaveData.fire).
  */
 public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, IRORValueProvider {
 
@@ -60,7 +60,7 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
         super(ModBlockEntities.BOILER_BE.get(), pos, state, 0, 0L, 0L, 0L);
     }
 
-    /** Original {@code getRotation(UP)} der Blickrichtung. */
+    /** Original {@code getRotation(UP)} of the facing direction. */
     private Direction rot() {
         BlockState state = getBlockState();
         Direction dir = state.hasProperty(com.hbm_m.block.machines.MachineBoilerBlock.FACING)
@@ -104,7 +104,7 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
 
     private int audioTime;
 
-    /** Original: {@code if(isOn) audioTime = 20;} - der Loop laeuft eine Sekunde nach. */
+    /** Original: {@code if(isOn) audioTime = 20;} - the loop lingers for one second. */
     private boolean audioTime() {
         if (this.isOn) audioTime = 20;
         if (audioTime > 0) {
@@ -211,7 +211,7 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
     }
 
     /**
-     * Setzt {@code hasExploded} in den Blockzustand; der steuert Drops und das Item des geplatzten Kessels.
+     * Sets {@code hasExploded} in the block state; it controls drops and the burst boiler item.
      */
     private void syncExplodedState() {
         if (level == null || level.isClientSide) return;
@@ -221,7 +221,7 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
         level.setBlock(worldPosition, state.setValue(com.hbm_m.block.machines.MachineBoilerBlock.EXPLODED, this.hasExploded), 3);
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {
@@ -327,7 +327,7 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI im Original.
+        return null; // No GUI in the original.
     }
 
     public FluidTank getWaterTank() { return tanks[0]; }

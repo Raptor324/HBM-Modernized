@@ -23,9 +23,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * 1:1 {@code com.hbm.handler.ImpactWorldHandler}: Nachwirkungen des Tom-Einschlags in der Oberwelt -
- * ohne Licht sterben Pflanzen ab ({@link #die}), solange der Feuersturm tobt brennt die Oberflaeche ({@link #burn}).
- * Die statischen Felder sind die clientseitig synchronisierten Werte (Original: {@code PermaSyncHandler}).
+ * 1:1 {@code com.hbm.handler.ImpactWorldHandler}: aftermath of the Tom impact in the overworld -
+ * without light plants die off ({@link #die}), while the firestorm rages the surface burns ({@link #burn}).
+ * The static fields are the client-synced values (original: {@code PermaSyncHandler}).
  */
 public class ImpactWorldHandler {
 
@@ -148,7 +148,7 @@ public class ImpactWorldHandler {
         return impact;
     }
 
-    /** Original {@code proxy.getImpactDust}: Server liest die Weltdaten, Client den synchronisierten Wert. */
+    /** Original {@code proxy.getImpactDust}: server reads the world data, client reads the synced value. */
     public static float getImpactDust(Level world) {
         if (world instanceof ServerLevel sl) return TomSaveData.forWorld(sl).dust;
         return getDustForClient(world);

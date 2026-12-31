@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerCoreStabilizer} (1.7.10): der Linsenplatz bei (80, 17),
- * Spielerinventar bei (8, 84).
+ * 1:1 port of {@code ContainerCoreStabilizer} (1.7.10): lens slot at (80, 17),
+ * player inventory at (8, 84).
  */
 public class DFCStabilizerMenu extends AbstractContainerMenu {
 
@@ -68,7 +68,7 @@ public class DFCStabilizerMenu extends AbstractContainerMenu {
 
     public int getWatts()         { return data.get(0); }
     public int getBeam()          { return data.get(1); }
-    /** Energiestand in Promille - der Rohwert sprengt den int-Bereich. */
+    /** Energy level in permille - the raw value overflows the int range. */
     public int getPowerPermille() { return data.get(2); }
 
     @Override

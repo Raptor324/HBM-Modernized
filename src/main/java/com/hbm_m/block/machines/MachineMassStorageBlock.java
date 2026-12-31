@@ -23,9 +23,9 @@ import org.jetbrains.annotations.Nullable;
 public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
     /**
-     * 1:1-Port der vier Metadatenstufen aus {@code BlockMassStorage}: von der Holzkiste mit
-     * hundert Plaetzen bis zum Stahlspeicher mit einer Million. Die Zahl ist der ganze
-     * Unterschied - alles andere verhaelt sich gleich.
+     * 1:1 port of the four metadata tiers from {@code BlockMassStorage}: from the wooden crate with
+     * one hundred slots to the steel storage with one million. The number is the only
+     * difference - everything else behaves identically.
      */
     public enum Tier {
         WOOD(100L, "wood"),
@@ -34,7 +34,7 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
         STEEL(1_000_000L, null);
 
         public final long capacity;
-        /** Der Texturzusatz des Originals; {@code null} ist die Grundtextur. */
+        /** The texture suffix of the original; {@code null} is the base texture. */
         public final String suffix;
 
         Tier(long capacity, String suffix) {
@@ -58,8 +58,8 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
     }
 
     /**
-     * Original: Richtungsanteil der Metadate ({@code meta / 4}, Front = Seite {@code dir + 2}); beim Setzen zeigt die
-     * Front zum Spieler ({@code i == 0} -> Norden). Traegt die Frontanzeige ({@code RenderMassStorage}).
+     * Original: direction component of metadata ({@code meta / 4}, front = side {@code dir + 2}); when placed, the
+     * front faces the player ({@code i == 0} -> North). Bears the front display ({@code RenderMassStorage}).
      */
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
@@ -101,7 +101,7 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Original: mit Schloss oder Nachschluessel-Set in der Hand handelt das Item; schleichend oeffnet sich nichts
+        // Original: with lock or lockpick set in hand, the item handles interaction; while sneaking, nothing opens
         net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
         if (!held.isEmpty() && (held.getItem() instanceof com.hbm_m.item.tool.ItemLock || held.is(com.hbm_m.item.ModItems.KEY_KIT.get()))) return InteractionResult.PASS;
         if (player.isShiftKeyDown()) return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.PASS; // Original: Client true, Server geschlichen false
@@ -147,9 +147,9 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
     *///?}
 
     /**
-     * Original {@code removedByPlayer}: im Ueberlebensmodus mit Ernte faellt der Speicher als Item mit allen drei
-     * Plaetzen ({@code slot0..2}), dem Schloss ({@code lock}/{@code lockMod}) und dem Vorrat ({@code stack}); in jedem
-     * Fall verschwindet der Inhalt danach mit dem Block ({@code dropInv = false}).
+     * Original {@code removedByPlayer}: in survival mode when harvested, the storage drops as an item with all three
+     * slots ({@code slot0..2}), the lock ({@code lock}/{@code lockMod}), and the stored stock ({@code stack}); in any
+     * case, the contents then disappear with the block ({@code dropInv = false}).
      */
     private void removedByPlayer(Level level, BlockPos pos, BlockState state, Player player) {
         if (level.isClientSide) return;
@@ -183,12 +183,12 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
             level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop));
         }
 
-        // dropInv = false: nichts mehr ausschuetten
+        // dropInv = false: do not drop anything more
         for (int i = 0; i < inv.getSlots(); i++) inv.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
         storage.setStockpile(0L);
     }
 
-    /** Original {@code onBlockPlacedBy}: Plaetze, Schloss und Vorrat aus dem Item zurueckholen. */
+    /** Original {@code onBlockPlacedBy}: restore slots, lock, and stored stock from the item. */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
@@ -213,7 +213,7 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
         storage.setStockpile(nbt.getInt("stack"));
     }
 
-    /** Original {@code breakBlock} mit {@code dropInv}: alles ausser dem Filter (Platz 1) faellt heraus. */
+    /** Original {@code breakBlock} with {@code dropInv}: everything except the filter (slot 1) drops out. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && !com.hbm_m.multiblock.ContraptionAssemblyGuard.isMoving()
@@ -231,7 +231,7 @@ public class MachineMassStorageBlock extends BaseEntityBlock implements com.hbm_
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** Original {@code addInformation}: Sorte in Gold und "Vorrat / Fassungsvermoegen". */
+    /** Original {@code addInformation}: item type in gold and "stock / capacity". */
     public void addInformation(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> list) {
         if (!com.hbm_m.platform.StackNbt.has(stack)) return;
         net.minecraft.nbt.CompoundTag nbt = com.hbm_m.platform.StackNbt.read(stack);

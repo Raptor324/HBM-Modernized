@@ -5,8 +5,8 @@ import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * [26.x] Ersatz für NeoForges {@code ChunkRenderTypeSet} (in 26.x entfernt). Der Chunk-Layer ergibt sich in 26.x aus dem
- * Material der Quads (Textur-Transparenz); die Menge wird nur noch mitgeführt. Regel {@code mc26_model_data}.
+ * [26.x] Replacement for NeoForge's {@code ChunkRenderTypeSet} (removed in 26.x). In 26.x the chunk layer derives from
+ * the material of the quads (texture transparency); the set is only carried along. Rule {@code mc26_model_data}.
  */
 public record ChunkRenderTypeSet(List<RenderType> types) {
 

@@ -24,11 +24,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineTowerLarge}: {@code getDimensions {12,0,4,4,4,4}} (voller 9x9x13-Quader, Kern unten mittig),
- * {@code getOffset 4}, je Seite drei Anschlusszellen am Rand (mittig und +-3 quer), kein {@code onBlockActivated}
- * (kein GUI, Rechtsklick ohne Wirkung), Anzeige beim Hinsehen. Gezeichnet vom {@code CoolingTowerRenderer}
- * (ungedreht wie {@code RenderLargeTower}).
- * <p>Alte Port-Welten (hohler 7x7-Ring mit Leiter): {@code attemptAutoRepair} baut die Teile beim Laden um.</p>
+ * 1:1 {@code MachineTowerLarge}: {@code getDimensions {12,0,4,4,4,4}} (solid 9x9x13 cuboid, core at bottom center),
+ * {@code getOffset 4}, three port cells per side at the edge (center and +-3 across), no {@code onBlockActivated}
+ * (no GUI, right-click has no effect), look overlay. Rendered by {@code CoolingTowerRenderer}
+ * (unrotated like {@code RenderLargeTower}).
+ * <p>Old port worlds (hollow 7x7 ring with ladder): {@code attemptAutoRepair} rebuilds the parts on load.</p>
  */
 public class MachineTowerLargeBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -38,7 +38,7 @@ public class MachineTowerLargeBlock extends DummyableMachineBlock implements com
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // fillSpace: je Seite makeExtra bei dr2 * 4 sowie dr2 * 4 +- rot * 3 (12 Anschluesse am Boden).
+        // fillSpace: makeExtra per side at dr2 * 4 and dr2 * 4 +- rot * 3 (12 ports at the bottom).
         return DummyableStructureBuilder.create()
                 .box(12, 0, 4, 4, 4, 4)
                 .extra(4, 0, 0).extra(4, 0, 3).extra(4, 0, -3)
@@ -64,7 +64,7 @@ public class MachineTowerLargeBlock extends DummyableMachineBlock implements com
         if (!(be instanceof MachineCoolingTowerBlockEntity tower)) return;
 
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
-        // NTM Space (FFA): Warnung ohne Atmosphaere (Original printHook, vacuumOptimised = false)
+        // NTM Space (FFA): warning without atmosphere (original printHook, vacuumOptimised = false)
         if (com.hbm_m.api.space.SpaceApi.condenserNeedsAtmosphere(level, false)) {
             text.add(com.hbm_m.api.space.SpaceApi.noVacuumWarning());
         }

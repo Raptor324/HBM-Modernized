@@ -66,8 +66,8 @@ public class RockMillJeiCategory extends JeiGenericRecipeCategory<RockMillRecipe
         return recipe.requiresBlueprint();
     }
 
-    // Keine Input-/Output-/Machine-X-Offsets: das Original {@code RockMillRecipeHandler} ueberschreibt
-    // keine der Offset-Methoden von {@code NEIGenericRecipeHandler} (alle liefern dort 0).
+    // No input/output/machine X offsets: the original {@code RockMillRecipeHandler} overrides
+    // none of the offset methods from {@code NEIGenericRecipeHandler} (all return 0 there).
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, RockMillRecipe recipe, int inputXOffset) {

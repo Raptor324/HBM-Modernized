@@ -45,14 +45,14 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code com.hbm.entity.mob.siege.EntitySiegeCraft}: Belagerungsschiff (7x1). Feuert alle 30-40 Ticks einen Faecher
- * aus sieben {@link EntitySiegeLaser}n (Farbe nach Restleben) und hat einen 300-Tick-Strahlzyklus: Zielerfassung
- * (120-60), Markierung (100-40), Strahl auf den fixierten Punkt (40-0) mit 1000 Schaden, Feuer und Strahlung.
- * Panzerung/Leben/Schaden kommen aus der {@link SiegeTier}.
+ * 1:1 {@code com.hbm.entity.mob.siege.EntitySiegeCraft}: siege craft (7x1). Fires a fan of seven
+ * {@link EntitySiegeLaser}s every 30-40 ticks (color by remaining health) and has a 300-tick beam cycle: target lock
+ * (120-60), marking (100-40), beam at the locked point (40-0) dealing 1000 damage, fire, and radiation.
+ * Armor/health/damage come from {@link SiegeTier}.
  *
- * <p>Im Original ist die Einheit nicht in {@code EntityMappings} eingetragen (nur der Laser) und damit nicht
- * spawnbar; im Port ist sie registriert (z.B. per /summon), ohne Spawn-Ei. Die Bosslebensleiste zeigt das Original
- * nicht an (im Renderer auskommentiert), daher auch hier nicht.</p>
+ * <p>In the original, the entity is not registered in {@code EntityMappings} (only the laser) and thus not
+ * spawnable; in the port it is registered (e.g. via /summon), without a spawn egg. The original does not display
+ * the boss health bar (commented out in the renderer), so it is omitted here as well.</p>
  */
 public class EntitySiegeCraft extends EntityUFOBase {
 
@@ -64,7 +64,7 @@ public class EntitySiegeCraft extends EntityUFOBase {
 
     private int attackCooldown;
     private int beamCountdown;
-    // NTM Space EntitySiegeCraft (W-R8B-3, nur mit Space-Addon): Rueckzug nach 4 min; wie im Original nicht gespeichert.
+    // NTM Space EntitySiegeCraft (W-R8B-3, only with Space addon): retreat after 4 min; not saved, as in the original.
     private int lifetime = 0;
     private boolean isRetreating = false;
     private static final int MAX_LIFETIME = 60 * 4 * 20;
@@ -83,7 +83,7 @@ public class EntitySiegeCraft extends EntityUFOBase {
         return true;
     }
 
-    /** {@code EntityLiving.canAttackClass}: alles ausser Creeper und Ghast. */
+    /** {@code EntityLiving.canAttackClass}: everything except Creeper and Ghast. */
     protected static boolean canAttackClass(Entity e) {
         return e.getClass() != Creeper.class && e.getClass() != Ghast.class;
     }
@@ -101,7 +101,7 @@ public class EntitySiegeCraft extends EntityUFOBase {
             return false;
         }
 
-        // noFF: von anderen Mobs nicht verletzbar
+        // noFF: cannot be damaged by other mobs
         if (tier.noFriendlyFire && source.getEntity() != null && !(source.getEntity() instanceof Player))
             return false;
 
@@ -254,7 +254,7 @@ public class EntitySiegeCraft extends EntityUFOBase {
             boolean beam = false;
 
             if (this.target == null || this.beamCountdown <= 0) {
-                this.beamCountdown = 300; //200 - 100: nichts, 100 - 40: Zielerfassung, 40 - 20: fixieren, 20 - 0: Strahl
+                this.beamCountdown = 300; //200 - 100: nothing, 100 - 40: target acquisition, 40 - 20: lock on, 20 - 0: beam
             } else {
 
                 if (this.beamCountdown >= 60 && this.beamCountdown < 120) {
@@ -291,7 +291,7 @@ public class EntitySiegeCraft extends EntityUFOBase {
 
                     for (Entity e : entities) {
                         if (canAttackClass(e)) {
-                            // Original causeCombineDamage(this, e): direkte Quelle das Schiff, Verursacher das Opfer
+                            // Original causeCombineDamage(this, e): direct source is the craft, attacker is the victim
                             e.hurt(ModDamageSources.create(e, this, ModDamageTypes.CMB), 1000F);
                             com.hbm_m.platform.MobHooks.setSecondsOnFire(e, 5);
 
@@ -353,7 +353,7 @@ public class EntitySiegeCraft extends EntityUFOBase {
 
         if (this.courseChangeCooldown > 0) {
             if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
-                // NTM Space: schneller, beim Rueckzug doppelt
+                // NTM Space: faster, double when retreating
                 double speed = this.target == null ? 0.5D : 1.0D + (this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 3.0D);
                 if (isRetreating) speed *= 2.0D;
                 approachPosition(speed);

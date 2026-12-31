@@ -19,14 +19,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** Watz-Zubehoer: {@code WatzPump} und {@code BlockWatzStruct}/{@code TileEntityWatzStruct}. */
+/** Watz accessories: {@code WatzPump} and {@code BlockWatzStruct}/{@code TileEntityWatzStruct}. */
 public final class WatzBlocks {
 
     private WatzBlocks() {}
 
     /**
-     * 1:1 {@code WatzPump}: zwei Bloecke hoch, sitzt mittig auf dem obersten Watz-Segment. Ein Redstonesignal auf den
-     * Block ueber der Pumpe schaltet den Reaktor ein ({@code TileEntityWatz#updateEntity}).
+     * 1:1 {@code WatzPump}: two blocks tall, sits centered on the top Watz segment. A redstone signal on the
+     * block above the pump turns the reactor on ({@code TileEntityWatz#updateEntity}).
      */
     public static class Pump extends DummyableMachineBlock {
 
@@ -41,7 +41,7 @@ public final class WatzBlocks {
                     .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
         }
 
-        /** Original: {@code TileEntityWatzPump} dient nur dem Rendern; das Modell ist hier statisch. */
+        /** Original: {@code TileEntityWatzPump} is only for rendering; the model is static here. */
         @Nullable
         @Override
         public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return null; }
@@ -52,7 +52,7 @@ public final class WatzBlocks {
         *///?}
     }
 
-    /** 1:1 {@code BlockWatzStruct}: Kernbauteil, das sich bei vollstaendigem Aufbau in den Watz verwandelt. */
+    /** 1:1 {@code BlockWatzStruct}: core component that transforms into the Watz when fully assembled. */
     public static class StructCore extends BaseEntityBlock {
 
         public StructCore(Properties properties) { super(properties); }
@@ -124,7 +124,7 @@ public final class WatzBlocks {
                 if (!te.cbr(end, -2, i, -2)) return;
             }
 
-            // Original: setBlock(watz, 12) + fillSpace(NORTH, 0); onPlace des Watz baut hier die Dummyzellen
+            // Original: setBlock(watz, 12) + fillSpace(NORTH, 0); Watz's onPlace builds the dummy cells here
             world.setBlock(pos, ModBlocks.WATZ_POWERPLANT.get().defaultBlockState()
                     .setValue(DummyableMachineBlock.FACING, Direction.NORTH), 3);
         }

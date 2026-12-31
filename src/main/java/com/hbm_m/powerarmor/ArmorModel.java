@@ -18,9 +18,9 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 //?}
 
 /**
- * 1:1 {@code com.hbm.items.armor.ArmorModel}: Schutzbrille ({@code goggles}), Hut und Umhaenge mit eigenen
- * Modellen (Render-Layer {@code client.render.armor.ArmorAccessoryLayer}). Die Brille verschmiert mit zunehmendem
- * Verschleiss (overlay_goggles_0..5).
+ * 1:1 {@code com.hbm.items.armor.ArmorModel}: goggles ({@code goggles}), hat, and capes with custom
+ * models (render layer {@code client.render.armor.ArmorAccessoryLayer}). The goggles smear with increasing
+ * wear (overlay_goggles_0..5).
  */
 public class ArmorModel extends ArmorItem {
 
@@ -74,7 +74,7 @@ public class ArmorModel extends ArmorItem {
 
             private com.hbm_m.powerarmor.layer.PowerArmorEmptyModel model;
 
-            /** Brille, Hut, No9, Aschebrille und Umhaenge haben eigene Modelle (ArmorAccessoryLayer). */
+            /** Goggles, hat, No9, ash goggles, and capes have custom models (ArmorAccessoryLayer). */
             @Override
             public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity living, ItemStack stack,
                     EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {

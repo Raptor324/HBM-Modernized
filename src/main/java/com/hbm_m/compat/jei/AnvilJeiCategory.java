@@ -28,8 +28,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * JEI-Port von {@code AnvilRecipeHandler} (Konstruktion): {@code gui_nei_anvil.png}, Anordnung nach Anzahl der
- * Zutaten/Ausgaben, Ambosse genau der unteren Stufe als Katalysator, Chance als roter Tooltip.
+ * JEI port of {@code AnvilRecipeHandler} (construction): {@code gui_nei_anvil.png}, layout by number of
+ * inputs/outputs, anvils of exactly the lower tier as catalyst, chance as red tooltip.
  */
 @OnlyIn(Dist.CLIENT)
 public class AnvilJeiCategory implements IRecipeCategory<AnvilRecipe> {
@@ -118,7 +118,7 @@ public class AnvilJeiCategory implements IRecipeCategory<AnvilRecipe> {
         return builder.addSlot(role, x, y).setBackground(itemSlotBackground, -1, -1);
     }
 
-    /** {@code NTMAnvil.getAnvilsFromTier}: genau diese Stufe. */
+    /** {@code NTMAnvil.getAnvilsFromTier}: exact tier only. */
     public static List<ItemStack> getAnvilsForTier(AnvilTier tier) {
         List<ItemStack> stacks = new ArrayList<>();
         for (var block : ModBlocks.getAnvilBlocks()) {

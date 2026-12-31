@@ -22,12 +22,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** {@code DigammaFlame} und {@code DigammaMatter} des Originals. */
+/** {@code DigammaFlame} and {@code DigammaMatter} from the original. */
 public final class DigammaBlocks {
 
     private DigammaBlocks() {}
 
-    /** 1:1 {@code DigammaFlame} ("Lingering Digamma"): Feuerdarstellung, nur auf fester Oberseite, verstrahlt mit Digamma. */
+    /** 1:1 {@code DigammaFlame} ("Lingering Digamma"): fire rendering, only on solid top face, irradiates with Digamma. */
     public static class Flame extends Block {
         public Flame(Properties p) { super(p); }
 
@@ -60,8 +60,8 @@ public final class DigammaBlocks {
     }
 
     /**
-     * 1:1 {@code DigammaMatter}: frisst sich 10-50 Ticks nach dem Setzen in die Nachbarschaft (Manhattan-Abstand 1-2)
-     * und verschwindet dabei selbst; nach sieben Generationen ist Schluss. Keine Kollision, zappelnde Umrisse.
+     * 1:1 {@code DigammaMatter}: eats into neighboring blocks 10-50 ticks after placement (Manhattan distance 1-2)
+     * and disappears itself; stops after seven generations. No collision, jittering outline.
      */
     public static class Matter extends Block {
         public static final IntegerProperty AGE = BlockStateProperties.AGE_7;

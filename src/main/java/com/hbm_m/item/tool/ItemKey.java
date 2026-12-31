@@ -2,7 +2,7 @@ package com.hbm_m.item.tool;
 
 import com.hbm_m.item.ItemKeyPin;
 
-/** 1:1 {@code com.hbm.items.tool.ItemKey}: Schluessel ({@code key}, {@code key_fake}); nur er oeffnet ein Schloss mit gleichen Stiften. */
+/** 1:1 {@code com.hbm.items.tool.ItemKey}: key ({@code key}, {@code key_fake}); only opens a lock with matching pins. */
 public class ItemKey extends ItemKeyPin {
 
     public ItemKey(Properties properties) {

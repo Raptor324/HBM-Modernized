@@ -18,11 +18,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI category for Compressor special-case recipes (siehe {@link CompressorRecipe} - der
- * generische "immer +1 Druck"-Fallback ist selbsterklaerend und wird nicht als JEI-Rezept gezeigt).
+ * JEI category for Compressor special-case recipes (see {@link CompressorRecipe} - the
+ * generic "always +1 pressure" fallback is self-explanatory and is not shown as a JEI recipe).
  *
- * <p>Data-driven: рецепты читаются напрямую из {@code RecipeManager} (JSON {@code hbm_m:compressor}),
- * ранее — статический {@code CompressorRecipes}.</p>
+ * <p>Data-driven: recipes are read directly from {@code RecipeManager} (JSON {@code hbm_m:compressor}),
+ * previously static {@code CompressorRecipes}.</p>
  */
 public class CompressorJeiCategory extends JeiGenericRecipeCategory<CompressorRecipe> {
 
@@ -79,8 +79,8 @@ public class CompressorJeiCategory extends JeiGenericRecipeCategory<CompressorRe
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, CompressorRecipe recipe, int inputXOffset) {
-        // CompressorHandler extends NEIUniversalHandler: dessen getInputCoords(1) legt das
-        // Eingangsfluid auf {48,24} (direkt am Pfeil) — in JeiNeiLayout.getUniversalInputCoords gespiegelt.
+        // CompressorHandler extends NEIUniversalHandler: its getInputCoords(1) places the
+        // input fluid at {48,24} (right next to the arrow) — mirrored in JeiNeiLayout.getUniversalInputCoords.
         int[][] positions = JeiNeiLayout.getUniversalInputCoords(1);
         addFluidSlot(builder, RecipeIngredientRole.INPUT,
                 positions[0][0] + inputXOffset, positions[0][1],
@@ -108,8 +108,8 @@ public class CompressorJeiCategory extends JeiGenericRecipeCategory<CompressorRe
                 /*.setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
                 .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
                 *///?}
-        // Original ItemFluidIcon.addInformation: rote Zeile "<N>PU" plus blinkende
-        // "Pressurized, use compressor!"-Zeile (ROT/DUNKELROT, 500ms-Blink) bei Druck > 0.
+        // Original ItemFluidIcon.addInformation: red line "<N>PU" plus blinking
+        // "Pressurized, use compressor!" line (RED/DARK_RED, 500ms blink) when pressure > 0.
         if (pressure > 0) {
             Component pu = Component.literal(pressure + "PU").withStyle(net.minecraft.ChatFormatting.RED);
             slot.addRichTooltipCallback((view, tooltip) -> {
@@ -123,6 +123,6 @@ public class CompressorJeiCategory extends JeiGenericRecipeCategory<CompressorRe
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, CompressorRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Compressor-Rezepte.
+        // No blueprint slot for Compressor recipes.
     }
 }

@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorEuphemium}: Vollset gibt Regeneration/Resistenz/Feuerschutz/Saettigung 127 und bremst den Fall. */
+/** 1:1 {@code com.hbm.items.armor.ArmorEuphemium}: full set grants Regeneration/Resistance/Fire Resistance/Saturation 127 and slows falling. */
 public class ArmorEuphemium extends ArmorItem {
 
     public ArmorEuphemium(ModArmorMaterials material, Type type, Properties properties) {
@@ -51,7 +51,7 @@ public class ArmorEuphemium extends ArmorItem {
     @Override
     @SuppressWarnings("removal")
     //?}
-    // NeoForge: Aufruf ueber ArmorTickNeoForge
+    // NeoForge: invoked via ArmorTickNeoForge
     public void onArmorTick(@NotNull ItemStack armor, @NotNull Level world, @NotNull Player player) {
         if (ArmorUtil.checkArmor(player, ModItems.EUPHEMIUM_HELMET.get(), ModItems.EUPHEMIUM_PLATE.get(), ModItems.EUPHEMIUM_LEGS.get(), ModItems.EUPHEMIUM_BOOTS.get())) {
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 5, 127, true, true));

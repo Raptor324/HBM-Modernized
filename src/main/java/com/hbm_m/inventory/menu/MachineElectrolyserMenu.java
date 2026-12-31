@@ -12,16 +12,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.SlotItemHandler;
 
-/** Vereinigt beide Original-GUIs (Fluid + Metall) in einem Menu (siehe
- *  {@link MachineElectrolyserBlockEntity}) statt zwei getrennter Container/Screens wie im
- *  Original {@code ContainerElectrolyserFluid}/{@code ContainerElectrolyserMetal}. */
+/** Combines both original GUIs (fluid + metal) into one menu (see
+ *  {@link MachineElectrolyserBlockEntity}) instead of two separate containers/screens as in
+ *  the original {@code ContainerElectrolyserFluid}/{@code ContainerElectrolyserMetal}. */
 public class MachineElectrolyserMenu extends AbstractContainerMenu {
 
     private final MachineElectrolyserBlockEntity blockEntity;
     private static final int MACHINE_SLOTS = 10;
-    /** Slot-Indizes im Inventar der FFA-Variante von {@link MachineElectrolyserBlockEntity}
-     *  (0 Batterie, 1-2 Upgrades, 3 Fluid-ID, 4-10 Ein-/Ausgang, 11-13 Nebenprodukte,
-     *  14 Kristall, 15-20 Metallausgaenge). */
+    /** Inventory slot indices of the FFA variant of {@link MachineElectrolyserBlockEntity}
+     *  (0 battery, 1-2 upgrades, 3 fluid ID, 4-10 input/output, 11-13 byproducts,
+     *  14 crystal, 15-20 metal outputs). */
     private static final int SLOT_BATTERY = 0;
     private static final int SLOT_FLUID_ID = 3;
     private static final int SLOT_BYPRODUCT_1 = 11;

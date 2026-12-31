@@ -5,9 +5,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 
 /**
- * [26.x] Ersatz für die im Mod genutzten Teile von {@code org.lwjgl.glfw.GLFW}. 26.x läuft auf SDL3; die Tastencodes
- * kommen aus {@link InputConstants}, die Abfragen über Minecraft selbst. Stonecutter biegt den Import um
- * (Regel {@code mc26_glfw}). Nur die tatsächlich benutzten Namen sind abgebildet.
+ * [26.x] Replacement for the parts of {@code org.lwjgl.glfw.GLFW} used by the mod. 26.x runs on SDL3; key codes
+ * come from {@link InputConstants}, and queries go through Minecraft itself. Stonecutter redirects the import
+ * (rule {@code mc26_glfw}). Only the names actually used are mapped.
  */
 public final class GLFW {
 
@@ -45,7 +45,7 @@ public final class GLFW {
 
 	private GLFW() {}
 
-	/** Fenster-Handle wird ignoriert: es gibt nur ein Fenster. */
+	/** Window handle is ignored: there is only one window. */
 	public static int glfwGetKey(long window, int key) {
 		return InputConstants.isKeyDown(key) ? GLFW_PRESS : GLFW_RELEASE;
 	}
@@ -59,8 +59,8 @@ public final class GLFW {
 	}
 
 	/**
-	 * Wurde für „gibt es einen GL-Kontext?“ genutzt. Unter 26.x: nur mit dem OpenGL-Backend von renderpearl
-	 * (Vulkan → 0, Nucleus fällt dann zurück).
+	 * Used for "is there a GL context?". Under 26.x: only with renderpearl's OpenGL backend
+	 * (Vulkan → 0, Nucleus falls back).
 	 */
 	public static long glfwGetCurrentContext() {
 		return LegacyRenderSystem.isOpenGl() ? 1L : 0L;

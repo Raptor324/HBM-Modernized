@@ -29,8 +29,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemRTTYPager}: zeigt das Signal eines Funkkanals an (ID_PAGER_DYN + Platz, 5 s);
- * das Signal "selfdestruct" sprengt den Pager.
+ * 1:1 {@code com.hbm.items.tool.ItemRTTYPager}: displays a radio channel signal (ID_PAGER_DYN + slot, 5 s);
+ * the "selfdestruct" signal blows up the pager.
  */
 public class ItemRTTYPager extends Item implements IItemControlReceiver, ITooltipProvider {
 

@@ -17,11 +17,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code BlockPADetector} (1.7.10): der Detektor am Ende der Strecke.
+ * 1:1 port of {@code BlockPADetector} (1.7.10): the detector at the end of the beamline.
  *
- * <p>Der groesste Brocken der Anlage - fuenf mal fuenf mal neun. Das Teilchen tritt vier Felder
- * vor dem Kern ein und kommt nicht wieder heraus: hier wird ausgewertet, was dabei herausgekommen
- * ist.</p>
+ * <p>The largest piece of the facility - five by five by nine. The particle enters four blocks
+ * in front of the core and does not exit again: what came out is evaluated here.</p>
  */
 public class PADetectorBlock extends PAMultiblockBlock {
 

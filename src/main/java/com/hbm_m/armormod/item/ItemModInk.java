@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModInk}: 10% Schaden aufheben, Blumen. */
+/** 1:1 {@code ItemModInk}: 10% chance to negate damage, flowers. */
 public class ItemModInk extends ItemArmorMod {
 
     private static final net.minecraft.world.level.block.Block[] RED_FLOWER = {

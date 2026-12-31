@@ -40,13 +40,13 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 
 /**
- * 1:1 {@code com.hbm.world.gen.component.BunkerComponents} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.gen.component.BunkerComponents} (original worldgen class, ported line-for-line onto the {@code L}/{@code MB}/{@code VB} port helpers).
  */
 public class BunkerComponents {
 	
 	public static class BunkerStart extends ProceduralStructureStart {
 		
-		/** Port: Fabrik fuer die SpawnCondition (Original: Konstruktor mit World). */
+		/** Port: factory for the SpawnCondition (original: constructor taking World). */
 		public static List<StructurePiece> create(com.hbm_m.world.gen.nbt.SpawnCondition.StartContext ctx) {
 			return new BunkerStart(ctx.rand(), ctx.chunkX(), ctx.chunkZ()).components;
 		}

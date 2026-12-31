@@ -21,12 +21,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Einfache Redstone-Bomben des Originals: {@code BombThermo}, {@code BombFloat}, {@code BombFlameWar}. */
+/** Simple redstone bombs from the original: {@code BombThermo}, {@code BombFloat}, {@code BombFlameWar}. */
 public final class SimpleBombs {
 
     private SimpleBombs() {}
 
-    /** Gemeinsam: Redstone-Signal zuendet ({@code onNeighborBlockChange}). */
+    /** Common: redstone signal triggers detonation ({@code onNeighborBlockChange}). */
     public abstract static class RedstoneBomb extends Block implements IBomb {
         public RedstoneBomb(Properties p) { super(p); }
 
@@ -58,7 +58,7 @@ public final class SimpleBombs {
         }
     }
 
-    /** 1:1 {@code BombFloat}: {@code float_bomb} hebt die Umgebung an, {@code emp_bomb} EMP-Welle Radius 50. */
+    /** 1:1 {@code BombFloat}: {@code float_bomb} lifts surroundings, {@code emp_bomb} EMP wave radius 50. */
     public static class Float extends RedstoneBomb {
         public final boolean emp;
         public Float(Properties p, boolean emp) { super(p); this.emp = emp; }
@@ -83,7 +83,7 @@ public final class SimpleBombs {
         }
     }
 
-    /** 1:1 {@code BombFlameWar}: 150 kleine Explosionen verstreut, dann VNT 15 ohne Drops. */
+    /** 1:1 {@code BombFlameWar}: 150 small explosions scattered, then VNT 15 without drops. */
     public static class FlameWar extends RedstoneBomb {
         public FlameWar(Properties p) { super(p); }
 

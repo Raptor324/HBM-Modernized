@@ -37,12 +37,11 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code TileEntityFEL}: Freie-Elektronen-Laser. Der Kristall im Platz 1 bestimmt die Wellenlaenge; je Tick kostet
- * der Strahl {@code 1250 * 3^Wellenlaenge} HE. Der Strahl laeuft bis 24 Bloecke weit in Blickrichtung (Hoehe +1),
- * versorgt eine passend ausgerichtete SILEX mit mindestens 5 Bloecken Abstand mit seiner Wellenlaenge (zu nah oder
- * schief gestellte werden abgebaut und fallen als Item heraus), schmilzt Fluessigkeiten weg, zuendet Bloecke mit
- * geringer Explosionsfestigkeit an (Digamma: Digamma-Feuer samt Asche) und trifft Lebewesen im Strahl (Blindheit,
- * Feuer, Strahlung, Digamma).
+ * 1:1 {@code TileEntityFEL}: free-electron laser. The crystal in slot 1 determines the wavelength; each tick the beam
+ * costs {@code 1250 * 3^wavelength} HE. The beam travels up to 24 blocks in the facing direction (height +1),
+ * supplies a properly aligned SILEX at least 5 blocks away with its wavelength (too close or misaligned ones
+ * are broken and drop as items), evaporates fluids, ignites blocks with low blast resistance
+ * (Digamma: Digamma fire with ash), and hits living entities in the beam (blindness, fire, radiation, Digamma).
  */
 public class MachineFelBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.tile.IControlReceiver {
 
@@ -129,7 +128,7 @@ public class MachineFelBlockEntity extends BaseMachineBlockEntity implements com
 
                 MachineSilexBlockEntity silexAtBeam = silexAt(world, p);
 
-                // Original: nicht-opake Bloecke (auch Fluessigkeiten) laesst der Strahl durch
+                // Original: the beam passes through non-opaque blocks (including fluids)
                 if (silexAtBeam == null && !bs.canOcclude() && b != Blocks.TNT) {
                     this.distance = range;
                     silexSpacing = false;
@@ -150,7 +149,7 @@ public class MachineFelBlockEntity extends BaseMachineBlockEntity implements com
                         silexSpacing = true;
                         continue;
                     } else {
-                        // Original: falsch gestellte SILEX wird abgebaut und faellt heraus
+                        // Original: misaligned SILEX is broken and drops
                         world.destroyBlock(silexAtBeam.getBlockPos(), false);
                         world.addFreshEntity(new ItemEntity(world, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5,
                                 new ItemStack(ModBlocks.SILEX.get())));
@@ -186,7 +185,7 @@ public class MachineFelBlockEntity extends BaseMachineBlockEntity implements com
         sendUpdateToClient();
     }
 
-    /** SILEX an dieser Stelle (Kernblock oder eine ihrer Strukturzellen), sonst null. */
+    /** SILEX at this position (core block or one of its structure cells), otherwise null. */
     private static MachineSilexBlockEntity silexAt(Level world, BlockPos p) {
         var be = world.getBlockEntity(p);
         if (be instanceof MachineSilexBlockEntity silex) return silex;
@@ -233,7 +232,7 @@ public class MachineFelBlockEntity extends BaseMachineBlockEntity implements com
         if (data.contains("toggle")) toggle();
     }
 
-    /** Original {@code handleButtonPacket(value, 2)}: Ein/Aus. */
+    /** Original {@code handleButtonPacket(value, 2)}: on/off. */
     public void toggle() {
         this.isOn = !this.isOn;
         setChanged();
@@ -243,7 +242,7 @@ public class MachineFelBlockEntity extends BaseMachineBlockEntity implements com
         return (energy * i) / maxPower;
     }
 
-    /** Fuer GUI und Renderer: laeuft der Strahl gerade? */
+    /** For GUI and renderer: is the beam currently active? */
     public boolean isBeaming() {
         return energy > powerReq * Math.pow(2, mode.tier) && isOn && mode != EnumWavelengths.NULL;
     }

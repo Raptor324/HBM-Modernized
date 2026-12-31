@@ -19,9 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code EntitySoyuzCapsule}: die Frachtkapsel einer Sojus im Frachtmodus. Sie startet auf Hoehe 600 ueber dem
- * Ziel, faellt am Fallschirm mit hoechstens 0,2 Bloecken/Tick und wird beim ersten Nicht-Luft-Block zu einer
- * {@code soyuz_capsule} einen Block hoeher - mit den 18 Frachtplaetzen und der Rakete im Platz 18.
+ * 1:1 {@code EntitySoyuzCapsule}: the cargo capsule of a Soyuz in cargo mode. It starts at altitude 600 above
+ * the target, descends under parachute at most 0.2 blocks/tick, and on hitting the first non-air block turns into a
+ * {@code soyuz_capsule} one block higher - with the 18 cargo slots and the rocket in slot 18.
  */
 public class SoyuzCapsuleEntity extends Entity {
 

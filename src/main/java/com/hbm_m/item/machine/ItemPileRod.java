@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.machine.ItemPileRod} (Chicago-Pile-Staebe, LEGACY): zwei $-getrennte Tooltip-Bloecke. */
+/** 1:1 {@code com.hbm.items.machine.ItemPileRod} (Chicago Pile rods, LEGACY): two $-separated tooltip blocks. */
 public class ItemPileRod extends Item implements ITooltipProvider {
 
     public ItemPileRod(Properties properties) {

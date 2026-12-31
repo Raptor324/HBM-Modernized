@@ -15,8 +15,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityFallingNuke}: abgeworfene Baukastenbombe. Faellt mit 0.05/Tick bis -1, neigt sich bis -75 Grad und
- * zuendet mit ihren Stufenwerten, sobald sie in einem Block steckt. Die Blickrichtung kommt als Original-Meta (2-5).
+ * 1:1 {@code EntityFallingNuke}: dropped custom nuke. Falls at 0.05/tick down to -1, pitches down to -75 degrees, and
+ * detonates with its stage values as soon as it is embedded in a block. Facing comes as original meta (2-5).
  */
 public class EntityFallingNuke extends Entity {
 
@@ -52,7 +52,7 @@ public class EntityFallingNuke extends Entity {
         this.setXRot(90);
     }
 
-    /** Port-FACING (vom Spieler weg) auf die Original-Meta von {@code NukeCustom.onBlockPlacedBy}. */
+    /** Port FACING (away from the player) to the original meta from {@code NukeCustom.onBlockPlacedBy}. */
     public void setFacing(Direction facing) {
         byte meta = switch (facing) {
             case NORTH -> 5;
@@ -103,7 +103,7 @@ public class EntityFallingNuke extends Entity {
         }
     }
 
-    /** Stufenwerte inkl. Joke-Flag fuer {@code explodeCustom(Level, ..., Values)}. */
+    /** Stage values incl. joke flag for {@code explodeCustom(Level, ..., Values)}. */
     public CustomNukeExplosion.Values toValues() {
         CustomNukeExplosion.Values v = new CustomNukeExplosion.Values();
         v.tnt = tnt;

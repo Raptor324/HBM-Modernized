@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModMorningGlory}: 5% Resistenz V bei Treffer, Wither-Immunitaet. */
+/** 1:1 {@code ItemModMorningGlory}: 5% Resistance V on hit, Wither immunity. */
 public class ItemModMorningGlory extends ItemArmorMod {
 
     public ItemModMorningGlory() {

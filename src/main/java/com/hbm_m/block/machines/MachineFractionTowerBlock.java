@@ -31,9 +31,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineFractionTower}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 1}; vier Anschlusszellen um
- * den Kern. Stapelbar (der naechste Kern sitzt drei Bloecke hoeher). Fluidkennung nur am untersten Segment; kein GUI,
- * dafuer das Blick-Overlay. Gezeichnet vom {@code FractionTowerRenderer}.
+ * 1:1 {@code MachineFractionTower}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 1}; four connection cells around
+ * the core. Stackable (the next core sits three blocks higher). Fluid identifier only on the bottom segment; no GUI,
+ * uses the look overlay instead. Rendered by {@code FractionTowerRenderer}.
  */
 public class MachineFractionTowerBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 

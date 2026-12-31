@@ -28,10 +28,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
 /**
- * Autocrafter - Einzelblock-Port, orientierungslos (das Original ist ein einfacher {@code
- * BlockContainer} ohne Facing-State - der bestehende {@code cubeBottomTop}-Modell-Eintrag in
- * {@code ModBlockStateProvider} setzt das bereits voraus). Siehe Klassenkommentar in
- * {@link MachineAutocrafterBlockEntity} fuer die Rezept-Vereinfachung.
+ * Autocrafter - single-block port, orientationless (the original is a simple {@code
+ * BlockContainer} without a facing state - the existing {@code cubeBottomTop} model entry in
+ * {@code ModBlockStateProvider} already assumes this). See class comment in
+ * {@link MachineAutocrafterBlockEntity} for the recipe simplification.
  */
 public class MachineAutocrafterBlock extends BaseEntityBlock {
     public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
@@ -75,7 +75,7 @@ public class MachineAutocrafterBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: returns false on the server when sneaking
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

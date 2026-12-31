@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockSpeedy} ({@code asphalt}, {@code asphalt_light}): laufende Spieler werden auf
- * dem Client um den Faktor schneller (x/z-Bewegung * speed), Tooltip "Increases speed by 50%".
+ * 1:1 {@link com.hbm.blocks.generic.BlockSpeedy} ({@code asphalt}, {@code asphalt_light}): walking players are sped up
+ * on the client by the factor (x/z movement * speed), tooltip "Increases speed by 50%".
  */
 public class BlockSpeedy extends Block implements IStepTickReceiver {
 
@@ -36,7 +36,7 @@ public class BlockSpeedy extends Block implements IStepTickReceiver {
         applySpeed(world, player, speed);
     }
 
-    /** Gemeinsame Logik fuer Block, Treppe und Stufe (Original BlockSpeedy/BlockSpeedyStairs/BlockMultiSlab). */
+    /** Shared logic for block, stairs, and slab (original BlockSpeedy/BlockSpeedyStairs/BlockMultiSlab). */
     public static void applySpeed(Level world, Player player, double speed) {
         if (!world.isClientSide)
             return;

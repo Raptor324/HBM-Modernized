@@ -17,11 +17,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * GUI des Reaktorsteuerpults, 1:1 aus {@code GUIReactorControl} (1.7.10).
+ * GUI of the reactor control console, 1:1 from {@code GUIReactorControl} (1.7.10).
  *
- * <p>Vier Eingabefelder (obere/untere Stabstellung, obere/untere Waermeschwelle), darunter die
- * Uebernahmeflaeche, links drei Flaechen fuer die Kennlinie. Die beiden Waermefelder zeigen den
- * Wert wie im Original geteilt durch 50 und rechnen ihn beim Uebernehmen wieder hoch.</p>
+ * <p>Four input fields (upper/lower rod insertion, upper/lower heat threshold), below them the
+ * apply button area, on the left three areas for the curve. As in the original, the two heat fields
+ * display the value divided by 50 and scale it back up when applied.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> {
@@ -29,7 +29,7 @@ public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/gui/gui_reactor_control.png");
 
-    /** Original: {@code heatUpper / 50} in der Anzeige, beim Senden wieder {@code * 50}. */
+    /** Original: {@code heatUpper / 50} in display, {@code * 50} again when sending. */
     private static final int HEAT_SCALE = 50;
 
     private static final int FIELD_Y_LEVEL = 38;
@@ -42,7 +42,7 @@ public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> 
     private static final int APPLY_X = 33, APPLY_Y = 59, APPLY_W = 58, APPLY_H = 10;
     private static final int FUNC_X = 7, FUNC_Y = 37, FUNC_W = 22, FUNC_H = 10, FUNC_DY = 11;
 
-    /** 0 = levelUpper, 1 = levelLower, 2 = heatUpper, 3 = heatLower - Reihenfolge wie im Original. */
+    /** 0 = levelUpper, 1 = levelLower, 2 = heatUpper, 3 = heatLower - order as in the original. */
     private final EditBox[] fields = new EditBox[4];
 
     public GUIReactorControl(MachineReactorControlMenu menu, Inventory playerInventory, Component title) {
@@ -88,7 +88,7 @@ public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> 
             return true;
         }
 
-        // Kennlinie: LINEAR, QUAD, LOG - in dieser Reihenfolge untereinander.
+        // Curve: LINEAR, QUAD, LOG - stacked vertically in this order.
         for (int k = 0; k < RodFunction.values().length; k++) {
             if (inBox(x, y, FUNC_X, FUNC_Y + k * FUNC_DY, FUNC_W, FUNC_H)) {
                 playClick();
@@ -101,7 +101,7 @@ public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> 
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    /** Original: klemmt Stellung auf 0..100 und Waerme auf 0..1000, letztere mal 50. */
+    /** Original: clamps rod level to 0..100 and heat to 0..1000, the latter times 50. */
     private void applyBounds() {
         double[] vals = new double[4];
 
@@ -150,12 +150,12 @@ public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> 
         guiGraphics.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2, 6, 0x404040, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
 
-        // Original: drei Zahlenanzeigen - Stabstellung, Fluss, Temperatur.
+        // Original: three numeric readouts - rod insertion, flux, temperature.
         displays[0].drawNumber(guiGraphics, 0, 0, menu.getRodPercent());
         displays[1].drawNumber(guiGraphics, 0, 0, menu.getFlux());
         displays[2].drawNumber(guiGraphics, 0, 0, menu.getTemperature());
 
-        // Die aktive Kennlinie wird links markiert.
+        // The active curve is highlighted on the left.
         String marker = ">";
         guiGraphics.drawString(this.font, marker,
                 FUNC_X - 4, FUNC_Y + menu.getFunction().ordinal() * FUNC_DY + 1, 0x08FF00, false);
@@ -177,7 +177,7 @@ public class GUIReactorControl extends GuiInfoScreen<MachineReactorControlMenu> 
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // Damit die Eingabefelder nicht bei jedem "e" das Menue schliessen.
+        // Prevent input fields from closing the menu on every "e".
         for (EditBox field : fields) {
             if (field != null && field.isFocused()) {
                 return field.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);

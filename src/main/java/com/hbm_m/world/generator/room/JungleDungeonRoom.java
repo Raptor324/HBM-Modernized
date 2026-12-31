@@ -18,19 +18,19 @@ import com.hbm_m.world.generator.TimedGenerator;
 
 import net.minecraft.world.level.LevelAccessor;
 
-/** 1:1 {@code com.hbm.world.generator.room.JungleDungeonRoom}: Grundraum mit Lavaboden, Kiste oder Loch. */
+/** 1:1 {@code com.hbm.world.generator.room.JungleDungeonRoom}: base room with lava floor, chest, or hole. */
 public class JungleDungeonRoom extends CellularDungeonRoom {
 
     public JungleDungeonRoom(CellularDungeon parent) {
         super(parent);
     }
 
-    /** Port-Hilfe: Ziegel, die zur Falle werden duerfen. */
+    /** Port helper: bricks that may become a trap. */
     protected static boolean isBrick(LB bl, boolean trapToo) {
         return bl == MB.brick_jungle || bl == MB.brick_jungle_cracked || bl == MB.brick_jungle_lava || (trapToo && bl == MB.brick_jungle_trap);
     }
 
-    /** Port-Hilfe: {@code world.setBlock(x, y, z, brick_jungle_trap, trap.ordinal(), 3)} nach Pruefung des Ziegels. */
+    /** Port helper: {@code world.setBlock(x, y, z, brick_jungle_trap, trap.ordinal(), 3)} after checking the brick. */
     protected static void trap(LevelAccessor world, int x, int y, int z, Trap trap, boolean trapToo) {
         if (isBrick(L.getBlock(world, x, y, z), trapToo)) {
             L.setBlock(world, x, y, z, MB.brick_jungle_trap, trap.ordinal(), 3);
@@ -41,7 +41,7 @@ public class JungleDungeonRoom extends CellularDungeonRoom {
     public void generateMain(final LevelAccessor world, final int x, final int y, final int z) {
 
         if (!(this.parent instanceof JungleDungeon))
-            return; // nur zur Sicherheit
+            return; // just in case
 
         TimedGenerator.addOp(world, () -> {
 
@@ -62,7 +62,7 @@ public class JungleDungeonRoom extends CellularDungeonRoom {
             } else if (rtd < 10) { // 1:5 Dschungelkiste
                 L.setBlock(world, x + 1 + L.rand(world).nextInt(parent.width - 1), y + 1, z + L.rand(world).nextInt(parent.width - 1), MB.crate_jungle, 0, 2);
 
-            } else if (rtd < 20) { // 1:5 Versuch, ein Loch zu machen
+            } else if (rtd < 20) { // 1:5 attempt to make a hole
 
                 if (!((JungleDungeon) JungleDungeonRoom.this.parent).hasHole) {
 

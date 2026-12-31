@@ -3,9 +3,9 @@ package com.hbm_m.platform.legacy.worldgen;
 import com.mojang.serialization.MapCodec;
 
 /**
- * [26.x] {@code StructureProcessor} im Stil von 1.21.1: In 26.x ist der Prozessor ein Interface mit {@code codec()}
- * statt {@code getType()}. Die Mod-Prozessoren behalten {@code getType()}; {@link #codec()} fragt den Typ.
- * Regel {@code mc26_processor}.
+ * [26.x] {@code StructureProcessor} in the style of 1.21.1: in 26.x, the processor is an interface with {@code codec()}
+ * instead of {@code getType()}. The mod processors keep {@code getType()}; {@link #codec()} queries the type.
+ * Rule {@code mc26_processor}.
  */
 public abstract class StructureProcessor implements net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor {
 

@@ -5,10 +5,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Zeichnet ein Effektsymbol aus {@code textures/gui/potions.png}.
+ * Draws an effect icon from {@code textures/gui/potions.png}.
  *
- * <p>Im Original legt {@code setIconIndex(x, y)} die Kachel fest; das Blatt beginnt bei V=198.
- * Aus (x, y) wird hier also U = x * 18 und V = 198 + y * 18 - siehe {@code HbmPotion.init()}.</p>
+ * <p>In the original, {@code setIconIndex(x, y)} selects the tile; the sheet starts at V=198.
+ * From (x, y) this becomes U = x * 18 and V = 198 + y * 18 - see {@code HbmPotion.init()}.</p>
  */
 public final class PotionSheetRenderer {
 
@@ -16,7 +16,7 @@ public final class PotionSheetRenderer {
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/potions.png");
 
     public static final int ICON_SIZE = 18;
-    /** Erste Zeile des Modblatts in potions.png. */
+    /** First row of the mod sheet in potions.png. */
     public static final int SHEET_ORIGIN_V = 198;
     private static final int TEX_W = 256;
     private static final int TEX_H = 256;

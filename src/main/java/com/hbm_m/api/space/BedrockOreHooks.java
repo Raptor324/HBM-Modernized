@@ -13,71 +13,71 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * W-R8B-1: koerpergebundene Bedrock-Erze (NTM Space {@code CelestialBedrockOre}) in den HBM-Stellen, die das rohe
- * Grundgestein-Erz ({@code hbm_m:bedrock_ore_base}) erzeugen, beschreiben, schlaemmen und scannen. Alle Methoden haben
- * einen "nicht zustaendig"-Standard, mit dem HBM exakt das bisherige Verhalten zeigt. Setzen:
- * {@link SpaceApi#setBedrockOreHooks} (Mod-Konstruktor, Client und Server).
+ * W-R8B-1: body-bound bedrock ores (NTM Space {@code CelestialBedrockOre}) at the HBM sites that generate,
+ * describe, slurry-wash, and scan raw bedrock ore ({@code hbm_m:bedrock_ore_base}). All methods have a
+ * "not applicable" default with which HBM exhibits the exact previous behavior. Register via:
+ * {@link SpaceApi#setBedrockOreHooks} (mod constructor, client and server).
  *
- * <p>Die Weiterverarbeitung (Zentrifuge, Kristallisator, Elektrolyse, Lichtbogen, Pyro-, Kombinationsofen) laeuft ueber
- * die Gegenstaende, die {@link #slopperOutput} liefert - deren Rezepte meldet das Addon selbst an (eigene Items je Sorte).
+ * <p>Further processing (centrifuge, crystallizer, electrolysis, arc furnace, pyrolysis, combination furnace) runs via
+ * the items returned by {@link #slopperOutput} - the addon registers their recipes itself (dedicated items per type).
  */
 public interface BedrockOreHooks {
 
     BedrockOreHooks DEFAULT = new BedrockOreHooks() { };
 
     /**
-     * Original {@code ItemBedrockOreBase.setOreAmount(world, stack, x, z, mult)} (Bagger/Excavator): Koerper + Mengen je
-     * Sorte ins Gegenstands-NBT schreiben. {@code true} = erledigt, HBM schreibt nichts; {@code false} = HBM-Standard.
+     * Original {@code ItemBedrockOreBase.setOreAmount(world, stack, x, z, mult)} (excavator): write body + amounts per
+     * type into item NBT. {@code true} = handled, HBM writes nothing; {@code false} = HBM default.
      */
     default boolean setOreAmount(ServerLevel level, ItemStack stack, int x, int z, double mult) {
         return false;
     }
 
     /**
-     * Original {@code ItemBedrockOreBase.addInformation} ("Mined on: Koerper" + Sorten des Koerpers). {@code true} =
-     * Addon hat die Zeilen angehaengt, HBM fuegt keine eigenen hinzu. Laeuft auf dem Client.
+     * Original {@code ItemBedrockOreBase.addInformation} ("Mined on: Body" + body's ore types). {@code true} =
+     * addon appended the lines, HBM adds none of its own. Runs on the client.
      */
     default boolean appendBaseOreTooltip(ItemStack stack, List<Component> tooltip) {
         return false;
     }
 
     /**
-     * Erzschlammer: Mengen je Sorte des Eingangs (Original {@code getOreBody} + {@code getOreAmount} je Sorte des
-     * Koerpers), Reihenfolge = Ausgabereihenfolge (Original {@code type.index}). {@code null} = HBM-Standard.
+     * Ore sludger: amounts per type of the input (original {@code getOreBody} + {@code getOreAmount} per type of the
+     * body), order = output order (original {@code type.index}). {@code null} = HBM default.
      */
     @Nullable
     default Map<ResourceLocation, Double> oreAmounts(ItemStack stack) {
         return null;
     }
 
-    /** Erzschlammer-Ausgabe einer Addon-Sorte (Original {@code ItemBedrockOreNew.make(BASE, type)}), leer = keine. */
+    /** Ore slopper output of an addon type (Original {@code ItemBedrockOreNew.make(BASE, type)}), empty = none. */
     default ItemStack slopperOutput(ResourceLocation oreType) {
         return ItemStack.EMPTY;
     }
 
-    /** Eine Zeile des Erzdichtescanners: Name der Sorte, Dichte, Infozeilen-Index (Original {@code 777 + type.index}). */
+    /** One line of the ore density scanner: type name, density, info line index (Original {@code 777 + type.index}). */
     record ScanLine(Component name, double level, int index) { }
 
     /**
-     * Original {@code ItemOreDensityScanner.onUpdate}: Sorten des Koerpers an x/z. {@code null} = HBM-Standard (sechs
-     * Erdsorten).
+     * Original {@code ItemOreDensityScanner.onUpdate}: body ore types at x/z. {@code null} = HBM default (six
+     * Earth types).
      */
     @Nullable
     default List<ScanLine> scan(ServerLevel level, int x, int z) {
         return null;
     }
 
-    /** Index der Gesamtzeile (Original {@code 777 + getTotalTypeCount()}), nur wenn {@link #scan} nicht null liefert. */
+    /** Index of the total line (Original {@code 777 + getTotalTypeCount()}), only when {@link #scan} returns non-null. */
     default int scanSummaryIndex() {
         return 6;
     }
 
-    /** Bohrfluessigkeit samt Menge (Original {@code FluidStack}). */
+    /** Drilling fluid with amount (Original {@code FluidStack}). */
     record BoreFluid(Fluid fluid, int amountMb) { }
 
     /**
-     * Original {@code WorldProviderCelestial.getBedrockAcid()}: ersetzt im Erzdichtescanner die Bohrfluessigkeit der
-     * Stufe (auch Stufe 1). null = Standard.
+     * Original {@code WorldProviderCelestial.getBedrockAcid()}: replaces the tier's drilling fluid in the ore
+     * density scanner (including tier 1). null = default.
      */
     @Nullable
     default BoreFluid bedrockAcid(Level level) {

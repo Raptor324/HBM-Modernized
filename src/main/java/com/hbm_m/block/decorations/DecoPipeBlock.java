@@ -11,9 +11,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 
 /**
- * 1:1 {@code com.hbm.blocks.generic.BlockPipe}: rein dekoratives Rohr, Ausrichtung nach der angeklickten Seite
- * (Meta 0 = Y, 4 = X, 8 = Z - entspricht {@link RotatedPillarBlock}). Die vier Bauformen (Rohr, Flansch, Rahmen,
- * Vierfachrohr) sind gebackene OBJ-Modelle aus {@code RenderPipe}.
+ * 1:1 {@code com.hbm.blocks.generic.BlockPipe}: purely decorative pipe, oriented by the clicked face
+ * (meta 0 = Y, 4 = X, 8 = Z - matches {@link RotatedPillarBlock}). The four shapes (pipe, flange, frame,
+ * quad pipe) are baked OBJ models from {@code RenderPipe}.
  */
 public class DecoPipeBlock extends RotatedPillarBlock {
 

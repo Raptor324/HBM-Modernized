@@ -18,7 +18,7 @@ public class JungleDungeonRoomArrow extends JungleDungeonRoom {
         super.generateMain(world, x, y, z);
 
         TimedGenerator.addOp(world, () -> {
-            // zweistufig: erst nach den Waenden eingereiht
+            // two-stage: queued only after the walls
             TimedGenerator.addOp(world, () -> {
                 for (int i = 1; i < 4; i++) trap(world, x + parent.width / 2, y + i, z, Trap.ARROW, false);
                 for (int i = 1; i < 4; i++) trap(world, x + parent.width / 2, y + i, z + parent.width - 1, Trap.ARROW, false);

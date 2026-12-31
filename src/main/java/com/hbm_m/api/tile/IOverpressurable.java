@@ -15,8 +15,8 @@ public interface IOverpressurable {
     void explode(Level level, BlockPos pos);
 
     /**
-     * false = dieser Block nimmt (gerade) nicht am Ueberdruck teil und wird wie jeder andere Empfaenger entfernt und
-     * gesprengt. Standard true; HBM-Faesser nur mit Space-Addon (E3, Fork {@code TileEntityBarrel implements
+     * false = this block is (currently) not participating in overpressure and is removed and blown up like any
+     * other receiver. Default true; HBM barrels only with space addon (E3, fork {@code TileEntityBarrel implements
      * IOverpressurable}).
      */
     default boolean handlesOverpressure() {

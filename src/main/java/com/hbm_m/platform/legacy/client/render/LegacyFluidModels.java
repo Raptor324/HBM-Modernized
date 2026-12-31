@@ -18,9 +18,9 @@ import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
 
 /**
- * [26.x] Meldet für alle Fluide auf Architectury-Basis (Mod und Addons über {@code HbmFluidApi}) ein {@link FluidModel} an.
- * Architectury 22 wertet Texturen und Farbe seiner Fluid-Attribute auf NeoForge nicht mehr aus; ohne Modell zeichnet
- * 26.x die Fehltextur. Die Attribute sind in {@link ArchitecturyFlowingFluid} privat, daher der Feldzugriff.
+ * [26.x] Registers a {@link FluidModel} for all Architectury-based fluids (mod and addons via {@code HbmFluidApi}).
+ * Architectury 22 no longer evaluates textures and color from its fluid attributes on NeoForge; without a model,
+ * 26.x draws the missing texture. The attributes are private in {@link ArchitecturyFlowingFluid}, hence field access.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class LegacyFluidModels {
@@ -38,7 +38,7 @@ public final class LegacyFluidModels {
 			return;
 		}
 		for (Fluid fluid : BuiltInRegistries.FLUID) {
-			// Nur die Quellform: register(..) belegt Quelle und Fließform gemeinsam.
+			// Source form only: register(..) binds both source and flowing forms together.
 			if (!(fluid instanceof ArchitecturyFlowingFluid.Source source)) {
 				continue;
 			}

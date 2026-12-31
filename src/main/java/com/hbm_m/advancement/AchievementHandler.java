@@ -69,7 +69,7 @@ public class AchievementHandler {
         block(ModBlocks.STRUCT_TORUS_CORE,     ModAdvancements.FUSION);
         block(ModBlocks.MACHINE_BLAST_FURNACE,  ModAdvancements.BLAST_FURNACE);
         item(ModItems.MACHINE_ASSEMBLER,       ModAdvancements.ASSEMBLY);
-        // Original: machine_assembly_machine = MachineAssemblyMachine, im Port advanced_assembly_machine
+        // Original: machine_assembly_machine = MachineAssemblyMachine, in port advanced_assembly_machine
         item(ModItems.ADVANCED_ASSEMBLY_MACHINE, ModAdvancements.ASSEMBLY);
         item(com.hbm_m.item.missile.MissilePartItems.get("mp_warhead_10_nuclear"), ModAdvancements.RED_BALLOONS);
         item(com.hbm_m.item.missile.MissilePartItems.get("mp_warhead_10_nuclear_large"), ModAdvancements.RED_BALLOONS);
@@ -106,7 +106,7 @@ public class AchievementHandler {
         if (advancement != null) ModAdvancements.grant(player, advancement);
     }
 
-    /** Registriert die Handler auf den plattformneutralen Architectury-Events. */
+    /** Registers the handlers on the platform-neutral Architectury events. */
     public static void init() {
         PlayerEvent.CRAFT_ITEM.register((player, constructed, inventory) -> fire(player, constructed));
         PlayerEvent.SMELT_ITEM.register(AchievementHandler::fire);
@@ -141,7 +141,7 @@ public class AchievementHandler {
                                             net.minecraft.world.level.block.state.BlockState state,
                                             net.minecraft.server.level.ServerPlayer player,
                                             dev.architectury.utils.value.IntValue exp) {
-        // Original: nur beim ersten Mal (Erfolg noch nicht freigeschaltet) gibt es 500 XP dazu.
+        // Original: only grants 500 XP the first time (advancement not yet unlocked).
         if (state.is(ModBlocks.STONE_GNEISS.get()) && !hasAdvancement(player, ModAdvancements.STRATUM)) {
             ModAdvancements.grant(player, ModAdvancements.STRATUM);
             exp.accept(500);

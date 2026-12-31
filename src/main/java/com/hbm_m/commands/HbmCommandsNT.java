@@ -40,20 +40,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * 1:1-Port der Serverbefehle aus {@code com.hbm.commands} (1.7.10), soweit der Port die
- * Unterbau-Systeme hat: {@code /ntmrad}, {@code /ntmreapnetworks}, {@code /ntmreload},
- * {@code /ntmserver}, {@code /ntmloadchunk}. {@code /ntmcustomize} und {@code /ntmsatellites}
- * stehen in eigenen Klassen.
+ * 1:1 port of the server commands from {@code com.hbm.commands} (1.7.10), where the port has the
+ * underlying systems: {@code /ntmrad}, {@code /ntmreapnetworks}, {@code /ntmreload},
+ * {@code /ntmserver}, {@code /ntmloadchunk}. {@code /ntmcustomize} and {@code /ntmsatellites}
+ * are in separate classes.
  *
- * <p>Nicht portiert: {@code /ntmpackets} (der Port hat kein {@code PacketThreading}),
- * {@code /ntmlocate} (Strukturen laufen im Port ueber das Vanilla-Strukturgeruest, dafuer gibt es
- * {@code /locate structure}) und {@code /ntmwikirender} (Entwicklerwerkzeug fuer Wikibilder).</p>
+ * <p>Not ported: {@code /ntmpackets} (the port has no {@code PacketThreading}),
+ * {@code /ntmlocate} (structures in the port use the vanilla structure framework, so
+ * {@code /locate structure} exists instead), and {@code /ntmwikirender} (developer tool for wiki images).</p>
  */
 public final class HbmCommandsNT {
 
     private HbmCommandsNT() { }
 
-    /** 1.7.10-{@code CommandBase}: ohne eigene Vorgabe Berechtigungsstufe 4. */
+    /** 1.7.10 {@code CommandBase}: defaults to permission level 4 if unspecified. */
     private static final int DEFAULT_LEVEL = 4;
 
     private static boolean registered = false;
@@ -96,7 +96,7 @@ public final class HbmCommandsNT {
                             c.getSource().sendSystemMessage(Component.literal("Radiation set."));
                             return 1;
                         })))
-                // NTM-Next-System (ADVANCED): Ausgabe/Eintrag je Strahlungsart.
+                // NTM-Next system (ADVANCED): output/entry per radiation type.
                 .then(Commands.literal("info").executes(c ->
                         com.hbm_m.radiation.ntmnext.NtmRadiationCommand.info(c.getSource())))
                 .then(Commands.literal("add")
@@ -142,9 +142,9 @@ public final class HbmCommandsNT {
     // ======================== /ntmreload ========================
 
     /**
-     * Original {@code CommandReloadRecipes}. Die Rezepte und Fluessigkeiten liegen im Port als
-     * Datenpaket vor, deshalb laeuft deren Neuladen ueber das Vanilla-Neuladen der Datenpakete;
-     * Schadensresistenzen und Logikbloecke werden wie im Original direkt neu eingelesen.
+     * Original {@code CommandReloadRecipes}. In the port, recipes and fluids live in
+     * datapacks, so reloading them goes through vanilla datapack reload;
+     * damage resistances and logic blocks are reloaded directly as in the original.
      */
     private static void registerReloadRecipes(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("ntmreload")
@@ -180,12 +180,12 @@ public final class HbmCommandsNT {
     // ======================== /ntmserver, /ntmclient ========================
 
     /**
-     * Original {@code CommandReloadConfig} mit {@code CommandReloadServer}/{@code CommandReloadClient}:
-     * {@code help/list/reload/get/set}. Die Variablen kommen aus dem Konfigurationsschema des Ports
-     * ({@link ConfigSchema}, Seite SERVER bzw. CLIENT).
+     * Original {@code CommandReloadConfig} with {@code CommandReloadServer}/{@code CommandReloadClient}:
+     * {@code help/list/reload/get/set}. Variables come from the port's config schema
+     * ({@link ConfigSchema}, SERVER or CLIENT side).
      *
-     * <p>Abweichung: Das Original laesst jeden Spieler {@code /ntmserver set} ausfuehren; hier gilt
-     * fuer die Serverseite dieselbe Operatorpruefung (Stufe 2) wie im Konfigurationsbildschirm.</p>
+     * <p>Deviation: the original allows any player to run {@code /ntmserver set}; here the
+     * server side enforces the same operator check (level 2) as the config screen.</p>
      */
     public static LiteralArgumentBuilder<CommandSourceStack> configCommand(String name, ConfigSide side, String sideName, String title) {
         boolean server = side == ConfigSide.SERVER;
@@ -283,8 +283,8 @@ public final class HbmCommandsNT {
     // ======================== /ntmloadchunk ========================
 
     /**
-     * Original {@code CommandDebugChunkLoad}: liest einen nicht geladenen Chunk von der Platte und
-     * listet seine Blockentities; Eintraege ausserhalb des Chunks werden rot markiert.
+     * Original {@code CommandDebugChunkLoad}: reads an unloaded chunk from disk and
+     * lists its block entities; entries outside the chunk are highlighted in red.
      */
     private static void registerDebugChunkLoad(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("ntmloadchunk")

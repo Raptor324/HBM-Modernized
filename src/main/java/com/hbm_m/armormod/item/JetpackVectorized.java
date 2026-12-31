@@ -58,7 +58,7 @@ public class JetpackVectorized extends JetpackFueledBase {
 
         if (getFuel(stack) > 0 && props.isJetpackActive()) {
 
-            // NTM Space: Schub skaliert mit der Schwerkraft (CelestialBody.getGravity) - Erde: Faktor 1
+            // NTM Space: thrust scales with gravity (CelestialBody.getGravity) - Earth: factor 1
             float gravity = com.hbm_m.api.space.SpaceApi.gravity(player);
 
             Vec3 m = player.getDeltaMovement();

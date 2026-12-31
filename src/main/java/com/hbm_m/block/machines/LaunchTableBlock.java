@@ -31,10 +31,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code LaunchTable}: 9x9-Starttisch. {@code FACING} ist die Seite des Geruestturms (Original-Metadaten 0/1/2/3
- * = Ost/West/Sued/Nord, beim Setzen links vom Blick des Spielers); drei Felder in diese Richtung wird die Saeule bis
- * elf Bloecke hoch freigeraeumt. Die Achse zum Turm und alle Felder abseits des Kreuzes sind Anschluesse, die
- * Querachse besteht aus Platten. Beim Abbau bleibt nur der struct_launcher_core_large.
+ * 1:1 {@code LaunchTable}: 9x9 launch table. {@code FACING} is the side of the gantry tower (original metadata 0/1/2/3
+ * = east/west/south/north, to the left of the player's view on placement); three blocks in that direction the column is
+ * cleared up to eleven blocks high. The axis toward the tower and all cells outside the cross are ports, the
+ * transverse axis consists of plates. Only struct_launcher_core_large remains when broken.
  */
 public class LaunchTableBlock extends DummyableMachineBlock implements IBomb {
 
@@ -46,13 +46,13 @@ public class LaunchTableBlock extends DummyableMachineBlock implements IBomb {
     protected com.hbm_m.multiblock.MultiblockStructureHelper defineStructure() {
         var b = com.hbm_m.multiblock.DummyableStructureBuilder.create().box(0, 0, 4, 4, 4, 4);
         for (int f = -4; f <= 4; f++) for (int s = -4; s <= 4; s++) {
-            if (f == 0) continue; // Querachse = Platten (und der Kern)
+            if (f == 0) continue; // Transverse axis = plates (and the core)
             b.extra(f, 0, s);
         }
         return b.placementOffset(0).build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 
-    /** Original onBlockPlacedBy: Blick nach Sueden (d=0) setzt den Turm nach Osten usw. */
+    /** Original onBlockPlacedBy: facing south (d=0) places the tower to the east, etc. */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -67,7 +67,7 @@ public class LaunchTableBlock extends DummyableMachineBlock implements IBomb {
         }
     }
 
-    /** Raeumt die Saeule fuer das Geruest frei (drei Felder Richtung Turm, Hoehe 1 bis 11). */
+    /** Clears the column for the gantry (three blocks toward tower, height 1 to 11). */
     public static void clearTower(Level level, BlockPos pos, Direction dir) {
         BlockPos base = pos.relative(dir, 3);
         for (int i = 1; i < 12; i++) level.setBlock(base.above(i), Blocks.AIR.defaultBlockState(), 3);

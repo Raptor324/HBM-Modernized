@@ -144,7 +144,7 @@ public class ExplosionTom {
                     setIfChanged(this.cursor.set(pX, y, pZ), Blocks.AIR.defaultBlockState());
                 }
             } else if (distance < 500 || !com.hbm_m.api.space.SpaceApi.forkActive()) {
-                // E14 (Fork, nur mit Space-Addon): Lava-Bearbeitung ebenfalls nur bis 500 Bloecke Abstand
+                // E14 (fork, Space addon only): lava processing likewise only up to 500 blocks distance
                 floodLavaNeighbors(pX, y, pZ);
                 setIfChanged(this.cursor.set(pX, y, pZ), Blocks.LAVA.defaultBlockState());
             }

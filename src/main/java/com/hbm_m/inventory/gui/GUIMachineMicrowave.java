@@ -16,10 +16,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIMicrowave} (1.7.10): 176x168, Energiebalken (8, 17-51), Fortschritt (104, 34),
- * Geschwindigkeitssaeule (62, 26-60) und die beiden unsichtbaren Schaltflaechen der Textur
- * (43/25 schneller, 43/43 langsamer). ACHTUNG: Geschwindigkeit 5 (Maximum) laesst die Maschine
- * explodieren - absichtliches Originalverhalten.
+ * 1:1 port of {@code GUIMicrowave} (1.7.10): 176x168, energy bar (8, 17-51), progress (104, 34),
+ * speed column (62, 26-60), and the two invisible texture buttons
+ * (43/25 faster, 43/43 slower). WARNING: speed 5 (maximum) causes the machine to
+ * explode - intentional original behavior.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineMicrowave extends GuiInfoScreen<MachineMicrowaveMenu> {

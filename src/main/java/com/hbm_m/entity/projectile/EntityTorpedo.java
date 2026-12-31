@@ -13,9 +13,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.entity.projectile.EntityTorpedo}: ein vom Himmel fallender Torpedo (".44 Torpedo"-Munition).
- * Erzeugt beim ersten Tick 15 Wolkenpartikel ("bf"), faellt mit bis zu 2.5 Bloecken/Tick und explodiert beim
- * Aufschlag mit einer Standard-ExplosionVNT der Staerke 20.
+ * 1:1 {@code com.hbm.entity.projectile.EntityTorpedo}: a torpedo falling from the sky (".44 Torpedo" ammo).
+ * Spawns 15 cloud particles ("bf") on the first tick, falls at up to 2.5 blocks/tick, and explodes on
+ * impact with a standard ExplosionVNT of strength 20.
  */
 public class EntityTorpedo extends Entity {
 
@@ -35,7 +35,7 @@ public class EntityTorpedo extends Entity {
 
     @Override
     public void tick() {
-        // Original ueberschreibt onUpdate vollstaendig (kein Entity-Grundtick)
+        // Original overrides onUpdate completely (no base Entity tick)
         if (level() instanceof ServerLevel server && this.tickCount == 1) {
             for (int i = 0; i < 15; i++) {
                 CompoundTag data = new CompoundTag();
@@ -57,7 +57,7 @@ public class EntityTorpedo extends Entity {
         if (motionY < -2.5) motionY = -2.5;
         this.setDeltaMovement(getDeltaMovement().x, motionY, getDeltaMovement().z);
 
-        // Original: (int) posX usw. (Richtung null gerundet)
+        // Original: (int) posX etc. (rounded toward zero)
         if (!this.level().getBlockState(new BlockPos((int) getX(), (int) getY(), (int) getZ())).isAir()) {
             if (level() instanceof ServerLevel server) {
                 this.discard();

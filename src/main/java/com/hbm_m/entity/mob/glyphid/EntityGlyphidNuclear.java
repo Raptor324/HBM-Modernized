@@ -29,8 +29,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code EntityGlyphidNuclear} ("Big Man Johnson"): zieht beim Tod 100 Ticks lang die Spaeher zurueck, piept und
- * explodiert dann mit Staerke 25 (Vulkanlava-Truemmer; befallen: 15-20 Maden statt Kraterschaeden).
+ * 1:1 {@code EntityGlyphidNuclear} ("Big Man Johnson"): recalls scouts for 100 ticks on death, beeps, and
+ * then explodes with strength 25 (volcanic lava debris; infested: 15-20 maggots instead of crater damage).
  */
 public class EntityGlyphidNuclear extends EntityGlyphid {
 

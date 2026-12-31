@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModQuartz} (quartz_plutonium): Treffer entfernt 10 RAD. */
+/** 1:1 {@code ItemModQuartz} (quartz_plutonium): taking a hit removes 10 RAD. */
 public class ItemModQuartz extends ItemArmorMod {
 
     public ItemModQuartz() {

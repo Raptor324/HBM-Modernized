@@ -3,10 +3,10 @@ package com.hbm_m.platform.legacy.client.render;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
 /**
- * [26.x] GL-IDs eines {@code RenderTarget} aus 1.21.1 ({@code getColorTextureId()}, {@code getDepthTextureId()},
- * {@code frameBufferId}). Framebuffer verwaltet renderpearl intern über einen Cache; {@link #hbm_mFrameBufferId()}
- * liefert deshalb {@code -1} (Vergleiche mit gebundenen FBOs schlagen fehl). Interface-Injection auf
- * {@code RenderTarget} + {@code client.RenderTargetLegacyHooksMixin}; Regel {@code mc26_raw_gl}.
+ * [26.x] GL IDs of a {@code RenderTarget} from 1.21.1 ({@code getColorTextureId()}, {@code getDepthTextureId()},
+ * {@code frameBufferId}). Framebuffers are managed internally by renderpearl via a cache; {@link #hbm_mFrameBufferId()}
+ * therefore returns {@code -1} (comparisons against bound FBOs fail). Interface injection onto
+ * {@code RenderTarget} + {@code client.RenderTargetLegacyHooksMixin}; rule {@code mc26_raw_gl}.
  */
 public interface LegacyRenderTargetHooks {
 
@@ -23,8 +23,8 @@ public interface LegacyRenderTargetHooks {
 	}
 
 	/**
-	 * {@code RenderTarget#bindWrite(boolean)} aus 1.21.1: In 26.x bindet renderpearl Ziele pro Render-Pass selbst; der
-	 * Aufruf (meist „Hauptziel zurück binden“ nach eigenem GL-Code) entfällt.
+	 * {@code RenderTarget#bindWrite(boolean)} from 1.21.1: in 26.x, renderpearl binds targets per render pass itself; the
+	 * call (usually "rebind main target" after custom GL code) is no longer needed.
 	 */
 	default void bindWrite(boolean setViewport) {
 	}

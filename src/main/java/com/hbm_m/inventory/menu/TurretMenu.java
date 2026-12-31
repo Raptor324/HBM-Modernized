@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Generisches Menu fuer alle Turret-Varianten - siehe {@link TurretBaseBlockEntity}. */
+/** Generic menu for all turret variants - see {@link TurretBaseBlockEntity}. */
 @SuppressWarnings("UnstableApiUsage")
 public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu {
 
@@ -25,8 +25,8 @@ public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu
     private long clientEnergy;
     private long clientMaxEnergy;
 
-    /** Menue-Slots wie Original ContainerTurretBase: 0 KI-Chip (98/27), 1-9 Munition, 10 Batterie.
-     *  BE-Inventar bleibt: 0-8 Munition, 9 Batterie, 10 Chip. */
+    /** Menu slots matching original ContainerTurretBase: 0 AI chip (98/27), 1-9 ammo, 10 battery.
+     *  BE inventory remains: 0-8 ammo, 9 battery, 10 chip. */
     private static final int CHIP_MENU_SLOT = 0;
     private static final int PLAYER_INV_START = 11;
     private static final int PLAYER_INV_END = 47;
@@ -172,7 +172,7 @@ public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu
                 }
                 slot.onQuickCraft(slotStack, itemstack);
             } else if (pIndex >= PLAYER_INV_START && pIndex < PLAYER_INV_END) {
-                // Original: turret_chip geht in den KI-Slot
+                // Original: turret_chip goes into the AI slot
                 if (slotStack.is(com.hbm_m.item.ModItems.TURRET_CHIP.get())) {
                     if (!this.moveItemStackTo(slotStack, CHIP_MENU_SLOT, CHIP_MENU_SLOT + 1, false)) {
                         return ItemStack.EMPTY;

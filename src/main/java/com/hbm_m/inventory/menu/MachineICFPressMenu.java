@@ -16,9 +16,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerICFPress} (1.7.10): leere Kapsel bei (98, 18), fertige bei (98, 54),
- * Myonenbehaelter bei (8, 18) und leer bei (8, 54), die beiden festen Brennstoffe bei (62, 54) und
- * (134, 54), die beiden Fluessigkeitskennungen darueber bei (62, 18) und (134, 18).
+ * 1:1 port of {@code ContainerICFPress} (1.7.10): empty capsule at (98, 18), finished at (98, 54),
+ * muon container at (8, 18) and empty at (8, 54), the two solid fuels at (62, 54) and
+ * (134, 54), and the two fluid identifiers above them at (62, 18) and (134, 18).
  */
 public class MachineICFPressMenu extends AbstractContainerMenu {
 
@@ -60,7 +60,7 @@ public class MachineICFPressMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Ausgabeplatz: hineinlegen geht nicht. */
+    /** Output slot: cannot insert items. */
     private static class TakeOnlySlot extends Slot {
         TakeOnlySlot(Container container, int index, int x, int y) {
             super(container, index, x, y);

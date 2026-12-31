@@ -30,75 +30,74 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1-Port von {@code TileEntityCore} (1.7.10): der Kern des Dunklen Fusionsreaktors.
+ * 1:1 port of {@code TileEntityCore} (1.7.10): the core of the Dark Fusion Reactor.
  *
- * <p>Der Kern erzeugt selbst nichts. Er ist die Stelle, an der die Emitter ihre Energie einspeisen
- * ({@link #burn(long)}), und er gibt ein Vielfaches davon zurueck - das die Emitter dann an die
- * Empfaenger weiterreichen. Was er dabei verlangt, ist streng:</p>
+ * <p>The core produces nothing by itself. It is the point where emitters feed their energy in
+ * ({@link #burn(long)}), and it returns a multiple of it - which the emitters then pass on to
+ * receivers. Its requirements are strict:</p>
  *
  * <ul>
- *   <li>Ein <b>AMS-Kern</b> im mittleren Platz. Er allein bestimmt den Grundfaktor: Singularitaet
- *       500, Wurmloch 650, Auge der Harmonie 800, das Ding 2500.</li>
- *   <li><b>Zwei Katalysatoren</b> aussen. Sie geben der Reaktion ihre Farbe - und ohne Farbe
- *       laeuft gar nichts.</li>
- *   <li><b>Zwei Brennstoffe</b> in den Tanks, beide mit einem Wirkungsgrad ueber null. Deuterium
- *       und Tritium sind die uebliche Wahl; Balefire und Astatschrabidium sind die besten.</li>
+ *   <li>An <b>AMS core</b> in the center slot. It alone determines the base factor: Singularity
+ *       500, Wormhole 650, Eye of Harmony 800, The Thing 2500.</li>
+ *   <li><b>Two catalysts</b> on the outside. They give the reaction its color - and without color,
+ *       nothing runs at all.</li>
+ *   <li><b>Two fuels</b> in the tanks, both with an efficiency above zero. Deuterium and Tritium
+ *       are the usual choice; Balefire and Astatine-Schrabidium are the best.</li>
  * </ul>
  *
- * <p><b>Das Feld.</b> Jeder Tick, in dem Hitze anliegt und das Feld sie <b>nicht</b> uebersteigt,
- * sprengt den Kern - und zwar mit einem Radius, der mit Fuellstand und Hitze waechst. Das Feld
- * kommt einzig von den {@link DFCStabilizerBlockEntity Stabilisatoren} und faellt jeden Tick um
- * eins; sie muessen also dauerhaft nachliefern. Die Hitze wird am Tickende auf null gesetzt, ein
- * Kern ist also immer nur einen Tick lang gefaehrdet.</p>
+ * <p><b>The field.</b> Any tick in which heat is present and the field does <b>not</b> exceed it
+ * detonates the core - with a radius that grows with fill level and heat. The field comes
+ * solely from {@link DFCStabilizerBlockEntity stabilizers} and decays by one every tick; they
+ * must therefore supply it continuously. Heat is reset to zero at the end of the tick, so a
+ * core is only ever at risk for a single tick.</p>
  *
- * <p>Solange Hitze anliegt, ist der Kern toedlich: alles im Umkreis von zehn Bloecken mit freier
- * Sicht nimmt schweren Schaden und faengt Feuer, alles in drei Bloecken Naehe stirbt sofort.</p>
+ * <p>While heat is present, the core is lethal: anything within ten blocks with line of sight
+ * takes heavy damage and catches fire; anything within three blocks dies immediately.</p>
  *
- * <p><b>Die Sperre.</b> Zwei Kerne, die gleichzeitig hochgehen, wuerden den Server zerlegen -
- * darum merkt sich der Reaktor jede Atomexplosion und laesst innerhalb von 300 Bloecken keine
- * zweite zu. Ein Kern, dem das widerfaehrt, explodiert nicht, sondern <b>schmilzt durch</b>: er
- * verstrahlt seine Umgebung, richtet ueber die groessere Reichweite Schaden an und versucht es im
- * naechsten Tick erneut.</p>
+ * <p><b>The lock.</b> Two cores going off simultaneously would tear the server apart - therefore
+ * the reactor records every nuclear explosion and blocks a second one within 300 blocks. A core
+ * affected by this does not explode, but <b>melts down</b>: it irradiates its surroundings,
+ * deals damage over the larger range, and tries again on the next tick.</p>
  *
- * <p>Solange Hitze anliegt, traegt sich der Kern alle hundert Ticks in die
- * {@link com.hbm_m.satellite.RayScanEvents Ereignisliste} ein - er ist aus dem Orbit als
- * Teilchenquelle zu sehen.</p>
+ * <p>While heat is present, the core registers itself every hundred ticks in the
+ * {@link com.hbm_m.satellite.RayScanEvents event list} - it is visible from orbit as a
+ * particle source.</p>
  */
 public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2 {
 
-    /** 0 und 2 Katalysatoren, 1 der AMS-Kern. */
+    /** 0 and 2 are catalysts, 1 is the AMS core. */
     public static final int SLOT_CATALYST_A = 0;
     public static final int SLOT_AMS_CORE = 1;
     public static final int SLOT_CATALYST_B = 2;
     public static final int INVENTORY_SIZE = 3;
 
-    /** Original: beide Tanks fassen 128.000 mB. */
+    /** Original: both tanks hold 128,000 mB. */
     private static final int TANK_CAPACITY = 128_000;
 
     private final FluidTank[] tanks = new FluidTank[2];
 
-    /** Die Feldstaerke, die die Stabilisatoren aufrechterhalten. Faellt jeden Tick um eins. */
+    /** The field strength maintained by the stabilizers. Drops by one every tick. */
     private int field;
-    /** Die Hitze dieses Ticks - wird am Ende jedes Ticks zurueckgesetzt. */
+    /** Heat for this tick - reset at the end of every tick. */
     private int heat;
-    /** Die Mischfarbe beider Katalysatoren; 0 heisst "kein Betrieb moeglich". */
+    /** Blended color of both catalysts; 0 means "operation not possible". */
     private int color;
     private boolean meltdownTick = false;
-    /** Original serialize schickt heat und meltdownTick vor dem Zuruecksetzen - nur zur Darstellung (RenderCore). */
+    /** Original serialize sends heat and meltdownTick before resetting - for rendering only (RenderCore). */
     private int syncHeat;
     private boolean syncMeltdown;
 
     /**
-     * 1:1-Port von {@code EntityNukeExplosionMK3.at}: jede Atomexplosion traegt sich hier ein und
-     * sperrt fuer eine Weile alle weiteren im Umkreis von {@value #EXPLOSION_LOCK_RANGE} Bloecken.
+     * 1:1 port of {@code EntityNukeExplosionMK3.at}: every nuclear explosion registers here and
+     * temporarily blocks any further ones within {@value #EXPLOSION_LOCK_RANGE} blocks.
      */
     private static final java.util.Map<ExplosionMark, Long> RECENT_EXPLOSIONS = new java.util.HashMap<>();
     /** Original: {@code vec.lengthVector() < 300}. */
     private static final double EXPLOSION_LOCK_RANGE = 300D;
-    /** Wie lange ein Eintrag gilt - im Original setzt {@code EntityNukeExplosionMK3} den Ablauf. */
+    /** How long an entry remains valid - in the original, {@code EntityNukeExplosionMK3} sets the expiration. */
     private static final long EXPLOSION_LOCK_TICKS = 200L;
 
-    /** Ort und Dimension einer Atomexplosion, wie {@code EntityNukeExplosionMK3.ATEntry}. */
+    /** Location and dimension of a nuclear explosion, like {@code EntityNukeExplosionMK3.ATEntry}. */
     private record ExplosionMark(net.minecraft.resources.ResourceKey<Level> dim, double x, double y, double z) {}
     private int consumption;
     private int prevConsumption;
@@ -138,7 +137,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
     public FluidTank[] getTanks() { return tanks; }
     public ContainerData getContainerData() { return data; }
 
-    /** Original: die Stabilisatoren heben das Feld auf ihren Wert an, senken es aber nie. */
+    /** Original: stabilizers raise the field to their value, but never lower it. */
     public void raiseField(int watts) {
         this.field = Math.max(this.field, watts);
     }
@@ -152,12 +151,12 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
         be.consumption = 0;
         be.meltdownTick = false;
 
-        // Original: Hitze ohne ausreichendes Feld sprengt den Kern.
+        // Original: heat without sufficient field detonates the core.
         if (be.heat > 0 && be.heat >= be.field) {
             be.explode(level, pos);
         }
 
-        // Die Farbe entsteht aus beiden Katalysatoren; fehlt einer, ist sie null.
+        // The color is derived from both catalysts; if either is missing, it is zero.
         ItemStack catA = be.getInventory().getStackInSlot(SLOT_CATALYST_A);
         ItemStack catB = be.getInventory().getStackInSlot(SLOT_CATALYST_B);
 
@@ -169,7 +168,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
 
         if (be.heat > 0) {
             be.harmNearby(level, pos);
-            // Original: radiation() laeuft, solange Hitze anliegt.
+            // Original: radiation() runs as long as heat is present.
             com.hbm_m.radiation.ChunkRadiationManager.incrementRad(
                     level, pos.getX(), pos.getY(), pos.getZ(), be.meltdownTick ? 100F : 1F);
 
@@ -188,9 +187,9 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
     }
 
     /**
-     * 1:1-Port des Explosionsteils: der Radius waechst mit Fuellstand und Hitze und liegt immer
-     * zwischen 50 und 1000. Steht in der Naehe schon eine Atomexplosion, wird daraus stattdessen
-     * ein Durchschmelzen.
+     * 1:1 port of the explosion logic: the radius grows with fill level and heat and always lies
+     * between 50 and 1000. If a nuclear explosion is already active nearby, it turns into a
+     * meltdown instead.
      */
     private void explode(Level level, BlockPos pos) {
         int fill = tanks[0].getFill() + tanks[1].getFill();
@@ -216,14 +215,14 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
         com.hbm_m.platform.LevelHooks.playSound(level, pos, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
                 net.minecraft.sounds.SoundSource.BLOCKS, 100000.0F, 1.0F);
 
-        // Original: EntityCloudFleijaRainbow mit dem Radius als Groesse.
+        // Original: EntityCloudFleijaRainbow with the radius as size.
         EntityCloudFleija cloud = new EntityCloudFleija(
                 com.hbm_m.entity.ModEntities.CLOUD_FLEIJA.get(), level, size);
         cloud.setPos(pos.getX(), pos.getY(), pos.getZ());
         level.addFreshEntity(cloud);
     }
 
-    /** 1:1-Port der Schleife ueber {@code EntityNukeExplosionMK3.at}. */
+    /** 1:1 port of the loop over {@code EntityNukeExplosionMK3.at}. */
     private static boolean canExplode(Level level, BlockPos pos) {
         long now = level.getGameTime();
         RECENT_EXPLOSIONS.entrySet().removeIf(e -> e.getValue() < now);
@@ -246,7 +245,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
                 level.getGameTime() + EXPLOSION_LOCK_TICKS);
     }
 
-    /** 1:1-Port von {@code radiation}: zwei Ringe, aussen versengend, innen toedlich. */
+    /** 1:1 port of {@code radiation}: two rings, scorching on the outside, lethal on the inside. */
     private void harmNearby(Level level, BlockPos pos) {
         double range = meltdownTick ? 50D : 10D;
         double scale = meltdownTick ? 5D : 3D;
@@ -276,10 +275,10 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
                 net.minecraft.world.level.ClipContext.Fluid.NONE)).getType() != net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
-    // ── Verbrennung ─────────────────────────────────────────────────────────
+    // ── Combustion ──────────────────────────────────────────────────────────
 
     /**
-     * 1:1-Port von {@code isReady}: alles muss stimmen, sonst passiert gar nichts.
+     * 1:1 port of {@code isReady}: everything must be valid, otherwise nothing happens.
      */
     public boolean isReady() {
         if (getCoreStrength() == 0) return false;
@@ -290,12 +289,11 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
     }
 
     /**
-     * 1:1-Port von {@code burn}: die Emitter reichen ihre Energie herein und bekommen das
-     * Vielfache zurueck.
+     * 1:1 port of {@code burn}: emitters feed their energy in and receive the multiple back.
      *
-     * <p>Original-Merksatz aus dem Quelltext: <i>100 Emitter-Watt = 10.000 Joule = 1 Hitze =
-     * 10 mB verbrannt</i>. Kann der Kern nicht arbeiten, kommt die Energie unveraendert zurueck -
-     * der Emitter hat sie dann umsonst verschossen.</p>
+     * <p>Original rule of thumb from the source: <i>100 emitter watts = 10,000 joules = 1 heat =
+     * 10 mB burned</i>. If the core cannot operate, the energy is returned unchanged - the
+     * emitter then fired it for nothing.</p>
      */
     public long burn(long joules) {
         if (!isReady()) return joules;
@@ -314,7 +312,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
                 * getFuelEfficiency(tanks[1].getTankType()));
     }
 
-    /** 1:1-Port von {@code getFuelEfficiency}. Was hier nicht steht, taugt nicht als Brennstoff. */
+    /** 1:1 port of {@code getFuelEfficiency}. Anything not listed here is not valid as fuel. */
     public static float getFuelEfficiency(Fluid type) {
         if (type == ModFluids.HYDROGEN.getSource())  return 1.0F;
         if (type == ModFluids.DEUTERIUM.getSource()) return 1.5F;
@@ -329,7 +327,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
         return 0F;
     }
 
-    /** 1:1-Port von {@code getCore}: der eingesetzte AMS-Kern gibt den Grundfaktor. */
+    /** 1:1 port of {@code getCore}: the inserted AMS core provides the base factor. */
     public int getCoreStrength() {
         ItemStack stack = getInventory().getStackInSlot(SLOT_AMS_CORE);
         if (stack.isEmpty()) return 0;
@@ -341,7 +339,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
         return 0;
     }
 
-    /** 1:1-Port von {@code calcAvgHex}: der Mittelwert je Farbkanal. */
+    /** 1:1 port of {@code calcAvgHex}: the average per color channel. */
     private static int averageColor(int a, int b) {
         int r = (((a & 0xFF0000) >> 16) + ((b & 0xFF0000) >> 16)) / 2;
         int g = (((a & 0x00FF00) >> 8) + ((b & 0x00FF00) >> 8)) / 2;
@@ -370,7 +368,7 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
 
     @Override
     public AABB getRenderBoundingBox() {
-        // Original: der Kern zeichnet sich vier Bloecke in jede Richtung.
+        // Original: the core renders four blocks in every direction.
         return new AABB(worldPosition).inflate(5D);
     }
 
@@ -401,9 +399,9 @@ public class DFCCoreBlockEntity extends BaseMachineBlockEntity implements IFluid
     }
 
     public boolean isMeltdownTick() { return meltdownTick; }
-    /** Fuer RenderCore: Hitze des letzten Ticks (0 = Bereitschaft). */
+    /** For RenderCore: heat of the last tick (0 = idle). */
     public int getRenderHeat() { return syncHeat; }
-    /** Fuer RenderCore: Durchschmelzen im letzten Tick (Flare statt Kugel). */
+    /** For RenderCore: meltdown during the last tick (flare instead of sphere). */
     public boolean isRenderMeltdown() { return syncMeltdown; }
 
     @Override

@@ -10,9 +10,9 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * [26.x] Vanilla-Modell (Render-State-basiert) hinter der alten {@link LegacyEntityModel}-API: {@code setupAnim} füllt
- * einen Render-State mit den alten Parametern und ruft das 26er-Modell. Für {@code SilverfishModel}/{@code BlazeModel}
- * usw. (Regel {@code mc26_mob_renderer}); Humanoide über {@link LegacyHumanoidModel}.
+ * [26.x] Vanilla model (render-state-based) behind the legacy {@link LegacyEntityModel} API: {@code setupAnim} populates
+ * a render state with the legacy parameters and invokes the 26.x model. For {@code SilverfishModel}/{@code BlazeModel}
+ * etc. (rule {@code mc26_mob_renderer}); humanoids go through {@link LegacyHumanoidModel}.
  */
 public class LegacyStateModel<T extends LivingEntity, S extends LivingEntityRenderState> extends LegacyEntityModel<T> {
 
@@ -25,13 +25,13 @@ public class LegacyStateModel<T extends LivingEntity, S extends LivingEntityRend
 		this.state = state.get();
 	}
 
-	/** Für Vanilla-Modelle mit {@code LivingEntityRenderState} oder einer Oberklasse davon (Silverfish, Blaze …). */
+	/** For vanilla models with {@code LivingEntityRenderState} or a superclass thereof (Silverfish, Blaze …). */
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	public static <T extends LivingEntity> LegacyStateModel<T, LivingEntityRenderState> of(EntityModel<?> delegate) {
 		return new LegacyStateModel<>((EntityModel) delegate, LivingEntityRenderState::new);
 	}
 
-	/** Überträgt die alten Parameter in den Render-State; Unterklassen ergänzen eigene Felder. */
+	/** Transfers the legacy parameters into the render state; subclasses add their own fields. */
 	protected void fillState(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
 			float headPitch) {
 		state.walkAnimationPos = limbSwing;

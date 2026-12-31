@@ -20,9 +20,9 @@ import net.minecraft.world.level.material.Fluids;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ModuleMachineSuperComputer}: drei Item-Eingaenge und -Ausgaenge, je ein Fluid-Ein- und -Ausgang; das Rezept
- * wird per Rezeptwaehler gesetzt und durch den Blueprint-Pool im Ordnerslot begrenzt (gleiche Semantik wie das
- * Chemiewerk-Modul).
+ * 1:1 {@code ModuleMachineSuperComputer}: three item inputs and outputs, one fluid input and output; the recipe
+ * is set via recipe selector and constrained by the blueprint pool in the folder slot (same semantics as the
+ * chemical plant module).
  */
 public class MachineModuleSuperComputer extends MachineModuleBase<SuperComputerRecipe> {
 
@@ -42,7 +42,7 @@ public class MachineModuleSuperComputer extends MachineModuleBase<SuperComputerR
 
     public int[] getInputSlots() { return inputSlots; }
 
-    /** @return true, wenn ein Sync noetig ist */
+    /** @return true if a sync is needed */
     public boolean updateAndGetDirty(double speed, double powerMul, boolean extraCondition, ItemStack blueprint) {
         SuperComputerRecipe r = getRecipeByIdCached(getRecipeType(), selectedRecipeId);
         if (r != null && !isRecipeAllowedByBlueprint(r, blueprint)) {
@@ -147,7 +147,7 @@ public class MachineModuleSuperComputer extends MachineModuleBase<SuperComputerR
             Fluid fluid = i < fluidInputs.size() ? fluidOf(fluidInputs.get(i)) : null;
             if (fluid != null && fluid != Fluids.EMPTY) inputTanks[i].conform(fluid);
             else inputTanks[i].resetTank();
-            // Original: changeTankSize(max(fill, Rezeptmenge * 2, 4000))
+            // Original: changeTankSize(max(fill, recipeAmount * 2, 4000))
             if (i < fluidInputs.size()) inputTanks[i].changeTankSize(Math.max(Math.max(inputTanks[i].getFluidAmountMb(), fluidInputs.get(i).amount() * 2), 4_000));
         }
         List<FluidStack> fluidOutputs = recipe.getFluidOutputs();
@@ -181,7 +181,7 @@ public class MachineModuleSuperComputer extends MachineModuleBase<SuperComputerR
         }
 
         if (!canFitAllItemOutputs(recipe.getItemOutputs(), outputSlots)) return false;
-        // Zufallsausgaben: jede moegliche Variante muss zusammen mit den festen Ausgaben Platz haben
+        // Chance outputs: every possible variant must fit together with the fixed outputs
         for (List<SuperComputerRecipe.WeightedStack> group : recipe.getChanceOutputs()) {
             for (SuperComputerRecipe.WeightedStack w : group) {
                 List<ItemStack> worst = new java.util.ArrayList<>(recipe.getItemOutputs());

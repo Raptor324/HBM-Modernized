@@ -11,7 +11,7 @@ import com.hbm_m.render.anim.BusAnimationKeyframe.IType;
 
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code WeapnModG3SawedOff} (Tippfehler im Klassennamen wie im Original). */
+/** 1:1 {@code WeapnModG3SawedOff} (typo in class name kept from original). */
 @SuppressWarnings("unchecked")
 public class WeapnModG3SawedOff extends WeaponModBase {
 

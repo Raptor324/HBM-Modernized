@@ -7,10 +7,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.entity.particle.EntityFogFX} ("entity_nuclear_fog"): ruhender gelbgruener Nebel, lebt 400 Ticks
- * und wird vom {@code FogRenderer} als 25 Tafeln gezeichnet. Die Farb-/Groessenfelder des Originals (particleRed,
- * particleScale ...) setzt der Konstruktor dort zwar, gelesen werden sie aber nirgends - daher entfallen sie.
- * Die Bewegung wird wie im Original nur gedaempft, nie angewendet.
+ * 1:1 {@code com.hbm.entity.particle.EntityFogFX} ("entity_nuclear_fog"): stationary yellow-green fog, lives 400 ticks
+ * and is drawn by {@code FogRenderer} as 25 quads. The original's color/size fields (particleRed,
+ * particleScale ...) are set in its constructor there, but never read anywhere - so they are omitted.
+ * As in the original, motion is only damped, never applied.
  */
 public class EntityFogFX extends EntityModFX {
 
@@ -26,9 +26,9 @@ public class EntityFogFX extends EntityModFX {
         this(world, x, y, z, mx, my, mz, 1.0F);
     }
 
-    /** Der Faktor skaliert im Original nur das ungenutzte particleScale. */
+    /** In the original, the factor only scales the unused particleScale. */
     public EntityFogFX(Level world, double x, double y, double z, double mx, double my, double mz, float scale) {
-        // EntityModFX(x, y, z, 0, 0, 0), danach *0.1 + uebergebene Bewegung (macht der Basiskonstruktor)
+        // EntityModFX(x, y, z, 0, 0, 0), then *0.1 + passed motion (done by the base constructor)
         super(ModEntities.FOG_FX.get(), world, x, y, z, mx, my, mz);
     }
 

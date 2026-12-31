@@ -36,9 +36,9 @@ import net.minecraft.world.level.material.Fluid;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code TileEntityMachineLiquefactor}: Eingang, Batterie, zwei Upgrades (Tempo/Strom je 3), 24.000-mB-Ausgangstank.
- * Prozesszeit {@code 100 - 25 * Tempo}, Verbrauch {@code (250 + 250 * Tempo) / (Strom + 1)}. Strom und Fluid an den
- * gleichen sechs Anschluessen wie beim Verfestiger (oben, unten, vier Seiten in Hoehe +1).
+ * 1:1 {@code TileEntityMachineLiquefactor}: input, battery, two upgrades (speed/power up to 3 each), 24,000 mB output tank.
+ * Process time {@code 100 - 25 * speed}, consumption {@code (250 + 250 * speed) / (power + 1)}. Power and fluid at the
+ * same six connections as the solidifier (top, bottom, four sides at height +1).
  */
 public class MachineLiquefactorBlockEntity extends BaseMachineBlockEntity implements IFluidStandardSenderMK2,
         com.hbm_m.interfaces.IUpgradeInfoProvider {
@@ -221,7 +221,7 @@ public class MachineLiquefactorBlockEntity extends BaseMachineBlockEntity implem
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        // Original: nur Platz 0 mit gueltigem Rezept; Batterie/Upgrades ueber das Container-Slot-Verhalten
+        // Original: only slot 0 with a valid recipe; battery/upgrades via container slot behavior
         if (slot == SLOT_INPUT) return level == null || findLiquefactorRecipe(stack) != null;
         if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack);
         if (slot == SLOT_UPGRADE_1 || slot == SLOT_UPGRADE_2) return stack.getItem() instanceof ItemMachineUpgrade;
@@ -234,14 +234,14 @@ public class MachineLiquefactorBlockEntity extends BaseMachineBlockEntity implem
         return MachineLiquefactorMenu.create(id, inventory, this);
     }
 
-    /** Original: 3x4x3 um den Kern. */
+    /** Original: 3x4x3 around the core. */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
                 worldPosition.getX() + 2, worldPosition.getY() + 4, worldPosition.getZ() + 2);
     }
 
-    /** Original {@code ISidedInventory}: Slot {0}; Rezepteingang hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slot {0}; recipe input in, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

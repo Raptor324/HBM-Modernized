@@ -18,8 +18,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUIRadiolysis}: 230x166, Energiesaeule links, schmaler Eingangstank, zwei kleine Ausgangstanks und links
- * drei Info-Felder (Beschreibung, aktuelle Hitze, Liste der Pellets mit Leistung).
+ * 1:1 {@code GUIRadiolysis}: 230x166, power column on the left, narrow input tank, two small output tanks, and on the left
+ * three info panels (description, current heat, list of pellets with power output).
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineRadiolysis extends GuiInfoScreen<MachineRadiolysisMenu> {

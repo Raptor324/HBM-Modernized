@@ -10,9 +10,9 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Minimaler {@link CraftingContainer}-Adapter ueber eine feste {@link NonNullList} von
- * {@link ItemStack}s - fuer Maschinen, die Vanilla-Crafting-Rezepte (shaped/shapeless) ausserhalb
- * eines echten Spieler-{@code AbstractContainerMenu} matchen muessen (z.B. {@code
+ * Minimal {@link CraftingContainer} adapter over a fixed {@link NonNullList} of
+ * {@link ItemStack}s - for machines that need to match vanilla crafting recipes (shaped/shapeless) outside
+ * a real player {@code AbstractContainerMenu} (e.g., {@code
  * MachineAutocrafterBlockEntity}, {@code MachineFunnelBlockEntity}).
  */
 public class SimpleCraftingContainer implements CraftingContainer {

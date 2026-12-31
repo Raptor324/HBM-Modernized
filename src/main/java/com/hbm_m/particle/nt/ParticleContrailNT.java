@@ -12,8 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 1:1-Port von {@code ParticleContrail}: stehende Abgaswolke (exKerosene/exSolid/exHydrogen/
- * exBalefire, ABMContrail). Die Grundfarbe plus 0.2..0.4 Aufhellung pro Fetzen, voll hell.
+ * 1:1 port of {@code ParticleContrail}: stationary exhaust cloud (exKerosene/exSolid/exHydrogen/
+ * exBalefire, ABMContrail). Base color plus 0.2..0.4 brightening per wisp, fullbright.
  */
 public class ParticleContrailNT extends ParticleQuadNT {
 

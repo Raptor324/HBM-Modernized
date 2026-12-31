@@ -28,13 +28,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code LaunchPadLarge} (1.7.10): grosse Startrampe, 9x9x1 ({@code getDimensions {0,0,4,4,4,4}}, Setzversatz 4),
- * acht Anschluesse am Rand (Kern +-4/+-2 und +-2/+-4), oeffnet die Rampen-GUI, startet ueber Detonator/Redstone.
- * Darstellung (Rampe, Aufrichter, Rakete) zeichnet {@code LaunchPadLargeRenderer}.
+ * 1:1 {@code LaunchPadLarge} (1.7.10): large launch pad, 9x9x1 ({@code getDimensions {0,0,4,4,4,4}}, placement offset 4),
+ * eight ports on the perimeter (core +-4/+-2 and +-2/+-4), opens the pad GUI, launches via detonator/redstone.
+ * Visuals (pad, erector, rocket) are drawn by {@code LaunchPadLargeRenderer}.
  */
 public class LaunchPadLargeBlock extends DummyableMachineBlock implements IBomb, IDetonatable {
 
-    /** w16b: Original {@code LaunchPadLarge.bounding} (detaillierte Hitbox, um die Kernmitte), je FACING gedreht. */
+    /** w16b: original {@code LaunchPadLarge.bounding} (detailed hitbox around core center), rotated per FACING. */
     private static final java.util.Map<net.minecraft.core.Direction, net.minecraft.world.phys.shapes.VoxelShape> BOUNDING_W16B =
             com.hbm_m.multiblock.MultiblockStructureHelper.boundingMasters(new double[][] {
             {-4.5D, 0D, -4.5D, 4.5D, 1D, -0.5D},
@@ -53,7 +53,7 @@ public class LaunchPadLargeBlock extends DummyableMachineBlock implements IBomb,
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // TODO(port): bounding des Originals (Mittelstreifen nur 1/8 hoch) - der Builder kennt keine Teilformen.
+        // TODO(port): original bounding (center strip only 1/8 high) - the builder does not support partial shapes.
         return DummyableStructureBuilder.create()
                 .box(0, 0, 4, 4, 4, 4)
                 .extra(4, 0, 2)
@@ -92,7 +92,7 @@ public class LaunchPadLargeBlock extends DummyableMachineBlock implements IBomb,
         return result != null && result.wasSuccessful();
     }
 
-    /** Original {@code explode}: launchFromDesignator am Kern. */
+    /** Original {@code explode}: launchFromDesignator at core. */
     @Override
     public BombReturnCode explode(Level level, BlockPos pos) {
         if (level.isClientSide) return BombReturnCode.UNDEFINED;
@@ -102,7 +102,7 @@ public class LaunchPadLargeBlock extends DummyableMachineBlock implements IBomb,
         return BombReturnCode.UNDEFINED;
     }
 
-    /** Original {@code onNeighborBlockChange}: updateRedstonePower am Kern. */
+    /** Original {@code onNeighborBlockChange}: updateRedstonePower at core. */
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
@@ -114,7 +114,7 @@ public class LaunchPadLargeBlock extends DummyableMachineBlock implements IBomb,
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return openMenu(level, pos, player);
     }
     //?} else {

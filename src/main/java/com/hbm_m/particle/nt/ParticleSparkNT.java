@@ -14,26 +14,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1:1-Port von {@code ParticleSpark} (1.7.10): der Funke, der beim Schweissen wegspringt.
+ * 1:1 port of {@code ParticleSpark} (1.7.10): the spark flying off when welding.
  *
- * <p>Der Kniff ist die <b>Schleppe</b>: der Funke merkt sich die letzten vier bis sechs
- * Bewegungsschritte und zeichnet daraus eine Linie hinter sich her. Dadurch sieht man nicht einen
- * Punkt fliegen, sondern einen Strich - und weil die Schritte die tatsaechliche Bewegung sind,
- * biegt sich die Schleppe im Flug richtig mit.</p>
+ * <p>The trick is the <b>trail</b>: the spark records the last four to six
+ * movement steps and draws a line behind itself from them. That way you see a streak flying rather
+ * than a dot - and because the steps are the actual motion,
+ * the trail bends naturally during flight.</p>
  *
- * <p>Er faellt mit halber Schwere und springt vom Boden mit acht Zehnteln zurueck, statt liegen zu
- * bleiben. Im kleinen Modus lebt er nur zwei bis vier Ticks und faellt sofort nach unten - das ist
- * die Fassung fuer Nahaufnahmen.</p>
+ * <p>It falls with half gravity and bounces off the ground with 0.8x velocity instead of coming to
+ * rest. In small mode it lives only two to four ticks and falls straight down - that is
+ * the close-up version.</p>
  */
 public class ParticleSparkNT extends ParticleNT {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             com.hbm_m.lib.RefStrings.MODID, "textures/particle/particle_base.png");
 
-    /** Wie breit der Strich gezeichnet wird - im Original {@code glLineWidth(3F)}. */
+    /** Width of the drawn streak - {@code glLineWidth(3F)} in the original. */
     private static final float LINE_WIDTH = 0.02F;
 
-    /** Original: {@code steps} - die letzten Bewegungsschritte. */
+    /** Original: {@code steps} - the last motion steps. */
     private final List<double[]> steps = new ArrayList<>();
     /** Original: {@code thresh = 4 + rand(3)}. */
     private int thresh;
@@ -87,7 +87,7 @@ public class ParticleSparkNT extends ParticleNT {
 
         this.move(this.xd, this.yd, this.zd);
 
-        // Original: der Funke springt zurueck, statt liegen zu bleiben.
+        // Original: the spark bounces back instead of staying on the ground.
         if (this.onGround) {
             this.onGround = false;
             this.yd = -lastY * 0.8D;
@@ -105,7 +105,7 @@ public class ParticleSparkNT extends ParticleNT {
         Vec3 off = virtualizedOffset(wx, wy, wz, camera);
         float scale = virtualScale(wx, wy, wz, camera);
 
-        // Die Blickrichtung der Kamera - der Strich wird quer dazu aufgespannt.
+        // Camera view direction - the streak is spanned perpendicular to it.
         org.joml.Quaternionf camQ = new org.joml.Quaternionf(camera.rotation());
         org.joml.Vector3f right = new org.joml.Vector3f(-1, 0, 0).rotate(camQ);
 
@@ -131,7 +131,7 @@ public class ParticleSparkNT extends ParticleNT {
         }
     }
 
-    /** Ein Stueck der Schleppe als schmales, zur Kamera gedrehtes Band. */
+    /** A segment of the trail as a narrow ribbon facing the camera. */
     private static void quad(VertexConsumer vc, float ax, float ay, float az,
                              float bx, float by, float bz,
                              org.joml.Vector3f right, float half, int light) {

@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerCore} (1.7.10): drei Plaetze nebeneinander bei (62, 53), (80, 53)
- * und (98, 53) - aussen die beiden Katalysatoren, in der Mitte der AMS-Kern. Spielerinventar bei
+ * 1:1 port of {@code ContainerCore} (1.7.10): three side-by-side slots at (62, 53), (80, 53),
+ * and (98, 53) - both catalysts on the outside, the AMS core in the middle. Player inventory at
  * (8, 84).
  */
 public class DFCCoreMenu extends AbstractContainerMenu {

@@ -45,8 +45,8 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code ItemAmmoHIMARS} (ammo_himars, Meta = Raketentyp, Stapel 1). Im Port je Meta ein Gegenstand
- * ({@code rocket_himars_*}); {@link #type} ist die Original-Meta, die auch {@link EntityArtilleryRocket} fuehrt.
+ * 1:1 {@code ItemAmmoHIMARS} (ammo_himars, meta = rocket type, stack size 1). In this port each meta is an item
+ * ({@code rocket_himars_*}); {@link #type} is the original meta, which {@link EntityArtilleryRocket} also carries.
  */
 public class ItemAmmoHIMARS extends Item implements ITooltipProvider {
 
@@ -61,7 +61,7 @@ public class ItemAmmoHIMARS extends Item implements ITooltipProvider {
     public static final int SMALL_MINI_NUKE = 6;
     public static final int SMALL_LAVA = 7;
 
-    /** Original-Meta dieses Gegenstands. */
+    /** Original meta of this item. */
     public final int type;
 
     public ItemAmmoHIMARS(int type, Properties properties) {
@@ -93,7 +93,7 @@ public class ItemAmmoHIMARS extends Item implements ITooltipProvider {
     }
     *///?}
 
-    /** Original {@code getItemDamage()} eines Raketenstapels, -1 fuer Fremdgegenstaende. */
+    /** Original {@code getItemDamage()} of a rocket stack, -1 for other items. */
     public static int typeOf(ItemStack stack) {
         return stack.getItem() instanceof ItemAmmoHIMARS a ? a.type : -1;
     }
@@ -169,7 +169,7 @@ public class ItemAmmoHIMARS extends Item implements ITooltipProvider {
         public void onUpdate(EntityArtilleryRocket rocket) { }
     }
 
-    /** Original {@code standardExplosion(..., Block slag, int slagMeta)} - Metadaten gibt es im Port nicht. */
+    /** Original {@code standardExplosion(..., Block slag, int slagMeta)} - metadata does not exist in this port. */
     public static void standardExplosion(EntityArtilleryRocket rocket, MovingObjectPosition mop, float size, float rangeMod, boolean breaksBlocks, BlockState slag) {
         Vec3NT vec = new Vec3NT(rocket.getDeltaMovement()).normalize();
         ExplosionVNT xnt = new ExplosionVNT(rocket.level(), mop.hitVec.xCoord - vec.xCoord, mop.hitVec.yCoord - vec.yCoord, mop.hitVec.zCoord - vec.zCoord, size);
@@ -193,7 +193,7 @@ public class ItemAmmoHIMARS extends Item implements ITooltipProvider {
 
     private static BlockState slag() { return ModBlocks.BLOCK_SLAG.get().defaultBlockState(); }
 
-    /** Original: {@code composeEffect} am Mittelpunkt des getroffenen Blocks. */
+    /** Original: {@code composeEffect} at the center of the hit block. */
     private static void composeEffect(EntityArtilleryRocket rocket, MovingObjectPosition mop, int cloudCount, float cloudScale, float cloudSpeedMult, float waveScale,
             int debrisCount, int debrisSize, int debrisRetry, float debrisVelocity, float debrisHorizontalDeviation, float debrisVerticalOffset, float soundRange) {
         if (rocket.level() instanceof ServerLevel server) {

@@ -12,8 +12,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemDrillbit}: Bohrkoepfe fuer den grossen Bergbaubohrer. Das Original ist ein Metadaten-Item ueber
- * {@link EnumDrillType}; im Port ist jede Sorte ein eigenes Item mit ihrem Typ.
+ * 1:1 {@code ItemDrillbit}: drill bits for the large mining drill. The original is a metadata item via
+ * {@link EnumDrillType}; in the port each variant is a separate item with its type.
  */
 public class ItemDrillbit extends Item {
 

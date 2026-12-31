@@ -25,8 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityTNTPrimedBase}: gezuendeter Sprengblock (Lunte 80 Ticks, Bewegung wie TNT), der beim Ablauf die
- * Wirkung seines Blocks ausloest ({@link IFuckingExplode}). Der Block steht als Zustands-ID im Datenwaechter.
+ * 1:1 {@code EntityTNTPrimedBase}: primed explosive block (80-tick fuse, TNT-like motion) that triggers its
+ * block's effect on expiration ({@link IFuckingExplode}). The block is stored as a state ID in the DataWatcher.
  */
 public class EntityTNTPrimedBase extends Entity {
 
@@ -35,7 +35,7 @@ public class EntityTNTPrimedBase extends Entity {
     public boolean detonateOnCollision;
     public int fuse;
     @Nullable private LivingEntity tntPlacedBy;
-    // E11 (Fork, nur mit Space-Addon): gezuendetes TNT dreht sich im Flug ("SSSSSSSPEEEEEN")
+    // E11 (Fork, only with Space addon): primed TNT spins in flight ("SSSSSSSPEEEEEN")
     private final float momentumPitch;
     private final float momentumYaw;
 

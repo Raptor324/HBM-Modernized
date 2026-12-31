@@ -17,9 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code RailGeneric} ({@code rail_wood}, {@code rail_narrow}, {@code rail_highspeed}) und {@code RailBooster}.
- * Im Original liefert {@code isFlexibleRail} {@code !isPowered()} - also sind alle Schienen kurvenfaehig;
- * {@code flexible} steuert nur die Kurventextur und den Tooltip.
+ * 1:1 {@code RailGeneric} ({@code rail_wood}, {@code rail_narrow}, {@code rail_highspeed}) and {@code RailBooster}.
+ * In the original, {@code isFlexibleRail} returns {@code !isPowered()} - so all rails can curve;
+ * {@code flexible} only controls the curve texture and the tooltip.
  */
 public class RailGenericBlock extends RailBlock {
 

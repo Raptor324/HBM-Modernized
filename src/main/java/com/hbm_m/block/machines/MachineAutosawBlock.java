@@ -32,8 +32,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineAutosaw}: ohne Ausrichtung (der Arm dreht sich frei), Brennstoffwahl per Fluessigkeitskennung,
- * Pausieren per Schraubendreher, Anzeige beim Hinsehen. Gezeichnet vom {@code AutosawRenderer}.
+ * 1:1 {@code MachineAutosaw}: orientationless (the arm rotates freely), fuel selection via fluid identifier,
+ * pause via screwdriver, look HUD. Drawn by {@code AutosawRenderer}.
  */
 public class MachineAutosawBlock extends BaseEntityBlock implements IToolable, com.hbm_m.interfaces.ILookOverlay {
 

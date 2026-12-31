@@ -17,9 +17,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 1:1 {@code BulletConfiguration} (Altsystem, nur noch fuer {@link EntityBulletBaseNT} der NPC-Geschosse).
- * Port: Munition ({@code ammo}) entfaellt - kein Altwaffen-Gegenstand nutzt diese Konfigurationen mehr;
- * Schadensart ist ein {@link DamageType}-Schluessel statt des Original-Strings.
+ * 1:1 {@code BulletConfiguration} (legacy system, now only for {@link EntityBulletBaseNT} of NPC projectiles).
+ * Port: ammo ({@code ammo}) is omitted - no legacy weapon item uses these configurations anymore;
+ * damage type is a {@link DamageType} key instead of the original string.
  */
 @Deprecated
 public class BulletConfiguration implements Cloneable {
@@ -108,7 +108,7 @@ public class BulletConfiguration implements Cloneable {
         return this;
     }
 
-    /** Original: mit Schuetze indirekt (Geschoss + Schuetze), sonst ohne Verursacher. Projektil/Feuer/Explosion stecken in den Typ-Tags. */
+    /** Original: with shooter indirect (projectile + shooter), otherwise without attacker. Projectile/fire/explosion are in the type tags. */
     public DamageSource getDamage(EntityBulletBaseNT bullet, @Nullable LivingEntity shooter) {
         var holder = bullet.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType);
         return shooter != null ? new DamageSource(holder, bullet, shooter) : new DamageSource(holder, bullet);

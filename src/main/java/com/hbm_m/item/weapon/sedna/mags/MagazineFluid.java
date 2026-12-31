@@ -18,8 +18,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code MagazineFluid}. Portabweichung: der Fluidtyp steht als Registry-Schluessel (String) im NBT statt als
- * numerische {@code FluidType}-ID; HUD-Symbol ist ein gefuellter Fluidtank (das Original-{@code fluid_icon} gibt es im Port nicht).
+ * 1:1 {@code MagazineFluid}. Port deviation: fluid type is stored as a registry key (String) in NBT instead of a
+ * numeric {@code FluidType} ID; HUD icon is a filled fluid tank (original {@code fluid_icon} does not exist in the port).
  */
 public class MagazineFluid implements IMagazine<Fluid> {
 
@@ -75,7 +75,7 @@ public class MagazineFluid implements IMagazine<Fluid> {
     @Override public void setAmountAfterReload(ItemStack stack, int amount) { ItemGunBaseNT.setValueInt(stack, KEY_MAG_AFTER + index, amount); }
     @Override public int getAmountAfterReload(ItemStack stack) { return ItemGunBaseNT.getValueInt(stack, KEY_MAG_AFTER + index); }
 
-    /** Ersatz fuer {@code new ItemStack(ModItems.fluid_icon, 1, fluid.getID())}. */
+    /** Replacement for {@code new ItemStack(ModItems.fluid_icon, 1, fluid.getID())}. */
     public static ItemStack fluidIcon(Fluid fluid) {
         if (fluid == null || fluid == Fluids.EMPTY) return ItemStack.EMPTY;
         return ItemFluidTank.make(ModItems.FLUID_TANK_FULL.get(), fluid, 1);

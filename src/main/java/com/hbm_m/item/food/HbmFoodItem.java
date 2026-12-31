@@ -22,15 +22,15 @@ import net.minecraft.world.level.Level;
 import com.hbm_m.platform.ItemHooks;
 
 /**
- * Gemeinsame Basis fuer die {@code ItemFood}-Abkoemmlinge des Originals ({@code ItemLemon},
+ * Common base for the original {@code ItemFood} subclasses ({@code ItemLemon},
  * {@code ItemPill}, {@code ItemCottonCandy}, {@code ItemAppleSchrabidium}, {@code ItemSoup} ...).
  *
- * <p>{@code new ItemFood(heal, saturationModifier, wolf)} bildet 1.20 exakt ab: beide rechnen die
- * Saettigung als {@code heal * modifier * 2}. {@code setAlwaysEdible()} = {@code alwaysEat()},
- * {@code setPotionEffect(id, sek, amp, chance)} = {@code effect(...)}. Das Verhalten nach dem Essen
- * ({@code onFoodEaten}) kommt als {@link OnEaten}, der zurueckgegebene Behaelter ({@code ItemSoup}:
- * Schuessel) als {@link #container}. Tooltipzeilen werden wie im Original aus
- * {@code item.<id>.desc} gelesen, mit {@code $} als Zeilentrenner.</p>
+ * <p>{@code new ItemFood(heal, saturationModifier, wolf)} maps 1:1 to 1.20: both compute
+ * saturation as {@code heal * modifier * 2}. {@code setAlwaysEdible()} = {@code alwaysEat()},
+ * {@code setPotionEffect(id, sek, amp, chance)} = {@code effect(...)}. Post-consumption behavior
+ * ({@code onFoodEaten}) is provided as {@link OnEaten}, and the returned container ({@code ItemSoup}:
+ * bowl) as {@link #container}. Tooltip lines are read from {@code item.<id>.desc} as in the original,
+ * using {@code $} as line separator.</p>
  */
 public class HbmFoodItem extends Item {
 
@@ -48,7 +48,7 @@ public class HbmFoodItem extends Item {
     @Nullable
     private final Rarity rarityOverride;
     private final boolean desc;
-    // 26.x: FoodProperties traegt keine Effekte mehr -> Effekt wird in finishUsingItem selbst angewendet.
+    // 26.x: FoodProperties no longer carries effects -> effect is applied in finishUsingItem itself.
     @Nullable
     private final MobEffect eatEffect;
     private final int eatEffectTicks, eatEffectAmp;
@@ -89,7 +89,7 @@ public class HbmFoodItem extends Item {
         if (entity instanceof Player player) {
             if (onEaten != null) onEaten.eaten(stack, level, player);
             if (container != null && !player.getAbilities().instabuild) {
-                // ItemSoup: nach dem Essen die Schuessel zurueck.
+                // ItemSoup: return the bowl after eating.
                 ItemStack c = new ItemStack(container.get());
                 if (result.isEmpty()) return c;
                 if (!player.getInventory().add(c)) player.drop(c, false);
@@ -133,7 +133,7 @@ public class HbmFoodItem extends Item {
         if (desc) addDescLines(this.getDescriptionId() + ".desc", tooltip);
     }
 
-    /** Original: {@code I18nUtil.resolveKey(unloc)} mit {@code $}-Trennern; nur wenn der Schluessel existiert. */
+    /** Original: {@code I18nUtil.resolveKey(unloc)} with {@code $} separators; only if the key exists. */
     public static void addDescLines(String key, List<Component> tooltip) {
         String loc = net.minecraft.locale.Language.getInstance().getOrDefault(key).replace("%%", "%");
         if (loc.equals(key)) return;

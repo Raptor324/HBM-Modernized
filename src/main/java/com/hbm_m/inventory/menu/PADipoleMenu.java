@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
 
 /**
- * Menue des Bauteils "Dipol". Slotkoordinaten 1:1 aus {@code ContainerPADipole} (1.7.10).
+ * Menu for the "Dipole" component. Slot coordinates 1:1 from {@code ContainerPADipole} (1.7.10).
  */
 public class PADipoleMenu extends PAMenu {
 

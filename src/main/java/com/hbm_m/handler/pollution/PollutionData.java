@@ -7,14 +7,14 @@ import com.hbm_m.inventory.fluid.trait.PollutionType;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 1:1-Port von {@code PollutionHandler.PollutionData} (1.7.10): die Verschmutzungswerte einer
- * Rasterzelle, ein Wert je {@link PollutionType}.
+ * 1:1 port of {@code PollutionHandler.PollutionData} (1.7.10): the pollution values of a
+ * grid cell, one value per {@link PollutionType}.
  */
 public class PollutionData {
 
     public final float[] pollution = new float[PollutionType.values().length];
 
-    /** Original: die NBT-Schluessel sind die kleingeschriebenen Enum-Namen. */
+    /** Original: the NBT keys are the lowercase enum names. */
     private static String key(PollutionType type) {
         return type.name().toLowerCase(Locale.US);
     }

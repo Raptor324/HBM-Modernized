@@ -18,12 +18,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPneumoStorageExporter} (1.7.10), 176x185.
+ * 1:1 port of {@code GUIPneumoStorageExporter} (1.7.10), 176x185.
  *
- * <p>Links die neun Anforderungsvorlagen, rechts die Ausgabe. Am rechten Rand drei Schalter:
- * (142, 16) fortlaufend oder auf Redstoneflanke, (142, 34) die Betriebsart und (142, 52) die
- * Herkunft der Filter. Steht die auf Funk, legt sich eine Blende ueber die Vorlagenplaetze - sie
- * werden dann nicht mehr gelesen.</p>
+ * <p>On the left are the nine request templates, on the right the output. Along the right edge are
+ * three switches: (142, 16) continuous or on redstone edge, (142, 34) the operating mode, and
+ * (142, 52) the filter source. When set to radio, a cover is drawn over the template slots - they
+ * are then no longer read.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPneumoStorageExporter extends AbstractContainerScreen<PneumoStorageExporterMenu> {
@@ -52,12 +52,12 @@ public class GUIPneumoStorageExporter extends AbstractContainerScreen<PneumoStor
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-        // Original: der Knopf zeigt die Zusatzgrafik nur im Redstonebetrieb.
+        // Original: the button shows the extra graphic only in redstone mode.
         if (!menu.isContinuous()) {
             guiGraphics.blit(TEXTURE, leftPos + BTN_CONTINUOUS_X, topPos + BTN_CONTINUOUS_Y,
                     imageWidth, 0, 18, 18);
         }
-        // Original: nur die beiden strengen Betriebsarten bekommen eine Grafik.
+        // Original: only the two strict operating modes get a graphic.
         if (menu.getRequestMode() == PneumoStorageExporterBlockEntity.MODE_FULL_STACK) {
             guiGraphics.blit(TEXTURE, leftPos + BTN_MODE_X, topPos + BTN_MODE_Y,
                     imageWidth + 18, 0, 18, 18);
@@ -69,7 +69,7 @@ public class GUIPneumoStorageExporter extends AbstractContainerScreen<PneumoStor
 
         if (menu.isRorMode()) {
             guiGraphics.blit(TEXTURE, leftPos + BTN_ROR_X, topPos + BTN_ROR_Y, imageWidth, 18, 18, 18);
-            // Die Blende ueber den neun Vorlagenplaetzen.
+            // The cover over the nine template slots.
             guiGraphics.blit(TEXTURE, leftPos + 14, topPos + 14, 77, 14, 58, 58);
         }
     }
@@ -102,7 +102,7 @@ public class GUIPneumoStorageExporter extends AbstractContainerScreen<PneumoStor
             } else {
                 lines.add(Component.translatable("gui.hbm_m.pneumo.export.filter.ror"));
 
-                // Original: je Platz "Item #id with Meta m xN" oder "None".
+                // Original: per slot "Item #id with Meta m xN" or "None".
                 for (int i = 0; i < PneumoStorageExporterBlockEntity.REQUEST_SLOTS; i++) {
                     int id = menu.getRorFilter(i, 0);
                     int meta = menu.getRorFilter(i, 1);
@@ -119,7 +119,7 @@ public class GUIPneumoStorageExporter extends AbstractContainerScreen<PneumoStor
         }
     }
 
-    /** Der Registriername zur Gegenstandsnummer - lesbarer als die Zahl des Originals. */
+    /** The registry name for the item ID - more readable than the original's number. */
     private static String describe(int id) {
         net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(id);
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();

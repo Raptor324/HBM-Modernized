@@ -23,8 +23,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code EntityMinecartDestroyer}: Schrott-Vernichtungslore. 9 exakte und 9 Platzhalter-Filter (Geisterplaetze);
- * alle 5 Ticks verschwinden passende Gegenstaende im Umkreis (2,5 / -1,5..2) mit Holzbruchgeraeusch, dazu Rauch.
+ * 1:1 {@code EntityMinecartDestroyer}: scrap-destroying minecart. 9 exact and 9 wildcard filters (ghost slots);
+ * every 5 ticks matching items in range (2.5 / -1.5..2) vanish with a wood-breaking sound and smoke.
  */
 public class EntityMinecartDestroyer extends EntityMinecartContainerBase implements net.minecraft.world.WorldlyContainer {
 
@@ -88,7 +88,7 @@ public class EntityMinecartDestroyer extends EntityMinecartContainerBase impleme
             for (ItemEntity item : items) {
                 ItemStack stack = item.getItem();
 
-                //Match meta (im Port: Gegenstand + NBT)
+                //Match meta (in port: item + NBT)
                 for (int i = 0; i < 9; i++) {
                     ItemStack match = getItem(i);
 

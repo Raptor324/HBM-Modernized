@@ -14,7 +14,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-/** 1:1 {@code com.hbm.items.tool.ItemAnalysisTool}: schreibt die Debug-Zeilen eines {@link IAnalyzable}-Blocks in den Chat. */
+/** 1:1 {@code com.hbm.items.tool.ItemAnalysisTool}: prints the debug lines of an {@link IAnalyzable} block to chat. */
 public class ItemAnalysisTool extends Item {
 
     public ItemAnalysisTool(Properties properties) {

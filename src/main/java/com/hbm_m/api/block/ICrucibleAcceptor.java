@@ -9,9 +9,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code api.hbm.block.ICrucibleAcceptor}: nimmt fluessiges Material auf - durch Giessen von oben (mit genauem
- * Auftreffpunkt) oder seitliches Fliessen. Im Original vom Block implementiert, im Port vom Block-Entity (bei
- * Multiblocks vom Kern). Rueckgabe ist jeweils der Rest, {@code null} wenn alles aufgenommen wurde.
+ * 1:1 {@code api.hbm.block.ICrucibleAcceptor}: accepts molten material - via pouring from above (with exact
+ * impact point) or lateral flowing. Implemented by the block in the original, by the block entity in the port
+ * (the core for multiblocks). Returns the remainder, or {@code null} if everything was accepted.
  */
 public interface ICrucibleAcceptor {
 

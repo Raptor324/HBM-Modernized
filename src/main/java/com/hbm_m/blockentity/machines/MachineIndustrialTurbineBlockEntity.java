@@ -36,31 +36,31 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /**
  * Industrial Turbine BlockEntity - converts steam to energy (HE).
- * Kein Inventar/GUI - Dampf kommt ausschlieГџlich Гјber Rohre an den UNIVERSAL_CONNECTOR-
- * PhantomblГ¶cken der Multiblock-Struktur an (gleiches Prinzip wie bei Chungus).
+ * No inventory/GUI - steam arrives exclusively via pipes at the UNIVERSAL_CONNECTOR
+ * phantom blocks of the multiblock structure (same principle as Chungus).
  *
- * Dampfumsatz, Ausgabefluid und Energie kommen wie im Original ({@code TileEntityTurbineBase})
- * aus der {@code FT_Coolable}-Eigenschaft des jeweiligen Dampfes. Der Ausgang ist damit die
- * naechstniedrigere Stufe, nicht pauschal Altdampf - erst so laesst sich eine Kaskade bauen:
- * Ultraheissdampf zu Superheissdampf zu Heissdampf zu Dampf zu Altdampf. Auch die Verhaeltnisse
- * kommen von dort (Dampf setzt 100 mB zu 1 mB Altdampf um, die heissen Stufen 1 zu 10).
+ * Steam throughput, output fluid, and energy come from the respective steam's
+ * {@code FT_Coolable} trait, as in the original ({@code TileEntityTurbineBase}). Thus the output is
+ * the next lower tier, not always spent steam - enabling a cascade: ultra-dense steam to
+ * super-dense steam to dense steam to steam to spent steam. The ratios come from there as well
+ * (steam converts 100 mB to 1 mB spent steam, the hotter tiers 1 to 10).
  * <p>
- * Verbrauch je Tick: 20% des Tankinhalts ({@code consumptionPercent}), Wirkungsgrad 1,0.
+ * Consumption per tick: 20% of tank contents ({@code consumptionPercent}), efficiency 1.0.
  * <p>
- * <p><b>Der Hebel</b> schaltet wie im Original die Dampfstufe durch - und weil diese Turbine
- * {@code doesResizeCompressor() == true} hat, <b>schrumpfen die Tanks dabei auf ein Zehntel</b>.
- * Das ist kein Nebeneffekt, sondern der Sinn der Sache: heisserer Dampf traegt pro Millibucket
- * viel mehr Energie, also braucht man weniger Volumen. Beim Zuruecksetzen auf gewoehnlichen Dampf
- * gehen die Tanks um das Tausendfache wieder auf.</p>
+ * <p><b>The lever</b> cycles the steam tier as in the original - and because this turbine has
+ * {@code doesResizeCompressor() == true}, <b>the tanks shrink to one-tenth each step</b>.
+ * This is not a side effect, it is the whole point: hotter steam carries much more energy per
+ * millibucket, so less volume is needed. When resetting back to regular steam, the tanks
+ * expand 1000x again.</p>
  *
- * <p>Umstellen geht nur im Stillstand.</p>
+ * <p>Switching is only allowed when idle.</p>
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         implements IEnergyModeHolder, IFluidStandardReceiverMK2, IFluidStandardSenderMK2,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
-    // Original TileEntityTurbineBase: kein Speicher, powerBuffer ist die Abgabe dieses Ticks
+    // Original TileEntityTurbineBase: no storage, powerBuffer is this tick's output
     private static final long ENERGY_CAPACITY = 0L;
     private static final long ENERGY_EXTRACT_RATE = Long.MAX_VALUE;
     /** Original {@code inputTankSize} / {@code outputTankSize}. */
@@ -68,11 +68,11 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     private static final int SPENT_STEAM_CAPACITY = 3_000_000;
 
     // Conversion constants
-    private static final double CONSUMPTION_PERCENT = 0.2D; // Anteil des Tankinhalts, der pro Tick verbraucht wird
+    private static final double CONSUMPTION_PERCENT = 0.2D; // Fraction of tank contents consumed per tick
     /** Original: {@code TileEntityMachineIndustrialTurbine.efficiency = 1D}. */
     private static final double EFFICIENCY = 1.0D;
 
-    // Original-Schwungrad: FLYWHEEL_MAX_ENERGY = 0.5e8 ("aka flywheel mass")
+    // Original flywheel: FLYWHEEL_MAX_ENERGY = 0.5e8 ("aka flywheel mass")
     private static final double FLYWHEEL_MAX_ENERGY = 0.5e8;
     private double spin = 0.0;
     private long flywheelEnergy = 0L;
@@ -97,9 +97,9 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         super(ModBlockEntities.INDUSTRIAL_TURBINE_BE.get(), pos, state,
               0, ENERGY_CAPACITY, 0L, ENERGY_EXTRACT_RATE);
 
-        // StandardmГ¤Гџig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
-        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen EinfГјllen
-        // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignoriert Tanks ohne Typ).
+        // Configured to normal steam by default (just like spentSteamTank to SPENTSTEAM) so the
+        // fluid network recognizes the tank immediately rather than only after the first manual fill
+        // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignores untyped tanks).
         this.steamTank = new FluidTank(ModFluids.STEAM.getSource(), STEAM_CAPACITY);
         this.spentSteamTank = new FluidTank(ModFluids.SPENTSTEAM.getSource(), SPENT_STEAM_CAPACITY);
 
@@ -109,7 +109,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         be.prevAnim = be.anim;
 
         if (level.isClientSide()) {
-            // Original onClientTick: Drehzahl aus dem Schwungrad
+            // Original onClientTick: rotational speed from flywheel
             be.lastRotor = be.rotor;
             float speed = be.spin >= 0.5 ? 30 : (float) (Math.pow(be.spin * 2, 0.5) * 30);
             be.rotor += speed;
@@ -133,10 +133,10 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1-Port von {@code onLeverPull} mit {@code doesResizeCompressor() == true}: die naechste
-     * Dampfstufe, und die Tanks wandern in der Groesse mit.
+     * 1:1 port of {@code onLeverPull} with {@code doesResizeCompressor() == true}: advances to the
+     * next steam tier and scales tank capacities accordingly.
      *
-     * @return false, wenn gerade gearbeitet wird
+     * @return false if currently operating
      */
     public boolean pullLever() {
         if (operational) return false;
@@ -158,7 +158,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         } else if (in == ModFluids.ULTRAHOTSTEAM.getSource()) {
             steamTank.setTankType(ModFluids.STEAM.getSource());
             spentSteamTank.setTankType(ModFluids.SPENTSTEAM.getSource());
-            // Original: mal 1000 - zurueck auf die volle Groesse.
+            // Original: times 1000 - back to full size.
             steamTank.changeTankSize(steamTank.getMaxFill() * 1000);
             spentSteamTank.changeTankSize(spentSteamTank.getMaxFill() * 1000);
         } else {
@@ -171,25 +171,24 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return true;
     }
 
-    /** Original: {@code changeTankSize(getMaxFill() / 10)} bei jeder Stufe nach oben. */
+    /** Original: {@code changeTankSize(getMaxFill() / 10)} on each step up. */
     private void shrinkTanks() {
         steamTank.changeTankSize(Math.max(1, steamTank.getMaxFill() / 10));
         spentSteamTank.changeTankSize(Math.max(1, spentSteamTank.getMaxFill() / 10));
     }
 
-    /** Original: {@code operational} - kein Schalter, sondern ob gerade Dampf umgesetzt wird. */
+    /** Original: {@code operational} - not a toggle, indicates whether steam is currently being processed. */
     private boolean operational = false;
 
     public boolean isOperational() { return operational; }
 
     private void processTurbine() {
         operational = false;
-        // 1. Dampf verbrauchen (20% des aktuellen Tankinhalts/Tick) und Energie-Potential in das Flywheel laden.
+        // 1. Consume steam (20% of current tank contents/tick) and charge energy potential into the flywheel.
         //
-        // 1:1 aus TileEntityTurbineBase: Umsatzverhaeltnis, Ausgabefluid und Energie kommen aus der
-        // FT_Coolable-Eigenschaft des Dampfes. Der Ausgang ist damit die naechstniedrigere
-        // Dampfstufe (coolsTo), nicht pauschal Altdampf - erst so laesst sich eine Turbinenkaskade
-        // bauen (Ultraheissdampf -> Superheissdampf -> Heissdampf -> Dampf -> Altdampf).
+        // 1:1 from TileEntityTurbineBase: conversion ratio, output fluid, and energy come from the
+        // steam's FT_Coolable trait. Thus the output is the next lower steam tier (coolsTo), not
+        // always spent steam - enabling a turbine cascade (ultra-dense -> super-dense -> dense -> steam -> spent steam).
         FT_Coolable trait = FluidType.getTrait(steamTank.getTankType(), FT_Coolable.class);
         boolean valid = false;
 
@@ -210,7 +209,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
                     steamTank.drainMb(ops * trait.amountReq);
                     spentSteamTank.fillMb(trait.coolsTo, ops * trait.amountProduced);
 
-                    // Original generatePower: Zielleistung aus der vollen Tankkapazitaet, Schwungrad += Ertrag
+                    // Original generatePower: target power from full tank capacity, flywheel += yield
                     int maxOps = (int) Math.ceil((steamTank.getMaxFill() * CONSUMPTION_PERCENT) / trait.amountReq);
                     maxPower = (long) (maxOps * trait.heatEnergy * eff);
                     flywheelEnergy += (long) (ops * trait.heatEnergy * eff);
@@ -242,9 +241,9 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Annahmepruefung des Fluid-Handlers. Sie muss dieselbe Bedingung stellen wie die
-     * Verarbeitung, seit diese ueber {@link FT_Coolable} laeuft - sonst nimmt die Turbine Dampf an,
-     * den sie anschliessend nicht verwerten kann.
+     * Acceptance check for the fluid handler. Must enforce the same condition as processing
+     * since switching to {@link FT_Coolable} - otherwise the turbine accepts steam that it
+     * cannot subsequently process.
      */
     private boolean acceptsAsSteam(net.minecraft.world.level.material.Fluid fluid) {
         FT_Coolable trait = FluidType.getTrait(fluid, FT_Coolable.class);
@@ -255,7 +254,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     }
 
     public void drops() {
-        // Kein Inventar - nichts zu droppen.
+        // No inventory - nothing to drop.
     }
 
     @Override
@@ -276,7 +275,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI - Dampf lГ¤uft ausschlieГџlich Гјber Rohrverbindungen.
+        return null; // No GUI - steam flows exclusively via pipe connections.
     }
 
     @Override
@@ -284,7 +283,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return 2; // OUTPUT only, so the energy network treats this as a generator.
     }
 
-    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-PhantomblГ¶cke der Multiblock-Struktur) ---
+    // --- MK2 fluid network (UNIVERSAL_CONNECTOR phantom blocks of the multiblock structure) ---
 
     @Override
     public FluidTank[] getAllTanks() {
@@ -320,7 +319,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return isActive;
     }
 
-    /** 0.0 = Flywheel steht, 1.0 = volle Drehzahl. Steuert Sound-Pitch/Volume und Anim-Geschwindigkeit. */
+    /** 0.0 = flywheel stopped, 1.0 = full speed. Controls sound pitch/volume and animation speed. */
     public double getSpin() {
         return spin;
     }
@@ -336,7 +335,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return prevAnim + (anim - prevAnim) * partialTicks;
     }
 
-    /** Rotorwinkel in Grad (Original RenderIndustrialTurbine). */
+    /** Rotor angle in degrees (Original RenderIndustrialTurbine). */
     public float getRotor(float partialTicks) {
         return lastRotor + (rotor - lastRotor) * partialTicks;
     }

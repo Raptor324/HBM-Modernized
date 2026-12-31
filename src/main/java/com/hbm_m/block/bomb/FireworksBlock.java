@@ -25,8 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code BlockFireworks} ("Firework Battery"): Schwarzpulver (x3) oder Schwefel laden den ganzen Stapel als
- * Ladungen, Farbstoff setzt die Farbe, ein Namensschild die Nachricht; sonst zeigt Rechtsklick den Zustand.
+ * 1:1 {@code BlockFireworks} ("Firework Battery"): gunpowder (x3) or sulfur load the entire stack as
+ * charges, dye sets the color, a name tag sets the message; otherwise right-click shows the status.
  */
 public class FireworksBlock extends BaseEntityBlock {
 

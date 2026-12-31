@@ -6,9 +6,9 @@ import com.hbm_m.api.network.NodeNet;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1-Port von {@code com.hbm.uninos.networkproviders.KlystronNetwork} (1.7.10).
- * Reines Transportnetz ohne eigene Tick-Logik - die Klystrons schieben ihre Energie
- * direkt in den als Receiver eingetragenen Torus.
+ * 1:1 port of {@code com.hbm.uninos.networkproviders.KlystronNetwork} (1.7.10).
+ * Pure transport network without its own tick logic - klystrons push their energy
+ * directly into the torus registered as receiver.
  */
 public class KlystronNetwork extends NodeNet<BlockEntity, BlockEntity, GenNode<KlystronNetwork>> {
 

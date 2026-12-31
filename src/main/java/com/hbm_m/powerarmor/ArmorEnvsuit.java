@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorEnvsuit}: Tauchanzug mit Luftvorrat, Nachtsicht und Schwimmschub. */
+/** 1:1 {@code com.hbm.items.armor.ArmorEnvsuit}: diving suit with air supply, night vision, and swim boost. */
 public class ArmorEnvsuit extends ModPowerArmorItem {
 
     public ArmorEnvsuit(ModArmorMaterials material, Type type, Properties properties, String texture,

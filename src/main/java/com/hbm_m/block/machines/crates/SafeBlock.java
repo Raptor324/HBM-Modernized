@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
-/** 1:1 {@code BlockStorageCrate} als {@code safe}: 15 Plaetze, Tresortuer zeigt zum Setzenden. */
+/** 1:1 {@code BlockStorageCrate} as {@code safe}: 15 slots, safe door faces the placer. */
 public class SafeBlock extends BaseCrateBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;

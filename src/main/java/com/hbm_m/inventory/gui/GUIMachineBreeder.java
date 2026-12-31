@@ -51,7 +51,7 @@ public class GUIMachineBreeder extends GuiInfoScreen<MachineBreederMenu> {
         guiGraphics.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2, 6, 0x404040, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
 
-        // Original: der anliegende Fluss steht gruen mittig ueber der Anzeige.
+        // Original: the incoming flux is shown in green centered above the gauge.
         String flux = String.valueOf(menu.getFlux());
         guiGraphics.drawString(this.font, flux, 88 - this.font.width(flux) / 2, 21, 0x08FF00, false);
     }
@@ -67,7 +67,7 @@ public class GUIMachineBreeder extends GuiInfoScreen<MachineBreederMenu> {
     protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         super.renderTooltip(guiGraphics, mouseX, mouseY);
 
-        // Original: Info-Panel links (fester englischer Text)
+        // Original: info panel on the left (fixed English text)
         this.drawCustomInfoStat(guiGraphics, mouseX, mouseY, -16, 16, 16, 16, this.leftPos - 8, this.topPos + 16 + 16,
                 Component.literal("The reactor has to recieve"),
                 Component.literal("neutron flux from adjacent"),

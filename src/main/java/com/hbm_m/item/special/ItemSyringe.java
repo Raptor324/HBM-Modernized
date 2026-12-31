@@ -36,8 +36,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * 1:1 {@code com.hbm.items.special.ItemSyringe} (Stimpak, Med-X, Psycho, Super-Stimpak, Taint,
- * MKUNICORN, Erste-Hilfe-Kasten, Jetpack-Reservetank, CBT-Geraet). Die Radaway-/Gasmaskenzweige des
- * Originals sind dort toter Code (die Items sind andere Klassen) und fehlen daher hier.
+ * MKUNICORN, First Aid Kit, Jetpack Reserve Tank, CBT Device). The RadAway/gas mask branches of the
+ * original are dead code there (those items are other classes) and are therefore omitted here.
  */
 public class ItemSyringe extends Item implements ITooltipProvider {
 
@@ -63,12 +63,12 @@ public class ItemSyringe extends Item implements ITooltipProvider {
         if (!player.getInventory().add(empty)) player.drop(empty, false);
     }
 
-    /** Stimpak/Med-X/Psycho/Super: Wirkung, Stack -1, Klang, leere Spritze zurueck, Uebelkeit. */
+    /** Stimpak/Med-X/Psycho/Super: effect, stack -1, sound, return empty syringe, nausea. */
     private InteractionResultHolder<ItemStack> injectSelf(ItemStack stack, Level world, Player player, int sickness) {
         stack.shrink(1);
         play(world, player, "hbm:item.syringe");
 
-        // Original kehrt hier vor applyPotionSickness zurueck - die letzte Spritze macht nicht uebel.
+        // Original returns here before applyPotionSickness - the last syringe does not cause nausea.
         if (stack.isEmpty()) {
             return InteractionResultHolder.success(new ItemStack(ModItems.SYRINGE_METAL_EMPTY.get()));
         }
@@ -137,7 +137,7 @@ public class ItemSyringe extends Item implements ITooltipProvider {
                     play(world, player, "hbm:item.syringe");
                 }
 
-                // Original gibt beides auch clientseitig; im Port nur serverseitig (sonst Geister-Items).
+                // Original gives both on the client side too; in the port only server-side (otherwise ghost items).
                 if (!world.isClientSide) {
                     giveMetalEmpty(player);
 
@@ -184,7 +184,7 @@ public class ItemSyringe extends Item implements ITooltipProvider {
         return InteractionResultHolder.pass(stack);
     }
 
-    /** Anwendung am Getroffenen: leere Spritze an den Anwender. */
+    /** Applied to hit target: return empty syringe to the user. */
     private static void afterHit(ItemStack stack, Level world, LivingEntity entity, LivingEntity user) {
         stack.shrink(1);
         play(world, entity, "hbm:item.syringe");

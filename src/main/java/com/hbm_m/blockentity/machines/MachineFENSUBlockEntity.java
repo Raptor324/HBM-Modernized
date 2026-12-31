@@ -14,14 +14,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineFENSU} (LEGACY): Batterie mit {@code Long.MAX_VALUE} HE und einem Uebertragungslimit
- * von 1e16 HE je Takt. Anders als die normale Batterie ist sie immer ein Netzknoten, der nur nach unten (unter den
- * Kern) anschliesst; die Betriebsart entscheidet nur, ob sie dort abgibt und/oder aufnimmt. Auf dem Client dreht
- * sich die Scheibe je nach Ladung.
+ * 1:1 {@code TileEntityMachineFENSU} (LEGACY): battery with {@code Long.MAX_VALUE} HE and a transfer limit
+ * of 1e16 HE per tick. Unlike the normal battery, it is always a network node that connects only downward (below
+ * the core); the operating mode only decides whether it outputs and/or accepts there. On the client, the disc
+ * rotates depending on charge.
  *
- * <p>GUI, Redstone-Modi, Prioritaet und Mitnahme der Ladung beim Abbau ({@code IPersistentNBT}) erbt sie von
- * {@link MachineBatteryBlockEntity} - wie im Original von {@code TileEntityMachineBattery}.
- * Port-Modi: 0 Puffer, 1 Eingang, 2 Ausgang, 3 aus.</p>
+ * <p>GUI, redstone modes, priority, and keeping charge when broken ({@code IPersistentNBT}) are inherited from
+ * {@link MachineBatteryBlockEntity} - as in the original from {@code TileEntityMachineBattery}.
+ * Port modes: 0 buffer, 1 input, 2 output, 3 off.</p>
  */
 public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
 
@@ -48,7 +48,7 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
             // Library.chargeItemsFromTE(slots, 1, ...)
             be.chargeItemInSlot(1);
 
-            // Knoten, tryProvide nach unten, addReceiver/removeReceiver je nach Modus
+            // Node, tryProvide downward, addReceiver/removeReceiver depending on mode
             be.ensureNetworkInitialized();
 
             // Library.chargeTEFromItems(slots, 0, ...)
@@ -64,7 +64,7 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
 
             be.log[19] = avg;
 
-            // networkPackNT(20): Ladung fuer die Scheibe
+            // networkPackNT(20): charge for the disc
             if (power != prevPower || level.getGameTime() % 20 == 0) {
                 be.setChanged();
                 be.sendUpdateToClient();
@@ -81,15 +81,15 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
     }
 
     /**
-     * Original-{@code updateEntity}, Netzteil: der eigene Knoten existiert immer (nicht nur im Puffermodus), abgegeben
-     * wird ueber {@code tryProvide} nach unten, aufgenommen ueber die eigene Netzanmeldung.
+     * Original {@code updateEntity}, power section: its own node always exists (not only in buffer mode); output
+     * goes downward via {@code tryProvide}, input via its own network registration.
      */
     @Override
     public void ensureNetworkInitialized() {
         if (!(level instanceof ServerLevel world) || isRemoved()) return;
 
         long now = world.getGameTime();
-        if (now == lastNetTick) return; // Eigener Tick und zentraler Treiber rufen beide; nur einmal je Takt
+        if (now == lastNetTick) return; // Own tick and central driver both call; only once per tick
         lastNetTick = now;
 
         Nodespace.PowerNode node = Nodespace.getNode(world, worldPosition);
@@ -115,7 +115,7 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
         }
     }
 
-    /** {@code createNode}: ein Knoten am Kern mit genau einer Verbindung nach unten. */
+    /** {@code createNode}: a node at the core with exactly one connection downward. */
     @Override
     public Nodespace.PowerNode createNode(BlockPos pos) {
         return new Nodespace.PowerNode(Nodespace.THE_POWER_PROVIDER, pos)
@@ -126,7 +126,7 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
         return (float) Math.pow(Math.log(getEnergyStored() * 0.75 + 1) * 0.05F, 5);
     }
 
-    /** Original {@code delta} gilt fuer 20 Takte, die Port-GUI rechnet je Takt. */
+    /** Original {@code delta} applies to 20 ticks; the port GUI calculates per tick. */
     @Override
     public long getEnergyDelta() {
         return this.delta / 20L;

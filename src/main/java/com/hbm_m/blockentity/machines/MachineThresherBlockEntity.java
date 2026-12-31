@@ -41,11 +41,11 @@ import net.minecraftforge.common.IPlantable;
 //?}
 
 /**
- * 1:1 {@code TileEntityMachineThresher}: ein schwenkender Erntearm. Die Armspitze wird aus dem Winkel berechnet (zwei
- * Armglieder zu je 4 Bloecken plus Spitze), der Balken davor erntet sieben Felder quer: Sonnenblumen und hohes Gras mit
- * Zufallsdrops, NTM-Hochpflanzen, Zuckerrohr/Kakteen (oberste zwei Bloecke) und alles, was Knochenmehl annimmt, aber
- * nicht mehr waechst (erntet und pflanzt neu). Lebewesen im Balken nehmen 100 Schaden; getoetete Monster geben Salpeter.
- * Laeuft mit Holzoel (oder anderem erlaubten Brennstoff), pausiert per Schraubendreher.
+ * 1:1 {@code TileEntityMachineThresher}: a pivoting harvester arm. The arm tip is computed from the angle (two
+ * arm segments of 4 blocks each plus tip), and the bar in front harvests seven tiles across: sunflowers and tall grass with
+ * random drops, NTM tall plants, sugar cane/cacti (top two blocks), and anything that accepts bone meal but
+ * no longer grows (harvests and replants). Living entities in the bar take 100 damage; killed monsters drop saltpeter.
+ * Runs on wood oil (or other permitted fuel), paused via screwdriver.
  */
 public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IFluidStandardReceiverMK2 {
 
@@ -75,7 +75,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
 
     public FluidTank getTank() { return tank; }
 
-    /** Original: {@code ForgeDirection.getOrientation(meta).getOpposite()} - im Port die FACING-Richtung. */
+    /** Original: {@code ForgeDirection.getOrientation(meta).getOpposite()} - in the port, the FACING direction. */
     private Direction dir() {
         BlockState s = getBlockState();
         return s.hasProperty(MachineThresherBlock.FACING) ? s.getValue(MachineThresherBlock.FACING) : Direction.NORTH;
@@ -124,7 +124,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
             }
 
             if (this.angle != 0) {
-                // Armspitze: Drehpunkt - dir, zwei Glieder zu 4 (Horizontalanteil 4 cos), dazu 2 fuer die Spitze
+                // Arm tip: pivot - dir, two segments of 4 (horizontal component 4 cos), plus 2 for the tip
                 double c = Math.cos(Math.toRadians(82.5 - angle));
                 double endX = pos.getX() + 0.5 - dir.getStepX() - dir.getStepX() * 8 * c - dir.getStepX() * 2;
                 double endZ = pos.getZ() + 0.5 - dir.getStepZ() - dir.getStepZ() * 8 * c - dir.getStepZ() * 2;
@@ -148,7 +148,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
                             world.levelEvent(2001, hit, Block.getId(bs));
                             dropItem(new ItemStack(Blocks.SUNFLOWER));
                         }
-                        // hohes Gras
+                        // tall grass
                         if (b == Blocks.TALL_GRASS && lower && world.random.nextInt(100) == 0) {
                             world.levelEvent(2001, hit, Block.getId(bs));
                             dropItem(new ItemStack(Items.WHEAT_SEEDS));
@@ -167,7 +167,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
                         continue;
                     }
 
-                    // BonemealableBlock deckt auch alles ab, was Knochenmehl annimmt - daher Feldfruechte zuletzt
+                    // BonemealableBlock also covers everything that accepts bone meal - so check crops last
                     if (b instanceof BonemealableBlock && !shouldIgnore(world, hit, bs)) cutCrop(world, bs, hit);
                 }
 
@@ -236,7 +236,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         }
     }
 
-    /** Original: {@code IGrowable.func_149851_a} - was noch waechst, wird nicht geerntet. */
+    /** Original: {@code IGrowable.func_149851_a} - anything still growing is not harvested. */
     public static boolean shouldIgnore(Level world, BlockPos pos, BlockState state) {
         //? if < 1.21.1 {
         if (state.getBlock() instanceof BonemealableBlock g) return g.isValidBonemealTarget(world, pos, state, world.isClientSide);
@@ -247,7 +247,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
     }
 
     protected void cutTallPlant(ServerLevel world, NTMPlants.TallPlant b, BlockPos pos, BlockState bs) {
-        // trifft den unteren Block: eins nach oben
+        // hits the lower block: move one block up
         if (bs.getValue(NTMPlants.TallPlant.HALF) == DoubleBlockHalf.LOWER) {
             pos = pos.above();
             bs = world.getBlockState(pos);
@@ -261,12 +261,12 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
     }
 
-    /** Entfernt die oberen zwei Bloecke dreihoher Pflanzen wie Kakteen und Zuckerrohr. */
+    /** Removes the top two blocks of three-block-tall plants such as cacti and sugar cane. */
     protected void cutCane(ServerLevel world, Block target, BlockPos pos) {
-        // wer die Maschine einen Block zu hoch setzt, bekommt einen Ausgleich
+        // compensate if the player places the machine one block too high
         int offset = world.getBlockState(pos.below()).is(target) ? -1 : 0;
 
-        // von oben nach unten
+        // from top to bottom
         for (int i = 2 + offset; i > offset; i--) {
             BlockPos p = pos.above(i);
             BlockState bs = world.getBlockState(p);
@@ -276,7 +276,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         }
     }
 
-    /** Erntet Feldfruechte wie Weizen und pflanzt neu. */
+    /** Harvests crops such as wheat and replants them. */
     protected void cutCrop(ServerLevel world, BlockState bs, BlockPos pos) {
         BlockState soil = world.getBlockState(pos.below());
         world.levelEvent(2001, pos, Block.getId(bs));
@@ -314,7 +314,7 @@ public class MachineThresherBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
             if (!drop.isEmpty()) dropItem(drop);
         }
 
-        // voll ausgewachsener Weizen gab frueher manchmal keine Samen
+        // fully grown wheat previously sometimes yielded no seeds
         if (bs.is(Blocks.WHEAT) && !replanted) {
             replacement = Blocks.WHEAT.defaultBlockState();
         }

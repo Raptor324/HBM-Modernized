@@ -18,8 +18,8 @@ import com.hbm_m.platform.BlockHooks;
 
 /**
  * 1:1 {@code com.hbm.blocks.generic.BlockModDoor} ({@code door_metal}, {@code door_office}, {@code door_bunker},
- * {@code door_red}): Eisentuer, die sich trotzdem per Hand oeffnen laesst; Klang {@code hbm:block.openDoor}
- * (Tonhoehe 0.9-1.0) beim Oeffnen und Schliessen, auch per Redstone.
+ * {@code door_red}): iron door that can still be opened by hand; sound {@code hbm:block.openDoor}
+ * (pitch 0.9-1.0) on open and close, including via redstone.
  */
 public class BlockModDoor extends DoorBlock {
 
@@ -57,7 +57,7 @@ public class BlockModDoor extends DoorBlock {
         }
     }
 
-    /** Wie DoorBlock.neighborChanged, aber mit dem Klang des Originals ({@code func_150014_a}). */
+    /** Like DoorBlock.neighborChanged, but with the original sound ({@code func_150014_a}). */
     @Override
     public void neighborChanged(BlockState state, Level world, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos fromPos, boolean moving) {
         boolean flag = world.hasNeighborSignal(pos) || world.hasNeighborSignal(pos.relative(

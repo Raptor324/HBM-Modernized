@@ -11,8 +11,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 1:1 {@code EntityProcessorCrossSmooth}: fester Schaden, linear zur Entfernung abfallend; SEDNA-Schadensklasse
- * (Standard EXPLOSIVE) und Panzerungsdurchschlag (DT/DR) wie bei Geschossen.
+ * 1:1 {@code EntityProcessorCrossSmooth}: fixed damage, falling off linearly with distance; SEDNA damage class
+ * (default EXPLOSIVE) and armor penetration (DT/DR) like projectiles.
  */
 public class EntityProcessorCrossSmooth extends EntityProcessorCross {
 
@@ -38,7 +38,7 @@ public class EntityProcessorCrossSmooth extends EntityProcessorCross {
         return this;
     }
 
-    /** Kovariant, damit Verkettungen wie im Original beim Typ CrossSmooth bleiben. */
+    /** Covariant so chains stay on type CrossSmooth as in the original. */
     @Override
     public EntityProcessorCrossSmooth withRangeMod(float mod) {
         super.withRangeMod(mod);

@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityRailCarCargo}: Waggon mit Inventar; die Zahl belegter Plaetze geht an den Client (Ladungsanzeige). */
+/** 1:1 {@code EntityRailCarCargo}: rail car with inventory; the number of occupied slots is sent to the client (cargo indicator). */
 public abstract class EntityRailCarCargo extends EntityRailCarBase implements Container {
 
     /** Original DataWatcher 10 */
@@ -180,6 +180,6 @@ public abstract class EntityRailCarCargo extends EntityRailCarBase implements Co
         this.entityData.set(OCCUPIED_SLOTS, this.countOccupiedSlots());
     }
 
-    /** Original {@code getInventoryName}: Sprachschluessel des Inventars. */
+    /** Original {@code getInventoryName}: inventory translation key. */
     public abstract String getInventoryName();
 }

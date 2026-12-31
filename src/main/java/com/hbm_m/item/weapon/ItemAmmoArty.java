@@ -54,9 +54,9 @@ import com.hbm_m.platform.StackNbt;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code ItemAmmoArty} (ammo_arty, Meta = Granatentyp). Im Port ist jede Meta ein eigener Gegenstand mit dem
- * Originalnamen des Typs ({@code ammo_arty}, {@code ammo_arty_classic} ...); {@link #type} ist die Original-Meta,
- * die auch die {@link EntityArtilleryShell} als Typ fuehrt. Die Typen ({@link #itemTypes}) sind statisch.
+ * 1:1 {@code ItemAmmoArty} (ammo_arty, meta = shell type). In this port each meta is a separate item with the
+ * original type name ({@code ammo_arty}, {@code ammo_arty_classic} ...); {@link #type} is the original meta,
+ * which {@link EntityArtilleryShell} also carries as its type. The types ({@link #itemTypes}) are static.
  */
 public class ItemAmmoArty extends Item implements ITooltipProvider {
 
@@ -76,7 +76,7 @@ public class ItemAmmoArty extends Item implements ITooltipProvider {
     public static final int PHOSGENE = 10;
     public static final int MUSTARD = 11;
 
-    /** Original-Meta dieses Gegenstands. */
+    /** Original meta of this item. */
     public final int type;
 
     public ItemAmmoArty(int type, Properties properties) {
@@ -84,7 +84,7 @@ public class ItemAmmoArty extends Item implements ITooltipProvider {
         this.type = type;
     }
 
-    /** Original {@code getItemDamage()} eines Granatenstapels, -1 fuer Fremdgegenstaende. */
+    /** Original {@code getItemDamage()} of a shell stack, -1 for other items. */
     public static int typeOf(ItemStack stack) {
         return stack.getItem() instanceof ItemAmmoArty a ? a.type : -1;
     }
@@ -143,7 +143,7 @@ public class ItemAmmoArty extends Item implements ITooltipProvider {
         }
     }
 
-    /** Original {@code getIconIndex}: Frachtgranate mit Ladung zeigt {@code ammo_arty_cargo_full}. */
+    /** Original {@code getIconIndex}: cargo shell with payload shows {@code ammo_arty_cargo_full}. */
     public static boolean hasCargo(ItemStack stack) {
         if (typeOf(stack) != CARGO) return false;
         CompoundTag tag = StackNbt.read(stack);
@@ -171,7 +171,7 @@ public class ItemAmmoArty extends Item implements ITooltipProvider {
         ExplosionVNT xnt = new ExplosionVNT(shell.level(), mop.hitVec.xCoord - vec.xCoord, mop.hitVec.yCoord - vec.yCoord, mop.hitVec.zCoord - vec.zCoord, size);
         if (breaksBlocks) {
             xnt.setBlockAllocator(new BlockAllocatorStandard(48));
-            // Original: BlockMutatorDebris(block_slag, 1) - Metadaten gibt es im Port nicht
+            // Original: BlockMutatorDebris(block_slag, 1) - metadata does not exist in this port
             xnt.setBlockProcessor(new BlockProcessorStandard().setNoDrop().withBlockEffect(new BlockMutatorDebris(ModBlocks.BLOCK_SLAG.get())));
         }
         xnt.setEntityProcessor(new EntityProcessorCross(7.5D).withRangeMod(rangeMod));
@@ -225,7 +225,7 @@ public class ItemAmmoArty extends Item implements ITooltipProvider {
         }
     }
 
-    /** Original: Haze-/RBMK-Pilz-Pakete nach dem Phosphoraufschlag. */
+    /** Original: haze/RBMK mushroom packets after phosphorus impact. */
     static void sendFx(Entity e, String type, double x, double y, double z, int range, float scale) {
         if (!(e.level() instanceof ServerLevel server)) return;
         CompoundTag data = new CompoundTag();
@@ -284,7 +284,7 @@ public class ItemAmmoArty extends Item implements ITooltipProvider {
         itemTypes[NUKE] = new ArtilleryShell("ammo_arty_nuke", SpentCasing.COLOR_CASE_16INCH_NUKE) {
             public void onImpact(EntityArtilleryShell shell, MovingObjectPosition mop) {
                 int radius = com.hbm_m.config.ModClothConfig.get().missileRadius;
-                // Original: spawnEntityInWorld(EntityNukeExplosionMK5.statFac(...)) - start() erzeugt und spawnt in einem Schritt
+                // Original: spawnEntityInWorld(EntityNukeExplosionMK5.statFac(...)) - start() creates and spawns in one step
                 EntityNukeExplosionMK5.start(shell.level(), radius, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord);
                 com.hbm_m.particle.helper.NukeTorexCreator.statFacStandard(shell.level(), mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, radius);
                 shell.discard();

@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code getLoopedSound(NTMSounds.ENGINE_LOOP, x, y, z, 1.0F, 10F, 1.0F, 10)}, solange der Dieselgenerator laeuft. */
+/** Original: {@code getLoopedSound(NTMSounds.ENGINE_LOOP, x, y, z, 1.0F, 10F, 1.0F, 10)}, while the diesel generator is running. */
 public final class DieselEngineLoopSoundFactory {
 
     private static final double RANGE = 10.0D;

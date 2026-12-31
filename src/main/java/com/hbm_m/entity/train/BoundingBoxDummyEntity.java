@@ -21,8 +21,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityRailCarBase.BoundingBoxDummyEntity}: unsichtbare Hilfsentitaeten, die die bewegliche Trefferform
- * des Zuges bilden und mit ihm drehen. Treffer und Rechtsklicks gehen an den Zug. Wird nicht gespeichert.
+ * 1:1 {@code EntityRailCarBase.BoundingBoxDummyEntity}: invisible helper entities that form the movable hitbox
+ * of the train and rotate with it. Hits and right-clicks are forwarded to the train. Not saved.
  */
 public class BoundingBoxDummyEntity extends Entity {
 
@@ -48,7 +48,7 @@ public class BoundingBoxDummyEntity extends Entity {
         if (train != null) this.entityData.set(TRAIN_ID, train.getId());
     }
 
-    /** Original {@code setSize}: Groesse ueber den DataWatcher an den Client. */
+    /** Original {@code setSize}: sends size to the client via DataWatcher. */
     public void setSize(float width, float height) {
         this.entityData.set(WIDTH, width);
         this.entityData.set(HEIGHT, height);

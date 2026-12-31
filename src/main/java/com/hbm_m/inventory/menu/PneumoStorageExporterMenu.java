@@ -16,16 +16,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerPneumoStorageExporter} (1.7.10): links die neun
- * Anforderungsvorlagen als 3x3 bei (17, 17), rechts die neun Ausgabeplaetze bei (80, 17), das
- * Spielerinventar auf Hoehe 103.
+ * 1:1 port of {@code ContainerPneumoStorageExporter} (1.7.10): on the left the nine
+ * request templates as 3x3 at (17, 17), on the right the nine output slots at (80, 17), the
+ * player inventory at y 103.
  *
- * <p>Die Vorlagen behalten ihre <b>Stapelgroesse</b> - sie ist die geforderte Menge. Ein Klick
- * legt die Vorlage samt Menge fest, der Gegenstand bleibt in der Hand.</p>
+ * <p>The templates keep their <b>stack size</b> - it is the requested amount. A click
+ * sets the template along with its count; the item stays in the cursor.</p>
  */
 public class PneumoStorageExporterMenu extends AbstractContainerMenu {
 
-    /** Zwei Schalterzustaende, der Funkbetrieb und neun Filter zu je drei Zahlen. */
+    /** Two toggle states, the radio mode, and nine filters of three integers each. */
     private static final int DATA_COUNT = 3 + PneumoStorageExporterBlockEntity.REQUEST_SLOTS * 3;
 
     private static final int REQUEST_SLOTS = PneumoStorageExporterBlockEntity.REQUEST_SLOTS;
@@ -49,7 +49,7 @@ public class PneumoStorageExporterMenu extends AbstractContainerMenu {
                     case 0 -> blockEntity.isContinuousRequest() ? 1 : 0;
                     case 1 -> blockEntity.getRequestMode();
                     case 2 -> blockEntity.isRorConfiguredMode() ? 1 : 0;
-                    // Ab 3 die neun Funkfilter zu je drei Zahlen - die Oberflaeche zeigt sie an.
+                    // From index 3 onward, the nine radio filters of three integers each - displayed by the GUI.
                     default -> index < DATA_COUNT
                             ? blockEntity.getRorFilter((index - 3) / 3)[(index - 3) % 3] : 0;
                 };
@@ -77,7 +77,7 @@ public class PneumoStorageExporterMenu extends AbstractContainerMenu {
             });
         }
 
-        // Ausgabeplaetze - nur entnehmen
+        // Output slots - take-only
         for (int i = 0; i < REQUEST_SLOTS; i++) {
             this.addSlot(new Slot(container, REQUEST_SLOTS + i, 80 + (i % 3) * 18, 17 + (i / 3) * 18) {
                 @Override
@@ -110,10 +110,10 @@ public class PneumoStorageExporterMenu extends AbstractContainerMenu {
     public int getRequestMode()   { return data.get(1); }
     public boolean isRorMode()    { return data.get(2) != 0; }
 
-    /** Gegenstandsnummer, Metadatenzahl und Menge des Funkfilters auf diesem Platz. */
+    /** Item ID, metadata value, and count of the radio filter in this slot. */
     public int getRorFilter(int slot, int field) { return data.get(3 + slot * 3 + field); }
 
-    /** 1:1-Port von {@code slotClick}: die Vorlage uebernimmt Gegenstand <b>und</b> Menge. */
+    /** 1:1 port of {@code slotClick}: the template copies item <b>and</b> count. */
     @Override
     public void clicked(int index, int button, ClickType clickType, Player player) {
         if (index < 0 || index >= REQUEST_SLOTS) {
@@ -128,7 +128,7 @@ public class PneumoStorageExporterMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Vorlagen lassen sich nicht umlagern.
+        // Templates cannot be shift-transferred.
         if (index < REQUEST_SLOTS) return ItemStack.EMPTY;
 
         Slot slot = slots.get(index);

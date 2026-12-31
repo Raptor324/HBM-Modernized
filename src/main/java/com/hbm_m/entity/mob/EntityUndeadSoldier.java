@@ -41,9 +41,9 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.entity.mob.EntityUndeadSoldier} ("entity_ntm_undead_soldier"): Zombie- oder Skelettsoldat in
- * voller Taurun-Ruestung mit einer von fuenf Waffen. Wie im Original ohne Angriffsaufgabe (er sucht sich Ziele, greift
- * aber nicht an) und ohne jegliche Drops.
+ * 1:1 {@code com.hbm.entity.mob.EntityUndeadSoldier} ("entity_ntm_undead_soldier"): zombie or skeleton soldier in
+ * full Taurun armor with one of five weapons. As in the original, has no attack goal (acquires targets but does
+ * not attack) and drops nothing.
  */
 public class EntityUndeadSoldier extends Monster {
 
@@ -111,7 +111,7 @@ public class EntityUndeadSoldier extends Monster {
         *///?}
     }
 
-    /** Original {@code addRandomArmor}: feste Taurun-Ruestung und eine zufaellige Waffe. */
+    /** Original {@code addRandomArmor}: fixed Taurun armor and a random weapon. */
     protected void addRandomArmor() {
         this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.TAURUN_HELMET.get()));
         this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.TAURUN_PLATE.get()));
@@ -164,7 +164,7 @@ public class EntityUndeadSoldier extends Monster {
     }
     //?}
 
-    /** Original {@code getCanSpawnHere}: nicht friedlich, frei von Entities/Bloecken/Fluessigkeit - ohne Lichtpruefung. */
+    /** Original {@code getCanSpawnHere}: non-peaceful, clear of entities/blocks/fluid - no light check. */
     @Override
     public boolean checkSpawnRules(@NotNull LevelAccessor level, @NotNull MobSpawnType reason) {
         return level.getDifficulty() != Difficulty.PEACEFUL;
@@ -175,7 +175,7 @@ public class EntityUndeadSoldier extends Monster {
         return level.isUnobstructed(this) && level.noCollision(this) && !level.containsAnyLiquid(this.getBoundingBox());
     }
 
-    /** Original {@code dropFewItems}/{@code dropEquipment}: leer. */
+    /** Original {@code dropFewItems}/{@code dropEquipment}: empty. */
     //? if < 1.21.1 {
     @Override
     protected void dropCustomDeathLoot(@NotNull DamageSource source, int looting, boolean player) { }

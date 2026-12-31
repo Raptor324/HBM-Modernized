@@ -20,13 +20,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUICoreStabilizer} (1.7.10), 176x166.
+ * 1:1 port of {@code GUICoreStabilizer} (1.7.10), 176x166.
  *
- * <p>Links der Energiebalken bei (35, 17), oben der Linsenplatz. In der Mitte das Eingabefeld bei
- * (75, 57), rechts daneben bei (124, 52) der Knopf, der die eingetippte Wattzahl uebernimmt.</p>
+ * <p>On the left is the energy bar at (35, 17), at the top is the lens slot. In the center is the input field at
+ * (75, 57), and to its right at (124, 52) is the button that applies the entered wattage.</p>
  *
- * <p>Die Wattzahl kostet in der <b>vierten Potenz</b>: eins kostet eine Einheit je Tick, hundert
- * kosten hundert Millionen. Der Hinweis am Knopf nennt darum immer den tatsaechlichen Verbrauch.</p>
+ * <p>The wattage cost scales to the <b>fourth power</b>: one costs one unit per tick, one hundred
+ * costs one hundred million. The tooltip on the button therefore always states the actual consumption.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIDFCStabilizer extends AbstractContainerScreen<DFCStabilizerMenu> {
@@ -78,7 +78,7 @@ public class GUIDFCStabilizer extends AbstractContainerScreen<DFCStabilizerMenu>
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-        // Original: Eingabefeld-Hintergrund bei Fokus, Leistungsleiste (watts * 34 / 100), Energiebalken
+        // Original: text field background when focused, power bar (watts * 34 / 100), energy bar
         if (wattsField != null && wattsField.isFocused()) {
             guiGraphics.blit(TEXTURE, leftPos + 71, topPos + 53, 192, 4, 34, 16);
         }
@@ -108,7 +108,7 @@ public class GUIDFCStabilizer extends AbstractContainerScreen<DFCStabilizerMenu>
         }
     }
 
-    /** Original: der Knopf uebernimmt die eingetippte Zahl, auf 1 bis 100 begrenzt. */
+    /** Original: the button applies the entered number, clamped to 1 through 100. */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (isOver(BUTTON_X, 18, BUTTON_Y, 18, (int) mouseX, (int) mouseY)) {
@@ -122,7 +122,7 @@ public class GUIDFCStabilizer extends AbstractContainerScreen<DFCStabilizerMenu>
                 }
                 DFCStabilizerWattsC2SPacket.send(menu.getBlockEntity().getBlockPos(), watts);
             } catch (NumberFormatException ignored) {
-                // Original: bei ungueltiger Eingabe passiert schlicht nichts.
+                // Original: invalid input is simply ignored.
             }
             return true;
         }
@@ -131,7 +131,7 @@ public class GUIDFCStabilizer extends AbstractContainerScreen<DFCStabilizerMenu>
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // Solange das Eingabefeld den Zeiger hat, darf "e" die Oberflaeche nicht schliessen.
+        // While the input field has focus, "e" must not close the GUI.
         if (wattsField != null && wattsField.isFocused() && keyCode != 256) {
             return wattsField.keyPressed(keyCode, scanCode, modifiers) || wattsField.canConsumeInput();
         }

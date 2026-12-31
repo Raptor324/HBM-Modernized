@@ -10,8 +10,8 @@ import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Tier;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ModHoe}: die 1.7.10-Hacke ({@code ItemHoe}) - pflugt, nutzt sich ab, hat aber
- * keine Angriffswerte.
+ * 1:1 {@code com.hbm.items.tool.ModHoe}: the 1.7.10 hoe ({@code ItemHoe}) - tills soil, takes durability damage, but has
+ * no attack stats.
  */
 public class ModHoe extends HoeItem {
 

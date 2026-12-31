@@ -16,8 +16,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /**
- * [26.x] Ruft die alten {@code read/addAdditionalSaveData(CompoundTag)}-Overrides der Mod-Entities aus dem neuen
- * {@code ValueInput}/{@code ValueOutput}-Pfad auf (siehe {@link LegacyEntitySaveData}).
+ * [26.x] Calls the old {@code read/addAdditionalSaveData(CompoundTag)} overrides of mod entities from the new
+ * {@code ValueInput}/{@code ValueOutput} path (see {@link LegacyEntitySaveData}).
  */
 @Mixin(Entity.class)
 public abstract class EntityLegacySaveDataMixin implements LegacyEntitySaveData, LegacyEntityHooks {

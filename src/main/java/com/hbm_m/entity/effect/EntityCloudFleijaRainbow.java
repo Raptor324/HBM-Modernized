@@ -9,8 +9,8 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityCloudFleijaRainbow}: die Regenbogen-Kugel der Euphemium-Stufe. Waechst jeden Tick um 1 und
- * schlaegt dabei jeden Tick einen Blitz 200 Bloecke ueber sich ein, bis {@code maxAge}.
+ * 1:1 {@code EntityCloudFleijaRainbow}: the rainbow sphere of the Euphemium stage. Grows by 1 every tick
+ * and strikes a lightning bolt 200 blocks above itself every tick until {@code maxAge}.
  */
 public class EntityCloudFleijaRainbow extends net.minecraft.world.entity.Entity {
 

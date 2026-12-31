@@ -9,9 +9,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code ParticleBurstPacket}: der Client spielt an einer Blockposition die
- * Zerfallspartikel eines Blocks ab ({@code effectRenderer.addBlockDestroyEffects}) - ohne Bruchgeraeusch.
- * Block-ID + Metadatum des Originals sind hier eine Blockzustands-ID.
+ * 1:1 port of {@code ParticleBurstPacket}: the client plays block decay particles at a block
+ * position ({@code effectRenderer.addBlockDestroyEffects}) - without breaking sound.
+ * Original block ID + metadata are a block state ID here.
  */
 public class ParticleBurstPacket implements S2CPacket {
 

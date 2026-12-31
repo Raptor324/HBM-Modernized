@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * 1:1 {@code GUIScreenRadioTelex}: fuenf Sendezeilen mit Sondertasten (Glocke, Drucken, Loeschen, Format, Pause),
- * Sende-/Empfangskanal, Senden/Puffer loeschen, Empfang drucken/loeschen und das Oszilloskop des gesendeten Zeichens.
+ * 1:1 {@code GUIScreenRadioTelex}: five transmit lines with special keys (Bell, Print, Delete, Format, Pause),
+ * TX/RX channel, Send/Clear buffer, Print/Clear RX, and the oscilloscope of the transmitted character.
  */
 public class GUIRadioTelex extends RttyScreenBase {
 

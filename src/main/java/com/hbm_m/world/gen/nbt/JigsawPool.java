@@ -38,7 +38,7 @@ public class JigsawPool {
         return clone;
     }
 
-    /** Aus einer Kopie gezogen, wird das Teil daraus entfernt. */
+    /** Drawn from a copy, the piece is removed from it. */
     public JigsawPiece get(Random rand) {
         if (totalWeight <= 0) return null;
         int weight = rand.nextInt(totalWeight);

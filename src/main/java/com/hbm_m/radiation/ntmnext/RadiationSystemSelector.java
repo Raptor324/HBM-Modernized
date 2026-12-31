@@ -1,5 +1,5 @@
-// Port-eigene Klasse (NTM Modernized): Auswahl zwischen Raptors Strahlungssystem und dem
-// NTM-Next-Port sowie die Lebenszyklus-Anbindung des NTM-Next-Systems.
+// Port-specific class (NTM Modernized): selection between Raptor's radiation system and the
+// NTM-Next port as well as lifecycle integration of the NTM-Next system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -11,12 +11,11 @@ import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.TickEvent;
 
 /**
- * Waehlt beim Serverstart das Welt-Strahlungssystem ({@link ModClothConfig#radiationSystem}).
+ * Selects the world radiation system at server startup ({@link ModClothConfig#radiationSystem}).
  *
- * <p>Der Modus wird nur in {@code SERVER_BEFORE_START} uebernommen, ein Umschalten in der
- * Konfiguration wirkt daher erst nach dem naechsten Welt-Neustart. {@code ChunkRadiationManager
- * .getProxy()} fragt {@link #needsNewProxy} und erzeugt den Handler hoechstens einmal pro
- * Serverstart neu.
+ * <p>The mode is only applied in {@code SERVER_BEFORE_START}, so switching it in the config only
+ * takes effect after the next world restart. {@code ChunkRadiationManager.getProxy()} queries
+ * {@link #needsNewProxy} and recreates the handler at most once per server start.
  */
 public final class RadiationSystemSelector {
 
@@ -26,7 +25,7 @@ public final class RadiationSystemSelector {
 
     private RadiationSystemSelector() {}
 
-    /** Aus MainRegistry (gemeinsame Initialisierung) aufrufen. */
+    /** Call from MainRegistry (shared initialization). */
     public static void init() {
         if (registered) return;
         registered = true;
@@ -63,7 +62,7 @@ public final class RadiationSystemSelector {
                 });
     }
 
-    /** Aktiver Modus dieses Serverlaufs. */
+    /** Active mode of this server run. */
     public static ModClothConfig.RadiationSystemMode activeMode() {
         return activeMode;
     }
@@ -72,12 +71,12 @@ public final class RadiationSystemSelector {
         return activeMode == ModClothConfig.RadiationSystemMode.ADVANCED;
     }
 
-    /** Passt der bestehende Handler nicht (mehr) zum Modus dieses Serverlaufs? */
+    /** Does the existing handler no longer match the mode of this server run? */
     public static boolean needsNewProxy(ChunkRadiationHandler current) {
         return (current instanceof ChunkRadiationHandlerNTMNext) != isAdvanced();
     }
 
-    /** Erzeugt den Handler fuer den aktiven Modus. */
+    /** Creates the handler for the active mode. */
     public static ChunkRadiationHandler createProxy() {
         return isAdvanced() ? new ChunkRadiationHandlerNTMNext() : new ChunkRadiationHandlerSimple();
     }

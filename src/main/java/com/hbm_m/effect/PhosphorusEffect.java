@@ -7,8 +7,8 @@ import org.jetbrains.annotations.NotNull;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1-Port von {@code HbmPotion.phosphorus} (1.7.10): haelt den Traeger dauerhaft in Brand.
- * Das Original ruft jeden Tick {@code entity.setFire(1)}.
+ * 1:1 port of {@code HbmPotion.phosphorus} (1.7.10): keeps the wearer continuously on fire.
+ * The original calls {@code entity.setFire(1)} every tick.
  */
 public class PhosphorusEffect extends HbmEffect {
 

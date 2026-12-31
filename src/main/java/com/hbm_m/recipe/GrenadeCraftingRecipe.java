@@ -25,8 +25,8 @@ import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code GrenadeCraftingHandler}: genau eine Huelle, eine passende Fuellung, ein Zuender und hoechstens ein Extra
- * (keine fremden Gegenstaende, hoechstens 4 Teile) ergeben die entsprechende Baukastengranate.
+ * 1:1 {@code GrenadeCraftingHandler}: exactly one casing, one matching filling, one fuze, and at most one extra
+ * (no foreign items, at most 4 parts) yield the corresponding modular grenade.
  */
 public class GrenadeCraftingRecipe extends CustomRecipe {
 

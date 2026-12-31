@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import com.hbm_m.platform.AttributeHooks;
 
-/** 1:1 {@code ItemModInsert}: Schutzplatten mit Haltbarkeit, Schadens-/Projektil-/Explosionsfaktor, Tempo. */
+/** 1:1 {@code ItemModInsert}: armor plates with durability, damage/projectile/explosion factor, speed. */
 public class ItemModInsert extends ItemArmorMod {
 
     float damageMod;

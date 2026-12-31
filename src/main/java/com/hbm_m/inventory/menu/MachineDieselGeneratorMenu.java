@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerMachineDiesel}: Kanister rein (17,17), leer raus (17,53, nur entnehmen), Batterie (141,71),
- * Fluid-Identifier (35,71), Spielerinventar bei y=121.
+ * 1:1 {@code ContainerMachineDiesel}: canister in (17,17), empty out (17,53, take-only), battery (141,71),
+ * fluid identifier (35,71), player inventory at y=121.
  *
  * <p>Merge note: slot layout resolved against the machines-branch
  * {@link MachineDieselGeneratorBlockEntity}, which defines
@@ -81,10 +81,10 @@ public class MachineDieselGeneratorMenu extends AbstractContainerMenu {
     }
 
     /**
-     * {@code transferStackInSlot} mit den Original-Fallbacks (Kanister -> Slot 0, Batterie -> Slot 2,
-     * Fluid-Identifier -> Slot 3), an das 4-Slot-Layout dieses Menues angepasst: Maschinen-Slots sind
-     * Container-Indizes 0..3, das Spielerinventar beginnt bei Index 4 (FFA-Original: Grenze
-     * {@code par2 <= 4}, Uebergabe ab 5, Ersatzziel 4..5 bei 5 Maschinen-Slots).
+     * {@code transferStackInSlot} with the original fallbacks (canister -> slot 0, battery -> slot 2,
+     * fluid identifier -> slot 3), adapted to this menu's 4-slot layout: machine slots are
+     * container indices 0..3, player inventory starts at index 4 (FFA original: bound
+     * {@code par2 <= 4}, transfer from 5, fallback target 4..5 with 5 machine slots).
      */
     @Override
     public ItemStack quickMoveStack(Player player, int par2) {

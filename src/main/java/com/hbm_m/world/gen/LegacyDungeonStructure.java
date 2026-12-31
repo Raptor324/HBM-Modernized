@@ -41,11 +41,11 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * Port: Die grossen Bauwerke aus {@code HbmWorldGen.generateSurface} (Wuesten-Kraftwerk {@code DesertAtom001},
- * Raumschiff {@code Spaceship}, Dschungelverlies {@code CellularDungeonFactory.jungle}, Pyramide {@code AncientTomb})
- * passen nicht in das 3x3-Chunkfenster der 1.20-Merkmale. Sie liegen auf einem Raster mit derselben Haeufigkeit (je
- * ein Chunk pro spacing^2) und denselben Biombedingungen wie im Original, werden einmal vollstaendig in einen {@link VirtualWorld}-Puffer
- * gebaut und anschliessend chunkweise in die Welt uebertragen.
+ * Port: The large structures from {@code HbmWorldGen.generateSurface} (desert power plant {@code DesertAtom001},
+ * spaceship {@code Spaceship}, jungle dungeon {@code CellularDungeonFactory.jungle}, pyramid {@code AncientTomb})
+ * do not fit within the 3x3 chunk window of 1.20 features. They are placed on a grid with the same frequency (one
+ * chunk per spacing^2) and the same biome conditions as in the original, built once in full into a {@link VirtualWorld}
+ * buffer, and then copied chunk by chunk into the world.
  */
 public class LegacyDungeonStructure extends Structure {
 
@@ -56,7 +56,7 @@ public class LegacyDungeonStructure extends Structure {
         PYRAMID("pyramid", 4, 4000);
 
         public final String id;
-        /** Standard-Haeufigkeit des Originals (1 in n Chunks); darauf ist das Raster des structure_set ausgelegt. */
+        /** Default frequency of the original (1 in n chunks); the structure_set grid is tuned to this. */
         public final int gridFrequency;
         final long salt;
 
@@ -71,7 +71,7 @@ public class LegacyDungeonStructure extends Structure {
             throw new IllegalArgumentException("Unbekanntes Bauwerk " + id);
         }
 
-        /** WorldConfig-Haeufigkeit (1 in n Chunks). */
+        /** WorldConfig frequency (1 in n chunks). */
         int frequency() {
             switch (this) {
                 case DESERT_ATOM: return WorldConfig.atomStructure;
@@ -81,7 +81,7 @@ public class LegacyDungeonStructure extends Structure {
             }
         }
 
-        /** Biombedingung wie in {@code HbmWorldGen.generateSurface}. */
+        /** Biome condition as in {@code HbmWorldGen.generateSurface}. */
         boolean canSpawn(LegacyBiome biome) {
             switch (this) {
                 case DESERT_ATOM: return !biome.canSpawnLightningBolt() && biome.temperature >= 1.5F;
@@ -109,9 +109,9 @@ public class LegacyDungeonStructure extends Structure {
     public final Kind kind;
 
     /**
-     * Optionales Feld {@code "any_biome"} (Standard false = Biombedingung wie {@code HbmWorldGen}). true ueberspringt
-     * {@link Kind#canSpawn} - fuer Aufrufer ohne Biomabfrage wie {@code WorldGeneratorIke.generateIke} (NTM Space:
-     * Pyramide auf Ike, Wunsch W-R3a-1). Die erlaubten Biome bestimmt dann allein {@code "biomes"} der Struktur.
+     * Optional field {@code "any_biome"} (default false = biome check as in {@code HbmWorldGen}). true skips
+     * {@link Kind#canSpawn} - for callers without a biome check such as {@code WorldGeneratorIke.generateIke} (NTM Space:
+     * pyramid on Ike, request W-R3a-1). Allowed biomes are then determined solely by the structure's {@code "biomes"}.
      */
     public final boolean anyBiome;
 
@@ -134,21 +134,21 @@ public class LegacyDungeonStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
         int freq = kind.frequency();
         if (freq <= 0) return Optional.empty();
-        // Original: nur im enableDungeons-Block (0 = aus; der Weltschalter "Strukturen" greift ueber das Strukturen-System)
+        // Original: only inside the enableDungeons block (0 = off; the "Structures" world toggle takes effect via the structure system)
         if (com.hbm_m.config.GeneralConfig.enableDungeons == 0) return Optional.empty();
 
         ChunkPos chunk = ctx.chunkPos();
         Random rand = new Random(ctx.seed() ^ ((long) chunk.x * 341873128712L + (long) chunk.z * 132897987541L) ^ kind.salt);
 
-        // Spawn-Haeufigkeit wird ueber das structure_set (spacing = sqrt(freq)) gesteuert;
-        // eine zweite rand.nextInt(freq)-Pruefung wuerde die Rate auf 1/(spacing^2 * freq) druecken und /locate aufhaengen.
-        // Nur ein seltener eingestellter WorldConfig-Wert duennt das Raster entsprechend aus.
+        // Spawn frequency is controlled via the structure_set (spacing = sqrt(freq));
+        // a second rand.nextInt(freq) check would drop the rate to 1/(spacing^2 * freq) and hang /locate.
+        // Only a rarer configured WorldConfig value thins out the grid accordingly.
         if (freq > kind.gridFrequency && rand.nextInt(freq) >= kind.gridFrequency) return Optional.empty();
 
         int i = chunk.getMinBlockX();
         int j = chunk.getMinBlockZ();
 
-        // Biom wie HbmWorldGen.biomeAt(i, j): ueber maxBuildHeight-1 immer Oberflaechenbiom ohne NoiseChunk-Aufbau
+        // Biome like HbmWorldGen.biomeAt(i, j): at maxBuildHeight-1 always surface biome without building a NoiseChunk
         if (!anyBiome && kind.needsBiomeCheck()) {
             int topY = ctx.heightAccessor().getMaxBuildHeight() - 1;
             LegacyBiome biome = LegacyBiome.of(ctx.biomeSource().getNoiseBiome(QuartPos.fromBlock(i), QuartPos.fromBlock(topY), QuartPos.fromBlock(j), ctx.randomState().sampler()));
@@ -168,7 +168,7 @@ public class LegacyDungeonStructure extends Structure {
 
     // ================================ Puffer ================================
 
-    /** Zuletzt gebaute Puffer; fehlt einer (z.B. nach Neustart), wird er aus demselben Seed neu gebaut. */
+    /** Most recently built buffers; if one is missing (e.g., after restart), it is rebuilt from the same seed. */
     private static final Map<String, VirtualWorld> CACHE = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, VirtualWorld> eldest) {
@@ -212,7 +212,7 @@ public class LegacyDungeonStructure extends Structure {
                         break;
                     }
                     case JUNGLE_DUNGEON: {
-                        // ein Verlies-Objekt fuer alle drei Ebenen wie im Original (gemeinsamer Zustand hasHole/cells)
+                        // one dungeon instance across all three floors as in the original (shared hasHole/cells state)
                         JungleDungeon jungle = CellularDungeonFactory.jungle();
                         try {
                             jungle.generate(null, x, 20, z, rand);
@@ -314,7 +314,7 @@ public class LegacyDungeonStructure extends Structure {
         }
     }
 
-    /** Registriereintrag fuer {@link StructureType}. */
+    /** Registry entry for {@link StructureType}. */
     public static StructureType<LegacyDungeonStructure> structureType() {
         return () -> CODEC;
     }

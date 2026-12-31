@@ -33,10 +33,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityZirnoxDebris} (auf {@code EntityDebrisBase}): Truemmer der Zirnox-Kernschmelze. Sechs Arten mit
- * eigener Groesse, Lebensdauer und Bergungsgegenstand (Rechtsklick). Aufsteigender Beton und Waermetauscher reissen
- * ein 3x3x3-Loch in die erste Decke; Brennelemente (Strahlung 8) und Graphit (Strahlung 5) verstrahlen alles im Umkreis
- * von 2,5 Bloecken. Mit "perma scrap" bleiben sie liegen.
+ * 1:1 {@code EntityZirnoxDebris} (based on {@code EntityDebrisBase}): Zirnox meltdown debris. Six types with
+ * their own size, lifetime, and salvage item (right-click). Rising concrete and heat exchangers tear
+ * a 3x3x3 hole into the first ceiling; fuel rods (radiation 8) and graphite (radiation 5) irradiate everything within
+ * 2.5 blocks. With "perma scrap" enabled, they stay on the ground.
  */
 public class ZirnoxDebrisEntity extends Entity {
 

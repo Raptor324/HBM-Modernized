@@ -5,17 +5,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] Ersatz für {@code BlockBehaviour#onRemove(BlockState, Level, BlockPos, BlockState, boolean)},
- * das Mojang in 1.21.2 durch {@code affectNeighborsAfterRemoval} / {@code BlockEntity#preRemoveSideEffects}
- * ersetzt hat.
+ * [26.x] Replacement for {@code BlockBehaviour#onRemove(BlockState, Level, BlockPos, BlockState, boolean)},
+ * which Mojang replaced in 1.21.2 with {@code affectNeighborsAfterRemoval} / {@code BlockEntity#preRemoveSideEffects}.
  *
- * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf
- * {@code BlockBehaviour}; zur Laufzeit hängt es {@link com.hbm_m.platform.legacy.mixin.BlockBehaviourLegacyRemovalMixin}
- * an. So kompilieren die ~140 bestehenden {@code @Override onRemove(...)} samt {@code super.onRemove(...)}
- * unverändert. Aufgerufen wird es aus {@link com.hbm_m.platform.legacy.mixin.LevelChunkLegacyRemovalMixin},
- * an derselben Stelle wie in 1.21.1 (nur serverseitig, nach dem Setzen im Section, bevor das BE entfernt wird).
+ * <p>Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees this interface on
+ * {@code BlockBehaviour}; at runtime, {@link com.hbm_m.platform.legacy.mixin.BlockBehaviourLegacyRemovalMixin}
+ * attaches it. This lets the ~140 existing {@code @Override onRemove(...)} methods including {@code super.onRemove(...)}
+ * compile unchanged. It is called from {@link com.hbm_m.platform.legacy.mixin.LevelChunkLegacyRemovalMixin},
+ * at the same place as in 1.21.1 (server-side only, after setting in the section, before the BE is removed).
  *
- * <p>Den Default-Teil von 1.21.1 (BE entfernen) erledigt Vanilla in 26.x selbst, daher ist der Default leer.
+ * <p>The default part of 1.21.1 (removing the BE) is handled by vanilla itself in 26.x, so the default is empty.
  */
 public interface LegacyBlockRemoval {
 

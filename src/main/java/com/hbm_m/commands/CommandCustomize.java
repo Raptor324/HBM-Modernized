@@ -13,9 +13,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.commands.CommandCustomize} ({@code /ntmcustomize [args...]}): ruft
- * {@link ICustomizable#customize} des gehaltenen Gegenstands mit den leerzeichengetrennten Argumenten auf.
- * Fuer alle Spieler (Berechtigungsstufe 0).
+ * 1:1 {@code com.hbm.commands.CommandCustomize} ({@code /ntmcustomize [args...]}): calls
+ * {@link ICustomizable#customize} of the held item with the space-separated arguments.
+ * Available to all players (permission level 0).
  */
 public final class CommandCustomize {
 

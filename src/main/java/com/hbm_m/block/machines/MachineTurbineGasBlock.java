@@ -30,9 +30,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineTurbineGas}: {@code getDimensions {2,0,1,1,4,5}}, {@code getOffset 1}; Anschlusszellen fuer
- * Kraftstoff/Schmiermittel vorn und hinten rechts, Wasser vorn und hinten links, Heissdampf links oben, Strom rechts
- * oben. Das Blick-Overlay zeigt je nach angeschauter Anschlusszelle, was dort hinein- oder herausgeht.
+ * 1:1 {@code MachineTurbineGas}: {@code getDimensions {2,0,1,1,4,5}}, {@code getOffset 1}; port cells for
+ * fuel/lubricant front and back right, water front and back left, dense steam top left, power top
+ * right. The look overlay shows what goes in or out depending on the looked-at port cell.
  */
 public class MachineTurbineGasBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -95,7 +95,7 @@ public class MachineTurbineGasBlock extends DummyableMachineBlock implements com
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineTurbineGasBlockEntity turbine)) return;
 
-        // Original: die angeschaute Zelle entscheidet, welche Zeile erscheint
+        // Original: the looked-at cell determines which line is shown
         BlockPos hit = g.aimedPos();
 
         Direction dir = turbine.getBlockState().getValue(FACING);

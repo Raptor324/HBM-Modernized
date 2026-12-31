@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineCombustionEngine}: {@code getDimensions {1,0,1,0,3,2}}, {@code getOffset 0}; Anschlusszellen links
- * und rechts vom Kern sowie eine Reihe dahinter ({@code +-rot}, {@code -dir +- rot}). Gezeichnet vom
+ * 1:1 {@code MachineCombustionEngine}: {@code getDimensions {1,0,1,0,3,2}}, {@code getOffset 0}; port cells to the left
+ * and right of the core as well as one row behind it ({@code +-rot}, {@code -dir +- rot}). Rendered by
  * {@code CombustionEngineRenderer}.
  */
 public class MachineCombustionEngineBlock extends DummyableMachineBlock {
@@ -67,7 +67,7 @@ public class MachineCombustionEngineBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return open(level, pos, player);
     }
     //?} else {

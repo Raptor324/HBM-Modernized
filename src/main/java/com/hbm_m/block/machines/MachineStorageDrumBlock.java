@@ -58,7 +58,7 @@ public class MachineStorageDrumBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: returns false on the server when sneaking
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

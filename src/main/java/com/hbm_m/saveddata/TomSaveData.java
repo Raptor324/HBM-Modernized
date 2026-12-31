@@ -7,9 +7,9 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * 1:1 {@code com.hbm.saveddata.TomSaveData}: Zustand nach dem Tom-Einschlag je Welt (Dimension) -
- * {@code dust} (Staub in der Atmosphaere, 0..1), {@code fire} (Feuersturm, 0..1), {@code impact} (Einschlag erfolgt).
- * Ablage wie im Original unter dem Schluessel {@code impactData} im Weltspeicher der Dimension.
+ * 1:1 {@code com.hbm.saveddata.TomSaveData}: post-Tom-impact state per world (dimension) -
+ * {@code dust} (atmospheric dust, 0..1), {@code fire} (firestorm, 0..1), {@code impact} (impact occurred).
+ * Stored as in the original under the key {@code impactData} in the dimension's world saved data.
  */
 public class TomSaveData extends SavedData {
 
@@ -32,7 +32,7 @@ public class TomSaveData extends SavedData {
         return result;
     }
 
-    /** Fuer Weltgen-Zugriffe ({@code WorldGenRegion}) und Mixins; ohne Serverwelt gibt es keine Daten. */
+    /** For worldgen accesses ({@code WorldGenRegion}) and mixins; without a server level there is no data. */
     public static TomSaveData forWorld(LevelAccessor world) {
         if (world instanceof ServerLevel sl) return forWorld(sl);
         if (world instanceof ServerLevelAccessor sla) return forWorld(sla.getLevel());

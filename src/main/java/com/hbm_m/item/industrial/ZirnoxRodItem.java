@@ -83,9 +83,9 @@ public class ZirnoxRodItem extends Item implements ITooltipProvider {
 
     @Override
     public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        // 1:1 Original ItemZirnoxRod.addInformation: gelbe Abbrandzeile, dann desc.item.zirnox(Breeding)Rod ($-getrennt, Farben aus dem Lang-Text)
+        // 1:1 original ItemZirnoxRod.addInformation: yellow depletion line, then desc.item.zirnox(Breeding)Rod ($-separated, colors from lang text)
         tooltip.add(Component.translatable("trait.rbmk.depletion", ((int) ((((double) getLifeTime(stack)) / (double) maxLife) * 100000)) / 1000D + "%").withStyle(ChatFormatting.YELLOW));
-        // Original reicht fuer %d einen getShortNumber-String durch (ergibt dort "Format error"); hier die gemeinten Zahlen.
+        // Original passes a getShortNumber string for %d (yielding "Format error" there); here the intended numbers are used.
         String raw = net.minecraft.locale.Language.getInstance().getOrDefault(breeding ? "desc.item.zirnoxBreedingRod" : "desc.item.zirnoxRod");
         String text;
         try {

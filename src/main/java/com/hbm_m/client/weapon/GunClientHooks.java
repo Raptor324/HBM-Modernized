@@ -25,16 +25,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Clientseite des SEDNA-Waffensystems (Original verteilt auf {@code ModEventHandlerClient}, {@code ModEventHandlerRenderer},
- * {@code HbmKeybinds}, {@code HbmAnimationPacket.Handler}): Animationsstart, Rueckstoss (pro Frame integriert), Sicht-FOV,
- * Fadenkreuz/Zielfernrohr/HUD, Erstperson-Darstellung, Unterdruecken von Angriff und Blockwahl mit gezogener Waffe.
- * Die Forge-Ereignisse leitet {@code GunClientEventsForge} hierher.
+ * Client side of the SEDNA weapon system (originally split across {@code ModEventHandlerClient}, {@code ModEventHandlerRenderer},
+ * {@code HbmKeybinds}, {@code HbmAnimationPacket.Handler}): animation start, recoil (integrated per frame), view FOV,
+ * crosshair/scope/HUD, first-person rendering, suppressing attack and block pick while a weapon is drawn.
+ * Forge events are forwarded here by {@code GunClientEventsForge}.
  */
 public final class GunClientHooks {
 
     private GunClientHooks() { }
 
-    /** Zeitstempel des letzten Frames fuer die framerate-unabhaengige Rueckstoss-Integration. */
+    /** Timestamp of the previous frame for framerate-independent recoil integration. */
     private static long lastFrameNanos = 0L;
 
     @Nullable
@@ -62,8 +62,8 @@ public final class GunClientHooks {
         if (typeOrdinal < 0 || typeOrdinal >= GunAnimation.values().length) return;
         GunAnimation type = GunAnimation.values()[typeOrdinal];
 
-        // Externe Renderer-Bridge (TACZ): Animationsereignis weiterleiten, bevor HBM seine
-        // eigene Bus-Animation aufsetzt (die HBM-Verarbeitung bleibt unveraendert).
+        // External renderer bridge (TACZ): forward the animation event before HBM sets up its
+        // own bus animation (HBM processing remains unchanged).
         ExternalGunRenderBridge.get().onGunAnimation(stack, type, receiverIndex, gunIndex);
 
         try {
@@ -98,7 +98,7 @@ public final class GunClientHooks {
         } catch (Exception ignored) { }
     }
 
-    /** Original {@code HbmAnimationPacket.Handler.handleItem} fuer {@link com.hbm_m.item.IAnimatedItem}. */
+    /** Original {@code HbmAnimationPacket.Handler.handleItem} for {@link com.hbm_m.item.IAnimatedItem}. */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void handleAnimatedItem(com.hbm_m.item.IAnimatedItem item, ItemStack stack, int slot, int type, int itemIndex) {
         Enum<?>[] values = (Enum<?>[]) item.getEnum().getEnumConstants();
@@ -111,15 +111,15 @@ public final class GunClientHooks {
     }
 
     /**
-     * Original {@code ModEventHandlerClient} (TickEvent.Phase.END, 1.7.10): Rueckstoss mit
-     * Rueckfederung. Die Mathematik des Originals (Impuls auf Offset, exponentielles Decay,
-     * Rebound-Feder) bleibt unveraendert, aber die Integration laeuft pro FRAME statt pro
-     * Tick: ein 20-Hz-Schritt wirkt auf hohen FPS wie Stottern (gleiches Problem wie bei der
-     * frueheren Bildschirm-Rueckstoss-Version). Wie {@link net.minecraft.world.entity.Entity#turn}
-     * bei der Maussteuerung schreiben wir jeden Frame den Winkel auf {@code xRot}/{@code yRot}
-     * UND {@code xRotO}/{@code yRotO} — dadurch greift der Kick ohne Lerp-Verzoegerung und die
-     * Rueckfederung laeuft framerate-unabhaengig exponentiell. Die Projektile folgen dem Kick
-     * wie im Original, da sich die echte Spielerrotation aendert.
+     * Original {@code ModEventHandlerClient} (TickEvent.Phase.END, 1.7.10): recoil with
+     * spring rebound. The original math (impulse on offset, exponential decay,
+     * rebound spring) remains unchanged, but integration runs per FRAME instead of per
+     * tick: a 20 Hz step looks like stuttering at high FPS (same issue as with the
+     * earlier screen-recoil version). Like {@link net.minecraft.world.entity.Entity#turn}
+     * during mouse look, we write the angle every frame to {@code xRot}/{@code yRot}
+     * AND {@code xRotO}/{@code yRotO} — so the kick takes effect without lerp delay and
+     * rebound runs exponentially independent of framerate. Projectiles follow the kick
+     * as in the original because the actual player rotation changes.
      */
     public static void onRenderFrame() {
         HbmAnimations.tick();
@@ -147,16 +147,16 @@ public final class GunClientHooks {
             return;
         }
 
-        // Wie im Original: der Restimpuls wird pro Tick VOLLEUENDIG auf Rotation/Offset angewendet
-        // und danach mit recoilDecay multipliziert. FPS-unabhaengige Aequivalent: pro Frame wird
-        // r * (1-decay^dt)/(1-decay) angewendet (bei dt=1 exakt der Originalwert), danach r *= decay^dt.
-        // Die Gesamtsumme (geometrische Reihe = kick/(1-decay)) ist damit von der Framerate unabhaengig.
+        // As in the original: the remaining impulse is applied IN FULL per tick to rotation/offset
+        // and then multiplied by recoilDecay. FPS-independent equivalent: each frame applies
+        // r * (1-decay^dt)/(1-decay) (at dt=1 exact original value), then r *= decay^dt.
+        // The total sum (geometric series = kick/(1-decay)) is thus independent of framerate.
         float decay = Mth.clamp(ItemGunBaseNT.recoilDecay, 0.0F, 0.999F);
         float decayStep = (float) Math.pow(decay, dt);
 
-        // Externe Renderer-Bridge (TACZ): der externe Mod besitzt den Kamerarueckstoss - HBM-Kick
-        // nicht auf die Rotation anwenden. setupRecoil akkumuliert, deshalb klingen die Impulse
-        // hier weiter ab, damit der Static-State nicht unendlich waechst.
+        // External renderer bridge (TACZ): the external mod owns camera recoil - do not apply
+        // HBM kick to rotation. setupRecoil accumulates, so impulses continue decaying here
+        // to prevent the static state from growing unbounded.
         ItemStack heldStack = player.getMainHandItem();
         if (heldStack.getItem() instanceof ItemGunBaseNT
                 && ExternalGunRenderBridge.get().isHandled(heldStack)
@@ -167,16 +167,16 @@ public final class GunClientHooks {
         }
 
         float impulseScale = (1.0F - decayStep) / (1.0F - decay);
-        // Nicht im Original: "Irre-Rueckstoss" multipliziert den Kick mit 10
+        // Not in original: "insane recoil" multiplies the kick by 10
         float crazy = ModClothConfig.get().gunCrazyRecoil ? 10.0F : 1.0F;
         float kickV = ItemGunBaseNT.recoilVertical * impulseScale * crazy;
         float kickH = ItemGunBaseNT.recoilHorizontal * impulseScale * crazy;
 
         float pitch = player.getXRot();
         float yaw = player.getYRot();
-        // Nur den Teil des Kicks merken, der wirklich angewendet wurde: an der Blickgrenze (-90/90)
-        // wird der Pitch geklemmt, die Rebound-Feder zog sonst den vollen Kick wieder nach unten
-        // und man schaute nach dem Schuss tiefer als vorher (Issue #268).
+        // Only record the portion of the kick actually applied: at the pitch limit (-90/90)
+        // pitch is clamped, otherwise the rebound spring pulled the full kick back down
+        // and the player ended up looking lower after firing than before (Issue #268).
         float kicked = Mth.clamp(pitch - kickV, -90.0F, 90.0F);
         ItemGunBaseNT.offsetVertical += pitch - kicked;
         ItemGunBaseNT.offsetHorizontal += kickH;
@@ -186,7 +186,7 @@ public final class GunClientHooks {
         ItemGunBaseNT.recoilVertical *= decayStep;
         ItemGunBaseNT.recoilHorizontal *= decayStep;
 
-        // Rebound-Feder, ebenfalls framerate-unabhaengig (Original: offset *= 1-recoilRebound pro Tick)
+        // Rebound spring, also framerate-independent (original: offset *= 1-recoilRebound per tick)
         float rebound = 1.0F - (float) Math.pow(1.0F - ItemGunBaseNT.recoilRebound, dt);
         float dV = ItemGunBaseNT.offsetVertical * rebound;
         float dH = ItemGunBaseNT.offsetHorizontal * rebound;
@@ -198,7 +198,7 @@ public final class GunClientHooks {
         applyRotation(player, pitch, yaw);
     }
 
-    /** Wie {@code Entity.turn}: Winkel auf aktuelle UND vorherige Rotation schreiben — kein Lerp-Nachziehen. */
+    /** Like {@code Entity.turn}: write angles to current AND previous rotation — no lerp lag. */
     private static void applyRotation(Player player, float pitch, float yaw) {
         pitch = Mth.clamp(pitch, -90.0F, 90.0F);
         player.setXRot(pitch);
@@ -209,11 +209,11 @@ public final class GunClientHooks {
 
     public static boolean holdingGun() {
         Player player = clientPlayer();
-        // Im Zuschauermodus gilt: kein Waffen-HUD, keine Erste-Person-Darstellung, kein Zoom.
+        // In spectator mode: no weapon HUD, no first-person rendering, no zoom.
         return player != null && !player.isSpectator() && player.getMainHandItem().getItem() instanceof ItemGunBaseNT;
     }
 
-    /** Original {@code setupFOV}: der Renderer darf das Sichtfeld aendern (Zielfernrohr-Zoom). */
+    /** Original {@code setupFOV}: allow the renderer to modify FOV (scope zoom). */
     public static float modifyFov(float fov) {
         Player player = clientPlayer();
         if (player == null) return fov;
@@ -222,13 +222,13 @@ public final class GunClientHooks {
         return renderer != null ? renderer.getViewFOV(held, fov) : fov;
     }
 
-    /** Original {@code onRenderHand}: Erstperson zeichnet der Waffen-Renderer; true = Vanilla-Hand abbrechen. */
+    /** Original {@code onRenderHand}: first-person is drawn by the weapon renderer; true = cancel vanilla hand. */
     public static boolean renderHand(float partialTicks) {
         Player player = clientPlayer();
         if (player == null) return false;
         ItemStack toRender = player.getMainHandItem();
-        // Externe Renderer-Bridge (TACZ) zeichnet die Waffe: false = Vanilla-Hand nicht abbrechen,
-        // damit der externe FirstPersonRenderHandler das RenderHandEvent uebernehmen kann.
+        // External renderer bridge (TACZ) draws the weapon: false = do not cancel vanilla hand
+        // so the external FirstPersonRenderHandler can handle RenderHandEvent.
         if (ExternalGunRenderBridge.get().isHandled(toRender)) return false;
         ItemRenderWeaponBase renderer = GunItemRenderer.get(toRender);
         if (renderer == null || !renderer.customFirstPerson()) return false;
@@ -262,8 +262,8 @@ public final class GunClientHooks {
 
         if (ItemGunBaseNT.aimingProgress == ItemGunBaseNT.prevAimingProgress && ItemGunBaseNT.aimingProgress == 1F) {
             GunConfig cfg = gun.getConfig(stack, 0);
-            // Externe Renderer-Bridge (TACZ) besitzt das Zielfernrohr-Overlay; die HUD-Komponenten
-            // (Munition/Haltbarkeit) bleiben weiter unten unveraendert.
+            // External renderer bridge (TACZ) owns the scope overlay; the HUD components
+            // (ammo/durability) remain unchanged below.
             if (cfg.getScopeTexture(stack) != null && !ExternalGunRenderBridge.get().isHandled(stack)) GunHud.renderScope(g, cfg.getScopeTexture(stack));
         }
 

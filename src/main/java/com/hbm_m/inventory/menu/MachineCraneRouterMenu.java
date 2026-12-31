@@ -73,8 +73,8 @@ public class MachineCraneRouterMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Original {@code ContainerCraneRouter.slotClick}: alle 30 Filterplaetze als Geister;
-     * Rechtsklick auf einen belegten Filter schaltet den Modus weiter.
+     * Original {@code ContainerCraneRouter.slotClick}: all 30 filter slots as ghost slots;
+     * right-clicking an occupied filter cycles its mode.
      */
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {

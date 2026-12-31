@@ -22,10 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Drone Provider - Port von {@code DroneDock} (1.7.10 Original, dort dasselbe Block-Java-Objekt
- * fuer Dock/Provider/Requester wiederverwendet und per Konstruktor-Meta unterschieden). Hier: eigene
- * Block-Klasse pro Konzept, konsistent mit der sonstigen Konvention in diesem Port (1 Block-Klasse
- * pro Original-TE-Typ).
+ * Drone Provider - port of {@code DroneDock} (1.7.10 original, which reuses the same Java Block
+ * object for Dock/Provider/Requester and distinguishes via constructor meta). Here: a dedicated
+ * Block class per concept, consistent with the rest of this port (1 Block class
+ * per original TE type).
  */
 public class MachineDroneProviderBlock extends BaseEntityBlock {
 
@@ -39,7 +39,7 @@ public class MachineDroneProviderBlock extends BaseEntityBlock {
     }
 
 
-    /** audit10: 1:1 {@code DroneDock (drone_crate_provider: Slots 0-8).breakBlock} - Inhalt faellt beim Entfernen heraus. */
+    /** audit10: 1:1 {@code DroneDock (drone_crate_provider: Slots 0-8).breakBlock} - contents drop when broken. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.network.MachineDroneProviderBlockEntity be) {
@@ -63,7 +63,7 @@ public class MachineDroneProviderBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

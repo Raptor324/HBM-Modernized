@@ -20,8 +20,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.armor.JetpackBase}: Rueckenmodul, das allein im Brustslot getragen oder als
- * Brustplatten-Mod eingebaut werden kann (dann tickt es ueber {@link #modUpdate}).
+ * 1:1 {@code com.hbm.items.armor.JetpackBase}: back module that can be worn alone in the chest slot or installed
+ * as a chestplate mod (in which case it ticks via {@link #modUpdate}).
  */
 public abstract class JetpackBase extends ItemArmorMod implements Equipable {
 
@@ -66,19 +66,19 @@ public abstract class JetpackBase extends ItemArmorMod implements Equipable {
         }
     }
 
-    /** Original onArmorTick (allein getragen oder als Mod). */
+    /** Original onArmorTick (worn alone or as a mod). */
     public abstract void jetpackTick(Level world, Player player, ItemStack stack);
 
     //? if forge {
     @Override
     @SuppressWarnings("removal")
     //?}
-    // NeoForge: Aufruf ueber com.hbm_m.powerarmor.ArmorTickNeoForge
+    // NeoForge: called via com.hbm_m.powerarmor.ArmorTickNeoForge
     public void onArmorTick(@NotNull ItemStack stack, @NotNull Level world, @NotNull Player player) {
         jetpackTick(world, player, stack);
     }
 
-    /** Original isValidArmor: nur der Brustslot. */
+    /** Original isValidArmor: chest slot only. */
     @Override
     public @NotNull EquipmentSlot getEquipmentSlot() {
         return EquipmentSlot.CHEST;
@@ -89,6 +89,6 @@ public abstract class JetpackBase extends ItemArmorMod implements Equipable {
         return this.swapWithEquipmentSlot(this, level, player, hand);
     }
 
-    /** Textur des Rueckenmodells (Original getArmorTexture). */
+    /** Texture of the back model (original getArmorTexture). */
     public abstract String getModelTexture();
 }

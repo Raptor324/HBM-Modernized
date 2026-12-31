@@ -20,17 +20,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityMachineRTG} (1.7.10): fuenfzehn Steckplaetze fuer RTG-Pellets,
- * deren Waerme sich aufsummiert und in Energie umsetzt.
+ * 1:1 port of {@code TileEntityMachineRTG} (1.7.10): fifteen slots for RTG pellets,
+ * whose heat sums up and converts into energy.
  *
- * <p>Die Formel des Originals ist denkbar knapp: {@code heat} ist die Summe der Pelletwaerme,
- * gedeckelt auf {@link #HEAT_MAX}, und je Tick kommen {@code heat * 5} Energie dazu. Der
- * Generator hat weder Rezept noch Fortschritt - er laeuft einfach, solange Pellets drin sind.</p>
+ * <p>The original formula is remarkably concise: {@code heat} is the sum of pellet heat,
+ * capped at {@link #HEAT_MAX}, and each tick {@code heat * 5} energy is added. The
+ * generator has neither a recipe nor progress - it simply runs as long as pellets are inside.</p>
  *
- * <p>Die Pellets <b>zerfallen</b> dabei: jeder Tick nimmt einen von ihrer Lebensdauer, die
- * Heizleistung sinkt mit der Restlaufzeit, und am Ende bleibt das ausgebrannte Pellet zurueck.
- * Ein Bleipellet heizt mit 600 und ist nach Minuten durch, ein Radiumpellet heizt mit 3 und haelt
- * jahrelang - siehe {@link ItemRTGPellet}.</p>
+ * <p>The pellets <b>decay</b> in the process: each tick subtracts one from their lifetime, the
+ * heat output decreases with remaining lifetime, and at the end the depleted pellet remains.
+ * A lead pellet heats at 600 and burns out in minutes, a radium pellet heats at 3 and lasts
+ * for years - see {@link ItemRTGPellet}.</p>
  */
 public class MachineRTGBlockEntity extends BaseMachineBlockEntity implements IEnergyModeHolder {
 
@@ -44,7 +44,7 @@ public class MachineRTGBlockEntity extends BaseMachineBlockEntity implements IEn
     /** Original: {@code power += heat * 5}. */
     private static final int ENERGY_PER_HEAT = 5;
 
-    /** Alle fuenfzehn Steckplaetze - im Original {@code slot_io}. */
+    /** All fifteen slots - in the original {@code slot_io}. */
     private static final int[] ALL_SLOTS = java.util.stream.IntStream.range(0, INVENTORY_SIZE).toArray();
 
     private int heat = 0;
@@ -69,13 +69,13 @@ public class MachineRTGBlockEntity extends BaseMachineBlockEntity implements IEn
     };
 
     public MachineRTGBlockEntity(BlockPos pos, BlockState state) {
-        // Reiner Erzeuger: nimmt nichts auf, gibt alles ab.
+        // Pure generator: accepts nothing, outputs everything.
         super(ModBlockEntities.MACHINE_RTG_BE.get(), pos, state, INVENTORY_SIZE, MAX_POWER, 0L, MAX_POWER);
     }
 
     @Override
     public int getCurrentMode() {
-        return 2; // Nur Ausgabe - das Energienetz behandelt den Block als Generator.
+        return 2; // Output only - the power network treats the block as a generator.
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineRTGBlockEntity be) {
@@ -83,7 +83,7 @@ public class MachineRTGBlockEntity extends BaseMachineBlockEntity implements IEn
 
         be.ensureNetworkInitialized();
 
-        // 1:1: RTGUtil.updateRTGs summiert die Waerme und laesst dabei jedes Pellet altern.
+        // 1:1: RTGUtil.updateRTGs sums the heat and ages each pellet in the process.
         int heat = ItemRTGPellet.updateRTGs(be.inventory, ALL_SLOTS);
 
         be.heat = Math.min(heat, HEAT_MAX);
@@ -151,7 +151,7 @@ public class MachineRTGBlockEntity extends BaseMachineBlockEntity implements IEn
         return new MachineRTGMenu(id, inv, this);
     }
 
-    /** Original {@code ISidedInventory}: alle 15 Plaetze; weder Ein- noch Ausfuhr per Automatik. */
+    /** Original {@code ISidedInventory}: all 15 slots; neither insertion nor extraction via automation. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

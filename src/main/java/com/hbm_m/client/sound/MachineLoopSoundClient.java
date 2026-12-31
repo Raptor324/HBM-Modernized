@@ -14,9 +14,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Allgemeiner Ersatz fuer das {@code AudioWrapper}-Muster der Originalmaschinen ({@code createAudioLoop}/
- * {@code keepAlive}): ein an die Blockentitaet gebundener Schleifenklang, der laeuft, solange {@code active} gemeldet
- * wird und der Spieler naeher als {@code range} Bloecke steht.
+ * General replacement for the {@code AudioWrapper} pattern of the original machines ({@code createAudioLoop}/
+ * {@code keepAlive}): a looping sound bound to the block entity that runs as long as {@code active} is reported
+ * and the player is closer than {@code range} blocks.
  */
 public final class MachineLoopSoundClient {
 

@@ -25,7 +25,7 @@ public class RBMKStorageBlock extends RBMKColumnBlock {
         return createTickerHelper(type, ModBlockEntities.RBMK_STORAGE_BE.get(), RBMKStorageBlockEntity::tick);
     }
 
-    // Original RBMKStorage.onBlockActivated: jedes Bedienen markiert fuer die FBI-Razzia
+    // Original RBMKStorage.onBlockActivated: every interaction flags for the FBI raid
     //? if < 1.21.1 {
     @Override
     public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,

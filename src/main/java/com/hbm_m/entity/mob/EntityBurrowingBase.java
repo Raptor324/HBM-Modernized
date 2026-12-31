@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityBurrowingBase}: Basis fuer "grabende" Wesen - kein Fallverhalten, keine Kollision (noClip) und eine
- * einfache Bewegung mit unterschiedlichem Luftwiderstand im Boden und in der Luft.
+ * 1:1 {@code EntityBurrowingBase}: base for burrowing entities - no falling behavior, no collision (noClip), and
+ * simple movement with different drag in ground vs. air.
  */
 public abstract class EntityBurrowingBase extends PathfinderMob {
 
@@ -39,7 +39,7 @@ public abstract class EntityBurrowingBase extends PathfinderMob {
         this.noPhysics = true;
     }
 
-    /** Grabende Wesen drehen sich mit der Bewegung, daher Augenhoehe in der Mitte. */
+    /** Burrowing entities rotate with their movement, so eye height is at the center. */
     //? if < 1.21.1 {
     @Override
     protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
@@ -63,7 +63,7 @@ public abstract class EntityBurrowingBase extends PathfinderMob {
         return super.hurt(source, amount);
     }
 
-    /** Kein Fallschaden und kein Fallzustand. */
+    /** No fall damage and no falling state. */
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
@@ -73,8 +73,8 @@ public abstract class EntityBurrowingBase extends PathfinderMob {
     protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) { }
 
     /**
-     * Original {@code moveEntityWithHeading}: Bewegung nach Blickrichtung aufaddieren, bewegen, dann je nach Lage
-     * (im Boden/in der Luft) bremsen.
+     * Original {@code moveEntityWithHeading}: accumulate motion along look direction, move, then apply drag
+     * depending on state (in ground / in air).
      */
     @Override
     public void travel(Vec3 travelVector) {
@@ -94,25 +94,25 @@ public abstract class EntityBurrowingBase extends PathfinderMob {
         this.setDeltaMovement(m.x * drag, m.y * dragY, m.z * drag);
     }
 
-    /** Keine Leitern. */
+    /** No ladders. */
     @Override
     public boolean onClimbable() {
         return false;
     }
 
-    /** Ob das Wesen durch die Luft fliegen kann. */
+    /** Whether the entity can fly through the air. */
     public boolean canFly() {
         return false;
     }
 
-    /** Ob senkrechte Bewegung moeglich ist (sonst wirkt die Schwerkraft). */
+    /** Whether vertical movement is possible (otherwise gravity applies). */
     protected boolean canSupportMovement() {
         return isInsideOpaqueBlock() || canFly();
     }
 
     /**
-     * {@code isEntityInsideOpaqueBlock} der 1.7.10 - Vanillas {@code isInWall()} liefert bei noPhysics immer false.
-     * Prueft acht Punkte um die Augenhoehe auf volle Bloecke.
+     * 1.7.10 {@code isEntityInsideOpaqueBlock} - vanilla's {@code isInWall()} always returns false with noPhysics.
+     * Checks eight points around eye height for full blocks.
      */
     public boolean isInsideOpaqueBlock() {
         for (int i = 0; i < 8; ++i) {

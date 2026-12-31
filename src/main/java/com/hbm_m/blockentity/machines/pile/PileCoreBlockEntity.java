@@ -24,47 +24,45 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPileCore} (1.7.10): der Kern des Uranmeilers, also des Chicago Pile.
+ * 1:1 port of {@code TileEntityPileCore} (1.7.10): the core of the Chicago Pile reactor.
  *
- * <p>Der Meiler ist ein massiver Graphitwuerfel, in den der Spieler mit dem Handbohrer Kanaele
- * treibt. Welche Art Kanal dabei entsteht, haengt allein an der Richtung: senkrecht gibt einen
- * Steuerkanal, laengs der Bauachse einen Brennstoffkanal, quer dazu einen Lueftungskanal. Der Kern
- * merkt sich alle drei Listen und rechnet daraus jeden Tick die Kettenreaktion.</p>
+ * <p>The pile is a solid graphite cube into which the player drills channels with a hand drill.
+ * Which channel type is created depends solely on direction: vertical yields a control channel,
+ * along the build axis a fuel channel, and perpendicular to it a vent channel. The core tracks all
+ * three lists and computes the chain reaction from them every tick.</p>
  *
- * <p><b>Die Rechnung in drei Schritten.</b> Zuerst reagiert jeder Brennstoffkanal fuer sich: jeder
- * Stab bekommt den Zufluss des Kanals geteilt durch dessen Laenge, antwortet ueber die gedaempfte
- * Wurzelkurve des Stabs und heizt den Kanal. Dann verteilen sich die Neutronen frei innerhalb einer
- * senkrechten Scheibe. Zuletzt wandern sie von Scheibe zu Scheibe nach links und rechts, wobei
- * jede dazwischenliegende Steuerscheibe den Fluss um ihren Anteil ausgefahrener Staebe daempft -
- * hoechstens jedoch um die Haelfte.</p>
+ * <p><b>Three-step calculation.</b> First each fuel channel reacts independently: every rod
+ * receives the channel's incoming flux divided by its length, responds via the rod's damped square-root
+ * curve, and heats the channel. Next, neutrons distribute freely within a vertical slice. Finally,
+ * they travel from slice to slice left and right, with each intervening control slice attenuating the
+ * flux by its fraction of extended rods - at most by half.</p>
  *
- * <p>Gekuehlt wird ueber die Lueftungskanaele: Luft in einem Kanal senkt die Hitze aller
- * Brennstoffkanaele, die hoechstens einen Block darueber oder darunter liegen. Ohne Luft faellt die
- * Hitze nur um ein Promille je Tick und niemals unter 20 Grad. Ueberschreitet ein Kanal
- * {@link #MAX_HEAT}, geht der ganze Meiler hoch.</p>
+ * <p>Cooling occurs via the vent channels: air in a channel lowers the heat of all fuel channels
+ * at most one block above or below it. Without air, heat drops by only one per-mille per tick and
+ * never below 20 degrees. If a channel exceeds {@link #MAX_HEAT}, the entire pile explodes.</p>
  *
- * <p>Geht er hoch, bleibt es nicht bei dem einen Knall: fuenfzehn brennende Graphitbrocken
- * ({@link com.hbm_m.entity.projectile.PileDebrisEntity}) steigen aus der Mitte auf und sprengen
- * dort, wo sie wieder herunterkommen, ein weiteres Loch. Wer einen Meiler durchgehen laesst,
- * verliert nicht nur den Reaktor, sondern das halbe Gelaende.</p>
+ * <p>When it blows, it is not just one blast: fifteen burning graphite chunks
+ * ({@link com.hbm_m.entity.projectile.PileDebrisEntity}) launch from the center and blast another
+ * crater wherever they land. Anyone who lets a pile run away loses not only the reactor, but half
+ * the terrain.</p>
  */
 public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
     /** Original: {@code MAX_HEAT = 800}. */
     public static final int MAX_HEAT = 800;
 
-    /** Wird waehrend der Explosion gesetzt, damit die zerberstenden Bloecke nicht nachziehen. */
+    /** Set during the explosion so shattering blocks do not cascade. */
     public static boolean meltingDown = false;
 
-    // ── FFA: SEDNA-BulletConfig fuer die Original-Graphitbrocken ─────────────────────
-    // (FFA loeste die Explosion ueber EntityBulletBaseMK4 auf; der Port der Maschinen-Seite
-    // nutzt PileDebrisEntity, die Config bleibt fuer GunFactory/GunFactoryClient bestehen.)
+    // ── FFA: SEDNA BulletConfig for the original graphite chunks ─────────────────────
+    // (FFA resolved the explosion via EntityBulletBaseMK4; the machine-side port
+    // uses PileDebrisEntity, while the config remains for GunFactory/GunFactoryClient.)
 
     /** 1:1 {@code pile_debris}: brennender Graphitbrocken (SEDNA-BulletConfig, Renderer RENDER_GRAPHITE in GunFactoryClient). */
     public static com.hbm_m.item.weapon.sedna.BulletConfig pile_debris;
 
     public static java.util.function.BiConsumer<com.hbm_m.entity.projectile.EntityBulletBaseMK4, com.hbm_m.util.MovingObjectPosition> LAMBDA_STANDARD_EXPLODE = (bullet, mop) -> {
-        // Original: worldObj.newExplosion(bullet, x, y, z, 5F, true, false) - Feuer ja, Bloecke bleiben.
+        // Original: worldObj.newExplosion(bullet, x, y, z, 5F, true, false) - fire yes, blocks remain.
         bullet.level().explode(bullet, bullet.getX(), bullet.getY(), bullet.getZ(), 5F, true, Level.ExplosionInteraction.NONE);
         bullet.setDead();
     };
@@ -80,7 +78,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
     private static boolean configsDone = false;
 
-    /** Original: static-Block; im Port aus GunFactory.init, damit die Config-ID auf beiden Seiten gleich ist. */
+    /** Original: static block; called from GunFactory.init in the port so the config ID matches on both sides. */
     public static void initConfigs() {
         if (configsDone) return;
         configsDone = true;
@@ -100,7 +98,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
     public final List<PileChannel> ventilationChannels = new ArrayList<>();
     public final List<PileChannel> controlChannels = new ArrayList<>();
 
-    /** Scheiben von links nach rechts, siehe {@link PileSegment}. */
+    /** Slices from left to right, see {@link PileSegment}. */
     private PileSegment[] segments = new PileSegment[0];
 
     private double highestHeat;
@@ -111,7 +109,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
     // ── Geometrie ───────────────────────────────────────────────────────────
 
-    /** Original: {@code setupSize}. Wird einmal beim Zusammenbau gerufen. */
+    /** Original: {@code setupSize}. Called once during assembly. */
     public PileCoreBlockEntity setupSize(int up, int down, int left, int right, int depth) {
         this.height = up + 1 + down;
         this.width = left + 1 + right;
@@ -134,7 +132,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
     public int getUp()     { return up; }
     public double getHighestHeat() { return highestHeat; }
 
-    /** Original: die Kanallaenge ergibt sich aus der Achse - Hoehe, Tiefe oder Breite. */
+    /** Original: channel length is derived from the axis - height, depth, or width. */
     public int lengthForType(PileChannelType type) {
         return switch (type) {
             case CONTROL -> height;
@@ -168,8 +166,8 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
     // ── Bohren ──────────────────────────────────────────────────────────────
 
     /**
-     * 1:1-Port von {@code drillChannel}: der Handbohrer setzt einen Kanal - oder nimmt ihn wieder
-     * heraus, wenn er auf dessen Eingang angesetzt wird.
+     * 1:1 port of {@code drillChannel}: the hand drill places a channel - or removes it again
+     * when applied to its entrance.
      */
     public boolean drillChannel(Level level, BlockPos start, Direction dir, @Nullable Player player) {
         PileBlockType startType = typeAt(level, start);
@@ -177,7 +175,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
         int size = lengthForType(type);
         List<PileChannel> list = getChannelList(type);
 
-        // Auf einem Kanaleingang angesetzt: den Kanal wieder zuschuetten.
+        // Applied to a channel entrance: fill the channel back in.
         if (startType == PileBlockType.FUEL_IN || startType == PileBlockType.AIR_IN
                 || startType == PileBlockType.CONTROL) {
 
@@ -283,7 +281,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
     /** 1:1-Port von {@code runSimulation}: Reaktion, Scheibe, Nachbarscheiben. */
     protected void runSimulation() {
 
-        // Reaktion je Kanal
+        // Reaction per channel
         for (PileChannel chan : fuelChannels) {
             if (chan.length <= 0) continue;
 
@@ -303,7 +301,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
             chan.incomingNeutrons = 0D;
         }
 
-        // Innerhalb einer Scheibe: alles fliesst in alles
+        // Within a slice: everything flows into everything
         for (PileSegment seg : segments) {
             if (seg == null || seg.segType != PileChannelType.FUEL) continue;
 
@@ -312,7 +310,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
             for (PileChannel chan : seg.channels) chan.incomingNeutrons += outgoing;
         }
 
-        // Von Scheibe zu Scheibe. Die Raender bleiben aussen vor, dort kann kein Kanal liegen.
+        // From slice to slice. The edges are excluded; no channel can lie there.
         for (int i = 1; i < segments.length - 1; i++) {
             PileSegment seg = segments[i];
             if (seg == null || seg.segType != PileChannelType.FUEL) continue;
@@ -321,7 +319,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
             for (PileChannel chan : seg.channels) outgoing += chan.outgoingNeutrons;
 
             double mult = 1D;
-            for (int j = i - 1; j >= 1; j--) { // nach links
+            for (int j = i - 1; j >= 1; j--) { // to the left
                 PileSegment neighbor = segments[j];
                 if (neighbor == null) continue;
                 mult *= neighbor.getNeutronMult(this);
@@ -331,7 +329,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
             }
 
             mult = 1D;
-            for (int j = i + 1; j < segments.length - 1; j++) { // nach rechts
+            for (int j = i + 1; j < segments.length - 1; j++) { // to the right
                 PileSegment neighbor = segments[j];
                 if (neighbor == null) continue;
                 mult *= neighbor.getNeutronMult(this);
@@ -350,7 +348,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
             double airCap = (double) chan.air / (double) PileChannel.MAX_AIR;
 
-            // Ein voller Kanal kuehlt alles auf gleicher Hoehe um fuenf Prozent je Tick.
+            // A full channel cools everything at the same height by five percent per tick.
             for (PileChannel fuel : fuelChannels) {
                 if (Math.abs(fuel.entry.getY() - chan.entry.getY()) <= 1) {
                     fuel.heat *= (1D - airCap * 0.05D);
@@ -363,7 +361,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
             if (level.getGameTime() % 3 != 0) continue;
 
-            // Die Dampfschwade aus dem Auslass - je voller der Kanal, desto breiter.
+            // The steam plume from the outlet - the fuller the channel, the wider it is.
             double x = chan.entry.getX() + 0.5D + chan.dir.getStepX() * (width - 0.375D);
             double y = chan.entry.getY() + 0.5D;
             double z = chan.entry.getZ() + 0.5D + chan.dir.getStepZ() * (width - 0.375D);
@@ -383,7 +381,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
             }
         }
 
-        // Ohne Luft faellt die Hitze nur langsam und niemals unter Raumtemperatur.
+        // Without air, heat drops slowly and never below room temperature.
         for (PileChannel chan : fuelChannels) {
             chan.heat *= 0.999D;
             if (chan.heat < 20D) chan.heat = 20D;
@@ -402,7 +400,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
         destroy(level, pos);
 
-        // Der Knall sitzt in der Mitte aller Brennstoffkanaele, nicht auf dem Kern.
+        // The blast is centered on all fuel channels, not on the core.
         double avgX = 0D;
         double avgZ = 0D;
         for (PileChannel chan : fuelChannels) {
@@ -416,8 +414,8 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
         level.explode(null, avgX, pos.getY() + up, avgZ, 15F, true, Level.ExplosionInteraction.BLOCK);
         meltingDown = false;
 
-        // Original: fuenfzehn brennende Graphitbrocken steigen senkrecht auf und kommen irgendwo
-        // wieder herunter - jeder von ihnen mit einer eigenen kleinen Explosion.
+        // Original: fifteen burning graphite chunks rise vertically and come back down
+        // somewhere - each with its own small explosion.
         for (int i = 0; i < 15; i++) {
             double mY = level.getRandom().nextDouble() * 0.5D + 1D;
             level.addFreshEntity(com.hbm_m.entity.projectile.PileDebrisEntity.create(
@@ -425,7 +423,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
         }
     }
 
-    /** Original: {@code destroy} - der Kern faellt in einen gewoehnlichen Graphitziegel zurueck. */
+    /** Original: {@code destroy} - the core reverts to an ordinary graphite block. */
     public void destroy(Level level, BlockPos pos) {
         level.setBlock(pos, ModBlocks.PILE_BRICK.get().defaultBlockState(), 3);
     }
@@ -454,8 +452,8 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
     }
 
     /**
-     * 1:1-Port von {@code getChannelVerticalIndex}: in welche Scheibe - von links nach rechts vor
-     * dem Meiler stehend - ein Kanal faellt.
+     * 1:1 port of {@code getChannelVerticalIndex}: which slice - standing in front of the pile
+     * from left to right - a channel falls into.
      */
     protected int getChannelVerticalIndex(PileChannel chan) {
         Direction right = chan.dir.getClockWise();
@@ -467,7 +465,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
     // ── Speichern ───────────────────────────────────────────────────────────
 
-    /** Von onChunkUnloaded gesetzt: Entladen ist kein Abbau, nichts auswerfen (sonst Dupe). */
+    /** Set by onChunkUnloaded: unloading is not breaking, drop nothing (otherwise dupe). */
     private boolean unloaded = false;
 
     @Override
@@ -478,7 +476,7 @@ public class PileCoreBlockEntity extends LoadedMachineBlockEntity {
 
     @Override
     public void setRemoved() {
-        // Original: {@code invalidate} wirft alle Brennstaebe aus.
+        // Original: {@code invalidate} ejects all fuel rods.
         if (!unloaded && level != null && !level.isClientSide()) {
             for (PileChannel chan : fuelChannels) chan.ejectAll(level);
         }

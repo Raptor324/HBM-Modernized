@@ -16,12 +16,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Port von {@code DamageSourceSednaWithAttacker} / {@code DamageSourceSednaNoAttacker}: je Schadensklasse ein eigener
- * Schadenstyp {@code hbm_m:sedna_<klasse>} mit der Meldungs-ID {@code <klasse>} (klein) - so erkennt der
- * {@code DamageResistanceHandler} die Klasse wie im Original am Namen. Physischer Schaden zaehlt als Projektil,
- * Feuer als Feuer, Sprengstoff als Explosion (Original {@code setProjectile/setFireDamage/setExplosion}).
- * Todesmeldungen: {@code death.attack.<klasse>} und {@code death.attack.<klasse>.player} (= Original
- * {@code death.sedna.<klasse>} / {@code .attacker}).
+ * Port of {@code DamageSourceSednaWithAttacker} / {@code DamageSourceSednaNoAttacker}: one damage type
+ * {@code hbm_m:sedna_<class>} per damage class with message ID {@code <class>} (lowercase) - this allows
+ * {@code DamageResistanceHandler} to recognize the class by name as in the original. Physical damage counts as projectile,
+ * fire as fire, explosive as explosion (original {@code setProjectile/setFireDamage/setExplosion}).
+ * Death messages: {@code death.attack.<class>} and {@code death.attack.<class>.player} (= original
+ * {@code death.sedna.<class>} / {@code .attacker}).
  */
 public final class SednaDamage {
 
@@ -37,7 +37,7 @@ public final class SednaDamage {
         return create(projectile.level(), projectile, shooter, dmgClass);
     }
 
-    /** Original {@code BulletConfig.getDamage(null, shooter, class)}: Projektil darf fehlen (Explosionen). */
+    /** Original {@code BulletConfig.getDamage(null, shooter, class)}: projectile may be absent (explosions). */
     public static DamageSource create(net.minecraft.world.level.Level level, @Nullable Entity projectile, @Nullable LivingEntity shooter, DamageClass dmgClass) {
         if (projectile == null && shooter == null) {
             return com.hbm_m.damagesource.ModDamageSources.create(level, KEYS.get(dmgClass));

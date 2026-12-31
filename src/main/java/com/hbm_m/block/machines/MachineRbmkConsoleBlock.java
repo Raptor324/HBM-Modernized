@@ -166,11 +166,11 @@ public class MachineRbmkConsoleBlock extends BaseEntityBlock implements IMultibl
                 return InteractionResult.SUCCESS;
             }
 
-            // Original RBMKConsole.onBlockActivated: Bedienen ohne Schleichen markiert fuer die FBI-Razzia
+            // Original RBMKConsole.onBlockActivated: operating without sneaking flags for the FBI raid
             if (!player.isShiftKeyDown() && player instanceof ServerPlayer sp) com.hbm_m.handler.BossSpawnHandler.markFBI(sp);
 
-            // 1:1 RBMKConsole.onBlockActivated: ein Klick oben auf das Buch, das auf dem Pult liegt, gibt das
-            // RBMK-Handbuch (book_guide Typ RBMK), falls man es noch nicht hat.
+            // 1:1 RBMKConsole.onBlockActivated: clicking on top of the book lying on the desk gives the
+            // RBMK manual (book_guide type RBMK) if the player does not have it yet.
             if (hit.getDirection() == net.minecraft.core.Direction.UP) {
                 net.minecraft.world.phys.Vec3 vec = new net.minecraft.world.phys.Vec3(1.375D, 0, 0.75D);
                 switch (state.getValue(FACING)) {
@@ -228,7 +228,7 @@ public class MachineRbmkConsoleBlock extends BaseEntityBlock implements IMultibl
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return structureHelper.getControllerCellShape(state.getValue(FACING)); // w16b: nur die Kernzelle; Umriss der ganzen Maschine: MultiblockOutlineForge
+        return structureHelper.getControllerCellShape(state.getValue(FACING)); // w16b: core cell only; outline of the whole machine: MultiblockOutlineForge
     }
 
     @Override

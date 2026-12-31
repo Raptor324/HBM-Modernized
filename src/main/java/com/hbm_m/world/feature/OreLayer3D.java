@@ -8,8 +8,8 @@ import com.hbm_m.world.gen.legacy.VB;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.world.feature.OreLayer3D}: Erzlagen aus drei Rauschfeldern (Haematit, Bauxit, Malachit)
- * zwischen y 6 und 64. Der Original-Fehler (nz liest ebenfalls cacheX) ist beibehalten.
+ * 1:1 {@code com.hbm.world.feature.OreLayer3D}: ore layers from three noise fields (hematite, bauxite, malachite)
+ * between y 6 and 64. Preserves the original bug (nz also reads cacheX).
  */
 public class OreLayer3D {
 
@@ -60,7 +60,7 @@ public class OreLayer3D {
 
         NoiseGeneratorPerlin noiseX, noiseY;
         synchronized (this) {
-            // Caches beim ersten Lauf und bei neuem Weltseed erneuern
+            // Refresh caches on first run and when world seed changes
             if (this.noiseX == null || seed != lastSeed) {
                 this.noiseX = new NoiseGeneratorPerlin(seed + 101 + id, 4);
                 this.noiseY = new NoiseGeneratorPerlin(seed + 102 + id, 4);
@@ -76,7 +76,7 @@ public class OreLayer3D {
         for (int o = 0; o < 16; o++) {
             for (int y = 64; y > 5; y--) {
                 cacheX[o][y] = noiseX.getValue(y * scaleV, (cz + 8 + o) * scaleH);
-                // cacheZ des Originals wird berechnet, aber nie gelesen
+                // Original's cacheZ is computed but never read
             }
         }
 

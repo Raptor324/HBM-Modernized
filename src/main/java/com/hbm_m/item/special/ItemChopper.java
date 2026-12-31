@@ -34,9 +34,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 1:1 {@code ItemChopper}: Spawn-Gegenstaende fuer Kampfhubschrauber ({@code chopper}), Balls-O-Tron Prime
- * ({@code spawn_worm}), Marsianer-Schiff ({@code spawn_ufo}, 35 Bloecke hoeher, Scan-Abklingzeit 100) und
- * Ente ({@code spawn_duck}). Wie ein Spawn-Ei auf Bloecke oder in Fluessigkeiten.
+ * 1:1 {@code ItemChopper}: spawn items for combat helicopter ({@code chopper}), Balls-O-Tron Prime
+ * ({@code spawn_worm}), Martian ship ({@code spawn_ufo}, 35 blocks higher, scan cooldown 100), and
+ * duck ({@code spawn_duck}). Works like a spawn egg on blocks or in fluids.
  */
 public class ItemChopper extends Item implements ITooltipProvider {
 
@@ -58,7 +58,7 @@ public class ItemChopper extends Item implements ITooltipProvider {
             BlockPos p = pos.relative(side);
             double offset = 0.0D;
 
-            // Original: renderType 11 (Zaun) auf der Oberseite
+            // Original: renderType 11 (fence) on the top face
             if (side == Direction.UP && state.getBlock() instanceof net.minecraft.world.level.block.FenceBlock)
                 offset = 0.5D;
 

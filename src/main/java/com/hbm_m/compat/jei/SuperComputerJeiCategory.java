@@ -66,9 +66,9 @@ public class SuperComputerJeiCategory extends JeiGenericRecipeCategory<SuperComp
         return recipe.requiresBlueprint();
     }
 
-    // Keine X-Offsets: das Original SuperComputerRecipeHandler ueberschreibt getInputXOffset/
-    // getOutputXOffset/getMachineXOffset NICHT (im Gegensatz zu AssemblyMachineRecipeHandler) —
-    // alle Rezepte bleiben in der Standardposition.
+    // No X offsets: the original SuperComputerRecipeHandler does NOT override getInputXOffset/
+    // getOutputXOffset/getMachineXOffset (unlike AssemblyMachineRecipeHandler) —
+    // all recipes stay in the default position.
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, SuperComputerRecipe recipe, int inputXOffset) {

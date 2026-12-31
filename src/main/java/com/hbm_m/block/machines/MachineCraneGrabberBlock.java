@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code CraneGrabber}: greift Teile vom Band am Eingang und gibt sie am Ausgang weiter. */
+/** 1:1 {@code CraneGrabber}: picks up items from the belt at the input and passes them on at the output. */
 public class MachineCraneGrabberBlock extends CraneBaseBlock {
 
     public MachineCraneGrabberBlock(Properties properties) {

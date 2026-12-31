@@ -37,29 +37,29 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * 1:1 {@code BulletConfig}: alles, was ein Geschoss ausmacht - Munition, Huelse, Geschwindigkeit, Streuung,
- * Schadensfaktoren, Durchschlag, Abpraller und die Lambdas fuer Flug, Aufschlag und Darstellung. Jede Konfiguration
- * bekommt beim Erzeugen eine fortlaufende ID (Reihenfolge = {@code GunFactory.init}), die im Magazin-NBT und im
- * Geschoss-Entity gespeichert wird.
+ * 1:1 {@code BulletConfig}: everything that defines a projectile - ammo, casing, velocity, spread,
+ * damage factors, penetration, ricochet, and lambdas for flight, impact, and rendering. Each configuration
+ * receives a sequential ID on creation (order = {@code GunFactory.init}), stored in magazine NBT and in
+ * the projectile entity.
  */
 public class BulletConfig implements Cloneable {
 
     public static List<BulletConfig> configs = new ArrayList<>();
 
-    /** Original-Sonderfall in {@code EntityBulletBaseMK4.onUpdate}: der Seilhaken dreht sich clientseitig nicht. */
+    /** Original special case in {@code EntityBulletBaseMK4.onUpdate}: the grappling hook does not rotate client-side. */
     @Nullable
     public static Predicate<BulletConfig> clientRotationLocked;
 
     public int id;
 
     public ComparableStack ammo;
-    // Lazy: BulletConfigs entstehen waehrend der Item-Registrierung (GunFactory), ItemStacks darf man in 26.x
-    // aber erst danach bauen ("Components not bound yet"). Darum Supplier, Stack beim ersten getCasingItem().
+    // Lazy: BulletConfigs are created during item registration (GunFactory), but in 26.x ItemStacks can
+    // only be constructed afterwards ("Components not bound yet"). Use a Supplier, build stack on first getCasingItem().
     private Supplier<ItemStack> casingItemSupplier;
     private ItemStack casingItem;
     public int casingAmount;
 
-    /** Huelsen-Gegenstand oder {@code null}, wenn keiner gesetzt ist. */
+    /** Casing item, or {@code null} if none is set. */
     public ItemStack getCasingItem() {
         if (casingItem == null && casingItemSupplier != null) {
             casingItem = casingItemSupplier.get();
@@ -106,7 +106,7 @@ public class BulletConfig implements Cloneable {
     public boolean blackPowder = false;
     public boolean renderRotations = true;
     public SpentCasing casing;
-    /** Clientseitige Darstellung (PoseStack ueber {@code GunGL}); Lambda wird nur auf dem Client aufgerufen. */
+    /** Client-side rendering (PoseStack via {@code GunGL}); lambda is only invoked on the client. */
     public BiConsumer<EntityBulletBaseMK4, Float> renderer;
     public BiConsumer<EntityBulletBeamBase, Float> rendererBeam;
 
@@ -134,9 +134,9 @@ public class BulletConfig implements Cloneable {
     public BulletConfig setItem(EnumAmmo ammo) {										this.ammo = new ComparableStack(WeaponItems.AMMO_STANDARD.get(ammo)); return this; }
     public BulletConfig setItem(EnumAmmoSecret ammo) {									this.ammo = new ComparableStack(WeaponItems.AMMO_SECRET.get(ammo)); return this; }
     public BulletConfig setCasing(ItemStack item, int amount) {							this.casingItem = item; this.casingItemSupplier = null; this.casingAmount = amount; return this; }
-    /** Wie {@link #setCasing(ItemStack, int)}, aber erst beim ersten Zugriff gebaut (sicher waehrend der Registrierung). */
+    /** Like {@link #setCasing(ItemStack, int)}, but built on first access (safe during registration). */
     public BulletConfig setCasing(Supplier<ItemStack> item, int amount) {				this.casingItem = null; this.casingItemSupplier = item; this.casingAmount = amount; return this; }
-    /** Original {@code setCasing(EnumCasingType, amount)}: Huelsen-Gegenstand {@code casing_<typ>}. */
+    /** Original {@code setCasing(EnumCasingType, amount)}: casing item {@code casing_<type>}. */
     public BulletConfig setCasing(EnumCasingType item, int amount) {					return setCasing(item::stack, amount); }
     public BulletConfig setReloadCount(int ammoReloadCount) {							this.ammoReloadCount = ammoReloadCount; return this; }
     public BulletConfig setVel(float velocity) {										this.velocity = velocity; return this; }
@@ -178,7 +178,7 @@ public class BulletConfig implements Cloneable {
         BEAM
     }
 
-    /** {@code ItemEnums.EnumCasingType}: die Huelsen-Gegenstaende {@code casing_<typ>}. */
+    /** {@code ItemEnums.EnumCasingType}: the casing items {@code casing_<type>}. */
     public static enum EnumCasingType {
         SMALL, LARGE, SMALL_STEEL, LARGE_STEEL, SHOTSHELL, BUCKSHOT, BUCKSHOT_ADVANCED;
 
@@ -188,7 +188,7 @@ public class BulletConfig implements Cloneable {
         }
     }
 
-    /** Original {@code getDamage}: SEDNA-Schadensquelle je Schadensklasse, mit oder ohne Schuetzen. */
+    /** Original {@code getDamage}: SEDNA damage source per damage class, with or without shooter. */
     public static DamageSource getDamage(Entity projectile, @Nullable LivingEntity shooter, DamageClass dmgClass) {
         return SednaDamage.create(projectile, shooter, dmgClass);
     }
@@ -256,7 +256,7 @@ public class BulletConfig implements Cloneable {
         }
     };
 
-    /** Original-Sonderfall {@code deco_crt}: getroffene Bildschirme gehen kaputt (wird vom Block eingetragen). */
+    /** Original special case {@code deco_crt}: hit screens break (registered by the block). */
     @Nullable
     public static BiConsumer<net.minecraft.world.level.Level, BlockPos> crtShotHandler;
 

@@ -6,11 +6,11 @@ import com.hbm_m.item.machine.ItemPileRodMK2.EnumPileRod;
 import net.minecraft.world.item.Item;
 
 /**
- * Nachschlagewerk fuer die Brennstaebe des Uranmeilers.
+ * Lookup table for the Chicago Pile fuel rods.
  *
- * <p>Im Original sind das neun Metadaten <b>eines</b> Gegenstands, und {@code turnsInto} zeigt
- * schlicht auf die naechste Metadatenzahl. Dieser Port registriert neun eigene Gegenstaende, also
- * braucht es diese Zuordnung, um aus dem Enum wieder den Gegenstand zu bekommen.</p>
+ * <p>In the original, these are nine metadata variants of <b>one</b> item, and {@code turnsInto}
+ * simply points to the next metadata index. This port registers nine separate items, so
+ * this mapping is needed to retrieve the item from the enum.</p>
  */
 public final class ModPileRods {
 

@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * and forwards each received message as a remote function call ({@code commandName!p1:p2:...}) into
  * the backing block (must implement {@link IRORInteractive}).
  * <p>
- * <p>Wie beim Empfaenger sprengt die Nachricht {@code selfdestruct} das Geraet - siehe
+ * <p>Just like the receiver, the {@code selfdestruct} message detonates the device - see
  * {@link RadioTorchReceiverBlockEntity}.</p>
  */
 public class RadioTorchControllerBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRadioTorchConfigurable {
@@ -39,7 +39,7 @@ public class RadioTorchControllerBlockEntity extends com.hbm_m.blockentity.BaseH
         if (be.channel.isEmpty()) return;
 
         Direction facing = state.hasProperty(RadioTorchBaseBlock.FACING) ? state.getValue(RadioTorchBaseBlock.FACING) : Direction.UP;
-        // FACING zeigt in den Halteblock (Original: getOrientation(meta).getOpposite())
+        // FACING points into the support block (original: getOrientation(meta).getOpposite())
         BlockPos sourcePos = pos.relative(facing);
         if (!(com.hbm_m.api.redstoneoverradio.IRORInfo.resolve(level, sourcePos) instanceof IRORInteractive ror)) return;
 
@@ -48,8 +48,8 @@ public class RadioTorchControllerBlockEntity extends com.hbm_m.blockentity.BaseH
 
         String rec = String.valueOf(chan.signal);
 
-        // 1:1-Port: der Sonderbefehl sprengt den Empfaenger. Wer den Kanal kennt, kann eine
-        // fremde Anlage damit lahmlegen - genau das ist im Original der Reiz daran.
+        // 1:1 port: the special command detonates the receiver. Anyone who knows the channel can
+        // disable another player's facility with it - that is the whole point in the original.
         if ("selfdestruct".equals(rec)) {
             RTTYNetwork.selfDestruct(level, pos);
             return;

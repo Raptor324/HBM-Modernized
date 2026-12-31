@@ -32,9 +32,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityPneumaticPipeAnchor}: Rohranker fuer das pneumatische Rohrnetz. Wie der Fluessigkeits-Anker per
- * Schraubenschluessel bis 10 m mit anderen pneumatischen Ankern verbunden; der Knoten verbindet die Anschlussseite
- * und alle Gegenanker.
+ * 1:1 {@code TileEntityPneumaticPipeAnchor}: pipe anchor for the pneumatic pipe network. Like the fluid anchor,
+ * linked via wrench up to 10 m to other pneumatic anchors; the node connects the port side
+ * and all counterpart anchors.
  */
 public class PneumaticPipeAnchorBlockEntity extends BaseHbmBlockEntity implements IPneumaticConnector, IPipelineBase {
 
@@ -82,7 +82,7 @@ public class PneumaticPipeAnchorBlockEntity extends BaseHbmBlockEntity implement
     @Override public ConnectionType getConnectionType() { return ConnectionType.SMALL; }
     @Override public Vec3 getMountPos() { return new Vec3(0.5, 0.5, 0.5); }
     @Override public double getMaxPipeLength() { return 10; }
-    /** Kein Fluessigkeitstyp; beide Seiten melden EMPTY, damit der Typvergleich in {@link IPipelineBase#canConnect} passt. */
+    /** No fluid type; both sides report EMPTY so the type comparison in {@link IPipelineBase#canConnect} matches. */
     @Override public Fluid getPipelineFluid() { return Fluids.EMPTY; }
     @Override public void setPipelineFluid(Fluid fluid) { }
     @Override public BlockPos getPipelinePos() { return worldPosition; }
@@ -99,14 +99,14 @@ public class PneumaticPipeAnchorBlockEntity extends BaseHbmBlockEntity implement
         setChanged();
     }
 
-    /** Von onChunkUnloaded gesetzt: das folgende setRemoved ist ein Entladen, kein Abbau. */
+    /** Set by onChunkUnloaded: the subsequent setRemoved is an unload, not a removal/break. */
     private boolean unloaded = false;
 
-    /** {@code disconnectAll}: Gegenanker vergessen diesen Anker, die Knoten werden neu gebaut. */
+    /** {@code disconnectAll}: counterpart anchors forget this anchor; nodes are rebuilt. */
     public void disconnectAll() {
         if (!(level instanceof ServerLevel sl)) return;
         for (BlockPos p : connected) {
-            // Nie Chunks nachladen (setRemoved laeuft auch beim Entladen/Server-Stopp).
+            // Never force-load chunks (setRemoved also runs on chunk unload / server stop).
             BlockEntity te = com.hbm_m.util.ChunkSafe.getBlockEntity(level, p);
             if (te == this) continue;
             if (te instanceof PneumaticPipeAnchorBlockEntity other) {
@@ -123,11 +123,11 @@ public class PneumaticPipeAnchorBlockEntity extends BaseHbmBlockEntity implement
 
     @Override
     public void setRemoved() {
-        // Entladen ist kein Abbau (Original: invalidate nur beim Abbau) - Verbindungen bleiben stehen.
+        // Unloading is not breaking (Original: invalidate only on break) - connections remain intact.
         if (!unloaded) {
             disconnectAll();
         } else if (level instanceof ServerLevel sl) {
-            // nur die eigenen Knoten, Nachbarn bleiben unberuehrt
+            // own nodes only, neighbors remain untouched
             UniNodespace.destroyNode(sl, worldPosition, PneumaticNetProvider.THE_PROVIDER);
             node = null;
         }

@@ -21,9 +21,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code MachineRTG} (1.7.10, Block-ID {@code machine_rtg}, Anzeigename
- * "machine_rtg_grey"). Ein voller Wuerfel ohne Ausrichtung - das Original hat weder eine
- * Blickrichtung noch eine eigene Hitbox, darum bleibt es hier bei der Standardform.
+ * Port of {@code MachineRTG} (1.7.10, block ID {@code machine_rtg}, display name
+ * "machine_rtg_grey"). A full cube without orientation - the original has neither a
+ * facing direction nor a custom hitbox, so it keeps the standard shape here.
  */
 public class MachineRTGBlock extends BaseEntityBlock {
 
@@ -61,7 +61,7 @@ public class MachineRTGBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
         }

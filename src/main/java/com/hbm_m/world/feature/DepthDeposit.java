@@ -11,11 +11,11 @@ import com.hbm_m.world.gen.legacy.VB;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.world.feature.DepthDeposit}: kugelige Tiefenerz-Lagerstaette mit Tiefengestein-Huelle in der
- * Grundgesteinsschicht (ersetzt auch Grundgestein).
+ * 1:1 {@code com.hbm.world.feature.DepthDeposit}: spherical deep-ore deposit with depthrock shell in the
+ * bedrock layer (also replaces bedrock).
  *
- * <p>Port: Die Oberwelt beginnt in 1.20 nicht bei y 0, sondern bei {@code getMinBuildHeight()}; die Hoehen der
- * Oberwelt werden deshalb relativ zum Weltboden gerechnet (Nether unveraendert 0-127).</p>
+ * <p>Port: In 1.20, the Overworld does not start at y 0, but at {@code getMinBuildHeight()}; Overworld
+ * heights are therefore calculated relative to the world bottom (Nether unchanged 0-127).</p>
  */
 public class DepthDeposit {
 

@@ -43,11 +43,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Gemeinsamer 1:1-Kern von {@code TileEntityCompactLauncher} und {@code TileEntityLaunchTable} (die beiden Originale
- * unterscheiden sich nur in Tankgroesse, Startfeld, Anschluessen und der waehlbaren Rampengroesse). Slots: Rakete (0),
- * Zielgeber (1), Treibstoff-/Oxidatorkanister (2/3 mit Ausgabe 6/7), Feststoff (4, je {@code rocket_fuel} 250 l),
- * Batterie (5). Der Treibstoff ergibt sich aus dem Rumpf der eingelegten Rakete, ein Redstonesignal auf dem Startfeld
- * startet sie zum Ziel des Zielgebers, die Streuung ergibt sich aus Chip und Leitwerk.
+ * Shared 1:1 core of {@code TileEntityCompactLauncher} and {@code TileEntityLaunchTable} (the two originals
+ * differ only in tank capacity, launch pad, connections, and selectable pad size). Slots: rocket (0),
+ * designator (1), fuel/oxidizer canisters (2/3 with output 6/7), solid fuel (4, 250 l per {@code rocket_fuel}),
+ * battery (5). Fuel type comes from the inserted rocket's fuselage, a redstone signal on the launch pad
+ * launches it toward the designator's target, and inaccuracy comes from chip and fins.
  */
 public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         implements com.hbm_m.interfaces.IOwnedMachine, com.hbm_m.api.fluids.IFluidStandardReceiverMK2, IRadarCommandReceiver, com.hbm_m.api.tile.IControlReceiver,
@@ -81,16 +81,16 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** Groesse des oberen Rumpfanschlusses, die dieser Werfer annimmt. */
+    /** Size of the upper fuselage connection accepted by this launcher. */
     public abstract PartSize getPadSize();
 
-    /** Halbe Kantenlaenge des Redstone-Startfelds (Kompaktwerfer 1, Starttisch 4). */
+    /** Half edge length of the redstone launch pad (compact launcher 1, launch table 4). */
     protected abstract int getTriggerRadius();
 
-    /** Ob ein bereiter Zielgeber Startbedingung ist (nur beim Kompaktwerfer). */
+    /** Whether a ready designator is required to launch (only on the compact launcher). */
     protected abstract boolean needsDesignator();
 
-    /** Abonniert Strom und beide Treibstoffe an den Anschlussfeldern ({@code updateConnections}). */
+    /** Subscribes to power and both propellants at the connection positions ({@code updateConnections}). */
     protected abstract void updateConnections(ServerLevel level);
 
     protected abstract String defaultName();
@@ -134,7 +134,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** Clientseite: Startrauch, solange eine Baukastenrakete ueber dem Werfer steht. */
+    /** Client-side: launch smoke while a custom rocket is positioned above the launcher. */
     protected void clientTick(Level level, BlockPos pos) {
         List<EntityMissileCustom> entities = level.getEntitiesOfClass(EntityMissileCustom.class,
                 new AABB(pos.getX() - 0.5, pos.getY(), pos.getZ() - 0.5, pos.getX() + 1.5, pos.getY() + 10, pos.getZ() + 1.5));
@@ -188,7 +188,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
 
     @Override
     public boolean sendCommandEntity(Entity target) {
-        // Original TileEntityCompactLauncher.sendCommandEntity: posX und posZ
+        // Original TileEntityCompactLauncher.sendCommandEntity: posX and posZ
         return sendCommandPosition(new BlockPos((int) Math.floor(target.getX()), worldPosition.getY(), (int) Math.floor(target.getZ())));
     }
 
@@ -199,7 +199,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         return true;
     }
 
-    /** {@code IBomb.explode}: Start ueber Zuender bzw. Fernzuender. */
+    /** {@code IBomb.explode}: launch via detonator or remote detonator. */
     public BombReturnCode triggerLaunch() {
         if (canLaunch() && hasDesignator() && launchFromDesignator()) {
             return BombReturnCode.LAUNCHED;
@@ -238,7 +238,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
 
         double tx = (worldPosition.getX() - tX) * c * f;
         double tz = (worldPosition.getZ() - tZ) * c * f;
-        // Vec3.rotateAroundY(rad) mit einem Gradwert 0..360 wie im Original
+        // Vec3.rotateAroundY(rad) with a degree value 0..360 as in the original
         float angle = level.random.nextFloat() * 360;
         double cos = Math.cos(angle), sin = Math.sin(angle);
         double rx = tx * cos + tz * sin;
@@ -286,7 +286,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         return ItemCustomMissile.getStruct(stack);
     }
 
-    /** Die eingelegte Rakete (Renderer, GUI); {@code null} ohne Baukastenrakete. */
+    /** The inserted rocket (renderer, GUI); {@code null} without a custom rocket. */
     @Nullable
     public MissileStruct getLoad() {
         return getStruct(inventory.getStackInSlot(SLOT_MISSILE));
@@ -363,7 +363,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         setChanged();
     }
 
-    // ─── Steuerung (Rampengroesse beim Starttisch) ──────────────────────────────
+    // ─── Controls (pad size on the launch table) ────────────────────────────────
 
     @Override
     public boolean hasPermission(Player player) {
@@ -384,7 +384,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         return getDefaultName();
     }
 
-    /** Im Original {@code isItemValidForSlot = false} (keine Automatisierung) - die GUI-Slots nehmen aber alles an. */
+    /** In the original {@code isItemValidForSlot = false} (no automation) - however, the GUI slots accept everything. */
     @Override
     protected boolean isItemValidForSlot(int slot, @NotNull ItemStack stack) {
         return slot >= 0 && slot < SLOT_COUNT;
@@ -393,7 +393,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
     //? if forge {
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
-        // Original: canInsertItem/canExtractItem false - Trichter und Rohre kommen nicht an das Inventar
+        // Original: canInsertItem/canExtractItem false - hoppers and pipes cannot access the inventory
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) return net.minecraftforge.common.util.LazyOptional.empty();
         return super.getCapability(cap, side);
     }
@@ -416,7 +416,7 @@ public abstract class CustomLauncherBlockEntity extends BaseMachineBlockEntity
         return RenderBounds.INFINITE;
     }
 
-    /** Wer die Anlage aufgestellt hat, fuer die Freund-Feind-Erkennung. */
+    /** Who placed the installation, for friend-foe identification. */
     @org.jetbrains.annotations.Nullable
     private java.util.UUID ownerUuid;
 

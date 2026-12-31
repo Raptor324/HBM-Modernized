@@ -24,12 +24,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityHeaterOilburner}: Oelbrenner. Drei Plaetze (Behaelter rein 0, leer raus 1, Fluid-ID 2), Ein/Aus
- * per GUI-Schalter ({@code NBTControlPacket "toggle"}), Brennrate 1..10 mB/t per Schraubenzieher. Hitze je mB =
- * {@code FT_Flammable.getHeatEnergy() / 1000}; Abgas geht in die Rauchtanks und an die vier Anschluesse ({@code getConPos}).
+ * 1:1 {@code TileEntityHeaterOilburner}: oil burner. Three slots (container in 0, empty out 1, fluid ID 2), on/off
+ * via GUI switch ({@code NBTControlPacket "toggle"}), burn rate 1..10 mB/t via screwdriver. Heat per mB =
+ * {@code FT_Flammable.getHeatEnergy() / 1000}; exhaust goes to the smoke tanks and the four connections ({@code getConPos}).
  *
- * <p>Der Port fuehrt zusaetzlich {@code oilburner_hp}: im Original gab es dazu nur Grafiken, keinen Code. Er nutzt diese
- * Klasse mit doppeltem Tank und doppelter Brennrate.</p>
+ * <p>The port also adds {@code oilburner_hp}: the original only had textures for it, no code. It uses this
+ * class with double tank capacity and double burn rate.</p>
  */
 public class MachineOilburnerBlockEntity extends MachinePollutingBlockEntity
         implements IFluidStandardReceiverMK2, IHeatSource, com.hbm_m.api.tile.IControlReceiver,
@@ -87,8 +87,8 @@ public class MachineOilburnerBlockEntity extends MachinePollutingBlockEntity
                 int burnRate = setting * burnMultiplier;
                 int toBurn = Math.min(burnRate, tank.getFluidAmountMb());
 
-                // NTM Space: if(toBurn > 0 && breatheAir(toBurn)) { ... } - ohne Space-Addon bleibt der bisherige Ablauf
-                // (auch bei leerem Tank kein Abkuehlen) exakt erhalten
+                // NTM Space: if(toBurn > 0 && breatheAir(toBurn)) { ... } - without the Space addon, the existing behavior
+                // (no cooling even when the tank is empty) is preserved identically
                 boolean burns = toBurn > 0 ? breatheAir(toBurn) : !com.hbm_m.api.space.SpaceApi.isInstalled();
                 if (burns) {
                     tank.drainMb(toBurn);
@@ -126,7 +126,7 @@ public class MachineOilburnerBlockEntity extends MachinePollutingBlockEntity
 
     public int getSetting() { return setting; }
 
-    /** GUI: Original zeigt Flamme/Schalter nach {@code isOn}. */
+    /** GUI: original displays flame/switch based on {@code isOn}. */
     public boolean isBurning() { return isOn; }
 
     @Override public boolean hasPermission(Player player) { return player.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) <= 256; }
@@ -227,7 +227,7 @@ public class MachineOilburnerBlockEntity extends MachinePollutingBlockEntity
 
     // ── Redstone-over-Radio (1:1 TileEntityHeaterOilburner) ──
 
-    /** 1:1 inklusive Original-Eigenheit: gelistet als "burnRate", abgefragt wird (kleingeschrieben) "burnrate". */
+    /** 1:1 including original quirk: listed as "burnRate", queried (lowercase) as "burnrate". */
     @Override
     public String[] getFunctionInfo() {
         return new String[] {
@@ -251,7 +251,7 @@ public class MachineOilburnerBlockEntity extends MachinePollutingBlockEntity
 
     @Override
     public String runRORFunction(String name, String[] params) {
-        // Original ohne Laengenpruefung (ein leerer Befehl haette den Server-Tick abgebrochen)
+        // Original lacked length check (an empty command would have crashed the server tick)
         if ((PREFIX_FUNCTION + "setstate").equals(name) && params.length > 0) {
             this.isOn = params[0].equals("1");
             this.setChanged();

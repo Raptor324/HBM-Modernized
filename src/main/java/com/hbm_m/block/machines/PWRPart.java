@@ -1,6 +1,6 @@
 package com.hbm_m.block.machines;
 
-/** Kennung der PWR-Bauteile ({@link PWRPartBlock} und {@link PWRPartBlock.Pillar}). */
+/** Identifier of the PWR parts ({@link PWRPartBlock} and {@link PWRPartBlock.Pillar}). */
 public interface PWRPart {
 
     enum Kind { FUEL, CONTROL, CHANNEL, HEATEX, HEATSINK, NEUTRON_SOURCE, CASING, REFLECTOR, PORT;

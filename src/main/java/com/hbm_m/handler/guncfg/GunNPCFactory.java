@@ -25,7 +25,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code GunNPCFactory}: Geschosse von Maskman, BOT Prime (Wurm) und UFO-Raketen. */
+/** 1:1 {@code GunNPCFactory}: projectiles of Maskman, BOT Prime (worm), and UFO missiles. */
 @Deprecated
 public final class GunNPCFactory {
 

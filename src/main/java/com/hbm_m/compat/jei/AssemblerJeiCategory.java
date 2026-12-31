@@ -42,15 +42,15 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
     // Port and datapack recipes can also live outside the assembler/ path.
     public static boolean isVisible(AssemblerRecipe recipe) {
         if (isSecretPool(recipe)) return false;
-        // Original NEIGenericRecipeHandler versteckt Rezepte mit ModItems.excludeNEI-Zutaten
-        // (NEIGenericRecipeHandler.java:216-218/246-249; Liste: item_secret + Meteoritenschwerter).
+        // Original NEIGenericRecipeHandler hides recipes with ModItems.excludeNEI ingredients
+        // (NEIGenericRecipeHandler.java:216-218/246-249; list: item_secret + meteorite swords).
         return !usesExcludedItem(recipe);
     }
 
     /**
-     * Port von {@code ModItems.excludeNEI} (ModItems.registerItem): {@code item_secret} (im Port fuenf
-     * Einzel-Items) und die elf Meteoritenschwerter der Schwertkette — das Basis-Schwert gehoert wie im
-     * Original NICHT dazu.
+     * Port of {@code ModItems.excludeNEI} (ModItems.registerItem): {@code item_secret} (five individual
+     * items in the port) and the eleven meteorite swords of the sword chain — the base sword is
+     * NOT included, as in the original.
      */
     private static volatile Set<Item> excludeNeiCache;
 
@@ -79,7 +79,7 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
         return set;
     }
 
-    /** Original: inputItem- und outputItem-Stacks gegen {@code ModItems.excludeNEI} geprueft. */
+    /** Original: inputItem and outputItem stacks checked against {@code ModItems.excludeNEI}. */
     private static boolean usesExcludedItem(AssemblerRecipe recipe) {
         for (AssemblerInputSlot slot : getInputSlots(recipe)) {
             for (ItemStack stack : slot.ingredient().getItems()) {
@@ -126,12 +126,12 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
 
     @Override
     protected int getOutputCount(AssemblerRecipe recipe) {
-        // Wie im Original outputItem.length (1 Element — fest ODER ChanceOutputMulti) + outputFluid.length.
+        // As in the original: outputItem.length (1 element — fixed OR ChanceOutputMulti) + outputFluid.length.
         int count = (recipe.hasFixedOutput() ? 1 : 0) + recipe.getChanceOutputs().size();
         return count + recipe.getFluidOutputs().size();
     }
 
-    /** Fluessigkeit des Rezepts (inputFluids/outputFluids des Originals) als JEI-Slot. */
+    /** Recipe fluid (inputFluids/outputFluids of the original) as a JEI slot. */
     private static void addFluidSlot(IRecipeSlotBuilder slot, dev.architectury.fluid.FluidStack fluid) {
         //? if forge {
         slot.setFluidRenderer(4_000, false, 16, 16)
@@ -201,8 +201,8 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
                     .addItemStack(recipe.getResultItemSafe());
             idx++;
         }
-        // Zufallsausgabe (Original ChanceOutputMulti.getAllPossibilities): alle Varianten zyklisch
-        // in einem Slot — gleiche Darstellung wie in RockMillJeiCategory.
+        // Random output (original ChanceOutputMulti.getAllPossibilities): all variants cycled
+        // in one slot — same display as in RockMillJeiCategory.
         for (List<WeightedStack> group : recipe.getChanceOutputs()) {
             List<ItemStack> variants = new ArrayList<>();
             for (WeightedStack w : group) {

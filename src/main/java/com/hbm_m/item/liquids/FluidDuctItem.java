@@ -79,7 +79,7 @@ public class FluidDuctItem extends Item implements ITooltipProvider {
         Level level = context.getLevel();
         BlockPos clickedPos = context.getClickedPos();
         Direction face = context.getClickedFace();
-        // Original: eine Schneeschicht wird direkt ersetzt, sonst kommt das Rohr vor die angeklickte Seite
+        // Original: a snow layer is replaced directly, otherwise the duct is placed in front of the clicked face
         BlockPos placePos = level.getBlockState(clickedPos).is(net.minecraft.world.level.block.Blocks.SNOW) ? clickedPos : clickedPos.relative(face);
 
         BlockState existingState = level.getBlockState(placePos);

@@ -15,11 +15,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] Schmaler Ersatz für das in 26.x entfernte {@code net.minecraft.client.resources.model.BakedModel}.
+ * [26.x] Slim replacement for {@code net.minecraft.client.resources.model.BakedModel}, removed in 26.x.
  *
- * <p>Nur noch Datenträger für die Nucleus-Renderer (Teile, Quads für CPU-Pfade, Partikel-Sprite).
- * Das Chunk-/Item-Rendering von Minecraft läuft auf 26.x über {@code NMeshModelLoader26}.
- * Stonecutter ersetzt den Import (Regel {@code mc26_bakedmodel}).
+ * <p>Now only a data carrier for the Nucleus renderers (parts, quads for CPU paths, particle sprite).
+ * Minecraft chunk/item rendering on 26.x runs through {@code NMeshModelLoader26}.
+ * Stonecutter replaces the import (rule {@code mc26_bakedmodel}).
  */
 public interface BakedModel {
 
@@ -39,7 +39,7 @@ public interface BakedModel {
 
     default ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
 
-    // --- NeoForge-Erweiterungen aus 1.21.1 (IBakedModelExtension); auf 26.x ausgewertet von LegacyBlockStateModels.
+    // --- NeoForge extensions from 1.21.1 (IBakedModelExtension); evaluated on 26.x by LegacyBlockStateModels.
 
     default List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
             ModelData data, @Nullable RenderType renderType) {

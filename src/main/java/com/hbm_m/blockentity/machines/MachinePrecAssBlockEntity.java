@@ -43,10 +43,10 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachinePrecAss} ("horribly copy-pasted crap device"): Praezisionsassembler. 22 Slots (Batterie,
- * Bauplanordner, zwei Upgrades, 9 Eingaenge, 9 Ausgaenge), je ein Ein-/Ausgangstank, Speicher {@code power * 100} des
- * Rezepts (mindestens 100.000). Zwoelf Anschluesse um den Sockel. Clientseitig drehen sich Ring und vier Arme, die
- * Schlagbolzen klopfen der Reihe nach.
+ * 1:1 {@code TileEntityMachinePrecAss} ("horribly copy-pasted crap device"): precision assembler. 22 slots (battery,
+ * blueprint folder, two upgrades, 9 inputs, 9 outputs), one input and one output tank, capacity {@code power * 100} of
+ * the recipe (minimum 100,000). Twelve connections around the base. Client-side, the ring and four arms rotate, and
+ * the strikers tap sequentially.
  */
 public class MachinePrecAssBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2,
         IFrameSupportable, com.hbm_m.interfaces.IUpgradeInfoProvider {
@@ -407,7 +407,7 @@ public class MachinePrecAssBlockEntity extends BaseMachineBlockEntity implements
         return MultiblockFrameHelper.isFrameVisible(getBlockState());
     }
 
-    /** Original {@code ISidedInventory}: Slots {4-21}; Zutaten nach Rezept hinein, Ausgaben ab 13 und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots {4-21}; recipe ingredients in, outputs from 13 onward and jammed inputs out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

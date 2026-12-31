@@ -44,7 +44,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** 1:1 {@code FluidPipeAnchor}: Anker an der angeklickten Flaeche, 8/16-Stumpf bis zur Anschlussseite, Reichweite 10 m. */
+/** 1:1 {@code FluidPipeAnchor}: anchor on the clicked face, 8/16 stub up to the connection side, range 10 m. */
 public class PipeAnchorBlock extends BaseEntityBlock implements ILookOverlay {
 
     public static final DirectionProperty FACING = BlockStateProperties.FACING;

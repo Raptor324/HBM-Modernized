@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.AttributeHooks;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorLiquidator}: schwerer Bleianzug (kein Rueckstoss, langsamer, dunkle Sicht). */
+/** 1:1 {@code com.hbm.items.armor.ArmorLiquidator}: heavy lead suit (no knockback, slower, dark vision). */
 public class ArmorLiquidator extends ModArmorFSB {
 
     private final ResourceLocation hazmatBlur = ResourceLocation.tryParse("hbm_m:textures/misc/overlay_dark.png");
@@ -45,10 +45,10 @@ public class ArmorLiquidator extends ModArmorFSB {
                 java.util.Map.entry(Attributes.MOVEMENT_SPEED, AttributeHooks.modifier(ArmorAttributes.fixed(this.getType()), "Armor modifier", -0.1D, AttributeHooks.MULTIPLY_BASE)));
     }
 
-    /** Original getArmorModel: die Liquidatorhaube nutzt das M65-Modell (GasMaskLayer). Nur der Helm (ArmorLiquidatorMask),
-     * nicht der Anzug. Klassen-Check, weil {@code initializeClient} (Architectury-Mixin) bereits aus dem
-     * {@code Item}-Superkonstruktor laeuft: dort sind RegistrySupplier UND alle Instanzfelder
-     * (auch {@code ArmorItem.type}) noch nicht gesetzt — instanceof ist das Einzige, was dort funktioniert. */
+    /** Original getArmorModel: the Liquidator hood uses the M65 model (GasMaskLayer). Only the helmet (ArmorLiquidatorMask),
+     * not the suit. Class check because {@code initializeClient} (Architectury mixin) already runs from the
+     * {@code Item} superconstructor: at that point RegistrySupplier AND all instance fields
+     * (including {@code ArmorItem.type}) are not set yet — instanceof is the only thing that works there. */
     @Override
     public boolean isObjArmor() {
         return this instanceof ArmorLiquidatorMask;

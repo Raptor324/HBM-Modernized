@@ -14,7 +14,7 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ModSword}: Brecheisen, Bleirohr und Reer Graar. */
+/** 1:1 {@code com.hbm.items.tool.ModSword}: crowbar, lead pipe, and Reer Graar. */
 public class ModSword extends SwordItem implements ITooltipProvider {
 
     public ModSword(Tier mat) {

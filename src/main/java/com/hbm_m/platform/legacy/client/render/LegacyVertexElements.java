@@ -4,9 +4,9 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 /**
- * [26.x] Die alten {@code VertexFormatElement.Type}/{@code Usage} (1.21.1). In 26.x besteht ein Vertex-Attribut nur
- * noch aus Name, Offset und {@link GpuFormat}; Nucleus baut seine Instancing-Formate aber aus Typ + Anzahl.
- * Diese Klasse übersetzt in beide Richtungen. Regel {@code mc26_immediate}.
+ * [26.x] The legacy {@code VertexFormatElement.Type}/{@code Usage} (1.21.1). In 26.x, a vertex attribute consists only
+ * of name, offset, and {@link GpuFormat}; however, Nucleus builds its instancing formats from type + count.
+ * This class translates in both directions. Rule {@code mc26_immediate}.
  */
 public final class LegacyVertexElements {
 
@@ -37,7 +37,7 @@ public final class LegacyVertexElements {
 		POSITION, NORMAL, COLOR, UV, GENERIC
 	}
 
-	/** Typ + Komponentenzahl → {@link GpuFormat} (Ganzzahlen als UINT/SINT, Bytes normalisiert wie früher). */
+	/** Type + component count → {@link GpuFormat} (integers as UINT/SINT, bytes normalized as before). */
 	public static GpuFormat gpuFormat(Type type, int count) {
 		String prefix = switch (count) {
 			case 1 -> "R";
@@ -82,7 +82,7 @@ public final class LegacyVertexElements {
 		return element.format().blockSize();
 	}
 
-	/** Grobe Rückübersetzung über den Attributnamen (Vanilla-Semantiknamen wie {@code Position}, {@code Normal}). */
+	/** Coarse reverse mapping via attribute name (vanilla semantic names such as {@code Position}, {@code Normal}). */
 	public static Usage usage(VertexFormatElement element) {
 		String n = element.name().toLowerCase(java.util.Locale.ROOT);
 		if (n.startsWith("position")) return Usage.POSITION;

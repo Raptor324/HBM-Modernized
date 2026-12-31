@@ -11,7 +11,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 
-/** 1:1 {@code BlockHadronCoil}: Spulenblock mit Verbundtextur zu allen Spulen und der Spulenstaerke im Tooltip. */
+/** 1:1 {@code BlockHadronCoil}: coil block with connected texture across all coils and coil strength in tooltip. */
 public class HadronCoilBlock extends Block {
 
     public final int factor;

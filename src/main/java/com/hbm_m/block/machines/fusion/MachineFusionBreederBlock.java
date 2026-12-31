@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionBreeder} (1.7.10) - bestrahlt Gegenstaende und Fluide mit dem Neutronenfluss.
+ * 1:1 port of {@code MachineFusionBreeder} (1.7.10) - irradiates items and fluids with neutron flux.
  */
 public class MachineFusionBreederBlock extends FusionMultiblockBlock {
 

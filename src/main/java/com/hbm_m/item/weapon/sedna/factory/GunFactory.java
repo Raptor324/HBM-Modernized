@@ -21,10 +21,10 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.world.item.Item;
 
 /**
- * 1:1 {@code GunFactory}: baut alle Geschoss- und Waffenkonfigurationen in fester Reihenfolge (die IDs der
- * BulletConfigs stehen im Magazin-NBT - Reihenfolge NICHT aendern). Der Port erzeugt die Waffen-Gegenstaende hier
- * gesammelt beim ersten Registry-Zugriff ({@link WeaponItems#registerAll()} holt sie per {@link #take(String)} ab).
- * Waffen werden in den Factories mit {@code GunFactory.reg("gun_x", new ItemGunBaseNT(...))} angelegt (Original
+ * 1:1 {@code GunFactory}: builds all bullet and weapon configurations in fixed order (the BulletConfig IDs
+ * are stored in magazine NBT - DO NOT change order). The port creates the weapon items here
+ * collectively on first registry access ({@link WeaponItems#registerAll()} retrieves them via {@link #take(String)}).
+ * Weapons are created in the factories with {@code GunFactory.reg("gun_x", new ItemGunBaseNT(...))} (original
  * {@code ModItems.gun_x = new ItemGunBaseNT(...).setUnlocalizedName("gun_x")}).
  */
 public class GunFactory {
@@ -37,13 +37,13 @@ public class GunFactory {
     private static final Map<String, Item> CREATED = new HashMap<>();
     private static boolean initialized = false;
 
-    /** Original {@code ModItems.gun_x = ...}: legt den fertigen Waffen-Gegenstand fuer die Registrierung ab. */
+    /** Original {@code ModItems.gun_x = ...}: stores the finished weapon item for registration. */
     public static <T extends Item> T reg(String name, T item) {
         CREATED.put(name, item);
         return item;
     }
 
-    /** Registry-Lieferant: baut beim ersten Aufruf alles, liefert dann die Waffe zum Namen. */
+    /** Registry supplier: builds everything on first call, then returns the weapon for the given name. */
     public static Item take(String name) {
         init();
         Item item = CREATED.get(name);
@@ -71,7 +71,7 @@ public class GunFactory {
         if (initialized) return;
         initialized = true;
 
-        // Original: im Konstruktor von ItemGrenadeFilling (ModItems, vor GunFactory.init())
+        // Original: in the constructor of ItemGrenadeFilling (ModItems, before GunFactory.init())
         com.hbm_m.item.weapon.grenade.ItemGrenadeFilling.initConfigs();
 
         /// BULLLET CFGS ///
@@ -123,7 +123,7 @@ public class GunFactory {
         XFactoryPA.init();
         XFactoryJetpack.init();
 
-        // Original: static-Bloecke von TileEntityBatterySocket/TileEntityPileCore (feste Reihenfolge fuer die Config-IDs)
+        // Original: static blocks of TileEntityBatterySocket/TileEntityPileCore (fixed order for config IDs)
         com.hbm_m.blockentity.machines.BatterySocketBlockEntity.initConfigs();
         com.hbm_m.blockentity.machines.pile.PileCoreBlockEntity.initConfigs();
 

@@ -159,7 +159,7 @@ public class FluidPumpBlockEntity extends BaseHbmBlockEntity implements IFluidSt
         setChanged();
     }
 
-    /** Original {@code receiveControl} (GUIPump): Durchsatz 0-10.000 mB, Druck 0-5 PU, Prioritaet. */
+    /** Original {@code receiveControl} (GUIPump): throughput 0-10,000 mB, pressure 0-5 PU, priority. */
     @Override
     public void receiveControl(CompoundTag data) {
         if (data.contains("capacity")) {

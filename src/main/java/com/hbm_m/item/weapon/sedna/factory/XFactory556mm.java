@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code XFactory556mm}: G3 (auch Zebra) und StG 77. */
+/** 1:1 {@code XFactory556mm}: G3 (also Zebra) and StG 77. */
 public class XFactory556mm {
 
     public static ResourceLocation scope = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/misc/scope_bolt.png");

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorRPAMelee}: Nahkampf der Remnant-Powerarmor (Faustschlaege, Ohrfeige). */
+/** 1:1 {@code com.hbm.items.armor.ArmorRPAMelee}: Remnant power armor melee (punches, slap). */
 public class ArmorRPAMelee implements IPAMelee {
 
     @Override public void clickPrimary(ItemStack stack, LambdaContext ctx) { XFactoryPA.doSwing(stack, ctx, GunAnimation.CYCLE, 14); }
@@ -31,7 +31,7 @@ public class ArmorRPAMelee implements IPAMelee {
         GunAnimation type = ItemGunBaseNT.getLastAnim(stack, ctx.configIndex);
         int timer = ItemGunBaseNT.getAnimTimer(stack, ctx.configIndex);
 
-        // Nachschlag-Pruefung: gedrueckt halten = Dauerpruegel
+        // Follow-up strike check: holding down = continuous pummeling
         if (type == GunAnimation.CYCLE && timer == 14 && ItemGunBaseNT.getPrimary(stack, 0)) {
             XFactoryPA.doSwing(stack, ctx, GunAnimation.CYCLE, 14);
         }
@@ -83,7 +83,7 @@ public class ArmorRPAMelee implements IPAMelee {
 
     @Override public void setupFirstPerson(ItemStack stack) { }
 
-    /** Nur clientseitig (aus ItemRenderPAMelee); GL-Code liegt in {@code PAMeleeRenders}. */
+    /** Client-side only (from ItemRenderPAMelee); GL code is in {@code PAMeleeRenders}. */
     @Override
     public void renderFirstPerson(ItemStack stack) {
         com.hbm_m.client.weapon.render.PAMeleeRenders.renderRPA(stack);

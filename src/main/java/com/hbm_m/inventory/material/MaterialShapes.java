@@ -4,14 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1:1 {@code com.hbm.inventory.material.MaterialShapes}: Formen mit ihrer Menge in Quanten (1/72 Barren) und den
- * Ore-Dictionary-Praefixen. Zusaetzlich die Port-Namensmuster der Formen-Items ({@code %s} = Port-Material-ID) und
- * der Forge-Tag-Ordner.
+ * 1:1 {@code com.hbm.inventory.material.MaterialShapes}: shapes with their amount in quanta (1/72 ingot) and the
+ * Ore Dictionary prefixes. Additionally the port name patterns of the shape items ({@code %s} = port material ID) and
+ * the Forge tag folders.
  */
 public class MaterialShapes {
 
     public static final List<MaterialShapes> allShapes = new ArrayList<>();
-    /** Original {@code Mats.prefixByName} - hier gehalten, damit die Initialisierung nicht im Kreis laeuft. */
+    /** Original {@code Mats.prefixByName} - kept here so initialization does not form a cycle. */
     public static final java.util.Map<String, MaterialShapes> prefixByName = new java.util.LinkedHashMap<>();
 
     public static final MaterialShapes ANY = new MaterialShapes(0, "any").noAutogen();
@@ -51,9 +51,9 @@ public class MaterialShapes {
     public boolean noAutogen = false;
     private final int quantity;
     public final String[] prefixes;
-    /** Port: Namensmuster der Items dieser Form. */
+    /** Port: name pattern of the items of this shape. */
     public String[] portPatterns = new String[0];
-    /** Port: Forge-Tag-Ordner dieser Form ({@code forge:<ordner>/<material>}). */
+    /** Port: Forge tag folder of this shape ({@code forge:<folder>/<material>}). */
     public String[] tagFolders = new String[0];
 
     private MaterialShapes(int quantity, String... prefixes) {

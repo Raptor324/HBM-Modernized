@@ -6,16 +6,16 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * [26.x] Die alte Annotation {@code net.minecraft.gametest.framework.GameTest} (bis 1.21.1). 26.x registriert Tests
- * datengetrieben; {@link LegacyGameTests} macht aus jeder annotierten Methode eine Test-Funktion samt Testinstanz.
- * Regel {@code mc26_gametest}.
+ * [26.x] The legacy {@code net.minecraft.gametest.framework.GameTest} annotation (up to 1.21.1). 26.x registers tests
+ * data-driven; {@link LegacyGameTests} turns each annotated method into a test function and test instance.
+ * Rule {@code mc26_gametest}.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface GameTest {
 	int timeoutTicks() default 100;
 
-	/** Auf 26.x ohne Wirkung (Batches entstehen dort aus der Umgebung). */
+	/** No effect on 26.x (batches are derived from the environment there). */
 	String batch() default "defaultBatch";
 
 	int rotationSteps() default 0;

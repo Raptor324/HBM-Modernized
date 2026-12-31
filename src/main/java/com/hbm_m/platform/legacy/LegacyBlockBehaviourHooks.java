@@ -17,18 +17,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * [26.x] {@code BlockBehaviour}-Hooks mit der Signatur aus 1.21.1, die sich ab 1.21.2 geändert hat.
+ * [26.x] {@code BlockBehaviour} hooks with the 1.21.1 signature, which changed in 1.21.2+.
  *
- * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf
- * {@code BlockBehaviour}, sodass die bestehenden {@code @Override}s unverändert kompilieren. Zur Laufzeit hängt es
- * {@link com.hbm_m.platform.legacy.mixin.BlockBehaviourLegacyHooksMixin} an;
- * {@link com.hbm_m.platform.legacy.mixin.BlockStateBaseLegacyHooksMixin} ruft die alten Methoden an den Aufrufstellen
- * in {@code BlockStateBase} auf. Die Defaults rufen die neue Vanilla-Methode des Blocks auf (die Zusatz-Argumente
- * der neuen Signatur kommen aus {@link Context}), sodass {@code super.xyz(...)} das Vanilla-Verhalten liefert.
+ * <p>Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees this interface on
+ * {@code BlockBehaviour} so existing {@code @Override}s compile unchanged. At runtime, it is attached by
+ * {@link com.hbm_m.platform.legacy.mixin.BlockBehaviourLegacyHooksMixin};
+ * {@link com.hbm_m.platform.legacy.mixin.BlockStateBaseLegacyHooksMixin} calls the old methods at the call sites
+ * in {@code BlockStateBase}. The defaults call the block's new vanilla method (the extra arguments
+ * of the new signature come from {@link Context}), so {@code super.xyz(...)} yields the vanilla behavior.
  *
- * <p>Näherungen: {@code neighborChanged} bekommt als {@code fromPos} die Nachbarposition aus der {@code Orientation}
- * (oder {@code pos}, wenn keine gesetzt ist); {@code getOcclusionShape}/{@code propagatesSkylightDown} werden wie in
- * 1.21.1 im State-Cache mit {@code EmptyBlockGetter}/{@code BlockPos.ZERO} abgefragt.
+ * <p>Approximations: {@code neighborChanged} receives as {@code fromPos} the neighbor position from {@code Orientation}
+ * (or {@code pos} if none is set); {@code getOcclusionShape}/{@code propagatesSkylightDown} are queried as in
+ * 1.21.1 in the state cache with {@code EmptyBlockGetter}/{@code BlockPos.ZERO}.
  */
 public interface LegacyBlockBehaviourHooks {
 
@@ -61,7 +61,7 @@ public interface LegacyBlockBehaviourHooks {
 		return ((BlockBehaviourInvoker) this).hbm_m$getAnalogOutputSignal(state, level, pos, Context.CURRENT.get().direction);
 	}
 
-	/** Argumente der neuen Signatur, die die alte nicht kennt (pro Thread, gesetzt vom BlockStateBase-Mixin). */
+	/** Arguments of the new signature unknown to the old one (per thread, set by the BlockStateBase mixin). */
 	final class Context {
 		public static final ThreadLocal<Context> CURRENT = ThreadLocal.withInitial(Context::new);
 

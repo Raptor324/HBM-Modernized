@@ -23,10 +23,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code EntitySatellitePod} (Landekapsel): bringt die fertige Fracht eines Satelliten zu dem Sat-Dock, das sie
- * angefordert hat. Bremst ab 25 Bloecke ueber dem Dock, faehrt bei 17 Bloecken die Beine aus, entlaedt 5 Sekunden
- * nach dem Aufsetzen in die Dockplaetze 0-14 (Rest faellt heraus) und steigt danach leer wieder bis Hoehe 300 auf.
- * Ab 5 Schaden explodiert sie.
+ * 1:1 {@code EntitySatellitePod} (landing pod): delivers a satellite's finished cargo to the sat dock that
+ * requested it. Decelerates starting 25 blocks above the dock, deploys landing legs at 17 blocks, unloads into
+ * dock slots 0-14 5 seconds after touchdown (remainder drops out), and then ascends empty back to altitude 300.
+ * Explodes upon taking 5 or more damage.
  */
 public class SatellitePodEntity extends Entity {
 
@@ -36,9 +36,9 @@ public class SatellitePodEntity extends Entity {
 
     public ItemStack[] slots = new ItemStack[0];
 
-    /** Wartezeit nach dem Aufsetzen bis zum Entladen. */
+    /** Wait time after touchdown before unloading. */
     public int timer = 0;
-    /** Hoehe des anfordernden Docks, zum rechtzeitigen Bremsen. */
+    /** Altitude of the requesting dock, for timely deceleration. */
     public int callerYPos;
     public double speed = 0.75D;
 
@@ -71,7 +71,7 @@ public class SatellitePodEntity extends Entity {
         if (this.isInvulnerableTo(source)) return false;
         if (amount >= 5F && !level().isClientSide && !isRemoved()) {
             this.discard();
-            // Original ExplosionVNT 15 ohne Blockschaden, nur Wesen
+            // Original ExplosionVNT 15 without block damage, entities only
             level().explode(this, getX(), getY() + 1.5, getZ(), 7.5F, Level.ExplosionInteraction.NONE);
         }
         return true;
@@ -116,7 +116,7 @@ public class SatellitePodEntity extends Entity {
             this.legs += doesDeployLegs() ? LEG_SPEED : -LEG_SPEED;
             this.legs = Mth.clamp(this.legs, 0F, 1F);
 
-            // Client: Bewegung kommt per Positionsabgleich, die Geschwindigkeit des Originals ist dort nie gesetzt
+            // Client: motion comes from position sync; the original's velocity is never set there
             double dy = Double.isNaN(lastClientY) ? 0.0 : (getY() - lastClientY);
             lastClientY = getY();
             if ((this.legs > 0 && dy < 0) || dy > 0) {
@@ -124,7 +124,7 @@ public class SatellitePodEntity extends Entity {
             }
         }
 
-        // Keine Schwerkraft, kein Luftwiderstand: die Kapsel faehrt nur ihre eigene Geschwindigkeit
+        // No gravity, no air drag: the pod only moves at its own velocity
         if (!level().isClientSide) {
             Vec3 m = getDeltaMovement();
             this.move(MoverType.SELF, m);
@@ -132,7 +132,7 @@ public class SatellitePodEntity extends Entity {
         }
     }
 
-    /** Fuellt ein Sat-Dock unter der Kapsel; was nicht passt, faellt heraus. */
+    /** Fills a sat dock beneath the pod; anything that does not fit drops out. */
     public void unloadItems() {
         BlockPos pos = BlockPos.containing(getX(), getY() - 0.5, getZ());
 

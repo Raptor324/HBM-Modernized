@@ -18,8 +18,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemPolaroid}: Resistenz III unter 10 Leben, Text und Bild (Textur
- * {@code polaroid_<polaroidID>}, Port: Modell-Eigenschaft {@code hbm_m:polaroid}) nach der ausgewuerfelten Zahl.
+ * 1:1 {@code com.hbm.items.special.ItemPolaroid}: Resistance III below 10 health, text and image (texture
+ * {@code polaroid_<polaroidID>}, port: model property {@code hbm_m:polaroid}) based on the rolled number.
  */
 public class ItemPolaroid extends Item implements ITooltipProvider {
 

@@ -19,9 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Hilfen fuer die portierten Waffenrenderer (Gruppe B), die {@link GunGL} nicht abdeckt:
- * {@code GL_CLIP_PLANE0}, {@code FontRenderer.drawString} im Modellraum, {@code ColorUtil.fr/fg/fb},
- * {@code java.awt.Color} und {@code Vec3NT.rotateAroundZDeg}.
+ * Helpers for the ported weapon renderers (group B) not covered by {@link GunGL}:
+ * {@code GL_CLIP_PLANE0}, {@code FontRenderer.drawString} in model space, {@code ColorUtil.fr/fg/fb},
+ * {@code java.awt.Color}, and {@code Vec3NT.rotateAroundZDeg}.
  */
 public final class RenderHelperB {
 
@@ -36,7 +36,7 @@ public final class RenderHelperB {
     /** Original {@code ColorUtil.fb(color)}. */
     public static float fb(int color) { return (color & 0x0000ff) / 255F; }
 
-    /** Original {@code new Color(r, g, b).getRGB()} (Gleitkomma-Konstruktor, deckend). */
+    /** Original {@code new Color(r, g, b).getRGB()} (floating-point constructor, opaque). */
     public static int rgb(float r, float g, float b) {
         return 0xFF000000 | ((int) (r * 255 + 0.5) & 255) << 16 | ((int) (g * 255 + 0.5) & 255) << 8 | ((int) (b * 255 + 0.5) & 255);
     }
@@ -60,7 +60,7 @@ public final class RenderHelperB {
 
     // ─── Vektoren ──────────────────────────────────────────────────────────
 
-    /** Original {@code Vec3NT.rotateAroundZDeg(alpha)} (doppelte Genauigkeit wie im Original). */
+    /** Original {@code Vec3NT.rotateAroundZDeg(alpha)} (double precision as in the original). */
     public static Vec3NT rotateAroundZDeg(Vec3NT vec, double alpha) {
         double rad = alpha / 180D * Math.PI;
         double cos = Math.cos(rad);
@@ -79,7 +79,7 @@ public final class RenderHelperB {
         return Minecraft.getInstance().font.width(s);
     }
 
-    /** Original {@code fontRenderer.drawString(s, x, y, color)} im aktuellen GunGL-Modellraum. */
+    /** Original {@code fontRenderer.drawString(s, x, y, color)} in the current GunGL model space. */
     public static void drawString(String s, float x, float y, int color) {
         Font font = Minecraft.getInstance().font;
         font.drawInBatch(s, x, y, 0xFF000000 | color, false, GunGL.pose().last().pose(), GunGL.buffers(),
@@ -98,8 +98,8 @@ public final class RenderHelperB {
     public static void disableClipPlane0() { clipEnabled = false; }
 
     /**
-     * Original {@code glClipPlane(GL_CLIP_PLANE0, eq)}: die Ebene gilt im Raum der aktuellen Modellmatrix
-     * (wie bei OpenGL wird sie mit der Matrix zum Zeitpunkt des Aufrufs festgehalten).
+     * Original {@code glClipPlane(GL_CLIP_PLANE0, eq)}: the plane applies in the space of the current model matrix
+     * (as in OpenGL, it is captured with the matrix at the time of the call).
      */
     public static void clipPlane0(double a, double b, double c, double d) {
         clipPlane[0] = a; clipPlane[1] = b; clipPlane[2] = c; clipPlane[3] = d;
@@ -118,7 +118,7 @@ public final class RenderHelperB {
         clip.flush();
     }
 
-    /** {@code model.renderPart(part)} unter Beachtung von {@code GL_CLIP_PLANE0}. */
+    /** {@code model.renderPart(part)} respecting {@code GL_CLIP_PLANE0}. */
     public static void renderPart(SimpleObjModel model, String part) {
         if (!clipEnabled) {
             GunGL.renderPart(model, part);
@@ -130,7 +130,7 @@ public final class RenderHelperB {
         clip.flush();
     }
 
-    /** Beschneidet die (entarteten) Vierecke des Modells an der gespeicherten Ebene. */
+    /** Clips the (degenerate) quads of the model against the stored plane. */
     private static final class ClipConsumer implements VertexConsumer {
 
         private final VertexConsumer delegate;

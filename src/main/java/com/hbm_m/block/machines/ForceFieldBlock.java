@@ -23,13 +23,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code MachineForceField} (1.7.10, Block-ID {@code machine_forcefield}).
+ * Port of {@code MachineForceField} (1.7.10, block ID {@code machine_forcefield}).
  *
- * <p>Wie im Original oeffnet ein Rechtsklick die Oberflaeche, ein Schleichklick tut nichts.
- * Ueber dem Block steigen Funken auf, solange das Feld laeuft, und Rauch, waehrend es abkuehlt.</p>
+ * <p>Like in the original, a right-click opens the UI, while a sneak-click does nothing.
+ * Sparks rise above the block while the field is running, and smoke while it cools down.</p>
  *
- * <p>Der Block hat wie im Original <b>kein eigenes Modell</b> ({@code getRenderType() == -1}):
- * Sockel, Kopf und die Feldkugel zeichnet die Nucleus-Spec in
+ * <p>Like the original, the block has <b>no own model</b> ({@code getRenderType() == -1}):
+ * base, head, and the field sphere are drawn by the Nucleus spec in
  * {@link com.hbm_m.client.render.implementations.MachineResearchFacilityRenderer}.</p>
  */
 public class ForceFieldBlock extends BaseEntityBlock {
@@ -38,7 +38,7 @@ public class ForceFieldBlock extends BaseEntityBlock {
         super(properties);
     }
 
-    /** Original: {@code getRenderType() == -1} - gezeichnet wird ausschliesslich im Renderer. */
+    /** Original: {@code getRenderType() == -1} - rendered exclusively in the renderer. */
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
@@ -57,7 +57,7 @@ public class ForceFieldBlock extends BaseEntityBlock {
                 (lvl, pos, st, be) -> ForceFieldBlockEntity.tick(lvl, pos, st, (ForceFieldBlockEntity) be));
     }
 
-    /** 1:1-Port von {@code randomDisplayTick}: vier Teilchen zwei Bloecke ueber dem Emitter. */
+    /** 1:1 port of {@code randomDisplayTick}: four particles two blocks above the emitter. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!(level.getBlockEntity(pos) instanceof ForceFieldBlockEntity be)) return;
@@ -90,7 +90,7 @@ public class ForceFieldBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Original: beim Schleichen passiert nichts.
+        // Original: nothing happens when sneaking.
         if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {

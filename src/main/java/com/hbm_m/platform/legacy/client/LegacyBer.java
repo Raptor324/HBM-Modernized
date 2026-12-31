@@ -12,13 +12,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * [26.x] Brücke für Block-Entity-Renderer im alten Stil
- * ({@code render(be, partialTick, poseStack, buffers, light, overlay)}). Stonecutter ersetzt
- * {@code BlockEntityRenderer<X>} durch {@code LegacyBer<X>} (Regel {@code mc26_ber}).
+ * [26.x] Bridge for legacy-style block entity renderers
+ * ({@code render(be, partialTick, poseStack, buffers, light, overlay)}). Stonecutter replaces
+ * {@code BlockEntityRenderer<X>} with {@code LegacyBer<X>} (rule {@code mc26_ber}).
  *
- * <p>Der Render-State hält eine Referenz auf das BE. Extraktion und Submit laufen in 26.3 beide auf dem
- * Render-Thread, das ist also sicher. Neue Renderer (und Nucleus) sollten besser direkt einen eigenen
- * Render-State extrahieren.
+ * <p>The render state holds a reference to the BE. In 26.3 both extraction and submit run on the
+ * render thread, so this is safe. New renderers (and Nucleus) should extract a dedicated
+ * render state directly instead.
  */
 public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T, LegacyBer.State<T>> {
 
@@ -26,8 +26,8 @@ public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T,
                 int packedLight, int packedOverlay);
 
     /**
-     * Alte Signatur (1.21.1). 26.x fragt nur noch {@link #shouldRenderOffScreen()} ohne BE ab; die Mod-Renderer
-     * liefern hier praktisch immer eine Konstante, daher wird mit {@code null} abgefragt.
+     * Legacy signature (1.21.1). 26.x only queries {@link #shouldRenderOffScreen()} without a BE; mod renderers
+     * virtually always return a constant here, so it is queried with {@code null}.
      */
     default boolean shouldRenderOffScreen(T blockEntity) {
         return false;
@@ -38,7 +38,7 @@ public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T,
         try {
             return shouldRenderOffScreen(null);
         } catch (RuntimeException e) {
-            // Renderer, die das BE auswerten: im Zweifel nicht wegcullen (wie die meisten Overrides).
+            // Renderers that inspect the BE: when in doubt do not cull (like most overrides).
             return true;
         }
     }
@@ -73,8 +73,8 @@ public interface LegacyBer<T extends BlockEntity> extends BlockEntityRenderer<T,
     }
 
     /**
-     * {@code BlockEntityRenderDispatcher#renderItem(be, poseStack, buffers, light, overlay)} bzw. direkter
-     * {@code ber.render(...)}-Aufruf (1.21.1): nur für {@link LegacyBer}-Renderer, andere werden übersprungen.
+     * {@code BlockEntityRenderDispatcher#renderItem(be, poseStack, buffers, light, overlay)} or direct
+     * {@code ber.render(...)} call (1.21.1): only for {@link LegacyBer} renderers; others are skipped.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static boolean renderDirect(BlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers,

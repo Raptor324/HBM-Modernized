@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUICrateSteel} (fuer die Kisten-Lore) und {@code GUICartDestroyer}. */
+/** 1:1 {@code GUICrateSteel} (for the crate minecart) and {@code GUICartDestroyer}. */
 public final class GUICartScreens {
 
     private GUICartScreens() { }
@@ -68,7 +68,7 @@ public final class GUICartScreens {
         protected void renderBg(@NotNull GuiGraphics g, float pt, int mouseX, int mouseY) {
             g.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-            // Original: Lauflicht-Animation des Vernichters (8 Bilder pro Sekunde)
+            // Original: chasing-light animation of the annihilator (8 frames per second)
             int time = (int) (System.currentTimeMillis() % 1000);
             int index = time / 128;
 

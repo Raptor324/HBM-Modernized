@@ -17,11 +17,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Gelenkte Turret-Rakete fuer Richard/Himars (Original: {@code EntityBulletBaseMK4} mit
- * {@code lockonTarget}). Vereinfachtes eigenstaendiges Homing statt einer vollen
- * {@code MissileBaseEntity}-Portierung (die auf feste Block-Zielkoordinaten statt lebende
- * Ziel-Entities ausgelegt ist): dreht die Flugrichtung jeden Tick etwas in Richtung Ziel und
- * explodiert beim Treffer.
+ * Guided turret rocket for Richard/Himars (original: {@code EntityBulletBaseMK4} with
+ * {@code lockonTarget}). Simplified standalone homing instead of a full
+ * {@code MissileBaseEntity} port (which targets fixed block coordinates rather than living
+ * target entities): turns the flight direction slightly toward the target each tick and
+ * explodes on hit.
  */
 public class TurretRocketEntity extends ThrowableItemProjectile {
 

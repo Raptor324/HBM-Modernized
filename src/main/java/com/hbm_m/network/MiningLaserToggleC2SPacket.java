@@ -9,7 +9,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Der An/Aus-Knopf des Bergbaulasers. Im Original der {@code AuxButtonPacket} mit {@code (0, 0)}. */
+/** On/off button of the mining laser. In the original {@code AuxButtonPacket} with {@code (0, 0)}. */
 public class MiningLaserToggleC2SPacket implements C2SPacket {
 
     private final BlockPos blockPos;

@@ -18,12 +18,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Verwendet die portierte Original-Panel-Textur (nur der statische Rahmen, keine geratenen Icon-
- * Koordinaten daraus) - Energieanzeige als eigenes Fuellrechteck-Overlay. Die Vorlagen-/Filter-
- * Raster-Anzeige des Originals entfaellt (siehe Klassenkommentar in
+ * Uses the ported original panel texture (only the static frame, no guessed icon
+ * coordinates from it) - energy bar as a custom fill-rectangle overlay. The template/filter
+ * grid display of the original is omitted (see class comment in
  * {@link MachineAutocrafterBlockEntity}).
- * Zusaetzlich (aus FFA): Filtermodus-Hinweis ueber den Vorlageplaetzen ("Right click to change"
- * + Modus) und Rezeptzaehler ueber dem Vorschauplatz.
+ * Additionally (from FFA): filter mode hint above the pattern slots ("Right click to change"
+ * + mode) and recipe counter above the preview slot.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineAutocrafter extends GuiInfoScreen<MachineAutocrafterMenu> {
@@ -36,7 +36,7 @@ public class GUIMachineAutocrafter extends GuiInfoScreen<MachineAutocrafterMenu>
     public GUIMachineAutocrafter(MachineAutocrafterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.blockEntity = menu.getBlockEntity();
-        // Original: 176x240 - zwei Gitter uebereinander brauchen die Hoehe.
+        // Original: 176x240 - two stacked grids require the extra height.
         this.imageWidth = 176;
         this.imageHeight = 240;
         this.inventoryLabelY = imageHeight - 96 + 2;

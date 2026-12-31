@@ -37,10 +37,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockCustomMachine}: Steuerung einer Custom Machine. Vorderseite zum Setzenden; der Maschinentyp kommt
- * aus dem Gegenstand ({@code machineType}). Rechtsklick prueft den Bauplan und oeffnet bei Erfolg die GUI, mit dem
- * Bau-Zauberstab {@code wand_s} wird ein unvollstaendiger Bauplan gesetzt. Beim Abbau faellt die Steuerung mit ihrem
- * Typ heraus, die Filter bleiben zurueck.
+ * 1:1 {@code BlockCustomMachine}: controller of a custom machine. Front faces the placer; the machine type comes
+ * from the item ({@code machineType}). Right-click checks the blueprint and opens the GUI on success; with the
+ * structure wand {@code wand_s}, an incomplete blueprint is placed. When broken, the controller drops with its
+ * type while filters are left behind.
  */
 public class CustomMachineBlock extends BaseEntityBlock {
 
@@ -113,7 +113,7 @@ public class CustomMachineBlock extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    /** {@code getDrops}: die Steuerung mit ihrem Maschinentyp. */
+    /** {@code getDrops}: the controller with its machine type. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> ret = new ArrayList<>();

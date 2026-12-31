@@ -13,8 +13,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemCassette} ({@code siren_track}): je Original-Meta (TrackType) ein eigener Gegenstand {@code cassette_<titel>}.
- * Zweite Ebene {@code cassette_overlay} wird mit der Trackfarbe eingefaerbt (ClientSetup.onRegisterItemColors).
+ * 1:1 {@code ItemCassette} ({@code siren_track}): one separate item {@code cassette_<titel>} per original meta (TrackType).
+ * Second layer {@code cassette_overlay} is tinted with the track color (ClientSetup.onRegisterItemColors).
  */
 public class ItemCassette extends Item {
 

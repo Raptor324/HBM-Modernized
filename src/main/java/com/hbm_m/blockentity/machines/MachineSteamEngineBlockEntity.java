@@ -30,11 +30,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntitySteamEngine}: setzt Dampf ueber {@code FT_Coolable} (TURBINE, Wirkungsgrad 85 %) in Altdampf um
- * und gibt die Energie im selben Tick ab - der Puffer wird jeden Tick geleert, die Maschine speichert nichts. Das
- * Schwungrad beschleunigt bei Betrieb um 0,1 je Tick (bis 40) und laeuft sonst aus; jede volle Umdrehung schlaegt
- * hoerbar, die Tonhoehe steigt mit dem Tempo. Drei Anschluesse auf der rechten Seite in Hoehe +1; kein GUI, dafuer
- * das Blick-Overlay.
+ * 1:1 {@code TileEntitySteamEngine}: converts steam via {@code FT_Coolable} (TURBINE, 85% efficiency) into spent steam
+ * and outputs power in the same tick - the buffer is cleared each tick, the machine stores nothing. The
+ * flywheel accelerates by 0.1 per tick while running (up to 40) and coasts down otherwise; each full rotation produces
+ * an audible thud with pitch rising with speed. Three ports on the right side at height +1; no GUI, uses
+ * the look overlay instead.
  */
 public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -42,7 +42,7 @@ public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implem
     private static final int ldsCap = 20;
     private static final double efficiency = 0.85D;
 
-    /** Grosser Rahmen, der Puffer selbst wird jeden Tick auf die Tagesproduktion gesetzt. */
+    /** Large cap; the buffer itself is set to the tick's production every tick. */
     private static final long BUFFER_FRAME = 1_000_000_000_000L;
 
     public final FluidTank[] tanks = new FluidTank[] {
@@ -184,7 +184,7 @@ public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implem
     protected void applyClientUpdate(CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         super.applyClientUpdate(tag, registries);
         this.syncRotor = tag.getFloat("rotor");
-        this.turnProgress = 3; // Original: 3 Zwischenschritte fuer weicheres Drehen
+        this.turnProgress = 3; // Original: 3 substeps for smoother rotation
     }
 
     // ==================== Sonstiges ====================

@@ -35,9 +35,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code com.hbm.particle.ParticleSpentCasing}: ausgeworfene Patronenhuelse mit eigener Kollision, Abprallen,
- * Drehimpuls, Aufprallgeraeusch und optionaler Rauchfahne. Laeuft ueber {@link ParticleEngineNT}; gezeichnet wird
- * ueber {@link GunGL} (Modell {@code models/effect/casings.obj}, Textur {@link WeaponResources#casings_tex}).
+ * 1:1 {@code com.hbm.particle.ParticleSpentCasing}: ejected cartridge casing with custom collision, bouncing,
+ * angular momentum, impact sound, and optional smoke trail. Runs via {@link ParticleEngineNT}; rendered
+ * via {@link GunGL} (model {@code models/effect/casings.obj}, texture {@link WeaponResources#casings_tex}).
  */
 public class ParticleSpentCasing extends ParticleNT {
 
@@ -70,10 +70,10 @@ public class ParticleSpentCasing extends ParticleNT {
 
 	public float rotationYaw, rotationPitch, prevRotationYaw, prevRotationPitch;
 
-	/** 1.7-Entity-Felder */
+	/** 1.7 entity fields */
 	private float width, height, yOffset;
 	private boolean isCollidedHorizontally, isCollidedVertically, isCollided;
-	/** EntityFX aktualisiert inWater nie (kein onEntityUpdate) - bleibt wie im Original immer false. */
+	/** EntityFX never updates inWater (no onEntityUpdate) - stays always false as in the original. */
 	private boolean inWater = false;
 	private boolean resting = false;
 	private int cachedLight = -1;
@@ -115,7 +115,7 @@ public class ParticleSpentCasing extends ParticleNT {
 		this.bbHeight = h;
 	}
 
-	/** 1.7.10 {@code Entity.setPosition}: Boundingbox um yOffset nach unten versetzt. */
+	/** 1.7.10 {@code Entity.setPosition}: bounding box offset downward by yOffset. */
 	private void setPosition(double x, double y, double z) {
 		this.x = x;
 		this.y = y;
@@ -219,7 +219,7 @@ public class ParticleSpentCasing extends ParticleNT {
 	}
 
 	public void moveEntity(double motionX, double motionY, double motionZ) {
-		// isInWeb wird fuer Partikel nie gesetzt (keine Blockkollisions-Callbacks), ySize ist immer 0
+		// isInWeb is never set for particles (no block collision callbacks), ySize is always 0
 
 		//Handle block collision
 		double initMoX = motionX;

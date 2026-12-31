@@ -16,9 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityRadioAUTOCAL}: der Automatische Rechner. Fuehrt ein MS-ES1.1-Skript ({@link ParseMSES1Ext1})
- * mit {@code clockSpeed} Zeilen je Tick aus, Ein/Aus, "Fehler ignorieren" und "Automatischer Neustart" als Schalter,
- * die letzten Zeilen als Verlauf. Ein- und Ausgabe ausschliesslich ueber Redstone-over-Radio.
+ * 1:1 {@code TileEntityRadioAUTOCAL}: the Automatic Calculator. Executes an MS-ES1.1 script ({@link ParseMSES1Ext1})
+ * at {@code clockSpeed} lines per tick, with On/Off, "Ignore Errors", and "Auto Restart" toggles,
+ * and the last lines as history. Input and output exclusively via Redstone-over-Radio.
  */
 public class RadioAutocalBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRadioTorchConfigurable {
 
@@ -86,7 +86,7 @@ public class RadioAutocalBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockE
             }
         }
 
-        // Original networkPackNT(15) - Anzeige von Schaltern und Verlauf
+        // Original networkPackNT(15) - display of toggles and history
         if (worldObj.getGameTime() % 5 == 0) worldObj.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
 
@@ -105,8 +105,8 @@ public class RadioAutocalBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockE
         this.pushMsg(reason);
     }
 
-    // ── Redstone-Ausgangspins (aus dem Machines-Port) ────────────────────────
-    /** Abgefragt von {@link com.hbm_m.block.network.RadioAutocalBlock#getSignal}; der MSES1-Parser treibt die Pins derzeit nicht (Ausgabe laeuft ueber RTTY). */
+    // ── Redstone output pins (from the Machines port) ────────────────────────
+    /** Queried by {@link com.hbm_m.block.network.RadioAutocalBlock#getSignal}; the MSES1 parser does not drive the pins currently (output runs over RTTY). */
     private final int[] redstoneOut = new int[6];
 
     /** Machines-Port: Redstone-Pins 0..5 (Direction.ordinal()). */
@@ -160,7 +160,7 @@ public class RadioAutocalBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockE
         if (this.ctx == null) this.ctx = new ParseContext(level);
         this.ctx.writeToNBT(nbt);
 
-        // Original serialize(): Verlauf nur fuer den Client
+        // Original serialize(): history for client only
         for (int i = 0; i < history.length; i++) nbt.putString("history" + i, history[i]);
     }
 

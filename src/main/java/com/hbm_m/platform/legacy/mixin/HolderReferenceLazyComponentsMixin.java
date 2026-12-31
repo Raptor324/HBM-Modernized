@@ -14,9 +14,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentMap;
 
 /**
- * [26.x] {@code Holder.Reference#components()} wirft vor dem Binden "Components not bound yet". Stattdessen gibt es
- * eine {@link LazyComponentMap}, die nach {@code bindComponents} auf die echten Komponenten zeigt.
- * {@code areComponentsBound()} bleibt unveraendert (liest das Feld), Vanilla-Pruefungen verhalten sich also wie vorher.
+ * [26.x] {@code Holder.Reference#components()} throws "Components not bound yet" before binding. Instead, a
+ * {@link LazyComponentMap} is returned, which delegates to the real components after {@code bindComponents}.
+ * {@code areComponentsBound()} remains unchanged (reads the field), so vanilla checks behave as before.
  */
 @Mixin(Holder.Reference.class)
 public abstract class HolderReferenceLazyComponentsMixin {

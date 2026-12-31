@@ -13,8 +13,8 @@ import net.minecraftforge.common.world.BiomeModifier;
 import net.minecraftforge.common.world.ModifiableBiomeInfo;
 
 /**
- * Forge 1.20.1 kennt kein {@code forge:add_carvers} (gibt es erst bei NeoForge) – daher eigener
- * Biome-Modifier-Typ {@code hbm_m:add_carvers} mit demselben JSON-Format (biomes, carvers, step).
+ * Forge 1.20.1 has no {@code forge:add_carvers} (only added in NeoForge) – hence our own
+ * biome modifier type {@code hbm_m:add_carvers} with the same JSON format (biomes, carvers, step).
  */
 public record AddCarversBiomeModifier(HolderSet<Biome> biomes, HolderSet<ConfiguredWorldCarver<?>> carvers,
                                       GenerationStep.Carving step) implements BiomeModifier {

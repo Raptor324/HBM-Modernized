@@ -30,30 +30,30 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumoTube} (1.7.10): das Druckluftrohr.
+ * 1:1 port of {@code TileEntityPneumoTube} (1.7.10): the pneumatic tube.
  *
- * <p>Ein Rohr kann drei Rollen haben, und alle drei zugleich:</p>
+ * <p>A tube can have three roles, and all three simultaneously:</p>
  * <ul>
- *   <li><b>Leitung</b> - blosse Verbindung. Rohre, die aneinandergrenzen, bilden ein gemeinsames
- *       Netz, egal wie lang die Strecke ist.</li>
- *   <li><b>Verdichter</b>, sobald eine {@link #insertionDir Einzugsrichtung} gesetzt ist: das Rohr
- *       zieht Druckluft aus dem Rohrnetz und schickt damit alle fuenf Ticks einen Schwung
- *       Gegenstaende aus dem Inventar auf der Einzugsseite los. Ein Schwung kostet 50 mB, und nur
- *       wenn wirklich etwas bewegt wurde.</li>
- *   <li><b>Auswurf</b>, sobald eine {@link #ejectionDir Auswurfrichtung} gesetzt ist: das Rohr
- *       meldet das Inventar auf dieser Seite alle zehn Ticks als Ziel beim Netz an.</li>
+ *   <li><b>Conduit</b> - simple connection. Adjacent tubes form a shared
+ *       network, regardless of path length.</li>
+ *   <li><b>Compressor</b>, once an {@link #insertionDir insertion direction} is set: the tube
+ *       draws compressed air from the pipe network and uses it every five ticks to dispatch a batch
+ *       of items from the inventory on the insertion side. A batch costs 50 mB, and only
+ *       when something was actually moved.</li>
+ *   <li><b>Ejector</b>, once an {@link #ejectionDir ejection direction} is set: the tube
+ *       registers the inventory on that side as a destination with the network every ten ticks.</li>
  * </ul>
  *
- * <p>Beide Rollen haben denselben Filter aus fuenfzehn Vorlagenplaetzen. Beim Senden gilt der
- * Filter des Verdichters, beim Ankommen zusaetzlich der des Auswurfrohrs - so laesst sich
- * sortieren, ohne fuer jedes Ziel ein eigenes Netz zu bauen.</p>
+ * <p>Both roles share the same filter of fifteen template slots. On send, the
+ * compressor's filter applies; on arrival, the ejector tube's filter also applies - allowing
+ * sorting without building a separate network for every destination.</p>
  *
- * <p>Die eingestellte <b>Druckstufe</b> bestimmt allein die Reichweite, siehe
- * {@link #getRangeFromPressure(int)}: von zehn Bloecken bei Stufe eins bis tausend bei Stufe
- * fuenf.</p>
+ * <p>The configured <b>pressure level</b> alone determines range, see
+ * {@link #getRangeFromPressure(int)}: from ten blocks at level one to a thousand at level
+ * five.</p>
  *
- * <p>Beim Senden spielt es {@code weapon.reload.tube_fwoomp} - denselben Klang wie im Original,
- * mit leicht streuender Tonhoehe.</p>
+ * <p>On send it plays {@code weapon.reload.tube_fwoomp} - the same sound as in the original,
+ * with slightly randomized pitch.</p>
  */
 public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardReceiverMK2, com.hbm_m.blockentity.IMuffleable {
@@ -68,17 +68,17 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
     private final ModulePatternMatcher matcher = new ModulePatternMatcher(FILTER_SLOTS);
     private final FluidTank compair;
 
-    /** {@code null} = keine Rolle. Original: {@code ForgeDirection.UNKNOWN}. */
+    /** {@code null} = no role. Original: {@code ForgeDirection.UNKNOWN}. */
     @Nullable private Direction insertionDir = null;
     @Nullable private Direction ejectionDir = null;
 
     private boolean whitelist = false;
-    /** Original: kehrt die Redstonebedingung um. */
+    /** Original: inverts the redstone condition. */
     private boolean redstone = false;
     private byte sendOrder = 0;
     private byte receiveOrder = 0;
     private int soundDelay = 0;
-    /** Original: {@code muffled} aus {@code TileEntityMachineBase} - der Schalldaempfer. */
+    /** Original: {@code muffled} from {@code TileEntityMachineBase} - the silencer/muffler. */
     private boolean muffled = false;
     private int sendCounter = 0;
 
@@ -89,7 +89,7 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
         this(ModBlockEntities.PNEUMO_TUBE_BE.get(), pos, state);
     }
 
-    /** Fuer die bemalbare Fassung, die dieselbe Logik mit eigenem Typ braucht. */
+    /** For the paintable variant, which needs the same logic with its own block entity type. */
     protected PneumoTubeBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type,
                                     BlockPos pos, BlockState state) {
         super(type, pos, state, FILTER_SLOTS, 0L, 0L, 0L);
@@ -108,8 +108,8 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
     public void setEjectionDir(@Nullable Direction dir)  { ejectionDir = dir; setChanged(); sendUpdateToClient(); }
 
     /**
-     * Original: {@code getRangeFromPressure}. Die Druckstufe kauft nur Reichweite, nicht
-     * Durchsatz - ein Rohr auf Stufe eins schafft genausoviel je Vorgang wie eines auf Stufe fuenf.
+     * Original: {@code getRangeFromPressure}. Pressure level only buys range, not
+     * throughput - a tube at level one moves just as much per operation as one at level five.
      */
     public static int getRangeFromPressure(int pressure) {
         return switch (pressure) {
@@ -124,7 +124,7 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
 
     // ── Filter ──────────────────────────────────────────────────────────────
 
-    /** Original: {@code matchesFilter} - trifft der Gegenstand auf eine der Vorlagen zu? */
+    /** Original: {@code matchesFilter} - does the item match any of the templates? */
     public boolean matchesFilter(ItemStack stack) {
         for (int i = 0; i < FILTER_SLOTS; i++) {
             ItemStack filter = getInventory().getStackInSlot(i);
@@ -134,8 +134,8 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Original: die Bedingung {@code (match && !whitelist) || (!match && whitelist)} bedeutet
-     * "durchlassen". Hier einmal ausformuliert, weil sie an drei Stellen gebraucht wird.
+     * Original: the condition {@code (match && !whitelist) || (!match && whitelist)} means
+     * "allow through". Factored out here once because it is needed in three places.
      */
     public boolean passesFilter(ItemStack stack) {
         return matchesFilter(stack) == whitelist;
@@ -154,7 +154,7 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
     public void toggleWhitelist() { whitelist = !whitelist; setChanged(); }
     public void toggleRedstone()  { redstone = !redstone; setChanged(); }
 
-    /** Original: die Druckstufe laeuft im Kreis von 1 bis 5. */
+    /** Original: the pressure level cycles from 1 to 5. */
     public void nextPressure() {
         int pressure = compair.getPressure() + 1;
         if (pressure > 5) pressure = 1;
@@ -185,8 +185,8 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
         }
 
         if (be.isEndpoint() && be.node != null && be.node.net != null && level.getGameTime() % 10 == 0) {
-            // Original: das Auswurfrohr meldet sein Ziel regelmaessig an, damit der Eintrag
-            // nicht durch den Zeitablauf des Netzes herausfaellt.
+            // Original: the ejector tube periodically registers its target so the entry
+            // does not expire from the network.
             BlockPos target = pos.relative(be.ejectionDir);
             if (level.getBlockEntity(target) != null) {
                 be.node.net.addPneumaticReceiver(target, be.ejectionDir, be);
@@ -198,7 +198,7 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
     }
 
     private void tickCompressor(Level level, BlockPos pos) {
-        // Druckluft von allen Seiten ziehen, ausser den beiden Arbeitsseiten.
+        // Draw compressed air from all sides except the two active working sides.
         if (level.getGameTime() % 10 == 0) {
             for (Direction dir : Direction.values()) {
                 if (dir == insertionDir || dir == ejectionDir) continue;
@@ -206,8 +206,8 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        // Original: die Rohre eines Netzes senden versetzt, damit sie sich nicht alle im selben
-        // Tick um dieselben Ziele balgen - daher die Streuzahl der Position im Takt.
+        // Original: tubes in a network send staggered so they do not all compete for the same
+        // targets on the same tick - hence mixing the position hash into the tick schedule.
         int randTime = Math.abs((int) (level.getGameTime() + PneumaticNet.identifier(pos)));
         if (randTime % 5 != 0) return;
 
@@ -234,7 +234,7 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
         sendCounter++;
     }
 
-    /** Original: der Knoten wird beim ersten Tick angelegt und verbindet alle sechs Seiten. */
+    /** Original: the node is created on the first tick and connects all six sides. */
     private void ensureNode(Level level, BlockPos pos) {
         if (node != null && !node.expired) return;
         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
@@ -272,7 +272,7 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    /** Original: nur ein Verdichter nimmt Luft an, und nicht ueber seine Arbeitsseiten. */
+    /** Original: only a compressor accepts air, and not through its active working sides. */
     @Override
     public boolean canConnect(Fluid type, Direction dir) {
         return dir != insertionDir && dir != ejectionDir
@@ -284,11 +284,11 @@ public class PneumoTubeBlockEntity extends BaseMachineBlockEntity
         return Math.max(1, Math.min(100, (compair.getMaxFill() - compair.getFill()) / 25));
     }
 
-    // ── Inventar und Speichern ──────────────────────────────────────────────
+    // ── Inventory and saving ────────────────────────────────────────────────
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        // Die fuenfzehn Plaetze halten nur Vorlagen - sie werden nie tatsaechlich verbraucht.
+        // The fifteen slots only hold templates - they are never actually consumed.
         return slot >= 0 && slot < FILTER_SLOTS;
     }
 

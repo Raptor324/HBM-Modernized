@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * Port von {@code ContainerCoreInjector} (1.7.10 Original): Fluidkennung Deuterium ein/aus (26/17, 26/53),
- * Tritium ein/aus (134/17, 134/53); die Ausgaenge sind nur entnehmbar (Original SlotCraftingOutput).
+ * Port of {@code ContainerCoreInjector} (1.7.10 original): deuterium fluid ID in/out (26/17, 26/53),
+ * tritium in/out (134/17, 134/53); outputs are extraction-only (original SlotCraftingOutput).
  */
 public class MachineCoreInjectorMenu extends AbstractContainerMenu {
 
@@ -70,7 +70,7 @@ public class MachineCoreInjectorMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Original transferStackInSlot: nur aus den Maschinenslots (0-3) ins Spielerinventar, sonst nichts
+        // Original transferStackInSlot: only from machine slots (0-3) to player inventory, nothing else
         Slot slot = this.slots.get(index);
         if (index > 3 || slot == null || !slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();

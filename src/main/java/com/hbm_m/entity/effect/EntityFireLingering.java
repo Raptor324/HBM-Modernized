@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityFireLingering}: Flaechenbrand (Diesel, Balefire, Phosphor, Oxy, Schwarzfeuer) fuer eine feste Dauer.
- * Setzt bei Lebewesen die HBM-Feuerzaehler, andere Entities werden angezuendet. Wird nicht gespeichert.
+ * 1:1 {@code EntityFireLingering}: area fire (diesel, balefire, phosphorus, oxy, blackfire) for a fixed duration.
+ * Sets HBM fire counters on living entities; other entities are set on fire. Not saved.
  */
 public class EntityFireLingering extends Entity {
 

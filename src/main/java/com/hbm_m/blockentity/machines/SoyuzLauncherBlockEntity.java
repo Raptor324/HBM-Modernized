@@ -62,7 +62,7 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
     public static final int MODE_CARGO = 1;
 
     private static final long MAX_POWER = 1_000_000L;
-    /** Original {@code IEnergyReceiverMK2}: Verbindung pusht bis {@code maxPower - power} pro Tick (kein Eigenlimit). */
+    /** Original {@code IEnergyReceiverMK2}: connection pushes up to {@code maxPower - power} per tick (no per-tick cap). */
     private static final long MAX_RECEIVE = MAX_POWER;
     private static final int TANK_CAPACITY_MB = 128_000;
     public static final int MAX_COUNTDOWN = 600;
@@ -113,7 +113,7 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
             return;
         }
 
-        // Original: alle 20 Ticks Strom und beide Treibstoffe an den Feldern rund um den Tisch abonnieren
+        // Original: subscribe to power and both fuels every 20 ticks at the cells around the pad
         if (level.getGameTime() % 20 == 0 && level instanceof ServerLevel server) {
             for (Object[] con : be.getConPos()) {
                 BlockPos at = (BlockPos) con[0];
@@ -167,7 +167,7 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
         return com.hbm_m.platform.StackNbt.fingerprint(inventory.getStackInSlot(slot));
     }
 
-    /** Original updateEntity (Client): Bereitschafts-Schleifenton waehrend des Countdowns, Rauch beim Abheben. */
+    /** Original updateEntity (client): standby loop sound during countdown, smoke on liftoff. */
     public static void clientTick(Level level, BlockPos pos, BlockState state, SoyuzLauncherBlockEntity be) {
         com.hbm_m.sound.ClientSoundBootstrap.updateSound(be, be.starting && be.countdown > 0, be::createAudioLoop);
 
@@ -304,8 +304,8 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
     }
 
     public boolean canLaunch() {
-        // Original TileEntitySoyuzLauncher.canLaunch (TE:250) prueft nur hasRocket/hasFuel/hasPower
-        // (hasOxy existiert nur fuer die GUI-Lampe, das doppelte hasRocket ist der Original-Bug).
+        // Original TileEntitySoyuzLauncher.canLaunch (TE:250) only checks hasRocket/hasFuel/hasPower
+        // (hasOxy exists only for the GUI lamp; the duplicate hasRocket is the original bug).
         return hasRocket() && hasFuel() && hasPower()
                 && designator() != 1 && orbital() != 1 && satellite() != 1;
     }
@@ -351,12 +351,12 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
         return (getEnergyStored() * scale) / MAX_POWER;
     }
 
-    /** Original {@code hasRocket}: eine missile_soyuz (jeder Skin) im Raketenplatz. */
+    /** Original {@code hasRocket}: a missile_soyuz (any skin) in the rocket slot. */
     public boolean hasRocket() {
         return inventory.getStackInSlot(SLOT_ROCKET).getItem() instanceof com.hbm_m.item.special.ItemSoyuz;
     }
 
-    /** Original {@code getType()}: Skin der Rakete oder -1. */
+    /** Original {@code getType()}: rocket skin or -1. */
     public int getRocketType() {
         return com.hbm_m.item.special.ItemSoyuz.skinOf(inventory.getStackInSlot(SLOT_ROCKET));
     }
@@ -467,7 +467,7 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
         return ports.toArray(new BlockPos[0]);
     }
 
-    /** Original {@code getAccessibleSlotsFromSide} gibt {} zurueck (TE-MachineBase:136) - keine Automatisierung. */
+    /** Original {@code getAccessibleSlotsFromSide} returns {} (TE-MachineBase:136) - no automation. */
     @Override
     protected com.hbm_m.platform.ModItemStackHandler getAutomationItemHandler() {
         return new com.hbm_m.platform.ModItemStackHandler(0) {
@@ -481,7 +481,7 @@ public class SoyuzLauncherBlockEntity extends BaseMachineBlockEntity implements 
 
     private java.util.List<Object[]> conPos;
 
-    /** Original {@code getConPos}: je Seite 13 Felder in Abstand 7, auf Kernhoehe und eins darunter. */
+    /** Original {@code getConPos}: 13 cells per side at distance 7, at core height and one block below. */
     private java.util.List<Object[]> getConPos() {
         if (conPos != null) return conPos;
         conPos = new java.util.ArrayList<>();

@@ -14,12 +14,12 @@ import com.hbm_m.item.industrial.ItemBlueprints;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code AnnihilatorRecipes}: Meilensteine je Pool-Schluessel. Erreicht der Zaehler eines Schluessels eine Stufe,
- * zahlt der Annihilator den hoechsten neu erreichten Meilenstein aus. Standardmaessig (wie im Original) nur im
- * 528-Modus belegt: Blaupausen fuer die 528-Rezeptpools.
+ * 1:1 {@code AnnihilatorRecipes}: milestones per pool key. When a key's counter reaches a tier,
+ * the Annihilator pays out the highest newly reached milestone. By default (as in the original), only populated
+ * in 528 mode: blueprints for the 528 recipe pools.
  *
- * <p>Schluessel wie im {@link AnnihilatorPoolManager}: {@code item:<id>}, {@code comp:<id>}, {@code fluid:<id>},
- * {@code dict:<tag>} (Oredict-Namen sind im Port die Item-Tags, siehe {@code ModulePatternMatcher.getOreDictNames}).</p>
+ * <p>Keys as in {@link AnnihilatorPoolManager}: {@code item:<id>}, {@code comp:<id>}, {@code fluid:<id>},
+ * {@code dict:<tag>} (OreDict names are item tags in the port, see {@code ModulePatternMatcher.getOreDictNames}).</p>
  */
 public final class AnnihilatorRecipes {
 
@@ -36,8 +36,8 @@ public final class AnnihilatorRecipes {
     }
 
     /**
-     * Original {@code registerDefaults}. Oredict-Schluessel werden auf die Forge-Tags abgebildet; die Sammelnamen
-     * {@code ANY_PLASTIC}, {@code ANY_HARDPLASTIC}, {@code ANY_RESISTANTALLOY} auf die synthetischen Namen aus
+     * Original {@code registerDefaults}. OreDict keys map to Forge tags; the aggregate names
+     * {@code ANY_PLASTIC}, {@code ANY_HARDPLASTIC}, {@code ANY_RESISTANTALLOY} map to the synthetic names from
      * {@link AnnihilatorPoolManager#dictNames}.
      */
     public static void registerDefaults() {
@@ -45,9 +45,9 @@ public final class AnnihilatorRecipes {
         initialized = true;
 
         if (GeneralConfig.enable528) {
-            // Schluessel = Tag-Orte aus {@link AnnihilatorPoolManager#dictNames}: Oredict-Namen des
-            // Originals (billetSilicon, billetUranium, dustStrontium, ...) sind hier die
-            // hbm_m:oredict/*-Tags; forge:billets/* bzw. forge:dusts/* existieren nicht im Port.
+            // Keys = tag locations from {@link AnnihilatorPoolManager#dictNames}: OreDict names from the
+            // original (billetSilicon, billetUranium, dustStrontium, ...) are the hbm_m:oredict/* tags here;
+            // forge:billets/* and forge:dusts/* do not exist in the port.
             put("dict:forge:ingots/steel", "256", "steel");
             put("dict:hbm_m:oredict/billet/silicon", "256", "chip");
             put("dict:forge:nuggets/bismuth", "128", "chip_bismoid");
@@ -70,8 +70,8 @@ public final class AnnihilatorRecipes {
     }
 
     /**
-     * Original {@code getHighestPayoutFromKey}: Ist {@code prevAmount} null, wird ausgezahlt, sobald der Zaehler die
-     * Schwelle erreicht; sonst muss der vorherige Stand darunter gelegen haben.
+     * Original {@code getHighestPayoutFromKey}: if {@code prevAmount} is null, pays out once the counter
+     * reaches the threshold; otherwise the previous amount must have been below it.
      */
     public static ItemStack getHighestPayoutFromKey(String key, BigInteger prevAmount, BigInteger currentAmount) {
         registerDefaults();
@@ -85,7 +85,7 @@ public final class AnnihilatorRecipes {
         BigInteger highestYet = BigInteger.ZERO;
         Milestone highestPayout = null;
         for (Milestone milestone : recipe) {
-            if (prevAmount != null && prevAmount.compareTo(milestone.amount()) != -1) continue; // vorheriger Stand schon darueber
+            if (prevAmount != null && prevAmount.compareTo(milestone.amount()) != -1) continue; // previous amount already above threshold
             if (currentAmount.compareTo(highestYet) != 1) continue;
             if (currentAmount.compareTo(milestone.amount()) != -1) {
                 highestYet = milestone.amount();

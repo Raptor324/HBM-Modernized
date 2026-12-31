@@ -13,15 +13,15 @@ import net.neoforged.neoforge.capabilities.EntityCapability;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 
 /**
- * [NeoForge 26.x] Ersatz für {@code Capabilities.ItemHandler/FluidHandler/EnergyStorage}.
+ * [NeoForge 26.x] Replacement for {@code Capabilities.ItemHandler/FluidHandler/EnergyStorage}.
  *
- * <p>NeoForge 26 hat die alten Handler-Capabilities zugunsten der Transfer API
- * ({@code ResourceHandler}, {@code EnergyHandler}) entfernt. Der Mod spricht intern weiter die
- * alten Schnittstellen aus {@code com.hbm_m.platform.legacy}; Stonecutter biegt für 26.x
- * {@code Capabilities.ItemHandler.BLOCK} usw. auf die Konstanten hier um
- * (siehe {@code mc26_legacy_caps} in stonecutter.gradle.kts).
+ * <p>NeoForge 26 removed the legacy handler capabilities in favor of the Transfer API
+ * ({@code ResourceHandler}, {@code EnergyHandler}). Internally, the mod continues to use the
+ * legacy interfaces from {@code com.hbm_m.platform.legacy}; for 26.x, Stonecutter redirects
+ * {@code Capabilities.ItemHandler.BLOCK} etc. to the constants here
+ * (see {@code mc26_legacy_caps} in stonecutter.gradle.kts).
  *
- * <p>Die Verbindung zur Transfer API (Trichter, Truhen, fremde Mods) stellt {@code transfer.TransferBridge} her.
+ * <p>The bridge to the Transfer API (hoppers, chests, third-party mods) is provided by {@code transfer.TransferBridge}.
  */
 public final class LegacyCaps {
 

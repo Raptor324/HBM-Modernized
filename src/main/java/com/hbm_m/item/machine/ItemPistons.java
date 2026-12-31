@@ -17,8 +17,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemPistons} (piston_set_*): Tooltip mit dem Wirkungsgrad je Treibstoffgrad. Die Werte
- * ({@code EnumPistonType.eff}) liegen im Port in {@link MachineCombustionEngineBlockEntity#PISTON_EFF}.
+ * 1:1 {@code ItemPistons} (piston_set_*): tooltip showing efficiency per fuel grade. The values
+ * ({@code EnumPistonType.eff}) live in {@link MachineCombustionEngineBlockEntity#PISTON_EFF} in this port.
  */
 public class ItemPistons extends Item implements ITooltipProvider {
 

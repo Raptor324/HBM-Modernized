@@ -20,10 +20,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * [26.x] Nachbau von {@code TieredItem} (1.21.1): Haltbarkeit, Reparatur und Verzauberbarkeit aus dem {@link Tier}.
- * Die Unterklassen {@link SwordItem}/{@link DiggerItem} setzen wie in 1.21.1 nur die {@code TOOL}-Komponente; die
- * Attribute kommen weiter vom Mod-Code ({@link SwordItem#createAttributes}), deshalb wird hier nicht
- * {@code ToolMaterial#applySwordProperties} benutzt (das würde sie überschreiben).
+ * [26.x] Reimplementation of {@code TieredItem} (1.21.1): durability, repair, and enchantability from {@link Tier}.
+ * Subclasses {@link SwordItem}/{@link DiggerItem} only set the {@code TOOL} component as in 1.21.1; the
+ * attributes still come from mod code ({@link SwordItem#createAttributes}), which is why
+ * {@code ToolMaterial#applySwordProperties} is not used here (it would overwrite them).
  */
 public class TieredItem extends Item {
 
@@ -41,11 +41,11 @@ public class TieredItem extends Item {
 	private static Item.Properties applyCommon(Tier tier, Item.Properties properties) {
 		ToolMaterial material = tier.toolMaterial();
 		properties = properties.durability(material.durability()).repairable(material.repairItems());
-		// enchantable(0) wirft in 26.x; Wert 0 hiess frueher "nicht verzauberbar" (z. B. ItemCrucible).
+		// enchantable(0) throws in 26.x; value 0 used to mean "not enchantable" (e.g. ItemCrucible).
 		return material.enchantmentValue() > 0 ? properties.enchantable(material.enchantmentValue()) : properties;
 	}
 
-	/** Wie {@code ToolMaterial#applySwordProperties}, aber ohne Attribute. */
+	/** Like {@code ToolMaterial#applySwordProperties}, but without attributes. */
 	static Item.Properties swordComponents(Item.Properties properties) {
 		HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(net.minecraft.core.registries.BuiltInRegistries.BLOCK);
 		Tool tool = new Tool(List.of(
@@ -55,7 +55,7 @@ public class TieredItem extends Item {
 		return properties.component(DataComponents.TOOL, tool).component(DataComponents.WEAPON, new Weapon(1));
 	}
 
-	/** Wie {@code ToolMaterial#applyToolProperties}, aber ohne Attribute. */
+	/** Like {@code ToolMaterial#applyToolProperties}, but without attributes. */
 	static Item.Properties toolComponents(Tier tier, TagKey<Block> mineable, Item.Properties properties) {
 		HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(net.minecraft.core.registries.BuiltInRegistries.BLOCK);
 		Tool tool = new Tool(List.of(

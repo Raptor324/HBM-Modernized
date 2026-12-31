@@ -31,11 +31,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineRockMill}: 8 Slots (Batterie, Blueprint-Ordner, drei Eingaenge, drei Ausgaenge),
- * je ein Ein- und Ausgangstank (4.000 mB, waechst mit dem Rezept), Rezept per Rezeptwaehler. Der Energiespeicher
- * waechst mit dem Rezept ({@code power * 100}, mindestens 2.500). Acht Anschluesse an den Seiten des 5x5-Sockels.
- * Clientseitig laeuft das Mahlrad an und aus, das Geruest erscheint, sobald ueber der Muehle ein Block sitzt, und
- * beim Mahlen spritzt Staub des gemahlenen Blocks.
+ * 1:1 {@code TileEntityMachineRockMill}: 8 slots (battery, blueprint folder, three inputs, three outputs),
+ * one input and one output tank (4,000 mB, scales with the recipe), recipe via recipe selector. The power buffer
+ * scales with the recipe ({@code power * 100}, minimum 2,500). Eight ports on the sides of the 5x5 base.
+ * On the client, the grinding wheel spins up and down, the scaffolding appears whenever a block sits above the mill, and
+ * dust of the ground block sprays during grinding.
  */
 public class MachineRockMillBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, com.hbm_m.interfaces.IFrameSupportable {
 
@@ -81,7 +81,7 @@ public class MachineRockMillBlockEntity extends BaseMachineBlockEntity implement
 
     private record DirPos(BlockPos pos, Direction dir) { }
 
-    /** Original {@code getPorts}: je zwei Anschluesse pro Sockelseite; verbunden wird mit dem Nachbarn davor. */
+    /** Original {@code getPorts}: two ports per base side; connects to the neighbor in front of it. */
     private DirPos[] getConPos() {
         BlockPos p = worldPosition;
         return new DirPos[] {
@@ -96,7 +96,7 @@ public class MachineRockMillBlockEntity extends BaseMachineBlockEntity implement
         };
     }
 
-    /** Der gemahlene Block (Rezept-Icon = erste Zutat), fuer Staub und Geraeusch; sonst Kies. */
+    /** The block being ground (recipe icon = first ingredient), for dust and sound; otherwise gravel. */
     private net.minecraft.world.level.block.state.BlockState groundBlock() {
         RockMillRecipe recipe = rockMillModule.peekRecipe();
         if (recipe != null && recipe.getResultItemSafe().getItem() instanceof net.minecraft.world.item.BlockItem bi) {
@@ -125,7 +125,7 @@ public class MachineRockMillBlockEntity extends BaseMachineBlockEntity implement
         this.didProcess = this.rockMillModule.getDidProcess();
         if (dirty) setChanged();
 
-        // Original: alle 3 Ticks das Schrittgeraeusch des gemahlenen Blocks
+        // Original: every 3 ticks the step sound of the block being ground
         if (this.didProcess && (world.getGameTime() + worldPosition.asLong()) % 3 == 0) {
             var sound = groundBlock().getSoundType().getStepSound();
             world.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5,
@@ -200,7 +200,7 @@ public class MachineRockMillBlockEntity extends BaseMachineBlockEntity implement
         return inventory.getStackInSlot(SLOT_BLUEPRINT);
     }
 
-    /** Original {@code GUIScreenRecipeSelector}: alle Rezepte, deren Pool frei oder im Ordner installiert ist. */
+    /** Original {@code GUIScreenRecipeSelector}: all recipes whose pool is free or installed in the folder. */
     public List<RockMillRecipe> getAvailableRecipes() {
         if (level == null) return List.of();
         String installedPool = com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(getBlueprintFolder());
@@ -283,14 +283,14 @@ public class MachineRockMillBlockEntity extends BaseMachineBlockEntity implement
         return new MachineRockMillMenu(containerId, playerInventory, this);
     }
 
-    /** Original: 5x3x5 um den Kern. */
+    /** Original: 5x3x5 around the core. */
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 2, worldPosition.getY(), worldPosition.getZ() - 2,
                 worldPosition.getX() + 3, worldPosition.getY() + 3, worldPosition.getZ() + 3);
     }
 
-    /** Original {@code ISidedInventory}: Slots 2-7; Zutaten nach Rezept hinein, Ausgaben 5-7 und verstopfte Eingaenge heraus. */
+    /** Original {@code ISidedInventory}: slots 2-7; ingredients in per recipe, outputs 5-7 and jammed inputs out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

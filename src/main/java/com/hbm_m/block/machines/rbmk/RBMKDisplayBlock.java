@@ -58,7 +58,7 @@ public class RBMKDisplayBlock extends RBMKMiniPanelBlock {
     }
     *///?}
 
-    /** Gemeinsame Interaktionslogik beider Versionen; true = behandelt. */
+    /** Shared interaction logic for both versions; true = handled. */
     private boolean handleUse(Level level, BlockPos pos, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
 

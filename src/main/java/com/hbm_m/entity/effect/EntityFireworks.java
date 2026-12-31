@@ -17,7 +17,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityFireworks}: steigt 30 Ticks mit 3 Bloecken/Tick und zerplatzt zu einem Buchstaben in Farbe. */
+/** 1:1 {@code EntityFireworks}: rises 30 ticks at 3 blocks/tick and bursts into a colored letter. */
 public class EntityFireworks extends Entity {
 
     int color;

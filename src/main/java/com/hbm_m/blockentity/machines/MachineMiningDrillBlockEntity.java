@@ -55,17 +55,17 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code TileEntityMachineExcavator}: grosser Bergbaubohrer. Bohrt Ring um Ring ({@code 1 + 2 * Effekt}) bis
- * vier Bloecke ueber dem Kern nach unten, Arbeitszeit = Summe der Haerten / Bohrkopftempo. Schalter: Bohrer, Brecher
- * (Schredderrezepte), Wand (Barrikaden statt Fluessigkeiten/Luft), Adernabbau (rekursiv, 10 tief, Ore-Tag) und
- * Behutsamkeit. Grundgestein-Erz wird je Stufe des Bohrkopfs (ggf. mit Saeure aus dem Tank) abgebaut. Alles landet
- * zuerst in einem Behaelter, dann auf einem Foerderband vor der Rutsche (4 vor, 3 unter dem Kern), sonst im 9er-Puffer.
+ * 1:1 {@code TileEntityMachineExcavator}: large mining drill. Drills ring by ring ({@code 1 + 2 * effect}) down to
+ * four blocks above the core, work time = sum of hardnesses / drill bit speed. Toggles: drill, crusher
+ * (shredder recipes), wall (barricades replacing fluids/air), vein mining (recursive, depth 10, ore tag), and
+ * silk touch. Bedrock ore is mined according to drill head tier (with acid from the tank if required). Output goes
+ * first into an adjacent container, then onto a conveyor belt in front of the chute (4 forward, 3 below the core), otherwise into the 9-slot buffer.
  */
 public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
         com.hbm_m.api.tile.IControlReceiver, com.hbm_m.interfaces.IUpgradeInfoProvider {
 
 
-    /** Original: 0 Batterie, 1 Fluidkennung, 2-3 Aufwertungen, 4 Bohrkopf, 5-13 Puffer. */
+    /** Original: 0 battery, 1 fluid ID, 2-3 upgrades, 4 drill head, 5-13 buffer. */
     public static final int SLOT_BATTERY = 0;
     public static final int SLOT_FLUID_ID = 1;
     public static final int SLOT_UPGRADE_1 = 2;
@@ -85,7 +85,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
     public boolean enableSilkTouch = false;
 
     protected int ticksWorked = 0;
-    protected int targetDepth = 0; // 0 ist der erste Block unter der Nullposition
+    protected int targetDepth = 0; // 0 is the first block below the zero position
     protected boolean bedrockDrilling = false;
 
     public float drillRotation = 0F;
@@ -151,7 +151,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
 
     private void updateEntity(Level world, BlockPos pos) {
 
-        // muss auch clientseitig laufen, fuer die GUI
+        // Must also run client-side for the GUI
         upgradeManager.checkSlots(inventory, SLOT_UPGRADE_1, SLOT_UPGRADE_2, VALID_UPGRADES);
         int speedLevel = upgradeManager.getLevel(UpgradeType.SPEED);
         int powerLevel = upgradeManager.getLevel(UpgradeType.POWER);
@@ -243,7 +243,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Connection with direction (Original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     @Override
@@ -276,7 +276,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         return worldPosition.getY() - targetDepth - 4;
     }
 
-    /** Original: Ring fuer Ring; true, wenn alle Ringe frei sind und der Bohrer tiefer gehen soll. */
+    /** Original: ring by ring; true if all rings are clear and the drill should descend deeper. */
     protected boolean tryDrill(ServerLevel world, BlockPos core, int radius) {
         int y = getY();
 
@@ -309,7 +309,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
                             break outer;
                         }
 
-                        // Tiefengestein schaltet den Bohrer ab
+                        // Depth rock shuts down the drill
                         if (isDepthRock(b)) {
                             this.enableDrill = false;
                         }
@@ -352,7 +352,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         return true;
     }
 
-    /** Original {@code instanceof BlockDepth}: das Tiefengestein und seine Erze ({@code depth_*}). */
+    /** Original {@code instanceof BlockDepth}: depth stone and its ores ({@code depth_*}). */
     private static boolean isDepthRock(BlockState b) {
         net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock());
         return id.getNamespace().equals(com.hbm_m.lib.RefStrings.MODID) && (id.getPath().startsWith("depth_") || id.getPath().startsWith("cluster_depth_"));
@@ -421,7 +421,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         }
     }
 
-    /** bricht alle Bloecke des Rings ab und laesst sie fallen */
+    /** breaks all blocks in the ring and drops them */
     protected void breakBlocks(ServerLevel world, BlockPos core, int ring) {
         int y = getY();
 
@@ -455,7 +455,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
                 breakRecursively(world, pos, 10);
                 recursionBrake.clear();
 
-                // alle abgebauten Teile an die letzte bohrbare Stelle im Sammelbereich holen
+                // move all mined drops to the last drillable position in the collection area
                 List<ItemEntity> items = world.getEntitiesOfClass(ItemEntity.class, new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1));
                 for (ItemEntity item : items) item.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 
@@ -465,7 +465,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         breakSingleBlock(world, b, pos);
     }
 
-    /** Original: Ore-Dictionary-Name beginnt mit "ore" - hier der Erz-Tag. */
+    /** Original: Ore Dictionary name starts with "ore" - here the ore tag. */
     protected boolean isOre(BlockState b) {
         return b.is(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "ores")));
     }
@@ -559,7 +559,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         return ItemStack.EMPTY;
     }
 
-    /** setzt eine Wand auf den Ring und ersetzt dabei Fluessigkeiten; mit wallEverything auch Luft und Gras */
+    /** places a wall on the ring replacing fluids; with wallEverything also replaces air and grass */
     protected void buildWall(ServerLevel world, BlockPos core, int ring, boolean wallEverything) {
         int y = getY();
 
@@ -634,7 +634,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         }
     }
 
-    /** sammelt alles um den Bohrkopf ein und gibt es an die Rutsche oder den Puffer */
+    /** collects everything around the drill head and sends it to the chute or buffer */
     protected void tryCollect(ServerLevel world, BlockPos core, int radius) {
         int yLevel = getY();
 
@@ -689,7 +689,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         }
     }
 
-    /** legt alles in einen angeschlossenen Behaelter, soweit moeglich */
+    /** inserts everything into a connected container as far as possible */
     protected void supplyContainer(ServerLevel world, BlockPos pos, List<ItemStack> items, Direction dir) {
         //? if forge {
         net.minecraftforge.items.IItemHandler inv = com.hbm_m.blockentity.network.CraneInventoryUtil.inventoryAt(world, pos, dir);
@@ -713,7 +713,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         *///?}
     }
 
-    /** setzt alles auf ein angeschlossenes Foerderband */
+    /** places everything onto a connected conveyor belt */
     protected void supplyConveyor(ServerLevel world, BlockPos pos, List<ItemStack> items) {
         if (!(world.getBlockState(pos).getBlock() instanceof com.hbm_m.block.network.IConveyorBelt belt)) return;
 
@@ -777,7 +777,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity implem
         return this.enableSilkTouch && type != null && type.silk;
     }
 
-    // ── Inventar-Hilfen ──────────────────────────────────────────────────────
+    // ── Inventory helpers ────────────────────────────────────────────────────
 
     private ItemStack[] slotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];

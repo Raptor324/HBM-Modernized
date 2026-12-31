@@ -10,20 +10,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemHot}: glueht nach dem Erhitzen ("heat" im NBT) und kuehlt pro Tick im
- * Inventar um 1 ab; bei 0 wird das NBT wie im Original komplett entfernt. Im Inventar liegt das "_hot"-Symbol mit
- * Deckkraft = Hitze darueber ({@code ItemRendererHot}, Port: {@code HotItemDecorator}).
+ * 1:1 {@code com.hbm.items.special.ItemHot}: glows after heating ("heat" in NBT) and cools down by 1 per tick in
+ * the inventory; at 0, the NBT is removed completely as in the original. In the inventory, the "_hot" icon is
+ * overlaid with opacity = heat ({@code ItemRendererHot}, port: {@code HotItemDecorator}).
  *
- * <p>Im Original ist {@code heat} statisch und wird von jedem Konstruktor ueberschrieben; der zuletzt gebaute
- * ItemHot ist {@code ingot_chainsteel} (100). Damit gilt fuer alle heissen Gegenstaende die Maximalhitze 100 -
- * der Port legt diesen wirksamen Wert fest, statt von der Registrierungsreihenfolge abzuhaengen. Der
- * Konstruktorwert bleibt als Originalangabe erhalten.</p>
+ * <p>In the original, {@code heat} is static and overwritten by every constructor; the last constructed
+ * ItemHot is {@code ingot_chainsteel} (100). Thus the max heat of 100 applies to all hot items -
+ * the port hardcodes this effective value instead of depending on registration order. The
+ * constructor parameter is retained as the original value.</p>
  */
 public class ItemHot extends Item {
 
     protected static final int heat = 100;
 
-    /** Textur des gluehenden Zustands ({@code getIconString() + "_hot"}). */
+    /** Texture for the glowing state ({@code getIconString() + "_hot"}). */
     public final ResourceLocation hotTexture;
 
     public ItemHot(int heat, ResourceLocation hotTexture, Properties properties) {
@@ -82,7 +82,7 @@ public class ItemHot extends Item {
         return heat;
     }
 
-    /** Maximalhitze fuer Datagen (Ofenrezepte liefern das heisse Ergebnis). */
+    /** Max heat for datagen (smelting recipes yield the hot result). */
     public static int maxHeat() {
         return heat;
     }

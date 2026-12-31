@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** 1:1 {@code SatelliteDeathRay} (Orbitaler Todesstrahl): alle 5 Minuten ein {@link EntityDeathBlast}. */
+/** 1:1 {@code SatelliteDeathRay} (orbital death ray): one {@link EntityDeathBlast} every 5 minutes. */
 public class SatelliteDeathRay extends Satellite {
 
     public static final String CMD_FIRE = "fire";

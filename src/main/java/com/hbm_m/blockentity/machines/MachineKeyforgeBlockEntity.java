@@ -74,7 +74,7 @@ public class MachineKeyforgeBlockEntity extends BaseMachineBlockEntity {
         return com.hbm_m.inventory.menu.MachineKeyforgeMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: unten {1}, oben {0}, Seiten {2}; nichts hinein, alles heraus. */
+    /** Original {@code ISidedInventory}: bottom {1}, top {0}, sides {2}; nothing in, everything out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

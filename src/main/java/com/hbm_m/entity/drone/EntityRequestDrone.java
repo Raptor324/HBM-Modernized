@@ -23,12 +23,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Port von {@code EntityRequestDrone} (1.7.10 Original, Pipeline B). Fuehrt ein bei Spawn erstelltes
- * "Programm" (Liste aus Wegpunkten, einem Abhol-Muster, {@link ProgramStep#UNLOAD}, {@link ProgramStep#DOCK})
- * Schritt fuer Schritt aus - sobald die Geschwindigkeit ~0 ist (Ziel erreicht) und ein kurzer Cooldown
- * abgelaufen ist, wird der naechste Programmschritt ausgefuehrt. Waypoint-Schritte setzen nur das
- * naechste Ziel; Abhol-/Abgabe-/Dock-Schritte raytracen 4 Bloecke senkrecht nach unten, um die
- * darunterliegende TileEntity zu finden.
+ * Port of {@code EntityRequestDrone} (1.7.10 original, Pipeline B). Executes a "program" created
+ * at spawn (list of waypoints, a pickup pattern, {@link ProgramStep#UNLOAD}, {@link ProgramStep#DOCK})
+ * step by step - once speed is ~0 (target reached) and a short cooldown expires, the next
+ * program step runs. Waypoint steps only set the next target; pickup/unload/dock steps raytrace
+ * 4 blocks straight down to find the underlying TileEntity.
  */
 public class EntityRequestDrone extends EntityDroneBase {
 

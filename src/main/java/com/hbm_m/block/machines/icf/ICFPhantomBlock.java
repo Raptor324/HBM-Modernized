@@ -19,19 +19,18 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code BlockICF} (1.7.10): der Platzhalter, aus dem der zusammengebaute Laser
- * besteht.
+ * 1:1 port of {@code BlockICF} (1.7.10): the placeholder that makes up the assembled laser.
  *
- * <p>Er ersetzt beim Zusammenbau jedes Laserbauteil und merkt sich in seiner
- * {@link ICFPhantomBlockEntity BlockEntity}, welches es war. Zerschlaegt man ihn, kommt das
- * Bauteil zurueck und der ganze Laser gilt als zerlegt.</p>
+ * <p>During assembly it replaces each laser component and stores which one it was in its
+ * {@link ICFPhantomBlockEntity BlockEntity}. Breaking it drops the component back and marks the
+ * whole laser as disassembled.</p>
  *
- * <p>{@link #PORT} unterscheidet die Anschlussstellen von der uebrigen Huelle - sie tragen die
- * eigene Textur und sind die Stellen, an denen Energie hineingeht.</p>
+ * <p>{@link #PORT} distinguishes power ports from regular casing - they use their own texture and
+ * are the points where energy enters.</p>
  *
- * <p>Die Aussenhaut setzt sich ueber Blockgrenzen hinweg zusammen und verbindet sich dabei auch
- * mit dem Steuerblock - eine fertige Huelle sieht damit aus wie ein Stueck, nicht wie ein Haufen
- * Wuerfel.</p>
+ * <p>The outer shell connects seamlessly across block boundaries and also joins with the
+ * controller block - a finished shell thus looks like a single piece rather than a pile of
+ * cubes.</p>
  */
 public class ICFPhantomBlock extends BaseEntityBlock {
 
@@ -65,7 +64,7 @@ public class ICFPhantomBlock extends BaseEntityBlock {
                 (lvl, pos, st, be) -> ICFPhantomBlockEntity.tick(lvl, pos, st, (ICFPhantomBlockEntity) be));
     }
 
-    /** Original: {@code getItemDropped} gibt null - der Platzhalter selbst faellt nie. */
+    /** Original: {@code getItemDropped} returns null - the placeholder itself never drops. */
     //? if < 1.21.1 {
     @Override
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
@@ -79,12 +78,12 @@ public class ICFPhantomBlock extends BaseEntityBlock {
     *///?}
 
     /**
-     * 1:1-Port von {@code breakBlock}: das gemerkte Bauteil kommt zurueck und der Laser gilt als
-     * zerlegt. Alle uebrigen Platzhalter merken das beim naechsten Durchlauf ihrer eigenen Pruefung
-     * und loesen sich ebenfalls auf.
+     * 1:1 port of {@code breakBlock}: the stored component is returned and the laser is marked as
+     * disassembled. All remaining placeholders detect this on their next tick check and dissolve as
+     * well.
      *
-     * <p>Das Zuruecksetzen laeuft ueber einen nachgereichten Auftrag an den Server: mitten im
-     * Entfernen darf an derselben Stelle kein neuer Block gesetzt werden.</p>
+     * <p>Restoring the block is scheduled as a deferred server task: a new block must not be placed
+     * at the same position mid-removal.</p>
      */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {

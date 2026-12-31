@@ -4,12 +4,12 @@ import dev.architectury.networking.NetworkManager.PacketContext;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * 1:1 {@code ItemPWRPrinter.serialize}/{@code deserialize}: Grenzen des Reaktors, Blickrichtung und das gemerkte Bauteil
- * jedes Traegers (Block-ID, 0 = keins). Das Original haengt das an das Sync-Paket des Controllers, hier ist es ein eigenes
- * Paket. Der Client schreibt die Bauteile in seine Traeger und oeffnet den Schnittdrucker.
+ * 1:1 {@code ItemPWRPrinter.serialize}/{@code deserialize}: reactor bounds, facing direction, and remembered component
+ * of each carrier (block ID, 0 = none). The original appends this to the controller's sync packet; here it is a separate
+ * packet. The client writes the components into its carriers and opens the cutaway printer.
  *
- * <p>Der Handler ruft den Client-Hook nur ueber den voll qualifizierten Namen in der Lambda auf, damit der Server beim
- * Registrieren keine Client-Klassen laedt.</p>
+ * <p>The handler invokes the client hook only via its fully qualified name inside the lambda so the server does not
+ * load client classes on registration.</p>
  */
 public class PWRPrinterScanPacket implements S2CPacket {
 

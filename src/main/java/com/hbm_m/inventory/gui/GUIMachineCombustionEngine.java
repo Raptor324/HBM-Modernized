@@ -18,8 +18,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUICombustionEngine}: Zuendknopf, Drosselregler (bei gehaltener Maus folgt er der Maus), Leistungsanzeige
- * mit Kolbensymbol, Tank und Energiebalken.
+ * 1:1 {@code GUICombustionEngine}: ignition button, throttle slider (follows mouse while held), output gauge
+ * with piston icon, tank, and energy bar.
  */
 public class GUIMachineCombustionEngine extends GuiInfoScreen<MachineCombustionEngineMenu> {
 

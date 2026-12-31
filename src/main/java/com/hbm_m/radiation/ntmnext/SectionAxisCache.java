@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 3 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), Stage 3 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -13,19 +13,19 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
 /**
- * Achsen-Diffusivitaet uniformer Sektionen ("Spaltenmodell", Stufe 3).
+ * Axis diffusivity of uniform sections ("column model", Stage 3).
  *
- * <p>Stufe 2 mittelte die Block-Leitwerte einer Sektion harmonisch (alles in Reihe). Dadurch
- * wirkte eine einzelne dichte Wand kaum, und eine halb mit Erde gefuellte Sektion bremste die
- * seitliche Ausbreitung ueber dem Boden zu stark. Jetzt wird je Achse gerechnet: jede der 256
- * Blockspalten entlang der Achse ist eine Reihenschaltung (Widerstaende addieren sich), die
- * Spalten liegen parallel (Leitwerte mitteln sich arithmetisch). Ergebnis je Achse:
- * {@code D = mean(16 / sum r)}. Eine geschlossene Wand quer zur Achse sperrt alle Spalten, eine
- * Bodenschicht parallel zur Achse laesst die Luftspalten frei.
+ * <p>Stage 2 averaged the block conductances of a section harmonically (everything in series). As
+ * a result, a single dense wall barely had any effect, and a section half-filled with dirt impeded
+ * lateral spread above the ground too strongly. Now it is computed per axis: each of the 256 block
+ * columns along the axis is a series connection (resistances add up), and the columns are in
+ * parallel (conductances average arithmetically). Result per axis: {@code D = mean(16 / sum r)}.
+ * A closed wall across the axis blocks all columns; a ground layer parallel to the axis leaves
+ * the air columns open.
  *
- * <p>Kosten: ein Durchlauf ueber 4096 Bloecke fuer alle drei Strahlungsarten zusammen, nur fuer
- * Sektionen mit gemischtem Material (einheitliche Sektionen per Histogramm). Ergebnis je
- * Dimension und Sektion gecacht; invalidiert bei Blockwechsel (Mixin) und Chunk-Entladen.
+ * <p>Cost: one pass over 4096 blocks for all three radiation types together, only for sections with
+ * mixed material (uniform sections via histogram). Cached per dimension and section; invalidated on
+ * block change (Mixin) and chunk unload.
  */
 final class SectionAxisCache {
 
@@ -37,7 +37,7 @@ final class SectionAxisCache {
 
     private SectionAxisCache() {}
 
-    /** Schreibt die 3 Achsenwerte (X, Y, Z) der Art von {@code data} nach dst[off..off+2]. */
+    /** Writes the 3 axis values (X, Y, Z) of {@code data}'s type to dst[off..off+2]. */
     static void fill(
             WorldRadiationData data,
             long sectionKey,
@@ -78,7 +78,7 @@ final class SectionAxisCache {
         else CACHE.remove(level);
     }
 
-    /** float[9]: je Art (gamma, neutron, beta) die Achsen X, Y, Z. */
+    /** float[9]: X, Y, Z axes per type (gamma, neutron, beta). */
     private static float[] compute(LevelChunkSection section) {
         float[] out = new float[RadiationType.FIELD_COUNT * 3];
         Arrays.fill(out, RadiationDiffusivity.NEUTRAL);
@@ -86,7 +86,7 @@ final class SectionAxisCache {
         if (res[0].length == 0) return out;
         PalettedContainer<BlockState> container = section.getStates();
 
-        // Einheitliches Material: Spalten identisch -> D = 1/r auf allen Achsen.
+        // Uniform material: identical columns -> D = 1/r on all axes.
         BlockState[] single = {null};
         int[] distinct = {0};
         container.count(

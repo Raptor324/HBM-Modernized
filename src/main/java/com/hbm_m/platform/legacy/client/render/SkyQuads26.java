@@ -32,12 +32,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 /**
- * [26.x] Himmelsobjekte von {@code RenderNTMSkybox} (Lode Star, Digamma-Stern, Satellit). Der alte Weg über
- * Tesselator und {@code BufferUploader} zeichnet auf 26.x nichts mehr; hier entsteht nach dem Vanilla-Himmel
- * ({@code AfterSky}) ein eigener RenderPass auf das Hauptziel, wie {@code SkyRenderer#drawCelestialBody}.
+ * [26.x] Celestial objects from {@code RenderNTMSkybox} (Lode Star, Digamma Star, Satellite). The legacy path via
+ * Tesselator and {@code BufferUploader} draws nothing on 26.x; here, after the vanilla sky
+ * ({@code AfterSky}), a dedicated RenderPass targets the main render target, like {@code SkyRenderer#drawCelestialBody}.
  *
- * <p>Pipeline wie {@code RenderPipelines.CELESTIAL}, aber additiv ({@code SRC_ALPHA, ONE}) wie im Original;
- * die Farbe läuft über den ColorModulator der DynamicTransforms.
+ * <p>Pipeline like {@code RenderPipelines.CELESTIAL}, but additive ({@code SRC_ALPHA, ONE}) as in the original;
+ * the color passes through the ColorModulator of DynamicTransforms.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class SkyQuads26 {
@@ -66,9 +66,9 @@ public final class SkyQuads26 {
 	}
 
 	/**
-	 * Zeichnet das Original-Quad {@code (-s, d, -s) … (-s, d, s)} mit UV wie in {@code RenderNTMSkybox.quad}.
+	 * Draws the original quad {@code (-s, d, -s) … (-s, d, s)} with UV as in {@code RenderNTMSkybox.quad}.
 	 *
-	 * @param pose Himmelsbasis (inverse Kamerarotation) samt lokaler Drehungen
+	 * @param pose sky basis (inverse camera rotation) including local rotations
 	 */
 	public static void draw(ResourceLocation texture, Matrix4f pose, float s, float d, float r, float g, float b, float a) {
 		RenderTarget target = Minecraft.getInstance().getMainRenderTarget();

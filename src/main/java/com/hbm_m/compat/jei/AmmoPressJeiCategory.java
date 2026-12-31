@@ -15,12 +15,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI port of {@code AmmoPressHandler} (1:1 {@code NEIUniversalHandler}) - siehe
- * {@link AmmoPressRecipe}/{@code MachineAmmoPressBlockEntity}. Wie im Original
- * ({@code AmmoPressRecipes.getRecipes}) werden die 9 positionsgleichen Grid-Felder auf die
- * belegten komprimiert und dynamisch nach Anzahl layoutet ({@code NEIUniversalHandler.getInputCoords}:
- * 1-3 Felder -> Mittelreihe rechts-nach-links, 4 Felder -> 2x2-Block); Ausgabe bei (102, 24),
- * Maschine im hohen Rahmen bei (75, 31). Mengen erscheinen wie dort als Stackgroesse
+ * JEI port of {@code AmmoPressHandler} (1:1 {@code NEIUniversalHandler}) - see
+ * {@link AmmoPressRecipe}/{@code MachineAmmoPressBlockEntity}. As in the original
+ * ({@code AmmoPressRecipes.getRecipes}), the 9 position-matched grid slots are compacted to
+ * occupied ones and laid out dynamically by count ({@code NEIUniversalHandler.getInputCoords}:
+ * 1-3 slots -> middle row right-to-left, 4 slots -> 2x2 block); output at (102, 24),
+ * machine in the tall frame at (75, 31). Amounts appear as stack sizes as in the original
  * ({@code AStack.stacksize} -> {@code AmmoPressRecipe#getCount}).
  */
 public class AmmoPressJeiCategory extends JeiGenericRecipeCategory<AmmoPressRecipe> {
@@ -88,6 +88,6 @@ public class AmmoPressJeiCategory extends JeiGenericRecipeCategory<AmmoPressReci
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, AmmoPressRecipe recipe, int machineXOffset) {
-        // Kein Blueprint-Slot fuer Ammo-Press-Rezepte.
+        // No blueprint slot for ammo press recipes.
     }
 }

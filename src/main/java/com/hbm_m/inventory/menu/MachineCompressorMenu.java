@@ -17,13 +17,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.SlotItemHandler;
 
-/** Slot-Koordinaten 1:1 aus {@code ContainerCompressor} (1.7.10 Original): Fluid-ID (17,72),
- *  Batterie (152,72), Upgrades (52,72) und (70,72). Fuer beide Kompressoren (Normal + Compact).
+/** Slot coordinates 1:1 from {@code ContainerCompressor} (1.7.10 original): fluid ID (17,72),
+ *  battery (152,72), upgrades (52,72) and (70,72). For both compressors (Normal + Compact).
  *
- *  <p>Original-GUI-Slots sind vanilla {@code Slot} ({@code isItemValid} = true) - jeder Gegenstand
- *  darf von Hand in jeden der 4 Maschinenslots. Die TE-seitige {@code isItemValidForSlot} des
- *  Originals ({@code false}, Hopper-Sperre) gilt nur fuer Automation und wuerde hier, ueber
- *  {@code SlotItemHandler.mayPlace} durchgereicht, die GUI blockieren - daher die Freigabe im Slot. */
+ *  <p>Original GUI slots are vanilla {@code Slot} ({@code isItemValid} = true) - any item
+ *  may be manually placed into any of the 4 machine slots. The original's TE-side {@code isItemValidForSlot}
+ *  ({@code false}, hopper lock) only applies to automation and, passed through {@code SlotItemHandler.mayPlace},
+ *  would block the GUI - hence allowing placement in the slot. */
 public class MachineCompressorMenu extends AbstractContainerMenu {
 
     private final MachineCompressorBaseBlockEntity blockEntity;
@@ -57,7 +57,7 @@ public class MachineCompressorMenu extends AbstractContainerMenu {
         return new MachineCompressorMenu(id, inv, be);
     }
 
-    /** Original: plain vanilla {@code Slot} - mayPlace immer true (GUI-Platzierung ungefiltert). */
+    /** Original: plain vanilla {@code Slot} - mayPlace always true (unfiltered GUI placement). */
     private static Slot machineSlot(ModItemStackHandler handler, int slot, int x, int y) {
         return new SlotItemHandler(handler, slot, x, y) {
             @Override
@@ -93,8 +93,8 @@ public class MachineCompressorMenu extends AbstractContainerMenu {
         if (index < MACHINE_SLOTS) {
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // Routing 1:1 {@code ContainerCompressor.transferStackInSlot}: Batterie -> Slot 1,
-            // Fluid-Identifier -> Slot 0, alles andere -> Upgrade-Slots 2..3.
+            // Routing 1:1 {@code ContainerCompressor.transferStackInSlot}: battery -> slot 1,
+            // fluid identifier -> slot 0, everything else -> upgrade slots 2..3.
             if (stack.getItem() instanceof IBatteryItem) {
                 if (!moveItemStackTo(stack, MachineCompressorBaseBlockEntity.SLOT_BATTERY, MachineCompressorBaseBlockEntity.SLOT_BATTERY + 1, false))
                     return ItemStack.EMPTY;

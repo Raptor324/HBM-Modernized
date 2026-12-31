@@ -8,9 +8,9 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * [26.x] {@code HumanoidModel<T>} mit der alten API ({@code setupAnim(entity, …)}, Felder {@code head}…{@code leftLeg},
- * {@code rightArmPose}/{@code leftArmPose}, {@code crouching}). Intern ein 26er-{@link HumanoidModel} mit
- * {@link HumanoidRenderState}. Regel {@code mc26_mob_renderer}.
+ * [26.x] {@code HumanoidModel<T>} with the legacy API ({@code setupAnim(entity, …)}, fields {@code head}…{@code leftLeg},
+ * {@code rightArmPose}/{@code leftArmPose}, {@code crouching}). Internally a 26.x {@link HumanoidModel} with
+ * {@link HumanoidRenderState}. Rule {@code mc26_mob_renderer}.
  */
 public class LegacyHumanoidModel<T extends LivingEntity> extends LegacyStateModel<T, HumanoidRenderState> {
 
@@ -35,7 +35,7 @@ public class LegacyHumanoidModel<T extends LivingEntity> extends LegacyStateMode
 		this.leftLeg = delegate.leftLeg;
 	}
 
-	/** Eigener Render-State, der bis zum Zeichnen gültig bleibt (Rüstungs-Layer). */
+	/** Own render state that stays valid until drawing (armor layer). */
 	public HumanoidRenderState createState(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
 			float headPitch) {
 		HumanoidRenderState shared = state;

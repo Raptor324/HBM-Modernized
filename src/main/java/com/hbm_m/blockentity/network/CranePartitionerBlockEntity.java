@@ -32,17 +32,17 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * 1:1 {@code CranePartitioner.TileEntityCranePartitioner}: 45 Warteplaetze fuer Kristallisierer-Eingaben und 45
- * Ueberlaufplaetze; jeden Tick werden aus den Warteplaetzen (kleinste Stapel zuerst) genau so grosse Portionen, wie
- * der Kristallisierer je Vorgang braucht, als Foerderband-Teile ausgegeben.
+ * 1:1 {@code CranePartitioner.TileEntityCranePartitioner}: 45 queue slots for crystallizer inputs and 45
+ * overflow slots; each tick, portions matching the exact amount the crystallizer needs per operation are
+ * emitted onto the conveyor belt from the queue slots (smallest stacks first).
  */
 public class CranePartitionerBlockEntity extends BaseHbmBlockEntity {
 
     public static final int SLOT_COUNT = 45;
 
     /**
-     * E8 (Fork, nur mit Space-Addon): {@code INPUT_COUNT = 96}, {@code OUTPUT_COUNT = 8} statt 45 + 45 (Space
-     * {@code TileEntityCranePartitioner}). Beim Anlegen festgelegt.
+     * E8 (fork, only with Space addon): {@code INPUT_COUNT = 96}, {@code OUTPUT_COUNT = 8} instead of 45 + 45 (Space
+     * {@code TileEntityCranePartitioner}). Determined on creation.
      */
     public final int inputCount = com.hbm_m.api.space.SpaceApi.forkActive() ? 96 : SLOT_COUNT;
     public final int outputCount = com.hbm_m.api.space.SpaceApi.forkActive() ? 8 : SLOT_COUNT;
@@ -87,7 +87,7 @@ public class CranePartitionerBlockEntity extends BaseHbmBlockEntity {
         super(ModBlockEntities.CRANE_PARTITIONER.get(), pos, state);
     }
 
-    /** {@code CrystallizerRecipes.getAmount}: benoetigte Eingangsmenge je Vorgang, 0 = kein Rezept. */
+    /** {@code CrystallizerRecipes.getAmount}: required input amount per operation, 0 = no recipe. */
     public static int getAmount(@Nullable Level level, ItemStack stack) {
         if (level == null || stack.isEmpty()) return 0;
         for (CrystallizerRecipe r : RecipeHooks.getAllRecipes(level, CrystallizerRecipe.Type.INSTANCE))
@@ -95,7 +95,7 @@ public class CranePartitionerBlockEntity extends BaseHbmBlockEntity {
         return 0;
     }
 
-    /** {@code InventoryUtil.tryAddItemToInventory} ohne Gueltigkeitspruefung. */
+    /** {@code InventoryUtil.tryAddItemToInventory} without validity check. */
     public ItemStack tryAdd(int start, int end, ItemStack stack) {
         ItemStack rest = stack.copy();
         for (int i = start; i <= end && !rest.isEmpty(); i++) {
@@ -124,7 +124,7 @@ public class CranePartitionerBlockEntity extends BaseHbmBlockEntity {
         boolean changed = false;
         for (ItemStack stack : stacks) {
             int amount = getAmount(level, stack);
-            if (amount == 0) amount = stack.getCount(); // ungueltiges Teil: ganzen Stapel auswerfen
+            if (amount == 0) amount = stack.getCount(); // invalid item: eject entire stack
             while (stack.getCount() >= amount && amount > 0) {
                 ItemStack entityStack = stack.copy();
                 entityStack.setCount(amount);

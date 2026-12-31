@@ -24,10 +24,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.inventory.gui.GUIWeaponTable}. Der Klassenname muss so bleiben:
- * {@code GunClientHooks.isWeaponTableOpen()} prueft ihn (Tooltip "akzeptiert" in {@code ItemGunBaseNT}).
- * Vorschau der Waffe per {@link ItemRenderWeaponBase#setupModTable}/{@link ItemRenderWeaponBase#renderModTable},
- * mit gedrueckter linker Maustaste im Vorschaufeld drehbar; Knopf links unten wechselt die Konfiguration.
+ * 1:1 {@code com.hbm.inventory.gui.GUIWeaponTable}. The class name must remain like this:
+ * {@code GunClientHooks.isWeaponTableOpen()} checks it (tooltip "accepted" in {@code ItemGunBaseNT}).
+ * Weapon preview via {@link ItemRenderWeaponBase#setupModTable}/{@link ItemRenderWeaponBase#renderModTable},
+ * rotatable by holding left mouse button in the preview area; bottom-left button switches configuration.
  */
 public class GUIWeaponTable extends AbstractContainerScreen<WeaponTableMenu> {
 
@@ -108,7 +108,7 @@ public class GUIWeaponTable extends AbstractContainerScreen<WeaponTableMenu> {
 				pose.pushPose();
 				pose.translate(leftPos + 88, topPos + 57, 100);
 
-				// Original: RenderHelper.enableStandardItemLighting() (Lichtrichtung um 180 X gedreht)
+				// Original: RenderHelper.enableStandardItemLighting() (light direction rotated 180 around X)
 				Lighting.setupFor3DItems();
 
 				pose.mulPose(Axis.YP.rotationDegrees((float) yaw));

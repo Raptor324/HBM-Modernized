@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemMS} ({@code mysteryshovel}, "Brittle Spade"): auf {@code ntm_dirt} angewendet
- * gibt er die drei Bruchstuecke von {@code ingot_u238m2} frei. Block und Bruchstuecke werden ueber ihre Registry-IDs
- * gesucht und wirken, sobald sie portiert sind.
+ * 1:1 {@code com.hbm.items.tool.ItemMS} ({@code mysteryshovel}, "Brittle Spade"): used on {@code ntm_dirt},
+ * it releases the three fragments of {@code ingot_u238m2}. Block and fragments are looked up by registry ID
+ * and take effect once ported.
  */
 public class ItemMS extends Item implements ITooltipProvider {
 

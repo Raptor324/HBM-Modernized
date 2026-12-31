@@ -31,11 +31,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityHeatBoilerIndustrial}: zieht Waerme aus der {@link IHeatSource} unter dem Kern (Diffusion 0,1,
- * max. 12,8 Mio. TU) und wandelt das Eingangsfluid nach dessen erster {@link FT_Heatable}-Stufe um (Wasser 64.000 mB,
- * Ausgang waechst mit dem Umrechnungsverhaeltnis). Kein GUI - Fluidtyp per Fluid-ID-Rechtsklick, Anzeige als
- * Look-Overlay. Anschluesse zwei Bloecke vom Kern in alle vier Richtungen und fuenf Bloecke darueber. Anders als der
- * kleine Kessel platzt er nicht. Im Tom-Feuersturm heizt er sich unter freiem Himmel von selbst auf (TomSaveData.fire).
+ * 1:1 {@code TileEntityHeatBoilerIndustrial}: draws heat from the {@link IHeatSource} below the core (diffusion 0.1,
+ * max 12.8M TU) and converts the input fluid using its first {@link FT_Heatable} stage (water 64,000 mB,
+ * output scales with the conversion ratio). No GUI - fluid type via fluid-ID right-click, shown as
+ * look overlay. Connectors two blocks from the core in all four directions and five blocks above. Unlike the
+ * small boiler, it does not burst. During Tom's firestorm it heats up on its own under open sky (TomSaveData.fire).
  */
 public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, IRORValueProvider {
 
@@ -43,7 +43,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     public static int maxHeat = 12_800_000;
     public static double diffusion = 0.1D;
 
-    /* Slots wie der Machines-Port des Originals: Wasser rein/raus, Dampf rein/raus (Kanister). */
+    /* Slots like the original's Machines port: water in/out, steam in/out (canisters). */
     public static final int SLOT_WATER_IN = 0;
     public static final int SLOT_WATER_OUT = 1;
     public static final int SLOT_STEAM_IN = 2;
@@ -62,7 +62,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         super(ModBlockEntities.INDUSTRIAL_BOILER_BE.get(), pos, state, INVENTORY_SIZE, 0L, 0L, 0L);
     }
 
-    /** GUI: Wasserfuellung, Dampffuellung, Hitze, an (wie der Machines-Port; Energie = 0). */
+    /** GUI: water level, steam level, heat, active (like the Machines port; energy = 0). */
     protected final net.minecraft.world.inventory.ContainerData data = new net.minecraft.world.inventory.ContainerData() {
         @Override
         public int get(int index) {
@@ -80,7 +80,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         @Override public int getCount() { return 8; }
     };
 
-    /** Kanister-Slots wie im Original-Port: Wasser in den Tank fuellen, Dampf in Kanister abfuellen. */
+    /** Canister slots as in the original port: fill water into the tank, drain steam into canisters. */
     private void processFluidContainers() {
         ItemStack[] slots = new ItemStack[INVENTORY_SIZE];
         for (int i = 0; i < INVENTORY_SIZE; i++) slots[i] = inventory.getStackInSlot(i);
@@ -205,7 +205,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Connection with direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     private DirPos[] getConPos() {

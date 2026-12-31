@@ -56,7 +56,7 @@ import net.minecraftforge.items.IItemHandler;
 @SuppressWarnings("UnstableApiUsage")
 public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuProvider, com.hbm_m.api.fluids.IFluidStandardSenderMK2 {
 
-    /** Original {@code TileEntityMachinePolluting(4, 50)}: drei Rauchtanks a 50 mB, Abgabe an alle Nachbarn. */
+    /** Original {@code TileEntityMachinePolluting(4, 50)}: three smoke tanks of 50 mB each, output to all neighbors. */
     private final com.hbm_m.blockentity.SmokeTankSet smokeTanks = new com.hbm_m.blockentity.SmokeTankSet(50);
 
     private static final int FUEL_SLOT = 0;
@@ -80,7 +80,7 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
             if (slot == OUTPUT_SLOT) {
                 return false;
             }
-            // Original isItemValidForSlot: alles ausser dem Ausgang
+            // Original isItemValidForSlot: anything except the output slot
             return true;
         }
     };
@@ -261,7 +261,7 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
         boolean dirty = false;
         boolean extension = hasExtension();
 
-        // Original: Rauch an alle sechs Nachbarn, mit Aufsatz zusaetzlich nach oben ueber dem Aufsatz
+        // Original: smoke to all six neighbors, with extension additionally upward above the extension
         for (Direction dir : Direction.values()) {
             for (com.hbm_m.inventory.fluid.tank.FluidTank tank : smokeTanks.tanks()) {
                 if (tank.getFill() > 0) tryProvide(tank, level, pos.relative(dir), dir);
@@ -288,7 +288,7 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
 
             if (fuel < 0) fuel = 0;
 
-            // Original: SOOT_PER_SECOND * (Aufsatz ? 3 : 1), zuerst in den Rauchtank
+            // Original: SOOT_PER_SECOND * (attachment ? 3 : 1), into the smoke tank first
             if (level.getGameTime() % 20 == 0) {
                 smokeTanks.pollute(level, worldPosition, PollutionType.SOOT,
                         PollutionHandler.SOOT_PER_SECOND * (extension ? 3 : 1));
@@ -299,7 +299,7 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
             dirty = true;
         }
 
-        // Original: MachineDiFurnace.updateBlockState(progress > 0), ausser beim nahtlosen Weiterlaufen
+        // Original: MachineDiFurnace.updateBlockState(progress > 0), except when continuing seamlessly
         boolean trigger = !(hasRecipe() && fuel > 0 && this.progress == 0);
         if (trigger && state.getValue(BlastFurnaceBlock.LIT) != (this.progress > 0)) {
             level.setBlock(pos, state.setValue(BlastFurnaceBlock.LIT, this.progress > 0), 3);
@@ -325,10 +325,10 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
             return false;
         }
         int value = getFuelValue(stack);
-        // NTM Space getItemPower(stack, canBreathe): ohne Sauerstoff liefert nur der Lavaeimer Brennwert (breatheAir(0)
-        // prueft nur) - ohne Space-Addon immer atembar
+        // NTM Space getItemPower(stack, canBreathe): without oxygen, only the lava bucket provides fuel value (breatheAir(0)
+        // only checks) - without the Space addon, always breathable
         if (value > 0 && stack.getItem() != Items.LAVA_BUCKET && !breatheAir(0)) value = 0;
-        // Original: nur nachlegen, wenn der ganze Brennwert noch hineinpasst
+        // Original: only refuel if the entire fuel value still fits
         if (value <= 0 || fuel > MAX_FUEL - value) {
             return false;
         }
@@ -419,10 +419,10 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
         return getFuelValue(stack) > 0;
     }
 
-    /** Original {@code TileEntityDiFurnace.getItemPower} (Meta-Items des Originals = je Variante eine ID). */
+    /** Original {@code TileEntityDiFurnace.getItemPower} (original meta items = one ID per variant). */
     private static int getFuelValue(ItemStack stack) {
         Item item = stack.getItem();
-        if (item == Items.COAL || item == Items.CHARCOAL) return 200; // Items.coal inkl. Holzkohle (Meta 1)
+        if (item == Items.COAL || item == Items.CHARCOAL) return 200; // Items.coal incl. charcoal (meta 1)
         if (item == Items.COAL_BLOCK) return 2000;
         if (item == ModBlocks.BLOCK_COKE_COAL.get().asItem() || item == ModBlocks.BLOCK_COKE_LIGNITE.get().asItem()
                 || item == ModBlocks.BLOCK_COKE_PETROLEUM.get().asItem()) return 4000;
@@ -439,14 +439,14 @@ public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuP
                 || item == ModItems.SAWDUST_BRIQUETTE.get() || item == ModItems.PEAT_BRIQUETTE.get()) return 200;
         if (item == ModItems.COAL_COKE.get() || item == ModItems.LIGNITE_COKE.get() || item == ModItems.COKE_PETROLEUM.get()) return 400;
         if (item == ModItems.SOLID_FUEL.get()) return 400;
-        // E4 (Fork, nur mit Addon): powder_coke 400
+        // E4 (fork, addon only): powder_coke 400
         return com.hbm_m.api.space.SpaceApi.fork().blastFurnaceFuel(stack);
     }
 
     // -- Rauch (Original TileEntityMachinePolluting) --
 
     @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getSendingTanks() { return smokeTanks.tanks(); }
-    /** Original {@code getAllTanks}: leer - die Rauchtanks werden nur abgegeben. */
+    /** Original {@code getAllTanks}: empty - the smoke tanks are output-only. */
     @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getAllTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[0]; }
     @Override public boolean isLoaded() { return level != null && !isRemoved() && level.isLoaded(worldPosition); }
 

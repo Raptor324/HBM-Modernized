@@ -55,17 +55,17 @@ import com.hbm_m.platform.StackNbt;
 public class BarrelTankBlock extends BaseEntityBlock
         implements com.hbm_m.interfaces.IMultiblockController, com.hbm_m.block.IPersistentInfoProvider {
 
-    // Dieselbe Eigenschaft wie die Mehrblock-Helfer (HorizontalDirectionalBlock.FACING): ab 1.21 vergleicht
-    // der Blockzustand Eigenschaften per Identitaet, eine eigene "facing"-Instanz liesse getValue scheitern.
+    // Same property as the multiblock helpers (HorizontalDirectionalBlock.FACING): from 1.21 onward, BlockState
+    // compares properties by identity, so a separate "facing" instance would cause getValue to fail.
     public static final DirectionProperty FACING = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
     /** w16b: Original BlockFluidBarrel.setBlockBoundsBasedOnState: 2/16 .. 14/16 (Einzelfass). */
     private static final VoxelShape SHAPE = Shapes.box(0.125D, 0, 0.125D, 0.875D, 1, 0.875D);
 
     /**
-     * Die meisten Faesser sind Einzelbloecke; der Orbus ist im Original ein Multiblock. Steht hier
-     * eine Struktur, verhaelt sich der Block wie ein {@link DummyableMachineBlock} - sonst bleibt
-     * alles wie bisher.
+     * Most barrels are single blocks; the Orbus is a multiblock in the original. If a structure
+     * is provided here, the block behaves like a {@link DummyableMachineBlock} - otherwise
+     * everything stays as before.
      */
     @Nullable
     private final com.hbm_m.multiblock.MultiblockStructureHelper structureHelper;
@@ -116,7 +116,7 @@ public class BarrelTankBlock extends BaseEntityBlock
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    // ── Mehrblock, sofern eine Struktur mitgegeben wurde ──
+    // ── Multiblock, if a structure was provided ──
 
     @Override
     public com.hbm_m.multiblock.MultiblockStructureHelper getStructureHelper() {
@@ -212,7 +212,7 @@ public class BarrelTankBlock extends BaseEntityBlock
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        // w16b: Mehrblock - nur die Kernzelle (Umriss der ganzen Maschine: MultiblockOutlineForge)
+        // w16b: multiblock - only the core cell (outline of the whole machine: MultiblockOutlineForge)
         return structureHelper != null
                 ? structureHelper.getControllerCellShape(state.getValue(FACING))
                 : SHAPE;
@@ -220,7 +220,7 @@ public class BarrelTankBlock extends BaseEntityBlock
 
     @Override
     public RenderShape getRenderShape(@NotNull BlockState state) {
-        // Orbus und Grosstank zeichnet TankRenderers komplett (RenderOrbus/RenderBigAssTank); Faesser behalten das Blockmodell.
+        // Orbus and Big Ass Tank are rendered completely by TankRenderers (RenderOrbus/RenderBigAssTank); barrels keep the block model.
         if (this == com.hbm_m.block.ModBlocks.ORBUS.get() || this == com.hbm_m.block.ModBlocks.MACHINE_BIGASSTANK.get()) {
             return RenderShape.ENTITYBLOCK_ANIMATED;
         }
@@ -253,7 +253,7 @@ public class BarrelTankBlock extends BaseEntityBlock
     *///?}
 
     private InteractionResult hbmOnUse(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
-        // Original BlockFluidBarrel: geschlichen keine GUI; der Identifikator (doesSneakBypassUse) stellt dann im useOn die Sorte
+        // Original BlockFluidBarrel: no GUI while sneaking; the identifier (doesSneakBypassUse) then sets the fluid type in useOn
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }

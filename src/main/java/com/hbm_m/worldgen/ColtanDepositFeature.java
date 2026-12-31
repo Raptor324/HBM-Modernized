@@ -42,7 +42,7 @@ public class ColtanDepositFeature extends Feature<NoneFeatureConfiguration> {
         super(NoneFeatureConfiguration.CODEC);
     }
 
-    /** Lage der Lagerstaette (colX, colZ) wie im Original und im Kompass. */
+    /** Deposit location (colX, colZ) as in the original and in the compass. */
     public static int[] depositCenter(long seed) {
         RandomSource rand = RandomSource.create(seed + SEED_SALT);
         int colX = (int) (rand.nextGaussian() * SIGMA);

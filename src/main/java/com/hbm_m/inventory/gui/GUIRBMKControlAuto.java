@@ -87,7 +87,7 @@ public class GUIRBMKControlAuto extends GuiInfoScreen<RBMKControlAutoMenu> {
         int f = be.function.ordinal();
         g.blit(TEXTURE, leftPos + 59, topPos + 27, 184, f * 19, 26, 19);
 
-        // Original: Stromanzeige bei (136, 21), Sprite (210, 0/16)
+        // Original: power indicator at (136, 21), sprite (210, 0/16)
         if (be.isPowered()) {
             g.blit(TEXTURE, leftPos + 136, topPos + 21, 210, be.hasPower ? 16 : 0, 16, 16);
         }

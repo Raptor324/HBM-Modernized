@@ -38,8 +38,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code MachineBatteryREDD}: FEnSU, BlockDummyable {9, 0, 2, 2, 4, 4} - 10 hoch, 5 tief, 9 breit. Die sechs
- * Ports ({@code makeExtra}) am Sockel sind Energieanschluesse. Abgebaut behaelt sie ihre Ladung (IPersistentNBT).
+ * 1:1 {@code MachineBatteryREDD}: FEnSU, BlockDummyable {9, 0, 2, 2, 4, 4} - 10 high, 5 deep, 9 wide. The six
+ * ports ({@code makeExtra}) on the base are energy connectors. Retains its charge when broken (IPersistentNBT).
  */
 public class MachineBatteryREDDBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -54,7 +54,7 @@ public class MachineBatteryREDDBlock extends BaseEntityBlock implements IMultibl
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // Zeilen = Richtung der Front (z), Spalten = quer (x); Ports bei (+-2|+-2) und (+-4|0)
+        // Rows = front direction (z), columns = across (x); ports at (+-2|+-2) and (+-4|0)
         String[] base = {
                 "OOEOOOEOO",
                 "OOOOOOOOO",
@@ -102,7 +102,7 @@ public class MachineBatteryREDDBlock extends BaseEntityBlock implements IMultibl
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -137,7 +137,7 @@ public class MachineBatteryREDDBlock extends BaseEntityBlock implements IMultibl
     }
     private InteractionResult hbmUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
     *///?}
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BatteryREDDBlockEntity be) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, be, buf -> buf.writeBlockPos(pos));
         }

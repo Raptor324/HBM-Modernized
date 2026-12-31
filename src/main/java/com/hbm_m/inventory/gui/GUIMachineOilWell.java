@@ -13,9 +13,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /**
- * 1:1-Port von {@code GUIMachineOilWell} (1.7.10): das gemeinsame GUI von Bohrturm, Pumpe und
- * Fracking-Turm. 184x190, Oel-Tank bei 76, Gas-Tank bei 112, beim Fracking-Turm zusaetzlich der
- * schmale Fracksol-Tank bei 54 (sonst die Abdeckung aus der Textur).
+ * 1:1 port of {@code GUIMachineOilWell} (1.7.10): the shared GUI for derrick, pumpjack, and
+ * fracking tower. 184x190, oil tank at 76, gas tank at 112, plus for the fracking tower the
+ * narrow fracksol tank at 54 (otherwise covered by the texture overlay).
  */
 public abstract class GUIMachineOilWell<T extends AbstractContainerMenu> extends GuiInfoScreen<T> {
 
@@ -28,7 +28,7 @@ public abstract class GUIMachineOilWell<T extends AbstractContainerMenu> extends
         this.imageHeight = 190;
     }
 
-    /** Tanks wie im Original: 0 = Oel, 1 = Gas, optional 2 = Fracksol. Null, wenn der Tile fehlt. */
+    /** Tanks as in the original: 0 = oil, 1 = gas, optional 2 = fracksol. Null if the tile is missing. */
     protected abstract FluidTank[] tanks();
 
     protected abstract long power();
@@ -89,7 +89,7 @@ public abstract class GUIMachineOilWell<T extends AbstractContainerMenu> extends
             g.blit(TEXTURE, leftPos + 48, topPos + 44, 200, 0, 18, 34);
         }
 
-        // Original: renderTank(guiLeft + 76, guiTop + 74, ...) - Port-renderTank erwartet die Oberkante
+        // Original: renderTank(guiLeft + 76, guiTop + 74, ...) - port renderTank expects the top edge
         if (tanks != null) {
             tanks[0].renderTank(g, leftPos + 76, topPos + 74 - 52, 16, 52);
             tanks[1].renderTank(g, leftPos + 112, topPos + 74 - 52, 16, 52);

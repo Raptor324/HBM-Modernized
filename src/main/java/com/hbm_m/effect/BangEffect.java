@@ -16,11 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 1:1-Port von {@code HbmPotion.bang} (1.7.10): kurz nach dem Setzen zerlegt es den Traeger.
- * Kuehe hinterlassen dabei Kaese.
+ * 1:1 port of {@code HbmPotion.bang} (1.7.10): shortly after application it blows up the wearer.
+ * Cows drop cheese in the process.
  *
- * <p>Abweichung: den Klang {@code hbm:weapon.laserBang} gibt es im Port noch nicht, hier steht
- * ersatzweise der Explosionsklang von Minecraft.</p>
+ * <p>Deviation: the sound {@code hbm:weapon.laserBang} does not exist in the port yet; Minecraft's
+ * explosion sound is used as a substitute here.</p>
  */
 public class BangEffect extends HbmEffect {
 
@@ -36,7 +36,7 @@ public class BangEffect extends HbmEffect {
 
     @Override
     protected void tick(@NotNull LivingEntity entity, int amplifier) {
-        // Kaese faellt, solange die Kuh noch lebt.
+        // Cheese drops as long as the cow is still alive.
         if (entity instanceof Cow cow) {
             int toDrop = cow.isBaby() ? 10 : 3;
             cow.spawnAtLocation(new ItemStack(ModItems.CHEESE.get(), toDrop), 1.0F);
@@ -52,7 +52,7 @@ public class BangEffect extends HbmEffect {
         entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                 SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 100.0F, 1.0F);
 
-        // Original: ExplosionLarge.spawnParticles(..., 10) - zehn "largeexplode"-Partikel.
+        // Original: ExplosionLarge.spawnParticles(..., 10) - ten "largeexplode" particles.
         if (entity.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.EXPLOSION,
                     entity.getX(), entity.getY(), entity.getZ(), 10, 0.5D, 0.5D, 0.5D, 0.0D);

@@ -21,12 +21,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * Eigenes Layout (das Original {@code GUIMachineAnnihilator} zeigt zusaetzlich Payout-Slots/Claim-
- * Button fuer das nicht uebernommene Meilenstein-System - siehe Klassenkommentar in
- * {@link MachineAnnihilatorBlockEntity}). Verwendet die portierte Original-Panel-Textur
- * (nur der statische 176x208-Rahmen, keine geratenen Icon-Koordinaten daraus), einen Monitor-Tooltip
- * als eigenes Overlay sowie ein editierbares Pool-Namensfeld an der Original-Position. Das Original
- * zeigt keinen Tank an (auch die Textur hat keinen Tank-Rahmen), also auch hier keiner.
+ * Custom layout (the original {@code GUIMachineAnnihilator} also shows payout slots/claim
+ * button for the omitted milestone system - see class comment in
+ * {@link MachineAnnihilatorBlockEntity}). Uses the ported original panel texture
+ * (only the static 176x208 frame, no guessed icon coordinates from it), a monitor tooltip
+ * as a custom overlay, and an editable pool name field at the original position. The original
+ * shows no tank (nor does the texture have a tank frame), so none is shown here either.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineAnnihilator extends GuiInfoScreen<MachineAnnihilatorMenu> {
@@ -34,11 +34,11 @@ public class GUIMachineAnnihilator extends GuiInfoScreen<MachineAnnihilatorMenu>
     private static final ResourceLocation TEXTURE =
                         ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/processing/gui_annihilator.png");
 
-    /** Tooltip-Rect = exakt die Position des Monitor-Slots aus dem Menu (SLOT_MONITOR bei 152,18). */
+    /** Tooltip rect = exact position of the monitor slot from the menu (SLOT_MONITOR at 152,18). */
     private static final int MONITOR_SLOT_X = 152;
     private static final int MONITOR_SLOT_Y = 18;
 
-    /** Original: {@code new GuiTextField(font, guiLeft + 31, guiTop + 85, 80, 8)} - sitzt auf dem gruenen Balken der Textur. */
+    /** Original: {@code new GuiTextField(font, guiLeft + 31, guiTop + 85, 80, 8)} - sits on the green bar of the texture. */
     private static final int POOL_FIELD_X = 31;
     private static final int POOL_FIELD_Y = 85;
     private static final int POOL_FIELD_WIDTH = 80;

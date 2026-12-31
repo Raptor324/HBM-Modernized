@@ -13,7 +13,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** Discord-Meldung: Vorlagenordner gab trotz Papier und Farbstoff keine Vorlage aus. */
+/** Discord report: template folder did not output a template despite paper and dye. */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
 public final class TemplateFolderGameTest {
@@ -50,7 +50,7 @@ public final class TemplateFolderGameTest {
         return n;
     }
 
-    /** Wie im Release-Stand: ohne Ordner in der Hand und bei leerem Paket gibt der Server nichts aus. */
+    /** As in release state: without folder in hand and with empty packet the server outputs nothing. */
     @GameTest(template = "empty3x3x3", batch = "template_folder")
     public static void templateFolder_serverNeedsFolderInHand(GameTestHelper h) {
         var p = survivalPlayer(h);

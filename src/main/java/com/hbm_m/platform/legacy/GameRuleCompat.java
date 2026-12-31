@@ -6,15 +6,15 @@ import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.GameRules;
 
 /**
- * [26.x] {@code level.getGameRules().getBoolean(rule)} aus 1.21.1: In 26.x hat nur noch das {@link ServerLevel}
- * Spielregeln, und die Regeln sind {@link GameRule}-Objekte. Client-Welten bekommen den Standardwert.
- * Regel {@code mc26_game_rules}.
+ * [26.x] {@code level.getGameRules().getBoolean(rule)} from 1.21.1: in 26.x, only {@link ServerLevel} has
+ * game rules, and rules are {@link GameRule} objects. Client levels receive the default value.
+ * Rule {@code mc26_game_rules}.
  */
 public final class GameRuleCompat {
 
 	/**
-	 * Platzhalter für das entfernte {@code doFireTick}: 26.x steuert die Feuerausbreitung über
-	 * {@code fireSpreadRadiusAroundPlayer} (0 = aus).
+	 * Placeholder for the removed {@code doFireTick}: 26.x controls fire spread via
+	 * {@code fireSpreadRadiusAroundPlayer} (0 = off).
 	 */
 	public static final GameRule<Boolean> DO_FIRE_TICK = null;
 

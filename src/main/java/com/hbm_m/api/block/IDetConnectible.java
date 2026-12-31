@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 
-/** 1:1 {@code IDetConnectible}: Bloecke, an die sich die Zuendschnur optisch anschliesst. */
+/** 1:1 {@code IDetConnectible}: blocks that detonator cord visually connects to. */
 public interface IDetConnectible {
 
     default boolean canConnectToDetCord(BlockGetter world, BlockPos pos, Direction dir) {

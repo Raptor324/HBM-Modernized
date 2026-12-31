@@ -7,8 +7,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] {@code ItemStack#getCraftingRemainingItem()}/{@code hasCraftingRemainingItem()} aus NeoForge 1.21.1, über
- * {@link LegacyItemHooks} des Items. Interface-Injection auf {@code ItemStack} + {@code ItemStackLegacyHooksMixin}.
+ * [26.x] {@code ItemStack#getCraftingRemainingItem()}/{@code hasCraftingRemainingItem()} from NeoForge 1.21.1, via
+ * the item's {@link LegacyItemHooks}. Interface injection on {@code ItemStack} + {@code ItemStackLegacyHooksMixin}.
  */
 public interface LegacyItemStackHooks {
 

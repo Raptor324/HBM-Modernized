@@ -20,9 +20,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code com.hbm.crafting.ArmorRecipes} (ohne LBSM-Einfachrezepte, Standard ist aus) plus die Jacken aus
- * {@code CraftingManager}. OreDict-Abbildung: ANY_RUBBER = (Bio-)Gummi, ANY_PLASTIC = Polymer/Bakelit,
- * KEY_ANYPANE = Glasscheiben, KEY_RED/KEY_BLACK = Farbstoffe; circuit BASIC = integrated_circuit,
+ * 1:1 {@code com.hbm.crafting.ArmorRecipes} (without LBSM simple recipes, disabled by default) plus the jackets from
+ * {@code CraftingManager}. OreDict mapping: ANY_RUBBER = (bio-)rubber, ANY_PLASTIC = polymer/bakelite,
+ * KEY_ANYPANE = glass panes, KEY_RED/KEY_BLACK = dyes; circuit BASIC = integrated_circuit,
  * ADVANCED = advanced_circuit, QUANTUM = quantum_circuit, ANALOG = analog_circuit, CHIP = microchip.
  */
 public final class ArmorRecipeGenerator {

@@ -4,8 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * [26.x] Die einargumentigen {@code ChunkPos}-Konstruktoren aus 1.21.1 ({@code BlockPos} bzw. gepacktes {@code long}).
- * Regel {@code mc26_chunkpos_ctor}.
+ * [26.x] Single-argument {@code ChunkPos} constructors from 1.21.1 ({@code BlockPos} or packed {@code long}).
+ * Rule {@code mc26_chunkpos_ctor}.
  */
 public final class ChunkPosCompat {
 

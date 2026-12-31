@@ -18,8 +18,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 /**
- * 1:1 {@code BlockWandStructure.GuiStructureLoad}: Namensfeld (zugleich Filter), Dateiliste der .nbt-Dateien im
- * Strukturverzeichnis ({@code GuiFileList}) und LOAD-Knopf.
+ * 1:1 {@code BlockWandStructure.GuiStructureLoad}: name field (also filter), file list of .nbt files in the
+ * structure directory ({@code GuiFileList}), and LOAD button.
  */
 public class GuiStructureLoad extends Screen {
 
@@ -74,7 +74,7 @@ public class GuiStructureLoad extends Screen {
 
     public void selectFile(File file) {
         String fileName = file.getName();
-        // Original setzt nur den Text, die Liste wird erst beim Tippen neu gefiltert
+        // Original only sets the text; the list is re-filtered only when typing
         suppressFilter = true;
         textName.setValue(fileName.substring(0, fileName.length() - 4));
         suppressFilter = false;
@@ -112,7 +112,7 @@ public class GuiStructureLoad extends Screen {
         return false;
     }
 
-    /** 1:1 {@code GuiFileList}: Dateiliste, Klick waehlt die Datei aus. */
+    /** 1:1 {@code GuiFileList}: file list, click selects the file. */
     public static class GuiFileList extends ObjectSelectionList<GuiFileList.Row> {
 
         public GuiFileList(Minecraft mc, File[] files, Consumer<File> onSelect, String nameFilter, int width, int height, int top, int bottom, int slotHeight) {

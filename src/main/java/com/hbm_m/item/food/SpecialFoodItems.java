@@ -27,15 +27,15 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /**
- * Die Nahrungsklassen des Originals mit eigenem Benutzungsverhalten: {@code ItemPill},
- * {@code ItemCanteen}, {@code ItemBDCL}, {@code ItemFlask}, {@code ItemPancake}, {@code ItemPeas}
- * und {@code ItemMuchoMango}.
+ * The original food classes with custom use behavior: {@code ItemPill},
+ * {@code ItemCanteen}, {@code ItemBDCL}, {@code ItemFlask}, {@code ItemPancake}, {@code ItemPeas},
+ * and {@code ItemMuchoMango}.
  */
 public final class SpecialFoodItems {
 
     private SpecialFoodItems() {}
 
-    /** {@code ItemPill}: 10 Ticks, immer essbar, gesperrt waehrend der Unvertraeglichkeit. */
+    /** {@code ItemPill}: 10 ticks, always edible, blocked during intolerance. */
     public static class PillItem extends HbmFoodItem {
         public PillItem() {
             super(HbmFoodItem.of(0, 0.6F, false).alwaysEdible().useDuration(10).onEaten(FoodBehaviors::pill));
@@ -52,7 +52,7 @@ public final class SpecialFoodItems {
         }
     }
 
-    /** {@code ItemPancake}: nur mit der BJ-Augenklappe (FSB-Satz) kaubar, sonst "zu weiche Zaehne". */
+    /** {@code ItemPancake}: only chewable with the BJ eyepatch (FSB set), otherwise "teeth too soft". */
     public static class PancakeItem extends HbmFoodItem {
         public PancakeItem() {
             super(HbmFoodItem.of(20, 20, false).alwaysEdible().noDesc().onEaten(FoodBehaviors::pancake));
@@ -97,8 +97,8 @@ public final class SpecialFoodItems {
     }
 
     /**
-     * {@code ItemCanteen}: wiederverwendbar - nach dem Trinken steht der Schaden auf Maximum und
-     * sinkt pro Sekunde um eins (Abklingzeit = maxDamage Sekunden).
+     * {@code ItemCanteen}: reusable - after drinking, damage is set to maximum and
+     * decreases by one per second (cooldown = maxDamage seconds).
      */
     public static class CanteenItem extends Item {
         public CanteenItem(int cooldown) {
@@ -170,8 +170,8 @@ public final class SpecialFoodItems {
     }
 
     /**
-     * {@code ItemBDCL}: 40 Ticks Schlucken mit Gluckgeraeusch; kurz vor Schluss wird der Zaehler
-     * kuenstlich gebremst, und am Ende stoehnt der Spieler.
+     * {@code ItemBDCL}: 40 ticks of gulping with glug sound; near the end the counter
+     * is artificially slowed, and at the end the player groans.
      */
     public static class BDCLItem extends Item {
         public BDCLItem() {
@@ -215,7 +215,7 @@ public final class SpecialFoodItems {
                 entity.playSound(HbmSoundsNT.get("hbm:player.groan"), 1F, 1F);
                 return;
             }
-            // Original: itemInUseCount-- - die letzten Schlucke laufen doppelt so schnell
+            // Original: itemInUseCount-- - the last sips run twice as fast
             if (count <= 24 && count % 4 == 0) {
                 com.hbm_m.mixin.LivingEntityUseAccessor acc = (com.hbm_m.mixin.LivingEntityUseAccessor) entity;
                 acc.hbm_m$setUseItemRemaining(acc.hbm_m$getUseItemRemaining() - 1);
@@ -223,7 +223,7 @@ public final class SpecialFoodItems {
         }
     }
 
-    /** {@code ItemFlask} ({@code flask_infusion}): Schild-Infusion, +5 maximaler Schild. */
+    /** {@code ItemFlask} ({@code flask_infusion}): shield infusion, +5 max shield. */
     public static class FlaskItem extends Item {
         public FlaskItem() {
             super(new Item.Properties());
@@ -266,7 +266,7 @@ public final class SpecialFoodItems {
         }
     }
 
-    /** {@code ItemPeas}: vertreibt alle Quackos im Umkreis von 50 Bloecken. */
+    /** {@code ItemPeas}: repels all Quackos within a 50-block radius. */
     public static class PeasItem extends Item {
         public PeasItem() {
             super(new Item.Properties());

@@ -11,7 +11,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityGlyphidBrawler}: springt alle vier bis fuenf Sekunden auf sein Ziel zu. */
+/** 1:1 {@code EntityGlyphidBrawler}: leaps toward its target every four to five seconds. */
 public class EntityGlyphidBrawler extends EntityGlyphid {
 
     public EntityGlyphidBrawler(EntityType<? extends EntityGlyphidBrawler> type, Level world) {

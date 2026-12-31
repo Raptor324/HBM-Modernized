@@ -32,13 +32,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code CraneRouter}: nimmt Teile und Pakete von jeder Seite an, sortiert jeden Stapel ueber die sechs Seitenfilter in
- * eine Richtung und legt ihn dort auf das Band (Pakete werden je Richtung neu gepackt) oder wirft ihn ab. Die sechs Seiten
- * tragen farbige Markierungen (rot, orange, gelb, gruen, blau, violett).
+ * 1:1 {@code CraneRouter}: accepts items and packages from any side, sorts each stack via the six side filters into
+ * one direction and places it onto the belt there (packages are repacked per direction) or ejects it. The six sides
+ * have colored markings (red, orange, yellow, green, blue, purple).
  */
 public class MachineCraneRouterBlock extends BaseEntityBlock implements IEnterableBlock, IEnterablePackageBlock {
 
-    /** Original: {@code colorMultiplier} der Durchgaenge 1-6 (Seite 0-5). */
+    /** Original: {@code colorMultiplier} for passes 1-6 (sides 0-5). */
     public static final int[] SIDE_COLORS = { 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x0080ff, 0x8000ff };
 
     public MachineCraneRouterBlock(Properties properties) {

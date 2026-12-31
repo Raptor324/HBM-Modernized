@@ -69,8 +69,8 @@ public class MachineCapacitorBlock extends BaseEntityBlock implements com.hbm_m.
     }
 
     /**
-     * Server-Ticker: rollt die Durchflusszaehler und synchronisiert den Client alle 15 Ticks
-     * (Original: {@code networkPackNT(15)} in {@code TileEntityCapacitor.updateEntity}).
+     * Server ticker: rolls the throughput counters and syncs the client every 15 ticks
+     * (original: {@code networkPackNT(15)} in {@code TileEntityCapacitor.updateEntity}).
      */
     @Nullable @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
@@ -103,7 +103,7 @@ public class MachineCapacitorBlock extends BaseEntityBlock implements com.hbm_m.
         int color = ((int) (0xFF - 0xFF * percent)) << 16 | ((int) (0xFF * percent) << 8);
         text.add(net.minecraft.network.chat.Component.literal((charge / 100D) + "%")
                 .withStyle(style -> style.withColor(net.minecraft.network.chat.TextColor.fromRgb(color))));
-        // Original printHook zeigt die Zaehler powerReceived/powerSent, nicht die Speed-Caps.
+        // Original printHook shows the powerReceived/powerSent counters, not the speed caps.
         text.add(net.minecraft.network.chat.Component.literal("-> ").withStyle(net.minecraft.ChatFormatting.GREEN)
                 .append(net.minecraft.network.chat.Component.literal("+" + EnergyFormatter.format(battery.powerReceived) + "HE/t")));
         text.add(net.minecraft.network.chat.Component.literal("<- ").withStyle(net.minecraft.ChatFormatting.RED)

@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
-/** Original: {@code getLoopedSound("hbm:block.pyroOperate", x, y, z, 1F, 15F, 1F, 20)}, solange der Ofen arbeitet. */
+/** Original: {@code getLoopedSound("hbm:block.pyroOperate", x, y, z, 1F, 15F, 1F, 20)}, while the oven is operating. */
 public final class PyroOvenLoopSoundFactory {
 
     private static final double RANGE = 15.0D;

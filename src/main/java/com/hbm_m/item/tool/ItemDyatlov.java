@@ -11,7 +11,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** 1:1 {@code com.hbm.items.tool.ItemDyatlov} ({@code meltdown_tool}): RBMK-Kernschmelze bzw. ZIRNOX auf 200000 Hitze. */
+/** 1:1 {@code com.hbm.items.tool.ItemDyatlov} ({@code meltdown_tool}): RBMK meltdown or ZIRNOX to 200000 heat. */
 public class ItemDyatlov extends Item {
 
     public ItemDyatlov(Properties properties) {

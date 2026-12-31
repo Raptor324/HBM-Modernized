@@ -15,12 +15,12 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
- * [26.x] Bietet eigene Items (Batterien, Fässer, Lötlampe, Pipette …) der Transfer-API an, damit fremde
- * Maschinen sie laden, füllen und leeren können.
+ * [26.x] Exposes the mod's own items (batteries, barrels, blowtorch, pipette …) to the Transfer API so external
+ * machines can charge, fill, and drain them.
  *
- * <p>Die alten Handler schreiben direkt in den Stack. Darum arbeitet jeder Aufruf auf einer Kopie
- * eines einzelnen Items und tauscht das Ergebnis über {@link ItemAccess#exchange} in derselben
- * Transaktion aus; ein Abbruch der Transaktion verwirft damit auch die Änderung am Item.
+ * <p>The old handlers write directly into the stack. Therefore, each call operates on a copy
+ * of a single item and swaps the result via {@link ItemAccess#exchange} in the same
+ * transaction; aborting the transaction thus also discards the change to the item.
  */
 public final class LegacyItemToTransfer {
 
@@ -34,7 +34,7 @@ public final class LegacyItemToTransfer {
 		return new Energy(access);
 	}
 
-	/** Schreibt das veränderte Einzel-Item zurück; leerer Container heißt: Item verbraucht. */
+	/** Writes back the modified single item; an empty container means the item was consumed. */
 	private static boolean writeBack(ItemAccess access, ItemStack result, TransactionContext transaction) {
 		ItemResource current = access.getResource();
 		if (current.isEmpty() || access.getAmount() < 1) return false;
@@ -120,7 +120,7 @@ public final class LegacyItemToTransfer {
 			this.access = access;
 		}
 
-		/** Liefert Kopie und Speicher zusammen, damit das Ergebnis zurückgeschrieben werden kann. */
+		/** Returns the copy and storage together so the result can be written back. */
 		private record View(ItemStack stack, IEnergyStorage storage) {}
 
 		private View legacy() {

@@ -15,9 +15,9 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 //?}
 
 /**
- * 1:1 {@code RenderScreenOverlay.renderDashBar} und {@code renderShieldBar} (1.7.10) samt der
- * Aufrufe aus {@code ModEventHandlerClient}: Ausdauerbalken der Sprint-Ausweichschritte (Wismut-
- * Ruestung, Wolke in der Flasche) links unten, Schildbalken ueber der Lebensanzeige.
+ * 1:1 {@code RenderScreenOverlay.renderDashBar} and {@code renderShieldBar} (1.7.10) including the
+ * calls from {@code ModEventHandlerClient}: stamina bar for sprint dashes (bismuth
+ * armor, cloud in a bottle) at bottom left, shield bar above the health bar.
  */
 public final class OverlayDashShield {
 
@@ -88,9 +88,9 @@ public final class OverlayDashShield {
     }
 
     /**
-     * Original {@code renderShieldBar}: zeichnet in Hoehe {@code left_height} und schiebt die
-     * folgenden Leisten (Ruestung, Luft) um 10 Pixel nach oben.
-     * @return die Zeilenhoehe, um die {@code leftHeight} wachsen muss
+     * Original {@code renderShieldBar}: draws at height {@code left_height} and shifts the
+     * subsequent bars (armor, air) up by 10 pixels.
+     * @return the row height by which {@code leftHeight} must grow
      */
     public static int renderShieldBar(GuiGraphics gui, int screenWidth, int screenHeight, int leftHeight, HbmPlayerProps props) {
         Font font = Minecraft.getInstance().font;
@@ -114,7 +114,7 @@ public final class OverlayDashShield {
     }
 
     //? if forge {
-    /** Original: {@code onOverlayRender} (HOTBAR) - nur wenn der Spieler Ausweichschritte hat. */
+    /** Original: {@code onOverlayRender} (HOTBAR) - only when the player has dashes. */
     public static final IGuiOverlay DASH_OVERLAY = (ForgeGui gui, GuiGraphics g, float partialTick, int w, int h) -> {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || Minecraft.getInstance().options.hideGui) return;
@@ -122,7 +122,7 @@ public final class OverlayDashShield {
         if (props.getDashCount() > 0) renderDashBar(g, h, props);
     };
 
-    /** Original: {@code onHUDRenderShield} (ARMOR, vor der Ruestungsanzeige). */
+    /** Original: {@code onHUDRenderShield} (ARMOR, before the armor bar). */
     public static final IGuiOverlay SHIELD_OVERLAY = (ForgeGui gui, GuiGraphics g, float partialTick, int w, int h) -> {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || Minecraft.getInstance().options.hideGui || !gui.shouldDrawSurvivalElements()) return;

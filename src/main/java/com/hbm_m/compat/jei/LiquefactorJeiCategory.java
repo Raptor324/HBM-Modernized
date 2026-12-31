@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * JEI-Kategorie des Verfluessigers (siehe {@link LiquefactorRecipe}).
+ * JEI category for the Liquefactor (see {@link LiquefactorRecipe}).
  *
- * <p>Ein fester Stoff wird geschmolzen: Gegenstand hinein, Fluessigkeit heraus.</p>
+ * <p>A solid material is melted: item in, fluid out.</p>
  */
 public class LiquefactorJeiCategory extends JeiFluidRecipeCategory<LiquefactorRecipe> {
 

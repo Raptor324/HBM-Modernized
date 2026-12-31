@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code TileEntityFoundryBasin}: tiefes Giessbecken fuer die grossen Formen (Groesse 1), nur von oben befuellbar. */
+/** 1:1 {@code TileEntityFoundryBasin}: deep casting basin for large molds (size 1), fillable only from above. */
 public class MachineFoundryBasinBlockEntity extends MachineFoundryCastingBaseBlockEntity implements IRenderFoundry, com.hbm_m.interfaces.ICopiable {
 
     public MachineFoundryBasinBlockEntity(BlockPos pos, BlockState state) {
@@ -32,8 +32,8 @@ public class MachineFoundryBasinBlockEntity extends MachineFoundryCastingBaseBlo
     @Override public boolean canAcceptPartialFlow(Level world, BlockPos pos, Direction side, MaterialStack stack) { return false; }
     @Override @Nullable public MaterialStack flow(Level world, BlockPos pos, Direction side, MaterialStack stack) { return stack; }
 
-    /* Pour-Seite: das Basen-Default (MachineFoundryBaseBlockEntity#canAcceptPartialPour/#pour)
-       gate't bereits auf Direction.UP - hier keine zusaetzlichen Overrides noetig. */
+    /* Pour side: the base default (MachineFoundryBaseBlockEntity#canAcceptPartialPour/#pour)
+       already gates on Direction.UP - no additional overrides needed here. */
 
     @Override
     public boolean shouldRender() {

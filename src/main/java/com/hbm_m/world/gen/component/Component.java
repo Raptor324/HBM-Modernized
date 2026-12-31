@@ -37,18 +37,18 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
 /**
- * 1:1 {@code com.hbm.world.gen.component.Component} samt der genutzten Teile von 1.7.10
- * {@code StructureComponent}: Bauteil-Strukturen (Haeuser, Labore, Bueros, Silo, Bunker) mit eigener, nicht
- * spiegelnder Drehung ({@code coordBaseMode} 0 Sued, 1 West, 2 Nord, 3 Ost) und Metadaten-Hilfen fuer die
- * Bloecke; Bloecke laufen ueber die Meta-Tabellen {@link MB}/{@link VB}.
+ * 1:1 {@code com.hbm.world.gen.component.Component} along with the used parts of 1.7.10
+ * {@code StructureComponent}: component structures (houses, labs, offices, silo, bunker) with custom, non-mirroring
+ * rotation ({@code coordBaseMode} 0 South, 1 West, 2 North, 3 East) and metadata helpers for
+ * blocks; blocks go through the meta tables {@link MB}/{@link VB}.
  *
- * <p>Abweichung durch 1.20: Die mittlere Gelaendehoehe ({@link #setAverageHeight}) bestimmt das Original beim
- * ersten Bau eines Chunks. Da 1.20 Chunks parallel bebaut, wird sie beim Zusammenbau der Struktur aus der
- * Gelaende-Hoehenkarte ueber die ganze Grundflaeche gemittelt ({@link #computeHeight}).</p>
+ * <p>1.20 divergence: the original determines average terrain height ({@link #setAverageHeight}) when
+ * first building a chunk. Since 1.20 builds chunks in parallel, it is averaged across the entire
+ * footprint from the terrain heightmap during structure assembly ({@link #computeHeight}).</p>
  */
 public abstract class Component extends StructurePiece {
 
-    /** Mittlere Hoehe ("height position"). */
+    /** Average height ("height position"). */
     protected int hpos = -1;
 
     protected int coordBaseMode;
@@ -79,7 +79,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    /** Laden aus dem Chunk. */
+    /** Load from chunk. */
     protected Component(StructurePieceType type, CompoundTag nbt) {
         super(type, nbt);
         this.hpos = nbt.getInt("HPos");
@@ -96,7 +96,7 @@ public abstract class Component extends StructurePiece {
     /** Original {@code func_143012_a}. */
     protected void writeLegacy(CompoundTag nbt) { }
 
-    /** Original {@code func_143011_b}; die Unterklassen rufen es in ihrem Lade-Konstruktor. */
+    /** Original {@code func_143011_b}; subclasses call it in their load constructor. */
     protected void readLegacy(CompoundTag nbt) {
         this.hpos = nbt.getInt("HPos");
     }
@@ -109,7 +109,7 @@ public abstract class Component extends StructurePiece {
     /** Original {@code addComponentParts(World, Random, StructureBoundingBox)}. */
     public abstract boolean addComponentParts(LevelAccessor world, Random rand, BoundingBox box);
 
-    /** Fuer die Bauteil-Fabriken: {@code buildComponent} des 1.7.10-StructureComponent (Standard: nichts). */
+    /** For component factories: {@code buildComponent} of 1.7.10 StructureComponent (default: no-op). */
     public void buildComponent(Component start, List<StructurePiece> components, Random rand) { }
 
     public int getComponentType() {
@@ -124,23 +124,23 @@ public abstract class Component extends StructurePiece {
         this.boundingBox.move(x, y, z);
     }
 
-    // ================================ Hoehe ================================
+    // ================================ Height ================================
 
     /**
-     * Port: mittlere Gelaendehoehe ({@code max(getTopSolidOrLiquidBlock, 64)}) ueber die Grundflaeche aus der
-     * Hoehenkarte vor der Dekoration und sofortige Verschiebung (Original: {@link #setAverageHeight} im ersten Chunk).
+     * Port: average terrain height ({@code max(getTopSolidOrLiquidBlock, 64)}) across the footprint from the
+     * heightmap before decoration and immediate offset (original: {@link #setAverageHeight} in the first chunk).
      */
     public void computeHeight(Structure.GenerationContext ctx) {
         int h = getAverageHeight(ctx, this.boundingBox);
         if (h < 0) return;
 
-        this.hpos = h; // Mittel ueber die Grundflaeche
+        this.hpos = h; // Average over the footprint
         this.boundingBox.move(0, this.hpos - this.boundingBox.minY(), 0);
     }
 
     /**
-     * Mittlere Gelaendehoehe ({@code max(Hoehe, 64)}) einer Flaeche aus der Rauschhoehe. Port: Stichprobe jedes
-     * zweiten Blocks, da {@code getBaseHeight} pro Spalte das Gelaenderauschen auswertet.
+     * Average terrain height ({@code max(height, 64)}) of an area from noise height. Port: sample every
+     * second block, since {@code getBaseHeight} evaluates terrain noise per column.
      */
     public static int getAverageHeight(Structure.GenerationContext ctx, BoundingBox area) {
         int total = 0;
@@ -156,7 +156,7 @@ public abstract class Component extends StructurePiece {
         return iterations == 0 ? -1 : total / iterations;
     }
 
-    /** Original: Mittel der Hoehen im aktuellen Bauabschnitt; im Port beim Zusammenbau festgelegt. */
+    /** Original: average of heights in the current build slice; determined during assembly in the port. */
     protected boolean setAverageHeight(LevelAccessor world, BoundingBox box, int y) {
         if (this.hpos >= 0) return true;
 
@@ -175,7 +175,7 @@ public abstract class Component extends StructurePiece {
         if (iterations == 0)
             return false;
 
-        this.hpos = total / iterations; // Mittel aller Bloecke im Begrenzungsrahmen
+        this.hpos = total / iterations; // Average of all blocks in the bounding box
         this.boundingBox.move(0, this.hpos - this.boundingBox.minY(), 0);
         return true;
     }
@@ -204,7 +204,7 @@ public abstract class Component extends StructurePiece {
         return this.coordBaseMode;
     }
 
-    // ================================ Metadaten fuer Dekoration ================================
+    // ================================ Decoration Metadata ================================
 
     /** Drehbare Saeulen: Bits 2-3 = Achse. */
     protected int getPillarMeta(int metadata) {
@@ -214,7 +214,7 @@ public abstract class Component extends StructurePiece {
         return metadata;
     }
 
-    /** DecoBlock: 2 Sued, 3 Nord, 4 Ost, 5 West (Faelle fallen wie im Original durch). */
+    /** DecoBlock: 2 South, 3 North, 4 East, 5 West (cases fall through as in the original). */
     protected int getDecoMeta(int metadata) {
         switch (this.coordBaseMode) {
             case 0: // Sued
@@ -257,25 +257,25 @@ public abstract class Component extends StructurePiece {
             default: // Sued
                 break;
             case 1: // West
-                if ((metadata & 3) < 2) // N & S: beide Bits kippen
+                if ((metadata & 3) < 2) // N & S: flip both bits
                     metadata = metadata ^ 3;
-                else // W & E: erstes Bit auf 0
+                else // W & E: set first bit to 0
                     metadata = metadata ^ 2;
                 break;
             case 2: // Nord
-                metadata = metadata ^ 1; // N, W, E & S: erstes Bit kippen
+                metadata = metadata ^ 1; // N, W, E & S: flip first bit
                 break;
             case 3: // Ost
                 if ((metadata & 3) < 2) // N & S: zweites Bit setzen
                     metadata = metadata ^ 2;
-                else // W & E: beide Bits kippen
+                else // W & E: flip both bits
                     metadata = metadata ^ 3;
                 break;
         }
-        return metadata << 2; // Platz fuer die Drehbits von BlockDecoModel
+        return metadata << 2; // Space for BlockDecoModel rotation bits
     }
 
-    /** CRTs, Toaster und alles mit den Minecraft-Himmelsrichtungen. S: 0, W: 1, N: 2, E: 3 */
+    /** CRTs, toasters, and anything using Minecraft cardinal directions. S: 0, W: 1, N: 2, E: 3 */
     protected int getCRTMeta(int meta) {
         return (meta + this.coordBaseMode) % 4;
     }
@@ -289,13 +289,13 @@ public abstract class Component extends StructurePiece {
                 if ((metadata & 3) < 2) // E/W: zweites Bit
                     metadata = metadata ^ 2;
                 else
-                    metadata = metadata ^ 3; // N/S: beide Bits
+                    metadata = metadata ^ 3; // N/S: both bits
                 break;
             case 2: // Nord
-                metadata = metadata ^ 1; // erstes Bit
+                metadata = metadata ^ 1; // first bit
                 break;
             case 3: // Ost
-                if ((metadata & 3) < 2) // E/W: beide Bits
+                if ((metadata & 3) < 2) // E/W: both bits
                     metadata = metadata ^ 3;
                 else // N/S: zweites Bit
                     metadata = metadata ^ 2;
@@ -306,10 +306,10 @@ public abstract class Component extends StructurePiece {
     }
 
     /**
-     * Tuer auf der gegenueberliegenden Seite der Richtung: Ost 0, Sued 1, West 2, Nord 3.
-     * Unten Ausrichtung (+ 4 offen), oben 8 (+ 1 Scharnier rechts).
+     * Door on the opposite side of the facing direction: East 0, South 1, West 2, North 3.
+     * Bottom: facing (+ 4 open), top: 8 (+ 1 hinge right).
      */
-    protected void placeDoor(LevelAccessor world, BoundingBox box, LB door, int dirMeta, boolean opensRight, boolean isOpen, int featureX, int featureY, int featureZ) { // isOpen fuer zufaellig offene Tueren
+    protected void placeDoor(LevelAccessor world, BoundingBox box, LB door, int dirMeta, boolean opensRight, boolean isOpen, int featureX, int featureY, int featureZ) { // isOpen for randomly open doors
         int posX = this.getXWithOffset(featureX, featureZ);
         int posY = this.getYWithOffset(featureY);
         int posZ = this.getZWithOffset(featureX, featureZ);
@@ -330,7 +330,7 @@ public abstract class Component extends StructurePiece {
         int metaBottom = dirMeta | (isOpen ? 0b100 : 0);
 
         if (L.doesBlockHaveSolidTopSurface(world, posX, posY - 1, posZ)) {
-            // 1.20: beide Haelften tragen Ausrichtung, Scharnier und Offen-Zustand
+            // 1.20: both halves carry facing, hinge, and open state
             BlockState lower = door.state(metaBottom);
             if (lower.hasProperty(BlockStateProperties.DOOR_HINGE)) {
                 lower = lower.setValue(BlockStateProperties.DOOR_HINGE, opensRight ? net.minecraft.world.level.block.state.properties.DoorHingeSide.RIGHT : net.minecraft.world.level.block.state.properties.DoorHingeSide.LEFT);
@@ -350,7 +350,7 @@ public abstract class Component extends StructurePiece {
 
         if (!box.isInside(posX, posY, posZ)) return;
 
-        if (dirMeta <= 0 || dirMeta >= 7) { // Hebel sind furchtbar
+        if (dirMeta <= 0 || dirMeta >= 7) { // Levers are terrible
             switch (this.coordBaseMode) {
                 case 1: case 3: // West / Ost
                     dirMeta ^= 0b111;
@@ -367,7 +367,7 @@ public abstract class Component extends StructurePiece {
         L.setBlock(world, posX, posY, posZ, VB.lever, on ? dirMeta | 8 : dirMeta, 2);
     }
 
-    /** Auch fuer seitliche Hebel. */
+    /** Also for wall-mounted levers. */
     protected int getButtonMeta(int dirMeta) {
         switch (this.coordBaseMode) {
             case 1: // West
@@ -441,7 +441,7 @@ public abstract class Component extends StructurePiece {
         int posY = this.getYWithOffset(featureY);
         int posZ = this.getZWithOffset(featureX, featureZ);
 
-        if (!box.isInside(posX, posY, posZ) || L.getBlock(world, posX, posY, posZ) == block) // Ersatz fuer hasPlacedLoot
+        if (!box.isInside(posX, posY, posZ) || L.getBlock(world, posX, posY, posZ) == block) // Replacement for hasPlacedLoot
             return true;
 
         this.placeBlockAtCurrentPosition(world, block, meta, featureX, featureY, featureZ, box);
@@ -456,7 +456,7 @@ public abstract class Component extends StructurePiece {
         return false;
     }
 
-    /** Das Blockentity muss abschliessbar sein. */
+    /** The block entity must be lockable. */
     protected boolean generateLockableContents(LevelAccessor world, BoundingBox box, Random rand, LB block, int featureX, int featureY, int featureZ,
             ItemPool.WeightedContent[] content, int amount, double mod) {
         return generateLockableContents(world, box, rand, block, 0, featureX, featureY, featureZ, content, amount, mod);
@@ -468,7 +468,7 @@ public abstract class Component extends StructurePiece {
         int posY = this.getYWithOffset(featureY);
         int posZ = this.getZWithOffset(featureX, featureZ);
 
-        if (!box.isInside(posX, posY, posZ) || L.getBlock(world, posX, posY, posZ) == block) // Ersatz fuer hasPlacedLoot
+        if (!box.isInside(posX, posY, posZ) || L.getBlock(world, posX, posY, posZ) == block) // Replacement for hasPlacedLoot
             return false;
 
         this.placeBlockAtCurrentPosition(world, block, meta, featureX, featureY, featureZ, box);
@@ -501,7 +501,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    /** Zufaellige Wackelfigur mit zufaelliger Ausrichtung. */
+    /** Random bobblehead with random facing. */
     protected void placeRandomBobble(LevelAccessor world, BoundingBox box, Random rand, int featureX, int featureY, int featureZ) {
         int posX = this.getXWithOffset(featureX, featureZ);
         int posY = this.getYWithOffset(featureY);
@@ -518,7 +518,7 @@ public abstract class Component extends StructurePiece {
 
     // ================================ Platzierungshilfen ================================
 
-    /** Setzt Bloecke nach unten, bis fester Boden kommt (Fundamente). */
+    /** Places blocks downward until solid ground is reached (foundations). */
     protected void placeFoundationUnderneath(LevelAccessor world, LB placeBlock, int meta, int minX, int minZ, int maxX, int maxZ, int featureY, BoundingBox box) {
 
         for (int featureX = minX; featureX <= maxX; featureX++) {
@@ -545,7 +545,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    /** Setzt Bloecke auf vorhandenen Boden (nicht auf Fluessigkeiten), bis zu einer Hoehe - Zaeune, Mauern. */
+    /** Places blocks onto existing ground (not onto liquids) up to a given height - fences, walls. */
     protected void placeBlocksOnTop(LevelAccessor world, BoundingBox box, LB block, int minX, int minZ, int maxX, int maxZ, int height) {
 
         for (int x = minX; x <= maxX; x++) {
@@ -566,7 +566,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    // ============ getXWithOffset & getZWithOffset, die wirklich drehen statt spiegeln ============
+    // ============ getXWithOffset & getZWithOffset that actually rotate instead of mirror ============
 
     public int getXWithOffset(int x, int z) {
         switch (this.coordBaseMode) {
@@ -621,7 +621,7 @@ public abstract class Component extends StructurePiece {
         return !box.isInside(l, i1, j1) ? VB.air : L.getBlock(world, l, i1, j1);
     }
 
-    /** {@code func_151554_b}: nach unten auffuellen, solange Luft oder Fluessigkeit. */
+    /** {@code func_151554_b}: fill downward while air or liquid. */
     protected void func_151554_b(LevelAccessor world, LB block, int meta, int x, int y, int z, BoundingBox box) {
         int i1 = this.getXWithOffset(x, z);
         int j1 = this.getYWithOffset(y);
@@ -654,7 +654,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    /** 1.7.10 {@code getMetadataWithOffset} (Vanilla-Drehung fuer Schienen, Tueren, Treppen, Leitern, Knoepfe ...). */
+    /** 1.7.10 {@code getMetadataWithOffset} (vanilla rotation for rails, doors, stairs, ladders, buttons, ...). */
     protected int getMetadataWithOffset(LB block, int meta) {
         if (block == VB.rail) {
             if (this.coordBaseMode == 1 || this.coordBaseMode == 3) {
@@ -759,7 +759,7 @@ public abstract class Component extends StructurePiece {
         return null;
     }
 
-    // ============ Fuellmethoden (optimiert, ohne unnoetige Ersetzungslogik) ============
+    // ============ Fill methods (optimized, without unnecessary replacement logic) ============
 
     protected void fillWithAir(LevelAccessor world, BoundingBox box, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 
@@ -906,7 +906,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    // TODO des Originals: den BlockSelector durch etwas Besseres ersetzen
+    // Original TODO: replace the BlockSelector with something better
     protected void fillWithRandomizedBlocks(LevelAccessor world, BoundingBox box, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Random rand, LegacySelector selector) {
 
         if (getYWithOffset(minY) < box.minY() || getYWithOffset(maxY) > box.maxY())
@@ -921,7 +921,7 @@ public abstract class Component extends StructurePiece {
                 if (posX >= box.minX() && posX <= box.maxX() && posZ >= box.minZ() && posZ <= box.maxZ()) {
                     for (int y = minY; y <= maxY; y++) {
                         int posY = getYWithOffset(y);
-                        // fuer die meisten Strukturen ueberfluessig, Vanilla verlaesst sich aber darauf
+                        // redundant for most structures, but vanilla relies on it
                         selector.selectBlocks(rand, posX, posY, posZ, false);
                         L.setBlock(world, posX, posY, posZ, selector.block, selector.meta, 2);
                     }
@@ -930,7 +930,7 @@ public abstract class Component extends StructurePiece {
         }
     }
 
-    // Treppen und Co.
+    // Stairs, etc.
     protected void fillWithRandomizedBlocksMeta(LevelAccessor world, BoundingBox box, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Random rand, LegacySelector selector, int meta) {
 
         if (getYWithOffset(minY) < box.minY() || getYWithOffset(maxY) > box.maxY())
@@ -946,7 +946,7 @@ public abstract class Component extends StructurePiece {
                     for (int y = minY; y <= maxY; y++) {
                         int posY = getYWithOffset(y);
                         selector.selectBlocks(rand, posX, posY, posZ, false);
-                        L.setBlock(world, posX, posY, posZ, selector.block, meta | selector.meta, 2); // Meta im Konstruktor setzen!
+                        L.setBlock(world, posX, posY, posZ, selector.block, meta | selector.meta, 2); // Set meta in constructor!
                     }
                 }
             }
@@ -1040,7 +1040,7 @@ public abstract class Component extends StructurePiece {
     }
 
     /**
-     * Kernblock eines Mehrblock-Bauwerks (BlockDummyable). 'dir' zeigt zum Spieler (Gegenrichtung der Blickrichtung).
+     * Core block of a multiblock structure (BlockDummyable). 'dir' points toward the player (opposite of facing direction).
      * Each chunk builds its own slice of the footprint, even when the core is outside it.
      */
     protected void placeCore(LevelAccessor world, BoundingBox box, LB block, ForgeDirection dir, int x, int y, int z) {
@@ -1081,7 +1081,7 @@ public abstract class Component extends StructurePiece {
 
     // ================================ Block-Selektoren ================================
 
-    /** 1.7.10 {@code StructureComponent.BlockSelector} mit Block + Metadatum (fuer die Meta-Tabellen). */
+    /** 1.7.10 {@code StructureComponent.BlockSelector} with block + metadata (for the meta tables). */
     public abstract static class LegacySelector extends com.hbm_m.world.gen.nbt.BlockSelector {
 
         protected LB block = VB.air;

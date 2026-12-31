@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 2: Ausgabe je Strahlungsart fuer /ntmrad.
+// Port-specific class (NTM Modernized), stage 2: output per radiation species for /ntmrad.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -9,12 +9,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
-/** Hilfen fuer die /ntmrad-Unterbefehle des NTM-Next-Systems. */
+/** Helpers for the /ntmrad subcommands of the NTM-Next system. */
 public final class NtmRadiationCommand {
 
     private NtmRadiationCommand() {}
 
-    /** /ntmrad info: Feld, Nahfeld und Gewicht je Art sowie die Summe an der eigenen Position. */
+    /** /ntmrad info: field, near field, and weight per type, plus the sum at the current position. */
     public static int info(CommandSourceStack src) {
         if (!NtmRadiationApi.isActive()) {
             src.sendSystemMessage(
@@ -89,7 +89,7 @@ public final class NtmRadiationCommand {
         return String.format(Locale.ROOT, "%.0f s", s);
     }
 
-    /** /ntmrad contaminate <group> <amount>: Kontamination an der eigenen Position ablegen. */
+    /** /ntmrad contaminate <group> <amount>: Deposit contamination at the caller's position. */
     public static int contaminate(CommandSourceStack src, String groupId, double amount) {
         ContaminationGroup group = ContaminationGroup.byId(groupId);
         if (group == null || !NtmRadiationApi.isActive()) {
@@ -103,7 +103,7 @@ public final class NtmRadiationCommand {
         return 1;
     }
 
-    /** /ntmrad wind: aktuelle Windrichtung und -staerke. */
+    /** /ntmrad wind: current wind direction and strength. */
     public static int wind(CommandSourceStack src) {
         ServerLevel level = src.getLevel();
         if (!WindModel.hasWind(level)) {
@@ -113,7 +113,7 @@ public final class NtmRadiationCommand {
         }
         double[] v = WindModel.velocity(level);
         double speed = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
-        // Kompassrichtung, in die der Wind weht (+Z = Sueden, +X = Osten).
+        // Compass direction toward which the wind blows (+Z = South, +X = East).
         double deg = (Math.toDegrees(Math.atan2(v[0], -v[1])) + 360.0D) % 360.0D;
         String[] names = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
         String dir = names[(int) Math.round(deg / 45.0D) % 8];
@@ -126,7 +126,7 @@ public final class NtmRadiationCommand {
         return 1;
     }
 
-    /** /ntmrad add <type> <amount>: Eintrag genau einer Art an der eigenen Position. */
+    /** /ntmrad add <type> <amount>: deposit of a single type at the current position. */
     public static int add(CommandSourceStack src, String typeId, double amount) {
         RadiationType type = RadiationType.byId(typeId);
         if (type == null || !type.hasField || !NtmRadiationApi.isActive()) {

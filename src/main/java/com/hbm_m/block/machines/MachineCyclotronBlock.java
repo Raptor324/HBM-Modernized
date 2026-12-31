@@ -61,7 +61,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
     }
 
     private static MultiblockStructureHelper defineStructureNew() {
-        // Original MachineCyclotron: 5x5x3, Anschlusszellen (makeExtra) im Ring der unteren Lage
+        // Original MachineCyclotron: 5x5x3, port cells (makeExtra) in the ring of the bottom layer
         String[] layer0 = {
             "OBBBO",
             "BOOOB",
@@ -106,11 +106,11 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
     }
 
     /**
-     * Alte Port-Welten: die Struktur war 5x5x5, jetzt 5x5x3 (Original). Die ueberzaehligen Lagen y+3/y+4 sieht
-     * attemptAutoRepair nicht (sucht nur im neuen Umriss). Hier entfernen - nur Teilzellen, die auf DIESEN Kern zeigen,
-     * ohne Kaskade (runSafeRemove). Der alte Umriss war um den Kern punktsymmetrisch, Drehung daher egal.
+     * Legacy port worlds: the structure used to be 5x5x5, now 5x5x3 (original). The extra layers y+3/y+4 are not seen
+     * by attemptAutoRepair (searches only within the new footprint). Remove them here - only part cells pointing to THIS core,
+     * without cascading (runSafeRemove). The old footprint was point-symmetric around the core, so rotation does not matter.
      *
-     * @return false, wenn ein Teil des alten Umrisses noch nicht geladen ist (spaeter erneut versuchen)
+     * @return false if part of the old footprint is not yet loaded (retry later)
      */
     public static boolean removeLegacyCells(Level level, BlockPos core) {
         if (level.isClientSide()) return true;
@@ -200,7 +200,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
         return openMenu(state, level, pos, player, hand, hit);
     }
     //?} else {
@@ -242,7 +242,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (per-cell raycast like original); full machine outline: MultiblockOutlineForge
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
             return helper.getControllerCellShape(state.getValue(FACING));
@@ -261,7 +261,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Stecker und Schriftzug zeichnet CyclotronRenderer (RenderCyclotron)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Plugs and lettering are rendered by CyclotronRenderer (RenderCyclotron)
     }
 
     @Nullable

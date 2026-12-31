@@ -20,15 +20,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
 
 /**
- * [26.x] Adapter zwischen den alten {@link BakedModel}-Wrappern des Mods und den {@link BlockStateModel}s von 26.x.
+ * [26.x] Adapter between the mod's legacy {@link BakedModel} wrappers and 26.x {@link BlockStateModel}s.
  *
  * <ul>
- * <li>{@link #toLegacy}: ein gebackenes 26er-Modell als {@link BakedModel} lesen ({@code getQuads} sammelt die Teile).</li>
- * <li>{@link #toModern}: einen alten Wrapper als {@link DynamicBlockStateModel} einsetzen. Pro Aufruf von
- * {@code collectParts(level, pos, state, …)} laufen {@code getModelData} und {@code getQuads(…, data, null)} wie früher
- * im Chunk-Builder; das Ergebnis ist ein einziger Modellteil.</li>
+ * <li>{@link #toLegacy}: read a baked 26.x model as a {@link BakedModel} ({@code getQuads} collects the parts).</li>
+ * <li>{@link #toModern}: use a legacy wrapper as a {@link DynamicBlockStateModel}. Per call to
+ * {@code collectParts(level, pos, state, …)}, {@code getModelData} and {@code getQuads(…, data, null)} run as before
+ * in the chunk builder; the result is a single model part.</li>
  * </ul>
- * Benutzt von {@link LegacyModelMap} (Ersatz für {@code ModifyBakingResult#getModels()}).
+ * Used by {@link LegacyModelMap} (replacement for {@code ModifyBakingResult#getModels()}).
  */
 public final class LegacyBlockStateModels {
 
@@ -47,7 +47,7 @@ public final class LegacyBlockStateModels {
 		return new LegacyView(legacy, original, state);
 	}
 
-	/** 26er-Modell, gelesen wie ein {@link BakedModel}. */
+	/** 26.x model read as a {@link BakedModel}. */
 	static final class ModernView implements BakedModel {
 		final BlockStateModel model;
 
@@ -85,7 +85,7 @@ public final class LegacyBlockStateModels {
 		}
 	}
 
-	/** Alter Wrapper als dynamisches 26er-Modell (ein Exemplar pro Blockzustand). */
+	/** Legacy wrapper as a dynamic 26.x model (one instance per block state). */
 	static final class LegacyView implements DynamicBlockStateModel {
 		final BakedModel legacy;
 		private final @Nullable BlockStateModel original;

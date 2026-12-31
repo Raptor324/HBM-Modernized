@@ -80,7 +80,7 @@ public class ItemBombCaller extends Item {
         Vec3 target = eye.add(player.getViewVector(1F).scale(RANGE));
         HitResult hit = level.clip(new ClipContext(eye, target,
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-        // Original rayTrace(..., mopOnMiss = true): auch ohne Treffer kommt der Bomber zum Strahlende
+        // Original rayTrace(..., mopOnMiss = true): even without a hit, the bomber goes to the end of the ray
         if (!(hit instanceof BlockHitResult block)) {
             return InteractionResultHolder.pass(stack);
         }
@@ -108,7 +108,7 @@ public class ItemBombCaller extends Item {
                     com.hbm_m.sound.ModSounds.TOOL_TECH_BLEEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
 
-        // Original: stackSize -= 1 ohne Kreativ-Ausnahme
+        // Original: stackSize -= 1 without Creative mode exception
         stack.shrink(1);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -126,7 +126,7 @@ public class ItemBombCaller extends Item {
         tooltip.add(Component.literal("Type: " + this.strike.label).withStyle(ChatFormatting.GRAY));
     }
 
-    /** Original {@code hasEffect}: ab Meta 4 (Atombombe) leuchtet der Markierer. */
+    /** Original {@code hasEffect}: from meta 4 (nuke) onward, the marker glows. */
     @Override
     public boolean isFoil(@NotNull ItemStack stack) {
         return this.strike.ordinal() >= Strike.ATOMIC.ordinal();

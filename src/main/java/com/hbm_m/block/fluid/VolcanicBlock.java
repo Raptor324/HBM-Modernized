@@ -24,10 +24,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 1:1-Port von {@code VolcanicBlock} (Vulkanlava): erstarrt zu Basalt bzw. mit Glueck zu
- * Basalterzen (Schwefel, Fluorit, Asbest, Molysit, Vulkangestein nur tief im Lavastrom),
- * reagiert mit Wasser (Stein), Holz (Verseuchtes Holz), Laub (Feuer) und Diamanterz
- * (Basalt-Schwefelerz im Original-Meta 3 = Vulkanedelstein).
+ * 1:1 port of {@code VolcanicBlock} (volcanic lava): solidifies into basalt or, with luck, into
+ * basalt ores (sulfur, fluorite, asbestos, molysite, volcanic rock only deep in the lava flow),
+ * reacts with water (stone), wood (tainted wood), leaves (fire), and diamond ore
+ * (basalt sulfur ore in original meta 3 = volcanic gem).
  */
 public class VolcanicBlock extends HbmFluidBlock {
 
@@ -111,9 +111,9 @@ public class VolcanicBlock extends HbmFluidBlock {
     }
 
     /**
-     * Original {@code Material.lava}: 4 Lavaschaden + 15 s Brennen. Bewusst NICHT ueber den Vanilla-Pfad
-     * ({@code FluidTags.LAVA} -> {@code Entity.isInLava}/NeoForge-FluidTypes) geloest - der behandelt
-     * Mod-Fluessigkeiten je Version und Loader unterschiedlich. Explizit hier laeuft es cross-loader gleich.
+     * Original {@code Material.lava}: 4 lava damage + 15 s burn. Intentionally NOT handled via the Vanilla path
+     * ({@code FluidTags.LAVA} -> {@code Entity.isInLava}/NeoForge FluidTypes) - that treats
+     * mod fluids differently across versions and loaders. Explicitly handled here, it behaves identically cross-loader.
      */
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {

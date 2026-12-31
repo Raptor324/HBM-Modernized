@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** 1:1 {@code ContainerMachineOilWell} (1.7.10) - dasselbe Slotlayout wie der Bohrturm. */
+/** 1:1 {@code ContainerMachineOilWell} (1.7.10) - same slot layout as the derrick. */
 public class MachinePumpjackMenu extends AbstractContainerMenu {
 
     private final MachinePumpjackBlockEntity blockEntity;
@@ -84,7 +84,7 @@ public class MachinePumpjackMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // audit13: Original isUseableByPlayer (<= 128 zur Kernmitte) oder Huelle <= 64; Vanilla 64 schloss die GUI an grossen Maschinen
+        // audit13: Original isUseableByPlayer (<= 128 to core center) or hull <= 64; vanilla 64 closed the GUI on large machines
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 

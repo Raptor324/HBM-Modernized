@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 
-/** 1:1 {@code GUIScreenBobmazon}: drei Angebote pro Seite, Klick auf ein Angebot bestellt es. */
+/** 1:1 {@code GUIScreenBobmazon}: three offers per page, clicking an offer orders it. */
 public class GUIScreenBobmazon extends Screen {
 
     protected static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_bobmazon.png");
@@ -122,7 +122,7 @@ public class GUIScreenBobmazon extends Screen {
         }
     }
 
-    /** {@code Offer.drawRequirement}: Bewertungsbalken, Name (halbe Groesse), Preis, Kommentar und Erfolgssymbol. */
+    /** {@code Offer.drawRequirement}: rating bar, name (half size), price, comment, and success icon. */
     private void drawRequirement(GuiGraphics g, Offer offer, int x, int y) {
         g.blit(texture, x + 19, y - 4, 176 + 41, 62, 39, 8);
         if (offer.rating > 0) g.blit(texture, x + 19, y - 4, 176 + 41, 54, offer.rating, 8);

@@ -23,8 +23,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockWandLogic.TileEntityWandLogic} (tileentity_wand_spawner): haelt Aktion, Bedingung, Interaktion,
- * Ausrichtung und Tarnung; ausgeloest (Zuender oder Strukturaufbau) ersetzt es sich durch den eigentlichen Logikblock.
+ * 1:1 {@code BlockWandLogic.TileEntityWandLogic} (tileentity_wand_spawner): holds action, condition, interaction,
+ * orientation, and disguise; when triggered (detonator or structure assembly), it replaces itself with the actual logic block.
  */
 public class WandLogicBlockEntity extends BaseHbmBlockEntity implements INBTTileEntityTransformable, ICopiable {
 
@@ -45,7 +45,7 @@ public class WandLogicBlockEntity extends BaseHbmBlockEntity implements INBTTile
     public static void tick(Level level, BlockPos pos, BlockState state, WandLogicBlockEntity be) {
         if (!level.isClientSide) {
             if (be.triggerReplace) {
-                // im ersten Tick nach dem Ausloesen durch den eigentlichen Block ersetzen
+                // replace with the actual block on the first tick after triggering
                 be.replace();
             }
         }
@@ -55,7 +55,7 @@ public class WandLogicBlockEntity extends BaseHbmBlockEntity implements INBTTile
         this.triggerReplace = true;
     }
 
-    /** Original {@code networkPackNT}: Zustand an die Clients. */
+    /** Original {@code networkPackNT}: state to clients. */
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -143,7 +143,7 @@ public class WandLogicBlockEntity extends BaseHbmBlockEntity implements INBTTile
         actionID = nbt.getString("actionID");
         conditionID = nbt.getString("conditionID");
         interactionID = nbt.getString("interactionID");
-        // Original liest hier "disguiseMeta" statt "rotation" - so beibehalten
+        // Original reads "disguiseMeta" instead of "rotation" here - keep as is
         placedRotation = nbt.getInt("disguiseMeta");
         if (nbt.contains("disguise")) {
             disguise = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), nbt.getCompound("disguise"));

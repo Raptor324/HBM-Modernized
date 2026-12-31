@@ -21,19 +21,19 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
 /**
- * [26.x] {@code RenderLayer<T, M>} aus 1.21.1 für Layer an <b>Vanilla</b>-Renderern (Spieler, Rüstungsständer,
- * humanoide Mobs): Power-Armor, OBJ-Rüstung, Zubehör, Gasmaske, Hazmat, Model-Man.
+ * [26.x] {@code RenderLayer<T, M>} from 1.21.1 for layers on <b>vanilla</b> renderers (players, armor stands,
+ * humanoid mobs): power armor, OBJ armor, accessories, gas mask, hazmat, model man.
  *
- * <p>26.x reicht Layern nur den Render-State. Ein Render-State-Modifier ({@link #onRegisterModifiers}) legt deshalb
- * die Entity jedes {@code LivingEntityRenderer} in den State; {@link #submit} holt sie wieder heraus und ruft die alte
- * {@code render(…, entity, limbSwing, …)}-Methode über einen {@link RecordingBufferSource} auf.
- * Stonecutter ersetzt {@code extends RenderLayer<T, M>} (Regel {@code mc26_living_layer}).
+ * <p>26.x only passes the render state to layers. A render state modifier ({@link #onRegisterModifiers}) therefore stores
+ * each {@code LivingEntityRenderer}'s entity in the state; {@link #submit} retrieves it and invokes the legacy
+ * {@code render(…, entity, limbSwing, …)} method through a {@link RecordingBufferSource}.
+ * Stonecutter replaces {@code extends RenderLayer<T, M>} (rule {@code mc26_living_layer}).
  */
 @SuppressWarnings({ "rawtypes", "unchecked" })
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public abstract class LegacyLivingLayer<T extends LivingEntity, M extends EntityModel<?>> extends RenderLayer {
 
-	/** Die Entity des gerade extrahierten Render-States. */
+	/** The entity of the currently extracted render state. */
 	public static final ContextKey<LivingEntity> ENTITY =
 			new ContextKey<>(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_layer_entity"));
 
@@ -53,8 +53,8 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 	}
 
 	/**
-	 * {@code model.young}: In 26.x haben Babys eigene Modelle mit schon passenden Drehpunkten; die alte Verschiebung des
-	 * ganzen Modells entfällt. Die Größe setzt {@link #submit} für die Dauer des Layers an den Modellteilen.
+	 * {@code model.young}: In 26.x babies have their own models with already matching pivots; the old translation of the
+	 * whole model is dropped. {@link #submit} sets the scale on the model parts for the duration of the layer.
 	 */
 	public static boolean young(EntityModel<?> model) {
 		return false;
@@ -73,7 +73,7 @@ public abstract class LegacyLivingLayer<T extends LivingEntity, M extends Entity
 		part.xScale = part.yScale = part.zScale = scale;
 	}
 
-	/** Alter Einstiegspunkt aus 1.21.1. */
+	/** Legacy entry point from 1.21.1. */
 	public abstract void render(PoseStack poseStack, MultiBufferSource buffers, int light, T entity, float limbSwing,
 			float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch);
 

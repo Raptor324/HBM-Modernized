@@ -12,7 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Original: {@code getLoopedSound(REACTOR_GEIGER_LOOP, x, y, z, 1F, 10F, 1.0F, 20)} solange Brennstoff geladen ist. */
+/** Original: {@code getLoopedSound(REACTOR_GEIGER_LOOP, x, y, z, 1F, 10F, 1.0F, 20)} while fuel is loaded. */
 public final class PWRLoopSoundFactory {
 
     private static final double RANGE = 10.0D;
@@ -42,7 +42,7 @@ public final class PWRLoopSoundFactory {
                 LocalPlayer player = Minecraft.getInstance().player;
                 if (player == null) { this.stop(); return; }
                 double d = Math.sqrt(player.distanceToSqr(this.x, this.y, this.z));
-                // AudioWrapper.getVolume: linear bis zur Reichweite
+                // AudioWrapper.getVolume: linear up to range
                 this.volume = (float) Math.max(0D, 1D - d / RANGE);
             }
         };

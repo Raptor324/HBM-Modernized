@@ -32,11 +32,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionKlystron} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionKlystron} (1.7.10).
  *
- * <p>Das Klystron wandelt Strom und Druckluft in "Klystronenergie" (KyU) um und speist sie ueber
- * das Klystronnetz in den Torus. Der Spieler stellt die gewuenschte Ausgangsleistung ein
- * ({@link #outputTarget}); der Energiepuffer wird daraus abgeleitet
+ * <p>The klystron converts electricity and compressed air into "klystron energy" (KyU) and feeds
+ * it via the klystron network into the torus. The player sets the desired output power
+ * ({@link #outputTarget}); the energy buffer is derived from it
  * ({@code max(1.000.000, outputTarget * 100)}).</p>
  */
 public class FusionKlystronBlockEntity extends BaseMachineBlockEntity
@@ -163,8 +163,8 @@ public class FusionKlystronBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1-Port von {@code TileEntityFusionKlystron.handleKNode}: sorgt dafuer, dass der K-Knoten
-     * existiert und der Anbieter darin eingetragen ist. Wird auch vom Kreativ-Klystron benutzt.
+     * 1:1 port of {@code TileEntityFusionKlystron.handleKNode}: ensures the K-node exists and
+     * the provider is registered in it. Also used by the creative klystron.
      */
     public static GenNode<KlystronNetwork> handleKlystronNode(GenNode<KlystronNetwork> node, BlockEntity that,
                                                              ServerLevel level, BlockPos pos, BlockState state) {
@@ -186,8 +186,8 @@ public class FusionKlystronBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1-Port von {@code TileEntityFusionKlystron.provideKyU}: schiebt die Energie in den Torus,
-     * der als Empfaenger im K-Netz haengt. Gibt true zurueck, wenn eine Verbindung besteht.
+     * 1:1 port of {@code TileEntityFusionKlystron.provideKyU}: pushes energy into the torus
+     * attached as a receiver on the K-network. Returns true if a connection exists.
      */
     public static boolean provideKyU(GenNode<KlystronNetwork> node, long output) {
         boolean connected = false;
@@ -196,13 +196,13 @@ public class FusionKlystronBlockEntity extends BaseMachineBlockEntity
             KlystronNetwork net = node.net;
 
             for (Entry<BlockEntity, Long> e : net.receiverEntries.entrySet()) {
-                // Original: hier steht ein harter instanceof-Check auf den Torus mit dem Kommentar,
-                // das durch ein Interface zu ersetzen, sollte es je mehr Abnehmer geben.
+                // Original: hard instanceof check on the torus with a comment
+                // to replace it with an interface if there are ever more consumers.
                 if (e.getKey() instanceof FusionTorusBlockEntity torus) {
                     if (torus.isLoaded() && !torus.isRemoved()) {
                         torus.klystronEnergy += output;
                         connected = true;
-                        break; // wir bedienen ohnehin nur einen
+                        break; // we only serve one anyway
                     }
                 }
             }
@@ -223,7 +223,7 @@ public class FusionKlystronBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    /** Original: {@code receiveControl} - der Zielwert wird im GUI eingestellt und geklemmt. */
+    /** Original: {@code receiveControl} - the target value is set in the GUI and clamped. */
     public void setOutputTarget(long amount) {
         this.outputTarget = Math.max(0L, Math.min(amount, MAX_OUTPUT));
         setChanged();
@@ -236,7 +236,7 @@ public class FusionKlystronBlockEntity extends BaseMachineBlockEntity
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return slot == SLOT_BATTERY; // Original: nur der Batterieslot
+        return slot == SLOT_BATTERY; // Original: only the battery slot
     }
 
     @Override

@@ -45,15 +45,15 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionTorus} (1.7.10) - das Herz des Fusionsreaktors.
+ * 1:1 port of {@code TileEntityFusionTorus} (1.7.10) - the heart of the fusion reactor.
  *
- * <p>Der Torus sammelt ueber vier Klystron-Knoten die Zuendenergie ein, faehrt damit das gewaehlte
- * Fusionsrezept und verteilt die entstehende Plasmaleistung ueber vier Plasma-Knoten an alle
- * angeschlossenen {@link IFusionPowerReceiver}. Zusaetzlich enthaelt er die Kuehlmittellogik des
- * Originals ({@code TileEntityCooledBase}), die hier - wie im Original - direkt im Tick steht
- * statt ueber die Basisklasse zu laufen.</p>
+ * <p>The torus collects ignition energy via four klystron nodes, runs the selected fusion
+ * recipe, and distributes the resulting plasma power across four plasma nodes to all
+ * connected {@link IFusionPowerReceiver}s. It also contains the original's coolant logic
+ * ({@code TileEntityCooledBase}), which here - as in the original - lives directly in the tick
+ * instead of running through the base class.</p>
  *
- * <p>{@code checkTilt(TiltType.CONFIG, true)} wie im Original: gekippt zuendet das Plasma nicht.</p>
+ * <p>{@code checkTilt(TiltType.CONFIG, true)} as in the original: when tilted, plasma does not ignite.</p>
  */
 public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, NodeNet.ILoadedEntry, IRORValueProvider, IRORInteractive {
@@ -65,7 +65,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
 
     public static final long MAX_POWER = 10_000_000L;
 
-    // --- Kuehlung (Original: TileEntityCooledBase) ---
+    // --- Cooling (Original: TileEntityCooledBase) ---
     public static final float KELVIN = 273F;
     public static final float TEMPERATURE_TARGET = KELVIN - 150F;
     public static final float TEMP_CHANGE_PER_MB = 0.5F;
@@ -78,12 +78,12 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
     // --- Fusion ---
     public final FluidTank[] tanks;
     public boolean didProcess = false;
-    /** Im laufenden Tick von Klystrons/Kopplern eingespeiste Energie (jeden Tick zurueckgesetzt). */
+    /** Energy fed by klystrons/couplers during the current tick (reset every tick). */
     public long klystronEnergy;
     /**
-     * Wert des Vortticks. Das Original serialisiert in {@code networkPackNT} sofort und setzt
-     * {@link #klystronEnergy} erst danach zurueck; der Vanilla-Blockupdate-Pfad packt den Tag
-     * dagegen erst spaeter im Tick, deshalb wird der Anzeigewert hier festgehalten.
+     * Previous tick's value. The original serializes immediately in {@code networkPackNT} and
+     * resets {@link #klystronEnergy} afterward; the vanilla block-update path packs the tag
+     * later in the tick, so the display value is preserved here.
      */
     public long klystronEnergySync;
     public long plasmaEnergy;
@@ -95,7 +95,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
     public float magnetSpeed;
     public static final float MAGNET_ACCELERATION = 0.25F;
 
-    /** Original: {@code timeOffset} - zufaelliger Versatz, damit mehrere Reaktoren nicht synchron pulsieren. */
+    /** Original: {@code timeOffset} - random offset so multiple reactors do not pulse in sync. */
     private int timeOffset = -1;
 
     public int renderTimeOffset() {
@@ -107,7 +107,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
     private final GenNode<KlystronNetwork>[] klystronNodes = new GenNode[4];
     @SuppressWarnings("unchecked")
     private final GenNode<PlasmaNetwork>[] plasmaNodes = new GenNode[4];
-    /** Fuer das Rendering: an welchen der vier Ports haengt etwas? */
+    /** For rendering: which of the four ports have something attached? */
     public final boolean[] connections = new boolean[4];
 
     // --- Rezeptmodul (Original: ModuleMachineFusion) ---
@@ -163,7 +163,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
             if (plasmaNodes[i].net != null) plasmaNodes[i].net.addProvider(this);
         }
 
-        // Kuehlung (Original: identischer Block in TileEntityFusionTorus.updateEntity)
+        // Cooling (Original: identical block in TileEntityFusionTorus.updateEntity)
         this.temperature += TEMP_PASSIVE_HEATING;
         if (this.temperature > KELVIN + 20) this.temperature = KELVIN + 20;
 
@@ -196,9 +196,9 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
 
         chargeFromBatterySlot(SLOT_BATTERY);
 
-        // Plasma-Abnehmer zaehlen: die Ausgangsleistung wird unter ihnen aufgeteilt.
+        // Count plasma consumers: output power is split among them.
         int receiverCount = 0;
-        // Kollektoren bestimmen die Geschwindigkeit des Bonusbalkens.
+        // Collectors determine the speed of the bonus bar.
         int collectors = 0;
 
         for (int i = 0; i < 4; i++) {
@@ -213,7 +213,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
                     if (thing instanceof NodeNet.ILoadedEntry loaded && !loaded.isLoaded()) continue;
                     if (thing instanceof IFusionPowerReceiver rec && rec.receivesFusionPower()) receiverCount++;
                     if (thing instanceof FusionCollectorBlockEntity) collectors++;
-                    break; // Original: nur der erste Eintrag pro Port
+                    break; // Original: only the first entry per port
                 }
             }
         }
@@ -300,7 +300,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
 
     // ═════════════════════════════ Rezeptmodul ═════════════════════════════
 
-    /** Original: {@code ModuleMachineBase.setupTanks} - Tanktypen an das Rezept angleichen. */
+    /** Original: {@code ModuleMachineBase.setupTanks} - match tank types to the recipe. */
     private void setupTanks(@Nullable FusionRecipe recipe) {
         if (recipe == null) return;
 
@@ -315,7 +315,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         else tanks[3].resetTank();
     }
 
-    /** Original: {@code ModuleMachineFusion.hasInput} - beachte die eigenwillige {@code > 0}-Bedingung. */
+    /** Original: {@code ModuleMachineFusion.hasInput} - note the quirky {@code > 0} condition. */
     private boolean hasInput(FusionRecipe recipe) {
         if (processSpeed <= 0) return false;
 
@@ -363,11 +363,11 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         double step = Math.min((double) 1 / recipe.getDuration() * processSpeed, 1D);
         this.progress += step;
         this.bonus += step * this.bonusSpeed;
-        // Der Bonus wird u.U. nicht sofort eingeloest, deshalb 50% Puffer.
+        // The bonus may not be redeemed immediately, hence a 50% buffer.
         this.bonus = Math.min(this.bonus, 1.5D);
 
-        // Einzigartig fuer den Fusionsreaktor: der Brennstoff wird laufend verbraucht,
-        // nicht erst bei fertigem Rezept.
+        // Unique to the fusion reactor: fuel is consumed continuously,
+        // not only upon recipe completion.
         List<FluidStack> in = recipe.getFluidInputs();
         for (int i = 0; i < Math.min(in.size(), 3); i++) {
             int req = (int) Math.ceil(in.get(i).getAmount() * processSpeed);
@@ -435,16 +435,16 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         return selectedRecipeId;
     }
 
-    /** Original: {@code receiveControl} mit {@code index == 0} - Rezeptauswahl im GUI. */
+    /** Original: {@code receiveControl} with {@code index == 0} - recipe selection in the GUI. */
     public void setSelectedRecipeId(@Nullable ResourceLocation id) {
         this.selectedRecipeId = id;
         this.progress = 0D;
         setChanged();
     }
 
-    // ═════════════════════════════ Hilfsfunktionen ═════════════════════════════
+    // ═════════════════════════════ Helper Methods ══════════════════════════════
 
-    /** Original: {@code getOuputIntensity} - je mehr Abnehmer, desto mehr Gesamtleistung (100%..175%). */
+    /** Original: {@code getOuputIntensity} - the more consumers, the higher the total output (100%..175%). */
     public static double getOutputIntensity(int receiverCount) {
         if (receiverCount == 1) return 1D;      // 100%
         if (receiverCount == 2) return 0.625D;  // 125%
@@ -452,7 +452,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         return 0.4375D;                          // 175%
     }
 
-    /** Original: Skaliert linear von 0% auf 100% zwischen 0 und der Haelfte des Maximums. */
+    /** Original: scales linearly from 0% to 100% between 0 and half of the maximum. */
     public static double getSpeedScaled(double max, double level) {
         if (max == 0) return 0D;
         if (level >= max * 0.5) return 1D;
@@ -477,7 +477,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         return node;
     }
 
-    /** Original: {@code getConPos()} - 26 Anschlusspunkte ober- und unterhalb der Portzellen. */
+    /** Original: {@code getConPos()} - 26 connection points above and below the port cells. */
     public NodeDirPos[] getConPos(BlockPos pos) {
         return new NodeDirPos[] {
                 new NodeDirPos(pos.offset(0, -1, 0), Direction.DOWN),
@@ -629,7 +629,7 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
 
     @Override
     public String runRORFunction(String name, String[] params) {
-        // Original: params.length == 1; Rezept-IDs mit Namensraum zerfallen am Parametertrenner (RORRecipeNames)
+        // Original: params.length == 1; namespaced recipe IDs split at the parameter separator (RORRecipeNames)
         if ((PREFIX_FUNCTION + "setrecipe").equals(name) && (params.length == 1 || params.length == 2)) {
             setSelectedRecipeId(com.hbm_m.api.redstoneoverradio.RORRecipeNames.parse(params));
             sendUpdateToClient();
@@ -649,12 +649,12 @@ public class FusionTorusBlockEntity extends BaseMachineBlockEntity
         return renderBounds;
     }
 
-    /** Nur fuer die Rezeptauswahl im GUI: alle registrierten Fusionsrezepte. */
+    /** Only for recipe selection in the GUI: all registered fusion recipes. */
     public static List<FusionRecipe> getAllRecipes(Level level) {
         return com.hbm_m.platform.recipe.RecipeHooks.getAllRecipes(level, ModRecipes.FUSION_TYPE.get());
     }
 
-    /** Original {@code ISidedInventory}: Slot {2}; nichts hinein, Ausgabe heraus. */
+    /** Original {@code ISidedInventory}: slot {2}; nothing in, output out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

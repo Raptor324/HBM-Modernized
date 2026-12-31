@@ -133,7 +133,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable {
         return true;
     }
 
-    // [26.x] ItemStack.save/parse gibt es nicht mehr -> Codec über RegistryOps; NBT-Getter liefern Optional.
+    // [26.x] ItemStack.save/parse no longer exists -> Codec via RegistryOps; NBT getters return Optional.
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         var ops = provider.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
         ListTag nbtTagList = new ListTag();

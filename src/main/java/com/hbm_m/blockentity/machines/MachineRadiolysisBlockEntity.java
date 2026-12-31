@@ -30,43 +30,43 @@ import net.minecraft.world.level.material.Fluids;
 import com.hbm_m.platform.ItemHooks;
 
 /**
- * Radiolysis Collector: Direktport der Fluid-Crack-Kernmechanik aus
- * {@code TileEntityMachineRadiolysis} (1.7.10 Original).
+ * Radiolysis Collector: direct port of the fluid-cracking core mechanic from
+ * {@code TileEntityMachineRadiolysis} (1.7.10 original).
  * <p>
- * <p>Seine ganze Leistung kommt aus zehn
- * {@link com.hbm_m.item.machine.ItemRTGPellet RTG-Pellets}: ihre Waerme wird zu Energie
- * ({@code heat * 10} je Tick) <b>und</b> bestimmt, wie schnell gecrackt wird. Erst ab Hitze 100
- * laeuft ueberhaupt etwas, und je heisser, desto kuerzer der Abstand - von dreissig Ticks
- * herunter auf fuenf. Wer schnell cracken will, muss also teure Pellets verheizen.</p>
+ * <p>All of its output comes from ten
+ * {@link com.hbm_m.item.machine.ItemRTGPellet RTG pellets}: their heat becomes energy
+ * ({@code heat * 10} per tick) <b>and</b> determines how fast cracking occurs. Nothing runs at all
+ * below heat 100, and the hotter it is, the shorter the interval - from thirty ticks
+ * down to five. Anyone who wants to crack quickly must therefore burn expensive pellets.</p>
  *
- * Strom und Fluide gehen an den vier Anschluessen zwei Bloecke vom Kern ab; die Fluidkennung (Platz 10/11) legt
- * den Eingangstyp fest. Ab Hitze 200 wird alle 100 Ticks ein verseuchter Gegenstand ({@code ntmContagion})
- * entseucht, Nahrung (ausser Pfannkuchen) dabei vernichtet. Die eigentliche Fluid-Crack-Logik (100mB Input -&gt; zwei Output-Fluessigkeiten alle
- * {@code CRACK_INTERVAL} Ticks) ist 1:1 aus dem Original uebernommen, inkl. Wiederverwendung der
- * Cracking-Tower-Rezepttabelle wie im Original: eigene {@link RadiolysisRecipe}-Eintraege zuerst,
- * dann Fallback auf {@link CrackingTowerRecipe}.
+ * Power and fluids connect at the four ports two blocks from the core; the fluid identifier (slot 10/11) sets
+ * the input type. Starting at heat 200, every 100 ticks one contaminated item ({@code ntmContagion}) is
+ * decontaminated, destroying food (except pancakes) in the process. The actual fluid-cracking logic (100mB input -&gt; two output fluids every
+ * {@code CRACK_INTERVAL} ticks) is ported 1:1 from the original, including reusing the
+ * cracking tower recipe table as in the original: dedicated {@link RadiolysisRecipe} entries first,
+ * then fallback to {@link CrackingTowerRecipe}.
  */
 public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
     /** Original: {@code slot_rtg = {0..9}} - die zehn Pelletplaetze. */
     public static final int[] SLOTS_RTG = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
-    /** Original: Platz 10 und 11 sind Ein- und Ausgabe der Fluidkennung. */
+    /** Original: slots 10 and 11 are input and output for the fluid identifier. */
     public static final int SLOT_FLUID_ID = 10;
     public static final int SLOT_FLUID_ID_OUT = 11;
-    /** Original: Platz 12 und 13 bestrahlen Gegenstaende - hier ohne Wirkung, siehe Javadoc. */
+    /** Original: slots 12 and 13 irradiate items - no effect here, see Javadoc. */
     public static final int SLOT_IRRADIATE_IN = 12;
     public static final int SLOT_IRRADIATE_OUT = 13;
-    /** Original: {@code chargeItemsFromTE(slots, 14, ...)} - hier wird eine Batterie geladen. */
+    /** Original: {@code chargeItemsFromTE(slots, 14, ...)} - charges a battery here. */
     public static final int SLOT_BATTERY = 14;
     private static final int SLOT_COUNT = 15;
 
     private static final long MAX_POWER = 1_000_000L;
     /** Original: {@code power += heat * 10}. */
     private static final int ENERGY_PER_HEAT = 10;
-    /** Original: erst ab dieser Hitze wird ueberhaupt gecrackt. */
+    /** Original: cracking only starts at this heat threshold. */
     private static final int CRACK_HEAT_MIN = 100;
 
-    /** Original: {@code heat} - die Summe der Pelletwaerme. */
+    /** Original: {@code heat} - the sum of pellet heat. */
     private int heat = 0;
 
     private final FluidTank[] tanks = new FluidTank[3];
@@ -80,21 +80,21 @@ public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity impleme
 
     public FluidTank[] getTanks() { return tanks; }
 
-    /** Die aufsummierte Pelletwaerme - die Oberflaeche zeigt sie an. */
+    /** The accumulated pellet heat - displayed by the GUI. */
     public int getHeat() { return heat; }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineRadiolysisBlockEntity be) {
         if (level.isClientSide()) return;
 
-        // 1:1: die Pellets liefern Waerme und altern dabei; daraus entsteht die Energie.
+        // 1:1: the pellets supply heat and age in the process; energy is generated from that.
         be.heat = com.hbm_m.item.machine.ItemRTGPellet.updateRTGs(be.inventory, SLOTS_RTG);
         be.setEnergyStored(Math.min(be.getMaxEnergyStored(),
                 be.getEnergyStored() + (long) be.heat * ENERGY_PER_HEAT));
 
-        // Original: chargeItemsFromTE - der Platz gibt Energie ab, statt welche zu holen.
+        // Original: chargeItemsFromTE - the slot outputs energy instead of drawing it.
         be.chargeItemInSlot(SLOT_BATTERY);
 
-        // Original: tanks[0].setType(10, 11, slots) und setupTanks()
+        // Original: tanks[0].setType(10, 11, slots) and setupTanks()
         ItemStack[] slots = new ItemStack[be.inventory.getSlots()];
         for (int i = 0; i < slots.length; i++) slots[i] = be.inventory.getStackInSlot(i);
         if (be.tanks[0].setType(SLOT_FLUID_ID, SLOT_FLUID_ID_OUT, slots)) {
@@ -102,7 +102,7 @@ public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity impleme
         }
         be.setupTanks();
 
-        // 1:1: {@code crackTime = max(-0.1 * (heat - 100) + 30, 5)} - je heisser, desto oefter.
+        // 1:1: {@code crackTime = max(-0.1 * (heat - 100) + 30, 5)} - the hotter, the more often.
         if (be.heat > CRACK_HEAT_MIN) {
             int crackTime = (int) Math.max(-0.1D * (be.heat - CRACK_HEAT_MIN) + 30D, 5D);
             if (level.getGameTime() % crackTime == 0) be.crack();
@@ -178,7 +178,7 @@ public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** Original {@code sterilize}: Nahrung verbrennt, verseuchte Gegenstaende kommen entseucht auf Platz 13. */
+    /** Original {@code sterilize}: food burns up, contaminated items are moved decontaminated to slot 13. */
     private void sterilize() {
         ItemStack in = inventory.getStackInSlot(SLOT_IRRADIATE_IN);
         if (in.isEmpty()) return;
@@ -254,7 +254,7 @@ public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity impleme
         tag.putInt("heat", heat);
     }
 
-    /** Original: 3x3x3 um den Kern. */
+    /** Original: 3x3x3 around the core. */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
@@ -289,7 +289,7 @@ public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity impleme
         }
         return switch (slot) {
             case SLOT_FLUID_ID -> true;
-            // Original: der Ausgabeplatz nimmt nichts an, er gibt nur heraus.
+            // Original: the output slot accepts nothing, it only outputs.
             case SLOT_FLUID_ID_OUT, SLOT_IRRADIATE_OUT -> false;
             case SLOT_IRRADIATE_IN -> true;
             case SLOT_BATTERY -> isEnergyReceiverItem(stack);
@@ -303,7 +303,7 @@ public class MachineRadiolysisBlockEntity extends BaseMachineBlockEntity impleme
         return MachineRadiolysisMenu.create(id, inv, this);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0-9, 12, 13}; Pellets und Bestrahlgut hinein, verbrauchte Pellets und Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0-9, 12, 13}; pellets and items to irradiate in, depleted pellets and result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

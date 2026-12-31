@@ -17,9 +17,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * [26.x] Haengt jedem Architectury-{@code DeferredRegister}-Eintrag den Registrierungskontext an: waehrend
- * Architectury den Supplier aufruft (RegisterEvent), kennt {@link RegistrationContext} den Schluessel des
- * Eintrags, damit Block/Item-Properties ihre Pflicht-ID automatisch bekommen.
+ * [26.x] Attaches the registration context to each Architectury {@code DeferredRegister} entry: while
+ * Architectury invokes the supplier (RegisterEvent), {@link RegistrationContext} knows the entry's key
+ * so block/item properties automatically receive their required ID.
  */
 @Mixin(targets = "dev.architectury.registry.registries.DeferredRegister$Entry")
 public abstract class DeferredRegisterEntryIdMixin {

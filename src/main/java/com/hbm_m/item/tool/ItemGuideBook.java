@@ -23,9 +23,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemGuideBook} ({@code book_guide}): die Buchart steht statt in der Metadaten im
- * NBT-Wert "type" (Ordinalzahl von {@link BookType}, ohne Wert 0 = TEST). Rechtsklick oeffnet
- * {@code GUIScreenGuide}. Brennt 200 Ticks (FuelHandler).
+ * 1:1 {@code com.hbm.items.tool.ItemGuideBook} ({@code book_guide}): the book type is stored in the NBT key "type"
+ * instead of metadata (ordinal of {@link BookType}, excluding 0 = TEST). Right-click opens
+ * {@code GUIScreenGuide}. Burns for 200 ticks (FuelHandler).
  */
 public class ItemGuideBook extends Item implements ITooltipProvider {
 
@@ -63,7 +63,7 @@ public class ItemGuideBook extends Item implements ITooltipProvider {
         list.add(Component.literal(String.join(" ", Component.translatable(getType(stack).title).getString().split("\\$"))));
     }
 
-    /** Die Eintraege, die das Original im Kreativtab zeigt (alle ausser TEST und HADRON). */
+    /** Entries shown in the creative tab by the original (all except TEST and HADRON). */
     public static List<ItemStack> getSubItems() {
         List<ItemStack> list = new ArrayList<>();
         for (int i = 1; i < BookType.values().length; i++)
@@ -97,7 +97,7 @@ public class ItemGuideBook extends Item implements ITooltipProvider {
         return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/book/" + path + ".png");
     }
 
-    /** Die Gegenstandsbilder des Originals (textures/items/...) liegen hier unter gui/book/items. */
+    /** Original item icons (textures/items/...) are located here under gui/book/items. */
     private static ResourceLocation item(String name) {
         return tex("items/" + name);
     }
@@ -204,7 +204,7 @@ public class ItemGuideBook extends Item implements ITooltipProvider {
                 .addImage(item("template_folder"), 72, 30, 24, 24)
                 .addImage(item("stamp_iron_flat"), 72, 60, 24, 24)
                 .addImage(item("assembly_template"), 72, 90, 24, 24)
-                // fehlt auch im Original (Fehltextur)
+                // also missing in the original (missing texture)
                 .addImage(item("chemistry_template"), 72, 120, 24, 24));
         pages.add(new GuidePage().addTitle("book.starter.title5", 0x800000, 1F)
                 .addText("book.starter.page5", 2F));
@@ -226,7 +226,7 @@ public class ItemGuideBook extends Item implements ITooltipProvider {
                 .addImage(item("ingot_polymer"), 4, 106, 24, 24)
                 .addImage(item("ingot_desh"), 28, 130, 24, 24)
                 .addImage(item("solid_fuel_presto_triplet"), 52, 106, 24, 24)
-                // fehlt auch im Original (Fehltextur)
+                // also missing in the original (missing texture)
                 .addImage(item("canister_gasoline"), 76, 130, 24, 24));
         pages.add(new GuidePage().addTitle("book.starter.title10", 0x800000, 1F)
                 .addText("book.starter.page10", 2F)

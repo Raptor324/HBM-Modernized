@@ -15,19 +15,19 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIRBMKHeater} (1.7.10-Original, {@code ContainerRBMKHeater}):
- * xSize/ySize (176x186) sowie die Original-Koordinaten fuer Kuehlmittel- (feed) und
- * Dampf- (steam) Fuellstand wurden 1:1 uebernommen. Das Original rendert die Tanks ueber
- * die generische {@code FluidTank.renderTank}/{@code renderTankInfo}-Methode (fluidtyp-abhaengige
- * Textur, keine statische Balken-Grafik aus dem GUI-Sheet) - die modernisierte
- * {@link com.hbm_m.inventory.fluid.tank.FluidTank} bringt dafuer bereits 1:1 passende
- * {@code renderTank(GuiGraphics, ...)}/{@code renderTankInfo(...)}-Ueberladungen mit, die hier
- * direkt genutzt werden. Die zwei kleinen 10x10-Icons (Pfeile/Ventile) bei (72,72) und (130,72)
- * kommen weiterhin statisch aus dem GUI-Sheet.
+ * 1:1 port of {@code GUIRBMKHeater} (1.7.10 original, {@code ContainerRBMKHeater}):
+ * xSize/ySize (176x186) and the original coordinates for coolant (feed) and
+ * steam fill levels were ported 1:1. The original renders the tanks via
+ * the generic {@code FluidTank.renderTank}/{@code renderTankInfo} method (fluid-type-dependent
+ * texture, no static bar graphic from the GUI sheet) - the modernized
+ * {@link com.hbm_m.inventory.fluid.tank.FluidTank} already provides 1:1 matching
+ * {@code renderTank(GuiGraphics, ...)}/{@code renderTankInfo(...)} overloads, which are used
+ * directly here. The two small 10x10 icons (arrows/valves) at (72,72) and (130,72)
+ * still come statically from the GUI sheet.
  *
- * <p>Das Original besitzt einen einzelnen Item-Slot (Fluid-Identifier zum Setzen des
- * Kuehlmitteltyps); die modernisierte {@link RBMKHeaterBlockEntity} hat kein Item-Inventar
- * (nur Fluid-Tanks), daher entfaellt dieser Slot analog zu {@code GUIRBMKBoiler} - siehe
+ * <p>The original has a single item slot (fluid identifier for setting the
+ * coolant type); the modernized {@link RBMKHeaterBlockEntity} has no item inventory
+ * (only fluid tanks), so this slot is omitted analogously to {@code GUIRBMKBoiler} - see
  * {@link RBMKHeaterMenu}.</p>
  */
 @OnlyIn(Dist.CLIENT)
@@ -36,10 +36,10 @@ public class GUIRBMKHeater extends GuiInfoScreen<RBMKHeaterMenu> {
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/reactors/gui_rbmk_heater.png");
 
-    // Kuehlmittel- (feed/input) Fuellstandsanzeige (Original: guiLeft+68, guiTop+24, 16x58 Hover-Bereich)
+    // Coolant (feed/input) fill level indicator (Original: guiLeft+68, guiTop+24, 16x58 hover area)
     private static final int FEED_X = 68, FEED_Y = 24, FEED_W = 16, FEED_H = 58;
 
-    // Dampf- (steam/output) Fuellstandsanzeige (Original: guiLeft+126, guiTop+24, 16x58 Hover-Bereich)
+    // Steam (output) fill level indicator (Original: guiLeft+126, guiTop+24, 16x58 hover area)
     private static final int STEAM_X = 126, STEAM_Y = 24, STEAM_W = 16, STEAM_H = 58;
 
     private final RBMKHeaterBlockEntity be;

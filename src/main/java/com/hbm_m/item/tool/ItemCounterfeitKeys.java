@@ -21,8 +21,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemCounterfeitKeys} ({@code key_kit}): an einem verschlossenen Behaelter, dessen
- * Schloss nachgemacht werden kann ({@code cheesable}), entstehen zwei {@code key_fake} mit dessen Pins.
+ * 1:1 {@code com.hbm.items.tool.ItemCounterfeitKeys} ({@code key_kit}): used on a locked container whose
+ * lock can be copied ({@code cheesable}), creates two {@code key_fake} items with its pins.
  */
 public class ItemCounterfeitKeys extends Item implements ITooltipProvider {
 

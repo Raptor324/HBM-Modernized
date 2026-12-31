@@ -44,10 +44,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code BlockChargeBase}: Haftladung mit Zeitzuender. Klebt an der angeklickten Flaeche ({@code FACING} = Meta =
- * Seite), faellt die Unterlage weg oder wird sie ohne Defuser abgebaut, geht sie hoch. Rechtsklick waehlt die Zeit
- * (0, 5 s, 10 s, 15 s, 30 s, 1 min, 3 min, 5 min), geduckt scharf; der Defuser stoppt den Zuender bzw. baut die
- * entschaerfte Ladung ab.
+ * 1:1 {@code BlockChargeBase}: sticky charge with timer detonator. Sticks to the clicked face ({@code FACING} = meta =
+ * side); if the support disappears or it is broken without a defuser, it explodes. Right-click selects the timer
+ * (0, 5 s, 10 s, 15 s, 30 s, 1 min, 3 min, 5 min), armed while sneaking; the defuser stops the detonator or breaks
+ * the disarmed charge.
  */
 public abstract class BlockChargeBase extends BaseEntityBlock implements IBomb, IToolable, IFuckingExplode {
 
@@ -90,7 +90,7 @@ public abstract class BlockChargeBase extends BaseEntityBlock implements IBomb, 
         return canSurvive(s, ctx.getLevel(), ctx.getClickedPos()) ? s : null;
     }
 
-    /** {@code canPlaceBlockOnSide}: die Flaeche, an der die Ladung haftet, muss fest sein. */
+    /** {@code canPlaceBlockOnSide}: the surface the charge sticks to must be solid. */
     @Override
     public boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
         Direction dir = state.getValue(FACING);
@@ -137,7 +137,7 @@ public abstract class BlockChargeBase extends BaseEntityBlock implements IBomb, 
         return true;
     }
 
-    /** {@code BlockBase.dismantle}: entfernen und als Gegenstand auswerfen. */
+    /** {@code BlockBase.dismantle}: remove and drop as an item. */
     public void dismantle(Level world, BlockPos pos) {
         world.removeBlock(pos, false);
         float f = world.random.nextFloat() * 0.6F + 0.2F;
@@ -149,7 +149,7 @@ public abstract class BlockChargeBase extends BaseEntityBlock implements IBomb, 
         if (!world.isClientSide) world.addFreshEntity(item);
     }
 
-    /** {@code breakBlock}: wer die Ladung ohne Defuser entfernt, bringt sie zur Explosion. */
+    /** {@code breakBlock}: breaking the charge without a defuser triggers detonation. */
     @Override
     public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moving) {
         boolean replaced = !state.is(newState.getBlock());
@@ -226,7 +226,7 @@ public abstract class BlockChargeBase extends BaseEntityBlock implements IBomb, 
             }
             charge.setChanged();
         }
-        // Original: onBlockActivated gibt serverseitig false zurueck
+        // Original: onBlockActivated returns false server-side
         return InteractionResult.PASS;
     }
 }

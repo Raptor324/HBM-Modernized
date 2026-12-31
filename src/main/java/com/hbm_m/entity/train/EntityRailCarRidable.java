@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityRailCarRidable}: Waggon mit Fahrersitz und dynamischen Passagiersitzen ({@link SeatDummyEntity}). */
+/** 1:1 {@code EntityRailCarRidable}: rail car with driver seat and dynamic passenger seats ({@link SeatDummyEntity}). */
 public abstract class EntityRailCarRidable extends EntityRailCarCargo {
 
     public double engineSpeed;
@@ -24,26 +24,26 @@ public abstract class EntityRailCarRidable extends EntityRailCarCargo {
         this.passengerSeats = new SeatDummyEntity[this.getPassengerSeats().length];
     }
 
-    /** Lineare Beschleunigung pro Tick bei Motorbetrieb */
+    /** Linear acceleration per tick under motor power */
     public abstract double getPoweredAcceleration();
-    /** Faktor auf die Geschwindigkeit ohne Fahrer oder bei angezogener Feststellbremse */
+    /** Speed multiplier when there is no driver or the parking brake is engaged */
     public abstract double getPassivBrake();
-    /** Feststellbremse; ohne Spieler implizit AN */
+    /** Parking brake; implicitly ON without a player */
     public abstract boolean shouldUseEngineBrake(Player player);
-    /** Hoechstgeschwindigkeit des Motors in beide Richtungen */
+    /** Maximum motor speed in both directions */
     public abstract double getMaxPoweredSpeed();
-    /** Ob der Motor laeuft */
+    /** Whether the motor is running */
     public abstract boolean canAccelerate();
-    /** Jeden Tick bei erfolgreicher Beschleunigung */
+    /** Every tick on successful acceleration */
     public void consumeFuel() { }
 
-    /** Zusatz zur Motorgeschwindigkeit durch Steigungen */
+    /** Modifier to engine speed due to slopes */
     public double getGravitySpeed() {
         return 0D;
     }
 
     @Override
-    public double getCurrentSpeed() { // in dieser Form nur einmal pro Tick aufrufen
+    public double getCurrentSpeed() { // in this form, call only once per tick
 
         if (this.getFirstPassenger() instanceof Player player) {
 
@@ -198,7 +198,7 @@ public abstract class EntityRailCarRidable extends EntityRailCarCargo {
         move.accept(passenger, this.renderX + offset.xCoord, this.renderY + offset.yCoord - SeatDummyEntity.riderEyeOffset(passenger), this.renderZ + offset.zCoord);
     }
 
-    /** Relative Position des Fahrers zum Kern */
+    /** Driver position relative to the core */
     public abstract Vec3NT getRiderSeatPosition();
 
     public abstract Vec3NT[] getPassengerSeats();

@@ -17,11 +17,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent;
 
 /**
- * [26.x] Partikel-Gruppe für {@link TextureSheetParticle} (alter Immediate-Mode-Stil).
+ * [26.x] Particle group for {@link TextureSheetParticle} (legacy immediate-mode style).
  *
- * <p>Beim Extract ruft sie für jede sichtbare Partikel das alte {@code render(VertexConsumer, Camera, pt)}
- * auf und zeichnet die (kamerarelativen) Vertices pro {@link ParticleRenderType#legacyRenderType()} in einen
- * {@link RecordingBufferSource} auf. Beim Submit gehen sie als Custom-Geometry mit Identitäts-Pose raus.
+ * <p>During extract, it calls the legacy {@code render(VertexConsumer, Camera, pt)} for each visible
+ * particle and records the (camera-relative) vertices per {@link ParticleRenderType#legacyRenderType()} into a
+ * {@link RecordingBufferSource}. During submit, they are emitted as custom geometry with an identity pose.
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public class LegacyParticleGroup extends ParticleGroup<TextureSheetParticle> {
@@ -50,7 +50,7 @@ public class LegacyParticleGroup extends ParticleGroup<TextureSheetParticle> {
 			try {
 				particle.render(state.buffers.getBuffer(particle.getRenderType().legacyRenderType()), camera, partialTick);
 			} catch (RuntimeException e) {
-				// Eine kaputte Partikel soll nicht den ganzen Frame mitnehmen.
+				// A broken particle should not take down the entire frame.
 				if (!loggedFailure) {
 					loggedFailure = true;
 					MainRegistry.LOGGER.error("Legacy particle {} failed to render", particle, e);

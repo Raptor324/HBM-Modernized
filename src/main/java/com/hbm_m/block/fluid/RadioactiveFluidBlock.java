@@ -18,10 +18,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 1:1-Port von {@code ToxicBlock} (Atommuell-Bruehe) und {@code SchrabidicBlock} (Schrabidiumsaeure):
- * beide bremsen wie Spinnennetz, bestrahlen mit 1 RAD pro Beruehrung (CREATIVE-Kontamination) und
- * erstarren zu {@code sellafield_slaked}, sobald eine fremde Fluessigkeit angrenzt. Die Saeure
- * steigt zusaetzlich als tuerkiser Nebel ({@code schrabfog}) auf.
+ * 1:1 port of {@code ToxicBlock} (nuclear waste sludge) and {@code SchrabidicBlock} (schrabidic acid):
+ * both slow like cobwebs, irradiate with 1 RAD per contact (CREATIVE contamination), and
+ * solidify into {@code sellafield_slaked} whenever a foreign fluid is adjacent. The acid
+ * additionally rises as turquoise fog ({@code schrabfog}).
  */
 public class RadioactiveFluidBlock extends HbmFluidBlock {
 
@@ -40,7 +40,7 @@ public class RadioactiveFluidBlock extends HbmFluidBlock {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        // E14 (Fork, nur mit Space-Addon): Space SchrabidicBlock - kein Spinnennetz, bremst nur den Fall, 10 Saeureschaden
+        // E14 (fork, only with Space addon): Space SchrabidicBlock - no cobweb effect, only slows fall, 10 acid damage
         if (schrabidic && com.hbm_m.api.space.SpaceApi.forkActive()) {
             if (entity instanceof LivingEntity living) {
                 net.minecraft.world.phys.Vec3 m = entity.getDeltaMovement();
@@ -58,7 +58,7 @@ public class RadioactiveFluidBlock extends HbmFluidBlock {
 
     @Override
     protected void onNeighborChange(Level level, BlockPos pos, BlockState state) {
-        // E14: im Space-Fork ist die Nachbarreaktion auskommentiert, stattdessen getReaction im updateTick
+        // E14: in the Space fork, neighbor reaction is commented out; getReaction is used in updateTick instead
         if (schrabidic && com.hbm_m.api.space.SpaceApi.forkActive()) return;
         for (Direction d : Direction.values()) {
             BlockState other = level.getBlockState(pos.relative(d));
@@ -69,7 +69,7 @@ public class RadioactiveFluidBlock extends HbmFluidBlock {
         }
     }
 
-    /** E14 (Fork, nur mit Space-Addon): Space {@code SchrabidicBlock.updateTick} - alle sechs Nachbarn zersetzen. */
+    /** E14 (fork, only with Space addon): Space {@code SchrabidicBlock.updateTick} - corrode all six neighbors. */
     @Override
     public void onFluidTick(Level level, BlockPos pos, BlockState state) {
         super.onFluidTick(level, pos, state);
@@ -78,9 +78,9 @@ public class RadioactiveFluidBlock extends HbmFluidBlock {
     }
 
     /**
-     * 1:1 Space {@code SchrabidicBlock.getReaction}. Klaenge/Partikel des Originals entfallen: sie liefen dort im
-     * serverseitigen {@code updateTick} ueber Client-Methoden und waren nie zu sehen. 1.7-Materialien: Eisen ~
-     * Metallklang, Glas ~ Glasklang; {@code getExplosionResistance(null)} = 1.20-Explosionsfestigkeit.
+     * 1:1 Space {@code SchrabidicBlock.getReaction}. Original sounds/particles are omitted: they ran in
+     * server-side {@code updateTick} via client methods and were never visible. 1.7 materials: iron ~
+     * metal sound, glass ~ glass sound; {@code getExplosionResistance(null)} = 1.20 blast resistance.
      */
     private void getReaction(Level world, BlockPos p) {
         BlockState st = world.getBlockState(p);

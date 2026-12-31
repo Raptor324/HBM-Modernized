@@ -28,9 +28,9 @@ import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * [26.x] Leitet die neuen {@code BlockStateBase}-Aufrufe auf die alten Hooks aus {@link LegacyBlockBehaviourHooks} um.
- * Deren Defaults rufen die neue Block-Methode auf, daher bleibt Vanilla-Verhalten erhalten, wenn ein Block nichts
- * überschreibt.
+ * [26.x] Redirects the new {@code BlockStateBase} calls to the old hooks from {@link LegacyBlockBehaviourHooks}.
+ * Their defaults call the new block method, so vanilla behavior is preserved when a block does not override
+ * anything.
  */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseLegacyHooksMixin {

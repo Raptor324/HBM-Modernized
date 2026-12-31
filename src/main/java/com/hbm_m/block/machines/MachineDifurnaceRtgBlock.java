@@ -27,13 +27,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port of {@code MachineDiFurnaceRTG} (1.7.10 Original). Das Original tauscht zwischen zwei Bloecken
- * ({@code _off}/{@code _on}); hier gleichwertig ueber die Eigenschaft {@code LIT} (Textur und Licht).
+ * Port of {@code MachineDiFurnaceRTG} (1.7.10 original). The original swaps between two blocks
+ * ({@code _off}/{@code _on}); here equivalently handled via the {@code LIT} property (texture and light).
  */
 public class MachineDifurnaceRtgBlock extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    /** Original: {@code machine_difurnace_rtg_on} (Lichtstaerke 1.0) statt {@code _off}. */
+    /** Original: {@code machine_difurnace_rtg_on} (light level 1.0) instead of {@code _off}. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT = BlockStateProperties.LIT;
 
     public MachineDifurnaceRtgBlock(Properties properties) {
@@ -54,7 +54,7 @@ public class MachineDifurnaceRtgBlock extends BaseEntityBlock {
     @Override
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
-    /** audit10: 1:1 {@code MachineDiFurnaceRTG.breakBlock} - Inhalt faellt heraus. */
+    /** audit10: 1:1 {@code MachineDiFurnaceRTG.breakBlock} - contents drop out. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (state.getBlock() != newState.getBlock() && level.getBlockEntity(pos) instanceof MachineDifurnaceRtgBlockEntity furnace) {
@@ -63,7 +63,7 @@ public class MachineDifurnaceRtgBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** audit10: 1:1 {@code MachineDiFurnaceRTG.randomDisplayTick} - in Betrieb Flamme vor der Front, Rauch oben. */
+    /** audit10: 1:1 {@code MachineDiFurnaceRTG.randomDisplayTick} - when active, flame in front and smoke on top. */
     @Override
     public void animateTick(BlockState state, Level world, BlockPos pos, net.minecraft.util.RandomSource rand) {
         if (state.getValue(LIT)) {
@@ -98,7 +98,7 @@ public class MachineDifurnaceRtgBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

@@ -15,10 +15,10 @@ public interface IHeatSource {
     void useUpHeat(int amount);
 
     /**
-     * Original {@code TileEntityProxyCombo.heatSource()}: darf das Phantomteil an {@code localOffset} (Gitteroffset zum
-     * Kern, vor Drehung, s. {@code UniversalMachinePartBlockEntity.getLocalOffsetFromController}) diese Waermequelle
-     * nach aussen weiterreichen? Standard {@code false} = HBM-Verhalten (Teile sind keine Waermequelle).
-     * Space-Addon: Dyson-Waermewandler (Zellen ueber dem Kern).
+     * Original {@code TileEntityProxyCombo.heatSource()}: may the phantom part at {@code localOffset} (grid offset to the
+     * core, before rotation, see {@code UniversalMachinePartBlockEntity.getLocalOffsetFromController}) expose this heat source
+     * externally? Default {@code false} = HBM behavior (parts are not a heat source).
+     * Space addon: Dyson heat converter (cells above the core).
      */
     default boolean providesHeatThroughPart(@org.jetbrains.annotations.Nullable net.minecraft.core.BlockPos localOffset) {
         return false;

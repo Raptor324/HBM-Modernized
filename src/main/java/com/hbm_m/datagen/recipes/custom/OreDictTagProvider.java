@@ -21,10 +21,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.data.ExistingFileHelper;
 
 /**
- * Schreibt die Item-Tags {@code hbm_m:oredict/...} aus {@link OreDictTagData}: das Gegenstueck zu den
- * Ore-Dictionary-Schluesseln des Originals, damit Rezeptzutaten wie {@code STEEL.plateCast()} oder
- * {@code ANY_PLASTIC.ingot()} genau dieselben Gegenstaende annehmen. Eintraege mit {@code #} sind Tags,
- * mit Endung {@code ?} optional (Forge-Konventionstags anderer Mods).
+ * Writes the item tags {@code hbm_m:oredict/...} from {@link OreDictTagData}: the counterpart to the
+ * original's Ore Dictionary keys, so recipe ingredients like {@code STEEL.plateCast()} or
+ * {@code ANY_PLASTIC.ingot()} accept the exact same items. Entries with {@code #} are tags,
+ * those ending in {@code ?} are optional (Forge convention tags from other mods).
  */
 public class OreDictTagProvider extends ItemTagsProvider {
 

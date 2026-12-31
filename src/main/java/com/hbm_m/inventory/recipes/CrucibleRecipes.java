@@ -21,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code CrucibleRecipes}: die Legierungsrezepte des Schmelztiegels (Name, Takt in Ticks, Symbol, Ein- und
- * Ausgaben in Quanten). Der Tiegel waehlt ein Rezept per Name ({@code crucible.steel} usw.).
+ * 1:1 {@code CrucibleRecipes}: crucible alloying recipes (name, interval in ticks, icon, inputs and
+ * outputs in quanta). The crucible selects a recipe by name ({@code crucible.steel}, etc.).
  */
 public final class CrucibleRecipes {
 

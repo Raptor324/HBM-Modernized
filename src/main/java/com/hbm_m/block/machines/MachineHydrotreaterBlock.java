@@ -26,8 +26,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * 1:1 {@code MachineHydrotreater}: {@code getDimensions {6,0,1,1,1,1}} (3x3x7), {@code getOffset 1},
- * vier Anschlusszellen ({@code makeExtra}) in den Ecken der untersten Ebene.
- * w16b: vorher Einzelblock-Platzhalter (MultiblockStructureStubs) - nur der Kern hatte eine Hitbox.
+ * four connection cells ({@code makeExtra}) in the corners of the bottom layer.
+ * w16b: previously single-block placeholder (MultiblockStructureStubs) - only the core had a hitbox.
  */
 public class MachineHydrotreaterBlock extends DummyableMachineBlock {
 
@@ -53,7 +53,7 @@ public class MachineHydrotreaterBlock extends DummyableMachineBlock {
 
     //? if < 1.21.1 {
     @Override public InteractionResult use(BlockState s, Level l, BlockPos p, Player pl, InteractionHand h, BlockHitResult r) {
-        if (pl.isShiftKeyDown()) return InteractionResult.sidedSuccess(l.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (pl.isShiftKeyDown()) return InteractionResult.sidedSuccess(l.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return openMenu(l, p, pl);
     }
     //?} else {

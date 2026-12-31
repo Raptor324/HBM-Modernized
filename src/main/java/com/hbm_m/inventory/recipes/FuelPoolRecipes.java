@@ -15,10 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code com.hbm.inventory.recipes.FuelPoolRecipes}: was im Abklingbecken ({@code machine_waste_drum})
- * aus heissem Abfall wird. Heisser Abfall = die "_cooling"-Items (Original Metadaten 1), heisse PWR-Staebe
- * = {@code pwr_fuel_*_hot}. Die RBMK-Eintraege des Originals werden im Fass nie erreicht (RBMK-Staebe
- * kuehlt der erste Zweig), darum fehlen sie hier.
+ * 1:1 {@code com.hbm.inventory.recipes.FuelPoolRecipes}: what hot waste turns into in the spent fuel pool
+ * ({@code machine_waste_drum}). Hot waste = the "_cooling" items (original metadata 1), hot PWR rods
+ * = {@code pwr_fuel_*_hot}. The original's RBMK entries are never reached in the drum (RBMK rods
+ * are cooled by the first branch), so they are omitted here.
  */
 public final class FuelPoolRecipes {
 

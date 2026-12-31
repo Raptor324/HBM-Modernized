@@ -26,9 +26,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityMachineTapeDrive} (Laufwerksgehaeuse): zwoelf Laufwerksplaetze (je ein Stueck). Alle 10 Ticks
- * fragt es den Satelliten-Uplink an seiner Rueckseite; hat dessen Satellit Daten, wird das erste passende leere
- * Laufwerk beschrieben. Leere Laufwerke lassen sich nicht automatisch entnehmen.
+ * 1:1 {@code TileEntityMachineTapeDrive} (tape drive rack): twelve drive slots (max stack 1 each). Every 10 ticks
+ * it queries the satellite uplink at its rear; if its satellite has data, the first matching empty
+ * drive is written to. Empty drives cannot be extracted automatically.
  */
 public class MachineTapeDriveBlockEntity extends BaseMachineBlockEntity {
 
@@ -107,7 +107,7 @@ public class MachineTapeDriveBlockEntity extends BaseMachineBlockEntity {
         if (satellite.isDirty) data.setDirty();
     }
 
-    /** Original {@code serialize}: Zustand je Platz fuer die Lampen am Gehaeuse. */
+    /** Original {@code serialize}: state per slot for the lights on the casing. */
     public byte getTapeState(int i) {
         ItemStack stack = inventory.getStackInSlot(i);
         if (stack.isEmpty()) return SLOT_EMPTY;
@@ -139,7 +139,7 @@ public class MachineTapeDriveBlockEntity extends BaseMachineBlockEntity {
         return new MachineTapeDriveMenu(containerId, playerInventory, this);
     }
 
-    /** Original {@code ISidedInventory}: alle Plaetze; leere Laufwerke bleiben drin. */
+    /** Original {@code ISidedInventory}: all slots; empty drives stay in. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

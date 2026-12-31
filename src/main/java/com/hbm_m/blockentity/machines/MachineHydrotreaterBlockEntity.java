@@ -24,17 +24,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Hydrotreater: Portierung der Kernlogik aus {@code TileEntityMachineHydrotreater} (1.7.10
- * Original). Entschwefelt alle 2 Ticks 100mB eines Oel-Fluids (Tank 0) unter Verbrauch von
- * Wasserstoff (Tank 1, druckbeaufschlagt) zu entschwefeltem Oel (Tank 2) + Sauergas (Tank 3),
- * ueber die data-driven Rezeptliste {@link HydrotreaterRecipe} (Port von
- * {@code HydrotreatingRecipes}). Erfordert wie im Original einen katalytischen Konverter
- * ({@link ModItems#CATALYTIC_CONVERTER}) im Katalysatorslot.
+ * Hydrotreater: port of the core logic from {@code TileEntityMachineHydrotreater} (1.7.10
+ * original). Desulfurizes 100mB of an oil fluid (tank 0) every 2 ticks using hydrogen (tank 1,
+ * pressurized) into desulfurized oil (tank 2) + sour gas (tank 3), via the data-driven recipe
+ * list {@link HydrotreaterRecipe} (port of {@code HydrotreatingRecipes}). Like the original,
+ * requires a catalytic converter ({@link ModItems#CATALYTIC_CONVERTER}) in the catalyst slot.
  */
 public class MachineHydrotreaterBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardTransceiverMK2 {
 
-    /** Original-Inventar (11): 0 Batterie, 1/2 Kanister Oel ein/aus, 3/4 Wasserstoff (stillgelegt, braucht Druck),
-     *  5/6 entschwefeltes Oel, 7/8 Sauergas, 9 Fluidkennung, 10 Katalysator. */
+    /** Original inventory (11): 0 battery, 1/2 oil canister in/out, 3/4 hydrogen (unused, requires pressure),
+     *  5/6 desulfurized oil, 7/8 sour gas, 9 fluid identifier, 10 catalyst. */
     public static final int SLOT_BATTERY = 0;
     public static final int SLOT_FLUID_ID = 9;
     public static final int SLOT_CATALYST = 10;
@@ -71,7 +70,7 @@ public class MachineHydrotreaterBlockEntity extends BaseMachineBlockEntity imple
         tanks[3] = new FluidTank(OUTPUT_CAPACITY_MB);
     }
 
-    /** Original {@code getConPos}: {x, z} relativ zum Kern und Library.POS_X/NEG_X/POS_Z/NEG_Z. */
+    /** Original {@code getConPos}: {x, z} relative to core and Library.POS_X/NEG_X/POS_Z/NEG_Z. */
     private static final int[][] CON_POS = { {2, 1}, {2, -1}, {-2, 1}, {-2, -1}, {1, 2}, {-1, 2}, {1, -2}, {-1, -2} };
     private static final Direction[] CON_DIRS = { Direction.EAST, Direction.EAST, Direction.WEST, Direction.WEST,
             Direction.SOUTH, Direction.SOUTH, Direction.NORTH, Direction.NORTH };
@@ -97,7 +96,7 @@ public class MachineHydrotreaterBlockEntity extends BaseMachineBlockEntity imple
         changed |= be.tanks[3].unloadTank(7, 8, slots);
         if (changed) for (int i = 0; i < SLOT_COUNT; i++) be.inventory.setStackInSlot(i, slots[i] == null ? ItemStack.EMPTY : slots[i]);
 
-        // w16b: Original getConPos() - acht Stellen vor den vier Eck-Anschlusszellen (jetzt echter 3x3x7-Mehrblock)
+        // w16b: Original getConPos() - eight positions in front of the four corner port cells (now a true 3x3x7 multiblock)
         for (int i = 0; i < 8; i++) {
             Direction dir = CON_DIRS[i];
             BlockPos neighborPos = pos.offset(CON_POS[i][0], 0, CON_POS[i][1]);
@@ -199,7 +198,7 @@ public class MachineHydrotreaterBlockEntity extends BaseMachineBlockEntity imple
         int oldSize = tag.getCompound("inventory").getInt("Size");
         super.readNbtData(tag, registries);
         migrateOldInventory(oldSize);
-        setEnergyCapacity(MAX_POWER); // alte Welten: frueherer Speicherwert
+        setEnergyCapacity(MAX_POWER); // old worlds: legacy stored value
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].readFromNBT(tag, "tank" + i);
         }
@@ -220,11 +219,11 @@ public class MachineHydrotreaterBlockEntity extends BaseMachineBlockEntity imple
         if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack);
         if (slot == SLOT_CATALYST) return stack.is(ModItems.CATALYTIC_CONVERTER.get());
         if (slot == SLOT_FLUID_ID) return stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier;
-        // Original: Eingaenge 1/5/7; 3/4 stillgelegt (SlotDeprecated), 2/4/6/8 nur entnehmbar
+        // Original: inputs 1/5/7; 3/4 deprecated (SlotDeprecated), 2/4/6/8 extract-only
         return slot == 1 || slot == 5 || slot == 7;
     }
 
-    /** Alte Welten (2 Slots: Batterie, Katalysator auf 1) -> Katalysator auf Original-Slot 10. */
+    /** Old worlds (2 slots: battery, catalyst at 1) -> catalyst to original slot 10. */
     private void migrateOldInventory(int oldSize) {
         if (oldSize != 2) return;
         ItemStack old = inventory.getStackInSlot(1);
@@ -240,7 +239,7 @@ public class MachineHydrotreaterBlockEntity extends BaseMachineBlockEntity imple
         return MachineHydrotreaterMenu.create(id, inventory, this);
     }
 
-    /** Original {@code writeNBT}: die vier Tanks, sofern einer etwas enthaelt. */
+    /** Original {@code writeNBT}: the four tanks, if any contains fluid. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         boolean empty = true;

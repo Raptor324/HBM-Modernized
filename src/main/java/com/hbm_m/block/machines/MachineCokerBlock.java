@@ -29,9 +29,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineCoker}: 3x3-Turm 23 Bloecke hoch ({@code {22,0,1,1,1,1}}, {@code getOffset 1}), darauf ab
- * Hoehe 1 ein 5x5-Kasten sechs Bloecke hoch, vier Stuetzen an den Ecken und die vier Diagonalzellen neben dem Kern
- * als Anschluesse. Das Modell ist statisch (Original {@code renderAll}) und liegt als Blockmodell vor.
+ * 1:1 {@code MachineCoker}: 3x3 tower 23 blocks high ({@code {22,0,1,1,1,1}}, {@code getOffset 1}), topped from
+ * height 1 by a 5x5 box six blocks high, four supports at the corners, and the four diagonal cells next to the core
+ * as ports. The model is static (original {@code renderAll}) and provided as a block model.
  */
 public class MachineCokerBlock extends DummyableMachineBlock {
 
@@ -78,7 +78,7 @@ public class MachineCokerBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return open(level, pos, player);
     }
     //?} else {

@@ -43,7 +43,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
  * compartmentalize even further. Just in general many of the structures I consider lower-quality (except for the sandstone houses; those are actually pretty nice).
  */
 /**
- * 1:1 {@code com.hbm.world.gen.component.CivilianFeatures} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.gen.component.CivilianFeatures} (original worldgen class, ported line-for-line onto the {@code L}/{@code MB}/{@code VB} port helpers).
  */
 public class CivilianFeatures {
 
@@ -456,7 +456,7 @@ public class CivilianFeatures {
 			this.hasPlacedLoot[1] = nbt.getBoolean("hasLoot2");
 		}
 
-		/** Port: Versatz nach der Hoehenmittelung beim Zusammenbau statt bei jedem Chunk-Bau. */
+		/** Port: offset after height averaging during assembly instead of during each chunk build. */
 		@Override
 		public void computeHeight(net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
 			super.computeHeight(ctx);

@@ -16,10 +16,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.machine.ItemBatteryPack} ({@code battery_pack}, Meta = {@link EnumBatteryPack}; im Port je
- * ein Gegenstand {@code battery_pack_<name>}): Batterien laden in 15 Minuten, Kondensatoren in 30 Sekunden; die
- * Quantenbatterie haelt eine Stunde. Die Ladung laeuft ueber die Energie-Schnittstelle des Ports ({@link ModBatteryItem}),
- * damit Sockel und Maschinen sie direkt nutzen.
+ * 1:1 {@code com.hbm.items.machine.ItemBatteryPack} ({@code battery_pack}, meta = {@link EnumBatteryPack}; in the port one
+ * item {@code battery_pack_<name>} each): batteries charge in 15 minutes, capacitors in 30 seconds; the
+ * quantum battery lasts one hour. Charging goes through the port's energy interface ({@link ModBatteryItem})
+ * so sockets and machines use it directly.
  */
 public class ItemBatteryPack extends ModBatteryItem {
 
@@ -62,7 +62,7 @@ public class ItemBatteryPack extends ModBatteryItem {
 
         public boolean isCapacitor() { return this.ordinal() > BATTERY_QUANTUM.ordinal(); }
 
-        /** Registry-Name im Port. */
+        /** Registry name in the port. */
         public String id() { return "battery_pack_" + name().toLowerCase(Locale.US); }
     }
 
@@ -85,7 +85,7 @@ public class ItemBatteryPack extends ModBatteryItem {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        // Original showDurabilityBar: nur wenn nicht voll
+        // Original showDurabilityBar: only when not full
         return getEnergy(stack) < pack.capacity;
     }
 

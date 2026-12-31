@@ -10,13 +10,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Original {@code PermaSyncHandler}, Abschnitt "POLLUTION": die Verschmutzung der Zelle, in der der Spieler steht,
- * jeden Tick an ihn. Clientseitig in {@link #pollution} (Original {@code PermaSyncHandler.pollution}), daraus der
- * Smog-Nebel ({@code RadiationConfig.enableSootFog}).
+ * Original {@code PermaSyncHandler}, "POLLUTION" section: pollution of the cell the player stands in,
+ * sent to them every tick. Client-side in {@link #pollution} (original {@code PermaSyncHandler.pollution}),
+ * producing the smog fog ({@code RadiationConfig.enableSootFog}).
  */
 public class PollutionSyncPacket implements S2CPacket {
 
-    /** Original {@code PermaSyncHandler.pollution} (nur Client). */
+    /** Original {@code PermaSyncHandler.pollution} (client-only). */
     public static float[] pollution = new float[PollutionType.values().length];
 
     private final float[] values;

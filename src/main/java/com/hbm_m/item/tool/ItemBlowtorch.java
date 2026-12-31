@@ -31,9 +31,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemBlowtorch} ({@code blowtorch}: Gas, {@code acetylene_torch}: ungesaettigte
- * Kohlenwasserstoffe + Sauerstoff). Schweisst {@link IToolable}-Bloecke ({@code ToolType.TORCH}) und verbraucht pro
- * Einsatz 250 mB Gas bzw. 20 mB + 10 mB. NBT-Schluessel ist im Port der Fluessigkeitsname statt der Fluid-ID.
+ * 1:1 {@code com.hbm.items.tool.ItemBlowtorch} ({@code blowtorch}: gas, {@code acetylene_torch}: unsaturated
+ * hydrocarbons + oxygen). Welds {@link IToolable} blocks ({@code ToolType.TORCH}) and consumes
+ * 250 mB gas or 20 mB + 10 mB per use. NBT key in the port is the fluid name instead of the fluid ID.
  */
 public class ItemBlowtorch extends Item implements IFillableItem, ITooltipProvider {
 
@@ -90,7 +90,7 @@ public class ItemBlowtorch extends Item implements IFillableItem, ITooltipProvid
     }
 
     public void initNBT(ItemStack stack) {
-        // Direkt ins Tag schreiben: ItemStack.hasTag() ist bei leerem Tag false, ueber setFill gaebe das eine Endlosschleife.
+        // Write directly to the tag: ItemStack.hasTag() is false for an empty tag, via setFill that would cause an infinite loop.
         CompoundTag tag = new CompoundTag();
 
         if (isBlowtorch()) {
@@ -223,7 +223,7 @@ public class ItemBlowtorch extends Item implements IFillableItem, ITooltipProvid
     @Override public int getFill(ItemStack stack) { return 0; }
 
     //? if forge {
-    /** Anbindung an die Tank-Lader des Ports: nur Befuellen (providesFluid = false). */
+    /** Integration with the port's tank fillers: filling only (providesFluid = false). */
     @Override
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
         return new FillOnlyCapability(stack, this);

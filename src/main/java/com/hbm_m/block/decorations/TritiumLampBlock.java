@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code com.hbm.blocks.generic.TritiumLamp} ({@code lamp_tritium_green/blue_on/off}): Redstonelampe wie die
- * verstaerkte Lampe, die eingeschaltet in alle sechs Richtungen einen Lichtstrahl der Laenge 8 wirft (Farbe gruen/blau).
+ * 1:1 {@code com.hbm.blocks.generic.TritiumLamp} ({@code lamp_tritium_green/blue_on/off}): redstone lamp like the
+ * reinforced lamp that, when powered, casts a light beam of length 8 in all six directions (color green/blue).
  */
 public class TritiumLampBlock extends ReinforcedLamp implements ISpotlight {
 

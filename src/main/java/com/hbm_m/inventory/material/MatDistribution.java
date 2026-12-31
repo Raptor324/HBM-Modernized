@@ -15,9 +15,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code MatDistribution.registerDefaults}: feste Schmelzwerte einzelner Items und der Erze (mit Nebenprodukten).
- * Erz-Schluessel sind Forge-Tags ({@code forge:ores/iron}); Port-Erzbloecke ohne Tag werden zusaetzlich namentlich
- * ihrem Schluessel zugeordnet (Original: alle Varianten stehen unter demselben Ore-Dictionary-Namen).
+ * 1:1 {@code MatDistribution.registerDefaults}: fixed smelting values of individual items and ores (with byproducts).
+ * Ore keys are Forge tags ({@code forge:ores/iron}); port ore blocks without a tag are additionally mapped by name
+ * to their key (Original: all variants share the same Ore Dictionary name).
  */
 public final class MatDistribution {
 
@@ -91,7 +91,7 @@ public final class MatDistribution {
         return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, id));
     }
 
-    /** Erz-Schluessel {@code forge:ores/<name>}; die genannten Port-Bloecke gehoeren ebenfalls dazu. */
+    /** Ore key {@code forge:ores/<name>}; the listed port blocks also belong to it. */
     private static String ore(String name, String... portBlocks) {
         String key = "forge:ores/" + name;
         for (String id : portBlocks) {

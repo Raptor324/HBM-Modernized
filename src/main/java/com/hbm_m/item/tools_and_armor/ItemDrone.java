@@ -21,11 +21,11 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /**
- * Port von {@code com.hbm.items.tool.ItemDrone} (1.7.10 Original). Platziert per Rechtsklick auf die
- * Oberseite eines Blocks eine {@link EntityDeliveryDrone} - eine der vier "Patrol"-Varianten
- * (Express x/ Chunk-Loading x). Die 5. Variante (REQUEST, {@code drone_request}) ist ebenfalls dieses Item:
- * wie im Original spawnt sie per Rechtsklick nichts (nur ueber {@code TileEntityDroneDock}), der Stapel
- * wird aber trotzdem verringert. Meta-Varianten sind im Port eigene Items.
+ * Port of {@code com.hbm.items.tool.ItemDrone} (1.7.10 original). Places an {@link EntityDeliveryDrone} on
+ * right-click on top of a block - one of the four "Patrol" variants
+ * (Express x/ Chunk-Loading x). The 5th variant (REQUEST, {@code drone_request}) also uses this item:
+ * as in the original, right-clicking spawns nothing (only via {@code TileEntityDroneDock}), yet the stack
+ * is still decremented. Meta variants are separate items in this port.
  */
 public class ItemDrone extends Item implements ITooltipProvider {
 
@@ -52,7 +52,7 @@ public class ItemDrone extends Item implements ITooltipProvider {
         Player player = context.getPlayer();
 
         if (!level.isClientSide) {
-            // stack.getItemDamage() < 4: nur die Patrol-Varianten spawnen eine Drohne
+            // stack.getItemDamage() < 4: only the Patrol variants spawn a drone
             if (!request) {
                 BlockPos pos = context.getClickedPos();
                 EntityDeliveryDrone drone = EntityDeliveryDrone.create(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, express, chunkLoading);

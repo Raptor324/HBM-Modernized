@@ -13,22 +13,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1-Port des Abschnitts "fusion reactor" aus {@code AssemblyMachineRecipes.registerDefaults()}
+ * 1:1 port of the "fusion reactor" section from {@code AssemblyMachineRecipes.registerDefaults()}
  * (1.7.10).
  *
- * <p>Die {@code ANY_*}-Gruppen des Original-OreDicts werden hier als {@link Ingredient} mit beiden
- * Mitgliedern abgebildet - genau wie bei den bereits portierten Rezepten (siehe
- * {@code ass.arcfurnace} mit Polymer/Bakelit):</p>
+ * <p>The {@code ANY_*} groups of the original OreDict are mapped here as an {@link Ingredient} with both
+ * members - just like in the already ported recipes (see
+ * {@code ass.arcfurnace} with polymer/bakelite):</p>
  * <ul>
  *   <li>{@code ANY_RESISTANTALLOY} = TCAlloy + CDAlloy</li>
  *   <li>{@code ANY_HARDPLASTIC} = PC + PVC</li>
- *   <li>{@code ANY_PLASTIC} = Polymer + Bakelit</li>
- *   <li>{@code ANY_BISMOIDBRONZE} = Bismoidbronze + Arsenbronze</li>
+ *   <li>{@code ANY_PLASTIC} = polymer + bakelite</li>
+ *   <li>{@code ANY_BISMOIDBRONZE} = bismoid bronze + arsenic bronze</li>
  * </ul>
  *
- * <p>Die {@code inputItemsEx}-Varianten des Originals (Alternativrezepte mit
- * {@code item_expensive}-Baugruppen) sind nicht enthalten - dieses "teure Bauteil"-System gibt es
- * im Port noch nicht.</p>
+ * <p>The original {@code inputItemsEx} variants (alternative recipes using
+ * {@code item_expensive} components) are not included - this "expensive component" system does not
+ * exist in the port yet.</p>
  */
 public final class FusionAssemblerRecipeGenerator {
 
@@ -60,7 +60,7 @@ public final class FusionAssemblerRecipeGenerator {
 
     public static void generate(Consumer<FinishedRecipe> writer) {
 
-        // ass.fusioncore - der Kern, aus dem die Torusform zusammenwaechst.
+        // ass.fusioncore - the core from which the torus shape grows together.
         AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.STRUCT_TORUS_CORE.get(), 1), 600, 100)
                 .addIngredient(resistantAlloyWelded(), 8)
                 .addIngredient(hardPlastic(), 32)
@@ -68,7 +68,7 @@ public final class FusionAssemblerRecipeGenerator {
                 .withBlueprintPool("tcalloy")
                 .save(writer, "fusioncore");
 
-        // ass.fusionbscco - das rohe Spulenbauteil (wird spaeter mit dem Brenner verschweisst).
+        // ass.fusionbscco - the raw coil component (welded later with the torch).
         AssemblerRecipeBuilder.assemblerRecipe(new ItemStack(ModBlocks.FUSION_COMPONENT.get(), 2), 100, 100)
                 .addIngredient(ModMaterialItems.item(ModMaterials.BSCCO, MaterialShape.WIRE_DENSE), 1)
                 .addIngredient(ModItems.PIPE_COPPER.get(), 1)

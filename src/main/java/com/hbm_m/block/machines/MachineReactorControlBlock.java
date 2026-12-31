@@ -31,10 +31,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code MachineReactorControl} (1.7.10, Block-ID {@code machine_controller}).
+ * Port of {@code MachineReactorControl} (1.7.10, block ID {@code machine_controller}).
  *
- * <p>Hitbox 1:1: das Original setzt {@code setBlockBounds(0, 0, 0, 1, 0.5F, 1)} - ein halbhohes
- * Pult, kein voller Wuerfel.</p>
+ * <p>Hitbox 1:1: the original sets {@code setBlockBounds(0, 0, 0, 1, 0.5F, 1)} - a half-height
+ * console, not a full cube.</p>
  */
 public class MachineReactorControlBlock extends BaseEntityBlock {
 
@@ -100,7 +100,7 @@ public class MachineReactorControlBlock extends BaseEntityBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on the server returns false
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
         }

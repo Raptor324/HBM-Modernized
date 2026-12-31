@@ -30,8 +30,8 @@ import net.minecraft.world.level.Level;
  * tool logic is invoked directly from their {@code use()} methods (same pattern already used there
  * for the screwdriver/lid items) rather than via {@link Item#useOn}, which would never be reached.
  * <p>
- * Die Vierteldrehung des Rasters ({@code rotate()}, Schraubenzieher auf Konsole/Anzeige) sitzt wie im
- * Original in den Blockentities ({@code MachineRbmkConsoleBlockEntity#rotate}, {@code RBMKDisplayBlockEntity#rotate}).
+ * Quarter-turn grid rotation ({@code rotate()}, screwdriver on console/display) resides in the
+ * block entities as in the original ({@code MachineRbmkConsoleBlockEntity#rotate}, {@code RBMKDisplayBlockEntity#rotate}).
  */
 public class RBMKToolItem extends Item implements com.hbm_m.item.ITooltipProvider {
 

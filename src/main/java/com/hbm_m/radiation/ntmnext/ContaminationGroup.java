@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 3 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), stage 3 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -6,13 +6,13 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 
 /**
- * Isotopengruppen der Kontamination (radioaktives Material am Ort). Halbwertszeiten und Arten-Mix
- * stehen in {@link NtmRadiationConfig} (config.json, Block "contamination").
+ * Contamination isotope groups (radioactive material at location). Half-lives and species mix
+ * are in {@link NtmRadiationConfig} (config.json, "contamination" block).
  * <ul>
- *   <li>SHORT: I-131-artig, Standard 1 Spieltag; frischer Fallout ist anfangs sehr heiss.</li>
- *   <li>MEDIUM: Cs-137/Sr-90-artig, Standard 14 Spieltage.</li>
- *   <li>LONG: Pu/U/Am-artig, praktisch dauerhaft; Hauptquelle der Alpha-Gefahr.</li>
- *   <li>EXOTIC: Schrabidium/Balefire, reines Gamma, doppelte Emission, 100 Spieltage.</li>
+ *   <li>SHORT: I-131-like, default 1 in-game day; fresh fallout is initially very hot.</li>
+ *   <li>MEDIUM: Cs-137/Sr-90-like, default 14 in-game days.</li>
+ *   <li>LONG: Pu/U/Am-like, practically permanent; main source of alpha hazard.</li>
+ *   <li>EXOTIC: Schrabidium/Balefire, pure gamma, double emission, 100 in-game days.</li>
  * </ul>
  */
 public enum ContaminationGroup {

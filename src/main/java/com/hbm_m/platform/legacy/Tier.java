@@ -13,12 +13,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 
 /**
- * [26.x] Das alte Werkzeug-Material-Interface {@code net.minecraft.world.item.Tier} (1.21.1). In 26.x gibt es
- * stattdessen den Record {@link ToolMaterial}. Stonecutter biegt den Import um (Regel {@code mc26_tools}).
+ * [26.x] The legacy tool material interface {@code net.minecraft.world.item.Tier} (1.21.1). In 26.x, the
+ * {@link ToolMaterial} record is used instead. Stonecutter redirects the import (rule {@code mc26_tools}).
  *
- * <p>{@link #toolMaterial()} rechnet das Material um. Reparatur läuft in 26.x über ein Item-Tag; das alte
- * {@link #getRepairIngredient()} lässt sich nicht in ein Tag übersetzen, daher {@code hbm_m:repairs_tool/<name>}
- * (Datenpaket). Die Abbaustufe kommt wie in 1.21.1 aus {@link #getIncorrectBlocksForDrops()}.
+ * <p>{@link #toolMaterial()} converts the material. Repair in 26.x uses an item tag; the legacy
+ * {@link #getRepairIngredient()} cannot be translated into a tag, hence {@code hbm_m:repairs_tool/<name>}
+ * (data pack). The mining level comes from {@link #getIncorrectBlocksForDrops()}, as in 1.21.1.
  */
 public interface Tier {
 

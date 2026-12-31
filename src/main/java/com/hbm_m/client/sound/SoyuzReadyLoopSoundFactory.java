@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Original {@code TileEntitySoyuzLauncher#createAudioLoop}: {@code getLoopedSound("hbm:block.soyuzReady", x, y, z, 2.0F, 100F, 1.0F)},
- * laeuft waehrend des Countdowns.
+ * plays during the countdown.
  */
 public final class SoyuzReadyLoopSoundFactory {
 

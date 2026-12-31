@@ -23,8 +23,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIMachinePrecAss}: 3x3 Ein- und Ausgaenge, liegende Tanks darunter, Energiesaeule, Fortschrittsbalken,
- * zwei LEDs, Rezeptknopf mit Symbol und Rezept-Tooltip, halbtransparente Geister der Rezepteingaenge.
+ * 1:1 {@code GUIMachinePrecAss}: 3x3 inputs and outputs, horizontal tanks below, power column, progress bar,
+ * two LEDs, recipe button with icon and recipe tooltip, semi-transparent ghosts of the recipe inputs.
  */
 public class GUIMachinePrecAss extends GuiInfoScreen<MachinePrecAssMenu> {
 
@@ -134,7 +134,7 @@ public class GUIMachinePrecAss extends GuiInfoScreen<MachinePrecAssMenu> {
         return lines;
     }
 
-    /** {@code GenericRecipe.print}: Dauer, Verbrauch, Eingaenge und Ausgaben mit ihren Wahrscheinlichkeiten. */
+    /** {@code GenericRecipe.print}: duration, consumption, inputs, and outputs with their probabilities. */
     public static void appendRecipeLines(PrecAssRecipe recipe, List<Component> lines) {
         String pool = recipe.getBlueprintPool();
         if (pool != null && !pool.isEmpty()) {

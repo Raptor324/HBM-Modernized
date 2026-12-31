@@ -30,9 +30,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityGlyphidScout}: sucht im Umkreis von 45 Bloecken (Terraforming mit Nuklearglyphide: 60) einen
- * Bauplatz, holt Verstaerkung und baut dort nach fuenf Takten ein neues Nest. Auf Basalt wird ein grosses Nest
- * angestrebt.
+ * 1:1 {@code EntityGlyphidScout}: searches within 45 blocks (terraforming with nuclear glyphid: 60) for a
+ * build site, calls reinforcements, and builds a new nest there after five beats. On basalt, a large nest
+ * is preferred.
  */
 public class EntityGlyphidScout extends EntityGlyphid {
 

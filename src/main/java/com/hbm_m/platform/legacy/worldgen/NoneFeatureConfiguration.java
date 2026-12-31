@@ -2,7 +2,7 @@ package com.hbm_m.platform.legacy.worldgen;
 
 import com.mojang.serialization.Codec;
 
-/** [26.x] {@code NoneFeatureConfiguration} aus 1.21.1 (keine Konfiguration). */
+/** [26.x] {@code NoneFeatureConfiguration} from 1.21.1 (no configuration). */
 public final class NoneFeatureConfiguration {
 
 	public static final NoneFeatureConfiguration INSTANCE = new NoneFeatureConfiguration();

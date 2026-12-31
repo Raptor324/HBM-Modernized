@@ -13,12 +13,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Gemeinsame Oberflaeche der Bauteile des Teilchenbeschleunigers - 1:1 nach den fuenf Original-GUIs
+ * Shared GUI for particle accelerator components - 1:1 based on the five original GUIs
  * ({@code GUIPASource}, {@code GUIPADetector}, {@code GUIPADipole}, {@code GUIPAQuadrupole}, {@code GUIPARFC}).
  *
- * <p>Alle teilen Aufbau und Groesse (176 x 204, Spielerinventar ab Zeile 122), den Energiebalken
- * (Sprite 184/52), die beiden Kuehlmitteltanks (Unterkante 88, 16 x 52) und die Temperaturanzeige
- * "/123K" mit dem rechtsbuendigen Istwert darueber. Je Bauteil verschieden sind nur die Positionen.</p>
+ * <p>All share the layout and size (176 x 204, player inventory starting at y=122), the power bar
+ * (sprite 184/52), the two coolant tanks (bottom edge 88, 16 x 52), and the temperature display
+ * "/123K" with the right-aligned actual value above it. Only the positions differ per component.</p>
  */
 public class GUIPABase<T extends PAMenu> extends GuiInfoScreen<T> {
 
@@ -28,9 +28,9 @@ public class GUIPABase<T extends PAMenu> extends GuiInfoScreen<T> {
     private final int tempX;
 
     /**
-     * @param powerX x des Energiebalkens
-     * @param tankX  x des ersten Kuehlmitteltanks (der zweite liegt 18 rechts daneben)
-     * @param tempX  x der Beschriftung "/123K" (der Istwert endet 30 weiter rechts)
+     * @param powerX x of the power bar
+     * @param tankX  x of the first coolant tank (the second lies 18 to the right)
+     * @param tempX  x of the "/123K" label (the actual value ends 30 further right)
      */
     public GUIPABase(T menu, Inventory playerInventory, Component title, String textureName, int powerX, int tankX, int tempX) {
         super(menu, playerInventory, title);
@@ -64,7 +64,7 @@ public class GUIPABase<T extends PAMenu> extends GuiInfoScreen<T> {
 
         renderIndicators(g, mouseX, mouseY);
 
-        // Original: renderTank(guiLeft + x, guiTop + 88, ..., 16, 52) - Port-renderTank erwartet die Oberkante
+        // Original: renderTank(guiLeft + x, guiTop + 88, ..., 16, 52) - port renderTank expects the top edge
         FluidTank[] tanks = be().getCoolantTanks();
         tanks[0].renderTank(g, leftPos + tankX, topPos + 88 - 52, 16, 52);
         tanks[1].renderTank(g, leftPos + tankX + 18, topPos + 88 - 52, 16, 52);
@@ -73,7 +73,7 @@ public class GUIPABase<T extends PAMenu> extends GuiInfoScreen<T> {
     /** Bauteilspezifische Anzeigen (Bereitschaftslampen, Spulenbild ...). */
     protected void renderIndicators(GuiGraphics g, int mouseX, int mouseY) { }
 
-    /** Titelzeile; RFC zeigt im Original keinen Titel. */
+    /** Title line; RFC shows no title in the original. */
     protected void drawTitle(GuiGraphics g, int xOffset, int y, int color) {
         String name = this.title.getString();
         g.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2 + xOffset, y, color, false);

@@ -1,6 +1,6 @@
 package com.hbm_m.satellite;
 
-/** 1:1 {@code SatelliteScanner} (Tiefenscan): die Arbeit macht die Neutrino-Linse ({@code ItemModLens}). */
+/** 1:1 {@code SatelliteScanner} (deep scan): the neutrino lens ({@code ItemModLens}) does the work. */
 public class SatelliteScanner extends Satellite {
 
     public SatelliteScanner() { }

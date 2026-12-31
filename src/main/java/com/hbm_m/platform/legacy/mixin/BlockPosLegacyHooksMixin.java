@@ -6,7 +6,7 @@ import com.hbm_m.platform.legacy.LegacyBlockPosHooks;
 
 import net.minecraft.core.BlockPos;
 
-/** [26.x] Hängt {@link LegacyBlockPosHooks} an {@code BlockPos} (Gegenstück zur Interface-Injection). */
+/** [26.x] Attaches {@link LegacyBlockPosHooks} to {@code BlockPos} (counterpart to interface injection). */
 @Mixin(BlockPos.class)
 public abstract class BlockPosLegacyHooksMixin implements LegacyBlockPosHooks {
 }

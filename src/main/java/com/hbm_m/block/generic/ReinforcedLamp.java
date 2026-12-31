@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.ReinforcedLamp}: Redstonelampe aus zwei Bloecken (an/aus). Geht sofort an, wenn
- * Strom anliegt, und 4 Ticks nach Wegfall wieder aus. Abbau und Mittelklick geben immer die ausgeschaltete Lampe.
+ * 1:1 {@link com.hbm.blocks.generic.ReinforcedLamp}: redstone lamp made of two blocks (on/off). Turns on immediately when
+ * powered, and turns off 4 ticks after power is lost. Breaking and middle-click always give the unlit lamp.
  */
 public class ReinforcedLamp extends Block {
 

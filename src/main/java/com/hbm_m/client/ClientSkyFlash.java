@@ -3,7 +3,7 @@ package com.hbm_m.client;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.Level;
 
-/** Client-Gegenstueck zu 1.7 {@code world.lastLightningBolt = n}: Himmelsblitz fuer n Ticks. */
+/** Client counterpart to 1.7 {@code world.lastLightningBolt = n}: sky flash for n ticks. */
 public final class ClientSkyFlash {
 
     private ClientSkyFlash() { }

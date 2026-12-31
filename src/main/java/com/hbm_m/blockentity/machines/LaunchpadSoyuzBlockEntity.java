@@ -36,12 +36,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityLaunchpadSoyuz}: Startrampe mit fahrbarer Katze (Carriage), fuenf Streben,
- * Rotor und Aufnahme (Mount), Zustandsmaschine {@link SoyuzStatus} (ABSENT/LOADING/FUELING/READY/
- * LAUNCHING), 15 s Tankphase, 30 s Countdown, Startposition auf dem Supporting-Tower
- * ({@code -dir*4 -rot*4, y+4}). Zwölf Anschlusszellen ({@code makeExtra}) abonnieren Energie und
- * beide Treibstoffleitungen. Persistiert Positionen/Geschwindigkeiten/Ziele wie im Original
- * ({@code p/s/t0..7}); der Abschuss spawnt {@link SoyuzEntity} (Port von {@code EntityRocketSoyuz}).
+ * 1:1 {@code TileEntityLaunchpadSoyuz}: launch pad with movable carriage, five struts,
+ * rotor and mount, state machine {@link SoyuzStatus} (ABSENT/LOADING/FUELING/READY/
+ * LAUNCHING), 15 s fueling phase, 30 s countdown, launch position on the supporting tower
+ * ({@code -dir*4 -rot*4, y+4}). Twelve port cells ({@code makeExtra}) subscribe to power and
+ * both fuel lines. Persists positions/speeds/targets as in the original
+ * ({@code p/s/t0..7}); launching spawns {@link SoyuzEntity} (port of {@code EntityRocketSoyuz}).
  */
 public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider,
@@ -71,7 +71,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     public static final int POSITION_COUNT = 8;
 
     public static final long MAX_POWER = 1_000_000L;
-    /** Original {@code maxPower}; Verbindung pusht bis {@code maxPower - power} (kein Eigenlimit). */
+    /** Original {@code maxPower}; connection pushes up to {@code maxPower - power} (no self-limit). */
     private static final long MAX_RECEIVE = MAX_POWER;
     public static final int CONSUMPTION = 10_000;
     public static final int TANK_CAPACITY_MB = 128_000;
@@ -100,7 +100,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     public final float[] prevPositions = new float[POSITION_COUNT];
     public final float[] speed = new float[POSITION_COUNT];
     public final float[] target = new float[POSITION_COUNT];
-    /** Client-only: Werte des letzten Sync-Pakets (Original {@code syncPositions}). */
+    /** Client-only: values from the last sync packet (original {@code syncPositions}). */
     public final float[] syncPositions = new float[POSITION_COUNT];
     protected int turnProgress;
 
@@ -119,7 +119,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     @Nullable
     private Integer targetZ;
 
-    /** Client-only Sound-Ticker (3 Loops, wie im Original {@code AudioWrapper[3]}). */
+    /** Client-only sound ticker (3 loops, like {@code AudioWrapper[3]} in the original). */
     @Nullable
     private com.hbm_m.interfaces.IClientTicker padClientTicker;
 
@@ -174,17 +174,17 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         int y = worldPosition.getY();
         int z = worldPosition.getZ();
 
-        // 4 Ports an der Vorderkante (dir*2), Richtung dir
+        // 4 ports on the front edge (dir*2), facing dir
         ports.add(new Object[] { pos(x, y, z, facing, rot, 2, 1), facing });
         ports.add(new Object[] { pos(x, y, z, facing, rot, 2, -1), facing });
         ports.add(new Object[] { pos(x, y, z, facing, rot, 2, -7), facing });
         ports.add(new Object[] { pos(x, y, z, facing, rot, 2, -9), facing });
-        // 4 Ports am Heck (dir*-10), Richtung dir.getOpposite()
+        // 4 ports at the rear (dir*-10), facing dir.getOpposite()
         ports.add(new Object[] { pos(x, y, z, facing, rot, -10, 1), facing.getOpposite() });
         ports.add(new Object[] { pos(x, y, z, facing, rot, -10, -1), facing.getOpposite() });
         ports.add(new Object[] { pos(x, y, z, facing, rot, -10, -7), facing.getOpposite() });
         ports.add(new Object[] { pos(x, y, z, facing, rot, -10, -9), facing.getOpposite() });
-        // 4 Ports seitlich (rot*-10), Richtung rot.getOpposite()
+        // 4 ports on the side (rot*-10), facing rot.getOpposite()
         ports.add(new Object[] { pos(x, y, z, facing, rot, 1, -10), rot.getOpposite() });
         ports.add(new Object[] { pos(x, y, z, facing, rot, -1, -10), rot.getOpposite() });
         ports.add(new Object[] { pos(x, y, z, facing, rot, -7, -10), rot.getOpposite() });
@@ -210,7 +210,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
             return;
         }
 
-        // Original: Port-Module jede Sekunde (Port-Konvention: %20-Throttle wie beim Legacy-Tisch)
+        // Original: port modules every second (port convention: %20 throttle like the legacy table)
         if (level.getGameTime() % 20 == 0 && level instanceof ServerLevel server) {
             for (Object[] port : be.getPorts()) {
                 BlockPos at = (BlockPos) port[0];
@@ -266,7 +266,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
             }
         }
 
-        // Sync: kompletter rendrierbarer Zustand inkl. aller 8 Positionen (Original networkPackNT(300))
+        // Sync: complete renderable state including all 8 positions (original networkPackNT(300))
         long sig = be.stateSignature();
         be.syncIfStateChanged(sig, sig2(be));
     }
@@ -301,7 +301,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         return slots;
     }
 
-    /** loadTank mutiert das Snapshot-Array; die vier Tank-Item-Slots zurueckschreiben. */
+    /** loadTank mutates the snapshot array; write back the four tank item slots. */
     private void writeBackTankSlots() {
         // push the mutated in/out pairs of both tank loads back into the inventory
         ItemStack[] slots = this.cachedSlots != null ? this.cachedSlots : slotArray();
@@ -339,7 +339,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         double x = pos.getX() + 0.5 - dir.getStepX() * 4 - rot.getStepX() * 4;
         double z = pos.getZ() + 0.5 - dir.getStepZ() * 4 - rot.getStepZ() * 4;
 
-        // Turmdampf waehrend Tankphase/Bereitschaft/Countdown (Original: type "tower")
+        // Tower steam during fueling phase/ready/countdown (original: type "tower")
         if ((be.soyuzStatus == SoyuzStatus.FUELING || be.soyuzStatus == SoyuzStatus.READY
                 || be.soyuzStatus == SoyuzStatus.LAUNCHING)
                 && be.hasOxidizer()
@@ -377,7 +377,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
             com.hbm_m.particle.helper.ParticleEffectClient.effectNT(data);
         }
 
-        // 3 Loop-Sounds (Original AudioWrapper[3]); Ticker client-only, NOOP auf dem Server
+        // 3 loop sounds (original AudioWrapper[3]); ticker client-only, NOOP on server
         if (be.padClientTicker == null || be.padClientTicker == com.hbm_m.interfaces.IClientTicker.NOOP) {
             be.padClientTicker = com.hbm_m.util.ClientTickerRegistry.create(be);
             if (be.padClientTicker == null) {
@@ -387,7 +387,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         com.hbm_m.interfaces.IClientTicker.tick(be.padClientTicker);
     }
 
-    /** Original: {@code MainRegistry.proxy.me().getDistanceSq(...) <= 100*100} (Client-Spieler). */
+    /** Original: {@code MainRegistry.proxy.me().getDistanceSq(...) <= 100*100} (client player). */
     private boolean nearbyPlayerWithin(Level level, BlockPos pos, double range) {
         for (net.minecraft.world.entity.player.Player p : level.players()) {
             if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5) <= range * range) {
@@ -566,14 +566,14 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         }
     }
 
-    // ─── Bewegung (Original move/setTarget/...) ────────────────────────────────
+    // ─── Movement (original move/setTarget/...) ────────────────────────────────
 
     public boolean hasRocketLoaded() {
         return !inventory.getStackInSlot(SLOT_ROCKET).isEmpty()
                 && inventory.getStackInSlot(SLOT_ROCKET).getItem() instanceof com.hbm_m.item.special.ItemSoyuz;
     }
 
-    /** Original {@code getType()}: Skin der Rakete oder -1. */
+    /** Original {@code getType()}: rocket skin or -1. */
     public int getRocketType() {
         ItemStack rocket = inventory.getStackInSlot(SLOT_ROCKET);
         return rocket.isEmpty() ? -1 : com.hbm_m.item.special.ItemSoyuz.skinOf(rocket);
@@ -638,7 +638,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         }
     }
 
-    /** Original {@code launch()}-Gatter (GUI-Button): nur aus READY. */
+    /** Original {@code launch()} gate (GUI button): only from READY. */
     public void launch() {
         if (this.soyuzStatus == SoyuzStatus.READY && canLaunch()) {
             this.soyuzStatus = SoyuzStatus.LAUNCHING;
@@ -647,7 +647,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         }
     }
 
-    /** GUI-Modusumschaltung (Original receiveControl "cargo"). */
+    /** GUI mode toggle (original receiveControl "cargo"). */
     public void setCargoMode(boolean cargo) {
         this.cargoMode = cargo;
         setChanged();
@@ -809,7 +809,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         };
     }
 
-    // ─── Fluids/Energie API ────────────────────────────────────────────────────
+    // ─── Fluids/Power API ──────────────────────────────────────────────────────
 
     public FluidTank[] getTanks() {
         return tanks;
@@ -837,7 +837,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
 
     @Override
     public AABB getRenderBoundingBox() {
-        // Original: INFINITE_EXTENT_AABB - das Modell ist ~60 Block breit und ~50 hoch
+        // Original: INFINITE_EXTENT_AABB - the model is ~60 blocks wide and ~50 high
         BlockPos p = this.getBlockPos();
         return new AABB(p.getX() - 62, p.getY() - 8, p.getZ() - 62,
                 p.getX() + 62, p.getY() + 56, p.getZ() + 62);
@@ -874,8 +874,8 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
     }
 
     /**
-     * Gemeinsamer Reader: Weltnutzlast (toSync=false, Original readFromNBT) laedt Positionen direkt;
-     * Sync-Paket (toSync=true, Original deserialize) fuellt {@code syncPositions} + {@code turnProgress}.
+     * Shared reader: world payload (toSync=false, original readFromNBT) loads positions directly;
+     * sync packet (toSync=true, original deserialize) populates {@code syncPositions} + {@code turnProgress}.
      */
     private void readMachineState(CompoundTag tag, @Nullable Provider registries, boolean toSync) {
         super.readNbtData(tag, registries);
@@ -978,7 +978,7 @@ public class LaunchpadSoyuzBlockEntity extends BaseMachineBlockEntity implements
         return null;
     }
 
-    /** Original {@code EnumUtil.grabEnumSafely} - kleinste Glue, da die Util-Klasse nicht mitportiert wurde. */
+    /** Original {@code EnumUtil.grabEnumSafely} - minimal glue, since the util class was not ported. */
     private static <E extends Enum<E>> E grabEnumSafely(E[] values, int ordinal, E fallback) {
         return ordinal >= 0 && ordinal < values.length ? values[ordinal] : fallback;
     }

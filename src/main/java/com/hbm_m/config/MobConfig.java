@@ -1,9 +1,9 @@
 package com.hbm_m.config;
 
 /**
- * Lesesicht auf die Glyphiden-Werte von {@code MobConfig}. Ist {@code rampantMode} an, gelten wie im Original
- * {@code loadFromConfig} die Rampant-Ueberschreibungen (alle Einzelschalter an, Spaeherschwarm-Chance 1,
- * Spaeherschwelle 0,1, Bombardier ohne Mindestruss).
+ * Read view of the glyphid values from {@code MobConfig}. When {@code rampantMode} is enabled, the Rampant
+ * overrides apply just like in the original {@code loadFromConfig} (all individual toggles on, scout swarm
+ * chance 1, scout threshold 0.1, bombardier with no minimum soot).
  */
 public final class MobConfig {
 
@@ -11,12 +11,12 @@ public final class MobConfig {
 
     private static ModClothConfig c() { return ModClothConfig.get(); }
 
-    /** Original 12.D00_enableDucks: Taste O laesst den Spieler eine Ente werfen (DuckKeyHandler -> DuckC2SPacket). */
+    /** Original 12.D00_enableDucks: pressing O lets the player throw a duck (DuckKeyHandler -> DuckC2SPacket). */
     public static boolean enableDucks = true;
-    /** Original 12.D01_enableMobGear: Zombies und Skelette spawnen mit Zusatzausruestung. */
+    /** Original 12.D01_enableMobGear: zombies and skeletons spawn with additional gear. */
     public static boolean enableMobGear = true;
 
-    /** Original {@code trueRam()} - fuer die Rampant-Plakette im HUD. */
+    /** Original {@code trueRam()} - for the Rampant badge in the HUD. */
     public static boolean trueRam() {
         return c().rampantMode && rampantNaturalScoutSpawn() && scoutThreshold() <= 0.1D
                 && rampantExtendedTargetting() && rampantDig() && rampantGlyphidGuidance();

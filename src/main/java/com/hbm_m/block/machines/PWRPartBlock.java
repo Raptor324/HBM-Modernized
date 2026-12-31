@@ -12,10 +12,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 
 /**
- * 1:1 die PWR-Bauteile des Originals: {@code BlockGenericTooltip} (Waermetauscher, Kuehlkoerper, Neutronenquelle,
- * Reflektor, Huelle, Anschluss) bzw. {@code BlockPillarPWR} (Brennstab, Steuerstab, Kuehlkanal) - einfache Bloecke mit
- * Beschreibung. Beim Zusammenbau setzt der Controller an ihre Stelle den Traeger {@code pwr_block}
- * ({@link PWRBlock}), der sich das Bauteil merkt.
+ * 1:1 the PWR parts of the original: {@code BlockGenericTooltip} (heat exchanger, heat sink, neutron source,
+ * reflector, casing, port) and {@code BlockPillarPWR} (fuel rod, control rod, coolant channel) - simple blocks with
+ * tooltip. Upon assembly, the controller replaces them with the carrier {@code pwr_block}
+ * ({@link PWRBlock}), which remembers the part.
  */
 public class PWRPartBlock extends Block implements PWRPart {
 

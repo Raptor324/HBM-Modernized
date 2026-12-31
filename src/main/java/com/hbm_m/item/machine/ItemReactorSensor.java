@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1-Port von {@code ItemReactorSensor} (1.7.10): mit einem Rechtsklick auf einen
- * Forschungsreaktor merkt sich der Fuehler dessen Position im NBT
- * ({@code x}/{@code y}/{@code z}). Das Reaktorsteuerpult liest sie aus - siehe
+ * 1:1 port of {@code ItemReactorSensor} (1.7.10): right-clicking a
+ * research reactor stores its position in NBT
+ * ({@code x}/{@code y}/{@code z}). The reactor control panel reads it - see
  * {@code TileEntityReactorControl.establishLink()}.
  */
 public class ItemReactorSensor extends Item implements ITooltipProvider {
@@ -77,8 +77,8 @@ public class ItemReactorSensor extends Item implements ITooltipProvider {
     }
 
     /**
-     * Loest die Kernposition eines Forschungsreaktors auf - auch dann, wenn auf ein Bauteil des
-     * Turms geklickt wurde. Das entspricht dem {@code findCore(...)} des Originals.
+     * Resolves the core position of a research reactor - even when a component block of the
+     * tower was clicked. Equivalent to the original's {@code findCore(...)}.
      */
     @Nullable
     public static BlockPos resolveReactorCore(Level level, BlockPos pos) {
@@ -99,7 +99,7 @@ public class ItemReactorSensor extends Item implements ITooltipProvider {
         return null;
     }
 
-    /** Gebundene Position, oder {@code null}, wenn der Fuehler noch nicht gesetzt wurde. */
+    /** Bound position, or {@code null} if the sensor has not been linked yet. */
     @Nullable
     public static BlockPos getBoundPos(ItemStack stack) {
         CompoundTag tag = StackNbt.read(stack);

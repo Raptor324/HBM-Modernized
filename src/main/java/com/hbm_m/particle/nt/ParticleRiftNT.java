@@ -15,10 +15,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code ParticleRift} ("rift"): fuenf ineinanderliegende Kugelschalen
- * ({@code sphere_uv.obj}), untexturiert und farbinvertierend geblendet, die zehn Ticks lang mit
- * {@code (age + interp) * 0.5} wachsen. Die Schalenfaktoren 1.02/1.05 multiplizieren sich wie die
- * aufeinanderfolgenden {@code glScalef} des Originals.
+ * 1:1 port of {@code ParticleRift} ("rift"): five nested spherical shells
+ * ({@code sphere_uv.obj}), untextured with color-inverting blending, growing for ten ticks at
+ * {@code (age + interp) * 0.5}. The shell factors 1.02/1.05 multiply together like the
+ * successive {@code glScalef} calls in the original.
  */
 public class ParticleRiftNT extends ParticleNT {
 

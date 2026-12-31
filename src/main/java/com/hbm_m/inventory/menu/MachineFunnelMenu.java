@@ -40,7 +40,7 @@ public class MachineFunnelMenu extends AbstractContainerMenu {
             this.addSlot(new Slot(container, SLOT_PAIRS + i, 8 + i * 18, 54) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return false; // Nur Entnahme - wird von der Maschine befuellt.
+                    return false; // Extraction only - filled by the machine.
                 }
             });
         }

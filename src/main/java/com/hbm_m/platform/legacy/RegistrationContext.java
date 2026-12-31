@@ -9,25 +9,25 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * [26.x] Seit 1.21.2 brauchen {@code Block.Properties} und {@code Item.Properties} ihre Registry-ID schon im
- * Konstruktor ({@code setId(...)}, sonst "Block id not set" / "Item id not set"). Statt hunderte
- * Registrierungen in ModBlocks/ModItems umzubauen, merkt sich dieser Kontext waehrend jedes
- * Architectury-{@code DeferredRegister}-Suppliers den Schluessel des Eintrags
- * ({@code mixin.DeferredRegisterEntryIdMixin}); die Properties-Mixins setzen daraus die fehlende ID
+ * [26.x] Since 1.21.2, {@code Block.Properties} and {@code Item.Properties} require their registry ID already in the
+ * constructor ({@code setId(...)}, otherwise "Block id not set" / "Item id not set"). Instead of refactoring hundreds of
+ * registrations in ModBlocks/ModItems, this context tracks the entry's key during each
+ * Architectury {@code DeferredRegister} supplier
+ * ({@code mixin.DeferredRegisterEntryIdMixin}); the Properties mixins populate the missing ID from it
  * ({@code mixin.BlockPropertiesAutoIdMixin}, {@code mixin.ItemPropertiesAutoIdMixin}).
  *
- * <p>Geteilte Properties-Objekte (z. B. {@code ModBlocks.TABLE_PROPERTIES}) werden pro Block neu gesetzt:
- * eine automatisch vergebene ID darf ueberschrieben werden, eine explizit per {@code setId} gesetzte nie.</p>
+ * <p>Shared Properties objects (e.g. {@code ModBlocks.TABLE_PROPERTIES}) are reassigned per block:
+ * an automatically assigned ID may be overwritten, whereas one explicitly set via {@code setId} never is.</p>
  */
 public final class RegistrationContext {
 
 	private static final ThreadLocal<ResourceKey<?>> CURRENT = new ThreadLocal<>();
-	/** Properties-Objekte, deren ID von hier stammt (Identitaet; Properties ueberschreiben equals nicht). */
+	/** Properties objects whose ID originated here (identity-based; Properties do not override equals). */
 	private static final Set<Object> AUTO_ASSIGNED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
 	private RegistrationContext() {}
 
-	/** Umhuellt einen Registrierungs-Supplier: waehrend {@code get()} ist {@code key} der aktuelle Eintrag. */
+	/** Wraps a registration supplier: during {@code get()}, {@code key} is the active entry. */
 	public static <T> Supplier<T> wrap(Supplier<T> original, Supplier<ResourceKey<?>> key) {
 		return () -> {
 			ResourceKey<?> previous = CURRENT.get();
@@ -41,14 +41,14 @@ public final class RegistrationContext {
 		};
 	}
 
-	/** Schluessel des gerade registrierten Eintrags, falls er zu {@code registry} gehoert, sonst {@code null}. */
+	/** Key of the entry currently being registered if it belongs to {@code registry}, otherwise {@code null}. */
 	@SuppressWarnings("unchecked")
 	public static <T> ResourceKey<T> current(ResourceKey<? extends Registry<T>> registry) {
 		ResourceKey<?> key = CURRENT.get();
 		return key != null && key.isFor(registry) ? (ResourceKey<T>) key : null;
 	}
 
-	/** ID setzen, wenn keine da ist oder die vorhandene automatisch fuer einen anderen Eintrag vergeben wurde. */
+	/** Set ID if none is present or if the existing one was auto-assigned for another entry. */
 	public static boolean shouldAssign(Object properties, ResourceKey<?> currentId, ResourceKey<?> key) {
 		return currentId == null || (!key.equals(currentId) && AUTO_ASSIGNED.contains(properties));
 	}

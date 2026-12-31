@@ -18,7 +18,7 @@ public class JungleDungeonRoomArrowFire extends JungleDungeonRoom {
         super.generateMain(world, x, y, z);
 
         TimedGenerator.addOp(world, () -> {
-            // zweistufig: erst nach den Waenden eingereiht
+            // two-stage: queued only after the walls
             TimedGenerator.addOp(world, () -> {
                 trap(world, x + parent.width / 2, y + 2, z, Trap.FLAMING_ARROW, false);
                 trap(world, x + parent.width / 2, y + 2, z + parent.width - 1, Trap.FLAMING_ARROW, false);

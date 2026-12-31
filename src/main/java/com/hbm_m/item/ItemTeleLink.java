@@ -21,9 +21,9 @@ import com.hbm_m.platform.PlatformHooks;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemTeleLink} (1.7.10 Original): Rechtsklick (ohne Schleichen) auf einen beliebigen Block merkt
- * dessen Position als Ausgang, Rechtsklick auf einen {@code machine_teleporter} traegt die gemerkte Position als
- * dessen Ziel ein. Schleichen tut nichts.
+ * 1:1 {@code ItemTeleLink} (1.7.10 original): right-click (without sneaking) on any block stores
+ * its position as source, right-click on a {@code machine_teleporter} sets the stored position as
+ * its target. Sneaking does nothing.
  */
 public class ItemTeleLink extends Item implements com.hbm_m.item.ITooltipProvider {
 
@@ -34,7 +34,7 @@ public class ItemTeleLink extends Item implements com.hbm_m.item.ITooltipProvide
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        // Original: nur ohne Schleichen und nur serverseitig
+        // Original: only without sneaking and server-side only
         if (context.getPlayer() != null && !context.getPlayer().isShiftKeyDown() && !level.isClientSide()) {
             return useAsLinker(context);
         }

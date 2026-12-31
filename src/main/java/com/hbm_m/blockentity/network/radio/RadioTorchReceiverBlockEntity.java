@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * Port of {@code TileEntityRadioTorchReceiver} (1.7.10 Original). Listens on {@link #channel} and
  * outputs the received value as a redstone signal via {@link #lastState}.
  * <p>
- * <p><b>Ein Wort sprengt ihn.</b> Kommt auf dem Kanal die Nachricht {@code selfdestruct} an,
- * fliegt der Empfaenger in die Luft. Das ist im Original Absicht: wer den Funkkanal einer fremden
- * Anlage kennt, kann sie damit ausschalten - also waehlt man seine Kanaele mit Bedacht.</p>
+ * <p><b>One word blows it up.</b> If the message {@code selfdestruct} arrives on the channel,
+ * the receiver explodes. This is intentional in the original: anyone who knows the radio channel of
+ * another player's facility can knock it out - so choose your channels carefully.</p>
  */
 public class RadioTorchReceiverBlockEntity extends RadioTorchBaseBlockEntity {
 
@@ -32,8 +32,8 @@ public class RadioTorchReceiverBlockEntity extends RadioTorchBaseBlockEntity {
         String msg = String.valueOf(chan.signal);
         be.lastUpdate = level.getGameTime();
 
-        // 1:1-Port: der Sonderbefehl sprengt den Empfaenger. Wer den Kanal kennt, kann eine
-        // fremde Anlage damit lahmlegen - genau das ist im Original der Reiz daran.
+        // 1:1 port: the special command detonates the receiver. Anyone who knows the channel can
+        // disable another player's facility with it - that is the whole point in the original.
         if ("selfdestruct".equals(msg)) {
             RTTYNetwork.selfDestruct(level, pos);
             return;

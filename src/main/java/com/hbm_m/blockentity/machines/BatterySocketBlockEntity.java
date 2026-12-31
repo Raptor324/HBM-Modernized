@@ -43,11 +43,11 @@ import net.minecraftforge.client.model.data.ModelProperty;
 public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements IEnergyModeHolder, com.hbm_m.api.energy.PowerBuffer,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
-    // Phase C: Modelldaten auch auf NeoForge (gleiche API), sonst zeigt der Sockel dort immer alle Teile
+    // Phase C: model data on NeoForge as well (same API), otherwise the socket always renders all parts there
     public static final ModelProperty<Boolean> HAS_INSERT = new ModelProperty<>();
-    /** Original RenderBatterySocket: ein battery_pack zeigt je nach Art den Teil "Battery" oder "Capacitor" mit eigener Textur. */
+    /** Original RenderBatterySocket: a battery_pack shows the "Battery" or "Capacitor" part with its own texture depending on type. */
     public static final ModelProperty<com.hbm_m.item.fekal_electric.ItemBatteryPack.EnumBatteryPack> PACK = new ModelProperty<>();
-    /** 1:1 RenderBatterySocket: {@code battery_sc} zeigt das Batterieteil mit {@code battery_sc_tex}. */
+    /** 1:1 RenderBatterySocket: {@code battery_sc} shows the battery part with {@code battery_sc_tex}. */
     public static final ModelProperty<Boolean> SC = new ModelProperty<>();
 
     private static final int SLOT_BATTERY = 0;
@@ -131,7 +131,7 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
                 ModBatteryItem.setEnergy(battery, creative.getCapacity());
             }
         }
-        // 1:1 TileEntityBatterySocket: eingelegte Radionuklidbatterie schwankt in der Leistung und entlaedt sich alle 1-3 Minuten
+        // 1:1 TileEntityBatterySocket: inserted RTG battery fluctuates in output and discharges every 1-3 minutes
         if (be.hasSCLoaded()) {
             if (be.damageTarget == 0) be.pickNewSCTarget();
             be.damageTimer++;
@@ -197,7 +197,7 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
 
     private static boolean configsDone = false;
 
-    /** Original: static-Block; im Port aus GunFactory.init, damit die Config-ID auf beiden Seiten gleich ist. */
+    /** Original: static block; in the port from GunFactory.init so the config ID matches on both sides. */
     public static void initConfigs() {
         if (configsDone) return;
         configsDone = true;
@@ -205,7 +205,7 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
                 .setOnBeamImpact(BEAM_DISCHARGE_HIT);
     }
 
-    /** 1:1 {@code discharge()}: auf jedes Lebewesen im Umkreis von 15 Bloecken geht ein Strahl {@link #discharge} mit 50 Schaden. */
+    /** 1:1 {@code discharge()}: fires a {@link #discharge} beam dealing 50 damage to every living entity within 15 blocks. */
     protected void discharge() {
         pickNewSCTarget();
 
@@ -531,7 +531,7 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
         return new BatterySocketMenu(containerId, inv, this, data);
     }
 
-    /** Original {@code ISidedInventory}: Slot {0}; Akkus hinein, nur volle heraus (Original vergleicht den Slot mit mode_input = 0). */
+    /** Original {@code ISidedInventory}: slot {0}; batteries in, only full ones out (original compares the slot with mode_input = 0). */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -568,8 +568,8 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
     }
 
     /**
-     * Original-Zaehlung der Modi (0 = Eingang, 1 = Puffer, 2 = Ausgang, 3 = aus) - der Port zaehlt
-     * 0 = Puffer, 1 = Eingang; die Funkbefehle bleiben bei der Original-Zaehlung.
+     * Original mode numbering (0 = input, 1 = buffer, 2 = output, 3 = off) - the port uses
+     * 0 = buffer, 1 = input; radio commands keep the original numbering.
      */
     private static int swapModeROR(int mode) {
         return mode == 0 ? 1 : mode == 1 ? 0 : mode;
@@ -577,7 +577,7 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
 
     @Override
     public String runRORFunction(String name, String[] params) {
-        // redLow = Modus ohne Redstone, redHigh = Modus mit Redstone
+        // redLow = mode without redstone, redHigh = mode with redstone
         if ((PREFIX_FUNCTION + "setmode").equals(name) && params.length > 0) {
             int mode = com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0], 0, 3);
             if (mode != swapModeROR(this.modeOnNoSignal)) {

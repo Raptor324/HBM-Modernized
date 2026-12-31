@@ -18,8 +18,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Datagen-Builder fuer {@link PlasmaForgeRecipe} ({@code hbm_m:plasma_forge}).
- * Entspricht dem 1.7.10-Aufruf
+ * Datagen builder for {@link PlasmaForgeRecipe} ({@code hbm_m:plasma_forge}).
+ * Corresponds to the 1.7.10 call
  * {@code new PlasmaForgeRecipe(name).setInputEnergy(..).setup(duration, power).outputItems(..).inputItems(..)}.
  */
 public class PlasmaForgeRecipeBuilder extends BaseRecipeBuilder<PlasmaForgeRecipeBuilder> {
@@ -34,7 +34,7 @@ public class PlasmaForgeRecipeBuilder extends BaseRecipeBuilder<PlasmaForgeRecip
 
     private final List<CountedIngredient> itemInputs = new ArrayList<>();
     private final List<FluidAmount> fluidInputs = new ArrayList<>();
-    /** Original: {@code outputFluids(...)} - reine NEI/JEI-Anzeige, die Maschine hat keinen Ausgangstank. */
+    /** Original: {@code outputFluids(...)} - pure NEI/JEI display, the machine has no output tank. */
     private final List<FluidAmount> fluidOutputs = new ArrayList<>();
 
     @Nullable
@@ -53,7 +53,7 @@ public class PlasmaForgeRecipeBuilder extends BaseRecipeBuilder<PlasmaForgeRecip
         return new PlasmaForgeRecipeBuilder(output, duration, power);
     }
 
-    /** Original: {@code setInputEnergy} - minimale Plasmaleistung des Torus. */
+    /** Original: {@code setInputEnergy} - minimum torus plasma power. */
     public PlasmaForgeRecipeBuilder inputEnergy(long ignitionTemp) {
         this.ignitionTemp = ignitionTemp;
         return this;

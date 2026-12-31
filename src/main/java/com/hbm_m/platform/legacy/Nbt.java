@@ -1,9 +1,9 @@
 package com.hbm_m.platform.legacy;
 
 /**
- * [26.x] Träger für den alten NBT-Typ-Parameter von {@code getList(key, type)} / {@code contains(key, type)},
- * damit die Stonecutter-Regeln {@code mc26_nbt_list}/{@code mc26_nbt_contains} umkehrbar bleiben.
- * Der Typ wird in 26.x nicht mehr geprüft.
+ * [26.x] Carrier for the legacy NBT type parameter of {@code getList(key, type)} / {@code contains(key, type)},
+ * keeping Stonecutter rules {@code mc26_nbt_list}/{@code mc26_nbt_contains} reversible.
+ * The type is no longer checked in 26.x.
  */
 public final class Nbt {
 

@@ -18,9 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemSatInterface} ({@code sat_coord}, im Port auch {@code sat_interface}): in der Hand
- * wird "connected" gesetzt, sobald ein Satellit auf der Frequenz im Orbit ist; {@code sat_coord} oeffnet die
- * Koordinateneingabe und schickt x/(y)/z als {@link Satellite#onCoordAction} (fehlendes y = -1).
+ * 1:1 {@code com.hbm.items.tool.ItemSatInterface} ({@code sat_coord}, in the port also {@code sat_interface}): while held,
+ * "connected" is set once a satellite on the frequency is in orbit; {@code sat_coord} opens the
+ * coordinate input and sends x/(y)/z as {@link Satellite#onCoordAction} (missing y = -1).
  */
 public class ItemSatInterface extends ItemSatChip implements IItemControlReceiver {
 

@@ -30,8 +30,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code CompactLauncher}: 3x3-Werfer fuer Baukastenraketen. Die vier Ecken sind Anschluesse ({@code dummy_port}),
- * die Kanten Platten. Wird meist vom {@code struct_launcher_core} errichtet und gibt beim Abbau nur diesen Kern zurueck.
+ * 1:1 {@code CompactLauncher}: 3x3 launcher for modular rockets. The four corners are ports ({@code dummy_port}),
+ * the edges are plates. Usually built by {@code struct_launcher_core} and only returns that core when broken.
  */
 public class CompactLauncherBlock extends DummyableMachineBlock implements IBomb {
 
@@ -46,7 +46,7 @@ public class CompactLauncherBlock extends DummyableMachineBlock implements IBomb
         return b.placementOffset(0).build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 
-    /** Das Original kennt keine Ausrichtung. */
+    /** The original has no facing/orientation. */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {

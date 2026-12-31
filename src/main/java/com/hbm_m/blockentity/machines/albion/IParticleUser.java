@@ -4,23 +4,23 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /**
- * 1:1-Port von {@code IParticleUser} (1.7.10): jedes Bauteil der Strahlstrecke.
+ * 1:1 port of {@code IParticleUser} (1.7.10): every component of the beamline.
  *
- * <p>Der Ablauf je Schritt ist immer derselbe: die Quelle fragt {@link #canParticleEnter}, laesst
- * das Bauteil ueber {@link #onEnter} auf das Teilchen wirken und holt sich mit
- * {@link #getExitPos} die naechste Position.</p>
+ * <p>The flow per step is always the same: the source queries {@link #canParticleEnter}, lets
+ * the component act on the particle via {@link #onEnter}, and retrieves the next position with
+ * {@link #getExitPos}.</p>
  */
 public interface IParticleUser {
 
     /**
-     * Darf das Teilchen hier hinein? Geprueft wird, ob es aus der richtigen Richtung und von der
-     * richtigen Nachbarposition kommt.
+     * May the particle enter here? Checks whether it arrives from the right direction and from the
+     * right neighbor position.
      */
     boolean canParticleEnter(Particle particle, Direction dir, int x, int y, int z);
 
-    /** Wirkt auf das Teilchen - Impuls, Streuung, Energieverbrauch, Abstuerze. */
+    /** Acts on the particle - momentum, defocus, energy consumption, crashes. */
     void onEnter(Particle particle, Direction dir);
 
-    /** Wohin das Teilchen als Naechstes springt; {@code null} laesst es stehen. */
+    /** Where the particle jumps next; {@code null} leaves it stationary. */
     BlockPos getExitPos(Particle particle);
 }

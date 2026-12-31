@@ -9,7 +9,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.items.armor.ModArmor}: einfache Ruestung mit fester Textur (jackt, jackt2). */
+/** 1:1 {@code com.hbm.items.armor.ModArmor}: simple armor with fixed texture (jackt, jackt2). */
 public class ModArmor extends ArmorItem {
 
     public ModArmor(ModArmorMaterials material, Type type, Properties properties) {

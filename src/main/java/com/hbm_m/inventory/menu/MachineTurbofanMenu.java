@@ -17,15 +17,15 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port der Slot-Koordinaten aus {@code ContainerMachineTurbofan} (1.7.10-Original). Die
- * Upgrade- und Identifier-Slots behalten ihre Original-Koordinaten; die Indizes verschoben
- * (Upgrade = Original-Slot 2 -> hier Slot 4), um alte gespeicherte Inventare nicht zu brechen:
+ * 1:1 port of the slot coordinates from {@code ContainerMachineTurbofan} (1.7.10 original). The
+ * upgrade and identifier slots keep their original coordinates; the indices are shifted
+ * (upgrade = original slot 2 -> here slot 4) to avoid breaking old saved inventories:
  * <pre>
- * Original-Slot 0 (Treibstoff-Behaelter)     -> hier Slot 0, (17, 17)
- * Original-Slot 1 (Leer-Behaelter, TakeOnly) -> hier Slot 1, (17, 53)
- * Original-Slot 2 (Upgrade AFTERBURN/flame_pony) -> hier Slot 4, (98, 71)
- * Original-Slot 3 (Batterie)                 -> hier Slot 2, (143, 71)
- * Original-Slot 4 (Fluid-Identifier)         -> hier Slot 3, (44, 71)
+ * Original slot 0 (fuel container)             -> here slot 0, (17, 17)
+ * Original slot 1 (empty container, TakeOnly)  -> here slot 1, (17, 53)
+ * Original slot 2 (upgrade AFTERBURN/flame_pony) -> here slot 4, (98, 71)
+ * Original slot 3 (battery)                    -> here slot 2, (143, 71)
+ * Original slot 4 (fluid identifier)           -> here slot 3, (44, 71)
  * </pre>
  */
 public class MachineTurbofanMenu extends AbstractContainerMenu {

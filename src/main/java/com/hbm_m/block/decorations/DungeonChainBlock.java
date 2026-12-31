@@ -22,10 +22,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code BlockChain} ({@code dungeon_chain}, "Metal Chain"): haengt an der Decke ({@code FACING=up}, Meta 0,
- * gekreuzte Flaechen) oder an einer Wand (Meta 2-5, flach 0.05 vor der Wand). Leiter, ohne Kollision. {@code END}
- * ist das untere Kettenende (Textur {@code chain_end}, Auswahlbox ab 0.25), wenn darunter weder eine tragende
- * Oberseite noch eine gleich ausgerichtete Kette ist.
+ * 1:1 {@code BlockChain} ({@code dungeon_chain}, "Metal Chain"): hangs from the ceiling ({@code FACING=up}, meta 0,
+ * crossed planes) or on a wall (meta 2-5, flat 0.05 in front of the wall). Climbable, no collision. {@code END}
+ * is the bottom chain end (texture {@code chain_end}, selection box from 0.25) when below it there is neither a supporting
+ * top face nor a chain with the same orientation.
  */
 public class DungeonChainBlock extends Block {
 
@@ -44,7 +44,7 @@ public class DungeonChainBlock extends Block {
         builder.add(FACING, END);
     }
 
-    /** Die Wand, an der eine Kette mit dieser Ausrichtung haengt, liegt entgegen {@code facing}. */
+    /** The wall on which a chain with this orientation hangs lies opposite to {@code facing}. */
     private static boolean wallSolid(LevelReader level, BlockPos pos, Direction facing) {
         BlockPos wall = pos.relative(facing.getOpposite());
         return level.getBlockState(wall).isFaceSturdy(level, wall, facing);

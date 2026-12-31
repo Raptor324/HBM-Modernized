@@ -7,7 +7,7 @@ import com.hbm_m.item.material.ModMaterials;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code ItemRTGPelletDepleted} (je Meta ein Gegenstand): beim Verarbeiten bleibt wie im Original eine Eisenplatte zurueck ({@code setContainerItem(plate_iron)}). */
+/** 1:1 {@code ItemRTGPelletDepleted} (one item per meta): leaves an iron plate behind when crafted, as in the original ({@code setContainerItem(plate_iron)}). */
 public class ItemRTGPelletDepleted extends Item {
 
     public ItemRTGPelletDepleted(Properties props) {

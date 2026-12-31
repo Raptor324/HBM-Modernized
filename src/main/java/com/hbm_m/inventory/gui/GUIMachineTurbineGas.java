@@ -28,9 +28,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code GUIMachineTurbineGas}: Start/Stop-Rundknopf (rot/orange/gruen), AUTO-Taste, ziehbarer Leistungsschieber,
- * Drehzahl-Bogenanzeige, Thermometer, siebenstellige Leistungsanzeige (mit Hochlauf-Animation beim Start), Speicherbalken,
- * vier Tanks und drei Info-Felder (Automatik, zulaessige Kraftstoffe, Warnung bei Kraftstoff-/Schmiermittelmangel).
+ * 1:1 {@code GUIMachineTurbineGas}: round start/stop button (red/orange/green), AUTO button, draggable power slider,
+ * RPM arc gauge, thermometer, seven-digit power display (with spin-up animation on start), buffer bar,
+ * four tanks, and three info panels (auto mode, valid fuels, low fuel/lubricant warning).
  */
 public class GUIMachineTurbineGas extends GuiInfoScreen<MachineTurbineGasMenu> {
 
@@ -86,7 +86,7 @@ public class GUIMachineTurbineGas extends GuiInfoScreen<MachineTurbineGasMenu> {
 
         if (turbinegas.state == 1 && (topPos + 97 - slidStart) <= yStart && (topPos + 103 - slidStart) > yStart && leftPos + 36 < x && leftPos + 52 >= x) { // Schieber
             CompoundTag data = new CompoundTag();
-            data.putBoolean("autoMode", false); // Anfassen des Schiebers schaltet die Automatik ab
+            data.putBoolean("autoMode", false); // Grabbing the slider disables auto mode
             send(data);
             playClickSound();
         }
@@ -223,7 +223,7 @@ public class GUIMachineTurbineGas extends GuiInfoScreen<MachineTurbineGasMenu> {
     int digitNumber = 0;
     int exponent = 0;
 
-    /** Original: beim Anlauf zaehlt die Anzeige auf 8888888 hoch und erlischt dann. */
+    /** Original: during startup the display counts up to 8888888 and then clears. */
     public void displayStartup(GuiGraphics g) {
         if (numberToDisplay < 8888888 && turbinegas.counter < 60) {
             digitNumber++;
@@ -270,7 +270,7 @@ public class GUIMachineTurbineGas extends GuiInfoScreen<MachineTurbineGasMenu> {
         RenderSystem.disableBlend();
     }
 
-    /** 1:1 {@code GUIElements.drawSmoothTextureModalCircle}: Bogen ueber 270 Grad, aus Dreiecken zusammengesetzt. */
+    /** 1:1 {@code GUIElements.drawSmoothTextureModalCircle}: 270-degree arc composed of triangles. */
     private static void drawSmoothTextureModalCircle(GuiGraphics g, int xDraw, int yDraw, int xStart, int yStart, int xDelta, int yDelta, double progress) {
         float var7 = 0.00390625F;
         float var8 = 0.00390625F;
@@ -313,7 +313,7 @@ public class GUIMachineTurbineGas extends GuiInfoScreen<MachineTurbineGasMenu> {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder buf = com.hbm_m.platform.RenderHooks.beginTesselator(Tesselator.getInstance(), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
 
-        // Dreieck 1: links unten -> Mitte -> (links oben | Ziel)
+        // Triangle 1: bottom-left -> center -> (top-left | target)
         vertex(buf, m, xDraw, yDraw + yDelta, xStart * var7, (yStart + yDelta) * var8);
         vertex(buf, m, xDraw + xMid, yDraw + yMid, (float) (xStart + xMid) * var7, (float) (yStart + yMid) * var8);
         if (addons == 2 || addons == 1) {

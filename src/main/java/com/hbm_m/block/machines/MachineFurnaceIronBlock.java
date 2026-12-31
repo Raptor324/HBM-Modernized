@@ -54,8 +54,8 @@ public class MachineFurnaceIronBlock extends com.hbm_m.block.machines.DummyableM
 
     @Override
     protected com.hbm_m.multiblock.MultiblockStructureHelper defineStructure() {
-        // Original: FurnaceIron - getDimensions {1,0,1,0,1,0}, getOffset 0, keine Zusatzzellen.
-        // Das ergibt den 2x2x2-Wuerfel des Originals.
+        // Original: FurnaceIron - getDimensions {1,0,1,0,1,0}, getOffset 0, no extra cells.
+        // This produces the original 2x2x2 cube.
         return com.hbm_m.multiblock.DummyableStructureBuilder.create()
                 .box(1, 0, 1, 0, 1, 0)
                 .placementOffset(0)
@@ -92,7 +92,7 @@ public class MachineFurnaceIronBlock extends com.hbm_m.block.machines.DummyableM
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Glut an/aus zeichnet FurnaceIronRenderer (RenderFurnaceIron)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Embers on/off rendered by FurnaceIronRenderer (RenderFurnaceIron)
     }
 
     @Nullable
@@ -107,14 +107,14 @@ public class MachineFurnaceIronBlock extends com.hbm_m.block.machines.DummyableM
                 && level.getBlockEntity(pos) instanceof MachineFurnaceIronBlockEntity furnace) {
             furnace.drops();
         }
-        // Die Basis loest hier die uebrige Struktur auf.
+        // The base disassembles the remaining structure here.
         super.onRemove(state, level, pos, newState, moving);
     }
 
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider p) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, p, buf -> buf.writeBlockPos(pos));

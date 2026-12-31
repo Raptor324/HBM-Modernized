@@ -25,9 +25,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code RefineryRecipeHandler}: eigene Textur {@code gui_nei_refinery.png}, 1000 mB heisses Oel
- * links, vier Fraktionen (Anteil x10) und das feste Nebenprodukt rechts, dazu die Tank- und
- * Pfeilanimation aus {@code drawExtras}.
+ * 1:1 {@code RefineryRecipeHandler}: dedicated texture {@code gui_nei_refinery.png}, 1000 mB hot oil
+ * on the left, four fractions (amount x10) and the solid byproduct on the right, plus the tank and
+ * arrow animations from {@code drawExtras}.
  */
 public class RefineryJeiCategory implements IRecipeCategory<RefineryJeiCategory.Recipe> {
 
@@ -50,9 +50,9 @@ public class RefineryJeiCategory implements IRecipeCategory<RefineryJeiCategory.
         // TemplateRecipeHandler.drawBackground: drawTexturedModalRect(0, 0, 5, 11, 166, 65)
         this.background = guiHelper.drawableBuilder(TEXTURE, 5, 11, 166, 65).setTextureSize(256, 256).build();
         this.icon = guiHelper.createDrawableItemStack(new ItemStack(ModItems.REFINERY.get()));
-        // drawProgressBar(83 - 72 - 9 + 1, 6, 0, 86, 16, 52, 480, 7): Richtung 7 = schrumpfend von
-        // unten (Richtung "up" + Bit 3). JEI klemmt bei invert=true die Startrichtung um (TOP ->
-        // maskTop steigt), sichtbar bleibt also der untere Teil am Boden verankert - wie im Original.
+        // drawProgressBar(83 - 72 - 9 + 1, 6, 0, 86, 16, 52, 480, 7): direction 7 = shrinking from
+        // below (direction "up" + bit 3). With invert=true, JEI flips the start direction (TOP ->
+        // maskTop increases), so the lower part stays anchored at the bottom - as in the original.
         this.tank = guiHelper.drawableBuilder(TEXTURE, 0, 86, 16, 52).setTextureSize(256, 256)
                 .buildAnimated(480, IDrawableAnimated.StartDirection.TOP, true);
         // drawProgressBar(56 + 22, 5 + 19, 16, 86, 24, 17, 48, 0)
@@ -60,7 +60,7 @@ public class RefineryJeiCategory implements IRecipeCategory<RefineryJeiCategory.
                 .buildAnimated(48, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
-    /** Original {@code RefineryRecipes.getRefineryRecipe}: Eingang 1000 mB, Fraktionen x10, gelesen aus {@link RefineryRecipes}. */
+    /** Original {@code RefineryRecipes.getRefineryRecipe}: input 1000 mB, fractions x10, read from {@link RefineryRecipes}. */
     public static List<Recipe> recipes() {
         List<Recipe> list = new ArrayList<>();
         for (Map.Entry<Fluid, RefineryRecipes.RefineryRecipe> e : RefineryRecipes.all().entrySet()) {

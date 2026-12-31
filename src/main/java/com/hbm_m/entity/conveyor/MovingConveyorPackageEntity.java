@@ -31,16 +31,16 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * Port von {@code com.hbm.entity.item.EntityMovingPackage} (1.7.10 Original) - traegt mehrere
- * {@link ItemStack}s gebuendelt als "Paket" ueber Foerderbaender, benutzt von Crane Boxer/Unboxer.
- * Bewegungslogik 1:1 aus {@link MovingConveyorItemEntity} uebernommen (dort bereits als
- * "abstrakte Basis in konkrete Klasse gefaltet" dokumentiert - hier fuer den Paket-Payload-Typ
- * dupliziert, da Java keine Mehrfachvererbung erlaubt und eine gemeinsame Basisklasse fuer nur
- * zwei Konkretisierungen keinen Mehrwert haette).
+ * Port of {@code com.hbm.entity.item.EntityMovingPackage} (1.7.10 original) - carries multiple
+ * {@link ItemStack}s bundled as a "package" along conveyors, used by Crane Boxer/Unboxer.
+ * Movement logic copied 1:1 from {@link MovingConveyorItemEntity} (documented there as
+ * "abstract base folded into concrete class" - duplicated here for the package payload type,
+ * as Java lacks multiple inheritance and a shared base class for only two concrete classes
+ * would add no value).
  * <p>
- * SCOPE-Vereinfachung: Rendering nutzt {@code ThrownItemRenderer} ueber {@link #getItem()} (zeigt
- * nur den ersten Inhalt), kein eigenes Kisten-Modell - konsistent mit der bereits dokumentierten
- * Vereinfachung an {@link MovingConveyorItemEntity}.
+ * Scope simplification: rendering uses {@code ThrownItemRenderer} via {@link #getItem()} (shows
+ * only the first item), no dedicated crate model - consistent with the simplification already
+ * documented on {@link MovingConveyorItemEntity}.
  */
 public class MovingConveyorPackageEntity extends Entity implements ItemSupplier {
 
@@ -182,7 +182,7 @@ public class MovingConveyorPackageEntity extends Entity implements ItemSupplier 
         }
         if (this.tickCount <= 5) return;
 
-        // Staupruefung alle 20 s
+        // Jam check every 20 s
         if ((this.tickCount + this.getId()) % 400 == 0) {
             List<Entity> objs = this.level().getEntitiesOfClass(Entity.class, this.getBoundingBox().inflate(0.125, 0.125, 0.125),
                     e -> e instanceof MovingConveyorPackageEntity || e instanceof MovingConveyorItemEntity);
@@ -240,7 +240,7 @@ public class MovingConveyorPackageEntity extends Entity implements ItemSupplier 
         }
     }
 
-    /** @return true, wenn die Schleife enden soll */
+    /** @return true if the loop should end */
     public boolean onLeaveConveyor() {
         this.discard();
         Vec3 m = getDeltaMovement();

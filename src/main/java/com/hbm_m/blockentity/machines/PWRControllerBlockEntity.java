@@ -56,9 +56,9 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * 1:1 {@code TileEntityPWRController}. Der Aufbau wird von {@code MachinePWRControllerBlock} geflutet und in Traeger
- * ({@code pwr_block}) verwandelt; {@link #setup} zaehlt Bauteile und Brennstab-Verbindungen. Ueberhitzt der Kern,
- * werden alle Brennstaebe zu Corium und der Reaktor explodiert.
+ * 1:1 {@code TileEntityPWRController}. The structure is flood-filled by {@code MachinePWRControllerBlock} and converted into
+ * hull blocks ({@code pwr_block}); {@link #setup} counts components and fuel-rod connections. If the core overheats,
+ * all fuel rods turn into corium and the reactor explodes.
  */
 public class PWRControllerBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, IControlReceiver, IRORValueProvider, IRORInteractive {
@@ -144,7 +144,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
     public List<BlockPos> getPorts() { return ports; }
     public List<BlockPos> getRods() { return rods; }
 
-    /** Einrichtung des Reaktors beim Zusammenbau: zaehlt Bauteile und berechnet die Brennstab-Verbindungen. */
+    /** Reactor setup on assembly: counts components and computes fuel-rod connections. */
     public void setup(Map<BlockPos, Block> partMap, Set<BlockPos> rodMap) {
         rodCount = 0;
         connections = 0;
@@ -227,7 +227,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
 
         if (unloadDelay > 0) unloadDelay--;
 
-        // Original: Kuehlmittelquellen liegen oft nicht im selben Chunk, also zwei Chunks Abstand
+        // Original: coolant sources are often not in the same chunk, so allow two chunks distance
         int chunkX = pos.getX() >> 4;
         int chunkZ = pos.getZ() >> 4;
         if (!level.hasChunk(chunkX, chunkZ)
@@ -248,7 +248,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
                 }
             }
 
-            // Spaltung erst, wenn die Umgebung lange genug geladen ist
+            // Fission only once the surroundings have been loaded long enough
             if (this.unloadDelay <= 0) {
                 loadFuel();
 
@@ -456,13 +456,13 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
         return v[Math.abs(ordinal) % v.length];
     }
 
-    /** {@code pwr_fuel} mit Metadaten {@code ordinal}. */
+    /** {@code pwr_fuel} with metadata {@code ordinal}. */
     public static Item freshFuelItemFor(PWRFuelType type) {
         Item it = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(com.hbm_m.lib.RefStrings.MODID, "pwr_fuel_" + type.name().toLowerCase(java.util.Locale.ROOT)));
         return it == null ? Items.AIR : it;
     }
 
-    /** {@code pwr_fuel_hot} mit Metadaten {@code ordinal}. */
+    /** {@code pwr_fuel_hot} with metadata {@code ordinal}. */
     public static Item hotFuelItemFor(PWRFuelType type) {
         return switch (type) {
             case MEU -> ModItems.PWR_FUEL_MEU_HOT.get();
@@ -504,7 +504,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
     public FluidTank getCoolantTank() { return coolantTank; }
     public FluidTank getCoolantHotTank() { return coolantHotTank; }
 
-    // ── Inventar ────────────────────────────────────────────────────────────
+    // ── Inventory ───────────────────────────────────────────────────────────
 
     @Override
     protected ModItemStackHandler createInventoryHandler(int size) {
@@ -520,7 +520,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    // ── Steuerung / ROR ─────────────────────────────────────────────────────
+    // ── Controls / ROR ──────────────────────────────────────────────────────
 
     @Override
     public boolean hasPermission(Player player) {
@@ -763,7 +763,7 @@ public class PWRControllerBlockEntity extends BaseMachineBlockEntity
         automationHandler.invalidate();
     }
 
-    /** Original: {@code getAccessibleSlotsFromSide = {0, 1}}, Einfuegen nur gueltig in 0, Entnahme nur aus 1. */
+    /** Original: {@code getAccessibleSlotsFromSide = {0, 1}}, valid insertion only into 0, extraction only from 1. */
     private class AutomationHandler implements IItemHandler {
         private final ModItemStackHandler inv;
         AutomationHandler(ModItemStackHandler inv) { this.inv = inv; }

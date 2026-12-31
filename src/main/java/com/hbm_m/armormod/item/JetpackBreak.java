@@ -50,7 +50,7 @@ public class JetpackBreak extends JetpackFueledBase {
     public void jetpackTick(Level world, Player player, ItemStack stack) {
 
         HbmPlayerProps props = HbmPlayerProps.getData(player);
-        // NTM Space: Schwerkraft des Koerpers (CelestialBody.getGravity) - Erde: STANDARD_GRAVITY, alles unveraendert
+        // NTM Space: body gravity (CelestialBody.getGravity) - Earth: STANDARD_GRAVITY, unchanged
         float gravity = com.hbm_m.api.space.SpaceApi.gravity(player);
 
         if (!world.isClientSide) {
@@ -83,7 +83,7 @@ public class JetpackBreak extends JetpackFueledBase {
 
                 sound(world, player, 1.5F);
                 this.useUpFuel(player, stack, 5);
-                // E2 (Fork, nur mit Addon): Flugzeit nur beim Schub/Schweben zuruecksetzen
+                // E2 (fork, addon only): reset flight time only when thrusting/hovering
                 if (fork) ArmorUtil.resetFlightTime(player);
 
             } else if (playerShouldHover && !player.onGround() && props.enableBackpack && gravity > 0) {

@@ -7,8 +7,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] Ersatz für das entfernte {@code ItemOverrides}. Item-Varianten laufen in 26.x über Item-Definitionen
- * ({@code assets/<ns>/items}); die alten Overrides kompilieren weiter, werden aber nicht mehr befragt.
+ * [26.x] Replacement for the removed {@code ItemOverrides}. Item variants in 26.x run through item definitions
+ * ({@code assets/<ns>/items}); the legacy overrides still compile, but are no longer queried.
  */
 public class ItemOverrides {
 

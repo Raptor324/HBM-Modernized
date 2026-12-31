@@ -39,7 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemGrenadeUniversal}: Baukastengranate (Huelle + Fuellung + Zuender + optionales Extra) im NBT. */
+/** 1:1 {@code ItemGrenadeUniversal}: modular grenade (shell + filling + fuze + optional extra) in NBT. */
 public class ItemGrenadeUniversal extends Item implements IEquipReceiver, IAnimatedItem<GunAnimation> {
 
     /*
@@ -134,7 +134,7 @@ public class ItemGrenadeUniversal extends Item implements IEquipReceiver, IAnima
         ItemGunBaseNT.setIsEquipped(stack, isHeld);
     }
 
-    /** Original {@code world.playSoundAtEntity}: serverseitig fuer alle in der Naehe. */
+    /** Original {@code world.playSoundAtEntity}: server-side for everyone nearby. */
     private static void playSoundAtEntity(Level world, Player player, String sound, float volume, float pitch) {
         if (!world.isClientSide) world.playSound(null, player.getX(), player.getY(), player.getZ(), HbmSoundsNT.get(sound), SoundSource.PLAYERS, volume, pitch);
     }
@@ -179,7 +179,7 @@ public class ItemGrenadeUniversal extends Item implements IEquipReceiver, IAnima
         return stack;
     }
 
-    /** Original {@code getSubItems}: alle gueltigen Kombinationen (Kreativ-Tab). */
+    /** Original {@code getSubItems}: all valid combinations (creative tab). */
     public static void addSubItems(List<ItemStack> list) {
         for (EnumGrenadeShell shell : EnumGrenadeShell.values()) for (EnumGrenadeFilling filling : EnumGrenadeFilling.values()) {
             if (filling.compatibleShells.contains(shell)) for (EnumGrenadeFuze fuze : EnumGrenadeFuze.values()) {

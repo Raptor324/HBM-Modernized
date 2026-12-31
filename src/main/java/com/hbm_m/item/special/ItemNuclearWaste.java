@@ -9,11 +9,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemNuclearWaste}: fallengelassen wird der Stapel zum
- * {@code EntityItemWaste} - unverwundbar (kein Feuer, keine Lava, keine Explosion) und ohne
- * Verschwinde-Timer ({@code getEntityLifespan = Integer.MAX_VALUE}). Im Port setzt der erste
- * Item-Tick beides am normalen {@link ItemEntity}. Traeger: nuclear_waste(_tiny/_vitrified),
- * trinitite, die Langzeit-Abfaelle ({@code ItemWasteLong}) und abgebrannte Brennstoffe
+ * 1:1 {@code com.hbm.items.special.ItemNuclearWaste}: when dropped, the stack becomes an
+ * {@code EntityItemWaste} - invulnerable (immune to fire, lava, and explosions) and with no
+ * despawn timer ({@code getEntityLifespan = Integer.MAX_VALUE}). In the port, the first
+ * item tick sets both on the regular {@link ItemEntity}. Carriers: nuclear_waste(_tiny/_vitrified),
+ * trinitite, long-term wastes ({@code ItemWasteLong}), and depleted fuels
  * ({@code ItemDepletedFuel}).
  */
 public class ItemNuclearWaste extends LoreTooltipItem {

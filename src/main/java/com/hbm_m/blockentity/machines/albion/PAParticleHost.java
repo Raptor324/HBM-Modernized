@@ -1,15 +1,15 @@
 package com.hbm_m.blockentity.machines.albion;
 
 /**
- * Was ein {@link Particle} von seiner Quelle braucht. Im Original ruft das Teilchen direkt in
- * {@code TileEntityPASource} hinein; hier steht eine schmale Schnittstelle dazwischen, damit die
- * Teilchenklasse nichts von der Quelle wissen muss.
+ * What a {@link Particle} needs from its source. In the original, the particle calls directly into
+ * {@code TileEntityPASource}; here a narrow interface sits in between so the particle class does
+ * not need to know about the source.
  */
 public interface PAParticleHost {
 
-    /** Meldet den neuen Zustand - Absturzgrund oder Erfolg. */
+    /** Reports the new state - crash reason or success. */
     void updateState(PAState state);
 
-    /** Merkt sich den zuletzt gemessenen Impuls fuer die Anzeige. */
+    /** Records the last measured momentum for display. */
     void setLastSpeed(int momentum);
 }

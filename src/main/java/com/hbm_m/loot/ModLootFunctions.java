@@ -8,7 +8,7 @@ import net.minecraft.core.registries.Registries;
 //? if <26.1
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 
-/** Eigene Loot-Funktionen. */
+/** Custom loot functions. */
 public final class ModLootFunctions {
 
     private ModLootFunctions() { }

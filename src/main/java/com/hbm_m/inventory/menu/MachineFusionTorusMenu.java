@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerFusionTorus} (1.7.10) - Slotpositionen unveraendert uebernommen:
- * Batterie (8/82), Blaupause (71/81), Ausgabe (130/36); Spielerinventar ab (35/162).
+ * 1:1 port of {@code ContainerFusionTorus} (1.7.10) - slot positions kept unchanged:
+ * battery (8/82), blueprint (71/81), output (130/36); player inventory from (35/162).
  */
 public class MachineFusionTorusMenu extends AbstractContainerMenu {
 
@@ -82,7 +82,7 @@ public class MachineFusionTorusMenu extends AbstractContainerMenu {
         if (index < MACHINE_SLOTS) {
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // Original: Blaupausen in den Blaupausenslot, Batterien in den Batterieslot, sonst nichts.
+            // Original: blueprints into blueprint slot, batteries into battery slot, nothing else.
             if (copy.is(ModItems.BLUEPRINTS.get())) {
                 if (!moveItemStackTo(stack, FusionTorusBlockEntity.SLOT_BLUEPRINT,
                         FusionTorusBlockEntity.SLOT_BLUEPRINT + 1, false)) return ItemStack.EMPTY;

@@ -13,9 +13,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityProxyCombo().inventory().power().fluid()} fuer {@code cm_port}: die Steuerung traegt sich bei
- * jeder Strukturpruefung als {@code cachedPosition} ein; Inventar-, Fluid- und Stromzugriffe werden an sie
- * weitergereicht. Ohne gueltige Steuerung bleibt der Port stumm.
+ * 1:1 {@code TileEntityProxyCombo().inventory().power().fluid()} for {@code cm_port}: the controller registers itself
+ * as {@code cachedPosition} on each structure check; inventory, fluid, and power accesses are forwarded to it.
+ * Without a valid controller, the port stays inert.
  */
 public class CMPortBlockEntity extends BaseHbmBlockEntity {
 

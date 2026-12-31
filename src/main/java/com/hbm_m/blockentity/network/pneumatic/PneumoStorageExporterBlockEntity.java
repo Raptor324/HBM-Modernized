@@ -18,42 +18,42 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumoStorageExporter} (1.7.10): die Ausgabe aus dem Lagernetz.
+ * 1:1 port of {@code TileEntityPneumoStorageExporter} (1.7.10): output from the storage network.
  *
- * <p>Oben neun <b>Anforderungsplaetze</b>: was dort liegt, wird angefordert - und zwar in genau der
- * Stapelgroesse, die dort liegt. Unten neun Ausgabeplaetze, in denen das Angeforderte landet.
- * Die Anforderungsplaetze sind Vorlagen, ihr Inhalt wird nie verbraucht.</p>
+ * <p>Top nine <b>request slots</b>: whatever is placed there is requested - in the exact
+ * stack size placed there. Bottom nine output slots where the requested items arrive.
+ * The request slots are templates; their contents are never consumed.</p>
  *
- * <p>Drei Betriebsarten bestimmen, wie streng das genommen wird:</p>
+ * <p>Three operating modes determine how strictly this is enforced:</p>
  * <ul>
- *   <li>{@link #MODE_AS_MUCH_AS_POSSIBLE}: jeder Platz holt, was er kriegen kann - auch weniger
- *       als gefordert.</li>
- *   <li>{@link #MODE_FULL_STACK}: jeder Platz holt nur, wenn die volle geforderte Menge da ist
- *       <b>und</b> auch hineinpasst.</li>
- *   <li>{@link #MODE_FULL_REQUEST}: alles oder nichts - erst wenn <b>jede</b> Forderung erfuellbar
- *       ist, wird ueberhaupt etwas geholt. Das ist die Betriebsart fuer Bauplaene.</li>
+ *   <li>{@link #MODE_AS_MUCH_AS_POSSIBLE}: each slot pulls whatever it can get - even less
+ *       than requested.</li>
+ *   <li>{@link #MODE_FULL_STACK}: each slot pulls only if the full requested amount is available
+ *       <b>and</b> fits into the output slot.</li>
+ *   <li>{@link #MODE_FULL_REQUEST}: all or nothing - only when <b>every</b> request can be fulfilled
+ *       is anything pulled at all. This is the mode for blueprints.</li>
  * </ul>
  *
- * <p>Ausgeloest wird entweder fortlaufend jeden Tick ({@link #continuousRequest}) oder von einer
- * Redstoneflanke. Ein gescheiterter Versuch legt den Platz {@value #SLOT_DELAY} Ticks still.</p>
+ * <p>Triggered either continuously every tick ({@link #continuousRequest}) or by a
+ * redstone rising edge. A failed attempt disables the slot for {@value #SLOT_DELAY} ticks.</p>
  *
- * <p><b>Fernkonfiguration.</b> Der dritte Schalter stellt auf Redstone-over-Radio um: dann zaehlen
- * nicht mehr die eingelegten Vorlagen, sondern neun ueber Funk gesetzte Filter
- * ({@code setfilter}). Das ist der Weg, eine Anforderungsliste aus einem Rechner heraus
- * umzuschreiben, ohne die Kiste anzufassen. {@code checkavailability} meldet den Bestand auf einen
- * frei waehlbaren Kanal zurueck.</p>
+ * <p><b>Remote configuration.</b> The third switch toggles Redstone-over-Radio: then the
+ * inserted templates no longer count, but instead nine filters set via radio
+ * ({@code setfilter}). This allows rewriting a request list from a computer
+ * without touching the crate. {@code checkavailability} reports stock back onto a
+ * freely selectable channel.</p>
  *
- * <p>Die urspruengliche Metadatenzahl der Filter gibt es in 1.20 nicht mehr; der Parameter wird
- * weiterhin entgegengenommen und ignoriert, damit alte Befehlsketten unveraendert laufen. Als
- * {@code itemid} nimmt dieser Port zusaetzlich zur Zahl auch den Registriernamen entgegen
- * ({@code minecraft:iron_ingot}) - die Zahlen sind je Welt vergeben und damit schlecht
- * aufschreibbar.</p>
+ * <p>The original filter metadata number no longer exists in 1.20; the parameter is
+ * still accepted and ignored so legacy command chains continue to work unchanged. For
+ * {@code itemid}, this port accepts the registry name in addition to the numeric ID
+ * ({@code minecraft:iron_ingot}) - numeric IDs are assigned per world and thus hard to
+ * write down.</p>
  */
 public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntity
         implements com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     public static final int REQUEST_SLOTS = 9;
-    /** 0-8 Anforderung, 9-17 Ausgabe. */
+    /** 0-8 request, 9-17 output. */
     public static final int INVENTORY_SIZE = 18;
 
     public static final int MODE_AS_MUCH_AS_POSSIBLE = 0;
@@ -68,9 +68,9 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
     private boolean lastRedstone = false;
     private final int[] slotDelay = new int[REQUEST_SLOTS];
 
-    /** Original: {@code rorConfiguredMode} - kommen die Filter ueber Funk statt aus den Plaetzen? */
+    /** Original: {@code rorConfiguredMode} - do the filters come via radio instead of from the slots? */
     private boolean rorConfiguredMode = false;
-    /** Original: {@code short[9][3]} - je Platz Gegenstandsnummer, Metadatenzahl und Menge. */
+    /** Original: {@code short[9][3]} - per slot: item ID, metadata, and count. */
     private final int[][] rorFilters = new int[REQUEST_SLOTS][3];
 
     public PneumoStorageExporterBlockEntity(BlockPos pos, BlockState state) {
@@ -88,15 +88,15 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
     public void toggleRorMode()    { rorConfiguredMode = !rorConfiguredMode; setChanged(); }
 
     /**
-     * 1:1-Port von {@code getFilter}: was auf diesem Platz angefordert wird, samt Menge. Im
-     * Funkbetrieb steht das in {@link #rorFilters}, sonst liegt es als Vorlage im Platz.
+     * 1:1 port of {@code getFilter}: what is requested for this slot, including count. In
+     * radio mode this comes from {@link #rorFilters}; otherwise it is the template in the slot.
      *
-     * @return {@link ItemStack#EMPTY}, wenn nichts angefordert wird
+     * @return {@link ItemStack#EMPTY} if nothing is requested
      */
     public ItemStack getFilter(int slot) {
         if (!rorConfiguredMode) return getInventory().getStackInSlot(slot);
 
-        // Original: Item.getItemById(...) == null. Nummer 0 ist Luft und gilt als "kein Filter".
+        // Original: Item.getItemById(...) == null. ID 0 is air and counts as "no filter".
         if (rorFilters[slot][0] == 0 || rorFilters[slot][2] <= 0) return ItemStack.EMPTY;
 
         net.minecraft.world.item.Item item =
@@ -120,7 +120,7 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
         if (be.continuousRequest) {
             be.doRequest(false);
         } else if (redstone && !be.lastRedstone) {
-            // Original: die Flanke loest einen erzwungenen Durchlauf aus, der die Sperren ignoriert.
+            // Original: the rising edge triggers a forced pass that ignores slot delays.
             be.doRequest(true);
         }
 
@@ -139,15 +139,15 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
             return;
         }
 
-        // ── Alles-oder-nichts ──
-        // Ohne Zwang gilt: liegt auch nur ein Platz in der Sperre, passiert gar nichts.
+        // ── All-or-nothing ──
+        // Unless forced: if even a single slot is in delay, nothing happens at all.
         if (!force) {
             for (int i = 0; i < REQUEST_SLOTS; i++) {
                 if (!getFilter(i).isEmpty() && slotDelay[i] > 0) return;
             }
         }
 
-        // Erst pruefen, ob jede Forderung erfuellbar ist und der Platz dafuer frei.
+        // First check whether every request can be fulfilled and the target slot has room.
         for (int i = 0; i < REQUEST_SLOTS; i++) {
             ItemStack filter = getFilter(i);
             if (filter.isEmpty()) continue;
@@ -172,7 +172,7 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
             }
         }
 
-        // Es passt alles - jetzt holen.
+        // Everything fits - fetch now.
         for (int i = 0; i < REQUEST_SLOTS; i++) {
             ItemStack filter = getFilter(i);
             if (filter.isEmpty()) continue;
@@ -193,9 +193,9 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
     }
 
     /**
-     * 1:1-Port von {@code requestSlot}.
+     * 1:1 port of {@code requestSlot}.
      *
-     * @return false, wenn der Platz danach in die Sperre soll
+     * @return false if the slot should enter delay afterwards
      */
     public boolean requestSlot(int slot, boolean force) {
         if (!force && slotDelay[slot] > 0) return true;
@@ -215,7 +215,7 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
 
         int capacityLeft = filter.getMaxStackSize() - existingSize;
 
-        // Alles ausser "so viel wie moeglich" scheitert schon hier, wenn der Platz nicht reicht.
+        // Anything other than "as much as possible" fails right here if space is insufficient.
         if (capacityLeft < requestSize && requestMode != MODE_AS_MUCH_AS_POSSIBLE) return false;
 
         CacheSlot cacheSlot = cache.getSlotFromStack(filter);
@@ -235,7 +235,7 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
         return true;
     }
 
-    /** Original: {@code getAvailability} - wieviel das Netz von diesem Gegenstand hergibt. */
+    /** Original: {@code getAvailability} - how much of this item the network can provide. */
     public long getAvailability(ItemStack stack) {
         if (cache == null || cache.hasExpired) return 0L;
         if (StackCache.getStackIdentity(stack) == StackCache.getNullIdentity()) return 0L;
@@ -314,8 +314,8 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
     }
 
     /**
-     * Die Gegenstandsnummer aus einem Parameter. Das Original kennt nur Zahlen; weil die je Welt
-     * vergeben werden und sich niemand merken kann, nimmt dieser Port auch den Registriernamen.
+     * Parses the item ID from a parameter. The original only supports numbers; since those are
+     * assigned per world and impossible to memorize, this port also accepts the registry name.
      */
     private static int parseItemId(String param) {
         String trimmed = param.trim();
@@ -333,7 +333,7 @@ public class PneumoStorageExporterBlockEntity extends PneumaticMachineBlockEntit
         }
     }
 
-    /** Nur die Ausgabeplaetze duerfen befuellt werden - die oberen neun sind Vorlagen. */
+    /** Only the output slots may be filled - the top nine are templates. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return true;

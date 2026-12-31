@@ -28,7 +28,7 @@ import com.hbm_m.platform.ModItemStackHandler;
 
 public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardSenderMK2 {
 
-    /** Original {@code setInventorySlotContents}: Aufwertung einstecken macht das Steckgeraeusch. */
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the insert sound. */
     @Override
     protected com.hbm_m.platform.ModItemStackHandler createInventoryHandler(int size) {
         return new com.hbm_m.platform.ModItemStackHandler(size) {
@@ -304,8 +304,8 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
 
     public void doSuck(BlockPos pos) {
         if (level.getBlockState(pos).getBlock() == ModBlocks.ORE_OIL.get()) {
-            // Mit Space-Addon koennen die Tanks von einer Addon-Lagerstaette umgestellt sein (Original setTankType je
-            // Foerderung); ohne Addon aendert sich der Tanktyp nie -> no-op.
+            // With the Space addon, tanks can be switched by an addon deposit (original setTankType per
+            // extraction); without the addon, the tank type never changes -> no-op.
             if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
                 tanks[0].setTankType(com.hbm_m.inventory.fluid.ModFluids.CRUDE_OIL.getSource());
                 tanks[1].setTankType(com.hbm_m.inventory.fluid.ModFluids.GAS.getSource());
@@ -315,9 +315,9 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     /**
-     * 1:1 NTM Space {@code TileEntityOilDrillBase.onSuck(BlockOreFluid, x, y, z)} fuer Addon-Lagerstaetten (W-R8B-2):
-     * Tanktypen aus der Lagerstaette, Mengen ueber {@link #depositPrimaryAmount}/{@link #depositSecondaryAmount},
-     * Erschoepfung ueber {@link #depositDrainMultiplier}.
+     * 1:1 NTM Space {@code TileEntityOilDrillBase.onSuck(BlockOreFluid, x, y, z)} for addon deposits (W-R8B-2):
+     * tank types from the deposit, amounts via {@link #depositPrimaryAmount}/{@link #depositSecondaryAmount},
+     * depletion via {@link #depositDrainMultiplier}.
      */
     protected void onSuckDeposit(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep, BlockPos pos) {
         tanks[0].setTankType(depositFluid(dep.getPrimaryFluid()));
@@ -345,7 +345,7 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
         return 1D;
     }
 
-    /** Fluid-ID der Lagerstaette -> Fluid; null/unbekannt = {@code NONE}. */
+    /** Fluid ID of the deposit -> fluid; null/unknown = {@code NONE}. */
     public static net.minecraft.world.level.material.Fluid depositFluid(@org.jetbrains.annotations.Nullable net.minecraft.resources.ResourceLocation id) {
         if (id == null) return com.hbm_m.inventory.fluid.ModFluids.NONE.getSource();
         net.minecraft.world.level.material.Fluid f = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
@@ -398,7 +398,7 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
                 || VanillaFluidEquivalence.sameSubstance(fluid, tanks[1].getTankType());
     }
 
-    /** Original {@code TileEntityOilDrillBase.writeNBT}: Strom und Tanks, sofern nicht leer. */
+    /** Original {@code TileEntityOilDrillBase.writeNBT}: power and tanks, if not empty. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         boolean empty = this.energy == 0;

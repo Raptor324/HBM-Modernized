@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineOreSlopper}: {@code getDimensions {3,0,3,3,1,1}}, {@code getOffset 3}; Anschluesse an beiden
- * Stirnseiten, links/rechts der Mitte und an den vier Ecken der Laengsseiten. Gezeichnet vom
+ * 1:1 {@code MachineOreSlopper}: {@code getDimensions {3,0,3,3,1,1}}, {@code getOffset 3}; connections on both
+ * ends, left/right of the center, and at the four corners of the long sides. Rendered by
  * {@code MachineOreSlopperRenderer}.
  */
 public class MachineOreSlopperBlock extends DummyableMachineBlock {
@@ -51,9 +51,9 @@ public class MachineOreSlopperBlock extends DummyableMachineBlock {
     }
 
     /**
-     * audit13/w16d: Original {@code bounding} - Kollision und Trefferbox jeder Zelle (keine Vollbloecke). Drehung 1:1
-     * {@code getAABBRotationOffset} mit {@code rot = dir.getRotation(UP)} (Forge: NORTH->EAST, SOUTH->WEST, WEST->NORTH,
-     * EAST->SOUTH) ueber {@link MultiblockStructureHelper#boundingMasters}; Kern- und Zellform macht DummyableMachineBlock.
+     * audit13/w16d: Original {@code bounding} - collision and hit box of each cell (not full blocks). Rotation 1:1
+     * {@code getAABBRotationOffset} with {@code rot = dir.getRotation(UP)} (Forge: NORTH->EAST, SOUTH->WEST, WEST->NORTH,
+     * EAST->SOUTH) via {@link MultiblockStructureHelper#boundingMasters}; core and cell shapes handled by DummyableMachineBlock.
      */
     private static final java.util.Map<net.minecraft.core.Direction, net.minecraft.world.phys.shapes.VoxelShape> BOUNDING =
             MultiblockStructureHelper.boundingMasters(new double[][] {

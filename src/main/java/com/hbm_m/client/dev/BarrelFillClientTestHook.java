@@ -1,4 +1,4 @@
-// neo-pendant: keins - reines Entwickler-Werkzeug fuer den 1.20.1-Forge-Dev-Client
+// neo-counterpart: none - pure developer tool for the 1.20.1-Forge dev client
 //? if forge {
 package com.hbm_m.client.dev;
 
@@ -59,12 +59,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Entwickler-Werkzeug (nur mit {@code -Dhbm.barrelTest=true} bzw. {@code HBM_BARREL_TEST=true}, sonst ohne Wirkung):
- * Fass/Tank fuellen ueber den echten Spielerweg. Superflat-Kreativwelt; je Fall wird der Block per Rechtsklick
- * gesetzt, der Fluid-Identifier wie im Identifier-GUI per {@link FluidIdentifierControlPacket} auf Wasser gestellt,
- * die Fass-GUI per Rechtsklick geoeffnet und Fluid-Identifier, zwei volle Fluessigkeitstanks (Kreativ-Tab-Stack) und ein
- * Wassereimer per Slot-Klick-Paket (PICKUP / QUICK_MOVE) eingelegt. Variante "schleichen": Typ per Schleich-Rechtsklick
- * mit dem Fluid-Identifier. Ergebnis je Fall im Log ({@code [HBM BarrelTest]}), danach beendet sich das Spiel.
+ * Developer tool (only with {@code -Dhbm.barrelTest=true} or {@code HBM_BARREL_TEST=true}, no-op otherwise):
+ * fill barrel/tank via the real player path. Superflat creative world; per case, the block is placed via
+ * right-click, the fluid identifier is set to water via {@link FluidIdentifierControlPacket} like in the identifier GUI,
+ * the barrel GUI is opened via right-click, and fluid identifier, two full fluid tanks (creative tab stack), and a
+ * water bucket are inserted via slot-click packets (PICKUP / QUICK_MOVE). "Sneak" variant: type via sneak-right-click
+ * with the fluid identifier. Result per case in the log ({@code [HBM BarrelTest]}), then the game exits.
  */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class BarrelFillClientTestHook {
@@ -72,7 +72,7 @@ public final class BarrelFillClientTestHook {
     private static final boolean ENABLED = Boolean.getBoolean("hbm.barrelTest")
             || "true".equalsIgnoreCase(System.getenv("HBM_BARREL_TEST"));
 
-    /** Menue-Slotindex des Hotbar-Slots n (6 Maschinenslots + 27 Inventar). */
+    /** Menu slot index of hotbar slot n (6 machine slots + 27 inventory). */
     private static int hotbar(int n) { return 6 + 27 + n; }
 
     private record Case(String name, Supplier<Block> block, int distance, boolean sneakIdentifier) {}
@@ -87,7 +87,7 @@ public final class BarrelFillClientTestHook {
             new Case("barrel_steel/schleichen", ModBlocks.BARREL_STEEL, 3, true),
             new Case("barrel_plastic/schleichen", ModBlocks.BARREL_PLASTIC, 3, true));
 
-    private static int phase;   // 0 Titel, 1 Welt laedt, 2 Faelle, 3 fertig
+    private static int phase;   // 0 title, 1 world loading, 2 cases, 3 done
     private static int titleTicks;
     private static int worldTicks;
     private static int index;
@@ -97,7 +97,7 @@ public final class BarrelFillClientTestHook {
     private static BlockPos origin;
     private static BlockPos target;
     private static BlockPos core;
-    /** Block, den der Spieler zum Oeffnen anklickt: der vorderste Block der Maschine in Blickrichtung (bei Mehrblock ein Teilblock). */
+    /** Block clicked by the player to open: the frontmost block of the machine in the look direction (a part block for multiblocks). */
     private static BlockPos front;
     private static String note = "";
 
@@ -163,7 +163,7 @@ public final class BarrelFillClientTestHook {
         } catch (IOException ignored) { }
     }
 
-    /** Erster Stack aus den Kreativ-Tabs, der {@code match} erfuellt (genau das, was der Spieler dort herausnimmt). */
+    /** First stack from the creative tabs matching {@code match} (exact stack the player takes out there). */
     private static ItemStack fromCreative(Minecraft mc, java.util.function.Predicate<ItemStack> match, ItemStack fallback) {
         CreativeModeTab.ItemDisplayParameters params = new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.REGISTRY.allFlags(), true, mc.level.registryAccess());
@@ -235,7 +235,7 @@ public final class BarrelFillClientTestHook {
                 giveCreative(mc, 3, new ItemStack(Items.WATER_BUCKET));
             }
             case 25 -> {
-                // Block setzen: Rechtsklick auf die Oberseite des Bodens
+                // Place block: right-click on the top face of the ground
                 BlockPos ground = target.below();
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false);
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
@@ -256,10 +256,10 @@ public final class BarrelFillClientTestHook {
                     return core;
                 }).join();
                 note += "kern=" + core.subtract(origin).toShortString() + " klick=" + front.subtract(origin).toShortString() + " ";
-                mc.player.getInventory().selected = 1; // Fluid-Identifier in die Hand (MultiPlayerGameMode.tick sendet den Slotwechsel)
+                mc.player.getInventory().selected = 1; // Put fluid identifier in hand (MultiPlayerGameMode.tick sends the slot change)
             }
             case 45 -> {
-                // Identifier-GUI: Linksklick auf "Wasser" schickt genau dieses Paket
+                // Identifier GUI: left-click on "Water" sends this exact packet
                 FluidIdentifierControlPacket.send(HbmFluidRegistry.getFluidName(water()), null);
             }
             case 55 -> {
@@ -284,7 +284,7 @@ public final class BarrelFillClientTestHook {
                 }
             }
             case 72 -> {
-                // GUI oeffnen: normaler Rechtsklick (Fluid-Identifier in der Hand, nicht geschlichen)
+                // Open GUI: normal right-click (fluid identifier in hand, not sneaking)
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(front).add(0, 0, -0.5), Direction.NORTH, front, false);
                 note += "oeffnen=" + mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit) + " ";
             }
@@ -297,14 +297,14 @@ public final class BarrelFillClientTestHook {
                 }
             }
             case 90 -> {
-                click(mc, hotbar(2), ClickType.PICKUP);               // 2 volle Wassertanks aufnehmen
-                click(mc, MachineFluidTankBlockEntity.SLOT_LOAD_IN, ClickType.PICKUP); // in den Ladeslot
+                click(mc, hotbar(2), ClickType.PICKUP);               // pick up 2 full water tanks
+                click(mc, MachineFluidTankBlockEntity.SLOT_LOAD_IN, ClickType.PICKUP); // into the load slot
                 if (!mc.player.containerMenu.getCarried().isEmpty()) note += "Ladeslot verweigert(" + mc.player.containerMenu.getCarried() + ") ";
             }
             case 100 -> {
                 MachineFluidTankBlockEntity t = serverTank(server);
                 note += "nachTanks=" + (t == null ? "?" : t.getFluidTank().getFill()) + " ";
-                // leere Tanks aus dem Ausgabeslot nehmen (sonst passt der leere Eimer nicht dazu - wie im Original)
+                // take empty tanks out of the output slot (otherwise the empty bucket won't fit alongside - as in original)
                 click(mc, MachineFluidTankBlockEntity.SLOT_LOAD_OUT, ClickType.QUICK_MOVE);
             }
             case 103 -> click(mc, hotbar(3), ClickType.QUICK_MOVE); // Wassereimer per Shift-Klick

@@ -9,9 +9,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Clientseitige {@code renderFirstPerson}-Rümpfe von {@code ArmorNCRPAMelee}/{@code ArmorRPAMelee} (1:1), damit die
- * gemeinsamen Komponentenklassen keine Client-Typen enthalten. Zusätzlich die im WeaponResources fehlenden
- * Original-ResourceManager-Einträge {@code armor_remnant} und {@code rpa_arm}.
+ * Client-side {@code renderFirstPerson} stubs for {@code ArmorNCRPAMelee}/{@code ArmorRPAMelee} (1:1) so that
+ * shared component classes contain no client types. Also includes the original ResourceManager entries
+ * {@code armor_remnant} and {@code rpa_arm} missing from WeaponResources.
  */
 public final class PAMeleeRenders {
 

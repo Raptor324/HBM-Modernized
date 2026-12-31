@@ -14,9 +14,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityCrateTungsten} ({@code ILaserable}): ein Strahl des Kernemitters schmilzt den ganzen Inhalt
- * nach Ofenrezept, ueber 10 Mio. HE wird Polonium zu Yharonit und ein benutzter Tiegel wieder neu.
- * Nach jedem Treffer glueht die Kiste 5 Ticks nach (Original: Metadate 1) und speit Flammen und Rauch.
+ * 1:1 {@code TileEntityCrateTungsten} ({@code ILaserable}): a beam from the core emitter smelts the entire contents
+ * per furnace recipe; above 10M HE, polonium turns into yharonite and a used crucible becomes new again.
+ * After each hit, the crate glows for 5 ticks (original: metadata 1) and spews flames and smoke.
  */
 public class TungstenCrateBlockEntity extends BaseCrateBlockEntity implements com.hbm_m.interfaces.ILaserable {
 
@@ -65,7 +65,7 @@ public class TungstenCrateBlockEntity extends BaseCrateBlockEntity implements co
         }
     }
 
-    /** Wie {@code setBlockMetadataWithNotify(..., 3)}: Zustand speichern und an die Clients schicken. */
+    /** Like {@code setBlockMetadataWithNotify(..., 3)}: save state and send to clients. */
     private void setHot(boolean hot) {
         this.hot = hot;
         setChanged();
@@ -128,7 +128,7 @@ public class TungstenCrateBlockEntity extends BaseCrateBlockEntity implements co
         return true;
     }
 
-    /** Original {@code canExtractItem}: kein Polonium, kein benutzter Tiegel und nichts Schmelzbares. */
+    /** Original {@code canExtractItem}: no polonium, no used crucible, and nothing smeltable. */
     @Override
     protected boolean canExtractAutomation(int slot, net.minecraft.world.item.ItemStack stack) {
         if (isLocked()) return false;

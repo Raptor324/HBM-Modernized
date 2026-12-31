@@ -23,9 +23,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code DungeonSpawner.TileEntityDungeonSpawner} (tileentity_ntm_dungeon_spawner): Phasengesteuerter Spawner
- * (Typ ABERRATOR) - Spieler naehert sich, zwei Wellen Untoter, danach Belohnung im Skeletthalter 18 Bloecke darueber
- * und der Spawner wird zu Obsidian.
+ * 1:1 {@code DungeonSpawner.TileEntityDungeonSpawner} (tileentity_ntm_dungeon_spawner): phase-controlled spawner
+ * (type ABERRATOR) - player approaches, two waves of undead, then reward in the skeleton holder 18 blocks above
+ * and the spawner turns into obsidian.
  */
 public class DungeonSpawnerBlockEntity extends BaseHbmBlockEntity {
 

@@ -17,9 +17,9 @@ import java.util.List;
  * JEI listing for nuclear waste decaying inside a storage drum, ported from the original's
  * {@code RBMKWasteDecayHandler}.
  *
- * <p>Wie im Original steht hier jede Abfallklasse einzeln: welcher Muell zu welchem
- * abgereicherten Stueck wird, haengt an der Klasse, und nur die entscheidet auch darueber, wieviel
- * Fluessigkeit und Gas das Fass dabei abwirft.</p>
+ * <p>As in the original, each waste class is listed individually: which waste becomes which
+ * depleted piece depends on the class, and only that class also determines how much fluid
+ * and gas the drum yields in the process.</p>
  */
 public class RBMKWasteDecayJeiCategory extends JeiGenericRecipeCategory<RBMKWasteDecayJeiCategory.Decay> {
 
@@ -41,7 +41,7 @@ public class RBMKWasteDecayJeiCategory extends JeiGenericRecipeCategory<RBMKWast
         return out;
     }
 
-    /** Frische und abgereicherte Gruppe stehen in derselben Klassenreihenfolge. */
+    /** Fresh and depleted groups are ordered in the same class sequence. */
     private static void addGroup(List<Decay> out, String fresh, String spent) {
         var freshItems = com.hbm_m.item.PartTabMetaItems.group(fresh);
         var spentItems = com.hbm_m.item.PartTabMetaItems.group(spent);

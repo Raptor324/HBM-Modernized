@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * {@code ItemLeadBox} ({@code containment_box}), {@code ItemPlasticBag} ({@code plastic_bag}) und
- * {@code ItemCasingBag} ({@code casing_bag}) 1:1: Rechtsklick oeffnet das Inventar im Gegenstand.
+ * {@code ItemLeadBox} ({@code containment_box}), {@code ItemPlasticBag} ({@code plastic_bag}), and
+ * {@code ItemCasingBag} ({@code casing_bag}) 1:1: right-click opens the item inventory.
  */
 public class ItemHeldInventory extends Item {
 
@@ -47,8 +47,8 @@ public class ItemHeldInventory extends Item {
     }
 
     /**
-     * Original {@code ItemCasingBag.pushCasing}: gibt true zurueck, wenn die Huelse aufgenommen wurde. Bruchteile
-     * sammeln sich pro Huelsentyp im NBT, jede volle Einheit legt eine Huelse in die Tasche.
+     * Original {@code ItemCasingBag.pushCasing}: returns true if the casing was picked up. Fractions
+     * accumulate per casing type in NBT; each full unit inserts one casing into the bag.
      */
     public static boolean pushCasing(ItemStack bag, ItemStack casing, float amount) {
         if (bag.isEmpty()) return false;

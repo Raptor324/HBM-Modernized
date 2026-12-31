@@ -11,17 +11,17 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code ParticleCoolingTower} (1.7.10) - die Dampfschwade, die aus Kuehltuermen,
- * Lueftungsschaechten, Gasfackeln und Startrampen aufsteigt.
+ * 1:1 port of {@code ParticleCoolingTower} (1.7.10) - the steam plume rising from cooling towers,
+ * vents, gas flares, and launch pads.
  *
- * <p>Der Kniff des Originals steckt in einer einzigen Zeile:
- * {@code scale = base + (max * age/life - base)^2}. Die Schwade beginnt klein, wird beim
- * Aufsteigen erst langsam, dann immer schneller breiter und verblasst dabei gleichmaessig - das
- * ergibt die typische, sich nach oben oeffnende Wolke statt einer Reihe gleich grosser Puffs.</p>
+ * <p>The original's trick lies in a single line:
+ * {@code scale = base + (max * age/life - base)^2}. The plume starts small, widens slowly at
+ * first while rising and then faster and faster while fading evenly - producing the typical
+ * upward-flaring cloud instead of a row of equally sized puffs.</p>
  *
- * <p>Dazu ein leichter Zufallsversatz je Tick ({@code strafe}), der mit dem Alter zunimmt, und -
- * sofern nicht mit {@code noWind} abgeschaltet - eine feste Drift nach Osten und Norden, damit
- * mehrere Schwaden nicht als Saeule uebereinanderstehen.</p>
+ * <p>Plus a slight random offset per tick ({@code strafe}) that increases with age, and - unless
+ * disabled with {@code noWind} - a fixed drift east and north so multiple plumes do not stack into
+ * a column.</p>
  */
 public class ParticleCoolingTowerNT extends ParticleNT {
 
@@ -35,14 +35,14 @@ public class ParticleCoolingTowerNT extends ParticleNT {
     private boolean windDir = true;
     private float alphaMod = 0.25F;
 
-    /** Die Groesse dieses Ticks - im Original {@code particleScale}. */
+    /** This tick's size - in the original {@code particleScale}. */
     private float scale = 1.0F;
     private float lastScale = 1.0F;
     private float lastAlpha = 0F;
 
     public ParticleCoolingTowerNT(ClientLevel level, double x, double y, double z) {
         super(level, x, y, z);
-        // Original: 0.9 + rand * 0.05 - ein Hauch Unregelmaessigkeit im Weiss.
+        // Original: 0.9 + rand * 0.05 - a touch of irregularity in the white.
         float grey = 0.9F + level.random.nextFloat() * 0.05F;
         this.rCol = this.gCol = this.bCol = grey;
         this.noClip = true;
@@ -128,7 +128,7 @@ public class ParticleCoolingTowerNT extends ParticleNT {
         org.joml.Vector3f left = new org.joml.Vector3f(-1, 0, 0).rotate(camQ);
         org.joml.Vector3f up = new org.joml.Vector3f(0, 1, 0).rotate(camQ);
 
-        // Original: die vier Ecken (-f-s), (-f+s), (+f+s), (+f-s) mal Groesse.
+        // Original: the four corners (-f-s), (-f+s), (+f+s), (+f-s) times scale.
         float[][] corners = { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } };
 
         for (float[] corner : corners) {

@@ -22,13 +22,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 /**
- * 1:1 {@code BlockPlasticExplosive} ({@code block_c4}, {@code block_semtex}): Vorderseite zeigt zum Spieler
- * ({@code determineOrientation}), Redstone oder Explosion zuenden eine Standard-VNT-Explosion der Staerke 20 ohne
- * Blockdrops.
+ * 1:1 {@code BlockPlasticExplosive} ({@code block_c4}, {@code block_semtex}): front faces the player
+ * ({@code determineOrientation}), redstone or explosion detonates a standard VNT explosion of strength 20 without
+ * block drops.
  */
 public class PlasticExplosiveBlock extends BlockDetonatable implements IBomb {
 
-    /** Richtung der Vorderseite (= Gegenrichtung der Original-Meta). */
+    /** Direction of the front face (= opposite direction of original meta). */
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
     public PlasticExplosiveBlock(Properties properties) {
@@ -41,7 +41,7 @@ public class PlasticExplosiveBlock extends BlockDetonatable implements IBomb {
         builder.add(FACING);
     }
 
-    /** {@code determineOrientation}: 0 unten / 1 oben nah am Spieler, sonst Blick S/W/N/O -> 3/4/2/5. */
+    /** {@code determineOrientation}: 0 down / 1 up close to the player, otherwise facing S/W/N/E -> 3/4/2/5. */
     public static Direction determineOrientation(BlockPos pos, @Nullable Player player) {
         if (player == null) return Direction.SOUTH;
         if (Mth.abs((float) player.getX() - pos.getX()) < 2.0F && Mth.abs((float) player.getZ() - pos.getZ()) < 2.0F) {

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUIPADetector}: Lampen fuer Kuehlung (43, 18) und Energie (43, 43). */
+/** 1:1 {@code GUIPADetector}: lamps for cooling (43, 18) and power (43, 43). */
 public class GUIPADetector extends GUIPABase<PADetectorMenu> {
 
     public GUIPADetector(PADetectorMenu menu, Inventory playerInventory, Component title) {

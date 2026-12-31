@@ -3,9 +3,9 @@ package com.hbm_m.block.machines.icf;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Ein Bauteil des ICF-Laseraufbaus. Von diesem Block gibt es sechs Ausfuehrungen, siehe
- * {@link ICFLaserPart}; welche es ist, steht fest im Block und nicht im Zustand, weil sie sich
- * getrennt herstellen lassen sollen.
+ * A component of the ICF laser assembly. There are six variants of this block, see
+ * {@link ICFLaserPart}; which one it is is fixed per block rather than in blockstate, because they
+ * need to be craftable separately.
  */
 public class ICFLaserComponentBlock extends Block {
 

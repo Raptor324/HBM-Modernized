@@ -13,8 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Rezeptauswahl des Fusionstorus. Entspricht dem {@code NBTControlPacket} mit
- * {@code index = 0} und {@code selection = <name>} aus {@code TileEntityFusionTorus.receiveControl}.
+ * Recipe selection of the fusion torus. Corresponds to {@code NBTControlPacket} with
+ * {@code index = 0} and {@code selection = <name>} from {@code TileEntityFusionTorus.receiveControl}.
  */
 public class SetFusionRecipeC2SPacket implements C2SPacket {
 
@@ -45,7 +45,7 @@ public class SetFusionRecipeC2SPacket implements C2SPacket {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
-            // Original: hasPermission -> isUseableByPlayer, 32 Bloecke Radius.
+            // Original: hasPermission -> isUseableByPlayer, 32-block radius.
             if (player.distanceToSqr(
                     msg.blockPos.getX() + 0.5,
                     msg.blockPos.getY() + 0.5,

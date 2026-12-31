@@ -20,14 +20,14 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Die vergessenen Ziegel des Originals: {@code BlockForgottenBrick} und {@code BlockForgottenLock}. */
+/** The original's forgotten bricks: {@code BlockForgottenBrick} and {@code BlockForgottenLock}. */
 public final class ForgottenBricks {
 
     private ForgottenBricks() {}
 
     /**
-     * 1:1 {@code BlockForgottenBrick} ({@code brick_forgotten}): unzerstoerbar, sieben Arten; aus dem Loch
-     * ({@code META_HOLE}) zieht man mit leerer Hand ewige Kohle, danach ist es leer.
+     * 1:1 {@code BlockForgottenBrick} ({@code brick_forgotten}): indestructible, seven variants; from the hole
+     * ({@code META_HOLE}), empty-hand interaction pulls out eternal coal, leaving it empty afterward.
      */
     public static class Brick extends Block {
         public static final int META_DEFAULT = 0, META_BW = 1, META_NULLSTONE = 2, META_HOLE = 3, META_HOLE_EMPTY = 4, META_NULLROOM_WOOD = 5, META_NULLROOM_STONE = 6;
@@ -72,8 +72,8 @@ public final class ForgottenBricks {
     }
 
     /**
-     * 1:1 {@code BlockForgottenLock} ({@code brick_forgotten_lock}): mit dem roten (oder dem gesprungenen, der dabei
-     * zerbricht) Schluessel an einer Seite geoeffnet, graebt es einen 15 Bloecke tiefen, 3x3 hohlen Gang aus vergessenen Ziegeln.
+     * 1:1 {@code BlockForgottenLock} ({@code brick_forgotten_lock}): unlocked on a side with the red key (or cracked key,
+     * which breaks in the process), it carves a 15-block-deep, 3x3 hollow corridor of forgotten bricks.
      */
     public static class Lock extends Block {
         public static final int META_DEFAULT = 0, META_BW = 1, META_NULLSTONE = 2, META_THE_BLOCK_THAT_FUCKING_KILLS_YOU = 3;
@@ -121,7 +121,7 @@ public final class ForgottenBricks {
             return InteractionResult.PASS;
         }
 
-        /** {@code dir.getRotation(UP)} dreht im Uhrzeigersinn um die Hochachse. */
+        /** {@code dir.getRotation(UP)} rotates clockwise around the up axis. */
         public static void generate(Level world, BlockPos pos, Direction dir) {
             Direction rot = dir.getClockWise();
             int len = 15;

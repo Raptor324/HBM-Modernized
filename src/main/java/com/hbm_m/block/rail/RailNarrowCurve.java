@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code RailNarrowCurve} ({@code rail_narrow_curve}): Schmalspur-Kurve, Radius 4,5 (5x5-Flaeche). */
+/** 1:1 {@code RailNarrowCurve} ({@code rail_narrow_curve}): narrow-gauge curve, radius 4.5 (5x5 footprint). */
 public class RailNarrowCurve extends RailDummyableBlock implements IRailNTM {
 
     public RailNarrowCurve(Properties properties) {
@@ -24,7 +24,7 @@ public class RailNarrowCurve extends RailDummyableBlock implements IRailNTM {
         return snapAndMove(world, x, y, z, trainX, trainY, trainZ, motionX, motionY, motionZ, speed, info);
     }
 
-    /* Einrastposition bestimmen und bei Bedarf die Bewegung aufaddieren. */
+    /* Determine snap position and add movement if needed. */
     public Vec3NT snapAndMove(Level world, int x, int y, int z, double trainX, double trainY, double trainZ, double motionX, double motionY, double motionZ, double speed, RailContext info) {
         int[] pos = this.findCore(world, x, y, z);
         if (pos == null) return Vec3NT.createVectorHelper(trainX, trainY, trainZ);

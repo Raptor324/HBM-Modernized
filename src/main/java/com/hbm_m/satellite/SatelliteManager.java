@@ -26,16 +26,16 @@ public class SatelliteManager extends SavedData {
     }
 
     /**
-     * W-R6C-2: Satellitendaten an Position x/z (Original NTM Space {@code SatelliteSavedData.getData(world, x, z)}); ohne
-     * Addon identisch mit {@link #get(ServerLevel)}.
+     * W-R6C-2: satellite data at position x/z (original NTM Space {@code SatelliteSavedData.getData(world, x, z)}); without
+     * addon identical to {@link #get(ServerLevel)}.
      */
     public static SatelliteManager get(ServerLevel level, int x, int z) {
         return get(com.hbm_m.api.space.SpaceApi.satellites().satelliteLevel(level, x, z));
     }
 
     /**
-     * W-R6C-2: Satellit aussetzen (Original {@code XSatelliteRegistry.orbit}): zuerst der Addon-Haken, sonst HBM-Standard
-     * in der Satellitenwelt an x/z.
+     * W-R6C-2: Deploy satellite (original {@code XSatelliteRegistry.orbit}): addon hook first, otherwise HBM default
+     * in the satellite world at x/z.
      */
     public static void orbitSatellite(ServerLevel level, ItemStack stack, int freq, double x, double y, double z) {
         if (com.hbm_m.api.space.SpaceApi.satellites().orbit(level, stack, freq, x, y, z)) return;
@@ -67,7 +67,7 @@ public class SatelliteManager extends SavedData {
 
     private static boolean ticking = false;
 
-    /** Original {@code ModEventHandler.onWorldTick} (Phase START): jeder Satellit jeder Welt tickt einmal je Tick. */
+    /** Original {@code ModEventHandler.onWorldTick} (phase START): every satellite in every world ticks once per tick. */
     public static void initTicking() {
         if (ticking) return;
         ticking = true;
@@ -85,7 +85,7 @@ public class SatelliteManager extends SavedData {
         });
     }
 
-    /** 1:1 {@code XSatelliteRegistry.orbit}: belegt die Frequenz oder liefert ein Teil an den vorhandenen Satelliten. */
+    /** 1:1 {@code XSatelliteRegistry.orbit}: claims the frequency or delivers a part to the existing satellite. */
     public void orbit(ServerLevel level, ItemStack stack, int freq, double x, double y, double z) {
         Satellite existing = byFrequency.get(freq);
 
@@ -102,7 +102,7 @@ public class SatelliteManager extends SavedData {
         }
     }
 
-    /** Fuer /satellite descend (Original CommandSatellites). */
+    /** For /satellite descend (original CommandSatellites). */
     public Satellite remove(int freq) {
         Satellite sat = byFrequency.remove(freq);
         if (sat != null) setDirty();

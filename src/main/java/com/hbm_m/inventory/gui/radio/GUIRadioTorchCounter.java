@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
-/** 1:1 {@code GUICounterTorch}: drei Kanalfelder zu den drei Musterplaetzen, Abfrage (193,8), Speichern (193,30). */
+/** 1:1 {@code GUICounterTorch}: three channel fields for the three pattern slots, Poll (193,8), Save (193,30). */
 public class GUIRadioTorchCounter extends AbstractContainerScreen<RadioTorchCounterMenu> {
 
     protected static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/machine/gui_rtty_counter.png");

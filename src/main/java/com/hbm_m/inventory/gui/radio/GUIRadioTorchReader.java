@@ -19,8 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 1:1 {@code GUIScreenRadioTorchReader}: acht Zeilen Kanal + Wertname, Abfrage, Speichern; das Fragezeichen (29,17)
- * listet die lesbaren Werte des Blocks, an dem der Leser haengt.
+ * 1:1 {@code GUIScreenRadioTorchReader}: eight rows of channel + value name, Poll, Save; the question mark (29,17)
+ * lists the readable values of the block the reader is attached to.
  */
 public class GUIRadioTorchReader extends RttyScreenBase {
 

@@ -15,8 +15,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1 {@code GUIMiningLaser}: Energiesaeule, Abbaufortschritt, An/Aus-Knopf mit Schachtbreite darueber, Oeltank und
- * das Info-Feld mit den zulaessigen Upgrades.
+ * 1:1 {@code GUIMiningLaser}: power column, mining progress, on/off button with shaft width above it, oil tank, and
+ * the info panel showing allowed upgrades.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineMiningLaser extends GuiInfoScreen<MachineMiningLaserMenu> {

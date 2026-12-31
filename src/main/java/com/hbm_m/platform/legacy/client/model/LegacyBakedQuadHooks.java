@@ -10,12 +10,12 @@ import net.neoforged.neoforge.client.model.quad.BakedColors;
 import net.neoforged.neoforge.client.model.quad.BakedNormals;
 
 /**
- * [26.x] Getter von {@code BakedQuad} aus 1.21.1. In 26.x ist {@code BakedQuad} ein Record mit Positionen, gepackten UVs
- * und {@code MaterialInfo}. Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler diese Methoden
- * auf {@code BakedQuad}; zur Laufzeit hängt sie {@code BakedQuadLegacyHooksMixin} an.
+ * [26.x] {@code BakedQuad} getters from 1.21.1. In 26.x {@code BakedQuad} is a record with positions, packed UVs,
+ * and {@code MaterialInfo}. Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees these methods
+ * on {@code BakedQuad}; at runtime {@code BakedQuadLegacyHooksMixin} attaches them.
  *
- * <p>{@link #getVertices()} liefert das alte Format (8 Ints pro Vertex: x, y, z, Farbe ABGR, u, v, Licht, Normale),
- * passend zu {@link LegacyQuads#of}, damit CPU-Quad-Code (Zuschneiden, Umfärben) unverändert weiterläuft.
+ * <p>{@link #getVertices()} returns the legacy format (8 ints per vertex: x, y, z, ABGR color, u, v, light, normal),
+ * matching {@link LegacyQuads#of}, so CPU quad code (clipping, recoloring) continues running unchanged.
  */
 public interface LegacyBakedQuadHooks {
 

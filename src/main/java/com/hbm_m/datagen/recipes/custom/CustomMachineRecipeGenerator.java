@@ -17,9 +17,9 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1 {@code CraftingManager} "custom machine" (Z. 1046-1066): Gehaeuse je Material, daraus Bleche, Tanks und Ports,
- * Motor- und Schaltkreisbloecke, Fluss- und Waermeempfaenger. ANY_RESISTANTALLOY = TC-/CD-Legierung,
- * ANY_BISMOIDBRONZE = Bismut-/Arsenbronze, KEY_ANYGLASS = Glas-Tag.
+ * 1:1 {@code CraftingManager} "custom machine" (ll. 1046-1066): frames per material, from those plates, tanks and ports,
+ * motor and circuit blocks, flux and heat sinks. ANY_RESISTANTALLOY = TC/CD alloy,
+ * ANY_BISMOIDBRONZE = bismoid/arsenic bronze, KEY_ANYGLASS = glass tag.
  */
 public final class CustomMachineRecipeGenerator {
 

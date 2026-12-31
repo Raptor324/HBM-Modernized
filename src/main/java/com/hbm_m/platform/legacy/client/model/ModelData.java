@@ -7,10 +7,10 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * [26.x] Ersatz für NeoForges {@code client.model.data.ModelData} (in 26.x entfernt). Trägt weltabhängige Daten von
- * {@code BakedModel#getModelData(level, pos, state, data)} zu {@code getQuads(..., data, renderType)}; auf 26.x ruft
- * {@link LegacyBlockStateModels} beides innerhalb von {@code DynamicBlockStateModel#collectParts} auf.
- * Regel {@code mc26_model_data}.
+ * [26.x] Replacement for NeoForge's {@code client.model.data.ModelData} (removed in 26.x). Carries world-dependent data from
+ * {@code BakedModel#getModelData(level, pos, state, data)} to {@code getQuads(..., data, renderType)}; on 26.x,
+ * {@link LegacyBlockStateModels} calls both inside {@code DynamicBlockStateModel#collectParts}.
+ * Rule {@code mc26_model_data}.
  */
 public final class ModelData {
 

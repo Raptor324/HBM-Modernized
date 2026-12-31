@@ -48,10 +48,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityElectrolyser}: 11x3-Elektrolyseur mit zwei Seiten. Fluidseite: Eingangsfluid (Typ ueber den
- * Identifikator) zu zwei Ausgangsfluiden plus Nebenprodukten. Metallseite: Kristalle und Grundgestein-Erze mit 100 mB
- * Salpetersaeure zu zwei Schmelzen, die an beiden Enden 5,875 Bloecke vor dem Kern in Giessanlagen fliessen.
- * Speed-, Power- und Overdrive-Upgrades wie im Original; die GUI-Seite wird per Steuerpaket umgeschaltet.
+ * 1:1 {@code TileEntityElectrolyser}: 11x3 electrolyser with two modes. Fluid side: input fluid (type via
+ * identifier) into two output fluids plus byproducts. Metal side: crystals and bedrock ores with 100 mB
+ * nitric acid into two molten metals that pour into casting basins 5.875 blocks in front of the core at both ends.
+ * Speed, power, and overdrive upgrades as in the original; the GUI page is toggled via control packet.
  */
 public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, IControlReceiver, IUpgradeInfoProvider {
 
@@ -181,7 +181,7 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
         sendUpdateToClient();
     }
 
-    /** Original: {@code pourFullStack} 5,875 Bloecke in Richtung {@code dir}, Partikelstrahl dazu. */
+    /** Original: {@code pourFullStack} 5.875 blocks in direction {@code dir}, plus particle stream. */
     @Nullable
     private MaterialStack pour(ServerLevel level, BlockPos pos, Direction dir, MaterialStack stack, int speedLevel) {
         List<MaterialStack> toCast = new ArrayList<>();
@@ -206,8 +206,8 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
     }
 
     /**
-     * Original {@code getConPos()}: je drei Zellen sechs Bloecke hinter und vor dem Kern. Zweites Feld nur als Marker:
-     * {@code null} = Richtung {@code dir}, sonst {@code dir.getOpposite()}.
+     * Original {@code getConPos()}: three cells each, six blocks behind and in front of the core. Second field only as a marker:
+     * {@code null} = direction {@code dir}, otherwise {@code dir.getOpposite()}.
      */
     public BlockPos[][] getConPos() {
         Direction dir = getDir();
@@ -226,7 +226,7 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
         };
         if (!com.hbm_m.api.space.SpaceApi.forkActive()) return master;
 
-        // E8 (Fork, nur mit Space-Addon): vier weitere DirPos; drittes Feld = Richtung als Einheitsvektor
+        // E8 (fork, only with Space addon): four additional DirPos; third field = direction as unit vector
         BlockPos rotV = BlockPos.ZERO.relative(rot);
         BlockPos rotOppV = BlockPos.ZERO.relative(rot.getOpposite());
         BlockPos[][] fork = java.util.Arrays.copyOf(master, master.length + 4);
@@ -367,7 +367,7 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
         inventory.setStackInSlot(14, crystal.isEmpty() ? ItemStack.EMPTY : crystal);
     }
 
-    /** GUI-Fortschritt wie der Machines-Port (skaliert auf die dynamische Dauer). */
+    /** GUI progress as in the Machines port (scaled to the dynamic duration). */
     public int getProgressFluidScaled(int scale) { return progressFluid * scale / Math.max(1, getDurationFluid()); }
     public int getProgressMetalScaled(int scale) { return progressOre * scale / Math.max(1, getDurationMetal()); }
 
@@ -390,7 +390,7 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
         return Math.min(1 + speed * 2, 7);
     }
 
-    // ── Inventar ─────────────────────────────────────────────────────────────
+    // ── Inventory ────────────────────────────────────────────────────────────
 
     private ItemStack[] slotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];
@@ -406,8 +406,8 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
     }
 
     /**
-     * Original {@code isItemValidForSlot} gilt nur fuer Automatisierung (Slot 14 mit Rezept); die GUI-Plaetze fuer
-     * Batterie, Upgrades, Identifikator und Behaelter sind dort frei belegbar und bleiben es hier.
+     * Original {@code isItemValidForSlot} only applies to automation (slot 14 with recipe); the GUI slots for
+     * battery, upgrades, identifier, and containers are freely assignable there and remain so here.
      */
     @Override
     protected boolean isItemValidForSlot(int i, ItemStack stack) {
@@ -424,7 +424,7 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
     //? if forge {
     private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> sided;
 
-    /** Original {@code getAccessibleSlotsFromSide {11-20}}: nur Slot 14 einfuegbar, alles ausser 14 entnehmbar. */
+    /** Original {@code getAccessibleSlotsFromSide {11-20}}: only slot 14 insertable, everything except 14 extractable. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {
@@ -566,7 +566,7 @@ public class MachineElectrolyserBlockEntity extends BaseMachineBlockEntity imple
     @Override
     public void receiveControl(CompoundTag data) { }
 
-    /** Original: {@code sgm}/{@code sgf} waehlt die Seite und oeffnet die GUI neu. */
+    /** Original: {@code sgm}/{@code sgf} selects the page and reopens the GUI. */
     @Override
     public void receiveControl(Player player, CompoundTag data) {
 

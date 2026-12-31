@@ -25,9 +25,9 @@ public class RbmkFuelDrxItem extends RBMKRodItem {
     }
 
     /**
-     * 1:1 {@code ItemRBMKRod.addInformation}, Zweig {@code this == rbmk_fuel_drx}: dieselben Werte wie die
-     * uebrigen Staebe (Formatierung wie {@link RBMKRodItem}), aber mit den {@code trait.rbmx.*}-Texten,
-     * Neutronenarten {@code <name>.x} und "m" statt "°C". Strahlungszeilen kommen aus dem Hazard-System.
+     * 1:1 {@code ItemRBMKRod.addInformation}, branch {@code this == rbmk_fuel_drx}: same values as the
+     * other rods (formatting like {@link RBMKRodItem}), but with the {@code trait.rbmx.*} texts,
+     * neutron types {@code <name>.x} and "m" instead of "°C". Radiation lines come from the hazard system.
      */
     @Override
     public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {

@@ -14,9 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * JEI-Kategorie der Vakuumdestillation (siehe {@link VacuumDistillRecipe}).
+ * JEI category for Vacuum Distillation (see {@link VacuumDistillRecipe}).
  *
- * <p>Eine Eingangsfluessigkeit, vier Schnitte: schwer, Reformat, leicht und sauer.</p>
+ * <p>One input fluid, four cuts: heavy, reformate, light, and sour.</p>
  */
 public class VacuumDistillJeiCategory extends JeiFluidRecipeCategory<VacuumDistillRecipe> {
 

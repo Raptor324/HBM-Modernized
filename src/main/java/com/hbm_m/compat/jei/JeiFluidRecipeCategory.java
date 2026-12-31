@@ -13,39 +13,39 @@ import net.minecraft.world.item.ItemStack;
 
 
 /**
- * Gemeinsame Grundlage aller JEI-Kategorien, die ueberwiegend mit Fluessigkeiten arbeiten -
- * Reformer, Verkoker, Fraktionierturm, Hydrotreater, Vakuumdestillation, Bruetreaktor,
- * Verfluessiger, Verfestigung und Pyrolyseofen.
+ * Common base for all JEI categories that primarily work with fluids -
+ * Reformer, Coker, Fractionating Tower, Hydrotreater, Vacuum Distillation, Breeding Reactor,
+ * Liquefactor, Solidifier, and Pyrolysis Oven.
  *
- * <p>Sie alle sehen gleich aus: ein paar Eingaenge links, ein paar Ergebnisse rechts, dazwischen
- * der Maschinenblock. Die Unterklassen sagen nur noch, <b>was</b> hinein- und herauskommt; das
- * Zeichnen der Plaetze steht hier einmal. Fluessigkeiten und feste Stoffe lassen sich dabei frei
- * mischen - der Pyrolyseofen etwa nimmt beides und gibt beides zurueck.</p>
+ * <p>They all look the same: a few inputs on the left, a few outputs on the right, with
+ * the machine block in between. Subclasses only specify <b>what</b> goes in and comes out;
+ * slot rendering lives here once. Fluids and solids can be freely mixed -
+ * for instance, the Pyrolysis Oven takes both and outputs both.</p>
  *
- * <p>Der Aufbau ist derselbe wie in {@code CrackingTowerJeiCategory}, nur ohne die dortige
- * Sonderbehandlung von Dampf.</p>
+ * <p>The structure is the same as in {@code CrackingTowerJeiCategory}, just without its
+ * special handling for steam.</p>
  */
 public abstract class JeiFluidRecipeCategory<R> extends JeiGenericRecipeCategory<R> {
 
-    /** Wie voll der Fluessigkeitsplatz gezeichnet wird - rein optisch. */
+    /** How full the fluid slot is drawn - purely visual. */
     private static final int FLUID_RENDERER_CAPACITY = 24_000;
 
     protected JeiFluidRecipeCategory(IGuiHelper guiHelper, ItemStack[] machines) {
         super(guiHelper, machines);
     }
 
-    /** Die Eingangsfluessigkeiten des Rezepts, in Anzeigereihenfolge. */
+    /** The input fluids of the recipe, in display order. */
     protected abstract List<FluidStack> getInputFluids(R recipe);
 
-    /** Die Ergebnisfluessigkeiten des Rezepts, in Anzeigereihenfolge. */
+    /** The output fluids of the recipe, in display order. */
     protected abstract List<FluidStack> getOutputFluids(R recipe);
 
-    /** Feste Eingaenge - etwa beim Brueter, Verfluessiger und Pyrolyseofen. */
+    /** Solid inputs - e.g., for the Breeder, Liquefactor, and Pyrolysis Oven. */
     protected List<net.minecraft.world.item.crafting.Ingredient> getInputItems(R recipe) {
         return List.of();
     }
 
-    /** Feste Ergebnisse - etwa beim Verkoker und der Verfestigung. */
+    /** Solid outputs - e.g., for the Coker and Solidifier. */
     protected List<ItemStack> getOutputItems(R recipe) {
         return List.of();
     }
@@ -124,7 +124,7 @@ public abstract class JeiFluidRecipeCategory<R> extends JeiGenericRecipeCategory
 
     @Override
     protected void addBlueprintSlot(IRecipeLayoutBuilder builder, R recipe, int machineXOffset) {
-        // Diese Maschinen kennen keine Blaupausen.
+        // These machines do not use blueprints.
     }
 }
 

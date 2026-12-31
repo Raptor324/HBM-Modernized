@@ -12,8 +12,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code BlockWand} (wand_air): Platzhalter fuer NBT-Strukturen, der beim Speichern als {@link #exportAs}
- * exportiert wird. Glasartig, ohne Kollision, Grenzen 1/16 bis 15/16, Flaechen zu gleichartigen Nachbarn entfallen.
+ * 1:1 {@code BlockWand} (wand_air): placeholder for NBT structures that is exported as {@link #exportAs}
+ * when saved. Glass-like, no collision, bounds 1/16 to 15/16, faces adjacent to matching blocks are culled.
  */
 public class BlockWand extends Block {
 

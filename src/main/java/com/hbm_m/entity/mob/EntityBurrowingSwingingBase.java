@@ -30,9 +30,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityBurrowingSwingingBase}: "schwingende" Wegfindung - das Wesen taucht wie ein Delfin aus dem Boden
- * auf und wieder ein, steuert auf Wegpunkte um den Spawnpunkt bzw. das Ziel zu und dreht sich mit der Bewegung.
- * Alle Ableitungen sind feindlich.
+ * 1:1 {@code EntityBurrowingSwingingBase}: "swinging" pathfinding - the entity breaches from and dives back into
+ * the ground like a dolphin, steers toward waypoints around its spawn point or target, and rotates with its movement.
+ * All subclasses are hostile.
  */
 public abstract class EntityBurrowingSwingingBase extends EntityBurrowingBase {
 
@@ -53,7 +53,7 @@ public abstract class EntityBurrowingSwingingBase extends EntityBurrowingBase {
     @Override
     protected void registerGoals() {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        // Original EntityAINearestAttackableTargetNT mit fester Reichweite 128
+        // Original EntityAINearestAttackableTargetNT with fixed range 128
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 0, false, false, null) {
             @Override
             protected double getFollowDistance() {
@@ -62,7 +62,7 @@ public abstract class EntityBurrowingSwingingBase extends EntityBurrowingBase {
         });
     }
 
-    /** {@code EntityLiving.canAttackClass}: alles ausser Creeper und Ghast. */
+    /** {@code EntityLiving.canAttackClass}: everything except Creeper and Ghast. */
     protected static boolean canAttackClass(Entity e) {
         return e.getClass() != Creeper.class && e.getClass() != Ghast.class;
     }
@@ -103,7 +103,7 @@ public abstract class EntityBurrowingSwingingBase extends EntityBurrowingBase {
         this.lastInGround = inGround;
     }
 
-    /** Original {@code updateAITasks}: eigene Steuerung, dann die Vanilla-KI, dann die Schwingbewegung. */
+    /** Original {@code updateAITasks}: custom movement control, then vanilla AI, then swing motion. */
     @Override
     protected void customServerAiStep() {
         this.updateEntityActionState();
@@ -122,7 +122,7 @@ public abstract class EntityBurrowingSwingingBase extends EntityBurrowingBase {
         if ((this.targetedEntity != null) && (!this.targetedEntity.isAlive())) {
             this.targetedEntity = null;
         }
-        // Original -10 / 3 bezogen auf den Weltboden 0
+        // Original -10 / 3 relative to world bottom 0
         int bottom = this.level().getMinBuildHeight();
         if (this.getY() < bottom - 10.0D) {
             this.setDeltaMovement(getDeltaMovement().x, 1D, getDeltaMovement().z);
@@ -261,7 +261,7 @@ public abstract class EntityBurrowingSwingingBase extends EntityBurrowingBase {
         return 20;
     }
 
-    /** Original {@code addVelocity}: Rueckstoss wird ignoriert. */
+    /** Original {@code addVelocity}: knockback is ignored. */
     @Override
     public void push(double x, double y, double z) { }
 

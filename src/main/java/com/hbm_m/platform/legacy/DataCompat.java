@@ -8,18 +8,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * [26.x] Alte Daten-APIs (1.21.1), die es in 26.x nicht mehr gibt.
+ * [26.x] Old data APIs (1.21.1) that no longer exist in 26.x.
  *
- * <p>Stonecutter schreibt {@code tag.getUUID("k")} zu {@code DataCompat.getUUID(tag, "k")} und
- * {@code ingredient.getItems()} zu {@code DataCompat.getItems(ingredient)} um (Regeln {@code mc26_nbt_uuid},
- * {@code mc26_ingredient_items}). Die Methodennamen müssen den alten Namen entsprechen, sonst greift die
- * Rückwärts-Regel nicht.
+ * <p>Stonecutter rewrites {@code tag.getUUID("k")} to {@code DataCompat.getUUID(tag, "k")} and
+ * {@code ingredient.getItems()} to {@code DataCompat.getItems(ingredient)} (rules {@code mc26_nbt_uuid},
+ * {@code mc26_ingredient_items}). Method names must match the old names, otherwise the reverse
+ * rule does not apply.
  */
 public final class DataCompat {
 
 	private DataCompat() {}
 
-	/** Wie 1.21.1: unbekannter Schlüssel liefert die Null-UUID. */
+	/** Same as 1.21.1: unknown key returns the zero UUID. */
 	public static UUID getUUID(CompoundTag tag, String key) {
 		return tag.read(key, UUIDUtil.CODEC).orElse(new UUID(0L, 0L));
 	}
@@ -37,13 +37,13 @@ public final class DataCompat {
 		return ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new);
 	}
 
-	/** {@code Recipe#getIngredients()} aus 1.21.1: Mod-Rezepte liefern ihre Liste, sonst die Platzierungs-Zutaten. */
+	/** {@code Recipe#getIngredients()} from 1.21.1: mod recipes return their list, otherwise the placement ingredients. */
 	public static java.util.List<Ingredient> ingredientsOf(net.minecraft.world.item.crafting.Recipe<?> recipe) {
 		if (recipe instanceof com.hbm_m.platform.recipe.PlatformRecipe platform) return platform.getIngredients();
 		return recipe.placementInfo().ingredients();
 	}
 
-	/** {@code Recipe#getGroup()} aus 1.21.1 ({@code PlatformRecipe} behält eigene Gruppen, z. B. Plasma-Schmiede). */
+	/** {@code Recipe#getGroup()} from 1.21.1 ({@code PlatformRecipe} keeps its own groups, e.g. plasma forge). */
 	public static String groupOf(net.minecraft.world.item.crafting.Recipe<?> recipe) {
 		if (recipe instanceof com.hbm_m.platform.recipe.PlatformRecipe platform) return platform.getGroup();
 		return recipe.group();

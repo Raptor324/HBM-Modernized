@@ -16,8 +16,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * R10/R11 (Fehlerliste): Drehofen- und Kombinationsofen-Rezepte wie im Original {@code CombinationRecipes.registerDefaults()}.
- * Prueft, dass die normalen Rezepte (nicht nur die Grundgestein-Roestung) im Spiel geladen sind.
+ * R10/R11 (bug list): rotary kiln and combination oven recipes as in original {@code CombinationRecipes.registerDefaults()}.
+ * Verifies that normal recipes (not only bedrock roasting) are loaded in-game.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)

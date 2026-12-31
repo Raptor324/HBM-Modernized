@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ItemFusionCore}: laedt alle getragenen Akku-Ruestungsteile (volles Elektro-Set). */
+/** 1:1 {@code com.hbm.items.tool.ItemFusionCore}: charges all worn powered armor pieces (full electric set). */
 public class ItemFusionCore extends Item implements ITooltipProvider {
 
     private final int charge;

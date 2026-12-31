@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionPlasmaForge} (1.7.10): neun ineinandergeschachtelte Quader
- * bilden die abgetreppte Halle, dazu zehn Anschlusszellen an den beiden Stirnseiten.
+ * 1:1 port of {@code MachineFusionPlasmaForge} (1.7.10): nine nested cuboids form the stepped
+ * hall, plus ten port cells on the two end faces.
  */
 public class MachineFusionPlasmaForgeBlock extends FusionMultiblockBlock {
 

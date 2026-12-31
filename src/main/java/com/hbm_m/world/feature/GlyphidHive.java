@@ -28,11 +28,11 @@ import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code GlyphidHive}: das kleine Nest (11x5x11) aus Nestmasse mit Eierkammer und einer Schicht Schaedel,
- * Knochenhaufen und Beute. Dazu {@code LootGenerator.lootBones}/{@code lootGlyphidHive}.
+ * 1:1 {@code GlyphidHive}: the small hive (11x5x11) made of hive mass with an egg chamber and a layer of skulls,
+ * bone piles, and loot. Includes {@code LootGenerator.lootBones}/{@code lootGlyphidHive}.
  *
- * <p>Die Waffen des Nestpools ({@code gun_maresleg}, {@code gun_light_revolver}, Universalgranaten, SEDNA-Munition)
- * existieren im Port noch nicht und fehlen deshalb im Pool (Waffenrunde).</p>
+ * <p>The hive pool weapons ({@code gun_maresleg}, {@code gun_light_revolver}, universal grenades, SEDNA ammo)
+ * do not yet exist in the port and are therefore missing from the pool (weapons pass).</p>
  */
 public class GlyphidHive {
 
@@ -197,7 +197,7 @@ public class GlyphidHive {
         };
     }
 
-    /** {@code ItemPool.getStack}: gewichtete Ziehung, Menge zwischen min und max. */
+    /** {@code ItemPool.getStack}: weighted roll, stack size between min and max. */
     private static ItemStack getStack(Weighted[] pool, RandomSource rand) {
         int total = 0;
         for (Weighted w : pool) total += w.weight();
@@ -230,7 +230,7 @@ public class GlyphidHive {
         fill(world, pos, rand, hivePool());
     }
 
-    /** Bequemlichkeit fuer Aufrufer mit {@link Level}. */
+    /** Convenience overload for callers with a {@link Level}. */
     public static void generateSmall(Level world, int x, int y, int z, RandomSource rand, boolean infected, boolean loot) {
         generateSmall((LevelAccessor) world, x, y, z, rand, infected, loot);
     }

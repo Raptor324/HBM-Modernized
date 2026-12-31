@@ -3,8 +3,8 @@ package com.hbm_m.item;
 import net.minecraft.world.item.Item;
 
 /**
- * vI: Einzelteil, dessen Original-Itemrenderer ({@code ItemRenderLibrary}) im Inventar zeitabhaengig dreht
- * (grosses Zahnrad, Saegeblatt). Darstellung ueber builtin/entity + AnimatedPartItemRenderer.
+ * vI: single part whose original item renderer ({@code ItemRenderLibrary}) rotates over time in inventory
+ * (large gear, sawblade). Rendered via builtin/entity + AnimatedPartItemRenderer.
  */
 public class AnimatedPartItem extends Item {
 

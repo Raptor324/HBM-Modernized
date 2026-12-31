@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Original {@code RenderScreenOverlay.renderCustomCrosshairs/renderScope} und die HUD-Bausteine
+ * Original {@code RenderScreenOverlay.renderCustomCrosshairs/renderScope} and the HUD components
  * {@code HUDComponentAmmoCounter}/{@code HUDComponentDurabilityBar}.
  */
 public final class GunHud {

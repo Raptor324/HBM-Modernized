@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineElectrolyser}: {@code getAllDimensions} mit Sockel, Mittelsaeule, fuenf Zellenreihen und fuenf
- * Deckbruecken, {@code getOffset 5}; je drei Anschluesse an beiden Enden. Oeffnet die zuletzt gewaehlte GUI-Seite.
+ * 1:1 {@code MachineElectrolyser}: {@code getAllDimensions} with base, center column, five cell rows, and five
+ * top bridges, {@code getOffset 5}; three ports at each end. Opens the last selected GUI page.
  */
 public class MachineElectrolyserBlock extends DummyableMachineBlock {
 
@@ -55,8 +55,8 @@ public class MachineElectrolyserBlock extends DummyableMachineBlock {
                 .extra(5, 0, 0)
                 .extra(5, 0, 1)
                 .extra(5, 0, -1);
-        // E8 (Fork, nur mit Space-Addon): zwei weitere Anschlusszellen (makeExtra x - rot*3 und x + rot);
-        // die Fork-Regeln setzt das Addon im Mod-Konstruktor, also vor der Blockregistrierung
+        // E8 (fork, only with Space addon): two additional port cells (makeExtra x - rot*3 and x + rot);
+        // the addon sets the fork rules in the mod constructor, i.e., before block registration
         if (com.hbm_m.api.space.SpaceApi.forkActive()) b.extra(0, 0, -3).extra(0, 0, 1);
         return b.placementOffset(5)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
@@ -91,10 +91,10 @@ public class MachineElectrolyserBlock extends DummyableMachineBlock {
     }
     *///?}
 
-    /** Original {@code standardOpenBehavior(..., -1)}: ohne Schleichen die zuletzt gewaehlte Seite. */
+    /** Original {@code standardOpenBehavior(..., -1)}: without sneaking, opens the last selected page. */
     private InteractionResult open(Level level, BlockPos pos, Player player) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         if (level.getBlockEntity(pos) instanceof MachineElectrolyserBlockEntity e) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, e, buf -> buf.writeBlockPos(pos));
         }

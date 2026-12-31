@@ -10,7 +10,7 @@ import com.hbm_m.world.gen.legacy.MetaBlock;
 
 import net.minecraft.world.level.LevelAccessor;
 
-/** 1:1 {@code com.hbm.world.generator.JungleDungeon}: Enargit-Verlies im Dschungel (drei Ebenen). */
+/** 1:1 {@code com.hbm.world.generator.JungleDungeon}: enargite dungeon in the jungle (three levels). */
 public class JungleDungeon extends CellularDungeon {
 
     public boolean hasHole = false;
@@ -41,7 +41,7 @@ public class JungleDungeon extends CellularDungeon {
 
             JungleDungeon that = JungleDungeon.this;
 
-            // kein Loch gemacht -> unterste Ebene
+            // no hole made -> bottom level
             if (!that.hasHole) {
 
                 List<int[]> rooms = new ArrayList<>();
@@ -66,6 +66,6 @@ public class JungleDungeon extends CellularDungeon {
             that.hasHole = false;
         });
 
-        // da alles ueber Auftraege gebaut wird, muss das hier auch einer sein; die Reihenfolge bleibt erhalten
+        // since everything is built via jobs, this must also be one; order is preserved
     }
 }

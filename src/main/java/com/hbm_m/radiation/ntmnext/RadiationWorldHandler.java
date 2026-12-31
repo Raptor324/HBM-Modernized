@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.RadiationWorldHandler), Commit 3f9a261a.
+// Ported from NTM Next (com.hbm.handler.radiation.RadiationWorldHandler), commit 3f9a261a.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** Weltzerstoerung durch hohe Strahlung: Pflanzen sterben, Gras wird zu Oedland. */
+/** World destruction from high radiation: plants die, grass turns into wasteland. */
 final class RadiationWorldHandler {
 
     private RadiationWorldHandler() {}

@@ -60,12 +60,12 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * 1:1 {@code TileEntityWatz}. Mehrere Watz-Segmente (je 3 Bloecke hoch) lassen sich uebereinander stapeln: das oberste
- * Segment steuert alle darunter, die Tanks werden jeden Tick zu gemeinsamen Tanks zusammengelegt, die Reaktion laeuft
- * von oben nach unten, Pellets fallen in leere Plaetze des Segments darunter bzw. tauschen mit verbrauchten.
- * Eingeschaltet wird ueber eine Watz-Pumpe direkt auf dem obersten Segment, die von oben mit Redstone versorgt wird,
- * oder ueber GUI / Redstone-Steuerung.
- * Laeuft der Schlammtank ueber, zerlegt sich der Reaktor.
+ * 1:1 {@code TileEntityWatz}. Multiple Watz segments (3 blocks high each) can be stacked vertically: the top
+ * segment controls all those below it, tanks are merged into shared tanks each tick, the reaction runs
+ * top-to-bottom, and pellets fall into empty slots of the segment below or swap with depleted ones.
+ * Activated via a Watz pump directly on top of the uppermost segment powered by redstone from above,
+ * or via GUI / redstone control.
+ * If the mud tank overflows, the reactor disassembles.
  */
 public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2, IMultiblockSidedIO, IControlReceiver, IRORValueProvider {
@@ -84,15 +84,15 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
     public final FluidTank wasteTank;
 
     public int heat;
-    /** Fluss aus der passiven Emission (nur Anzeige). */
+    /** Flux from passive emission (display only). */
     public double fluxLastBase;
-    /** Fluss der letzten Reaktion (fliesst in die naechste ein). */
+    /** Flux from the last reaction (feeds into the next one). */
     public double fluxLastReaction;
     public double fluxDisplay;
     public boolean isOn;
     public boolean redstonePowered = false;
 
-    /* Sperrtypen fuer Item-IO */
+    /* Disallowed types for item IO */
     public boolean isLocked = false;
     public ItemStack[] locks;
 
@@ -178,7 +178,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         segments.add(this);
         this.subscribeToTop();
 
-        /* alle Segmente sammeln */
+        /* collect all segments */
         for (int y = pos.getY() - 3; y >= level.getMinBuildHeight(); y -= 3) {
             BlockEntity tile = level.getBlockEntity(new BlockPos(pos.getX(), y, pos.getZ()));
             if (tile instanceof MachineWatzPowerplantBlockEntity watz) {
@@ -188,7 +188,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        /* gemeinsame Tanks aufsetzen */
+        /* set up shared tanks */
         FluidTank[] shared = new FluidTank[3];
         for (int i = 0; i < 3; i++) shared[i] = new FluidTank(tanks[i].getTankType(), 0);
 
@@ -200,12 +200,12 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        // Kuehlmittel, unten nach oben
+        // Coolant, bottom to top
         for (int i = segments.size() - 1; i >= 0; i--) {
             segments.get(i).updateCoolant(shared);
         }
 
-        /* Reaktion, oben nach unten */
+        /* Reaction, top to bottom */
         this.updateReaction(null, shared, turnedOn);
         for (int i = 1; i < segments.size(); i++) {
             segments.get(i).updateReaction(segments.get(i - 1), shared, turnedOn);
@@ -224,7 +224,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
             segment.sharedTanks[1] = shared[1];
             segment.sharedTanks[2] = shared[2];
             segment.isOn = turnedOn;
-            segment.heat = (int) (segment.heat * 0.99); // 1% Abkuehlung pro Tick
+            segment.heat = (int) (segment.heat * 0.99); // 1% cooling per tick
 
             if (oldOn != segment.isOn || Math.abs(oldHeat - segment.heat) > 50
                     || oldFill0 != shared[0].getFill() || oldFill1 != shared[1].getFill() || oldFill2 != shared[2].getFill()
@@ -234,7 +234,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        /* Fluessigkeit aus den gemeinsamen Tanks zurueckverteilen, unten nach oben */
+        /* Redistribute fluid from the shared tanks, bottom to top */
         for (int i = segments.size() - 1; i >= 0; i--) {
             MachineWatzPowerplantBlockEntity segment = segments.get(i);
             for (int j = 0; j < 3; j++) {
@@ -246,7 +246,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
 
         segments.get(segments.size() - 1).sendOutBottom();
 
-        /* Explosion bei Schlammueberlauf */
+        /* explosion on mud overflow */
         if (shared[2].getFill() > 0) {
             for (int x = -3; x <= 3; x++) {
                 for (int y = 3; y < 6; y++) {
@@ -262,14 +262,14 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
             level.playSound(null, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5,
                     com.hbm_m.sound.ModSounds.RBMK_EXPLOSION.get(), SoundSource.BLOCKS, 50.0F, 1.0F);
             if (level instanceof ServerLevel server) {
-                // Anzahl 0: der Client nimmt xd als Skalierung (Original: "rbmkmush", scale 5)
+                // Count 0: the client treats xd as scale (original: "rbmkmush", scale 5)
                 server.sendParticles(com.hbm_m.particle.ModParticleTypes.RBMK_MUSH.get(),
                         pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 0, 5, 0, 0, 1);
             }
         }
     }
 
-    /** Plausibilitaetspruefung, greift normalerweise nur bei verkorkstem NBT. */
+    /** Sanity check, normally only triggers on corrupted NBT. */
     public void setupCoolant() {
         tanks[0].setTankType(ModFluids.COOLANT.getSource());
         FT_Heatable trait = FluidType.getTrait(tanks[0].getTankType(), FT_Heatable.class);
@@ -278,7 +278,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
 
     public void updateCoolant(FluidTank[] tanks) {
 
-        double coolingFactor = 0.2D; // 20% pro Tick
+        double coolingFactor = 0.2D; // 20% per tick
         double heatToUse = this.heat * coolingFactor;
 
         FT_Heatable trait = FluidType.getTrait(tanks[0].getTankType(), FT_Heatable.class);
@@ -296,7 +296,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         tanks[1].setFill(tanks[1].getFill() + cycles * step.amountProduced);
     }
 
-    /** Erzwingt die strikte Aktualisierung von oben nach unten. */
+    /** Enforces strict top-to-bottom updating. */
     public void updateReaction(@Nullable MachineWatzPowerplantBlockEntity above, FluidTank[] tanks, boolean turnedOn) {
 
         if (turnedOn) {
@@ -356,7 +356,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
 
             /* verbrauchen */
             if (WatzPelletItem.isFresh(stack) && WatzPelletItem.getEnrichment(stack) <= 0) {
-                inventory.setStackInSlot(i, new ItemStack(WatzPelletItem.typeOf(stack).depletedItem())); // W-R4b-5: auch Addon-Typen
+                inventory.setStackInSlot(i, new ItemStack(WatzPelletItem.typeOf(stack).depletedItem())); // W-R4b-5: also addon types
             }
         }
 
@@ -365,13 +365,13 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
                 ItemStack stackBottom = inventory.getStackInSlot(i);
                 ItemStack stackTop = above.inventory.getStackInSlot(i);
 
-                /* Items fallen nach unten, wenn der untere Platz leer ist */
+                /* Items fall downward if the lower slot is empty */
                 if (stackBottom.isEmpty() && !stackTop.isEmpty()) {
                     inventory.setStackInSlot(i, stackTop.copy());
                     above.inventory.setStackInSlot(i, ItemStack.EMPTY);
                 }
 
-                /* Items tauschen, wenn der obere Platz verbraucht ist (Original: vorige Stack-Referenzen) */
+                /* Swap items if the upper slot is depleted (original: previous stack references) */
                 if (WatzPelletItem.isFresh(stackBottom) && WatzPelletItem.isDepleted(stackTop)) {
                     ItemStack buf = stackTop.copy();
                     above.inventory.setStackInSlot(i, stackBottom.copy());
@@ -381,7 +381,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** Verhindert eigene Updates, solange ein anderes Segment darueber sitzt. */
+    /** Prevents self-updates while another segment sits above it. */
     public boolean updateLock() {
         return level != null && level.getBlockEntity(worldPosition.above(3)) instanceof MachineWatzPowerplantBlockEntity;
     }
@@ -413,7 +413,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         };
     }
 
-    // ── Zerlegung ───────────────────────────────────────────────────────────
+    // ── Disassembly ─────────────────────────────────────────────────────────
 
     private void disassemble(Level world, BlockPos pos) {
 
@@ -511,7 +511,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         nbt.putDouble("lastFluxR", fluxLastReaction);
         nbt.putBoolean("isLocked", isLocked);
 
-        // Original: serialize() schickt die gemeinsamen Tanks und die Flussanzeige an den Client
+        // Original: serialize() sends the shared tanks and flux readout to the client
         nbt.putBoolean("isOn", isOn);
         nbt.putBoolean("redstonePowered", redstonePowered);
         nbt.putDouble("fluxDisplay", this.fluxLastReaction + this.fluxLastBase);
@@ -555,7 +555,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         this.fluidSidesFromMultiblockStructure = nbt.getBoolean("FluidSidesFromMbStructure");
     }
 
-    /** Original: {@code deserialize} liest die gemeinsamen Tanks in die eigenen Tanks. */
+    /** Original: {@code deserialize} reads the shared tanks into its own tanks. */
     @Override
     protected void applyClientUpdate(@NotNull CompoundTag nbt, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         readNbtData(nbt, null);
@@ -567,7 +567,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    // ── Steuerung ───────────────────────────────────────────────────────────
+    // ── Controls ────────────────────────────────────────────────────────────
 
     @Override
     public boolean hasPermission(Player player) {
@@ -603,12 +603,12 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         return this.locks != null && !this.locks[i].isEmpty() && this.locks[i].getItem() == stack.getItem();
     }
 
-    /** Original: {@code canExtractItem} - frische Pellets bleiben fuer Automatisierung im Reaktor. */
+    /** Original: {@code canExtractItem} - fresh pellets stay in the reactor for automation. */
     public boolean canExtractItem(ItemStack stack) {
         return !WatzPelletItem.isFresh(stack);
     }
 
-    // ── Fluessigkeiten ──────────────────────────────────────────────────────
+    // ── Fluids ──────────────────────────────────────────────────────────────
 
     @Override public FluidTank[] getAllTanks() { return tanks; }
     @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { tanks[1], tanks[2] }; }
@@ -650,7 +650,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
 
     // ── ROR ─────────────────────────────────────────────────────────────────
 
-    public static final String[] ROR = new String[] { // nicht mit RUR verwechseln
+    public static final String[] ROR = new String[] { // do not confuse with RUR
             PREFIX_VALUE + "heat",
             PREFIX_VALUE + "flux",
             PREFIX_VALUE + "mud",
@@ -723,7 +723,7 @@ public class MachineWatzPowerplantBlockEntity extends BaseMachineBlockEntity
         return automationHandler.orElse(null);
     }
 
-    /** Automatisierungszugriff mit den Regeln von {@code isItemValidForSlot} / {@code canExtractItem}. */
+    /** Automation access using the rules of {@code isItemValidForSlot} / {@code canExtractItem}. */
     private class AutomationHandler implements IItemHandler {
         private final ModItemStackHandler inv;
         AutomationHandler(ModItemStackHandler inv) { this.inv = inv; }

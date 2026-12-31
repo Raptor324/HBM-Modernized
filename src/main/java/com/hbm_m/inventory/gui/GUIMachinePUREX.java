@@ -26,8 +26,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIMachinePUREX}: drei Eingangstanks links, Ausgangstank rechts, Energiesaeule, Fortschrittsbalken,
- * zwei LEDs, Rezeptknopf mit Icon und Rezept-Tooltip, halbtransparente Geister der Rezepteingaenge.
+ * 1:1 {@code GUIMachinePUREX}: three input tanks on the left, output tank on the right, power column, progress bar,
+ * two LEDs, recipe button with icon and recipe tooltip, semi-transparent ghosts of the recipe inputs.
  */
 public class GUIMachinePUREX extends GuiInfoScreen<MachinePUREXMenu> {
 

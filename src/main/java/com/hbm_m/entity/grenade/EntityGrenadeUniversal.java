@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
-/** 1:1 {@code EntityGrenadeUniversal}: geworfene Baukastengranate; Verhalten kommt aus Zuender, Fuellung und Extra. */
+/** 1:1 {@code EntityGrenadeUniversal}: thrown modular grenade; behavior comes from fuze, filler, and extra. */
 public class EntityGrenadeUniversal extends EntityThrowableInterp {
 
     private static final EntityDataAccessor<ItemStack> DW_GRENADE = SynchedEntityData.defineId(EntityGrenadeUniversal.class, EntityDataSerializers.ITEM_STACK);

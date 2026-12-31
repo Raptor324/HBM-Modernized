@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUISatDock}: 176x186, Infofeld links neben dem Chip-Platz mit {@code desc.gui.satdock.desc}. */
+/** 1:1 {@code GUISatDock}: 176x186, info box to the left of the chip slot with {@code desc.gui.satdock.desc}. */
 public class GUISatDock extends GuiInfoScreen<MachineSatDockMenu> {
 
     public static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/storage/gui_sat_dock.png");

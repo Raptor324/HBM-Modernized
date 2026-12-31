@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerOreSlopper}: Batterie (8,72), Fluid-ID (26,72), Eingang (71,27), sechs Ausgaenge 2x3 ab (134,18),
- * Upgrades (62,72)/(80,72), Spielerinventar ab y 122.
+ * 1:1 {@code ContainerOreSlopper}: battery (8,72), fluid ID (26,72), input (71,27), six outputs 2x3 starting at (134,18),
+ * upgrades (62,72)/(80,72), player inventory starting at y 122.
  */
 public class MachineOreSlopperMenu extends AbstractContainerMenu {
 
@@ -75,11 +75,11 @@ public class MachineOreSlopperMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // audit13: Original isUseableByPlayer (<= 128 zur Kernmitte) oder Huelle <= 64; Vanilla 64 schloss die GUI an grossen Maschinen
+        // audit13: Original isUseableByPlayer (<= 128 to core center) or hull <= 64; vanilla 64 closed the GUI on large machines
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 
-    /** Original {@code transferStackInSlot}: Erz, Upgrades, Fluid-IDs und Batterien in ihre Plaetze. */
+    /** Original {@code transferStackInSlot}: ore, upgrades, fluid IDs, and batteries into their slots. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = this.slots.get(index);

@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerElectrolyserFluid}: Batterie (186,109), Upgrades (186,140/158), Fluid-ID, Ein-/Ausgabebehaelter,
- * Nebenprodukte (154,18-54), Spielerinventar ab (8,122).
+ * 1:1 {@code ContainerElectrolyserFluid}: battery (186,109), upgrades (186,140/158), fluid ID, input/output tanks,
+ * byproducts (154,18-54), player inventory from (8,122).
  */
 public class MachineElectrolyserFluidMenu extends AbstractContainerMenu {
 
@@ -73,7 +73,7 @@ public class MachineElectrolyserFluidMenu extends AbstractContainerMenu {
                 tedf != null ? tedf::setChanged : null);
     }
 
-    /** {@code SlotTakeOnly} / {@code SlotCraftingOutput}: nur Entnahme. */
+    /** {@code SlotTakeOnly} / {@code SlotCraftingOutput}: take-only. */
     static Slot takeOnly(Container c, int index, int x, int y) {
         return new Slot(c, index, x, y) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }

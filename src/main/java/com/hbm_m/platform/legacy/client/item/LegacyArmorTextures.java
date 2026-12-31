@@ -15,10 +15,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] Texturen flacher Rüstungen. Die Equipment-Assets ({@code assets/hbm_m/equipment}) melden nur, dass es eine
- * Schicht gibt; die Textur liefert wie früher {@link ArmorItem#getArmorTexture}, sonst
- * {@code textures/models/armor/<material>_layer_1|2.png}. Rüstungen mit eigenem Modell (OBJ, Brillen, Umhänge) zeichnen
- * ihre Render-Layer; für sie bleibt die Vanilla-Schicht leer.
+ * [26.x] Textures of flat armor. The equipment assets ({@code assets/hbm_m/equipment}) only declare that a layer
+ * exists; as before, the texture is provided by {@link ArmorItem#getArmorTexture}, otherwise
+ * {@code textures/models/armor/<material>_layer_1|2.png}. Armor with a custom model (OBJ, goggles, capes) draws
+ * its render layers; for them the vanilla layer remains empty.
  */
 public final class LegacyArmorTextures {
 
@@ -26,7 +26,7 @@ public final class LegacyArmorTextures {
 
 	private LegacyArmorTextures() {}
 
-	/** {@code null}: nicht zuständig, Vanilla-Textur. */
+	/** {@code null}: not responsible, vanilla texture. */
 	public static ResourceLocation texture(ItemStack stack, boolean leggings, EquipmentClientInfo.Layer layer) {
 		if (!(stack.getItem() instanceof ArmorItem armor)) return null;
 		ResourceLocation own = armor.getArmorTexture(stack, null, armor.getEquipmentSlot(), null, leggings);

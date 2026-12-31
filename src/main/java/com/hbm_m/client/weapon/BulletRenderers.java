@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 1:1 {@code RenderBulletMK4} und {@code RenderBeam}: Ausrichtung nach Flugrichtung, dann das Lambda der BulletConfig. */
+/** 1:1 {@code RenderBulletMK4} and {@code RenderBeam}: align to flight direction, then invoke the BulletConfig lambda. */
 public final class BulletRenderers {
 
     private BulletRenderers() { }

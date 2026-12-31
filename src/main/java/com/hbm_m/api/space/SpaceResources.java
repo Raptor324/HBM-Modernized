@@ -19,27 +19,27 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Erweiterungspunkt fuer koerpergebundene Ressourcen (NTM Space: {@code CelestialBedrockOre}, {@code BlockOreFluid},
- * Pumpen-{@code validBlocks}). Reine Registrierung - ohne Addon ist alles leer, und HBM verhaelt sich wie bisher.
+ * Extension point for body-specific resources (NTM Space: {@code CelestialBedrockOre}, {@code BlockOreFluid},
+ * pump {@code validBlocks}). Pure registration - without an addon everything is empty, and HBM behaves as before.
  *
- * <p>Stand R0: Die Abfragen sind angelegt; die HBM-Aufrufstellen (Bedrock-Erz, Oelbohrer, Pumpjack, Fracking,
- * Bergbaulaser, Erzdichtescanner) werden in R8 verdrahtet. Bereits aktiv: {@link #isExtraPumpGround(Block)} in
+ * <p>Status R0: queries are in place; HBM call sites (bedrock ore, oil derrick, pumpjack, fracking,
+ * mining laser, ore density scanner) will be wired in R8. Already active: {@link #isExtraPumpGround(Block)} in
  * {@code PumpGroundCheck}.
  *
- * <p>Registrierungen gehoeren in die Common-Setup-Phase des Addons (Bloecke ueber {@link Supplier}, damit die Registry
- * erst bei Bedarf aufgeloest wird).
+ * <p>Registrations belong in the addon's common setup phase (blocks via {@link Supplier}, so the registry
+ * is only resolved when needed).
  */
 public final class SpaceResources {
 
     private SpaceResources() {}
 
-    // ───────────────────────────── Bedrock-Erze je Koerper ─────────────────────────────
+    // ───────────────────────────── Bedrock ores per body ─────────────────────────────
 
     /**
-     * Ein Bedrock-Erztyp auf einem Koerper (Original {@code CelestialBedrockOre.registerOre(body, type, weight)}).
+     * A bedrock ore type on a body (original {@code CelestialBedrockOre.registerOre(body, type, weight)}).
      *
-     * @param oreType Kennung des Erztyps (Addon-eigen, z.B. {@code space_m:duna_iron})
-     * @param weight  Gewicht in der Zufallsauswahl
+     * @param oreType ore type identifier (addon-defined, e.g., {@code space_m:duna_iron})
+     * @param weight  weight in random selection
      */
     public record BedrockOre(ResourceLocation body, ResourceLocation oreType, int weight) { }
 
@@ -52,7 +52,7 @@ public final class SpaceResources {
                 .add(new BedrockOre(body, oreType, weight));
     }
 
-    /** Registrierte Bedrock-Erze eines Koerpers (unveraenderlich, leer = HBM-Standardverhalten). */
+    /** Registered bedrock ores of a body (immutable, empty = HBM default behavior). */
     public static List<BedrockOre> bedrockOres(ResourceLocation body) {
         List<BedrockOre> l = BEDROCK_ORES.get(body);
         if (l == null) return List.of();
@@ -67,8 +67,8 @@ public final class SpaceResources {
     public enum ReserveType { OIL, GAS, BRINE }
 
     /**
-     * Lagerstaetten-Block (voll) und sein erschoepfter Zustand (Original {@code BlockOreFluid(mat, empty, type)}).
-     * {@code empty} darf {@code null} liefern bzw. selbst null sein (Bedrock-Oel: nur Fracking, erschoepft nie).
+     * Deposit block (full) and its depleted state (original {@code BlockOreFluid(mat, empty, type)}).
+     * {@code empty} may return {@code null} or be null itself (bedrock oil: fracking only, never depletes).
      */
     public record FluidDeposit(ReserveType type, Supplier<Block> full, @Nullable Supplier<Block> empty) {
         @Nullable
@@ -78,10 +78,10 @@ public final class SpaceResources {
     }
 
     /**
-     * Original {@code com.hbm.blocks.generic.BlockOreFluid} (W-R8B-2): ein Addon-Lagerstaettenblock implementiert diese
-     * Schnittstelle; Pumpjack, Oelbohrturm, Fracking-Turm und Oeldetektor fragen sie per {@code instanceof} ab
-     * ({@link #fluidDepositBlock(Block)}). HBM-eigene Bloecke ({@code ore_oil}, {@code ore_bedrock_oil}) implementieren
-     * sie nicht und behalten das HBM-Verhalten.
+     * Original {@code com.hbm.blocks.generic.BlockOreFluid} (W-R8B-2): an addon deposit block implements this
+     * interface; pumpjack, oil derrick, fracking tower, and oil detector query it via {@code instanceof}
+     * ({@link #fluidDepositBlock(Block)}). HBM's own blocks ({@code ore_oil}, {@code ore_bedrock_oil}) do not
+     * implement it and retain HBM behavior.
      */
     public interface FluidDepositBlock {
         ReserveType getReserveType();
@@ -92,19 +92,19 @@ public final class SpaceResources {
         /** Original {@code getSecondaryFluid(meta)}, null = {@code Fluids.NONE}. */
         @Nullable ResourceLocation getSecondaryFluid();
 
-        /** Original {@code getPrimaryFluidAmount(meta)} (mB je Foerderung, vor Maschinen-Multiplikator). */
+        /** Original {@code getPrimaryFluidAmount(meta)} (mB per extraction, before machine multiplier). */
         int getPrimaryFluidAmount();
 
-        /** Original {@code getSecondaryFluidAmount(meta)} (darf zufaellig sein). */
+        /** Original {@code getSecondaryFluidAmount(meta)} (may be random). */
         int getSecondaryFluidAmount();
 
-        /** Original {@code drain(world, x, y, z, meta, chanceMultiplier)}: erschoepft den Block mit Wahrscheinlichkeit. */
+        /** Original {@code drain(world, x, y, z, meta, chanceMultiplier)}: depletes the block with probability. */
         void drain(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, double chanceMultiplier);
 
-        /** Original {@code requiresFracking(meta)} (= kein leerer Block, Bedrock-Oel). */
+        /** Original {@code requiresFracking(meta)} (= no empty block, bedrock oil). */
         boolean requiresFracking();
 
-        /** Original {@code getUnlocalizedReserveType()}: Suffix der Oeldetektor-Meldung ("", "_gas", "_brine"). */
+        /** Original {@code getUnlocalizedReserveType()}: suffix of the oil detector message ("", "_gas", "_brine"). */
         default String getUnlocalizedReserveType() {
             return switch (getReserveType()) {
                 case GAS -> "_gas";
@@ -114,7 +114,7 @@ public final class SpaceResources {
         }
     }
 
-    /** Lagerstaette eines Blocks (Addon-{@link FluidDepositBlock}), sonst null (HBM-Bloecke, alles andere). */
+    /** Deposit of a block (addon {@link FluidDepositBlock}), otherwise null (HBM blocks, everything else). */
     @Nullable
     public static FluidDepositBlock fluidDepositBlock(Block block) {
         return block instanceof FluidDepositBlock d ? d : null;
@@ -126,15 +126,15 @@ public final class SpaceResources {
     }
 
     private static final List<FluidDeposit> DEPOSITS = Collections.synchronizedList(new ArrayList<>());
-    /** Koerper -> Typ -> {primaer, sekundaer} (Original {@code getPrimaryFluid/getSecondaryFluid(meta)}). */
+    /** Body -> type -> {primary, secondary} (original {@code getPrimaryFluid/getSecondaryFluid(meta)}). */
     private static final Map<ResourceLocation, Map<ReserveType, ResourceLocation[]>> DEPOSIT_FLUIDS = new ConcurrentHashMap<>();
 
-    /** {@code empty} darf null sein (W-R8B-2 b: Bedrock-Oel, nur Fracking). */
+    /** {@code empty} may be null (W-R8B-2 b: bedrock oil, fracking only). */
     public static void registerFluidDeposit(ReserveType type, Supplier<Block> full, @Nullable Supplier<Block> empty) {
         DEPOSITS.add(new FluidDeposit(Objects.requireNonNull(type), Objects.requireNonNull(full), empty));
     }
 
-    /** Lagerstaette zu einem vollen Block, sonst null. */
+    /** Deposit for a full block, otherwise null. */
     @Nullable
     public static FluidDeposit depositOf(Block full) {
         synchronized (DEPOSITS) {
@@ -143,7 +143,7 @@ public final class SpaceResources {
         return null;
     }
 
-    /** Original {@code BlockOreFluid.getFullBlock(empty)}: voller Block zu einem erschoepften, sonst null. */
+    /** Original {@code BlockOreFluid.getFullBlock(empty)}: full block for a depleted one, otherwise null. */
     @Nullable
     public static Block fullBlockOf(Block empty) {
         synchronized (DEPOSITS) {
@@ -158,13 +158,13 @@ public final class SpaceResources {
         }
     }
 
-    /** Foerderfluide einer Lagerstaette auf einem Koerper (Fluid-Registry-IDs, {@code secondary} darf null sein). */
+    /** Extraction fluids of a deposit on a body (fluid registry IDs, {@code secondary} may be null). */
     public static void registerDepositFluids(ResourceLocation body, ReserveType type, ResourceLocation primary, @Nullable ResourceLocation secondary) {
         DEPOSIT_FLUIDS.computeIfAbsent(body, k -> Collections.synchronizedMap(new LinkedHashMap<>()))
                 .put(type, new ResourceLocation[] { Objects.requireNonNull(primary), secondary });
     }
 
-    /** Primaer-Fluid der Lagerstaette auf dem Koerper; null = HBM-Standard (Erde). */
+    /** Primary fluid of the deposit on the body; null = HBM default (Earth). */
     @Nullable
     public static ResourceLocation depositPrimaryFluid(ResourceLocation body, ReserveType type) {
         Map<ReserveType, ResourceLocation[]> m = DEPOSIT_FLUIDS.get(body);
@@ -172,7 +172,7 @@ public final class SpaceResources {
         return f == null ? null : f[0];
     }
 
-    /** Sekundaer-Fluid der Lagerstaette auf dem Koerper; null = keines bzw. HBM-Standard. */
+    /** Secondary fluid of the deposit on the body; null = none or HBM default. */
     @Nullable
     public static ResourceLocation depositSecondaryFluid(ResourceLocation body, ReserveType type) {
         Map<ReserveType, ResourceLocation[]> m = DEPOSIT_FLUIDS.get(body);
@@ -186,8 +186,8 @@ public final class SpaceResources {
     private static volatile Set<Block> pumpGroundResolved = null;
 
     /**
-     * Zusaetzlicher wasserfuehrender Untergrund fuer Pumpen (Original {@code TileEntityMachinePumpBase.validBlocks}:
-     * eve_silt, duna_sands, moon_turf ...). Wirkt in {@code PumpGroundCheck}.
+     * Additional water-bearing ground for pumps (original {@code TileEntityMachinePumpBase.validBlocks}:
+     * eve_silt, duna_sands, moon_turf ...). Takes effect in {@code PumpGroundCheck}.
      */
     public static void registerPumpGround(Supplier<Block> block) {
         PUMP_GROUND.add(Objects.requireNonNull(block));
@@ -208,22 +208,22 @@ public final class SpaceResources {
         return s.contains(block);
     }
 
-    // ───────────────────────────── Ziegelofen-Geschwindigkeit ─────────────────────────────
+    // ───────────────────────────── Brick furnace speed ─────────────────────────────
 
     private static final Map<Supplier<? extends ItemLike>, Integer> BRICK_FURNACE_SPEED = new ConcurrentHashMap<>();
     private static volatile Map<Item, Integer> brickFurnaceResolved = null;
 
     /**
-     * Zusaetzlicher Eintrag in {@code TileEntityFurnaceBrick.burnSpeed} (Original NTM Space: duna_cobble, dres_rock,
+     * Additional entry in {@code TileEntityFurnaceBrick.burnSpeed} (original NTM Space: duna_cobble, dres_rock,
      * ike_regolith, eve_rock, moho_regolith, moon_rock, minmus_regolith, duna_sands, laythe_silt, eve_silt, moon_turf
-     * je 2). Wirkt in {@code MachineFurnaceBrickBlockEntity.getBurnSpeed} nach den HBM-eigenen Eintraegen.
+     * at 2 each). Takes effect in {@code MachineFurnaceBrickBlockEntity.getBurnSpeed} after HBM's own entries.
      */
     public static void registerBrickFurnaceSpeed(Supplier<? extends ItemLike> item, int speed) {
         BRICK_FURNACE_SPEED.put(Objects.requireNonNull(item), speed);
         brickFurnaceResolved = null;
     }
 
-    /** Registrierte Ziegelofen-Geschwindigkeit, 0 = keine (HBM-Standard 1). */
+    /** Registered brick furnace speed, 0 = none (HBM default 1). */
     public static int brickFurnaceSpeed(Item item) {
         if (BRICK_FURNACE_SPEED.isEmpty()) return 0;
         Map<Item, Integer> m = brickFurnaceResolved;

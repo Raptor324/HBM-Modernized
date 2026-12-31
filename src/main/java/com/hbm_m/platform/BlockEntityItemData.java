@@ -7,10 +7,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
- * Blockentitaetsdaten am Gegenstand (Phase C, P3).
- * 1.20.1: Unter-Tag {@code BlockEntityTag} im Item-NBT (Vanilla-BlockItem laedt ihn beim Setzen).
- * 1.21.1: Komponente {@code DataComponents.BLOCK_ENTITY_DATA} (mit "id"; Vanilla-BlockItem laedt sie beim Setzen).
- * Alte 1.21.1-Stacks mit {@code BlockEntityTag} in CUSTOM_DATA werden beim Lesen weiter erkannt.
+ * Block entity data on items (Phase C, P3).
+ * 1.20.1: {@code BlockEntityTag} sub-tag in item NBT (loaded by vanilla BlockItem on placement).
+ * 1.21.1: {@code DataComponents.BLOCK_ENTITY_DATA} component (with "id"; loaded by vanilla BlockItem on placement).
+ * Legacy 1.21.1 stacks with {@code BlockEntityTag} in CUSTOM_DATA continue to be recognized when reading.
  */
 public final class BlockEntityItemData {
     private BlockEntityItemData() {}
@@ -19,11 +19,11 @@ public final class BlockEntityItemData {
     public static final String STATE_KEY = "BlockStateTag";
 
     /**
-     * Blockzustand am Gegenstand ({@code BlockStateTag}; бывший BlockStateItemData).
-     * 1.20.1: Unter-Tag {@code BlockStateTag} im Item-NBT; Vanilla-BlockItem wendet ihn beim Setzen an.
-     * 1.21.1: derselbe Unter-Tag bleibt in CUSTOM_DATA (eigene Leser, Rezepte), zusaetzlich die
-     * Komponente {@code DataComponents.BLOCK_STATE}. Скаляры — через {@link StackNbt#scalarToString}
-     * (getAsString на NumericTag даёт суффиксы "1b", которые BlockItemStateProperties не парсит).
+     * Block state on items ({@code BlockStateTag}; formerly BlockStateItemData).
+     * 1.20.1: {@code BlockStateTag} sub-tag in item NBT; vanilla BlockItem applies it on placement.
+     * 1.21.1: the same sub-tag remains in CUSTOM_DATA (custom readers, recipes), alongside the
+     * {@code DataComponents.BLOCK_STATE} component. Scalars go through {@link StackNbt#scalarToString}
+     * (getAsString on NumericTag produces "1b" suffixes that BlockItemStateProperties does not parse).
      */
     public static void putState(ItemStack stack, CompoundTag bst) {
         StackNbt.edit(stack, tag -> tag.put(STATE_KEY, bst.copy()));
@@ -35,8 +35,8 @@ public final class BlockEntityItemData {
     }
 
     /**
-     * BE-Daten oder {@code null}. 1.20.1: lebender Unter-Tag ({@code getTagElement}); 1.21.1: Kopie -
-     * nach Aenderungen {@link #writeBack} aufrufen.
+     * BE data or {@code null}. 1.20.1: live sub-tag ({@code getTagElement}); 1.21.1: copy -
+     * call {@link #writeBack} after modifications.
      */
     @Nullable
     public static CompoundTag read(ItemStack stack) {
@@ -60,7 +60,7 @@ public final class BlockEntityItemData {
         return read(stack) != null;
     }
 
-    /** Nach Aenderung eines mit {@link #read} geholten Tags. 1.20.1: nichts (Tag ist lebend). */
+    /** After modifying a tag obtained via {@link #read}. 1.20.1: no-op (tag is live). */
     public static void writeBack(ItemStack stack, CompoundTag tag) {
         //? if >= 26.1 {
         /*net.minecraft.world.item.component.TypedEntityData<BlockEntityType<?>> typed = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
@@ -89,8 +89,8 @@ public final class BlockEntityItemData {
     }
 
     /**
-     * BE-Daten setzen, die beim Setzen des Blocks in die Blockentitaet {@code type} geladen werden.
-     * 1.20.1: {@code BlockEntityTag} im Item-NBT (wie bisher {@code StackNbt.orCreate(stack).put(..)}).
+     * Set BE data to be loaded into the block entity {@code type} when placing the block.
+     * 1.20.1: {@code BlockEntityTag} in item NBT (same as previous {@code StackNbt.orCreate(stack).put(..)}).
      */
     public static void write(ItemStack stack, BlockEntityType<?> type, CompoundTag tag) {
         //? if < 1.21.1 {

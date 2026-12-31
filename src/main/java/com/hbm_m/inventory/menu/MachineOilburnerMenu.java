@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** 1:1 {@code ContainerOilburner}: Behaelter rein (26,17), leer raus (26,53, nur entnehmen), Fluid-ID (44,71). */
+/** 1:1 {@code ContainerOilburner}: container in (26,17), empty out (26,53, extract-only), fluid ID (44,71). */
 public class MachineOilburnerMenu extends AbstractContainerMenu {
 
     private final MachineOilburnerBlockEntity blockEntity;
@@ -70,7 +70,7 @@ public class MachineOilburnerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // audit13: Original isUseableByPlayer (<= 128 zur Kernmitte) oder Huelle <= 64; Vanilla 64 schloss die GUI an grossen Maschinen
+        // audit13: Original isUseableByPlayer (<= 128 to core center) or hull <= 64; vanilla 64 closed the GUI on large machines
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 

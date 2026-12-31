@@ -27,15 +27,15 @@ import net.neoforged.neoforge.client.model.UnbakedElementsHelper;
 import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 
 /**
- * [26.x] NMesh-Geometrie für das neue Modellsystem (UnbakedGeometry → QuadCollection).
+ * [26.x] NMesh geometry for the new model system (UnbakedGeometry → QuadCollection).
  *
- * <p>Ersetzt auf 26.x die alten {@code IGeometryLoader}/{@code BakedModel}-Loader. Gebacken wird
- * immer die ganze {@link NMeshData} (optional gefiltert über {@code parts} bzw. NeoForge
- * {@code visibility}); bewegliche Teile zeichnet Nucleus weiterhin per BER/VBO, die zugehörigen
- * Blöcke sind auf 26.x {@code RenderShape.INVISIBLE}, d. h. das Chunk-Mesh enthält sie nicht.
- * Die Quad-Semantik folgt {@code NMeshPartBakedModel#buildQuadsIfNeeded} (Forge ObjModel):
- * Kd als Vertexfarbe, Ka als Fake-Lightmap bei {@code emissive_ambient}, Richtung aus der Normalen
- * von Vertex 0, Auto-Culling nur für Flächen exakt auf der Blockgrenze.
+ * <p>Replaces the legacy {@code IGeometryLoader}/{@code BakedModel} loaders on 26.x. Always bakes
+ * the entire {@link NMeshData} (optionally filtered via {@code parts} or NeoForge
+ * {@code visibility}); movable parts are still drawn by Nucleus via BER/VBO, and the corresponding
+ * blocks are {@code RenderShape.INVISIBLE} on 26.x, i.e. the chunk mesh does not include them.
+ * Quad semantics follow {@code NMeshPartBakedModel#buildQuadsIfNeeded} (Forge ObjModel):
+ * Kd as vertex color, Ka as fake lightmap when {@code emissive_ambient} is set, direction from
+ * vertex 0's normal, auto-culling only for faces exactly on the block boundary.
  */
 public final class NMeshGeometry implements ExtendedUnbakedGeometry {
 
@@ -124,9 +124,9 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
     }
 
     /**
-     * Ersatz für Modelle, die es nur als COLLADA (.dae) gibt (z. B. transition_seal): Szene bei t = 0
-     * des ersten Clips abflachen, ein Teilnetz pro Knoten. V wird so abgelegt, dass das Ergebnis dem
-     * alten {@code DaeQuadBaker} (v = 1 - uv) entspricht.
+     * Fallback for models that exist only as COLLADA (.dae) (e.g. transition_seal): flatten scene at t = 0
+     * of the first clip, one submesh per node. V is stored so that the result matches the
+     * legacy {@code DaeQuadBaker} (v = 1 - uv).
      */
     private static @Nullable NMeshData fromDae(ResourceLocation model, boolean flipV) {
         com.hbm_m.client.loader.dae.DaeModel dae;
@@ -188,7 +188,7 @@ public final class NMeshGeometry implements ExtendedUnbakedGeometry {
         for (com.hbm_m.client.loader.dae.DaeNode child : node.children) collectDae(child, m, clip, flipV, out);
     }
 
-    /** Gleiche Auflösung wie der alte Loader: Override, {@code #ref}, direkter Pfad, Materialname, Standard-Slots. */
+    /** Same resolution order as the legacy loader: override, {@code #ref}, direct path, material name, default slots. */
     private Material.Baked resolveMaterial(TextureSlots slots, ModelBaker baker, ModelDebugName name, NMeshData.SubMesh sm) {
         var materials = baker.materials();
         if (settings.textureOverride() != null) {

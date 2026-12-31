@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Contributors to Hbm's Nuclear Tech Mod
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (RadiationSystemNT.PendingRad), Commit 3f9a261a.
+// Ported from NTM Next (RadiationSystemNT.PendingRad), commit 3f9a261a.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -10,8 +10,8 @@ import java.util.Arrays;
 import javax.annotation.Nullable;
 
 /**
- * Aus der Chunk-Datei gelesene, aber noch nicht in das Raster uebernommene Sektionsdichten.
- * Werden beim ersten Rebuild der Sektion (Pockets neu berechnet) eingemischt.
+ * Section densities read from the chunk file but not yet committed to the grid.
+ * Blended in on the section's first rebuild (once pockets are recomputed).
  */
 final class PendingRad {
     final SavedSection[] bySy;

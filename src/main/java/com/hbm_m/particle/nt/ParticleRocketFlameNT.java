@@ -11,9 +11,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 1:1-Port von {@code ParticleRocketFlame}: zehn Flammenfetzen, die von Orange ueber Dunkel in
- * Rauch uebergehen und sich mit dem Alter aufweiten. Genutzt von missileContrail, exhaust
- * (soyuz/meteor), explosionLarge und den Explosionstruemmern.
+ * 1:1 port of {@code ParticleRocketFlame}: ten flame wisps transitioning from orange through dark
+ * into smoke while expanding with age. Used by missileContrail, exhaust
+ * (soyuz/meteor), explosionLarge, and explosion debris.
  */
 public class ParticleRocketFlameNT extends ParticleQuadNT {
 

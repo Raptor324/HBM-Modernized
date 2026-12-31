@@ -11,14 +11,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityLaunchTable}: 9x9-Starttisch fuer Baukastenraketen jeder Groesse - die Rampe (1.0, 1.5 oder
- * 2.0) wird in der GUI gewaehlt und muss zur Rumpfspitze passen. Tanks und Feststoff je 100.000, Start auch ohne
- * Zielgeber (dann nur per Radar), Redstone auf dem ganzen Tisch, Anschluesse rundum im Abstand fuenf.
+ * 1:1 {@code TileEntityLaunchTable}: 9x9 launch table for modular rockets of any size - the pad size (1.0, 1.5, or
+ * 2.0) is selected in the GUI and must match the fuselage tip. Tanks and solid fuel 100,000 each, launch also
+ * possible without target designator (then via radar only), redstone on the entire table, ports all around spaced by five.
  */
 public class LaunchTableBlockEntity extends CustomLauncherBlockEntity {
 
     public PartSize padSize = PartSize.SIZE_10;
-    /** Hoehe des Geruests in Bloecken (Renderer; folgt der zuletzt eingelegten Rakete). */
+    /** Height of the gantry in blocks (renderer; follows the last inserted rocket). */
     public int height = 10;
 
     public LaunchTableBlockEntity(BlockPos pos, BlockState state) {

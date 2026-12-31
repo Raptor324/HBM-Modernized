@@ -8,9 +8,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code CrystalPulsar}: bei jeder Nachbaraenderung verhaertet er alle Dunkelkristalle in einer Kugel mit Radius
- * ca. 7 ({@code ExplosionChaos.hardenVirus(world, x, y, z, 10)}). Die Bedingung des Originals ist durch das
- * {@code || !world.isRemote} serverseitig immer erfuellt - das bleibt so.
+ * 1:1 {@code CrystalPulsar}: on every neighbor update it hardens all dark crystals in a sphere of radius
+ * approx. 7 ({@code ExplosionChaos.hardenVirus(world, x, y, z, 10)}). The original's condition is always satisfied
+ * server-side due to {@code || !world.isRemote} - this remains the same.
  */
 public class CrystalPulsarBlock extends Block {
 

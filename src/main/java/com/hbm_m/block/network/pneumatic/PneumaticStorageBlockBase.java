@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Gemeinsame Grundlage der fuenf Geraete des Druckluft-Lagernetzes: voller Wuerfel, Rechtsklick (nicht schleichend)
- * oeffnet die Oberflaeche. audit10: was beim Entfernen herausfaellt, legt jede Unterklasse wie ihr Original fest
+ * Shared base of the five pneumatic storage network devices: full cube, right-click (not sneaking)
+ * opens the GUI. audit10: what drops on removal is defined by each subclass like its original
  * ({@link #spillFrom()}, {@link #spillOnRemove}).
  */
 public abstract class PneumaticStorageBlockBase extends BaseEntityBlock {
@@ -29,12 +29,12 @@ public abstract class PneumaticStorageBlockBase extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
-    /** Erster Slot, der beim Entfernen herausfaellt (Original {@code breakBlock}-Schleife). */
+    /** First slot that drops on removal (original {@code breakBlock} loop). */
     protected int spillFrom() {
         return 0;
     }
 
-    /** Ob beim Entfernen ueberhaupt etwas herausfaellt. */
+    /** Whether anything drops at all on removal. */
     protected boolean spillOnRemove(Level level, BlockPos pos) {
         return true;
     }
@@ -60,7 +60,7 @@ public abstract class PneumaticStorageBlockBase extends BaseEntityBlock {
     }
     *///?}
 
-    /** Original {@code onBlockActivated}: schleichend passiert nichts (der gehaltene Gegenstand darf handeln). */
+    /** Original {@code onBlockActivated}: nothing happens when sneaking (the held item may act). */
     private InteractionResult openGui(Level level, BlockPos pos, Player player) {
         if (player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {

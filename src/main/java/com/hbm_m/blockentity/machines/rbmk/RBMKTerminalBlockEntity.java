@@ -13,14 +13,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code send <value>} broadcasts once, {@code start <value>} begins continuously re-broadcasting
  * that value every tick, {@code stop} ends it.
  * <p>
- * <p>Ueber Redstone-over-Radio laesst sich der Bildschirm auch von aussen beschreiben:
- * {@code clear} leert ihn, {@code write} schiebt eine Zeile oben hinein, {@code set&lt;Zeile&gt;}
- * ueberschreibt eine bestimmte der siebzehn Zeilen, und {@code submit} fuehrt einen Befehl aus, als
- * haette ihn jemand eingetippt. Damit wird das Terminal zur Anzeigetafel einer Anlage, die sich
- * selbst beschriftet.</p>
+ * <p>The screen can also be written to externally via Redstone-over-Radio:
+ * {@code clear} clears it, {@code write} pushes a line in at the top, {@code set&lt;line&gt;}
+ * overwrites a specific one of the seventeen lines, and {@code submit} executes a command as if
+ * someone had typed it. This turns the terminal into a display board for a plant that labels
+ * itself.</p>
  *
- * <p><b>Nicht portiert:</b> der OpenComputers-Modus ({@code ocMode}) - fuer OpenComputers gibt es
- * in diesem Port an keiner Stelle eine Anbindung.</p>
+ * <p><b>Not ported:</b> OpenComputers mode ({@code ocMode}) - there is no OpenComputers
+ * integration anywhere in this port.</p>
  */
 public class RBMKTerminalBlockEntity extends RBMKPanelDeviceBlockEntity
         implements com.hbm_m.api.redstoneoverradio.IRORInteractive {

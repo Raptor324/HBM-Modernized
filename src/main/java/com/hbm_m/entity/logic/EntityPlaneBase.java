@@ -27,9 +27,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityPlaneBase}: geradeaus fliegendes Flugzeug mit 50 Lebenspunkten und 200 Ticks Lebensdauer. Wird es
- * abgeschossen, stuerzt es brennend ab und explodiert beim Aufschlag (Staerke 15). Haelt den eigenen Chunk geladen
- * (Original: ForgeChunkManager-Ticket, hier ein mitwanderndes Regionsticket).
+ * 1:1 {@code EntityPlaneBase}: straight-flying aircraft with 50 HP and 200 ticks lifetime. If shot down,
+ * it crashes in flames and explodes on impact (strength 15). Keeps its own chunk loaded
+ * (original: ForgeChunkManager ticket, here a moving region ticket).
  */
 public abstract class EntityPlaneBase extends Entity {
 
@@ -45,8 +45,8 @@ public abstract class EntityPlaneBase extends Entity {
     protected double syncPitch;
 
     private ChunkPos loadedChunk;
-    /** Bootstrap-Fix: solange das Flugzeug lebt, wird zusätzlich der Zielchunk (Abwurfzone) entity-ticking gehalten,
-     * wie das ForgeChunkManager-FORCED-Ticket des Originals. Ohne dies friert der Abwurf ein, sobald der Spieler weggeht. */
+    /** Bootstrap fix: while the aircraft is alive, also keeps the target chunk (drop zone) entity-ticking,
+     * like the original's ForgeChunkManager FORCED ticket. Without this, the drop freezes as soon as the player leaves. */
     private ChunkPos anchorChunk;
 
     public float health = getMaxHealth();
@@ -59,7 +59,7 @@ public abstract class EntityPlaneBase extends Entity {
 
     public float getMaxHealth() { return 50F; }
 
-    /** Wer das Flugzeug gerufen hat, fuer die Freund-Feind-Erkennung. */
+    /** Who called the aircraft, for friend-or-foe identification. */
     @org.jetbrains.annotations.Nullable
     private UUID callerUuid;
 
@@ -144,7 +144,7 @@ public abstract class EntityPlaneBase extends Entity {
 
                 if (!level().getBlockState(blockPosition()).isAir() || getY() < level().getMinBuildHeight()) {
                     this.discard();
-                    // E11 (Fork, nur mit Space-Addon): grosser Explosionseffekt beim Absturz
+                    // E11 (Fork, only with Space addon): large explosion effect on crash
                     if (com.hbm_m.api.space.SpaceApi.forkActive() && level() instanceof net.minecraft.server.level.ServerLevel crashLevel)
                         com.hbm_m.particle.helper.ExplosionCreator.composeEffectLarge(crashLevel, getX(), getY(), getZ());
                     new ExplosionVNT(level(), getX(), getY(), getZ(), 15F).makeStandard().explode();
@@ -171,7 +171,7 @@ public abstract class EntityPlaneBase extends Entity {
         while (this.getYRot() - this.yRotO >= 180.0F) this.yRotO += 360.0F;
     }
 
-    /** Original {@code setPositionAndRotation2}: Serverpositionen werden ueber {@code steps} Ticks angenaehert. */
+    /** Original {@code setPositionAndRotation2}: interpolates server positions over {@code steps} ticks. */
     @Override
     //? if < 1.21.1 {
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
@@ -221,8 +221,8 @@ public abstract class EntityPlaneBase extends Entity {
     }
 
     /**
-     * Bootstrap-Fix: haelt die Abwurfzone entity-ticking, bis das Flugzeug entfernt wird. Das mitwandernde Ticket aus
-     * {@link #loadNeighboringChunks(int, int)} wird dadurch nicht beruehrt (zwei Tickets unterschiedlichen Chunks).
+     * Bootstrap fix: keeps the drop zone entity-ticking until the aircraft is removed. The moving ticket from
+     * {@link #loadNeighboringChunks(int, int)} is left untouched (two tickets for different chunks).
      */
     public void anchorChunk(int chunkX, int chunkZ) {
         if (level() instanceof ServerLevel server) {

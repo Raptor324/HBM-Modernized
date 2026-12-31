@@ -11,11 +11,11 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * [26.x] {@code TicketType<T>} im Stil von 1.21.1. In 26.x sind Ticket-Typen nicht mehr generisch, werden in
- * {@code Registries.TICKET_TYPE} registriert und Tickets tragen keinen Wert mehr. Die alten Typen bilden auf zwei
- * eigene Typen ab: dauerhaft ({@code hbm_m:legacy}) oder mit Ablaufzeit ({@code hbm_m:legacy_temporary}, 100 Ticks).
- * Der Wert (UUID/ChunkPos) wird ignoriert; {@link #remove} entfernt ein Ticket gleichen Typs, gleicher Position und
- * gleichen Radius. Regel {@code mc26_tickets}.
+ * [26.x] 1.21.1-style {@code TicketType<T>}. In 26.x, ticket types are no longer generic, are registered in
+ * {@code Registries.TICKET_TYPE}, and tickets no longer carry a value. The legacy types map to two
+ * custom types: persistent ({@code hbm_m:legacy}) or expiring ({@code hbm_m:legacy_temporary}, 100 ticks).
+ * The value (UUID/ChunkPos) is ignored; {@link #remove} removes a ticket of the same type, position, and
+ * radius. Rule {@code mc26_tickets}.
  */
 public final class TicketType<T> {
 

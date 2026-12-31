@@ -14,8 +14,8 @@ import net.minecraft.world.level.Level;
  * exactly one tick by design (write into {@link #newMessages}, flipped into the readable
  * {@link #broadcast} map once per server tick via {@link #updateBroadcastQueue()}).
  * <p>
- * Wie im Original sendet der Kanal "2012-08-06" in jeder Welt fortlaufend "Song of Storms"
- * ({@link com.hbm_m.util.NoteBuilder#getTestSender}); Zeitstempel = Weltzeit - 1 wie nach dem Flip im Original.
+ * As in the original, channel "2012-08-06" continuously broadcasts "Song of Storms" in every world
+ * ({@link com.hbm_m.util.NoteBuilder#getTestSender}); timestamp = world time - 1 as after the flip in the original.
  */
 public final class RTTYNetwork {
 
@@ -47,7 +47,7 @@ public final class RTTYNetwork {
     /** Returns the RTTY channel with that name, or null. */
     public static RttyChannel listen(Level level, String channelName) {
         if (TEST_CHANNEL.equals(channelName)) {
-            // Original updateBroadcastQueue: je Welt ein frischer Kanal mit getTestSender(timeStamp)
+            // Original updateBroadcastQueue: one fresh channel per world with getTestSender(timeStamp)
             RttyChannel chan = new RttyChannel();
             chan.timeStamp = level.getGameTime() - 1;
             chan.signal = com.hbm_m.util.NoteBuilder.getTestSender(chan.timeStamp);
@@ -109,7 +109,7 @@ public final class RTTYNetwork {
     }
 
     /**
-     * Original {@code selfdestruct} von Empfaenger und Steuerung: Block weg, dann ExplosionVNT(5) ohne Blockschaden,
+     * Original {@code selfdestruct} of receiver and controller: remove block, then ExplosionVNT(5) without block damage,
      * {@code EntityProcessorCrossSmooth(1, 50).setupPiercing(5F, 0.5F)}, {@code ExplosionEffectWeapon(10, 2.5F, 1F)}.
      */
     public static void selfDestruct(Level level, net.minecraft.core.BlockPos pos) {

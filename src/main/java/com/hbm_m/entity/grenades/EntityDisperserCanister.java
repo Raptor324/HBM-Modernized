@@ -21,9 +21,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.entity.grenade.EntityDisperserCanister} ({@code entity_disperser}): geworfener Dispersionskanister
- * bzw. Glyphiden-Druese; beim Aufprall eine {@link EntityMist} der Fluessigkeit (Flaeche 10 x 5, 80 Ticks). Anzeige wie
- * RenderGenericGrenade als geworfener Gegenstand (Overlay in Fluessigkeitsfarbe).
+ * 1:1 {@code com.hbm.entity.grenade.EntityDisperserCanister} ({@code entity_disperser}): thrown disperser canister
+ * or glyphid gland; spawns an {@link EntityMist} of the fluid on impact (area 10 x 5, 80 ticks). Rendered like
+ * RenderGenericGrenade as a thrown item (overlay in fluid color).
  */
 public class EntityDisperserCanister extends EntityGrenadeBase implements ItemSupplier {
 

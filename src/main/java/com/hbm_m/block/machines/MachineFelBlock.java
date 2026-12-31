@@ -25,8 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineFEL}: {@code getDimensions {2,0,4,2,1,1}}, {@code getOffset 2}; Stromanschluss oben hinten
- * ({@code -4 dir}, Hoehe +1). Gezeichnet vom {@code FelRenderer}.
+ * 1:1 {@code MachineFEL}: {@code getDimensions {2,0,4,2,1,1}}, {@code getOffset 2}; power connection at top back
+ * ({@code -4 dir}, height +1). Rendered by {@code FelRenderer}.
  */
 public class MachineFelBlock extends DummyableMachineBlock {
 

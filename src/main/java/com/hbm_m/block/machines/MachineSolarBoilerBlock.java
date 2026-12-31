@@ -28,9 +28,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineSolarBoiler}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 1}, eine Anschlusszelle oben
- * mittig auf Hoehe 2. Kein GUI, nur die Anzeige beim Hinsehen (Tanks, "Too cold!" ohne Spiegelhitze).
- * Gezeichnet vom {@code SolarBoilerRenderer} samt Lichtstrahlen der Spiegel.
+ * 1:1 {@code MachineSolarBoiler}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 1}, one port cell top
+ * center at height 2. No GUI, only the look overlay (tanks, "Too cold!" without mirror heat).
+ * Rendered by {@code SolarBoilerRenderer} along with light beams from the mirrors.
  */
 public class MachineSolarBoilerBlock extends DummyableMachineBlock implements IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
 

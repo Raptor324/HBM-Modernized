@@ -13,11 +13,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 /**
- * [26.x] Ersatz für {@code MenuRegistry.registerScreenFactory} (in Architectury 22 entfernt).
+ * [26.x] Replacement for {@code MenuRegistry.registerScreenFactory} (removed in Architectury 22).
  *
- * <p>Stonecutter schreibt die Aufrufe auf {@link #register} um (Regel {@code mc26_screen_factory}).
- * {@code ClientSetup#registerScreens} läuft auf NeoForge innerhalb von {@link RegisterMenuScreensEvent};
- * diese Klasse hält das Event für die Dauer der Auslieferung fest (HIGHEST setzt, LOWEST räumt ab).
+ * <p>Stonecutter rewrites calls to {@link #register} (rule {@code mc26_screen_factory}).
+ * {@code ClientSetup#registerScreens} runs on NeoForge inside {@link RegisterMenuScreensEvent};
+ * this class holds the event for the duration of dispatch (HIGHEST sets, LOWEST clears).
  */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class ScreenFactories {
@@ -36,7 +36,7 @@ public final class ScreenFactories {
 		current = null;
 	}
 
-	// Voll qualifiziert: "extends Screen" würde sonst von der Regel mc26_screen getroffen.
+	// Fully qualified: "extends Screen" would otherwise be matched by the mc26_screen rule.
 	public static <M extends AbstractContainerMenu, U extends net.minecraft.client.gui.screens.Screen & MenuAccess<M>> void register(
 			MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, U> factory) {
 		if (current == null) {

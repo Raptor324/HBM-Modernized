@@ -15,7 +15,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code EntityGlyphidBrenda}: feuerfeste Koenigin, platzt beim Tod in eine Pheromonwolke und zwoelf Glyphiden. */
+/** 1:1 {@code EntityGlyphidBrenda}: fireproof queen, bursts on death into a pheromone cloud and twelve glyphids. */
 public class EntityGlyphidBrenda extends EntityGlyphid {
 
     public EntityGlyphidBrenda(EntityType<? extends EntityGlyphidBrenda> type, Level world) {

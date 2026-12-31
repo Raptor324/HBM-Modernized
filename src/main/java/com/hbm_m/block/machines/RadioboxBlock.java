@@ -33,9 +33,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code Radiobox}: Wandkasten mit Hebel. Ausrichtung nach Blickrichtung (Original-Metadaten 2-5), Rechtsklick legt
- * den Hebel um (Metadaten +4 = {@link #ON}, Klang {@code reactorStart}), eine Funkenbatterie macht ihn stromunabhaengig
- * und faellt beim Abbau wieder heraus. Gezeichnet vom {@code RadioboxRenderer} ({@code ModelRadio}).
+ * 1:1 {@code Radiobox}: wall box with lever. Oriented by facing direction (original metadata 2-5), right-click flips
+ * the lever (metadata +4 = {@link #ON}, sound {@code reactorStart}), a spark battery makes it power-independent
+ * and drops out when broken. Rendered by {@code RadioboxRenderer} ({@code ModelRadio}).
  */
 public class RadioboxBlock extends BaseEntityBlock {
 
@@ -57,7 +57,7 @@ public class RadioboxBlock extends BaseEntityBlock {
         builder.add(FACING, ON);
     }
 
-    /** Original {@code onBlockPlacedBy}: Blick nach Sueden -> Metadatum 2 (Norden) usw. */
+    /** Original {@code onBlockPlacedBy}: facing South -> metadata 2 (North) etc. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
@@ -127,7 +127,7 @@ public class RadioboxBlock extends BaseEntityBlock {
         }
     }
 
-    /** Original {@code breakBlock}: eine eingesetzte Funkenbatterie faellt wieder heraus. */
+    /** Original {@code breakBlock}: an inserted spark battery drops out again. */
     @Override
     public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !world.isClientSide()

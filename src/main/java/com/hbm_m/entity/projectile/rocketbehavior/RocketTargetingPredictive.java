@@ -6,8 +6,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code RocketTargetingPredictive}: Puffer der Zielbewegung der letzten Sekunde, daraus ein vorhergesagtes Ziel.
- * Das Verschieben des Puffers kopiert wie im Original nur die Zeilen-Referenzen.
+ * 1:1 {@code RocketTargetingPredictive}: buffer of target motion over the last second, yielding a predicted target.
+ * Shifting the buffer copies only row references, just like in the original.
  */
 public class RocketTargetingPredictive implements IRocketTargetingBehavior {
 

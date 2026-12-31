@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineRockMill}: 5x5-Sockel {2,0,2,2,2,2} um den Kern, Offset 2, je zwei Anschluesse pro Seite.
- * Gezeichnet vom {@code RockMillRenderer}.
+ * 1:1 {@code MachineRockMill}: 5x5 base {2,0,2,2,2,2} around the core, offset 2, two ports per side.
+ * Rendered by {@code RockMillRenderer}.
  */
 public class MachineRockMillBlock extends DummyableMachineBlock {
 

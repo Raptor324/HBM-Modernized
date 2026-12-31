@@ -27,9 +27,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityRtgFurnace}: Ofen mit Vanilla-Schmelzrezepten, beheizt von drei RTG-Pellets. Jedes eingelegte
- * Pellet reicht ({@code RTGUtil.hasHeat}); der Fortschritt waechst je Tick um die Summe der Pelletwaerme bis 1000.
- * Die Pellets altern jeden Tick, auch ohne Arbeit. Slots: 0 Eingang (oben), 1-3 Pellets (Seiten), 4 Ausgang (unten).
+ * 1:1 {@code TileEntityRtgFurnace}: furnace using vanilla smelting recipes, heated by three RTG pellets. Any inserted
+ * pellet suffices ({@code RTGUtil.hasHeat}); progress increases each tick by the sum of pellet heat up to 1000.
+ * The pellets age every tick, even when idle. Slots: 0 input (top), 1-3 pellets (sides), 4 output (bottom).
  */
 public class MachineRtgFurnaceBlockEntity extends BaseMachineBlockEntity {
 
@@ -76,7 +76,7 @@ public class MachineRtgFurnaceBlockEntity extends BaseMachineBlockEntity {
 
         if (trigger) {
             flag1 = true;
-            // Original MachineRtgFurnace.updateBlockState: an/aus je nach dualCookTime
+            // Original MachineRtgFurnace.updateBlockState: on/off depending on dualCookTime
             boolean lit = this.dualCookTime > 0;
             if (state.getValue(MachineRtgFurnaceBlock.LIT) != lit) {
                 level.setBlock(pos, state.setValue(MachineRtgFurnaceBlock.LIT, lit), 2);
@@ -149,13 +149,13 @@ public class MachineRtgFurnaceBlockEntity extends BaseMachineBlockEntity {
         }
     }
 
-    /** Original {@code isItemValidForSlot}: alles ueberall. */
+    /** Original {@code isItemValidForSlot}: anything anywhere. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return true;
     }
 
-    /** Original {@code getAccessibleSlotsFromSide}: unten Ausgang, oben Eingang, Seiten Pellets. */
+    /** Original {@code getAccessibleSlotsFromSide}: bottom output, top input, sides pellets. */
     private static int[] accessible(Direction side) {
         return side == Direction.DOWN ? slots_bottom : (side == Direction.UP ? slots_top : slots_side);
     }
@@ -256,7 +256,7 @@ public class MachineRtgFurnaceBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        // Original liest "CookTime", schreibt aber "cookTime" - der Fortschritt ging beim Laden also immer verloren.
+        // Original reads "CookTime" but writes "cookTime" - so progress was always lost on load.
         dualCookTime = tag.getShort("CookTime");
     }
 }

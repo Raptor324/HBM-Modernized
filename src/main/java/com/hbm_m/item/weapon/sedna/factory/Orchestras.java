@@ -44,20 +44,20 @@ import net.minecraft.world.phys.Vec3;
  * The orchestra only knows what animation is or was playing and how long it started, but not if it is still active.
  * Orchestras are useful for things like playing server-side sound, spawning casings or sending particle packets.
  *
- * <p>Port: die Lambdas laufen auf beiden Seiten (Server fuer alle, Client nur fuer den eigenen gehaltenen Spieler,
- * siehe {@code ItemGunBaseNT.inventoryTick}). Server: Klaenge ueber {@link Lego#playSound}, Huelsen ueber
- * {@link CasingCreator} (Paket "casingNT"), Muendungsfeuer ueber {@link #sendMuzzleFlash} (Paket "muzzleflash",
- * Ersatz fuer {@code MuzzleFlashPacket}). Client: Schleifenklaenge ({@code AudioWrapper}) in
- * {@code com.hbm_m.client.weapon.OrchestrasClient}, nur innerhalb von {@code isClientSide}-Zweigen aufgerufen.</p>
+ * <p>Port: the lambdas run on both sides (server for everyone, client only for the holding player itself,
+ * see {@code ItemGunBaseNT.inventoryTick}). Server: sounds via {@link Lego#playSound}, casings via
+ * {@link CasingCreator} ("casingNT" packet), muzzle flash via {@link #sendMuzzleFlash} ("muzzleflash" packet,
+ * replacement for {@code MuzzleFlashPacket}). Client: looping sounds ({@code AudioWrapper}) in
+ * {@code com.hbm_m.client.weapon.OrchestrasClient}, called only within {@code isClientSide} branches.</p>
  */
 public class Orchestras {
 
 	static {
-		// Client-Partikelempfaenger ("muzzleflash", "casingNT") anmelden - die Klasse wird beim Registrieren der Waffen geladen
+		// Register client particle receivers ("muzzleflash", "casingNT") - the class is loaded when weapons are registered
 		EnvExecutor.runInEnv(Env.CLIENT, () -> () -> com.hbm_m.client.weapon.OrchestrasClient.init());
 	}
 
-	/* NTMSounds-Schluessel des Originals (alle in HbmSoundsNT vorhanden) */
+	/* Original NTMSounds keys (all present in HbmSoundsNT) */
 	public static final String GUN_REVOLVER_COCK = "hbm:weapon.reload.revolverCock";
 	public static final String GUN_REVOLVER_CLOSE = "hbm:weapon.reload.revolverClose";
 	public static final String GUN_REVOLVER_SPIN = "hbm:weapon.reload.revolverSpin";
@@ -112,19 +112,19 @@ public class Orchestras {
 		IParticleCreator.sendPacket(server, entity.getX(), entity.getY(), entity.getZ(), 100, data);
 	}
 
-	/** Original {@code worldObj.playSoundEffect(x, y, z, sound, vol, pitch)} - Vanilla-Schluessel ("fireworks.blast") werden uebersetzt. */
+	/** Original {@code worldObj.playSoundEffect(x, y, z, sound, vol, pitch)} - vanilla keys ("fireworks.blast") are translated. */
 	public static void playSoundEffect(Level world, double x, double y, double z, String sound, float volume, float pitch) {
 		SoundEvent ev = VANILLA_FIREWORKS_BANG.equals(sound) ? SoundEvents.FIREWORK_ROCKET_BLAST : HbmSoundsNT.get(sound);
 		if(ev != null) world.playSound(null, x, y, z, ev, SoundSource.PLAYERS, volume, pitch);
 	}
 
-	/** Port-Hilfe: Original {@code EntityDamageUtil.getMouseOver(player, reach)} (fehlt im Port-EntityDamageUtil). */
+	/** Port helper: original {@code EntityDamageUtil.getMouseOver(player, reach)} (missing in port EntityDamageUtil). */
 	public static MovingObjectPosition getMouseOver(Player attacker, double reach) {
 		return getMouseOver(attacker, reach, 0D);
 	}
 
 	/** Port-Hilfe: Original {@code EntityDamageUtil.getMouseOver(player, reach, threshold)}. */
-	/** Delegiert an das Original {@code EntityDamageUtil.getMouseOver}. */
+	/** Delegates to the original {@code EntityDamageUtil.getMouseOver}. */
 	public static MovingObjectPosition getMouseOver(Player attacker, double reach, double threshold) {
 		return com.hbm_m.util.EntityDamageUtil.getMouseOver(attacker, reach, threshold);
 	}

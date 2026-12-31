@@ -13,18 +13,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** N2: Verseuchung durch den Frackingturm ({@link OilSpot}). */
+/** N2: contamination by the fracking tower ({@link OilSpot}). */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
 public final class OilSpotGameTest {
 
     private OilSpotGameTest() {}
 
-    /** Baut Stein + Boden + Pflanze auf, verseucht die Spalte und liefert {Boden, Pflanze}. */
+    /** Sets up stone + ground + plant, contaminates the column, and returns {ground, plant}. */
     private static Block[] run(GameTestHelper h, BlockState ground, BlockState plant) {
         BlockPos base = h.absolutePos(new BlockPos(1, 1, 1));
         var level = h.getLevel();
-        // Freie Sicht nach oben: die Testarena liegt unter Gelaende, die Heightmap zeigt sonst auf die Oberflaeche
+        // Clear view upward: the test arena is below terrain, otherwise the heightmap points to the surface
         int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, base.getX(), base.getZ());
         for (int y = base.getY(); y < top; y++) {
             BlockPos p = new BlockPos(base.getX(), y, base.getZ());

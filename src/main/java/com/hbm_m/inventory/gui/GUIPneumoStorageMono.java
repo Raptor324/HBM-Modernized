@@ -20,10 +20,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPneumoStorageMono} (1.7.10), 200x181.
+ * 1:1 port of {@code GUIPneumoStorageMono} (1.7.10), 200x181.
  *
- * <p>Links die drei Vorlagenplaetze, daneben je ein Fuellbalken von 124 Bildpunkten Laenge und die
- * Menge samt Prozentwert. Rechts oben die runde Druckluftanzeige, darunter der Druckstufenregler.</p>
+ * <p>On the left are the three template slots, each next to a 124-pixel fill bar and the amount
+ * plus percentage. At the top right is the round compressed air gauge, below it the pressure level selector.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPneumoStorageMono extends AbstractContainerScreen<PneumoStorageMonoMenu> {
@@ -38,7 +38,7 @@ public class GUIPneumoStorageMono extends AbstractContainerScreen<PneumoStorageM
     private static final int GAUGE_X = 184;
     private static final int GAUGE_Y = 25;
 
-    /** Original: der Balken beginnt bei (44, 17) und ist voll 124 Bildpunkte lang. */
+    /** Original: the bar starts at (44, 17) and is 124 pixels long when full. */
     private static final int BAR_X = 44;
     private static final int BAR_Y = 17;
     private static final int BAR_MAX_W = 124;
@@ -59,7 +59,7 @@ public class GUIPneumoStorageMono extends AbstractContainerScreen<PneumoStorageM
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
-        // Fuellbalken je Fach - nur wenn eine Vorlage darin liegt.
+        // Fill bar per compartment - only when a template is placed inside.
         for (int i = 0; i < PneumoStorageMonoBlockEntity.INVENTORY_SIZE; i++) {
             if (menu.slots.get(i).getItem().isEmpty()) continue;
 
@@ -82,7 +82,7 @@ public class GUIPneumoStorageMono extends AbstractContainerScreen<PneumoStorageM
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         super.renderLabels(guiGraphics, mouseX, mouseY);
 
-        // Original: Menge mit Tausenderpunkten plus Prozentwert, schwarz auf dem Balken.
+        // Original: amount with thousands separators plus percentage, in black on the bar.
         for (int i = 0; i < PneumoStorageMonoBlockEntity.INVENTORY_SIZE; i++) {
             if (menu.slots.get(i).getItem().isEmpty()) continue;
 

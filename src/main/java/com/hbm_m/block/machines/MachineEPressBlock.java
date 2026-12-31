@@ -39,9 +39,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * E-Press - Port von {@code MachineEPress} (1.7.10 Original), 1:1 dasselbe 1x1x3-Multiblock-
- * Footprint wie {@link MachinePressBlock} (das Original hat exakt dieselbe Dimension {@code
- * {2,0,0,0,0,0}} = 2 Bloecke ueber dem Controller).
+ * E-Press - port of {@code MachineEPress} (1.7.10 original), 1:1 same 1x1x3 multiblock
+ * footprint as {@link MachinePressBlock} (the original has the exact same dimension {@code
+ * {2,0,0,0,0,0}} = 2 blocks above the controller).
  */
 public class MachineEPressBlock extends BaseEntityBlock implements IMultiblockController {
     public static final VoxelShape SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 3.0, 1.0);
@@ -64,7 +64,7 @@ public class MachineEPressBlock extends BaseEntityBlock implements IMultiblockCo
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Koerper/Kopf/Material zeichnet EPressRenderer (RenderEPress)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Body/head/material is rendered by EPressRenderer (RenderEPress)
     }
 
     @Override
@@ -106,7 +106,7 @@ public class MachineEPressBlock extends BaseEntityBlock implements IMultiblockCo
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

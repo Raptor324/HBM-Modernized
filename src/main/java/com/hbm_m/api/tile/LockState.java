@@ -14,9 +14,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code TileEntityLockableBase} als Baustein: Stiftzahl, Sperre, Knackwert und ob sich ein Nachschluessel machen
- * laesst, samt {@link #canAccess}: passender Schluessel oder roter Schluessel oeffnen, sonst Knackversuch mit Stift und
- * Schraubenzieher (Chance {@code lockMod * 100} Prozent, mit Jacke x100).
+ * 1:1 {@code TileEntityLockableBase} as a component: pin count, lock flag, pick modifier, and whether a duplicate key
+ * can be made, along with {@link #canAccess}: matching key or red key opens, otherwise lockpick attempt with pin and
+ * screwdriver (chance {@code lockMod * 100} percent, x100 with jacket).
  */
 public class LockState {
 
@@ -25,7 +25,7 @@ public class LockState {
     public double lockMod = 0.1D;
     public boolean cheesable = true;
 
-    /** Original {@code TileEntityLockableBase.lock()}: verriegeln, mit Fehlermeldung, wenn noch keine Stifte gesetzt sind. */
+    /** Original {@code TileEntityLockableBase.lock()}: locks, with an error message if no pins are set yet. */
     public void lock(Object owner) {
         if (lock == 0) {
             com.hbm_m.main.MainRegistry.LOGGER.error("A block has been set to locked state before setting pins, this should not happen and may cause errors! " + owner);

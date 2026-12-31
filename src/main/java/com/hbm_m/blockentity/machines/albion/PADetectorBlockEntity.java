@@ -16,26 +16,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPADetector} (1.7.10): das Ende der Strahlstrecke.
+ * 1:1 port of {@code TileEntityPADetector} (1.7.10): the end of the beamline.
  *
- * <p>Hier wird abgerechnet. Der Detektor nimmt das Teilchen an und prueft der Reihe nach:
- * ist der Strahl <b>vollkommen</b> gebuendelt (Streuung genau null), ist Energie da, ist er kalt
- * genug? Danach sucht er das Rezept zu den beiden mitgereisten Stoffen und vergleicht den Impuls.
- * Passt alles, landen die Produkte in den Ausgabefaechern und der Lauf endet mit
+ * <p>This is where results are finalized. The detector accepts the particle and checks in order:
+ * is the beam <b>completely</b> focused (defocus exactly zero), is power available, is it cold
+ * enough? It then looks up the recipe for the two carried input items and compares the momentum.
+ * If everything matches, the outputs go into the output slots and the run ends with
  * {@link PAState#SUCCESS}.</p>
  *
- * <p>Ein erfolgreicher Lauf meldet sich nach oben: an den
- * {@link com.hbm_m.satellite.DetectorEvents Detektor} als mittelstarker Ausbruch und an den
- * {@link com.hbm_m.satellite.RayScanEvents Strahlenscanner} als Teilchenquelle, die noch eine halbe
- * Minute nachleuchtet. Wer einen Beschleuniger betreibt, ist damit ortbar.</p>
+ * <p>A successful run broadcasts upward: to the
+ * {@link com.hbm_m.satellite.DetectorEvents detector} as a medium burst and to the
+ * {@link com.hbm_m.satellite.RayScanEvents ray scanner} as a particle source that continues glowing
+ * for half a minute. Anyone operating an accelerator can be located this way.</p>
  *
- * <p><b>Abweichungen:</b> keine - Behaelterplaetze 1/2 (leere Teilchenkapseln) und der
- * Omega-12-Erfolg beim Digamma-Teilchen sind wie im Original.</p>
+ * <p><b>Deviations:</b> none - container slots 1/2 (empty particle capsules) and the
+ * Omega-12 advancement for the digamma particle match the original.</p>
  */
 public class PADetectorBlockEntity extends CooledMachineBlockEntity implements IParticleUser, com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
     public static final int SLOT_BATTERY = 0;
-    /** Original: Slots 1 und 2 nehmen die Behaelter (z. B. leere Teilchenkapseln) auf, 3 und 4 sind die Ausgaben. */
+    /** Original: slots 1 and 2 hold the containers (e.g. empty particle capsules), 3 and 4 are the outputs. */
     public static final int SLOT_CONTAINER_A = 1;
     public static final int SLOT_CONTAINER_B = 2;
     public static final int SLOT_OUTPUT_A = 3;
@@ -67,17 +67,17 @@ public class PADetectorBlockEntity extends CooledMachineBlockEntity implements I
 
     @Override
     public boolean canParticleEnter(Particle particle, Direction dir, int x, int y, int z) {
-        // 1:1-Port: {@code offset(detectorDir, -4)} - der Detektor ist neun Felder lang.
+        // 1:1 port: {@code offset(detectorDir, -4)} - the detector is nine blocks long.
         BlockPos input = worldPosition.relative(beamAxis(), -4);
         return input.getX() == x && input.getY() == y && input.getZ() == z && beamAxis() == dir;
     }
 
     @Override
     public void onEnter(Particle particle, Direction dir) {
-        // Der Lauf endet hier in jedem Fall.
+        // The run ends here in any case.
         particle.invalid = true;
 
-        // Original: der Strahl muss vollkommen gebuendelt ankommen.
+        // Original: the beam must arrive completely focused.
         if (particle.defocus > 0)          { particle.crash(PAState.CRASH_DEFOCUS); return; }
         if (getEnergyStored() < USAGE)     { particle.crash(PAState.CRASH_NOPOWER); return; }
         if (!isCool())                     { particle.crash(PAState.CRASH_NOCOOL);  return; }
@@ -107,7 +107,7 @@ public class PADetectorBlockEntity extends CooledMachineBlockEntity implements I
             if (recipe.hasOutputB()) insert(SLOT_OUTPUT_B, outB);
         }
 
-        // Original: ein Digamma-Teilchen gibt allen Spielern im Umkreis den Omega-12-Erfolg
+        // Original: a digamma particle grants the Omega-12 advancement to all nearby players
         if ((recipe.getOutputA().is(com.hbm_m.item.ModItems.PARTICLE_DIGAMMA.get()))
                 || (recipe.hasOutputB() && recipe.getOutputB().is(com.hbm_m.item.ModItems.PARTICLE_DIGAMMA.get()))) {
             if (getLevel() != null) {
@@ -128,13 +128,13 @@ public class PADetectorBlockEntity extends CooledMachineBlockEntity implements I
         particle.crash(PAState.SUCCESS);
     }
 
-    /** Original: {@code canAccept} - beide Ausgaben muessen Platz und ggf. ihren Behaelter haben. */
+    /** Original: {@code canAccept} - both outputs must have space and their required container, if any. */
     private boolean canAccept(ParticleAcceleratorRecipe recipe) {
         return checkSlot(recipe.getOutputA(), SLOT_CONTAINER_A, SLOT_OUTPUT_A)
                 && (!recipe.hasOutputB() || checkSlot(recipe.getOutputB(), SLOT_CONTAINER_B, SLOT_OUTPUT_B));
     }
 
-    /** Original {@code checkSlot}: Ausgabe passt dazu und - braucht sie einen Behaelter - liegt der passende bereit. */
+    /** Original {@code checkSlot}: output matches and - if it requires a container - the matching one is ready. */
     private boolean checkSlot(ItemStack output, int containerSlot, int outputSlot) {
         if (output == null || output.isEmpty()) return true;
 
@@ -167,7 +167,7 @@ public class PADetectorBlockEntity extends CooledMachineBlockEntity implements I
     @Override
     @Nullable
     public BlockPos getExitPos(Particle particle) {
-        return null; // Original: das Teilchen verlaesst den Detektor nicht.
+        return null; // Original: the particle does not exit the detector.
     }
 
     @Override
@@ -178,7 +178,7 @@ public class PADetectorBlockEntity extends CooledMachineBlockEntity implements I
     //? if forge {
     private final java.util.Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new java.util.EnumMap<>(Direction.class);
 
-    /** Original: Zugriff auf 1-4, hinein nur in die Behaelterplaetze 1/2, heraus nur aus den Ausgaben 3/4. */
+    /** Original: access to 1-4, insertion only into container slots 1/2, extraction only from outputs 3/4. */
     @Override
     public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@org.jetbrains.annotations.NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {
@@ -266,7 +266,7 @@ public class PADetectorBlockEntity extends CooledMachineBlockEntity implements I
         return new com.hbm_m.inventory.menu.PADetectorMenu(id, inv, this);
     }
 
-    /** Original {@code usage} - fuer die Bereitschaftsanzeige im GUI. */
+    /** Original {@code usage} - for the readiness indicator in the GUI. */
     public static long getUsage() { return USAGE; }
 
     // ── Redstone-over-Radio (1:1 TileEntityPADetector) ──

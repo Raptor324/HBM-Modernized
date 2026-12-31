@@ -14,22 +14,22 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Gemeinsames Menue der Gegenstaende mit eigenem Inventar: {@code ContainerLeadBox}, {@code ContainerPlasticBag},
- * {@code ContainerCasingBag} (1:1 Slotlagen). Wie im Original pruefen die Plaetze die Gueltigkeit nicht
- * ({@code SlotNonRetarded}/{@code Slot} der 1.7.10) und der geoeffnete Gegenstand selbst ist gesperrt.
+ * Shared menu for items with their own inventory: {@code ContainerLeadBox}, {@code ContainerPlasticBag},
+ * {@code ContainerCasingBag} (1:1 slot positions). As in the original, slots do not validate items
+ * ({@code SlotNonRetarded}/{@code Slot} in 1.7.10) and the opened item itself is locked.
  */
 public class HeldItemMenu extends AbstractContainerMenu {
 
     public enum Layout {
-        /** ContainerLeadBox: 4x5 ab (43,18), Spieler ab y 104, GUI 176x186. */
+        /** ContainerLeadBox: 4x5 from (43,18), player from y 104, GUI 176x186. */
         LEAD_BOX(20, 1, 5, 43, 18, 104, 186, true, true),
-        /** ContainerPlasticBag: 1 Platz bei (80,65), Spieler ab y 134, GUI 176x216. */
+        /** ContainerPlasticBag: 1 slot at (80,65), player from y 134, GUI 176x216. */
         PLASTIC_BAG(1, 1, 1, 80, 65, 134, 216, false, false),
-        /** ContainerCasingBag: 3x5 ab (44,18), Spieler ab y 100, GUI 176x186; SlotNonRetarded mit isItemValidForSlot = false. */
+        /** ContainerCasingBag: 3x5 from (44,18), player from y 100, GUI 176x186; SlotNonRetarded with isItemValidForSlot = false. */
         CASING_BAG(15, 64, 5, 44, 18, 100, 186, false, false),
-        /** ContainerToolBox: 3x8 ab (17,49), Spieler ab y 129, GUI 176x211; Plaetze pruefen (SlotNonRetarded). */
+        /** ContainerToolBox: 3x8 from (17,49), player from y 129, GUI 176x211; slots validate (SlotNonRetarded). */
         TOOLBOX(24, 64, 8, 17, 49, 129, 211, true, true),
-        /** SEDNA ContainerAmmoBag: 2x4 ab (53,18), Spieler ab y 82, GUI 176x168; Plaetze pruefen (SlotNonRetarded, nur Stapel ohne NBT). */
+        /** SEDNA ContainerAmmoBag: 2x4 from (53,18), player from y 82, GUI 176x168; slots validate (SlotNonRetarded, stacks without NBT only). */
         AMMO_BAG(8, 64, 4, 53, 18, 82, 168, false, false);
 
         public final int size, stackLimit, cols, x, y, playerY, ySize;
@@ -54,7 +54,7 @@ public class HeldItemMenu extends AbstractContainerMenu {
     private final InteractionHand hand;
     private final ItemStack heldStack;
 
-    /** Client: Hand und Layout kommen aus dem Puffer. */
+    /** Client: hand and layout come from the buffer. */
     public HeldItemMenu(int id, Inventory inv, FriendlyByteBuf buf) {
         this(id, inv, buf.readEnum(Layout.class), buf.readEnum(InteractionHand.class));
     }
@@ -74,7 +74,7 @@ public class HeldItemMenu extends AbstractContainerMenu {
         this.box.startOpen(inv.player);
 
         for (int i = 0; i < layout.size; i++) {
-            // SlotNonRetarded: Werkzeugkasten, Munitionstasche, Huelsentasche (letztere nimmt nichts von Hand an)
+            // SlotNonRetarded: toolbox, ammo bag, shell casing bag (the latter does not accept items manually)
             if (layout == Layout.TOOLBOX || layout == Layout.AMMO_BAG || layout == Layout.CASING_BAG) {
                 this.addSlot(new Slot(box, i, layout.x + (i % layout.cols) * 18, layout.y + (i / layout.cols) * 18) {
                     @Override public boolean mayPlace(ItemStack stack) { return container.canPlaceItem(getContainerSlot(), stack); }

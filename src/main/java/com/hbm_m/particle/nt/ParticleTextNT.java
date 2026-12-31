@@ -15,9 +15,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * 1:1-Port von {@code ParticleLetter} ("fireworks" - ein wachsender, verblassender Buchstabe) und
- * {@code ParticleText} ("debug" - ein langsam aufsteigender Text mit Schatten). Beide drehen sich
- * wie im Original nach Blickwinkel des Spielers, nicht nach der Kamera.
+ * 1:1 port of {@code ParticleLetter} ("fireworks" - a growing, fading letter) and
+ * {@code ParticleText} ("debug" - slowly rising text with shadow). Both orient
+ * to the player's view angle rather than the camera, matching the original.
  */
 public class ParticleTextNT extends ParticleNT {
 

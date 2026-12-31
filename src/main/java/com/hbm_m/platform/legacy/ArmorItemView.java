@@ -12,12 +12,12 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.Equippable;
 
 /**
- * [26.x] {@code stack.getItem() instanceof ArmorItem} aus 1.20.1/1.21.1: dort war auch Vanilla-Rüstung ein
- * {@code ArmorItem}. In 26.x ist Vanilla-Rüstung ein normales Item mit {@link Equippable}-Komponente; die Brücke
- * {@link ArmorItem} deckt nur Mod-Rüstung ab. Diese Sicht erkennt beides (Regel {@code mc26_armor_item_view}).
+ * [26.x] {@code stack.getItem() instanceof ArmorItem} from 1.20.1/1.21.1: vanilla armor was also an
+ * {@code ArmorItem} there. In 26.x, vanilla armor is a normal item with an {@link Equippable} component; the
+ * {@link ArmorItem} bridge only covers mod armor. This view detects both (rule {@code mc26_armor_item_view}).
  *
- * <p>Rüstung = Mod-{@link ArmorItem} oder Equippable auf einem Menschen-Rüstungsslot mit Rüstungswert (also keine
- * Elytra, kein Kürbis, kein Kopf).
+ * <p>Armor = mod {@link ArmorItem} or Equippable on a humanoid armor slot with an armor value (so no
+ * elytra, pumpkin, or head).
  */
 public final class ArmorItemView {
 
@@ -31,7 +31,7 @@ public final class ArmorItemView {
 		this.equipSound = equipSound;
 	}
 
-	/** Sicht auf die Rüstung oder {@code null}, wenn der Stapel keine Rüstung ist. */
+	/** View of the armor, or {@code null} if the stack is not armor. */
 	@Nullable
 	public static ArmorItemView of(ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return null;

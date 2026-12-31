@@ -27,9 +27,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityLanternBehemoth}: die Signallaterne. Kaputt (Weltgenerierung) laesst sie sich mit dem
- * Schweissbrenner reparieren; danach ruft sie 400 Ticks lang per Horn und schickt eine Bobmazon-Rakete mit
- * Vorraeten. Wird sie zerstoert, sinkt der Ruf aller Spieler im Umkreis von 50 Bloecken.
+ * 1:1 {@code TileEntityLanternBehemoth}: the signal lantern. When broken (world generation), it can be repaired
+ * with a blowtorch; afterwards it blows a horn for 400 ticks and sends a Bobmazon supply rocket.
+ * If destroyed, the reputation of all players within 50 blocks decreases.
  */
 public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRepairable {
 
@@ -73,7 +73,7 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
             comTimer--;
         }
 
-        // networkPackNT(250): nur der Zustand isBroken wird synchronisiert
+        // networkPackNT(250): only the isBroken state is synchronized
     }
 
     @Override
@@ -82,7 +82,7 @@ public class LanternBehemothBlockEntity extends com.hbm_m.blockentity.BaseHbmBlo
         this.unloaded = true;
     }
 
-    /** Original {@code invalidate}: der Abbau kostet allen Spielern in der Naehe einen Rufpunkt (bis -25). */
+    /** Original {@code invalidate}: breaking it costs all nearby players one reputation point (down to -25). */
     @Override
     public void setRemoved() {
         super.setRemoved();

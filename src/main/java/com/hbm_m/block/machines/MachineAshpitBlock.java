@@ -38,10 +38,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Ash Pit - Port von {@code MachineAshpit} (1.7.10 Original, dort {@code BlockDummyable}), auf
- * diesem Repo-eigenen {@link IMultiblockController}-Framework. Footprint: 3 breit x 3 tief x 1
- * hoch (einzelne Ebene), Controller mittig - 1:1 aus dem Original-Dimension-Array
- * {@code {0,0,1,1,1,1}} (bereits eine einzelne 3x3-Ebene, keine Vereinfachung noetig).
+ * Ash Pit - port of {@code MachineAshpit} (1.7.10 original, where it is {@code BlockDummyable}), onto
+ * this repo's {@link IMultiblockController} framework. Footprint: 3 wide x 3 deep x 1
+ * high (single layer), controller centered - 1:1 from the original dimension array
+ * {@code {0,0,1,1,1,1}} (already a single 3x3 layer, no simplification needed).
  */
 public class MachineAshpitBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -103,12 +103,12 @@ public class MachineAshpitBlock extends BaseEntityBlock implements IMultiblockCo
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Gehaeuse/Klappe/Glut zeichnet AshpitRenderer (RenderAshpit)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Housing/flap/embers are drawn by AshpitRenderer (RenderAshpit)
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -157,7 +157,7 @@ public class MachineAshpitBlock extends BaseEntityBlock implements IMultiblockCo
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos,
                                   Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
 
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);

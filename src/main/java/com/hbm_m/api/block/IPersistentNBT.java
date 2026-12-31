@@ -3,10 +3,10 @@ package com.hbm_m.api.block;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * Port von {@code com.hbm.tileentity.IPersistentNBT}: Maschinen, die beim Abbau ihren Inhalt (Tanks, Ladung) im
- * Gegenstand mitnehmen. {@link #writeNBT} schreibt die mitzunehmenden Werte im eigenen Speicherformat der
- * Blockentitaet (leer lassen = nichts mitnehmen). Die Loot-Funktion {@code hbm_m:persistent_nbt} legt sie als
- * {@code BlockEntityTag} ab; beim Setzen laedt Vanilla sie ueber {@code load} zurueck (Original {@code restoreData}).
+ * Port of {@code com.hbm.tileentity.IPersistentNBT}: machines that preserve their contents (tanks, charge) in
+ * the item when broken. {@link #writeNBT} writes the values to preserve in the block entity's own storage
+ * format (leave empty = preserve nothing). The loot function {@code hbm_m:persistent_nbt} stores them as
+ * {@code BlockEntityTag}; on placement, Vanilla loads them back via {@code load} (original {@code restoreData}).
  */
 public interface IPersistentNBT {
 

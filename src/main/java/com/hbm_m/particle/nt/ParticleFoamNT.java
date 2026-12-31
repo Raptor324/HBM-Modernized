@@ -12,7 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/** 1:1-Port von {@code ParticleFoam} ("smoke"/"foamSplash"): Schaumblasen mit Schleppe. */
+/** 1:1 port of {@code ParticleFoam} ("smoke"/"foamSplash"): foam bubbles with a trail. */
 public class ParticleFoamNT extends ParticleQuadNT {
 
     private float baseScale = 1.0F;

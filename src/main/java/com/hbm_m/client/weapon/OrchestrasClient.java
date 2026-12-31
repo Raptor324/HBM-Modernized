@@ -23,9 +23,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Clientseitige Teile von {@link Orchestras}: die Schleifenklaenge des Originals ({@code AudioWrapper} ueber
- * {@code MainRegistry.proxy.getLoopedSound}, gespeichert in {@code ItemGunBaseNT.loopedSounds}) und der Empfaenger des
- * Muendungsfeuer-Pakets ({@code MuzzleFlashPacket.Handler}). Wird nur aus {@code isClientSide}-Zweigen aufgerufen.
+ * Client-side parts of {@link Orchestras}: original looped sounds ({@code AudioWrapper} via
+ * {@code MainRegistry.proxy.getLoopedSound}, stored in {@code ItemGunBaseNT.loopedSounds}) and the receiver for the
+ * muzzle flash packet ({@code MuzzleFlashPacket.Handler}). Only called from {@code isClientSide} branches.
  */
 public final class OrchestrasClient {
 
@@ -36,7 +36,7 @@ public final class OrchestrasClient {
 
 	private static boolean initialized = false;
 
-	/** Meldet die Client-Partikelempfaenger an (wird aus dem statischen Block von {@link Orchestras} aufgerufen). */
+	/** Registers client particle receivers (called from the static initializer block of {@link Orchestras}). */
 	public static synchronized void init() {
 		if(initialized) return;
 		initialized = true;
@@ -54,7 +54,7 @@ public final class OrchestrasClient {
 		CasingClientCreator.register();
 	}
 
-	/** Original {@code MainRegistry.proxy.getLoopedSound(sound, x, y, z, volume, range, pitch, keepAlive)} - pitch wird wie im Original nicht gesetzt. */
+	/** Original {@code MainRegistry.proxy.getLoopedSound(sound, x, y, z, volume, range, pitch, keepAlive)} - pitch is not set, as in the original. */
 	public static LoopSound getLoopedSound(String sound, float x, float y, float z, float volume, float range, float pitch, int keepAlive) {
 		SoundEvent ev = HbmSoundsNT.get(sound);
 		LoopSound audio = new LoopSound(ev);
@@ -233,8 +233,8 @@ public final class OrchestrasClient {
 	}
 
 	/**
-	 * 1:1 {@code AudioWrapperClient} + {@code AudioDynamic}: Schleifenklang mit Keep-Alive-Zeitlimit, optional an eine
-	 * Entity gebunden; ist die Entity der eigene Spieler, gilt immer die volle Lautstaerke.
+	 * 1:1 {@code AudioWrapperClient} + {@code AudioDynamic}: looped sound with keep-alive timeout, optionally bound to an
+	 * entity; if the entity is the local player, full volume always applies.
 	 */
 	public static class LoopSound extends AbstractTickableSoundInstance {
 

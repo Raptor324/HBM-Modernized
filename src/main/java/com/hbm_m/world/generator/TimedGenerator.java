@@ -5,9 +5,9 @@ import java.util.ArrayDeque;
 import net.minecraft.world.level.LevelAccessor;
 
 /**
- * 1:1 {@code com.hbm.world.generator.TimedGenerator}: Bauauftraege in Reihenfolge. Port: Das Original arbeitete die
- * Liste ueber mehrere Ticks ab (10 ms je Tick); hier laufen sie gesammelt per {@link #runAll()} im Bau-Puffer -
- * gleiche Reihenfolge, gleiches Ergebnis.
+ * 1:1 {@code com.hbm.world.generator.TimedGenerator}: build jobs in order. Port: the original processed the
+ * list across multiple ticks (10 ms per tick); here they run together via {@link #runAll()} in the build buffer -
+ * same order, same result.
  */
 public class TimedGenerator {
 
@@ -17,7 +17,7 @@ public class TimedGenerator {
         operations.get().add(job);
     }
 
-    /** Arbeitet alle Auftraege ab, auch die waehrenddessen neu eingereihten. */
+    /** Processes all jobs, including those newly queued during execution. */
     public static void runAll() {
         ArrayDeque<ITimedJob> list = operations.get();
         while (!list.isEmpty()) {
@@ -25,7 +25,7 @@ public class TimedGenerator {
         }
     }
 
-    /** Verwirft liegengebliebene Auftraege (nach Fehlern). */
+    /** Discards leftover jobs (after errors). */
     public static void clear() {
         operations.get().clear();
     }

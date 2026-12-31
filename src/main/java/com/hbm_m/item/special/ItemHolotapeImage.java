@@ -16,8 +16,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.special.ItemHolotapeImage} ({@code holotape_image}, eine Metadaten-Variante je
- * {@link EnumHoloImage} als eigener Gegenstand {@code holotape_image_<name>}): Rechtsklick zeigt den Bandinhalt.
+ * 1:1 {@code com.hbm.items.special.ItemHolotapeImage} ({@code holotape_image}, one metadata variant per
+ * {@link EnumHoloImage} as a separate item {@code holotape_image_<name>}): right-click displays the tape contents.
  */
 public class ItemHolotapeImage extends Item {
 
@@ -82,7 +82,7 @@ public class ItemHolotapeImage extends Item {
             return this.text;
         }
 
-        /** Gegenstands-ID: {@code holotape_image_} + Variantenname ohne {@code HOLO_}. */
+        /** Item ID: {@code holotape_image_} + variant name without {@code HOLO_}. */
         public String id() {
             return "holotape_image_" + name().substring(5).toLowerCase(Locale.ROOT);
         }

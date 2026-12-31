@@ -11,10 +11,10 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] Nachbau von {@code BlockEntityWithoutLevelRenderer} (1.21.1). In 26.x rendern eigene Items über
- * {@code SpecialModelRenderer}; {@link LegacyBewlrSpecialRenderer} ruft für Items mit diesem Renderer (aus
- * {@link IClientItemExtensions#getCustomRenderer()}) das alte {@link #renderByItem} auf und reicht die aufgezeichneten
- * Vertices an den {@code SubmitNodeCollector} weiter. Stonecutter biegt den Typ hierher um (Regel {@code mc26_bewlr}).
+ * [26.x] Recreation of {@code BlockEntityWithoutLevelRenderer} (1.21.1). In 26.x custom items render via
+ * {@code SpecialModelRenderer}; {@link LegacyBewlrSpecialRenderer} invokes the legacy {@link #renderByItem} for items
+ * with this renderer (from {@link IClientItemExtensions#getCustomRenderer()}) and forwards the recorded
+ * vertices to the {@code SubmitNodeCollector}. Stonecutter redirects the type here (rule {@code mc26_bewlr}).
  */
 public class BlockEntityWithoutLevelRenderer implements ResourceManagerReloadListener {
 

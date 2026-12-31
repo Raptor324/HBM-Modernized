@@ -27,25 +27,25 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code BlockDummyable} in dem Umfang, den die Schienen des Zugsystems brauchen: alle Zellen sind derselbe Block,
- * die Metadaten (hier {@link #META}) zeigen auf den Kern ({@code findCore}), Platzierung ueber Blickrichtung,
- * Waisen-Abbau ueber Nachbaraenderungen. Die Schienen arbeiten ueber {@code world.getBlock(..) instanceof IRailNTM}
- * auf jeder Zelle, deshalb nicht das Phantom-Block-System des Ports.
+ * 1:1 {@code BlockDummyable} to the extent needed by the train system's rails: all cells are the same block,
+ * metadata (here {@link #META}) points to the core ({@code findCore}), placement via look direction,
+ * orphan removal via neighbor updates. Rails work via {@code world.getBlock(..) instanceof IRailNTM}
+ * on every cell, hence not the port's phantom block system.
  *
- * <p>Metadaten: 0-5 Dummy-Richtung, 6-11 Extra, 12-15 Kernrichtung.</p>
+ * <p>Metadata: 0-5 dummy direction, 6-11 extra, 12-15 core direction.</p>
  */
 public abstract class RailDummyableBlock extends Block {
 
     public static final IntegerProperty META = IntegerProperty.create("meta", 0, 15);
 
-    /** Metadaten-Versatz Dummy -> Kernrichtung */
+    /** Metadata offset dummy -> core direction */
     public static final int offset = 10;
     /** Metadaten-Versatz Dummy -> Extra */
     public static final int extra = 6;
 
     public static boolean safeRem = false;
 
-    /** Original {@code bounding}: genaue Trefferboxen relativ zum Kern (Ausrichtung NORTH). */
+    /** Original {@code bounding}: exact bounding boxes relative to the core (facing NORTH). */
     public List<AABB> bounding = new ArrayList<>();
 
     private static final VoxelShape RAIL_SHAPE = Block.box(0, 0, 0, 16, 2, 16);
@@ -98,13 +98,13 @@ public abstract class RailDummyableBlock extends Block {
 
         int metadata = getMeta(world, x, y, z);
 
-        // Extra-Markierung entfernen
+        // Remove extra flag
         if (metadata >= extra) metadata -= extra;
 
         ForgeDirection dir = ForgeDirection.getOrientation(metadata).getOpposite();
         Block b = getBlock(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
 
-        // Schutz gegen Multibloecke an Chunkgrenzen, die beim Entladen faelschlich geloescht wuerden
+        // Guard against multiblocks on chunk boundaries that would be wrongly deleted on unload
         if (b != this && world.hasChunksAt(new BlockPos(x - 1, y - 1, z - 1), new BlockPos(x + 1, y + 1, z + 1))) {
             setBlockToAir(world, x, y, z);
         }
@@ -123,10 +123,10 @@ public abstract class RailDummyableBlock extends Block {
 
         int metadata = getMeta(world, x, y, z);
 
-        // Extra-Markierung entfernen
+        // Remove extra flag
         if (metadata >= extra) metadata -= extra;
 
-        // gleicher Block mit Richtung UNKNOWN -> Kern
+        // same block with direction UNKNOWN -> core
         if (getBlock(world, x, y, z) == this && ForgeDirection.getOrientation(metadata) == ForgeDirection.UNKNOWN)
             return new int[] { x, y, z };
 
@@ -172,7 +172,7 @@ public abstract class RailDummyableBlock extends Block {
         if (!checkRequirement(world, x, y, z, dir, o)) {
 
             if (!pl.getAbilities().instabuild) {
-                // Gegenstand zurueckgeben (er wird danach vom BlockItem verbraucht)
+                // Return item (it will be consumed by BlockItem afterwards)
                 Item item = this.asItem();
                 if (itemStack.isEmpty() || itemStack.getItem() != item || itemStack.getCount() == itemStack.getMaxStackSize()) {
                     pl.getInventory().add(new ItemStack(this));
@@ -185,7 +185,7 @@ public abstract class RailDummyableBlock extends Block {
         }
 
         if (!world.isClientSide) {
-            // getrennt, weil Multiblock-Drehung und Kern-Metadaten abweichen koennen
+            // separated because multiblock rotation and core metadata may differ
             int meta = getMetaForCore(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, pl, dir.ordinal() + offset);
             setBlock(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, meta);
             fillSpace(world, x, y, z, dir, o);
@@ -211,7 +211,7 @@ public abstract class RailDummyableBlock extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moving) {
-        // Original breakBlock: nur bei echtem Blockwechsel
+        // Original breakBlock: only on an actual block change
         if (!state.is(newState.getBlock())) {
             int i = state.getValue(META);
             if (i >= 12) {
@@ -248,7 +248,7 @@ public abstract class RailDummyableBlock extends Block {
         return !bounding.isEmpty();
     }
 
-    /** Original {@code setBlockBounds(0, 0, 0, 1, 0.125, 1)} aller Schienen. */
+    /** Original {@code setBlockBounds(0, 0, 0, 1, 0.125, 1)} of all rails. */
     @Override
     @SuppressWarnings("deprecation")
     public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext ctx) {
@@ -269,7 +269,7 @@ public abstract class RailDummyableBlock extends Block {
         return RAIL_SHAPE;
     }
 
-    /** Original {@code addCollisionBoxesToList}/{@code collisionRayTrace}: Boxen am Kern, auf diese Zelle zugeschnitten. */
+    /** Original {@code addCollisionBoxesToList}/{@code collisionRayTrace}: boxes at the core, clipped to this cell. */
     private VoxelShape detailedShape(BlockGetter world, BlockPos pos) {
         int[] core = this.findCore(world, pos.getX(), pos.getY(), pos.getZ());
         if (core == null) return null;

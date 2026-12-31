@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.RadiationSettings), Commit 3f9a261a.
-// Original: Datapack-Registry "hbm:radiation_settings" (ein Eintrag je Dimension).
-// Port: data/<dim-namespace>/ntm_radiation/settings/<dim-path>.json, geladen von
+// Ported from NTM Next (com.hbm.handler.radiation.RadiationSettings), commit 3f9a261a.
+// Original: datapack registry "hbm:radiation_settings" (one entry per dimension).
+// Port: data/<dim-namespace>/ntm_radiation/settings/<dim-path>.json, loaded by
 // NtmRadiationDataLoader.
 
 package com.hbm_m.radiation.ntmnext;
@@ -14,7 +14,7 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
-/** Dimensionsspezifische Ueberschreibungen der globalen Strahlungsparameter. */
+/** Dimension-specific overrides of the global radiation parameters. */
 public record RadiationSettings(
         Optional<Double> diffusivity,
         Optional<Double> halfLifeSeconds,
@@ -34,10 +34,10 @@ public record RadiationSettings(
                     Optional.empty(),
                     Optional.empty());
 
-    /** Vom Loader befuellt, Schluessel = Dimensions-ID. */
+    /** Populated by the loader, key = dimension ID. */
     static final Map<ResourceLocation, RadiationSettings> BY_DIMENSION = new HashMap<>();
 
-    /** Aufgeloeste Schrittparameter (je Dimension einmal bei Erzeugung der Weltdaten). */
+    /** Resolved step parameters (once per dimension when world data is created). */
     public record Resolved(
             double diffusionDt,
             double uuE,
@@ -54,9 +54,9 @@ public record RadiationSettings(
     }
 
     /**
-     * Schrittparameter fuer eine Strahlungsart (Stufe 2). Diffusion und Halbwertszeit werden mit
-     * den Art-Faktoren skaliert; Nebel-/Zerstoerungsschwellen gelten fuer die gewichtete Dichte
-     * der Art mit Anteil {@code effect_share}; Hintergrund (ambient_rad) zaehlt als Gamma.
+     * Step parameters for one radiation type (Stage 2). Diffusion and half-life are scaled by
+     * the type factors; fog/destruction thresholds apply to the weighted density of the
+     * type with share {@code effect_share}; background (ambient_rad) counts as gamma.
      */
     public Resolved resolve(double dT, RadiationType type) {
         int t = type.ordinal();

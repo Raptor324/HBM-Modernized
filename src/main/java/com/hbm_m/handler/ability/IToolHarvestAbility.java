@@ -56,13 +56,13 @@ public interface IToolHarvestAbility extends IBaseAbility {
         }
     }
 
-    /** Legt einen Gegenstand am Abbauort des Referenzblocks ab (Original: dropX/Y/Z + 0.5). */
+    /** Drops an item at the mined location of the reference block (original: dropX/Y/Z + 0.5). */
     static void spawnAtDrop(Level world, ItemStack stack) {
         BlockPos d = ItemToolAbility.dropPos;
         world.addFreshEntity(new ItemEntity(world, d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5, stack));
     }
 
-    /** Original {@code new ItemStack(block, 1, meta)}: der Block als Gegenstand, leuchtendes Redstone-Erz als normales. */
+    /** Original {@code new ItemStack(block, 1, meta)}: the block as an item, lit redstone ore as normal. */
     static ItemStack asStack(BlockState state) {
         return new ItemStack(state.getBlock());
     }
@@ -134,7 +134,7 @@ public interface IToolHarvestAbility extends IBaseAbility {
         @Override
         public void onHarvestBlock(int level, Level world, BlockPos pos, Player player, BlockState state) {
             if (!(world instanceof ServerLevel server)) return;
-            // Original: block.getDrops(world, x, y, z, meta, 0) - ohne Glueck, ohne Werkzeug
+            // Original: block.getDrops(world, x, y, z, meta, 0) - without fortune, without tool
             List<ItemStack> drops = Block.getDrops(state, server, pos, world.getBlockEntity(pos));
 
             boolean doesSmelt = false;
@@ -170,7 +170,7 @@ public interface IToolHarvestAbility extends IBaseAbility {
         public void onHarvestBlock(int level, Level world, BlockPos pos, Player player, BlockState state) {
             ItemStack stack = asStack(state);
             RecipeInputWrapper wrapper = new RecipeInputWrapper(new SimpleContainer(stack));
-            // Original: getShredderResult liefert Schrott, wenn kein Rezept existiert - das zaehlt nicht
+            // Original: getShredderResult returns scrap when no recipe exists - that does not count
             ItemStack result = RecipeHooks.getAllRecipes(world, ShredderRecipe.Type.INSTANCE).stream()
                     .filter(r -> r.matchesRecipe(wrapper, world)).findFirst()
                     .map(r -> r.getOutput().copy()).orElse(ItemStack.EMPTY);

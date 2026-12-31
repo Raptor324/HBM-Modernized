@@ -30,10 +30,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineExposureChamber}. Slots: 0 Partikelkapsel, 1 geladene Partikel (intern), 2 leerer
- * Behaelter, 3 Zutat, 4 Ausgabe, 5 Batterie, 6-7 Upgrades. Eine Kapsel liefert acht Belichtungen; ihr Behaelter
- * wandert in Slot 2. Upgrades: Geschwindigkeit (-25 % Zeit, +50 % Verbrauch je zwei Stufen), Energiesparen,
- * Overdrive. Strom ueber die fuenf Anschluesse am Beschleunigerende.
+ * 1:1 {@code TileEntityMachineExposureChamber}. Slots: 0 particle capsule, 1 loaded particles (internal), 2 empty
+ * container, 3 ingredient, 4 output, 5 battery, 6-7 upgrades. One capsule provides eight exposures; its container
+ * moves to slot 2. Upgrades: speed (-25% time, +50% consumption per two tiers), power saving,
+ * overdrive. Power via the five ports at the accelerator end.
  */
 public class MachineExposureChamberBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.interfaces.IUpgradeInfoProvider {
 
@@ -66,7 +66,7 @@ public class MachineExposureChamberBlockEntity extends BaseMachineBlockEntity im
     public float rotation;
     public float prevRotation;
 
-    /** Original Slot 1 (dort mit Stapelgroesse 0 als reiner Merker; wird nicht fallen gelassen). */
+    /** Original slot 1 (stack size 0 there as a pure marker; is not dropped). */
     private ItemStack loadedParticle = ItemStack.EMPTY;
 
     public final UpgradeManager upgradeManager = new UpgradeManager();
@@ -189,7 +189,7 @@ public class MachineExposureChamberBlockEntity extends BaseMachineBlockEntity im
         }
     }
 
-    /** Anschluss samt Richtung (Original {@code DirPos}). */
+    /** Port including direction (original {@code DirPos}). */
     private record DirPos(BlockPos pos, Direction dir) { }
 
     public DirPos[] getConPos() {
@@ -216,7 +216,7 @@ public class MachineExposureChamberBlockEntity extends BaseMachineBlockEntity im
         return null;
     }
 
-    /** Original {@code isItemValidForSlot}: nimmt nur, was zu einem Rezept passt, und stopft nichts zu. */
+    /** Original {@code isItemValidForSlot}: only accepts what matches a recipe and does not clog slots. */
     @Override
     protected boolean isItemValidForSlot(int i, ItemStack stack) {
         ItemStack capsule = inventory.getStackInSlot(SLOT_PARTICLE);
@@ -327,7 +327,7 @@ public class MachineExposureChamberBlockEntity extends BaseMachineBlockEntity im
         return bb;
     }
 
-    /** Original {@code ISidedInventory}: Slots {0, 2, 3, 4}; Teilchen und Zutat nach Rezept hinein, Behaelter und Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0, 2, 3, 4}; particles and ingredient in per recipe, container and result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

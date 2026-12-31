@@ -25,8 +25,8 @@ public class MachineFanBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEnt
     public boolean falloff = true;
     public boolean suck = false;
     /**
-     * NTM Space: Ventilator wirkt nur mit Atmosphaere (> 0.01 atm am Ort). Server berechnet, Client bekommt den Wert
-     * ueber das Block-Update. Startwert true, damit ohne Space-Addon (immer 1 atm) nichts abweicht.
+     * NTM Space: fan only works with an atmosphere (> 0.01 atm at location). Server computes it, client receives the
+     * value via block update. Initial value true so nothing changes without Space addon (always 1 atm).
      */
     private boolean hasAtmosphere = true;
 

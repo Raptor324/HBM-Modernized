@@ -3,17 +3,17 @@ package com.hbm_m.platform.legacy;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * [26.x] Alte Entity-Speicher-Hooks mit {@link CompoundTag} (1.21.1). Ab 1.21.6 laufen sie über
+ * [26.x] Legacy entity save hooks using {@link CompoundTag} (1.21.1). Since 1.21.6 they use
  * {@code ValueInput}/{@code ValueOutput}.
  *
- * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf
- * {@code Entity}; zur Laufzeit hängt es {@link com.hbm_m.platform.legacy.mixin.EntityLegacySaveDataMixin} an und ruft es
- * am Ende von {@code Entity#load}/{@code Entity#saveWithoutId} mit dem kompletten Entity-Tag auf (gleiches Format
- * wie 1.21.1, alte Welten bleiben lesbar). {@code super.readAdditionalSaveData(tag)} in Mod-Klassen landet beim
- * leeren Default; den Vanilla-Teil liest 26.x selbst über {@code ValueInput}.
+ * <p>Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees this interface on
+ * {@code Entity}; at runtime, {@link com.hbm_m.platform.legacy.mixin.EntityLegacySaveDataMixin} attaches it and calls it
+ * at the end of {@code Entity#load}/{@code Entity#saveWithoutId} with the full entity tag (same format
+ * as 1.21.1, keeping old worlds readable). {@code super.readAdditionalSaveData(tag)} in mod classes hits the
+ * empty default; 26.x reads the vanilla part itself via {@code ValueInput}.
  *
- * <p>Die Methoden sind hier {@code public} (Interface); die Regel {@code mc26_entity_savedata_public} macht die
- * {@code protected}-Overrides im Mod-Code dafür {@code public}.
+ * <p>The methods are {@code public} here (interface); rule {@code mc26_entity_savedata_public} turns the
+ * {@code protected} overrides in mod code into {@code public} for this purpose.
  */
 public interface LegacyEntitySaveData {
 

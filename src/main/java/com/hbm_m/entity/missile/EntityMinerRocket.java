@@ -15,9 +15,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.entity.missile.EntityMinerRocket}: die Frachtrakete der Bergbausatelliten. Modus 0 sinkt mit
- * 0.75/Tick bis auf die Andockstation, Modus 1 entlaedt 100 Ticks lang (Schockwellen), Modus 2 steigt auf und
- * verschwindet ueber Y 300. Trifft sie beim Sinken auf etwas anderes als die Station, explodiert sie.
+ * 1:1 {@code com.hbm.entity.missile.EntityMinerRocket}: the mining satellite cargo rocket. Mode 0 descends at
+ * 0.75/tick onto the docking station, mode 1 unloads for 100 ticks (shockwaves), mode 2 ascends and
+ * despawns above Y 300. If it hits anything other than the station while descending, it explodes.
  */
 public class EntityMinerRocket extends Entity {
 

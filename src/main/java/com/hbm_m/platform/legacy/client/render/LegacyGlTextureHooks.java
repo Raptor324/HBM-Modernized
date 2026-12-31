@@ -6,9 +6,9 @@ import com.mojang.renderpearl.backend.opengl.GlTexture;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 
 /**
- * [26.x] {@code AbstractTexture#getId()} aus 1.21.1 (GL-Texture-ID für rohen GL-Code wie Nucleus). In 26.x kapselt
- * renderpearl die Textur; mit OpenGL-Backend liefert {@link GlTexture#glId()} die ID, sonst 0.
- * Interface-Injection auf {@code AbstractTexture} + {@code client.AbstractTextureLegacyHooksMixin}.
+ * [26.x] {@code AbstractTexture#getId()} from 1.21.1 (GL texture ID for raw GL code such as Nucleus). In 26.x,
+ * renderpearl wraps the texture; with the OpenGL backend {@link GlTexture#glId()} returns the ID, otherwise 0.
+ * Interface injection on {@code AbstractTexture} + {@code client.AbstractTextureLegacyHooksMixin}.
  */
 public interface LegacyGlTextureHooks {
 

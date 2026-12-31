@@ -17,9 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * 1:1 {@code GUIScreenBobble} / {@code GUIScreenSnowglobe}: gruene Tafel 300x150 mit Titel, Namen, Beitrag (nur
- * Wackelkopf) und Gravur; beim Oeffnen der Fallout-3-Hinweiston. Der Name des Mellow-Wackelkopfs wird zum Anagramm
- * "GEORGEWILLIAMPATON" hin und her gemischt.
+ * 1:1 {@code GUIScreenBobble} / {@code GUIScreenSnowglobe}: green plaque 300x150 with title, name, contribution (bobblehead
+ * only), and inscription; plays the Fallout 3 hint sound on open. The name of the Mellow bobblehead is shuffled
+ * back and forth into the anagram "GEORGEWILLIAMPATON".
  */
 public final class TrinketScreens {
 
@@ -119,7 +119,7 @@ public final class TrinketScreens {
             return false;
         }
 
-        /** Mischt die Buchstaben von {@code from} nach {@code to} und zurueck (1.5-s-Sinus). */
+        /** Shuffles the letters from {@code from} to {@code to} and back (1.5 s sine wave). */
         private static String anagramIt(String from, String to) {
             double t = Math.sin((double) System.currentTimeMillis() / 1500.0) * 0.75 + 0.5;
             char[] lettersFrom = from.toCharArray();

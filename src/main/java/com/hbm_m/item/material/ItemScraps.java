@@ -21,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemScraps} als Bruecke: im Original ein Metadaten-Item (Schaden = Material-ID) mit NBT {@code amount}
- * und {@code liquid}; im Port je Material ein {@code scraps_<material>}-Item ({@link ScrapItem}) mit demselben NBT.
+ * 1:1 {@code ItemScraps} bridge: in the original a metadata item (damage = material ID) with NBT {@code amount}
+ * and {@code liquid}; in this port one {@code scraps_<material>} item ({@link ScrapItem}) per material with the same NBT.
  */
 public final class ItemScraps {
 

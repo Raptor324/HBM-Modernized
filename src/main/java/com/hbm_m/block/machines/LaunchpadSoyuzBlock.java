@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code LaunchpadSoyuz} (1.7.10): Multiblock-Startrampe fuer Soyuz-Raketen.
+ * 1:1 {@code LaunchpadSoyuz} (1.7.10): multiblock launch pad for Soyuz rockets.
  */
 public class LaunchpadSoyuzBlock extends DummyableMachineBlock {
 

@@ -24,8 +24,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Builder for {@link AmmoPressRecipe} data generation - 9 feste, positionsgleiche 3x3-Slots
- * (Index 0-8, GUI-Reihenfolge zeilenweise) statt vanilla Pattern-Key-Syntax.
+ * Builder for {@link AmmoPressRecipe} data generation - 9 fixed, positional 3x3 slots
+ * (index 0-8, row-major GUI order) instead of vanilla pattern-key syntax.
  */
 public class AmmoPressRecipeBuilder implements RecipeBuilder {
 
@@ -48,7 +48,7 @@ public class AmmoPressRecipeBuilder implements RecipeBuilder {
         return this;
     }
 
-    /** Original {@code stack.copy(n)}: das Feld braucht n Stueck. */
+    /** Original {@code stack.copy(n)}: the field requires n items. */
     public AmmoPressRecipeBuilder slot(int index, ItemLike item, int count) {
         slot(index, item);
         counts[index] = count;

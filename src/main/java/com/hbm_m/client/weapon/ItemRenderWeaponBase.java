@@ -26,9 +26,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemRenderWeaponBase}: Grundlage aller Waffen-Renderer. Die Erstperson-Darstellung laeuft wie im Original
- * mit eigener Projektion (FOV 70 bzw. FOV-Einstellung), eigenem Schwanken und Kopfwippen ({@link #setPerspectiveAndRender});
- * Drittperson, Inventar, Boden und Waffentisch gehen ueber {@link GunItemRenderer}. Gezeichnet wird ueber {@link GunGL}.
+ * 1:1 {@code ItemRenderWeaponBase}: base class for all weapon renderers. First-person rendering runs as in the original
+ * with custom projection (FOV 70 or FOV setting), custom sway, and view bobbing ({@link #setPerspectiveAndRender});
+ * third-person, inventory, ground, and weapon table go through {@link GunItemRenderer}. Drawn via {@link GunGL}.
  */
 public abstract class ItemRenderWeaponBase {
 
@@ -41,36 +41,36 @@ public abstract class ItemRenderWeaponBase {
     public static float interp;
     public static HashMap<LivingEntity, Long> flashMap = new HashMap<>();
 
-    /** false = klassischer 1.7-IItemRenderer ohne eigene Projektion (z.B. Feuerloescher): Erstperson ueber die Vanilla-Hand. */
+    /** false = classic 1.7 IItemRenderer without custom projection (e.g., fire extinguisher): first-person via vanilla hand. */
     public boolean customFirstPerson() { return true; }
 
     public boolean isAkimbo(LivingEntity entity) { return false; }
     public boolean isLeftHanded() { return false; }
 
-    /** Original {@code Item.isFull3D} — waehlt den Drittperson-Basistransform in {@code RenderBiped.renderEquippedItems}. */
+    /** Original {@code Item.isFull3D} — selects the third-person base transform in {@code RenderBiped.renderEquippedItems}. */
     public boolean isFull3D() { return false; }
 
-    /** false = 1.7-IItemRenderer, der INVENTORY nicht behandelt (flaches GUI-Icon aus {@code SeparateTransformsModel}). */
+    /** false = 1.7 IItemRenderer that does not handle INVENTORY (flat GUI icon from {@code SeparateTransformsModel}). */
     public boolean hasInventoryModel() { return true; }
 
     /**
-     * Original-Hack {@code player.isSwingInProgress = false} im Renderer: unterdrueckt die Vanilla-Schwung-Rotationen
-     * der 1.7.10-Erstperson-Basismatrix. Nur der Chainsaw nutzte das; hier rueckgaengig gemacht, weil 1.20 die
-     * Schwung-Rotationen vor dem Renderer-Aufruf in die Pose legt ({@code GunItemRenderer}).
+     * Original hack {@code player.isSwingInProgress = false} in renderer: suppresses vanilla swing rotations
+     * of the 1.7.10 first-person base matrix. Only the chainsaw used this; reverted here because 1.20
+     * applies swing rotations to the pose before the renderer call ({@code GunItemRenderer}).
      */
     public boolean suppressVanillaSwing() { return false; }
 
-    /** Original {@code renderItem(type, item, data)}: Zustand ist bereits per {@link GunGL#begin} gesetzt. */
+    /** Original {@code renderItem(type, item, data)}: state is already initialized via {@link GunGL#begin}. */
     public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
         GunGL.pushMatrix();
         GunGL.enableCull();
         switch (type) {
-            // setupFirstPerson gehoert nur zum SEDNA-Pfad mit eigener Projektion; klassische IItemRenderer
-            // (Granate, Feuerloescher, ...) bekamen in 1.7.10 nur die Vanilla-Basismatrix ohne diesen Zusatz-Offset
+            // setupFirstPerson belongs only to the SEDNA path with custom projection; classic IItemRenderers
+            // (grenade, fire extinguisher, ...) received only the vanilla base matrix in 1.7.10 without this extra offset
             case EQUIPPED_FIRST_PERSON -> { if (customFirstPerson()) setupFirstPerson(item); renderFirstPerson(item); }
             case EQUIPPED -> { if (!isLeftHanded()) { setupThirdPerson(item); renderEquipped(item, data); } }
             case INVENTORY -> {
-                // setupInv spiegelt/rotiert das Modell (Y-Achse zeigt nach unten) -> Lichtrichtungen spiegeln
+                // setupInv mirrors/rotates the model (Y axis points down) -> mirror light directions
                 GunGL.setGuiLighting(true);
                 try {
                     setupInv(item);
@@ -92,8 +92,8 @@ public abstract class ItemRenderWeaponBase {
     public void renderEntity(ItemStack stack) { renderOther(stack, ItemRenderType.ENTITY); }
 
     /**
-     * Original {@code setPerspectiveAndRender}: eigene Projektion, leere Modellansicht, eigenes Schwanken und Wippen.
-     * Aufgerufen aus {@code RenderHandEvent} (das Vanilla-Hand-Rendering wird dann abgebrochen).
+     * Original {@code setPerspectiveAndRender}: custom projection, empty model-view, custom sway and bobbing.
+     * Called from {@code RenderHandEvent} (vanilla hand rendering is then canceled).
      */
     public void setPerspectiveAndRender(ItemStack stack, float partialTicks, MultiBufferSource.BufferSource buffers) {
         interp = partialTicks;

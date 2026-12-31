@@ -12,24 +12,24 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineLPW2}: ohne Addon ohne Logik, nur die grosse Renderbox fuer den animierten
- * {@code Lpw2Renderer} (Master-Stand).
+ * 1:1 {@code TileEntityMachineLPW2}: without an addon it has no logic, only the large render bounding box for the animated
+ * {@code Lpw2Renderer} (master state).
  *
- * <p>Space-API (W-R6B-1): mit aktiven {@link com.hbm_m.api.space.Lpw2Hooks} (NTM Space: Stationstriebwerk) tickt der
- * Block-Entity, fuehrt die Tanks des Addons ({@link #tanks}, Fluid-Netz ueber die Anschlusszellen), {@link #isOn} und die
- * Animationswerte {@link #time}/{@link #lastTime}/{@link #speed}; freie Zusatzdaten in {@link #addonData}, Laufzeitobjekt
- * des Addons in {@link #addonState}. Gespeichert/synchronisiert werden Tanks, {@code isOn}, {@code addonData}.
+ * <p>Space API (W-R6B-1): with active {@link com.hbm_m.api.space.Lpw2Hooks} (NTM Space: station thruster), the
+ * block entity ticks and manages the addon's tanks ({@link #tanks}, fluid network via the connector cells), {@link #isOn}, and the
+ * animation values {@link #time}/{@link #lastTime}/{@link #speed}; arbitrary extra data in {@link #addonData}, addon runtime object
+ * in {@link #addonState}. Saved and synced: tanks, {@code isOn}, {@code addonData}.
  */
 public class MachineLpw2BlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IFluidStandardReceiverMK2 {
 
-    /** Addon-Tanks (ohne Addon leer -> kein Bedarf im Fluid-Netz). */
+    /** Addon tanks (empty without addon -> no demand in the fluid network). */
     public final FluidTank[] tanks;
     public boolean isOn;
     /** Space-Animation (Client): {@code lastTime = time; time += speed}. */
     public double time, lastTime, speed;
-    /** Gespeicherte/synchronisierte Zusatzdaten des Addons. */
+    /** Stored/synced extra data from the addon. */
     public CompoundTag addonData = new CompoundTag();
-    /** Nicht gespeichertes Laufzeitobjekt des Addons (z.B. Triebwerkslogik, Klang). */
+    /** Non-persisted addon runtime object (e.g. thruster logic, sound). */
     public Object addonState;
 
     public MachineLpw2BlockEntity(BlockPos pos, BlockState state) {
@@ -38,13 +38,13 @@ public class MachineLpw2BlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEn
         this.tanks = t != null ? t : new FluidTank[0];
     }
 
-    /** Nur mit aktiven Haken angemeldet ({@code MachineLpw2Block.getTicker}). */
+    /** Registered only with active hooks ({@code MachineLpw2Block.getTicker}). */
     public static void tick(Level level, BlockPos pos, BlockState state, MachineLpw2BlockEntity be) {
         if (level.isClientSide) SpaceApi.lpw2().clientTick(be);
         else SpaceApi.lpw2().serverTick(be);
     }
 
-    /** W-R9B4-1: Abmelden beim Addon (nur aktiv). */
+    /** W-R9B4-1: unregister from addon (only when active). */
     @Override
     public void setRemoved() {
         super.setRemoved();
@@ -57,13 +57,13 @@ public class MachineLpw2BlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEn
         if (SpaceApi.lpw2().active()) SpaceApi.lpw2().onRemoved(this);
     }
 
-    /** Speichern + Block-Update an die Clients (Tanks, {@code isOn}, {@code addonData}). */
+    /** Save + block update to clients (tanks, {@code isOn}, {@code addonData}). */
     public void markForSync() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
-    /** Animationszeit fuer den Renderer: aktiv {@code lastTime..time}, sonst Weltzeit (Master). */
+    /** Animation time for the renderer: {@code lastTime..time} when active, otherwise world time (master). */
     public double animationTime(long worldTime, float interp) {
         if (!SpaceApi.lpw2().active()) return worldTime + interp;
         return lastTime + (time - lastTime) * interp;

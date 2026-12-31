@@ -37,9 +37,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements MenuProvider, com.hbm_m.api.tile.ILockableTile {
 
-    /** 1:1 {@code TileEntityLockableBase}: Schloss der Kiste. */
+    /** 1:1 {@code TileEntityLockableBase}: lock of the crate. */
     public final com.hbm_m.api.tile.LockState lockState = new com.hbm_m.api.tile.LockState();
-    /** 1:1 {@code TileEntityCrateBase.hasSpiders}: beim ersten Oeffnen springen drei Hoehlenspinnen heraus. */
+    /** 1:1 {@code TileEntityCrateBase.hasSpiders}: on first open, three cave spiders jump out. */
     public boolean hasSpiders = false;
 
     protected final ModItemStackHandler itemHandler;
@@ -60,12 +60,12 @@ public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements
 
             @Override
             public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-                return true; // Original TileEntityCrateBase.isItemValidForSlot: jeder Gegenstand, auch andere Kisten
+                return true; // Original TileEntityCrateBase.isItemValidForSlot: any item, including other crates
             }
         };
     }
 
-    /** Original {@code TileEntityCrateBase}: alle Plaetze von allen Seiten, ein und aus nur ohne Schloss. */
+    /** Original {@code TileEntityCrateBase}: all slots from all sides, insertion and extraction only without lock. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -145,7 +145,7 @@ public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements
         setChanged();
     }
 
-    /** 1:1 {@code TileEntityCrateBase.spawnSpiders}: drei Hoehlenspinnen mit dem Oeffnenden als Ziel. */
+    /** 1:1 {@code TileEntityCrateBase.spawnSpiders}: three cave spiders targeting the opener. */
     public void spawnSpiders(Player player) {
         if (!hasSpiders || level == null) return;
         java.util.Random random = new java.util.Random();
@@ -201,7 +201,7 @@ public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements
         return itemHandler;
     }
 
-    /** Leert Inventar und Loot-Tabelle - nach dem Packen in das Kisten-Item. */
+    /** Clears inventory and loot table - after packing into the crate item. */
     public void clearContents() {
         for (int i = 0; i < itemHandler.getSlots(); i++) {
             itemHandler.setStackInSlot(i, ItemStack.EMPTY);

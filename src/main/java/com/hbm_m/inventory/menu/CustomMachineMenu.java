@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1 {@code ContainerMachineCustom}: Batterie, Fluidkennungen je Eingangstank, so viele Eingabe-, Filter- und
- * Ausgabeplaetze wie die Konfiguration freigibt. Filterplaetze sind Geister (Rechtsklick wechselt den Modus),
- * Umschalt-Klick tut nichts (Original {@code transferStackInSlot} gibt null zurueck).
+ * 1:1 {@code ContainerMachineCustom}: battery, fluid identifiers per input tank, as many input, filter, and
+ * output slots as the config enables. Filter slots are ghost slots (right-click cycles mode),
+ * Shift-click does nothing (original {@code transferStackInSlot} returns null).
  */
 public class CustomMachineMenu extends AbstractContainerMenu {
 
@@ -69,7 +69,7 @@ public class CustomMachineMenu extends AbstractContainerMenu {
         return ItemStack.EMPTY;
     }
 
-    /** Original {@code slotClick}: Filter = Geist, Rechtsklick auf belegten Filter schaltet den Modus. */
+    /** Original {@code slotClick}: filter = ghost, right-click on occupied filter cycles the mode. */
     @Override
     public void clicked(int index, int button, @NotNull ClickType clickType, @NotNull Player player) {
         if (index < 0 || index >= this.slots.size() || !(this.slots.get(index) instanceof PatternSlot)) {

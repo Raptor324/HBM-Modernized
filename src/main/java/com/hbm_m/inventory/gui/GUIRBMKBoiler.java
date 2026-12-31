@@ -13,12 +13,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1-Port von {@code GUIRBMKBoiler} (1.7.10-Original, {@code ContainerRBMKGeneric}):
- * xSize/ySize (176x186) und die Original-UVs fuer den Wasser- (feed) und Dampf- (steam) Fuellstand
- * sowie die Dampfsorten-Anzeige wurden 1:1 aus {@code drawGuiContainerBackgroundLayer} uebernommen.
- * Die vorherige Platzhalter-Fassung zeichnete nur Fuellrechtecke ohne Textur und mit falscher
- * Bildhoehe (166 statt 186) - dadurch waren auch die Spieler-Inventar-Slots (siehe
- * {@link RBMKBoilerMenu}) um 20px zu hoch positioniert.
+ * 1:1 port of {@code GUIRBMKBoiler} (1.7.10 original, {@code ContainerRBMKGeneric}):
+ * xSize/ySize (176x186) and the original UVs for the water (feed) and steam fill levels
+ * as well as the steam type indicator were taken 1:1 from {@code drawGuiContainerBackgroundLayer}.
+ * The previous placeholder version only drew fill rectangles without a texture and with the wrong
+ * image height (166 instead of 186) - as a result, the player inventory slots (see
+ * {@link RBMKBoilerMenu}) were also positioned 20px too high.
  */
 public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
 
@@ -27,15 +27,15 @@ public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
 
     private static final String[] GRADE_NAMES = { "Steam", "Hot Steam", "Super-Hot Steam", "Ultra-Hot Steam" };
 
-    // Dampfsorten-Anzeige / Klickbereich zum Umschalten der Kompressionsstufe
-    // (Original: guiLeft+33..53, guiTop+21..85 -> mouseClicked; Textur bei 36,24, 14x58)
+    // Steam type indicator / click area for cycling the compression level
+    // (Original: guiLeft+33..53, guiTop+21..85 -> mouseClicked; texture at 36,24, 14x58)
     private static final int TYPE_X = 33, TYPE_Y = 21, TYPE_W = 20, TYPE_H = 64;
     private static final int TYPE_TEX_X = 36, TYPE_TEX_Y = 24, TYPE_TEX_W = 14, TYPE_TEX_H = 58;
 
-    // Wasser- (feed) Fuellstandsanzeige (Original: guiLeft+126, guiTop+24, 16x56 Hover-Bereich)
+    // Water (feed) fill level indicator (Original: guiLeft+126, guiTop+24, 16x56 hover area)
     private static final int WATER_X = 126, WATER_Y = 24, WATER_W = 14, WATER_H = 58;
 
-    // Dampf- (steam) Fuellstandsanzeige (Original: guiLeft+89, guiTop+39, 8x28 Hover-Bereich)
+    // Steam fill level indicator (Original: guiLeft+89, guiTop+39, 8x28 hover area)
     private static final int STEAM_X = 89, STEAM_Y = 39, STEAM_W = 8, STEAM_H = 28;
 
     private final RBMKBoilerBlockEntity be;
@@ -58,14 +58,14 @@ public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
         // тайл может отсутствовать в реплее Flashback
         if (be == null) return;
 
-        // Wasser- (feed) Fuellstand: waechst von unten (guiLeft+126, guiTop+82-i, 176, 58-i, 14, i)
+        // Water (feed) fill level: grows from bottom (guiLeft+126, guiTop+82-i, 176, 58-i, 14, i)
         int maxW = be.waterTank.getMaxFill();
         int fillW = maxW > 0 ? be.waterTank.getFill() * 58 / maxW : 0;
         if (fillW > 0) {
             g.blit(TEXTURE, x + 126, y + 82 - fillW, 176, 58 - fillW, 14, fillW);
         }
 
-        // Dampf- (steam) Fuellstand: kleine Saeule (guiLeft+91, guiTop+65-j, 190, 24-j, 4, j)
+        // Steam fill level: small column (guiLeft+91, guiTop+65-j, 190, 24-j, 4, j)
         int maxS = be.steamTank.getMaxFill();
         int fillS = maxS > 0 ? be.steamTank.getFill() * 22 / maxS : 0;
         if (fillS > 0) fillS++;
@@ -74,7 +74,7 @@ public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
             g.blit(TEXTURE, x + 91, y + 65 - fillS, 190, 24 - fillS, 4, fillS);
         }
 
-        // Dampfsorten-Anzeige je nach Kompressionsstufe (194/208/222/236, 0, 14, 58)
+        // Steam type indicator depending on compression level (194/208/222/236, 0, 14, 58)
         int grade = Math.min(Math.max(be.getSteamGrade(), 0), 3);
         g.blit(TEXTURE, x + TYPE_TEX_X, y + TYPE_TEX_Y, 194 + grade * 14, 0, TYPE_TEX_W, TYPE_TEX_H);
     }

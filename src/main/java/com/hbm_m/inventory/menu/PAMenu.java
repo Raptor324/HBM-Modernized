@@ -17,16 +17,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * Gemeinsames Menue aller Bauteile des Teilchenbeschleunigers.
+ * Shared menu for all particle accelerator components.
  *
- * <p>Die fuenf Bauteile unterscheiden sich nur in ihren Steckplaetzen, darum steht hier eine
- * parametrierte Fassung statt fuenf fast gleicher Klassen. Die Koordinaten stammen 1:1 aus den
- * {@code ContainerPA*}-Klassen von 1.7.10; das Spielerinventar sitzt bei allen auf Zeile 122
- * beziehungsweise 180.</p>
+ * <p>The five components differ only in their slots, so this is a
+ * parameterized version instead of five nearly identical classes. The coordinates come 1:1 from the
+ * {@code ContainerPA*} classes of 1.7.10; the player inventory is at row 122
+ * or 180 for all of them.</p>
  */
 public class PAMenu extends AbstractContainerMenu {
 
-    /** Ein Steckplatz: Index in der Maschine, Bildschirmkoordinaten, und ob man hineinlegen darf. */
+    /** A slot: index in the machine, screen coordinates, and whether items may be inserted. */
     public record SlotSpec(int index, int x, int y, boolean insertable) {
         public static SlotSpec in(int index, int x, int y)  { return new SlotSpec(index, x, y, true); }
         public static SlotSpec out(int index, int x, int y) { return new SlotSpec(index, x, y, false); }
@@ -90,7 +90,7 @@ public class PAMenu extends AbstractContainerMenu {
         return data;
     }
 
-    /** Temperatur in Kelvin - alle Bauteile zeigen sie an. */
+    /** Temperature in Kelvin - all components display it. */
     public float getTemperature() {
         return blockEntity.getTemperature();
     }
@@ -130,7 +130,7 @@ public class PAMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        // audit13: Original isUseableByPlayer (<= 128 zur Kernmitte) oder Huelle <= 64; Vanilla 64 schloss die GUI an grossen Maschinen
+        // audit13: Original isUseableByPlayer (<= 128 to core center) or hull <= 64; vanilla 64 closed the GUI on large machines
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 }

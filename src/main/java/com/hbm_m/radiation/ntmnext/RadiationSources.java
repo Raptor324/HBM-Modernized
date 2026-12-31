@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: Contributors to Hbm's Nuclear Tech Mod
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (RadiationSystemNT: RAD_SOURCE_STATES, markRadSource,
-// registerConstantSources, RadSource), Commit 3f9a261a.
+// Ported from NTM Next (RadiationSystemNT: RAD_SOURCE_STATES, markRadSource,
+// registerConstantSources, RadSource), commit 3f9a261a.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -15,11 +15,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Konstante Strahlungsquellen je BlockState. Sektionen mit solchen Bloecken emittieren in jedem
- * Schritt (siehe {@link SectionSources}), ohne dass der Block selbst ticken muss.
+ * Constant radiation sources per BlockState. Sections containing such blocks emit in every step
+ * (see {@link SectionSources}), without requiring the block itself to tick.
  *
- * <p>Erweiterungspunkt (Stufe 3): Kontamination/Isotope koennen als weitere Quellenart neben
- * {@link RadSource} eingetragen werden.
+ * <p>Extension point (Stage 3): contamination/isotopes can be registered as another source kind
+ * alongside {@link RadSource}.
  */
 public final class RadiationSources {
 
@@ -51,7 +51,7 @@ public final class RadiationSources {
         RAD_SOURCE_STATES.clear();
     }
 
-    /** Original registerConstantSources: alle Regeln in Zustandseintraege aufloesen. */
+    /** Original registerConstantSources: resolve all rules into state entries. */
     static void registerConstantSources(List<RadSourceRule> rules) {
         for (RadSourceRule rule : rules) {
             for (Block block : rule.targets()) {

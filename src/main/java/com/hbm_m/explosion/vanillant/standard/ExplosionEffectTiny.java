@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ExplosionEffectTiny}: explosionTiny-Klang + eine grosse Vanilla-Explosionspartikel. */
+/** 1:1 {@code ExplosionEffectTiny}: explosionTiny sound + one large vanilla explosion particle. */
 public class ExplosionEffectTiny implements IExplosionSFX {
 
     @Override

@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
-/** [26.x] Zugriff auf das Ergebnis eines {@code ShapedRecipe} (privates {@code ItemStackTemplate}). */
+/** [26.x] Accesses the result of a {@code ShapedRecipe} (private {@code ItemStackTemplate}). */
 @Mixin(ShapedRecipe.class)
 public interface ShapedRecipeAccessor {
 

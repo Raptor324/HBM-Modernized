@@ -47,7 +47,7 @@ public class SoyuzLauncherBlock extends BaseEntityBlock implements IMultiblockCo
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<PartRole> PART_ROLE = EnumProperty.create("part_role", PartRole.class);
 
-    /** Original: Kern vier Bloecke ueber dem Setzpunkt ({@code struct_soyuz_core} platziert den Kern hierueber). */
+    /** Original: core four blocks above placement point ({@code struct_soyuz_core} places the core above this). */
     public static final int HEIGHT = 4;
 
     private final MultiblockStructureHelper structureHelper;
@@ -100,7 +100,7 @@ public class SoyuzLauncherBlock extends BaseEntityBlock implements IMultiblockCo
         return PartRole.DEFAULT;
     }
 
-    /** Original {@code getDirModified}: die Struktur ist immer EAST, nie Spielerrichtung (SoyuzLauncher.java:81-83). */
+    /** Original {@code getDirModified}: structure is always EAST, never player facing (SoyuzLauncher.java:81-83). */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState()
@@ -108,7 +108,7 @@ public class SoyuzLauncherBlock extends BaseEntityBlock implements IMultiblockCo
                 .setValue(PART_ROLE, PartRole.CONTROLLER);
     }
 
-    /** Original {@code getHeightOffset} = {@code height = 4}: der Kern liegt vier Bloecke ueber dem Klickpunkt. */
+    /** Original {@code getHeightOffset} = {@code height = 4}: the core sits four blocks above the clicked point. */
     @Override
     public int getHeightOffset() {
         return HEIGHT;

@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Blockentities der Kastenrohre: Fluessigkeits-/Abgasrohr ({@code TileEntityPipeBaseNT}/{@code TileEntityPipeExhaust}) und Kabel ({@code TileEntityCableBaseNT}). */
+/** Block entities for box ducts: fluid/exhaust duct ({@code TileEntityPipeBaseNT}/{@code TileEntityPipeExhaust}) and cable ({@code TileEntityCableBaseNT}). */
 public final class BoxDuctBlockEntities {
 
     private BoxDuctBlockEntities() {}

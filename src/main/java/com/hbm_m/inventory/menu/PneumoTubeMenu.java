@@ -15,12 +15,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerPneumoTube} (1.7.10). Die fuenfzehn Filterplaetze liegen als 5×3
- * bei (35, 17), das Spielerinventar bei (8, 103) und die Schnellleiste auf 161.
+ * 1:1 port of {@code ContainerPneumoTube} (1.7.10). The fifteen filter slots are arranged as 5×3
+ * at (35, 17), the player inventory at (8, 103), and the hotbar at 161.
  *
- * <p>Die Filterplaetze sind <b>Schaufenster</b>: der Gegenstand bleibt in der Hand, es wird nur
- * eine Vorlage hinterlegt. Ein Rechtsklick auf eine belegte Vorlage schaltet ihre Vergleichsart
- * weiter (genau / Platzhalter / Marke), ein Linksklick setzt oder loescht sie.</p>
+ * <p>The filter slots are <b>phantom slots</b>: the item stays in the hand, and only a pattern
+ * is stored. Right-clicking an occupied pattern cycles its match mode (exact / wildcard / tag),
+ * while left-clicking sets or clears it.</p>
  */
 public class PneumoTubeMenu extends AbstractContainerMenu {
 
@@ -48,7 +48,7 @@ public class PneumoTubeMenu extends AbstractContainerMenu {
                         blockEntity.getMatcher().initPattern(index, stack);
                     }
 
-                    /** Vorlagenplatz: der Gegenstand bleibt beim Spieler. */
+                    /** Pattern slot: the item remains with the player. */
                     @Override
                     public boolean mayPickup(Player player) {
                         return false;
@@ -76,7 +76,7 @@ public class PneumoTubeMenu extends AbstractContainerMenu {
 
     public PneumoTubeBlockEntity getBlockEntity() { return blockEntity; }
 
-    /** 1:1-Port von {@code slotClick} fuer die Vorlagenplaetze. */
+    /** 1:1 port of {@code slotClick} for the pattern slots. */
     @Override
     public void clicked(int index, int button, ClickType clickType, Player player) {
         if (index < 0 || index >= FILTER_SLOTS) {
@@ -86,14 +86,14 @@ public class PneumoTubeMenu extends AbstractContainerMenu {
 
         Slot slot = this.slots.get(index);
 
-        // Rechtsklick auf eine belegte Vorlage: Vergleichsart weiterschalten.
+        // Right-click on an occupied pattern: cycle match mode.
         if (button == 1 && clickType == ClickType.PICKUP && slot.hasItem()) {
             blockEntity.nextFilterMode(index);
             return;
         }
 
-        // Sonst: die Vorlage auf das setzen, was der Spieler in der Hand haelt (Abbild, nicht das
-        // Stueck selbst) - oder leeren, wenn die Hand leer ist.
+        // Otherwise: set the pattern to what the player is holding (a copy, not the
+        // item itself) - or clear it if the hand is empty.
         ItemStack held = getCarried();
         ItemStack template = held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1);
         slot.set(template);
@@ -102,7 +102,7 @@ public class PneumoTubeMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Original: {@code transferStackInSlot} gibt immer null zurueck - Umlagern gibt es nicht.
+        // Original: {@code transferStackInSlot} always returns null - stack transfer is not supported.
         return ItemStack.EMPTY;
     }
 

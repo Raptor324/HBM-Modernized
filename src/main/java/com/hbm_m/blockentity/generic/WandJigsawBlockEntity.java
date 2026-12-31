@@ -16,18 +16,18 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockWandJigsaw.TileEntityWandJigsaw} (tileentity_wand_jigsaw): Anschlusspunkt einer .nbt-Struktur mit
- * Zielpool, eigenem Namen, Zielname, Ersatzblock, Auswahl-/Platzierungsprioritaet und Gelenkart.
+ * 1:1 {@code BlockWandJigsaw.TileEntityWandJigsaw} (tileentity_wand_jigsaw): connection point of an .nbt structure with
+ * target pool, own name, target name, replacement block, selection/placement priority, and joint type.
  */
 public class WandJigsawBlockEntity extends BaseHbmBlockEntity implements IControlReceiver {
 
-    public int selectionPriority = 0; // hoeher = dieser Jigsaw-Block wird zuerst ausgewertet
-    public int placementPriority = 0; // hoeher = Kinder dieses Blocks werden zuerst weiter verfolgt
+    public int selectionPriority = 0; // higher = this jigsaw block is evaluated first
+    public int placementPriority = 0; // higher = children of this block are traversed first
     public String pool = "default";
     public String name = "default";
     public String target = "default";
     public BlockState replaceBlock = Blocks.AIR.defaultBlockState();
-    public boolean isRollable = true; // Gelenkart: rollbare Gelenke duerfen bei senkrechten Anschluessen beliebig gedreht werden
+    public boolean isRollable = true; // Joint type: rollable joints may be rotated arbitrarily on vertical connections
 
     public WandJigsawBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WAND_JIGSAW.get(), pos, state);

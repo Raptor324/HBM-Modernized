@@ -16,14 +16,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code com.hbm.items.armor.ArmorNCRPA}: NCR-Ranger-Powerarmor, Sprintschub und Nachtsicht bei
- * eingeschaltetem HUD; Nah-/Fernkampfkomponenten fuer gun_pa_melee/gun_pa_ranged.
+ * 1:1 {@code com.hbm.items.armor.ArmorNCRPA}: NCR Ranger power armor, sprint boost and night vision when
+ * HUD is enabled; melee/ranged components for gun_pa_melee/gun_pa_ranged.
  */
 public class ArmorNCRPA extends ModPowerArmorItem implements IPAWeaponsProvider {
 
     public ArmorNCRPA(ModArmorMaterials material, Type type, Properties properties, String texture,
                       long maxPower, long chargeRate, long consumption, long drain) {
-        // ModPowerArmorItem nimmt PowerArmorSpecs; texture wird (wie dort dokumentiert) nicht an die Basisklasse gereicht.
+        // ModPowerArmorItem takes PowerArmorSpecs; texture is (as documented there) not passed to the base class.
         super(material, type, properties, new PowerArmorSpecs(maxPower, chargeRate, drain, consumption));
     }
 

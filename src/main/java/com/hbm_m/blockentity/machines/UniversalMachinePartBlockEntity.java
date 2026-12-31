@@ -135,13 +135,13 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
 
     //? if forge {
     /**
-     * Reiner Konnektivitäts-Marker für JEDEN Teil der Struktur (auch DEFAULT-Phantomblöcke), NICHT
-     * an die Connector-Rollen delegiert. Nodespace#PowerNode lehnt Knoten ohne
-     * ModCapabilities.hasEnergyComponent() sofort ab (PowerNode#isValid) - ohne diesen Marker
-     * würden DEFAULT-Blöcke nie als Knoten registriert, und der Controller könnte nie eine
-     * physische Kette zu weit entfernten Connectoren (z.B. Chungus' Energie-Connector 10 Blöcke
-     * entfernt) bilden. canConnectEnergy() bleibt unabhängig rollenbasiert - Kabel docken weiterhin
-     * nur visuell an echten Connector-Rollen an.
+     * Pure connectivity marker for EVERY part of the structure (including DEFAULT phantom blocks), NOT
+     * delegated to the connector roles. Nodespace#PowerNode immediately rejects nodes without
+     * ModCapabilities.hasEnergyComponent() (PowerNode#isValid) - without this marker
+     * DEFAULT blocks would never be registered as nodes, and the controller could never form a
+     * physical chain to distant connectors (e.g., Chungus's energy connector 10 blocks
+     * away). canConnectEnergy() remains independently role-based - cables still only attach
+     * visually to actual connector roles.
      */
     private final net.minecraftforge.common.util.LazyOptional<IEnergyConnector> selfEnergyConnector =
             net.minecraftforge.common.util.LazyOptional.of(() -> this);
@@ -398,7 +398,7 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             destroyAllFluidNodes(serverLevel);
             return;
         }
-        // Original IProxyDelegateProvider: manche Zellen reichen nur einen Teil der Tanks weiter
+        // Original IProxyDelegateProvider: some cells forward only a subset of the tanks
         Object controller = controllerBe;
         if (controllerBe instanceof com.hbm_m.interfaces.IFluidPartDelegateProvider dp) {
             Object delegate = dp.getFluidDelegateForPart(worldPosition);
@@ -673,9 +673,9 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         fluidNodes.clear();
     }
 
-    // ── Waermeweiterleitung (Original TileEntityProxyCombo.heatSource) ─────────────────────────────
-    // Nur wenn der Kern IHeatSource ist und providesHeatThroughPart(offset) bejaht (HBM-Kerne: nie) -> sonst 0.
-    // Verbraucher behandeln "Quelle mit 0" wie "keine Quelle" (Abkuehlen), daher ohne Addon verhaltensneutral.
+    // ── Heat forwarding (Original TileEntityProxyCombo.heatSource) ──────────────────────────────────
+    // Only if the core is IHeatSource and providesHeatThroughPart(offset) returns true (HBM cores: never) -> else 0.
+    // Consumers treat "source with 0" as "no source" (cooling down), so behavior-neutral without addon.
     @Nullable
     private com.hbm_m.interfaces.IHeatSource heatCore() {
         if (level == null || controllerPos == null) return null;
@@ -1046,16 +1046,16 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
             }
         }
 
-        // Reiner Konnektivitäts-Marker für ALLE Rollen (auch DEFAULT) - siehe Javadoc bei
-        // selfEnergyConnector. Greift nur, wenn der Block oben NICHT schon als echte
-        // Connector-Rolle an den Controller delegiert hat.
+        // Pure connectivity marker for ALL roles (including DEFAULT) - see Javadoc on
+        // selfEnergyConnector. Only applies if the block above did NOT already delegate
+        // to the controller as a real connector role.
         if (cap == ModCapabilities.HBM_ENERGY_CONNECTOR) {
             return selfEnergyConnector.cast();
         }
 
         // === ДЕЛЕГИРОВАНИЕ ПРЕДМЕТОВ ===
         if (cap == ForgeCapabilities.ITEM_HANDLER && this.role.canConnectItems()) {
-            // Original IConditionalInvAccess: Zugriff haengt von dieser Zelle ab
+            // Original IConditionalInvAccess: access depends on this cell
             if (controllerBE instanceof com.hbm_m.interfaces.IConditionalInvAccess cond) {
                 net.minecraftforge.items.IItemHandler h = cond.getConditionalItemHandler(this.worldPosition, side);
                 return h == null ? LazyOptional.empty() : LazyOptional.of(() -> h).cast();

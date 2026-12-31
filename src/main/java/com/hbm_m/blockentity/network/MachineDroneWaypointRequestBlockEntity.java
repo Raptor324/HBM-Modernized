@@ -12,11 +12,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Drone Waypoint Request - Port von {@code TileEntityDroneWaypointRequest} (1.7.10 Original,
- * Pipeline B). Reiner Netzwerk-Knoten ohne Inventar ("torch waypoint" - Pflicht-Relaisstation, da
- * {@link RequestNetworkParticipant#areNodesConnectable} verlangt, dass mindestens einer der beiden
- * Knoten ein Torch-Waypoint ist - Provider/Requester/Dock koennen sich nur ueber diese Bloecke
- * verbinden, nicht direkt).
+ * Drone Waypoint Request - Port of {@code TileEntityDroneWaypointRequest} (1.7.10 Original,
+ * Pipeline B). Pure network node without inventory ("torch waypoint" - mandatory relay station, as
+ * {@link RequestNetworkParticipant#areNodesConnectable} requires that at least one of the two
+ * nodes is a torch waypoint - Provider/Requester/Dock can only connect via these blocks,
+ * not directly).
  */
 public class MachineDroneWaypointRequestBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity {
 

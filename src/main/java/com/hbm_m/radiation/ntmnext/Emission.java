@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.Emission), Commit 3f9a261a.
+// Port from NTM Next (com.hbm.handler.radiation.Emission), commit 3f9a261a.
 
 package com.hbm_m.radiation.ntmnext;
 
 /**
- * Saettigende Quellen-Emission: eine Quelle mit Rate {@code emission} zieht die Dichte einer
- * Pocket gegen {@code saturation}. Mehrere Quellen werden gewichtet relaxiert.
+ * Saturating source emission: a source with rate {@code emission} pulls the density of a
+ * pocket toward {@code saturation}. Multiple sources are relaxed with weighting.
  *
- * <p>Erweiterungspunkt (Stufe 2-4): Strahlungsarten koennen hier eigene Emissionsterme
- * bekommen, ohne den Solver anzufassen.
+ * <p>Extension point (stages 2-4): radiation species can receive their own emission terms here
+ * without touching the solver.
  */
 final class Emission {
 

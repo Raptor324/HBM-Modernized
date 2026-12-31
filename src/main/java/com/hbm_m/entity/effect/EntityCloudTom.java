@@ -9,8 +9,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code EntityCloudTom}: die Feuerwand des Tom-Einschlags. Waechst einen Block pro Tick und laesst den Himmel
- * dauerhaft blitzen ({@code lastLightningBolt = 2}), bis {@code maxAge}.
+ * 1:1 {@code EntityCloudTom}: the firewall of the Tom impact. Grows one block per tick and keeps the sky
+ * flashing with lightning ({@code lastLightningBolt = 2}) until {@code maxAge}.
  */
 public class EntityCloudTom extends Entity {
 

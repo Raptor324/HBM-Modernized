@@ -20,19 +20,18 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Die drei Rauchtanks aus {@code TileEntityMachinePolluting} (1.7.10) als eigenstaendiges Stueck.
+ * The three smoke tanks from {@code TileEntityMachinePolluting} (1.7.10) as a standalone component.
  *
- * <p>Der Kern des Originals steckt hier: Abgas geht erst in einen Tank, und <b>nur dessen
- * Ueberlauf</b> landet im Verschmutzungsraster. Wer den Rauch per Rohr zu einem Schornstein
- * fuehrt, verschmutzt also deutlich weniger als jemand, der die Maschine ohne Abgasfuehrung
- * laufen laesst.</p>
+ * <p>The core of the original lies here: exhaust goes into a tank first, and <b>only its
+ * overflow</b> enters the pollution grid. Routing smoke via pipe to a chimney therefore
+ * pollutes significantly less than running the machine without exhaust routing.</p>
  *
- * <p>Ein Millibucket Rauch entspricht 1/100 Verschmutzung - daher {@code amount * 100} beim
- * Einfuellen und {@code overflow / 100F} beim Ueberlauf, wie im Original.</p>
+ * <p>One millibucket of smoke equals 1/100 pollution - hence {@code amount * 100} on
+ * insertion and {@code overflow / 100F} on overflow, as in the original.</p>
  *
- * <p>Als eigene Klasse statt nur als Basisklasse, weil nicht jede rauchende Maschine des Ports
- * unter {@link MachinePollutingBlockEntity} passt: der Drehofen haengt an
- * {@code BaseHbmBlockEntity} und bringt Inventar und Menue selbst mit.</p>
+ * <p>As a separate class rather than just a base class, because not every smoking machine in the
+ * port fits under {@link MachinePollutingBlockEntity}: the rotary kiln extends
+ * {@code BaseHbmBlockEntity} and provides its own inventory and menu.</p>
  */
 public class SmokeTankSet {
 
@@ -43,7 +42,7 @@ public class SmokeTankSet {
     /** Original: {@code Fluids.SMOKE_POISON} - giftiges Abgas. */
     public final FluidTank smokePoison;
 
-    /** Wird beim Ueberlauf gerufen; standardmaessig zischt die Maschine. */
+    /** Called on overflow; by default the machine hisses. */
     private Runnable onOverflow;
 
     public SmokeTankSet(int bufferMb) {
@@ -53,8 +52,8 @@ public class SmokeTankSet {
     }
 
     /**
-     * Ersetzt das Zischen durch etwas anderes. Pyroofen und Drehofen setzen im Original an genau
-     * dieser Stelle ihr {@code isVenting}-Merkmal fuer die Abblas-Animation.
+     * Replaces the hissing with something else. Pyrokiln and rotary kiln set their {@code isVenting}
+     * flag for the venting animation at this exact spot in the original.
      */
     public SmokeTankSet onOverflow(Runnable action) {
         this.onOverflow = action;
@@ -65,13 +64,13 @@ public class SmokeTankSet {
         return new FluidTank[] { smoke, smokeLeaded, smokePoison };
     }
 
-    /** Original: SOOT geht in smoke, HEAVYMETAL in smoke_leaded, POISON in smoke_poison. */
+    /** Original: SOOT goes into smoke, HEAVYMETAL into smoke_leaded, POISON into smoke_poison. */
     private @Nullable FluidTank tankFor(PollutionType type) {
         return switch (type) {
             case SOOT -> smoke;
             case HEAVYMETAL -> smokeLeaded;
             case POISON -> smokePoison;
-            // Fallout hat im Original keinen Rauchtank.
+            // Fallout has no smoke tank in the original.
             case FALLOUT -> null;
         };
     }
@@ -83,8 +82,8 @@ public class SmokeTankSet {
         FluidTank tank = tankFor(type);
         if (tank == null) return;
 
-        // Der Port-Tank klemmt setFill auf seine Groesse; den Ueberlauf deshalb vorher ausrechnen,
-        // sonst ist getFill() nie groesser als getMaxFill() und nichts erreicht das Raster.
+        // The port tank clamps setFill to its size; therefore compute the overflow beforehand,
+        // otherwise getFill() is never greater than getMaxFill() and nothing reaches the grid.
         int total = tank.getFill() + (int) Math.ceil(amount * 100);
 
         if (total <= tank.getMaxFill()) {
@@ -99,7 +98,7 @@ public class SmokeTankSet {
         if (onOverflow != null) {
             onOverflow.run();
         } else if (level.random.nextInt(3) == 0) {
-            // Original: NTMSounds.VANILLA_HISS ("random.fizz") mit 1/3 Wahrscheinlichkeit.
+            // Original: NTMSounds.VANILLA_HISS ("random.fizz") with 1/3 probability.
             level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.1F, 1.5F);
         }
     }
@@ -118,7 +117,7 @@ public class SmokeTankSet {
         }
     }
 
-    // Schluesselnamen wie im Original.
+    // Key names as in the original.
     public void writeToNBT(CompoundTag tag) {
         smoke.writeToNBT(tag, "smoke0");
         smokeLeaded.writeToNBT(tag, "smoke1");

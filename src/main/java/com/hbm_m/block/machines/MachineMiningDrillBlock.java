@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineExcavator}: {@code getDimensions {3,0,3,3,3,3}} plus die drei Beine aus {@code getAllDimensions}
- * (zwei 2x2-Pfeiler hinten, eine Querwand vorne, je drei nach unten), {@code getOffset 3}, {@code getHeightOffset 3}.
- * Strom/Fluid an vier Zellen eine Ebene ueber dem Kern. Gezeichnet vom {@code MachineMiningDrillRenderer}.
+ * 1:1 {@code MachineExcavator}: {@code getDimensions {3,0,3,3,3,3}} plus the three legs from {@code getAllDimensions}
+ * (two 2x2 pillars at the back, one cross wall at the front, each three blocks down), {@code getOffset 3}, {@code getHeightOffset 3}.
+ * Power/fluid at four cells one layer above the core. Rendered by {@code MachineMiningDrillRenderer}.
  */
 public class MachineMiningDrillBlock extends DummyableMachineBlock {
 

@@ -10,8 +10,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * [26.x] {@code RenderLayer<T, M>} aus 1.21.1 für die Mob-Renderer des Mods: {@code render(…, entity, limbSwing, …)}
- * wird von {@link LegacyMobRenderer} nach dem Modell aufgerufen. Regel {@code mc26_mob_renderer}.
+ * [26.x] {@code RenderLayer<T, M>} from 1.21.1 for the mod's mob renderers: {@code render(…, entity, limbSwing, …)}
+ * is called by {@link LegacyMobRenderer} after the model. Rule {@code mc26_mob_renderer}.
  */
 public abstract class LegacyRenderLayer<T extends Entity, M extends LegacyEntityModel<T>> {
 

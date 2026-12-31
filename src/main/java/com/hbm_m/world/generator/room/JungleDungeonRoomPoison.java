@@ -18,7 +18,7 @@ public class JungleDungeonRoomPoison extends JungleDungeonRoom {
         super.generateMain(world, x, y, z);
 
         TimedGenerator.addOp(world, () -> {
-            // zweistufig: erst nach den Waenden eingereiht
+            // two-stage: queued only after the walls
             TimedGenerator.addOp(world, () -> {
                 for (int i = 1; i < 4; i++) trap(world, x, y + 2, z + i, Trap.POISON_DART, false);
                 for (int i = 1; i < 4; i++) trap(world, x + parent.width - 1, y + 2, z + i, Trap.POISON_DART, false);

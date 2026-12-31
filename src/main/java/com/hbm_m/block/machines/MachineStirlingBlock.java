@@ -34,14 +34,14 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineStirling} (BlockDummyable): {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}, die vier
- * Seitenmitten des Sockels sind {@code makeExtra}-Zellen ({@code TileEntityProxyCombo().power()}). Eine Klasse fuer alle
- * 3 Bauarten (normal/Stahl/kreativ), unterschieden per Block-Identitaet wie im Original. Kein GUI - Rechtsklick mit dem
- * passenden Grosszahnrad setzt ein fehlendes Zahnrad ein. Ohne Zahnrad abgebaut droppt die Variante "ohne Zahnrad"
- * (Original Item-Schaden 1, hier Item-Tag {@link #TAG_NO_COG}).
+ * 1:1 {@code MachineStirling} (BlockDummyable): {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}, the four
+ * side centers of the base are {@code makeExtra} cells ({@code TileEntityProxyCombo().power()}). One class for all
+ * 3 variants (normal/steel/creative), distinguished by block identity as in the original. No GUI - right-clicking with
+ * the matching large cog inserts a missing cog. Broken without a cog, it drops the "no cog" variant
+ * (original item damage 1, here item tag {@link #TAG_NO_COG}).
  *
- * <p>Alte Welten (Port-Einzelblock): der Kern bleibt an seiner Stelle, die Dummy-Zellen ergaenzt die
- * Mehrblock-Selbstreparatur beim Laden ({@code MultiblockStructureHelper.attemptAutoRepair}), sobald Platz ist.</p>
+ * <p>Old worlds (single-block port): the core stays in place, and the dummy cells are added by
+ * multiblock auto-repair on load ({@code MultiblockStructureHelper.attemptAutoRepair}) as soon as space is available.</p>
  */
 public class MachineStirlingBlock extends DummyableMachineBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -51,7 +51,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // Original fillSpace: makeExtra an x+1, x-1, z+1, z-1 um den Kern
+        // Original fillSpace: makeExtra at x+1, x-1, z+1, z-1 around the core
         return DummyableStructureBuilder.create()
                 .box(1, 0, 1, 1, 1, 1)
                 .extra(1, 0, 0)
@@ -71,7 +71,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // Zahnraeder und Kolben zeichnet der StirlingRenderer (RenderStirling); das Blockmodell bleibt fuer Partikel.
+        // Cogs and pistons rendered by StirlingRenderer (RenderStirling); the block model remains for particles.
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
@@ -99,7 +99,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
     }
     *///?}
 
-    /** Original {@code onBlockActivated}: nicht schleichend, passendes Zahnrad ({@code getGeatMeta}) und keins eingebaut. */
+    /** Original {@code onBlockActivated}: not sneaking, matching cog ({@code getGeatMeta}), and none installed. */
     private InteractionResult activate(Level level, BlockPos pos, Player player, ItemStack held) {
 
         if (level.isClientSide()) {
@@ -127,10 +127,10 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
     }
     *///?}
 
-    // ---- Original Meta 1: Motor ohne Zahnrad (Item-Schaden 1) - im Port als Item-Tag ----
-    // Item-Modell: ItemProperty hbm_m:no_cog (ClientSetup) bzw. AnimatedMachineItemRenderer (Teil "Cog" ausgeblendet).
+    // ---- Original Meta 1: Engine without cog (item damage 1) - in the port as an item tag ----
+    // Item model: ItemProperty hbm_m:no_cog (ClientSetup) or AnimatedMachineItemRenderer ("Cog" part hidden).
 
-    /** Item-Tag fuer Original-Meta 1 ({@code hasCog = false}). */
+    /** Item tag for original meta 1 ({@code hasCog = false}). */
     public static final String TAG_NO_COG = "no_cog";
 
     /** Original {@code new ItemStack(machine_stirling, 1, 1)}. */
@@ -145,7 +145,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
         return t != null && t.getBoolean(TAG_NO_COG);
     }
 
-    /** Original {@code onBlockPlacedBy}: Item-Schaden 1 setzt am Kern {@code hasCog = false}. */
+    /** Original {@code onBlockPlacedBy}: item damage 1 sets {@code hasCog = false} on the core. */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
@@ -154,7 +154,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
         }
     }
 
-    /** Original {@code getDrops}: ohne Zahnrad faellt Meta 1. */
+    /** Original {@code getDrops}: without cog drops meta 1. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = super.getDrops(state, builder);
@@ -167,7 +167,7 @@ public class MachineStirlingBlock extends DummyableMachineBlock implements com.h
         return drops;
     }
 
-    /** Original {@code printHook}: Waerme, Leistung, beim nicht-kreativen Motor Auslastung, Ueberdrehzahl, fehlendes Zahnrad. */
+    /** Original {@code printHook}: heat, power, for non-creative engines load, overspeed, missing cog. */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level world, BlockPos pos) {
         if (!(world.getBlockEntity(pos) instanceof MachineStirlingBlockEntity stirling)) return;

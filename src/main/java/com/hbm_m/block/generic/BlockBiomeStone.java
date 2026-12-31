@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockBiomeStone} ({@code stone_biome}, Metadaten DESERT/WOODLAND als
- * {@code stone_biome_desert}/{@code stone_biome_woodland}): oben/unten das Deckbild, an den Seiten die Schichtkante
- * ({@code _layer}), ausser es liegt derselbe Stein darueber - dann das normale Seitenbild ({@link #COVERED}).
+ * 1:1 {@link com.hbm.blocks.generic.BlockBiomeStone} ({@code stone_biome}, metadata DESERT/WOODLAND as
+ * {@code stone_biome_desert}/{@code stone_biome_woodland}): top/bottom use the cap texture, sides use the strata edge
+ * ({@code _layer}), unless the same stone is above it - then the normal side texture ({@link #COVERED}).
  */
 public class BlockBiomeStone extends Block {
 

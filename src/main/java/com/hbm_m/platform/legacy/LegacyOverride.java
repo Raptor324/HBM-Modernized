@@ -6,9 +6,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * [26.x] Marker statt {@code @Override} für Methoden, die in 26.x nichts mehr überschreiben (z. B. JEI
- * {@code getBackground}, {@code getMinecartType}, Effekt-Icons). Stonecutter setzt ihn statt eines Kommentar-Markers,
- * weil {@code /*…*}{@code /} in auskommentierten Versionszweigen den Kommentar vorzeitig beenden würde.
+ * [26.x] Marker instead of {@code @Override} for methods that no longer override anything in 26.x (e.g. JEI
+ * {@code getBackground}, {@code getMinecartType}, effect icons). Stonecutter inserts it instead of a comment marker,
+ * because {@code /*…*}{@code /} in commented-out version branches would prematurely close the comment.
  */
 @Retention(RetentionPolicy.SOURCE)
 @Target(ElementType.METHOD)

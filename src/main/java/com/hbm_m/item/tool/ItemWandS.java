@@ -30,9 +30,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemWandS} (wand_s, Strukturstab, nur Kreativ): zwei Klicks spannen einen Bereich auf und setzen darunter
- * einen fertig eingestellten Struktur-Speicherblock; Schleichklick auf einen Block fuegt ihn der Ausschlussliste hinzu
- * (Blockzustand statt ID+Meta), Schleich-Rechtsklick in die Luft leert sie.
+ * 1:1 {@code ItemWandS} (wand_s, structure wand, creative only): two clicks define a region and place a
+ * preconfigured structure save block beneath it; sneak-clicking a block adds it to the exclusion list
+ * (BlockState instead of ID+meta), sneak-right-clicking air clears it.
  */
 public class ItemWandS extends Item {
 

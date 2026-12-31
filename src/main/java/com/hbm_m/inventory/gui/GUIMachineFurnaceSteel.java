@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUIFurnaceSteel}: Hitzebalken, je Spur Fortschritt und Bonus, Flammensymbole im Betrieb. */
+/** 1:1 {@code GUIFurnaceSteel}: heat bar, progress and bonus per lane, flame icons while operating. */
 public class GUIMachineFurnaceSteel extends GuiInfoScreen<MachineFurnaceSteelMenu> {
 
     private static final ResourceLocation TEXTURE =

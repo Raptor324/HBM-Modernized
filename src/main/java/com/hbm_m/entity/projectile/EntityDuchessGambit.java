@@ -21,10 +21,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code com.hbm.entity.projectile.EntityDuchessGambit}: das vom Himmel fallende Boot (12ga "Boat"-Munition).
- * 50 Wolkenpartikel beim ersten Tick, faellt mit bis zu 1.5 Bloecken/Tick; beim Aufschlag Gambit-Alarm, 1000 Schaden
- * ("boat") in einem 10x4x18-Kasten, fuenf Explosionen entlang der Laengsachse, ein {@code boat}-Block und fuenf
- * Schockwellen.
+ * 1:1 {@code com.hbm.entity.projectile.EntityDuchessGambit}: the boat falling from the sky (12ga "Boat" ammo).
+ * 50 cloud particles on the first tick, falls at up to 1.5 blocks/tick; on impact triggers Gambit alarm, 1000 damage
+ * ("boat") in a 10x4x18 box, five explosions along the longitudinal axis, one {@code boat} block, and five
+ * shockwaves.
  */
 public class EntityDuchessGambit extends Entity {
 
@@ -44,7 +44,7 @@ public class EntityDuchessGambit extends Entity {
 
     @Override
     public void tick() {
-        // Original ueberschreibt onUpdate vollstaendig (kein Entity-Grundtick)
+        // Original overrides onUpdate completely (no base Entity tick)
         if (level() instanceof ServerLevel server && this.tickCount == 1) {
             for (int i = 0; i < 50; i++) {
                 CompoundTag data = new CompoundTag();
@@ -66,7 +66,7 @@ public class EntityDuchessGambit extends Entity {
             motionY = -1.5;
         this.setDeltaMovement(getDeltaMovement().x, motionY, getDeltaMovement().z);
 
-        // Original: (int) posX usw. (Richtung null gerundet)
+        // Original: (int) posX etc. (rounded toward zero)
         if (!this.level().getBlockState(new BlockPos((int) getX(), (int) getY(), (int) getZ())).isAir()) {
             SoundEvent gambit = HbmSoundsNT.get("hbm:alarm.gambit");
             if (gambit != null) this.level().playSound(null, getX(), getY(), getZ(), gambit, SoundSource.PLAYERS, 10000.0F, 1F);

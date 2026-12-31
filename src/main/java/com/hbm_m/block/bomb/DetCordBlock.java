@@ -23,9 +23,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code DetCord}: Zuendschnur. Redstone laesst sie mit Staerke 1.5 brennend (flaming) platzen; Explosionen machen daraus einen
- * sofort zuendenden Sprengkoerper, so laeuft die Kette die Schnur entlang. Die sechs Anschluss-Eigenschaften spiegeln
- * {@code RenderDetCord} (Nachbarn mit {@link IDetConnectible}).
+ * 1:1 {@code DetCord}: detonating cord. Redstone makes it burst with strength 1.5 while flaming; explosions turn it
+ * into an immediately detonating explosive, so the chain runs along the cord. The six connection properties mirror
+ * {@code RenderDetCord} (neighbors with {@link IDetConnectible}).
  */
 public class DetCordBlock extends BlockDetonatable implements IDetConnectible {
 

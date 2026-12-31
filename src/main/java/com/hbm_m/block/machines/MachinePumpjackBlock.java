@@ -51,9 +51,9 @@ public class MachinePumpjackBlock extends BaseEntityBlock implements IMultiblock
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // 1:1 MachinePumpjack: getDimensions {3,0,0,0,0,6} (Balken 7 Felder quer), getOffset 0; fillSpace-Zusatzquader
-        // {0,0,-1,1,1,1} und {0,0,1,-1,2,2} um Kern + rot(DOWN)*3 (= Balkenmitte, side -3), makeExtra an deren vier
-        // Diagonalen.
+        // 1:1 MachinePumpjack: getDimensions {3,0,0,0,0,6} (beam 7 blocks across), getOffset 0; fillSpace extra boxes
+        // {0,0,-1,1,1,1} and {0,0,1,-1,2,2} around core + rot(DOWN)*3 (= beam center, side -3), makeExtra at their four
+        // diagonals.
         return com.hbm_m.multiblock.DummyableStructureBuilder.create()
                 .box(3, 0, 0, 0, 0, 6)
                 .boxAt(0, 0, -3, 0, 0, -1, 1, 1, 1)
@@ -152,7 +152,7 @@ if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClien
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Kurbel/Kopf/Gestaenge zeichnet PumpjackRenderer (RenderPumpjack)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Crank/head/rods rendered by PumpjackRenderer (RenderPumpjack)
     }
 
     @Override

@@ -17,15 +17,15 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1-Port von {@code ItemLens} (1.7.10): die Linse des Feldstabilisators.
+ * 1:1 port of {@code ItemLens} (1.7.10): the field stabilizer lens.
  *
- * <p>Sie ist das Verschleissteil des Dunklen Fusionskerns. Jeder Tick, in dem der Stabilisator
- * arbeitet, kostet sie so viele Punkte, wie er gerade Watt fahrt - wer das Feld hochdreht,
- * verbraucht Linsen also im Quadrat schneller, als er denkt. Ist sie aufgebraucht, verschwindet
- * sie und das Feld faellt zusammen.</p>
+ * <p>It is the wear part of the Dark Fusion Core (AMS). Each tick the stabilizer
+ * operates costs it as many points as the watts it is currently running - turning up the field
+ * consumes lenses quadratically faster than one might think. Once depleted, it disappears
+ * and the field collapses.</p>
  *
- * <p>Original: {@code 60 * 60 * 60 * 20 * 100} Punkte - bei einem Watt genau hundert Stunden, bei
- * hundert Watt noch eine.</p>
+ * <p>Original: {@code 60 * 60 * 60 * 20 * 100} points - at one watt exactly one hundred hours, at
+ * one hundred watts only one.</p>
  */
 public class ItemAMSLens extends Item implements ITooltipProvider {
 
@@ -41,7 +41,7 @@ public class ItemAMSLens extends Item implements ITooltipProvider {
         this.maxDamage = maxDamage;
     }
 
-    /** Heisst bewusst nicht getMaxDamage - das ist in Item final und meint Werkzeughaltbarkeit. */
+    /** Intentionally not named getMaxDamage - that is final in Item and refers to tool durability. */
     public long getLensCapacity() {
         return maxDamage;
     }
@@ -55,12 +55,12 @@ public class ItemAMSLens extends Item implements ITooltipProvider {
         StackNbt.orCreate(stack).putLong(KEY_DAMAGE, damage);
     }
 
-    /** Die Belastungsgrenze dieses Stapels, oder 0 wenn es gar keine Linse ist. */
+    /** The load limit of this stack, or 0 if it is not a lens at all. */
     public static long maxDamageOf(@Nullable ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemAMSLens lens ? lens.maxDamage : 0L;
     }
 
-    /** Ob die Linse noch taugt - das prueft der Stabilisator vor jedem Schuss. */
+    /** Whether the lens is still usable - the stabilizer checks this before each shot. */
     public static boolean isUsable(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         long max = maxDamageOf(stack);

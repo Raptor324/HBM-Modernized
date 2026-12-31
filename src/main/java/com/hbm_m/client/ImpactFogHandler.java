@@ -17,8 +17,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 *///?}
 
 /**
- * Original {@code WorldProviderNTM.getFogColor} (Oberwelt): Nebelfarbe nach dem Tom-Einschlag - gruen/blau
- * gedaempft durch Staub, waehrend des Feuersturms bis auf {@code max(1 - dust * 2, 0)} verdunkelt.
+ * Original {@code WorldProviderNTM.getFogColor} (overworld): fog color after the Tom impact - green/blue
+ * attenuated by dust, darkened down to {@code max(1 - dust * 2, 0)} during the firestorm.
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, value = Dist.CLIENT)
@@ -30,9 +30,9 @@ public class ImpactFogHandler {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
         Level level = Minecraft.getInstance().level;
-        if (!com.hbm_m.config.GeneralConfig.enableImpactWorldProvider) return; // Original: nur mit WorldProviderNTM
+        if (!com.hbm_m.config.GeneralConfig.enableImpactWorldProvider) return; // Original: only with WorldProviderNTM
         if (level == null || level.dimension() != Level.OVERWORLD) return;
-        if (com.hbm_m.api.space.SpaceApi.overridesSky(level)) return; // Space-Addon zeichnet Himmel/Nebel selbst
+        if (com.hbm_m.api.space.SpaceApi.overridesSky(level)) return; // Space addon renders sky/fog itself
 
         float dust = ImpactWorldHandler.getDustForClient(level);
         float fire = ImpactWorldHandler.getFireForClient(level);

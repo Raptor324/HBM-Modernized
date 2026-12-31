@@ -26,19 +26,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * W-R9B5-2: Elektrolyse-Rezept (Fluid) aus dem Datapack ({@code hbm_m:electrolysis_fluid}), Gegenstueck zu
- * {@code ElectrolyserFluidRecipes.recipes.put(input, new ElectrolysisRecipe(...))}. HBM liefert keine solchen JSONs;
- * {@link ElectrolyserFluidRecipes#all(net.minecraft.world.item.crafting.RecipeManager)} legt sie ueber die Code-Tabelle
- * (gleiches Eingangsfluid = ersetzt, wie {@code Map.put} im Original).
+ * W-R9B5-2: Electrolysis recipe (fluid) from datapack ({@code hbm_m:electrolysis_fluid}), counterpart to
+ * {@code ElectrolyserFluidRecipes.recipes.put(input, new ElectrolysisRecipe(...))}. HBM ships no such JSONs;
+ * {@link ElectrolyserFluidRecipes#all(net.minecraft.world.item.crafting.RecipeManager)} overlays them onto the code table
+ * (same input fluid = replaced, like {@code Map.put} in original).
  *
  * <pre>{@code
  * {
  *   "type": "hbm_m:electrolysis_fluid",
  *   "input":    { "fluid": "space_m:brine", "amount": 400 },
- *   "output1":  { "fluid": "hbm_m:hydrogen", "amount": 200 },   // optional, fehlt = NONE
- *   "output2":  { "fluid": "hbm_m:oxygen", "amount": 200 },     // optional, fehlt = NONE
- *   "duration": 40,                                             // optional, Standard 20
- *   "byproducts": [ { "item": "hbm_m:sodium_powder", "count": 2 } ]  // optional, hoechstens 3
+ *   "output1":  { "fluid": "hbm_m:hydrogen", "amount": 200 },   // optional, omitted = NONE
+ *   "output2":  { "fluid": "hbm_m:oxygen", "amount": 200 },     // optional, omitted = NONE
+ *   "duration": 40,                                             // optional, default 20
+ *   "byproducts": [ { "item": "hbm_m:sodium_powder", "count": 2 } ]  // optional, at most 3
  * }
  * }</pre>
  */
@@ -63,7 +63,7 @@ public class ElectrolysisFluidDataRecipe extends PlatformRecipe {
     @Nullable
     public Fluid inputFluid() { return input.resolve(); }
 
-    /** Als Code-Rezept; null, wenn ein Ausgabefluid nicht registriert ist (Rezept wird uebergangen). */
+    /** As code recipe; null if an output fluid is not registered (recipe is skipped). */
     @Nullable
     public ElectrolyserFluidRecipes.ElectrolysisRecipe toRecipe() {
         ElectrolyserFluidRecipes.FluidOut o1 = out(output1);
@@ -90,7 +90,7 @@ public class ElectrolysisFluidDataRecipe extends PlatformRecipe {
     @Override
     public ItemStack getResultItemSafe() { return ItemStack.EMPTY; }
 
-    /** Kein Rezeptbuch-Eintrag (nur Maschinentabelle). */
+    /** No recipe book entry (machine table only). */
     @Override
     public boolean isSpecial() { return true; }
 

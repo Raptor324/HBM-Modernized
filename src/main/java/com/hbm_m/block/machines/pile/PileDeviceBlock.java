@@ -26,16 +26,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Gemeinsame Grundlage der drei Meilergeraete - Ladevorrichtung, Geblaese und Steuerstabantrieb.
+ * Shared base for the three pile devices - loader, vent, and control rod drive.
  *
- * <p><b>Abweichung vom Original:</b> dort sind alle drei ein einziger Block
- * ({@code BlockPileDevice}) mit zwoelf Metadaten, weil 1.7.10 nur diese hatte - vier Richtungen mal
- * drei Bauarten. Dieser Port macht daraus drei eigene Bloecke mit einer Blickrichtung, was auf 1.20
- * dasselbe leistet und den Zustandsraum sauber haelt.</p>
+ * <p><b>Deviation from original:</b> there, all three are a single block
+ * ({@code BlockPileDevice}) with twelve metadata values because 1.7.10 only had those - four directions times
+ * three variants. This port turns them into three separate blocks with a facing direction, which accomplishes
+ * the same on 1.20 and keeps the blockstate space clean.</p>
  *
- * <p>{@link HorizontalDirectionalBlock#FACING} zeigt dabei stets <b>vom Meiler weg</b>: der
- * zugehoerige Kanalblock liegt also entgegen der Blickrichtung, und Redstone wird davor
- * abgegriffen.</p>
+ * <p>{@link HorizontalDirectionalBlock#FACING} always points <b>away from the pile</b>: the
+ * associated channel block lies opposite the facing direction, and redstone is read
+ * in front of it.</p>
  */
 public abstract class PileDeviceBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -105,14 +105,14 @@ public abstract class PileDeviceBlock extends BaseEntityBlock implements com.hbm
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // Bewegte Teile (Stab, Hebel/Schieber, Luefterrad) zeichnet PileDeviceRenderers (RenderPile*).
+        // Moving parts (rod, lever/slide, fan wheel) are drawn by PileDeviceRenderers (RenderPile*).
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     /**
-     * Original: {@code onBlockPlaced} nimmt fuer Ladevorrichtung und Geblaese die angeklickte Seite,
-     * {@code onBlockPlacedBy} fuer den Steuerstabantrieb die Blickrichtung des Spielers. Beides
-     * laeuft hier auf dieselbe Regel hinaus, weil man den Antrieb ohnehin von oben setzt.
+     * Original: {@code onBlockPlaced} uses the clicked face for loader and vent,
+     * {@code onBlockPlacedBy} uses the player's facing for the control rod drive. Both
+     * boil down to the same rule here because the drive is placed from above anyway.
      */
     @Nullable
     @Override
@@ -135,8 +135,8 @@ public abstract class PileDeviceBlock extends BaseEntityBlock implements com.hbm
     }
 
     /**
-     * 1:1-Port von {@code BlockPileDevice.onScrew}: der Handbohrer auf einem Geraet wirkt auf den
-     * Kanalblock dahinter - man muss den Meiler zum Umbauen also nicht erst freiraeumen.
+     * 1:1 port of {@code BlockPileDevice.onScrew}: using the hand drill on a device acts on the
+     * channel block behind it - so you don't have to clear the pile first to modify it.
      */
     protected InteractionResult passDrillThrough(BlockState state, Level level, BlockPos pos,
                                                  Player player, InteractionHand hand, boolean vertical) {
@@ -148,7 +148,7 @@ public abstract class PileDeviceBlock extends BaseEntityBlock implements com.hbm
 
         Direction facing = state.getValue(FACING);
         BlockPos target = vertical ? pos.below() : pos.relative(facing.getOpposite());
-        // Der Bohrer trifft den Kanal von aussen, also aus der Richtung des Geraets.
+        // The drill hits the channel from outside, i.e., from the device's direction.
         Direction drillDir = vertical ? Direction.DOWN : facing.getOpposite();
 
         if (!level.getBlockState(target).is(ModBlocks.PILE_BLOCK.get())) return InteractionResult.CONSUME;

@@ -9,9 +9,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Original {@code ModEventHandler.onPlayerTick} (Phase START, Server): jeden Tick {@code PermaSyncPacket} an den
- * Spieler; hier nur der Abschnitt "SHITTY MEMES" ({@link PermaSyncMemePacket}), die uebrigen Abschnitte laufen im
- * Port ueber eigene Pakete (ImpactSyncPacket, ExtPropPacket).
+ * Original {@code ModEventHandler.onPlayerTick} (START phase, server): {@code PermaSyncPacket} to the player
+ * every tick; here only the "SHITTY MEMES" section ({@link PermaSyncMemePacket}), the remaining sections use
+ * dedicated packets in the port (ImpactSyncPacket, ExtPropPacket).
  */
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID)
 public final class PermaSyncMemeEvents {

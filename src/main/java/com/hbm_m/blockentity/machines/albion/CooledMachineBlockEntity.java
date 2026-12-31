@@ -16,13 +16,13 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1-Port von {@code TileEntityCooledBase} (1.7.10): die gemeinsame Basis aller Bauteile des
- * Teilchenbeschleunigers.
+ * 1:1 port of {@code TileEntityCooledBase} (1.7.10): the common base for all components of the
+ * particle accelerator.
  *
- * <p>Jedes Bauteil heizt sich pro Tick um {@link #TEMP_PASSIVE_HEATING} auf und kuehlt sich mit
- * kaltem Perfluormethyl herunter - ein Millibucket senkt die Temperatur um
- * {@link #TEMP_CHANGE_PER_MB}. Erst unterhalb von {@link #TEMPERATURE_TARGET} gilt das Bauteil als
- * betriebsbereit; ein Teilchen, das ein zu warmes Bauteil erreicht, stuerzt ab.</p>
+ * <p>Each component heats up by {@link #TEMP_PASSIVE_HEATING} per tick and cools down using
+ * cold perfluoromethyl - one millibucket lowers the temperature by
+ * {@link #TEMP_CHANGE_PER_MB}. Only below {@link #TEMPERATURE_TARGET} is the component considered
+ * operational; a particle reaching an overly warm component crashes.</p>
  */
 public abstract class CooledMachineBlockEntity extends BaseMachineBlockEntity
         implements IFluidStandardTransceiverMK2 {
@@ -41,7 +41,7 @@ public abstract class CooledMachineBlockEntity extends BaseMachineBlockEntity
 
     private static final int COOLANT_CAPACITY_MB = 4_000;
 
-    /** 0 = kaltes Perfluormethyl (Eingang), 1 = erwaermtes (Ausgang). */
+    /** 0 = cold perfluoromethyl (input), 1 = heated (output). */
     protected final FluidTank[] coolantTanks = new FluidTank[2];
 
     protected float temperature = TEMPERATURE_AMBIENT;
@@ -60,8 +60,8 @@ public abstract class CooledMachineBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * Original: der Rumpf von {@code TileEntityCooledBase.updateEntity} - Kuehlmittel anfordern,
-     * warmes abgeben, Temperatur nachfuehren.
+     * Original: the body of {@code TileEntityCooledBase.updateEntity} - request coolant,
+     * output heated coolant, update temperature.
      */
     protected void tickCooling(Level level, BlockPos pos) {
         for (Direction dir : Direction.values()) {
@@ -88,7 +88,7 @@ public abstract class CooledMachineBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** Original: {@code isCool()} - erst unterhalb der Zieltemperatur laeuft das Bauteil. */
+    /** Original: {@code isCool()} - the component only operates below the target temperature. */
     public boolean isCool() {
         return temperature <= TEMPERATURE_TARGET;
     }

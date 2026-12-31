@@ -15,7 +15,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
-/** 1:1 {@code com.hbm.items.tool.RedstoneSword}: legt beim Rechtsklick Redstone aus (14 Haltbarkeit). */
+/** 1:1 {@code com.hbm.items.tool.RedstoneSword}: places redstone on right-click (14 durability). */
 public class RedstoneSword extends SwordItem {
 
     //Pridenauer you damn bastard.
@@ -48,7 +48,7 @@ public class RedstoneSword extends SwordItem {
         }
     }
 
-    /** BEWLR fuer die 1.7-IItemRenderer (ItemRenderGavel/Shim/RedstoneSword); greift nur bei builtin/entity-Itemmodellen. */
+    /** BEWLR for the 1.7 IItemRenderers (ItemRenderGavel/Shim/RedstoneSword); only applies to builtin/entity item models. */
     //? if forge {
     @Override
 @SuppressWarnings("removal")

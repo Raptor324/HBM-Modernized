@@ -10,12 +10,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Die beiden Schalter des DFC-Strahlers. Im Original ist das {@code AuxButtonPacket} mit
- * {@code (watts, 0)} fuer den Regler und {@code (0, 1)} fuer den An/Aus-Knopf.
+ * The two controls of the DFC emitter. In the original this is {@code AuxButtonPacket} with
+ * {@code (watts, 0)} for the slider and {@code (0, 1)} for the on/off button.
  */
 public class CoreEmitterControlC2SPacket implements C2SPacket {
 
-    /** Original: {@code meta == 0} setzt die Wattzahl, {@code meta == 1} schaltet um. */
+    /** Original: {@code meta == 0} sets the wattage, {@code meta == 1} toggles. */
     private final BlockPos blockPos;
     private final int watts;
     private final int action;

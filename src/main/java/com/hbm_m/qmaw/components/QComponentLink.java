@@ -12,7 +12,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code com.hbm.qmaw.components.QComponentLink}: Verweis auf einen anderen Handbucheintrag. */
+/** 1:1 {@code com.hbm.qmaw.components.QComponentLink}: link to another manual entry. */
 public class QComponentLink extends ManualElement {
 
     protected String link;

@@ -15,15 +15,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumoStorageAccess} (1.7.10): das Zugangsterminal.
+ * 1:1 port of {@code TileEntityPneumoStorageAccess} (1.7.10): the access terminal.
  *
- * <p>Es lagert selbst gar nichts. Es haelt nur ein {@link com.hbm_m.api.pneumatic.StackCache
- * Verzeichnis} ueber alles, was im Rohrnetz in Reichweite liegt, und zeigt das als eine einzige
- * durchsuchbare Liste - Plaetze gleicher Art aus verschiedenen Lagern erscheinen darin als ein
- * Eintrag mit der Gesamtmenge.</p>
+ * <p>It stores nothing itself. It only maintains a {@link com.hbm_m.api.pneumatic.StackCache
+ * index} of everything within range in the pipe network and displays it as a single
+ * searchable list - slots of the same kind from different storages appear as one
+ * entry with the combined total.</p>
  *
- * <p>Wieviel es sieht, bestimmen die Lager: jedes von ihnen hat eine eigene Druckstufe und damit
- * eine eigene Reichweite. Ein Lager ohne Druckluft ist fuer das Terminal unsichtbar.</p>
+ * <p>How much it sees is determined by the storages: each has its own pressure level and thus
+ * its own range. A storage without compressed air is invisible to the terminal.</p>
  */
 public class PneumoStorageAccessBlockEntity extends PneumaticMachineBlockEntity {
 

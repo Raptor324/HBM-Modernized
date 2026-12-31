@@ -23,15 +23,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /**
- * Die NEI-Handler des Originals ({@code NEIRegistry.listAllHandlers}), die der Port bis dahin
- * nicht im Rezeptbrowser hatte. Sammelt Kategorien, Rezepte, Maschinen (Katalysatoren) und
- * Klickflaechen an einer Stelle, damit {@link HbmJeiPlugin} nur je einen Aufruf braucht.
+ * Original NEI handlers ({@code NEIRegistry.listAllHandlers}) that were not yet
+ * in the port's recipe browser. Collects categories, recipes, machines (catalysts), and
+ * click areas in one place so {@link HbmJeiPlugin} only needs one call each.
  */
 public final class NeiPortJeiCategories {
 
     private NeiPortJeiCategories() {}
 
-    /** Eine {@code NEIUniversalHandler}-Unterklasse: ID, Titel, Maschinen und Rezeptquelle. */
+    /** A {@code NEIUniversalHandler} subclass: ID, title, machines, and recipe source. */
     private record Universal(RecipeType<Entry> type, String titleKey, String fallback, List<ItemStack> machines,
                              Function<Level, List<Entry>> recipes) { }
 
@@ -54,7 +54,7 @@ public final class NeiPortJeiCategories {
         return NeiUniversalJeiRecipes.it(id);
     }
 
-    /** Reihenfolge wie {@code NEIRegistry}; {@code fallback == null} = Name der ersten Maschine (getLocalizedName). */
+    /** Order matches {@code NEIRegistry}; {@code fallback == null} = name of the first machine (getLocalizedName). */
     private static void build() {
         if (!UNIVERSAL.isEmpty()) return;
         add("tooling", "Tooling", stacks(new ItemStack(ModItems.BOLTGUN.get()), new ItemStack(ModItems.BLOWTORCH.get()), new ItemStack(ModItems.ACETYLENE_TORCH.get())),
@@ -104,7 +104,7 @@ public final class NeiPortJeiCategories {
         registration.addRecipeCategories(new SatelliteJeiCategory(gui));
         registration.addRecipeCategories(new FluidContainerJeiCategory(gui));
 
-        // NEIConfig: fuer jede Custom Machine ein eigener CustomMachineHandler
+        // NEIConfig: a dedicated CustomMachineHandler for each Custom Machine
         CUSTOM.clear();
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (MachineConfiguration conf : CustomMachineJeiCategory.configurations()) {
@@ -147,7 +147,7 @@ public final class NeiPortJeiCategories {
         for (ItemStack con : FluidContainerJeiCategory.machines()) registration.addRecipeCatalyst(con, FluidContainerJeiCategory.RECIPE_TYPE);
         for (CustomMachineJeiCategory cat : CUSTOM) registration.addRecipeCatalyst(cat.getMachine(), cat.getRecipeType());
 
-        // Maschinen bestehender Kategorien, die das Original zusaetzlich nennt.
+        // Machines for existing categories that the original additionally lists.
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.COMPRESSOR_COMPACT.get()), CompressorJeiCategory.RECIPE_TYPE);   // CompressorHandler
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.RBMK_OUTGASSER.get()), RBMKOutgasserJeiCategory.RECIPE_TYPE);    // OutgasserHandler
         registration.addRecipeCatalyst(new ItemStack(ModItems.FUSION_BREEDER_ITEM.get()), RBMKOutgasserJeiCategory.RECIPE_TYPE);
@@ -155,20 +155,20 @@ public final class NeiPortJeiCategories {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.MACHINE_STORAGE_DRUM.get()), RBMKWasteDecayJeiCategory.RECIPE_TYPE); // RBMKWasteDecayHandler
     }
 
-    /** Transfer-Rechtecke der Original-Handler (NEI-Koordinaten der GUI). */
+    /** Transfer rectangles of the original handlers (NEI GUI coordinates). */
     public static void registerGuiHandlers(IGuiHandlerRegistration registration) {
         build();
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineCombinationOven.class, 49, 44, 18, 18, type("combination"));
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineMixer.class, 66, 20, 52, 44, type("mixer"));
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIMachineRefinery.class, 34, 34, 14, 34, RefineryJeiCategory.RECIPE_TYPE);
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIBook.class, 89, 34, 24, 18, BookJeiCategory.RECIPE_TYPE);
-        // OutgasserHandler.loadTransferRects: new Rectangle(75, 26, 16, 32) auf GUIRBMKOutgasser.
-        // NEI-Koordinaten sind um {5, 11} verschoben (siehe Centrifuge-Kommentar in HbmJeiPlugin).
+        // OutgasserHandler.loadTransferRects: new Rectangle(75, 26, 16, 32) on GUIRBMKOutgasser.
+        // NEI coordinates are shifted by {5, 11} (see Centrifuge comment in HbmJeiPlugin).
         registration.addRecipeClickArea(com.hbm_m.inventory.gui.GUIRBMKOutgasser.class, 80, 37, 16, 32,
                 RBMKOutgasserJeiCategory.RECIPE_TYPE);
     }
 
-    /** Baukastengranaten unterscheiden sich nur im NBT - fuer "Rezept zu genau dieser Granate". */
+    /** Modular grenades differ only by NBT - for "recipe for this exact grenade". */
     public static void registerSubtypes(ISubtypeRegistration registration) {
         HbmJeiPlugin.subtype(registration, com.hbm_m.item.weapon.grenade.GrenadeItems.GRENADE_UNIVERSAL.get(), (stack, ctx) -> {
             var shell = com.hbm_m.item.weapon.grenade.ItemGrenadeUniversal.getShell(stack);
@@ -177,9 +177,9 @@ public final class NeiPortJeiCategories {
             var extra = com.hbm_m.item.weapon.grenade.ItemGrenadeUniversal.getExtra(stack);
             return shell + ";" + filling + ";" + fuze + ";" + extra;
         });
-        // AnnihilatorHandler.loadCraftingRecipes(ItemStack): Ergebnis-Lookup verlangt neben Item-
-        // auch NBT-Gleichheit (areItemStackTagsEqual) - Auszahlungen sind Blaupausen mit Pool-NBT,
-        // im JEI also je Pool ein eigenes Ingredient.
+        // AnnihilatorHandler.loadCraftingRecipes(ItemStack): output lookup requires NBT equality
+        // in addition to item equality (areItemStackTagsEqual) - payouts are blueprints with pool NBT,
+        // so in JEI each pool is a separate ingredient.
         HbmJeiPlugin.subtype(registration, ModItems.BLUEPRINTS.get(),
                 (stack, ctx) -> com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(stack));
     }

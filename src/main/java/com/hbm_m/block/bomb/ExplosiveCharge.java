@@ -18,9 +18,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code ExplosiveCharge}: {@code det_charge} (ExplosionNT 15, Aufloesung 64, Standard-Explosionseffekt) und
- * {@code det_nuke} (MK5 mit {@code missileRadius} + Pilzwolke). Redstone zuendet, Zuendschnur schliesst an, andere
- * Explosionen zuenden sofort.
+ * 1:1 {@code ExplosiveCharge}: {@code det_charge} (ExplosionNT 15, resolution 64, standard explosion effect) and
+ * {@code det_nuke} (MK5 with {@code missileRadius} + mushroom cloud). Redstone ignites, det cord connects, other
+ * explosions detonate immediately.
  */
 public class ExplosiveCharge extends BlockDetonatable implements IBomb, IDetConnectible {
 

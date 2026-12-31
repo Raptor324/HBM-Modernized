@@ -27,7 +27,7 @@ public class MukeWaveParticle extends ParticleNT implements ReplaceOnRespawn {
         this.noClip = true;
     }
 
-    /** Original {@code ParticleMukeWave.setup(scale, maxAge)} - fuer ExplosionCreator. */
+    /** Original {@code ParticleMukeWave.setup(scale, maxAge)} - for ExplosionCreator. */
     public MukeWaveParticle setup(float scale, int maxAge) {
         this.waveScale = scale;
         this.lifetime = maxAge;

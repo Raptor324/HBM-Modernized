@@ -17,10 +17,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Client-Teil des Original-Tricks {@code ModEventHandlerClient.onPlaySound}: der Server spielt stumme Platzhalter
- * ({@code misc.nullChopper/nullCrashing/nullMine}, Lautstaerke 10), der Client haengt daraufhin einen an die Entity
- * gebundenen Schleifenklang an ({@code MovingSoundChopper/Crashing/ChopperMine}, Lautstaerke 10). Hier direkt aus dem
- * Client-Tick: gestartet, sobald der Platzhalter hoerbar waere (160 Bloecke).
+ * Client part of the original trick {@code ModEventHandlerClient.onPlaySound}: the server plays silent placeholders
+ * ({@code misc.nullChopper/nullCrashing/nullMine}, volume 10), whereupon the client attaches an entity-bound
+ * looping sound ({@code MovingSoundChopper/Crashing/ChopperMine}, volume 10). Here directly from the
+ * client tick: started as soon as the placeholder would be audible (160 blocks).
  */
 public final class ChopperSoundClient {
 

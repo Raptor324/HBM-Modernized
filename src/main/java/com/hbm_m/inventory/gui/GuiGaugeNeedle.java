@@ -15,9 +15,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIElements.drawSmoothGauge} (1.7.10): ein Zeiger als zwei Dreiecke -
- * aussen eine um Faktor 1,5 vergroesserte Kontur, innen der eigentliche Zeiger. Der Ausschlag
- * laeuft ueber 270 Grad und beginnt bei -45 Grad, genau wie im Original.
+ * 1:1 port of {@code GUIElements.drawSmoothGauge} (1.7.10): a needle made of two triangles -
+ * outer outline scaled by factor 1.5, inner actual needle. The sweep
+ * spans 270 degrees starting at -45 degrees, just like the original.
  */
 @OnlyIn(Dist.CLIENT)
 public final class GuiGaugeNeedle {
@@ -39,7 +39,7 @@ public final class GuiGaugeNeedle {
         float sin = Mth.sin(angle);
         float cos = Mth.cos(angle);
 
-        // Rotation um Z wie im Original (Vec3.rotateAroundZ).
+        // Rotation around Z as in the original (Vec3.rotateAroundZ).
         double tipX = -tipLength * sin;
         double tipY = tipLength * cos;
         double leftX = backSide * cos - (-backLength) * sin;

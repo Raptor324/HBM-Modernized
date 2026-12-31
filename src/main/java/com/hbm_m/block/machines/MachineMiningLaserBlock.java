@@ -31,8 +31,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * 1:1 {@code MachineMiningLaser}: {@code getDimensions {1,1,1,1,1,1}}, {@code getOffset 0}, {@code getHeightOffset -1}
- * (der Kern sitzt eine Ebene unter dem Klickpunkt, daher nur an Decken platzierbar). Anschlusszellen an den vier
- * Seiten und oben. Gezeichnet vom {@code MiningLaserRenderer}.
+ * (the core sits one layer below the click point, so it can only be placed on ceilings). Connection cells on the four
+ * sides and on top. Rendered by {@code MiningLaserRenderer}.
  */
 public class MachineMiningLaserBlock extends DummyableMachineBlock {
 

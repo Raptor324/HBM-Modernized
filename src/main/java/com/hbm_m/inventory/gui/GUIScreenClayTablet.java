@@ -22,9 +22,9 @@ import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code GUIScreenClayTablet}: Tontafel 142x84 aus {@code guide_pedestal.png}; mit {@code tabletSeed} wird ein
- * Sockelrezept des Satzes {@code tabletMeta} gewaehlt und jedes Feld mit Wahrscheinlichkeit 50 % (Meta 1: 25 %)
- * aufgedeckt, darueber Ausgabe, Name und das Sonderbedingungs-Symbol (Voll-/Neumond, Sonne).
+ * 1:1 {@code GUIScreenClayTablet}: clay tablet 142x84 from {@code guide_pedestal.png}; using {@code tabletSeed}, a
+ * pedestal recipe of set {@code tabletMeta} is chosen and each slot is revealed with 50% probability (meta 1: 25%),
+ * above it output, name, and the special condition icon (full/new moon, sun).
  */
 public class GUIScreenClayTablet extends Screen {
 

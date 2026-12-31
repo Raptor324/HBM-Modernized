@@ -24,15 +24,15 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code com.hbm.qmaw.GuiQMAW}: das Schnellhandbuch (F1 ueber einem Gegenstand in einem
- * Inventar). Zerlegt den Eintragstext in Woerter, {@code [[Verweise|Ziel]]} und {@code <br>}.
+ * 1:1 {@code com.hbm.qmaw.GuiQMAW}: the quick manual (F1 over an item in an
+ * inventory). Splits the entry text into words, {@code [[links|target]]} and {@code <br>}.
  */
 public class GuiQMAW extends Screen {
 
     protected static final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_wiki.png");
     protected static final ResourceLocation the_man = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_wiki_flix.png");
 
-    public String pageTitle; // Original: title (kollidiert mit Screen.title)
+    public String pageTitle; // Original: title (collides with Screen.title)
     public String qmawID;
     public ItemStack icon;
     public List<List<ManualElement>> lines = new ArrayList<>();
@@ -60,7 +60,7 @@ public class GuiQMAW extends Screen {
         parseQMAW(qmaw);
     }
 
-    /** Sprachcode im Kleinbuchstaben-Format ({@code ru_ru}). */
+    /** Language code in lowercase format ({@code ru_ru}). */
     protected static String langCode() {
         return Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase(Locale.ROOT);
     }
@@ -377,7 +377,7 @@ public class GuiQMAW extends Screen {
         this.drawGuiContainerForegroundLayer(gfx, mouseX, mouseY);
     }
 
-    /** Original {@code handleScroll}: ein Rasten des Mausrads = eine Zeile. */
+    /** Original {@code handleScroll}: one mouse wheel notch = one line. */
     //? if < 1.21.1 {
     @Override
     public boolean mouseScrolled(double x, double y, double scroll) {

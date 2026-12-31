@@ -17,8 +17,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityAIBreaking}: steckt der Angreifer fest (kein Pfad, Ziel weiter als 1 Block und am Boden oder
- * nicht sichtbar), bricht er den naechsten Block in Blickrichtung ab. Haltbarkeit = Haerte / 3, 0.05 pro Tick.
+ * 1:1 {@code EntityAIBreaking}: if the attacker is stuck (no path, target >1 block away and on ground or
+ * not visible), it breaks the nearest block in its look direction. Durability = hardness / 3, 0.05 per tick.
  */
 public class BreakingGoal extends Goal {
 
@@ -124,7 +124,7 @@ public class BreakingGoal extends Goal {
         digTick = 0;
     }
 
-    /** Rastert die Kastenpunkte und castet in Blickrichtung (bei Bipeds 2 Punkte). */
+    /** Samples bounding-box points and raycasts in look direction (2 points for bipeds). */
     @Nullable
     public BlockHitResult getNextObstical(LivingEntity entityLiving, double dist) {
         float f1 = entityLiving.getXRot();

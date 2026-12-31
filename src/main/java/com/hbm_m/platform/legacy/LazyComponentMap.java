@@ -6,12 +6,12 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 
 /**
- * [26.x] Platzhalter fuer die Default-Komponenten eines Registry-Eintrags, solange sie noch nicht gebunden sind.
+ * [26.x] Placeholder for the default components of a registry entry while they are not yet bound.
  *
- * <p>In 26.x bekommen Items ihre Komponenten erst beim Laden der Datenpakete; Rezepte und Mod-Setup bauen aber schon
- * vorher {@code ItemStack}s. {@code HolderReferenceLazyComponentsMixin} gibt dann diese Map heraus. Sie ist bis zum
- * Binden leer und leitet danach an die echten Komponenten weiter - Stacks von vorher sehen also die richtigen Werte.
- * Nach dem ersten Binden bleibt sie dauerhaft im Holder, damit alle Stacks dieselbe Prototyp-Instanz teilen.
+ * <p>In 26.x, items only receive their components when loading data packs; however, recipes and mod setup already build
+ * {@code ItemStack}s beforehand. {@code HolderReferenceLazyComponentsMixin} then returns this map. It is empty until
+ * bound and forwards to the real components afterwards - so earlier stacks see the right values.
+ * After first binding, it remains permanently in the holder so all stacks share the same prototype instance.
  */
 public final class LazyComponentMap implements DataComponentMap {
 

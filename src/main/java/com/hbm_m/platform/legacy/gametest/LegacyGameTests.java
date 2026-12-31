@@ -32,20 +32,20 @@ import net.minecraftforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
- * [26.x] Brücke vom alten, annotationsbasierten GameTest-System auf das datengetriebene von 26.x.
+ * [26.x] Bridge from the legacy annotation-based GameTest system to the data-driven system in 26.x.
  *
  * <ol>
- * <li>{@link RegisterEvent} für {@code TEST_FUNCTION}: das alte {@link RegisterGameTestsEvent} auf dem Mod-Bus feuern
- * ({@code test/GameTestRegistration} meldet dort seine Klassen), aus jeder {@link GameTest}-Methode eine
- * Test-Funktion {@code <namensraum>:<klasse>/<methode>} machen.</li>
- * <li>{@code RegisterGameTestsEvent} von NeoForge: je Funktion eine {@link FunctionGameTestInstance} mit Template,
- * Zeitlimit, Setup-Ticks, Drehung, Versuchen und Pflicht-Flag aus der Annotation.</li>
+ * <li>{@link RegisterEvent} for {@code TEST_FUNCTION}: fire the legacy {@link RegisterGameTestsEvent} on the mod bus
+ * ({@code test/GameTestRegistration} registers its classes there), and turn each {@link GameTest} method into a
+ * test function {@code <namespace>:<class>/<method>}.</li>
+ * <li>NeoForge's {@code RegisterGameTestsEvent}: per function, a {@link FunctionGameTestInstance} with template,
+ * timeout, setup ticks, rotation, attempts, and required flag from the annotation.</li>
  * </ol>
  *
- * <p>Der Namensraum kommt aus {@link GameTestHolder}; wie früher filtert {@code -Dneoforge.enabledGameTestNamespaces}
- * (kommagetrennt), welche Namensräume registriert werden. Templates liegen unter
- * {@code data/<namensraum>/structure/<template>.nbt}; ohne {@link PrefixGameTestTemplate}{@code (false)} wird wie früher
- * {@code <klasse>.<template>} gesucht. Batches gibt es auf 26.x nicht mehr.
+ * <p>The namespace comes from {@link GameTestHolder}; as before, {@code -Dneoforge.enabledGameTestNamespaces}
+ * (comma-separated) filters which namespaces are registered. Templates reside under
+ * {@code data/<namespace>/structure/<template>.nbt}; without {@link PrefixGameTestTemplate}{@code (false)},
+ * {@code <class>.<template>} is looked up as before. Batches no longer exist on 26.x.
  */
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class LegacyGameTests {
@@ -93,7 +93,7 @@ public final class LegacyGameTests {
 		ModList.get().getModContainerById(RefStrings.MODID).ifPresent(container -> {
 			if (container.getEventBus() != null) container.getEventBus().post(legacy);
 		});
-		// Wie früher bei Forge/NeoForge: @GameTestHolder-Klassen melden sich auch ohne Eintrag in GameTestRegistration an.
+		// As before in Forge/NeoForge: @GameTestHolder classes register even without an entry in GameTestRegistration.
 		var file = ModList.get().getModFileById(RefStrings.MODID);
 		if (file != null) {
 			file.getFile().getScanResult().getAnnotatedBy(GameTestHolder.class, ElementType.TYPE).forEach(data -> {

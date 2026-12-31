@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerPneumoStorageImporter} (1.7.10): drei mal drei Plaetze bei (62, 17),
- * das Spielerinventar auf Hoehe 103.
+ * 1:1 port of {@code ContainerPneumoStorageImporter} (1.7.10): three by three slots at (62, 17),
+ * player inventory at y 103.
  */
 public class PneumoStorageImporterMenu extends AbstractContainerMenu {
 
@@ -40,7 +40,7 @@ public class PneumoStorageImporterMenu extends AbstractContainerMenu {
                     @Override
                     public void setChanged() {
                         super.setChanged();
-                        // Original: Einlegen weckt den Platz sofort aus seiner Sperre.
+                        // Original: inserting immediately wakes the slot from its lock.
                         blockEntity.wakeSlot(index);
                     }
                 });

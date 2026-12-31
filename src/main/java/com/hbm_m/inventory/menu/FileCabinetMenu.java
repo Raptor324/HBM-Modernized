@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** 1:1 {@code ContainerFileCabinet}: 2x4 Faecher (53/18, Zeilenabstand 36), Spielerinventar ab 8/88. */
+/** 1:1 {@code ContainerFileCabinet}: 2x4 slots (53/18, row spacing 36), player inventory from 8/88. */
 public class FileCabinetMenu extends AbstractContainerMenu {
 
     public final FileCabinetBlockEntity cabinet;

@@ -30,9 +30,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code EntityBulletBeamBase}: Strahlwaffen-Schuss als Sofort-Treffer (Hitscan, 250 Bloecke). Trifft der Strahl
- * eine geworfene Muenze ({@link EntityCoin}), wird er mit 125 % Schaden auf das naechste Ziel umgelenkt - Muenzen vor
- * Spielern vor Monstern vor sonstigen Lebewesen. Das Entity selbst existiert nur fuer die Darstellung.
+ * 1:1 {@code EntityBulletBeamBase}: beam weapon shot as instant hit (hitscan, 250 blocks). If the beam hits
+ * a thrown coin ({@link EntityCoin}), it ricochets with 125 % damage to the next target - coins before
+ * players before monsters before other living entities. The entity itself exists only for rendering.
  */
 public class EntityBulletBeamBase extends Entity
         //? if forge {

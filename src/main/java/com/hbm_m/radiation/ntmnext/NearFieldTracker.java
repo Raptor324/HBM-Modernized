@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 2 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), stage 2 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -14,17 +14,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Nahfeld je Dimension: Punktquellen mit Abstandsquadratgesetz und Beer-Lambert-Daempfung entlang
- * des Strahls Quelle -> Abfragepunkt. Ergaenzt das (sektionsweise gemittelte) Diffusionsfeld um
- * die Naehe zu einzelnen strahlenden Bloecken.
+ * Near-field per dimension: point sources with inverse-square law and Beer-Lambert attenuation along
+ * the ray source -> query point. Supplements the (section-averaged) diffusion field with
+ * proximity to individual radiating blocks.
  *
- * <p>Punktquellen sind Positionen, an denen wiederholt {@code incrementRad} mit positiver Menge
- * aufgerufen wird (BlockHazard, Reaktoren ...). Einmalige Eintraege (Explosionen, Regen) werden
- * erst ab dem zweiten Aufruf zur Quelle, damit keine Spitzen entstehen. Rate = letzte Menge /
- * Abstand zwischen zwei Aufrufen. Quellen ohne Auffrischung verfallen.
+ * <p>Point sources are positions where {@code incrementRad} is repeatedly called with a positive
+ * amount (BlockHazard, reactors, ...). One-off entries (explosions, rain) only become sources
+ * from the second call onward so no spikes occur. Rate = last amount / interval between two calls.
+ * Sources without refresh expire.
  *
- * <p>Nur Server-Thread, unabhaengig vom asynchronen Solver (kein Warten auf die Simulation).
- * Ergebnisse je Abfrageposition werden {@link NtmRadiationConfig#nearCacheTicks} Ticks gecacht.
+ * <p>Server thread only, independent of the async solver (no waiting on simulation).
+ * Results per query position are cached for {@link NtmRadiationConfig#nearCacheTicks} ticks.
  */
 final class NearFieldTracker {
 
@@ -33,9 +33,9 @@ final class NearFieldTracker {
 
     static final class Emitter {
         final long pos;
-        /** RAD/s je Feldart (gamma, neutron, beta) aus dem letzten vollstaendigen Intervall. */
+        /** RAD/s per field species (gamma, neutron, beta) from the last complete interval. */
         final float[] rate = new float[RadiationType.FIELD_COUNT];
-        /** In diesem Tick gesammelte Mengen. */
+        /** Amounts accumulated in this tick. */
         final float[] accum = new float[RadiationType.FIELD_COUNT];
         long lastTick = Long.MIN_VALUE;
         long accumTick = Long.MIN_VALUE;
@@ -62,7 +62,7 @@ final class NearFieldTracker {
         this.level = level;
     }
 
-    /** Emission an einer Blockposition melden (Menge bereits je Art aufgeteilt). */
+    /** Report emission at a block position (amount already split per species). */
     void record(BlockPos pos, float[] amountByType) {
         if (!NtmRadiationConfig.nearEnabled) return;
         long now = level.getGameTime();
@@ -122,7 +122,7 @@ final class NearFieldTracker {
         cacheTick.clear();
     }
 
-    /** Nahfeldbeitrag (RAD/s je Feldart) an der Blockposition. Ergebnis nicht veraendern. */
+    /** Near-field contribution (RAD/s per field species) at the block position. Do not modify the result. */
     float[] query(BlockPos pos) {
         if (!NtmRadiationConfig.nearEnabled || emitters.isEmpty()) return ZERO;
         long now = level.getGameTime();
@@ -144,7 +144,7 @@ final class NearFieldTracker {
         double r2max = (double) radius * radius;
         double px = pos.getX() + 0.5D, py = pos.getY() + 0.5D, pz = pos.getZ() + 0.5D;
 
-        // Kandidaten aus den Sektionen im Umkreis sammeln.
+        // Collect candidates from surrounding sections.
         int maxN = Math.max(1, NtmRadiationConfig.nearMaxEmitters);
         Emitter[] best = new Emitter[maxN];
         double[] bestScore = new double[maxN];
@@ -169,7 +169,7 @@ final class NearFieldTracker {
                         float total = e.rate[0] + e.rate[1] + e.rate[2];
                         if (!(total > 0.0F)) continue;
                         double score = total / Math.max(1.0D, d2);
-                        // Top-N nach Rate/d^2 halten.
+                        // Keep top-N by rate/d^2.
                         if (count < maxN) {
                             best[count] = e;
                             bestScore[count] = score;
@@ -215,8 +215,8 @@ final class NearFieldTracker {
     }
 
     /**
-     * Beer-Lambert: Summe mu*Weglaenge je Art entlang der Strecke (Halbblock-Schritte). Quell- und
-     * Zielblock zaehlen nicht mit (die Quelle sitzt im eigenen Block, der Spieler im Zielblock).
+     * Beer-Lambert: sum of mu*pathLength per species along the segment (half-block steps). Source and
+     * target blocks are excluded (the source sits in its own block, the player in the target block).
      */
     private void opticalDepth(long epos, BlockPos target, BlockPos.MutableBlockPos probe, double[] tau) {
         Arrays.fill(tau, 0.0D);
@@ -247,8 +247,8 @@ final class NearFieldTracker {
     }
 
     /**
-     * Hat diese Position schon frueher (in einem anderen Tick, noch nicht verfallen) emittiert?
-     * Dann ist sie eine dauerhafte Quelle (Stufe 3: Feld statt Kontamination).
+     * Has this position already emitted earlier (in another tick, not yet expired)?
+     * Then it is a persistent source (stage 3: field instead of contamination).
      */
     boolean isPeriodic(BlockPos pos) {
         Emitter e = emitters.get(pos.asLong());

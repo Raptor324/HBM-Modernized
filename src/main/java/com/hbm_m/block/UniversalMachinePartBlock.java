@@ -58,7 +58,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
         implements IDetonatable, com.hbm_m.interfaces.ILookOverlay, com.hbm_m.api.block.IToolable,
         com.hbm_m.api.bomb.IBomb, com.hbm_m.block.network.IConveyorBelt {
 
-    /** Original {@code BlockDummyable}: Werkzeuge auf eine Dummy-Zelle wirken auf den Kern. */
+    /** Original {@code BlockDummyable}: tools used on a dummy cell act on the core. */
     @Override
     public boolean onScrew(Level world, net.minecraft.world.entity.player.Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, net.minecraft.world.InteractionHand hand, ToolType tool) {
         BlockEntity be = world.getBlockEntity(pos);
@@ -110,9 +110,9 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
     }
 
     /**
-     * Fadenkreuz-Anzeige: Der Spieler schaut fast immer auf eine Dummy-Zelle, nicht auf das Kern-
-     * Blockmodell. Deshalb wird die Anzeige an den Controller weitergereicht, wenn der eine hat -
-     * das Original macht dasselbe ueber {@code BlockDummyable.findCore}.
+     * Crosshair overlay: the player almost always looks at a dummy cell rather than the core
+     * block model. Therefore the overlay is forwarded to the controller if it has one -
+     * the original does the same via {@code BlockDummyable.findCore}.
      */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
@@ -138,7 +138,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
         if (controllerBlock instanceof IDetonatable detonatable) {
             return detonatable.onDetonate(level, controllerPos, controllerState, player);
         }
-        // audit10: Original BlockDummyable - Zuender auf eine Dummy-Zelle zielen auf den Kern (IBomb.explode)
+        // audit10: original BlockDummyable - detonators on a dummy cell target the core (IBomb.explode)
         if (controllerBlock instanceof com.hbm_m.api.bomb.IBomb bomb) {
             return bomb.explode(level, controllerPos).wasSuccessful();
         }
@@ -261,15 +261,15 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
             return Shapes.block();
         }
 
-        // w16b: nur der Anteil dieser Zelle (siehe MultiblockStructureHelper.cellShape) - sonst verwirft der
-        // Server Klicks, deren Treffpunkt in einer anderen Zelle liegt. Den Umriss der ganzen Maschine
-        // zeichnet MultiblockOutlineForge.
+        // w16b: only this cell's share (see MultiblockStructureHelper.cellShape) - otherwise the
+        // server rejects clicks whose hit point lies in another cell. The outline of the whole machine
+        // is drawn by MultiblockOutlineForge.
         return MultiblockStructureHelper.cellShape(masterShape, pPos.subtract(controllerPos));
     }
 
     /**
-     * w16b: Form der ganzen Maschine relativ zum Kern, wie sie die Dummy-Zellen verwenden
-     * ({@code getCustomMasterVoxelShape} -> Tuer -> Teilekarte). {@code null}, wenn am Kern kein Controller steht.
+     * w16b: shape of the entire machine relative to the core, as used by the dummy cells
+     * ({@code getCustomMasterVoxelShape} -> door -> parts map). {@code null} if there is no controller at the core.
      */
     @Nullable
     public static VoxelShape resolveMasterShape(BlockGetter level, BlockPos controllerPos, BlockState controllerState, CollisionContext ctx) {
@@ -299,7 +299,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
 
     @Override
     public VoxelShape getCollisionShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
-        // E7 (Fork, nur mit Space-Addon): Spieler im gerade gesetzten Multiblock gehen hindurch, bis sie ihn verlassen
+        // E7 (fork, Space addon only): players inside a newly placed multiblock pass through until they leave it
         if (com.hbm_m.multiblock.ForkMultiblockPlacement.ignoresCollision(pLevel, pContext)) {
             return Shapes.empty();
         }
@@ -446,7 +446,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
                 if (ctrlBlock instanceof DoorBlock || ctrlBlock instanceof TransitionSealBlock) {
                     return Shapes.empty();
                 }
-                // w16b (Wunsch N-Z): Teilform aus bounding-Liste -> Zelle verdeckt keine Nachbarflaechen
+                // w16b (request N-Z): partial shape from bounding list -> cell does not occlude neighbor faces
                 if (ctrlBlock instanceof IMultiblockController mc) {
                     VoxelShape master = mc.getCustomMasterVoxelShape(level.getBlockState(ctrlPos), level, ctrlPos);
                     if (master != null && !master.isEmpty()) return Shapes.empty();

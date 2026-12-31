@@ -13,9 +13,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code api.hbm.block.IToolable}: Bloecke, die auf Handwerkzeuge reagieren. Die Werkzeuge rufen
- * {@link #onScrew} aus ihrem {@code useOn} auf (1.7.10 {@code onItemUse}), also erst, wenn der Block selbst
- * nicht reagiert hat; liefert es true, nutzt sich das Werkzeug ab bzw. verbraucht Brennstoff.
+ * 1:1 {@code api.hbm.block.IToolable}: blocks that react to hand tools. Tools call {@link #onScrew} from
+ * their {@code useOn} (1.7.10 {@code onItemUse}), i.e., only if the block itself did not handle the interaction;
+ * if it returns true, the tool takes durability damage or consumes fuel.
  */
 public interface IToolable {
 
@@ -29,7 +29,7 @@ public interface IToolable {
         TORCH,
         BOLT;
 
-        /** {@code stacksForDisplay}; im Port Lieferanten, weil die Items spaeter registriert werden. */
+        /** {@code stacksForDisplay}; suppliers in the port because items are registered later. */
         public final List<Supplier<? extends Item>> stacksForDisplay = new ArrayList<>();
 
         public void register(Supplier<? extends Item> item) {
@@ -48,7 +48,7 @@ public interface IToolable {
         }
 
         static {
-            // Original: Konstruktoren von ItemTooling/ItemBlowtorch/ItemBoltgun/ItemToolingWeapon rufen register auf
+            // Original: constructors of ItemTooling/ItemBlowtorch/ItemBoltgun/ItemToolingWeapon call register
             SCREWDRIVER.register(com.hbm_m.item.ModItems.SCREWDRIVER);
             SCREWDRIVER.register(com.hbm_m.item.ModItems.SCREWDRIVER_DESH);
             HAND_DRILL.register(com.hbm_m.item.ModItems.HAND_DRILL);

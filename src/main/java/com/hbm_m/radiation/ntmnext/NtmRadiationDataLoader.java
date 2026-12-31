@@ -1,20 +1,20 @@
 // SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Ersatz fuer die Datapack-Registries des Originals (hbm:radiation_config, hbm:radiation_settings,
+// Replacement for the original's datapack registries (hbm:radiation_config, hbm:radiation_settings,
 // hbm:rad_diffusivity, hbm:rad_source; RadiationData.applyDataPack,
-// RadiationSystemNT.registerConstantSources, RadiationDiffusivity.resolveFor), Commit 3f9a261a.
-// 1.20.1 erlaubt keine eigenen Datapack-Registries ohne Loader-spezifischen Code; der Port liest
-// dieselben JSON-Formate beim Serverstart direkt aus dem ResourceManager.
+// RadiationSystemNT.registerConstantSources, RadiationDiffusivity.resolveFor), commit 3f9a261a.
+// 1.20.1 does not support custom datapack registries without loader-specific code; the port reads
+// the same JSON formats directly from the ResourceManager on server start.
 //
-// Dateien (alle optional, Datapacks koennen sie ueberschreiben/ergaenzen):
-//   data/hbm_m/ntm_radiation/config.json                 globale Parameter
-//   data/<dim-ns>/ntm_radiation/settings/<dim-path>.json  je Dimension
-//   data/<ns>/ntm_radiation/shielding/*.json              {"blocks":[..], "hvl":{..}} (Stufe 2)
-//   data/<ns>/ntm_radiation/source_mix/*.json             {"blocks":[..], "mix":{..}} (Stufe 2)
+// Files (all optional, datapacks can override/extend them):
+//   data/hbm_m/ntm_radiation/config.json                 global parameters
+//   data/<dim-ns>/ntm_radiation/settings/<dim-path>.json  per dimension
+//   data/<ns>/ntm_radiation/shielding/*.json              {"blocks":[..], "hvl":{..}} (Stage 2)
+//   data/<ns>/ntm_radiation/source_mix/*.json             {"blocks":[..], "mix":{..}} (Stage 2)
 //   data/<ns>/ntm_radiation/resistant/*.json              {"blocks":[..], "state":{..}}
 //   data/<ns>/ntm_radiation/sources/*.json                {"targets":..,"state":..,"rate":{..}}
-// Block-Eintraege: "ns:id", "#ns:tag" oder Muster mit * ; unbekannte IDs werden uebersprungen.
+// Block entries: "ns:id", "#ns:tag", or patterns with *; unknown IDs are skipped.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -40,7 +40,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 
-/** Liest die JSON-Daten des NTM-Next-Strahlungssystems beim Serverstart. */
+/** Reads the JSON data for the NTM Next radiation system on server start. */
 final class NtmRadiationDataLoader {
 
     private static final String ROOT = "ntm_radiation";
@@ -68,7 +68,7 @@ final class NtmRadiationDataLoader {
                     RadiationSettings.BY_DIMENSION.put(dim, parseSettings(json));
                 });
 
-        // Stufe 2: Halbwertsschichten je Art ({"blocks":[..], "hvl":{"gamma":..}, "priority":n}).
+        // Stage 2: Half-value layers per type ({"blocks":[..], "hvl":{"gamma":..}, "priority":n}).
         int[] shieldEntries = {0};
         forEachJson(
                 rm,
@@ -80,7 +80,7 @@ final class NtmRadiationDataLoader {
                     for (RadiationType type : RadiationType.FIELD_TYPES) {
                         if (!hvlJson.has(type.id)) continue;
                         float v = hvlJson.get(type.id).getAsFloat();
-                        // 0 oder negativ = keine Abschirmung fuer diese Art.
+                        // 0 or negative = no shielding for this type.
                         hvl[type.ordinal()] = v > 0.0F ? v : RadiationShieldingTable.INF;
                     }
                     int priority = json.has("priority") ? json.get("priority").getAsInt() : 0;
@@ -91,7 +91,7 @@ final class NtmRadiationDataLoader {
                 });
         RadiationShieldingTable.bake();
 
-        // Stufe 2: Strahlungsarten-Mix je Quellblock ({"blocks":[..], "mix":{..}, "priority":n}).
+        // Stage 2: Radiation type mix per source block ({"blocks":[..], "mix":{..}, "priority":n}).
         forEachJson(
                 rm,
                 ROOT + "/source_mix",
@@ -279,7 +279,7 @@ final class NtmRadiationDataLoader {
         }
     }
 
-    /** {"short":..,"medium":..,"long":..,"exotic":..} -> Array (nicht normiert). */
+    /** {"short":..,"medium":..,"long":..,"exotic":..} -> array (unnormalized). */
     private static float[] parseGroups(JsonObject json) {
         if (json == null) return null;
         float[] out = new float[ContaminationGroup.COUNT];
@@ -289,7 +289,7 @@ final class NtmRadiationDataLoader {
         return out;
     }
 
-    /** {"gamma":..,"neutron":..,"beta":..,"alpha":..} -> Array (nicht normiert). */
+    /** {"gamma":..,"neutron":..,"beta":..,"alpha":..} -> array (unnormalized). */
     private static float[] parseMix(JsonObject json) {
         if (json == null) return null;
         float[] mix = new float[RadiationType.MIX_COUNT];
@@ -344,7 +344,7 @@ final class NtmRadiationDataLoader {
         *///?}
     }
 
-    /** "ns:id", "#ns:tag" oder eine Liste davon. */
+    /** "ns:id", "#ns:tag", or a list thereof. */
     static List<Block> parseBlocks(JsonElement element) {
         List<Block> out = new ArrayList<>();
         if (element == null) return out;
@@ -367,7 +367,7 @@ final class NtmRadiationDataLoader {
             return;
         }
         if (entry.indexOf('*') >= 0) {
-            // Muster, z. B. "hbm_m:rbmk_*" oder "hbm_m:*fallout*".
+            // Pattern, e.g., "hbm_m:rbmk_*" or "hbm_m:*fallout*".
             java.util.regex.Pattern p =
                     java.util.regex.Pattern.compile(
                             java.util.Arrays.stream(entry.split("\\*", -1))
@@ -387,7 +387,7 @@ final class NtmRadiationDataLoader {
         void accept(ResourceLocation id, JsonObject json);
     }
 
-    /** Alle JSON-Dateien unter {@code dir}; id = Namespace + Pfad relativ zu dir, ohne Endung. */
+    /** All JSON files under {@code dir}; id = namespace + path relative to dir, without extension. */
     private static void forEachJson(ResourceManager rm, String dir, JsonHandler handler) {
         Map<ResourceLocation, Resource> found =
                 rm.listResources(dir, rl -> rl.getPath().endsWith(".json"));

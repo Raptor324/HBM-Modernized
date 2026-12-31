@@ -62,11 +62,11 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     public static final long ENERGY_CAPACITY = 1_000L;
     private static final long ENERGY_RECEIVE_RATE = 1_000L;
     public static final long ENERGY_PER_TICK = 5L;
-    /** Original {@code RefineryRecipes}: Eingang immer 100 mB. */
+    /** Original {@code RefineryRecipes}: input is always 100 mB. */
     public static final int INPUT_CONSUMPTION_MB = 100;
 
     private final FluidTank[] tanks = new FluidTank[] {
-        // Original: new FluidTank(Fluids.HOTOIL, 64_000) - nur die per Kennung gesetzte Sorte, kein kaltes Oel.
+        // Original: new FluidTank(Fluids.HOTOIL, 64_000) - only the type set by the identifier, no cold oil.
         new FluidTank(ModFluids.HOTOIL.getSource(), 64_000),
             new FluidTank(ModFluids.HEAVYOIL.getSource(), 24_000),
             new FluidTank(ModFluids.NAPHTHA.getSource(), 24_000),
@@ -102,7 +102,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         sendUpdateToClient();
     }
 
-    /** Original {@code repair}: nur die Beschaedigung, ein Brand brennt weiter. */
+    /** Original {@code repair}: damage only; a fire continues burning. */
     @Override
     public void repair() {
         this.hasExploded = false;
@@ -132,7 +132,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return repairList;
     }
 
-    /** 1:1 {@code tryExtinguish}: Schaum/CO2 loeschen, Wasser auf gefuellte Tanks laesst sie explodieren. */
+    /** 1:1 {@code tryExtinguish}: foam/CO2 extinguish, water on filled tanks causes them to explode. */
     @Override
     public void tryExtinguish(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, EnumExtinguishType type) {
         if (!this.hasExploded || !this.onFire) return;
@@ -173,7 +173,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     @Override public int getFloorCount() { return 2 * 2; }
     @Override public BlockPos getFloorPosFromIndex(int index) { return this.standardFloor3x3(index); }
 
-    /** Original: Nachlauf des Betriebsgeraeuschs in Ticks. */
+    /** Original: running sound tail-off in ticks. */
     private int audioTime;
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineRefineryBlockEntity be) {
@@ -296,7 +296,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return out;
     }
 
-    /** Original: Rohre abonnieren nur {@code tanks[0].getTankType()} - also genau die per Kennung gesetzte Sorte. */
+    /** Original: pipes subscribe only to {@code tanks[0].getTankType()} - i.e., exactly the type set by the ID. */
     public boolean canAcceptInputFluid(Fluid fluid) {
         if (fluid == null) return false;
         FluidTank input = tanks[TANK_INPUT];
@@ -375,7 +375,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
             changed |= emitByproduct(recipe.solid);
         }
 
-        // Original: im Betrieb SOOT_PER_SECOND * 5; die 70 gelten nur fuer die brennende Ruine.
+        // Original: during operation SOOT_PER_SECOND * 5; the 70 only applies to the burning ruin.
         if (level.getGameTime() % 20 == 0) {
             PollutionHandler.incrementPollution(level, worldPosition, PollutionType.SOOT,
                     PollutionHandler.SOOT_PER_SECOND * 5);
@@ -384,7 +384,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return true;
     }
 
-    /** Original-Zweig {@code else if(onFire)}: Tanks brennen je 10 mB ab, Umgebung faengt Feuer. */
+    /** Original branch {@code else if(onFire)}: tanks burn off 10 mB each, surroundings catch fire. */
     private boolean burn() {
         boolean hasFuel = false;
         for (int i = 0; i < 5; i++) {
@@ -568,7 +568,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         }
         return ports.toArray(new BlockPos[0]);
     }
-    /** Original {@code TileEntityMachineRefinery.writeNBT}: Tanks und Explosions-/Brandzustand. */
+    /** Original {@code TileEntityMachineRefinery.writeNBT}: tanks and explosion/fire state. */
     @Override
     public void writeNBT(CompoundTag nbt) {
         boolean empty = !this.hasExploded;

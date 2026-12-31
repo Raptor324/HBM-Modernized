@@ -16,10 +16,10 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Die {@code ToolMaterial}s des Originals ({@code MainRegistry.tMat*}, {@code EnumHelper.addToolMaterial}) mit
- * ihren exakten Werten: Abbaustufe, Haltbarkeit (0 = unzerstoerbar), Abbaugeschwindigkeit, Schadensbonus,
- * Verzauberbarkeit und Reparaturgegenstand ({@code setRepairItem}). Ein Schwert aus dem Original hat
- * {@code 4 + Schadensbonus} Angriffsschaden.
+ * The original {@code ToolMaterial}s ({@code MainRegistry.tMat*}, {@code EnumHelper.addToolMaterial}) with
+ * their exact values: harvest level, durability (0 = indestructible), mining speed, damage bonus,
+ * enchantability, and repair item ({@code setRepairItem}). A sword from the original has
+ * {@code 4 + damageBonus} attack damage.
  */
 public enum HbmToolMaterial implements Tier {
 
@@ -70,9 +70,9 @@ public enum HbmToolMaterial implements Tier {
     OPENER(1, 250, 1.5F, 0.5F, 200, () -> ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE)),
     /** enumToolMaterialSledge "SHIMMERSLEDGE" */
     SLEDGE(1, 0, 25.0F, 26F, 200, null),
-    /** enumToolMaterialMultitool "MULTITOOL" (im Original ungenutzt: multitool_* dort entfernt, nur ignoreMappings) */
+    /** enumToolMaterialMultitool "MULTITOOL" (unused in original: multitool_* removed there, only ignoreMappings) */
     MULTITOOL(3, 5000, 25F, 5.5F, 25, null),
-    /** matCrucible "CRUCIBLE" (ItemCrucible: drei Ladungen) */
+    /** matCrucible "CRUCIBLE" (ItemCrucible: three charges) */
     CRUCIBLE(10, 3, 50.0F, 100.0F, 0, null);
 
     private final int level;

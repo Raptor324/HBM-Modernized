@@ -12,23 +12,22 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code SlotMonitor} (1.7.10): der Waechter ueber genau einen Lagerplatz.
+ * 1:1 port of {@code SlotMonitor} (1.7.10): the monitor for a single storage slot.
  *
- * <p>Jedes Lager stellt fuer jeden seiner Plaetze einen solchen Waechter. Seine einzige Aufgabe ist
- * es, Veraenderungen zu bemerken und weiterzumelden - liegt jetzt etwas anderes darin, ist die
- * Menge gestiegen oder gefallen, oder ist der Platz fuer ein Terminal ueberhaupt nicht mehr
- * erreichbar.</p>
+ * <p>Each storage provides one such monitor for each of its slots. Its sole job is to
+ * detect changes and report them - whether a different item is now in it, the amount
+ * increased or decreased, or the slot is no longer reachable from a terminal at all.</p>
  *
- * <p>Diese Meldekette ist der Grund, warum das Lagernetz auch mit sehr vielen Plaetzen laeuft: die
- * Terminals rechnen nie selbst nach, sie bekommen die Aenderung zugestellt.</p>
+ * <p>This notification chain is why the storage network scales to many slots: terminals
+ * never recalculate on their own; they receive the change notifications directly.</p>
  */
 public class SlotMonitor {
 
-    /** Der Platz, den dieser Waechter beobachtet. */
+    /** The slot this monitor watches. */
     public final int index;
     public final ISlotMonitorProvider parent;
 
-    /** Alle zusammengefassten Plaetze, die diesen Waechter mitzaehlen. */
+    /** All aggregated slot caches that include this monitor. */
     public final LinkedHashSet<CacheSlot> viewedBy = new LinkedHashSet<>();
 
     @Nullable public Item item;
@@ -45,7 +44,7 @@ public class SlotMonitor {
         this.forceTypeUpdate = true;
     }
 
-    /** Ein Abbild des Inhalts ohne Menge - daraus baut der Zwischenspeicher seinen Anzeigestapel. */
+    /** A snapshot of the contents without quantity - from this the cache builds its display stack. */
     @Nullable
     public ItemStack toZeroStack() {
         if (item == null) return null;
@@ -55,15 +54,15 @@ public class SlotMonitor {
     }
 
     /**
-     * Original: {@code availabilityHasChanged}. Das Lager meldet selbst, wenn sich die
-     * Erreichbarkeit geaendert hat - etwa weil die Druckluft ausging oder die Druckstufe
-     * umgestellt wurde. So muss die Reichweite nicht jeden Tick nachgerechnet werden.
+     * Original: {@code availabilityHasChanged}. The storage reports itself when its
+     * availability has changed - e.g. because compressed air ran out or the pressure tier
+     * was switched. Thus, range does not have to be recalculated every tick.
      */
     public void availabilityHasChanged() {
         this.hasAvailabilityChanged = true;
     }
 
-    /** 1:1-Port von {@code checkUpdate}: die eigentliche Pruefung, einmal je Tick. */
+    /** 1:1 port of {@code checkUpdate}: the actual check, once per tick. */
     public void checkUpdate() {
 
         PneumaticNet net = parent.getRelevantNetwork();
@@ -75,7 +74,7 @@ public class SlotMonitor {
                 }
             }
 
-            // Wer diesen Platz nicht mehr erreicht, verliert ihn wieder.
+            // Any endpoint that can no longer reach this slot loses it again.
             Iterator<CacheSlot> iterator = viewedBy.iterator();
             while (iterator.hasNext()) {
                 CacheSlot slot = iterator.next();
@@ -106,14 +105,14 @@ public class SlotMonitor {
 
         if (hasTypeChanged || forceTypeUpdate) {
 
-            // Aus allen bisherigen Sammelplaetzen austragen ...
+            // Unregister from all previous collection pools ...
             Iterator<CacheSlot> iterator = viewedBy.iterator();
             while (iterator.hasNext()) {
                 iterator.next().removeMonitor(this);
                 iterator.remove();
             }
 
-            // ... den neuen Inhalt uebernehmen ...
+            // ... adopt the new contents ...
             if (empty) {
                 item = null;
                 stacksize = 0;
@@ -125,7 +124,7 @@ public class SlotMonitor {
                 if (nbt != null) nbt = nbt.copy();
             }
 
-            // ... und sich neu eintragen.
+            // ... and re-register.
             if (net != null) {
                 for (StackCache cache : net.accessors) {
                     if (!cache.hasExpired && parent.isAvailableToCache(cache)) cache.addToCache(this);

@@ -17,8 +17,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Soyuz-Startrampe (1:1 {@code LaunchpadSoyuz}): Block setzbar, ganzer Multiblock samt Turm und Schienen steht und
- * wird beim Abbau wieder entfernt, Montagerezept {@code assembler/launchpadsoyuz} ist geladen.
+ * Soyuz launch pad (1:1 {@code LaunchpadSoyuz}): block placeable, entire multiblock including tower and rails stands and
+ * is removed again when broken, assembler recipe {@code assembler/launchpadsoyuz} is loaded.
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -52,7 +52,7 @@ public final class LaunchpadSoyuzGameTest {
             parts++;
             maxUp = Math.max(maxUp, local.getY() - ctrl.getY());
         }
-        // Rampe, zwei 58 lange Schienen und der Turm: weit ueber tausend Teile, Turm 50+ hoch
+        // Pad, two 58-long rails, and the tower: well over a thousand parts, tower 50+ high
         check(parts > 1000, "zu wenige Teile: " + parts);
         check(maxUp >= 50, "Versorgungsturm zu niedrig: " + maxUp);
 

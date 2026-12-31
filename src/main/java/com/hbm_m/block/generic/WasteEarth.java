@@ -35,10 +35,10 @@ import net.minecraftforge.common.PlantType;
 
 /**
  * 1:1 {@link com.hbm.blocks.generic.WasteEarth} ({@code waste_earth}, {@code waste_mycelium}, {@code burning_earth},
- * {@code frozen_grass}): Effekte beim Betreten, Partikel, Myzel-Ausbreitung (Config enableMycelium), Brand-Erde
- * (steckt Gras/Myzel in Brand, frisst Laub und Pflanzen, taut Frosterde, wird danach zu {@code impact_dirt}), Rueckfall
- * zu Erde im Dunkeln (bzw. immer mit cleanupDeadDirt), Pilze werden zu {@code mush}. Nur Hoehlenpflanzen wachsen.
- * Die Drops (Erde bzw. Schneeball) stehen in der Loot-Tabelle.
+ * {@code frozen_grass}): step effects, particles, mycelium spread (config enableMycelium), burning earth
+ * (ignites grass/mycelium, consumes leaves and plants, thaws frozen grass, then turns into {@code impact_dirt}),
+ * reverts to dirt in the dark (or always with cleanupDeadDirt), mushrooms turn into {@code mush}. Only cave plants grow.
+ * Drops (dirt or snowball) are defined in the loot table.
  */
 public class WasteEarth extends Block {
 
@@ -133,7 +133,7 @@ public class WasteEarth extends Block {
                             if (b0 == ModBlocks.FROZEN_DIRT.get()) {
                                 world.setBlock(p, Blocks.DIRT.defaultBlockState(), 3);
                             }
-                            // Original prueft die Entflammbarkeit am eigenen Ort (x, y, z) nach oben
+                            // Original checks flammability at its own position (x, y, z) facing up
                             if (s1.isFlammable(world, pos, Direction.UP) && !(b1 instanceof LeavesBlock || b1 instanceof BushBlock) && world.getBlockState(pos.above()).isAir()) {
                                 world.setBlock(pos.above(), BaseFireBlock.getState(world, pos.above()), 3);
                             }

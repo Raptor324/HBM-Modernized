@@ -37,11 +37,11 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1-Port von {@code TileEntityFusionBreeder} (1.7.10).
+ * 1:1 port of {@code TileEntityFusionBreeder} (1.7.10).
  *
- * <p>Der Brueter haengt als Empfaenger im Plasmanetz, nimmt aber <b>keine</b> Plasmaleistung ab
- * ({@code receivesFusionPower() == false}) - er lebt allein vom Neutronenfluss des Rezepts.
- * Damit bestrahlt er Gegenstaende (Rezepttabelle des Outgassers) oder Fluide
+ * <p>The breeder sits on the plasma network as a receiver, but draws <b>no</b> plasma power
+ * ({@code receivesFusionPower() == false}) - it runs solely on the recipe's neutron flux.
+ * With it, it irradiates items (outgasser recipe table) or fluids
  * ({@link FluidBreederRecipes}).</p>
  */
 public class FusionBreederBlockEntity extends BaseMachineBlockEntity
@@ -52,7 +52,7 @@ public class FusionBreederBlockEntity extends BaseMachineBlockEntity
     public static final int SLOT_OUTPUT = 2;
     public static final int INVENTORY_SIZE = 3;
 
-    /** Original: {@code TileEntityFusionBreeder.capacity} - auch die Bezugsgroesse der Rezept-Fluxwerte. */
+    /** Original: {@code TileEntityFusionBreeder.capacity} - also the reference scale for recipe flux values. */
     public static final double CAPACITY = 10_000D;
 
     private GenNode<PlasmaNetwork> plasmaNode;
@@ -75,7 +75,7 @@ public class FusionBreederBlockEntity extends BaseMachineBlockEntity
 
     private void serverTick(ServerLevel level, BlockPos pos, BlockState state) {
 
-        // Original: tanks[0].setType(0, slots) - der Fluid-Identifier im Slot legt den Eingangstyp fest.
+        // Original: tanks[0].setType(0, slots) - the fluid identifier in the slot sets the input type.
         ItemStack id = getInventory().getStackInSlot(SLOT_FLUID_ID);
         if (!id.isEmpty() && id.getItem() instanceof IItemFluidIdentifier identifier) {
             var fluid = identifier.getType(level, pos, id);
@@ -86,8 +86,8 @@ public class FusionBreederBlockEntity extends BaseMachineBlockEntity
             this.progress = 0;
         }
 
-        // Der zu synchronisierende Wert muss bis zum naechsten Tick ueberleben, weil die
-        // Tile-Updates in beliebiger Reihenfolge laufen (Original-Kommentar).
+        // The value to synchronize must survive until the next tick because
+        // tile updates run in arbitrary order (original comment).
         this.neutronEnergySync = this.neutronEnergy;
 
         for (NodeDirPos con : getConPos(pos, state)) {
@@ -117,7 +117,7 @@ public class FusionBreederBlockEntity extends BaseMachineBlockEntity
         this.neutronEnergy = 0;
     }
 
-    // ═════════════════════════════ Verarbeitung ═════════════════════════════
+    // ═════════════════════════════ Processing ═══════════════════════════════
 
     public boolean canProcessSolid() {
         ItemStack input = getInventory().getStackInSlot(SLOT_INPUT);
@@ -193,7 +193,7 @@ public class FusionBreederBlockEntity extends BaseMachineBlockEntity
         tanks[1].setFill(tanks[1].getFill() + recipe.amountOut());
     }
 
-    /** Original: {@code doProgress()} - wird direkt aus {@code receiveFusionPower} heraus getaktet. */
+    /** Original: {@code doProgress()} - clocked directly from {@code receiveFusionPower}. */
     public void doProgress() {
         if (canProcessSolid()) {
             this.progress += this.neutronEnergy;
@@ -316,7 +316,7 @@ public class FusionBreederBlockEntity extends BaseMachineBlockEntity
         return renderBounds;
     }
 
-    /** Original {@code ISidedInventory}: Slots {1, 2}; Bruteingang hinein, Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {1, 2}; breeding input in, result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

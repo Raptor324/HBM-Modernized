@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code BlockFissure.TileEntityFissure}: ein immer voller Lavatank (1000 mB), der dem Anschluss direkt darueber
- * angeboten wird. Verbindung nur nach oben (Original {@code canConnect(LAVA, DOWN)} aus Sicht des Nachbarn).
+ * 1:1 {@code BlockFissure.TileEntityFissure}: an always-full lava tank (1000 mB) offered to the connection
+ * directly above. Connects upward only (original {@code canConnect(LAVA, DOWN)} from the neighbor's perspective).
  */
 public class FissureBlockEntity extends BaseHbmBlockEntity implements IFluidStandardSenderMK2 {
 

@@ -39,14 +39,13 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 1:1 {@code com.hbm.qmaw.QMAWLoader}: liest beim Ressourcen-Neuladen alle Handbuchdateien
- * {@code assets/<ns>/manual/**.json} sowie flache Uebersetzungsdateien
- * {@code assets/<ns>/qmaw_lang/*.json}.
+ * 1:1 {@code com.hbm.qmaw.QMAWLoader}: reads all manual files
+ * {@code assets/<ns>/manual/**.json} as well as flat translation files
+ * {@code assets/<ns>/qmaw_lang/*.json} on resource reload.
  *
- * <p>Die "agonyEngine" des Originals (Mod-Jar, Entwicklungsordner, ZIP- und Ordner-Ressourcenpakete
- * einzeln zerlegen) entfaellt: der Ressourcenmanager von 1.20 liefert genau diese Quellen schon
- * zusammengefuehrt. Addons koennen ihren Namespace ueber {@link #registerNamespace(String)}
- * anmelden.</p>
+ * <p>The original's "agonyEngine" (separately unpacking mod JAR, dev folder, ZIP and folder resource
+ * packs) is omitted: 1.20's resource manager already provides these exact sources
+ * merged. Addons can register their namespace via {@link #registerNamespace(String)}.</p>
  */
 public class QMAWLoader implements ResourceManagerReloadListener {
 
@@ -201,7 +200,7 @@ public class QMAWLoader implements ResourceManagerReloadListener {
     private static final String[] AMMO = { "stone", "stone_ap", "stone_iron", "stone_shot", "m357_bp", "m357_sp", "m357_fmj", "m357_jhp", "m357_ap", "m357_express", "m44_bp", "m44_sp", "m44_fmj", "m44_jhp", "m44_ap", "m44_express", "p22_sp", "p22_fmj", "p22_jhp", "p22_ap", "p9_sp", "p9_fmj", "p9_jhp", "p9_ap", "r556_sp", "r556_fmj", "r556_jhp", "r556_ap", "r762_sp", "r762_fmj", "r762_jhp", "r762_ap", "r762_du", "bmg50_sp", "bmg50_fmj", "bmg50_jhp", "bmg50_ap", "bmg50_du", "b75", "b75_inc", "b75_exp", "g12_bp", "g12_bp_magnum", "g12_bp_slug", "g12", "g12_slug", "g12_flechette", "g12_magnum", "g12_explosive", "g12_phosphorus", "g26_flare", "g26_flare_supply", "g26_flare_weapon", "g40_he", "g40_heat", "g40_demo", "g40_inc", "g40_phosphorus", "rocket_he", "rocket_heat", "rocket_demo", "rocket_inc", "rocket_phosphorus", "flame_diesel", "flame_gas", "flame_napalm", "flame_balefire", "capacitor", "capacitor_overcharge", "capacitor_ir", "tau_uranium", "coil_tungsten", "coil_ferrouranium", "nuke_standard", "nuke_demo", "nuke_high", "nuke_tots", "nuke_hive", "g10", "g10_shrapnel", "g10_du", "g10_slug", "r762_he", "bmg50_he", "g10_explosive", "p45_sp", "p45_fmj", "p45_jhp", "p45_ap", "p45_du", "ct_hook", "ct_mortar", "ct_mortar_charge", "nuke_balefire", "bmg50_sm" };
     /** Original {@code ItemSatellite.EnumSatType}. */
     private static final String[] SATELLITE = { "spy", "scanner", "radar", "miner_astro", "miner_lunar", "precision_laser", "death_ray", "xenium_resonator", "relay", "detector", "ray_scan" };
-    /** Fluessigkeits-IDs des Originals, die in den Handbuchdateien vorkommen ({@code fluid_icon}-Meta). */
+    /** Original fluid IDs that appear in the manual files ({@code fluid_icon} meta). */
     private static final Map<Integer, String> FLUID_IDS = new HashMap<>();
     static {
         FLUID_IDS.put(1, "WATER");
@@ -297,9 +296,9 @@ public class QMAWLoader implements ResourceManagerReloadListener {
     }
 
     /**
-     * Umbenennungen 1.7.10 -> Port fuer die Handbuchdateien ({@code name} oder {@code name#meta}); was
-     * hier fehlt, loest {@link LegacyStacks#item} ueber die Wortreihenfolge auf. Ein Platzhalter-Meta
-     * (32767) steht fuer alle Varianten und kann deshalb mehrere Gegenstaende liefern.
+     * Renames 1.7.10 -> port for manual files ({@code name} or {@code name#meta}); anything
+     * missing here is resolved by {@link LegacyStacks#item} via word order. A wildcard meta
+     * (32767) represents all variants and can therefore yield multiple items.
      */
     private static final Map<String, String[]> ALIAS = new HashMap<>();
     private static void alias(String from, String... to) { ALIAS.put(from, to); }
@@ -355,9 +354,9 @@ public class QMAWLoader implements ResourceManagerReloadListener {
     }
 
     /**
-     * Original {@code SerializableRecipe.readItemStack}: {@code [name, (count, (meta))]}; mehrere
-     * Treffer nur bei Platzhalter-Meta. Fuer {@code hbm:item.fluid_icon} wird als drittes Element
-     * sowohl die numerische 1.7.10-ID als auch ein direkter Fluessigkeitsname akzeptiert.
+     * Original {@code SerializableRecipe.readItemStack}: {@code [name, (count, (meta))]}; multiple
+     * matches only with wildcard meta. For {@code hbm:item.fluid_icon}, the third element accepts
+     * both the numeric 1.7.10 ID and a direct fluid name.
      */
     public static List<ItemStack> readItemStacks(JsonArray array) {
         List<ItemStack> out = new ArrayList<>();
@@ -368,7 +367,7 @@ public class QMAWLoader implements ResourceManagerReloadListener {
                 ? third.getAsString() : null;
         int meta = (third == null || fluidName != null) ? 0 : third.getAsInt();
 
-        // fluid_icon: im Port der Fluessigkeitskennzeichner mit gesetzter Fluessigkeit
+        // fluid_icon: in the port, the fluid identifier with set fluid
         if (name.equals("hbm:item.fluid_icon")) {
             String fluid = fluidName != null ? fluidName : FLUID_IDS.get(meta);
             Fluid f = fluid != null ? LegacyStacks.fluid(fluid) : null;
@@ -392,7 +391,7 @@ public class QMAWLoader implements ResourceManagerReloadListener {
 
         Item item = LegacyStacks.item(name);
         if (item == Items.AIR) {
-            // Port laesst die Praefixe machine_/heater_/furnace_ meist weg
+            // Port usually omits the machine_/heater_/furnace_ prefixes
             String path = name.substring(name.indexOf(':') + 1);
             if (path.startsWith("item.") || path.startsWith("tile.")) path = path.substring(5);
             for (String pre : new String[] { "machine_", "heater_", "furnace_" }) {

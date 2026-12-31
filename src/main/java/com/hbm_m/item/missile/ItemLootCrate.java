@@ -11,14 +11,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemLootCrate} (loot_10, loot_15, loot_misc): Rechtsklick legt ein zufaelliges Raketenteil ins Inventar -
- * Rumpf mit 1.0er- bzw. 1.5er-Spitze oder ein sonstiges Teil. Seltene Teile werden per Wiederholungswurf ausgesiebt
- * (ungewoehnlich 1/5, selten 1/10, episch 1/25, legendaer 1/50, seltsam 1/100). Bei vollem Inventar geht der Fund
- * wie im Original verloren.
+ * 1:1 {@code ItemLootCrate} (loot_10, loot_15, loot_misc): right-click places a random missile part into the inventory -
+ * a fuselage with a 1.0 or 1.5 nose cone, or a miscellaneous part. Rare parts are filtered via rerolls
+ * (uncommon 1/5, rare 1/10, epic 1/25, legendary 1/50, strange 1/100). If the inventory is full, the drop
+ * is lost as in the original.
  */
 public class ItemLootCrate extends Item {
 
-    /** 10, 15 oder 0 (sonstige Teile) - siehe {@link MissilePartItems#lootList(int)}. */
+    /** 10, 15, or 0 (miscellaneous parts) - see {@link MissilePartItems#lootList(int)}. */
     private final int list;
 
     public ItemLootCrate(Properties props, int list) {

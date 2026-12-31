@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code BlockVent} ({@code vent_chlorine}, {@code vent_cloud}, {@code vent_pink_cloud}): stoesst unter Redstonestrom Gaswolken aus, laesst nichts fallen. */
+/** 1:1 {@code BlockVent} ({@code vent_chlorine}, {@code vent_cloud}, {@code vent_pink_cloud}): emits gas clouds when powered by redstone, drops nothing. */
 public class VentBlock extends BaseEntityBlock {
 
     public VentBlock(Properties p) { super(p); }

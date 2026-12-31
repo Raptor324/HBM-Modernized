@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemModMedal} (medal_liquidator): -0.5 RAD je Tick. */
+/** 1:1 {@code ItemModMedal} (medal_liquidator): -0.5 RAD per tick. */
 public class ItemModMedal extends ItemArmorMod {
 
     public ItemModMedal() {

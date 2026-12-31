@@ -18,14 +18,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorHazmatMask}: Schutzhaube mit Filteraufnahme (volle Haube, keine Einschraenkung). */
+/** 1:1 {@code com.hbm.items.armor.ArmorHazmatMask}: protective hood with filter slot (full hood, no restriction). */
 public class ArmorHazmatMask extends ArmorHazmat implements IGasMask {
 
     public ArmorHazmatMask(ModArmorMaterials material, Type type, Properties properties, String texture) {
         super(material, type, properties, texture);
     }
 
-    /** Original getArmorModel: die roten und grauen Hauben nutzen das M65-Modell (GasMaskLayer). */
+    /** Original getArmorModel: the red and gray hoods use the M65 model (GasMaskLayer). */
     @Override
     public boolean isObjArmor() {
         return this == com.hbm_m.item.ModItems.HAZMAT_HELMET_RED.get() || this == com.hbm_m.item.ModItems.HAZMAT_HELMET_GREY.get();

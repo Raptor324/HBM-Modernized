@@ -11,9 +11,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code KeybindPacket} + {@code HbmKeybindsServer.onPressedServer}: der Client meldet jede
- * Zustandsaenderung einer HBM-Taste; der Server setzt sie in {@link HbmPlayerProps} und reicht sie an
- * einen {@link IKeybindReceiver} in der Hand weiter.
+ * 1:1 {@code KeybindPacket} + {@code HbmKeybindsServer.onPressedServer}: the client reports every
+ * state change of an HBM key; the server sets it in {@link HbmPlayerProps} and forwards it to an
+ * {@link IKeybindReceiver} in hand.
  */
 public class KeybindPacket implements C2SPacket {
 

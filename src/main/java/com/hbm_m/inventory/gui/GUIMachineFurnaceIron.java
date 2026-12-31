@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** GUI der Eisenpresse - Fortschrittspfeil + Brennstoffanzeige im Stil der Vanilla-Ofen-GUI. */
+/** Iron furnace GUI - progress arrow + fuel gauge in the style of the vanilla furnace GUI. */
 public class GUIMachineFurnaceIron extends AbstractContainerScreen<MachineFurnaceIronMenu> {
 
     private static final ResourceLocation TEXTURE =
@@ -29,7 +29,7 @@ public class GUIMachineFurnaceIron extends AbstractContainerScreen<MachineFurnac
         int y = topPos;
         guiGraphics.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
 
-        // UV-Koordinaten und Rechtecke 1:1 aus GUIFurnaceIron (1.7.10 Original) uebernommen.
+        // UV coordinates and rectangles copied 1:1 from GUIFurnaceIron (1.7.10 original).
         int i = menu.getCookProgressScaled(70);
         if (i > 0) {
             guiGraphics.blit(TEXTURE, x + 53, y + 36, 176, 18, i, 5);
@@ -55,7 +55,7 @@ public class GUIMachineFurnaceIron extends AbstractContainerScreen<MachineFurnac
         com.hbm_m.client.GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
-        // Original: ueber leeren Brennstoffslots die Brennzeitboni, dazu Fortschritt und Restbrennzeit
+        // Original: burn-time bonuses above empty fuel slots, plus progress and remaining burn time
         if (menu.getCarried().isEmpty()) {
             for (int i = 1; i < 3; ++i) {
                 net.minecraft.world.inventory.Slot slot = this.menu.slots.get(i);

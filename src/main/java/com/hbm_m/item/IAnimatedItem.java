@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code IAnimatedItem}: Gegenstaende mit Bus-Animationen ausserhalb des SEDNA-Waffensystems (Granaten, Werkzeuge). */
+/** 1:1 {@code IAnimatedItem}: items with bus animations outside the SEDNA weapon system (grenades, tools). */
 public interface IAnimatedItem<T extends Enum<?>> {
 
     /** Fetch the animation for a given type */

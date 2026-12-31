@@ -23,9 +23,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityDroneRequester}: 9 Filter (Slots 0-8), 9 Vorratsplaetze (Slots 9-17). Fordert an, sobald ein Vorratsplatz
- * leer ist oder nicht zum Filter darueber passt. Die Anforderung ist entweder genaue Uebereinstimmung (inkl. NBT), Wildcard
- * oder Ore-Dictionary-Schluessel je nach Filtermodus.
+ * 1:1 {@code TileEntityDroneRequester}: 9 filters (slots 0-8), 9 storage slots (slots 9-17). Requests whenever a storage slot
+ * is empty or does not match the filter above it. The request uses exact match (including NBT), wildcard,
+ * or ore dictionary key depending on the filter mode.
  */
 public class MachineDroneRequesterBlockEntity extends BaseMachineBlockEntity {
 
@@ -77,7 +77,7 @@ public class MachineDroneRequesterBlockEntity extends BaseMachineBlockEntity {
 
     /** Merges cargo into the stock slot matching {@code index}'s filter (used by EntityRequestDrone's unload step). */
     public ItemStack depositStock(ItemStack cargo) {
-        // Original UNLOAD: erst gleiche Stapel (Item + Schaden) in 9-17 aufstocken, Rest in den ersten leeren Platz
+        // Original UNLOAD: first top up matching stacks (item + damage) in 9-17, remainder into first empty slot
         for (int i = STOCK_START; i <= STOCK_END; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
             if (!stack.isEmpty() && stack.getItem() == cargo.getItem() && stack.getDamageValue() == cargo.getDamageValue()) {
@@ -147,7 +147,7 @@ public class MachineDroneRequesterBlockEntity extends BaseMachineBlockEntity {
         return MachineDroneRequesterMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: Slots {9-17}; nichts hinein, alles heraus. */
+    /** Original {@code ISidedInventory}: slots {9-17}; nothing in, everything out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

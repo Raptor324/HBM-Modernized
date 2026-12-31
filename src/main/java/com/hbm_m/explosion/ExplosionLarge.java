@@ -20,10 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code com.hbm.explosion.ExplosionLarge} (1.7.10): die Werkzeugkiste fuer
- * "grosse" konventionelle Explosionen - Rauchwolke, radiale Wolke, Schaum, Schockwelle,
- * Flammenkranz, Truemmer, Schrapnell, Leuchtspur, Raketentruemmer, Bunkerbrecher und der
- * Truemmer-{@code jolt}.
+ * 1:1 port of {@code com.hbm.explosion.ExplosionLarge} (1.7.10): the toolkit for
+ * "large" conventional explosions - smoke cloud, radial cloud, foam, shockwave,
+ * flame ring, rubble, shrapnel, tracer, rocket debris, bunker buster, and the
+ * rubble {@code jolt}.
  */
 public final class ExplosionLarge {
 
@@ -197,7 +197,7 @@ public final class ExplosionLarge {
                 if (!state.isAir()) {
                     if (com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state) > 70) continue;
                     RubbleEntity rubble = RubbleEntity.create(world, x0 + 0.5F, y0 + 0.5F, z0 + 0.5F, state);
-                    // Original: vec4.normalize() ohne Zuweisung - der Vektor bleibt unnormiert.
+                    // Original: vec4.normalize() without assignment - the vector remains unnormalized.
                     Vec3 vec4 = new Vec3(posX - rubble.getX(), posY - rubble.getY(), posZ - rubble.getZ());
                     rubble.setDeltaMovement(vec4.x * vel, vec4.y * vel, vec4.z * vel);
                     world.addFreshEntity(rubble);

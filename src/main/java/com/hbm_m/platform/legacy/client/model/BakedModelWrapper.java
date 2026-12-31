@@ -15,9 +15,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * [26.x] Ersatz für NeoForges {@code client.model.BakedModelWrapper} (in 26.x entfernt): reicht alles an
- * {@link #originalModel} weiter. Die Modell-Wrapper des Mods (verbundene Texturen, Schilf, gekippte Maschinen) bauen
- * darauf auf; {@link LegacyBlockStateModels} macht daraus ein {@code DynamicBlockStateModel}. Regel {@code mc26_model_data}.
+ * [26.x] Replacement for NeoForge's {@code client.model.BakedModelWrapper} (removed in 26.x): forwards everything to
+ * {@link #originalModel}. The mod's model wrappers (connected textures, reeds, tilted machines) build
+ * on this; {@link LegacyBlockStateModels} turns it into a {@code DynamicBlockStateModel}. Rule {@code mc26_model_data}.
  */
 public abstract class BakedModelWrapper<T extends BakedModel> implements BakedModel {
 

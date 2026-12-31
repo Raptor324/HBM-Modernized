@@ -40,16 +40,16 @@ public class BossSpawnHandler {
 
     /** Persistent-data keys, mirroring the original's PERSISTED_NBT_TAG entries. */
     private static final String MASKMAN_TIMER = "hbm_maskManTimer";
-    /** {@code radMark}: von Kernschmelzen (z. B. Zirnox) im Umkreis von 100 Bloecken gesetzt, ruft Strahlungs-Elementare. */
+    /** {@code radMark}: set by meltdowns (e.g. Zirnox) within a 100-block radius, summons radiation elementals. */
     public static final String RAD_MARK = "hbm_radMark";
 
-    /** Registriert den Level-Tick auf dem plattformneutralen Architectury-Event. */
+    /** Registers the level tick on the platform-neutral Architectury event. */
     public static void init() {
         TickEvent.SERVER_LEVEL_POST.register(BossSpawnHandler::onLevelTick);
     }
 
     private static void onLevelTick(ServerLevel level) {
-        // Original rollTheDice: Meteore unabhaengig von Schwierigkeit und Dimension (Spielerfilter unten)
+        // Original rollTheDice: meteors regardless of difficulty and dimension (player filter below)
         if (ModClothConfig.get().enableMeteorStrikes) {
             meteorUpdate(level);
         }
@@ -165,7 +165,7 @@ public class BossSpawnHandler {
             int timer = getTimer(player) + 20;
             setTimer(player, timer);
 
-            // Original: Warnung genau 60 Pruefungen (= Sekunden) vor dem Erscheinen
+            // Original: warning exactly 60 checks (= seconds) before spawning
             int maskmanDelay = com.hbm_m.config.MobConfig.maskmanDelay() * 20;
             if (timer == maskmanDelay - 60 * 20) {
                 player.sendSystemMessage(Component.literal("The mask man draws near.")
@@ -230,7 +230,7 @@ public class BossSpawnHandler {
                 .withStyle(ChatFormatting.YELLOW));
         data.putBoolean(RAD_MARK, false);
 
-        // Original: Vektor der Laenge raidAttackDistance, je Elementar weitergedreht
+        // Original: vector of length raidAttackDistance, rotated per elemental
         net.minecraft.world.phys.Vec3 vec = new net.minecraft.world.phys.Vec3(com.hbm_m.config.MobConfig.raidAttackDistance(), 0, 0);
         for (int i = 0; i < com.hbm_m.config.MobConfig.elementalAmount(); i++) {
             vec = vec.yRot((float) (Math.PI * 2) * level.random.nextFloat());
@@ -249,7 +249,7 @@ public class BossSpawnHandler {
 
     // ─── shared ──────────────────────────────────────────────────────────────
 
-    /** Original FBI-Razzia: alle {@code raidDelay} Ticks mit 1/{@code raidChance} gegen einen unmarkierten Spieler. */
+    /** Original FBI raid: every {@code raidDelay} ticks with 1/{@code raidChance} against an unmarked player. */
     private static void rollRaids(ServerLevel world) {
         if (!com.hbm_m.config.MobConfig.enableRaids()) return;
         if (world.getGameTime() % com.hbm_m.config.MobConfig.raidDelay() != 0) return;
@@ -282,7 +282,7 @@ public class BossSpawnHandler {
         }
     }
 
-    /** Original: Spieler mit Digamma sehen alle Sekunde mit 1/5 einen Geist 75 Bloecke entfernt (nur Oberwelten). */
+    /** Original: players with Digamma see a ghost 75 blocks away every second with 1/5 chance (overworlds only). */
     private static void rollGhosts(ServerLevel world) {
         if (world.getGameTime() % 20 != 0) return;
         if (world.random.nextInt(5) == 0 && !world.players().isEmpty() && world.dimensionType().natural()) {
@@ -320,11 +320,11 @@ public class BossSpawnHandler {
         return true;
     }
 
-    /** Vanilla-Untertag "PlayerPersisted" — das Einzige, was einen Tod ueberlebt. */
+    /** Vanilla subtag "PlayerPersisted" — the only thing that survives death. */
     private static final String PERSISTED = "PlayerPersisted";
 
     private static CompoundTag persistentData(ServerPlayer player) {
-        // getPersistentData() ist Forge-spezifisch; PlayerPersistentData kapselt beide Plattformen.
+        // getPersistentData() is Forge-specific; PlayerPersistentData wraps both platforms.
         // ServerPlayer.restoreFrom copies only the PlayerPersisted sub-tag across a respawn, so the
         // MaskMan timer and the RAD mark used to be wiped by every death - exactly what upstream
         // avoids by reading getCompoundTag(PERSISTED_NBT_TAG).
@@ -343,7 +343,7 @@ public class BossSpawnHandler {
         persistentData(player).putInt(MASKMAN_TIMER, value);
     }
 
-    /** Original {@code markFBI}: Razzia-Markierung fuer die naechsten 20 Minuten (Radiolyse-Kammer, Radiobox). */
+    /** Original {@code markFBI}: raid mark for the next 20 minutes (radiolysis chamber, radiobox). */
     public static void markFBI(ServerPlayer player) {
         persistentData(player).putLong("fbiMark", player.level().getGameTime() + 20 * 60 * 20);
     }

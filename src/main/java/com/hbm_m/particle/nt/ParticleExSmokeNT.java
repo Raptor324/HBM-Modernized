@@ -10,7 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/** 1:1-Port von {@code ParticleExSmoke}: sechs graue Rauchfetzen, die schnell abbremsen. */
+/** 1:1 port of {@code ParticleExSmoke}: six gray smoke wisps that decelerate quickly. */
 public class ParticleExSmokeNT extends ParticleQuadNT {
 
     public ParticleExSmokeNT(ClientLevel level, double x, double y, double z) {

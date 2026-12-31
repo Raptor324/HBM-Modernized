@@ -29,8 +29,8 @@ import net.minecraft.world.phys.HitResult;
 import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1 {@code ItemDesignatorArtyRange}: Rechtsklick auf ein Artilleriegeschuetz (Arty/HIMARS) verknuepft es,
- * Rechtsklick in die Luft reiht den anvisierten Block (bis 500 m) in dessen Zielwarteschlange ein.
+ * 1:1 {@code ItemDesignatorArtyRange}: right-click on an artillery turret (Arty/HIMARS) links it,
+ * right-click in air queues the targeted block (up to 500 m) into its target queue.
  */
 public class ItemDesignatorArtyRange extends Item implements ITooltipProvider {
 
@@ -47,7 +47,7 @@ public class ItemDesignatorArtyRange extends Item implements ITooltipProvider {
         }
     }
 
-    /** {@code te instanceof TileEntityTurretBaseArtillery}: Arty und HIMARS. */
+    /** {@code te instanceof TileEntityTurretBaseArtillery}: Arty and HIMARS. */
     @Nullable
     private static TurretBaseBlockEntity arty(BlockEntity te) {
         if (te instanceof TurretBaseBlockEntity turret && (turret.getStats() == TurretStats.ARTY || turret.getStats() == TurretStats.HIMARS)) return turret;

@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code TileEntityCharge}: Zuender in Ticks; scharf zaehlt er herunter, piept jede Sekunde und zuendet bei 0.
- * Zeit und Zustand gehen jeden Tick an Spieler im Umkreis 100 (fuer die Anzeige).
+ * 1:1 {@code TileEntityCharge}: fuse in ticks; when armed it counts down, beeps every second and detonates at 0.
+ * Time and state are sent every tick to players within range 100 (for the display).
  */
 public class ChargeBlockEntity extends BaseHbmBlockEntity {
 

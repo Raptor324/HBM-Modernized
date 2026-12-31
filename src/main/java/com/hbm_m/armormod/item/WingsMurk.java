@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code com.hbm.items.armor.WingsMurk}: wings_murk (Flug mit Jetpack-Taste) und wings_limp (Gleiten). */
+/** 1:1 {@code com.hbm.items.armor.WingsMurk}: wings_murk (flight with jetpack key) and wings_limp (gliding). */
 public class WingsMurk extends JetpackBase {
 
     public WingsMurk(Properties properties) {
@@ -92,8 +92,8 @@ public class WingsMurk extends JetpackBase {
                     my = 0;
 
             } else if (props.enableBackpack && com.hbm_m.api.space.SpaceApi.isInstalled()) {
-                // NTM Space: Schleichen mit Rucksack gleitet in niedriger Schwerkraft (nur mit Space-Addon; auf der
-                // Erde endet das Original hier wegen gravity > 1.5F ohne Seitwaertsschub)
+                // NTM Space: sneaking with backpack glides in low gravity (Space addon only; on
+                // Earth the original exits here because gravity > 1.5F without lateral thrust)
                 float gravity = com.hbm_m.api.space.SpaceApi.gravity(player);
                 if (gravity > 1.5F) return;
                 if (gravity != 0 && gravity < 0.2F) gravity = 0.2F;

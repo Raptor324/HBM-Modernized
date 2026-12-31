@@ -18,20 +18,20 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Fassade der Space-Schnittstelle von NTM Modernized.
+ * Facade of the Space interface of NTM Modernized.
  *
- * <p>Ohne Addon liefert {@link #env()} die Erde ({@link #EARTH}); HBM verhaelt sich dann exakt wie ohne diese API.
- * Ein Addon (z.B. Space Modernized) setzt seine Implementierung einmal im Mod-Konstruktor ueber
- * {@link #setEnvironment(SpaceEnvironment)}. NTM Modernized kennt das Addon nicht.
+ * <p>Without an addon, {@link #env()} returns Earth ({@link #EARTH}); HBM then behaves identically to without this API.
+ * An addon (e.g. Space Modernized) sets its implementation once in the mod constructor via
+ * {@link #setEnvironment(SpaceEnvironment)}. NTM Modernized has no dependency on the addon.
  *
- * <p>Die statischen Kurzformen ({@link #breatheAir}, {@link #gravity}, ...) sind die Aufrufstellen in HBM - sie
- * fangen {@code level == null} ab und liefern dann den Erdwert.
+ * <p>The static shorthands ({@link #breatheAir}, {@link #gravity}, ...) are the call sites in HBM - they
+ * catch {@code level == null} and return the Earth value.
  */
 public final class SpaceApi {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** Erd-Standardumgebung (alle Methoden = Standardwerte aus {@link SpaceEnvironment}). */
+    /** Default Earth environment (all methods = default values from {@link SpaceEnvironment}). */
     public static final SpaceEnvironment EARTH = new SpaceEnvironment() { };
 
     private static volatile SpaceEnvironment environment = EARTH;
@@ -40,21 +40,21 @@ public final class SpaceApi {
 
     private SpaceApi() {}
 
-    // ───────────────────────────── Registrierung ─────────────────────────────
+    // ───────────────────────────── Registration ─────────────────────────────
 
-    /** Aktive Umgebung, nie null. */
+    /** Active environment, never null. */
     public static SpaceEnvironment env() {
         return environment;
     }
 
-    /** true, sobald ein Addon eine Umgebung gesetzt hat. Dient Stellen, deren Space-Fassung auch auf der Erde abweicht. */
+    /** true once an addon has set an environment. Used at sites whose Space version also differs on Earth. */
     public static boolean isInstalled() {
         return installed;
     }
 
     private static volatile SatelliteHooks satelliteHooks = SatelliteHooks.DEFAULT;
 
-    /** W-R6C-2: Satelliten-Haken des Addons setzen (einmal, Mod-Konstruktor). */
+    /** W-R6C-2: set addon satellite hooks (once, mod constructor). */
     public static void setSatelliteHooks(SatelliteHooks hooks) {
         satelliteHooks = hooks == null ? SatelliteHooks.DEFAULT : hooks;
     }
@@ -62,66 +62,66 @@ public final class SpaceApi {
     private static volatile Lpw2Hooks lpw2Hooks = Lpw2Hooks.DEFAULT;
 
     /**
-     * W-R6B-1: LPW-2 als Stationstriebwerk. <b>Nur im Addon-Mod-Konstruktor</b> (vor der Blockregistrierung) setzen.
+     * W-R6B-1: LPW-2 as station thruster. <b>Set only in the addon mod constructor</b> (before block registration).
      */
     public static void setLpw2Hooks(Lpw2Hooks hooks) {
         lpw2Hooks = hooks == null ? Lpw2Hooks.DEFAULT : hooks;
     }
 
-    /** Aktuelle LPW-2-Haken (nie null). */
+    /** Current LPW-2 hooks (never null). */
     public static Lpw2Hooks lpw2() {
         return lpw2Hooks;
     }
 
     private static volatile BedrockOreHooks bedrockOreHooks = BedrockOreHooks.DEFAULT;
 
-    /** W-R8B-1: Bedrock-Erz-Haken des Addons (Mod-Konstruktor, Client + Server). */
+    /** W-R8B-1: addon bedrock ore hooks (mod constructor, client + server). */
     public static void setBedrockOreHooks(BedrockOreHooks hooks) {
         bedrockOreHooks = hooks == null ? BedrockOreHooks.DEFAULT : hooks;
     }
 
-    /** Aktuelle Bedrock-Erz-Haken (nie null, ohne Addon {@link BedrockOreHooks#DEFAULT}). */
+    /** Current bedrock ore hooks (never null, {@link BedrockOreHooks#DEFAULT} without addon). */
     public static BedrockOreHooks bedrockOres() {
         return bedrockOreHooks;
     }
 
     private static volatile ForkRules forkRules = ForkRules.MASTER;
 
-    /** E1-E17: Fork-Regeln des Addons (einmal, Mod-Konstruktor). null = Master. */
+    /** E1-E17: addon fork rules (once, mod constructor). null = Master. */
     public static void setForkRules(ForkRules rules) {
         forkRules = rules == null ? ForkRules.MASTER : rules;
     }
 
-    /** Aktuelle Fork-Regeln (nie null, ohne Addon {@link ForkRules#MASTER}). */
+    /** Current fork rules (never null, {@link ForkRules#MASTER} without addon). */
     public static ForkRules fork() {
         return forkRules;
     }
 
-    /** Kurzform: {@code fork().active()} - true nur mit Addon, das die Fork-Abweichungen einschaltet. */
+    /** Shorthand: {@code fork().active()} - true only with an addon that enables fork deviations. */
     public static boolean forkActive() {
         return forkRules.active();
     }
 
     private static volatile WandDHook wandDHook = WandDHook.DEFAULT;
 
-    /** Debug-Zauberstab {@code wand_d}: Space-Fassung des Addons (einmal, Mod-Konstruktor). null = HBM. */
+    /** Debug wand {@code wand_d}: addon's Space version (once, mod constructor). null = HBM. */
     public static void setWandDHook(WandDHook hook) {
         wandDHook = hook == null ? WandDHook.DEFAULT : hook;
     }
 
-    /** Aktueller {@code wand_d}-Haken (nie null, ohne Addon {@link WandDHook#DEFAULT}). */
+    /** Current {@code wand_d} hook (never null, {@link WandDHook#DEFAULT} without addon). */
     public static WandDHook wandD() {
         return wandDHook;
     }
 
-    /** Aktuelle Satelliten-Haken (nie null, ohne Addon {@link SatelliteHooks#DEFAULT}). */
+    /** Current satellite hooks (never null, {@link SatelliteHooks#DEFAULT} without addon). */
     public static SatelliteHooks satellites() {
         return satelliteHooks;
     }
 
     /**
-     * Setzt die Umgebung (einmalig, im Mod-Konstruktor des Addons). Ein zweiter Aufruf ersetzt die erste Umgebung und
-     * wird als Warnung protokolliert (zwei Space-Addons gleichzeitig sind nicht vorgesehen).
+     * Sets the environment (once, in the addon's mod constructor). A second call replaces the first environment and
+     * is logged as a warning (two space addons simultaneously are not intended).
      */
     public static synchronized void setEnvironment(SpaceEnvironment env) {
         Objects.requireNonNull(env, "env");
@@ -133,7 +133,7 @@ public final class SpaceApi {
         installed = env != EARTH;
     }
 
-    /** Nur fuer Tests: zurueck auf die Erde. */
+    /** For tests only: reset back to Earth. */
     public static synchronized void resetToEarth() {
         environment = EARTH;
         installed = false;
@@ -146,7 +146,7 @@ public final class SpaceApi {
 
     // ───────────────────────────── Nukleare Detonationen ─────────────────────────────
 
-    /** Meldet einen Listener fuer nukleare Detonationen an (Original {@code CelestialNukeShockHandler}). */
+    /** Registers a listener for nuclear detonations (original {@code CelestialNukeShockHandler}). */
     public static void onNuclearDetonation(NuclearDetonation.Listener listener) {
         NUKE_LISTENERS.add(Objects.requireNonNull(listener, "listener"));
     }
@@ -155,7 +155,7 @@ public final class SpaceApi {
         NUKE_LISTENERS.remove(listener);
     }
 
-    /** Aufruf aus HBM (z.B. {@code ExplosionNukeSmall}); nur serverseitig, Fehler eines Listeners stoeren HBM nicht. */
+    /** Called from HBM (e.g., {@code ExplosionNukeSmall}); server-side only, listener errors do not disrupt HBM. */
     public static void fireNuclearDetonation(Level level, double x, double y, double z, float blastRadius, NuclearDetonation.Kind kind) {
         if (level == null || level.isClientSide || NUKE_LISTENERS.isEmpty()) return;
         NuclearDetonation d = new NuclearDetonation(level, x, y, z, blastRadius, kind);
@@ -168,7 +168,7 @@ public final class SpaceApi {
         }
     }
 
-    // ───────────────────────────── Kurzformen fuer HBM-Aufrufstellen ─────────────────────────────
+    // ───────────────────────────── Shorthand helpers for HBM call sites ─────────────────────────────
 
     /** {@link SpaceEnvironment#consumeOxygen}; Original {@code TileEntityMachineBase.breatheAir}. */
     public static boolean breatheAir(@Nullable Level level, BlockPos pos, int amount) {
@@ -176,7 +176,7 @@ public final class SpaceApi {
         return environment.consumeOxygen(level, pos, amount);
     }
 
-    /** {@link SpaceEnvironment#gravity(LivingEntity)} in NTM-Einheiten. */
+    /** {@link SpaceEnvironment#gravity(LivingEntity)} in NTM units. */
     public static float gravity(LivingEntity entity) {
         if (entity == null || entity.level() == null) return SpaceEnvironment.STANDARD_GRAVITY;
         return environment.gravity(entity);
@@ -223,10 +223,10 @@ public final class SpaceApi {
     }
 
     /**
-     * Original {@code TileEntityCondenser.updateEntity} (NTM Space): true = Dampf <b>und</b> Wasser verdampfen, statt
-     * zu kondensieren (Tom-Feuersturm unter freiem Himmel, oder ohne {@code vacuumOptimised} im Vakuum/Orbit bzw.
-     * unter 0.01 atm). Ohne Addon immer false - auch der Feuersturm-Teil ist Space-Fork-eigen (Master 5771 hat ihn
-     * nicht) und bleibt deshalb an {@link #isInstalled()} gebunden.
+     * Original {@code TileEntityCondenser.updateEntity} (NTM Space): true = steam <b>and</b> water evaporate instead
+     * of condensing (Tom firestorm under open sky, or without {@code vacuumOptimised} in vacuum/orbit or
+     * below 0.01 atm). Always false without addon - the firestorm part is also Space-fork-specific (Master 5771 lacks
+     * it) and therefore remains bound to {@link #isInstalled()}.
      */
     public static boolean condenserEvaporates(@Nullable Level level, BlockPos pos, boolean vacuumOptimised) {
         if (level == null || !installed || level.isClientSide) return false;
@@ -245,9 +245,9 @@ public final class SpaceApi {
     }
 
     /**
-     * Blinkende Overlay-Zeile {@code "! ! ! REQUIRES ATMOSPHERE ! ! !"} (Original {@code "&[" + (getBlink() ? 0xff0000 :
-     * 0xffff00) + "&]! ! ! " + atmosphere.noVacuum + " ! ! !"}). Der Sprachschluessel kommt aus dem Addon (Space-Lang),
-     * Rueckfall = englischer Originaltext.
+     * Blinking overlay line {@code "! ! ! REQUIRES ATMOSPHERE ! ! !"} (original {@code "&[" + (getBlink() ? 0xff0000 :
+     * 0xffff00) + "&]! ! ! " + atmosphere.noVacuum + " ! ! !"}). The language key comes from the addon (Space-Lang),
+     * fallback = original English text.
      */
     public static net.minecraft.network.chat.Component noVacuumWarning() {
         int color = com.hbm_m.util.BobMathUtil.getBlink() ? 0xff0000 : 0xffff00;
@@ -257,13 +257,13 @@ public final class SpaceApi {
                 .withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(color)));
     }
 
-    /** {@link SpaceEnvironment#onLivingTick} (nur Server). */
+    /** {@link SpaceEnvironment#onLivingTick} (server-only). */
     public static void livingTick(LivingEntity entity) {
         if (entity == null || entity.level().isClientSide) return;
         environment.onLivingTick(entity);
     }
 
-    /** {@link SpaceEnvironment#onDecontaminate} (nur Server). */
+    /** {@link SpaceEnvironment#onDecontaminate} (server-only). */
     public static void decontaminate(LivingEntity entity) {
         if (entity == null || entity.level().isClientSide) return;
         environment.onDecontaminate(entity);
@@ -282,8 +282,8 @@ public final class SpaceApi {
     }
 
     /**
-     * Wassertabelle als Fluid; {@code null} = keine Tabelle bzw. im Orbit (Original {@code TileEntityMachinePumpBase}:
-     * {@code WorldProviderOrbit -> false}, {@code CBT_Water == null -> false}). Erde: {@code defaultWater}.
+     * Water table as fluid; {@code null} = no water table or in orbit (original {@code TileEntityMachinePumpBase}:
+     * {@code WorldProviderOrbit -> false}, {@code CBT_Water == null -> false}). Earth: {@code defaultWater}.
      */
     @Nullable
     public static Fluid waterTableFluid(@Nullable Level level, Fluid defaultWater) {

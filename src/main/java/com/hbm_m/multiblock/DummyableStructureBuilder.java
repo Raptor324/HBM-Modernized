@@ -13,43 +13,43 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Uebersetzt die Multiblock-Beschreibung des 1.7.10-Originals
- * ({@code BlockDummyable#getAllDimensions()} + {@code makeExtra(...)}) 1:1 in einen
+ * Translates the 1.7.10 original's multiblock specification
+ * ({@code BlockDummyable#getAllDimensions()} + {@code makeExtra(...)}) 1:1 into a
  * {@link MultiblockStructureHelper}.
  *
- * <h3>Koordinatensysteme</h3>
- * <p>Im Original ist die Referenzausrichtung {@code ForgeDirection.SOUTH} - nur dort gibt
- * {@code MultiblockHandlerXR.rotate} die Dimensionen unveraendert zurueck. Ein Quader wird als
- * {@code {U, D, N, S, W, E}} beschrieben, also als Ausdehnung in die sechs Richtungen um den Kern;
- * einzelne Werte duerfen negativ sein (dann liegt der Quader komplett auf einer Seite).</p>
+ * <h3>Coordinate Systems</h3>
+ * <p>In the original, the reference orientation is {@code ForgeDirection.SOUTH} - only there does
+ * {@code MultiblockHandlerXR.rotate} return the dimensions unchanged. A box is described as
+ * {@code {U, D, N, S, W, E}}, i.e. as extents in the six directions around the core;
+ * individual values may be negative (then the box lies entirely on one side).</p>
  *
- * <p>Der {@link MultiblockStructureHelper} nutzt dagegen {@code NORTH} als Referenz
- * ({@link MultiblockStructureHelper#rotate}). Beide Systeme unterscheiden sich also um 180 Grad,
- * weshalb dieser Builder X und Z spiegelt:</p>
+ * <p>By contrast, {@link MultiblockStructureHelper} uses {@code NORTH} as its reference
+ * ({@link MultiblockStructureHelper#rotate}). Thus the two systems differ by 180 degrees,
+ * which is why this builder mirrors X and Z:</p>
  * <pre>
- *   lokal.x = -kanonisch.x   ->  x aus [-E, +W]
- *   lokal.y =  kanonisch.y   ->  y aus [-D, +U]
- *   lokal.z = -kanonisch.z   ->  z aus [-S, +N]
+ *   local.x = -canonical.x   ->  x in [-E, +W]
+ *   local.y =  canonical.y   ->  y in [-D, +U]
+ *   local.z = -canonical.z   ->  z in [-S, +N]
  * </pre>
  *
- * <p>{@code makeExtra} wird im Original mit {@code dir} (Blickrichtung, kanonisch +Z) und
- * {@code rot = dir.getRotation(UP)} (kanonisch -X) gerechnet. {@link #extra(int, int, int)}
- * nimmt genau diese drei Faktoren entgegen.</p>
+ * <p>In the original, {@code makeExtra} is computed with {@code dir} (facing, canonical +Z) and
+ * {@code rot = dir.getRotation(UP)} (canonical -X). {@link #extra(int, int, int)}
+ * takes those exact three factors.</p>
  *
- * <p>Der Platzierungs-Offset ({@code BlockDummyable#getOffset()}) ergibt sich beim Helper
- * automatisch aus dem kleinsten lokalen Z - das entspricht der Zelle, auf die der Spieler klickt.
- * Passt das bei einer Maschine nicht (weil das Original einen abweichenden Offset setzt), kann er
- * ueber {@link #placementOffset(int)} explizit gesetzt werden.</p>
+ * <p>The placement offset ({@code BlockDummyable#getOffset()}) is derived automatically by the helper
+ * from the minimum local Z - that corresponds to the cell the player clicks.
+ * If that does not fit a machine (because the original sets a different offset), it can be
+ * set explicitly via {@link #placementOffset(int)}.</p>
  */
 public final class DummyableStructureBuilder {
 
-    /** Gewoehnlicher Dummy-Block ohne eigene Anbindung (Original: Meta 0-5). */
+    /** Regular dummy block without its own connection (original: meta 0-5). */
     private static final char SYMBOL_PART = 'O';
     /** Anschlusszelle aus {@code makeExtra} (Original: Meta 6-11, {@code TileEntityProxyCombo}). */
     private static final char SYMBOL_PORT = 'B';
-    /** Nur-Energie-Anschlusszelle ({@code TileEntityProxyEnergy}). */
+    /** Energy-only port cell ({@code TileEntityProxyEnergy}). */
     private static final char SYMBOL_ENERGY = 'E';
-    /** Fluid+Item-Anschlusszelle ohne Energie ({@code TileEntityProxyCombo().inventory().fluid()}). */
+    /** Fluid+item port cell without energy ({@code TileEntityProxyCombo().inventory().fluid()}). */
     private static final char SYMBOL_FLUID_ITEM = 'F';
     /** Der Kern selbst (Original: Meta 12+). */
     private static final char SYMBOL_CORE = 'C';
@@ -69,8 +69,8 @@ public final class DummyableStructureBuilder {
     }
 
     /**
-     * Ein Quader aus {@code getDimensions()} / {@code getAllDimensions()} des Originals.
-     * Reihenfolge wie dort: {@code up, down, north, south, west, east}.
+     * A box from the original's {@code getDimensions()} / {@code getAllDimensions()}.
+     * Same order as there: {@code up, down, north, south, west, east}.
      */
     public DummyableStructureBuilder box(int up, int down, int north, int south, int west, int east) {
         for (int x = -east; x <= west; x++) {
@@ -83,19 +83,19 @@ public final class DummyableStructureBuilder {
         return this;
     }
 
-    /** Bequemlichkeitsvariante fuer die {@code int[]}-Arrays aus {@code getAllDimensions()}. */
+    /** Convenience overload for the {@code int[]} arrays from {@code getAllDimensions()}. */
     public DummyableStructureBuilder box(int[] dim) {
         return box(dim[0], dim[1], dim[2], dim[3], dim[4], dim[5]);
     }
 
     /**
-     * Ein Quader, dessen Ursprung nicht der Kern ist - im Original ein
-     * {@code MultiblockHandlerXR.fillSpace(...)} mit verschobenem Mittelpunkt
-     * (z.B. die MHD-Turbine, die einen Kasten drei Bloecke vor dem Kern setzt).
+     * A box whose origin is not the core - in the original, a
+     * {@code MultiblockHandlerXR.fillSpace(...)} with a shifted center
+     * (e.g. the MHD turbine, which places a box three blocks in front of the core).
      *
-     * @param forward Vielfaches von {@code dir}
-     * @param up      Vielfaches von {@code ForgeDirection.UP}
-     * @param side    Vielfaches von {@code rot = dir.getRotation(UP)}
+     * @param forward multiple of {@code dir}
+     * @param up      multiple of {@code ForgeDirection.UP}
+     * @param side    multiple of {@code rot = dir.getRotation(UP)}
      */
     public DummyableStructureBuilder boxAt(int forward, int up, int side,
                                            int boxUp, int boxDown, int north, int south, int west, int east) {
@@ -110,18 +110,18 @@ public final class DummyableStructureBuilder {
         return this;
     }
 
-    /** Eine einzelne zusaetzliche Dummy-Zelle (kein Anschluss). */
+    /** A single extra dummy cell (not a port). */
     public DummyableStructureBuilder cell(int forward, int up, int side) {
         parts.add(new BlockPos(side, up, -forward));
         return this;
     }
 
     /**
-     * Eine {@code makeExtra}-Zelle des Originals.
+     * A {@code makeExtra} cell from the original.
      *
-     * @param forward Vielfaches von {@code dir} (Blickrichtung der Maschine)
-     * @param up      Vielfaches von {@code ForgeDirection.UP}
-     * @param side    Vielfaches von {@code rot = dir.getRotation(UP)}
+     * @param forward multiple of {@code dir} (machine facing direction)
+     * @param up      multiple of {@code ForgeDirection.UP}
+     * @param side    multiple of {@code rot = dir.getRotation(UP)}
      */
     public DummyableStructureBuilder extra(int forward, int up, int side) {
         ports.add(new BlockPos(side, up, -forward));
@@ -162,7 +162,7 @@ public final class DummyableStructureBuilder {
         return this;
     }
 
-    /** Setzt {@code BlockDummyable#getOffset()} explizit, falls die Automatik nicht passt. */
+    /** Sets {@code BlockDummyable#getOffset()} explicitly if the automatic calculation does not match. */
     public DummyableStructureBuilder placementOffset(int offset) {
         this.forcedPlacementOffset = offset;
         return this;

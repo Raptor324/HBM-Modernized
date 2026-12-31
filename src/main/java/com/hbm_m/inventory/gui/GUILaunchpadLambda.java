@@ -15,8 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUILaunchpadLambda}: Tanks fuer Benzin und Peroxid, Energiesaeule, drei Bereitschafts-LEDs, Schalter
- * Hand/Automatik, Startknopf und Statusanzeige (Leerlauf, Laden, Bereit oder Countdown).
+ * 1:1 {@code GUILaunchpadLambda}: tanks for gasoline and peroxide, power bar, three readiness LEDs, manual/auto
+ * switch, launch button, and status display (idle, loading, ready, or countdown).
  */
 public class GUILaunchpadLambda extends GuiInfoScreen<LaunchpadLambdaMenu> {
 

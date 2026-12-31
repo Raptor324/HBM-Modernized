@@ -2,7 +2,7 @@ package com.hbm_m.qmaw;
 
 import net.minecraft.client.gui.GuiGraphics;
 
-/** 1:1 {@code com.hbm.qmaw.ManualElement}; {@code render} bekommt zusaetzlich die {@link GuiGraphics}. */
+/** 1:1 {@code com.hbm.qmaw.ManualElement}; {@code render} additionally receives {@link GuiGraphics}. */
 public abstract class ManualElement {
 
     public abstract int getWidth();

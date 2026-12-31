@@ -17,13 +17,13 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /**
  * 1:1 {@code com.hbm.items.tool.ItemModDoor} ({@code door_metal}, {@code door_office}, {@code door_bunker},
- * {@code door_red}): Stapel 1, nur auf die Oberseite setzbar, Ausrichtung nach Blickrichtung, Scharnier wie
- * {@code placeDoorBlock} (Nachbartuer bzw. mehr Vollbloecke rechts = Scharnier rechts). Bleibt BlockItem,
- * damit Mittelklick und Blockzuordnung stimmen.
+ * {@code door_red}): stack size 1, placeable only on top face, oriented by look direction, hinge matching
+ * {@code placeDoorBlock} (adjacent door or more solid blocks on the right = right hinge). Stays a BlockItem
+ * so middle-click and block mapping work properly.
  */
 public class ItemModDoor extends BlockItem {
 
-    /** Alte Tuer-Meta 0..3 -> Ausrichtung (Weltkonverter: 0 Ost, 1 Sued, 2 West, 3 Nord). */
+    /** Old door meta 0..3 -> facing (world converter: 0 east, 1 south, 2 west, 3 north). */
     private static final Direction[] META_FACING = { Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH };
 
     public ItemModDoor(Block block, Properties props) {
@@ -52,7 +52,7 @@ public class ItemModDoor extends BlockItem {
         return InteractionResult.sidedSuccess(world.isClientSide);
     }
 
-    /** {@code BlockDoor.canPlaceBlockAt}: unter der Bauhoehe, feste Oberseite darunter, beide Felder ersetzbar. */
+    /** {@code BlockDoor.canPlaceBlockAt}: below build height, sturdy top face underneath, both spaces replaceable. */
     private static boolean canPlaceBlockAt(Level world, BlockPos pos) {
         if (pos.getY() >= world.getMaxBuildHeight() - 1) return false;
         BlockPos below = pos.below();
@@ -98,7 +98,7 @@ public class ItemModDoor extends BlockItem {
         world.updateNeighborsAt(pos.above(), door);
     }
 
-    /** {@code Block.isNormalCube}: undurchsichtiger Vollblock, der keinen Strom liefert. */
+    /** {@code Block.isNormalCube}: opaque full block that does not provide redstone power. */
     private static boolean isNormalCube(Level world, BlockPos pos) {
         return world.getBlockState(pos).isRedstoneConductor(world, pos);
     }

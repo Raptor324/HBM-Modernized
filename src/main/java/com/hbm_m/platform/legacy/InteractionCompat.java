@@ -4,15 +4,15 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] Ersatz für {@code InteractionResult-Holder}, {@code ItemInteraction-Result.sidedSuccess}
- * und {@code InteractionResult#sidedSuccess}, die in 1.21.2+ entfernt wurden.
+ * [26.x] Replacement for {@code InteractionResult-Holder}, {@code ItemInteraction-Result.sidedSuccess},
+ * and {@code InteractionResult#sidedSuccess}, which were removed in 1.21.2+.
  *
- * <p>Die Aufrufe werden von Stonecutter umgeleitet ({@code mc26_irh_*}/{@code mc26_ir_*} in
- * stonecutter.gradle.kts), der 1.20.1/1.21.1-Quelltext bleibt unverändert. Die Methodennamen
- * {@code holder_*} sind Teil der Rückwärts-Regel und dürfen nicht umbenannt werden.
+ * <p>Calls are redirected by Stonecutter ({@code mc26_irh_*}/{@code mc26_ir_*} in
+ * stonecutter.gradle.kts); the 1.20.1/1.21.1 source remains unchanged. The method names
+ * {@code holder_*} are part of the reverse rule and must not be renamed.
  *
- * <p>Seit 1.21.2 entscheidet der Aufrufort nicht mehr über die Seite: {@code SUCCESS} lässt den
- * Client schwingen, der Server ignoriert den Unterschied.
+ * <p>Since 1.21.2, the call site no longer decides the side: {@code SUCCESS} makes the
+ * client swing, while the server ignores the difference.
  */
 @SuppressWarnings("unused")
 public final class InteractionCompat {
@@ -47,7 +47,7 @@ public final class InteractionCompat {
         return InteractionResult.SUCCESS.heldItemTransformedTo(stack);
     }
 
-    // Gleiche Methoden für voll qualifizierte Aufrufe (eigene Rückwärts-Regel mc26_irh_call_fq).
+    // Same methods for fully qualified calls (dedicated reverse rule mc26_irh_call_fq).
     public static InteractionResult fq_holder_pass(ItemStack stack) { return holder_pass(stack); }
     public static InteractionResult fq_holder_fail(ItemStack stack) { return holder_fail(stack); }
     public static InteractionResult fq_holder_success(ItemStack stack) { return holder_success(stack); }

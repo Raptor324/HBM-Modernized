@@ -30,14 +30,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code com.hbm.blocks.machine.MachineSatDock} ({@code sat_dock}, Frachtschiff-Andockstation): 3x3 Felder,
- * Kern 12/16 hoch ({@code setBlockBounds(0, 0, 0, 1, 12*f, 1)}), die acht {@code dummy_plate_cargo} ringsum
- * 8/16 hoch ({@code setBounds(0, 0, 0, 16, 8, 16)}), Modell {@code sat_dock.obj}.
+ * 1:1 {@code com.hbm.blocks.machine.MachineSatDock} ({@code sat_dock}, cargo ship docking station): 3x3 footprint,
+ * core 12/16 high ({@code setBlockBounds(0, 0, 0, 1, 12*f, 1)}), the eight surrounding {@code dummy_plate_cargo}
+ * 8/16 high ({@code setBounds(0, 0, 0, 16, 8, 16)}), model {@code sat_dock.obj}.
  */
 public class MachineSatDockBlock extends DummyableMachineBlock {
 
     private static final VoxelShape CORE = Block.box(0, 0, 0, 16, 12, 16);
-    /** audit13: Original {@code dummy_plate_cargo} ist nur 8/16 hoch, nicht 12/16 wie der Kern. */
+    /** audit13: Original {@code dummy_plate_cargo} is only 8/16 high, not 12/16 like the core. */
     private static final VoxelShape PLATE = Block.box(0, 0, 0, 16, 8, 16);
 
     public MachineSatDockBlock(Properties properties) {

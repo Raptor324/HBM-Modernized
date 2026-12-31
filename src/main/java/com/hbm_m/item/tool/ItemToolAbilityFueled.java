@@ -23,8 +23,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemToolAbilityFueled}: Faehigkeitswerkzeug mit Treibstofftank ("fuel").
- * Abnutzung verbraucht {@code consumption} mB, ohne genug Treibstoff arbeitet es nicht.
+ * 1:1 {@code com.hbm.items.tool.ItemToolAbilityFueled}: ability tool with fuel tank ("fuel").
+ * Wear consumes {@code consumption} mB; without enough fuel it does not work.
  */
 public class ItemToolAbilityFueled extends ItemToolAbility implements IFillableItem {
 
@@ -36,7 +36,7 @@ public class ItemToolAbilityFueled extends ItemToolAbility implements IFillableI
 
     @SafeVarargs
     public ItemToolAbilityFueled(float damage, double movement, Tier material, EnumToolType type, int maxFuel, int consumption, int fillRate, Supplier<Fluid>... acceptedFuels) {
-        // Original setMaxDamage(1) mit "damage > max" als Bruch; 1.20 bricht bei "damage >= max", daher 2
+        // Original setMaxDamage(1) with "damage > max" as break condition; 1.20 breaks at "damage >= max", hence 2
         super(damage, movement, material, type, new Properties().durability(2), true);
         this.maxFuel = maxFuel;
         this.consumption = consumption;
@@ -44,7 +44,7 @@ public class ItemToolAbilityFueled extends ItemToolAbility implements IFillableI
         this.acceptedFuelSuppliers = List.of(acceptedFuels);
     }
 
-    /** Die Fluessigkeiten sind bei der Item-Registrierung noch nicht aufgeloest, daher erst beim ersten Zugriff. */
+    /** Fluids are not yet resolved during item registration, so defer until first access. */
     protected Set<Fluid> acceptedFuels() {
         if (acceptedFuels == null) {
             Set<Fluid> set = new LinkedHashSet<>();
@@ -102,7 +102,7 @@ public class ItemToolAbilityFueled extends ItemToolAbility implements IFillableI
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        // 1.20: ItemStack.setTag ruft setDamageValue(0) auf - das darf nichts tun (sonst Endlosschleife).
+        // 1.20: ItemStack.setTag calls setDamageValue(0) - this must do nothing (otherwise infinite loop).
         if (damage <= 0) return;
         this.setFill(stack, Math.max(this.getFill(stack) - damage * consumption, 0));
     }

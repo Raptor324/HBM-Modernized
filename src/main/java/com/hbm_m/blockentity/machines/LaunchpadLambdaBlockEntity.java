@@ -33,13 +33,13 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityLaunchpadLambda}: Silo-Startrampe fuer die Lambda-Rakete. Sieben Slots (Rakete, Satellit,
- * Benzin rein/raus, Peroxid rein/raus, Batterie), zwei Tanks zu je 64.000 mB (verbleites Benzin, Peroxid), 10.000 HE
- * pro Tick fuer die Mechanik. Die Rakete wird ueber eine Abfolge aus Silotueren, Aufrichter, Rotor, Klammern und
- * Kolben aufgestellt; der Start kostet je 24.000 mB und bringt den Satelliten per {@link LambdaRocketEntity} in den
- * Orbit. Fuenf Anschluesse an der Vorderkante. Redstone-over-Radio: Werte {@code countdown},
- * {@code power}, {@code fuel}, {@code oxidizer}, {@code isauto}, {@code canlaunch}; Funktionen
- * {@code launch} und {@code setauto} (Original TileEntityLaunchpadLambda.java:361-403).
+ * 1:1 {@code TileEntityLaunchpadLambda}: silo launch pad for the Lambda rocket. Seven slots (rocket, satellite,
+ * gasoline in/out, peroxide in/out, battery), two 64,000 mB tanks (leaded gasoline, peroxide), 10,000 HE
+ * per tick for the mechanics. The rocket is erected via a sequence of silo doors, erector, rotor, clamps, and
+ * pistons; launching consumes 24,000 mB each and puts the satellite into orbit via {@link LambdaRocketEntity}.
+ * Five ports on the front edge. Redstone-over-Radio: values {@code countdown},
+ * {@code power}, {@code fuel}, {@code oxidizer}, {@code isauto}, {@code canlaunch}; functions
+ * {@code launch} and {@code setauto} (original TileEntityLaunchpadLambda.java:361-403).
  */
 public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, IControlReceiver, IRORValueProvider, IRORInteractive {
 
@@ -75,9 +75,9 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
 
     protected int turnProgress;
 
-    /** Rakete steht auf der Silotuer, wird nicht mehr mit dem Aufrichter gezeichnet. */
+    /** Rocket stands on the silo door, no longer rendered with the erector. */
     public boolean erected = false;
-    /** Aufrichter faehrt hoch und stellt die Rakete auf. */
+    /** Erector rises and raises the rocket upright. */
     public boolean erecting = false;
 
     public int animationProgress = 0;
@@ -99,7 +99,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
         return getBlockState().hasProperty(DummyableMachineBlock.FACING) ? getBlockState().getValue(DummyableMachineBlock.FACING) : Direction.NORTH;
     }
 
-    /** Original {@code getPorts}: {@code dir * 7 - rot * (2..6)} auf Hoehe +1; verbunden wird mit dem Block davor. */
+    /** Original {@code getPorts}: {@code dir * 7 - rot * (2..6)} at height +1; connects to the block in front of it. */
     private BlockPos[] getConPos() {
         Direction dir = facing();
         Direction rot = dir.getClockWise();
@@ -176,7 +176,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
 
     public void updateStates(ServerLevel world) {
 
-        // Rakete wird aufgerichtet
+        // Rocket is being erected
         if (finishedAllMoving() && this.erecting && !this.erected) {
 
             if (this.erectorDown() && this.doorsClosed()) {
@@ -197,7 +197,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
             } else if (this.erectorCenter() && this.rotorUp() && this.doorsClosed()) {
                 this.erected = true;
             } else {
-                // vom Ablauf abgekommen: alles zurueckfahren
+                // deviated from sequence: retract everything
                 this.erecting = false;
             }
         }
@@ -207,7 +207,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
             this.erecting = false;
         }
 
-        // Aufrichter nach dem Start zurueckfahren
+        // Retract erector after launch
         if (finishedAllMoving() && !this.erecting) {
 
             this.setTarget(INDEX_DOORS, 0F, 3F, 60);
@@ -288,7 +288,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
         }
     }
 
-    /** Original {@code TileEntityLaunchpadSoyuz.needsOrbiter}: Gerald und der Mondbergbau brauchen die Soyuz. */
+    /** Original {@code TileEntityLaunchpadSoyuz.needsOrbiter}: Gerald and moon mining require the Soyuz. */
     public static boolean needsOrbiter(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(ModItems.SAT_GERALD.get()) || stack.is(ModItems.SAT_LUNAR_MINER.get()));
     }
@@ -320,7 +320,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
     public boolean hasJetFuel() { return this.tanks[0].getFill() >= FUEL_PER_LAUNCH; }
     public boolean hasOxidizer() { return this.tanks[1].getFill() >= FUEL_PER_LAUNCH; }
 
-    // ==================== Steuerung ====================
+    // ==================== Controls ====================
 
     @Override
     public boolean hasPermission(Player player) {
@@ -405,7 +405,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
         countdown = tag.getInt("countdown");
     }
 
-    /** Original {@code deserialize}: neue Positionen werden ueber drei Ticks angefahren statt gesprungen. */
+    /** Original {@code deserialize}: new positions are approached over three ticks instead of snapping. */
     @Override
     protected void applyClientUpdate(@NotNull CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         float[] current = positions.clone();
@@ -438,14 +438,14 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
         return new LaunchpadLambdaMenu(containerId, playerInventory, this);
     }
 
-    /** Original: 15x30x15 um den Kern. */
+    /** Original: 15x30x15 around the core. */
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition.getX() - 7, worldPosition.getY(), worldPosition.getZ() - 7,
                 worldPosition.getX() + 8, worldPosition.getY() + 30, worldPosition.getZ() + 8);
     }
 
-    /** Original {@code getAccessibleSlotsFromSide}: nur Rakete und Satellit. */
+    /** Original {@code getAccessibleSlotsFromSide}: rocket and satellite only. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -483,7 +483,7 @@ public class LaunchpadLambdaBlockEntity extends BaseMachineBlockEntity implement
     @Override
     public String runRORFunction(String name, String[] params) {
         if ((PREFIX_FUNCTION + "setauto").equals(name) && params.length == 1) {
-            // Port hat kein IRORInteractive.parseBool -> wie MachineTurbineGasBlockEntity per parseInt == 1
+            // Port has no IRORInteractive.parseBool -> like MachineTurbineGasBlockEntity via parseInt == 1
             this.autolaunch = "1".equals(params[0]) || Boolean.parseBoolean(params[0]);
             this.setChanged();
             return null;

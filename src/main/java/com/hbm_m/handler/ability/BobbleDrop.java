@@ -6,10 +6,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * Beute der Waffenfaehigkeit {@link IWeaponAbility#BOBBLE}: im Original
+ * Loot of weapon ability {@link IWeaponAbility#BOBBLE}: in the original
  * {@code new ItemStack(ModBlocks.bobblehead, 1, rand.nextInt(BobbleType.values().length - 1) + 1)}.
- * Der Wackelkopf-Block ({@code BlockBobble} mit Tile-Entity, Renderer und GUI) ist noch nicht portiert;
- * sobald er existiert, traegt er hier seine Zufallsauswahl ein.
+ * The bobblehead block ({@code BlockBobble} with tile entity, renderer, and GUI) is not ported yet;
+ * once it exists, it will register its random selection here.
  */
 public final class BobbleDrop {
 

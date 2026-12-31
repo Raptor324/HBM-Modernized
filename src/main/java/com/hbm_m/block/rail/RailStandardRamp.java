@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code RailStandardRamp} ({@code rail_large_ramp}): Normalspur, 5 m Rampe um einen Block nach oben. */
+/** 1:1 {@code RailStandardRamp} ({@code rail_large_ramp}): standard gauge, 5 m ramp ascending by one block. */
 public class RailStandardRamp extends RailDummyableBlock implements IRailNTM {
 
     public RailStandardRamp(Properties properties) {
@@ -40,7 +40,7 @@ public class RailStandardRamp extends RailDummyableBlock implements IRailNTM {
         return snapAndMove(world, x, y, z, trainX, trainY, trainZ, motionX, motionY, motionZ, speed, info);
     }
 
-    /* Einrastposition bestimmen und bei Bedarf die Bewegung aufaddieren. */
+    /* Determine snap position and add movement if needed. */
     public Vec3NT snapAndMove(Level world, int x, int y, int z, double trainX, double trainY, double trainZ, double motionX, double motionY, double motionZ, double speed, RailContext info) {
         int[] pos = this.findCore(world, x, y, z);
         if (pos == null) return Vec3NT.createVectorHelper(trainX, trainY, trainZ);

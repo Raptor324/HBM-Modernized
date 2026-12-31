@@ -17,7 +17,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** Lufteinlass: einzige Quelle fuer Druckluft (und damit Stickstoff) im Survival; Luft muss durchs Rohr ankommen. */
+/** Air intake: only source of compressed air (and thus nitrogen) in Survival; air must arrive through the pipe. */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
 public final class IntakeGameTest {

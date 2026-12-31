@@ -17,14 +17,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * Die Rezepte des alten Grundgesteinserzes ({@code ItemBedrockOre}, {@code ItemByproduct}) 1:1:
+ * Recipes for the legacy bedrock ore ({@code ItemBedrockOre}, {@code ItemByproduct}) 1:1:
  * <pre>
  * [BEDROCK x1] -C-> [CENTRIFUGED x4] -(PER)-> [CLEANED x4] -C-> [SEPARATED x16] -(SUL)-> [PURIFIED x16] -C-> [ENRICHED x64]
  *                                                                    \-(NIT)-> [NITRATED x16] -C-> [NITROCRYSTALLINE x32] -(ORG)-> [DEEP-CLEANED x32] -C-> [ENRICHED x64]
  *                                                                                                                \-(HPS)-> [SEARED x32] -C-> [ENRICHED x64]
  * </pre>
- * Zentrifuge (CentrifugeRecipes), Kristallisator mit Saeuren (CrystallizerRecipes, oreTime 200), Schredder
- * (alles -> angereichert), Ofen (Grundgesteinserz -> 16 Bruchstein) und die Nebenprodukt-9er-Rezepte
+ * Centrifuge (CentrifugeRecipes), crystallizer with acids (CrystallizerRecipes, oreTime 200), shredder
+ * (all -> enriched), furnace (bedrock ore -> 16 cobblestone), and the 9-to-1 byproduct recipes
  * (MineralRecipes).
  */
 public final class LegacyBedrockOreRecipeGenerator {
@@ -55,7 +55,7 @@ public final class LegacyBedrockOreRecipeGenerator {
     }
 
     private static ItemStack by(String b) {
-        // tier == null -> ModItems.dust (kommt in EnumBedrockOre derzeit nicht vor)
+        // tier == null -> ModItems.dust (does not currently occur in EnumBedrockOre)
         return b == null ? new ItemStack(ModItems.DUST.get()) : new ItemStack(PartTabMetaItems.get("ore_byproduct_" + b).get());
     }
 

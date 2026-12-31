@@ -24,13 +24,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineChimneyBrick} ({@code getDimensions {12,0,1,1,1,1}}) und {@code MachineChimneyIndustrial}
- * ({@code {22,0,1,1,1,1}}), beide {@code getOffset 1}; die vier Seitenzellen des Sockels nehmen Rauch an. Gezeichnet
- * von der Nucleus-Spec in {@code MachineSeparationRenderer}.
+ * 1:1 {@code MachineChimneyBrick} ({@code getDimensions {12,0,1,1,1,1}}) and {@code MachineChimneyIndustrial}
+ * ({@code {22,0,1,1,1,1}}), both {@code getOffset 1}; the four side cells of the base accept smoke. Drawn
+ * by the Nucleus spec in {@code MachineSeparationRenderer}.
  */
 public class MachineChimneyBlock extends DummyableMachineBlock {
 
-    /** defineStructure laeuft im Superkonstruktor, bevor {@code height} gesetzt ist. */
+    /** defineStructure runs in the superconstructor before {@code height} is set. */
     private static final ThreadLocal<Integer> PENDING_HEIGHT = ThreadLocal.withInitial(() -> 12);
 
     private final int height;

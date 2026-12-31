@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code MachineLPW2}: {@code getDimensions {6,0,3,3,9,10}}, {@code getOffset 3}, keine Anschluesse, kein GUI.
- * Gezeichnet vom animierten {@code Lpw2Renderer}.
+ * 1:1 {@code MachineLPW2}: {@code getDimensions {6,0,3,3,9,10}}, {@code getOffset 3}, no connections, no GUI.
+ * Rendered by the animated {@code Lpw2Renderer}.
  */
 public class MachineLpw2Block extends DummyableMachineBlock {
 
@@ -39,7 +39,7 @@ public class MachineLpw2Block extends DummyableMachineBlock {
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 
-    /** Space-API W-R6B-1: {@code getDirModified = dir.getRotation(DOWN)} (N -> W) nur als Stationstriebwerk. */
+    /** Space-API W-R6B-1: {@code getDirModified = dir.getRotation(DOWN)} (N -> W) only as station thruster. */
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
@@ -49,9 +49,9 @@ public class MachineLpw2Block extends DummyableMachineBlock {
         return state;
     }
 
-    /** Ticker nur als Stationstriebwerk (Space-API W-R6B-1); ohne Addon Deko ohne Logik wie bisher. */
+    /** Ticker only as station thruster (Space-API W-R6B-1); without addon, decoration without logic as before. */
     @Nullable
-    /** W-R9B4-2: mit aktivem Space-Triebwerk der Addon-Name ("LPW-2 Station Thruster"), sonst HBM. */
+    /** W-R9B4-2: with active space thruster uses the addon name ("LPW-2 Station Thruster"), otherwise HBM. */
     @Override
     public String getDescriptionId() {
         if (com.hbm_m.api.space.SpaceApi.lpw2().active()) {

@@ -37,12 +37,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Beutekisten des Originals: {@code BlockCrate}, {@code BlockAmmoCrate}, {@code BlockJungleCrate}. */
+/** Loot crates from the original: {@code BlockCrate}, {@code BlockAmmoCrate}, {@code BlockJungleCrate}. */
 public final class CrateBlocks {
 
     private CrateBlocks() {}
 
-    /** Gegenstand nach Registriername; Luft, solange er (noch) nicht portiert ist - dann faellt der Eintrag weg. */
+    /** Item by registry name; air while not (yet) ported - the entry is omitted in that case. */
     static Item id(String name) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("hbm_m", name));
     }
@@ -52,7 +52,7 @@ public final class CrateBlocks {
         for (int i = 0; i < weight; i++) list.add(new ItemStack(item));
     }
 
-    /** Original {@code addToListWithWeight(list, ItemStack, weight)} (z.B. Baukastengranaten mit NBT). */
+    /** Original {@code addToListWithWeight(list, ItemStack, weight)} (e.g. kit grenades with NBT). */
     static void add(List<ItemStack> list, ItemStack stack, int weight) {
         if (stack == null || stack.isEmpty()) return;
         for (int i = 0; i < weight; i++) list.add(stack.copy());
@@ -62,13 +62,13 @@ public final class CrateBlocks {
 
     static void mat(List<ItemStack> list, ModMaterials m, MaterialShape s, int weight) { add(list, ModMaterialItems.item(m, s), weight); }
 
-    /** {@code "hbm:block.crateBreak"}: eine der fuenf Varianten. */
+    /** {@code "hbm:block.crateBreak"}: one of the five variants. */
     static void breakSound(Level world, BlockPos pos) {
         var sounds = List.of(ModSounds.CRATEBREAK1, ModSounds.CRATEBREAK2, ModSounds.CRATEBREAK3, ModSounds.CRATEBREAK4, ModSounds.CRATEBREAK5);
         world.playSound(null, pos.getX(), pos.getY(), pos.getZ(), sounds.get(world.random.nextInt(sounds.size())).get(), SoundSource.BLOCKS, 0.5F, 1.0F);
     }
 
-    /** Aufhebeln einer Kiste kostet die Brechstange einen Haltbarkeitspunkt (nicht im Kreativmodus). */
+    /** Prying open a crate costs the crowbar 1 durability point (not in Creative mode). */
     public static void damageCrowbar(ItemStack crowbar, Player player, InteractionHand hand) {
         if (player.getAbilities().instabuild) return;
         com.hbm_m.platform.ItemHooks.hurtAndBreak(crowbar, 1, player, hand);
@@ -78,8 +78,8 @@ public final class CrateBlocks {
 
     /**
      * 1:1 {@code BlockCrate} ({@code crate}, {@code crate_weapon}, {@code crate_lead}, {@code crate_metal},
-     * {@code crate_red}): faellt wie Sand; mit der Brechstange aufgehebelt verteilt sie 3-5 gewichtete Zufallsfunde
-     * (Waffenkiste 1-2, mit 1 % Chance 25), die rote Kiste ihren kompletten Inhalt.
+     * {@code crate_red}): falls like sand; pried open with a crowbar, drops 3-5 weighted random items
+     * (weapon crate 1-2, with 1% chance for 25), while the red crate drops its entire contents.
      */
     public static class Supply extends FallingBlock {
 
@@ -235,7 +235,7 @@ public final class CrateBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockAmmoCrate} ({@code crate_ammo}): Brechstange -> Kronkorken, Stimpaks und eine Munitionsauswahl. */
+    /** 1:1 {@code BlockAmmoCrate} ({@code crate_ammo}): crowbar -> bottle caps, Stimpaks, and an ammo selection. */
     public static class Ammo extends Block {
         public Ammo(Properties p) { super(p); }
 
@@ -298,7 +298,7 @@ public final class CrateBlocks {
 
     // ================================================================================================
 
-    /** 1:1 {@code BlockJungleCrate} ({@code crate_jungle}): zerbricht immer zu Gold in allen Formen. */
+    /** 1:1 {@code BlockJungleCrate} ({@code crate_jungle}): always breaks into gold in all forms. */
     public static class Jungle extends Block {
         public Jungle(Properties p) { super(p); }
 

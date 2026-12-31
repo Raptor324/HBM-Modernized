@@ -22,26 +22,24 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Industrial Generator - Port von {@code TileEntityMachineIGenerator} (1.7.10 Original). Im
- * Original ist die komplette {@code updateEntity()} auskommentiert und der Tooltip ein Insider-
- * Scherz ("In memory of all that we have lost") - der Block war im Original faktisch tot/ohne
- * Funktion. Auf ausdruecklichen Wunsch wird hier stattdessen die AUSKOMMENTIERTE Original-Logik
- * (fester Brennstoff + fluessiger Brennstoff + Wasser-/Schmiermittel-Multiplikatoren) tatsaechlich
- * funktionsfaehig umgesetzt, 1:1 nach der im Quelltext hinterlegten (nie aktiven) Formel:
- * {@code output = baseRate * genMult}, {@code genMult = 0.5 + (Wasser vorhanden ? 0.5 : 0) +
- * (Schmiermittel vorhanden ? 0.25 : 0)}.
+ * Industrial Generator - port of {@code TileEntityMachineIGenerator} (1.7.10 original). In the
+ * original, all of {@code updateEntity()} is commented out and the tooltip is an inside joke
+ * ("In memory of all that we have lost") - the block was effectively dead/non-functional in the
+ * original. By explicit request, the COMMENTED-OUT original logic (solid fuel + liquid fuel +
+ * water/lubricant multipliers) is implemented here as working behavior, 1:1 following the formula
+ * left in the source (never active):
+ * {@code output = baseRate * genMult}, {@code genMult = 0.5 + (water present ? 0.5 : 0) +
+ * (lubricant present ? 0.25 : 0)}.
  * <p>
- * <p><b>Achtung, Sonderfall:</b> im Original ist die gesamte Logik dieser Maschine
- * <b>auskommentiert</b> ({@code TileEntityMachineIGenerator.updateEntity}, Zeilen 87 bis 210) - sie
- * tut dort schlicht nichts. Es gibt also keine laufende Vorlage, gegen die sich hier 1:1 pruefen
- * liesse; was hier steht, ist eine funktionierende Fassung nach den Werten, die im Original
- * auskommentiert danebenstehen.</p>
+ * <p><b>Warning, special case:</b> in the original, this machine's entire logic is
+ * <b>commented out</b> ({@code TileEntityMachineIGenerator.updateEntity}, lines 87 to 210) - it
+ * simply does nothing there. Thus there is no live reference to verify 1:1 against; what is
+ * implemented here is a working version using the values left commented out in the original.</p>
  *
- * <p>Vom auskommentierten Vorbild fehlen hier: das Drehzahlmodell ({@code spin}), die zehn
- * RTG-Steckplaetze mit dem Faktor {@code rtgHeatMult = 0.15}, und die Brennwert-Aufschlaege je
- * Brennstoffsorte ({@code coal *1.1}, {@code solid_fuel_presto *1.1} und so fort). Wer das
- * nachziehen will, findet die Zahlen dort - ein Verhalten des Originals bildet man damit aber
- * nicht nach, weil es keines gibt.
+ * <p>Omitted from the commented-out reference: the spin model ({@code spin}), the ten RTG
+ * slots with factor {@code rtgHeatMult = 0.15}, and per-fuel burn bonuses ({@code coal *1.1},
+ * {@code solid_fuel_presto *1.1}, etc.). Anyone wanting to add those will find the numbers there -
+ * though doing so does not replicate any live original behavior because none exists.
  */
 public class MachineIndustrialGeneratorBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2, com.hbm_m.interfaces.IEnergyModeHolder {
 

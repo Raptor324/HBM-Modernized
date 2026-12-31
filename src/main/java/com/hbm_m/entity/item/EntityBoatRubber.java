@@ -33,13 +33,13 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code com.hbm.entity.item.EntityBoatRubber}: Schlauchboot mit eigener Physik (nicht die des Vanilla-Boots).
- * Der Server rechnet, gelenkt wird ueber die Eingaben des Fahrers (vor/zurueck beschleunigt, seitwaerts dreht 3 Grad
- * pro Tick); Beschleunigungsfaktor 0.07 bis 0.5, Hoechstgeschwindigkeit 0.5 Bloecke/Tick. Zerbricht bei mehr als
- * 40 Schaden oder einem Sturz ueber 5 Bloecke und laesst dann {@code boat_rubber} fallen.
+ * 1:1 {@code com.hbm.entity.item.EntityBoatRubber}: inflatable boat with custom physics (not vanilla boat physics).
+ * Computed server-side, steered via rider inputs (forward/backward accelerates, sideways turns 3 degrees
+ * per tick); acceleration factor 0.07 to 0.5, top speed 0.5 blocks/tick. Breaks after more than
+ * 40 damage or a fall over 5 blocks, dropping {@code boat_rubber}.
  * <p>
- * Im Original liegt {@code posY} in der Mitte der Hitbox ({@code yOffset = height / 2}); hier ist die Position wie
- * ueblich die Unterkante, alle Hoehen sind entsprechend um 0.3 verschoben.
+ * In the original, {@code posY} is at the center of the hitbox ({@code yOffset = height / 2}); here position is
+ * the bottom edge as usual, so all heights are shifted by 0.3 accordingly.
  */
 public class EntityBoatRubber extends Entity {
 
@@ -92,7 +92,7 @@ public class EntityBoatRubber extends Entity {
         return MovementEmission.NONE;
     }
 
-    /** Original getCollisionBox(entity) = entity.boundingBox: das Boot ist fuer andere Wesen fest. */
+    /** Original getCollisionBox(entity) = entity.boundingBox: the boat is solid for other entities. */
     @Override
     public boolean canCollideWith(Entity entity) {
         return Boat.canVehicleCollide(this, entity);
@@ -113,7 +113,7 @@ public class EntityBoatRubber extends Entity {
         return !this.isRemoved();
     }
 
-    /** Original getMountedYOffset() = -0.3 (von der Mitte aus) - hier von der Unterkante. */
+    /** Original getMountedYOffset() = -0.3 (from center) - here from bottom edge. */
     //? if < 1.21.1 {
     @Override
     //?}
@@ -159,7 +159,7 @@ public class EntityBoatRubber extends Entity {
         this.setDamageTaken(this.getDamageTaken() * 11.0F);
     }
 
-    /** Original setPositionAndRotation2 (isBoatEmpty ist beim Schlauchboot immer true). */
+    /** Original setPositionAndRotation2 (isBoatEmpty is always true for the rubber boat). */
     @Override
     //? if < 1.21.1 {
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int interp, boolean teleport) {
@@ -295,7 +295,7 @@ public class EntityBoatRubber extends Entity {
                 int z = Mth.floor(this.getZ() + ((double) (index / 2) - 0.5D) * 0.8D);
 
                 for (int yOff = 0; yOff < 2; ++yOff) {
-                    // Original: floor(posY) mit posY = Mitte der Hitbox
+                    // Original: floor(posY) with posY = center of hitbox
                     int y = Mth.floor(this.getY() + 0.3D) + yOff;
                     BlockPos pos = new BlockPos(x, y, z);
                     BlockState state = this.level().getBlockState(pos);
@@ -375,7 +375,7 @@ public class EntityBoatRubber extends Entity {
                 double side = (double) (this.random.nextInt(2) * 2 - 1) * 0.7D;
                 double magX;
                 double magZ;
-                // Original: posY - 0.125 mit posY = Mitte der Hitbox
+                // Original: posY - 0.125 with posY = center of hitbox
                 double py = this.getY() + 0.3D - 0.125D;
 
                 if (this.random.nextBoolean()) {
@@ -390,7 +390,7 @@ public class EntityBoatRubber extends Entity {
         }
     }
 
-    /** World.isAABBInMaterial(bb, Material.water) inkl. Fuellhoehe. */
+    /** World.isAABBInMaterial(bb, Material.water) incl. fill level. */
     private boolean isAABBInWater(AABB bb) {
         int minX = Mth.floor(bb.minX);
         int maxX = Mth.floor(bb.maxX + 1.0D);
@@ -447,7 +447,7 @@ public class EntityBoatRubber extends Entity {
         }
     }
 
-    /** Original updateFallState: Sturz ueber 5 Bloecke zerstoert das Boot. */
+    /** Original updateFallState: falling more than 5 blocks destroys the boat. */
     @Override
     protected void checkFallDamage(double fall, boolean onGround, BlockState state, BlockPos pos) {
         if (onGround) {

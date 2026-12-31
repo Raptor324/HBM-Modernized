@@ -13,9 +13,9 @@ import net.minecraft.world.phys.Vec3;
 public class ExplosionHurtUtil {
 
     /**
-     * Verstrahlt alle Lebewesen im Umkreis.
-     * @param outer kleinste Dosis ganz am Rand
-     * @param inner groesste Dosis genau im Zentrum
+     * Irradiates all living entities within radius.
+     * @param outer minimum dose at the very edge
+     * @param inner maximum dose right at the center
      */
     public static void doRadiation(Level world, double x, double y, double z, float outer, float inner, double radius) {
 

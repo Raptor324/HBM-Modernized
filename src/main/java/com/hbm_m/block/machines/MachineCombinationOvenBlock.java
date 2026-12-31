@@ -29,8 +29,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code FurnaceCombination}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}; jede Zelle ist Inventar-
- * und Fluidzugang ({@code TileEntityProxyCombo().inventory().fluid()}). Gezeichnet vom {@code CombinationOvenRenderer}.
+ * 1:1 {@code FurnaceCombination}: {@code getDimensions {1,0,1,1,1,1}}, {@code getOffset 1}; every cell provides
+ * inventory and fluid access ({@code TileEntityProxyCombo().inventory().fluid()}). Rendered by {@code CombinationOvenRenderer}.
  */
 public class MachineCombinationOvenBlock extends DummyableMachineBlock {
 

@@ -1,14 +1,14 @@
 package com.hbm_m.api.tile;
 
 /**
- * Die Schloss-Schnittstelle von {@code TileEntityLockableBase} (1.7.10): Stifte, Sperre und
- * Knack-Faktor. Blockentities, die abschliessbar sind (Kisten, Tresor, Massenspeicher, Aktenschrank,
- * Tueren), implementieren sie und halten den Zustand in einem gemeinsamen {@link LockState};
- * {@code ItemLock} (Vorhaengeschloss) setzt sie.
+ * The lock interface from {@code TileEntityLockableBase} (1.7.10): pins, lock state, and
+ * pick factor. Lockable block entities (crates, safe, mass storage, filing cabinet,
+ * doors) implement it and hold the state in a shared {@link LockState};
+ * {@code ItemLock} (padlock) sets it.
  */
 public interface ILockableTile {
 
-    /** Der gemeinsame Schlosszustand (eine Basis fuer alle abschliessbaren Blockentities). */
+    /** The shared lock state (one base for all lockable block entities). */
     LockState getLockState();
 
     default boolean isLocked() { return getLockState().isLocked; }
@@ -19,7 +19,7 @@ public interface ILockableTile {
     void setMod(double mod);
     default double getMod() { return getLockState().lockMod; }
 
-    /** Original TileEntityLockableBase.cheesable: das Schloss laesst sich mit key_kit nachmachen. */
+    /** Original TileEntityLockableBase.cheesable: the lock can be duplicated with key_kit. */
     default boolean isCheesable() { return getLockState().cheesable; }
     default void setCheesable(boolean cheesable) { getLockState().cheesable = cheesable; }
 }

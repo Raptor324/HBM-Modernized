@@ -37,11 +37,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityReactorResearch}: Forschungsreaktor mit 12 Plattenbrennstoff-Plaetzen in festem
- * Nachbarschaftsgraphen; der Neutronenfluss geht, skaliert mit der Stabstellung {@code level} (0-1), an die Nachbarn.
- * Die Stellung faehrt mit 0,04 je Tick auf das Ziel, das die GUI ({@link IControlReceiver}, Schluessel "level") oder
- * ein Reaktorsteuerpult setzt. Gekuehlt wird ueber Wasserbloecke rund um die Saeule; ueber 50000 Hitze explodiert er
- * (Staerke 18) und hinterlaesst Stahl, Corium und Stahl. Ohne Abschirmung auf Hoehe des Mittelblocks strahlt er.
+ * 1:1 {@code TileEntityReactorResearch}: research reactor with 12 plate-fuel slots in a fixed
+ * neighbor graph; neutron flux goes to neighbors scaled by rod position {@code level} (0-1).
+ * The position moves by 0.04 per tick toward the target set by the GUI ({@link IControlReceiver}, key "level") or
+ * a reactor control panel. Cooled by water blocks around the column; above 50000 heat it explodes
+ * (strength 18) and leaves behind steel, corium, and steel. Without shielding at the middle block height, it emits radiation.
  */
 public class MachineReactorResearchBlockEntity extends BaseMachineBlockEntity implements IControlReceiver {
 
@@ -58,7 +58,7 @@ public class MachineReactorResearchBlockEntity extends BaseMachineBlockEntity im
     public int[] slotFlux = new int[12];
     public int totalFlux = 0;
 
-    /** Original {@code fuelMap}: Platte -> heisse Abfallplatte (Metadatum 1 = "cooling"). */
+    /** Original {@code fuelMap}: plate -> hot waste plate (metadata 1 = "cooling"). */
     private static final Map<Item, String> FUEL_TO_WASTE = new HashMap<>();
     static {
         FUEL_TO_WASTE.put(ModItems.PLATE_FUEL_U233.get(), "waste_plate_u233_cooling");
@@ -156,7 +156,7 @@ public class MachineReactorResearchBlockEntity extends BaseMachineBlockEntity im
         return water;
     }
 
-    /** Original {@code isSubmerged}: Wasser an einer der vier Seiten des Mittelblocks (fuer die Tscherenkow-Huelle). */
+    /** Original {@code isSubmerged}: water on any of the four sides of the middle block (for the Cherenkov glow). */
     public boolean isSubmerged() {
         if (getLevel() == null) return false;
         BlockPos p = worldPosition;
@@ -266,7 +266,7 @@ public class MachineReactorResearchBlockEntity extends BaseMachineBlockEntity im
 
         ChunkRadiationManager.incrementRad(world, pos.getX(), pos.getY(), pos.getZ(), 50);
 
-        // Original: MobConfig.enableElementals (Vorgabe an) - Spieler im Umkreis von 100 bekommen radMark
+        // Original: MobConfig.enableElementals (enabled by default) - players within radius 100 receive radMark
         List<Player> players = world.getEntitiesOfClass(Player.class,
                 new AABB(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5).inflate(100, 100, 100));
 
@@ -366,7 +366,7 @@ public class MachineReactorResearchBlockEntity extends BaseMachineBlockEntity im
 
     // ── Slots ────────────────────────────────────────────────────────────────
 
-    /** In der GUI ist jeder Platz frei belegbar (die Container-Slots des Originals pruefen nichts). */
+    /** In the GUI, any slot can hold anything (the original container slots perform no checks). */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return true;
@@ -376,8 +376,8 @@ public class MachineReactorResearchBlockEntity extends BaseMachineBlockEntity im
     private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new EnumMap<>(Direction.class);
 
     /**
-     * Original Automatisierung: {@code isItemValidForSlot} laesst wegen {@code i <= 0} nur Platz 0 und nur exakt
-     * {@code ItemPlateFuel} zu, entnommen werden nur heisse Abfallplatten.
+     * Original automation: {@code isItemValidForSlot} only allows slot 0 due to {@code i <= 0} and only exact
+     * {@code ItemPlateFuel}; only hot waste plates are extracted.
      */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {

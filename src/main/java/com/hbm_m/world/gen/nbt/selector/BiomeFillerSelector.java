@@ -2,7 +2,7 @@ package com.hbm_m.world.gen.nbt.selector;
 
 import net.minecraft.util.RandomSource;
 
-/** 1:1 {@code BiomeFillerSelector}: Fuellblock des Bioms. */
+/** 1:1 {@code BiomeFillerSelector}: biome filler block. */
 public class BiomeFillerSelector extends BiomeBlockSelector {
 
     @Override

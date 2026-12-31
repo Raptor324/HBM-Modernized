@@ -11,13 +11,13 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 
 /**
- * [26.x] {@code Feature<FC>} im Stil von 1.21.1. In 26.x ist {@code Feature} ein Interface, dessen Instanzen
- * Datenpaket-Einträge sind (früher {@code ConfiguredFeature}); die Typen werden als {@link MapCodec} in
- * {@code FEATURE_TYPE} registriert ({@link FeatureRegister}).
+ * [26.x] {@code Feature<FC>} in the style of 1.21.1. In 26.x, {@code Feature} is an interface whose instances
+ * are datapack entries (formerly {@code ConfiguredFeature}); the types are registered as {@link MapCodec} in
+ * {@code FEATURE_TYPE} ({@link FeatureRegister}).
  *
- * <p>Die Mod-Features brauchen keine Konfiguration ({@link NoneFeatureConfiguration}); die Konfiguration wird aus
- * einem leeren JSON-Objekt dekodiert, der Codec ist eine Einheit (jede Datei mit dem Typ ergibt dieses Feature).
- * Stonecutter biegt die Imports um (Regel {@code mc26_worldgen}).
+ * <p>The mod features require no configuration ({@link NoneFeatureConfiguration}); the configuration is decoded
+ * from an empty JSON object, and the codec is a unit codec (every file with the type yields this feature).
+ * Stonecutter redirects the imports (rule {@code mc26_worldgen}).
  */
 public abstract class Feature<FC> implements net.minecraft.world.level.levelgen.feature.Feature {
 
@@ -28,7 +28,7 @@ public abstract class Feature<FC> implements net.minecraft.world.level.levelgen.
 		this.configCodec = configCodec;
 	}
 
-	/** Alter Einstiegspunkt. */
+	/** Legacy entry point. */
 	public abstract boolean place(FeaturePlaceContext<FC> context);
 
 	@Override

@@ -28,18 +28,18 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code TileEntityTesla} (1.7.10): eine Teslaspule, die alles Lebende im Umkreis
- * unter Strom setzt.
+ * 1:1 port of {@code TileEntityTesla} (1.7.10): a Tesla coil that electrocutes all living entities
+ * in range.
  *
- * <p>Solange mindestens 5.000 Energie da sind, entlaedt sie sich jeden Tick um genau diesen Betrag
- * und trifft alle Ziele im Radius 10, die in Sichtlinie stehen. Der Schaden ist die halbe maximale
- * Lebensenergie des Ziels, begrenzt auf 3 bis 20, und wird <b>auf alle Ziele aufgeteilt</b> - eine
- * Spule gegen eine grosse Horde tut jedem Einzelnen also wenig.</p>
+ * <p>As long as at least 5,000 energy is available, it discharges by exactly that amount each tick
+ * and strikes all targets within radius 10 in line of sight. Damage is half of the target's maximum
+ * health, clamped to 3 to 20, and is <b>split across all targets</b> - so one coil against a large
+ * horde deals little damage to each individual.</p>
  *
- * <p><b>Abweichungen:</b> Die Sonderfaelle des Originals fuer seine eigenen Krabbenarten
- * (Taint-, Tesla- und Cyberkrabbe werden geheilt statt getroffen) entfallen, weil es diese Kreaturen
- * im Port nicht gibt. Ozelots bleiben wie im Original verschont, Creeper werden gezuendet. Der
- * Meteoritenakku unter der Spule speist sie wie im Original gratis.</p>
+ * <p><b>Differences:</b> The original's special cases for its own crab types (taint, Tesla, and
+ * cyber crabs being healed instead of hit) are omitted because those creatures do not exist in the port.
+ * Ocelots remain spared as in the original, and creepers are ignited. The meteorite battery beneath
+ * the coil powers it for free as in the original.</p>
 
  */
 public class TeslaBlockEntity extends BaseMachineBlockEntity {
@@ -50,11 +50,11 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
     private static final long POWER_PER_ZAP = 5_000L;
     /** Original: {@code range = 10}. */
     private static final double RANGE = 10.0D;
-    /** Original: {@code offset = 1.75} - die Entladung geht von der Spulenspitze aus. */
+    /** Original: {@code offset = 1.75} - the discharge originates from the coil tip. */
     public static final double ORIGIN_OFFSET_Y = 1.75D;
 
 
-    /** Positionen der zuletzt getroffenen Ziele - fuer die Blitzdarstellung. */
+    /** Positions of the last struck targets - for lightning rendering. */
     private final List<Vec3> targets = new ArrayList<>();
 
     public TeslaBlockEntity(BlockPos pos, BlockState state) {
@@ -67,7 +67,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
         be.ensureNetworkInitialized();
         be.targets.clear();
 
-        // Original: ein Meteoritenakku direkt unter der Spule speist sie gratis
+        // Original: a meteorite battery directly beneath the coil powers it for free
         if (level.getBlockState(pos.below()).is(com.hbm_m.block.ModBlocks.METEOR_BATTERY.get())) be.setEnergyStored(MAX_POWER);
 
         // Discharge (entity query + per-candidate clips) phase-spread, not every tick.
@@ -98,9 +98,9 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * 1:1-Port der statischen {@code zap(...)}: liefert die Punkte, an denen ein Blitz endet.
-     * Wird im Original auch von der Teslakanone genutzt, darum bleibt sie statisch und nimmt
-     * eine auszunehmende Quelle entgegen.
+     * 1:1 port of the static {@code zap(...)}: returns the points where a lightning arc terminates.
+     * Also used by the Tesla cannon in the original, so it remains static and takes
+     * a source entity to exclude.
      */
     public static List<Vec3> zap(Level level, double x, double y, double z, double radius, Entity source) {
         List<Vec3> hits = new ArrayList<>();
@@ -109,7 +109,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box);
 
         for (LivingEntity e : candidates) {
-            // Original: Ozelots und die ausloesende Kreatur bleiben verschont.
+            // Original: Ocelots and the triggering creature are spared.
             if (e instanceof Ocelot || e == source) continue;
 
             double eyeY = e.getY() + e.getBbHeight() / 2D;
@@ -118,7 +118,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
 
             if (isObstructed(level, x, y, z, e.getX(), eyeY, e.getZ())) continue;
 
-            // Original: Krabben werden nur angebunden; Tesla-/Taint-Krabben heilen sich dabei.
+            // Original: Crabs are only tethered; Tesla/Taint crabs heal themselves in the process.
             if (e instanceof com.hbm_m.entity.mob.EntityTaintCrab) {
                 hits.add(new Vec3(e.getX(), e.getY() + 1.25, e.getZ()));
                 e.heal(15F);
@@ -137,7 +137,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
             }
 
 
-            // Original: Creeper werden gezuendet statt getroffen.
+            // Original: Creepers are ignited instead of hit.
             if (e instanceof Creeper creeper) {
                 creeper.ignite();
                 hits.add(new Vec3(e.getX(), eyeY, e.getZ()));
@@ -147,7 +147,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
             boolean faraday = e instanceof Player player && ArmorUtil.checkForFaraday(player);
 
             if (!faraday) {
-                // Original: halbe Maximalgesundheit, geklemmt auf 3..20, geteilt durch die Zielzahl.
+                // Original: half max health, clamped to 3..20, divided by the target count.
                 float damage = Mth.clamp(e.getMaxHealth() * 0.5F, 3F, 20F) / (float) candidates.size();
 
                 if (e.hurt(ModDamageSources.electricity(level), damage)) {
@@ -156,7 +156,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
                 }
             }
 
-            // Original: clientseitig (Krabben) endet der Blitz bei Spielern auf Fusshoehe
+            // Original: client-side (crabs), the lightning ends at foot height on players
             double offset = 0;
             if (source != null && e instanceof Player && level.isClientSide)
                 offset = e.getBbHeight();
@@ -168,7 +168,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
         return hits;
     }
 
-    /** Original: {@code Library.isObstructed} - Sichtlinie zwischen Spule und Ziel. */
+    /** Original: {@code Library.isObstructed} - line of sight between coil and target. */
     private static boolean isObstructed(Level level, double x, double y, double z,
                                         double tx, double ty, double tz) {
         BlockHitResult hit = level.clip(com.hbm_m.platform.LevelHooks.clipContext(
@@ -210,7 +210,7 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        // Original: super(0) - kein Inventar.
+        // Original: super(0) - no inventory.
         return false;
     }
 
@@ -227,11 +227,11 @@ public class TeslaBlockEntity extends BaseMachineBlockEntity {
     @Override
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(
             int id, net.minecraft.world.entity.player.Inventory inv, Player player) {
-        // Original: kein GUI (getName() liefert dort einen leeren String).
+        // Original: no GUI (getName() returns an empty string there).
         return null;
     }
 
-    /** 1:1 TileEntityTesla.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityTesla.getRenderBoundingBox (render migration: Raptor's path culls by this box, the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return com.hbm_m.platform.RenderBounds.INFINITE;

@@ -22,11 +22,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 *///?}
 
 /**
- * 1:1 {@code ModEventHandlerRenderer.worldTick/thickenFog/tintFog} (Smog-Teil): der synchronisierte Russwert
- * ({@link PollutionSyncPacket#pollution}) wird weich nachgefuehrt und zieht ab {@code sootFogThreshold} den Nebel
- * heran und faerbt ihn grau ({@code RadiationConfig.enableSootFog}).
- * Abweichung: das Original fuehrt {@code renderSoot} im serverseitigen WorldTickEvent nach (nur Einzelspieler),
- * hier im Client-Tick.
+ * 1:1 {@code ModEventHandlerRenderer.worldTick/thickenFog/tintFog} (smog part): the synced soot value
+ * ({@link PollutionSyncPacket#pollution}) is smoothly tracked and, starting at {@code sootFogThreshold}, pulls
+ * the fog closer and tints it gray ({@code RadiationConfig.enableSootFog}).
+ * Deviation: the original updates {@code renderSoot} in the server-side WorldTickEvent (singleplayer only),
+ * here in the client tick.
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, value = Dist.CLIENT)

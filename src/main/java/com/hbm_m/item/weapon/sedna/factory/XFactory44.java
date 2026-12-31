@@ -50,7 +50,7 @@ public class XFactory44 {
     public static BulletConfig m44_equestrian_pip;
     public static BulletConfig m44_equestrian_mn7;
 
-    /** NTMSounds-Schluessel des Originals */
+    /** Original NTMSounds keys */
     private static final String GUN_RIFLE_FIRE = "hbm:weapon.fire.rifle";
     private static final String GUN_HEAVY_REVOLVER_FIRE = "hbm:weapon.44Shoot";
     private static final String GUN_GO_GO_GADGET_FUCK_EVERYTHING_IN_THIS_GENERAL_DIRECTION = "hbm:alarm.trainHorn";
@@ -173,7 +173,7 @@ public class XFactory44 {
                 ).setDefaultAmmo(EnumAmmo.M44_FMJ, 16));
     }
 
-    /** Original {@code stack.getUnlocalizedName()} ("item.gun_x"); ItemGunBaseNT setzt den Mod-Namensraum wieder ein. */
+    /** Original {@code stack.getUnlocalizedName()} ("item.gun_x"); ItemGunBaseNT restores the mod namespace. */
     private static String unloc(ItemStack stack) {
         return stack.getDescriptionId().replace("item." + RefStrings.MODID + ".", "item.");
     }

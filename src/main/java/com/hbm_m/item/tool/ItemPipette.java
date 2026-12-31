@@ -31,8 +31,8 @@ import net.minecraft.world.level.material.Fluids;
 
 /**
  * 1:1 {@code com.hbm.items.tool.ItemPipette} ({@code pipette}, {@code pipette_boron}, {@code pipette_laboratory}):
- * einstellbare Fassung (Rechtsklick +, Schleichen -), die normale Pipette zerfaellt bei aetzenden Fluessigkeiten
- * (ausser Peroxid), keine Antimaterie. NBT "type" ist im Port der Registry-Name der Fluessigkeit.
+ * adjustable capacity (right-click +, sneak -); the standard pipette dissolves with corrosive fluids
+ * (except peroxide), no antimatter. NBT "type" is the fluid registry name in the port.
  */
 public class ItemPipette extends Item implements IFillableItem, ITooltipProvider {
 
@@ -46,7 +46,7 @@ public class ItemPipette extends Item implements IFillableItem, ITooltipProvider
     }
 
     public void initNBT(ItemStack stack) {
-        // Direkt schreiben: ItemStack.hasTag() ist bei leerem Tag false, ueber setFill gaebe das eine Endlosschleife.
+        // Write directly: ItemStack.hasTag() is false for an empty tag, via setFill that would cause an infinite loop.
         CompoundTag tag = new CompoundTag();
         tag.putString("type", BuiltInRegistries.FLUID.getKey(Fluids.EMPTY).toString()); // sets "type" and "fill" NBT
         tag.putShort("fill", (short) 0);
@@ -193,7 +193,7 @@ public class ItemPipette extends Item implements IFillableItem, ITooltipProvider
         return new PipetteCapability(stack);
     }
 
-    /** Anbindung an Tanks/Lader des Ports (IFluidHandlerItem ueber tryFill/tryEmpty). */
+    /** Integration with port tanks/fillers (IFluidHandlerItem via tryFill/tryEmpty). */
     private static class PipetteCapability implements net.minecraftforge.common.capabilities.ICapabilityProvider,
             net.minecraftforge.fluids.capability.IFluidHandlerItem {
 

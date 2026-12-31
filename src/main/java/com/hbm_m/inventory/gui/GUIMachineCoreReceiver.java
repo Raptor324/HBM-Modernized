@@ -16,14 +16,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUICoreReceiver} (1.7.10), 176x166.
+ * 1:1 port of {@code GUICoreReceiver} (1.7.10), 176x166.
  *
- * <p>Links der Cryogeltank bei (8, 17), daneben die beiden Zahlen, auf die es ankommt: was in
- * diesem Tick als Strahl ankam, und was der Empfaenger daraus macht - das Fuenftausendfache. An
- * diesen zwei Zeilen liest man ab, ob sich eine Anlage rechnet.</p>
+ * <p>On the left is the cryogel tank at (8, 17), next to it the two numbers that matter: what
+ * arrived as beam energy this tick, and what the receiver produces from it - five thousand times that. From
+ * these two lines you can see whether a setup pays off.</p>
  *
- * <p>Der Tankfuellstand wird als farbiges Rechteck gezeichnet, weil die Originaltextur dafuer
- * keine eigenen Bildkoordinaten mitbringt.
+ * <p>The tank level is drawn as a colored rectangle because the original texture provides
+ * no dedicated UV coordinates for it.
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineCoreReceiver extends GuiInfoScreen<MachineCoreReceiverMenu> {
@@ -47,7 +47,7 @@ public class GUIMachineCoreReceiver extends GuiInfoScreen<MachineCoreReceiverMen
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
 
-        // Original: receiver.tank.renderTank(guiLeft + 8, guiTop + 69, ..., 16, 52) - Port-renderTank erwartet die Oberkante
+        // Original: receiver.tank.renderTank(guiLeft + 8, guiTop + 69, ..., 16, 52) - port renderTank expects the top edge
         if (receiver != null) { // тайл может отсутствовать в реплее Flashback
             receiver.getCoolantTank().renderTank(guiGraphics, this.leftPos + 8, this.topPos + 69 - 52, 16, 52);
         }
@@ -59,7 +59,7 @@ public class GUIMachineCoreReceiver extends GuiInfoScreen<MachineCoreReceiverMen
         guiGraphics.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2, 6, 4210752, false);
 
         if (receiver != null) {
-            // 1:1 aus dem Original: Eingang in Spk, Ausgang im Fuenftausendfachen als HE.
+            // 1:1 from the original: input in Spk, output at 5,000x as HE.
             guiGraphics.drawString(this.font, "Input:", 40, 25, 0xFF7F7F, false);
             guiGraphics.drawString(this.font,
                     EnergyFormatter.format(receiver.getJoules()) + "Spk", 50, 35, 0xFF7F7F, false);

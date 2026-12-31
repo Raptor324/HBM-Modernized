@@ -26,10 +26,10 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * Die {@code onFoodEaten}-Zweige der Original-Nahrungsklassen ({@code ItemLemon},
+ * The {@code onFoodEaten} branches of the original food classes ({@code ItemLemon},
  * {@code ItemCottonCandy}, {@code ItemAppleSchrabidium}, {@code ItemAppleEuphemium},
  * {@code ItemTemFlakes}, {@code ItemSchnitzelVegan}, {@code ItemWaffle}, {@code ItemPancake},
- * {@code ItemMuchoMango}, {@code ItemPill}) als wiederverwendbare Methoden.
+ * {@code ItemMuchoMango}, {@code ItemPill}) as reusable methods.
  */
 public final class FoodBehaviors {
 
@@ -52,7 +52,7 @@ public final class FoodBehaviors {
 
     // ------------------------------------------------------------------ ItemLemon
 
-    /** {@code med_ipecac}/{@code med_ptsd}: Hunger 50 Stufe 49, Erbrechen samt Klang. */
+    /** {@code med_ipecac}/{@code med_ptsd}: hunger 50 level 49, vomiting with sound. */
     public static void ipecac(ItemStack stack, Level world, Player player) {
         eff(player, MobEffects.HUNGER, 50, 49);
         if (world instanceof ServerLevel sl) {
@@ -160,7 +160,7 @@ public final class FoodBehaviors {
         if (!world.isClientSide) eff(player, MobEffects.MOVEMENT_SPEED, 200, 0);
     }
 
-    /** {@code ItemPancake}: laedt alle Ruestungsteile, die Energie speichern, voll auf. */
+    /** {@code ItemPancake}: fully charges all armor pieces that store energy. */
     public static void pancake(ItemStack stack, Level world, Player player) {
         for (EquipmentSlot slot : new EquipmentSlot[] { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET }) {
             ItemStack st = player.getItemBySlot(slot);

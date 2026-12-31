@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Die vier {@link BlockTNTBase}-Sorten des Originals. */
+/** The four {@link BlockTNTBase} variants of the original. */
 public final class TNTBlocks {
 
     private TNTBlocks() {}
@@ -54,8 +54,8 @@ public final class TNTBlocks {
     }
 
     /**
-     * 1:1 {@code BlockFissureBomb}: mittlere Mini-Atomexplosion, dann im Radius 5 Grundgestein-Erz zu {@code ore_volcano}
-     * (im Kraterbiom mit radioaktiver Lava) und Grundgestein-Oel zu Grundgestein.
+     * 1:1 {@code BlockFissureBomb}: medium mini-nuke explosion, then within radius 5 bedrock ore becomes {@code ore_volcano}
+     * (with radioactive lava in the crater biome) and bedrock oil becomes bedrock.
      */
     public static class FissureBomb extends BlockTNTBase {
         public FissureBomb(Properties p) { super(p); }
@@ -65,7 +65,7 @@ public final class TNTBlocks {
 
             int range = 5;
             boolean crater = isCraterBiome(world, BlockPos.containing(x, y, z));
-            // ore_bedrock (BlockBedrockOreTE) ist im Port als ore_bedrock_mineral registriert (ModBlocks.ORE_BEDROCK)
+            // ore_bedrock (BlockBedrockOreTE) is registered in the port as ore_bedrock_mineral (ModBlocks.ORE_BEDROCK)
             Block oreBedrock = ModBlocks.ORE_BEDROCK.get();
 
             for (int i = -range; i <= range; i++) {
@@ -84,7 +84,7 @@ public final class TNTBlocks {
         }
     }
 
-    /** {@code BiomeGenCraterBase}: die drei Kraterbiome des Originals ({@code crater}, {@code inner_crater}, {@code outer_crater}). */
+    /** {@code BiomeGenCraterBase}: the three crater biomes of the original ({@code crater}, {@code inner_crater}, {@code outer_crater}). */
     public static boolean isCraterBiome(Level world, BlockPos pos) {
         ResourceKey<Biome> key = world.getBiome(pos).unwrapKey().orElse(null);
         return key == CraterBiomes.CRATER_KEY || key == CraterBiomes.INNER_CRATER_KEY || key == CraterBiomes.OUTER_CRATER_KEY;

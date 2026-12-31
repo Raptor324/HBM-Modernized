@@ -20,12 +20,12 @@ import com.hbm_m.world.gen.nbt.SpawnCondition;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code com.hbm.world.gen.NTMWorldGenerator}: registriert alle Weltgen-Strukturen der Oberwelt mit
- * Biombedingungen, Gewichten, Hoehengrenzen und Pools. Erzeugt werden sie ueber
- * {@link com.hbm_m.world.gen.nbt.NBTStructureGen} (eine 1.20-Struktur {@code hbm_m:ntm_structures}).
+ * 1:1 {@code com.hbm.world.gen.NTMWorldGenerator}: registers all Overworld worldgen structures with
+ * biome conditions, weights, height limits, and pools. They are generated via
+ * {@link com.hbm_m.world.gen.nbt.NBTStructureGen} (a 1.20 structure {@code hbm_m:ntm_structures}).
  *
- * <p>Die 1.7.10-Biomeigenschaften (Hoehenvarianz, Wurzelhoehe, BiomeDictionary-Typen) liefert
- * {@link LegacyBiome}. Registriert wird beim ersten Zugriff (Bloecke muessen registriert sein).</p>
+ * <p>The 1.7.10 biome properties (heightVariation, rootHeight, BiomeDictionary types) are provided by
+ * {@link LegacyBiome}. Registration happens on first access (blocks must already be registered).</p>
  */
 public final class NTMWorldGenerator {
 
@@ -33,12 +33,12 @@ public final class NTMWorldGenerator {
 
     private NTMWorldGenerator() { }
 
-    /** Umfasst alle als Ozean oder Fluss markierten Biome. */
+    /** Includes all biomes tagged as ocean or river. */
     public static boolean isWaterBiome(LegacyBiome biome) {
         return biome.isOfType(Type.WATER);
     }
 
-    /** Biome mit wenig Hoehenunterschied und spaerlichem Bewuchs, ohne Wasserbiome. */
+    /** Biomes with low height variation and sparse vegetation, excluding water biomes. */
     public static boolean isFlatBiome(LegacyBiome biome) {
         return biome.heightVariation <= 0.2F && !isWaterBiome(biome) && biome.isOfType(Type.SPARSE);
     }
@@ -313,7 +313,7 @@ public final class NTMWorldGenerator {
                     add(new JigsawPiece("meteor_3_mku", StructureManager.meteor_3_mku), 1);
                     add(new JigsawPiece("meteor_3_statue", StructureManager.meteor_3_statue), 1);
                     add(new JigsawPiece("meteor_3_glow", StructureManager.meteor_3_glow), 1);
-                    fallback = "3x3loot"; // Beute auch an der Groessengrenze
+                    fallback = "3x3loot"; // Loot even at the size limit
                 }});
                 put("headloot", new JigsawPool() {{
                     add(new JigsawPiece("meteor_dragon_chest", StructureManager.meteor_dragon_chest) {{ blockTable = crates; }}, 1);
@@ -333,7 +333,7 @@ public final class NTMWorldGenerator {
                 }});
             }};
         }});
-        // Alle Overworld-Landstrukturen verlangen trockenen Boden unter der Grundflaeche (gegen 1.18+ Seen/Fluesse/Mangroven)
+        // All Overworld land structures require dry ground under the footprint (against 1.18+ lakes/rivers/mangroves)
         for (SpawnCondition cond : NBTStructure.getSpawns(0)) {
             if (cond.name == null) continue;
             switch (cond.name) {

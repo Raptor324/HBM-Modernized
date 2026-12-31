@@ -15,7 +15,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code MagazineBelt}: magazinlos, zieht die Munition direkt aus dem Inventar (inkl. Munitionstaschen). */
+/** 1:1 {@code MagazineBelt}: magless, draws ammo directly from inventory (including ammo pouches). */
 public class MagazineBelt implements IMagazine<BulletConfig> {
 
     public List<BulletConfig> acceptedBullets = new ArrayList<>();

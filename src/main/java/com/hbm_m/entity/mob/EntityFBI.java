@@ -53,11 +53,11 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1 {@code EntityFBI}: FBI-Agent der Razzia. Bricht Tueren und Bloecke im Weg, zerstoert Maschinen in Reichweite
- * ({@code raidAttackReach}, alle {@code raidAttackDelay} Ticks), zuendet herumliegende Gegenstaende an, haelt sich
- * immer den naechsten Spieler (128) als Ziel und laeuft mit Teilpfaden an. Ruestungswert 20, feuerfest, keine
- * Trankwirkung (setzt sich stattdessen eine M65 auf), verschwindet nie.
- * Bewaffnung {@code gun_heavy_revolver}/{@code gun_spas12} (SEDNA); der Fernkampf des Originals ist leer.
+ * 1:1 {@code EntityFBI}: raid FBI agent. Breaks doors and blocks in its path, destroys machines within reach
+ * ({@code raidAttackReach}, every {@code raidAttackDelay} ticks), ignites nearby dropped items, always targets
+ * the nearest player (128) using partial paths. Armor 20, fireproof, immune to potion effects
+ * (equips an M65 instead), never despawns.
+ * Armed with {@code gun_heavy_revolver}/{@code gun_spas12} (SEDNA); the original's ranged attack is empty.
  */
 public class EntityFBI extends Monster implements RangedAttackMob {
 
@@ -113,7 +113,7 @@ public class EntityFBI extends Monster implements RangedAttackMob {
         return false;
     }
 
-    /** Original {@code addRandomArmor}: 1/5 Sicherheitsruestung, ausserhalb der Oberwelt Glashelm + PAA. */
+    /** Original {@code addRandomArmor}: 1/5 security armor, outside the Overworld glass helmet + PAA. */
     protected void addRandomArmor() {
 
         int equip = random.nextInt(2);
@@ -197,7 +197,7 @@ public class EntityFBI extends Monster implements RangedAttackMob {
         *///?}
     }
 
-    /** Original {@code isPotionApplicable}: nie; ohne Helm setzt er stattdessen eine M65 auf. */
+    /** Original {@code isPotionApplicable}: never; without a helmet, equips an M65 instead. */
     @Override
     public boolean canBeAffected(@NotNull MobEffectInstance potion) {
         if (this.getItemBySlot(EquipmentSlot.HEAD).isEmpty())

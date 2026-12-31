@@ -5,14 +5,14 @@ import java.util.Map;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.resources.ResourceLocation;
 
-/** [26.x] Teile-Container (siehe {@link AbstractMultipartBakedModel}); ersetzt den gleichnamigen Typ der alten Versionen. */
+/** [26.x] Parts container (see {@link AbstractMultipartBakedModel}); replaces the identically named type of older versions. */
 public class MissileBakedModel extends AbstractMultipartBakedModel {
 
     public MissileBakedModel(ResourceLocation modelId, Map<String, BakedModel> parts, ItemTransforms transforms) {
         super(modelId, parts, transforms);
     }
 
-    /** Teile in fester Reihenfolge ohne leeres {@code Base} und ohne Doppelungen durch Gruppen-Aliase. */
+    /** Parts in fixed order without an empty {@code Base} and without duplicates from group aliases. */
     public java.util.List<String> getRenderablePartNames() {
         java.util.Set<BakedModel> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.List<String> out = new java.util.ArrayList<>();
@@ -24,7 +24,7 @@ public class MissileBakedModel extends AbstractMultipartBakedModel {
         return out;
     }
 
-    /** Ein Teil unter mehreren Namen wird nur einmal gezeichnet. */
+    /** A part listed under multiple names is drawn only once. */
     @Override
     public java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, net.minecraft.util.RandomSource rand) {

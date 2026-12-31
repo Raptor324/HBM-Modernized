@@ -20,8 +20,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ItemCustomMissile} (missile_custom): fertige Baukasten-Rakete aus der Raketenmontage. Die Teile stehen
- * als Registry-IDs im NBT ({@code chip}, {@code warhead}, {@code fuselage}, {@code stability}, {@code thruster}).
+ * 1:1 {@code ItemCustomMissile} (missile_custom): finished modular missile from the missile assembly station. The parts are stored
+ * as registry IDs in NBT ({@code chip}, {@code warhead}, {@code fuselage}, {@code stability}, {@code thruster}).
  */
 public class ItemCustomMissile extends Item {
 

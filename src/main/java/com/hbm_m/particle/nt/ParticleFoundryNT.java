@@ -15,9 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port von {@code ParticleFoundry} ("foundry"): der fliessende Metallstrahl aus Giessrinnen und
- * Formen. Ein Streifen faellt {@code length} tief, ein zweiter kommt {@code offset} weit aus der
- * Rinne, beide mit der von unten nach oben laufenden {@code lava_gray}-Textur (16 Bilder/1,6 s).
+ * 1:1 port of {@code ParticleFoundry} ("foundry"): the flowing metal stream from channels and
+ * molds. One strip falls {@code length} deep, a second extends {@code offset} out of the
+ * channel, both using the bottom-to-top scrolling {@code lava_gray} texture (16 frames/1.6 s).
  */
 public class ParticleFoundryNT extends ParticleQuadNT {
 
@@ -137,7 +137,7 @@ public class ParticleFoundryNT extends ParticleQuadNT {
 
     @Override
     public RenderType getRenderType() {
-        // Original: Blend aus, Tiefe schreibt - ein fester Strahl, keine Wolke.
+        // Original: blend off, depth write on - a solid stream, not a cloud.
         return ClientRenderHandler.CustomRenderTypes.ASHES_PARTICLES.apply(texture);
     }
 }

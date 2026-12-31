@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntitySolarMirror}: Ziel (tX/tY/tZ) setzt das Spiegelwerkzeug. Liegt das Ziel nicht unter dem
- * Spiegel und sieht er den Himmel, heizt er den Solarkessel darunter ({@code tY - 1}) mit
- * {@code Himmelslicht - Abdunklung - 11} pro Tick. Auf dem Client meldet er sich beim Kessel fuer den Lichtstrahl an.
+ * 1:1 {@code TileEntitySolarMirror}: target (tX/tY/tZ) is set by the mirror tool. If the target is not below
+ * the mirror and it can see the sky, it heats the solar boiler beneath ({@code tY - 1}) by
+ * {@code skyLight - skyDarken - 11} per tick. On the client it registers with the boiler for the light beam.
  */
 public class SolarMirrorBlockEntity extends BaseHbmBlockEntity {
 
@@ -39,7 +39,7 @@ public class SolarMirrorBlockEntity extends BaseHbmBlockEntity {
 
         if (!world.isClientSide) {
 
-            // Original networkPackNT(200) alle 20 Ticks
+            // Original networkPackNT(200) every 20 ticks
             if (world.getGameTime() % 20 == 0)
                 this.sendUpdate();
 
@@ -69,7 +69,7 @@ public class SolarMirrorBlockEntity extends BaseHbmBlockEntity {
             if (isOn && te instanceof MachineSolarBoilerBlockEntity boiler) {
                 boiler.primary.add(new BlockPos(xCoord, yCoord, zCoord));
             }
-            // markBlockForUpdate entfaellt: der Spiegel wird vom BER gezeichnet, nicht in den Chunk gebacken
+            // markBlockForUpdate omitted: the mirror is drawn by the BER, not baked into the chunk
         }
     }
 
@@ -92,7 +92,7 @@ public class SolarMirrorBlockEntity extends BaseHbmBlockEntity {
         nbt.putInt("targetX", tX);
         nbt.putInt("targetY", tY);
         nbt.putInt("targetZ", tZ);
-        // Original nur im Paket (serialize); hier laeuft das Paket ueber das NBT
+        // Original only in packet (serialize); here the packet goes through NBT
         nbt.putBoolean("isOn", isOn);
     }
 

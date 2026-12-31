@@ -32,19 +32,18 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Gemeinsame Basis aller Bauteile der Strahlstrecke. Entspricht dem, was im Original
- * {@code BlockDummyable} fuer diese Bloecke leistet: Ausrichtung merken, beim Setzen die
- * Dummy- und Anschlusszellen fuellen, beim Abbau die ganze Struktur aufloesen.
+ * Common base for all beamline components. Corresponds to what {@code BlockDummyable} does
+ * for these blocks in the original: store orientation, fill dummy and connector cells on
+ * placement, and tear down the entire structure on removal.
  *
- * <p><b>Warum das hier ueberhaupt zaehlt:</b> die Bauteile des Beschleunigers sind im Original
- * keine Einzelbloecke, sondern Multiblocks - und das Teilchen springt nicht von Block zu Block,
- * sondern von <b>Dummyzelle zu Dummyzelle</b>. Ein Strahlrohr belegt drei Felder, eine
- * Hochfrequenzkammer neun. Daraus ergeben sich die Spruenge von zwei bis fuenf Bloecken, und
- * daraus wiederum die tatsaechliche Groesse eines Rings. Ohne diese Struktur waere ein
- * Beschleuniger ein Drittel so lang wie er sein soll.</p>
+ * <p><b>Why this matters here:</b> in the original, accelerator components are not single blocks
+ * but multiblocks - and the particle does not jump from block to block, but from <b>dummy cell
+ * to dummy cell</b>. A beamline pipe spans three blocks, an RF cavity nine. This produces the
+ * jumps of two to five blocks, and in turn the actual size of a ring. Without this structure,
+ * an accelerator would be a third as long as it is supposed to be.</p>
  *
- * <p>Die Struktur selbst kommt aus dem {@link com.hbm_m.multiblock.DummyableStructureBuilder},
- * der die {@code getDimensions()}- und {@code makeExtra()}-Angaben des Originals uebersetzt.</p>
+ * <p>The structure itself comes from {@link com.hbm_m.multiblock.DummyableStructureBuilder},
+ * which translates the original's {@code getDimensions()} and {@code makeExtra()} specifications.</p>
  */
 public abstract class PAMultiblockBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -58,10 +57,10 @@ public abstract class PAMultiblockBlock extends BaseEntityBlock implements IMult
         this.structureHelper = defineStructure();
     }
 
-    /** Baut die Struktur dieses Bauteils (wird genau einmal im Konstruktor aufgerufen). */
+    /** Builds this component's structure (called exactly once in the constructor). */
     protected abstract MultiblockStructureHelper defineStructure();
 
-    /** Bauteile ohne Oberflaeche geben false zurueck. */
+    /** Components without a UI return false. */
     protected boolean hasMenu() {
         return false;
     }
@@ -121,14 +120,14 @@ public abstract class PAMultiblockBlock extends BaseEntityBlock implements IMult
     }
     *///?}
 
-    /** Unterklassen haengen sich hier ein - das Strahlrohr etwa fuer den Schraubendreher. */
+    /** Subclasses hook in here - the beamline pipe, for example, for the screwdriver. */
     protected InteractionResult interact(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         return openMenu(level, pos, player);
     }
 
     protected InteractionResult openMenu(Level level, BlockPos pos, Player player) {
         if (!hasMenu()) return InteractionResult.PASS;
-        // audit13: Original standardOpenBehavior - geschlichen wird der Klick verbraucht, ohne GUI
+        // audit13: Original standardOpenBehavior - when sneaking, the click is consumed without opening a GUI
         if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
 
         if (!level.isClientSide()) {
@@ -142,7 +141,7 @@ public abstract class PAMultiblockBlock extends BaseEntityBlock implements IMult
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         MultiblockStructureHelper helper = getStructureHelper();
         return helper != null ? helper.getControllerCellShape(state.getValue(FACING)) : Shapes.block();
     }

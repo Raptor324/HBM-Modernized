@@ -15,10 +15,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * [26.x] {@code ItemProperties.register(item, name, function)} aus 1.21.1. In 26.x wählen Item-Definitionen Modelle über
- * {@code range_dispatch} mit registrierten Eigenschaften; die generierten Definitionen nutzen dafür
- * {@code {"property": "hbm_m:legacy", "legacy_property": "<name>"}} ({@link LegacyProperty}), das die hier registrierte
- * Funktion aufruft. Stonecutter biegt {@code ItemProperties} hierher um (Regel {@code mc26_item_properties}).
+ * [26.x] {@code ItemProperties.register(item, name, function)} from 1.21.1. In 26.x item definitions select models via
+ * {@code range_dispatch} with registered properties; the generated definitions use
+ * {@code {"property": "hbm_m:legacy", "legacy_property": "<name>"}} ({@link LegacyProperty}) for this, which calls
+ * the function registered here. Stonecutter redirects {@code ItemProperties} here (rule {@code mc26_item_properties}).
  */
 public final class ItemProperties {
 
@@ -41,7 +41,7 @@ public final class ItemProperties {
 		float unclampedCall(ItemStack stack, ClientLevel level, LivingEntity entity, int seed);
 	}
 
-	/** {@code range_dispatch}-Eigenschaft {@code hbm_m:legacy} mit Feld {@code legacy_property}. */
+	/** {@code range_dispatch} property {@code hbm_m:legacy} with field {@code legacy_property}. */
 	public record LegacyProperty(ResourceLocation property) implements RangeSelectItemModelProperty {
 		public static final MapCodec<LegacyProperty> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				ResourceLocation.CODEC.fieldOf("legacy_property").forGetter(LegacyProperty::property)

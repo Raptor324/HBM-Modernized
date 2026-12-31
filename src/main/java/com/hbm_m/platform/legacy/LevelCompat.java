@@ -5,8 +5,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelHeightAccessor;
 
 /**
- * [26.x] Umbenannte oder semantisch geänderte Vanilla-Methoden, für die eine reine Umbenennung nicht reicht.
- * Aufgerufen über die Stonecutter-Regeln {@code mc26_maxbuildheight} / {@code mc26_displayclientmessage}.
+ * [26.x] Renamed or semantically changed vanilla methods where simple renaming is not sufficient.
+ * Invoked via Stonecutter rules {@code mc26_maxbuildheight} / {@code mc26_displayclientmessage}.
  */
 public final class LevelCompat {
 
@@ -27,18 +27,18 @@ public final class LevelCompat {
     }
 
 	/**
-	 * {@code level.getSkyDarken(partialTick)} aus 1.21.1 (Helligkeitsfaktor ~0.2 Nacht … 1.0 Tag). 26.x liefert nur noch
-	 * den ganzzahligen Verdunklungsgrad (0 … 11); umgerechnet wie das alte {@code 1 - darken/15}. Regel {@code mc26_misc6}.
+	 * {@code level.getSkyDarken(partialTick)} from 1.21.1 (brightness factor ~0.2 night … 1.0 day). 26.x only provides
+	 * the integer darkening level (0 … 11); converted like the old {@code 1 - darken/15}. Rule {@code mc26_misc6}.
 	 */
 	public static float skyDarken(net.minecraft.world.level.Level level, float partialTick) {
 		return 1.0F - level.getSkyDarken() / 15.0F;
 	}
 
 	/**
-	 * {@code Level#getTimeOfDay(partialTick)} aus 1.21.1 (Himmelswinkel 0..1, 0 = Mittag). In 26.x ist der Sonnenwinkel
-	 * ein Umgebungsattribut in Grad ({@code SUN_ANGLE}); hier auf 0..1 zurückgerechnet. Der Teil-Tick entfällt.
-	 * Das Attribut verlangt eine Position; die Aufrufer kennen keine, daher der Weltursprung.
-	 * Regel {@code mc26_time_of_day}.
+	 * {@code Level#getTimeOfDay(partialTick)} from 1.21.1 (celestial angle 0..1, 0 = noon). In 26.x, the sun angle
+	 * is an environment attribute in degrees ({@code SUN_ANGLE}); converted back to 0..1 here. The partial tick is omitted.
+	 * The attribute requires a position; callers do not have one, so the world origin is used.
+	 * Rule {@code mc26_time_of_day}.
 	 */
 	public static float getTimeOfDay(net.minecraft.world.level.Level level, float partialTick) {
 		float degrees = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, net.minecraft.world.phys.Vec3.ZERO);

@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachineRadiolysis}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 0}; die vier Seitenzellen des Kerns
- * sind Anschluesse (ProxyCombo mit Inventar, Strom und Fluid). Oeffnen markiert den Spieler fuer die FBI-Razzia.
- * Gezeichnet vom {@code RadiolysisRenderer}.
+ * 1:1 {@code MachineRadiolysis}: {@code getDimensions {2,0,1,1,1,1}}, {@code getOffset 0}; the four side cells of the core
+ * are connections (ProxyCombo with inventory, power, and fluid). Opening flags the player for the FBI raid.
+ * Rendered by {@code RadiolysisRenderer}.
  */
 public class MachineRadiolysisBlock extends DummyableMachineBlock {
 

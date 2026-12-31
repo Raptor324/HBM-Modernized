@@ -15,7 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code com.hbm.items.tool.ItemBookLemegeton}: Rechtsklick oeffnet die Materialaufwertung. */
+/** 1:1 {@code com.hbm.items.tool.ItemBookLemegeton}: right-click opens material upgrade. */
 public class ItemBookLemegeton extends Item {
 
     public ItemBookLemegeton(Properties properties) {

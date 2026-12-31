@@ -21,9 +21,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code com.hbm.entity.projectile.EntityBoxcar}: ein vom Himmel fallender Gueterwaggon. Faellt mit bis zu
- * 1.5 Bloecken/Tick, erzeugt beim ersten Tick 50 Wolkenpartikel ("bf"), beim Aufprall den Zugaufprall-Klang,
- * drei Schockwellen, 1000 Schaden ("boxcar") im Umkreis von 2 und setzt einen {@code boxcar}-Block.
+ * 1:1 {@code com.hbm.entity.projectile.EntityBoxcar}: a boxcar falling from the sky. Falls at up to
+ * 1.5 blocks/tick, spawns 50 cloud particles ("bf") on the first tick, plays the train crash sound on impact,
+ * three shockwaves, 1000 damage ("boxcar") within radius 2, and places a {@code boxcar} block.
  */
 public class EntityBoxcar extends Entity {
 
@@ -43,7 +43,7 @@ public class EntityBoxcar extends Entity {
 
     @Override
     public void tick() {
-        // Original ueberschreibt onUpdate vollstaendig (kein Entity-Grundtick)
+        // Original overrides onUpdate completely (no base Entity tick)
         if (level() instanceof ServerLevel server && this.tickCount == 1) {
             for (int i = 0; i < 50; i++) {
                 CompoundTag data = new CompoundTag();
@@ -65,7 +65,7 @@ public class EntityBoxcar extends Entity {
             motionY = -1.5;
         this.setDeltaMovement(getDeltaMovement().x, motionY, getDeltaMovement().z);
 
-        // Original: (int) posX usw. (Richtung null gerundet)
+        // Original: (int) posX etc. (truncated toward zero)
         if (!this.level().getBlockState(new BlockPos((int) getX(), (int) getY(), (int) getZ())).isAir()) {
             this.level().playSound(null, getX(), getY(), getZ(), HbmSoundsNT.get("hbm:weapon.trainImpact"), SoundSource.PLAYERS, 100.0F, 1.0F);
             this.discard();

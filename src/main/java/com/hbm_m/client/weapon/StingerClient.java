@@ -16,10 +16,10 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Clientseite von {@link ItemGunStinger} (Original {@code ItemGunStinger.renderHUD} + {@code RenderScreenOverlay.renderStingerLockon}):
- * Das Fadenkreuz erscheint erst bei voll angelegter Waffe, darunter der Aufschaltbalken. Laeuft vor
- * {@link GunClientEventsForge} und bricht das Fadenkreuz-Overlay ab, damit dort nichts doppelt gezeichnet wird.
- * Die HUD-Bausteine (Hotbar) zeichnet weiterhin {@link GunClientHooks#renderHotbarExtras}.
+ * Client side of {@link ItemGunStinger} (original {@code ItemGunStinger.renderHUD} + {@code RenderScreenOverlay.renderStingerLockon}):
+ * The crosshair appears only when fully aimed down sights, with the lock-on bar below it. Runs before
+ * {@link GunClientEventsForge} and cancels the crosshair overlay to prevent double rendering there.
+ * Hotbar HUD components are still drawn by {@link GunClientHooks#renderHotbarExtras}.
  */
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class StingerClient {

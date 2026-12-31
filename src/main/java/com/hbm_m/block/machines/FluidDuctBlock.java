@@ -431,7 +431,7 @@ public class FluidDuctBlock extends BaseEntityBlock implements ILookOverlay, com
 
     private InteractionResult hbmOnUse(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos,
             @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
-        // 1:1 FluidDuctBase.onBlockActivated (Identifikator: einzeln / geschlichen bzw. TOOL_CTRL rekursiv, TOOL_ALT kopiert)
+        // 1:1 FluidDuctBase.onBlockActivated (identifier: single / sneaking or TOOL_CTRL recursive, TOOL_ALT copies)
         return com.hbm_m.api.fluids.PipeTypeChanger.onIdentifier(level, pos, player, player.getItemInHand(hand))
                 ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
     }

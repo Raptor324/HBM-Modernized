@@ -3,10 +3,10 @@ package com.hbm_m.blockentity.machines.pile;
 import net.minecraft.core.Direction;
 
 /**
- * 1:1-Port von {@code TileEntityPileCore.PileOrientation}: die Achse, auf der der Meiler steht.
+ * 1:1 port of {@code TileEntityPileCore.PileOrientation}: the axis the pile stands along.
  *
- * <p>Sie ergibt sich aus der Seite, von der aus zusammengebaut wurde. Ein Kanal, der auf dieser
- * Achse liegt, ist ein Brennstoffkanal; ein Kanal quer dazu ist ein Lueftungskanal.</p>
+ * <p>It is determined by the side from which it was assembled. A channel lying along this axis
+ * is a fuel channel; a channel perpendicular to it is a vent channel.</p>
  */
 public enum PileOrientation {
     NORTH_SOUTH,

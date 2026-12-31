@@ -27,12 +27,12 @@ import net.minecraftforge.common.util.LazyOptional;
 //?}
 
 /**
- * 1:1 {@code CableDiode.TileEntityDiode}: nimmt als Empfaenger von allen Seiten ausser dem Ausgang Strom an und
- * reicht ihn sofort - hoechstens {@code limit} HE je Tick und 10 Pulse - an Netz oder Empfaenger am Ausgang weiter.
+ * 1:1 {@code CableDiode.TileEntityDiode}: accepts power as a receiver from all sides except the output and
+ * forwards it immediately - at most {@code limit} HE per tick and 10 pulses - to the grid or receiver at the output.
  */
 public class CableDiodeBlockEntity extends BaseHbmBlockEntity implements IEnergyReceiver, IControlReceiver {
 
-    /** Innerhalb eines Ticks bereits durchgeleitete Energie. */
+    /** Energy already transferred within the current tick. */
     private long power;
     private boolean recursionBrake = false;
     private int pulses = 0;

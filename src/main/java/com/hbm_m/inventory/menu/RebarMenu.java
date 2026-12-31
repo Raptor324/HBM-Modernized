@@ -12,9 +12,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemRebarPlacer.ContainerRebar}: ein Musterplatz bei (53,36) fuer die Betonsorte (Klick legt eine Kopie
- * des gehaltenen Stapels mit Anzahl 1 hinein, leere Hand leert ihn), Spielerinventar ab y 100. Umschalt-Klick tut
- * nichts, der geoeffnete Setzer ist gesperrt.
+ * 1:1 {@code ItemRebarPlacer.ContainerRebar}: one pattern slot at (53,36) for the concrete type (clicking puts a copy
+ * of the held stack with count 1 inside, empty hand clears it), player inventory starting at y 100. Shift-click does
+ * nothing; the opened placer is locked.
  */
 public class RebarMenu extends AbstractContainerMenu {
 
@@ -74,7 +74,7 @@ public class RebarMenu extends AbstractContainerMenu {
         Slot slot = this.getSlot(index);
         ItemStack held = this.getCarried();
 
-        // SlotPattern.putStack: Kopie mit Anzahl 1
+        // SlotPattern.putStack: copy with count 1
         ItemStack put = held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1);
         slot.set(put);
         rebar.setChanged();

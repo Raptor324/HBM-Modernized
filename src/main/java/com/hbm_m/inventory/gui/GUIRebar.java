@@ -20,8 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 1:1 {@code ItemRebarPlacer.GUIRebar}: ist der Musterplatz leer, zeigt der Tooltip alle zulaessigen Betonsorten
- * (die gerade durchlaufende rot umrandet) und ihren Namen; ohne gueltige Sorte liegt das Warnfeld bei (87,17).
+ * 1:1 {@code ItemRebarPlacer.GUIRebar}: when the pattern slot is empty, the tooltip shows all valid concrete types
+ * (the currently cycling one outlined in red) and their name; without a valid type, the warning box is at (87,17).
  */
 public class GUIRebar extends AbstractContainerScreen<RebarMenu> {
 
@@ -89,10 +89,10 @@ public class GUIRebar extends AbstractContainerScreen<RebarMenu> {
             g.blit(texture, leftPos + 87, topPos + 17, 176, 0, 56, 56);
     }
 
-    /** 1:1 {@code GuiInfoContainer.drawStackText}: Tooltip aus Zeilen mit Texten und Gegenstaenden. */
+    /** 1:1 {@code GuiInfoContainer.drawStackText}: tooltip made of lines with text and items. */
     public static final class StackText {
 
-        /** Im Original ein Stapel mit Anzahl 0: rot umrandet, grau hinterlegt. */
+        /** In the original, a stack with count 0: red outline, gray background. */
         public record Highlighted(ItemStack stack) { }
 
         private StackText() { }

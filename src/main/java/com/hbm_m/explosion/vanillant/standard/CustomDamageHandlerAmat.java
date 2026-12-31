@@ -7,7 +7,7 @@ import com.hbm_m.util.ContaminationUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-/** 1:1 {@code CustomDamageHandlerAmat}: Strahlung je nach Abstand und Groesse (Kreativ-Kontamination). */
+/** 1:1 {@code CustomDamageHandlerAmat}: radiation depending on distance and size (creative contamination). */
 public class CustomDamageHandlerAmat implements ICustomDamageHandler {
 
     protected float radiation;

@@ -10,8 +10,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code FloodlightBeam.TileEntityFloodlightBeam}: Lichtpunkt eines Flutlichts; prueft alle 5 Ticks, ob die Quelle
- * noch existiert, an ist und diesen Punkt als Strahl {@link #index} fuehrt - sonst verschwindet er.
+ * 1:1 {@code FloodlightBeam.TileEntityFloodlightBeam}: light point of a floodlight; checks every 5 ticks whether the source
+ * still exists, is on, and tracks this point as beam {@link #index} - otherwise it disappears.
  */
 public class FloodlightBeamBlockEntity extends BlockEntity {
 
@@ -46,7 +46,7 @@ public class FloodlightBeamBlockEntity extends BlockEntity {
         }
     }
 
-    /** Original setSource(floodlight, x, y, z, i): im Original werden hier (faelschlich) die Strahl-Koordinaten gespeichert. */
+    /** Original setSource(floodlight, x, y, z, i): in the original, the beam coordinates are (erroneously) stored here. */
     public void setSource(FloodlightBlockEntity floodlight, BlockPos source, int i) {
         cache = floodlight;
         sourceX = source.getX();

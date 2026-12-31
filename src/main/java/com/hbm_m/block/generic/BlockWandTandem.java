@@ -40,9 +40,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockWandTandem} (wand_tandem): "Tandem-Ladung" fuer NBT-Strukturen - verzoegert das Anbauen eines
- * Teils, bis die Struktur in der Welt steht (Teile, die sonst durch Gelaendeunterschiede auseinanderfallen).
- * Papier in der Hand kopiert die Einstellungen auf das Papier bzw. vom Papier zurueck.
+ * 1:1 {@code BlockWandTandem} (wand_tandem): "tandem load" for NBT structures - delays attaching a
+ * part until the structure is placed in the world (parts that would otherwise split due to terrain height differences).
+ * Paper in hand copies settings to or from the paper.
  */
 public class BlockWandTandem extends BaseEntityBlock implements ILookOverlay {
 
@@ -58,7 +58,7 @@ public class BlockWandTandem extends BaseEntityBlock implements ILookOverlay {
         builder.add(FACING);
     }
 
-    /** Original {@code BlockPistonBase.determineOrientation}: die Vorderseite zeigt zum Spieler. */
+    /** Original {@code BlockPistonBase.determineOrientation}: the front faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, ctx.getNearestLookingDirection().getOpposite());

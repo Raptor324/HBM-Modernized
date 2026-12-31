@@ -16,14 +16,14 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Port der Plasmaschmiede-Rezepte aus {@code PlasmaForgeRecipes.registerDefaults()} (1.7.10).
+ * Port of the plasma forge recipes from {@code PlasmaForgeRecipes.registerDefaults()} (1.7.10).
  *
- * <p>Enthalten sind das Fusionsgefaess, die beiden Exotenplatten und die komplette
- * Schweissplatten-Reihe. Letztere bildet im Original ueber {@code setGroup("autoswitch.weldPlates")}
- * eine Autoswitch-Gruppe: die Maschine springt selbsttaetig auf das Rezept, dessen Gussblech gerade
- * im ersten Eingabeslot liegt.</p>
+ * <p>Includes the fusion vessel, both exotic plates, and the complete
+ * welded-plate series. The latter forms an autoswitch group in the original via {@code setGroup("autoswitch.weldPlates")}:
+ * the machine automatically switches to the recipe whose cast plate is currently
+ * in the first input slot.</p>
  *
- * <p>Dazu kommen die ICF-Rezepte, siehe {@link #icf(Consumer)}.</p>
+ * <p>Also includes the ICF recipes, see {@link #icf(Consumer)}.</p>
  *
  * <p>CONTROLLER_QUANTUM = {@code quantum_computer}, CONTROLLER_ADVANCED = {@code controller_advanced}.
  */
@@ -45,7 +45,7 @@ public final class PlasmaForgeRecipeGenerator {
         OreDictIngredients.checkMissing("PlasmaForgeRecipeGenerator");
     }
 
-    // ════════ Konfig-Fassungen: Original inputItemsEx (Expensive) und setPools528 ════════
+    // ════════ Config variants: original inputItemsEx (Expensive) and setPools528 ════════
 
     /** Original {@code PlasmaForgeRecipes.POOL_PREFIX_528 + "chlorophyte"}. */
     private static final String POOL_528 = "528.chlorophyte";
@@ -57,8 +57,8 @@ public final class PlasmaForgeRecipeGenerator {
     }
 
     /**
-     * Ein Rezept mit seinen Konfig-Fassungen ({@link ConfigRecipes}): {@code make.apply(true)} baut die
-     * {@code inputItemsEx}-Fassung, {@code pool528} haengt im 528-Modus den Pool {@value #POOL_528} an.
+     * A recipe with its config variants ({@link ConfigRecipes}): {@code make.apply(true)} builds the
+     * {@code inputItemsEx} variant, {@code pool528} appends the {@value #POOL_528} pool in 528 mode.
      */
     private static void cfg(Consumer<FinishedRecipe> writer, String id,
                             java.util.function.Function<Boolean, PlasmaForgeRecipeBuilder> make, boolean ex, boolean pool528) {
@@ -73,17 +73,17 @@ public final class PlasmaForgeRecipeGenerator {
 
     private static Item mi(ModMaterials m, MaterialShape s) { return ModMaterialItems.item(m, s); }
 
-    /** Original {@code ANY_BISMOIDBRONZE.plateCast()}: Bismut- oder Arsenbronze-Gussplatte. */
+    /** Original {@code ANY_BISMOIDBRONZE.plateCast()}: bismuth or arsenic bronze cast plate. */
     private static Ingredient bismoidCast() {
         return Ingredient.of(mi(ModMaterials.BBRONZE, MaterialShape.PLATE_CAST), mi(ModMaterials.ABRONZE, MaterialShape.PLATE_CAST));
     }
 
-    /** Original {@code ANY_RESISTANTALLOY.plateWelded()}: Technetium- oder Kadmiumstahl-Schweissplatte. */
+    /** Original {@code ANY_RESISTANTALLOY.plateWelded()}: technetium or cadmium steel welded plate. */
     private static Ingredient resistWelded() {
         return Ingredient.of(mi(ModMaterials.TCALLOY, MaterialShape.PLATE_WELDED), mi(ModMaterials.CDALLOY, MaterialShape.PLATE_WELDED));
     }
 
-    /** Original {@code ANY_HARDPLASTIC.ingot()}: PC- oder PVC-Barren. */
+    /** Original {@code ANY_HARDPLASTIC.ingot()}: PC or PVC ingot. */
     private static Ingredient hardPlastic() {
         return Ingredient.of(mi(ModMaterials.POLYMER_COMPOSITE, MaterialShape.INGOT), mi(ModMaterials.PVC, MaterialShape.INGOT));
     }
@@ -99,7 +99,7 @@ public final class PlasmaForgeRecipeGenerator {
                 .addFluidInput(ModFluids.STELLAR_FLUX.getSource(), 4_000)
                 .save(writer, "plasma_forge/hde");
 
-        // plsm.schrabhammer: 35 Schrabidiumbloecke, 2x64 Yharonit, UFO-Muenze, 8x64 Meteoritenfragmente
+        // plsm.schrabhammer: 35 schrabidium blocks, 2x64 yharonite, UFO coin, 8x64 meteorite fragments
         PlasmaForgeRecipeBuilder hammer = PlasmaForgeRecipeBuilder.plasmaForgeRecipe(new ItemStack(ModItems.SCHRABIDIUM_HAMMER.get()), 6_000, 10_000_000L)
                 .inputEnergy(25_000_000L)
                 .addIngredient(ModBlocks.getIngotBlock(ModMaterials.SCHRABIDIUM).get().asItem(), 35)
@@ -109,7 +109,7 @@ public final class PlasmaForgeRecipeGenerator {
         for (int i = 0; i < 8; i++) hammer.addIngredient(ModItems.FRAGMENT_METEORITE.get(), 64);
         hammer.save(writer, "plasma_forge/schrabidium_hammer");
 
-        // ass.fensusan: FEnSU (inputItemsEx im Expensive-Modus)
+        // ass.fensusan: FEnSU (inputItemsEx in Expensive mode)
         cfg(writer, "plasma_forge/machine_battery_redd", ex -> {
             PlasmaForgeRecipeBuilder b = PlasmaForgeRecipeBuilder.plasmaForgeRecipe(new ItemStack(ModItems.MACHINE_BATTERY_REDD.get()), 6_000, 50_000_000L)
                     .inputEnergy(50_000_000L);
@@ -142,8 +142,8 @@ public final class PlasmaForgeRecipeGenerator {
                     .addIngredient(mi(ModMaterials.CFT, MaterialShape.INGOT), 64);
         }, true, false);
 
-        // plsm.gerald (aktuelles Original): Kristall-Schaltkreise aus der 0G-Fabrik und ausgewertete Orbitdaten;
-        // Expensive-Modus mit CMB-Strukturelementen. CONTROLLER_QUANTUM = quantum_computer
+        // plsm.gerald (current original): crystal circuits from the 0G factory and processed orbital data;
+        // Expensive mode with CMB structural elements. CONTROLLER_QUANTUM = quantum_computer
         cfg(writer, "plasma_forge/sat_gerald", ex -> {
             PlasmaForgeRecipeBuilder gerald = PlasmaForgeRecipeBuilder.plasmaForgeRecipe(new ItemStack(ModItems.SAT_GERALD.get()), 12_000, 50_000_000L)
                     .inputEnergy(25_000_000L);
@@ -173,7 +173,7 @@ public final class PlasmaForgeRecipeGenerator {
         }, true, false);
     }
 
-    // ════════ Expensive-Baugruppen (Original "Expensive mode"-Block, gilt immer) ════════
+    // ════════ Expensive assemblies (original "Expensive mode" block, always applies) ════════
 
     private static void expensiveParts(Consumer<FinishedRecipe> writer) {
         Ingredient plastic = OreDictIngredients.ore("oredict/ingot/any_plastic");
@@ -213,8 +213,8 @@ public final class PlasmaForgeRecipeGenerator {
                 .addIngredient(it("hbm_m:capacitor_board"), 4)
                 .addIngredient(ModBlocks.GLASS_QUARTZ.get().asItem(), 8)
                 .save(writer, "plasma_forge/excomputer");
-        // Original gibt zusaetzlich 4.000 mB Perfluormethan aus (outputFluids) - reine NEI/JEI-Anzeige,
-        // denn ModuleMachinePlasma besitzt im Original keinen Ausgangstank
+        // Original additionally outputs 4,000 mB perfluoromethane (outputFluids) - pure NEI/JEI display,
+        // because ModuleMachinePlasma has no output tank in the original
         ex(writer, "bronze_tubes", 600, 1_000_000L, 10_000_000L, ModFluids.PERFLUOROMETHYL_COLD.getSource(), 4_000)
                 .addIngredient(it("hbm_m:item_expensive_heavy_frame"), 3)
                 .addIngredient(it("hbm_m:item_expensive_ferro_plating"), 1)
@@ -250,15 +250,15 @@ public final class PlasmaForgeRecipeGenerator {
     // ════════════════ Dunkler Fusionskern ════════════════
 
     /**
-     * Die DFC-Rezepte aus {@code PlasmaForgeRecipes} (1.7.10). Alle brauchen 50 Millionen
-     * Einspeisung und Sternenfluss; der Kern selbst ist mit 12.000 Ticks und 100 Millionen das
-     * mit Abstand teuerste Rezept der ganzen Maschine.
+     * The DFC recipes from {@code PlasmaForgeRecipes} (1.7.10). All require 50 million
+     * input energy and stellar flux; the core itself, at 12,000 ticks and 100 million, is
+     * by far the most expensive recipe of the entire machine.
      *
-     * <p>Das Original {@code DNT.wireDense()} ist hier der eigene {@code DNT}-Stoff mit genau
-     * einer Form ({@code wire_dense_dnt}), und der Singularitaetsfunke existiert als
-     * {@code singularity_spark} - die Zutaten laufen daher 1:1. Die Emitter-, Empfaenger- und
-     * Injektorrezepte liefern die <b>arbeitenden</b> Bloecke ({@code core_*}), nicht die
-     * gleichnamigen Platzhalter.
+     * <p>The original {@code DNT.wireDense()} corresponds here to the dedicated {@code DNT} material with
+     * a single form ({@code wire_dense_dnt}), and the singularity spark exists as
+     * {@code singularity_spark} - so the ingredients map 1:1. The emitter, receiver, and
+     * injector recipes yield the <b>working</b> blocks ({@code core_*}), not the
+     * placeholders of the same name.
      */
     private static void darkFusionCore(java.util.function.Consumer<FinishedRecipe> writer) {
 
@@ -320,13 +320,13 @@ public final class PlasmaForgeRecipeGenerator {
     // ═══════════════════════ ICF ═══════════════════════
 
     /**
-     * Die ICF-Rezepte aus {@code PlasmaForgeRecipes.registerDefaults()} (1.7.10). Alle laufen mit
-     * 800 Ticks, 10.000.000 Energie und einer Million Einspeisung - nur der Reaktorkern braucht
-     * 3.000 Ticks.
+     * The ICF recipes from {@code PlasmaForgeRecipes.registerDefaults()} (1.7.10). All run with
+     * 800 ticks, 10,000,000 energy, and one million input energy - only the reactor core needs
+     * 3,000 ticks.
      *
-     * <p>Zutaten 1:1: {@code ANY_BISMOIDBRONZE.plateCast()} = Bismut-/Arsenbronze-Gussplatte,
-     * {@code ANY_RESISTANTALLOY.plateWelded()} = Technetium-/Kadmiumstahl-Schweissplatte,
-     * {@code ANY_HARDPLASTIC.ingot()} = PC/PVC-Barren, {@code ingot_cft} = CFT-Barren.</p>
+     * <p>Ingredients 1:1: {@code ANY_BISMOIDBRONZE.plateCast()} = bismuth/arsenic bronze cast plate,
+     * {@code ANY_RESISTANTALLOY.plateWelded()} = technetium/cadmium steel welded plate,
+     * {@code ANY_HARDPLASTIC.ingot()} = PC/PVC ingot, {@code ingot_cft} = CFT ingot.</p>
      */
     private static void icf(Consumer<FinishedRecipe> writer) {
 
@@ -338,7 +338,7 @@ public final class PlasmaForgeRecipeGenerator {
             return b;
         }, true, true);
 
-        // plsm.icfemitter - das einzige ICF-Rezept mit Fluessigkeit
+        // plsm.icfemitter - the only ICF recipe with fluid
         cfg(writer, "plasma_forge/icf_laser_emitter", ex -> {
             PlasmaForgeRecipeBuilder b = PlasmaForgeRecipeBuilder.plasmaForgeRecipe(new ItemStack(ModBlocks.ICF_LASER_EMITTER.get()), 800, 10_000_000L).inputEnergy(1_000_000L);
             if (ex) b.addIngredient(mi(ModMaterials.TUNGSTEN, MaterialShape.PLATE_WELDED), 8).addIngredient(mi(ModMaterials.MAGNETIZED_TUNGSTEN, MaterialShape.WIRE_DENSE), 16);
@@ -387,7 +387,7 @@ public final class PlasmaForgeRecipeGenerator {
             return b;
         }, true, true);
 
-        // plsm.icfscaffold - im Port heisst der Block ICF_COMPONENT_STRUCTURE
+        // plsm.icfscaffold - in the port the block is named ICF_COMPONENT_STRUCTURE
         cfg(writer, "plasma_forge/icf_component", ex -> {
             PlasmaForgeRecipeBuilder b = PlasmaForgeRecipeBuilder.plasmaForgeRecipe(new ItemStack(ModBlocks.ICF_COMPONENT.get()), 800, 10_000_000L).inputEnergy(1_000_000L);
             if (ex) b.addIngredient(it("hbm_m:item_expensive_steel_plating"), 8);
@@ -468,7 +468,7 @@ public final class PlasmaForgeRecipeGenerator {
         weld(writer, "osmiridium", ModMaterials.OSMIRIDIUM, 3_000, 50_000_000L, ModFluids.REFORMGAS.getSource(), 16_000);
     }
 
-    /** Zwei Gussbleche werden zu einem Schweissblech - im Original alle in derselben Autoswitch-Gruppe. */
+    /** Two cast plates become one welded plate - in the original all in the same autoswitch group. */
     private static void weld(Consumer<FinishedRecipe> writer, String name, ModMaterials mat,
                              int duration, long power, Fluid fluid, int fluidAmount) {
 
@@ -487,8 +487,8 @@ public final class PlasmaForgeRecipeGenerator {
 
     private static void fusionVessel(Consumer<FinishedRecipe> writer) {
 
-        // plsm.fusionvessel: 6x64 Rohbauteile, 3x64 Rohre, 2x64 Blankets und 4 Quantenschaltkreise.
-        // Das Original nutzt 12 Slots a 64 Stueck; hier steht je Slot ein Eintrag mit count 64.
+        // plsm.fusionvessel: 6x64 hull parts, 3x64 pipes, 2x64 blankets, and 4 quantum circuits.
+        // The original uses 12 slots of 64 items each; here there is one entry per slot with count 64.
         // Original setPools528("528.chlorophyte")
         cfg(writer, "plasma_forge/fusion_vessel", ex -> {
             PlasmaForgeRecipeBuilder builder = PlasmaForgeRecipeBuilder

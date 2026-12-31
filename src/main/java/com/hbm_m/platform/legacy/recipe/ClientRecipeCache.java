@@ -9,7 +9,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 
-/** [26.x] Client-Seite von {@link RecipeManager}: die zuletzt vom Server empfangenen Rezepte. */
+/** [26.x] Client side of {@link RecipeManager}: the recipes most recently received from the server. */
 @EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
 public final class ClientRecipeCache {
 

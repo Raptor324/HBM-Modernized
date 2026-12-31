@@ -14,8 +14,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIMachineEPress} (1.7.10): 176x186, Energiebalken rechts (152, 18-52),
- * Stempelanzeige links (18, 33).
+ * 1:1 port of {@code GUIMachineEPress} (1.7.10): 176x186, energy bar on the right (152, 18-52),
+ * stamp indicator on the left (18, 33).
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIMachineEPress extends GuiInfoScreen<MachineEPressMenu> {

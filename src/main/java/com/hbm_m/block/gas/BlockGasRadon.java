@@ -15,8 +15,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 1:1-Port von {@code BlockGasRadon} (1.7.10): Radon. Ohne Feinstaubschutz gibt es Strahlung am
- * Schutzanzug vorbei plus Asbestbelastung (Radon lagert sich in der Lunge ab).
+ * 1:1 port of {@code BlockGasRadon} (1.7.10): radon. Without particulate protection it deals radiation
+ * bypassing hazmat suits plus asbestos buildup (radon accumulates in the lungs).
  */
 public class BlockGasRadon extends BlockGasBase {
 

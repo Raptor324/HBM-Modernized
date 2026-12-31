@@ -7,7 +7,7 @@ import com.hbm_m.item.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
 import com.hbm_m.item.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
 import com.hbm_m.item.weapon.grenade.ItemGrenadeUniversal;
 
-/** 1:1 {@code com.hbm.itempool.ItemPoolsLegacy}. Eintraege als Registernamen (Port-Umbenennungen beruecksichtigt). */
+/** 1:1 {@code com.hbm.itempool.ItemPoolsLegacy}. Entries as registry names (port renames accounted for). */
 public final class ItemPoolsLegacy {
 
     private ItemPoolsLegacy() { }

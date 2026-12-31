@@ -27,8 +27,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIFusionTorus} (1.7.10). Alle Koordinaten, Balken, LEDs und Zeiger sind
- * unveraendert uebernommen; die Rezeptauswahl laeuft ueber den bereits vorhandenen
+ * 1:1 port of {@code GUIFusionTorus} (1.7.10). All coordinates, bars, LEDs, and pointers are
+ * kept unchanged; recipe selection runs via the existing
  * {@link GUIScreenRecipeSelector}.
  */
 @OnlyIn(Dist.CLIENT)
@@ -78,7 +78,7 @@ public class GUIMachineFusionTorus extends GuiInfoScreen<MachineFusionTorusMenu>
             guiGraphics.blit(TEXTURE, this.leftPos + 98, this.topPos + 91, 0, 250, j, 6);
         }
 
-        // Strom-LED
+        // Power LED
         if (recipe != null && be.getEnergyStored() >= recipe.getPower()) {
             guiGraphics.blit(TEXTURE, this.leftPos + 160, this.topPos + 115, 246, 14, 8, 8);
         }

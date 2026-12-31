@@ -3,8 +3,8 @@
 
 #moj_import <minecraft:globals.glsl>
 
-// [26.x] Port von shaders/program/thermal.fsh: DiffuseSampler -> InSampler (minecraft:main),
-// ThermalSampler = minecraft:entity_outline (gefüllte Silhouetten der warmen Entities), Time aus GameTime.
+// [26.x] Port of shaders/program/thermal.fsh: DiffuseSampler -> InSampler (minecraft:main),
+// ThermalSampler = minecraft:entity_outline (filled silhouettes of warm entities), Time from GameTime.
 
 // Thermal vision post-processing shader.
 // Uses:
@@ -18,7 +18,7 @@ layout(location = 0) in vec2 texCoord;
 
 layout(location = 0) out vec4 fragColor;
 
-// GameTime läuft einmal je Minecraft-Tag (1200 s) von 0 bis 1.
+// GameTime runs from 0 to 1 once per Minecraft day (1200 s).
 #define Time (GameTime * 1200.0)
 
 // Linear luminance

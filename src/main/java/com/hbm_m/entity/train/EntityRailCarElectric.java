@@ -10,7 +10,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code EntityRailCarElectric}: Triebwagen mit Akku, der aus einem Batterieplatz geladen wird. */
+/** 1:1 {@code EntityRailCarElectric}: electric rail car with battery charged from a battery slot. */
 public abstract class EntityRailCarElectric extends EntityRailCarRidable {
 
     /** Original DataWatcher 3 */

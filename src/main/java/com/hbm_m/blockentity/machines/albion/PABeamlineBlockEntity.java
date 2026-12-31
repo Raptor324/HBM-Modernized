@@ -14,33 +14,33 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code TileEntityPABeamline} (1.7.10): das schlichte Strahlrohr.
+ * 1:1 port of {@code TileEntityPABeamline} (1.7.10): the plain beamline.
  *
- * <p>Es tut nichts, ausser das Teilchen drei Bloecke weiterzureichen - es braucht weder Energie
- * noch Kuehlung. Das Fenster ({@link #window}) ist reine Optik und wird im Original beim Bauen
- * gesetzt.</p>
+ * <p>It does nothing except pass the particle three blocks forward - it requires neither power
+ * nor coolant. The window ({@link #window}) is purely visual and is set on placement in the
+ * original.</p>
  *
- * <p>Die Strahlachse steht quer zur Blickrichtung des Blocks.</p>
- * <p><b>Es ist ein Multiblock.</b> Wie im Original steht das Teilchen nie auf dem Kern, sondern
- * auf einer seiner Dummyzellen; der Kern wird von dort aus gesucht. Daraus ergeben sich die
- * Spruenge von zwei bis fuenf Feldern - und damit die tatsaechliche Groesse eines Rings.</p>
+ * <p>The beam axis is perpendicular to the block's facing direction.</p>
+ * <p><b>It is a multiblock.</b> As in the original, the particle never lands on the core, but
+ * on one of its dummy cells; the core is looked up from there. This results in jumps of two
+ * to five blocks - and thus the actual size of a ring.</p>
  */
 public class PABeamlineBlockEntity extends BaseMachineBlockEntity implements IParticleUser {
 
     /** Original: {@code addDistance(3)}. */
     private static final int DISTANCE = 3;
-    /** Original: die Eingangszelle liegt ein Feld vor dem Kern. */
+    /** Original: the entry cell is one block ahead of the core. */
     private static final int ENTRY_OFFSET = -1;
-    /** Original: {@code offset(beamlineDir, 2)} - ein Feld hinter der hinteren Dummyzelle. */
+    /** Original: {@code offset(beamlineDir, 2)} - one block past the rear dummy cell. */
     private static final int EXIT_OFFSET = 2;
 
-    /** Original: {@code window} - ob dieses Segment ein Sichtfenster hat. */
+    /** Original: {@code window} - whether this segment has a viewing window. */
     private boolean window = false;
-    /** Original: {@code didPass} - fuer das kurze Aufleuchten beim Durchflug. */
+    /** Original: {@code didPass} - for the brief flash when a particle passes through. */
     private boolean didPass = false;
-    /** Haelt {@code didPass} fuer das naechste Client-Paket fest (das Paket wird erst am Tickende gebaut). */
+    /** Retains {@code didPass} for the next client packet (the packet is built at the end of the tick). */
     private int passSyncTicks = 0;
-    /** Original {@code light/prevLight} - nur Client, Aufleuchten des Glases (RenderPABeamline). */
+    /** Original {@code light/prevLight} - client-only, glass glow (RenderPABeamline). */
     public float light;
     public float prevLight;
 
@@ -54,7 +54,7 @@ public class PABeamlineBlockEntity extends BaseMachineBlockEntity implements IPa
 
     @Override
     public boolean canParticleEnter(Particle particle, Direction dir, int x, int y, int z) {
-        // 1:1-Port: die Eingangszelle liegt ein Feld vor dem Kern, und die Richtung muss stimmen.
+        // 1:1 port: the entry cell is one block ahead of the core, and the direction must match.
         BlockPos input = worldPosition.relative(beamAxis(), ENTRY_OFFSET);
         return input.getX() == x && input.getY() == y && input.getZ() == z && beamAxis() == dir;
     }
@@ -71,7 +71,7 @@ public class PABeamlineBlockEntity extends BaseMachineBlockEntity implements IPa
         return worldPosition.relative(beamAxis(), EXIT_OFFSET);
     }
 
-    /** Original updateEntity: Client laesst das Licht abklingen, Server meldet einen Durchflug. */
+    /** Original updateEntity: client fades the light out, server reports a particle pass. */
     public static void tick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, PABeamlineBlockEntity be) {
         if (level.isClientSide()) {
             be.prevLight = be.light;
@@ -111,7 +111,7 @@ public class PABeamlineBlockEntity extends BaseMachineBlockEntity implements IPa
         sendUpdateToClient();
     }
 
-    /** Wird vom Renderer abgefragt und dabei zurueckgesetzt - wie das {@code didPass} des Originals. */
+    /** Queried and reset by the renderer - just like {@code didPass} in the original. */
     public boolean consumeDidPass() {
         boolean passed = didPass;
         didPass = false;
@@ -148,10 +148,10 @@ public class PABeamlineBlockEntity extends BaseMachineBlockEntity implements IPa
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-        return null; // Original: kein GUI.
+        return null; // Original: no GUI.
     }
 
-    /** 1:1 TileEntityPABeamline.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityPABeamline.getRenderBoundingBox (render migration: Raptor's path culls against this box, the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1, worldPosition.getX() + 2, worldPosition.getY() + 1, worldPosition.getZ() + 2);

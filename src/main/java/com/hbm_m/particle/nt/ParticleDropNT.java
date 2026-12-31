@@ -9,11 +9,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1-Port der beiden fast identischen Originale {@code ParticleSplash} (Tropfen aus
- * Fluessigkeitsbehaeltern, "splash") und {@code ParticleDeadLeaf} (fallendes totes Laub,
- * "deadleaf"). Beide nehmen den Vanilla-Tick, spiegeln ihre Textur je nach Partikelnummer und
- * unterscheiden sich nur in Schwere, Groesse, Fallbremse und darin, dass der Tropfen am Boden
- * verschwindet, das Blatt aber liegen bleibt.
+ * 1:1 port of the two nearly identical originals {@code ParticleSplash} (droplets from
+ * fluid containers, "splash") and {@code ParticleDeadLeaf} (falling dead leaves,
+ * "deadleaf"). Both use the vanilla tick, mirror their texture based on particle index, and
+ * differ only in gravity, size, drag, and in that the droplet vanishes on hitting the ground
+ * while the leaf stays lying there.
  */
 public class ParticleDropNT extends ParticleQuadNT {
 
@@ -69,7 +69,7 @@ public class ParticleDropNT extends ParticleQuadNT {
                 rCol, gCol, bCol, alpha, light(), minU, minV, maxU, maxV);
     }
 
-    /** Textur-Resource fuer Tests/Atlas-Pruefungen. */
+    /** Texture resource for tests/atlas checks. */
     public ResourceLocation texture() {
         return texture;
     }

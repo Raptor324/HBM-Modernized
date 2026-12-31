@@ -10,8 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Der Schalter des Kraftfeldgenerators. Im Original ist das ein {@code AuxButtonPacket} mit dem
- * Schluessel 0 - der Knopf rechts in der Oberflaeche.
+ * Switch of the force field generator. In the original this is an {@code AuxButtonPacket} with
+ * key 0 - the button on the right in the GUI.
  */
 public class ToggleForceFieldC2SPacket implements C2SPacket {
 

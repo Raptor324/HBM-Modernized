@@ -37,9 +37,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code BlockEmitter} ({@code deco_emitter}): Lichtstrahl bis 100 Bloecke in Blickrichtung ({@code
- * BlockPistonBase.determineOrientation}). Farbstoff faerbt, Schraubenzieher/Defuser machen den Strahl breiter/
- * schmaler, Handbohrer schaltet die Effekte durch.
+ * 1:1 {@code BlockEmitter} ({@code deco_emitter}): light beam up to 100 blocks in look direction ({@code
+ * BlockPistonBase.determineOrientation}). Dye colors it, screwdriver/defuser make the beam wider/
+ * narrower, hand drill cycles through effects.
  */
 public class EmitterBlock extends BaseEntityBlock implements IToolable {
 
@@ -55,7 +55,7 @@ public class EmitterBlock extends BaseEntityBlock implements IToolable {
         builder.add(FACING);
     }
 
-    /** {@code BlockPistonBase.determineOrientation}: nah am Block ueber/unter dem Spieler senkrecht, sonst zum Spieler hin. */
+    /** {@code BlockPistonBase.determineOrientation}: near the block above/below the player vertical, otherwise toward the player. */
     public static Direction determineOrientation(BlockPos pos, @Nullable Player player) {
         if (player == null) return Direction.NORTH;
         if (Mth.abs((float) player.getX() - pos.getX()) < 2.0F && Mth.abs((float) player.getZ() - pos.getZ()) < 2.0F) {
@@ -106,7 +106,7 @@ public class EmitterBlock extends BaseEntityBlock implements IToolable {
     }
     *///?}
 
-    /** {@code onBlockActivated}: Farbstoff setzt die Farbe ({@code ItemDye.field_150922_c} = Feuerwerksfarbe) und wird verbraucht. */
+    /** {@code onBlockActivated}: dye sets the color ({@code ItemDye.field_150922_c} = firework color) and is consumed. */
     private InteractionResult hbmOnUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);

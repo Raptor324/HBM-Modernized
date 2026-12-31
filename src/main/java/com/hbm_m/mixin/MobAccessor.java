@@ -5,7 +5,7 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Zugriff auf die KI-Ziele (Original: {@code EntityLiving.tasks}), z.B. fuer {@code ItemModDefuser}. */
+/** Accessor for AI goals (original: {@code EntityLiving.tasks}), e.g. for {@code ItemModDefuser}. */
 @Mixin(Mob.class)
 public interface MobAccessor {
 

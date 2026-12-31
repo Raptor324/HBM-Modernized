@@ -17,9 +17,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockUberConcrete} ({@code concrete_super}): altert per Zufallstick (Metadaten
- * 0-15, je hoeher desto seltener), zeigt ab 10/12/14/15 die Rissbilder {@code concrete_super_m0..m3} und zerfaellt am Ende
- * zu {@code concrete_super_broken} - faellt als Truemmer seitlich herab, wenn darunter und daneben Luft ist.
+ * 1:1 {@link com.hbm.blocks.generic.BlockUberConcrete} ({@code concrete_super}): ages via random ticks (metadata
+ * 0-15, rarer the higher it gets), shows crack textures {@code concrete_super_m0..m3} from 10/12/14/15 onward, and finally crumbles
+ * into {@code concrete_super_broken} - falls sideways as debris when air is below and beside it.
  */
 public class BlockUberConcrete extends Block {
 

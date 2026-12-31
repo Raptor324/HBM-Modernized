@@ -4,7 +4,7 @@ import com.hbm_m.util.ForgeDirection;
 
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code RailStandardCurveWide9} ({@code rail_large_curve_9}): Kurve mit Breite 8 (9 m). */
+/** 1:1 {@code RailStandardCurveWide9} ({@code rail_large_curve_9}): curve with width 8 (9 m). */
 public class RailStandardCurveWide9 extends RailStandardCurveBase {
 
     public RailStandardCurveWide9(Properties properties) {

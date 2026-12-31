@@ -9,12 +9,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 1:1-Port des {@code "tower"}-Zweigs aus {@code ClientProxy.effectNT}: die Dampfschwade.
+ * 1:1 port of the {@code "tower"} branch from {@code ClientProxy.effectNT}: the steam plume.
  *
- * <p>Alle Werte kommen wie im Original aus dem Beipack des Pakets - {@code lift}, {@code base},
- * {@code max}, {@code life}, {@code strafe}, {@code alpha}, {@code color} und der Schalter
- * {@code noWind}. Die Absender setzen jeweils nur, was sie brauchen; der Rest bleibt auf den
- * Vorgaben der Partikelklasse.</p>
+ * <p>All values come from the packet payload as in the original - {@code lift}, {@code base},
+ * {@code max}, {@code life}, {@code strafe}, {@code alpha}, {@code color}, and the {@code noWind}
+ * flag. Senders only set what they need; the rest remains at the particle class defaults.</p>
  */
 public class CoolingTowerCreator implements IParticleCreator {
 

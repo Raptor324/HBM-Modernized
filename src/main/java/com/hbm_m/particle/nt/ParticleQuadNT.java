@@ -14,20 +14,20 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * Gemeinsame Basis fuer die 1:1-Ports der klassischen {@code EntityFX}-Partikel des Originals, die
- * nur aus Billboard-Quads bestehen.
+ * Shared base for the 1:1 ports of the original's classic {@code EntityFX} particles that
+ * consist solely of billboard quads.
  *
- * <p>Im Original bekommt {@code renderParticle} die fuenf Kamera-Werte {@code rotX, rotXZ, rotZ,
- * rotYZ, rotXY}; die Ecke {@code (pos - rotX*s - rotYZ*s, y - rotXZ*s, z - rotZ*s - rotXY*s)} ist
- * dabei genau {@code pos - links*s - oben*s}. {@link #quad} bildet diese vier Ecken samt ihrer
- * UV-Zuordnung ab ({@code maxU/maxV, maxU/minV, minU/minV, minU/maxV}).</p>
+ * <p>In the original, {@code renderParticle} receives the five camera values {@code rotX, rotXZ, rotZ,
+ * rotYZ, rotXY}; the corner {@code (pos - rotX*s - rotYZ*s, y - rotXZ*s, z - rotZ*s - rotXY*s)} is
+ * exactly {@code pos - left*s - up*s}. {@link #quad} maps these four corners along with their
+ * UVs ({@code maxU/maxV, maxU/minV, minU/minV, minU/maxV}).</p>
  *
- * <p>{@code getFXLayer() == 1} bedeutet im Original "Blockatlas + Helligkeit am Ort",
- * {@code setBrightness(240)} bzw. {@code 15728880} "voll hell". Beides steuert {@link #fullBright}.</p>
+ * <p>In the original, {@code getFXLayer() == 1} means "block atlas + local brightness",
+ * and {@code setBrightness(240)} or {@code 15728880} means "fullbright". Both are controlled by {@link #fullBright}.</p>
  *
- * <p>Die Entity-ID, die das Original als Zufallssaat fuer die Wolkenform nimmt
- * ({@code new Random(getEntityId())}), ersetzt {@link #seed}: pro Partikel fest, pro Partikel
- * verschieden.</p>
+ * <p>The entity ID used by the original as the random seed for cloud shape
+ * ({@code new Random(getEntityId())}) is replaced by {@link #seed}: fixed per particle, distinct per
+ * particle.</p>
  */
 public abstract class ParticleQuadNT extends ParticleNT {
 
@@ -36,12 +36,12 @@ public abstract class ParticleQuadNT extends ParticleNT {
     private static long nextSeed = 0;
 
     protected final ResourceLocation texture;
-    /** Ersatz fuer {@code getEntityId()} des Originals. */
+    /** Replacement for the original's {@code getEntityId()}. */
     protected final int seed;
     protected boolean fullBright = false;
     /** Original {@code particleScale}. */
     public float particleScale = 1F;
-    /** Original {@code rotationPitch}/{@code prevRotationPitch} bei den drehenden Partikeln. */
+    /** Original {@code rotationPitch}/{@code prevRotationPitch} for rotating particles. */
     protected float rotationPitch, prevRotationPitch;
 
     protected ParticleQuadNT(ClientLevel level, double x, double y, double z, ResourceLocation texture) {
@@ -54,7 +54,7 @@ public abstract class ParticleQuadNT extends ParticleNT {
         return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/particle/" + name + ".png");
     }
 
-    /** Kamera-Links multipliziert mit dem Fallback-Skalierungsfaktor. */
+    /** Camera-left multiplied by the fallback scale factor. */
     protected static Vector3f left(Camera camera) {
         return new Vector3f(camera.getLeftVector());
     }
@@ -67,7 +67,7 @@ public abstract class ParticleQuadNT extends ParticleNT {
     protected double iy(float pt) { return Mth.lerp(pt, this.yo, this.y); }
     protected double iz(float pt) { return Mth.lerp(pt, this.zo, this.z); }
 
-    /** Kamerabezogene Position des Partikels, samt Fallback-Virtualisierung. */
+    /** Camera-relative position of the particle, including fallback virtualization. */
     protected Vec3 camPos(Camera camera, float pt) {
         return virtualizedOffset(ix(pt), iy(pt), iz(pt), camera);
     }
@@ -86,7 +86,7 @@ public abstract class ParticleQuadNT extends ParticleNT {
         vertex(c, cx + l.x * s - u.x * s, cy + l.y * s - u.y * s, cz + l.z * s - u.z * s, r, g, b, a, u0, v1, light);
     }
 
-    /** Ein Vertex im Format {@code POSITION_COLOR_TEX_LIGHTMAP}. */
+    /** A vertex in {@code POSITION_COLOR_TEX_LIGHTMAP} format. */
     public static void vertex(VertexConsumer c, float x, float y, float z, float r, float g, float b, float a,
                               float u, float v, int light) {
         int ri = Mth.clamp((int) (r * 255F), 0, 255);
@@ -101,9 +101,9 @@ public abstract class ParticleQuadNT extends ParticleNT {
     }
 
     /**
-     * 1:1-Port von {@code EntityFXRotating.renderParticleRotated}: das Billboard wird um seine
-     * eigene Normale um {@code rotationPitch} Grad gedreht (Rodrigues ohne den Parallelanteil,
-     * genau wie im Original).
+     * 1:1 port of {@code EntityFXRotating.renderParticleRotated}: the billboard is rotated around its
+     * own normal by {@code rotationPitch} degrees (Rodrigues without the parallel component,
+     * matching the original).
      */
     protected void quadRotated(VertexConsumer c, Camera camera, float pt, double scale,
                                float r, float g, float b, float a) {
@@ -150,7 +150,7 @@ public abstract class ParticleQuadNT extends ParticleNT {
     @Override
     public abstract void render(VertexConsumer consumer, Camera camera, float partialTicks, PoseStack levelPoseStack);
 
-    /** Vanilla {@code EntityFX.onUpdate}, wie ihn die meisten Unterklassen per {@code super} rufen. */
+    /** Vanilla {@code EntityFX.onUpdate}, as called via {@code super} by most subclasses. */
     protected void vanillaTick() {
         super.tick();
     }

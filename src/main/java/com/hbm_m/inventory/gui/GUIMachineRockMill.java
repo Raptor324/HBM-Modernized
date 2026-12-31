@@ -26,8 +26,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIMachineRockMill}: drei Eingangstanks links, Ausgangstank rechts, Energiesaeule, Fortschrittsbalken,
- * zwei LEDs, Rezeptknopf mit Icon und Rezept-Tooltip, halbtransparente Geister der Rezepteingaenge.
+ * 1:1 {@code GUIMachineRockMill}: three input tanks on the left, output tank on the right, power column, progress bar,
+ * two LEDs, recipe button with icon and recipe tooltip, semi-transparent ghosts of the recipe inputs.
  */
 public class GUIMachineRockMill extends GuiInfoScreen<MachineRockMillMenu> {
 
@@ -79,7 +79,7 @@ public class GUIMachineRockMill extends GuiInfoScreen<MachineRockMillMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         String name = this.title.getString();
-        // Original: die Steinmuehle zeigt keinen Titel, nur die Inventarbeschriftung
+        // Original: the rock mill shows no title, only the inventory label
         g.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 4210752, false);
     }
 
@@ -189,7 +189,7 @@ public class GUIMachineRockMill extends GuiInfoScreen<MachineRockMillMenu> {
         return lines;
     }
 
-    /** Zufallsausgaben mit Wahrscheinlichkeit (Original {@code ChanceOutputMulti} im Rezept-Tooltip). */
+    /** Chance outputs with probability (original {@code ChanceOutputMulti} in recipe tooltip). */
     public static void addChanceLines(RockMillRecipe recipe, List<Component> lines) {
         for (var group : recipe.getChanceOutputs()) {
             int total = 0;

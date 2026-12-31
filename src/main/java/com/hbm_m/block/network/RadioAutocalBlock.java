@@ -23,8 +23,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port of {@code RadioAUTOCAL} (1.7.10 Original): {@code BlockDummyable} mit {@code getDimensions {1,0,0,0,0,0}},
- * Versatz 0 - Kern unten, ein Dummy darueber (2 Bloecke hoch, Modell {@code autocal.obj}).
+ * Port of {@code RadioAUTOCAL} (1.7.10 Original): {@code BlockDummyable} with {@code getDimensions {1,0,0,0,0,0}},
+ * offset 0 - core at bottom, one dummy above (2 blocks tall, model {@code autocal.obj}).
  */
 public class RadioAutocalBlock extends DummyableMachineBlock {
 

@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1 {@code MachinePyroOven}: {@code getDimensions {2,0,3,3,2,2}} (7 lang, 5 breit, 3 hoch), {@code getOffset 3};
- * Anschlusszellen ({@code makeExtra}) sind die fuenf Zellen der Laengsseite ({@code rot * 2}, {@code rot =
- * dir.getRotation(DOWN)}) und der Schornstein oben ({@code -rot}, zwei hoch). Gezeichnet vom {@code PyroOvenRenderer}.
+ * 1:1 {@code MachinePyroOven}: {@code getDimensions {2,0,3,3,2,2}} (7 long, 5 wide, 3 high), {@code getOffset 3};
+ * connection cells ({@code makeExtra}) are the five cells on the long side ({@code rot * 2}, {@code rot =
+ * dir.getRotation(DOWN)}) and the chimney on top ({@code -rot}, two high). Rendered by {@code PyroOvenRenderer}.
  */
 public class MachinePyroOvenBlock extends DummyableMachineBlock {
 
@@ -36,7 +36,7 @@ public class MachinePyroOvenBlock extends DummyableMachineBlock {
 
     @Override
     protected MultiblockStructureHelper defineStructure() {
-        // extra(forward, up, side) rechnet mit rot = dir.getRotation(UP); das Original nutzt getRotation(DOWN) = -side.
+        // extra(forward, up, side) computes with rot = dir.getRotation(UP); the original uses getRotation(DOWN) = -side.
         DummyableStructureBuilder b = DummyableStructureBuilder.create().box(2, 0, 3, 3, 2, 2);
         for (int i = -2; i <= 2; i++) b.extra(i, 0, -2);
         b.extra(0, 2, 1);
@@ -64,7 +64,7 @@ public class MachinePyroOvenBlock extends DummyableMachineBlock {
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: sneaking returns true without GUI
         return open(level, pos, player);
     }
     //?} else {

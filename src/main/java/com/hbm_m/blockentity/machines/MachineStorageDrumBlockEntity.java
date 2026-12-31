@@ -42,11 +42,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code TileEntityStorageDrum}: 24 Einzelplaetze fuer Atommuell. Langlebiger Muell zerfaellt im Schnitt nach
- * 3 h, kurzlebiger nach 15 min (kleine Brocken zehnmal so oft) und gibt dabei je nach Abfallklasse fluessigen und
- * gasfoermigen Abfall in zwei 16000-mB-Tanks ab, die ans Rohrnetz abgeben und bei Ueberlauf ins Freie entweichen.
- * Au-198, Pb-209 und Sr-90 zerfallen zu Quecksilber, Bismut und Zirkonium. Der Inhalt strahlt Lebewesen im Umkreis
- * von 32 Bloecken an, abgeschwaecht durch die Explosionsfestigkeit der Bloecke dazwischen.
+ * 1:1 {@code TileEntityStorageDrum}: 24 individual slots for nuclear waste. Long-lived waste decays on average after
+ * 3 h, short-lived after 15 min (tiny pieces ten times as often), releasing liquid and
+ * gaseous waste depending on waste class into two 16000-mB tanks that output to the pipe network and vent to the atmosphere on overflow.
+ * Au-198, Pb-209, and Sr-90 decay to mercury, bismuth, and zirconium. Contents irradiate living entities within
+ * 32 blocks, attenuated by the blast resistance of intervening blocks.
  */
 public class MachineStorageDrumBlockEntity extends BaseMachineBlockEntity implements IFluidStandardSenderMK2 {
 
@@ -58,7 +58,7 @@ public class MachineStorageDrumBlockEntity extends BaseMachineBlockEntity implem
     };
     public int age = 0;
 
-    /** Port: Activierungsabbau aus der 1.12-Linie fuer Stoffe ohne eigenen Zerfallspfad (zehn Sekunden Halbwertszeit). */
+    /** Port: activation decay from the 1.12 branch for materials without a dedicated decay path (ten-second half-life). */
     private static final float DECAY_RATE = 0.9965402628F;
 
 
@@ -246,7 +246,7 @@ public class MachineStorageDrumBlockEntity extends BaseMachineBlockEntity implem
         return stack.getItem() == item("nugget_mercury");
     }
 
-    /** In der GUI nimmt das Fass alles (die Container-Slots des Originals pruefen nichts); Automatik siehe unten. */
+    /** In the GUI the drum accepts anything (the original's container slots perform no check); automation see below. */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return true;
@@ -255,7 +255,7 @@ public class MachineStorageDrumBlockEntity extends BaseMachineBlockEntity implem
     //? if forge {
     private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new EnumMap<>(Direction.class);
 
-    /** Original {@code canExtractItem}: nur abgereicherter Muell und Quecksilber. */
+    /** Original {@code canExtractItem}: only depleted waste and mercury. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {
@@ -344,7 +344,7 @@ public class MachineStorageDrumBlockEntity extends BaseMachineBlockEntity implem
         super.readNbtData(tag, registries);
         this.tanks[0].readFromNBT(tag, "liquid");
         this.tanks[1].readFromNBT(tag, "gas");
-        // Aeltere Port-Welten speicherten die Tanks unter eigenen Schluesseln.
+        // Older port worlds stored the tanks under separate keys.
         if (tag.contains("liquidTank")) tanks[0].readNBT(tag.getCompound("liquidTank"));
         if (tag.contains("gasTank")) tanks[1].readNBT(tag.getCompound("gasTank"));
 

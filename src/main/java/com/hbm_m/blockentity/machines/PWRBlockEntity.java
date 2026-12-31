@@ -29,9 +29,9 @@ import net.minecraftforge.common.util.LazyOptional;
 //?}
 
 /**
- * 1:1 {@code BlockPWR.TileEntityBlockPWR}: merkt sich das ersetzte Bauteil ({@link #block}) und den Controller
- * ({@link #core}). Alle zwanzig Ticks prueft er, ob der Controller noch steht und zusammengebaut ist - sonst faellt er in
- * sein Bauteil zurueck. Als Anschluss ({@link PWRBlock#PORT}) reicht er Fluessigkeit, Inventar und Funkwerte durch.
+ * 1:1 {@code BlockPWR.TileEntityBlockPWR}: remembers the replaced component ({@link #block}) and the controller
+ * ({@link #core}). Every twenty ticks it checks whether the controller still exists and is assembled - otherwise it
+ * reverts to its component. As a port ({@link PWRBlock#PORT}), it forwards fluid, inventory, and ROR values.
  */
 public class PWRBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity
         implements IFluidReceiverMK2, IRORValueProvider, IRORInteractive {
@@ -69,7 +69,7 @@ public class PWRBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity
         }
     }
 
-    /** Original: {@code getBlockType().breakBlock(...)} - Bauteil zurueck, Controller zerlegt. */
+    /** Original: {@code getBlockType().breakBlock(...)} - restores component, disassembles controller. */
     public void breakBlock(Level level, BlockPos pos) {
         Block restored = block;
         if (restored == null) return;
@@ -93,7 +93,7 @@ public class PWRBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity
         return null;
     }
 
-    // ── Fluessigkeit ────────────────────────────────────────────────────────
+    // ── Fluid ───────────────────────────────────────────────────────────────
 
     @Override
     public long transferFluid(Fluid type, int pressure, long fluid) {
@@ -149,7 +149,7 @@ public class PWRBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity
         return null;
     }
 
-    // ── Inventar (Original: ISidedInventory, nur Metadaten 1) ───────────────
+    // ── Inventory (Original: ISidedInventory, metadata 1 only) ──────────────
 
     //? if forge {
     @Override

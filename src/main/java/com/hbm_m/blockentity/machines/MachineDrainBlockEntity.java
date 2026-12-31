@@ -27,15 +27,15 @@ import net.minecraft.world.level.block.state.BlockState;
  * continuously disposes of whatever fluid is piped into it (used to dump excess/waste fluid
  * instead of storing it). Antimatter still triggers a real explosion, matching the original.
  * <p>
- * <p><b>Entsorgen hat Folgen.</b> Was hier hineingeht, verschwindet nicht einfach: die Haelfte
- * des Tankinhalts geht jeden Tick als Verschmutzung in die Umgebung
- * ({@link com.hbm_m.inventory.fluid.trait.FT_Polluting}). Bei zaehen, brennbaren Fluessigkeiten -
- * also Oel - bildet sich ausserdem hin und wieder eine <b>Pfuetze</b> ein Stueck vor dem Ablauf.
- * Wer sein Altoel hier loswird, versaut sich die Gegend.</p>
+ * <p><b>Disposal has consequences.</b> What goes in here does not simply vanish: half
+ * of the tank contents goes into the surroundings each tick as pollution
+ * ({@link com.hbm_m.inventory.fluid.trait.FT_Polluting}). For viscous, flammable fluids -
+ * such as oil - a <b>puddle</b> also occasionally forms a bit in front of the drain.
+ * Anyone dumping waste oil here fouls the area.</p>
  *
- * <p>Antimaterie ist die Ausnahme: die sprengt den Ablauf, statt sich entsorgen zu lassen.</p>
+ * <p>Antimatter is the exception: it blows up the drain instead of letting itself be disposed of.</p>
  *
- * <p>Er belegt wie im Original drei Felder in einer Reihe
+ * <p>As in the original, it occupies three blocks in a row
  * ({@code getDimensions {0,0,2,0,0,0}}).</p>
  */
 public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements IFluidStandardReceiverMK2 {
@@ -107,7 +107,7 @@ public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements I
                 return;
             }
 
-            // 1:1: die Haelfte je Tick, mindestens ein Millibucket.
+            // 1:1: half per tick, at least one millibucket.
             int toSpill = Math.max(tank.getFluidAmountMb() / 2, 1);
             net.minecraft.world.level.material.Fluid spilled = tank.getStoredFluid();
             tank.drainMb(toSpill);
@@ -115,7 +115,7 @@ public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements I
             com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, pos, spilled, tank,
                     com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL, toSpill);
 
-            // NTM Space FT_Gaseous.release (W-R9A-1): Gase gehen in die Koerper-Atmosphaere (ohne Addon no-op)
+            // NTM Space FT_Gaseous.release (W-R9A-1): gases go into the body atmosphere (no-op without addon)
             if (FluidType.getTrait(spilled, com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Gaseous.class) != null
                     || FluidType.getTrait(spilled, com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Gaseous_ART.class) != null) {
                 com.hbm_m.api.space.SpaceApi.emitGas(level, pos, net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(spilled), toSpill);
@@ -129,10 +129,10 @@ public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements I
     }
 
     /**
-     * 1:1-Port des Pfuetzenteils: bei groesseren Mengen zaeher, brennbarer Fluessigkeit sucht ein
-     * Strahl schraeg nach unten einen Boden und legt dort eine Oelpfuetze an.
+     * 1:1 port of the puddle logic: for larger amounts of viscous, flammable fluid, a ray
+     * searches diagonally downward for ground and places an oil puddle there.
      *
-     * <p>Das trifft nur Oel und Verwandtes - Wasser hinterlaesst nichts.</p>
+     * <p>This only affects oil and related fluids - water leaves nothing behind.</p>
      */
     private void spillPuddle(ServerLevel level, BlockPos pos, int toSpill) {
         if (toSpill < 100 || level.getRandom().nextInt(20) != 0) return;
@@ -148,7 +148,7 @@ public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements I
                         net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
                 : Direction.NORTH;
 
-        // Original: der Strahl startet drei Felder hinter dem Ablauf und geht 25 nach unten.
+        // Original: the ray starts three blocks behind the drain and goes 25 down.
         net.minecraft.world.phys.Vec3 start = new net.minecraft.world.phys.Vec3(
                 pos.getX() + 0.5 - facing.getStepX() * 3,
                 pos.getY() + 0.5,
@@ -158,7 +158,7 @@ public class MachineDrainBlockEntity extends BaseMachineBlockEntity implements I
 
         var hit = level.clip(com.hbm_m.platform.LevelHooks.clipContext(start, end, net.minecraft.world.level.ClipContext.Fluid.NONE));
 
-        // Nur auf einer Oberseite bildet sich eine Pfuetze.
+        // A puddle only forms on a top face.
         if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
         if (hit.getDirection() != Direction.UP) return;
 

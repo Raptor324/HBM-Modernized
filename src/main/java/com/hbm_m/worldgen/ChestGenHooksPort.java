@@ -19,25 +19,25 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.UniformGener
 *///?}
 
 /**
- * 1:1 {@code MainRegistry}: {@code ChestGenHooks.addItem(...)} - NTM-Beute in Vanilla-Kisten.
+ * 1:1 {@code MainRegistry}: {@code ChestGenHooks.addItem(...)} - NTM loot in vanilla chests.
  *
- * <p>In 1.7.10 zieht eine Kiste {@code ChestGenHooks.getCount} Mal aus der gemeinsamen Gewichtsliste. Der Port haengt je
- * Kiste einen eigenen Pool mit derselben Ziehungszahl an; die Vanilla-Eintraege des Originals stehen als leerer Eintrag mit
- * ihrer Gesamtgewichtung (1.7.10-Vanilla + Forge-Zauberbuch) darin. So ist die Wahrscheinlichkeit je Ziehung fuer jedes
- * NTM-Teil genau Gewicht / Gesamtgewicht wie im Original.</p>
+ * <p>In 1.7.10, a chest rolls {@code ChestGenHooks.getCount} times from the shared weighted list. The port attaches
+ * a separate pool with the same roll count per chest; the original vanilla entries are included as an empty entry with
+ * their combined weight (1.7.10 vanilla + Forge enchanted book). Thus the per-roll probability for each
+ * NTM item is exact weight / total weight as in the original.</p>
  */
 public final class ChestGenHooksPort {
 
     private ChestGenHooksPort() { }
 
-    /** Kennung fuer audit11_worldgen.py. */
+    /** Identifier for audit11_worldgen.py. */
     public static final String CHEST_INJECT = "hbm_m:chestgenhooks";
 
     private record Entry(Supplier<Item> item, int min, int max, int weight) { }
 
     /**
-     * 1.7.10-Kiste: Ziel-Lootliste, Ziehungen ({@code getCount}: min + nextInt(max - min), max exklusiv),
-     * Gewichtssumme der Vanilla/Forge-Eintraege, NTM-Eintraege.
+     * 1.7.10 chest: target loot list, rolls ({@code getCount}: min + nextInt(max - min), max exclusive),
+     * weight sum of vanilla/Forge entries, NTM entries.
      */
     private record Chest(String table, int countMin, int countMax, int vanillaWeight, List<Entry> entries) { }
 
@@ -94,7 +94,7 @@ public final class ChestGenHooksPort {
                     .add(EmptyLootItem.emptyItem().setWeight(chest.vanillaWeight));
             for (Entry e : chest.entries) {
                 LootItem.Builder<?> item = LootItem.lootTableItem(e.item.get()).setWeight(e.weight);
-                // alle Original-Eintraege 1-1 Stueck
+                // all original entries 1-1 count
                 pool.add(item);
             }
             context.addPool(pool);

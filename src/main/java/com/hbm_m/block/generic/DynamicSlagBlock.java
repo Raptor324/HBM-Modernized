@@ -29,9 +29,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code BlockDynamicSlag}: Schlackepfuetze aus dem Schlackenabstich. Faellt in Luecken nach unten, fuellt eine
- * Pfuetze gleichen Materials darunter auf und zerlaeuft ab einem Fuenftel Fuellung zu den Seiten. Hoehe = Menge;
- * abgebaut gibt sie ihren Inhalt als Schrott.
+ * 1:1 {@code BlockDynamicSlag}: slag puddle from the slag tap. Falls down into gaps, fills a
+ * puddle of the same material underneath, and spreads sideways starting at one-fifth fill. Height = amount;
+ * when mined, drops its contents as scrap.
  */
 public class DynamicSlagBlock extends BaseEntityBlock {
 
@@ -114,7 +114,7 @@ public class DynamicSlagBlock extends BaseEntityBlock {
         return ItemStack.EMPTY;
     }
 
-    /** Original {@code colorMultiplier}: Farbe der Schmelze des Materials. */
+    /** Original {@code colorMultiplier}: molten color of the material. */
     public static int getColor(BlockGetter world, BlockPos pos) {
         if (world != null && pos != null && world.getBlockEntity(pos) instanceof SlagBlockEntity tile && tile.mat != null) {
             return tile.mat.moltenColor;

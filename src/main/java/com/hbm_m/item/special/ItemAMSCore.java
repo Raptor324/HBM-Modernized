@@ -15,7 +15,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** 1:1 {@code ItemAMSCore}: Kerne des AMS (Leistung/Hitze/Brennstoff-Basis) mit ihren Beschreibungen. */
+/** 1:1 {@code ItemAMSCore}: AMS cores (power/heat/fuel base) with their descriptions. */
 public class ItemAMSCore extends Item implements ITooltipProvider {
 
     public final long powerBase;

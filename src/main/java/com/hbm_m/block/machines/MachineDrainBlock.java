@@ -22,10 +22,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code MachineDrain} (1.7.10): der Ablauf.
+ * 1:1 port of {@code MachineDrain} (1.7.10): the drain.
  *
- * <p>Er belegt wie im Original drei Felder in einer Reihe ({@code getDimensions {0,0,2,0,0,0}}) -
- * der Kern vorn, zwei Dummyzellen dahinter.</p>
+ * <p>Like the original, it occupies three blocks in a row ({@code getDimensions {0,0,2,0,0,0}}) -
+ * the core in front, two dummy cells behind it.</p>
  */
 public class MachineDrainBlock extends com.hbm_m.block.machines.DummyableMachineBlock implements IFluidConnectorBlock, com.hbm_m.interfaces.ILookOverlay {
 
@@ -73,7 +73,7 @@ public class MachineDrainBlock extends com.hbm_m.block.machines.DummyableMachine
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 
-        // Original MachineDrain.onBlockActivated: nur ohne Schleichen auf dem Server, sonst immer verbraucht
+        // Original MachineDrain.onBlockActivated: only when not sneaking on server, otherwise always consumed
         if (level.isClientSide() || player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
 
         ItemStack held = player.getItemInHand(hand);

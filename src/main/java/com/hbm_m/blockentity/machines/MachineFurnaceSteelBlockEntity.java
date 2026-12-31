@@ -35,11 +35,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityFurnaceSteel}: Stahlofen ohne Brennstoff, beheizt von einer {@link IHeatSource} unter dem Kern
- * (Diffusion 0,05, max. 100000 TU). Ab einem Drittel der Hoechsthitze schmilzt er in drei Spuren je
- * {@code (heat - max/3) / 10} TU pro Tick bis 40000 TU. Bonusausbeute je geschmolzenem Stueck: Erze 25 %, Staemme
- * 50 %, Teer 50 %; volle 100 % ergeben ein weiteres Ergebnis. Wechselt der Gegenstand einer Spur, verfallen
- * Fortschritt und Bonus.
+ * 1:1 {@code TileEntityFurnaceSteel}: fuel-less steel furnace heated by an {@link IHeatSource} below the core
+ * (diffusion 0.05, max 100000 TU). Above one-third of max heat it smelts across three lanes at
+ * {@code (heat - max/3) / 10} TU per tick up to 40000 TU. Bonus yield per smelted item: ores 25%, logs 50%,
+ * tar 50%; each full 100% grants an extra output. If a lane's item changes, progress and bonus are reset.
  */
 public class MachineFurnaceSteelBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements MenuProvider {
 
@@ -180,7 +179,7 @@ public class MachineFurnaceSteelBlockEntity extends com.hbm_m.blockentity.BaseHb
         }
     }
 
-    /** Original {@code addBonus}: Oredict "ore*" 25 %, "log*" 50 %, "anyTar" 50 % - im Port ueber Tags bzw. Teer-Items. */
+    /** Original {@code addBonus}: oredict "ore*" 25%, "log*" 50%, "anyTar" 50% - in the port via tags and tar items. */
     protected void addBonus(ItemStack stack, int index) {
 
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
@@ -249,7 +248,7 @@ public class MachineFurnaceSteelBlockEntity extends com.hbm_m.blockentity.BaseHb
         return java.util.Optional.ofNullable(cached);
     }
 
-    /** Original: nur Schmelzbares in die Eingaenge. */
+    /** Original: only smeltable items into the inputs. */
     public boolean isItemValidForSlot(int i, ItemStack itemStack) {
         if (i < 3) return level != null && getRecipe(level, itemStack).isPresent();
         return false;

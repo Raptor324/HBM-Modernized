@@ -19,11 +19,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1-Port von {@code TileEntityPileVent} (1.7.10): das Geblaese am Eingang eines Lueftungskanals.
+ * 1:1 port of {@code TileEntityPileVent} (1.7.10): the blower at the entrance of a vent channel.
  *
- * <p>Es zieht Druckluft aus dem Rohrnetz und schiebt sie in den Kanal dahinter, bis dieser seine
- * tausend Millibucket fasst. Der Kern rechnet daraus die Kuehlung aller Brennstoffkanaele auf
- * gleicher Hoehe. Ohne Geblaese laeuft ein Meiler nur wenige Minuten, bevor er durchgeht.</p>
+ * <p>It draws compressed air from the pipe network and pushes it into the channel behind it until
+ * it holds its thousand millibuckets. From this, the core computes cooling for all fuel channels at
+ * the same height. Without a blower, a pile runs for only a few minutes before running away.</p>
  */
 public class PileVentBlockEntity extends LoadedMachineBlockEntity implements IFluidStandardReceiverMK2 {
 
@@ -34,7 +34,7 @@ public class PileVentBlockEntity extends LoadedMachineBlockEntity implements IFl
     private boolean isActive = false;
     private int chanNum;
 
-    /** Nur zur Darstellung: der Winkel des Luefterrads. */
+    /** Display only: the angle of the fan wheel. */
     private float fan;
     private float lastFan;
 
@@ -61,7 +61,7 @@ public class PileVentBlockEntity extends LoadedMachineBlockEntity implements IFl
             be.lastFan = be.fan;
             if (be.isActive) {
                 be.fan += 45F;
-                // Original: worldObj.spawnParticle("cloud", x + 0.5, y + 1, z + 0.5, 0, 0.05, 0) bei 1 aus 20
+                // Original: worldObj.spawnParticle("cloud", x + 0.5, y + 1, z + 0.5, 0, 0.05, 0) at 1 in 20
                 if (level.random.nextInt(20) == 0) level.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD,
                         pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0.05, 0);
             }
@@ -77,7 +77,7 @@ public class PileVentBlockEntity extends LoadedMachineBlockEntity implements IFl
 
         be.isActive = false;
 
-        // Der Kanal liegt hinter dem Geblaese, also entgegen der Blickrichtung.
+        // The channel lies behind the blower, i.e., opposite to the facing direction.
         BlockPos channelPos = pos.relative(dir.getOpposite());
         BlockState channelState = level.getBlockState(channelPos);
 
@@ -126,7 +126,7 @@ public class PileVentBlockEntity extends LoadedMachineBlockEntity implements IFl
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    /** Original: das Geblaese nimmt Luft nur an seiner Vorderseite an. */
+    /** Original: the blower accepts air only on its front side. */
     @Override
     public boolean canConnect(Fluid type, Direction dir) {
         if (type != compair.getTankType()) return false;

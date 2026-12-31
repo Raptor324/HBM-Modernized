@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 1:1 {@code GUIMixer}: Energie, zwei Eingangstanks, Ausgangstank, Fortschritt, Rezeptumschalter (71,17). */
+/** 1:1 {@code GUIMixer}: power, two input tanks, output tank, progress, recipe toggle (71,17). */
 public class GUIMachineMixer extends GuiInfoScreen<MachineMixerMenu> {
 
     private static final ResourceLocation TEXTURE =

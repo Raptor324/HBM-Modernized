@@ -21,8 +21,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.items.tool.ItemBoatRubber}: setzt ein {@link EntityBoatRubber} auf den angeschauten Block
- * (Reichweite 5, Wasserquellen zaehlen als Treffer), Blickrichtung auf 90 Grad gerundet.
+ * 1:1 {@code com.hbm.items.tool.ItemBoatRubber}: places an {@link EntityBoatRubber} on the targeted block
+ * (reach 5, water source blocks count as hits), facing direction rounded to 90 degrees.
  */
 public class ItemBoatRubber extends Item {
 
@@ -95,7 +95,7 @@ public class ItemBoatRubber extends Item {
             stack.shrink(1);
         }
 
-        // Original gibt nur den Stapel zurueck (kein Armschwung)
+        // Original only returns the stack (no arm swing)
         return InteractionResultHolder.consume(stack);
     }
 }

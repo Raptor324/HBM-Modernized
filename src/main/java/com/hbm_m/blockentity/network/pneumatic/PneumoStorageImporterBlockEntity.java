@@ -16,19 +16,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code TileEntityPneumoStorageImporter} (1.7.10): die Eingabe ins Lagernetz.
+ * 1:1 port of {@code TileEntityPneumoStorageImporter} (1.7.10): input into the storage network.
  *
- * <p>Neun Plaetze, in die man - von Hand oder ueber ein Rohr - alles hineinschiebt, was ins Lager
- * soll. Jeden Tick versucht das Geraet, den Inhalt an das Netz abzugeben.</p>
+ * <p>Nine slots into which everything meant for storage is inserted - manually or via a pipe.
+ * Every tick the device tries to push its contents into the network.</p>
  *
- * <p>Passt gerade nichts hinein, legt sich der betroffene Platz fuer hundert Ticks schlafen, statt
- * es jeden Tick erneut zu probieren. Wird von Hand etwas eingelegt, wacht er sofort wieder auf -
- * darum setzt das Einlegen die Sperre auf einen einzigen Tick zurueck.</p>
+ * <p>If nothing fits right now, the affected slot sleeps for one hundred ticks instead of
+ * retrying every tick. When an item is inserted manually, it wakes up immediately -
+ * therefore insertion resets the delay to a single tick.</p>
  */
 public class PneumoStorageImporterBlockEntity extends PneumaticMachineBlockEntity {
 
     public static final int INVENTORY_SIZE = 9;
-    /** Original: {@code this.delay[i] = 100} nach einem gescheiterten Versuch. */
+    /** Original: {@code this.delay[i] = 100} after a failed attempt. */
     private static final int RETRY_DELAY = 100;
 
     private final int[] delay = new int[INVENTORY_SIZE];
@@ -37,7 +37,7 @@ public class PneumoStorageImporterBlockEntity extends PneumaticMachineBlockEntit
         super(ModBlockEntities.PNEUMO_STORAGE_IMPORTER_BE.get(), pos, state, INVENTORY_SIZE);
     }
 
-    /** Original: {@code setInventorySlotContents} weckt den Platz sofort wieder auf. */
+    /** Original: {@code setInventorySlotContents} wakes the slot up immediately. */
     public void wakeSlot(int index) {
         if (index >= 0 && index < delay.length) delay[index] = Math.max(delay[index], 1);
     }
@@ -102,7 +102,7 @@ public class PneumoStorageImporterBlockEntity extends PneumaticMachineBlockEntit
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
         return new PneumoStorageImporterMenu(id, inv, this);
     }
-    /** Original {@code ISidedInventory}: Slots {0-8}; alles hinein, nichts heraus. */
+    /** Original {@code ISidedInventory}: slots {0-8}; everything in, nothing out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

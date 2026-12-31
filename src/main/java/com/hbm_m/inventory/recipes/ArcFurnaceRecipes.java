@@ -35,14 +35,14 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code ArcFurnaceRecipes}: feste Eintraege (Silizium, Bor, Quarzglas), die Grundgestein-Erzstufen, die
- * Material-Autogenerierung (jede Form eines schmelzbaren Materials wird fluessig), Sonder-Schmelzwerte aus
- * {@code MatDistribution} und Ofenrezepte fuer Erze, Barren, Platten und Bloecke. Wie im Original gewinnt pro Eingabe
- * und Ausgabeart der zuerst registrierte Eintrag.
+ * 1:1 {@code ArcFurnaceRecipes}: fixed entries (silicon, boron, quartz glass), bedrock ore grades,
+ * material autogeneration (every form of a meltable material becomes molten), special smelt values from
+ * {@code MatDistribution}, and furnace recipes for ores, ingots, plates, and blocks. As in original, the
+ * first registered entry wins per input and output kind.
  */
 public final class ArcFurnaceRecipes {
 
-    /** Eingabe (Gegenstueck zu {@code AStack}) und Rezept. */
+    /** Input (counterpart to {@code AStack}) and recipe. */
     public record Entry(Predicate<ItemStack> input, List<ItemStack> display, ArcFurnaceRecipe recipe) { }
 
     public static final List<Entry> recipeList = new ArrayList<>();
@@ -73,10 +73,10 @@ public final class ArcFurnaceRecipes {
         register(item(ModMaterialItems.item(ModMaterials.ASBESTOS, MaterialShape.POWDER)), new ArcFurnaceRecipe().solid(new ItemStack(siliconNugget, 4)).fluid(new MaterialStack(Mats.MAT_SILICON, MaterialShapes.INGOT.q(1, 2))));
         register(item(ModBlocks.BLOCK_ASBESTOS.get().asItem()), new ArcFurnaceRecipe().solid(new ItemStack(siliconNugget, 40)).fluid(new MaterialStack(Mats.MAT_SILICON, MaterialShapes.INGOT.q(9, 2))));
 
-        // Original: sand_mix (QUARTZ) - im Port als eigener Block sand_quartz
+        // Original: sand_mix (QUARTZ) - in the port as its own block sand_quartz
         register(item(ModBlocks.SAND_QUARTZ.get().asItem()), new ArcFurnaceRecipe().solid(new ItemStack(ModBlocks.GLASS_QUARTZ.get())));
         register(item(ModItems.BORAX.get()), new ArcFurnaceRecipe().solid(new ItemStack(ModMaterialItems.item(ModMaterials.BORON, MaterialShape.POWDER_TINY), 3)).fluid(new MaterialStack(Mats.MAT_BORON, MaterialShapes.NUGGET.q(3))));
-        // Original l.63: Ilmenit -> Titan (fest) bzw. Titan + Eisen (fluessig)
+        // Original l.63: ilmenite -> titanium (solid) or titanium + iron (molten)
         register(item(ModItems.ILMENITE_CHUNK.get()), new ArcFurnaceRecipe().solid(new ItemStack(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.INGOT), 3))
                 .fluid(new MaterialStack(Mats.MAT_TITANIUM, MaterialShapes.INGOT.q(3)), new MaterialStack(Mats.MAT_IRON, MaterialShapes.INGOT.q(2))));
 
@@ -120,7 +120,7 @@ public final class ArcFurnaceRecipes {
         return new Entry(s -> s.is(tag), display, null);
     }
 
-    /** Original {@code register}: belegte Eingaben je Ausgabeart werden nicht ueberschrieben (Lookup-Reihenfolge). */
+    /** Original {@code register}: already-occupied inputs per output kind are not overwritten (lookup order). */
     public static void register(Entry input, ArcFurnaceRecipe output) {
         recipeList.add(new Entry(input.input(), input.display(), output));
     }
@@ -132,7 +132,7 @@ public final class ArcFurnaceRecipes {
         return getOutput(stack, liquid, null);
     }
 
-    /** 1:1 {@code getOutput}; {@code level} fuer die Ofenrezepte (Original: FurnaceRecipes, hier der RecipeManager). */
+    /** 1:1 {@code getOutput}; {@code level} for furnace recipes (original: FurnaceRecipes, here the RecipeManager). */
     @Nullable
     public static ArcFurnaceRecipe getOutput(ItemStack stack, boolean liquid, @Nullable Level level) {
 
@@ -225,8 +225,8 @@ public final class ArcFurnaceRecipes {
     private static final String[] ARC_TAG_FOLDERS = { "ores", "ingots", "plates", "storage_blocks" };
 
     /**
-     * Original {@code OreDictManager.arcSmeltable}: alles mit Ore-Dictionary-Namen ingot*, ore*, plate*, block* plus die
-     * Vanilla-Erze, -Bloecke und Eisen-/Goldbarren. Hier ueber die entsprechenden Forge-Tags.
+     * Original {@code OreDictManager.arcSmeltable}: everything with OreDictionary names ingot*, ore*, plate*, block* plus
+     * vanilla ores, blocks, and iron/gold ingots. Handled here via the corresponding Forge tags.
      */
     public static boolean isArcSmeltable(ItemStack stack) {
         for (TagKey<Item> tag : (Iterable<TagKey<Item>>) stack.getTags()::iterator) {

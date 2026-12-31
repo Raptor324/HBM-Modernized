@@ -16,17 +16,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Ash Pit - Port von {@code TileEntityAshpit} (1.7.10 Original). Sammelt Asche aus 5 Kategorien
- * (Holz/Kohle/Sonstiges/Flug-/Feinasche), die im Original von darueberstehenden Feuerungen
- * (Firebox, WoodBurner, FurnaceBrick, Chimney) per direktem Feldzugriff ({@code ashLevelWood += ..})
- * eingespeist wird - hier ueber {@link #addAsh(AshType, int)} oeffentlich zugaenglich gemacht.
- * Sobald ein Schwellwert erreicht ist, wird ein Aschepulver-Item in einen freien/passenden der 5
- * Ausgabeslots gelegt (1:1 aus {@code processAsh}).
+ * Ash Pit - port of {@code TileEntityAshpit} (1.7.10 original). Collects ash from 5 categories
+ * (wood/coal/misc/fly/fine ash), which in the original is fed by furnaces above it
+ * (Firebox, WoodBurner, FurnaceBrick, Chimney) via direct field access ({@code ashLevelWood += ..})
+ * - exposed publicly here via {@link #addAsh(AshType, int)}.
+ * Once a threshold is reached, an ash powder item is placed into a free/matching one of the 5
+ * output slots (1:1 from {@code processAsh}).
  * <p>
- * <p>Gefuettert wird sie von der {@link MachineFireboxBlockEntity Feuerbuechse} direkt darueber -
- * je nach Brennstoff faellt Holz-, Kohle- oder sonstige Asche an. Weitere Feuerungen des Originals
- * (Holzbrenner, Ziegelofen, Schornstein) koennen sich ueber {@link #addAsh(AshType, int)}
- * anhaengen, sobald sie so weit sind.
+ * <p>It is fed by the {@link MachineFireboxBlockEntity firebox} directly above it -
+ * producing wood, coal, or misc ash depending on the fuel. Other furnaces from the original
+ * (WoodBurner, FurnaceBrick, Chimney) can hook into {@link #addAsh(AshType, int)}
+ * once they are ported.
  */
 public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
 
@@ -50,10 +50,10 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
 
     private final int[] ashLevel = new int[AshType.values().length];
 
-    /** Original {@code playersUsing}/{@code isFull}: synchronisiert fuer die Klappe und die Glut (RenderAshpit). */
+    /** Original {@code playersUsing}/{@code isFull}: synced for the hatch and embers (RenderAshpit). */
     private int playersUsing = 0;
     public boolean isFull;
-    /** Original {@code doorAngle/prevDoorAngle} - nur Client. */
+    /** Original {@code doorAngle/prevDoorAngle} - client-only. */
     public float doorAngle = 0;
     public float prevDoorAngle = 0;
 
@@ -65,7 +65,7 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
         if (!level.isClientSide) {
             be.serverTick();
         } else {
-            // Original isRemote-Zweig: Klappe schwingt mit (doorAngle / 10) + 3 je Tick auf 0..135
+            // Original isRemote branch: hatch swings by (doorAngle / 10) + 3 per tick across 0..135
             be.prevDoorAngle = be.doorAngle;
             float swingSpeed = (be.doorAngle / 10F) + 3;
             if (be.playersUsing > 0) {
@@ -82,7 +82,7 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
         for (AshType type : AshType.values()) {
             if (processAsh(type)) dirty = true;
         }
-        // Original openInventory/closeInventory: hier ueber die offenen Menues gezaehlt.
+        // Original openInventory/closeInventory: counted here via open menus.
         int using = 0;
         for (Player p : level.players()) {
             if (p.containerMenu instanceof com.hbm_m.inventory.menu.MachineAshpitMenu m && m.getBlockEntity() == this) using++;
@@ -98,7 +98,7 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
         if (dirty || sync) sendUpdateToClient();
     }
 
-    /** Von Feuerungs-Maschinen aufzurufen, die unter sich einen Ash Pit finden (siehe Klassenkommentar). */
+    /** Called by combustion machines that find an Ash Pit beneath them (see class comment). */
     public void addAsh(AshType type, int amount) {
         ashLevel[type.ordinal()] += amount;
     }
@@ -171,7 +171,7 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return false; // Nur Ausgabe - siehe Klassenkommentar.
+        return false; // Output only - see class comment.
     }
 
     // ── Menu ────────────────────────────────────────────────────────────────
@@ -191,7 +191,7 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
         return com.hbm_m.inventory.menu.MachineAshpitMenu.create(id, inventory, this);
     }
 
-    /** Original {@code ISidedInventory}: Slots {0-4}; nichts hinein, alles heraus. */
+    /** Original {@code ISidedInventory}: slots {0-4}; nothing in, everything out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
@@ -201,7 +201,7 @@ public class MachineAshpitBlockEntity extends BaseMachineBlockEntity {
         };
     }
 
-    /** 1:1 TileEntityAshpit.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityAshpit.getRenderBoundingBox (render migration: Raptor's path culls by this box, the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1, worldPosition.getX() + 2, worldPosition.getY() + 1, worldPosition.getZ() + 2);

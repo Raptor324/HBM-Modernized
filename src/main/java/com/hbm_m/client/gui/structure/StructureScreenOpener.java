@@ -5,7 +5,7 @@ import com.hbm_m.blockentity.generic.WandStructureBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
-/** Clientseitiges Oeffnen der Struktur-GUIs (Original {@code BlockWandStructure.provideGUI}). */
+/** Client-side opening of the structure GUIs (original {@code BlockWandStructure.provideGUI}). */
 public final class StructureScreenOpener {
 
     private StructureScreenOpener() {}

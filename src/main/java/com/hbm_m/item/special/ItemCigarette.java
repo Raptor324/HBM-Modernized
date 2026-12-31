@@ -76,7 +76,7 @@ public class ItemCigarette extends Item {
                                               @NotNull LivingEntity entity) {
         if (!(entity instanceof Player player)) return stack;
 
-        // Original: stackSize-- auch im Kreativmodus.
+        // Original: stackSize-- even in Creative mode.
         stack.shrink(1);
 
         if (!level.isClientSide) {

@@ -17,8 +17,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 1:1 {@code GunB92Cell} (gun_b92_ammo): zieht im Inventar je Tick eine Ladung aus einer B92 (solange diese &gt; 1 hat),
- * bis 25 Ladungen gespeichert sind. Original setzt bei 25 Meta 1 ("voll"); hier NBT "full".
+ * 1:1 {@code GunB92Cell} (gun_b92_ammo): draws one charge per tick from a B92 in inventory (while it has &gt; 1),
+ * up to 25 stored charges. Original sets meta 1 ("full") at 25; here NBT "full".
  */
 public class GunB92CellItem extends Item {
 
@@ -68,7 +68,7 @@ public class GunB92CellItem extends Item {
         StackNbt.orCreate(stack).putInt("energy", i);
     }
 
-    /** Original getFullCell(): Meta 1, 25 Ladungen. */
+    /** Original getFullCell(): meta 1, 25 charges. */
     public static ItemStack getFullCell() {
         ItemStack stack = new ItemStack(ModItems.GUN_B92_AMMO.get());
         setPower(stack, 25);

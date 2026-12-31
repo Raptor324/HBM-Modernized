@@ -52,10 +52,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.hbm_m.platform.BlockEntityItemData;
 
 /**
- * 1:1 {@code FluidDuctBox} ({@code fluid_duct_box}: 5 Groessen x Silber/Kupfer/Weiss in Metadaten 0-14),
- * {@code FluidDuctBoxExhaust} ({@code fluid_duct_exhaust}: fuehrt die drei Rauchsorten) und
- * {@code PowerCableBox} ({@code red_cable_box}: 5 Groessen). Die Verbindungen stehen fuer den Chunk-Renderer im
- * Blockzustand; gezeichnet wird mit {@code BoxDuctBakedModel} wie {@code RenderBoxDuct}.
+ * 1:1 {@code FluidDuctBox} ({@code fluid_duct_box}: 5 sizes x silver/copper/white in metadata 0-14),
+ * {@code FluidDuctBoxExhaust} ({@code fluid_duct_exhaust}: carries the three smoke types) and
+ * {@code PowerCableBox} ({@code red_cable_box}: 5 sizes). Connections are stored in the blockstate for the
+ * chunk renderer; rendering uses {@code BoxDuctBakedModel} like {@code RenderBoxDuct}.
  */
 public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
 
@@ -81,7 +81,7 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
 
     public int maxMeta() { return kind == BoxDuctGeometry.Kind.CABLE ? 4 : 14; }
 
-    // ---- Verbindungen ({@code canConnectTo}) ----
+    // ---- Connections ({@code canConnectTo}) ----
 
     private boolean connects(BlockGetter world, BlockPos pos, Direction dir) {
         BlockEntity n = world.getBlockEntity(pos.relative(dir));
@@ -100,7 +100,7 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
         return s;
     }
 
-    /** Nach einem Fluessigkeitswechsel: eigene und benachbarte Kastenrohre neu verbinden. */
+    /** After a fluid change: reconnect self and neighboring box ducts. */
     public static void refreshAround(Level level, BlockPos pos) {
         refresh(level, pos);
         for (Direction d : Direction.values()) refresh(level, pos.relative(d));
@@ -153,7 +153,7 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
         return shape;
     }
 
-    // ---- Gegenstand je Metadaten (BlockStateTag) ----
+    // ---- Item per metadata (BlockStateTag) ----
 
     public static ItemStack stack(Item item, int meta) {
         ItemStack s = new ItemStack(item);
@@ -191,7 +191,7 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
         return stack(asItem(), kind == BoxDuctGeometry.Kind.CABLE ? m % 5 : m % 15);
     }
 
-    // ---- Benutzung / Anzeige ----
+    // ---- Interaction / display ----
 
     //? if < 1.21.1 {
     @Override
@@ -205,7 +205,7 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
     }
     *///?}
 
-    /** {@code FluidDuctBase.onBlockActivated}: der Identifikator setzt die Fluessigkeit. */
+    /** {@code FluidDuctBase.onBlockActivated}: the identifier sets the fluid. */
     private InteractionResult identify(Level level, BlockPos pos, Player player, ItemStack held) {
         if (kind != BoxDuctGeometry.Kind.FLUID || held.isEmpty() || !(held.getItem() instanceof IItemFluidIdentifier)) return InteractionResult.PASS;
         return com.hbm_m.api.fluids.PipeTypeChanger.onIdentifier(level, pos, player, held) ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;

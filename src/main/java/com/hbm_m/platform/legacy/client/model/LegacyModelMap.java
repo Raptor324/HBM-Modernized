@@ -21,16 +21,16 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.client.event.ModelEvent;
 
 /**
- * [26.x] Ersatz für {@code ModelEvent.ModifyBakingResult#getModels()} aus 1.21.1 (Map {@code ModelResourceLocation →
- * BakedModel}). In 26.x gibt es nur noch {@code BlockState → BlockStateModel}; diese Map übersetzt:
+ * [26.x] Replacement for {@code ModelEvent.ModifyBakingResult#getModels()} from 1.21.1 (map {@code ModelResourceLocation →
+ * BakedModel}). In 26.x only {@code BlockState → BlockStateModel} remains; this map translates:
  * <ul>
- * <li>Schlüssel {@code ModelResourceLocation(blockId, "a=b,c=d")} ↔ Blockzustände (Variante wie früher, Eigenschaften
- * nach Namen sortiert). {@code inventory}/{@code standalone}-Schlüssel gibt es nicht (Items laufen über
- * Item-Definitionen): {@code get} liefert {@code null}, {@code put} wird ignoriert.</li>
- * <li>Werte: gelesen als {@link BakedModel} ({@link LegacyBlockStateModels#toLegacy}); ein {@code put} setzt den alten
- * Wrapper als {@code DynamicBlockStateModel} ein ({@link LegacyBlockStateModels#toModern}).</li>
+ * <li>Keys {@code ModelResourceLocation(blockId, "a=b,c=d")} ↔ block states (variant as before, properties
+ * sorted by name). {@code inventory}/{@code standalone} keys do not exist (items use
+ * item definitions): {@code get} returns {@code null}, {@code put} is ignored.</li>
+ * <li>Values: read as {@link BakedModel} ({@link LegacyBlockStateModels#toLegacy}); a {@code put} installs the legacy
+ * wrapper as a {@link DynamicBlockStateModel} ({@link LegacyBlockStateModels#toModern}).</li>
  * </ul>
- * Regel {@code mc26_model_map}.
+ * Rule {@code mc26_model_map}.
  */
 public final class LegacyModelMap extends AbstractMap<Object, BakedModel> {
 
@@ -45,19 +45,19 @@ public final class LegacyModelMap extends AbstractMap<Object, BakedModel> {
 	}
 
 	/**
-	 * Ersatz für {@code ModelManager#getMissingModel()}: Legacy-Lookups ({@code NMeshPartRegistry}) liefern für fehlende
-	 * Modelle {@link BakedModel#EMPTY}. Regel {@code mc26_living_layer}.
+	 * Replacement for {@code ModelManager#getMissingModel()}: legacy lookups ({@code NMeshPartRegistry}) return
+	 * {@link BakedModel#EMPTY} for missing models. Rule {@code mc26_living_layer}.
 	 */
 	public static BakedModel missingModel(Object minecraft) {
 		return BakedModel.EMPTY;
 	}
 
-	/** {@code modelManager.getMissingModel()} (Variable statt Minecraft-Instanz). */
+	/** {@code modelManager.getMissingModel()} (variable instead of Minecraft instance). */
 	public static BakedModel missingModelOf(Object modelManager) {
 		return BakedModel.EMPTY;
 	}
 
-	/** Ersatz für {@code BlockModelShaper.stateToModelLocation(state)}. */
+	/** Replacement for {@code BlockModelShaper.stateToModelLocation(state)}. */
 	public static ModelResourceLocation stateToModelLocation(BlockState state) {
 		return new ModelResourceLocation(BuiltInRegistries.BLOCK.getKey(state.getBlock()), variantOf(state));
 	}

@@ -20,15 +20,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.LightCoordsUtil;
 
 /**
- * [26.x] Immediate-Mode-Zeichnen in der <b>Welt</b>: läuft gerade ein Legacy-Renderer (BER, Entity-Renderer – sie
- * setzen {@link RecordingBufferSource#currentCollector()}), gibt {@link BufferUploader#drawWithShader} das Mesh hier ab.
- * Aus dem zuletzt gesetzten Immediate-Zustand (Vanilla-Shader, Textur 0, Blend, Depth, Cull über
- * {@link LegacyRenderSystem#STATE}) wird ein RenderType über {@link RenderStateShard#create} gebaut (gecacht pro
- * Zustand) und die Geometrie als {@code submitCustomGeometry} in den Collector gegeben.
+ * [26.x] Immediate-mode drawing in the <b>world</b>: while a legacy renderer is running (BER, entity renderer – they
+ * set {@link RecordingBufferSource#currentCollector()}), {@link BufferUploader#drawWithShader} hands off the mesh here.
+ * From the last set immediate state (vanilla shader, texture 0, blend, depth, cull via
+ * {@link LegacyRenderSystem#STATE}), a RenderType is built via {@link RenderStateShard#create} (cached per
+ * state) and the geometry is submitted into the collector via {@code submitCustomGeometry}.
  *
- * <p>Positionen kommen wie bei den alten Aufrufern schon mit der PoseStack-Matrix transformiert an (Kamera-relativ,
- * wie in {@code RecordingBufferSource}). Eigene GL-Shader und GL-Textur-IDs werden auf die Standard-Pipelines nach
- * Vertexformat abgebildet.
+ * <p>As with the legacy callers, positions arrive already transformed by the PoseStack matrix (camera-relative,
+ * as in {@code RecordingBufferSource}). Custom GL shaders and GL texture IDs are mapped to the standard pipelines by
+ * vertex format.
  */
 public final class LegacyWorldMesh {
 
@@ -36,7 +36,7 @@ public final class LegacyWorldMesh {
 
 	private LegacyWorldMesh() {}
 
-	/** @return {@code true}, wenn das Mesh an einen laufenden Collector ging */
+	/** @return {@code true} if the mesh was handed off to an active collector */
 	public static boolean submit(MeshData mesh) {
 		SubmitNodeCollector collector = RecordingBufferSource.currentCollector();
 		if (collector == null) return false;

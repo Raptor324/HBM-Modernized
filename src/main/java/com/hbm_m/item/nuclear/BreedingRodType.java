@@ -3,8 +3,8 @@ package com.hbm_m.item.nuclear;
 import java.util.Locale;
 
 /**
- * 1:1 {@code ItemBreedingRod.BreedingRodType}. Im Port ist jede Metadatenstufe ein eigenes Item
- * ({@code rod_<typ>}, {@code rod_dual_<typ>}, {@code rod_quad_<typ>}), Reihenfolge = Original-Metadaten.
+ * 1:1 {@code ItemBreedingRod.BreedingRodType}. In this port, each metadata variant is its own item
+ * ({@code rod_<typ>}, {@code rod_dual_<typ>}, {@code rod_quad_<typ>}), order = original metadata.
  */
 public enum BreedingRodType {
     LITHIUM,

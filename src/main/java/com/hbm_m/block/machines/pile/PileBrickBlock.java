@@ -20,22 +20,20 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 1:1-Port von {@code BlockPileBrick} (1.7.10): der Graphitziegel, aus dem der Meiler gemauert wird.
+ * 1:1 port of {@code BlockPileBrick} (1.7.10): the graphite brick used to build the pile.
  *
- * <p>Ein Rechtsklick mit dem Handbohrer auf eine <b>senkrechte</b> Wand des Stapels startet den
- * Zusammenbau. Der Ziegel, auf den geklickt wurde, wird dabei zum Kern, und die geklickte Seite
- * legt die Bauachse fest: Kanaele laengs dieser Achse werden spaeter Brennstoffkanaele, Kanaele
- * quer dazu Lueftungskanaele.</p>
+ * <p>Right-clicking a <b>vertical</b> wall of the stack with the hand drill starts assembly. The
+ * clicked brick becomes the core, and the clicked face determines the build axis: channels along
+ * this axis become fuel channels, while channels perpendicular to it become cooling channels.</p>
  *
- * <p>Der Bohrer tastet zuerst die Ausmasse des Quaders ab - hoechstens
- * {@value #MAX_H_SIZE} Bloecke je Achse, mindestens {@value #MIN_H_SIZE} -, prueft dann, dass der
- * Quader ausschliesslich aus Ziegeln besteht, und wandelt ihn erst danach um. Jeder Fehler nennt
- * die Stelle, an der es hakt.</p>
+ * <p>The drill first probes the cuboid dimensions - at most {@value #MAX_H_SIZE} blocks per axis,
+ * at least {@value #MIN_H_SIZE} - then checks that the cuboid consists exclusively of bricks, and
+ * converts it only afterward. Every error reports the exact position where it fails.</p>
  *
- * <p>Der Kern darf nicht auf einer Aussenflaeche sitzen: er braucht auf allen vier Seiten - oben,
- * unten, links, rechts - mindestens einen Ziegel, sonst laesst sich kein Kanal an ihm vorbeifuehren.</p>
+ * <p>The core must not sit on an outer face: it needs at least one brick on all four sides - top,
+ * bottom, left, right - otherwise no channel can be routed past it.</p>
  */
-// audit10: Original BlockPileBrick extends BlockFlammable(rock, 30, 5) - brennbar wie das Original.
+// audit10: Original BlockPileBrick extends BlockFlammable(rock, 30, 5) - flammable like the original.
 public class PileBrickBlock extends com.hbm_m.block.bomb.BlockFlammable {
 
     /** Original: {@code MIN_V_SIZE}/{@code MIN_H_SIZE} = 5, {@code MAX_*_SIZE} = 15. */
@@ -58,12 +56,12 @@ public class PileBrickBlock extends com.hbm_m.block.bomb.BlockFlammable {
         }
 
         Direction side = hit.getDirection();
-        // Original: von oben oder unten laesst sich nicht zusammenbauen.
+        // Original: cannot assemble from the top or bottom.
         if (side.getAxis() == Direction.Axis.Y) return InteractionResult.PASS;
 
         if (level.isClientSide()) return InteractionResult.SUCCESS;
 
-        Direction dir = side.getOpposite();          // in den Stapel hinein
+        Direction dir = side.getOpposite();          // into the pile
         Direction dirLeft = dir.getCounterClockWise(); // quer dazu
 
         int negHeight = 0, posHeight = 0, left = 0, right = 0, depth = 0;
@@ -90,7 +88,7 @@ public class PileBrickBlock extends com.hbm_m.block.bomb.BlockFlammable {
             depth = i;
         }
 
-        // ── Groessenpruefung ──
+        // ── Size check ──
         if (posHeight + negHeight + 1 < MIN_V_SIZE) {
             MachinePWRControllerBlock.sendError(level, pos.above(posHeight), "Height too low (<" + MIN_V_SIZE + ")", player);
             return InteractionResult.CONSUME;
@@ -104,13 +102,13 @@ public class PileBrickBlock extends com.hbm_m.block.bomb.BlockFlammable {
             return InteractionResult.CONSUME;
         }
 
-        // ── Der Kern darf nicht auf einer Aussenflaeche liegen ──
+        // ── The core must not lie on an outer face ──
         if (posHeight == 0 || negHeight == 0 || left == 0 || right == 0) {
             MachinePWRControllerBlock.sendError(level, pos, "Core cannot be on an edge", player);
             return InteractionResult.CONSUME;
         }
 
-        // ── Der ganze Quader muss aus Ziegeln bestehen ──
+        // ── The entire cuboid must consist of bricks ──
         for (int h = -negHeight; h <= posHeight; h++) {
             for (int v = -left; v <= right; v++) {
                 for (int d = 0; d <= depth; d++) {
@@ -141,7 +139,7 @@ public class PileBrickBlock extends com.hbm_m.block.bomb.BlockFlammable {
                         continue;
                     }
 
-                    // Kante heisst: der Block liegt auf mindestens zwei der drei Aussenflaechen.
+                    // Edge means: the block lies on at least two of the three outer faces.
                     int edgeCount = 0;
                     if (h == -negHeight || h == posHeight) edgeCount++;
                     if (v == -left || v == right) edgeCount++;
@@ -167,7 +165,7 @@ public class PileBrickBlock extends com.hbm_m.block.bomb.BlockFlammable {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult r = assemble(level, pos, player, hand, hit);
-        // Original onScrew liefert nach der Seitenpruefung immer true -> Abnutzung des Bohrers
+        // Original onScrew always returns true after the face check -> drill durability wear
         if (r != InteractionResult.PASS) com.hbm_m.item.tool.ItemTooling.onScrewed(player, hand);
         return r;
     }

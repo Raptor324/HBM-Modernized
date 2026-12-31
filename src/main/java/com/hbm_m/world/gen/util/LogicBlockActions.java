@@ -54,7 +54,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code com.hbm.world.gen.util.LogicBlockActions}: Aktionen der Logikbloecke, laufen jeden Tick vor der Bedingung.
+ * 1:1 {@code com.hbm.world.gen.util.LogicBlockActions}: logic block actions, run every tick before the condition.
  */
 public class LogicBlockActions {
 
@@ -70,7 +70,7 @@ public class LogicBlockActions {
         return world.getBlockState(new BlockPos(x, y, z)).getBlock().getExplosionResistance();
     }
 
-    /** {@code getCanSpawnHere} + {@code onSpawnWithEgg(null)} fuer die Untoten-Soldaten. */
+    /** {@code getCanSpawnHere} + {@code onSpawnWithEgg(null)} for the undead soldiers. */
     private static boolean canSpawnHere(Level world, EntityUndeadSoldier mob) {
         return mob.checkSpawnRules(world, MobSpawnType.EVENT) && mob.checkSpawnObstruction(world);
     }
@@ -174,7 +174,7 @@ public class LogicBlockActions {
                         if (resistance(world, X, Y, Z) <= 70) {
                             BlockPos pos = new BlockPos(X, Y, Z);
                             BlockState state = world.getBlockState(pos);
-                            // Original EntityFallingBlockNT; Luft faellt nicht
+                            // Original EntityFallingBlockNT; air does not fall
                             if (!state.isAir() && pos.equals(tile.getBlockPos()) == false) {
                                 FallingBlockEntity.fall(world, pos, state);
                             }
@@ -392,7 +392,7 @@ public class LogicBlockActions {
             for (int i = 1; i < 20; i++) {
                 BlockPos check = new BlockPos(x + direction.offsetX * i, y + 1, z + direction.offsetZ * i);
                 BlockEntity te = world.getBlockEntity(check);
-                // Original BlockDummyable.findCore: der Port fuehrt jeden Teil der Tuer zum Steuerblock
+                // Original BlockDummyable.findCore: the port routes every part of the door to the controller block
                 if (te instanceof DoorBlockEntity part) {
                     DoorBlockEntity door = part.getController();
                     if (door == null) door = part;
@@ -527,7 +527,7 @@ public class LogicBlockActions {
         return new ArrayList<>(actions.keySet());
     }
 
-    // neue Aktionen hier registrieren
+    // register new actions here
     static {
         initialize();
     }

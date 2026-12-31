@@ -5,7 +5,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** [26.x] Ersatz für {@code GameTestHolder} von Forge/NeoForge: Namensraum der Tests einer Klasse. */
+/** [26.x] Replacement for Forge/NeoForge {@code GameTestHolder}: namespace for a class's tests. */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface GameTestHolder {

@@ -26,12 +26,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 1:1-Port von {@code com.hbm.crafting.WeaponRecipes} (SEDNA-Teile, -Waffen, -Munition, -Mods, Geheimmunition,
- * Raketen/-teile, Minen) plus die SEDNA-abhaengigen Rezepte aus {@code ConsumableRecipes} (bomb_caller Atombombe).
- * Granatensystem (grenade_shell/fuze/filling/extra) portiert der Hauptagent separat.
- * OreDict-Abbildung: ANY_PLASTIC = Polymer/Bakelit, ANY_HARDPLASTIC = PC/PVC, ANY_RUBBER = (Bio-)Gummi,
- * ANY_RESISTANTALLOY = TC-/CD-Legierung, ANY_BISMOIDBRONZE = Bismut-/Arsenbronze, BIGMT = Saturnit,
- * DURA = Schnellarbeitsstahl, FERRO = Ferrouran; Waffenteile (ItemAutogen) = {@code part_<form>_<material>}.
+ * 1:1 port of {@code com.hbm.crafting.WeaponRecipes} (SEDNA parts, weapons, ammo, mods, secret ammo,
+ * rockets/parts, mines) plus the SEDNA-dependent recipes from {@code ConsumableRecipes} (bomb_caller nuke).
+ * Grenade system (grenade_shell/fuze/filling/extra) is ported separately by the main agent.
+ * OreDict mapping: ANY_PLASTIC = polymer/bakelite, ANY_HARDPLASTIC = PC/PVC, ANY_RUBBER = (bio-)rubber,
+ * ANY_RESISTANTALLOY = TC/CD alloy, ANY_BISMOIDBRONZE = bismuth/arsenic bronze, BIGMT = saturnite,
+ * DURA = high-speed steel, FERRO = ferrouranium; weapon parts (ItemAutogen) = {@code part_<form>_<material>}.
  * circuit BASIC = integrated_circuit, ADVANCED = advanced_circuit, BISMOID = bismoid_circuit,
  * CAPACITOR_TANTALIUM = capacitor_tantalum, CHIP_BISMOID = bismoid_chip, CONTROLLER = controller.
  */
@@ -43,7 +43,7 @@ public final class WeaponRecipeGenerator {
         return Ingredient.of(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(ns, path)));
     }
 
-    /** Waffenteil / Meta-Gegenstand aus {@link PartTabMetaItems}. */
+    /** Weapon part / meta item from {@link PartTabMetaItems}. */
     private static Item part(String id) {
         var sup = PartTabMetaItems.get(id);
         if (sup == null) throw new IllegalStateException("Teil fehlt: " + id);
@@ -265,7 +265,7 @@ public final class WeaponRecipeGenerator {
         g.shapeless(WeaponItems.ammo(EnumAmmoSecret.G12_EQUESTRIAN), 6, ammo(EnumAmmo.G12), ModItems.ITEM_SECRET_SELENIUM_STEEL);
         g.shapeless(WeaponItems.ammo(EnumAmmoSecret.BMG50_EQUESTRIAN), 6, ammo(EnumAmmo.BMG50_FMJ), ModItems.ITEM_SECRET_SELENIUM_STEEL);
 
-        //Missiles (nur die SEDNA-abhaengige Mikro-Rakete)
+        //Missiles (only the SEDNA-dependent micro missile)
         g.shapeless(ModItems.MISSILE_MICRO, 1, ModItems.MISSILE_ASSEMBLY, ModItems.DUCTTAPE, ammo(EnumAmmo.NUKE_HIGH));
 
         // 1:1 WeaponRecipes "Missile fins/thrusters/fuselages/warheads/chips" (Baukastenraketen-Teile)
@@ -297,7 +297,7 @@ public final class WeaponRecipeGenerator {
             g.shaped(mp.apply("mp_c_" + (i + 1)), 1, p("P", "C", "S"), 'P', anyRubber, 'C', chips[i], 'S', scaffold);
         }
 
-        //Guns (Altsystem, braucht gun_lasrifle) und Feuerloescher
+        //Guns (legacy system, needs gun_lasrifle) and fire extinguisher
         g.shaped(ModItems.GUN_B92, 1, p("DDD", "SSC", "  R"), 'D', m(ModMaterials.DINEUTRONIUM, MaterialShape.PLATE), 'S', star, 'C', bismoid, 'R', gun("gun_lasrifle"));
         g.shaped(gun("gun_fireext"), 1, p("HB", " T"), 'H', ModItems.PIPE_STEEL, 'B', ModItems.BOLT_STEEL, 'T', ModItems.TANK_STEEL);
 
@@ -310,7 +310,7 @@ public final class WeaponRecipeGenerator {
         // ConsumableRecipes: bomb_caller Meta 4 (Atombombe)
         g.shaped(ModItems.BOMB_CALLER_ATOMIC, 1, p("TRC"), 'T', ammo(EnumAmmo.NUKE_HIGH), 'R', ModItems.RANGEFINDER, 'C', ModItems.CONTROLLER);
 
-        // Restport (WeaponRecipes 215/216): B92-Zelle und scharfe Starblaster-Zelle (volle Zelle per NBT, Peroxid-Tank)
+        // Remaining port (WeaponRecipes 215/216): B92 cell and armed Starblaster cell (full cell via NBT, peroxide tank)
         g.shaped(ModItems.GUN_B92_AMMO, 1, p("PSP", "ESE", "PSP"), 'P', steelPlate, 'S', star, 'E', ModItems.POWDER_SPARK_MIX);
         g.shapeless(ModItems.WEAPONIZED_STARBLASTER_CELL, 1,
                 net.minecraftforge.common.crafting.StrictNBTIngredient.of(com.hbm_m.item.liquids.ItemFluidTank.make(ModItems.FLUID_TANK_FULL.get(), com.hbm_m.inventory.fluid.ModFluids.PEROXIDE.getSource(), 1)),

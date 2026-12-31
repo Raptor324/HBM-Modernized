@@ -20,8 +20,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Gegenstand zu {@link TrinketBlock}: der Untertyp des Originals (Item-Schaden) steht als NBT {@code type}.
- * Plueschtiere heissen "%s Plushie" und zeigen ihre Aufschrift ({@code getOverrideDisplayName}/{@code addInformation}).
+ * Item for {@link TrinketBlock}: the original subtype (item damage) is stored as NBT {@code type}.
+ * Plushies are named "%s Plushie" and display their inscription ({@code getOverrideDisplayName}/{@code addInformation}).
  */
 public class TrinketBlockItem extends BlockItem {
 

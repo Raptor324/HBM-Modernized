@@ -18,13 +18,13 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Regressionstest Creative-Tabs (Nutzer-Meldung 2026-10-13, Absturz beim Oeffnen des Inventars auf NeoForge:
+ * Creative tabs regression test (user report 2026-10-13, crash when opening inventory on NeoForge:
  * "Itemstack 0 minecraft:air does not exist in tab's list").
  *
- * <p>Baut serverseitig <b>alle</b> Tabs so auf, wie es der Client beim Oeffnen des Inventars tut
- * ({@code CreativeModeTabs.tryRebuildTabContents}, mit und ohne OP-Rechte). Dabei laufen alle
- * {@code BuildCreativeModeTabContentsEvent}-Listener aller geladenen Mods (HBM allein bzw. mit Addons).
- * Prueft: kein Fehler, kein leerer Stapel, jeder {@code hbm_m}-Tab hat Inhalt.
+ * <p>Rebuilds <b>all</b> tabs server-side the way the client does when opening the inventory
+ * ({@code CreativeModeTabs.tryRebuildTabContents}, with and without OP permissions). This runs all
+ * {@code BuildCreativeModeTabContentsEvent} listeners of all loaded mods (HBM alone or with addons).
+ * Verifies: no error, no empty stack, every {@code hbm_m} tab has content.
  */
 @GameTestHolder(RefStrings.MODID)
 @PrefixGameTestTemplate(false)
@@ -36,7 +36,7 @@ public final class CreativeTabsGameTest {
         if (!cond) throw new GameTestAssertException(msg);
     }
 
-    /** Baut alle Tabs neu (mehrfach, damit beide Rechte-Varianten sicher einen vollen Aufbau ausloesen). */
+    /** Rebuilds all tabs (multiple times so both permission variants reliably trigger a full rebuild). */
     public static void rebuildAllTabs(ServerLevel level) {
         for (boolean ops : new boolean[] { true, false, true }) {
             try {

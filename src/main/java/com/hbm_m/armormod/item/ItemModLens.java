@@ -29,10 +29,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
- * 1:1 {@code com.hbm.items.armor.ItemModLens} ({@code neutrino_lens}, Sonderplatz aller Ruestungsteile): mit einem
- * Tiefenscan-Satelliten auf der eigenen Frequenz tastet sie Schicht fuer Schicht (Hoehe = Weltzeit modulo
- * max(min(y+10, 255), 64)) die 7x7 Chunks um den Spieler ab und markiert seltene Bloecke (Marker 15 s, 300 m).
- * Im Port gibt es Alexandrit- und Coltanerz doppelt; beide Varianten werden markiert.
+ * 1:1 {@code com.hbm.items.armor.ItemModLens} ({@code neutrino_lens}, special slot on all armor pieces): using a
+ * depth-scan satellite on its own frequency, it scans layer by layer (height = world time modulo
+ * max(min(y+10, 255), 64)) across the 7x7 chunks around the player and marks rare blocks (marker 15 s, 300 m).
+ * In the port, alexandrite and coltan ore exist in two variants; both variants are marked.
  */
 public class ItemModLens extends ItemArmorMod implements ISatChip {
 

@@ -22,9 +22,9 @@ import net.minecraft.world.phys.AABB;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code BlockEmitter.TileEntityEmitter}: misst jede Sekunde die Strahllaenge bis zum ersten festen Block
- * (max. 100), Effekt 4 schickt alle 5 Ticks eine Plasmawelle den Strahl entlang. Zustand geht jeden Tick an Spieler
- * im Umkreis 150 ({@code networkPackNT(150)}).
+ * 1:1 {@code BlockEmitter.TileEntityEmitter}: measures beam length every second up to the first solid block
+ * (max. 100); effect 4 sends a plasma wave along the beam every 5 ticks. State is sent every tick to players
+ * within range 150 ({@code networkPackNT(150)}).
  */
 public class EmitterBlockEntity extends BaseHbmBlockEntity {
 
@@ -70,7 +70,7 @@ public class EmitterBlockEntity extends BaseHbmBlockEntity {
             data.putFloat("g", ((float) ((c & 0x00ff00) >> 8)) / 256F);
             data.putFloat("b", ((float) (c & 0x0000ff)) / 256F);
             data.putFloat("scale", te.girth * 5);
-            // Original fragt die Metadaten 2-5 ab (Nord, Sued, West, Ost)
+            // Original checks metadata 2-5 (north, south, west, east)
             switch (dir) {
                 case NORTH -> data.putFloat("pitch", 90);
                 case SOUTH -> data.putFloat("pitch", -90);

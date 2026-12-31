@@ -19,23 +19,23 @@ import dev.architectury.registry.registries.DeferredRegister;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Oeffentliche Fluid-Registrierung fuer Addons (NTM Space: 62 neue {@code Fluids}). Die HBM-eigene Registrierung
- * ({@code ModFluids.registerFluid/registerGas}) ist privat und an den Namensraum {@code hbm_m} gebunden; diese Fassade
- * legt Fluessigkeiten im <b>Addon</b>-DeferredRegister an (Architectury, auf beiden Loadern gleich) und traegt sie in die
- * HBM-Tabellen ein, damit HBM-Tanks, Netze, Fluid-Identifier und GUIs sie als {@code FluidType} fuehren.
+ * Public fluid registration for addons (NTM Space: 62 new {@code Fluids}). HBM's internal registration
+ * ({@code ModFluids.registerFluid/registerGas}) is private and bound to the {@code hbm_m} namespace; this facade
+ * creates fluids in the <b>addon</b> DeferredRegister (Architectury, identical on both loaders) and registers them
+ * in HBM's tables so HBM tanks, networks, fluid identifiers, and GUIs treat them as {@code FluidType}.
  *
- * <p>Ablauf im Addon (Mod-Konstruktor, vor {@code register.register()}):
+ * <p>Addon workflow (mod constructor, before {@code register.register()}):
  * <pre>{@code
  * FluidEntry DUNAAIR = HbmFluidApi.registerGas(SPACE_FLUIDS, "space_m", "dunaair", 0xD8A887);
- * HbmFluidApi.insertAfter(ModFluids.OXYGEN, DUNAAIR);           // GUI-Reihenfolge
- * // nach der Registrierung (Common-Setup): Traits/Temperatur/Gefahrenraute
+ * HbmFluidApi.insertAfter(ModFluids.OXYGEN, DUNAAIR);           // GUI order
+ * // after registration (common setup): traits/temperature/hazard diamond
  * HbmFluidApi.addTraits(DUNAAIR.getSource(), new FluidTraitSimple.FT_Gaseous());
  * }</pre>
  *
- * <p>Hinweise: Der Fluidname (Registry-Pfad ohne Namensraum) ist HBM-weit eindeutig ({@code FluidType.getName()}).
- * GUI-Textur ({@code <namespace>:textures/gui/fluids/<name>.png}), Tank-Textur ({@code <namespace>:block/tank/tank_<name>})
- * und Weltdarstellung ({@code <namespace>:gui/fluids/<name>}) werden im Namensraum des Fluids gesucht (Fallback fuer fehlende
- * Tank-Texturen: {@code hbm_m:block/tank/tank_none}).
+ * <p>Notes: The fluid name (registry path without namespace) is globally unique across HBM ({@code FluidType.getName()}).
+ * GUI texture ({@code <namespace>:textures/gui/fluids/<name>.png}), tank texture ({@code <namespace>:block/tank/tank_<name>})
+ * and world icon ({@code <namespace>:gui/fluids/<name>}) are looked up in the fluid's namespace (fallback for missing
+ * tank textures: {@code hbm_m:block/tank/tank_none}).
  */
 public final class HbmFluidApi {
 
@@ -62,8 +62,8 @@ public final class HbmFluidApi {
     }
 
     /**
-     * Legt Quelle + Fliessform im Addon-Register an und traegt sie in {@code ModFluids.getEntry/getAllEntries/getTintColor}
-     * ein. Ohne {@link #insertAfter} erscheint die Fluessigkeit nicht im Fluid-Identifier.
+     * Registers source + flowing forms in the addon register and adds them to {@code ModFluids.getEntry/getAllEntries/getTintColor}.
+     * Without {@link #insertAfter}, the fluid does not appear in the fluid identifier.
      */
     public static ModFluids.FluidEntry register(DeferredRegister<Fluid> register, String namespace, String name,
                                                 int density, int viscosity, int color) {
@@ -72,26 +72,26 @@ public final class HbmFluidApi {
         return e;
     }
 
-    /** Einsortieren in die GUI-Reihenfolge (hinter {@code anchor}, null = ans Ende). */
+    /** Insert into GUI order (after {@code anchor}, null = at the end). */
     public static void insertAfter(@Nullable ModFluids.FluidEntry anchor, ModFluids.FluidEntry entry) {
         HbmFluidRegistry.insertAfter(anchor, entry);
     }
 
-    /** Traits anhaengen (nach der Registrierung, z.B. Common-Setup). */
+    /** Attach traits (after registration, e.g. common setup). */
     public static void addTraits(Fluid fluid, FluidTrait... traits) {
         FluidType.forFluid(fluid).addTraits(traits);
     }
 
-    /** {@code FluidType} der Fluessigkeit (Temperatur, Gefahrenraute, Traits). */
+    /** {@code FluidType} of the fluid (temperature, hazard diamond, traits). */
     public static FluidType type(Fluid fluid) {
         return FluidType.forFluid(fluid);
     }
 
-    // ═════════════════════════ Behaelter (W-R4A-1) ═════════════════════════
+    // ═════════════════════════ Containers (W-R4A-1) ═════════════════════════
 
     /**
-     * Kanister ({@code canister_full}) fuer eine Fluessigkeit anmelden - Original {@code FluidType.addContainers(new
-     * CD_Canister(color))}. Spaetestens im Common-Setup aufrufen (vor der ersten Rezept-/Behaelterabfrage).
+     * Register a canister ({@code canister_full}) for a fluid - Original {@code FluidType.addContainers(new
+     * CD_Canister(color))}. Call at the latest during common setup (before the first recipe/container query).
      */
     public static void addCanister(Fluid fluid, int color) {
         FluidContainerDefs.registerCanister(FluidType.forFluid(fluid).getName(), color);
@@ -109,12 +109,12 @@ public final class HbmFluidApi {
     private static boolean defaultsApplied;
 
     /**
-     * Fuehrt {@code action} aus, sobald HBM seine Fluid-Vorbelegung ({@code ModFluidTraitsBootstrap.registerAll}:
-     * Traits, Temperaturen, Heiz-/Kuehlketten, berechnete Brennwerte, geschaetzte Gefahrenraute aller
-     * {@code ModFluids}-Eintraege) abgeschlossen hat - also garantiert <b>danach</b>, damit Addon-Werte nicht
-     * ueberschrieben werden. Ist die Vorbelegung schon gelaufen, wird {@code action} sofort im aufrufenden Thread
-     * ausgefuehrt. Jede Aktion laeuft genau einmal; Ausnahmen werden geloggt und unterbrechen die anderen nicht.
-     * Aufruf typischerweise im Addon-Mod-Konstruktor.
+     * Executes {@code action} once HBM has finished its fluid bootstrap ({@code ModFluidTraitsBootstrap.registerAll}:
+     * traits, temperatures, heating/cooling chains, computed fuel values, estimated hazard diamonds of all
+     * {@code ModFluids} entries) - guaranteed <b>afterward</b>, so addon values are not overwritten.
+     * If the bootstrap has already run, {@code action} executes immediately on the calling thread.
+     * Each action runs exactly once; exceptions are logged and do not interrupt others.
+     * Typically called in the addon mod constructor.
      */
     public static void afterHbmFluidDefaults(Runnable action) {
         synchronized (AFTER_DEFAULTS) {
@@ -126,14 +126,14 @@ public final class HbmFluidApi {
         runSafely(action);
     }
 
-    /** true, sobald HBMs Fluid-Vorbelegung gelaufen ist. */
+    /** true once HBM's fluid bootstrap has run. */
     public static boolean fluidDefaultsApplied() {
         synchronized (AFTER_DEFAULTS) {
             return defaultsApplied;
         }
     }
 
-    /** Nur HBM: am Ende von {@code ModFluidTraitsBootstrap.registerAll}. Weitere Aufrufe sind wirkungslos. */
+    /** HBM only: at the end of {@code ModFluidTraitsBootstrap.registerAll}. Further calls have no effect. */
     public static void fireFluidDefaultsApplied() {
         List<Runnable> pending;
         synchronized (AFTER_DEFAULTS) {

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import com.hbm_m.platform.AttributeHooks;
 
-/** Hilfen fuer die Original-Attributmodifikatoren der Ruestungen ({@code getItemAttributeModifiers}). */
+/** Helpers for the original armor attribute modifiers ({@code getItemAttributeModifiers}). */
 public final class ArmorAttributes {
 
     private ArmorAttributes() {}
@@ -40,7 +40,7 @@ public final class ArmorAttributes {
         return ArmorModificationHelper.fixedUUIDs[index(type)];
     }
 
-    /** Vanilla-Werte des Slots plus die zusaetzlichen Modifikatoren. */
+    /** Vanilla values of the slot plus the additional modifiers. */
     @SafeVarargs
     public static <K> Multimap<K, AttributeModifier> with(Multimap<K, AttributeModifier> base,
                                                               java.util.Map.Entry<K, AttributeModifier>... extra) {
@@ -50,7 +50,7 @@ public final class ArmorAttributes {
         return builder.build();
     }
 
-    /** Original: {@code removeAttributeModifiers} und bei Bedarf {@code applyAttributeModifiers} mit fester UUID. */
+    /** Original: {@code removeAttributeModifiers} and if needed {@code applyAttributeModifiers} with a fixed UUID. */
     public static void speed(LivingEntity player, UUID uuid, String name, double amount, boolean apply) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;

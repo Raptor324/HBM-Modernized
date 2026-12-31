@@ -20,14 +20,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Port von {@code TileEntityCoreInjector} (1.7.10). Original: haelt Deuterium (Tank 0, 128000mB)
- * und Tritium (Tank 1, 128000mB) bereit und feuert sie per Laser-Beam als Fusionsreaktor-Zuendung
- * in einen {@code TileEntityCore} (Fusionsreaktor-Kern).
+ * Port of {@code TileEntityCoreInjector} (1.7.10). Original: holds deuterium (tank 0, 128000mB)
+ * and tritium (tank 1, 128000mB) and fires them via laser beam as fusion reactor ignition
+ * into a {@code TileEntityCore} (fusion reactor core).
  * <p>
- * <b>Nachgeruestet:</b> der Kern existiert inzwischen
- * ({@link com.hbm_m.blockentity.machines.dfc.DFCCoreBlockEntity}), darum speist der Injektor
- * wieder wie im Original ein - siehe {@link #injectIntoCore}. Befuellen laesst er sich weiter per
- * Pumpe oder Rohr ueber {@link CoreInjectorFluidHandler}.
+ * <b>Retrofitted:</b> the core now exists
+ * ({@link com.hbm_m.blockentity.machines.dfc.DFCCoreBlockEntity}), so the injector feeds into it
+ * again as in the original - see {@link #injectIntoCore}. It can still be filled via
+ * pump or pipe through {@link CoreInjectorFluidHandler}.
  */
 public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2 {
 
@@ -89,7 +89,7 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
     /** Original: {@code range = 15}. */
     public static final int RANGE = 15;
 
-    /** Wie weit der Strahl zuletzt kam - nur zur Anzeige. */
+    /** How far the beam reached last tick - for display only. */
     private int beam;
 
     public int getBeam() {
@@ -110,17 +110,17 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
         }
         be.applyIdentifiers();
         be.injectIntoCore(level, pos, state);
-        // Original networkPackNT: Strahllaenge und Tanks gehen jeden Tick an den Client (RenderCoreComponent)
+        // Original networkPackNT: beam length and tanks are synced to the client every tick (RenderCoreComponent)
         if (be.probeDue(5)) be.sendUpdateToClient();
     }
 
     /**
-     * 1:1-Port der Einspeiseschleife aus {@code TileEntityCoreInjector.updateEntity}: der Injektor
-     * sucht in seiner Blickrichtung den ersten Kern und schiebt seinen Brennstoff hinueber.
+     * 1:1 port of the injection loop from {@code TileEntityCoreInjector.updateEntity}: the injector
+     * searches along its facing direction for the first core and transfers its fuel into it.
      *
-     * <p>Je Tank gilt: passt der Brennstoff zu dem, was im Kern schon steht, wird aufgefuellt. Ist
-     * der Kerntank dagegen <b>leer</b>, uebernimmt er kurzerhand die Sorte des Injektors - so
-     * bestimmt man ueber den Injektor, womit der Kern faehrt.</p>
+     * <p>Per tank: if the fuel matches what is already in the core, it tops it up. If the
+     * core tank is <b>empty</b>, it adopts the injector's fluid type - allowing the injector
+     * to dictate which fuel the core runs on.</p>
      */
     private void injectIntoCore(Level level, BlockPos pos, BlockState state) {
         beam = 0;
@@ -130,8 +130,8 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
             return;
         }
 
-        // Original: ForgeDirection.getOrientation(getBlockMetadata()) - die Blickrichtung des Blocks.
-        // Der Port-Block fuehrt dafuer die volle Sechsrichtungs-FACING (DFCOrientation).
+        // Original: ForgeDirection.getOrientation(getBlockMetadata()) - the facing direction of the block.
+        // The port block uses the full six-direction FACING (DFCOrientation) for this.
         net.minecraft.core.Direction dir;
         if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) {
             dir = state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
@@ -152,7 +152,7 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
                     FluidTank target = coreTanks[t];
 
                     if (target.getTankType() != own.getTankType()) {
-                        // Nur ein leerer Kerntank laesst sich umwidmen.
+                        // Only an empty core tank can be reassigned.
                         if (target.getFill() != 0) continue;
                         target.setTankType(own.getTankType());
                     }
@@ -170,12 +170,12 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
                 return;
             }
 
-            // Original: ein fester Block haelt den Strahl auf.
+            // Original: a solid block stops the beam.
             if (!level.getBlockState(at).isAir()) return;
         }
     }
 
-    /** Original: {@code tanks[0].setType(0, 1, slots); tanks[1].setType(2, 3, slots);} - Fluidkennung ein (0/2), aus (1/3). */
+    /** Original: {@code tanks[0].setType(0, 1, slots); tanks[1].setType(2, 3, slots);} - fluid identifier in (0/2), out (1/3). */
     private void applyIdentifiers() {
         ItemStack[] slots = new ItemStack[4];
         for (int i = 0; i < 4; i++) slots[i] = inventory.getStackInSlot(i);
@@ -227,11 +227,11 @@ public class MachineCoreInjectorBlockEntity extends BaseMachineBlockEntity imple
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        // Original: Eingaenge 0/2 (Fluidkennung), 1/3 nur entnehmbar (SlotCraftingOutput)
+        // Original: inputs 0/2 (fluid ID), 1/3 extract-only (SlotCraftingOutput)
         return slot == 0 || slot == 2;
     }
 
-    /** 1:1 TileEntityCoreInjector.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityCoreInjector.getRenderBoundingBox (render migration: Raptor's path culls by this box, whereas the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return com.hbm_m.platform.RenderBounds.INFINITE;

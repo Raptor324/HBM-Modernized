@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityCraneUnboxer}: 21 Puffer, Stapel- und Auswurf-Upgrade. Gibt ohne Redstone im Takt des Auswurf-Upgrades
- * den ersten Stapel (bis zur Menge des Stapel-Upgrades) auf das Band am Eingang.
+ * 1:1 {@code TileEntityCraneUnboxer}: 21 buffers, stack and ejector upgrades. Without redstone, outputs the first stack
+ * (up to the stack-upgrade amount) onto the input belt at the ejector-upgrade interval.
  */
 public class MachineCraneUnboxerBlockEntity extends CraneBaseBlockEntity {
 
@@ -52,7 +52,7 @@ public class MachineCraneUnboxerBlockEntity extends CraneBaseBlockEntity {
         if (level.getGameTime() % delay == 0 && !level.hasNeighborSignal(pos)) {
             int amount = MachineCraneExtractorBlockEntity.amountFor(inventory.getStackInSlot(SLOT_UPGRADE_STACK));
 
-            Direction outputSide = getInputSide(); // Achtung, vertauscht!
+            Direction outputSide = getInputSide(); // Warning: swapped!
             IConveyorBelt belt = CraneInventoryUtil.beltAt(level, pos.relative(outputSide));
 
             if (belt != null) {

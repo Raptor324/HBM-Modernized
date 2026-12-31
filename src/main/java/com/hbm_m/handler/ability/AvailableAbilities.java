@@ -12,7 +12,7 @@ import com.hbm_m.main.MainRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
-/** 1:1 {@code com.hbm.handler.ability.AvailableAbilities}: alle Faehigkeiten eines Werkzeugs. */
+/** 1:1 {@code com.hbm.handler.ability.AvailableAbilities}: all abilities of a tool. */
 public class AvailableAbilities {
     // Insertion order matters
     private final HashMap<IBaseAbility, Integer> abilities = new HashMap<>();

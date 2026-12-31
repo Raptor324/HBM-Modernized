@@ -146,7 +146,7 @@ public class PileNeutronHandler {
     // are marched once per server tick from {@link #tick}, driven by MainRegistry's SERVER_POST hook.
     // ================================================================================================
 
-    /** {@code concrete_colored} des Originals ist im Port je Farbe ein eigener Block. */
+    /** The original's {@code concrete_colored} is a separate block per color in the port. */
     private static final java.util.Set<String> COLORED = new java.util.HashSet<>();
     static {
         for (String c : new String[] { "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "silver", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black" })
@@ -161,7 +161,7 @@ public class PileNeutronHandler {
         STREAMS.computeIfAbsent(level, k -> new ArrayList<>()).add(new Stream(origin, vector, flux));
     }
 
-    /** Aus dem Server-Nachtick fuer jede Welt. */
+    /** From the server post-tick for each world. */
     public static void tick(Level level) {
         List<Stream> list = STREAMS.get(level);
         if (list == null || list.isEmpty()) return;
@@ -190,7 +190,7 @@ public class PileNeutronHandler {
 
             Block block = tile.getBlockState().getBlock();
             int meta = GraphitePileBlocks.meta(tile.getBlockState());
-            // Im Original unerreichbar (diese Bloecke haben kein Blockentity, der Strahl endete schon oben) - 1:1 behalten
+            // Unreachable in the original (these blocks have no block entity, the beam ended above) - kept 1:1
             if (!(tile instanceof GraphitePileBlockEntities.Base)) {
                 String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
                 if (id.equals("block_boron")) return;

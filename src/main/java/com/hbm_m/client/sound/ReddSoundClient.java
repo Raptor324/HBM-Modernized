@@ -14,8 +14,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Client-Teil von {@code TileEntityBatteryREDD.updateEntity}: Brumm-Schleife {@code block.fensuHum} (Lautstaerke 1,5,
- * Reichweite 25), solange das Rad dreht und der Spieler naeher als 30 Bloecke steht; Tonhoehe 0,5 + Tempo/15 * 1,5.
+ * Client part of {@code TileEntityBatteryREDD.updateEntity}: hum loop {@code block.fensuHum} (volume 1.5,
+ * range 25) while the wheel is spinning and the player is closer than 30 blocks; pitch 0.5 + speed/15 * 1.5.
  */
 public final class ReddSoundClient {
 

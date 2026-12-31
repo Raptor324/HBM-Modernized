@@ -22,13 +22,13 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * Datapack-facing recipe shape ({@code hbm_m:ammo_press}) - Port von {@code AmmoPressRecipes}
- * (1.7.10 Original, {@code TileEntityMachineAmmoPress}). Anders als eine vanilla Shaped-Recipe
- * matcht das Original NICHT verschiebbar innerhalb des 3x3-Rasters, sondern exakt positionsgleich
- * (Slot 0-8 der GUI = Index 0-8 hier) - fachlich aber identisch zu einer 3x3-Shaped-Recipe, die
- * das gesamte Raster ausfuellt (dort ist wegen der vollen Breite/Hoehe ohnehin keine Verschiebung
- * moeglich). Deshalb hier als eigener, einfacherer Recipe-Typ mit 9 festen {@link Ingredient}-
- * Slots statt vanilla Pattern-Key-Syntax.
+ * Datapack-facing recipe shape ({@code hbm_m:ammo_press}) - port of {@code AmmoPressRecipes}
+ * (1.7.10 original, {@code TileEntityMachineAmmoPress}). Unlike a vanilla shaped recipe, the
+ * original does NOT match shifted within the 3x3 grid, but at the exact same position (GUI slots
+ * 0-8 = indices 0-8 here) - functionally identical to a 3x3 shaped recipe that fills the entire
+ * grid (where no shifting is possible due to full width/height anyway). Therefore implemented here
+ * as a separate, simpler recipe type with 9 fixed {@link Ingredient} slots instead of vanilla
+ * pattern-key syntax.
  *
  * <p>Наследуется от {@link PlatformRecipe} (кросс-версионная база: {@code Recipe<Container>} на 1.20.1,
  * {@code Recipe<RecipeInput>} на 1.21.1). Сериализатор наследуется от {@link PlatformRecipeSerializer},
@@ -39,7 +39,7 @@ public class AmmoPressRecipe extends PlatformRecipe {
     public static final int GRID_SIZE = 9;
 
     private final NonNullList<Ingredient> inputs;
-    /** Original {@code AStack.stacksize}: so viele Stueck je Feld werden gebraucht und verbraucht. */
+    /** Original {@code AStack.stacksize}: this many items per slot are required and consumed. */
     private final int[] counts;
     private final ItemStack output;
 
@@ -67,12 +67,12 @@ public class AmmoPressRecipe extends PlatformRecipe {
         return output.copy();
     }
 
-    /** Prueft, ob die 9 GUI-Input-Slots exakt (nicht verschiebbar) auf dieses Rezept passen. */
+    /** Checks whether the 9 GUI input slots match this recipe exactly (non-shiftable). */
     public boolean matchesGrid(NonNullList<ItemStack> grid) {
         for (int i = 0; i < GRID_SIZE; i++) {
             Ingredient in = inputs.get(i);
             ItemStack s = grid.get(i);
-            // Original hasIngredients: leere Rezeptfelder muessen leer sein, gefuellte genug Material haben
+            // Original hasIngredients: empty recipe slots must be empty, filled ones must have enough material
             if (in.isEmpty() && s.isEmpty()) continue;
             if (in.isEmpty() || s.isEmpty()) return false;
             if (!in.test(s) || s.getCount() < counts[i]) return false;
@@ -137,7 +137,7 @@ public class AmmoPressRecipe extends PlatformRecipe {
             JsonArray ingredientsArray = GsonHelper.getAsJsonArray(json, "ingredients");
             NonNullList<Ingredient> inputs = NonNullList.withSize(AmmoPressRecipe.GRID_SIZE, Ingredient.EMPTY);
             for (int i = 0; i < AmmoPressRecipe.GRID_SIZE && i < ingredientsArray.size(); i++) {
-                // leere Felder stehen als JSON-null im Rezept (Datagen) -> Ingredient.EMPTY
+                // empty slots are stored as JSON null in the recipe (datagen) -> Ingredient.EMPTY
                 JsonElement el = ingredientsArray.get(i);
                 inputs.set(i, el == null || el.isJsonNull() ? Ingredient.EMPTY : RecipeHooks.ingredientFromJson(el));
             }

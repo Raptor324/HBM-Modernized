@@ -21,9 +21,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockSoyuzStruct} + {@code TileEntitySoyuzStruct}: prueft jede Sekunde, ob die Startrampe aus
- * {@code struct_launcher} (Tisch, Plattformen), Beton (Beine) und {@code struct_scaffold} (Geruest) fertig steht.
- * Dann verschwinden Geruest und Hilfsplattformen und die {@code soyuz_launcher} entsteht vier Bloecke hoeher.
+ * 1:1 {@code BlockSoyuzStruct} + {@code TileEntitySoyuzStruct}: checks every second whether the launch pad made of
+ * {@code struct_launcher} (table, platforms), concrete (legs), and {@code struct_scaffold} (scaffolding) is complete.
+ * Then scaffolding and auxiliary platforms disappear and the {@code soyuz_launcher} is created four blocks higher.
  */
 public class SoyuzStructBlock extends BaseEntityBlock {
 

@@ -21,18 +21,17 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 1:1-Port von {@code GUIPneumoStorageAccess} (1.7.10), 210x251.
+ * 1:1 port of {@code GUIPneumoStorageAccess} (1.7.10), 210x251.
  *
- * <p>Acht mal sechs Felder zeigen das Verzeichnis des Terminals. Ueber jedem Feld steht die
- * Gesamtmenge - abgekuerzt, weil sie ohne weiteres in die Millionen gehen kann. Darunter das
- * Suchfeld bei (79, 127), rechts der Bildlaufbalken: er laesst sich ziehen, und das Mausrad
- * blaettert zeilenweise.</p>
+ * <p>Eight by six slots show the terminal directory. Above each slot is the
+ * total count - abbreviated, since it can easily reach into the millions. Below it is the
+ * search field at (79, 127), on the right the scrollbar: it can be dragged, and the mouse wheel
+ * scrolls row by row.</p>
  *
- * <p>Links haengt eine schmale Leiste mit sechs Schaltern: vier Sortierweisen (Menge,
- * Gegenstandsnummer, angezeigter Name, interner Name), dazu ob das Suchfeld beim Oeffnen gleich
- * den Zeiger bekommt und ob die Suche auch die Kurzinfos durchsucht. Die letzten beiden merkt
- * sich der Bildschirm ueber die Sitzung hinweg - im Original sind das ebenfalls statische
- * Felder.</p>
+ * <p>On the left hangs a narrow strip with six toggles: four sort modes (count,
+ * item ID, display name, internal name), plus whether the search field receives focus on open
+ * and whether search also checks tooltips. The last two are remembered across the session
+ * by the screen - in the original these are static fields as well.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorageAccessMenu> {
@@ -40,7 +39,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/gui/storage/gui_pneumatic_access.png");
 
-    /** Original: die Oberflaeche ist um 34 Bildpunkte breiter, der Rumpf beginnt entsprechend. */
+    /** Original: the screen is 34 pixels wider, and the main body starts accordingly. */
     private static final int H_OFFSET = 34;
 
     private static final int SEARCH_X = 45 + H_OFFSET;
@@ -57,9 +56,9 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
     /** Original: {@code 106 - 15} - Balkenhoehe minus Griffhoehe. */
     private static final int SCROLL_AREA = 106 - 15;
 
-    /** Original: {@code protected static boolean startFocussed} - haelt ueber die Sitzung. */
+    /** Original: {@code protected static boolean startFocussed} - persists across the session. */
     private static boolean startFocussed = false;
-    /** Ebenfalls statisch im Original, damit die Wahl beim naechsten Oeffnen noch steht. */
+    /** Also static in the original so the selection persists on the next open. */
     private static boolean detailedSearch = false;
     private static int sorting = PneumoStorageAccessMenu.SORT_BY_STACK_SIZE;
 
@@ -99,11 +98,11 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
 
         if (startFocussed) setFocused(search);
 
-        // Der Server kennt Sortierung und Suchart noch nicht, wenn die Oberflaeche neu aufgeht.
+        // The server does not yet know the sort order and search mode when the screen first opens.
         sendState();
     }
 
-    /** Alles, was der Server ueber die Anzeige wissen muss, geht in einem Rutsch hinueber. */
+    /** Everything the server needs to know about the display goes over in one batch. */
     private void sendState() {
         PneumoAccessStateC2SPacket.send(scrollIndex,
                 search != null ? search.getValue() : "", sorting, detailedSearch);
@@ -114,7 +113,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
         com.mojang.blaze3d.systems.RenderSystem.setShader(GameRenderer::getPositionTexShader);
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-        // Original: Rumpf um 34 nach rechts versetzt, davor die schmale Schalterleiste.
+        // Original: main body shifted 34 right, with the narrow toggle strip in front.
         guiGraphics.blit(TEXTURE, leftPos + H_OFFSET, topPos, 0, 0, 176, imageHeight);
         guiGraphics.blit(TEXTURE, leftPos, topPos, 176, 15, 32, 122);
 
@@ -154,7 +153,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         super.renderLabels(guiGraphics, mouseX, mouseY);
 
-        // Die Mengen stehen als Kurzzahl in der unteren rechten Ecke des Feldes.
+        // Counts are shown as abbreviated numbers in the bottom-right corner of the slot.
         for (int i = 0; i < PneumoStorageAccessMenu.GRID_SIZE; i++) {
             long amount = menu.getAmount(i);
             if (amount <= 0) continue;
@@ -171,7 +170,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
         }
     }
 
-    /** Grosse Mengen kuerzen, sonst passt die Zahl nicht ins Feld. */
+    /** Abbreviate large counts, otherwise the number will not fit in the slot. */
     private static String shortNumber(long amount) {
         if (amount >= 1_000_000_000L) return (amount / 1_000_000_000L) + "G";
         if (amount >= 1_000_000L) return (amount / 1_000_000L) + "M";
@@ -183,7 +182,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         updateScrollBounds();
 
-        // Original: der Griff folgt der Maus, solange die Taste haengt.
+        // Original: the thumb follows the mouse while the button is held.
         if (draggingScroll) {
             int sY = Mth.clamp(mouseY - topPos - 24, 0, 92);
             setScroll((int) Math.round(scrollBounds * (sY / 92D)));
@@ -195,7 +194,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
 
         renderButtonTooltips(guiGraphics, mouseX, mouseY);
 
-        // Ueber einem belegten Feld die genaue Menge nennen - die Kurzzahl rundet ja.
+        // Show the exact count over an occupied slot - the abbreviated number rounds.
         for (int i = 0; i < PneumoStorageAccessMenu.GRID_SIZE; i++) {
             Slot slot = menu.slots.get(i);
             if (!slot.hasItem()) continue;
@@ -268,7 +267,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
             return true;
         }
 
-        // Original: der Griff wird ueber den ganzen Balken gegriffen, nicht nur ueber dem Knopf.
+        // Original: the thumb can be grabbed anywhere along the bar, not only on the knob.
         int localX = mx - leftPos;
         int localY = my - topPos;
         if (localX >= SCROLL_X - 1 && localX < SCROLL_X + 13 && localY > 16 && localY <= 16 + 108) {
@@ -285,7 +284,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    /** Original: gescrollt wird zeilenweise durch das Verzeichnis. */
+    /** Original: scrolling moves row by row through the directory. */
     //? if < 1.21.1 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
@@ -302,7 +301,7 @@ public class GUIPneumoStorageAccess extends AbstractContainerScreen<PneumoStorag
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // Solange das Suchfeld den Zeiger hat, darf "e" die Oberflaeche nicht schliessen.
+        // While the search field has focus, "e" must not close the screen.
         if (search != null && search.isFocused() && keyCode != 256) {
             return search.keyPressed(keyCode, scanCode, modifiers) || search.canConsumeInput();
         }

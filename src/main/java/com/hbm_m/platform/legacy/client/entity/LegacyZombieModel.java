@@ -6,8 +6,8 @@ import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.world.entity.Mob;
 
 /**
- * [26.x] {@code AbstractZombieModel<T>} aus 1.21.1: Zombie-Armhaltung über {@link #isAggressive}. Intern ein 26er-
- * {@link ZombieModel}. Regel {@code mc26_mob_renderer}.
+ * [26.x] {@code AbstractZombieModel<T>} from 1.21.1: zombie arm pose via {@link #isAggressive}. Internally a 26.x
+ * {@link ZombieModel}. Rule {@code mc26_mob_renderer}.
  */
 public abstract class LegacyZombieModel<T extends Mob> extends LegacyHumanoidModel<T> {
 

@@ -11,10 +11,10 @@ import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@link com.hbm.blocks.generic.BlockAshes} ({@code ash_digamma}): fallender Block; auf dem Client zaehlt jeder
- * 25. Anzeige-Tick den Aschezaehler {@link #ashes} hoch (Obergrenze nach Schutz: Aschebrille 25 %, Sand-/Licht-Schutz
- * 75 %, sonst 95 % von 256), der pro Client-Tick um 2 abfaellt. Die Bildschirm-Asche, die ihn anzeigen wuerde, ist im
- * Original deaktiviert (auskommentierter Event-Handler) - deshalb hier ebenfalls ohne Anzeige.
+ * 1:1 {@link com.hbm.blocks.generic.BlockAshes} ({@code ash_digamma}): falling block; on the client, every
+ * 25th render tick increments the ash counter {@link #ashes} (capped by protection: ash goggles 25%, sand/light protection
+ * 75%, otherwise 95% of 256), which decays by 2 per client tick. The screen ash overlay that would display it is
+ * disabled in the original (commented-out event handler) - therefore omitted here as well.
  */
 public class BlockAshes extends FallingBlock {
 
@@ -48,7 +48,7 @@ public class BlockAshes extends FallingBlock {
         }
     }
 
-    /** ModEventHandlerClient.onClientTick (START): begrenzen und abbauen. */
+    /** ModEventHandlerClient.onClientTick (START): clamp and decay. */
     public static void clientTick() {
         if (ashes > 256) ashes = 256;
         if (ashes > 0) ashes -= 2;

@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
-/** Maschine, die sich merkt, wer sie aufgestellt hat. Gesetzt wird das beim Platzieren. */
+/** Machine that remembers who placed it. Set on placement. */
 public interface IOwnedMachine {
 
     void setOwner(UUID owner);

@@ -7,11 +7,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * [26.x] Alte {@code Entity}-Methoden ohne {@code ServerLevel}-Parameter (1.21.1).
+ * [26.x] Legacy {@code Entity} methods without a {@code ServerLevel} parameter (1.21.1).
  *
- * <p>Per Interface-Injection ({@code aw/26.3.interfaces.json}) sieht der Compiler dieses Interface auf {@code Entity};
- * zur Laufzeit hängt es {@link com.hbm_m.platform.legacy.mixin.EntityLegacySaveDataMixin} an. Auf dem Client
- * (kein {@code ServerLevel}) liefern die Methoden wie in 1.21.1 {@code null}.
+ * <p>Via interface injection ({@code aw/26.3.interfaces.json}), the compiler sees this interface on {@code Entity};
+ * at runtime, {@link com.hbm_m.platform.legacy.mixin.EntityLegacySaveDataMixin} attaches it. On the client
+ * (no {@code ServerLevel}), the methods return {@code null} as in 1.21.1.
  */
 public interface LegacyEntityHooks {
 
@@ -32,14 +32,14 @@ public interface LegacyEntityHooks {
 	}
 
 	/**
-	 * Ersatz für das entfernte Feld {@code Entity#noCulling} (Regel {@code mc26_no_culling}). Ausgewertet von
+	 * Replacement for the removed {@code Entity#noCulling} field (rule {@code mc26_no_culling}). Evaluated by
 	 * {@link com.hbm_m.platform.legacy.mixin.client.EntityRendererNoCullingMixin} in {@code affectedByCulling}.
 	 */
 	default void hbm_mSetNoCulling(boolean noCulling) {
 		NoCulling.set(hbm_m$self(), noCulling);
 	}
 
-	/** {@code Player#drop(stack, includeThrowerName)} aus 1.21.1 (nur auf Spielern sinnvoll). */
+	/** {@code Player#drop(stack, includeThrowerName)} from 1.21.1 (only meaningful on players). */
 	default ItemEntity drop(ItemStack stack, boolean includeThrowerName) {
 		return hbm_m$self() instanceof net.minecraft.world.entity.player.Player player
 				? player.drop(stack, includeThrowerName, net.minecraft.util.Prediction.SERVER_ONLY)
@@ -63,15 +63,15 @@ public interface LegacyEntityHooks {
 	}
 
 	/**
-	 * {@code lerpTo(x, y, z, yRot, xRot, steps[, teleport])} aus 1.21.1/1.20.1. 26.x interpoliert über
-	 * {@code InterpolationHandler}; die alten Overrides werden per Regel {@code mc26_lerp_to} hierauf umbenannt und
-	 * kompilieren weiter, werden aber (noch) nicht aufgerufen – es gilt die Vanilla-Interpolation.
+	 * {@code lerpTo(x, y, z, yRot, xRot, steps[, teleport])} from 1.21.1/1.20.1. 26.x interpolates via
+	 * {@code InterpolationHandler}; the legacy overrides are renamed to this via rule {@code mc26_lerp_to} and
+	 * continue to compile, but are not called (yet) — vanilla interpolation applies.
 	 */
 	default void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {}
 
 	default void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
 
-	/** {@code LivingEntity#getArmorSlots()} aus 1.21.1 (Füße … Kopf); in 26.x liegt die Rüstung in {@code EntityEquipment}. */
+	/** {@code LivingEntity#getArmorSlots()} from 1.21.1 (feet … head); in 26.x, armor is stored in {@code EntityEquipment}. */
 	default Iterable<ItemStack> getArmorSlots() {
 		if (!((Object) this instanceof net.minecraft.world.entity.LivingEntity living)) return java.util.List.of();
 		return java.util.List.of(living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET),

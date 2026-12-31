@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** [26.x] Aufruf der geschützten neuen {@code BlockBehaviour}-Methoden aus {@code LegacyBlockBehaviourHooks}. */
+/** [26.x] Invokes the protected new {@code BlockBehaviour} methods from {@code LegacyBlockBehaviourHooks}. */
 @Mixin(BlockBehaviour.class)
 public interface BlockBehaviourInvoker {
 

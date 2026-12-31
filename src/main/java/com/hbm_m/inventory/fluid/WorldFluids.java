@@ -16,11 +16,11 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Die Welt-Fluessigkeiten des Originals ({@code ModBlocks.*_fluid} + {@code *_block}), die im Port
- * bisher fehlten bzw. nur als starre Platzhalterbloecke existierten. Die Werte (Dichte, Zaehigkeit,
- * Leuchtkraft, Temperatur) stammen 1:1 aus {@code ModBlocks.initializeBlock}; {@code quantaPerBlock
- * = 4} des Originals entspricht Vanillas {@code dropOff = 2} (drei Bloecke Ausbreitung),
- * die Tickrate der Bloecke der {@code tickDelay}.
+ * The original world fluids ({@code ModBlocks.*_fluid} + {@code *_block}) that were previously
+ * missing in the port or existed only as static placeholder blocks. Values (density, viscosity,
+ * luminosity, temperature) match {@code ModBlocks.initializeBlock} 1:1; the original's {@code quantaPerBlock
+ * = 4} corresponds to vanilla's {@code dropOff = 2} (three-block spread),
+ * and the block tick rate corresponds to {@code tickDelay}.
  */
 public final class WorldFluids {
 
@@ -84,16 +84,16 @@ public final class WorldFluids {
     // schrabidic_fluid: 31200 / 500 / 0 / 273; 1.7.10 SchrabidicBlock.tickRate() = 15
     public static final Entry SCHRABIDIC = register("schrabidic_fluid", "schrabidic_acid", 31200, 500, 0, 273, 2, 15,
             () -> ModBlocks.SCHRABIDIC_BLOCK, () -> ModItems.BUCKET_SCHRABIDIC_ACID);
-    // volcanic_lava_fluid: 3000 / 3000 / 15 / 1300, Standard-Tickrate von BlockFluidClassic (Viskositaet/200 = 15)
+    // volcanic_lava_fluid: 3000 / 3000 / 15 / 1300, default tick rate of BlockFluidClassic (viscosity/200 = 15)
     public static final Entry VOLCANIC_LAVA = register("volcanic_lava_fluid", "volcanic_lava", 3000, 3000, 15, 1300, 2, 15,
             () -> ModBlocks.VOLCANIC_LAVA_BLOCK, null);
     // rad_lava_fluid: wie Vulkanlava
     public static final Entry RAD_LAVA = register("rad_lava_fluid", "rad_lava", 3000, 3000, 15, 1300, 2, 15,
             () -> ModBlocks.RAD_LAVA_BLOCK, null);
-    // sulfuric_acid_fluid: 1840 / 1000 / 0 / 273, quantaPerBlock Standard (8) = Wasser-Ausbreitung
+    // sulfuric_acid_fluid: 1840 / 1000 / 0 / 273, default quantaPerBlock (8) = water spread
     public static final Entry SULFURIC_ACID = register("sulfuric_acid_fluid", "sulfuric_acid", 1840, 1000, 0, 273, 1, 5,
             () -> ModBlocks.SULFURIC_ACID_BLOCK, () -> ModItems.BUCKET_SULFURIC_ACID);
 
-    /** Laedt die Klasse, damit die Registrierungen vor {@code FLUIDS.register()} stehen. */
+    /** Loads the class so registrations are present before {@code FLUIDS.register()}. */
     public static void init() { }
 }

@@ -45,7 +45,7 @@ public class GUIMachineRefinery extends GuiInfoScreen<MachineRefineryMenu> {
         int j = (int) (refinery.getEnergyStored() * 88 / max);
         g.blit(TEXTURE, leftPos + 158, topPos + 106 - j, 182, 88 - j, 16, j);
 
-        // input tank - Original: renderTank(guiLeft + 12, guiTop + 88, ..., 16, 70), Port erwartet die Oberkante
+        // input tank - Original: renderTank(guiLeft + 12, guiTop + 88, ..., 16, 70), port expects the top edge
         FluidTank input = refinery.getTank(MachineRefineryBlockEntity.TANK_INPUT);
         if (input.getFill() != 0) {
             input.renderTank(g, leftPos + 12, topPos + 88 - 70, 16, 70);

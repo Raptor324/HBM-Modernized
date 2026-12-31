@@ -294,7 +294,7 @@ public class CargoElevatorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlock
         }
     }
 
-    /** 1:1 TileEntityCargoElevator.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityCargoElevator.getRenderBoundingBox (render migration: Raptor's path culls by this box; the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         double top = Math.max(height + 1.0, extension + 1.25) + 1.0;

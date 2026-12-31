@@ -43,11 +43,11 @@ import com.hbm_m.platform.MobHooks;
 
 
 /**
- * 1:1 {@code TileEntityFurnaceCombination}: Koksofen ohne Strom, beheizt von einer {@link IHeatSource} direkt unter dem
- * Kern (Diffusion 0,25, max. 100000 TU, Abkuehlung {@code max(heat/1000, 1)}). Pro Tick {@code heat / 100} Fortschritt
- * bis 20000; je Vorgang ein Eingangsitem zu Item und/oder Fluid ({@link CombinationOvenRecipe}), das Fluid landet im
- * 24000-mB-Tank, dessen Typ sich nach dem Rezept richtet. Alle 20 Ticks werden Fluid und Rauch an allen 3x2 Seiten-
- * und 3x3 Deckzellen angeboten. Waehrend er brennt: Wesen ueber dem Ofen fangen Feuer, Flammenwerfergeraeusch, Russ.
+ * 1:1 {@code TileEntityFurnaceCombination}: unpowered combination oven heated by an {@link IHeatSource} directly
+ * beneath the core (diffusion 0.25, max. 100000 TU, cooling {@code max(heat/1000, 1)}). Progress {@code heat / 100} per
+ * tick up to 20000; each operation converts one input item into an item and/or fluid ({@link CombinationOvenRecipe}),
+ * with the fluid going into the 24000 mB tank whose type matches the recipe. Every 20 ticks, fluid and smoke are
+ * offered to all 3x2 side cells and 3x3 top cells. While burning: entities above the oven catch fire, flamethrower sound, soot.
  */
 public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEntity implements com.hbm_m.api.fluids.IFluidStandardSenderMK2 {
 
@@ -231,7 +231,7 @@ public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEnti
         this.heat = Math.max(this.heat - Math.max(this.heat / 1000, 1), 0);
     }
 
-    // ── Inventar-Hilfen ──────────────────────────────────────────────────────
+    // ── Inventory helpers ────────────────────────────────────────────────────
 
     private ItemStack[] slotArray() {
         ItemStack[] arr = new ItemStack[INVENTORY_SIZE];
@@ -246,7 +246,7 @@ public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEnti
         setChanged();
     }
 
-    /** Original {@code isItemValidForSlot}: nur Slot 0 mit gueltigem Rezept (Slot 2 fuer die GUI zusaetzlich offen). */
+    /** Original {@code isItemValidForSlot}: only slot 0 with a valid recipe (slot 2 also open for the GUI). */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_INPUT) return findRecipe(level, stack) != null;
@@ -256,7 +256,7 @@ public class MachineCombinationOvenBlockEntity extends MachinePollutingBlockEnti
     //? if forge {
     private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> sided = new EnumMap<>(Direction.class);
 
-    /** Original {@code getAccessibleSlotsFromSide {0, 1}}: nur Slot 0 einfuegbar, nur Slot 1 entnehmbar. */
+    /** Original {@code getAccessibleSlotsFromSide {0, 1}}: only slot 0 insertable, only slot 1 extractable. */
     @Override
     public @NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != null) {

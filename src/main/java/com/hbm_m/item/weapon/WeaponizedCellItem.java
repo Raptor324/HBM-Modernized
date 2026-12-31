@@ -21,9 +21,9 @@ import net.minecraft.world.level.Level;
 import org.joml.Vector3f;
 
 /**
- * 1:1 {@code WeaponizedCell} (weaponized_starblaster_cell): liegt sie 50 s am Boden oder brennt sie, zuendet eine
- * FLEIJA-Explosion (Radius 100) samt Regenbogenwolke. Vorher Funken/Rauch, die letzten 5 s Lava-Partikel.
- * Ob sie zuendet, regelt wie im Original {@code WeaponConfig.dropStar}.
+ * 1:1 {@code WeaponizedCell} (weaponized_starblaster_cell): if left on the ground for 50 s or burning, triggers a
+ * FLEIJA explosion (radius 100) with rainbow cloud. Sparks/smoke beforehand, lava particles in the last 5 s.
+ * Whether it detonates is governed by {@code WeaponConfig.dropStar} as in the original.
  */
 public class WeaponizedCellItem extends Item {
 

@@ -14,8 +14,8 @@ import net.minecraftforge.fml.common.Mod;
 //?}
 
 /**
- * 1:1 {@code com.hbm.handler.FuelHandler}: Brennzeiten der NTM-Brennstoffe - wie im Original fuer alle Oefen, auch
- * die Vanilla-Oefen ({@code IFuelHandler}). Metadaten-Varianten (Briketts, Asche, Koks) sind im Port eigene Items.
+ * 1:1 {@code com.hbm.handler.FuelHandler}: burn times of NTM fuels - as in the original for all furnaces, including
+ * vanilla furnaces ({@code IFuelHandler}). Metadata variants (briquettes, ash, coke) are separate items in the port.
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = com.hbm_m.lib.RefStrings.MODID)
@@ -45,7 +45,7 @@ public final class FuelHandler {
         put("fire_powder", 6400);
         put("lignite", 1200);
         put("lignite_powder", 1200);
-        // Original: coke (alle drei Sorten) und block_coke
+        // Original: coke (all three types) and block_coke
         put("coal_coke", SINGLE * 16);
         put("lignite_coke", SINGLE * 16);
         put("coke_petroleum", SINGLE * 16);
@@ -78,12 +78,12 @@ public final class FuelHandler {
         BURN.put(ResourceLocation.fromNamespaceAndPath(com.hbm_m.lib.RefStrings.MODID, id), ticks);
     }
 
-    /** Alle NTM-Brennzeiten (Item-ID, Ticks), z. B. fuer die 26.x-Komponente {@code COOKING_FUEL}. */
+    /** All NTM burn times (item ID, ticks), e.g. for the 26.x {@code COOKING_FUEL} component. */
     public static void forEachBurnTime(java.util.function.BiConsumer<ResourceLocation, Integer> consumer) {
         BURN.forEach(consumer);
     }
 
-    /** Original {@code getBurnTime}: 0, wenn der Gegenstand kein NTM-Brennstoff ist. */
+    /** Original {@code getBurnTime}: 0 if the item is not an NTM fuel. */
     public static int getBurnTime(ItemStack fuel) {
         if (fuel.isEmpty()) return 0;
         Integer t = BURN.get(BuiltInRegistries.ITEM.getKey(fuel.getItem()));

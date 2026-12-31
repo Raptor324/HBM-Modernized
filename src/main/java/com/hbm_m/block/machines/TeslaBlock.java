@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Port von {@code MachineTesla} (1.7.10, Block-ID {@code tesla}). Kein GUI, keine Ausrichtung -
- * die Spule tut ihren Dienst, sobald Strom anliegt.
+ * Port of {@code MachineTesla} (1.7.10, block ID {@code tesla}). No GUI, no orientation -
+ * the coil operates as soon as power is supplied.
  */
 public class TeslaBlock extends BaseEntityBlock {
 
@@ -26,7 +26,7 @@ public class TeslaBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED; // Spule und Blitze zeichnet TeslaRenderer (RenderTesla)
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Coil and lightning bolts are drawn by TeslaRenderer (RenderTesla)
     }
 
     @Nullable

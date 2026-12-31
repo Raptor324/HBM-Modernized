@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * 1:1 {@code EntityMinecartTest} ({@code entity_minecart_test}): Test-Lore des Originals - verhaelt sich wie die
- * TNT-Lore (Zuender 80 Ticks, Explosion bei Aufprall/Sturz/Feuer), zeigt aber eine Kiste bzw. das Little-Boy-Modell.
- * Ohne Gegenstand, nur per /summon.
+ * 1:1 {@code EntityMinecartTest} ({@code entity_minecart_test}): original test minecart - behaves like the
+ * TNT minecart (80-tick fuse, explodes on impact/fall/fire), but renders a crate or the Little Boy model.
+ * No item form, only via /summon.
  */
 public class EntityMinecartTest extends AbstractMinecart {
 
@@ -43,7 +43,7 @@ public class EntityMinecartTest extends AbstractMinecart {
 
     @Override
     public @NotNull Type getMinecartType() {
-        // Original getMinecartType() == 9 (kein Vanilla-Typ)
+        // Original getMinecartType() == 9 (not a vanilla type)
         return Type.TNT;
     }
 
@@ -92,7 +92,7 @@ public class EntityMinecartTest extends AbstractMinecart {
         }
     }
 
-    /** Laesst die Lore explodieren. */
+    /** Explodes the minecart. */
     protected void explodeCart(double speedSq) {
         if (!this.level().isClientSide) {
             double d1 = Math.sqrt(speedSq);
@@ -116,7 +116,7 @@ public class EntityMinecartTest extends AbstractMinecart {
         return super.causeFallDamage(fallDistance, multiplier, source);
     }
 
-    /** Jeden Tick auf einer Aktivierungsschiene. */
+    /** Every tick on an activator rail. */
     @Override
     public void activateMinecart(int x, int y, int z, boolean powered) {
         if (powered && this.minecartTNTFuse < 0) {
@@ -133,7 +133,7 @@ public class EntityMinecartTest extends AbstractMinecart {
         }
     }
 
-    /** Zuendet die Lore. */
+    /** Ignites the minecart. */
     public void ignite() {
         this.minecartTNTFuse = 80;
 

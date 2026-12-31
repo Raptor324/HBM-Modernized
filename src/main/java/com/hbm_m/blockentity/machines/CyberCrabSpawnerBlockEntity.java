@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityCyberCrab}: alle 200 Ticks, wenn darueber Luft und ein Spieler binnen 25 Bloecken ist und
- * weniger als 5 Krabben in der Naehe sind, eine Krabbe (1/5 Tesla-Krabbe). Der Zaehler wird nicht gespeichert.
+ * 1:1 {@code TileEntityCyberCrab}: every 200 ticks, if there is air above, a player within 25 blocks, and
+ * fewer than 5 crabs nearby, spawns one crab (1/5 chance for a Tesla crab). The counter is not saved.
  */
 public class CyberCrabSpawnerBlockEntity extends BlockEntity {
 

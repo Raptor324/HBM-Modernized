@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** 1:1 {@code MissileStruct}: Sprengkopf, Rumpf, Leitwerk und Triebwerk einer Baukasten-Rakete. */
+/** 1:1 {@code MissileStruct}: warhead, fuselage, fins, and thruster of a modular missile. */
 public class MissileStruct {
 
     @Nullable public ItemCustomMissilePart warhead;

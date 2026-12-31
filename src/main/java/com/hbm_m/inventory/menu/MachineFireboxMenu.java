@@ -8,9 +8,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SimpleContainerData;
 
 /**
- * 1:1 {@code ContainerFirebox} (Feuerbuechse): Layout und Logik im gemeinsamen
- * {@link FireboxBaseMenu}-Skelett, hier nur noch der eigene MenuType und die
- * Original-Reichweite (128 vom Kern, Multiblock-Huelle mitgerechnet).
+ * 1:1 {@code ContainerFirebox}: layout and logic in the shared
+ * {@link FireboxBaseMenu} skeleton; only its own MenuType and the original
+ * reach (128 from core, including multiblock hull) remain here.
  */
 public class MachineFireboxMenu extends FireboxBaseMenu<MachineFireboxBlockEntity> {
 
@@ -38,7 +38,7 @@ public class MachineFireboxMenu extends FireboxBaseMenu<MachineFireboxBlockEntit
 
     @Override
     public boolean stillValid(Player player) {
-        // w16b: Original isUseableByPlayer (TileEntityMachineBase) = 128 vom Kern, dazu Huelle der Maschine (MultiblockMenuReach)
+        // w16b: original isUseableByPlayer (TileEntityMachineBase) = 128 from core, plus machine hull (MultiblockMenuReach)
         return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 }

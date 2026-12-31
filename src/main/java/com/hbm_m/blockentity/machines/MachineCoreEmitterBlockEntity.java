@@ -30,27 +30,27 @@ import java.util.List;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * 1:1-Port von {@code TileEntityCoreEmitter} (1.7.10): der Strahler des Dunklen Fusionsreaktors.
+ * 1:1 port of {@code TileEntityCoreEmitter} (1.7.10): the emitter of the Dark Fusion Core reactor.
  *
- * <p>Er zieht Energie aus dem Netz, verwandelt sie in einen Laserstrahl und schickt ihn bis zu
- * {@value #RANGE} Bloecke weit. Wieviel er dabei umsetzt, bestimmt der Wattregler: der Verbrauch
- * ist {@code maxPower * watts / 2000}, der Ertrag {@code watts * 100} - beides linear, der Regler
- * ist also eine reine Drosselung ohne Wirkungsgradverlust.</p>
+ * <p>It draws energy from the grid, converts it into a laser beam, and fires it up to
+ * {@value #RANGE} blocks. How much it processes is controlled by the wattage slider: consumption
+ * is {@code maxPower * watts / 2000}, output is {@code watts * 100} - both linear, so the slider
+ * acts purely as a throttle without efficiency loss.</p>
  *
- * <p><b>Der Strahl geht durch den Kern hindurch.</b> Trifft er einen
- * {@link com.hbm_m.blockentity.machines.dfc.DFCCoreBlockEntity Fusionskern}, verbrennt der die
- * Energie und gibt ein Vielfaches zurueck, mit dem der Strahl weiterlaeuft - daher {@code continue}
- * und nicht {@code break}. Genau daraus entsteht der Ertrag des ganzen Reaktors.</p>
+ * <p><b>The beam passes through the core.</b> If it hits a
+ * {@link com.hbm_m.blockentity.machines.dfc.DFCCoreBlockEntity fusion core}, the core consumes the
+ * energy and returns a multiple, with which the beam continues - hence {@code continue}
+ * rather than {@code break}. This is the exact mechanism generating the reactor's net gain.</p>
  *
- * <p><b>Der Strahl ist gefaehrlich.</b> Alles Lebende auf seiner Bahn nimmt fuenfzig Schaden und
- * brennt zehn Sekunden. Fluessigkeiten verdampfen mit einem Zischen, feste Bloecke unter
- * {@value #BEAM_BLOCK_RESISTANCE} Sprengwiderstand zerbrechen mit einer Wahrscheinlichkeit von
- * eins zu zwanzig je Tick - eine fehlgeleitete Anlage frisst sich also langsam durch die
- * Landschaft. Nur wirklich harte Bloecke halten dauerhaft stand.</p>
+ * <p><b>The beam is dangerous.</b> Any living entity in its path takes 50 damage and
+ * burns for 10 seconds. Fluids evaporate with a hiss, and solid blocks below
+ * {@value #BEAM_BLOCK_RESISTANCE} blast resistance break with a 1-in-20 chance
+ * per tick - so a misaimed setup slowly eats through the
+ * terrain. Only truly hard blocks hold up permanently.</p>
  *
- * <p><b>Und er braucht Kuehlung.</b> Solange gefeuert wird, gehen 20 mB Cryogel je Tick durch;
- * geht der Tank leer, wird der Strahler selbst zu fliessender Lava. Das ist kein Schoenheitsfehler,
- * sondern der eigentliche Grund, warum eine DFC-Anlage eine Kuehlmittelversorgung braucht.</p>
+ * <p><b>And it requires cooling.</b> While firing, 20 mB of cryogel is consumed per tick;
+ * if the tank runs dry, the emitter itself turns into flowing lava. This is not a quirk,
+ * but the main reason a DFC setup needs a coolant supply.</p>
  */
 public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
         implements ILaserable, com.hbm_m.api.redstoneoverradio.IRORInteractive,
@@ -64,20 +64,20 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
     public static final int COOLANT_PER_TICK_MB = 20;
     public static final int COOLANT_CAPACITY_MB = 64_000;
 
-    /** Original: der Sprengwiderstand, ab dem ein Block dem Strahl standhaelt. */
+    /** Original: blast resistance threshold at which a block withstands the beam. */
     public static final float BEAM_BLOCK_RESISTANCE = 6000F;
 
     private final FluidTank coolantTank = new FluidTank(ModFluids.CRYOGEL.getSource(), COOLANT_CAPACITY_MB);
 
     /** Original: {@code watts} - 1 bis 100 Prozent. */
     private int watts = 1;
-    /** Original: {@code beam} - wie weit der Strahl zuletzt kam. */
+    /** Original: {@code beam} - how far the beam last reached. */
     private int beam;
-    /** Original: {@code joules} - was in diesem Tick durch den Strahl geht. */
+    /** Original: {@code joules} - energy passing through the beam during this tick. */
     private long joules;
-    /** Original: {@code prev} - der Wert des letzten Ticks, den die Oberflaeche anzeigt. */
+    /** Original: {@code prev} - value from the previous tick displayed by the GUI. */
     private long prev;
-    /** Original: {@code isOn} - der Schalter in der Oberflaeche. */
+    /** Original: {@code isOn} - the switch in the GUI. */
     private boolean isOn;
 
     public MachineCoreEmitterBlockEntity(BlockPos pos, BlockState state) {
@@ -144,8 +144,8 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
 
         beam = 0;
 
-        // Solange etwas durch den Strahl geht, laeuft die Kuehlung mit - und wenn nicht, gluehen
-        // die Spulen durch.
+        // As long as energy passes through the beam, cooling runs alongside it - and if not, the coils
+        // melt down.
         if (joules > 0 || prev > 0) {
             if (coolantTank.getFill() >= COOLANT_PER_TICK_MB) {
                 coolantTank.setFill(coolantTank.getFill() - COOLANT_PER_TICK_MB);
@@ -194,7 +194,7 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
         return (f == null ? 0L : f.hashCode()) * 31L + tank.getFill();
     }
 
-    /** 1:1-Port der Strahlschleife. */
+    /** 1:1 port of the beam loop. */
     private void fireBeam(Level level, BlockPos origin, Direction dir, long out) {
 
         for (int i = 1; i <= RANGE; i++) {
@@ -205,8 +205,8 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
 
             BlockEntity te = level.getBlockEntity(at);
 
-            // Der Kern verbrennt die Energie und gibt ein Vielfaches zurueck - der Strahl laeuft
-            // damit weiter, statt hier zu enden.
+            // The core consumes the energy and returns a multiple - the beam continues
+            // with it instead of terminating here.
             if (te instanceof com.hbm_m.blockentity.machines.dfc.DFCCoreBlockEntity core) {
                 out = core.burn(out);
                 continue;
@@ -220,14 +220,14 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
             BlockState hit = level.getBlockState(at);
             if (hit.isAir()) continue;
 
-            // Fluessigkeiten verdampfen.
+            // Evaporate fluids.
             if (!hit.getFluidState().isEmpty()) {
                 level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
                 level.removeBlock(at, false);
                 break;
             }
 
-            // Alles unter 6000 Sprengwiderstand bricht mit der Zeit weg.
+            // Anything below 6000 blast resistance breaks away over time.
             if (hit.getBlock().getExplosionResistance() < BEAM_BLOCK_RESISTANCE
                     && level.getRandom().nextInt(20) == 0) {
                 level.destroyBlock(at, false);
@@ -237,7 +237,7 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** 1:1-Port der Trefferbox: alles Lebende auf der Bahn nimmt Schaden und brennt. */
+    /** 1:1 port of the hit box: all living entities in the path take damage and burn. */
     private void harmAlongBeam(Level level, BlockPos pos, Direction dir) {
 
         double blx = Math.min(pos.getX(), pos.getX() + dir.getStepX() * beam) + 0.2D;
@@ -261,8 +261,8 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
     }
 
     /**
-     * 1:1-Port von {@code addEnergy}: der Strahler nimmt fremde Strahlen an - aber nicht von vorn,
-     * sonst liessen sich zwei Strahler gegeneinander stellen und Energie im Kreis schicken.
+     * 1:1 port of {@code addEnergy}: the emitter accepts incoming beams - but not from the front,
+     * otherwise two emitters could face each other and loop energy indefinitely.
      */
     @Override
     public boolean addLaserEnergy(Level level, BlockPos pos, long energy, Direction beamDirection) {
@@ -290,7 +290,7 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
     public String runRORFunction(String name, String[] params) {
 
         if ((PREFIX_FUNCTION + "setpower").equals(name) && params.length > 0) {
-            // Original erlaubt hier ausdruecklich auch die 0, obwohl der Tick auf 1 hochzieht.
+            // Original explicitly allows 0 here, even though the tick clamps up to 1.
             this.watts = com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0], 0, 100);
             setChanged();
             return null;
@@ -370,7 +370,7 @@ public class MachineCoreEmitterBlockEntity extends BaseMachineBlockEntity
         return false;
     }
 
-    /** 1:1 TileEntityCoreEmitter.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityCoreEmitter.getRenderBoundingBox (render migration: Raptor's path culls by this box, whereas the old BER always rendered). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return com.hbm_m.platform.RenderBounds.INFINITE;

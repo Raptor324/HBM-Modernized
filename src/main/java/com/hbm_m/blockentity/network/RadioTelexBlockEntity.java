@@ -25,11 +25,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code TileEntityRadioTelex}: Fernschreiber am RTTY-Netz. Sendet den Puffer zeichenweise (ein Zeichen je Tick,
- * Pause-Zeichen = eine Sekunde warten, Zeilenende/Uebertragungsende als Steuerzeichen) und schreibt Empfangenes in den
- * Empfangspuffer: Glocke, "nach Empfang drucken", "Bildschirm loeschen"; eine neue Uebertragung loescht den alten Text.
- * <p>Er belegt wie im Original zwei Felder nebeneinander ({@code getDimensions {0,0,0,0,1,0}}).
- * Die OpenComputers-Komponente ({@code ntm_telex}) wird nicht portiert (keine OC-Anbindung).</p>
+ * 1:1 {@code TileEntityRadioTelex}: teletype on the RTTY network. Sends the buffer character by character (one character per tick,
+ * pause character = wait one second, end-of-line/end-of-transmission as control characters) and writes received data into the
+ * receive buffer: bell, "print on receive", "clear screen"; a new transmission clears the old text.
+ * <p>Just like the original, it occupies two blocks side by side ({@code getDimensions {0,0,0,0,1,0}}).
+ * The OpenComputers component ({@code ntm_telex}) is not ported (no OC integration).</p>
  */
 public class RadioTelexBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRadioTorchConfigurable {
 
@@ -60,9 +60,9 @@ public class RadioTelexBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEnt
     }
 
     /**
-     * Wie {@code BaseMachineBlockEntity}: Mehrblock-Selbstreparatur beim Laden. Strukturen (Silo, Stelzenhaus)
-     * setzen beim Worldgen nur den Kern - {@code onPlace} laeuft dort nicht, die Dummyzelle fehlte sonst
-     * (Hitbox 1x1, man lief ins Modell).
+     * Like {@code BaseMachineBlockEntity}: multiblock self-repair on load. Structures (silo, stilt house)
+     * only place the core during worldgen - {@code onPlace} does not run there, otherwise the dummy cell would be missing
+     * (1x1 hitbox, players walked into the model).
      */
     @Override
     public void clearRemoved() {
@@ -126,7 +126,7 @@ public class RadioTelexBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEnt
         if (!this.rxChannel.isEmpty()) {
             RTTYNetwork.RttyChannel chan = RTTYNetwork.listen(worldObj, this.rxChannel);
 
-            // Original: frisch (timeStamp > Weltzeit - 2); hier zusaetzlich jeder Stempel nur einmal
+            // Original: fresh (timeStamp > worldTime - 2); here additionally each timestamp only once
             if (chan != null && chan.signal instanceof Character && (chan.timeStamp > worldObj.getGameTime() - 2 && chan.timeStamp != -1)
                     && chan.timeStamp != lastRxStamp) {
                 lastRxStamp = chan.timeStamp;

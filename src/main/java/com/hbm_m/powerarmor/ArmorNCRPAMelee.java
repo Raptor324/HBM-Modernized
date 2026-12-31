@@ -18,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code com.hbm.items.armor.ArmorNCRPAMelee}: Nahkampf der NCR-Powerarmor (Doppelschlag, Rundumhieb). */
+/** 1:1 {@code com.hbm.items.armor.ArmorNCRPAMelee}: NCR power armor melee (double strike, sweep). */
 public class ArmorNCRPAMelee implements IPAMelee {
 
     @Override public void clickPrimary(ItemStack stack, LambdaContext ctx) { XFactoryPA.doSwing(stack, ctx, GunAnimation.CYCLE, 25); }
@@ -78,7 +78,7 @@ public class ArmorNCRPAMelee implements IPAMelee {
 
     @Override public void setupFirstPerson(ItemStack stack) { }
 
-    /** Nur clientseitig (aus ItemRenderPAMelee); GL-Code liegt in {@code PAMeleeRenders}. */
+    /** Client-side only (from ItemRenderPAMelee); GL code is in {@code PAMeleeRenders}. */
     @Override
     public void renderFirstPerson(ItemStack stack) {
         com.hbm_m.client.weapon.render.PAMeleeRenders.renderNCRPA(stack);

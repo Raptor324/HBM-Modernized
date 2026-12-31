@@ -27,9 +27,9 @@ import net.minecraft.world.level.Level;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * BOW. 1:1 {@code EntityQuackos}: die 25-fache Ente. Unverwundbar, laesst sich nicht toeten (Gesundheit bleibt
- * voll, serverseitiges Entfernen wird verweigert), reitbar, faellt sie unter Y -30, kehrt sie bei Y 256 zurueck.
- * Nur Erbsen ({@code despawn}) vertreiben sie: 150 Pilzwolken und 3 goldene Eier.
+ * BOW. 1:1 {@code EntityQuackos}: the 25x scaled duck. Invulnerable, cannot be killed (health stays full,
+ * server-side removal is denied), rideable; if it falls below Y -30, it returns at Y 256.
+ * Only peas ({@code despawn}) banish it: 150 mushroom clouds and 3 golden eggs.
  */
 public class EntityQuackos extends EntityDuck implements IDespawnable {
 
@@ -144,7 +144,7 @@ public class EntityQuackos extends EntityDuck implements IDespawnable {
         return false;
     }
 
-    // ─── Bossleiste (Original: BossStatus aus dem Renderer, ohne Nebel) ──────
+    // ─── Boss bar (original: BossStatus from the renderer, no fog) ──────────
 
     private final net.minecraft.server.level.ServerBossEvent bossEvent =
             new net.minecraft.server.level.ServerBossEvent(this.getDisplayName(),

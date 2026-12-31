@@ -23,9 +23,9 @@ import net.minecraftforge.common.util.LazyOptional;
 //?}
 
 /**
- * 1:1 {@code TileEntityDeuteriumExtractor} (machine_deuterium_extractor): Einzelblock, der aus allen sechs Seiten
- * Wasser (1.000 mB) und Strom (10.000 HE, 500 HE je Arbeitstakt) nimmt und je 50 mB Wasser 1 mB Schwerwasser
- * (Tank 100 mB) erzeugt, das er an alle Seiten abgibt.
+ * 1:1 {@code TileEntityDeuteriumExtractor} (machine_deuterium_extractor): single-block machine that accepts
+ * water (1,000 mB) and power (10,000 HE, 500 HE per work cycle) from all six sides and produces 1 mB heavy water
+ * per 50 mB water (100 mB tank), outputting it to all sides.
  */
 public class DeuteriumExtractorBlockEntity extends BaseHbmBlockEntity implements IEnergyReceiver, IFluidStandardTransceiverMK2 {
 
@@ -57,7 +57,7 @@ public class DeuteriumExtractorBlockEntity extends BaseHbmBlockEntity implements
 
         this.updateConnections(world, pos);
 
-        // E8 (Fork, nur mit Space-Addon): zusaetzlich power > 200, Verbrauch getMaxPower()/100 statt /20
+        // E8 (fork, only with Space addon): additionally power > 200, consumption getMaxPower()/100 instead of /20
         boolean fork = com.hbm_m.api.space.SpaceApi.forkActive();
         if (hasPower() && (!fork || this.power > 200) && hasEnoughWater() && tanks[1].getMaxFill() > tanks[1].getFill()) {
             int convert = Math.min(tanks[1].getMaxFill(), tanks[0].getFill()) / 50;
@@ -113,7 +113,7 @@ public class DeuteriumExtractorBlockEntity extends BaseHbmBlockEntity implements
         tanks[1].writeToNBT(nbt, "heavyWater");
     }
 
-    // --- Energie (IEnergyReceiverMK2) ---
+    // --- Power (IEnergyReceiverMK2) ---
 
     @Override public long getEnergyStored() { return power; }
     @Override public long getMaxEnergyStored() { return 10_000; }
@@ -130,7 +130,7 @@ public class DeuteriumExtractorBlockEntity extends BaseHbmBlockEntity implements
         return received;
     }
 
-    // --- Fluessigkeiten ---
+    // --- Fluids ---
 
     @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { tanks[1] }; }
     @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { tanks[0] }; }

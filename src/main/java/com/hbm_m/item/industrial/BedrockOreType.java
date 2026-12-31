@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 1:1 {@code ItemBedrockOreNew.BedrockOreType} samt {@code BedrockOreOutput}, {@code toFluid} und {@code extract}. Die
- * Sortensuffixe entsprechen den Port-Items {@code bedrock_ore_<grade>_<suffix>}.
+ * 1:1 {@code ItemBedrockOreNew.BedrockOreType} including {@code BedrockOreOutput}, {@code toFluid}, and {@code extract}. The
+ * type suffixes correspond to the port items {@code bedrock_ore_<grade>_<suffix>}.
  */
 public enum BedrockOreType {
     //                                       primary                     sulfuric                                         solvent                                          radsolvent
@@ -56,7 +56,7 @@ public enum BedrockOreType {
         return new BedrockOreOutput(mat, amount);
     }
 
-    /** {@code ItemBedrockOreNew.make(grade, type)}: das Port-Item {@code bedrock_ore_<grade>_<suffix>}. */
+    /** {@code ItemBedrockOreNew.make(grade, type)}: the port item {@code bedrock_ore_<grade>_<suffix>}. */
     @Nullable
     public Item item(String gradeKey) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "bedrock_ore_" + gradeKey + "_" + suffix));
@@ -72,7 +72,7 @@ public enum BedrockOreType {
         return null;
     }
 
-    /** {@code ItemBedrockOreNew.extract}: Grundgestein-Erzsplitter des Materials. */
+    /** {@code ItemBedrockOreNew.extract}: bedrock ore shard of the material. */
     public static ItemStack extract(BedrockOreOutput o, double amount) {
         Item fragment = Mats.getItemForShape(o.mat(), MaterialShapes.FRAGMENT);
         if (fragment == null) fragment = ModItems.BEDROCK_ORE_FRAGMENT.get();

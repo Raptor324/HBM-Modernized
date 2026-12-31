@@ -10,9 +10,9 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 1:1 {@code PathFinderUtils}: Teilpfade fuer weite Ziele. Statt bis zum Ziel wird ein Punkt {@code maxDist} Bloecke
- * in dessen Richtung angesteuert, der vorher auf festen Boden gesetzt wird (zuerst bis zehn Bloecke abwaerts, sonst
- * zehn aufwaerts), damit der Pfad nicht im Leeren endet.
+ * 1:1 {@code PathFinderUtils}: partial paths for distant targets. Instead of pathing all the way to the target,
+ * a point {@code maxDist} blocks in its direction is targeted, first snapped to solid ground (up to ten blocks
+ * downward first, otherwise ten upward) so the path does not end in midair.
  */
 public final class PathFinderUtils {
 

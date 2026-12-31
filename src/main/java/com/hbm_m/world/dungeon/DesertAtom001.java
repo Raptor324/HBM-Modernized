@@ -30,7 +30,7 @@ import net.minecraft.world.level.LevelAccessor;
 
 
 /**
- * 1:1 {@code com.hbm.world.dungeon.DesertAtom001} (Original-Weltgen-Klasse, zeilengetreu auf die Port-Hilfen {@code L}/{@code MB}/{@code VB} umgesetzt).
+ * 1:1 {@code com.hbm.world.dungeon.DesertAtom001} (original worldgen class, ported line-for-line onto the port helpers {@code L}/{@code MB}/{@code VB}).
  */
 public class DesertAtom001 {
 	LB Block2 = MB.yellow_barrel;

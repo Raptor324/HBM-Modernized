@@ -12,9 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * 1:1 {@code ElectrolyserFluidRecipes}: je Eingangsfluid eine Menge, zwei Ausgangsfluide, optionale Nebenprodukte
- * und eine Dauer (Standard 20 Ticks). Der Inhalt der Code-Tabelle ist seit der Datapack-Umstellung leer —
- * Quelle sind die {@code hbm_m:electrolyser_fluid}-JSONs (Datagen: {@code ElectrolyserFluidRecipeGenerator}).
+ * 1:1 {@code ElectrolyserFluidRecipes}: per input fluid an amount, two output fluids, optional byproducts,
+ * and a duration (default 20 ticks). The code table is empty since the datapack migration —
+ * the source is the {@code hbm_m:electrolyser_fluid} JSONs (datagen: {@code ElectrolyserFluidRecipeGenerator}).
  */
 public final class ElectrolyserFluidRecipes {
 
@@ -29,14 +29,14 @@ public final class ElectrolyserFluidRecipes {
         registerDefaults();
     }
 
-    /** W-R9B5-2 (Space-Addon): Elektrolyse-Rezept fuer ein Eingangsfluid anmelden (nach den HBM-Standards). */
+    /** W-R9B5-2 (Space addon): register an electrolysis recipe for an input fluid (following HBM standards). */
     public static synchronized void addExternal(Fluid input, ElectrolysisRecipe recipe) {
         ensureLoaded();
         recipes.put(input, recipe);
         baseVersion++;
     }
 
-    // ---------------------------------------------------------------- Datapack-Rezepte (hbm_m:electrolyser_fluid)
+    // ---------------------------------------------------------------- Datapack recipes (hbm_m:electrolyser_fluid)
 
     private static int baseVersion;
 
@@ -45,10 +45,10 @@ public final class ElectrolyserFluidRecipes {
     private static final java.util.WeakHashMap<net.minecraft.world.item.crafting.RecipeManager, Merged> MERGED = new java.util.WeakHashMap<>();
 
     /**
-     * Code-Tabelle plus {@link com.hbm_m.recipe.ElectrolyserFluidRecipe}s des RecipeManagers (gleiches Eingangsfluid =
-     * ersetzt, Reihenfolge Rezept-ID). Der Manager wird daneben an {@link ElectrolyserMetalRecipes#noteManager}
-     * weitergereicht: die Metallseite wird vom BlockEntity ohne Level abgefragt und materialisiert ihre JSONs
-     * deshalb direkt in die Tabelle (siehe dort).
+     * Code table plus {@link com.hbm_m.recipe.ElectrolyserFluidRecipe}s from the RecipeManager (same input fluid =
+     * overrides, ordered by recipe ID). The manager is also forwarded to {@link ElectrolyserMetalRecipes#noteManager}:
+     * the metal side is queried by the BlockEntity without a Level and therefore materializes its JSONs
+     * directly into the table (see there).
      */
     public static synchronized Map<Fluid, ElectrolysisRecipe> all(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
         Map<Fluid, ElectrolysisRecipe> base = all();
@@ -64,7 +64,7 @@ public final class ElectrolyserFluidRecipes {
         Map<Fluid, ElectrolysisRecipe> merged = new LinkedHashMap<>(base);
         data.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Object::toString))).forEach(e -> {
             com.hbm_m.recipe.ElectrolyserFluidRecipe r = e.getValue();
-            if (r.getInput().isEmpty()) return; // Eingangsfluid nicht registriert -> ueberspringen
+            if (r.getInput().isEmpty()) return; // Input fluid not registered -> skip
             ElectrolysisRecipe rec = toElectrolysis(r);
             if (rec != null) merged.put(r.getInputFluid(), rec);
         });
@@ -72,20 +72,20 @@ public final class ElectrolyserFluidRecipes {
         return merged;
     }
 
-    /** {@code ElectrolyserFluidRecipe} (JSON) als Code-{@code ElectrolysisRecipe} der Maschine. */
+    /** {@code ElectrolyserFluidRecipe} (JSON) as a code {@code ElectrolysisRecipe} for the machine. */
     private static ElectrolysisRecipe toElectrolysis(com.hbm_m.recipe.ElectrolyserFluidRecipe r) {
         ItemStack[] bp = new ItemStack[r.getByproducts().length];
         for (int i = 0; i < bp.length; i++) bp[i] = r.getByproducts()[i].copy();
         return new ElectrolysisRecipe(r.getInputAmount(), out(r.getOutputA()), out(r.getOutputB()), r.getDuration(), bp);
     }
 
-    /** Fehlender Ausgang = {@code NONE}/0 mB (kein zweites Produkt), wie die FFA-Tabelle. */
+    /** Missing output = {@code NONE}/0 mB (no second product), matching the FFA table. */
     private static FluidOut out(@Nullable FluidStack stack) {
         if (stack == null || stack.isEmpty() || stack.getAmount() <= 0) return new FluidOut(ModFluids.NONE.getSource(), 0);
         return new FluidOut(stack.getFluid(), (int) Math.min(Integer.MAX_VALUE, stack.getAmount()));
     }
 
-    /** Rezept fuer ein Eingangsfluid inkl. Datapack ({@code level} null = nur Code-Tabelle). */
+    /** Recipe for an input fluid including datapack ({@code level} null = code table only). */
     @Nullable
     public static ElectrolysisRecipe getRecipe(@Nullable net.minecraft.world.level.Level level, @Nullable Fluid type) {
         if (type == null) return null;
@@ -98,9 +98,9 @@ public final class ElectrolyserFluidRecipes {
     }
 
     /**
-     * Datapack-Umstellung: die acht FFA-Standardeintraege (Wasser, Schweres Wasser, Vitriol, Slop, Rotschlamm,
-     * Tonerde, Kaliumchlorid, Calciumchlorid) liegen als {@code hbm_m:electrolyser_fluid}-JSONs im Datagen
-     * ({@code ElectrolyserFluidRecipeGenerator}); die Code-Tabelle bleibt leer.
+     * Datapack migration: the eight default FFA entries (water, heavy water, vitriol, slop, red mud,
+     * alumina, potassium chloride, calcium chloride) live as {@code hbm_m:electrolyser_fluid} JSONs in datagen
+     * ({@code ElectrolyserFluidRecipeGenerator}); the code table remains empty.
      */
     private static void registerDefaults() { }
 
@@ -111,7 +111,7 @@ public final class ElectrolyserFluidRecipes {
         return recipes.get(type);
     }
 
-    /** Gegenstueck zu {@code FluidStack}; {@code NONE} mit 0 mB bedeutet: kein zweites Produkt. */
+    /** Counterpart to {@code FluidStack}; {@code NONE} with 0 mB means no second product. */
     public record FluidOut(Fluid type, int fill) { }
 
     public static class ElectrolysisRecipe {

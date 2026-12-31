@@ -34,9 +34,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.hbm_m.platform.BlockHooks;
 
 /**
- * 1:1 {@code com.hbm.blocks.machine.MachineSatLink} ({@code machine_satlink}, Satelliten-Bodenstation): 2x2 Felder,
- * 7 hoch ({@code getDimensions {6,0,1,0,1,0}}), drei Anschlusszellen fuer Funkfackeln. Rechtsklick mit einem
- * Satellitenchip uebernimmt dessen Frequenz.
+ * 1:1 {@code com.hbm.blocks.machine.MachineSatLink} ({@code machine_satlink}, satellite ground station): 2x2 footprint,
+ * 7 high ({@code getDimensions {6,0,1,0,1,0}}), three port cells for radio torches. Right-clicking with a
+ * satellite chip copies its frequency.
  */
 public class MachineSatLinkBlock extends DummyableMachineBlock implements ILookOverlay {
 

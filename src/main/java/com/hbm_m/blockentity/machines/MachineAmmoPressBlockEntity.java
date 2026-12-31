@@ -24,21 +24,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Ammo Press - Port von {@code TileEntityMachineAmmoPress} (1.7.10 Original). Anders als die
- * Press/E-Press/Conveyor-Press-Familie (Stempel-Item + Rohmaterial -> Blech) ist dies eine reine
- * 3x3-Raster-Rezept-Maschine ohne Energie/Treibstoff: sobald die 9 Eingangs-Slots exakt einem
- * {@link AmmoPressRecipe} entsprechen, wird sofort (und wiederholt, solange Material reicht)
- * gefertigt - siehe {@link AmmoPressRecipe} fuer die Rezept-Form.
+ * Ammo Press - port of {@code TileEntityMachineAmmoPress} (1.7.10 original). Unlike the
+ * press/E-press/conveyor press family (stamp item + raw material -> plate), this is a pure
+ * 3x3-grid recipe machine without power/fuel: as soon as the 9 input slots exactly match an
+ * {@link AmmoPressRecipe}, it crafts immediately (and repeatedly while material lasts)
+ * - see {@link AmmoPressRecipe} for the recipe shape.
  * <p>
- * <p>Wie im Original waehlt man in der Oberflaeche aus einer durchsuchbaren Liste <b>ein</b>
- * Zielrezept aus, und nur dieses wird gefertigt. Das ist keine Zierde: erst die Auswahl sagt der
- * Presse, welche der vielen Patronen sie aus aehnlichen Zutaten machen soll, und sie schraenkt
- * gleichzeitig ein, was ueberhaupt in die neun Eingabefelder passt. Ohne Auswahl steht sie
- * still.</p>
+ * <p>As in the original, you select <b>one</b> target recipe in the GUI from a searchable list,
+ * and only that one is crafted. This is not decorative: the selection tells the press which of
+ * the many cartridges to make from similar ingredients, and at the same time restricts what fits
+ * into the nine input slots at all. Without a selection it stays idle.</p>
  *
- * <p>Nach jedem Pressen laeuft 40 Ticks lang die Animation des Originals (Heben, Pressen, Zurueckfahren,
- * Absenken), gezeichnet vom {@code AmmoPressRenderer}. Es wird im selben Tick so oft gepresst, wie Material
- * und Ausgabeplatz reichen.</p>
+ * <p>After each press, the original's 40-tick animation runs (lifting, pressing, retracting,
+ * lowering), rendered by {@code AmmoPressRenderer}. It presses as many times in the same tick as
+ * material and output space allow.</p>
  */
 public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
 
@@ -58,16 +57,15 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
     public float press = 0F;
 
     /**
-     * Original: {@code selectedRecipe} - dort ein Index in die globale Rezeptliste. Hier die
-     * Rezept-Kennung, damit Client und Server auch dann dasselbe meinen, wenn die Datenpakete in
-     * unterschiedlicher Reihenfolge geladen wurden.
+     * Original: {@code selectedRecipe} - an index into the global recipe list there. Here the
+     * recipe ID, so client and server agree even when data packs were loaded in different orders.
      */
     @Nullable
     private net.minecraft.resources.ResourceLocation selectedRecipe = null;
 
     /**
-     * Alle Rezepte in einer stabilen Reihenfolge - nach Kennung sortiert, damit die Liste in der
-     * Oberflaeche bei jedem Oeffnen gleich aussieht.
+     * All recipes in a stable order - sorted by ID so the list in the GUI looks the same
+     * every time it is opened.
      */
     public static java.util.List<java.util.Map.Entry<net.minecraft.resources.ResourceLocation, AmmoPressRecipe>>
             sortedRecipes(Level level) {
@@ -120,7 +118,7 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
 
     private void serverTick(Level level) {
         if (animTicks > 0) animTicks--;
-        // Original performRecipe: rekursiv, solange es geht
+        // Original performRecipe: recursive, as long as possible
         while (performRecipe(level)) { }
         sendUpdateToClient();
     }
@@ -155,14 +153,14 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
         return true;
     }
 
-    /** Das gewaehlte Rezept, oder {@code null} wenn keins gewaehlt ist oder es nicht mehr existiert. */
+    /** The selected recipe, or {@code null} if none is selected or it no longer exists. */
     @Nullable
     public AmmoPressRecipe getSelectedRecipe(Level level) {
         if (selectedRecipe == null) return null;
         return recipesById(level).get(selectedRecipe);
     }
 
-    /** 1:1 aus {@code hasIngredients}: die neun Felder muessen dem Rezept exakt entsprechen. */
+    /** 1:1 from {@code hasIngredients}: the nine slots must match the recipe exactly. */
     private boolean matchesInputs(AmmoPressRecipe recipe) {
         NonNullList<ItemStack> grid = NonNullList.withSize(GRID_SIZE, ItemStack.EMPTY);
         for (int i = 0; i < GRID_SIZE; i++) {
@@ -177,7 +175,7 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * Original: {@code receiveControl} - dieselbe Auswahl noch einmal anzuklicken hebt sie auf.
+     * Original: {@code receiveControl} - clicking the same selection again clears it.
      */
     public void selectRecipe(@Nullable net.minecraft.resources.ResourceLocation id) {
         selectedRecipe = java.util.Objects.equals(selectedRecipe, id) ? null : id;
@@ -185,7 +183,7 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
         sendUpdateToClient();
     }
 
-    /** Original: 3x2x3 um den Kern. */
+    /** Original: 3x2x3 around the core. */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
@@ -227,8 +225,8 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
     }
 
     /**
-     * 1:1 aus dem Original: in die Eingabefelder passt nur, was das gewaehlte Rezept dort auch
-     * braucht - so laesst sich die Presse automatisieren, ohne dass falsche Zutaten haengenbleiben.
+     * 1:1 from the original: only what the selected recipe needs fits into the input slots
+     * - so the press can be automated without wrong ingredients getting stuck.
      */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
@@ -250,7 +248,7 @@ public class MachineAmmoPressBlockEntity extends BaseMachineBlockEntity {
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new MachineAmmoPressMenu(containerId, playerInventory, this);
     }
-    /** Original {@code ISidedInventory}: Slots {0-9}; Zutaten nach Rezept in 0-8, nur das Ergebnis heraus. */
+    /** Original {@code ISidedInventory}: slots {0-9}; ingredients matching recipe into 0-8, only the result out. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {

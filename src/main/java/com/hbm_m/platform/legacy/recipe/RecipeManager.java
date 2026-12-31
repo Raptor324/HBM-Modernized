@@ -24,28 +24,28 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 
 /**
- * [26.x] Rezeptzugriff mit der API aus 1.21.1 ({@code level.getRecipeManager().getAllRecipesFor(type)} usw.).
+ * [26.x] Recipe access using the 1.21.1 API ({@code level.getRecipeManager().getAllRecipesFor(type)}, etc.).
  *
- * <p>In 26.x gibt es {@code Level#getRecipeManager()} nicht mehr, und der Client bekommt standardmäßig keine Rezepte.
- * Stonecutter biegt den Typ {@code net.minecraft.world.item.crafting.RecipeManager} auf diese Klasse um und
- * {@code x.getRecipeManager()} auf {@link #of} (Regeln {@code mc26_recipe_manager*}).
+ * <p>In 26.x, {@code Level#getRecipeManager()} no longer exists, and the client receives no recipes by default.
+ * Stonecutter redirects the {@code net.minecraft.world.item.crafting.RecipeManager} type to this class and
+ * {@code x.getRecipeManager()} to {@link #of} (rules {@code mc26_recipe_manager*}).
  *
  * <ul>
- * <li>Server: die {@link RecipeMap} des echten {@code RecipeManager}.</li>
- * <li>Client: alle {@code hbm_m}-Rezepttypen werden beim Datapack-Sync mitgeschickt ({@link #onDatapackSync});
- * {@link ClientRecipeCache} merkt sich die empfangene {@link RecipeMap}.</li>
+ * <li>Server: the {@link RecipeMap} of the real {@code RecipeManager}.</li>
+ * <li>Client: all {@code hbm_m} recipe types are sent during datapack sync ({@link #onDatapackSync});
+ * {@link ClientRecipeCache} stores the received {@link RecipeMap}.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = RefStrings.MODID)
 public final class RecipeManager {
 
 	private RecipeMap recipes;
-	/** Leerer Manager (kein Level/Server). */
+	/** Empty manager (no level/server). */
 	private static final RecipeManager EMPTY = new RecipeManager(RecipeMap.EMPTY);
-	/** Kanonische Wrapper: ModRecipeIndex cached pro Manager-Instanz, also muss {@link #of} dieselbe Instanz liefern. */
+	/** Canonical wrappers: ModRecipeIndex caches per manager instance, so {@link #of} must return the same instance. */
 	private static volatile RecipeManager lastServer;
 	private static volatile RecipeManager lastClient;
-	/** Vanilla-Manager (nur serverseitig bekannt), für {@link #replaceRecipes}. */
+	/** Vanilla manager (only known server-side), for {@link #replaceRecipes}. */
 	private final net.minecraft.world.item.crafting. RecipeManager vanilla;
 
 	private RecipeManager(RecipeMap recipes) {
@@ -57,14 +57,14 @@ public final class RecipeManager {
 		this.vanilla = vanilla;
 	}
 
-	/** Server: immer die aktuelle Map des Vanilla-Managers (nach /reload oder replaceRecipes). */
+	/** Server: always the current map of the vanilla manager (after /reload or replaceRecipes). */
 	private RecipeMap recipes() {
 		return vanilla != null ? vanilla.recipeMap() : recipes;
 	}
 
 	/**
-	 * {@code RecipeManager#replaceRecipes(list)} (NeoForge 1.21.1): ersetzt die Rezeptliste des Servers. 26.x hat
-	 * dafür keine API; die {@link RecipeMap} des Vanilla-Managers wird per Reflection getauscht.
+	 * {@code RecipeManager#replaceRecipes(list)} (NeoForge 1.21.1): replaces the server's recipe list. 26.x has
+	 * no API for this; the vanilla manager's {@link RecipeMap} is swapped via reflection.
 	 */
 	public void replaceRecipes(List<RecipeHolder<?>> all) {
 		RecipeMap map = RecipeMap.createClient(new ArrayList<>(all));
@@ -97,7 +97,7 @@ public final class RecipeManager {
 	}
 
 	public static RecipeManager of(MinecraftServer server) {
-		// Leerzeichen vor dem Punkt: sonst würde die Regel mc26_recipe_manager_of diesen Aufruf umschreiben.
+		// Space before the dot: otherwise the mc26_recipe_manager_of rule would rewrite this call.
 		return server == null ? EMPTY : of(server .getRecipeManager());
 	}
 
@@ -132,7 +132,7 @@ public final class RecipeManager {
 		return recipes().values();
 	}
 
-	/** Schickt alle Rezepttypen des Mods an den Client (Maschinen-GUIs, JEI, Tooltips brauchen sie dort). */
+	/** Sends all recipe types of the mod to the client (machine GUIs, JEI, and tooltips need them there). */
 	@SubscribeEvent
 	public static void onDatapackSync(OnDatapackSyncEvent event) {
 		List<RecipeType<?>> types = new ArrayList<>();

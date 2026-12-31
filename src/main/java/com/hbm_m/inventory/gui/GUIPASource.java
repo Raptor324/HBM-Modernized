@@ -17,8 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIPASource}: Lampen fuer Kuehlung (44, 16) und Energie (44, 41), Zustandsbalken (45, 73)
- * in der Zustandsfarbe, Zustandsname darueber, Info-Knopf (105, 16) und Abbrechen-Knopf (105, 28).
+ * 1:1 {@code GUIPASource}: lamps for cooling (44, 16) and power (44, 41), status bar (45, 73)
+ * in the status color, status name above it, info button (105, 16), and cancel button (105, 28).
  */
 public class GUIPASource extends GUIPABase<PASourceMenu> {
 
@@ -54,7 +54,7 @@ public class GUIPASource extends GUIPABase<PASourceMenu> {
         if (heatOk()) g.blit(texture, leftPos + 44, topPos + 16, 176, 8, 8, 8);
         if (be().getEnergyStored() >= PASourceBlockEntity.getUsage()) g.blit(texture, leftPos + 44, topPos + 41, 176, 8, 8, 8);
 
-        // Original: glColor4f(rot, gruen, blau) mit Werten 0-255 - jeder Kanal > 0 wird voll (wie dort)
+        // Original: glColor4f(red, green, blue) with 0-255 values - any channel > 0 saturates to full (same here)
         int color = state().color;
         float red = Math.min(1F, (color & 0xff0000) >> 16);
         float green = Math.min(1F, (color & 0x00ff00) >> 8);

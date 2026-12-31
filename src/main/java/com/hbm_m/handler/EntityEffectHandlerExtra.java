@@ -45,9 +45,9 @@ import net.minecraft.world.phys.Vec3;
 import com.hbm_m.platform.MobHooks;
 
 /**
- * Die Zweige von {@code EntityEffectHandler} (1.7.10), die dem Port fehlten: Schild-Regeneration
- * und Sync, Zeitbombe, 528-Netherbrand, Kraterstaub, Koerperkontamination, Ansteckung (MKU),
- * Digamma-Schweiss, Oel, Brandzustaende, Dash, Plinking und der Multiblock-Leiter-Hack.
+ * The branches of {@code EntityEffectHandler} (1.7.10) that were missing from the port: shield regeneration
+ * and sync, time bomb, 528 nether burn, crater dust, body contamination, contagion (MKU),
+ * Digamma sweat, oil, burn states, dash, plinking, and the multiblock ladder hack.
  */
 public final class EntityEffectHandlerExtra {
 
@@ -92,7 +92,7 @@ public final class EntityEffectHandlerExtra {
         }
     }
 
-    /** Original {@code handleFauxLadder}: Leitern an Multiblocks ({@code isOnLadder} setzt der Block). */
+    /** Original {@code handleFauxLadder}: ladders on multiblocks ({@code isOnLadder} is set by the block). */
     static void handleFauxLadder(Player player) {
         HbmPlayerProps props = HbmPlayerProps.get(player);
         if (props.isOnLadder) {
@@ -125,7 +125,7 @@ public final class EntityEffectHandlerExtra {
         HbmLivingProps.setCont(entity, contamination);
     }
 
-    /** Original {@code handleDigamma}: je mehr Digamma, desto oefter Seelensand-Schweiss. */
+    /** Original {@code handleDigamma}: the more Digamma, the more frequent soul sand sweat. */
     static void handleDigamma(LivingEntity entity) {
         float digamma = HbmLivingProps.getDigamma(entity);
         if (digamma < 0.01F) return;
@@ -149,7 +149,7 @@ public final class EntityEffectHandlerExtra {
         return ArmorUtil.checkForHaz2(living) && com.hbm_m.handler.ArmorRegistry.hasProtection(living, 3, com.hbm_m.handler.HazardClass.BACTERIA);
     }
 
-    /** 1:1 {@code handleContagion}: das MKU. */
+    /** 1:1 {@code handleContagion}: the MKU. */
     static void handleContagion(LivingEntity entity) {
         if (!ModClothConfig.get().enableMKU) return;
         Level world = entity.level();
@@ -225,7 +225,7 @@ public final class EntityEffectHandlerExtra {
         }
     }
 
-    /** Original {@code handleOil}: oeliger Koerper explodiert, sobald er brennt. */
+    /** Original {@code handleOil}: oily body explodes as soon as it burns. */
     static void handleOil(LivingEntity entity) {
         int oil = HbmLivingProps.getOil(entity);
         if (oil > 0) {
@@ -239,7 +239,7 @@ public final class EntityEffectHandlerExtra {
         }
     }
 
-    /** 1:1 {@code handleTemperature}: Feuer, Phosphor, Balefire und Schwarzes Feuer am Koerper. */
+    /** 1:1 {@code handleTemperature}: fire, phosphorus, balefire, and black fire on the body. */
     static void handleTemperature(LivingEntity living) {
         if (!living.isAlive()) return;
         RandomSource rand = living.getRandom();
@@ -306,7 +306,7 @@ public final class EntityEffectHandlerExtra {
         }
     }
 
-    /** 1:1 {@code handleDashing}: FSB-Ruestung und Dash-Module (Wolke in der Flasche). */
+    /** 1:1 {@code handleDashing}: FSB armor and dash modules (Cloud in a Bottle). */
     static void handleDashing(LivingEntity entity) {
         if (!(entity instanceof Player player)) return;
         HbmPlayerProps props = HbmPlayerProps.get(player);

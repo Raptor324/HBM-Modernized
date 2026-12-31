@@ -8,9 +8,9 @@ import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.vertex.MeshData;
 
 /**
- * [26.x] {@code BufferUploader} aus 1.21.1. 26.x zeichnet nicht mehr sofort: GUI-Elemente werden gesammelt und später
- * gerendert, die Welt läuft über RenderPipelines. {@link #drawWithShader} verwirft das Mesh deshalb vorerst
- * (einmaliger Hinweis im Log). TODO(26.x): pro Aufrufer eine RenderPipeline bzw. ein GUI-Element. Regel
+ * [26.x] {@code BufferUploader} from 1.21.1. 26.x no longer draws immediately: GUI elements are collected and rendered
+ * later, and world rendering uses RenderPipelines. {@link #drawWithShader} therefore discards the mesh for now
+ * (one-time log notice). TODO(26.x): one RenderPipeline or GUI element per caller. Rule
  * {@code mc26_immediate}.
  */
 public final class BufferUploader {
@@ -22,9 +22,9 @@ public final class BufferUploader {
 	public static void drawWithShader(@Nullable MeshData mesh) {
 		if (mesh == null) return;
 		try {
-			// GUI-Durchgang: als GuiElementRenderState abgeben (siehe LegacyGuiMesh).
+			// GUI pass: submit as GuiElementRenderState (see LegacyGuiMesh).
 			if (LegacyGuiMesh.submit(mesh)) return;
-			// Welt: in den Collector des laufenden Legacy-Renderers (BER/Entity), siehe LegacyWorldMesh.
+			// World: into the active legacy renderer's collector (BER/Entity), see LegacyWorldMesh.
 			if (LegacyWorldMesh.submit(mesh)) return;
 		} finally {
 			mesh.close();

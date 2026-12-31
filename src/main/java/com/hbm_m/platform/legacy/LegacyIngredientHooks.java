@@ -4,8 +4,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * [26.x] {@code Ingredient#getItems()} aus 1.21.1 (Array der passenden Stacks). 26.x liefert {@code items()} als Stream
- * von Holdern. Interface-Injection auf {@code Ingredient} + {@code IngredientLegacyHooksMixin}.
+ * [26.x] {@code Ingredient#getItems()} from 1.21.1 (array of matching stacks). 26.x provides {@code items()} as a stream
+ * of holders. Interface injection on {@code Ingredient} + {@code IngredientLegacyHooksMixin}.
  */
 public interface LegacyIngredientHooks {
 

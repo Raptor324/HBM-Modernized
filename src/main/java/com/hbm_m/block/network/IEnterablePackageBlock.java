@@ -9,10 +9,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
 /**
- * Paket-Teil von {@code api.hbm.conveyor.IEnterableBlock} ({@code canPackageEnter}/{@code onPackageEnter}). Bloecke, die
- * im Original {@code canPackageEnter} fest mit {@code false} beantworten (Aufteiler, Portionierer), implementieren dieses
- * Interface nicht. {@code dir} ist die Seite, durch die das Paket hereinkommt ({@code null} = unbekannt, {@code UP} beim
- * Hineinfallen).
+ * Package part of {@code api.hbm.conveyor.IEnterableBlock} ({@code canPackageEnter}/{@code onPackageEnter}). Blocks that
+ * always return {@code false} for {@code canPackageEnter} in the original (splitter, partitioner) do not implement this
+ * interface. {@code dir} is the face through which the package enters ({@code null} = unknown, {@code UP} when
+ * falling in).
  */
 public interface IEnterablePackageBlock {
 

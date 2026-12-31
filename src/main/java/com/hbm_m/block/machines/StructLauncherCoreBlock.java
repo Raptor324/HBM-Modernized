@@ -19,9 +19,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockStruct} + {@code TileEntityMultiblock}: Bauplankern fuer den Kompaktwerfer (3x3-Ring aus
- * {@code struct_launcher}) bzw. den Starttisch (9x9 aus {@code struct_launcher} plus elf {@code struct_scaffold}
- * drei Felder neben dem Kern). Steht der Plan, wird der Kern jeden Tick sofort zur Maschine.
+ * 1:1 {@code BlockStruct} + {@code TileEntityMultiblock}: blueprint core for the compact launcher (3x3 ring of
+ * {@code struct_launcher}) or launch table (9x9 of {@code struct_launcher} plus eleven {@code struct_scaffold}
+ * three blocks next to the core). Once the blueprint is complete, the core turns into the machine on the next tick.
  */
 public class StructLauncherCoreBlock extends BaseEntityBlock {
 
@@ -95,7 +95,7 @@ public class StructLauncherCoreBlock extends BaseEntityBlock {
             return true;
         }
 
-        /** Original-Metadaten 0..3 = Turm bei +x, -x, +z, -z. */
+        /** Original metadata 0..3 = tower at +x, -x, +z, -z. */
         @Nullable
         private static Direction isTable(Level w, BlockPos pos) {
             Block launcher = ModBlocks.STRUCT_LAUNCHER.get();

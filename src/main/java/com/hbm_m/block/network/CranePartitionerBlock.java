@@ -31,8 +31,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 1:1 {@code CranePartitioner}: Foerderband-Endstueck, das Teile nur aus Laufrichtung annimmt, Kristallisierer-Eingaben
- * einlagert und in passenden Portionen wieder auf das Band gibt; alles andere kommt in den Ueberlauf.
+ * 1:1 {@code CranePartitioner}: conveyor endpoint that accepts items only from travel direction, stores crystallizer inputs
+ * and outputs them onto the belt in matching batches; everything else goes into overflow.
  */
 public class CranePartitionerBlock extends BaseEntityBlock implements IConveyorBelt, IEnterableBlock {
 

@@ -106,7 +106,7 @@ public class ModuleBurnTime {
         if (item == ModItems.SOLID_FUEL_BF.get() || item == ModItems.SOLID_FUEL_PRESTO_BF.get()
                 || item == ModItems.SOLID_FUEL_PRESTO_TRIPLET_BF.get()) return FuelCategory.BALEFIRE;
         if (item == ModItems.ROCKET_FUEL.get()) return FuelCategory.ROCKET;
-        // Original: alles mit Oredict-Namen "Coke" (Koks aus Oel, Kohle, Braunkohle und deren Bloecke)
+        // Original: everything with oredict name "Coke" (coke from oil, coal, lignite, and their blocks)
         if (item == ModItems.COKE_PETROLEUM.get() || item == ModItems.COAL_COKE.get() || item == ModItems.LIGNITE_COKE.get()
                 || item == ModBlocks.BLOCK_COKE_COAL.get().asItem() || item == ModBlocks.BLOCK_COKE_LIGNITE.get().asItem()
                 || item == ModBlocks.BLOCK_COKE_PETROLEUM.get().asItem()) return FuelCategory.COKE;

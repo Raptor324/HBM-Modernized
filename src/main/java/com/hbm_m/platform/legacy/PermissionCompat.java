@@ -5,8 +5,8 @@ import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.Permissions;
 
 /**
- * [26.x] Ersatz für {@code CommandSourceStack#hasPermission(int)}: In 26.x gibt es statt numerischer Stufen ein
- * {@code PermissionSet} mit {@link Permission}-Objekten. Regel {@code mc26_has_permission}.
+ * [26.x] Replacement for {@code CommandSourceStack#hasPermission(int)}: in 26.x, instead of numeric levels there is a
+ * {@code PermissionSet} with {@link Permission} objects. Rule {@code mc26_has_permission}.
  */
 public final class PermissionCompat {
 

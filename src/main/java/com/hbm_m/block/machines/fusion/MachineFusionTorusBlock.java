@@ -17,17 +17,17 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Port von {@code MachineFusionTorus} (1.7.10) - der Fusionstorus selbst.
+ * 1:1 port of {@code MachineFusionTorus} (1.7.10) - the fusion torus itself.
  *
- * <p>Anders als die uebrigen Maschinen fuellt das Original hier keine Quader, sondern genau die
- * Zellen des {@link #LAYOUT}-Musters: eine 15x15-Scheibe, die ueber fuenf Ebenen gespiegelt wird
- * ({@code l = iy > 2 ? 4 - iy : iy}). Der Wert je Zelle bestimmt beim Zusammenbau durch den
- * Torus-Kern, welches Bauteil dort stehen muss (1 = geschweisste BSCCO-Spule, 2 = Blanket,
- * 3 = Rohre/Motor), fuer die Struktur selbst zaehlt nur "belegt oder nicht".</p>
+ * <p>Unlike the other machines, the original does not fill cuboids here, but rather the exact
+ * cells of the {@link #LAYOUT} pattern: a 15x15 slice mirrored across five layers
+ * ({@code l = iy > 2 ? 4 - iy : iy}). During assembly by the torus core, each cell's value
+ * determines which component must sit there (1 = welded BSCCO coil, 2 = blanket,
+ * 3 = pipes/motor); for the structure itself, only "occupied or not" matters.</p>
  */
 public class MachineFusionTorusBlock extends FusionMultiblockBlock {
 
-    /** 1:1 aus {@code MachineFusionTorus.layout}. Indizierung: {@code [ebene][x][z]}. */
+    /** 1:1 from {@code MachineFusionTorus.layout}. Indexing: {@code [layer][x][z]}. */
     public static final int[][][] LAYOUT = new int[][][] {
 
         new int[][] {
@@ -83,7 +83,7 @@ public class MachineFusionTorusBlock extends FusionMultiblockBlock {
         }
     };
 
-    /** Gibt den Bauteilwert an einer Position der Torusform zurueck, 0 = Luft. */
+    /** Returns the component value at a position in the torus shape, 0 = air. */
     public static int layoutAt(int localX, int y, int localZ) {
         if (y < 0 || y > 4) return 0;
         int ix = localX + 7;
@@ -101,8 +101,8 @@ public class MachineFusionTorusBlock extends FusionMultiblockBlock {
     protected MultiblockStructureHelper defineStructure() {
         DummyableStructureBuilder builder = DummyableStructureBuilder.create();
 
-        // Original: MachineFusionTorus.fillSpace - die Form ist vierfach symmetrisch, deshalb
-        // spielt die Spiegelung zwischen dem 1.7.10- und dem hiesigen Koordinatensystem keine Rolle.
+        // Original: MachineFusionTorus.fillSpace - the shape has four-fold symmetry, so
+        // mirroring between the 1.7.10 and local coordinate systems does not matter.
         for (int y = 0; y < 5; y++) {
             for (int x = -7; x <= 7; x++) {
                 for (int z = -7; z <= 7; z++) {
@@ -111,7 +111,7 @@ public class MachineFusionTorusBlock extends FusionMultiblockBlock {
             }
         }
 
-        // "is that enough ports?" - Original-Kommentar. 25 Anschlusszellen.
+        // "is that enough ports?" - original comment. 25 port cells.
         builder.extra(0, 4, 0);
 
         for (int side : new int[] { 6, -6 }) {

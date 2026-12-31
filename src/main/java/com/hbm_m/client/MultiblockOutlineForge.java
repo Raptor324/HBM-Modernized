@@ -29,12 +29,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 *///?}
 
 /**
- * w16b: Auswahlrahmen fuer Mehrblock-Maschinen.
+ * w16b: selection outline for multiblock machines.
  *
- * <p>Seit {@code MultiblockStructureHelper.cellShape} liefert jede Zelle nur noch ihren eigenen Formanteil
- * (Raycast wie im Original pro Block, keine vom Server verworfenen Klicks). Damit der Rahmen trotzdem die
- * ganze Maschine zeigt - im Original {@code BlockDummyable.drawHighlight} mit der bounding-Liste -, wird hier
- * die Masterform am Kern gezeichnet und der Vanilla-Rahmen der Einzelzelle unterdrueckt.</p>
+ * <p>Since {@code MultiblockStructureHelper.cellShape}, each cell only returns its own shape part
+ * (per-block raycast like in the original, no clicks rejected by the server). To still show the
+ * whole machine outline - in the original {@code BlockDummyable.drawHighlight} using the bounding list -,
+ * the master shape is drawn at the core here and the vanilla outline of the single cell is suppressed.</p>
  */
 //? if forge {
 @Mod.EventBusSubscriber(value = Dist.CLIENT)
@@ -103,7 +103,7 @@ public final class MultiblockOutlineForge {
                 corePos.getX() - cam.x, corePos.getY() - cam.y, corePos.getZ() - cam.z);
     }
 
-    /** Wie {@code LevelRenderer.renderShape} (privat): Kanten der Form, Vanilla-Farbe 0/0/0/0.4. */
+    /** Like {@code LevelRenderer.renderShape} (private): shape edges, vanilla color 0/0/0/0.4. */
     private static void renderShape(PoseStack poseStack, VertexConsumer consumer, VoxelShape shape, double x, double y, double z) {
         PoseStack.Pose pose = poseStack.last();
         shape.forAllEdges((x0, y0, z0, x1, y1, z1) -> {

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Contributors to Hbm's Nuclear Tech Mod
 // SPDX-License-Identifier: LGPL-3.0-only
 //
-// Port aus NTM Next (com.hbm.handler.radiation.EditTable), Commit 3f9a261a.
+// Port from NTM Next (com.hbm.handler.radiation.EditTable), commit 3f9a261a.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -10,8 +10,8 @@ import it.unimi.dsi.fastutil.HashCommon;
 import java.util.Arrays;
 
 /**
- * Gepufferte Schreibzugriffe eines Chunks (add / set / Quellen-Emission) bis zum naechsten
- * Simulationsschritt. Schluessel = {@code (slot << 12) | lokalerIndex}.
+ * Buffered write operations of a chunk (add / set / source emission) until the next
+ * simulation step. Key = {@code (slot << 12) | localIndex}.
  */
 final class EditTable {
     static final float LOAD_FACTOR = 0.6f;

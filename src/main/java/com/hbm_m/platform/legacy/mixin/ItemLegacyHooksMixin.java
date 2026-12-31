@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
-/** [26.x] Leitet die neue {@code appendHoverText} an die alte List-Variante weiter (siehe {@link LegacyItemHooks}). */
+/** [26.x] Forwards the new {@code appendHoverText} to the old List variant (see {@link LegacyItemHooks}). */
 @Mixin(Item.class)
 public abstract class ItemLegacyHooksMixin implements LegacyItemHooks, com.hbm_m.platform.legacy.LegacyItemClientHooks {
 
@@ -33,7 +33,7 @@ public abstract class ItemLegacyHooksMixin implements LegacyItemHooks, com.hbm_m
 	private void hbm_m$legacyHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
 			Consumer<Component> builder, TooltipFlag flag, CallbackInfo ci) {
 		List<Component> lines = new ArrayList<>();
-		// Wie BlockItem#appendHoverText in 1.21.1: zuerst der Block, dann das Item.
+		// Like BlockItem#appendHoverText in 1.21.1: first the block, then the item.
 		if ((Object) this instanceof BlockItem blockItem) {
 			((LegacyBlockHooks) blockItem.getBlock()).appendHoverText(stack, context, lines, flag);
 		}
@@ -41,7 +41,7 @@ public abstract class ItemLegacyHooksMixin implements LegacyItemHooks, com.hbm_m
 		lines.forEach(builder);
 	}
 
-	/** Überschreibt NeoForges {@code IItemExtension#getCraftingRemainder(ItemInstance)} für die alten Overrides. */
+	/** Overrides NeoForge's {@code IItemExtension#getCraftingRemainder(ItemInstance)} for the old overrides. */
 	public net.minecraft.world.item.ItemStackTemplate getCraftingRemainder(net.minecraft.world.item.ItemInstance instance) {
 		if (instance instanceof ItemStack stack) {
 			if (!this.hasCraftingRemainingItem(stack)) {

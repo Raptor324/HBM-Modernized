@@ -38,10 +38,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Research Reactor - Port von {@code ReactorResearch} (1.7.10 Original, dort {@code
- * BlockDummyable}), auf diesem Repo-eigenen {@link IMultiblockController}-Framework. Footprint:
- * 1x1 Saeule, 3 Bloecke hoch, Controller unten - 1:1 aus dem Original-Dimension-Array
- * {@code {2,0,0,0,0,0}} (bereits eine einzelne 1x1-Saeule, keine Vereinfachung noetig, analog zu
+ * Research Reactor - port of {@code ReactorResearch} (1.7.10 original, {@code
+ * BlockDummyable} there), on this repo's own {@link IMultiblockController} framework. Footprint:
+ * 1x1 column, 3 blocks high, controller at bottom - 1:1 from the original dimension array
+ * {@code {2,0,0,0,0,0}} (already a single 1x1 column, no simplification needed, analogous to
  * {@link MachineChimneyBlock}).
  */
 public class MachineReactorResearchBlock extends BaseEntityBlock implements IMultiblockController {
@@ -102,7 +102,7 @@ public class MachineReactorResearchBlock extends BaseEntityBlock implements IMul
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
-    /** Original {@code onBlockActivated}: FBI-Markierung, dann GUI; mit Schleichen nichts. */
+    /** Original {@code onBlockActivated}: FBI marker, then GUI; nothing while sneaking. */
     private InteractionResult open(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (player.isShiftKeyDown()) return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.PASS; // Original: Client true, Server geschlichen false
@@ -113,7 +113,7 @@ public class MachineReactorResearchBlock extends BaseEntityBlock implements IMul
         return InteractionResult.CONSUME;
     }
 
-    /** Original {@code randomDisplayTick}: Blasen an den wasserberuehrten Seiten des Kerns. */
+    /** Original {@code randomDisplayTick}: bubbles on water-adjacent sides of the core. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource rand) {
         super.animateTick(state, level, pos, rand);
@@ -136,7 +136,7 @@ public class MachineReactorResearchBlock extends BaseEntityBlock implements IMul
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Klicks fallen nicht in fremde Zellen); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: core cell only (clicks do not fall into foreign cells); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 

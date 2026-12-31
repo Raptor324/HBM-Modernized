@@ -1,4 +1,4 @@
-// Port-eigene Klasse (NTM Modernized), Stufe 2 des NTM-Next-Strahlungssystems.
+// Port-specific class (NTM Modernized), Stage 2 of the NTM-Next radiation system.
 
 package com.hbm_m.radiation.ntmnext;
 
@@ -8,20 +8,20 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Strahlungsarten-Mix je Quellblock (Anteile gamma, neutron, beta, alpha; Summe wird normiert).
+ * Radiation type mix per source block (gamma, neutron, beta, alpha fractions; sum is normalized).
  *
- * <p>Die bestehenden Quellen des Ports rufen {@code incrementRad(level, x, y, z, rad)} an ihrer
- * eigenen Blockposition auf (BlockHazard, RBMK-Staebe, Reaktoren ...). Der Mix wird deshalb aus
- * dem Block an der Emissionsposition abgeleitet ({@code data/<ns>/ntm_radiation/source_mix/}),
- * ohne dass die Aufrufer geaendert werden muessen. Unbekannte Bloecke und Emissionen in Luft
- * (Explosionen, Fallout-Regen) nutzen {@link NtmRadiationConfig#defaultMix}.
+ * <p>Existing sources in the port call {@code incrementRad(level, x, y, z, rad)} at their own
+ * block position (BlockHazard, RBMK rods, reactors ...). The mix is therefore derived from the
+ * block at the emission position ({@code data/<ns>/ntm_radiation/source_mix/}), without requiring
+ * callers to be changed. Unknown blocks and emissions into air (explosions, fallout rain) use
+ * {@link NtmRadiationConfig#defaultMix}.
  */
 public final class SourceMixTable {
 
     private static final Reference2ObjectOpenHashMap<Block, float[]> BY_BLOCK =
             new Reference2ObjectOpenHashMap<>();
     private static final Reference2IntOpenHashMap<Block> PRIORITY = new Reference2IntOpenHashMap<>();
-    /** Stufe 3: Aufteilung auf Kontaminationsgruppen je Block (sonst Fallout-Aufteilung). */
+    /** Stage 3: split across contamination groups per block (otherwise fallout split). */
     private static final Reference2ObjectOpenHashMap<Block, float[]> CONTAMINATION =
             new Reference2ObjectOpenHashMap<>();
 
@@ -39,7 +39,7 @@ public final class SourceMixTable {
         PRIORITY.put(block, priority);
     }
 
-    /** Normiert auf Summe 1 (bei Summe 0: Standard-Mix). */
+    /** Normalized to sum 1 (if sum is 0: default mix). */
     static float[] normalize(float[] mix) {
         float sum = 0.0F;
         for (float v : mix) sum += Math.max(0.0F, v);
@@ -49,13 +49,13 @@ public final class SourceMixTable {
         return out;
     }
 
-    /** Mix fuer den Block an der Emissionsposition. Nicht veraendern. */
+    /** Mix for the block at the emission position. Do not modify. */
     public static float[] mixFor(BlockState state) {
         float[] mix = BY_BLOCK.get(state.getBlock());
         return mix != null ? mix : NtmRadiationConfig.defaultMix;
     }
 
-    /** Mix aus genau einer Art (fuer die typisierte API). */
+    /** Mix of a single type (for the typed API). */
     public static float[] single(RadiationType type) {
         float[] mix = new float[RadiationType.MIX_COUNT];
         mix[type.ordinal()] = 1.0F;
@@ -71,12 +71,12 @@ public final class SourceMixTable {
         CONTAMINATION.put(block, out);
     }
 
-    /** Hat der Block einen eigenen Mix-Eintrag (= bekannter Quellblock)? */
+    /** Does the block have its own mix entry (= known source block)? */
     static boolean hasEntry(BlockState state) {
         return BY_BLOCK.containsKey(state.getBlock());
     }
 
-    /** Kontaminationsgruppen-Aufteilung fuer Emission an diesem Block. Nicht veraendern. */
+    /** Contamination group split for emission at this block. Do not modify. */
     static float[] contaminationSplitFor(BlockState state) {
         float[] split = CONTAMINATION.get(state.getBlock());
         return split != null ? split : NtmRadiationConfig.falloutSplit;

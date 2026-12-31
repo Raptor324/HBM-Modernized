@@ -70,7 +70,7 @@ public final class ModEntityEvents {
         spawnPlacement(ModEntities.UNDEAD_SOLDIER, false, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, net.minecraft.world.entity.Mob::checkMobSpawnRules);
         spawnPlacement(ModEntities.PIGEON, false, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, net.minecraft.world.entity.Mob::checkMobSpawnRules);
         spawnPlacement(ModEntities.PLASTIC_BAG, true, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, com.hbm_m.entity.mob.EntityPlasticBag::checkBagSpawnRules);
-        // FFAs notMushroom-Wrap (FFA merge loss restore): Pilzinseln bekommen keine natuerlichen Spawns.
+        // FFA's notMushroom wrap (FFA merge loss restore): mushroom islands get no natural spawns.
         spawnPlacement(ModEntities.ENTITY_MOB_VOLATILE_CREEPER, false, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (t, l, r, p, rnd) -> notMushroom(l, r, p) && EntityCreeperVolatile.checkVolatileSpawnRules(t, l, r, p, rnd));
         spawnPlacement(ModEntities.ENTITY_MOB_GOLD_CREEPER, false, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -91,7 +91,7 @@ public final class ModEntityEvents {
         *///?}
     }
 
-    /** Original addSpawn: Pilzinseln (BiomeGenMushroomIsland) bekommen keine natuerlichen Spawns. */
+    /** Original addSpawn: mushroom islands (BiomeGenMushroomIsland) get no natural spawns. */
     private static boolean notMushroom(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos) {
         if (reason != net.minecraft.world.entity.MobSpawnType.NATURAL && reason != net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
         return !level.getBiome(pos).is(net.minecraft.world.level.biome.Biomes.MUSHROOM_FIELDS);

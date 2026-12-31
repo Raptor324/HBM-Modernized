@@ -62,7 +62,7 @@ public class GUIMachineSolderingStation extends GuiInfoScreen<MachineSolderingSt
 
         drawInfoPanel(g, 78, 67, PanelType.SMALL_BLUE_STAR);
 
-        // Original: tank.renderTank(guiLeft + 35, guiTop + 79, ..., 34, 16, 1) - waagrecht; Port erwartet die Oberkante
+        // Original: tank.renderTank(guiLeft + 35, guiTop + 79, ..., 34, 16, 1) - horizontal; port expects the top edge
         solderer.tank.renderTank(g, leftPos + 35, topPos + 79 - 16, 34, 16, 1);
     }
 

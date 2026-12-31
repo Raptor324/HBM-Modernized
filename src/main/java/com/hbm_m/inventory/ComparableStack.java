@@ -9,10 +9,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Port von {@code RecipesCommon.ComparableStack} fuer die Waffen-/Rezeptlogik: ein Gegenstand mit Menge, verglichen
- * nur ueber den Gegenstand (Metadaten gibt es im Port nicht mehr - jede Original-Meta ist ein eigener Gegenstand).
- * Der Gegenstand wird erst beim ersten Zugriff aufgeloest, damit Konfigurationen schon waehrend der Registrierung
- * auf noch nicht erzeugte Gegenstaende zeigen duerfen.
+ * Port of {@code RecipesCommon.ComparableStack} for weapon/recipe logic: an item with count, compared
+ * only by item (metadata no longer exists in the port - each original meta is a separate item).
+ * The item is resolved lazily on first access so configurations can reference items not yet created
+ * during registration.
  */
 public class ComparableStack {
 

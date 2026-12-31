@@ -4,16 +4,16 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SingleQuadParticle;
 
 /**
- * [26.x] {@code Particle#setColor} gibt es in 26.x nur noch auf {@link SingleQuadParticle}.
+ * [26.x] {@code Particle#setColor} only exists on {@link SingleQuadParticle} in 26.x.
  *
- * <p>Stonecutter schreibt {@code fx.setColor(r, g, b)} auf von {@code ParticleEngine#createParticle} gelieferte
- * Partikel zu {@code ParticleCompat.setColor(fx, r, g, b)} um (Regel {@code mc26_particle_setcolor}).
+ * <p>Stonecutter rewrites {@code fx.setColor(r, g, b)} on particles returned by {@code ParticleEngine#createParticle}
+ * to {@code ParticleCompat.setColor(fx, r, g, b)} (rule {@code mc26_particle_setcolor}).
  */
 public final class ParticleCompat {
 
 	private ParticleCompat() {}
 
-	/** NT-Partikel (eigene Engine) haben ihr eigenes setColor; die Regel trifft sie über den Variablennamen mit. */
+	/** NT particles (custom engine) have their own setColor; the rule also matches them by variable name. */
 	public static void setColor(com.hbm_m.particle.nt.ParticleDropNT particle, float r, float g, float b) {
 		particle.setColor(r, g, b);
 	}

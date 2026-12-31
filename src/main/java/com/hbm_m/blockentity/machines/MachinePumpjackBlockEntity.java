@@ -18,10 +18,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Pumpjack: Portierung von {@code TileEntityMachinePumpjack} (1.7.10 Original). Erbt die komplette Bohr-/Saug-Logik
- * von {@link OilDrillBaseBlockEntity} (bereits fuer {@link MachineDerrickBlockEntity} etabliert), im Unterschied
- * zum Derrick wird das Oelvorkommen aber nicht garantiert bei jedem Saugvorgang geleert, sondern nur mit
- * {@link #DRAIN_CHANCE} Wahrscheinlichkeit (Direktport von {@code onSuck}).
+ * Pumpjack: port of {@code TileEntityMachinePumpjack} (1.7.10 Original). Inherits all drilling/suction logic
+ * from {@link OilDrillBaseBlockEntity} (already established for {@link MachineDerrickBlockEntity}); unlike
+ * the derrick, the oil deposit is not guaranteed to deplete on every suction cycle, but only with
+ * {@link #DRAIN_CHANCE} probability (direct port of {@code onSuck}).
  */
 public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
 
@@ -95,7 +95,7 @@ public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
         }
     }
 
-    // NTM Space TileEntityMachinePumpjack (nur Addon-Lagerstaetten, W-R8B-2): oilMultiplier 1.5, gasMultiplier 0.5,
+    // NTM Space TileEntityMachinePumpjack (addon deposits only, W-R8B-2): oilMultiplier 1.5, gasMultiplier 0.5,
     // drainChanceMultiplier 0.5.
     @Override
     protected int depositPrimaryAmount(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep) {
@@ -161,7 +161,7 @@ public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
         return MachinePumpjackMenu.create(id, inventory, this);
     }
 
-    /** 1:1 TileEntityMachinePumpjack.getRenderBoundingBox (Render-Migration: Raptors Pfad cullt nach dieser Box, der alte BER zeichnete immer). */
+    /** 1:1 TileEntityMachinePumpjack.getRenderBoundingBox (render migration: Raptor's path culls using this box; the old BER always drew). */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(worldPosition.getX() - 7, worldPosition.getY(), worldPosition.getZ() - 7, worldPosition.getX() + 8, worldPosition.getY() + 6, worldPosition.getZ() + 8);

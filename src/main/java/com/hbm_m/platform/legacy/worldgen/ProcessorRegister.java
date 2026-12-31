@@ -10,9 +10,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * [26.x] Ersatz für {@code DeferredRegister.create(modid, Registries.STRUCTURE_PROCESSOR)}: In 26.x enthält das Register
- * die {@link MapCodec}s selbst. {@link #register} liefert weiter den alten {@link StructureProcessorType}.
- * Regel {@code mc26_processor}.
+ * [26.x] Replacement for {@code DeferredRegister.create(modid, Registries.STRUCTURE_PROCESSOR)}: in 26.x, the registry
+ * holds the {@link MapCodec}s directly. {@link #register} still returns the old {@link StructureProcessorType}.
+ * Rule {@code mc26_processor}.
  */
 public final class ProcessorRegister {
 
@@ -22,7 +22,7 @@ public final class ProcessorRegister {
 		this.codecs = DeferredRegister.create(modId, Registries.STRUCTURE_PROCESSOR);
 	}
 
-	/** Gleiche Signatur wie {@code DeferredRegister.create}; der Registerschlüssel wird ignoriert. */
+	/** Same signature as {@code DeferredRegister.create}; the registry key is ignored. */
 	public static ProcessorRegister create(String modId, ResourceKey<?> ignored) {
 		return new ProcessorRegister(modId);
 	}

@@ -17,8 +17,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Space-API "Standardumgebung": ohne Space-Addon liefert {@link SpaceApi} ueberall die Erde, und die HBM-Aufrufstellen
- * verhalten sich wie vor der API (Sauerstoff immer da, Normalschwerkraft, kein Orbit, Wassertabelle = HBM-Wasser).
+ * Space API "default environment": without Space addon, {@link SpaceApi} returns Earth everywhere, and HBM call sites
+ * behave as before the API (oxygen always present, normal gravity, no orbit, water table = HBM water).
  */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
@@ -65,7 +65,7 @@ public final class SpaceEnvironmentGameTest {
 
     @GameTest(template = "empty3x3x3", batch = "space_api", timeoutTicks = 100)
     public static void callSitesAreNeutral(GameTestHelper helper) {
-        // Pumpen: ohne Addon keine Drosselung, keine Zusatzbloecke
+        // Pumps: without addon no throttling, no extra blocks
         check(PumpGroundCheck.pumpSpeed(ModFluids.WATER.getSource(), 10_000) == 10_000, "Pumpe Wasser volle Rate");
         check(PumpGroundCheck.pumpSpeed(ModFluids.OIL_BASE.getSource(), 10_000) == 10_000, "ohne Addon keine nonWaterDebuff-Drosselung");
         check(!SpaceResources.isExtraPumpGround(Blocks.STONE), "keine zusaetzlichen Pumpenboeden");
@@ -73,7 +73,7 @@ public final class SpaceEnvironmentGameTest {
         check(SpaceResources.depositPrimaryFluid(SpaceEnvironment.EARTH, SpaceResources.ReserveType.OIL) == null, "keine Lagerstaetten-Fluide");
         check(SpaceResources.brickFurnaceSpeed(net.minecraft.world.item.Items.COBBLESTONE) == 0, "keine Zusatz-Ziegelofenwerte");
 
-        // Detonations-Listener: Server-Aufruf erreicht Listener, danach wieder abmelden
+        // Detonation listener: server call reaches listener, then unregister again
         final int[] calls = {0};
         NuclearDetonation.Listener l = d -> { if (d.kind() == NuclearDetonation.Kind.MINI_NUKE && d.blastRadius() == 15F) calls[0]++; };
         SpaceApi.onNuclearDetonation(l);
@@ -87,7 +87,7 @@ public final class SpaceEnvironmentGameTest {
         helper.succeed();
     }
 
-    /** R2: Kondensator kondensiert auf der Erde weiter (kein Verdampfen ohne Addon). */
+    /** R2: Condenser continues to condense on Earth (no evaporation without addon). */
     @GameTest(template = "empty3x3x3", batch = "space_api", timeoutTicks = 100)
     public static void condenserStillCondenses(GameTestHelper helper) {
         BlockPos rel = new BlockPos(1, 1, 1);
@@ -102,20 +102,20 @@ public final class SpaceEnvironmentGameTest {
         });
     }
 
-    /** Wunschrunde W-R4A/W-R4b/W-GR: neue Erweiterungspunkte aendern ohne Addon nichts an HBM-Werten. */
+    /** Request round W-R4A/W-R4b/W-GR: new extension points do not change HBM values without addon. */
     @GameTest(template = "empty3x3x3", batch = "space_api", timeoutTicks = 100)
     public static void extensionPointsAreNeutral(GameTestHelper helper) {
-        // W-R4A-1/2: Behaelter-Tabelle, Fluid-Vorbelegung gelaufen
+        // W-R4A-1/2: container table, fluid prefill executed
         check(com.hbm_m.inventory.fluid.FluidContainerDefs.getCanister(ModFluids.OIL_BASE.getSource()) != null
                 || com.hbm_m.inventory.fluid.FluidContainerDefs.getCanister(ModFluids.KEROSENE.getSource()) != null, "HBM-Kanister vorhanden");
         check(com.hbm_m.api.space.HbmFluidApi.fluidDefaultsApplied(), "HBM-Fluid-Vorbelegung gelaufen");
         final int[] ran = {0};
         com.hbm_m.api.space.HbmFluidApi.afterHbmFluidDefaults(() -> ran[0]++);
         check(ran[0] == 1, "spaete Anmeldung laeuft sofort");
-        // W-R4b-1: Schmelzwert eines Vanilla-Barrens unveraendert 72
+        // W-R4b-1: melt value of a vanilla ingot unchanged at 72
         var mats = com.hbm_m.inventory.material.Mats.getMaterialsFromItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
         check(mats.size() == 1 && mats.get(0).material == com.hbm_m.inventory.material.Mats.MAT_IRON && mats.get(0).amount == 72, "Eisenbarren = 72 Quanten");
-        // W-GR-1: kein Zusatzpegel ohne Anmeldung
+        // W-GR-1: no extra gauge without registration
         check(com.hbm_m.hazard.type.HazardTypeRadiation.extraLevel(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)) == 0F, "kein Zusatz-Strahlungspegel");
         // W-R4b-4: Wellenlaengen-Stufen wie bisher (Ordinalzahl vor XRAY)
         for (var w : com.hbm_m.item.machine.ItemFELCrystal.EnumWavelengths.values()) {
@@ -123,29 +123,29 @@ public final class SpaceEnvironmentGameTest {
             check(w.tier == expected, "FEL-Stufe " + w);
         }
         check(com.hbm_m.item.machine.ItemFELCrystal.EnumWavelengths.XRAY.maxRecipeTier == 3, "XRAY nur bis UV-Rezepte");
-        // W-R4b-5: nur die 12 HBM-Watz-Typen
+        // W-R4b-5: only the 12 HBM Watz types
         check(com.hbm_m.item.nuclear.WatzPelletType.values().length == 12 && com.hbm_m.item.nuclear.WatzPelletType.all().size() == 12, "12 Watz-Typen");
         check(com.hbm_m.item.nuclear.WatzPelletType.NQR.depletedItem() != null, "verbrauchtes Pellet ueber Typ");
-        // W-R6C: Satelliten-Haken = HBM-Standard
+        // W-R6C: satellite hook = HBM default
         check(SpaceApi.satellites() == com.hbm_m.api.space.SatelliteHooks.DEFAULT, "Standard-Satelliten-Haken");
         net.minecraft.server.level.ServerLevel sl = helper.getLevel();
         check(SpaceApi.satellites().satelliteLevel(sl, 0, 0) == sl, "Satelliten der eigenen Welt");
         check(com.hbm_m.satellite.SatelliteManager.get(sl, 0, 0) == com.hbm_m.satellite.SatelliteManager.get(sl), "get(level,x,z) = get(level)");
-        // W-R6B-1: LPW-2 bleibt Deko (keine Tanks, Weltzeit-Animation)
+        // W-R6B-1: LPW-2 remains decorative (no tanks, world-time animation)
         check(!SpaceApi.lpw2().active(), "LPW-2-Haken inaktiv");
         var lpw = new com.hbm_m.blockentity.machines.MachineLpw2BlockEntity(BlockPos.ZERO, com.hbm_m.block.ModBlocks.LPW2.get().defaultBlockState());
         check(lpw.tanks.length == 0 && lpw.animationTime(100L, 0.5F) == 100.5D, "LPW-2 ohne Tanks, Weltzeit");
-        // W-R7A-1: Phantomteile sind ohne Freigabe des Kerns keine Waermequelle
+        // W-R7A-1: phantom parts are not a heat source without core authorization
         var part = new com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity(BlockPos.ZERO, com.hbm_m.block.ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
         check(part.getHeatStored() == 0 && part.getMaxHeatStored() == 0, "Phantomteil ohne Kern: 0 TU");
-        // W-R8B-1/2: Bedrock-Erz-Haken = HBM-Standard, HBM-Oel ist keine Addon-Lagerstaette
+        // W-R8B-1/2: bedrock ore hook = HBM standard, HBM oil is not an addon deposit
         check(SpaceApi.bedrockOres() == com.hbm_m.api.space.BedrockOreHooks.DEFAULT, "Standard-Bedrock-Erz-Haken");
         net.minecraft.world.item.ItemStack ore = new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.BEDROCK_ORE_BASE.get());
         check(!SpaceApi.bedrockOres().setOreAmount(sl, ore, 0, 0, 1D) && SpaceApi.bedrockOres().oreAmounts(ore) == null
                 && SpaceApi.bedrockOres().scan(sl, 0, 0) == null && SpaceApi.bedrockOres().bedrockAcid(sl) == null, "Bedrock-Erz: HBM zustaendig");
         check(com.hbm_m.api.space.SpaceResources.fluidDepositBlock(com.hbm_m.block.ModBlocks.ORE_OIL.get()) == null
                 && !com.hbm_m.api.space.SpaceResources.isEmptyFluidDeposit(com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get()), "ore_oil bleibt HBM-Lagerstaette");
-        // W-R9A-5/6, W-R9B2-1: Angel-Haken leer, Stein-Tag ohne Vanilla-Bloecke, Zaun wie Vanilla
+        // W-R9A-5/6, W-R9B2-1: fishing hook empty, stone tag without vanilla blocks, fence like vanilla
         check(SpaceApi.env().fishingOverride(sl, sl.random) == null, "kein Koerper-Fang");
         check(!net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState().is(com.hbm_m.handler.ability.IToolAreaAbility.AREA_ABILITY_STONE), "Bruchstein nicht im Aderabbau-Stein-Tag");
         check(com.hbm_m.block.ModBlocks.FENCE_METAL.get() instanceof net.minecraft.world.level.block.FenceBlock fence
@@ -167,14 +167,14 @@ public final class SpaceEnvironmentGameTest {
         check(ocelot != null && com.hbm_m.util.ContaminationUtil.isRadImmune(ocelot), "E15 Ozelot immun");
         check(com.hbm_m.handler.rbmk.RBMKOutgasserRecipes.getRecipe(com.hbm_m.item.material.ModMaterialItems.stack(com.hbm_m.item.material.ModMaterials.COBALT, com.hbm_m.item.material.MaterialShape.INGOT, 1)) == null, "E8 kein Kobalt im Ausgaser");
         check(com.hbm_m.blockentity.machines.MachineSirenBlockEntity.TrackType.RAZORTRAIN.ordinal() == 20, "E11 Sirenen-Ordnungszahlen unveraendert");
-        // wand_d: Space-Haken inaktiv, HBM-Tooltip unveraendert
+        // wand_d: Space hook inactive, HBM tooltip unchanged
         check(SpaceApi.wandD() == com.hbm_m.api.space.WandDHook.DEFAULT && !SpaceApi.wandD().active(), "wand_d-Haken = HBM");
         var wandStack = new net.minecraft.world.item.ItemStack(com.hbm_m.item.ModItems.WAND_D.get());
         var wandTip = new java.util.ArrayList<net.minecraft.network.chat.Component>();
         ((com.hbm_m.item.tool.ItemWandD) wandStack.getItem()).appendHbmTooltip(wandStack, sl, wandTip, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
         check(wandTip.size() == 1 && "Used for debugging purposes.".equals(wandTip.get(0).getString()), "wand_d-Tooltip = HBM");
-        // W-R9B5-1/2 (revidiert): Mixer/Elektrolyse/Rotaryofen sind jetzt data-driven — HBM liefert
-        // eigene JSONs, die leeren Code-Tabellen mischen sie zur Laufzeit ein (Shims).
+        // W-R9B5-1/2 (revised): mixer/electrolysis/rotary kiln are now data-driven — HBM provides
+        // its own JSONs, the empty code tables mix them in at runtime (shims).
         var rm = sl.getRecipeManager();
         check(!com.hbm_m.platform.recipe.RecipeHooks.getAllRecipes(rm, com.hbm_m.recipe.MixerRecipe.Type.INSTANCE).isEmpty(), "hbm_m:mixer-JSONs vorhanden");
         check(!com.hbm_m.platform.recipe.RecipeHooks.getAllRecipes(rm, com.hbm_m.recipe.ElectrolyserFluidRecipe.Type.INSTANCE).isEmpty(), "hbm_m:electrolyser_fluid-JSONs vorhanden");

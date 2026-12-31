@@ -15,7 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-/** 1:1 {@code ItemGrenadeExtra}: jede Original-Meta ist ein eigener Gegenstand {@code grenade_extra_<typ>}. */
+/** 1:1 {@code ItemGrenadeExtra}: each original meta is a separate item {@code grenade_extra_<type>}. */
 public class ItemGrenadeExtra extends Item {
 
     public final EnumGrenadeExtra type;

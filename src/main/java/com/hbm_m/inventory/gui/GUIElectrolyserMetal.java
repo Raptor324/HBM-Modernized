@@ -21,8 +21,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 1:1 {@code GUIElectrolyserMetal}: Saeure (36,18), zwei Schmelzsaeulen (58/96, 18) in Materialfarbe, Strom (186,18),
- * Fortschritt (7,71); der Knopf (8,82) wechselt zur Fluidseite.
+ * 1:1 {@code GUIElectrolyserMetal}: acid (36,18), two melt columns (58/96, 18) in material color, power (186,18),
+ * progress (7,71); button (8,82) switches to the fluid page.
  */
 public class GUIElectrolyserMetal extends GuiInfoScreen<MachineElectrolyserMetalMenu> {
 

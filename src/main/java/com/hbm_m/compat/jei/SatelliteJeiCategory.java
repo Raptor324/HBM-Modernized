@@ -24,9 +24,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code SatelliteHandler}: Bergbausatellit links, sein Beutepool rechts im 6x3-Raster der
- * Amboss-Textur, die Satelliten-Andockstation dazwischen. Jedes Ergebnis traegt wie im Original
- * seine Wahrscheinlichkeit als rote Zeile; mehr als 18 Eintraege wechseln im selben Feld durch.
+ * 1:1 {@code SatelliteHandler}: mining satellite on the left, its loot pool on the right in the 6x3 grid
+ * of the anvil texture, and the satellite docking station in between. As in the original, each result
+ * shows its probability as a red line; more than 18 entries cycle in the same slot.
  */
 public class SatelliteJeiCategory implements IRecipeCategory<SatelliteJeiCategory.Recipe> {
 
@@ -43,9 +43,9 @@ public class SatelliteJeiCategory implements IRecipeCategory<SatelliteJeiCategor
         this.icon = guiHelper.createDrawableItemStack(new ItemStack(ModBlocks.SAT_DOCK.get()));
     }
 
-    /** Original {@code getMiningSatellites}; Gegenstaende ohne Ladung ({@code getCargoForItem == null}) fallen weg.
-     *  <p>Die Pools liegen im Port bei {@link SatellitePools} (nicht in {@code ItemPool}, wo sie nur den
-     *  Ersatzpool liefert), gespeist wird darueber auch das Sat-Dock im Spiel. */
+    /** Original {@code getMiningSatellites}; items without cargo ({@code getCargoForItem == null}) are omitted.
+     *  <p>In the port, the pools reside in {@link SatellitePools} (not in {@code ItemPool}, where it only
+     *  provides the fallback pool), which also feeds the in-game Sat-Dock. */
     public static List<Recipe> recipes() {
         List<Recipe> list = new ArrayList<>();
         ItemStack[] sats = {

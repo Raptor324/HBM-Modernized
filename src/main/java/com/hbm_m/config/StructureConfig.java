@@ -1,16 +1,16 @@
 package com.hbm_m.config;
 
 /**
- * 1:1 {@code com.hbm.config.StructureConfig} - wirksame Standardwerte des Originals, d.h. die Vorgaben aus
- * {@code loadFromConfig} (die dort die Feldwerte ueberschreiben: Leuchtturm 1, Schuessel 10, Funkhaus 25,
- * Null-Gewichte 20/35, hoechster Abstand 16 Chunks). Restport: statisch an {@code ConfigSchema} gebunden
- * (server.json, Kategorie "structures").
+ * 1:1 {@code com.hbm.config.StructureConfig} - effective defaults of the original, i.e., the defaults from
+ * {@code loadFromConfig} (which override the field values there: lighthouse 1, dish 10, radio station 25,
+ * null weights 20/35, max spacing 16 chunks). Restport: statically bound to {@code ConfigSchema}
+ * (server.json, category "structures").
  */
 public final class StructureConfig {
 
     private StructureConfig() { }
 
-    /** Nachbehandlung aus dem Original-{@code loadFromConfig}: Minimum ueber Maximum faellt auf 8/24 zurueck. */
+    /** Post-processing from the original {@code loadFromConfig}: minimum above maximum falls back to 8/24. */
     public static void sanitize() {
         if (structureMinChunks > structureMaxChunks) {
             com.mojang.logging.LogUtils.getLogger().error("Fatal error config: Minimum value has been set higher than the maximum value!");
@@ -20,7 +20,7 @@ public final class StructureConfig {
         }
     }
 
-    /** 0 = aus, 1 = an, 2 = Weltschalter "Strukturen generieren" beachten (Vanilla tut das ohnehin). */
+    /** 0 = off, 1 = on, 2 = respect world setting "Generate Structures" (vanilla does this anyway). */
     public static int enableStructures = 2;
 
     public static int structureMinChunks = 4;

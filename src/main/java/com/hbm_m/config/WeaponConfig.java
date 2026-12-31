@@ -1,8 +1,8 @@
 package com.hbm_m.config;
 
 /**
- * Rest von {@code com.hbm.config.WeaponConfig} (1.7.10), statisch an {@code ConfigSchema} gebunden.
- * dropCell/dropSing/dropCrys/dropDead liegen in {@link ModClothConfig} (dropSing heisst dort dropSingularity).
+ * Remainder of {@code com.hbm.config.WeaponConfig} (1.7.10), statically bound to {@code ConfigSchema}.
+ * dropCell/dropSing/dropCrys/dropDead live in {@link ModClothConfig} (dropSing is named dropSingularity there).
  */
 public final class WeaponConfig {
 

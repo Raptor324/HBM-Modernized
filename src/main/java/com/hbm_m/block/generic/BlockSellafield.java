@@ -19,10 +19,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1 {@code BlockSellafield} (1.7.10, "sellafield" Meta 0-5): heisses Sellafit. Die sechs Metas sind hier
- * eigene Bloecke sellafield_0..5 ({@link #level}); das Abkuehlen ersetzt den Block durch die naechstniedrigere
- * Stufe, Stufe 0 wird zu sellafield_slaked. Texturen: per RGB-Remap des Originals vorgerechnet
- * (sellafield_&lt;stufe&gt;_&lt;variante&gt;), die Positionsvariante waehlt der Blockstate.
+ * 1:1 {@code BlockSellafield} (1.7.10, "sellafield" meta 0-5): hot sellafite. The six metas are separate
+ * blocks here: sellafield_0..5 ({@link #level}); cooling replaces the block with the next lower
+ * level, and level 0 becomes sellafield_slaked. Textures: precomputed via the original's RGB remap
+ * (sellafield_&lt;stufe&gt;_&lt;variante&gt;); the blockstate selects the position variant.
  */
 public class BlockSellafield extends Block {
 
@@ -33,7 +33,7 @@ public class BlockSellafield extends Block {
     public final int level;
     private final Supplier<Block> cooler;
 
-    /** @param cooler die naechstniedrigere Stufe (null bei Stufe 0 = sellafield_slaked) */
+    /** @param cooler the next lower level (null for level 0 = sellafield_slaked) */
     public BlockSellafield(Properties properties, int level, Supplier<Block> cooler) {
         super(properties.randomTicks());
         this.level = level;

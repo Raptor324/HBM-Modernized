@@ -5,10 +5,10 @@ import java.util.function.Consumer;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 /**
- * [26.x] {@code Item#initializeClient(Consumer<IClientItemExtensions>)} aus NeoForge 1.21.1 (in 26.x entfernt;
- * Extensions laufen nur noch über {@code RegisterClientExtensionsEvent}). Per Interface-Injection auf {@code Item}, damit
- * die bestehenden Overrides kompilieren; {@link com.hbm_m.platform.legacy.client.item.LegacyItemRenderers} ruft sie beim
- * Event für alle Mod-Items auf.
+ * [26.x] {@code Item#initializeClient(Consumer<IClientItemExtensions>)} from NeoForge 1.21.1 (removed in 26.x;
+ * extensions now only go through {@code RegisterClientExtensionsEvent}). Added via interface injection on {@code Item} so
+ * existing overrides compile; {@link com.hbm_m.platform.legacy.client.item.LegacyItemRenderers} invokes them during
+ * the event for all mod items.
  */
 public interface LegacyItemClientHooks {
 

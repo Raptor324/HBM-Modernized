@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Button-Klicks im Turret-GUI: On/Off + die vier Ziel-Kategorie-Toggles (siehe {@link TurretBaseBlockEntity}). */
+/** Button clicks in the turret GUI: on/off + the four target category toggles (see {@link TurretBaseBlockEntity}). */
 public class TurretControlPacket implements C2SPacket {
 
     public static final int ACTION_TOGGLE_ON = 0;
@@ -16,7 +16,7 @@ public class TurretControlPacket implements C2SPacket {
     public static final int ACTION_TOGGLE_MOBS = 3;
     public static final int ACTION_TOGGLE_MACHINES = 4;
     public static final int ACTION_CYCLE_FIRE_MODE = 5;
-    /** Original {@code receiveControl}: KI-Chip-Name hinzufuegen ({@code "name"}) bzw. Eintrag loeschen ({@code "del"}). */
+    /** Original {@code receiveControl}: add AI chip name ({@code "name"}) or delete entry ({@code "del"}). */
     public static final int ACTION_ADD_NAME = 6;
     public static final int ACTION_DEL_NAME = 7;
 
@@ -56,7 +56,7 @@ public class TurretControlPacket implements C2SPacket {
 
             var blockEntity = ModPacketHandler.blockEntityAt(player, packet.pos);
             if (blockEntity instanceof TurretBaseBlockEntity turret) {
-                // Original IControlReceiver#hasPermission: nur wer das Inventar benutzen darf
+                // Original IControlReceiver#hasPermission: only whoever is allowed to use the inventory
                 if (player.distanceToSqr(packet.pos.getX() + 0.5, packet.pos.getY() + 0.5, packet.pos.getZ() + 0.5) > 64D) return;
                 if (packet.action == ACTION_ADD_NAME || packet.action == ACTION_DEL_NAME) {
                     turret.handleNameControl(packet.action, packet.name, packet.value);

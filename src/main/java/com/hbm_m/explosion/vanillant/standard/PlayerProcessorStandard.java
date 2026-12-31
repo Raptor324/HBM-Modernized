@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 1:1 {@code PlayerProcessorStandard}: schickt jedem getroffenen Spieler seinen Rueckstoss. */
+/** 1:1 {@code PlayerProcessorStandard}: sends each hit player their knockback. */
 public class PlayerProcessorStandard implements IPlayerProcessor {
 
     @Override

@@ -1,8 +1,8 @@
 package com.hbm_m.handler;
 
 /**
- * 1:1 {@code HbmKeybinds.EnumKeybind} (1.7.10). Die Reihenfolge ist Teil des Netzprotokolls
- * ({@code KeybindPacket} schickt den Ordinalwert) - nicht umsortieren.
+ * 1:1 {@code HbmKeybinds.EnumKeybind} (1.7.10). The order is part of the network protocol
+ * ({@code KeybindPacket} sends the ordinal) - do not reorder.
  */
 public enum EnumKeybind {
     JETPACK,

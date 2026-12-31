@@ -49,10 +49,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1:1 {@code TileEntityMachineArcFurnaceLarge}: grosser Lichtbogenofen mit drei Elektroden, Deckel, 20 Eingabefeldern
- * und fuenf Warteschlangenplaetzen. Fest-Modus ersetzt die Eingaben durch das Ergebnis, Fluessig-Modus schmilzt sie zu
- * bis zu 128 Bloecken Schmelze, die bei offenem Deckel 2,875 Bloecke vor dem Kern ausgegossen wird. Speed-Upgrades
- * verkuerzen Dauer, Deckelzeit und Pause und erhoehen Verbrauch und Stapelgroesse.
+ * 1:1 {@code TileEntityMachineArcFurnaceLarge}: large arc furnace with three electrodes, lid, 20 input slots,
+ * and five queue slots. Solid mode replaces inputs with the output; liquid mode melts them into
+ * up to 128 blocks of molten metal, poured 2.875 blocks in front of the core when the lid is open. Speed upgrades
+ * shorten duration, lid time, and pause, and increase consumption and batch size.
  */
 public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity implements IControlReceiver, IUpgradeInfoProvider {
 
@@ -275,7 +275,7 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    /** 1:1 {@code ArcFurnaceRecipes.getOutput}: feste Liste plus Autogen; {@code level} fuer die Ofenrezepte. */
+    /** 1:1 {@code ArcFurnaceRecipes.getOutput}: fixed list plus autogen; {@code level} for the furnace recipes. */
     @Nullable
     private ArcFurnaceRecipes.ArcFurnaceRecipe findRecipe(ItemStack stack) {
         return ArcFurnaceRecipes.getOutput(stack, this.liquidMode, level);
@@ -434,7 +434,7 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity impleme
         return amount;
     }
 
-    // ── Inventar ─────────────────────────────────────────────────────────────
+    // ── Inventory ────────────────────────────────────────────────────────────
 
     /** Original {@code isItemValidForSlot}. */
     @Override
@@ -571,7 +571,7 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity impleme
         super.readNbtData(nbt, registries);
         this.liquidMode = nbt.getBoolean("liquidMode");
         this.progress = nbt.getFloat("progress");
-        // Original deserialize: der Client naehert den Deckel ueber zwei Ticks an
+        // Original deserialize: client interpolates the lid over two ticks
         if (level != null && level.isClientSide) {
             this.syncLid = nbt.getFloat("lid");
             if (syncLid != 0 && syncLid != 1) this.approachNum = 2;
@@ -593,7 +593,7 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity impleme
         }
     }
 
-    // ── GUI / Steuerung ─────────────────────────────────────────────────────
+    // ── GUI / Controls ─────────────────────────────────────────────────────
 
     @Override
     protected Component getDefaultName() {

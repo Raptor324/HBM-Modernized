@@ -4,8 +4,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code ItemCraftingDegradation} (chemistry_set / chemistry_set_boron): bleibt beim Handwerk im
- * Raster und nutzt sich je Rezept um 1 ab (Haltbarkeit 0 = unzerstoerbar); nicht reparierbar.
+ * 1:1 {@code ItemCraftingDegradation} (chemistry_set / chemistry_set_boron): remains in the crafting
+ * grid and takes 1 durability damage per recipe (durability 0 = indestructible); not repairable.
  */
 public class ItemCraftingDegradation extends Item {
 

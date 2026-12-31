@@ -19,8 +19,8 @@ import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.crafting.IIngredientSerializer;
 
 /**
- * Ersatz fuer {@code Fluids.X.getDict(menge)} (Ore-Dict "container&lt;menge&gt;&lt;fluessigkeit&gt;"): passt auf jeden in der
- * {@link FluidContainerRegistry} eingetragenen vollen Behaelter mit genau dieser Menge dieser Fluessigkeit.
+ * Replacement for {@code Fluids.X.getDict(amount)} (OreDict "container&lt;amount&gt;&lt;fluid&gt;"): matches any full container
+ * registered in {@link FluidContainerRegistry} with this exact amount of this fluid.
  * JSON: {@code {"type": "hbm_m:fluid_container", "fluid": "hbm_m:lubricant", "amount": 1000}}.
  */
 public class FluidContainerIngredient extends AbstractIngredient {

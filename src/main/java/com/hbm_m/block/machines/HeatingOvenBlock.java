@@ -121,7 +121,7 @@ public class HeatingOvenBlock extends BaseEntityBlock implements IMultiblockCont
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
         return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
@@ -162,7 +162,7 @@ public class HeatingOvenBlock extends BaseEntityBlock implements IMultiblockCont
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: returns true without GUI when sneaking
         return openMenu(state, level, pos, player, hand, hit);
     }
     //?} else {
@@ -180,7 +180,7 @@ public class HeatingOvenBlock extends BaseEntityBlock implements IMultiblockCont
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof HeatingOvenBlockEntity oven) {
-            // Original standardOpenBehavior: die Klappe oeffnet sich mit dem Menue
+            // Original standardOpenBehavior: the flap opens with the menu
             MenuRegistry.openExtendedMenu((ServerPlayer) player, oven, buf -> buf.writeBlockPos(pos));
             return InteractionResult.CONSUME;
         }

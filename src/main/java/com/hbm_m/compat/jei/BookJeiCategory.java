@@ -19,8 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code BookRecipeHandler} ("Black Book"): Hintergrund ist die Textur von {@code GUIBook},
- * bis zu vier Zutaten im 2x2-Raster (Abstand 36), Ergebnis bei (119, 24).
+ * 1:1 {@code BookRecipeHandler} ("Black Book"): background is the {@code GUIBook} texture,
+ * up to four ingredients in a 2x2 grid (spacing 36), result at (119, 24).
  */
 public class BookJeiCategory implements IRecipeCategory<MagicRecipe> {
 

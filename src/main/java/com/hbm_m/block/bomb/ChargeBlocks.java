@@ -22,7 +22,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 
-/** Die vier Haftladungen des Originals ({@code BlockChargeDynamite/Miner/C4/Semtex}). */
+/** The four sticky charges of the original ({@code BlockChargeDynamite/Miner/C4/Semtex}). */
 public final class ChargeBlocks {
 
     private ChargeBlocks() {}
@@ -33,7 +33,7 @@ public final class ChargeBlocks {
         BlockChargeBase.safe = false;
     }
 
-    /** 1:1 {@code BlockChargeDynamite}: ExplosionNT 4, kleine Explosionswolke. */
+    /** 1:1 {@code BlockChargeDynamite}: ExplosionNT 4, small explosion cloud. */
     public static class Dynamite extends BlockChargeBase {
         public Dynamite(Properties p) { super(p); }
 
@@ -53,7 +53,7 @@ public final class ChargeBlocks {
         *///?}
     }
 
-    /** 1:1 {@code BlockChargeMiner}: wie Dynamit, aber ohne Schaden und mit allen Drops. */
+    /** 1:1 {@code BlockChargeMiner}: like dynamite, but without damage and with all drops. */
     public static class Miner extends BlockChargeBase {
         public Miner(Properties p) { super(p); }
 
@@ -91,7 +91,7 @@ public final class ChargeBlocks {
         *///?}
     }
 
-    /** 1:1 {@code BlockChargeC4}: VNT 15 (Aufloesung 32), keine Drops, Standard-Schaden. */
+    /** 1:1 {@code BlockChargeC4}: VNT 15 (resolution 32), no drops, standard damage. */
     public static class C4 extends BlockChargeBase {
         public C4(Properties p) { super(p); }
 
@@ -131,7 +131,7 @@ public final class ChargeBlocks {
         *///?}
     }
 
-    /** 1:1 {@code BlockChargeSemtex}: VNT 10 (Aufloesung 32), alle Drops mit Glueck III, kein Schaden. */
+    /** 1:1 {@code BlockChargeSemtex}: VNT 10 (resolution 32), all drops with Fortune III, no damage. */
     public static class Semtex extends BlockChargeBase {
         public Semtex(Properties p) { super(p); }
 

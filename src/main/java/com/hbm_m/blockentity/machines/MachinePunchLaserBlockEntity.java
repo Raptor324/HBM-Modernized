@@ -21,11 +21,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * PL-5000 Stanz-Laser-Anlage: kombinierte Stanz- und Laserschneidmaschine mit Belader und Entladung.
+ * PL-5000 Punch-Laser System: combined punching and laser-cutting machine with loader and unloader.
  *
- * <p>Arbeitet die Pressen-Rezepte ab ({@code hbm_m:press}): im Werkzeugslot steckt ein Stempel, der hier nicht
- * verschleisst (Revolverwerkzeug statt Handpresse). Jeder Durchgang verbraucht Strom, Stickstoff als Schneidgas und
- * etwas CO2 als Lasergas - wie die echte CO2-Laseranlage. Ohne beide Gase steht die Maschine.</p>
+ * <p>Processes press recipes ({@code hbm_m:press}): the tool slot holds a stamp that does not
+ * wear out here (turret punch tool instead of hand press). Each pass consumes power, nitrogen as cutting assist gas, and
+ * a little CO2 as laser gas - like a real CO2 laser cutter. Without both gases the machine halts.</p>
  */
 public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, com.hbm_m.interfaces.IConditionalInvAccess {
@@ -35,12 +35,12 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
     public static final int SLOT_TOOL = 0, SLOT_IN = 1, SLOT_OUT = 2, SLOT_BAT = 3, SLOT_UPG1 = 4, SLOT_UPG2 = 5;
 
     // ─── Kenndaten ────────────────────────────────────────────────────────────
-    public static final int BASE_DURATION = 60;          // Ticks je Teil
+    public static final int BASE_DURATION = 60;          // Ticks per part
     public static final long BASE_CONSUMPTION = 300L;    // HE/Tick
     public static final long MAX_ENERGY = 100_000L;
-    public static final int N2_PER_OP = 100;             // mB Stickstoff (Schneidgas) je Teil
-    public static final int CO2_PER_OP = 10;             // mB CO2 (Lasergas) je Teil
-    /** Schnellster Animationsdurchgang in Ticks; kuerzere Bearbeitungszeiten laufen optisch nicht mit. */
+    public static final int N2_PER_OP = 100;             // mB nitrogen (cutting gas) per part
+    public static final int CO2_PER_OP = 10;             // mB CO2 (laser gas) per part
+    /** Fastest animation cycle in ticks; shorter processing times are not tracked visually. */
     private static final int MIN_CYCLE = 40;
     private static final long RECEIVE_RATE = 1_000_000_000_000L;
 
@@ -56,13 +56,13 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
     public int progress = 0;
     public int processTime = BASE_DURATION;
     public long consumption = BASE_CONSUMPTION;
-    /** Laeuft gerade ein Teil (fuer Renderer und GUI synchronisiert). */
+    /** Whether a part is currently being processed (synced for renderer and GUI). */
     public boolean working = false;
 
-    /** Fortschritt je Tick (Uebertakter), fuer den Animationstakt synchronisiert. */
+    /** Progress per tick (overclock), synced for animation timing. */
     private int progressStep = 1;
 
-    // Client: Animationsdurchgang 0..1 (0 = Ruhelage), prevCycle kann nach dem Umlauf negativ sein
+    // Client: animation cycle 0..1 (0 = idle position), prevCycle may be negative after wrapping
     private float cycle = 0F, prevCycle = 0F;
 
     public MachinePunchLaserBlockEntity(BlockPos pos, BlockState state) {
@@ -144,12 +144,12 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         be.syncIfStateChanged(syncLo, syncHi);
     }
 
-    // ─── Rezepte ──────────────────────────────────────────────────────────────
+    // ─── Recipes ──────────────────────────────────────────────────────────────
 
     private long recipeKey = Long.MIN_VALUE;
     @Nullable private PressRecipe cachedRecipe;
 
-    /** Pressen-Rezept zu Stempel (Werkzeugslot) und Material; Ergebnis gecacht, bis sich einer der beiden Slots aendert. */
+    /** Press recipe for stamp (tool slot) and material; result cached until either slot changes. */
     @Nullable
     private PressRecipe findRecipe(Level level) {
         ItemStack tool = inventory.getStackInSlot(SLOT_TOOL);
@@ -171,7 +171,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         return cachedRecipe;
     }
 
-    /** Werkzeugslot nimmt nur Stempel, die in mindestens einem Pressen-Rezept vorkommen. */
+    /** Tool slot only accepts stamps that appear in at least one press recipe. */
     private boolean isTool(ItemStack stack) {
         if (level == null) return true;
         for (PressRecipe r : RecipeHooks.getAllRecipes(level, PressRecipe.Type.INSTANCE)) {
@@ -204,8 +204,8 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
     public int getProgressScaled(int scale) { return processTime > 0 ? progress * scale / processTime : 0; }
 
     /**
-     * Ein Animationsdurchgang je Teil, im Takt des Fortschritts. Steht die Maschine, laeuft der angefangene Durchgang
-     * noch zu Ende, damit Greifer und Blech nicht auf halbem Weg haengen bleiben.
+     * One animation cycle per part, paced by progress. When the machine stops, the started cycle
+     * finishes to completion so the gripper and sheet metal do not get stuck mid-stroke.
      */
     private void clientTick() {
         prevCycle = cycle;
@@ -214,7 +214,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         float ticks = (float) processTime / progressStep;
         cycle += 1F / Math.max(MIN_CYCLE, ticks);
         if (working && ticks >= MIN_CYCLE) {
-            // sanft an den Fortschritt heranziehen, auf dem kuerzeren Weg um den Umlauf herum; nie rueckwaerts
+            // smoothly pull toward progress along the shorter path around the cycle; never backward
             float error = (float) progress / processTime - cycle;
             error -= Math.round(error);
             cycle = Math.max(prevCycle, cycle + error * 0.1F);
@@ -225,18 +225,18 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /** Stand des Animationsdurchgangs 0..1, 0 = Ruhelage (nur Client). */
+    /** Animation cycle progress 0..1, 0 = rest position (client-only). */
     public float getCycle(float partialTick) {
         float c = prevCycle + (cycle - prevCycle) * partialTick;
         return c < 0F ? c + 1F : c;
     }
 
-    /** Bleche im Eingang, fuer den Stapel im Renderer. */
+    /** Plates in the input, for the stack in the renderer. */
     public int getInputCount() { return inventory.getStackInSlot(SLOT_IN).getCount(); }
 
     public int getInputMax() { return inventory.getStackInSlot(SLOT_IN).getMaxStackSize(); }
 
-    /** Der Blechstapel im Renderer haengt am Eingang, auch wenn die Maschine steht. */
+    /** The plate stack in the renderer depends on the input, even when the machine is idle. */
     @Override
     protected boolean isCriticalSlot(int slot) { return slot == SLOT_IN; }
 
@@ -272,7 +272,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         co2.readFromNBT(tag, "co2");
     }
 
-    // ─── Anschluesse: Strom und beide Gase an jeder Zelle der unteren Lage ──────
+    // ─── Ports: power and both gases at each cell of the bottom layer ──────────
 
     private BlockPos[] structureCells = null;
 
@@ -318,7 +318,7 @@ public class MachinePunchLaserBlockEntity extends BaseMachineBlockEntity
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
-    // ─── Item-Zugriff: Rohmaterial rein (Belader), Fertigteile raus (Entladung) ─────────────────────────
+    // ─── Item access: raw material in (loader), finished parts out (unloader) ─────────────────────────
 
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {

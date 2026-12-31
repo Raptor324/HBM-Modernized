@@ -13,10 +13,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * 1:1-Port von {@code ContainerRBMKHeater}: ein Fluid-Identifier-Slot bei (41,45), der den
- * Kuehlmitteltyp des Zulauftanks umschaltet ({@code FluidTank.setType}), plus das Spieler-Inventar
- * (xSize/ySize 176x186, wie im Original). Der Slot fehlte bisher, weil die Block-Entity gar kein
- * Item-Inventar hatte - damit war der Waermetauscher fest auf ein Kuehlmittel verdrahtet.
+ * 1:1 port of {@code ContainerRBMKHeater}: one fluid identifier slot at (41,45) that switches
+ * the feedwater tank's coolant type ({@code FluidTank.setType}), plus the player inventory
+ * (xSize/ySize 176x186, as in original). Previously this slot was missing because the block entity
+ * had no item inventory at all - so the heat exchanger was hardcoded to a single coolant.
  */
 public class RBMKHeaterMenu extends AbstractContainerMenu {
 
@@ -30,7 +30,7 @@ public class RBMKHeaterMenu extends AbstractContainerMenu {
         super(ModMenuTypes.RBMK_HEATER_MENU.get(), id);
         this.blockEntity = be;
 
-        // Kein Forge-SlotItemHandler: der Handler wird als Container gekapselt (kross-plattform).
+        // No Forge SlotItemHandler: the handler is wrapped as a Container (cross-platform).
         net.minecraft.world.Container heaterContainer =
                 new com.hbm_m.inventory.ModItemStackHandlerContainer(be.inventory, be::setChanged);
         addSlot(new net.minecraft.world.inventory.Slot(heaterContainer, RBMKHeaterBlockEntity.SLOT_FLUID_ID, 41, 45));

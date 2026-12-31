@@ -6,10 +6,10 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.RandomSource;
 
 /**
- * [26.x] {@code ParticleProvider} mit der alten {@code createParticle}-Signatur (1.21.1, ohne {@link RandomSource}).
+ * [26.x] {@code ParticleProvider} with the legacy {@code createParticle} signature (1.21.1, without {@link RandomSource}).
  *
- * <p>Stonecutter biegt den Import auf diese Klasse um (Regel {@code mc26_particles}). Sie erweitert das
- * 26.x-Interface, damit Provider weiterhin bei {@code RegisterParticleProvidersEvent} angemeldet werden können.
+ * <p>Stonecutter redirects the import to this class (rule {@code mc26_particles}). It extends the
+ * 26.x interface so providers can still be registered with {@code RegisterParticleProvidersEvent}.
  */
 @FunctionalInterface
 public interface ParticleProvider<T extends ParticleOptions> extends net.minecraft.client.particle.ParticleProvider<T> {

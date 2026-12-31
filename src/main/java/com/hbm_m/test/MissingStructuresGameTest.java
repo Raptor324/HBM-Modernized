@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** N1: die vier Strukturen aus dem Original (Schutzbunker-Haus, Arktisstation, Militaerbasis, U-Boot). */
+/** N1: the four structures from the original (bunker house, arctic station, military base, submarine). */
 @GameTestHolder("hbm_m")
 @PrefixGameTestTemplate(false)
 public final class MissingStructuresGameTest {
@@ -29,7 +29,7 @@ public final class MissingStructuresGameTest {
         if (!ok) throw new GameTestAssertException(msg);
     }
 
-    /** Jede Datei laesst sich lesen und nennt nur Bloecke, die es in dieser Version gibt (sonst wuerde Luft gebaut). */
+    /** Every file can be read and only names blocks that exist in this version (otherwise air would be built). */
     @GameTest(template = "empty3x3x3", batch = "missing_structures")
     public static void missingStructures_blocksExist(GameTestHelper h) throws Exception {
         for (String name : NAMES) {
@@ -58,8 +58,8 @@ public final class MissingStructuresGameTest {
     }
 
     /**
-     * Mehrblock-Maschinen (Frachttor, Getraenkeautomat, Silo-Luke, rostige Startrampe) stehen in der Richtung aus den
-     * Original-Metadaten: Mit falscher Richtung passen die Dummies des Originals nicht zur Schablone und werden verworfen.
+     * Multiblock machines (freight door, vending machine, silo hatch, rusty launch pad) face the direction from the
+     * original metadata: with the wrong direction, the original's dummies do not match the template and are discarded.
      */
     @GameTest(template = "empty3x3x3", batch = "missing_structures")
     public static void missingStructures_multiblocksFit(GameTestHelper h) {
@@ -73,8 +73,8 @@ public final class MissingStructuresGameTest {
     }
 
     /**
-     * N5: Im Original zaehlt der Standard aus createConfigInt (z. B. meteoriteSpawn 200), nicht der Feldwert (500),
-     * der beim Laden ueberschrieben wird. Die Werte des Ports stimmen damit ueberein und sollen so bleiben.
+     * N5: In the original, the default from createConfigInt counts (e.g., meteoriteSpawn 200), not the field value (500),
+     * which gets overwritten on load. The port's values match that and should remain so.
      */
     @GameTest(template = "empty3x3x3", batch = "missing_structures")
     public static void configDefaults_likeOriginalConfig(GameTestHelper h) {
@@ -88,7 +88,7 @@ public final class MissingStructuresGameTest {
         h.succeed();
     }
 
-    /** Gewichte wie im Original (StructureConfig 5.44/5.45/5.46/5.49). */
+    /** Weights matching the original (StructureConfig 5.44/5.45/5.46/5.49). */
     @GameTest(template = "empty3x3x3", batch = "missing_structures")
     public static void missingStructures_originalWeights(GameTestHelper h) {
         check(StructureConfig.falloutShelterHouseSpawnWeight == 15, "falloutShelterHouse " + StructureConfig.falloutShelterHouseSpawnWeight);

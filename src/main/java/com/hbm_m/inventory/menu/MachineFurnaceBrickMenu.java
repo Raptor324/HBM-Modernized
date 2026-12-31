@@ -16,8 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
-/** Slot-Koordinaten (176x166 Textur) aus {@code ContainerFurnaceBrick} (1.7.10 Original)
- *  uebernommen: Input (62,35), Brennstoff (35,17), Output (116,35), Asche (35,53). */
+/** Slot coordinates (176x166 texture) taken from {@code ContainerFurnaceBrick} (1.7.10 original):
+ *  input (62,35), fuel (35,17), output (116,35), ash (35,53). */
 public class MachineFurnaceBrickMenu extends AbstractContainerMenu {
 
     public final MachineFurnaceBrickBlockEntity blockEntity;

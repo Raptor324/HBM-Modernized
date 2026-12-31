@@ -17,9 +17,9 @@ import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * [26.x] NeoForges {@code RenderHighlightEvent} (1.21.1). 26.x sammelt den Block-Umriss über
- * {@link ExtractBlockOutlineRenderStateEvent}; {@link Bridge} hängt dort einen eigenen Zeichner ein, der dieses Event
- * feuert. Abbrechen unterdrückt wie früher den Vanilla-Umriss. Regel {@code mc26_highlight_event}.
+ * [26.x] NeoForge's {@code RenderHighlightEvent} (1.21.1). 26.x collects the block outline via
+ * {@link ExtractBlockOutlineRenderStateEvent}; {@link Bridge} attaches a custom renderer there that fires this
+ * event. Canceling suppresses the vanilla outline as before. Rule {@code mc26_highlight_event}.
  */
 public abstract class RenderHighlightEvent extends Event implements ICancellableEvent {
 

@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 1:1 {@code MachineFieldDisturber}: meldet sich alle 10 Ticks fuer 100 Ticks als Stoerer gegen F.L.E.I.J.A.-Explosionen. */
+/** 1:1 {@code MachineFieldDisturber}: registers every 10 ticks for 100 ticks as a jammer against F.L.E.I.J.A. explosions. */
 public class FieldDisturberBlock extends Block {
 
     public FieldDisturberBlock(Properties p) { super(p); }

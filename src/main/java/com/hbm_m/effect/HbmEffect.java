@@ -12,12 +12,12 @@ import org.jetbrains.annotations.NotNull;
 import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
 
 /**
- * Gemeinsame Basis der aus {@code HbmPotion} portierten Effekte: Farbe, Kategorie und das Symbol
- * aus {@code potions.png}.
+ * Common base for effects ported from {@code HbmPotion}: color, category, and icon
+ * from {@code potions.png}.
  *
- * <p>Die Kachelkoordinaten sind dieselben wie im {@code setIconIndex(x, y)} des Originals.
- * Standardmaessig tickt ein Effekt nie ({@code isReady} gibt im Original fuer die reinen
- * Markiereffekte {@code false} zurueck) - wer etwas tun will, ueberschreibt beides.</p>
+ * <p>The tile coordinates are the same as in the original's {@code setIconIndex(x, y)}.
+ * By default an effect never ticks ({@code isReady} returns {@code false} in the original for pure
+ * marker effects) - subclasses that want to act override both.</p>
  */
 public abstract class HbmEffect extends MobEffect {
 
@@ -38,18 +38,18 @@ public abstract class HbmEffect extends MobEffect {
     }
 
     /**
-     * Original: {@code HbmPotion.performEffect}. Wird nur serverseitig aufgerufen und nur dann,
-     * wenn {@link #isReady(int, int)} zugestimmt hat. Markiereffekte lassen die Methode leer.
+     * Original: {@code HbmPotion.performEffect}. Called only server-side and only
+     * when {@link #isReady(int, int)} returned true. Marker effects leave the method empty.
      */
     protected void tick(@NotNull LivingEntity entity, int amplifier) {}
 
-    /** Original: {@code HbmPotion.isReady} - reine Markiereffekte tun pro Tick nichts. */
+    /** Original: {@code HbmPotion.isReady} - pure marker effects do nothing per tick. */
     protected boolean isReady(int duration, int amplifier) {
         return false;
     }
 
-    // Die beiden Haken heissen ab 1.21.1 anders und geben dort ein boolean zurueck; die eigentliche
-    // Logik steht deshalb in tick(...) bzw. isReady(...) und wird hier nur durchgereicht.
+    // Both hooks are named differently from 1.21.1 onward and return a boolean there; the actual
+    // logic therefore lives in tick(...) and isReady(...) and is only forwarded here.
     //? if < 1.21.1 {
     @Override
     public void applyEffectTick(@NotNull LivingEntity entity, int amplifier) {
