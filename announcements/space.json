@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "id": "space_release_v1",
   "minHbmVersion": "",
   "targets": [
@@ -7,5 +7,5 @@
     "1.21.1:neoforge"
   ],
   "modrinth": "",
-  "curseforge": ""
+  "curseforge": "https://www.curseforge.com/minecraft/mc-mods/space-modernized/files/all"
 }
