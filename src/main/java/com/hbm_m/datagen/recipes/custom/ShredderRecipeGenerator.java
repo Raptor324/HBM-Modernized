@@ -104,11 +104,6 @@ public final class ShredderRecipeGenerator {
         ShredderRecipeBuilder.shredderRecipe(Items.BRICK,
                         new ItemStack(Items.CLAY_BALL, 1))
                 .save(writer, "brick_to_clay");
-        if (ModMaterialItems.get(ModMaterials.LIMESTONE, MaterialShape.POWDER) != null) {
-            ShredderRecipeBuilder.shredderRecipe(ModItems.LIMESTONE.get(),
-                            ModMaterialItems.get(ModMaterials.LIMESTONE, MaterialShape.POWDER), 1)
-                    .save(writer, "shredder/limestone_to_powder");
-        }
     }
 
     /** ShredderRecipes: boxcar -> 32 Stahlstaub, steel_poles -> 2 kleiner Stahlstaub, steel_corner -> 18 kleiner Stahlstaub. */
@@ -215,11 +210,11 @@ public final class ShredderRecipeGenerator {
         String[][] ores = {
                 {"uranium_powder", "uranium_ore", "uranium_ore_deepslate", "ore_uranium_scorched", "ore_gneiss_uranium", "gneiss_uranium_ore", "ore_gneiss_uranium_scorched", "ore_nether_uranium", "nether_uranium_ore", "ore_nether_uranium_scorched", "ore_sellafield_uranium_scorched"},
                 {"thorium_powder", "thorium_ore", "thorium_ore_deepslate"},
-                {"plutonium_powder", "ore_nether_plutonium", "nether_plutonium_ore"},
+                {"plutonium_powder", "nether_plutonium_ore"},
                 {"schrabidium_powder", "schrabidium_ore", "schrabidium_ore_gneiss", "schrabidium_ore_nether", "ore_sellafield_schrabidium"},
                 {"titanium_powder", "titanium_ore", "titanium_ore_deepslate"},
                 {"copper_powder", "ore_copper", "ore_gneiss_copper", "gneiss_copper_ore", "minecraft:copper_ore", "minecraft:deepslate_copper_ore"},
-                {"tungsten_powder", "tungsten_ore", "tungsten_ore_deepslate", "ore_nether_tungsten", "nether_tungsten_ore"},
+                {"tungsten_powder", "tungsten_ore", "tungsten_ore_deepslate", "nether_tungsten_ore"},
                 {"lead_powder", "lead_ore", "lead_ore_deepslate"},
                 {"beryllium_powder", "beryllium_ore", "beryllium_ore_deepslate"},
                 {"cobalt_powder", "cobalt_ore", "cobalt_ore_deepslate", "ore_nether_cobalt", "nether_cobalt_ore"},

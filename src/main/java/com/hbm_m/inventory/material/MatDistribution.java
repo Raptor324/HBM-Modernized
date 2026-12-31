@@ -62,7 +62,7 @@ public final class MatDistribution {
         //actual ores
         registerOre(ore("iron", "ore_gneiss_iron", "gneiss_iron_ore", "ore_meteor_iron"), MAT_IRON, INGOT.q(2), MAT_TITANIUM, NUGGET.q(3), MAT_STONE, QUART.q(1));
         registerOre(ore("titanium", "titanium_ore", "titanium_ore_deepslate"), MAT_TITANIUM, INGOT.q(2), MAT_IRON, NUGGET.q(3), MAT_STONE, QUART.q(1));
-        registerOre(ore("tungsten", "tungsten_ore", "tungsten_ore_deepslate", "nether_tungsten_ore", "ore_nether_tungsten"), MAT_TUNGSTEN, INGOT.q(2), MAT_STONE, QUART.q(1));
+        registerOre(ore("tungsten", "tungsten_ore", "tungsten_ore_deepslate", "nether_tungsten_ore"), MAT_TUNGSTEN, INGOT.q(2), MAT_STONE, QUART.q(1));
         registerOre(ore("aluminum", "ore_aluminium", "aluminum_ore_deepslate", "ore_meteor_aluminium"), MAT_ALUMINIUM, INGOT.q(2), MAT_SODIUM, NUGGET.q(3), MAT_STONE, QUART.q(1));
 
         registerOre(ore("coal", "nether_coal_ore", "ore_nether_coal"), MAT_CARBON, GEM.q(3), MAT_STONE, QUART.q(1));

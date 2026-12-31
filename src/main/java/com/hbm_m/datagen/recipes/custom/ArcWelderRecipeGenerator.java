@@ -78,13 +78,13 @@ public final class ArcWelderRecipeGenerator {
                 p(new ItemStack(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE), 2)),
                 p(new ItemStack(ModMaterialItems.item(ModMaterials.RED_COPPER, MaterialShape.WIRE_DENSE), 2)));
 
-        emit(writer, "low_density_element", new ItemStack(ModItems.LOW_DENSITY_ELEMENT.get()), 200, 5_000L,
+        emit(writer, "low_density_element", new ItemStack(com.hbm_m.item.PartTabMetaItems.get("part_generic_lde").get()), 200, 5_000L,
                 p(tag("ingots/plastic"), 1),
                 p(new ItemStack(ModMaterialItems.item(ModMaterials.FIBERGLASS, MaterialShape.INGOT), 4)),
                 p(new ItemStack(ModMaterialItems.item(ModMaterials.ALUMINUM, MaterialShape.PLATE), 4)));
 
         // Оригинал: TI.plate×2 + FIBER.ingot×4 + ANY_HARDPLASTIC.ingot → LDE, 200t/10000HE (ArcWelderRecipes.java:40-41).
-        emit(writer, "low_density_element_titanium", new ItemStack(ModItems.LOW_DENSITY_ELEMENT.get()), 200, 10_000L,
+        emit(writer, "low_density_element_titanium", new ItemStack(com.hbm_m.item.PartTabMetaItems.get("part_generic_lde").get()), 200, 10_000L,
                 p(tag("ingots/plastic"), 1),
                 p(new ItemStack(ModMaterialItems.item(ModMaterials.FIBERGLASS, MaterialShape.INGOT), 4)),
                 p(new ItemStack(ModMaterialItems.item(ModMaterials.TITANIUM, MaterialShape.PLATE), 2)));

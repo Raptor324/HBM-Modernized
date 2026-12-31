@@ -248,8 +248,6 @@ public class HazardRegistry {
                 new HazardEntry(HOT, 5.0f)));
         HazardSystem.register(ModBlocks.NETHER_PLUTONIUM_ORE.get(), new HazardData(
                 new HazardEntry(RADIATION, 7.5f)));
-        HazardSystem.register(ModBlocks.ORE_NETHER_PLUTONIUM.get(), new HazardData(
-                new HazardEntry(RADIATION, 7.5f)));
         HazardSystem.register(ModBlocks.BLOCK_PU_MIX.get(), new HazardData(
                 new HazardEntry(RADIATION, 62.5f)));
         HazardSystem.register(ModBlocks.BLOCK_YELLOWCAKE.get(), new HazardData(

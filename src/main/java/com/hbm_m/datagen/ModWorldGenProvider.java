@@ -109,7 +109,6 @@ public final class ModWorldGenProvider {
         ore(ctx, "coltan_ore", stone, deepslate, ModBlocks.COLTAN_ORE.get(), ModBlocks.COLTAN_ORE_DEEPSLATE.get(), 4);
         ore(ctx, "alexandrite_ore", stone, null, ModBlocks.ALEXANDRITE_ORE.get(), null, 3);
         ore(ctx, "australium_ore", stone, deepslate, ModBlocks.AUSTRALIUM_ORE.get(), null, 6);
-        ore(ctx, "sequestrum_ore", stone, deepslate, ModBlocks.SEQUESTRUM_ORE.get(), null, 7);
 
         // Потайные скважины красной комнаты (1/4 чанка; мягкое треугольное распределение -40..35 в камне и глубинном сланце)
         ctx.register(cf("stone_keyhole"), new ConfiguredFeature<>(Feature.REPLACE_SINGLE_BLOCK,
@@ -131,12 +130,12 @@ public final class ModWorldGenProvider {
         ore(ctx, "gneiss_gas_ore", gneiss, null, ModBlocks.GNEISS_GAS_ORE.get(), null, 10);
 
         // --- ресурсные скопления (resource_*) ---
-        ore(ctx, "resource_asbestos", stone, deepslate, ModBlocks.RESOURCE_ASBESTOS.get(), null, 5);
+        ore(ctx, "resource_asbestos", stone, deepslate, ModBlocks.STONE_RESOURCE_ASBESTOS.get(), null, 5);
         ore(ctx, "resource_bauxite", stone, deepslate, ModBlocks.STONE_RESOURCE_BAUXITE.get(), null, 40);
-        ore(ctx, "resource_hematite", stone, deepslate, ModBlocks.RESOURCE_HEMATITE.get(), null, 60);
-        ore(ctx, "resource_limestone", stone, deepslate, ModBlocks.RESOURCE_LIMESTONE.get(), null, 20);
-        ore(ctx, "resource_malachite", stone, deepslate, ModBlocks.RESOURCE_MALACHITE.get(), null, 40);
-        ore(ctx, "resource_sulfur", stone, deepslate, ModBlocks.RESOURCE_SULFUR.get(), null, 40);
+        ore(ctx, "resource_hematite", stone, deepslate, ModBlocks.STONE_RESOURCE_HEMATITE.get(), null, 60);
+        ore(ctx, "resource_limestone", stone, deepslate, ModBlocks.STONE_RESOURCE_LIMESTONE.get(), null, 20);
+        ore(ctx, "resource_malachite", stone, deepslate, ModBlocks.STONE_RESOURCE_MALACHITE.get(), null, 40);
+        ore(ctx, "resource_sulfur", stone, deepslate, ModBlocks.STONE_RESOURCE_SULFUR.get(), null, 40);
 
         // --- незерские руды (ore_nether_* оригинала, target netherrack) ---
         ore(ctx, "nether_uranium_ore", netherrack, null, ModBlocks.NETHER_URANIUM_ORE.get(), null, 6);
@@ -213,7 +212,6 @@ public final class ModWorldGenProvider {
         p.put("coltan_ore", PlacementParams.of(2, -56, 0));
         p.put("alexandrite_ore", PlacementParams.of(1, -48, -24));
         p.put("australium_ore", PlacementParams.rare(1, -64, -48, 12));
-        p.put("sequestrum_ore", PlacementParams.of(10, 0, 128));
         // Гнейсовый пласт: полоса у бывшей поверхности 1.7.10 (y≈30 → -48..0)
         p.put("stone_gneiss", PlacementParams.of(1, -48, 0));
         p.put("gneiss_iron_ore", PlacementParams.of(25, -48, 0));
@@ -310,7 +308,6 @@ public final class ModWorldGenProvider {
                 "fluorite_ore", "niter_ore", "tungsten_ore", "lead_ore",
                 "beryllium_ore", "rareground_ore", "lignite_ore", "asbestos_ore", "cinnabar_ore",
                 "cobalt_ore", "lithium_ore", "coltan_ore", "alexandrite_ore", "australium_ore",
-                "sequestrum_ore",
                 "stone_gneiss", "gneiss_iron_ore", "gneiss_gold_ore", "gneiss_uranium_ore",
                 "gneiss_copper_ore", "gneiss_asbestos_ore", "gneiss_lithium_ore", "gneiss_rare_ore", "gneiss_gas_ore",
                 "resource_asbestos", "resource_bauxite", "resource_hematite", "resource_limestone",

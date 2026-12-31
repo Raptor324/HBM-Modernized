@@ -200,7 +200,7 @@ public class ModWorldGen {
      */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> SULFUR_CAVE =
             FEATURES.register("sulfur_cave", () -> new PerlinBandFeature(
-                    ModBlocks.RESOURCE_SULFUR, PerlinBandFeature.MODE_SKIN,
+                    ModBlocks.STONE_RESOURCE_SULFUR, PerlinBandFeature.MODE_SKIN,
                     2.5D, 1.5D, 20, 20, -34, 2, 30L,
                     ModBlocks.STALACTITE_SULFUR, ModBlocks.STALAGMITE_SULFUR));
 
@@ -210,7 +210,7 @@ public class ModWorldGen {
      */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ASBESTOS_CAVE =
             FEATURES.register("asbestos_cave", () -> new PerlinBandFeature(
-                    ModBlocks.RESOURCE_ASBESTOS, PerlinBandFeature.MODE_SKIN,
+                    ModBlocks.STONE_RESOURCE_ASBESTOS, PerlinBandFeature.MODE_SKIN,
                     2.5D, 1.75D, 20, 20, -39, 2, 56L,
                     ModBlocks.STALACTITE_ASBESTOS, ModBlocks.STALAGMITE_ASBESTOS));
 
@@ -220,7 +220,7 @@ public class ModWorldGen {
      */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_HEMATITE =
             FEATURES.register("ore_layer_hematite", () -> new OreLayer3DFeature(
-                    ModBlocks.RESOURCE_HEMATITE, 0.04D, 0.25D, 0.10D, 0));
+                    ModBlocks.STONE_RESOURCE_HEMATITE, 0.04D, 0.25D, 0.10D, 0));
 
     /** Порт OreLayer3D (боксит): scaleH 0.03, scaleV 0.15, порог 300 → 0.18 (id 1). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_BAUXITE =
@@ -230,7 +230,7 @@ public class ModWorldGen {
     /** Порт OreLayer3D (малахит): scaleH 0.1, scaleV 0.15, порог 275 → 0.14 (id 2). */
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> ORE_LAYER_MALACHITE =
             FEATURES.register("ore_layer_malachite", () -> new OreLayer3DFeature(
-                    ModBlocks.RESOURCE_MALACHITE, 0.1D, 0.15D, 0.14D, 2));
+                    ModBlocks.STONE_RESOURCE_MALACHITE, 0.1D, 0.15D, 0.14D, 2));
 
     //? if <26.1 {
     public static final ResourceKey<ConfiguredFeature<?, ?>> BEDROCK_ORE_CONFIGURED_KEY =

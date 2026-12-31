@@ -390,8 +390,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> PLUTONIUM_BLOCK = getIngotBlock(ModMaterials.PLUTONIUM);
     public static final RegistrySupplier<Block> PLUTONIUM_FUEL_BLOCK = getIngotBlock(ModMaterials.PLUTONIUM_FUEL);
 
-    public static final RegistrySupplier<Block> WASTE_GRASS = registerBlock("waste_grass",
-            () -> new Block(BlockHooks.copy(Blocks.DIRT).sound(SoundType.GRAVEL)));
+    // waste_grass: duplicate port ID of waste_earth (aliased below and in LegacyIds).
 
     public static final RegistrySupplier<Block> WASTE_LEAVES = registerBlock("waste_leaves",
             () -> new com.hbm_m.block.generic.WasteLeaves(BlockHooks.copy(Blocks.OAK_LEAVES).noOcclusion().strength(0.1F, 0.1F)));
@@ -428,11 +427,7 @@ public class ModBlocks {
     }
 
 
-    public static final RegistrySupplier<Block> EMP = registerBlock("emp",
-            () -> new Block(BlockHooks.copy(Blocks.IRON_BLOCK)
-                    .strength(3.0F, 6.0F)
-                    .sound(SoundType.METAL)
-                    .requiresCorrectToolForDrops()));
+    // emp: duplicate port ID of emp_bomb (aliased below and in LegacyIds).
 
     /** Legacy одноблочная доменная печь (старые миры, ориг. MachineDifurnace). */
     public static final RegistrySupplier<Block> BLAST_FURNACE = registerBlock("blast_furnace",
@@ -972,11 +967,7 @@ public class ModBlocks {
                     .sound(SoundType.STONE)
                     .requiresCorrectToolForDrops().noOcclusion()));
 
-    public static final RegistrySupplier<Block> EXPLOSIVE_CHARGE = registerBlock("explosive_charge",
-            () -> new ExplosiveChargeBlock(BlockBehaviour.Properties.of()
-                    .strength(0.5F, 6.0F)
-                    .sound(SoundType.STONE)
-                    .requiresCorrectToolForDrops()));
+    // explosive_charge: duplicate port ID of det_charge (aliased below and in LegacyIds).
 
     /** R6c: 1:1 BlockCrashedBomb (crashed_bomb), Untertypen als Bloecke. */
     public static final RegistrySupplier<Block> DUD_BALEFIRE = registerBlock("dud_balefire",
@@ -996,11 +987,7 @@ public class ModBlocks {
                     .sound(SoundType.CHERRY_LEAVES)
                     .requiresCorrectToolForDrops()));
 
-    public static final RegistrySupplier<Block> NUCLEAR_CHARGE = registerBlock("nuclear_charge",
-            () -> new NuclearChargeBlock(BlockBehaviour.Properties.of()
-                    .strength(0.5F, 6.0F)
-                    .sound(SoundType.STONE)
-                    .requiresCorrectToolForDrops()));
+    // nuclear_charge: duplicate port ID of det_nuke (aliased below and in LegacyIds).
 
     public static final RegistrySupplier<Block> WASTE_CHARGE = registerBlock("waste_charge",
             () -> new WasteChargeBlock(BlockBehaviour.Properties.of()
@@ -1210,8 +1197,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> ORE_BEDROCK = registerBlock("ore_bedrock_mineral",
             () -> new com.hbm_m.block.nature.OreBedrockBlock(BlockHooks.copy(Blocks.BEDROCK)));
 
-    public static final RegistrySupplier<Block> DEPTH_STONE = registerBlock("depth_stone",
-            () -> new DepthOreBlock(BlockHooks.copy(Blocks.DEEPSLATE).strength(-1.0F, 6.0F).noOcclusion()));
+    // depth_stone: duplicate port ID of stone_depth (aliased below and in LegacyIds).
     public static final RegistrySupplier<Block> DEPTH_BORAX = registerBlock("depth_borax",
             () -> new DepthOreBlock(BlockHooks.copy(Blocks.DEEPSLATE).strength(-1.0F, 6.0F).noOcclusion()));
     public static final RegistrySupplier<Block> DEPTH_CINNABAR = registerBlock("depth_cinnabar",
@@ -1383,8 +1369,7 @@ public class ModBlocks {
 
     // ======================================================================
 
-    public static final RegistrySupplier<Block> DEAD_DIRT  = registerBlock("dead_dirt",
-            () -> new Block(BlockHooks.copy(Blocks.DIRT).strength(0.5f, 4.0f).requiresCorrectToolForDrops()));
+    // dead_dirt: duplicate port ID of dirt_dead (aliased below and in LegacyIds).
 
     public static final RegistrySupplier<Block> GEYSIR_DIRT  = registerBlock("geysir_dirt",
             () -> new GeysirBlock(BlockHooks.copy(Blocks.DIRT).strength(0.5f, 4.0f).requiresCorrectToolForDrops()));
@@ -1637,8 +1622,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DEPTH_NETHER_TILES = registerBlock("depth_nether_tiles",
             () -> new DepthOreBlock(BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(-1.0F, 6.0F)));
 
-    public static final RegistrySupplier<Block> DEPTH_STONE_NETHER = registerBlock("depth_stone_nether",
-            () -> new DepthOreBlock(BlockHooks.copy(Blocks.STONE).strength(-1.0F, 6.0F).requiresCorrectToolForDrops()));
+    // depth_stone_nether: duplicate port ID of stone_depth_nether (aliased below and in LegacyIds).
 
     public static final RegistrySupplier<Block> DEPTH_TILES = registerBlock("depth_tiles",
             () -> new DepthOreBlock(BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(-1.0F, 6.0F)));
@@ -1649,8 +1633,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> GNEISS_CHISELED = registerBlock("gneiss_chiseled",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
 
-    public static final RegistrySupplier<Block> GNEISS_STONE = registerBlock("gneiss_stone",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+    // gneiss_stone: duplicate port ID of stone_gneiss (aliased below and in LegacyIds).
 
     public static final RegistrySupplier<Block> GNEISS_TILE = registerBlock("gneiss_tile",
             () -> new Block(BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F)));
@@ -2043,24 +2026,10 @@ public class ModBlocks {
     // -----------------------<РУДЫ>-----------------------------
 
 
-    public static final RegistrySupplier<Block> RESOURCE_ASBESTOS = registerBlock("resource_asbestos",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
+    // resource_asbestos, resource_bauxite, resource_hematite, resource_limestone, resource_malachite, resource_sulfur:
+    // duplicate port IDs of stone_resource_* (Original BlockResourceStone), redirected in LegacyIds.
 
-    // resource_bauxite: doppelte Port-ID von stone_resource_bauxite (Original stone_resource@BAUXITE), Umleitung in LegacyIds.
-    public static final RegistrySupplier<Block> RESOURCE_HEMATITE = registerBlock("resource_hematite",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
-
-    public static final RegistrySupplier<Block> RESOURCE_LIMESTONE = registerBlock("resource_limestone",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
-
-    public static final RegistrySupplier<Block> RESOURCE_MALACHITE = registerBlock("resource_malachite",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
-
-    public static final RegistrySupplier<Block> RESOURCE_SULFUR = registerBlock("resource_sulfur",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
-
-    public static final RegistrySupplier<Block> SEQUESTRUM_ORE = registerBlock("sequestrum_ore",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(3.0f, 3.0f).requiresCorrectToolForDrops()));
+    // sequestrum_ore: duplicate port ID of niter_ore (redirected in LegacyIds).
 
 
     public static final RegistrySupplier<Block> LIGNITE_ORE = registerBlock("lignite_ore", // 1:1 BlockOre (Original-Klasse; Drops in ModBlockLootTableProvider)
@@ -4055,20 +4024,20 @@ public class ModBlocks {
             () -> new com.hbm_m.block.generic.R6dPlants.MushHuge(BlockHooks.copy(Blocks.MUSHROOM_STEM).strength(0.2F).sound(SoundType.GRASS).lightLevel(s -> 15)));
     /** Original ore_aluminium = ALUMINUM_ORE (Registry-ID ore_aluminium). */
     public static final RegistrySupplier<Block> ORE_ALUMINIUM = ALUMINUM_ORE;
-    public static final RegistrySupplier<Block> ORE_AUSTRALIUM = registerBlock("ore_australium",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(5.0F, 6.0F)));
+    /** Original ore_australium = AUSTRALIUM_ORE (LegacyIds alias ore_australium -> australium_ore). */
+    public static final RegistrySupplier<Block> ORE_AUSTRALIUM = AUSTRALIUM_ORE;
     public static final RegistrySupplier<Block> ORE_COPPER = registerBlock("ore_copper",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(5.0F, 6.0F)));
     public static final RegistrySupplier<Block> ORE_GNEISS_URANIUM_SCORCHED = registerBlock("ore_gneiss_uranium_scorched",
             () -> new com.hbm_m.block.gas.OutgasBlock(BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F), () -> ModBlocks.GAS_RADON.get(), true, true));
-    public static final RegistrySupplier<Block> ORE_NETHER_PLUTONIUM = registerBlock("ore_nether_plutonium",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(0.4F, 6.0F)));
-    public static final RegistrySupplier<Block> ORE_NETHER_TUNGSTEN = registerBlock("ore_nether_tungsten",
-            () -> new Block(BlockHooks.copy(Blocks.STONE).strength(0.4F, 6.0F)));
+    /** Original ore_nether_plutonium = NETHER_PLUTONIUM_ORE (LegacyIds alias). */
+    public static final RegistrySupplier<Block> ORE_NETHER_PLUTONIUM = NETHER_PLUTONIUM_ORE;
+    /** Original ore_nether_tungsten = NETHER_TUNGSTEN_ORE (LegacyIds alias). */
+    public static final RegistrySupplier<Block> ORE_NETHER_TUNGSTEN = NETHER_TUNGSTEN_ORE;
     public static final RegistrySupplier<Block> ORE_NETHER_URANIUM_SCORCHED = registerBlock("ore_nether_uranium_scorched",
             () -> new com.hbm_m.block.gas.OutgasBlock(BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE).requiresCorrectToolForDrops().strength(0.4F, 6.0F), () -> ModBlocks.GAS_RADON.get(), true, true));
-    public static final RegistrySupplier<Block> ORE_RARE = registerBlock("ore_rare",
-            () -> new com.hbm_m.block.generic.BlockOre(BlockHooks.copy(Blocks.STONE).strength(5.0F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    /** Original ore_rare = RAREGROUND_ORE (LegacyIds alias ore_rare -> rareground_ore). */
+    public static final RegistrySupplier<Block> ORE_RARE = RAREGROUND_ORE;
     public static final RegistrySupplier<Block> ORE_TEKTITE_OSMIRIDIUM = registerBlock("ore_tektite_osmiridium",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.5F, 0.5F).sound(SoundType.SAND)));
     public static final RegistrySupplier<Block> ORE_URANIUM_SCORCHED = registerBlock("ore_uranium_scorched",
@@ -4291,7 +4260,15 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> BLOCK_PETROLEUM_COKE = BLOCK_COKE_PETROLEUM;
 
     public static final RegistrySupplier<Block> DECO_STEEL_SCAFFOLD = STEEL_SCAFFOLD;
-    public static final RegistrySupplier<Block> DECO_ALUMINIUM = registerBlock("deco_aluminium", () -> new Block(BlockHooks.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> DECO_ALUMINIUM = DECO_ALUMINUM;
+    public static final RegistrySupplier<Block> DEPTH_STONE = STONE_DEPTH;
+    public static final RegistrySupplier<Block> DEPTH_STONE_NETHER = STONE_DEPTH_NETHER;
+    public static final RegistrySupplier<Block> GNEISS_STONE = STONE_GNEISS;
+    public static final RegistrySupplier<Block> DEAD_DIRT = DIRT_DEAD;
+    public static final RegistrySupplier<Block> WASTE_GRASS = WASTE_EARTH;
+    public static final RegistrySupplier<Block> EMP = EMP_BOMB;
+    public static final RegistrySupplier<Block> EXPLOSIVE_CHARGE = DET_CHARGE;
+    public static final RegistrySupplier<Block> NUCLEAR_CHARGE = DET_NUKE;
 
     public static final RegistrySupplier<Block> DFC_EMITTER = CORE_EMITTER;
     public static final RegistrySupplier<Block> DFC_INJECTOR = CORE_INJECTOR;

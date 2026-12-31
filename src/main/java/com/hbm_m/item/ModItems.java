@@ -964,8 +964,7 @@ public class ModItems {
     /** Original chunk_ore ILMENITE: aus Titanerz (Zentrifuge), wird zu Titantetrachlorid verarbeitet. */
     public static final RegistrySupplier<Item> ILMENITE_CHUNK = ITEMS.register("ilmenite_chunk",
             () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LIMESTONE = ITEMS.register("limestone",
-            () -> new Item(new Item.Properties()));
+    // limestone: duplicate port item of stone_resource_limestone (redirected in LegacyIds).
     public static final RegistrySupplier<Item> SHELL_STEEL = ITEMS.register("shell_steel",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SHELL_COPPER = ITEMS.register("shell_copper",
@@ -1315,8 +1314,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> RADIUM_RAW = ITEMS.register("radium_raw",
             () -> new Item(new Item.Properties()));
 
-    public static final RegistrySupplier<Item> SALTPETER = ITEMS.register("saltpeter",
-            () -> new Item(new Item.Properties()));
+    // saltpeter: duplicate port ID of niter (redirected in LegacyIds).
 
     public static final RegistrySupplier<Item> CRYOLITE = ITEMS.register("cryolite",
             () -> new Item(new Item.Properties()));
@@ -1349,10 +1347,10 @@ public class ModItems {
     // WOOD/COAL/MISC/FLY/SOOT (+FULLERENE, hier nicht benoetigt); hier als 5 eigenstaendige Items.
     public static final RegistrySupplier<Item> ASH_WOOD = ITEMS.register("ash_wood", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WOOD_ASH_POWDER = ASH_WOOD;
-    public static final RegistrySupplier<Item> CINNABAR = ITEMS.register("cinnabar", () -> new Item(new Item.Properties()));
+    // cinnabar: duplicate port ID of cinnebar (redirected in LegacyIds).
     // mp_c_1..5 регистрируются в MissilePartItems (ItemCustomMissilePart) — machines-заглушки удалены при мердже FFA.
-    public static final RegistrySupplier<Item> KEY_PIN = ITEMS.register("key_pin", () -> new com.hbm_m.item.ItemKeyPin(new Item.Properties().stacksTo(1)));
-    public static final RegistrySupplier<Item> INGOT_PHOSPHORUS = ITEMS.register("ingot_phosphorus", () -> new Item(new Item.Properties()));
+    // key_pin: base class ItemKeyPin only, never registered separately in 1.7.10 (aliased to key in LegacyIds).
+    // ingot_phosphorus: duplicate port ID of phosphorus_ingot (redirected in LegacyIds).
 
     public static final RegistrySupplier<Item> ASH_COAL = ITEMS.register("ash_coal", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ASH_MISC = ITEMS.register("ash_misc", () -> new Item(new Item.Properties()));
@@ -1371,8 +1369,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> OIL_TAR_WAX = ITEMS.register("oil_tar_wax", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> OIL_TAR_PARAFFIN = ITEMS.register("oil_tar_paraffin", () -> new Item(new Item.Properties()));
 
-    public static final RegistrySupplier<Item> SEQUESTRUM = ITEMS.register("sequestrum",
-            () -> new Item(new Item.Properties()));
+    // sequestrum: duplicate port ID of niter (redirected in LegacyIds).
 
     public static final RegistrySupplier<Item> FLUORITE = ITEMS.register("fluorite",
             () -> new Item(new Item.Properties()));
@@ -2361,7 +2358,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> FLUID_BARREL_EMPTY = ITEMS.register("fluid_barrel_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLUID_BARREL_FULL = ITEMS.register("fluid_barrel_full", () -> new com.hbm_m.item.liquids.ItemFluidTank(new Item.Properties(), () -> ModItems.FLUID_BARREL_EMPTY.get()));
     public static final RegistrySupplier<Item> FLUID_BARREL = FLUID_BARREL_FULL;
-    public static final RegistrySupplier<Item> LOW_DENSITY_ELEMENT = ITEMS.register("low_density_element", () -> new Item(new Item.Properties()));
+    // low_density_element: duplicate of part_generic_lde in PartTabMetaItems (aliased in LegacyIds).
 
     public static final RegistrySupplier<Item> FLUID_PACK_EMPTY = ITEMS.register("fluid_pack_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLUID_PACK_FULL = ITEMS.register("fluid_pack_full", () -> new com.hbm_m.item.liquids.ItemFluidTank(new Item.Properties(), () -> ModItems.FLUID_PACK_EMPTY.get()));

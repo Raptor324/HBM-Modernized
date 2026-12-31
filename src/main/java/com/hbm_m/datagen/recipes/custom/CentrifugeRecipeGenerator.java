@@ -152,14 +152,14 @@ public final class CentrifugeRecipeGenerator {
 
         // Nonmetal
         addBedrockPhase(writer, "nonmetal", ModItems.BEDROCK_ORE_BASE_NONMETAL.get(), ModItems.BEDROCK_ORE_PRIMARY_NONMETAL.get(), stack(Items.COAL, 9), stack(ModItems.SULFUR.get(), 9), ModItems.BEDROCK_ORE_SULFURIC_BYPRODUCT_NONMETAL.get(), ModItems.BEDROCK_ORE_SOLVENT_BYPRODUCT_NONMETAL.get(), ModItems.BEDROCK_ORE_RAD_BYPRODUCT_NONMETAL.get(), ModItems.BEDROCK_ORE_CRUMBS_NONMETAL.get());
-        itemRecipe(writer, "bedrock_sulfuric_washed_nonmetal", ModItems.BEDROCK_ORE_SULFURIC_WASHED_NONMETAL.get(), stack(ModItems.LIGNITE.get(), 9), stack(ModItems.SALTPETER.get(), 6), stack(ModItems.FLUORITE.get(), 6));
+        itemRecipe(writer, "bedrock_sulfuric_washed_nonmetal", ModItems.BEDROCK_ORE_SULFURIC_WASHED_NONMETAL.get(), stack(ModItems.LIGNITE.get(), 9), stack(ModItems.NITER.get(), 6), stack(ModItems.FLUORITE.get(), 6));
         itemRecipe(writer, "bedrock_solvent_washed_nonmetal", ModItems.BEDROCK_ORE_SOLVENT_WASHED_NONMETAL.get(), stack(ModMaterialItems.item(ModMaterials.PHOSPHORUS, MaterialShape.CRYSTAL), 5), stack(ModItems.FLUORITE.get(), 6), stack(ModItems.SULFUR.get(), 6));
         itemRecipe(writer, "bedrock_rad_washed_nonmetal", ModItems.BEDROCK_ORE_RAD_WASHED_NONMETAL.get(), stack(ModItems.POWDER_CHLOROCALCITE.get(), 6), ingot(ModMaterials.SILICON, 2), ingot(ModMaterials.SILICON, 2));
 
         // Crystal
-        addBedrockPhase(writer, "crystal", ModItems.BEDROCK_ORE_BASE_CRYSTAL.get(), ModItems.BEDROCK_ORE_PRIMARY_CRYSTAL.get(), stack(Items.REDSTONE, 9), stack(ModItems.CINNABAR.get(), 4), ModItems.BEDROCK_ORE_SULFURIC_BYPRODUCT_CRYSTAL.get(), ModItems.BEDROCK_ORE_SOLVENT_BYPRODUCT_CRYSTAL.get(), ModItems.BEDROCK_ORE_RAD_BYPRODUCT_CRYSTAL.get(), ModItems.BEDROCK_ORE_CRUMBS_CRYSTAL.get());
+        addBedrockPhase(writer, "crystal", ModItems.BEDROCK_ORE_BASE_CRYSTAL.get(), ModItems.BEDROCK_ORE_PRIMARY_CRYSTAL.get(), stack(Items.REDSTONE, 9), stack(ModItems.CINNEBAR.get(), 4), ModItems.BEDROCK_ORE_SULFURIC_BYPRODUCT_CRYSTAL.get(), ModItems.BEDROCK_ORE_SOLVENT_BYPRODUCT_CRYSTAL.get(), ModItems.BEDROCK_ORE_RAD_BYPRODUCT_CRYSTAL.get(), ModItems.BEDROCK_ORE_CRUMBS_CRYSTAL.get());
         itemRecipe(writer, "bedrock_sulfuric_washed_crystal", ModItems.BEDROCK_ORE_SULFURIC_WASHED_CRYSTAL.get(), stack(ModItems.GEM_SODALITE.get(), 9), ingot(ModMaterials.ASBESTOS, 6), stack(Items.DIAMOND, 3));
-        itemRecipe(writer, "bedrock_solvent_washed_crystal", ModItems.BEDROCK_ORE_SOLVENT_WASHED_CRYSTAL.get(), stack(ModItems.CINNABAR.get(), 3), ingot(ModMaterials.ASBESTOS, 5), stack(Items.EMERALD, 3));
+        itemRecipe(writer, "bedrock_solvent_washed_crystal", ModItems.BEDROCK_ORE_SOLVENT_WASHED_CRYSTAL.get(), stack(ModItems.CINNEBAR.get(), 3), ingot(ModMaterials.ASBESTOS, 5), stack(Items.EMERALD, 3));
         itemRecipe(writer, "bedrock_rad_washed_crystal", ModItems.BEDROCK_ORE_RAD_WASHED_CRYSTAL.get(), stack(ModItems.BORAX.get(), 3), stack(ModItems.MOLYSITE.get(), 3), stack(ModItems.GEM_SODALITE.get(), 9));
 
         // Misc

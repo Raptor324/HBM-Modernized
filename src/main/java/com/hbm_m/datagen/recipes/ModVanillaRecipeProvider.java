@@ -2738,15 +2738,6 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModItems.FIREBRICK.get()), has(ModItems.FIREBRICK.get()))
                 .save(writer, recipeId("crafting/mold_base"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.EXPLOSIVE_CHARGE.get())
-                .pattern("$% ")
-                .pattern("%$ ")
-                .pattern("   ")
-                .define('%', ModItems.BALL_TNT.get())
-                .define('$', Items.SAND)
-                .unlockedBy(getHasName(ModItems.BALL_TNT.get()), has(ModItems.BALL_TNT.get()))
-                .save(writer, recipeId("crafting/explosive_charge"));
-
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.ANVIL_IRON.get())
                 .pattern("###")
                 .pattern(" @ ")
@@ -2764,17 +2755,6 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .define('@', ModBlocks.getIngotBlock(ModMaterials.LEAD).get())
                 .unlockedBy(getHasName(ModMaterialItems.item(ModMaterials.LEAD, MaterialShape.INGOT)), has(ModMaterialItems.item(ModMaterials.LEAD, MaterialShape.INGOT)))
                 .save(writer, recipeId("crafting/anvil_lead"));
-
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.NUCLEAR_CHARGE.get())
-                .pattern("$$$")
-                .pattern("%@%")
-                .pattern("%#%")
-                .define('%', ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE))
-                .define('@', ModItems.FAT_MAN_CORE.get())
-                .define('#', ModItems.CONTROLLER.get())
-                .define('$', ModItems.INSULATOR.get())
-                .unlockedBy(getHasName(ModItems.FAT_MAN_CORE.get()), has(ModItems.FAT_MAN_CORE.get()))
-                .save(writer, recipeId("crafting/nuclear_charge"));
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.CONTROLLER_CHASSIS.get())
                 .pattern("$$$")

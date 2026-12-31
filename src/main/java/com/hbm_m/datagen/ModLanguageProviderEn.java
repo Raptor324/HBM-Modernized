@@ -864,14 +864,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         // Items ohne jeden Lang-Eintrag (Issue #263: Anzeige als "item.hbm_m.xyz")
         add(ModItems.MISSILE_CHIP.get(), "Missile Guidance Chip");
         add(ModItems.MISSILE_FUSELAGE.get(), "Missile Fuselage");
-        add(ModItems.LOW_DENSITY_ELEMENT.get(), "Low Density Element");
         add(ModItems.SAT_BASE.get(), "Satellite Base");
         add(ModItems.SAT_HEAD_MAPPER.get(), "High-Gain Optical Camera");
         add(ModItems.SAT_HEAD_RADAR.get(), "Radar Dish");
         add(ModItems.SAT_HEAD_LASER.get(), "Death Ray");
         add(ModItems.SAT_HEAD_RESONATOR.get(), "Xenium Resonator");
-        add(ModItems.LIMESTONE.get(), "Limestone");
-        add(ModItems.INGOT_PHOSPHORUS.get(), "White Phosphorus Bar");
 
         // DEV / Боеприпасы / Порошки (из старой ветки else)
         // Имена — дословно из en_US.lang оригинала (item.powder_*.name).
@@ -1741,7 +1738,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModItems.CRT_DISPLAY.get(), "CRT");
         add(ModItems.MAGNETRON.get(), "Magnetron");
         add(ModItems.TURBINE_TITANIUM.get(), "Titanium Turbine");
-        add(ModBlocks.DEPTH_STONE.get(), "Depth Stone");
         add(ModBlocks.DEPTH_CINNABAR.get(), "Deep Cinnabar Ore");
         add(ModBlocks.DEPTH_ZIRCONIUM.get(), "Deep Zirconium Ore");
         add(ModBlocks.DEPTH_BORAX.get(), "Deep Borax Ore");
@@ -1813,11 +1809,9 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.DEPTH_BRICK.get(), "Depth Bricks");
         add(ModBlocks.DEPTH_NETHER_BRICK.get(), "Depth Nether Bricks");
         add(ModBlocks.DEPTH_NETHER_TILES.get(), "Depth Nether Tiles");
-        add(ModBlocks.DEPTH_STONE_NETHER.get(), "Depth Nether Stone");
         add(ModBlocks.DEPTH_TILES.get(), "Depth Tiles");
         add(ModBlocks.GNEISS_BRICK.get(), "Gneiss Brick");
         add(ModBlocks.GNEISS_CHISELED.get(), "Chiseled Gneiss");
-        add(ModBlocks.GNEISS_STONE.get(), "Graphite Slate");
         add(ModBlocks.GNEISS_TILE.get(), "Graphite Slate Tile");
         add(ModBlocks.METEOR.get(), "Meteor Block");
         add(ModBlocks.METEOR_BRICK.get(), "Meteor Bricks");
@@ -2425,7 +2419,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.BARBED_WIRE_WITHER.get(), "Wither Barbed Wire");
         add(ModBlocks.WASTE_CHARGE.get(), "Waste Charge");
         add(ModBlocks.GIGA_DET.get(), "Giga Det");
-        add(ModBlocks.NUCLEAR_CHARGE.get(), "Nuclear Charge");
         add(ModBlocks.C4.get(), "C4 Charge");
         add(ModItems.DEFUSER.get(), "Defuser");
         add(ModItems.CROWBAR.get(), "Mk.V Crate Opening Device ''Crowbar''");
@@ -2491,13 +2484,11 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("item.hbm_m.beryllium_raw", "Raw Beryllium");
         add("item.hbm_m.aluminum_raw", "Raw Aluminum");
         add("item.hbm_m.radium_raw", "Raw Radium");
-        add("item.hbm_m.saltpeter", "Saltpeter");
         add("item.hbm_m.cryolite", "Cryolite");
         add("item.hbm_m.molysite", "Molysite");
         add("item.hbm_m.rareearth_raw", "Raw Rare Earth");
         add("item.hbm_m.powder_chlorocalcite", "Chlorocalcite Powder");
         add("item.hbm_m.powder_sodium", "Sodium Powder");
-        add("item.hbm_m.cinnabar", "Cinnabar");
         add("item.hbm_m.sulfur", "Sulfur");
         add("item.hbm_m.rareground_ore_chunk", "Rareground Ore Chunk");
         add("item.hbm_m.lignite", "Lignite");
@@ -2775,7 +2766,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.door_bunker", "Bunker Door");
         add("block.hbm_m.metal_door", "Metal Door");
         add("block.hbm_m.demon_lamp", "Demon Lamp (WIP)");
-        add("block.hbm_m.explosive_charge", "Explosive Charge");
         add("block.hbm_m.reinforced_glass", "Reinforced Glass");
         add("block.hbm_m.machine_siren", "Siren");
         add("block.hbm_m.steel_corner", "Steel Wall Corner");
@@ -2839,7 +2829,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.digamma_matter", "Digamma Matter");
         add("block.hbm_m.dungeon_spawner", "Dungeon Spawner");
         add("block.hbm_m.electric_furnace", "Electric Furnace");
-        add("block.hbm_m.emp", "EMP Device");
         add("block.hbm_m.event_tester", "Event Tester");
         add("block.hbm_m.fan", "Industrial Fan");
         add("block.hbm_m.fluid_duct_paintable_block_exhaust", "Fluid Duct Paintable Block Exhaust");
@@ -2860,11 +2849,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.ore_oil_empty", "Depleted Oil Deposit");
         add("block.hbm_m.ore_tektite_osmiridium", "Ore Tektite Osmiridium");
         add("block.hbm_m.ore_aluminium", "Aluminium-Bearing Ore");
-        add("block.hbm_m.ore_australium", "Ore Australium");
         add("block.hbm_m.ore_copper", "Ore Copper");
-        add("block.hbm_m.ore_nether_plutonium", "Ore Nether Plutonium");
-        add("block.hbm_m.ore_nether_tungsten", "Ore Nether Tungsten");
-        add("block.hbm_m.ore_rare", "Ore Rare");
         add("block.hbm_m.ore_uranium_scorched", "Ore Uranium Scorched");
         add("block.hbm_m.pile_block", "Pile Block");
         add("block.hbm_m.pile_brick", "Pile Brick");
@@ -3349,7 +3334,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.geysir_stone", "Geysir Stone");
         add("block.hbm_m.nuclear_fallout", "Fallout");
         add("block.hbm_m.block_fallout", "Block of Fallout");
-        add("block.hbm_m.dead_dirt", "Dead Dirt");
         add("block.hbm_m.block_u233", "Uranium-233 Block");
         add("block.hbm_m.block_u235", "Uranium-235 Block");
         add("block.hbm_m.block_u238", "Uranium-238 Block");
@@ -3442,17 +3426,10 @@ public class ModLanguageProviderEn extends LanguageProvider {
 
 
         // ORES
-        add(ModBlocks.SEQUESTRUM_ORE.get(), "Niter Ore");
-        add(ModItems.SEQUESTRUM.get(), "Niter");
         add(ModItems.AIRSTRIKE_TEST.get(), "Airstrike Designator");
         add(ModItems.AIRSTRIKE_HEAVY.get(), "Airstrike Designator");
         add(ModItems.AIRSTRIKE_AGENT.get(), "Airstrike Designator");
         add(ModItems.AIRSTRIKE_NUKE.get(), "Airstrike Designator");
-        add(ModBlocks.RESOURCE_ASBESTOS.get(), "Asbestos Cluster");
-        add(ModBlocks.RESOURCE_HEMATITE.get(), "Hematite");
-        add(ModBlocks.RESOURCE_LIMESTONE.get(), "Limestone");
-        add(ModBlocks.RESOURCE_MALACHITE.get(), "Malachite");
-        add(ModBlocks.RESOURCE_SULFUR.get(), "Sulfur Cluster");
         add("block.hbm_m.cinnabar_ore_deepslate", "Deepslate Cinnabar Ore");
         add("block.hbm_m.cobalt_ore_deepslate", "Deepslate Cobalt Ore");
         add("block.hbm_m.uranium_ore", "Uranium Ore");
@@ -3523,7 +3500,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("block.hbm_m.gneiss_lithium_ore", "Gneiss Lithium Ore");
         add("block.hbm_m.gneiss_rare_ore", "Gneiss Rare Earth Ore");
         add("block.hbm_m.gneiss_gas_ore", "Gneiss Gas Ore");
-        add("block.hbm_m.waste_grass", "Dead Grass");
         add("block.hbm_m.waste_leaves", "Dead Leaves");
         add("block.hbm_m.freaky_alien_block", "Freaky Allien Block");
         add("fluid.hbm_m.unstable_sanity", "Unstable Sanity");
@@ -4440,7 +4416,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.CRATE_CAN.get(), "Conserve Crate");
         add(ModBlocks.CRATE_JUNGLE.get(), "Enargite Crate");
         add(ModBlocks.CRATE_RED.get(), "Red Crate");
-        add(ModBlocks.DECO_ALUMINIUM.get(), "Aluminium Deco Block");
         add(ModBlocks.DEPTH_DNT.get(), "DNT-Reinforced Depth Bricks");
         add(ModBlocks.DET_CHARGE.get(), "Explosive Charge");
         add(ModBlocks.DET_CORD.get(), "Det Cord");
@@ -4652,7 +4627,6 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add(ModBlocks.MACHINE_ICF_PRESS.get(), "ICF Fuel Pellet Maker");
         add(ModBlocks.MACHINE_KEYFORGE.get(), "Locksmith Table");
         add("container.hbm_m.machine_keyforge", "Locksmith Table");
-        add("item.hbm_m.key_pin", "Key Pin");
         add(ModBlocks.MACHINE_MISSILE_ASSEMBLY.get(), "Missile Assembly Station");
         add(ModBlocks.MACHINE_SUPERCOMPUTER.get(), "Supercomputer");
         add("container.hbm_m.machine_supercomputer", "Supercomputer");

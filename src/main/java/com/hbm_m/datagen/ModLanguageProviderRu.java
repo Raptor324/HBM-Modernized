@@ -1642,7 +1642,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.BARBED_WIRE_WITHER.get(), "Колючая проволока (иссушение)");
         add(ModBlocks.WASTE_CHARGE.get(), "Отходный заряд");
         add(ModBlocks.GIGA_DET.get(), "Чёртов заряд горняка");
-        add(ModBlocks.NUCLEAR_CHARGE.get(), "Ядерный заряд");
         add(ModBlocks.C4.get(), "Заряд C4");
         add(ModItems.DEFUSER.get(), "Устройство для разминирования");
         add(ModItems.CROWBAR.get(), "Mk.V Устройство Для Вскрытия Ящиков ''Лом''");
@@ -1676,8 +1675,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.MACHINE_BATTERY_DINEUTRONIUM.get(), "Динейтрониевое энергохранилище");
         add(ModBlocks.MACHINE_BATTERY_SCHRABIDIUM.get(), "Шрабидиевое энергохранилище");
         add(ModBlocks.MACHINE_BATTERY_LITHIUM.get(), "Литиевое энергохранилище");
-        add(ModBlocks.SEQUESTRUM_ORE.get(), "Селитровая руда");
-        add(ModItems.SEQUESTRUM.get(), "Селитра");
         // русский:
         add(ModBlocks.ASPHALT.get(), "Асфальт");
         add(ModBlocks.CONCRETE_PILLAR.get(), "Колонна из бетона");
@@ -1726,7 +1723,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.DEPTH_BRICK.get(), "Глубинные кирпичи");
         add(ModBlocks.DEPTH_NETHER_BRICK.get(), "Адские глубинные кирпичи");
         add(ModBlocks.DEPTH_NETHER_TILES.get(), "Адская глубинная плитка");
-        add(ModBlocks.DEPTH_STONE_NETHER.get(), "Адский глубинный камень");
         add(ModBlocks.DEPTH_TILES.get(), "Глубинная плитка");
         // FFA merge loss restore: пропущенные глубинные руды и бедроковая нефть
         add(ModBlocks.DEPTH_IRON.get(), "Глубинная железная руда");
@@ -1735,7 +1731,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.BEDROCK_OIL.get(), "Бедроковая нефть");
         add(ModBlocks.GNEISS_BRICK.get(), "Кирпичи из графитового сланца");
         add(ModBlocks.GNEISS_CHISELED.get(), "Резной графитовый сланец");
-        add(ModBlocks.GNEISS_STONE.get(), "Графитовый сланец");
         add(ModBlocks.GNEISS_TILE.get(), "Плитка из графитового сланца");
         add(ModBlocks.METEOR.get(), "Блок метеорита");
         add(ModBlocks.METEOR_BRICK.get(), "Метеоритные кирпичи");
@@ -1903,7 +1898,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add(ModBlocks.METEOR_CRUSHED_STAIRS.get(), "Ступени из дроблёного метеорита");
 
 
-        add(ModBlocks.DEPTH_STONE.get(), "Глубинный камень");
         add(ModBlocks.DEPTH_CINNABAR.get(), "Глубинная киноварная руда");
         add(ModBlocks.DEPTH_ZIRCONIUM.get(), "Глубинная циркониевая руда");
         add(ModBlocks.DEPTH_BORAX.get(), "Глубинная бура");
@@ -2322,7 +2316,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("item.hbm_m.cobalt_raw", "Рудный кобальт");
         add("item.hbm_m.beryllium_raw", "Рудный бериллий");
         add("item.hbm_m.aluminum_raw", "Рудный алюминий");
-        add("item.hbm_m.cinnabar", "Киноварь");
         add("item.hbm_m.sulfur", "Сера");
         add("item.hbm_m.rareground_ore_chunk", "Кусок редкоземельной руды");
         add("item.hbm_m.lignite", "Бурый уголь");
@@ -2562,11 +2555,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("tier.hbm_m.anvil.murky", "Мрачный");
 
         // БЛОКИ
-        add(ModBlocks.RESOURCE_ASBESTOS.get(), "Асбестовый кластер");
-        add(ModBlocks.RESOURCE_HEMATITE.get(), "Гематит");
-        add(ModBlocks.RESOURCE_LIMESTONE.get(), "Известняк");
-        add(ModBlocks.RESOURCE_MALACHITE.get(), "Малахит");
-        add(ModBlocks.RESOURCE_SULFUR.get(), "Серный кластер");
         add("block.hbm_m.anvil_block", "Индустриальная наковальня");
         add("block.hbm_m.anvil_iron", "Железная наковальня");
         add("block.hbm_m.anvil_lead", "Свинцовая наковальня");
@@ -2586,7 +2574,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("block.hbm_m.door_bunker", "Бункерная дверь");
         add("block.hbm_m.metal_door", "Металлическая дверь");
         add("block.hbm_m.demon_lamp", "Милая лампа (WIP)");
-        add("block.hbm_m.explosive_charge", "Заряд взрывчатки");
         add("block.hbm_m.det_miner", "Шахтёрский заряд");
         add("block.hbm_m.concrete_vent", "Вентиляция в бетоне");
         add("block.hbm_m.concrete_fan", "Вентилятор в бетоне");
@@ -2888,7 +2875,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("block.hbm_m.geysir_stone", "Гейзерный камень");
         add("block.hbm_m.nuclear_fallout", "Радиоактивный осадок");
         add("block.hbm_m.block_fallout", "Блок радиоактивных осадков");
-        add("block.hbm_m.dead_dirt", "Мёртвая земля");
         add("block.hbm_m.block_u233", "Блок урана-233");
         add("block.hbm_m.block_u235", "Блок урана-235");
         add("block.hbm_m.block_u238", "Блок урана-238");
@@ -3272,7 +3258,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("block.hbm_m.crate_tungsten", "Вольфрамовый ящик");
         add("block.hbm_m.crate_template", "Шаблонный ящик");
 
-        add("block.hbm_m.waste_grass", "Мёртвая трава");
         add("block.hbm_m.waste_leaves", "Мёртвая листва");
         add("block.hbm_m.block_graphite", "Графитовый блок");
         add("block.hbm_m.block_slag", "Блок шлака");
@@ -3404,7 +3389,6 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("block.hbm_m.crate_can", "Ящик с консервами");
         add("block.hbm_m.crate_jungle", "Ящик из энаргита");
         add("block.hbm_m.crate_red", "Красный ящик");
-        add("block.hbm_m.deco_aluminium", "Алюминиевый декоративный блок");
         add("block.hbm_m.deco_beryllium", "Бериллиевый декоративный блок");
         add("block.hbm_m.deco_lead", "Свинцовый декоративный блок");
         add("block.hbm_m.deco_red_copper", "Красномедный декоративный блок");

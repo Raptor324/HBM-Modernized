@@ -79,7 +79,7 @@ public final class LungGasHandler {
     private static boolean isAsbestosBlock(BlockState state) {
         return state.is(ModBlocks.ASBESTOS_ORE.get()) || state.is(ModBlocks.ASBESTOS_ORE_DEEPSLATE.get())
                 || state.is(ModBlocks.GNEISS_ASBESTOS_ORE.get())
-                || state.is(ModBlocks.RESOURCE_ASBESTOS.get()) || state.is(ModBlocks.STONE_RESOURCE_ASBESTOS.get())
+                || state.is(ModBlocks.STONE_RESOURCE_ASBESTOS.get())
                 || state.is(ModBlocks.BRICK_ASBESTOS.get())
                 || state.is(ModBlocks.TILE_LAB.get()) || state.is(ModBlocks.TILE_LAB_BROKEN.get())
                 || state.is(ModBlocks.TILE_LAB_CRACKED.get())

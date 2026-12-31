@@ -218,9 +218,7 @@ public final class CrucibleSmeltingRecipeGenerator {
         nuggetModItemAmount(writer, "ingot_slag", "ingot_slag", MaterialType.SLAG, MaterialShapes.INGOT.q(1));
 
         // Ориг. registerOre: hematite → INGOT.q(1) = 72 кв, malachite → INGOT.q(6) = 432 кв.
-        nuggetModItemAmount(writer, "resource_hematite",        "resource_hematite",        MaterialType.HEMATITE,  MaterialShapes.INGOT.q(1));
         nuggetModItemAmount(writer, "stone_resource_hematite",  "stone_resource_hematite",  MaterialType.HEMATITE,  MaterialShapes.INGOT.q(1));
-        nuggetModItemAmount(writer, "resource_malachite",       "resource_malachite",       MaterialType.MALACHITE, MaterialShapes.INGOT.q(6));
         nuggetModItemAmount(writer, "stone_resource_malachite", "stone_resource_malachite", MaterialType.MALACHITE, MaterialShapes.INGOT.q(6));
 
         // ═══════════════════════════════════════════════════════════════════

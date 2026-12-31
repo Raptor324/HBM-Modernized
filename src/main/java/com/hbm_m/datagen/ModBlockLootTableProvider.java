@@ -110,7 +110,6 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         this.add(ModBlocks.WASTE_PLANKS.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("minecraft:charcoal")), 1, 1, "orefortune"));
         this.add(ModBlocks.FROZEN_DIRT.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("minecraft:snowball")), 1, 1, "orefortune"));
         this.add(ModBlocks.FROZEN_PLANKS.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("minecraft:snowball")), 1, 1, "orefortune"));
-        this.add(ModBlocks.ORE_RARE.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("hbm_m:rareground_ore_chunk")), 1, 1, "orefortune"));
         this.add(ModBlocks.CLUSTER_IRON.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("hbm_m:crystal_iron")), 1, 1, "plain"));
         this.add(ModBlocks.CLUSTER_TITANIUM.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("hbm_m:crystal_titanium")), 1, 1, "plain"));
         this.add(ModBlocks.CLUSTER_ALUMINIUM.get(), b -> r6aDrop(b, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("hbm_m:crystal_aluminium")), 1, 1, "plain"));
@@ -413,7 +412,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropOreType2(
                 ModBlocks.DEPTH_CINNABAR.get(),
                 ModBlocks.DEPTH_CINNABAR.get(),
-                ModItems.CINNABAR.get(),
+                ModItems.CINNEBAR.get(),
                 2.0f, 3.0f
         );
 
@@ -479,12 +478,12 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropOreType1(
                 ModBlocks.CINNABAR_ORE.get(),
                 ModBlocks.CINNABAR_ORE.get(),
-                ModItems.CINNABAR.get()
+                ModItems.CINNEBAR.get()
         );
         dropOreType2(
                 ModBlocks.CINNABAR_ORE_DEEPSLATE.get(),
                 ModBlocks.CINNABAR_ORE_DEEPSLATE.get(),
-                ModItems.CINNABAR.get(),
+                ModItems.CINNEBAR.get(),
                 1.0f, 1.0f
         );
         // Ванильная iron_ore уже дропает raw_iron своим лутом — переопределение не нужно.
@@ -524,30 +523,6 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 ModBlocks.DEPTH_IRON.get(),
                 ModBlocks.DEPTH_IRON.get(),
                 Items.RAW_IRON,
-                1.0f, 3.0f
-        );
-        dropOreType2(
-                ModBlocks.RESOURCE_ASBESTOS.get(),
-                ModBlocks.RESOURCE_ASBESTOS.get(),
-                ModMaterialItems.item(ModMaterials.ASBESTOS, MaterialShape.INGOT),
-                2.0f, 5.0f
-        );
-        dropOreType2(
-                ModBlocks.RESOURCE_SULFUR.get(),
-                ModBlocks.RESOURCE_SULFUR.get(),
-                ModItems.SULFUR.get(),
-                2.0f, 5.0f
-        );
-        dropOreType2(
-                ModBlocks.RESOURCE_MALACHITE.get(),
-                ModBlocks.RESOURCE_MALACHITE.get(),
-                ModItems.MALACHITE_CHUNK.get(),
-                1.0f, 3.0f
-        );
-        dropOreType2(
-                ModBlocks.RESOURCE_LIMESTONE.get(),
-                ModBlocks.RESOURCE_LIMESTONE.get(),
-                ModItems.LIMESTONE.get(),
                 1.0f, 3.0f
         );
 
@@ -621,7 +596,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         // ore_nether_fire: Original rand.nextInt(10) == 0 ? ingot_phosphorus : powder_fire
         this.add(ModBlocks.NETHER_FIRE_ORE.get(), b -> createSilkTouchDispatchTable(b,
                 AlternativesEntry.alternatives(
-                        this.applyExplosionDecay(b, LootItem.lootTableItem(ModItems.INGOT_PHOSPHORUS.get())
+                        this.applyExplosionDecay(b, LootItem.lootTableItem(ModMaterialItems.item(ModMaterials.PHOSPHORUS, MaterialShape.INGOT))
                                 .apply(ApplyBonusCount.addOreBonusCount(Enchantments.BLOCK_FORTUNE)))
                                 .when(LootItemRandomChanceCondition.randomChance(0.1f)),
                         this.applyExplosionDecay(b, LootItem.lootTableItem(ModItems.FIRE_POWDER.get())
@@ -668,17 +643,17 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         );
         // ore_meteor_* дропают сами себя (автоцикл dropSelf) — переплавка даёт слитки/кусы
         // (ориг. SmeltingRecipes.java:48-52). ore_volcano неразрушим — dropSelf тоже подходит.
-        // ore_niter → niter ×2-4 (порт: crystal_niter)
+        // ore_niter → niter ×2-4 (Original BlockOre.java:57-58,113: ModItems.niter, 2 + rand(3))
         dropOreType2(
                 ModBlocks.NITER_ORE.get(),
                 ModBlocks.NITER_ORE.get(),
-                ModMaterialItems.item(ModMaterials.NITER, MaterialShape.CRYSTAL),
+                ModItems.NITER.get(),
                 2.0f, 4.0f
         );
         dropOreType2(
                 ModBlocks.NITER_ORE_DEEPSLATE.get(),
                 ModBlocks.NITER_ORE_DEEPSLATE.get(),
-                ModMaterialItems.item(ModMaterials.NITER, MaterialShape.CRYSTAL),
+                ModItems.NITER.get(),
                 2.0f, 4.0f
         );
 

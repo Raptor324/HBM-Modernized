@@ -53,8 +53,6 @@ public class ModBlockTagProvider extends BlockTagsProvider {
 
         // А. Блоки для ЛОПАТЫ (Земля, песок, сыпучее)
         Set<Block> shovelBlocks = new java.util.HashSet<>(Set.of(
-                ModBlocks.WASTE_GRASS.get(),
-                ModBlocks.DEAD_DIRT.get(),
                 ModBlocks.BURNED_GRASS.get(),
                 ModBlocks.ORE_OIL_SAND.get() // CE: BlockFallingBase.setHarvestLevel("shovel", 0)
         ));
@@ -94,9 +92,6 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ORE_BASALT_SULFUR.get(), ModBlocks.ORE_BASALT_FLUORITE.get(),
                 ModBlocks.ORE_BASALT_ASBESTOS.get(), ModBlocks.ORE_BASALT_GEM.get(),
                 ModBlocks.ORE_BASALT_MOLYSITE.get(), // CE BlockOreBasalt (BlockEnumMeta) — без harvest level
-                ModBlocks.RESOURCE_ASBESTOS.get(),
-                ModBlocks.RESOURCE_HEMATITE.get(), ModBlocks.RESOURCE_LIMESTONE.get(),
-                ModBlocks.RESOURCE_MALACHITE.get(), ModBlocks.RESOURCE_SULFUR.get(),
                 ModBlocks.STONE_RESOURCE_ASBESTOS.get(), ModBlocks.STONE_RESOURCE_BAUXITE.get(),
                 ModBlocks.STONE_RESOURCE_HEMATITE.get(), ModBlocks.STONE_RESOURCE_LIMESTONE.get(),
                 ModBlocks.STONE_RESOURCE_MALACHITE.get(), ModBlocks.STONE_RESOURCE_SULFUR.get(), // CE BlockResourceStone — без harvest level
@@ -121,11 +116,10 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.THORIUM_ORE.get(), ModBlocks.THORIUM_ORE_DEEPSLATE.get(),
                 ModBlocks.TITANIUM_ORE.get(), ModBlocks.TITANIUM_ORE_DEEPSLATE.get(),
                 ModBlocks.TUNGSTEN_ORE.get(), ModBlocks.TUNGSTEN_ORE_DEEPSLATE.get(),
-                ModBlocks.NETHER_TUNGSTEN_ORE.get(), ModBlocks.ORE_NETHER_TUNGSTEN.get(),
+                ModBlocks.NETHER_TUNGSTEN_ORE.get(),
                 ModBlocks.LEAD_ORE.get(), ModBlocks.LEAD_ORE_DEEPSLATE.get(),
                 ModBlocks.BERYLLIUM_ORE.get(), ModBlocks.BERYLLIUM_ORE_DEEPSLATE.get(),
                 ModBlocks.RAREGROUND_ORE.get(), ModBlocks.RAREGROUND_ORE_DEEPSLATE.get(),
-                ModBlocks.ORE_RARE.get(),
                 ModBlocks.GNEISS_GOLD_ORE.get(),                 ModBlocks.GNEISS_ASBESTOS_ORE.get(),                 ModBlocks.BLOCK_METEOR_COBBLE.get(), // CE block_meteor_cobble = tier 2
                 // --- Тиры 3-4 (CE harvest 3/4 -> needs_diamond_tool) ---
                 ModBlocks.SCHRABIDIUM_ORE.get(), ModBlocks.SCHRABIDIUM_ORE_NETHER.get(),
@@ -133,13 +127,13 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ALEXANDRITE_ORE.get(), // CE: BlockDepthOre = tier 3
                 ModBlocks.COBALT_ORE.get(), ModBlocks.COBALT_ORE_DEEPSLATE.get(),
                 ModBlocks.COLTAN_ORE.get(), ModBlocks.COLTAN_ORE_DEEPSLATE.get(),
-                                ModBlocks.NETHER_COBALT_ORE.get(),                 ModBlocks.NETHER_PLUTONIUM_ORE.get(), ModBlocks.ORE_NETHER_PLUTONIUM.get(),
+                                ModBlocks.NETHER_COBALT_ORE.get(),                 ModBlocks.NETHER_PLUTONIUM_ORE.get(),
                 ModBlocks.ORE_METEOR_IRON.get(), ModBlocks.ORE_METEOR_COPPER.get(),
                 ModBlocks.ORE_METEOR_ALUMINIUM.get(), ModBlocks.ORE_METEOR_RAREEARTH.get(),
                 ModBlocks.ORE_METEOR_COBALT.get(),
                 ModBlocks.BLOCK_METEOR.get(), ModBlocks.BLOCK_METEOR_TREASURE.get(), // CE block_meteor/_treasure = tier 3
                 ModBlocks.GNEISS_RARE_ORE.get(), // CE ore_gneiss_rare = tier 3
-                ModBlocks.AUSTRALIUM_ORE.get(), ModBlocks.ORE_AUSTRALIUM.get(), // CE tier 4
+                ModBlocks.AUSTRALIUM_ORE.get(), // CE tier 4
                 ModBlocks.TIKITE_ORE.get(), // CE tier 4
                 ModBlocks.DEPTH_STONE.get(), ModBlocks.DEPTH_BORAX.get(),                 ModBlocks.DEPTH_CINNABAR.get(),                 ModBlocks.DEPTH_ZIRCONIUM.get(),                 ModBlocks.CLUSTER_DEPTH_IRON.get(), ModBlocks.CLUSTER_DEPTH_TITANIUM.get(),
                 ModBlocks.CLUSTER_DEPTH_TUNGSTEN.get(),
@@ -168,11 +162,10 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.THORIUM_ORE.get(), ModBlocks.THORIUM_ORE_DEEPSLATE.get(),
                 ModBlocks.TITANIUM_ORE.get(), ModBlocks.TITANIUM_ORE_DEEPSLATE.get(),
                 ModBlocks.TUNGSTEN_ORE.get(), ModBlocks.TUNGSTEN_ORE_DEEPSLATE.get(),
-                ModBlocks.NETHER_TUNGSTEN_ORE.get(), ModBlocks.ORE_NETHER_TUNGSTEN.get(),
+                ModBlocks.NETHER_TUNGSTEN_ORE.get(),
                 ModBlocks.LEAD_ORE.get(), ModBlocks.LEAD_ORE_DEEPSLATE.get(),
                 ModBlocks.BERYLLIUM_ORE.get(), ModBlocks.BERYLLIUM_ORE_DEEPSLATE.get(),
                 ModBlocks.RAREGROUND_ORE.get(), ModBlocks.RAREGROUND_ORE_DEEPSLATE.get(),
-                ModBlocks.ORE_RARE.get(),
                 ModBlocks.GNEISS_GOLD_ORE.get(),                 ModBlocks.GNEISS_ASBESTOS_ORE.get(),                 ModBlocks.BLOCK_METEOR_COBBLE.get()
         );
 
@@ -181,12 +174,12 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.SCHRABIDIUM_ORE_GNEISS.get(),
                 ModBlocks.COBALT_ORE.get(), ModBlocks.COBALT_ORE_DEEPSLATE.get(),
                 ModBlocks.COLTAN_ORE.get(), ModBlocks.COLTAN_ORE_DEEPSLATE.get(),
-                                ModBlocks.NETHER_COBALT_ORE.get(),                 ModBlocks.NETHER_PLUTONIUM_ORE.get(), ModBlocks.ORE_NETHER_PLUTONIUM.get(),
+                                ModBlocks.NETHER_COBALT_ORE.get(),                 ModBlocks.NETHER_PLUTONIUM_ORE.get(),
                 ModBlocks.ORE_METEOR_IRON.get(), ModBlocks.ORE_METEOR_COPPER.get(),
                 ModBlocks.ORE_METEOR_ALUMINIUM.get(), ModBlocks.ORE_METEOR_RAREEARTH.get(),
                 ModBlocks.ORE_METEOR_COBALT.get(),
                 ModBlocks.BLOCK_METEOR.get(), ModBlocks.BLOCK_METEOR_TREASURE.get(),
-                ModBlocks.GNEISS_RARE_ORE.get(),                 ModBlocks.AUSTRALIUM_ORE.get(), ModBlocks.ORE_AUSTRALIUM.get(),
+                ModBlocks.GNEISS_RARE_ORE.get(),                 ModBlocks.AUSTRALIUM_ORE.get(),
                 ModBlocks.TIKITE_ORE.get(),
                 ModBlocks.DEPTH_STONE.get(), ModBlocks.DEPTH_BORAX.get(),                 ModBlocks.DEPTH_CINNABAR.get(),                 ModBlocks.DEPTH_ZIRCONIUM.get(),                 ModBlocks.CLUSTER_DEPTH_IRON.get(), ModBlocks.CLUSTER_DEPTH_TITANIUM.get(),
                 ModBlocks.CLUSTER_DEPTH_TUNGSTEN.get(),

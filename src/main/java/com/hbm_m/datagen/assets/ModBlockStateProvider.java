@@ -71,13 +71,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.GIGA_DET);
         // Textures ported from the 1.7.10 assets - these three had no blockstate at all.
         // geiger (geiger_counter_block) — ниже через customObjBlock (канон FFA); machines-дубль удалён.
-        blockWithItem(ModBlocks.EXPLOSIVE_CHARGE);
         blockWithItem(ModBlocks.CRATE_WEAPON);
         blockWithItem(ModBlocks.CRATE_METAL);
         blockWithItem(ModBlocks.CRATE);
         blockWithItem(ModBlocks.CRATE_LEAD);
         blockWithItem(ModBlocks.ASPHALT);
-        blockWithItem(ModBlocks.DEAD_DIRT);
         blockWithItem(ModBlocks.GEYSIR_DIRT);
         blockWithItem(ModBlocks.GEYSIR_STONE);
         blockWithItem(ModBlocks.BASALT_BRICK);
@@ -168,10 +166,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.DEPTH_BRICK);
         blockWithItem(ModBlocks.DEPTH_NETHER_BRICK);
         blockWithItem(ModBlocks.DEPTH_NETHER_TILES);
-        blockWithItem(ModBlocks.DEPTH_STONE_NETHER);
         blockWithItem(ModBlocks.DEPTH_TILES);
         blockWithItem(ModBlocks.GNEISS_BRICK);
-        blockWithItem(ModBlocks.GNEISS_STONE);
         blockWithItem(ModBlocks.GNEISS_TILE);
         blockWithItem(ModBlocks.METEOR);
         blockWithItem(ModBlocks.METEOR_BRICK);
@@ -183,14 +179,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.METEOR_TREASURE);
         blockWithItem(ModBlocks.VINYL_TILE);
         blockWithItem(ModBlocks.VINYL_TILE_SMALL);
-        blockWithItem(ModBlocks.RESOURCE_ASBESTOS);
-        blockWithItem(ModBlocks.RESOURCE_HEMATITE);
-        blockWithItem(ModBlocks.RESOURCE_LIMESTONE);
-        blockWithItem(ModBlocks.RESOURCE_MALACHITE);
-        blockWithItem(ModBlocks.RESOURCE_SULFUR);
         blockWithItem(ModBlocks.DEPTH_CINNABAR);
         blockWithItem(ModBlocks.DEPTH_ZIRCONIUM);
-        blockWithItem(ModBlocks.DEPTH_STONE);
         blockWithItem(ModBlocks.DEPTH_BORAX);
         blockWithItem(ModBlocks.WASTE_LEAVES);
         blockWithItem(ModBlocks.REINFORCED_STONE);
@@ -334,10 +324,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.MUSH_BLOCK_STEM.get(), models().getExistingFile(modLoc("item/mush_block_stem")));
         simpleBlockWithItem(ModBlocks.ORE_GNEISS_URANIUM_SCORCHED.get(), models().cubeAll("ore_gneiss_uranium_scorched", modLoc("block/ported/ore_gneiss_uranium_scorched")));
         simpleBlockWithItem(ModBlocks.ORE_ALUMINIUM.get(), models().cubeAll("ore_aluminium", modLoc("block/ported/ore_aluminium")));
-        simpleBlockWithItem(ModBlocks.ORE_AUSTRALIUM.get(), models().cubeAll("ore_australium", modLoc("block/ported/ore_australium")));
         simpleBlockWithItem(ModBlocks.ORE_COPPER.get(), models().cubeAll("ore_copper", modLoc("block/ported/ore_copper")));
-        simpleBlockWithItem(ModBlocks.ORE_NETHER_PLUTONIUM.get(), models().cubeAll("ore_nether_plutonium", modLoc("block/ported/ore_nether_plutonium")));
-        simpleBlockWithItem(ModBlocks.ORE_NETHER_TUNGSTEN.get(), models().cubeAll("ore_nether_tungsten", modLoc("block/ported/ore_nether_tungsten")));
         simpleBlockWithItem(ModBlocks.ORE_NETHER_URANIUM_SCORCHED.get(), models().cubeAll("ore_nether_uranium_scorched", modLoc("block/ported/ore_nether_uranium_scorched")));
         simpleBlockWithItem(ModBlocks.ORE_TEKTITE_OSMIRIDIUM.get(), models().cubeAll("ore_tektite_osmiridium", modLoc("block/ported/ore_tektite_osmiridium")));
         simpleBlockWithItem(ModBlocks.ORE_URANIUM_SCORCHED.get(), models().cubeAll("ore_uranium_scorched", modLoc("block/ported/ore_uranium_scorched")));
@@ -406,15 +393,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/waste_log_side"),
                         modLoc("block/waste_log_top"),
                         modLoc("block/waste_log_top")
-                )
-        );
-
-		simpleBlockWithItem(ModBlocks.NUCLEAR_CHARGE.get(),
-                models().cubeBottomTop(
-                        ModBlocks.NUCLEAR_CHARGE.getId().getPath(),
-                        modLoc("block/nuclear_charge"),
-                        modLoc("block/nuclear_charge"),
-                        modLoc("block/nuclear_charge_top")
                 )
         );
 
@@ -530,13 +508,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         doorBlockWithRenderType(((net.minecraft.world.level.block.DoorBlock) ModBlocks.METAL_DOOR.get()), modLoc("block/door_metal_bottom"), modLoc("block/door_metal_top"), "cutout");
         doorBlockWithRenderType(((net.minecraft.world.level.block.DoorBlock) ModBlocks.DOOR_BUNKER.get()), modLoc("block/door_bunker_bottom"), modLoc("block/door_bunker_top"), "cutout");
         doorBlockWithRenderType(((net.minecraft.world.level.block.DoorBlock) ModBlocks.DOOR_OFFICE.get()), modLoc("block/door_office_bottom"), modLoc("block/door_office_top"), "cutout");
-
-        columnBlockWithItem(
-                ModBlocks.WASTE_GRASS,
-                modLoc("block/waste_grass_side"),
-                modLoc("block/waste_grass_top"),
-                mcLoc("block/dirt")
-        );
 
         columnBlockWithItem(
                 ModBlocks.DET_MINER,
@@ -1539,8 +1510,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().getExistingFile(modLoc("block/depth_nether_tiles_slab")));
 
         slabBlock((SlabBlock) ModBlocks.DEPTH_STONE_NETHER_SLAB.get(),
-                blockTexture(ModBlocks.DEPTH_STONE_NETHER.get()),
-                modLoc("block/depth_stone_nether"));
+                models().slab("depth_stone_nether_slab", modLoc("block/depth_stone_nether"), modLoc("block/depth_stone_nether"), modLoc("block/depth_stone_nether")),
+                models().slabTop("depth_stone_nether_slab_top", modLoc("block/depth_stone_nether"), modLoc("block/depth_stone_nether"), modLoc("block/depth_stone_nether")),
+                models().cubeAll("depth_stone_nether_double", modLoc("block/depth_stone_nether")));
         simpleBlockItem(ModBlocks.DEPTH_STONE_NETHER_SLAB.get(),
                 models().getExistingFile(modLoc("block/depth_stone_nether_slab")));
 
@@ -1551,8 +1523,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().getExistingFile(modLoc("block/depth_tiles_slab")));
 
         slabBlock((SlabBlock) ModBlocks.DEPTH_STONE_SLAB.get(),
-                blockTexture(ModBlocks.DEPTH_STONE.get()),
-                modLoc("block/depth_stone"));
+                models().slab("depth_stone_slab", modLoc("block/depth_stone"), modLoc("block/depth_stone"), modLoc("block/depth_stone")),
+                models().slabTop("depth_stone_slab_top", modLoc("block/depth_stone"), modLoc("block/depth_stone"), modLoc("block/depth_stone")),
+                models().cubeAll("depth_stone_double", modLoc("block/depth_stone")));
         simpleBlockItem(ModBlocks.DEPTH_STONE_SLAB.get(),
                 models().getExistingFile(modLoc("block/depth_stone_slab")));
 
@@ -1657,7 +1630,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         oreWithItem(ModBlocks.TITANIUM_ORE_DEEPSLATE);
         oreWithItem(ModBlocks.SULFUR_ORE);
         // ore_oil и ore_oil_sand генерируются в registerR6aBlocks() со своими 1:1 моделями — здесь не дублировать
-        oreWithItem(ModBlocks.SEQUESTRUM_ORE);
         oreWithItem(ModBlocks.SCHRABIDIUM_ORE);
         oreWithItem(ModBlocks.SCHRABIDIUM_ORE_NETHER);
         oreWithItem(ModBlocks.SCHRABIDIUM_ORE_GNEISS);
@@ -4717,7 +4689,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.WASTE_PLANKS.get(), models().cubeAll("waste_planks", mcOrMod("block/waste_planks")));
         simpleBlockWithItem(ModBlocks.FROZEN_DIRT.get(), models().cubeAll("frozen_dirt", mcOrMod("block/frozen_dirt")));
         simpleBlockWithItem(ModBlocks.FROZEN_PLANKS.get(), models().cubeAll("frozen_planks", mcOrMod("block/frozen_planks")));
-        simpleBlockWithItem(ModBlocks.ORE_RARE.get(), models().cubeAll("ore_rare", mcOrMod("block/ported/ore_rare")));
         simpleBlockWithItem(ModBlocks.BRICK_JUNGLE_OOZE.get(), models().cubeAll("brick_jungle_ooze", mcOrMod("block/brick_jungle_ooze")));
         simpleBlockWithItem(ModBlocks.BRICK_JUNGLE_MYSTIC.get(), models().cubeAll("brick_jungle_mystic", mcOrMod("block/brick_jungle_mystic")));
         axisBlock((net.minecraft.world.level.block.RotatedPillarBlock) ModBlocks.METEOR_PILLAR.get(), mcOrMod("block/meteor_pillar"), mcOrMod("block/meteor_pillar_top"));
@@ -5225,7 +5196,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         mig("switch", mswitch_on, "facing=east,powered=true@90", "facing=north,powered=true@0", "facing=south,powered=true@180", "facing=west,powered=true@270");
         mig("block_slag", mblock_slag, "broken=false@0");
         mig("block_slag", mblock_slag_broken, "broken=true@0");
-        mig("emp", memp, "@0");
         mig("ore_bedrock_mineral", more_bedrock_mineral, "@0");
         mig("ore_bedrock_oil", more_bedrock_oil, "@0");
         mig("particle_test_block", mparticle_test_block, "@0");
@@ -5310,8 +5280,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // --- Bloecke ohne historische blockstate-Datei: generierte Wuerfelmodelle
         simpleBlockWithItem(ModBlocks.BEDROCK_OIL.get(),
                 models().cubeAll("bedrock_oil", modLoc("block/bedrock_oil")));
-        simpleBlockWithItem(ModBlocks.DECO_ALUMINIUM.get(),
-                models().cubeAll("deco_aluminium", modLoc("block/deco_aluminum")));
         simpleBlockWithItem(ModBlocks.DEPTH_IRON.get(),
                 models().cubeAll("depth_iron", modLoc("block/depth_iron")));
         simpleBlockWithItem(ModBlocks.DEPTH_TITANIUM.get(),

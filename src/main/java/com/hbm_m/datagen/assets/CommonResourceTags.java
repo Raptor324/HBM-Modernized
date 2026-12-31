@@ -89,8 +89,8 @@ final class CommonResourceTags {
         ore("schrabidium", "stone", SCHRABIDIUM_ORE.get());
         ore("copper", "stone", ORE_COPPER.get());
         ore("alexandrite", "stone", ALEXANDRITE_ORE.get());
-        ore("australium", "stone", AUSTRALIUM_ORE.get(), ORE_AUSTRALIUM.get());
-        ore("rare_earth", "stone", ORE_RARE.get());
+        ore("australium", "stone", AUSTRALIUM_ORE.get());
+        pair("rare_earth", RAREGROUND_ORE.get(), RAREGROUND_ORE_DEEPSLATE.get());
         ore("rare_earth", "gneiss", GNEISS_RARE_ORE.get());
         ore("schrabidium", "gneiss", SCHRABIDIUM_ORE_GNEISS.get());
         ore("iron", "gneiss", GNEISS_IRON_ORE.get());
@@ -100,8 +100,8 @@ final class CommonResourceTags {
         ore("asbestos", "gneiss", GNEISS_ASBESTOS_ORE.get());
         ore("lithium", "gneiss", GNEISS_LITHIUM_ORE.get());
         ore("schrabidium", "netherrack", SCHRABIDIUM_ORE_NETHER.get());
-        ore("tungsten", "netherrack", NETHER_TUNGSTEN_ORE.get(), ORE_NETHER_TUNGSTEN.get());
-        ore("plutonium", "netherrack", NETHER_PLUTONIUM_ORE.get(), ORE_NETHER_PLUTONIUM.get());
+        ore("tungsten", "netherrack", NETHER_TUNGSTEN_ORE.get());
+        ore("plutonium", "netherrack", NETHER_PLUTONIUM_ORE.get());
         ore("coal", "netherrack", NETHER_COAL_ORE.get());
         ore("cobalt", "netherrack", NETHER_COBALT_ORE.get());
         ore("sulfur", "netherrack", NETHER_SULFUR_ORE.get());
@@ -110,6 +110,14 @@ final class CommonResourceTags {
         ore("sulfur", "basalt", ORE_BASALT_SULFUR.get());
         ore("fluorite", "basalt", ORE_BASALT_FLUORITE.get());
         ore("molysite", "basalt", ORE_BASALT_MOLYSITE.get());
+        // Original 1.7.10 OreDictManager parity for stone_resource and depth_cinnebar.
+        ore("asbestos", "stone", STONE_RESOURCE_ASBESTOS.get());
+        ore("sulfur", "stone", STONE_RESOURCE_SULFUR.get());
+        ore("cinnabar", "stone", DEPTH_CINNABAR.get());
+        ore("limestone", "stone", STONE_RESOURCE_LIMESTONE.get());
+        ore("hematite", "stone", STONE_RESOURCE_HEMATITE.get());
+        ore("malachite", "stone", STONE_RESOURCE_MALACHITE.get());
+        ore("bauxite", "stone", STONE_RESOURCE_BAUXITE.get());
     }
 }
 //?}

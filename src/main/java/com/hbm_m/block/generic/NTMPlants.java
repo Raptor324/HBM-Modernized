@@ -41,14 +41,14 @@ import com.hbm_m.platform.BlockHooks;
 
 /**
  * 1:1 {@code BlockNTMFlower} ({@code plant_flower}), {@code BlockTallPlant} ({@code plant_tall}), {@code BlockReeds}
- * ({@code plant_reeds}), {@code BlockStalagmite}, {@code BlockResourceStone} und {@code BlockNoSpawn}. Die Metadaten-Arten
- * sind im Port je eigene Bloecke ({@code plant_flower_<art>}, {@code plant_tall_<art>}, {@code stalagmite_<art>} ...).
+ * ({@code plant_reeds}), {@code BlockStalagmite}, {@code BlockResourceStone}, and {@code BlockNoSpawn}. The metadata variants
+ * are each separate blocks in the port ({@code plant_flower_<art>}, {@code plant_tall_<art>}, {@code stalagmite_<art>} ...).
  */
 public final class NTMPlants {
 
     private NTMPlants() {}
 
-    /** Original {@code canPlaceBlockOn}: Gras, Erde (inkl. grober Erde/Podsol), Ackerland, tote und oelige Erde. */
+    /** Original {@code canPlaceBlockOn}: grass, dirt (including coarse dirt/podzol), farmland, dead dirt, and oily dirt. */
     static boolean isPlantSoil(BlockState s) {
         return s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.PODZOL) || s.is(Blocks.FARMLAND)
                 || s.is(ModBlocks.DIRT_DEAD.get()) || s.is(ModBlocks.DIRT_OILY.get());
@@ -58,7 +58,7 @@ public final class NTMPlants {
         return s.is(ModBlocks.DIRT_DEAD.get()) || s.is(ModBlocks.DIRT_OILY.get());
     }
 
-    /** Cadmiumweiden wachsen nur mit Wasser neben dem Boden. */
+    /** Cadmium willows only grow when water is adjacent to the soil. */
     static boolean waterNearSoil(LevelReader world, BlockPos soilPos) {
         for (Direction d : Direction.Plane.HORIZONTAL) {
             if (world.getFluidState(soilPos.relative(d)).is(FluidTags.WATER) || world.getBlockState(soilPos.relative(d)).is(Blocks.WATER)) return true;
@@ -75,7 +75,7 @@ public final class NTMPlants {
         public final boolean needsOil;
         FlowerType(boolean needsOil) { this.needsOil = needsOil; }
 
-        /** Original {@code getRenderColor}/{@code colorMultiplier}: Tabak und Hanf sind laubfarben getoent. */
+        /** Original {@code getRenderColor}/{@code colorMultiplier}: tobacco and hemp are tinted with foliage color. */
         public boolean tinted() { return this == TOBACCO || this == WEED; }
     }
 
@@ -101,7 +101,7 @@ public final class NTMPlants {
             }
         }
 
-        /* Wachstumsbedingung */
+        /* Growth condition */
         @Override
         //? if < 1.21.1 {
         public boolean isValidBonemealTarget(LevelReader world, BlockPos pos, BlockState state, boolean client) {
@@ -165,7 +165,7 @@ public final class NTMPlants {
     public static class TallPlant extends Block implements BonemealableBlock {
         public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
         private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 16, 14);
-        /** Original {@code detectCut}: waehrend des Wachsens nicht in Blumen zurueckfallen. */
+        /** Original {@code detectCut}: do not revert to flowers while growing. */
         public static boolean detectCut = true;
 
         public final TallType type;
@@ -228,7 +228,7 @@ public final class NTMPlants {
             }
         }
 
-        /** Original {@code onBlockHarvested}: die untere Haelfte nimmt die obere mit. */
+        /** Original {@code onBlockHarvested}: the lower half breaks the upper half along with it. */
         //? if < 1.21.1 {
         @Override
         public void playerWillDestroy(Level world, BlockPos pos, BlockState state, Player player) {
@@ -255,7 +255,7 @@ public final class NTMPlants {
             }
         }
 
-        /** Original: jede Haelfte gibt eine Blume (Hanf bzw. Cadmiumweide); die oberste Weide zusaetzlich 3-6 Blaetter. */
+        /** Original: each half drops a flower (hemp or cadmium willow); the top willow additionally drops 3-6 leaves. */
         @Override
         public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
             List<ItemStack> ret = new ArrayList<>();
@@ -290,7 +290,7 @@ public final class NTMPlants {
             return state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
         }
 
-        /* Wachstumsbedingung */
+        /* Growth condition */
         @Override
         //? if < 1.21.1 {
         public boolean isValidBonemealTarget(LevelReader world, BlockPos pos, BlockState state, boolean client) {
@@ -312,7 +312,7 @@ public final class NTMPlants {
             return rand.nextFloat() < 0.33F;
         }
 
-        /* Wachsen: CD2 -> CD3 -> CD4; CD3 verwandelt dabei den Boden zu Erde */
+        /* Growth: CD2 -> CD3 -> CD4; CD3 converts the soil underneath to dirt */
         @Override
         public void performBonemeal(ServerLevel world, RandomSource rand, BlockPos pos, BlockState state) {
             if (type != TallType.CD2 && type != TallType.CD3) return;
@@ -327,7 +327,7 @@ public final class NTMPlants {
     //  plant_reeds
     // ═════════════════════════════════════════════════════════════════════════════════════════
 
-    /** 1:1 {@code BlockReeds}: steht auf Wasser, faellt ohne Drop ab, gibt beim Abbauen einen Stock. */
+    /** 1:1 {@code BlockReeds}: sits on water, breaks with no drop when unsupported, drops a stick when mined. */
     public static class Reeds extends Block {
         public Reeds(Properties p) { super(p); }
 
@@ -362,7 +362,7 @@ public final class NTMPlants {
 
     public enum StalagmiteType { SULFUR, ASBESTOS, ICE, SNOW, GLYPHID1, GLYPHID2, GLYPHID3 }
 
-    /** 1:1 {@code BlockStalagmite}: haengt/steht an festem Untergrund, keine Kollision, eigener Drop je Art. */
+    /** 1:1 {@code BlockStalagmite}: hangs/stands on solid surface, no collision, distinct drop per variant. */
     public static class Stalagmite extends Block {
         public final StalagmiteType type;
         public final boolean ceiling;
@@ -410,7 +410,7 @@ public final class NTMPlants {
 
     public enum StoneType { SULFUR, ASBESTOS, HEMATITE, MALACHITE, LIMESTONE, BAUXITE }
 
-    /** 1:1 {@code BlockResourceStone}: Asbestgestein setzt beim Abbau Asbestgas frei, Malachit gibt 3+ Brocken. */
+    /** 1:1 {@code BlockResourceStone}: asbestos rock releases asbestos gas when mined, malachite drops 3+ chunks. */
     public static class ResourceStone extends Block {
         public final StoneType type;
 
@@ -429,6 +429,9 @@ public final class NTMPlants {
         public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
             if (type == StoneType.MALACHITE) {
                 ItemStack tool = builder.getOptionalParameter(LootContextParams.TOOL);
+                if (tool != null && com.hbm_m.platform.ItemHooks.getEnchantmentLevel(tool, builder.getLevel(), "minecraft:silk_touch") > 0) {
+                    return List.of(new ItemStack(this));
+                }
                 int fortune = tool == null ? 0 : com.hbm_m.platform.ItemHooks.getEnchantmentLevel(tool, builder.getLevel(), "minecraft:fortune");
                 return List.of(new ItemStack(ModItems.MALACHITE_CHUNK.get(), 3 + fortune + builder.getLevel().random.nextInt(fortune + 2)));
             }
@@ -440,7 +443,7 @@ public final class NTMPlants {
     //  ducrete
     // ═════════════════════════════════════════════════════════════════════════════════════════
 
-    /** 1:1 {@code BlockNoSpawn}: nichts spawnt darauf; roter Hinweis im Tooltip. */
+    /** 1:1 {@code BlockNoSpawn}: nothing spawns on it; red warning in tooltip. */
     public static class NoSpawn extends Block {
         public NoSpawn(Properties p) { super(p.isValidSpawn((s, l, pos, e) -> false)); }
 

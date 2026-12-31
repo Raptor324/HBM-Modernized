@@ -192,7 +192,6 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.MISSILE_SOYUZ_LANDER);
         simpleItem(ModItems.MISSILE_LAMBDA);
         simpleItem(ModItems.NEUTRON_REFLECTOR);
-        simpleItem(ModItems.LOW_DENSITY_ELEMENT);
         simpleItem(ModItems.SAT_BASE);
         simpleItem(ModItems.SAT_LASER);
         simpleItem(ModItems.SAT_HEAD_LASER);
@@ -207,8 +206,6 @@ public class ModItemModelProvider extends ItemModelProvider {
         // High-Speed Steel (= dura steel оригинала): текстура ingot_dura_steel.png / bolt.png оригинала.
         simpleItem(ModItems.INGOT_DURA_STEEL);
         simpleItem(ModItems.BOLT_DURA_STEEL);
-        // Фосфор (ориг. ingot_phosphorus): текстура item/ingot_phosphorus.png портирована
-        simpleItem(ModItems.INGOT_PHOSPHORUS);
 
         // The original is a single damage-variant item with one texture; the port splits it into
         // four items, so they all share that texture rather than inventing three new ones.
@@ -316,7 +313,6 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.CRT_DISPLAY);
         simpleItem(ModItems.MAGNETRON);
         simpleItem(ModItems.TURBINE_TITANIUM);
-        simpleItem(ModItems.SEQUESTRUM);
         simpleItem(ModItems.BLADE_STEEL);
         simpleItem(ModItems.BLADE_TITANIUM);
         simpleItem(ModItems.BLADE_ALLOY);
@@ -385,7 +381,6 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.INFINITE_WATER_500);
         simpleItem(ModItems.INFINITE_WATER_5000);
 
-        simpleItem(ModItems.LIMESTONE);
         simpleItem(ModItems.SHELL_STEEL);
         simpleItem(ModItems.SHELL_COPPER);
         simpleItem(ModItems.SHELL_ALUMINUM);
@@ -677,7 +672,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         }
 
         // Простые блоки, чьи blockstates/модели переведены на датаген: item-модель = ссылка на блочную
-        for (String n : java.util.List.of("block_slag", "emp", "ore_bedrock_mineral", "ore_bedrock_oil",
+        for (String n : java.util.List.of("block_slag", "ore_bedrock_mineral", "ore_bedrock_oil",
                 "particle_test_block", "taint", "rbmk_corium")) {
             withGeneratedBlockParent(n, "block/" + n);
         }
@@ -745,7 +740,6 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.ALUMINUM_RAW);
         simpleItem(ModItems.BERYLLIUM_RAW);
         simpleItem(ModItems.RADIUM_RAW);
-        simpleItem(ModItems.SALTPETER);
         simpleItem(ModItems.CRYOLITE);
         simpleItem(ModItems.MOLYSITE);
         simpleItem(ModItems.RAREEARTH_RAW);
@@ -1347,7 +1341,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         blockItemFromBlockModel(ModBlocks.CRATE_CONSERVE);
         blockItemFromBlockModel(ModBlocks.DET_MINER);
         blockItemFromBlockModel(ModBlocks.DORNIER);
-        blockItemFromBlockModel(ModBlocks.EXPLOSIVE_CHARGE);
         blockItemFromBlockModel(ModBlocks.FLUORITE_ORE);
         blockItemFromBlockModel(ModBlocks.FREAKY_ALIEN_BLOCK);
         blockItemFromBlockModel(ModBlocks.GEIGER_COUNTER_BLOCK);
@@ -1360,7 +1353,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         blockItemFromBlockModelBomb(ModBlocks.MINE_HE);
         blockItemFromBlockModelBomb(ModBlocks.MINE_NAVAL);
         blockItemFromBlockModelBomb(ModBlocks.MINE_SHRAP);
-        blockItemFromBlockModel(ModBlocks.NUCLEAR_CHARGE);
         blockItemFromBlockModel(ModBlocks.RAREGROUND_ORE);
         blockItemFromBlockModel(ModBlocks.RAREGROUND_ORE_DEEPSLATE);
         blockItemFromBlockModel(ModBlocks.REBAR);
@@ -1438,11 +1430,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
         simpleItem(ModItems.FLUORITE);
         simpleItem(ModItems.LIGNITE);
         simpleItem(ModItems.COAL_ETERNAL);
-        // cinnabar: текстура item/cinnabar.png из 1.7.10 не портирована — пока используем ближайшую
-        // существующую киноварь-текстуру (item/bedrock_ore_fragment_cinnabar.png) как замену,
-        // чтобы предмет не оставался с missing-моделью.
-        withExistingParent(ModItems.CINNABAR.getId().getPath(), "item/generated")
-                .texture("layer0", modLoc("item/bedrock_ore_fragment_cinnabar"));
         simpleItem(ModItems.FIREBRICK);
         simpleItem(ModItems.ARMOR_BATTERY);
         simpleItem(ModItems.ARMOR_BATTERY_MK2);
@@ -2212,7 +2199,6 @@ blockItemFromBlockModelMachine(ModBlocks.MACHINE_ASSEMBLER);
                 ModItems.PART_RECEIVER_HEAVY,
                 ModItems.PART_RECEIVER_LIGHT,
                 ModItems.PART_STOCK,
-                ModItems.KEY_PIN,
                 ModItems.PARTICLE_AMAT,
                 ModItems.PARTICLE_ASCHRAB,
                 ModItems.PARTICLE_COPPER,

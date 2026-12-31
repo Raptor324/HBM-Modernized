@@ -2,15 +2,15 @@ package com.hbm_m.main;
 
 import java.util.Map;
 
-/** Gemeinsame Tabelle alter Port-IDs (Forge: MissingMappingsEvent, NeoForge: Registry-Alias). */
+/** Shared table of legacy port IDs (Forge: MissingMappingsEvent, NeoForge: registry alias). */
 public final class LegacyIds {
 
     /**
-     * Umbenannte Port-IDs (alt -> neu), damit bestehende Welten die Bloecke/Gegenstaende behalten.
-     * barrel_yellow: doppelte Fass-Variante, jetzt unter der Original-ID yellow_barrel.
-     * barrel_vitrified: verglastes Fass, jetzt unter der Original-ID vitrified_barrel.
-     * metal_door / deco_steel_scaffold: fruehere Port-IDs von door_metal / steel_scaffold.
-     * insulator: doppelte Port-ID von plate_polymer (Original ModItems.plate_polymer "Insulator").
+     * Renamed port IDs (old -> new) so existing worlds keep their blocks/items.
+     * barrel_yellow: duplicate barrel variant, now under the original ID yellow_barrel.
+     * barrel_vitrified: vitrified barrel, now under the original ID vitrified_barrel.
+     * metal_door / deco_steel_scaffold: earlier port IDs for door_metal / steel_scaffold.
+     * insulator: duplicate port ID of plate_polymer (original ModItems.plate_polymer "Insulator").
      */
     public static final Map<String, String> MAP = Map.ofEntries(
             Map.entry("barrel_yellow", "yellow_barrel"),
@@ -18,15 +18,15 @@ public final class LegacyIds {
             Map.entry("metal_door", "door_metal"),
             Map.entry("deco_steel_scaffold", "steel_scaffold"),
             Map.entry("insulator", "plate_polymer"),
-            // naval_mine: doppelte Port-ID der Original-Mine mine_naval.
+            // naval_mine: duplicate port ID of the original mine_naval.
             Map.entry("naval_mine", "mine_naval"),
-            // key_pin: nur die Grundklasse ItemKeyPin, im Original nie als eigenes Item registriert.
+            // key_pin: only the base class ItemKeyPin, never registered as its own item in the original.
             Map.entry("key_pin", "key"),
-            // fensu: Port-Platzhalter "Industrial Fan (WIP)" mit FENSU-Modell, echte FENSU = machine_fensu.
+            // fensu: port placeholder "Industrial Fan (WIP)" with FENSU model, actual FENSU = machine_fensu.
             Map.entry("fensu", "machine_fensu"),
-            // turbine: WIP-Duplikat der grossen Dampfturbine (Original machine_large_turbine), Block + Item entfernt.
+            // turbine: WIP duplicate of the large steam turbine (original machine_large_turbine), block + item removed.
             Map.entry("turbine", "machine_large_turbine"),
-            // Doppelte Port-IDs -> Original-ID (Original: ingot_aluminium, plate_aluminium, block_aluminium, ore_aluminium,
+            // Duplicate port IDs -> original ID (original: ingot_aluminium, plate_aluminium, block_aluminium, ore_aluminium,
             // ingot_th232, powder_ash@WOOD, part_generic@LDE, missile_anti_ballistic).
             Map.entry("aluminum_ingot", "ingot_aluminium"),
             Map.entry("plate_aluminum", "plate_aluminium"),
@@ -38,9 +38,9 @@ public final class LegacyIds {
             Map.entry("missile_abm", "missile_anti_ballistic"),
             // cinnabar: doppelte Port-ID, Original ModItems.cinnebar (Schreibweise "cinnebar")
             Map.entry("cinnabar", "cinnebar"),
-            // centrifuge: fruehere Port-ID, im Original machine_centrifuge.
+            // centrifuge: earlier port ID, original is machine_centrifuge.
             Map.entry("centrifuge", "machine_centrifuge"),
-            // Port-Bloecke concrete_colored_<typ>/concrete_hazard = Original concrete_colored_ext@<TYP>
+            // Port blocks concrete_colored_<typ>/concrete_hazard = original concrete_colored_ext@<TYP>
             Map.entry("concrete_colored_bronze", "concrete_colored_ext_bronze"),
             Map.entry("concrete_colored_indigo", "concrete_colored_ext_indigo"),
             Map.entry("concrete_colored_machine", "concrete_colored_ext_machine"),
@@ -49,10 +49,39 @@ public final class LegacyIds {
             Map.entry("concrete_colored_purple", "concrete_colored_ext_purple"),
             Map.entry("concrete_colored_sand", "concrete_colored_ext_sand"),
             Map.entry("concrete_hazard", "concrete_colored_ext_hazard"),
-            // toxic_fluid_block: Merge-Notname der radioaktiven Fluessigkeit, im Original toxic_block.
+            // toxic_fluid_block: emergency merge name of the radioactive fluid, toxic_block in the original.
             Map.entry("toxic_fluid_block", "toxic_block"),
             // resource_bauxite: doppelte Port-ID von stone_resource_bauxite (Original stone_resource@BAUXITE).
             Map.entry("resource_bauxite", "stone_resource_bauxite"),
+            // resource_*: duplicate port IDs of stone_resource_* (Original BlockResourceStone).
+            Map.entry("resource_asbestos", "stone_resource_asbestos"),
+            Map.entry("resource_hematite", "stone_resource_hematite"),
+            Map.entry("resource_limestone", "stone_resource_limestone"),
+            Map.entry("resource_malachite", "stone_resource_malachite"),
+            Map.entry("resource_sulfur", "stone_resource_sulfur"),
+            // limestone: duplicate port item dropped by resource_limestone (Original has only stone_resource@LIMESTONE + powder_limestone).
+            Map.entry("limestone", "stone_resource_limestone"),
+            // ingot_phosphorus: duplicate port ID of phosphorus_ingot (ModMaterials.PHOSPHORUS INGOT).
+            Map.entry("ingot_phosphorus", "phosphorus_ingot"),
+            // saltpeter, sequestrum, sequestrum_ore: duplicate port IDs of niter / niter_ore (Original ModItems.niter / ModBlocks.ore_niter).
+            Map.entry("saltpeter", "niter"),
+            Map.entry("sequestrum", "niter"),
+            Map.entry("sequestrum_ore", "niter_ore"),
+            // Duplicate ore blocks registered alongside canonical worldgen ore IDs.
+            Map.entry("ore_australium", "australium_ore"),
+            Map.entry("ore_nether_plutonium", "nether_plutonium_ore"),
+            Map.entry("ore_nether_tungsten", "nether_tungsten_ore"),
+            Map.entry("ore_rare", "rareground_ore"),
+            // Duplicate terrain, explosive, and deco blocks -> canonical 1.7.10 IDs.
+            Map.entry("depth_stone", "stone_depth"),
+            Map.entry("depth_stone_nether", "stone_depth_nether"),
+            Map.entry("gneiss_stone", "stone_gneiss"),
+            Map.entry("dead_dirt", "dirt_dead"),
+            Map.entry("waste_grass", "waste_earth"),
+            Map.entry("emp", "emp_bomb"),
+            Map.entry("explosive_charge", "det_charge"),
+            Map.entry("nuclear_charge", "det_nuke"),
+            Map.entry("deco_aluminium", "deco_aluminum"),
             // fireclay_ball: duplicate port ID of ball_fireclay (Original ModItems.ball_fireclay).
             Map.entry("fireclay_ball", "ball_fireclay"));
 
