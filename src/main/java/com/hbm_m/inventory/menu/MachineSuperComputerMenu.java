@@ -37,7 +37,9 @@ public class MachineSuperComputerMenu extends AbstractContainerMenu {
         var container = new ModItemStackHandlerContainer(handler, blockEntity::setChanged);
 
         // Batterie
-        this.addSlot(new Slot(container, 0, 152, 81));
+        this.addSlot(new Slot(container, 0, 152, 81) {
+            @Override public boolean mayPlace(ItemStack stack) { return handler.isItemValid(0, stack); }
+        });
         // Blueprint-Ordner
         this.addSlot(new Slot(container, 1, 35, 80) {
             @Override public boolean mayPlace(ItemStack stack) { return handler.isItemValid(1, stack); }

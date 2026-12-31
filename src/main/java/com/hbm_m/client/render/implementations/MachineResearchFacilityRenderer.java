@@ -60,11 +60,9 @@ public final class MachineResearchFacilityRenderer {
         MachineRenderers.machine("supercomputer",
                 ModBlockEntities.SUPERCOMPUTER_BE.get(),
                 MachineSuperComputerBlockEntity.class)
-            // Part model has baked +0.5 offset (machine_supercomputer.json); cancel it here and re-apply in the Lights hook
-            .blockTransform((be, animator) -> {
-                animator.setupBlockTransform(ObjBerHelper.facing(be));
-                animator.translate(-0.5, 0.0, -0.5);
-            })
+            // Original RenderSuperComputer: NORTH=180, SOUTH=0, WEST=270, EAST=90 (boom in +Z in OBJ).
+            // Part model has baked +0.5 offset (machine_supercomputer.json); cancel it here and re-apply in the Lights hook.
+            .blockTransform(MachineResearchFacilityRenderer::applySuperComputerTransform)
             .part("Computer")
             .hook(new MachineRenderHook<MachineSuperComputerBlockEntity>() {
                 @Override
@@ -87,7 +85,7 @@ public final class MachineResearchFacilityRenderer {
                     return true;
                 }
             })
-            .itemParts("Computer")
+            .itemParts("Computer", "Lights")
             .register();
 
         // ── Exposure Chamber ─────────────────────────────────────────────────
@@ -331,6 +329,18 @@ public final class MachineResearchFacilityRenderer {
     private static Vec3 rotateZ(Vec3 v, float a) {
         float c = (float) Math.cos(a), s = (float) Math.sin(a);
         return new Vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+    }
+
+    private static void applySuperComputerTransform(MachineSuperComputerBlockEntity be, LegacyAnimator animator) {
+        float facingYRot = switch (ObjBerHelper.facing(be)) {
+            case NORTH -> 180F;
+            case WEST  -> 270F;
+            case EAST  -> 90F;
+            default    -> 0F; // SOUTH
+        };
+        animator.translate(0.5, 0.0, 0.5);
+        animator.rotate(facingYRot, 0F, 1F, 0F);
+        animator.translate(-0.5, 0.0, -0.5);
     }
 
     private static void applyFelTransform(MachineFelBlockEntity fel, LegacyAnimator animator) {

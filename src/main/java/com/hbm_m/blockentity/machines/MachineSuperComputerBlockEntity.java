@@ -157,7 +157,7 @@ public class MachineSuperComputerBlockEntity extends BaseMachineBlockEntity impl
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == SLOT_BATTERY) return true;
+        if (slot == SLOT_BATTERY) return isEnergyProviderItem(stack) || isEnergyReceiverItem(stack);
         if (slot == SLOT_BLUEPRINT && stack.getItem() instanceof com.hbm_m.item.industrial.ItemBlueprints) return true;
         return this.computerModule != null && this.computerModule.isItemValidForSlot(slot, stack);
     }

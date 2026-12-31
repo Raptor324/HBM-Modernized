@@ -29,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * 1:1 {@code MachineSuperComputer}: main body {5,0,3,3,3,3} around the core, antenna cross at the very top, a boom
- * to the front ({2,0,-3,8,1,1}) with five ports, offset 8. Rendered by {@code SuperComputerRenderer}.
+ * to the front ({2,0,-3,8,1,1}) with five ports, offset 8. Rendered by {@code MachineResearchFacilityRenderer}.
  */
 public class MachineSuperComputerBlock extends DummyableMachineBlock {
 

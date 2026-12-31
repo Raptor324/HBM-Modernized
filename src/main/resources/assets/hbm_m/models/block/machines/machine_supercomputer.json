@@ -4,7 +4,8 @@
   "flip_v": true,
   "render_type": "minecraft:cutout",
   "parts": {
-    "Computer": { "group": "Computer" }
+    "Computer": { "group": "Computer" },
+    "Lights": { "group": "Lights", "texture": "hbm_m:block/machine/supercomputer_scan" }
   },
   "textures": {
     "particle": "hbm_m:block/machine/supercomputer",

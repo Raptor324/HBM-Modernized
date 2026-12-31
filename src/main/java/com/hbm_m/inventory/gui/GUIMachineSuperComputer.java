@@ -26,7 +26,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 1:1 {@code GUIMachineSuperComputer}: three input tanks on the left, output tank on the right, power column, progress bar,
+ * 1:1 {@code GUIMachineSuperComputer}: one input tank on the left, one output tank on the right, power column, progress bar,
  * two LEDs, recipe button with icon and recipe tooltip, semi-transparent ghosts of the recipe inputs.
  */
 public class GUIMachineSuperComputer extends GuiInfoScreen<MachineSuperComputerMenu> {
