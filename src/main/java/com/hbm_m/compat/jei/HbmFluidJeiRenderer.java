@@ -18,11 +18,8 @@ import net.minecraft.world.level.material.Fluids;
 /**
  * JEI ingredient renderer for {@code net.minecraftforge.fluids.FluidStack}.
  * <p>
- * This mod's custom fluids never register {@code IClientFluidTypeExtensions} (still/flowing
- * textures) — a mod-wide gap, not specific to any one machine — so JEI's built-in Forge
- * FluidStack renderer shows a blank icon for them. All of the mod's own GUIs already render
- * fluids through {@link FluidGuiRendering} (backed by {@link HbmFluidRegistry} tint lookups)
- * instead of the vanilla extension mechanism; this renderer reuses that same path for JEI.
+ * HBM recipe slots share the machine GUI rendering path. The JEI ingredient list
+ * uses the loader's fluid sprites and ARGB tint directly.
  */
 
 @OnlyIn(Dist.CLIENT)

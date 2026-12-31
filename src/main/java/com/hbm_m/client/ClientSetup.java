@@ -467,30 +467,25 @@ public class ClientSetup {
     /*private static void registerFluidClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid);
-            // Addon world fluids also need sprites in NeoForge's fluid cache.
+            if (key == null) continue;
+            // JEI uses the loader's fluid extensions for both HBM and addon ingredients.
             var visuals = fluid instanceof com.hbm_m.inventory.fluid.HbmFlowingFluid.Source source ? source.visuals()
-                    : fluid instanceof com.hbm_m.inventory.fluid.HbmFlowingFluid.Flowing flow ? flow.visuals() : null;
-            boolean external = visuals != null && key != null && !key.getNamespace().equals(MainRegistry.MOD_ID);
-            if (key != null && (key.getNamespace().equals(MainRegistry.MOD_ID) || external)) {
+                    : fluid instanceof com.hbm_m.inventory.fluid.HbmFlowingFluid.Flowing flow ? flow.visuals()
+                    : com.hbm_m.inventory.fluid.ModFluids.getVisuals(key);
+            if (visuals != null) {
                 try {
-                    net.neoforged.neoforge.fluids.FluidType type = fluid.getFluidType();
-                    if (type != null && !event.isFluidTypeRegistered(type)) {
-                        type.initializeClient(clientExt -> event.registerFluidType(clientExt, type));
-                        if (!event.isFluidTypeRegistered(type)) {
-                            final String name = key.getPath();
-                            final String baseName = name.endsWith("_flowing") ? name.substring(0, name.length() - 8) : name;
-                            final net.minecraft.resources.ResourceLocation still = external ? visuals.getSourceTexture() : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_still");
-                            final net.minecraft.resources.ResourceLocation flowing = external ? visuals.getFlowingTexture() : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_flowing");
-                            final int tint = external ? visuals.getColor() : com.hbm_m.inventory.fluid.ModFluids.getTintColor(baseName);
-                            event.registerFluidType(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
-                                @Override
-                                public net.minecraft.resources.ResourceLocation getStillTexture() { return still; }
-                                @Override
-                                public net.minecraft.resources.ResourceLocation getFlowingTexture() { return flowing; }
-                                @Override
-                                public int getTintColor() { return tint; }
-                            }, type);
-                        }
+                    var type = fluid.getFluidType();
+                    if (type == null || event.isFluidTypeRegistered(type)) continue;
+                    type.initializeClient(clientExt -> event.registerFluidType(clientExt, type));
+                    if (!event.isFluidTypeRegistered(type)) {
+                        event.registerFluidType(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
+                            @Override
+                            public ResourceLocation getStillTexture() { return visuals.getSourceTexture(); }
+                            @Override
+                            public ResourceLocation getFlowingTexture() { return visuals.getFlowingTexture(); }
+                            @Override
+                            public int getTintColor() { return visuals.getColor(); }
+                        }, type);
                     }
                 } catch (Throwable t) {
                     MainRegistry.LOGGER.error("Failed to register client extensions for fluid " + key, t);

@@ -8,6 +8,7 @@ import com.hbm_m.block.ModBlocks;
 import com.hbm_m.main.MainRegistry;
 
 import dev.architectury.core.fluid.ArchitecturyFlowingFluid;
+import dev.architectury.core.fluid.ArchitecturyFluidAttributes;
 import dev.architectury.core.fluid.SimpleArchitecturyFluidAttributes;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -41,6 +42,13 @@ public class ModFluids {
         public final RegistrySupplier<Fluid> flowing;
 
         public FluidEntry(RegistrySupplier<Fluid> source, RegistrySupplier<Fluid> flowing) {
+            this(source, flowing, null);
+        }
+
+        private final ArchitecturyFluidAttributes visuals;
+
+        private FluidEntry(RegistrySupplier<Fluid> source, RegistrySupplier<Fluid> flowing, ArchitecturyFluidAttributes visuals) {
+            this.visuals = visuals;
             this.source = source;
             this.flowing = flowing;
         }
@@ -69,8 +77,8 @@ public class ModFluids {
         // Holder для cross-reference между source и flowing
         final RegistrySupplier<?>[] sourceRef   = new RegistrySupplier[1];
         final RegistrySupplier<?>[] flowingRef  = new RegistrySupplier[1];
-        ResourceLocation stillTex   = ResourceLocation.fromNamespaceAndPath(namespace, "gui/fluids/" + name);
-        ResourceLocation flowingTex = ResourceLocation.fromNamespaceAndPath(namespace, "gui/fluids/" + name);
+        String texture = MainRegistry.MOD_ID.equals(namespace) && "custom_demo".equals(name) ? "custom_water" : name;
+        ResourceLocation sprite = ResourceLocation.fromNamespaceAndPath(namespace, "gui/fluids/" + texture);
         // Атрибуты жидкости — единые для обеих платформ через Architectury API
         // source/flowing передаём через supplier, чтобы избежать circular init
         SimpleArchitecturyFluidAttributes attributes = SimpleArchitecturyFluidAttributes
@@ -78,9 +86,10 @@ public class ModFluids {
                         () -> (Supplier<? extends Fluid>) flowingRef[0],
                         () -> (Supplier<? extends Fluid>) sourceRef[0]
                 )
-                .sourceTexture(stillTex)
-                .flowingTexture(flowingTex)
-                .color(tintColor)
+                .sourceTexture(sprite)
+                .flowingTexture(sprite)
+                // JEI reads ARGB from the loader. HBM's pipe and text colors are RGB.
+                .color((tintColor & 0xFF000000) == 0 ? tintColor | 0xFF000000 : tintColor)
                 .density(density)
                 .viscosity(viscosity)
                 .fillSound(SoundEvents.BUCKET_FILL)
@@ -101,7 +110,7 @@ public class ModFluids {
         sourceRef[0]  = source;
         flowingRef[0] = flowing;
 
-        return new FluidEntry(source, flowing);
+        return new FluidEntry(source, flowing, attributes);
     }
 
     /**
@@ -171,7 +180,7 @@ public class ModFluids {
         sourceRef[0]  = source;
         flowingRef[0] = flowing;
 
-        FluidEntry entry = new FluidEntry(source, flowing);
+        FluidEntry entry = new FluidEntry(source, flowing, attributes);
         FLUID_ENTRIES.put(name, entry);
         TINT_COLORS.put(name, 0xFFFFFFFF);
         return entry;
@@ -403,6 +412,14 @@ public class ModFluids {
     //=====================================================================================//
     // Helper method to get fluid by name
     //=====================================================================================//
+
+    public static ArchitecturyFluidAttributes getVisuals(ResourceLocation id) {
+        String name = id.getPath();
+        boolean flowing = name.endsWith("_flowing");
+        FluidEntry entry = getEntry(flowing ? name.substring(0, name.length() - "_flowing".length()) : name);
+        if (entry == null || !id.equals((flowing ? entry.flowing : entry.source).getId())) return null;
+        return entry.visuals;
+    }
 
     public static FluidEntry getEntry(String name)           { return FLUID_ENTRIES.get(name); }
     public static Map<String, FluidEntry> getAllEntries()     { return FLUID_ENTRIES; }
