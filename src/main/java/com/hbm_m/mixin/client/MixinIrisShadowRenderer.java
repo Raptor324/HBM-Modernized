@@ -53,6 +53,7 @@ public class MixinIrisShadowRenderer {
      */
     @Inject(method = "renderShadows", at = @At("HEAD"), remap = false, expect = 0, require = 0)
     private void nucleus$onShadowPassStart(CallbackInfo ci) {
+        com.hbm_m.client.render.IrisShadowBatchCollector.noteShadowFrameStart();
         com.hbm_m.client.render.debug.NucleusRenderProfiler.onShadowPassStart();
         com.hbm_m.client.render.NucleusDebug.onShadowPassStart();
         com.hbm_m.client.render.shader.ShaderCompatibilityDetector.setRenderingShadowPass(true);

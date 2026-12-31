@@ -90,9 +90,10 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
     // See docs/postmortems/nucleus-0914-1009-investigations.md.
     private static volatile long ANIM_HITS = 0;
     private static volatile long ANIM_MISSES = 0;
-    private static volatile long MISS_OFF = 0, MISS_STATE = 0, MISS_FRAME = 0, MISS_DELTA = 0;
+    private static volatile long MISS_OFF = 0, MISS_STATE = 0, MISS_DELTA = 0;
     // Split by pass to track where deltas are stored vs missed.
     private static volatile long STORE_SHADOW = 0, STORE_MAIN = 0;
+    private static volatile long FRAME_MISS_SHADOW = 0, FRAME_MISS_MAIN = 0;
     private static volatile long DELTA_MISS_SHADOW = 0, DELTA_MISS_MAIN = 0;
     /** Config enableDebugLogging (master debug switch); the JVM flag -Dhbm.debugAnimCache forces ON for dev runs. */
     private static final boolean DEBUG_ANIM_CACHE_FLAG = Boolean.getBoolean("hbm.debugAnimCache");
@@ -114,18 +115,20 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                         && (STORE_SHADOW > 0 || ANIM_HITS > 0 || DELTA_MISS_SHADOW > 0))) {
                 com.hbm_m.main.MainRegistry.LOGGER.info(
                         "[HBM-M] anim cache: hits={} misses={} ({}% hit) | off={} noState={} frame={} "
-                                + "delta={} (deltaShadow={} deltaMain={}) | stores: shadow={} main={}",
+                                + "(frameShadow={} frameMain={}) delta={} (deltaShadow={} deltaMain={}) | stores: shadow={} main={}",
                         ANIM_HITS, ANIM_MISSES,
                         (ANIM_HITS + ANIM_MISSES) == 0 ? 0
                                 : ANIM_HITS * 100 / (ANIM_HITS + ANIM_MISSES),
-                        MISS_OFF, MISS_STATE, MISS_FRAME, MISS_DELTA,
+                        MISS_OFF, MISS_STATE, FRAME_MISS_SHADOW + FRAME_MISS_MAIN,
+                        FRAME_MISS_SHADOW, FRAME_MISS_MAIN, MISS_DELTA,
                         DELTA_MISS_SHADOW, DELTA_MISS_MAIN, STORE_SHADOW, STORE_MAIN);
             }
             ANIM_HITS = 0;
             ANIM_MISSES = 0;
             MISS_OFF = 0;
             MISS_STATE = 0;
-            MISS_FRAME = 0;
+            FRAME_MISS_SHADOW = 0;
+            FRAME_MISS_MAIN = 0;
             MISS_DELTA = 0;
             STORE_SHADOW = 0;
             STORE_MAIN = 0;
@@ -2022,7 +2025,8 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                     } else if (state.animFrameKey != timeKey) {
                         // The state was last stamped in an earlier frame.
                         hit = false;
-                        MISS_FRAME++;
+                        if (ShaderCompatibilityDetector.isRenderingShadowPass()) FRAME_MISS_SHADOW++;
+                        else FRAME_MISS_MAIN++;
                     } else if (state.animDelta[partIdx] == null || state.animPartTime[partIdx] != timeKey) {
                         // Stale per-part delta: the slot was re-stamped this frame by
                         // an earlier animator part, but THIS part has not run its

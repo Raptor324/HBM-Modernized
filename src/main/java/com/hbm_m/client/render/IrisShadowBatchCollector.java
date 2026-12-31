@@ -140,7 +140,12 @@ public final class IrisShadowBatchCollector {
         return renderFrame;
     }
 
-    static void noteShadowRecord() {
+    /**
+     * Claim the frame before any shadow BER reads it, even for an empty or
+     * immediate pass. Record sites repeat this as a fallback for other callers.
+     * The following main pass consumes the same frame in noteMainFrameStart.
+     */
+    public static void noteShadowFrameStart() {
         if (!shadowSinceMain) {
             shadowSinceMain = true;
             renderFrame++;
@@ -233,7 +238,7 @@ public final class IrisShadowBatchCollector {
             e.count = s.count;
             e.mutationEpoch = s.bakedMutationEpoch;
             e.seededFromPrebake = true;
-            noteShadowRecord();
+            noteShadowFrameStart();
             NucleusDebug.recordShadowRecord(s.count);
             com.hbm_m.client.render.debug.NucleusRenderProfiler.recordShadowPrebakeDirectEntry();
         }
@@ -285,7 +290,7 @@ public final class IrisShadowBatchCollector {
                     || System.currentTimeMillis() - disabledAtMs >= DISABLE_RETRY_MS)) {
             batchingEnabled = true;
         }
-        noteShadowRecord();
+        noteShadowFrameStart();
         Entry e = BY_RENDERER.get(renderer);
         if (e == null) {
             e = new Entry(renderer);
@@ -310,7 +315,7 @@ public final class IrisShadowBatchCollector {
                     || System.currentTimeMillis() - disabledAtMs >= DISABLE_RETRY_MS)) {
             batchingEnabled = true;
         }
-        noteShadowRecord();
+        noteShadowFrameStart();
         Entry e = BY_MESH.get(companion);
         if (e == null) {
             e = new Entry(companion);
@@ -830,7 +835,7 @@ public final class IrisShadowBatchCollector {
             // In anchor-space shadow mode, activateAnchorSpacePrebakes() already linked
             // the entire s.records buffer into Entry.prebakeDirectView with e.count = s.count.
             // Returning true here skips the shadow BER without appending duplicate records!
-            noteShadowRecord();
+            noteShadowFrameStart();
             com.hbm_m.client.render.NucleusDebug.recordShadowRecord(len);
             return true;
         }
@@ -845,7 +850,7 @@ public final class IrisShadowBatchCollector {
             shrinkOversizedBuffer(e);
             ENTRIES.add(e);
         }
-        noteShadowRecord();
+        noteShadowFrameStart();
         // Snapshot-relative machine offset: the records are relative to the
         // publish-time anchor stored IN the snapshot (a mid-shadow-pass
         // FrameViewState.anchorOrigin() re-capture is exactly the drift/UAF
@@ -987,7 +992,7 @@ public final class IrisShadowBatchCollector {
             // Same invalidation duties as the finally block below: without this, a
             // pass whose records all went through other flush paths would leave
             // stashValid/prebakeCalibrated claiming validity into the next pass.
-            // Today the renderFrame bump in noteShadowRecord makes the stale basis
+            // Today the renderFrame bump in noteShadowFrameStart makes the stale basis
             // unusable anyway (fail-closed by accident); this makes it explicit.
             clearStash();
             return;
