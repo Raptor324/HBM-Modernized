@@ -64,6 +64,14 @@ public class SmokeTankSet {
         return new FluidTank[] { smoke, smokeLeaded, smokePoison };
     }
 
+    /** Original {@code Fluids.isSmoke(FluidType)}: true for smoke, leaded smoke, and poison smoke. */
+    public static boolean isSmoke(@Nullable Fluid fluid) {
+        return fluid != null && (
+                fluid == ModFluids.SMOKE.getSource()
+                || fluid == ModFluids.SMOKE_LEADED.getSource()
+                || fluid == ModFluids.SMOKE_POISON.getSource());
+    }
+
     /** Original: SOOT goes into smoke, HEAVYMETAL into smoke_leaded, POISON into smoke_poison. */
     private @Nullable FluidTank tankFor(PollutionType type) {
         return switch (type) {

@@ -208,6 +208,14 @@ public class UniversalMachinePartBlockEntity extends BaseHbmBlockEntity implemen
         if (allowedFluidSides != null && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(fromDir)) {
             return false;
         }
+        // 1:1 TileEntityProxyCombo#canConnect -> TileEntityFireboxBase#canConnect:
+        // fireboxes and heating ovens only accept smoke ducts on horizontal sides.
+        if (level != null && controllerPos != null) {
+            BlockEntity ctrl = com.hbm_m.platform.LevelHooks.getLoadedBlockEntity(level, controllerPos);
+            if (ctrl instanceof MachineFireboxBaseBlockEntity firebox) {
+                return firebox.canConnect(fluid, fromDir);
+            }
+        }
         return true;
     }
 

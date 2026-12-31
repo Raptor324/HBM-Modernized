@@ -72,9 +72,9 @@ public class MachineBoilerBlock extends DummyableMachineBlock implements com.hbm
     protected MultiblockStructureHelper defineStructure() {
         return DummyableStructureBuilder.create()
                 .box(3, 0, 1, 1, 1, 1)
-                .extra(0, 0, 1)
-                .extra(0, 0, -1)
-                .extra(0, 3, 0)
+                .extraFluidItem(0, 0, 1, Direction.EAST)
+                .extraFluidItem(0, 0, -1, Direction.WEST)
+                .extraFluidItem(0, 3, 0, Direction.UP)
                 .placementOffset(1)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
@@ -110,6 +110,11 @@ public class MachineBoilerBlock extends DummyableMachineBlock implements com.hbm
     }
     //?} else {
     /*@Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.hbm_m.platform.BlockHooks.useItemResult(activate(level, pos, player, held));
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         return activate(level, pos, player, player.getMainHandItem());
     }
@@ -124,8 +129,7 @@ public class MachineBoilerBlock extends DummyableMachineBlock implements com.hbm
                 FT_Heatable trait = type == null ? null : FluidType.getTrait(type, FT_Heatable.class);
 
                 if (trait != null && trait.getEfficiency(HeatingType.BOILER) > 0) {
-                    boiler.tanks[0].setTankType(type);
-                    boiler.setChanged();
+                    boiler.setInputFluid(type);
                     player.displayClientMessage(Component.literal("Changed type to ").withStyle(ChatFormatting.YELLOW)
                             .append(FluidType.forFluid(type).getLocalizedName()).append(Component.literal("!")), false);
                 }

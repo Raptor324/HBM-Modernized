@@ -65,34 +65,52 @@ public class MachineIndustrialBoilerBlock extends BaseEntityBlock implements IMu
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // Слои снизу вверх: ножки с контроллером, два пояса, слой с жидкостными точками, верх.
+        // Слои снизу вверх: основание с контроллером и 4 боковыми портами, 3 пояса корпуса, верх с центральным портом (y+4).
         String[] base = {
-            "OFO",
-            "FCF",
-            "OFO"
+            "ONO",
+            "WCE",
+            "OSO"
         };
         String[] layer = {
             "OOO",
             "OOO",
             "OOO"
         };
+        String[] top = {
+            "OOO",
+            "OTO",
+            "OOO"
+        };
 
         Map<Character, PartRole> roleMap = Map.of(
                 'C', PartRole.CONTROLLER,
                 'O', PartRole.DEFAULT,
-                'E', PartRole.ENERGY_CONNECTOR,
-                'F', PartRole.FLUID_CONNECTOR
+                'N', PartRole.FLUID_CONNECTOR,
+                'S', PartRole.FLUID_CONNECTOR,
+                'W', PartRole.FLUID_CONNECTOR,
+                'E', PartRole.FLUID_CONNECTOR,
+                'T', PartRole.FLUID_CONNECTOR
         );
 
         Map<Character, Supplier<BlockState>> symbolMap = Map.of();
 
-        return MultiblockStructureHelper.createFromLayersWithRoles(
-                new String[][] { base, layer, layer, layer, layer },
+        // Outward nozzle faces only (1:1 MachineHeatBoilerIndustrial.getAllPorts)
+        Map<Character, boolean[]> fluidSideMap = Map.of(
+                'N', com.hbm_m.multiblock.MultiblockSideTuples.fluid(true, false, false, false, false, false),
+                'S', com.hbm_m.multiblock.MultiblockSideTuples.fluid(false, true, false, false, false, false),
+                'W', com.hbm_m.multiblock.MultiblockSideTuples.fluid(false, false, true, false, false, false),
+                'E', com.hbm_m.multiblock.MultiblockSideTuples.fluid(false, false, false, true, false, false),
+                'T', com.hbm_m.multiblock.MultiblockSideTuples.fluid(false, false, false, false, true, false)
+        );
+
+        return MultiblockStructureHelper.createFromLayersWithRolesAndSides(
+                new String[][] { base, layer, layer, layer, top },
                 symbolMap,
                 () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
                 roleMap,
                 null,
-                null
+                null,
+                fluidSideMap
         );
     }
 
@@ -157,19 +175,23 @@ public class MachineIndustrialBoilerBlock extends BaseEntityBlock implements IMu
     //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return openMenu(state, level, pos, player, hand, hit);
+        return openMenu(state, level, pos, player, player.getItemInHand(hand), hit);
     }
     //?} else {
     /*@Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.hbm_m.platform.BlockHooks.useItemResult(openMenu(state, level, pos, player, held, hit));
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+        return openMenu(state, level, pos, player, player.getMainHandItem(), hit);
     }
     *///?}
 
     /** Original {@code MachineHeatBoilerIndustrial.onBlockActivated}: no GUI, only fluid type via fluid ID. */
-    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.item.ItemStack held, BlockHitResult hit) {
         if (!level.isClientSide() && !player.isShiftKeyDown()) {
-            net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
             if (!held.isEmpty() && held.getItem() instanceof com.hbm_m.item.liquids.FluidIdentifierItem) {
                 if (!(level.getBlockEntity(pos) instanceof MachineIndustrialBoilerBlockEntity boiler)) return InteractionResult.PASS;
 
@@ -178,8 +200,7 @@ public class MachineIndustrialBoilerBlock extends BaseEntityBlock implements IMu
                         : com.hbm_m.inventory.fluid.FluidType.getTrait(type, com.hbm_m.inventory.fluid.trait.FT_Heatable.class);
 
                 if (trait != null && trait.getEfficiency(com.hbm_m.inventory.fluid.trait.FT_Heatable.HeatingType.BOILER) > 0) {
-                    boiler.tanks[0].setTankType(type);
-                    boiler.setChanged();
+                    boiler.setInputFluid(type);
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("Changed type to ").withStyle(net.minecraft.ChatFormatting.YELLOW)
                             .append(com.hbm_m.inventory.fluid.FluidType.forFluid(type).getLocalizedName())
                             .append(net.minecraft.network.chat.Component.literal("!")), false);

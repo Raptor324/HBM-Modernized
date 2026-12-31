@@ -1,11 +1,17 @@
 package com.hbm_m.client.render.implementations;
 
+import java.util.List;
+
 import org.joml.Matrix4f;
 
+import com.hbm_m.block.machines.MachineBoilerBlock;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineBoilerBlockEntity;
 import com.hbm_m.blockentity.machines.MachineSolarBoilerBlockEntity;
 import com.hbm_m.client.ClientRenderHandler;
+import com.hbm_m.client.model.AbstractMultipartBakedModel;
+import com.hbm_m.client.render.AbstractPartBasedRenderer;
+import com.hbm_m.client.render.MeshRenderCache;
 import com.hbm_m.client.render.machine.MachineRenderApi;
 import com.hbm_m.client.render.machine.MachineRenderHook;
 import com.hbm_m.client.render.machine.MachineRenderers;
@@ -17,7 +23,10 @@ import com.mojang.math.Axis;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Modern Nucleus renderer implementation for steam generation facilities:
@@ -34,21 +43,63 @@ public final class MachineBoilerRenderer {
     }
 
     private static void registerIndustrialBoiler() {
-        // boiler.obj is merged into a single group "Plane" - pressure pulsation applies to the entire model.
+        // boiler.obj is merged into a single group "Plane" with side nozzles along +-X.
+        // Original RenderBoiler rotates SOUTH=0, EAST=90, NORTH=180, WEST=270 (90 deg off from
+        // CardinalOrientation), so nozzles stay aligned with the +-rot fluid ports on every facing.
         MachineRenderers.machine("boiler", ModBlockEntities.BOILER_BE.get(),
                 MachineBoilerBlockEntity.class)
-            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
-            .part("Plane", (be, pt, gt, ps) -> {
-                if (be.tanks != null && be.tanks.length > 1 && be.tanks[1].getFill() > be.tanks[1].getMaxFill() * 0.9) {
+            .blockTransform((be, animator) -> {
+                animator.translate(0.5, 0.0, 0.5);
+                switch (ObjBerHelper.facing(be)) {
+                    case SOUTH -> {}
+                    case EAST -> animator.rotate(90, 0, 1, 0);
+                    case NORTH -> animator.rotate(180, 0, 1, 0);
+                    case WEST -> animator.rotate(270, 0, 1, 0);
+                    default -> {}
+                }
+                animator.translate(-0.5, 0.0, -0.5);
+            })
+            // Dynamic part keyed on intact/burst: MachineBer builds static/conditional part renderers
+            // BEFORE checking visibility, so two conditionalParts on a state-swapped blockstate model
+            // baked whichever state rendered first into BOTH slots. dynamicPart keeps isolated GPU
+            // renderers and MeshRenderCache entries for "intact" and "burst", and frees the old slot
+            // immediately on explosion without requiring F3+T.
+            .dynamicPart("Plane", (be, pt, gt, ps) -> {
+                if (!isBurst(be) && be.tanks != null && be.tanks.length > 1
+                        && be.tanks[1].getFill() > be.tanks[1].getMaxFill() * 0.9) {
                     double sine = Math.sin(System.currentTimeMillis() / 50.0 % (Math.PI * 2)) * 0.01;
                     ps.scale((float) (1.0 - sine), (float) (1.0 + sine), (float) (1.0 - sine));
                 }
                 return true;
-            })
+            }, MachineBoilerRenderer::boilerQuads, MachineBoilerRenderer::boilerKey)
             .facing(ObjBerHelper::facing)
             .viewDistance(256)
             .itemParts("Plane")
             .register();
+    }
+
+    private static boolean isBurst(MachineBoilerBlockEntity be) {
+        if (be.hasExploded) return true;
+        BlockState state = be.getBlockState();
+        return state.hasProperty(MachineBoilerBlock.EXPLODED) && state.getValue(MachineBoilerBlock.EXPLODED);
+    }
+
+    private static String boilerKey(MachineBoilerBlockEntity be) {
+        return isBurst(be) ? "burst" : "intact";
+    }
+
+    private static List<BakedQuad> boilerQuads(MachineBoilerBlockEntity be) {
+        boolean burst = isBurst(be);
+        BlockState state = be.getBlockState();
+        if (state.hasProperty(MachineBoilerBlock.EXPLODED)) {
+            state = state.setValue(MachineBoilerBlock.EXPLODED, burst);
+        }
+        BakedModel raw = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        raw = AbstractPartBasedRenderer.unwrapFabricForwardingModels(raw);
+        if (!(raw instanceof AbstractMultipartBakedModel mp)) return List.of();
+        BakedModel part = mp.getPart("Plane");
+        if (part == null) return List.of();
+        return MeshRenderCache.getOrCompilePartGeometry("boiler:" + (burst ? "burst" : "intact"), part).solidQuads();
     }
 
     private static void registerSolarBoiler() {

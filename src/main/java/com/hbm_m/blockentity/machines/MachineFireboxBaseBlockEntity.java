@@ -250,8 +250,9 @@ public abstract class MachineFireboxBaseBlockEntity extends MachinePollutingBloc
 
     @Override
     public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, Direction dir) {
-        // Original: all sides except bottom
-        return dir != null && dir != Direction.DOWN;
+        // 1:1 TileEntityFireboxBase#canConnect: horizontal sides and smoke fluids only.
+        return dir != null && dir != Direction.UP && dir != Direction.DOWN
+                && com.hbm_m.blockentity.SmokeTankSet.isSmoke(fluid);
     }
 
     @Override

@@ -160,6 +160,14 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
         tanks[1].setTankType(ModFluids.NONE.getSource());
     }
 
+    /** Switches input fluid (e.g. via Fluid Identifier), updates output tank and syncs to client immediately. */
+    public void setInputFluid(net.minecraft.world.level.material.Fluid type) {
+        tanks[0].setTankType(type);
+        setupTanks();
+        setChanged();
+        sendUpdateToClient();
+    }
+
     protected void tryConvert(ServerLevel world) {
 
         FT_Heatable trait = FluidType.getTrait(tanks[0].getTankType(), FT_Heatable.class);
@@ -303,8 +311,12 @@ public class MachineBoilerBlockEntity extends BaseMachineBlockEntity implements 
         if (tag.contains("steam")) tanks[1].readFromNBT(tag, "steam");
         else if (tag.contains("tank_steam")) tanks[1].readFromNBT(tag, "tank_steam");
         heat = tag.getInt("heat");
+        boolean prevExploded = this.hasExploded;
         hasExploded = tag.contains("exploded") ? tag.getBoolean("exploded") : tag.getBoolean("has_exploded");
         isOn = tag.getBoolean("isOn");
+        if (prevExploded != hasExploded && level != null && level.isClientSide) {
+            markRenderDirty();
+        }
     }
 
     // ==================== Sonstiges ====================

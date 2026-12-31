@@ -67,10 +67,10 @@ public class MachineFusionBoilerBlock extends FusionMultiblockBlock implements c
         // Original: MachineFusionBoiler - getDimensions {3,0,4,4,1,1}, vier Anschlusszellen, Offset 4
         return DummyableStructureBuilder.create()
                 .box(3, 0, 4, 4, 1, 1)
-                .extra(-1, 0, 1)
-                .extra(-1, 0, -1)
-                .extra(2, 0, 1)
-                .extra(2, 0, -1)
+                .extraFluidItem(-1, 0, 1, Direction.EAST)
+                .extraFluidItem(-1, 0, -1, Direction.WEST)
+                .extraFluidItem(2, 0, 1, Direction.EAST)
+                .extraFluidItem(2, 0, -1, Direction.WEST)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 

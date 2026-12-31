@@ -177,6 +177,14 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         tanks[1].setTankType(ModFluids.NONE.getSource());
     }
 
+    /** Switches input fluid (e.g. via Fluid Identifier), updates output tank and syncs to client immediately. */
+    public void setInputFluid(net.minecraft.world.level.material.Fluid type) {
+        tanks[0].setTankType(type);
+        setupTanks();
+        setChanged();
+        sendUpdateToClient();
+    }
+
     protected void tryConvert(ServerLevel world) {
 
         FT_Heatable trait = FluidType.getTrait(tanks[0].getTankType(), FT_Heatable.class);

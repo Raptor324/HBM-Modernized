@@ -42,7 +42,7 @@ public class MachineSolarBoilerBlock extends DummyableMachineBlock implements IF
     protected MultiblockStructureHelper defineStructure() {
         return DummyableStructureBuilder.create()
                 .box(2, 0, 1, 1, 1, 1)
-                .extra(0, 2, 0)
+                .extraFluidItem(0, 2, 0, Direction.UP)
                 .placementOffset(1)
                 .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
