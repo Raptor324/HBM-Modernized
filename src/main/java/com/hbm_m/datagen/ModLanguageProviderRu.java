@@ -682,6 +682,8 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("config.hbm_m.category.modes.tooltip", "Режим 528, LBSM и режим expensive с их подтумблерами.");
         add("config.hbm_m.field.enableDebugLogging", "Отладочный лог (главный переключатель)");
         add("config.hbm_m.field.enableDebugLogging.tooltip", "Включает всю диагностику сразу: логи радиации и спавна, дамп клипа дверей, статистика кэша анимаций Nucleus, лог структур мира и дамп конфига при входе в мир. Очень шумный — в обычной игре держите выключенным.");
+        add("config.hbm_m.field.enableDevCreativeTab", "Креативная вкладка Dev Items");
+        add("config.hbm_m.field.enableDevCreativeTab.tooltip", "Показывать отладочную креативную вкладку «Dev Items» со всеми предметами мода, сгруппированными по типам. По умолчанию выключена в продакшене. Требуется перезапуск игры.");
         add("config.hbm_m.field.structureDebug", "Отладка жезла структур");
         add("config.hbm_m.field.structureDebug.tooltip", "Отладочный режим жезла структур: специальные блоки структур не заменяются после генерации. [Original: STRUCTURE_DEBUG]");
         add("config.hbm_m.group.radiationDebug", "Отладочный оверлей радиации");

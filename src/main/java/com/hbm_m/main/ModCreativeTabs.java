@@ -1,6 +1,7 @@
 package com.hbm_m.main;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.creativetabs.MissileTab;
 import com.hbm_m.creativetabs.NightlyTab;
 import com.hbm_m.creativetabs.NukeTab;
@@ -115,13 +116,11 @@ public class ModCreativeTabs {
 
 
 
-    // DEV-вкладка: автонаполнение всеми предметами мода, сгруппированными по типам
-    public static final RegistrySupplier<CreativeModeTab> NTM_DEV_TAB = CREATIVE_MODE_TABS.register("ntm_dev_tab",
-            () -> tabBuilderAfter("ntm_consumable_tab")
-                    .title(Component.translatable("itemGroup." + RefStrings.MODID + ".ntm_dev_tab"))
-                    .icon(() -> new ItemStack(ModBlocks.BROADCASTER_PC.get()))
-                    .displayItems((params, output) -> CreativeModeTabEventHandler.populateDevItemsTab(CreativeModeTabEventHandler.deduplicated(output::accept)))
-                    .build());
+    // DEV-вкладка: автонаполнение всеми предметами мода, сгруппированными по типам.
+    // Регистрируется в init() (после ModClothConfig.load()) только при включённой опции
+    // enableDevCreativeTab (требует перезапуска), чтобы на Forge 1.20.1 не оставалось
+    // пустой ячейки/страницы в CreativeTabsScreenPage.
+    public static RegistrySupplier<CreativeModeTab> NTM_DEV_TAB;
 
 
 
@@ -148,6 +147,14 @@ public class ModCreativeTabs {
 //                    .build());
 
     public static void init() {
+        if (ModClothConfig.get().enableDevCreativeTab && NTM_DEV_TAB == null) {
+            NTM_DEV_TAB = CREATIVE_MODE_TABS.register("ntm_dev_tab",
+                    () -> tabBuilderAfter("ntm_consumable_tab")
+                            .title(Component.translatable("itemGroup." + RefStrings.MODID + ".ntm_dev_tab"))
+                            .icon(() -> new ItemStack(ModBlocks.BROADCASTER_PC.get()))
+                            .displayItems((params, output) -> CreativeModeTabEventHandler.populateDevItemsTab(CreativeModeTabEventHandler.deduplicated(output::accept)))
+                            .build());
+        }
         CREATIVE_MODE_TABS.register();
     }
 }

@@ -388,6 +388,8 @@ public final class ConfigSchema {
                 .client().requiresRestart().category("debug").resetOnUpgrade().build().withComment(
                 "GL debug callback (KHR_debug): HIGH/MEDIUM driver messages go to the log. Takes effect after a restart."
                 + " Emergency flag: -Dhbm.glDebug=0 or env HBM_GL_DEBUG=0"));
+        reg(ConfigField.bool("enableDevCreativeTab", ConfigSide.CLIENT, ApplyMode.REQUIRES_RESTART, "debug").withComment(
+                "Show the 'Dev Items' creative tab (all mod items grouped by type). Disabled by default in production. Requires restart."));
         RestportConfigFields.addTo(ConfigSchema::reg);
         registerDependencies();
     }

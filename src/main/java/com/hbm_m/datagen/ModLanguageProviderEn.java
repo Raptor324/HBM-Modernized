@@ -749,6 +749,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("config.hbm_m.category.modes.tooltip", "528 mode, LBSM (Less Bullshit Mode) and expensive mode with their sub-toggles.");
         add("config.hbm_m.field.enableDebugLogging", "Debug logging (master switch)");
         add("config.hbm_m.field.enableDebugLogging.tooltip", "Master switch for all diagnostic logging: radiation and spawn logs, door clip dump, Nucleus animation cache statistics, worldgen structure logs and the config dump on world join. Very noisy - keep off in normal play.");
+        add("config.hbm_m.field.enableDevCreativeTab", "Dev Items creative tab");
+        add("config.hbm_m.field.enableDevCreativeTab.tooltip", "Show the 'Dev Items' creative tab containing all mod items grouped by type. Disabled by default in production. Requires a game restart.");
         add("config.hbm_m.field.structureDebug", "Structure wand debug");
         add("config.hbm_m.field.structureDebug.tooltip", "Structure wand debug mode: special structure blocks are not replaced after generation. [Original: STRUCTURE_DEBUG]");
         add("config.hbm_m.group.radiationDebug", "Chunk radiation debug overlay");
