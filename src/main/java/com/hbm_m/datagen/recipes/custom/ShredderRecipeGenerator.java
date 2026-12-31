@@ -357,12 +357,6 @@ public final class ShredderRecipeGenerator {
                 {"anvil_iron", "iron_powder", "15"}, {"anvil_lead", "lead_powder", "15"}, {"anvil_steel", "steel_powder", "10"},
                 {"anvil_desh", "desh_powder", "10"}, {"anvil_ferrouranium", "ferrouranium_powder", "10"},
                 {"anvil_schrabidate", "schrabidate_powder", "10"}, {"anvil_dnt", "dineutronium_powder", "10"},
-                // Gefalteter Stahl: jede Stufe verdoppelt die Barren, gedeckelt auf einen Stapel
-                {"steel_dusted_ingot", "steel_powder", "1"}, {"steel_dusted_ingot_1", "steel_powder", "2"},
-                {"steel_dusted_ingot_2", "steel_powder", "4"}, {"steel_dusted_ingot_3", "steel_powder", "8"},
-                {"steel_dusted_ingot_4", "steel_powder", "16"}, {"steel_dusted_ingot_5", "steel_powder", "32"},
-                {"steel_dusted_ingot_6", "steel_powder", "64"}, {"steel_dusted_ingot_7", "steel_powder", "64"},
-                {"steel_dusted_ingot_8", "steel_powder", "64"}, {"steel_dusted_ingot_9", "steel_powder", "64"},
         };
         for (String[] part : parts) shred(writer, part[0], part[1], Integer.parseInt(part[2]), "part");
 

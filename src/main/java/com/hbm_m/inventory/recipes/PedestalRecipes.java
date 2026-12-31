@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.item.ModItems;
 import com.hbm_m.item.material.MaterialShape;
 import com.hbm_m.item.material.ModMaterialItems;
 import com.hbm_m.item.material.ModMaterials;
@@ -49,6 +50,11 @@ public class PedestalRecipes {
     }
 
     public static void registerDefaults() {
+
+        register(new PedestalRecipe(() -> new ItemStack(ModItems.KEY_RED.get()),
+                null,                             id("item_secret_selenium_steel"), null,
+                id("item_secret_selenium_steel"), id("key_red_cracked"),           id("item_secret_selenium_steel"),
+                null,                             id("gem_alexandrite"),           null));
 
         PedestalRecipe dani = new PedestalRecipe(gun("gun_light_revolver_dani"),
                 null,                           mat(ModMaterials.LEAD, MaterialShape.PLATE),        null,

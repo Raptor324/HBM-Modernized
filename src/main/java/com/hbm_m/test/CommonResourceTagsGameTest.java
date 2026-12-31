@@ -44,8 +44,13 @@ public final class CommonResourceTagsGameTest {
     public static void taggedMachineInputs(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
         for (String base : new String[]{"iron", "lead"}) {
-            var id = ResourceLocation.parse("hbm_m:anvil/iron/smithing_anvil_steel_from_" + base);
-            var upgrade = (AnvilRecipe) RecipeHooks.getRecipeByKey(manager, id).orElseThrow();
+            var id = ResourceLocation.parse("hbm_m:anvil/smithing/anvil_steel" + (base.equals("lead") ? "_2" : ""));
+            var upgrade = (AnvilRecipe) RecipeHooks.getRecipeByKey(manager, id)
+                    .orElseThrow(() -> new GameTestAssertException("Missing upgrade " + id));
+            var input = base.equals("lead") ? ModBlocks.ANVIL_LEAD : ModBlocks.ANVIL_IRON;
+            if (!upgrade.getLeft().matches(new ItemStack(input.get()))) {
+                throw new GameTestAssertException("Wrong base anvil for " + id);
+            }
             eachMember("ingots/steel", item -> {
                 if (!upgrade.getRight().matches(new ItemStack(item, 10))
                         || upgrade.getRight().matches(new ItemStack(item, 9)) || upgrade.amountConsumed(1) != 10) {
@@ -54,14 +59,14 @@ public final class CommonResourceTagsGameTest {
             });
         }
         var alloy = (AnvilRecipe) RecipeHooks.getRecipeByKey(manager,
-                ResourceLocation.parse("hbm_m:anvil/iron/smithing_gunmetal_ingot")).orElseThrow();
+                ResourceLocation.parse("hbm_m:anvil/smithing/gunmetal_ingot")).orElseThrow();
         eachMember("ingots/aluminum", item -> {
             if (!alloy.getRight().matches(new ItemStack(item))) {
                 throw new GameTestAssertException("Gunmetal recipe rejected " + item);
             }
         });
         var mold = (AnvilRecipe) RecipeHooks.getRecipeByKey(manager,
-                ResourceLocation.parse("hbm_m:anvil/iron/mold_plates")).orElseThrow();
+                ResourceLocation.parse("hbm_m:anvil/smithing/mold_11")).orElseThrow();
         eachMember("plates/iron", item -> {
             if (!mold.getLeft().matches(new ItemStack(item, 9)) || mold.getLeft().matches(new ItemStack(item, 8))
                     || mold.amountConsumed(0) != 0) {

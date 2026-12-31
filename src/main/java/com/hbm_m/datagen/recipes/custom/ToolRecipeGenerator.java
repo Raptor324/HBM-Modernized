@@ -141,7 +141,8 @@ public final class ToolRecipeGenerator {
         g.shapeless(ModItems.UPGRADE_5G, 1, ModItems.UPGRADE_TEMPLATE, ModItems.GEM_ALEXANDRITE);
 
         // ItemHot: SmeltingRecipes heat the ingots/blade (heatUp), PowderRecipes: steel + coal dust
-        g.shapeless(m(ModMaterials.STEEL_DUSTED, MaterialShape.INGOT), 1, m(ModMaterials.STEEL, MaterialShape.INGOT), m(ModMaterials.COAL, MaterialShape.POWDER));
+        g.shapeless(m(ModMaterials.STEEL_DUSTED, MaterialShape.INGOT), 1,
+                tag("hbm_m", "oredict/ingot/steel"), tag("hbm_m", "oredict/dust/coal"));
         smeltHot(w, m(ModMaterials.CHAINSSTEEL, MaterialShape.INGOT), 0.0F);
         smeltHot(w, m(ModMaterials.METEORITE, MaterialShape.INGOT), 0.0F);
         smeltHot(w, m(ModMaterials.METEORITE_FORGED, MaterialShape.INGOT), 0.0F);

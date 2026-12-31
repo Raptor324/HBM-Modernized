@@ -26,15 +26,20 @@ public final class HotItemDecorator implements IItemDecorator {
     public boolean render(GuiGraphics gfx, Font font, ItemStack stack, int x, int y) {
         double h = ItemHot.getHeat(stack);
         if (h > 0 && stack.getItem() instanceof ItemHot hot) {
+            float opacity = (float) Math.min(h, 1D);
+            //? if >=26.1 {
+            /*com.hbm_m.platform.legacy.client.GuiCompat.blitItemOverlay(gfx, hot.hotTexture, x, y, opacity);
+            *///?} else {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1F, 1F, 1F, (float) Math.min(h, 1D));
+            RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
             gfx.pose().pushPose();
             gfx.pose().translate(0, 0, 200);
             gfx.blit(hot.hotTexture, x, y, 0, 0, 16, 16, 16, 16);
             gfx.pose().popPose();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.disableBlend();
+            //?}
         }
         return false;
     }

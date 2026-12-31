@@ -327,7 +327,12 @@ abstract class GenerateNeoForgeResources : DefaultTask() {
 						is String -> mapOf("id" to result)
 						is Map<*, *> ->
 							if (result.containsKey("item") && !result.containsKey("id"))
-								result.entries.associate { (k, v) -> if (k == "item") "id" to v else k to v }
+								result.entries.associate { (k, v) -> if (k == "item") "id" to v else k to v }.toMutableMap().apply {
+									// Vanilla cooking bypasses RecipeHooks. Preserve the Forge ItemHot SNBT.
+									if (type == "minecraft:smelting" && this["nbt"] is String && !containsKey("components")) {
+										put("components", mapOf("minecraft:custom_data" to remove("nbt")))
+									}
+								}
 							else null
 						else -> null
 					}

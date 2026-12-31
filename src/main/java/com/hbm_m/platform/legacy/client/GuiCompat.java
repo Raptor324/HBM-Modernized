@@ -46,6 +46,12 @@ public final class GuiCompat {
 
     // ---------------------------------------------------------------- blit
 
+    /** Capture the opacity in the deferred GUI draw, before the next item changes it. */
+    public static void blitItemOverlay(GuiGraphics gx, ResourceLocation tex, int x, int y, float opacity) {
+        int color = (Math.round(255F * opacity) << 24) | 0xFFFFFF;
+        gx.blit(TEX, tex, x, y, 0F, 0F, 16, 16, 16, 16, color);
+    }
+
     /** blit(tex, x, y, u, v, w, h) on a 256x256 texture. */
     public static void blit(GuiGraphics gx, ResourceLocation tex, int x, int y, int u, int v, int w, int h) {
         gx.blit(TEX, tex, x, y, u, v, w, h, 256, 256);

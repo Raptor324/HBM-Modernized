@@ -474,13 +474,14 @@ public final class OrigCraftingRecipeGenerator {
         // CraftingManager.java:452 (FEHLT)
         g.shapeless(item("hbm_m:sandbags"), 4, Ingredient.of(item("hbm_m:plate_polymer")), ore("oredict/sand"), ore("oredict/sand"), ore("oredict/sand"));
         // CraftingManager.java:470 (ABW)
-        g.shaped(item("hbm_m:steel_scaffold"), 8, p("SSS", "SDS", "SSS"), 'S', Ingredient.of(item("hbm_m:steel_scaffold")), 'D', ore("oredict/dye_gray"));
+        Ingredient anySteelScaffold = Ingredient.of(item("hbm_m:steel_scaffold"), item("hbm_m:steel_scaffold_red"), item("hbm_m:steel_scaffold_white"), item("hbm_m:steel_scaffold_yellow"));
+        g.shaped(item("hbm_m:steel_scaffold"), 8, p("SSS", "SDS", "SSS"), 'S', anySteelScaffold, 'D', ore("oredict/dye_gray"));
         // CraftingManager.java:471 (ABW)
-        g.shaped(item("hbm_m:steel_scaffold_red"), 8, p("SSS", "SDS", "SSS"), 'S', Ingredient.of(item("hbm_m:steel_scaffold")), 'D', ore("oredict/dye_red"));
+        g.shaped(item("hbm_m:steel_scaffold_red"), 8, p("SSS", "SDS", "SSS"), 'S', anySteelScaffold, 'D', ore("oredict/dye_red"));
         // CraftingManager.java:472 (ABW)
-        g.shaped(item("hbm_m:steel_scaffold_white"), 8, p("SSS", "SDS", "SSS"), 'S', Ingredient.of(item("hbm_m:steel_scaffold")), 'D', ore("oredict/dye_white"));
+        g.shaped(item("hbm_m:steel_scaffold_white"), 8, p("SSS", "SDS", "SSS"), 'S', anySteelScaffold, 'D', ore("oredict/dye_white"));
         // CraftingManager.java:473 (ABW)
-        g.shaped(item("hbm_m:steel_scaffold_yellow"), 8, p("SSS", "SDS", "SSS"), 'S', Ingredient.of(item("hbm_m:steel_scaffold")), 'D', ore("oredict/dye_yellow"));
+        g.shaped(item("hbm_m:steel_scaffold_yellow"), 8, p("SSS", "SDS", "SSS"), 'S', anySteelScaffold, 'D', ore("oredict/dye_yellow"));
         // CraftingManager.java:475 (FEHLT)
         g.shaped(item("hbm_m:wood_barrier"), 8, p("SFS", "SFS"), 'S', ore("oredict/slab_wood"), 'F', Ingredient.of(item("minecraft:oak_fence")));
         // CraftingManager.java:476 (FEHLT)
@@ -534,8 +535,7 @@ public final class OrigCraftingRecipeGenerator {
     private static void part4(CraftingGen g) {
         // CraftingManager.java:549 (FEHLT)
         g.shaped(item("hbm_m:key"), 1, p("  B", " B ", "P  "), 'P', ore("oredict/plate/steel"), 'B', ore("oredict/bolt/steel"));
-        // CraftingManager.java:551 (FEHLT)
-        g.shaped(item("hbm_m:key_red"), 1, p("RCA", "CIC", "KCR"), 'R', ore("oredict/dye_red"), 'C', ore("oredict/wire_dense/starmetal"), 'A', Ingredient.of(item("hbm_m:gem_alexandrite")), 'I', Ingredient.of(item("hbm_m:chainsteel_ingot")), 'K', Ingredient.of(item("hbm_m:key")));
+        g.reserveIndex(); // Retired orig/key_red_240: the red key is repaired on pedestals.
         // CraftingManager.java:552 (FEHLT)
         g.shaped(item("hbm_m:pin"), 1, p("W ", " W", " W"), 'W', ore("oredict/wire_fine/copper"));
         // CraftingManager.java:553 (FEHLT)

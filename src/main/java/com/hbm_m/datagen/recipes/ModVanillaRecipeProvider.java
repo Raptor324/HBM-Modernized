@@ -138,7 +138,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
 
     /**
      * Рецепты замков-ключкарт, 1:1 с {@code CraftingManager} 1.7.10 (строки 549-556):
-     * key, key_kit, key_red, pin, padlock_rusty, padlock, padlock_reinforced.
+     * key, key_kit, pin, padlock_rusty, padlock, padlock_reinforced.
      * padlock_unbreakable не портирован — материала BIGMT в порте нет.
      * Отвёртка в key_kit возвращается через getCraftingRemainingItem (как ведро в торте).
      */
@@ -156,24 +156,6 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .save(writer, recipeId("crafting/key"));
 
         // crafting/key_kit — FFA-версия (r4-теги) ниже по файлу; дубль с прямыми supplier'ами удалён.
-
-        // "RCA", "CIC", "KCR" — R = red dye (ориг. oredict dyeRed), C = star wire dense,
-        // A = alexandrite, I = chainsteel ingot, K = key → key_red
-        dev.architectury.registry.registries.RegistrySupplier<Item> starWireDense = ModMaterialItems.get(ModMaterials.STAR_METAL, MaterialShape.WIRE_DENSE);
-        dev.architectury.registry.registries.RegistrySupplier<Item> chainsteelIngot = ModMaterialItems.get(ModMaterials.CHAINSSTEEL, MaterialShape.INGOT);
-        if (starWireDense != null && starWireDense.isPresent() && chainsteelIngot != null && chainsteelIngot.isPresent()) {
-            ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.KEY_RED.get())
-                    .define('R', Items.RED_DYE)
-                    .define('C', starWireDense.get())
-                    .define('A', ModItems.GEM_ALEXANDRITE.get())
-                    .define('I', chainsteelIngot.get())
-                    .define('K', ModItems.KEY.get())
-                    .pattern("RCA")
-                    .pattern("CIC")
-                    .pattern("KCR")
-                    .unlockedBy("has_alexandrite", has(ModItems.GEM_ALEXANDRITE.get()))
-                    .save(writer, recipeId("crafting/key_red"));
-        }
 
         // "W ", " W", " W" — W = copper wire → pin (отмычка)
         dev.architectury.registry.registries.RegistrySupplier<Item> copperWire = ModMaterialItems.get(ModMaterials.COPPER, MaterialShape.WIRE);

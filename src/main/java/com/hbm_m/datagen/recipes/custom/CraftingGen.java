@@ -72,6 +72,11 @@ public final class CraftingGen {
         return out;
     }
 
+    /** Keep subsequent recipe and advancement IDs stable after retiring a numbered recipe. */
+    void reserveIndex() {
+        counter++;
+    }
+
     private ResourceLocation id(Object out) {
         String name = BuiltInRegistries.ITEM.getKey(like(out).asItem()).getPath();
         return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, prefix + "/" + name + "_" + (counter++));
