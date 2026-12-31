@@ -18,6 +18,7 @@ import com.hbm_m.client.render.cache.RenderCacheManager;
 import com.hbm_m.client.render.machine.MachineRenderApi;
 import com.hbm_m.client.render.machine.MachineRenderHook;
 import com.hbm_m.client.render.machine.MachineRenderers;
+import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -92,7 +93,11 @@ public final class MachineRbmkControlRenderer {
                 @Override
                 public void render(MachineRbmkConsoleBlockEntity be, float pt, PoseStack ps,
                                    MultiBufferSource buf, int light, int overlay, MachineRenderApi api) {
-                    VertexConsumer vc = buf.getBuffer(RenderType.solid());
+                    if (ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+                    // The baked Cube has a half-block X/Z offset. The overlay uses raw OBJ coordinates.
+                    ps.pushPose();
+                    ps.translate(0.5, 0, 0.5);
+                    VertexConsumer vc = buf.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
                     PoseStack.Pose pose = ps.last();
                     TextureAtlasSprite sprite = whiteSprite();
 
@@ -153,6 +158,7 @@ public final class MachineRbmkControlRenderer {
                     }
 
                     renderScreenText(be, ps, buf, light);
+                    ps.popPose();
                 }
 
                 @Override

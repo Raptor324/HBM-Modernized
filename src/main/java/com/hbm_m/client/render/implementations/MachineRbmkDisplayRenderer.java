@@ -8,6 +8,7 @@ import com.hbm_m.client.render.cache.RenderCacheManager;
 import com.hbm_m.client.render.machine.MachineRenderApi;
 import com.hbm_m.client.render.machine.MachineRenderHook;
 import com.hbm_m.client.render.machine.MachineRenderers;
+import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
 import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -69,7 +70,8 @@ public final class MachineRbmkDisplayRenderer {
                 @Override
                 public void render(RBMKDisplayBlockEntity be, float pt, PoseStack ps,
                                    MultiBufferSource buf, int light, int overlay, MachineRenderApi api) {
-                    VertexConsumer vc = buf.getBuffer(RenderType.solid());
+                    if (ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+                    VertexConsumer vc = buf.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
 
                     // The original scales the whole map up by 8/7 about the panel's mid height.
                     ps.pushPose();

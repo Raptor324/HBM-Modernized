@@ -114,6 +114,15 @@ public abstract class RBMKPanelDeviceBlockEntity extends RBMKColumnBlockEntity i
     @Override public ColumnType getConsoleType(){ return ColumnType.BLANK; }
     @Override public boolean participatesInHeatNetwork() { return false; }
 
+    /** Panels are single-block wall devices, not tall reactor columns. */
+    //? if forge {
+    @Override
+    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    //?}
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(getBlockPos());
+    }
+
     protected static double parseNum(String s, double fallback) {
         try { return Double.parseDouble(s); } catch (NumberFormatException e) { return fallback; }
     }

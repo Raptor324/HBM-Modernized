@@ -13,6 +13,7 @@ import com.hbm_m.client.render.cache.RenderCacheManager;
 import com.hbm_m.client.render.machine.MachineRenderApi;
 import com.hbm_m.client.render.machine.MachineRenderHook;
 import com.hbm_m.client.render.machine.MachineRenderers;
+import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
 import com.hbm_m.inventory.gui.rbmk.GUIRBMKTerminal;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.platform.RenderHooks;
@@ -144,14 +145,43 @@ public final class MachineRBMKPanelRenderers {
 			float r, float g, float b, int light, int overlay) {
 		List<float[]> mesh = obj.get(group);
 		if (mesh == null) return;
-		VertexConsumer vc = buf.getBuffer(RenderType.solid());
+		VertexConsumer vc = buf.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
 		RBMKColumnRenderer.renderObjGroup(vc, ps.last(), mesh, sprite, r, g, b, light, overlay);
+	}
+
+	/**
+	 * Draws an untextured vertex-colored OBJ group (1:1 with {@code glDisable(GL_TEXTURE_2D)}).
+	 * Samples the center of the white sprite rather than raw OBJ UVs so out-of-range {@code vt}
+	 * coordinates (e.g. {@code gauge.obj} Needle's {@code -0.002}) never bleed into adjacent
+	 * block-atlas sprites.
+	 */
+	protected static void partSolidColor(PoseStack ps, MultiBufferSource buf, Map<String, List<float[]>> obj,
+			String group, float r, float g, float b, int light, int overlay) {
+		List<float[]> mesh = obj.get(group);
+		if (mesh == null) return;
+		TextureAtlasSprite s = white();
+		float cu = (s.getU0() + s.getU1()) * 0.5f;
+		float cv = (s.getV0() + s.getV1()) * 0.5f;
+		int ir = Mth.clamp((int) (r * 255f), 0, 255);
+		int ig = Mth.clamp((int) (g * 255f), 0, 255);
+		int ib = Mth.clamp((int) (b * 255f), 0, 255);
+		VertexConsumer vc = buf.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
+		var pose = ps.last();
+		for (float[] tri : mesh) {
+			for (int pass = 0; pass < 4; pass++) {
+				int base = Math.min(pass, 2) * 8;
+				RenderHooks.vertexFull(vc, pose,
+						tri[base], tri[base + 1], tri[base + 2],
+						ir, ig, ib, 255, cu, cv, overlay, light,
+						tri[base + 5], tri[base + 6], tri[base + 7]);
+			}
+		}
 	}
 
 	/** Draws every group of a model, matching the original's {@code renderAll}. */
 	protected static void all(PoseStack ps, MultiBufferSource buf, Map<String, List<float[]>> obj,
 			TextureAtlasSprite sprite, float r, float g, float b, int light, int overlay) {
-		VertexConsumer vc = buf.getBuffer(RenderType.solid());
+		VertexConsumer vc = buf.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
 		for (List<float[]> mesh : obj.values())
 			RBMKColumnRenderer.renderObjGroup(vc, ps.last(), mesh, sprite, r, g, b, light, overlay);
 	}
@@ -164,14 +194,15 @@ public final class MachineRBMKPanelRenderers {
 	 * A single front-facing (+X, CCW) quad in the panel's face plane (constant local X) with an
 	 * explicit UV sub-rect on the given sprite. The original emitted this quad clockwise (relying
 	 * on {@code RenderArcFurnace.fullbright(true)} disabling {@code GL_CULL_FACE}); here the
-	 * vertex order is reversed so it stays visible under {@code RenderType.solid()}'s backface
-	 * culling while keeping identical screen-space UVs.
+	 * vertex order is reversed so it stays visible under {@code entitySolid}'s backface culling
+	 * while keeping identical screen-space UVs.
 	 */
 	protected static void uvQuad(PoseStack ps, MultiBufferSource buf, TextureAtlasSprite sprite,
 			float x, float y0, float y1, float z0, float z1,
 			float u0, float u1, float v0, float v1,
 			float r, float g, float b, int light, int overlay) {
-		VertexConsumer vc = buf.getBuffer(RenderType.solid());
+		if (ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+		VertexConsumer vc = buf.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
 		var pose = ps.last();
 		float au0 = sprite.getU0() + u0 * (sprite.getU1() - sprite.getU0());
 		float au1 = sprite.getU0() + u1 * (sprite.getU1() - sprite.getU0());
@@ -192,6 +223,7 @@ public final class MachineRBMKPanelRenderers {
 	protected static void line(PoseStack ps, MultiBufferSource buf,
 			float x0, float y0, float z0, float x1, float y1, float z1,
 			float r, float g, float b) {
+		if (ShaderCompatibilityDetector.isRenderingShadowPass()) return;
 		VertexConsumer vc = buf.getBuffer(RenderType.lines());
 		var pose = ps.last();
 		float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
@@ -213,7 +245,7 @@ public final class MachineRBMKPanelRenderers {
 	 */
 	protected static void label(PoseStack ps, MultiBufferSource buf, String text,
 			float maxWidth, int color, int light) {
-		if (text == null || text.isEmpty()) return;
+		if (text == null || text.isEmpty() || ShaderCompatibilityDetector.isRenderingShadowPass()) return;
 		Font font = font();
 		int width = font.width(text);
 		float scale = Math.min(0.0125f, maxWidth / Math.max(width, 1));
@@ -229,7 +261,7 @@ public final class MachineRBMKPanelRenderers {
 	/** Left-aligned variant used by the gauge scale ticks and the graph's bound labels. */
 	protected static void labelRaw(PoseStack ps, MultiBufferSource buf, String text,
 			float scale, float x, int color, int light) {
-		if (text == null || text.isEmpty()) return;
+		if (text == null || text.isEmpty() || ShaderCompatibilityDetector.isRenderingShadowPass()) return;
 		Font font = font();
 		ps.pushPose();
 		ps.scale(scale, -scale, scale);
@@ -275,7 +307,7 @@ public final class MachineRBMKPanelRenderers {
 			ps.mulPose(Axis.XN.rotationDegrees((float) (angle - 85)));
 			ps.translate(0, -0.4375, 0.125);
 			// Original disables GL_TEXTURE_2D for Needle so it renders as pure vertex color.
-			part(ps, buf, obj, "Needle", white(),
+			partSolidColor(ps, buf, obj, "Needle",
 					red(color), green(color), blue(color), FULLBRIGHT, overlay);
 			ps.popPose();
 
@@ -632,6 +664,11 @@ public final class MachineRBMKPanelRenderers {
 
 		ps.translate(0.25, 0, 0);
 		all(ps, buf, obj, tex, 1f, 1f, 1f, light, overlay);
+
+		if (ShaderCompatibilityDetector.isRenderingShadowPass()) {
+			ps.popPose();
+			return;
+		}
 
 		ps.translate(0.0635, 0.125, 0.0625 * 5.5);
 
