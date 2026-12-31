@@ -2622,6 +2622,19 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_concrete", has(ModBlocks.CONCRETE.get()))
                 .save(writer, recipeId("crafting/concrete_tile_slab"));
 
+        // 1.7.10 BlockMultiSlab.recipeGen (concrete_slab meta 3/4: ducrete_smooth -> ducrete_slab, ducrete -> ducrete_tile_slab)
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUCRETE_SLAB.get(), 6)
+                .pattern("###")
+                .define('#', ModBlocks.DUCRETE_SMOOTH.get())
+                .unlockedBy("has_ducrete_smooth", has(ModBlocks.DUCRETE_SMOOTH.get()))
+                .save(writer, recipeId("crafting/ducrete_slab"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUCRETE_TILE_SLAB.get(), 6)
+                .pattern("###")
+                .define('#', ModBlocks.DUCRETE.get())
+                .unlockedBy("has_ducrete", has(ModBlocks.DUCRETE.get()))
+                .save(writer, recipeId("crafting/ducrete_tile_slab"));
+
         // BUILDING BLOCKS END
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.DET_MINER.get(), 4)

@@ -906,7 +906,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.CONCRETE_HAZARD.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> CONCRETE_HAZARD_SLAB = registerBlock("concrete_hazard_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_HAZARD.get())));
 
     public static final RegistrySupplier<Block> BRICK_CONCRETE = registerBlock("brick_concrete",
             () -> new com.hbm_m.block.generic.BlockNoSpawn(BlockHooks.copy(Blocks.STONE).isValidSpawn((st, lvl, pos, type) -> false).requiresCorrectToolForDrops().strength(15.0F, 96.0F)));
@@ -914,7 +914,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.BRICK_CONCRETE.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE).strength(15.0F, 96.0F)));
     public static final RegistrySupplier<Block> BRICK_CONCRETE_SLAB = registerBlock("brick_concrete_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_CONCRETE.get())));
 
     public static final RegistrySupplier<Block> CONCRETE_MOSSY = registerBlock("concrete_mossy",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -922,7 +922,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.CONCRETE_MOSSY.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> CONCRETE_MOSSY_SLAB = registerBlock("concrete_mossy_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_MOSSY.get())));
 
     public static final RegistrySupplier<Block> CONCRETE  = registerBlock("concrete",
             () -> new com.hbm_m.block.generic.BlockNoSpawn(BlockHooks.copy(Blocks.STONE).isValidSpawn((st, lvl, pos, type) -> false).requiresCorrectToolForDrops().strength(15.0F, 84.0F)));
@@ -930,7 +930,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.CONCRETE.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE).strength(15.0F, 84.0F)));
     public static final RegistrySupplier<Block> CONCRETE_SLAB = registerBlock("concrete_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE.get())));
 
     public static final RegistrySupplier<Block> CONCRETE_CRACKED  = registerBlock("concrete_cracked",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -938,7 +938,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.CONCRETE_CRACKED.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> CONCRETE_CRACKED_SLAB = registerBlock("concrete_cracked_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.IRON_BLOCK).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_CRACKED.get())));
 
     public static final RegistrySupplier<Block> CONCRETE_VENT  = registerBlock("concrete_vent",
             () -> new Block(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1843,115 +1843,115 @@ public class ModBlocks {
 
 
     public static final RegistrySupplier<Block> DEPTH_STONE_SLAB = registerBlock("depth_stone_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 6.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> ASPHALT_SLAB = registerBlock("asphalt_slab",
-            () -> new com.hbm_m.block.generic.BlockSpeedy.Slab(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops(), 1.5));
+            () -> new com.hbm_m.block.generic.BlockSpeedy.Slab(BlockHooks.copy(ModBlocks.ASPHALT.get()), 1.5));
     public static final RegistrySupplier<Block> BASALT_BRICK_SLAB = registerBlock("basalt_brick_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BASALT_BRICK.get())));
     public static final RegistrySupplier<Block> BASALT_POLISHED_SLAB = registerBlock("basalt_polished_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BASALT_POLISHED.get())));
     public static final RegistrySupplier<Block> BRICK_BASE_SLAB = registerBlock("brick_base_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_BASE.get())));
     public static final RegistrySupplier<Block> BRICK_DUCRETE_SLAB = registerBlock("brick_ducrete_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_DUCRETE.get())));
     public static final RegistrySupplier<Block> BRICK_FIRE_SLAB = registerBlock("brick_fire_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_FIRE.get())));
     public static final RegistrySupplier<Block> BRICK_LIGHT_SLAB = registerBlock("brick_light_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_LIGHT.get())));
     public static final RegistrySupplier<Block> BRICK_OBSIDIAN_SLAB = registerBlock("brick_obsidian_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_OBSIDIAN.get())));
     public static final RegistrySupplier<Block> CONCRETE_ASBESTOS_SLAB = registerBlock("concrete_asbestos_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_ASBESTOS.get())));
     public static final RegistrySupplier<Block> CONCRETE_BLACK_SLAB = registerBlock("concrete_black_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_BLACK.get())));
     public static final RegistrySupplier<Block> CONCRETE_BLUE_SLAB = registerBlock("concrete_blue_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_BLUE.get())));
     public static final RegistrySupplier<Block> CONCRETE_BROWN_SLAB = registerBlock("concrete_brown_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_BROWN.get())));
     public static final RegistrySupplier<Block> CONCRETE_COLORED_BRONZE_SLAB = registerBlock("concrete_colored_bronze_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 84.0F)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_COLORED_EXT_BRONZE.get())));
     public static final RegistrySupplier<Block> CONCRETE_COLORED_INDIGO_SLAB = registerBlock("concrete_colored_indigo_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_COLORED_EXT_INDIGO.get())));
     public static final RegistrySupplier<Block> CONCRETE_COLORED_MACHINE_SLAB = registerBlock("concrete_colored_machine_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_COLORED_EXT_MACHINE.get())));
     public static final RegistrySupplier<Block> CONCRETE_COLORED_PINK_SLAB = registerBlock("concrete_colored_pink_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_COLORED_EXT_PINK.get())));
     public static final RegistrySupplier<Block> CONCRETE_COLORED_PURPLE_SLAB = registerBlock("concrete_colored_purple_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_COLORED_EXT_PURPLE.get())));
     public static final RegistrySupplier<Block> CONCRETE_COLORED_SAND_SLAB = registerBlock("concrete_colored_sand_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_COLORED_EXT_SAND.get())));
     public static final RegistrySupplier<Block> CONCRETE_CYAN_SLAB = registerBlock("concrete_cyan_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_CYAN.get())));
     public static final RegistrySupplier<Block> CONCRETE_GRAY_SLAB = registerBlock("concrete_gray_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_GRAY.get())));
     public static final RegistrySupplier<Block> CONCRETE_GREEN_SLAB = registerBlock("concrete_green_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_GREEN.get())));
     public static final RegistrySupplier<Block> CONCRETE_LIGHT_BLUE_SLAB = registerBlock("concrete_light_blue_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_LIGHT_BLUE.get())));
     public static final RegistrySupplier<Block> CONCRETE_LIME_SLAB = registerBlock("concrete_lime_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_LIME.get())));
     public static final RegistrySupplier<Block> CONCRETE_MAGENTA_SLAB = registerBlock("concrete_magenta_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_MAGENTA.get())));
     public static final RegistrySupplier<Block> CONCRETE_ORANGE_SLAB = registerBlock("concrete_orange_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_ORANGE.get())));
     public static final RegistrySupplier<Block> CONCRETE_PINK_SLAB = registerBlock("concrete_pink_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_PINK.get())));
     public static final RegistrySupplier<Block> CONCRETE_PURPLE_SLAB = registerBlock("concrete_purple_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_PURPLE.get())));
     public static final RegistrySupplier<Block> CONCRETE_REBAR_SLAB = registerBlock("concrete_rebar_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_REBAR.get())));
     public static final RegistrySupplier<Block> CONCRETE_RED_SLAB = registerBlock("concrete_red_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_RED.get())));
     public static final RegistrySupplier<Block> CONCRETE_SILVER_SLAB = registerBlock("concrete_silver_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SILVER.get())));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_SLAB = registerBlock("concrete_super_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SUPER.get())));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_BROKEN_SLAB = registerBlock("concrete_super_broken_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SUPER_BROKEN.get())));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M0_SLAB = registerBlock("concrete_super_m0_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SUPER.get())));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M1_SLAB = registerBlock("concrete_super_m1_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SUPER.get())));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M2_SLAB = registerBlock("concrete_super_m2_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SUPER.get())));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M3_SLAB = registerBlock("concrete_super_m3_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_SUPER.get())));
     public static final RegistrySupplier<Block> CONCRETE_TILE_SLAB = registerBlock("concrete_tile_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_TILE.get())));
     public static final RegistrySupplier<Block> CONCRETE_WHITE_SLAB = registerBlock("concrete_white_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_WHITE.get())));
     public static final RegistrySupplier<Block> CONCRETE_YELLOW_SLAB = registerBlock("concrete_yellow_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_YELLOW.get())));
     public static final RegistrySupplier<Block> CONCRETE_FLAT_SLAB = registerBlock("concrete_flat_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.CONCRETE_FLAT.get())));
     public static final RegistrySupplier<Block> DEPTH_BRICK_SLAB = registerBlock("depth_brick_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 6.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> DEPTH_NETHER_BRICK_SLAB = registerBlock("depth_nether_brick_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 6.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> DEPTH_NETHER_TILES_SLAB = registerBlock("depth_nether_tiles_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 6.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> DEPTH_STONE_NETHER_SLAB = registerBlock("depth_stone_nether_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 6.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> DEPTH_TILES_SLAB = registerBlock("depth_tiles_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 6.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> GNEISS_BRICK_SLAB = registerBlock("gneiss_brick_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.GNEISS_BRICK.get())));
     public static final RegistrySupplier<Block> GNEISS_TILE_SLAB = registerBlock("gneiss_tile_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.GNEISS_TILE.get())));
     public static final RegistrySupplier<Block> METEOR_BRICK_SLAB = registerBlock("meteor_brick_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.METEOR_BRICK.get())));
     public static final RegistrySupplier<Block> METEOR_BRICK_CRACKED_SLAB = registerBlock("meteor_brick_cracked_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.METEOR_BRICK_CRACKED.get())));
     public static final RegistrySupplier<Block> METEOR_BRICK_MOSSY_SLAB = registerBlock("meteor_brick_mossy_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.METEOR_BRICK_MOSSY.get())));
     public static final RegistrySupplier<Block> METEOR_CRUSHED_SLAB = registerBlock("meteor_crushed_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.METEOR_CRUSHED.get())));
     public static final RegistrySupplier<Block> METEOR_POLISHED_SLAB = registerBlock("meteor_polished_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.METEOR_POLISHED.get())));
     public static final RegistrySupplier<Block> VINYL_TILE_SLAB = registerBlock("vinyl_tile_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.VINYL_TILE.get())));
     public static final RegistrySupplier<Block> VINYL_TILE_SMALL_SLAB = registerBlock("vinyl_tile_small_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.VINYL_TILE_SMALL.get())));
 
 
 
@@ -1964,7 +1964,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.BRICK_CONCRETE_BROKEN.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE).strength(15.0F, 27.0F)));
     public static final RegistrySupplier<Block> BRICK_CONCRETE_BROKEN_SLAB = registerBlock("brick_concrete_broken_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_CONCRETE_BROKEN.get())));
 
     public static final RegistrySupplier<Block> BRICK_CONCRETE_CRACKED = registerBlock("brick_concrete_cracked",
             () -> new Block(BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 36.0F)));
@@ -1972,7 +1972,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.BRICK_CONCRETE_CRACKED.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE).strength(15.0F, 36.0F)));
     public static final RegistrySupplier<Block> BRICK_CONCRETE_CRACKED_SLAB = registerBlock("brick_concrete_cracked_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_CONCRETE_CRACKED.get())));
 
     public static final RegistrySupplier<Block> BRICK_CONCRETE_MOSSY = registerBlock("brick_concrete_mossy",
             () -> new Block(BlockHooks.copy(Blocks.STONE).requiresCorrectToolForDrops().strength(15.0F, 96.0F)));
@@ -1980,7 +1980,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.BRICK_CONCRETE_MOSSY.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE).strength(15.0F, 96.0F)));
     public static final RegistrySupplier<Block> BRICK_CONCRETE_MOSSY_SLAB = registerBlock("brick_concrete_mossy_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_CONCRETE_MOSSY.get())));
 
     public static final RegistrySupplier<Block> BRICK_CONCRETE_MARKED = registerBlock("brick_concrete_marked",
             () -> new com.hbm_m.block.generic.BlockWriting(BlockHooks.copy(Blocks.STONE).strength(15.0F, 96.0F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
@@ -1989,7 +1989,7 @@ public class ModBlocks {
             () -> new StairBlock(ModBlocks.REINFORCED_STONE.get().defaultBlockState(),
                     BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE).strength(15.0F, 60.0F)));
     public static final RegistrySupplier<Block> REINFORCED_STONE_SLAB = registerBlock("reinforced_stone_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).sound(SoundType.STONE)));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.REINFORCED_STONE.get())));
 
 
     private static final BlockBehaviour.Properties CRATE_PROPERTIES =
@@ -4089,9 +4089,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> LIGHTSTONE_BRICKS_STAIRS = registerBlock("lightstone_bricks_stairs",
             () -> new StairBlock(LIGHTSTONE_BRICKS.get().defaultBlockState(), BlockHooks.copy(Blocks.STONE).strength(2.0f, 15.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> REINFORCED_BRICK_SLAB = registerBlock("reinforced_brick_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.REINFORCED_BRICK.get())));
     public static final RegistrySupplier<Block> BRICK_COMPOUND_SLAB = registerBlock("brick_compound_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.BRICK_COMPOUND.get())));
     private static <T extends Block> RegistrySupplier<T> registerBlock(String name, Supplier<T> block) {
         RegistrySupplier<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
@@ -4203,9 +4203,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DUCRETE_STAIRS = registerBlock("ducrete_stairs",
             () -> com.hbm_m.platform.BlockHooks.stairs(() -> ModBlocks.DUCRETE.get().defaultBlockState(), BlockHooks.copy(ModBlocks.DUCRETE.get())));
     public static final RegistrySupplier<Block> DUCRETE_SLAB = registerBlock("ducrete_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(20.0f, 300.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.DUCRETE_SMOOTH.get())));
     public static final RegistrySupplier<Block> DUCRETE_TILE_SLAB = registerBlock("ducrete_tile_slab",
-            () -> new SlabBlock(BlockHooks.copy(Blocks.STONE).strength(20.0f, 300.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(BlockHooks.copy(ModBlocks.DUCRETE.get())));
     /** Original brick_slab Meta 5 (brick_asbestos) - die uebrigen Metas sind die *_slab-Bloecke. */
     public static final RegistrySupplier<Block> BRICK_ASBESTOS_SLAB = registerBlock("brick_asbestos_slab",
             () -> new net.minecraft.world.level.block.SlabBlock(BlockHooks.copy(ModBlocks.BRICK_ASBESTOS.get())));
