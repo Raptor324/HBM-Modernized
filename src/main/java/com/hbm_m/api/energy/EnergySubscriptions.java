@@ -147,6 +147,26 @@ public final class EnergySubscriptions {
             } else {
                 // Режим сменился с буферного — уничтожаем junction-нод (сеть пересоберется сама)
                 Nodespace.destroyNode(level, be.getBlockPos());
+                // В небуферных режимах подписываемся только в разрешённых направлениях
+                // (1 = INPUT, 2 = OUTPUT, 3 = LOCKED) и сразу снимаем запрещённые подписки.
+                boolean allowReceive = (mode == 1);
+                boolean allowProvide = (mode == 2);
+                if (!allowReceive && isReceiver) {
+                    IEnergyReceiver rec = (IEnergyReceiver) be;
+                    for (BlockPos port : collectPorts(be.getBlockPos(), extraPositionsSupplier.get())) {
+                        Nodespace.PowerNode n = Nodespace.getNode(level, port);
+                        if (n != null && n.net != null) n.net.removeReceiver(rec);
+                    }
+                    isReceiver = false;
+                }
+                if (!allowProvide && isProvider) {
+                    IEnergyProvider prov = (IEnergyProvider) be;
+                    for (BlockPos port : collectPorts(be.getBlockPos(), extraPositionsSupplier.get())) {
+                        Nodespace.PowerNode n = Nodespace.getNode(level, port);
+                        if (n != null && n.net != null) n.net.removeProvider(prov);
+                    }
+                    isProvider = false;
+                }
             }
         }
 

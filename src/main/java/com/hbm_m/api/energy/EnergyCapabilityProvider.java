@@ -35,10 +35,10 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
     @NotNull
     @Override
     public <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER && storage.resolve().map(ItemEnergyStorage::canExtract).orElse(false)) {
+        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER && storage.resolve().map(s -> s.getProvideSpeed() > 0).orElse(false)) {
             return storage.cast();
         }
-        if (cap == ModCapabilities.HBM_ENERGY_RECEIVER && storage.resolve().map(ItemEnergyStorage::canReceive).orElse(false)) {
+        if (cap == ModCapabilities.HBM_ENERGY_RECEIVER && storage.resolve().map(s -> s.getReceiveSpeed() > 0).orElse(false)) {
             return storage.cast();
         }
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) {
@@ -78,6 +78,9 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
         public long getEnergyStored() {
             if (isPoweredArmor()) {
                 return poweredArmor().getCharge(stack);
+            }
+            if (stack.getItem() instanceof com.hbm_m.item.fekal_electric.ModBatteryItem) {
+                return com.hbm_m.item.fekal_electric.ModBatteryItem.getEnergy(stack);
             }
             return StackNbt.getLong(stack, "energy");
         }

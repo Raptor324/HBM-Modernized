@@ -2060,7 +2060,7 @@ public class ModItems {
             () -> new ModBatteryItem(
                     new Item.Properties(),
                     1_000,
-                    100,
+                    0,
                     100
             ));
 

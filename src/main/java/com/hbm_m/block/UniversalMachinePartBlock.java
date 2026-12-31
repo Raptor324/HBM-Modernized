@@ -900,22 +900,28 @@ public class UniversalMachinePartBlock extends BaseEntityBlock
     }
 
     /**
-     * Компаратор у фантомной части мультиблока читает уровень ядра — как
-     * 1.7.10 {@code MachineFluidTank.getComparatorInputOverride} через прокси.
+     * Компаратор у фантомной части мультиблока делегирует чтение блоку-контроллеру
+     * через стандартный {@link BlockState#getAnalogOutputSignal} — аналог 1.7.10
+     * {@code BlockDummyable.getComparatorInputOverride} через {@code findCore},
+     * без перечисления конкретных типов BE.
      */
     private static int resolveComparatorPower(Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof IMultiblockPart part)) {
             return 0;
         }
         BlockPos controllerPos = part.getControllerPos();
-        if (controllerPos == null) {
+        if (controllerPos == null || controllerPos.equals(pos)) {
             return 0;
         }
-        BlockEntity controller = level.getBlockEntity(controllerPos);
-        if (controller instanceof com.hbm_m.blockentity.machines.MachineFluidTankBlockEntity tank) {
-            return tank.getComparatorPower();
+        BlockState controllerState = level.getBlockState(controllerPos);
+        if (controllerState.getBlock() instanceof UniversalMachinePartBlock || !controllerState.hasAnalogOutputSignal()) {
+            return 0;
         }
-        return 0;
+        //? if >= 26.3 {
+        /*return controllerState.getAnalogOutputSignal(level, controllerPos, Direction.NORTH);
+        *///?} else {
+        return controllerState.getAnalogOutputSignal(level, controllerPos);
+        //?}
     }
 
     @Override

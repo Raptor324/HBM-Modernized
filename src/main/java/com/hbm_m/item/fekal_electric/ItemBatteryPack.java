@@ -84,6 +84,11 @@ public class ItemBatteryPack extends ModBatteryItem {
     }
 
     @Override
+    public boolean startsFullWhenUncrafted() {
+        return false;
+    }
+
+    @Override
     public boolean isBarVisible(ItemStack stack) {
         // Original showDurabilityBar: only when not full
         return getEnergy(stack) < pack.capacity;

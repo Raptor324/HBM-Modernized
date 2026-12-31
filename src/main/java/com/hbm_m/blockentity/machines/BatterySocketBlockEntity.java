@@ -41,6 +41,7 @@ import net.minecraftforge.client.model.data.ModelProperty;
  */
 @SuppressWarnings("UnstableApiUsage")
 public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements IEnergyModeHolder, com.hbm_m.api.energy.PowerBuffer,
+        com.hbm_m.interfaces.ICopiable,
         com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     // Phase C: model data on NeoForge as well (same API), otherwise the socket always renders all parts there
@@ -52,9 +53,11 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
 
     private static final int SLOT_BATTERY = 0;
 
-    public int modeOnNoSignal = 0;
-    public int modeOnSignal = 0;
-    private IEnergyReceiver.Priority priority = IEnergyReceiver.Priority.NORMAL;
+    // Port numbering: 0 = BOTH (buffer), 1 = INPUT, 2 = OUTPUT, 3 = LOCKED
+    // Original defaults (TileEntityBatteryBase): redLow = mode_input (1), redHigh = mode_output (2), priority = LOW
+    public int modeOnNoSignal = 1;
+    public int modeOnSignal = 2;
+    private IEnergyReceiver.Priority priority = IEnergyReceiver.Priority.LOW;
 
     public long energyDelta = 0;
     private long lastEnergySample = 0;
@@ -93,6 +96,7 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
     public static boolean isAllowedPortableEnergyStack(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stack.getItem() instanceof ItemCreativeBattery) return true;
+        if (stack.getItem() instanceof com.hbm_m.api.item.IBatteryItem) return true;
         return isEnergyProviderItem(stack) || isEnergyReceiverItem(stack);
     }
 
@@ -123,14 +127,6 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
 
         be.ensureNetworkInitialized();
 
-        // Creative-батарея в сокете сама себя не дозаряжает (inventoryTick ходит
-        // только по инвентарям игроков) — добираем заряд здесь.
-        ItemStack battery = be.inventory.getStackInSlot(SLOT_BATTERY);
-        if (battery.getItem() instanceof ItemCreativeBattery creative) {
-            if (ModBatteryItem.getEnergy(battery) < creative.getCapacity()) {
-                ModBatteryItem.setEnergy(battery, creative.getCapacity());
-            }
-        }
         // 1:1 TileEntityBatterySocket: inserted RTG battery fluctuates in output and discharges every 1-3 minutes
         if (be.hasSCLoaded()) {
             if (be.damageTarget == 0) be.pickNewSCTarget();
@@ -155,7 +151,9 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
         int comparator = be.getComparatorOutput();
         if (comparator != be.lastComparator) {
             be.lastComparator = comparator;
-            level.updateNeighbourForOutputSignal(pos, state.getBlock());
+            for (BlockPos port : be.getPortPos()) {
+                level.updateNeighbourForOutputSignal(port, level.getBlockState(port).getBlock());
+            }
         }
     }
 
@@ -284,10 +282,46 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
         return inventory.getStackInSlot(SLOT_BATTERY);
     }
 
+    /** All 4 base positions of the 2x2x2 socket (controller + 3 ENERGY_CONNECTOR phantoms). */
+    public BlockPos[] getPortPos() {
+        BlockPos[] extra = getCachedExtraPorts();
+        if (extra.length == 0) {
+            return new BlockPos[] { worldPosition };
+        }
+        BlockPos[] all = new BlockPos[extra.length + 1];
+        all[0] = worldPosition;
+        System.arraycopy(extra, 0, all, 1, extra.length);
+        return all;
+    }
+
+    /** 1:1 {@code TileEntityBatterySocket.createNode}: 4 base ports and 8 exterior horizontal connections. */
+    @Override
+    public com.hbm_m.api.energy.Nodespace.PowerNode createNode(BlockPos pos) {
+        BlockPos[] ports = getPortPos();
+        java.util.Set<BlockPos> portSet = new java.util.HashSet<>(java.util.Arrays.asList(ports));
+        java.util.List<com.hbm_m.api.network.NodeDirPos> conns = new java.util.ArrayList<>(8);
+        Direction[] horiz = { Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST };
+        for (BlockPos port : ports) {
+            for (Direction dir : horiz) {
+                BlockPos neighbor = port.relative(dir);
+                if (!portSet.contains(neighbor)) {
+                    conns.add(new com.hbm_m.api.network.NodeDirPos(neighbor.getX(), neighbor.getY(), neighbor.getZ(), dir));
+                }
+            }
+        }
+        return new com.hbm_m.api.energy.Nodespace.PowerNode(com.hbm_m.api.energy.Nodespace.THE_POWER_PROVIDER, ports)
+                .setConnections(conns.toArray(new com.hbm_m.api.network.NodeDirPos[0]));
+    }
+
     @Override
     public int getCurrentMode() {
         if (level == null) return modeOnNoSignal;
-        return com.hbm_m.util.SafeRedstone.hasNeighborSignal(level, worldPosition) ? modeOnSignal : modeOnNoSignal;
+        for (BlockPos port : getPortPos()) {
+            if (com.hbm_m.util.SafeRedstone.hasNeighborSignal(level, port)) {
+                return modeOnSignal;
+            }
+        }
+        return modeOnNoSignal;
     }
 
     private int getMode() {
@@ -445,10 +479,20 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
         return true;
     }
 
+    /** 1:1 visual/logical cycle order from 1.7.10: INPUT (1) -> BOTH/BUFFER (0) -> OUTPUT (2) -> LOCKED (3) -> INPUT (1). */
+    public static int nextMode(int mode) {
+        return switch (mode) {
+            case 1 -> 0;
+            case 0 -> 2;
+            case 2 -> 3;
+            default -> 1;
+        };
+    }
+
     public void handleButtonPress(int buttonId) {
         switch (buttonId) {
-            case 0 -> this.data.set(0, (this.modeOnNoSignal + 1) % 4);
-            case 1 -> this.data.set(1, (this.modeOnSignal + 1) % 4);
+            case 0 -> this.data.set(0, nextMode(this.modeOnNoSignal));
+            case 1 -> this.data.set(1, nextMode(this.modeOnSignal));
             case 2 -> {
                 // Паритет с оригиналом: батареи ограничены приоритетами LOW..HIGH (без LOWEST/HIGHEST)
                 IEnergyReceiver.Priority[] priorities = IEnergyReceiver.Priority.values();
@@ -456,6 +500,30 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
                 int next = (current >= priorities.length - 2) ? 1 : current + 1;
                 this.data.set(2, next);
             }
+        }
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public CompoundTag getSettings(Level level, BlockPos pos) {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putInt("modeOnNoSignal", modeOnNoSignal);
+        nbt.putInt("modeOnSignal", modeOnSignal);
+        nbt.putInt("priority", priority.ordinal());
+        return nbt;
+    }
+
+    @Override
+    public void pasteSettings(CompoundTag nbt, int index, Level level, Player player, BlockPos pos) {
+        if (nbt.contains("modeOnNoSignal")) this.data.set(0, nbt.getInt("modeOnNoSignal"));
+        if (nbt.contains("modeOnSignal"))   this.data.set(1, nbt.getInt("modeOnSignal"));
+        if (nbt.contains("priority")) {
+            IEnergyReceiver.Priority[] vals = IEnergyReceiver.Priority.values();
+            int ord = Math.max(1, Math.min(nbt.getInt("priority"), vals.length - 2));
+            this.data.set(2, ord);
         }
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -482,15 +550,17 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
         tag.putLong("lastEnergySample", lastEnergySample);
         tag.putInt("damageTimer", damageTimer);
         tag.putInt("damageTarget", damageTarget);
+        tag.putDouble("scPowerMult", scPowerMult);
     }
 
     @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
-        modeOnNoSignal = tag.getInt("modeOnNoSignal");
+        if (tag.contains("modeOnNoSignal")) modeOnNoSignal = tag.getInt("modeOnNoSignal");
         damageTimer = tag.getInt("damageTimer");
         damageTarget = tag.getInt("damageTarget");
-        modeOnSignal = tag.getInt("modeOnSignal");
+        if (tag.contains("scPowerMult")) scPowerMult = tag.getDouble("scPowerMult");
+        if (tag.contains("modeOnSignal")) modeOnSignal = tag.getInt("modeOnSignal");
         // priorityV2 — ординал нового 5-уровневого enum'а; старый "priority" (3 уровня) сдвигаем на +1
         if (tag.contains("priorityV2")) {
             int p = tag.getInt("priorityV2");
@@ -531,13 +601,18 @@ public class BatterySocketBlockEntity extends BaseMachineBlockEntity implements 
         return new BatterySocketMenu(containerId, inv, this, data);
     }
 
-    /** Original {@code ISidedInventory}: slot {0}; batteries in, only full ones out (original compares the slot with mode_input = 0). */
+    /** Original {@code ISidedInventory}: slot {0}; batteries in; extract full in INPUT mode, empty in OUTPUT mode. */
     @Override
     protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
         return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
             @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0 }; }
             @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
-            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.isFullBattery(stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) {
+                int mode = getCurrentMode();
+                if (mode == 2 && com.hbm_m.blockentity.SidedItemAccess.isEmptyBattery(stack)) return true;
+                if (mode == 1 && com.hbm_m.blockentity.SidedItemAccess.isFullBattery(stack)) return true;
+                return false;
+            }
         };
     }
 

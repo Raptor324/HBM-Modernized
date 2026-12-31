@@ -226,7 +226,11 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
         Direction dir = getBlockState().getValue(MachineBatteryREDDBlock.FACING);
         Direction rot = dir.getClockWise();
         BlockPos p = worldPosition;
-        return new com.hbm_m.api.energy.Nodespace.PowerNode(com.hbm_m.api.energy.Nodespace.THE_POWER_PROVIDER, pos).setConnections(
+        BlockPos[] ports = getPortPos();
+        BlockPos[] nodePositions = new BlockPos[ports.length + 1];
+        nodePositions[0] = pos;
+        System.arraycopy(ports, 0, nodePositions, 1, ports.length);
+        return new com.hbm_m.api.energy.Nodespace.PowerNode(com.hbm_m.api.energy.Nodespace.THE_POWER_PROVIDER, nodePositions).setConnections(
                 con(p.relative(dir, 3).relative(rot, 2), dir),
                 con(p.relative(dir, 3).relative(rot, -2), dir),
                 con(p.relative(dir, -3).relative(rot, 2), dir.getOpposite()),

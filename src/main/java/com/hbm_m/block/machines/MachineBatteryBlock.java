@@ -205,36 +205,7 @@ public class MachineBatteryBlock extends BaseEntityBlock implements com.hbm_m.in
     }
     
 
-    //? if < 1.21.1 {
-    @Override
-    public void appendHoverText(ItemStack pStack, @Nullable BlockGetter pLevel, List<Component> pTooltip, TooltipFlag pFlag) {
-    //?} else {
-    /*@Override
-    public void appendHoverText(ItemStack pStack, net.minecraft.world.item.Item.TooltipContext pLevel, List<Component> pTooltip, TooltipFlag pFlag) {
-    *///?}
-        super.appendHoverText(pStack, pLevel, pTooltip, pFlag);
-
-        // 1. Получаем сохраненную энергию из NBT
-        long energy = 0;
-        CompoundTag nbt = StackNbt.read(pStack);
-
-        // Мы читаем тот же "BlockEntityTag", который записали в loot table.
-        // The block entity writes "energy" (lower case, long); "Energy" only ever existed in the
-        // old copy_nbt loot table, so reading it alone always showed 0.
-        if (nbt != null && nbt.contains("BlockEntityTag")) {
-            CompoundTag beTag = nbt.getCompound("BlockEntityTag");
-            energy = beTag.contains("energy") ? beTag.getLong("energy") : beTag.getLong("Energy");
-        }
-
-        // 2. Форматируем
-        // this.capacity берется из поля класса MachineBatteryBlock
-        String energyStr = EnergyFormatter.format(energy);
-        String maxEnergyStr = EnergyFormatter.format(this.capacity);
-
-        // 3. Добавляем в тултип
-        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.stored", energyStr, maxEnergyStr)
-                .withStyle(ChatFormatting.YELLOW));
-    }
+    // Tooltip is provided by MachineBatteryBlockItem.appendHbmTooltip (avoids duplicate stored energy line).
 
     //? if >= 1.21.1 {
     /*public static final com.mojang.serialization.MapCodec<MachineBatteryBlock> CODEC = simpleCodec(props -> new MachineBatteryBlock(props, 0L));

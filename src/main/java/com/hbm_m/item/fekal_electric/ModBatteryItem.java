@@ -82,16 +82,34 @@ public class ModBatteryItem extends Item implements ITooltipProvider {
     }
 
     /**
+     * 1:1 1.7.10 {@code ItemBattery}: standard batteries without an explicit energy tag start full
+     * (critical for non-rechargeable batteries such as potato/PotatOS). {@code ItemBatteryPack} overrides to false.
+     */
+    public boolean startsFullWhenUncrafted() {
+        return true;
+    }
+
+    /**
      * Получает текущий заряд батареи из NBT.
      *
      * @param stack ItemStack батареи
      * @return Количество энергии
      */
     public static long getEnergy(ItemStack stack) {
-        if (stack.isEmpty() || !StackNbt.has(stack)) {
+        if (stack.isEmpty()) {
             return 0;
         }
-        return StackNbt.read(stack).getLong("energy");
+        if (stack.getItem() instanceof com.hbm_m.api.item.IBatteryItem ibat) {
+            return ibat.getCharge(stack);
+        }
+        CompoundTag tag = StackNbt.read(stack);
+        if (tag == null || !tag.contains("energy")) {
+            if (stack.getItem() instanceof ModBatteryItem bat && bat.startsFullWhenUncrafted()) {
+                return bat.getCapacity();
+            }
+            return 0;
+        }
+        return tag.getLong("energy");
     }
 
     @Override

@@ -33,8 +33,8 @@ public class Nodespace {
      */
     public static class PowerNode extends GenNode<PowerNet> {
 
-        public PowerNode(INetworkProvider<PowerNet> provider, BlockPos pos) {
-            super(provider, pos);
+        public PowerNode(INetworkProvider<PowerNet> provider, BlockPos... positions) {
+            super(provider, positions);
         }
 
         public PowerNode setConnections(NodeDirPos... connections) {

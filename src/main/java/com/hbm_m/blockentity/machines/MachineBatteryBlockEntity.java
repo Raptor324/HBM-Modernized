@@ -162,19 +162,43 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
             be.lastEnergySample = cur;
         }
 
-        int mode = be.getCurrentMode();
-        if (mode == 0 || mode == 1) {
-            be.chargeFromBatterySlot(SLOT_CHARGE);
-        }
-        if (mode == 0 || mode == 2) {
-            be.chargeItemInSlot(SLOT_DISCHARGE);
+        // 1:1 TileEntityMachineBattery: slot 0 discharges batteries into block, slot 1 charges items from block,
+        // unconditionally regardless of redstone mode and limited by the item's own rate (not network mode speed).
+        be.chargeFromBatterySlotUnconditional(SLOT_CHARGE);
+        be.chargeItemInSlot(SLOT_DISCHARGE);
+    }
+
+    private void chargeFromBatterySlotUnconditional(int slot) {
+        ItemStack batteryStack = inventory.getStackInSlot(slot);
+        if (batteryStack.isEmpty()) return;
+
+        long energyNeeded = this.capacity - this.energy;
+        if (energyNeeded <= 0) return;
+
+        boolean transferred = com.hbm_m.api.energy.ItemEnergyAccess.getHbmProvider(batteryStack).map(itemEnergy -> {
+            if (!itemEnergy.canExtract()) return false;
+            long maxTransfer = Math.min(energyNeeded, itemEnergy.getProvideSpeed());
+            if (maxTransfer <= 0) return false;
+            long extracted = itemEnergy.extractEnergy(maxTransfer, false);
+            if (extracted > 0) {
+                setEnergyStored(this.energy + extracted);
+                return true;
+            }
+            return false;
+        }).orElse(false);
+
+        if (transferred) return;
+
+        long extractedHe = com.hbm_m.api.energy.ItemEnergyAccess.extractHeFromFe(batteryStack, energyNeeded, false);
+        if (extractedHe > 0) {
+            setEnergyStored(this.energy + extractedHe);
         }
     }
 
     public void handleButtonPress(int buttonId) {
         switch (buttonId) {
-            case 0 -> this.data.set(0, (this.modeOnNoSignal + 1) % 4);
-            case 1 -> this.data.set(1, (this.modeOnSignal + 1) % 4);
+            case 0 -> this.data.set(0, BatterySocketBlockEntity.nextMode(this.modeOnNoSignal));
+            case 1 -> this.data.set(1, BatterySocketBlockEntity.nextMode(this.modeOnSignal));
             case 2 -> {
                 // Паритет с оригиналом: батареи ограничены приоритетами LOW..HIGH (без LOWEST/HIGHEST)
                 Priority[] priorities = Priority.values();

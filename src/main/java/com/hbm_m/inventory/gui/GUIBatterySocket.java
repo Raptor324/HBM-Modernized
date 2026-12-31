@@ -64,7 +64,12 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 4210752, false);
     }
 
+    private boolean hasBatteryInserted() {
+        return menu.slots.size() > 36 && menu.slots.get(36).hasItem();
+    }
+
     private void renderEnergyBar(GuiGraphics graphics, int x, int y) {
+        if (!hasBatteryInserted()) return;
         long energy = menu.getEnergy();
         long maxEnergy = menu.getMaxEnergy();
         if (maxEnergy <= 0) return;
@@ -106,7 +111,7 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
     @Override
     protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderTooltip(graphics, mouseX, mouseY);
-        if (isMouseOver(mouseX, mouseY, 62, 69 - 52, 34, 52)) {
+        if (hasBatteryInserted() && isMouseOver(mouseX, mouseY, 62, 69 - 52, 34, 52)) {
             List<Component> tooltip = new ArrayList<>();
             long energy = menu.getEnergy();
             long maxEnergy = menu.getMaxEnergy();

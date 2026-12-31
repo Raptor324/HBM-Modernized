@@ -28,17 +28,13 @@ public class MachineBatteryBlockItem extends BlockItem implements ITooltipProvid
 
     @Override
     public void appendHbmTooltip(ItemStack pStack, @Nullable Level pLevel, List<Component> pTooltip, TooltipFlag pFlag) {
-        // Используем long для вычислений
-        // Если у тебя есть утилита EnergyFormatter.format(long), лучше использовать её для красивых чисел (1M, 1G и т.д.)
+        String maxStr = com.hbm_m.util.EnergyFormatter.format(maxPower);
+        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.capacity", maxStr).withStyle(ChatFormatting.GOLD));
+        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.charge_speed", com.hbm_m.util.EnergyFormatter.format(maxPower / 200)).withStyle(ChatFormatting.GOLD));
+        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.discharge_speed", com.hbm_m.util.EnergyFormatter.format(maxPower / 600)).withStyle(ChatFormatting.GOLD));
 
-        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.capacity", maxPower).withStyle(ChatFormatting.GOLD));
-        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.charge_speed", maxPower / 200).withStyle(ChatFormatting.GOLD));
-        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.discharge_speed", maxPower / 600).withStyle(ChatFormatting.GOLD));
-
-        // Читаем энергию из NBT
+        long energy = 0;
         if (StackNbt.has(pStack)) {
-            // BlockEntityTag на 1.20.1 — NBT-подтег (getTagElement); на 1.21.1 — тот же ключ
-            // "BlockEntityTag" внутри CUSTOM_DATA (BlockItem пишет туда BE-данные при placement-копии).
             //? if < 1.21.1 {
             CompoundTag blockEntityTag = pStack.getTagElement("BlockEntityTag");
             //?} else {
@@ -46,21 +42,15 @@ public class MachineBatteryBlockItem extends BlockItem implements ITooltipProvid
             CompoundTag blockEntityTag = custom != null && custom.contains("BlockEntityTag")
                     ? custom.getCompound("BlockEntityTag") : null;
             *///?}
-            // The block entity writes "energy" as a long; getInt truncated anything above 2^31 to a
-            // wrong (often negative) number. "Energy" is the legacy copy_nbt spelling.
             if (blockEntityTag != null) {
-                long energy = 0;
                 if (blockEntityTag.contains("energy")) {
                     energy = blockEntityTag.getLong("energy");
                 } else if (blockEntityTag.contains("Energy")) {
                     energy = blockEntityTag.getLong("Energy");
                 }
-
-                if (energy > 0) {
-                    pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.stored", energy, maxPower).withStyle(ChatFormatting.YELLOW));
-                }
             }
         }
-
+        pTooltip.add(Component.translatable("tooltip.hbm_m.machine_battery.stored",
+                com.hbm_m.util.EnergyFormatter.format(energy), maxStr).withStyle(ChatFormatting.YELLOW));
     }
 }
