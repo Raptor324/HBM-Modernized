@@ -1921,7 +1921,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("@")
                 .pattern("!")
                 .define('%', Ingredient.of(Tags.Items.GLASS_PANES))
-                .define('@', ModMaterialItems.item(ModMaterials.RED_COPPER, MaterialShape.POWDER))
+                .define('@', ModMaterialItems.item(ModMaterials.BROMINE, MaterialShape.POWDER))
                 .define('!', ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE))
                 .unlockedBy(getHasName(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE)), has(ModMaterialItems.item(ModMaterials.STEEL, MaterialShape.PLATE)))
                 .save(writer, recipeId("crafting/flood_lamp"));

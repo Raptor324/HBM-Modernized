@@ -996,10 +996,10 @@ public class ModBlocks {
                     .requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> CAGE_LAMP = registerBlock("cage_lamp",
-            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 2, com.hbm_m.block.decorations.SpotlightBlock.LightType.INCANDESCENT, true, () -> ModBlocks.CAGE_LAMP_OFF.get(), () -> ModBlocks.CAGE_LAMP.get()));
+            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 2, com.hbm_m.block.decorations.SpotlightBlock.LightType.INCANDESCENT, true, () -> ModBlocks.CAGE_LAMP_OFF.get(), () -> ModBlocks.CAGE_LAMP.get()));
 
     public static final RegistrySupplier<Block> FLOOD_LAMP = registerBlock("flood_lamp",
-            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 32, com.hbm_m.block.decorations.SpotlightBlock.LightType.HALOGEN, true, () -> ModBlocks.FLOOD_LAMP_OFF.get(), () -> ModBlocks.FLOOD_LAMP.get()));
+            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 32, com.hbm_m.block.decorations.SpotlightBlock.LightType.HALOGEN, true, () -> ModBlocks.FLOOD_LAMP_OFF.get(), () -> ModBlocks.FLOOD_LAMP.get()));
 
     public static final RegistrySupplier<Block> C4 = registerBlock("c4",
             // audit10: 1:1 BlockC4 (BlockTNTBase, Explosion 15) statt der Eigenbau-C4Block-Krater-Logik
@@ -2498,7 +2498,7 @@ public class ModBlocks {
             () -> new com.hbm_m.block.decorations.EmitterBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5F, 12.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion()));
     /** R6b: 1:1 PartEmitter. */
     public static final RegistrySupplier<Block> PART_EMITTER = registerBlock("part_emitter",
-            () -> new com.hbm_m.block.decorations.PartEmitterBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5F, 12.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion()));
+            () -> new com.hbm_m.block.decorations.PartEmitterBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5F, 12.0F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
     /** R6b: 1:1 DecoBlock boxcar / boat mit TileEntityDecoBlock. */
     public static final RegistrySupplier<Block> BOXCAR = registerBlock("boxcar",
             () -> new com.hbm_m.block.decorations.DecoModelTEBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(10F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), com.hbm_m.block.decorations.DecoModelTEBlock.Kind.BOXCAR));
@@ -4100,13 +4100,13 @@ public class ModBlocks {
 
     // ---- R6b: Scheinwerfer 1:1 (Spotlight/SpotlightModular/SpotlightBeam) ----
     public static final RegistrySupplier<Block> CAGE_LAMP_OFF = registerBlock("cage_lamp_off",
-            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 2, com.hbm_m.block.decorations.SpotlightBlock.LightType.INCANDESCENT, false, () -> ModBlocks.CAGE_LAMP_OFF.get(), () -> ModBlocks.CAGE_LAMP.get()));
+            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 2, com.hbm_m.block.decorations.SpotlightBlock.LightType.INCANDESCENT, false, () -> ModBlocks.CAGE_LAMP_OFF.get(), () -> ModBlocks.CAGE_LAMP.get()));
     public static final RegistrySupplier<Block> FLOOD_LAMP_OFF = registerBlock("flood_lamp_off",
-            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 32, com.hbm_m.block.decorations.SpotlightBlock.LightType.HALOGEN, false, () -> ModBlocks.FLOOD_LAMP_OFF.get(), () -> ModBlocks.FLOOD_LAMP.get()));
+            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 32, com.hbm_m.block.decorations.SpotlightBlock.LightType.HALOGEN, false, () -> ModBlocks.FLOOD_LAMP_OFF.get(), () -> ModBlocks.FLOOD_LAMP.get()));
     public static final RegistrySupplier<Block> FLUORESCENT_LAMP = registerBlock("fluorescent_lamp",
-            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 8, com.hbm_m.block.decorations.SpotlightBlock.LightType.FLUORESCENT, true, () -> ModBlocks.FLUORESCENT_LAMP_OFF.get(), () -> ModBlocks.FLUORESCENT_LAMP.get()));
+            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 8, com.hbm_m.block.decorations.SpotlightBlock.LightType.FLUORESCENT, true, () -> ModBlocks.FLUORESCENT_LAMP_OFF.get(), () -> ModBlocks.FLUORESCENT_LAMP.get()));
     public static final RegistrySupplier<Block> FLUORESCENT_LAMP_OFF = registerBlock("fluorescent_lamp_off",
-            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 8, com.hbm_m.block.decorations.SpotlightBlock.LightType.FLUORESCENT, false, () -> ModBlocks.FLUORESCENT_LAMP_OFF.get(), () -> ModBlocks.FLUORESCENT_LAMP.get()));
+            () -> new com.hbm_m.block.decorations.SpotlightBlock(BlockHooks.copy(Blocks.IRON_BLOCK).mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(0.5F, 0.5F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), 8, com.hbm_m.block.decorations.SpotlightBlock.LightType.FLUORESCENT, false, () -> ModBlocks.FLUORESCENT_LAMP_OFF.get(), () -> ModBlocks.FLUORESCENT_LAMP.get()));
     public static final RegistrySupplier<Block> SPOTLIGHT_BEAM = registerBlockWithoutItem("spotlight_beam",
             () -> new com.hbm_m.block.decorations.SpotlightBeamBlock(BlockBehaviour.Properties.of().air().noCollission().noLootTable().replaceable().lightLevel(s -> 15).strength(-1.0F, 600000.0F)));
 

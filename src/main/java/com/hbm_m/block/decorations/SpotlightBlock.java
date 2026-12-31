@@ -239,7 +239,6 @@ public class SpotlightBlock extends Block implements ISpotlight {
     public void neighborChanged(BlockState state, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean isMoving) {
         if (world.isClientSide) return;
         if (neighborBlock instanceof SpotlightBeamBlock) return;
-        if (neighborBlock == Blocks.AIR) return;
 
         Direction dir = state.getValue(FACING);
         if (!canPlace(world, pos, dir)) {

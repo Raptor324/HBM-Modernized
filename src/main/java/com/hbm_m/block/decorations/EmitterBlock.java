@@ -101,8 +101,8 @@ public class EmitterBlock extends BaseEntityBlock implements IToolable {
     }
     //?} else {
     /*@Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return hbmOnUse(state, level, pos, player, InteractionHand.MAIN_HAND);
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack hbmHeld, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.hbm_m.platform.BlockHooks.useItemResult(hbmOnUse(state, level, pos, player, hand));
     }
     *///?}
 
