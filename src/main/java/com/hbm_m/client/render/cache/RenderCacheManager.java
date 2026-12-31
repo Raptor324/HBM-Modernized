@@ -131,6 +131,10 @@ public final class RenderCacheManager {
                     com.hbm_m.client.render.shader.RawFullscreenQuad::destroy);
             guarded("RawDhDepthCopy.destroy",
                     com.hbm_m.client.render.shader.RawDhDepthCopy::destroy);
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+                guarded("FarLodDepthScope.destroy",
+                        com.hbm_m.client.render.lod.FarLodDepthScope::destroy);
+            }
             guarded("RawScreenSpaceLight.destroy",
                     com.hbm_m.client.render.shader.RawScreenSpaceLight::destroy);
             guarded("RawNukeCloudPass.destroy",

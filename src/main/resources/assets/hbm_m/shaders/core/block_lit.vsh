@@ -39,6 +39,7 @@ in float InstFadeAlpha;
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform float FadeAlpha;
+uniform float MissileExhaust;
 
 // 8-corner trilinear lightmap uniforms (used by the non-instanced path).
 // Corner index encoding matches LightSampleCache.getOrSample8:
@@ -56,6 +57,9 @@ out vec2 doorDistances;
 out vec2 lightmapUV;
 out float vertexDistance;
 out vec3 fragNormal;
+out vec3 cinemaNormal;
+out vec3 cinemaPosition;
+uniform vec4 CinemaParams;
 // World normal (instance/model rotation without view matrix) for directional shading.
 out vec3 worldNormal;
 // Per-vertex fade: InstBboxSize.w when instancing (batched flush reads stale uniform otherwise).
@@ -167,6 +171,10 @@ void main() {
     vec2 uvLm = trilinearLightUv(w, lc01, lc23, lc45, lc67);
 
     vec4 viewPos = modelView * vec4(Position, 1.0);
+    if (CinemaParams.w > 0.0) {
+        cinemaPosition = viewPos.xyz;
+        cinemaNormal = transpose(inverse(mat3(modelView))) * Normal;
+    }
     gl_Position = ProjMat * viewPos;
 
     texCoord = UV0;
@@ -186,4 +194,16 @@ void main() {
     vFadeAlpha = FadeAlpha;
 #endif
     vColor = vec4(1.0);
+#ifndef USE_INSTANCING
+    if (MissileExhaust > 0.5) {
+        // Model-space -Y points out of the nozzles, independent of camera and launch orientation.
+        float t = 1.0 - smoothstep(0.0, CinemaParams.w > 0.0 ? 3.0 : 10.0, Position.y);
+        float facing = clamp(-Normal.y, -1.0, 1.0);
+        float bounce = 0.48 * (1.0 + min(facing, 0.0));
+        float heat = t * (bounce + 0.52 * max(facing, 0.0));
+        if (CinemaParams.w > 0.0) heat *= 0.38;
+        lightmapUV.x = max(lightmapUV.x, (8.0 + 240.0 * sqrt(heat)) / 256.0);
+        vColor.rgb += vec3(0.65, 0.21, 0.015) * heat;
+    }
+#endif
 }

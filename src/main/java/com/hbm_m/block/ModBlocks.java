@@ -2985,7 +2985,7 @@ public class ModBlocks {
             () -> new Block(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> CONVERTER_RF_HE = MACHINE_CONVERTER_RF_HE;
     public static final RegistrySupplier<Block> NETWORK_SEPARATOR = registerBlock("network_separator",
-            () -> new com.hbm_m.block.machines.NetworkSeparatorBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.NetworkSeparatorBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 10.0F).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> FLOW_CONTROL_PUMP = registerBlock("flow_control_pump",
             () -> new com.hbm_m.block.machines.FlowControlPumpBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).sound(SoundType.STONE)));
     /** Genuinely missing from the port until now. */

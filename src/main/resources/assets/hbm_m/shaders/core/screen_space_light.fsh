@@ -24,6 +24,9 @@ uniform float     uSrcRadius[8];
 uniform vec2      uSrcShock[8];
 uniform vec4      uSrcExtra[8];
 uniform vec3      uSrcLightTint[8];
+uniform vec4      uMissileLights[16];
+uniform vec4      uMissileColors[16];
+uniform int       uMissileLightCount;
 uniform float     uTime;
 uniform float     uVanillaFar;
 uniform float     uIntensity;
@@ -638,6 +641,10 @@ vec3 surfaceAlbedo(vec3 scene, vec3 relP, vec3 N, float viewDist, bool isFarLod)
     return max(albedo, vec3(0.0));
 }
 
+vec3 compressExhaust(vec3 x) {
+    return x / (1.0 + max(x.r, max(x.g, x.b)));
+}
+
 // Extended Reinhard (W = 7.5): strictly 0 -> 0 with slope 1 (zero boundary seam).
 // Peak highlights desaturate cleanly toward blinding white / pale ice-blue during the
 // flash phase (flashMix -> 1) and crisp neutral white during decay (no muddy cream cast).
@@ -650,10 +657,8 @@ vec3 compressHdr(vec3 x, float flashMix) {
     return clamp((x * (1.0 + x * invW2)) / (1.0 + x), 0.0, 1.0);
 }
 
-// Experimental 3D world-space post-blast dust haze and flying ash/ember motes.
-// Both layers live strictly in 3D world space (zero 2D screen-glued noise or wobble),
-// are occluded by world geometry via surfEuclid, and blow radially outward from the blast.
-void evalPostBlastDust(vec3 dir, vec3 S, float groundY, float surfEuclid, float camDist, float R,
+// Ground haze and ash expand around a fixed blast origin, independent of the observer.
+void evalPostBlastDust(vec3 dir, vec3 S, float groundY, vec3 relP, float camDist, float R,
                        float ageSec, float scale, float heatNorm, vec3 lightTint,
                        inout vec3 outDustCol, inout float outDustAlpha,
                        inout vec3 outEmberGlow, inout float outDustDesat) {
@@ -667,10 +672,12 @@ void evalPostBlastDust(vec3 dir, vec3 S, float groundY, float surfEuclid, float 
     float strength = dustActive * distDensity;
     if (strength <= 0.001) return;
 
-    // Horizontal outward blast wind direction at the camera
-    vec3 horizBlast = vec3(uCamPos.x - S.x, 0.0, uCamPos.z - S.z);
-    float hbLen = length(horizBlast);
-    vec3 blastWindDir = (hbLen > 1e-3) ? (horizBlast / hbLen) : vec3(1.0, 0.0, 0.0);
+    // Recover sub-block camera motion even when the absolute float position is coarse.
+    vec3 camFine = mod(uCamBlockMod - mod(uCamPos, 64.0) + 32.0, 64.0) - 32.0;
+    vec3 eyeOffset = reconstructRelPos(vTexCoord, 0.0);
+    float surfEuclid = dot(relP - eyeOffset, dir);
+    vec3 origin = (uCamPos - vec3(S.x, groundY, S.z)) + camFine + eyeOffset;
+    float expansion = ageSec / (ageSec + 10.0 * scaleDur);
 
     vec3 toLight = (S - uCamPos) / max(camDist, 1e-4);
     float fwdGlow = pow(max(0.0, dot(dir, toLight)), 2.5);
@@ -683,16 +690,18 @@ void evalPostBlastDust(vec3 dir, vec3 S, float groundY, float surfEuclid, float 
         float dt = (tEnd - tStart) / 5.0;
         float invHeightScale = 1.0 / (42.0 * max(scale, 0.75));
         float hazeOptical = 0.0;
-        vec3 windShift = blastWindDir * (ageSec * 7.5) + vec3(0.0, ageSec * 0.9, 0.0);
+        float hazeSpread = 1.0 + 0.55 * expansion;
 
         for (int s = 0; s < 5; s++) {
             float t = tStart + (float(s) + jitter) * dt;
-            vec3 wp = uCamPos + dir * t;
-            float hAbove = max(0.0, wp.y - groundY);
+            vec3 samplePos = origin + dir * t;
+            float hAbove = max(0.0, samplePos.y);
             float heightWeight = exp(-hAbove * invHeightScale);
             if (heightWeight > 0.01) {
                 float nearFade = smoothstep(4.0, 22.0, t);
-                vec3 sp = mod(wp - windShift, 256.0) * 0.042;
+                samplePos.xz /= hazeSpread;
+                samplePos.y -= ageSec * 0.9;
+                vec3 sp = samplePos * 0.042;
                 float n = noise3D(sp) * 0.65 + noise3D(sp * 2.13 + vec3(17.1, 31.4, 9.7)) * 0.35;
                 hazeOptical += smoothstep(0.36, 0.80, n) * heightWeight * nearFade * (dt / 120.0);
             }
@@ -709,24 +718,15 @@ void evalPostBlastDust(vec3 dir, vec3 S, float groundY, float surfEuclid, float 
         }
     }
 
-    // 2. Real 3D world-space flying ash motes & glowing embers (12-cell 3D DDA walk)
-    //    Particles move radially outward from ground zero with 3D parallax, perspective,
-    //    wind-aligned motion streaks, and full world-depth occlusion.
-    // Constant outward velocity ensures strictly monotonic advection (no speed reversal as heat decays)
-    vec3 windVel = blastWindDir * 13.0 + vec3(0.0, -1.4, 0.0);
-    vec3 windUnit = normalize(windVel);
-    const float cellSize = 1.85;
-    const float invCell = 1.0 / cellSize;
-    const float wrapSpan = 128.0 * cellSize;
-
-    vec3 ro = mod(uCamPos - windVel * ageSec, wrapSpan) * invCell;
-    vec3 safeRd = vec3(
-            abs(dir.x) < 1e-5 ? 1e-5 : dir.x,
-            abs(dir.y) < 1e-5 ? 1e-5 : dir.y,
-            abs(dir.z) < 1e-5 ? 1e-5 : dir.z);
-    vec3 invRd = 1.0 / safeRd;
-    vec3 stepDir = sign(safeRd);
-    vec3 tDelta = abs(invRd);
+    // Trace an expanding, settling grid. Transform both ray origin and direction
+    // so DDA crossings and depth tests stay in world units.
+    float spread = 1.0 + 0.90 * expansion;
+    vec3 cellSize = vec3(1.45 * spread, 1.85, 1.45 * spread);
+    vec3 ro = (origin + vec3(0.0, 1.4 * ageSec, 0.0)) / cellSize;
+    vec3 rd = dir / cellSize;
+    vec3 stepDir = mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), rd));
+    vec3 tDelta = 1.0 / max(abs(rd), vec3(1e-6));
+    vec3 invRd = stepDir * tDelta;
     vec3 cell = floor(ro);
     vec3 tMax = ((cell + step(vec3(0.0), stepDir)) - ro) * invRd;
 
@@ -734,46 +734,55 @@ void evalPostBlastDust(vec3 dir, vec3 S, float groundY, float surfEuclid, float 
             clamp(heatNorm * (0.35 + 0.65 * fwdGlow), 0.0, 1.0));
     vec3 emberCol = vec3(3.2, 1.05, 0.22) * lightTint * max(heatNorm, 0.0);
 
+    // A ray can cross up to three faces before its first full cell of travel.
+    // Fade before the 12-cell budget runs out, including diagonal views.
+    float gridRate = dot(abs(rd), vec3(1.0));
+    float range = min(22.0, 9.0 / gridRate);
+    float limit = min(surfEuclid, range);
+    float radialRate = (0.90 * (1.0 - expansion)) / ((ageSec + 10.0 * scaleDur) * spread);
     for (int k = 0; k < 12; k++) {
         vec3 wrappedCell = mod(cell, 128.0);
         vec3 h = hash33(wrappedCell);
-        if (h.x < 0.72 * strength) {
+        float presence = smoothstep(h.x, h.x + 0.08, 0.76 * strength);
+        if (presence > 0.0) {
             vec3 p = cell + 0.18 + 0.64 * hash33(wrappedCell + vec3(7.3, 19.1, 3.7));
-            vec3 toP = p - ro;
-            float tHit = dot(toP, dir);
-            float worldT = tHit * cellSize;
-            if (worldT > 0.75 && worldT < min(surfEuclid, 22.0)) {
-                vec3 diff = toP - dir * tHit;
+            vec3 toP = (p - ro) * cellSize;
+            float worldT = dot(toP, dir);
+            if (worldT > 0.75 && worldT < limit) {
+                vec3 diff = toP - dir * worldT;
+                // Align each streak with its own outward velocity and settling speed.
+                vec3 velocity = (origin + toP) * radialRate;
+                velocity.y = -1.4;
+                float speed = length(velocity);
+                vec3 windUnit = velocity / speed;
                 vec3 alongW = windUnit * dot(diff, windUnit);
-                vec3 perpW = diff - alongW;
-                // Elongate slightly along the 3D wind vector for natural motion streaks
-                float dEllip = length(perpW + alongW * 0.35);
-                float moteRad = (0.013 + 0.015 * h.y) + worldT * 0.00085;
-                float mote = smoothstep(moteRad, moteRad * 0.22, dEllip);
+                float stretch = min(0.65, speed * 0.05);
+                float dEllip = length(diff - alongW * stretch);
+                float moteRad = (0.013 + 0.015 * h.y) * 1.85 + worldT * 0.0016;
+                float mote = 1.0 - smoothstep(moteRad * 0.22, moteRad, dEllip);
                 if (mote > 0.001) {
-                    float mFade = smoothstep(0.75, 2.0, worldT) * (1.0 - smoothstep(15.0, 22.0, worldT));
-                    mote *= mFade;
-                    if (h.z > 0.78 && heatNorm > 0.12) {
-                        outEmberGlow += emberCol * (mote * 0.90);
-                    } else {
-                        float a = mote * 0.65;
-                        outDustCol += ashFlakeCol * a;
-                        outDustAlpha = min(0.75, outDustAlpha + a);
-                    }
+                    mote *= presence * smoothstep(0.75, 2.0, worldT)
+                          * (1.0 - smoothstep(range * 0.70, range, worldT))
+                          * smoothstep(0.0, 0.20, surfEuclid - worldT);
+                    float glow = step(0.78, h.z) * smoothstep(0.06, 0.18, heatNorm);
+                    outEmberGlow += emberCol * (mote * glow * 0.90);
+                    float a = mote * (1.0 - glow) * 0.65;
+                    outDustCol += ashFlakeCol * a;
+                    outDustAlpha = min(0.75, outDustAlpha + a);
                 }
             }
         }
 
         if (tMax.x < tMax.y && tMax.x < tMax.z) {
-            if (tMax.x * cellSize >= surfEuclid) break;
+            if (tMax.x >= limit) break;
             cell.x += stepDir.x;
             tMax.x += tDelta.x;
         } else if (tMax.y < tMax.z) {
-            if (tMax.y * cellSize >= surfEuclid) break;
+            if (tMax.y >= limit) break;
             cell.y += stepDir.y;
             tMax.y += tDelta.y;
         } else {
-            if (tMax.z * cellSize >= surfEuclid) break;
+            if (tMax.z >= limit) break;
             cell.z += stepDir.z;
             tMax.z += tDelta.z;
         }
@@ -917,8 +926,12 @@ vec3 fetchScene(vec2 uv) {
 }
 
 void main() {
-    if (uSourceCount <= 0 && uHasCloudLayer == 0) {
-        fragColor = vec4(0.0);
+    if (uSourceCount <= 0 && uMissileLightCount <= 0 && uHasCloudLayer == 0) {
+        if (uDebugReplace != 0) {
+            fragColor = vec4(0.0);
+        } else {
+            discard;
+        }
         return;
     }
 
@@ -945,7 +958,7 @@ void main() {
             ? max(textureLod(uCloudBloomTex, uv, 0.0).rgb, vec3(0.0)) * 0.38
             : vec3(0.0);
 
-    bool doLight = (uLightEnabled != 0 && uIntensity > 0.001 && uSourceCount > 0);
+    bool doLight = (uLightEnabled != 0 && uIntensity > 0.001 && (uSourceCount > 0 || uMissileLightCount > 0));
     // Do not skip behind-light under active shockwaves so refracting an opaque cloud edge
     // never exposes an unlit dark band behind the shifted silhouette.
     bool anyActiveShock = false;
@@ -962,6 +975,8 @@ void main() {
     vec3 N = (!skipBehindLight && geometry) ? deriveNormal(uv, relP, viewDist, isFarLod, wasHealed) : vec3(0.0, 1.0, 0.0);
 
     vec3 surfaceIrradiance = vec3(0.0);
+    vec3 exhaustSurface = vec3(0.0);
+    vec3 exhaustHalo = vec3(0.0);
     vec3 behindAtmLight = vec3(0.0);
     vec3 frontAtmLight = vec3(0.0);
     vec3 frontShockwave = vec3(0.0);
@@ -1069,7 +1084,7 @@ void main() {
 
         // 7. Experimental 3D world-space post-blast dust haze & flying ash/ember motes
         if (uDustEnabled != 0 && uCine > 0.001) {
-            evalPostBlastDust(dir, S, groundY, surfEuclid, camDist, R, ageSec, scale, heatNorm, lightTint,
+            evalPostBlastDust(dir, S, groundY, relP, camDist, R, ageSec, scale, heatNorm, lightTint,
                     dustCol, dustAlpha, emberGlow, dustDesat);
         }
     }
@@ -1079,6 +1094,65 @@ void main() {
         behindAtmLight    *= uIntensity;
         frontAtmLight     *= uIntensity;
         flashBleach       *= uIntensity;
+    }
+
+    // 8. Flying ballistic missile exhaust point lights (local surface glow + depth-occluded nozzle halo).
+    //    Applied after nuke uIntensity scaling so high nukeLightIntensity values do not flood the sky
+    //    or wash the fiery orange exhaust out into pale cream.
+    if (doLight && uMissileLightCount > 0) {
+        for (int i = 0; i < uMissileLightCount; i++) {
+            vec4 ml = uMissileLights[i];
+            vec4 mc = uMissileColors[i];
+            vec3 M = ml.xyz;
+            float R = max(ml.w, 1.0);
+            float mInt = mc.w;
+            if (mInt <= 0.0) continue;
+
+            vec3 camToM = M - uCamPos;
+            float tClose = dot(camToM, dir);
+            float perp = length((dir * tClose) - camToM);
+
+            if (geometry && !skipBehindLight) {
+                vec3 mP = P;
+                float d = length(M - mP);
+                // Distant track-rendered missiles write extended-projection depth (near=0.05, far=8e6);
+                // when vanilla uProjInv decodes those pixels short of M, recover true world position.
+                if (d >= R && tClose > 32.0 && perp < min(R * 0.35, 16.0)) {
+                    float d0m = sampleRawDepth(uv);
+                    if (d0m < 1.0) {
+                        float fnExt = (8000000.0 * 0.05) / (8000000.0 - 0.05);
+                        float zExt = fnExt / max(1.0 - d0m, 1e-7);
+                        if (abs(zExt - tClose) < min(R * 0.45, 20.0)) {
+                            mP = reconstructWorldPos(uv, zExt);
+                            d = length(M - mP);
+                        }
+                    }
+                }
+                if (d < R) {
+                    vec3 toM = M - mP;
+                    vec3 L = toM / max(d, 1e-4);
+                    float a = 1.0 - d / R;
+                    a = a * a;
+                    // The hull gets its own vertex lighting. Keep bounce on nearby terrain subtle.
+                    float diffuse = 0.035 + 0.965 * max(dot(N, L), 0.0);
+                    float boost = 1.0 + 0.35 / (1.0 + d * d * 0.25);
+                    exhaustSurface += mc.rgb * diffuse * a * boost * mInt;
+                }
+            }
+
+            if (tClose > 0.5 && (!geometry || tClose < surfEuclid + 0.08)) {
+                float maxHaloR = R * 0.24;
+                if (perp < maxHaloR) {
+                    float distFade = 1.0 / (1.0 + tClose * 0.0025);
+                    float halo = exp(-perp / max(R * 0.030, 0.45)) * 0.22
+                               + exp(-perp / max(R * 0.080, 1.0)) * 0.022;
+                    halo *= 1.0 - smoothstep(maxHaloR * 0.55, maxHaloR, perp);
+                    if (!skipBehindLight) {
+                        exhaustHalo += mc.rgb * halo * mInt * distFade;
+                    }
+                }
+            }
+        }
     }
 
     behindAtmLight += behindShockwave;
@@ -1117,7 +1191,7 @@ void main() {
         bool hasAnyWork = (cloudAlpha > 0.0005)
                 || (dustAlpha > 0.0005)
                 || (dustDesat > 0.0005)
-                || (dot(surfaceIrradiance + behindAtmLight + frontAdded, vec3(1.0)) > 0.0001)
+                || (dot(surfaceIrradiance + behindAtmLight + frontAdded + exhaustSurface + exhaustHalo, vec3(1.0)) > 0.0001)
                 || (dot(uvDistortScene, uvDistortScene) > 1e-10);
         if (!hasAnyWork) {
             fragColor = vec4(fetchScene(uv), 1.0);
@@ -1143,6 +1217,10 @@ void main() {
         }
         vec3 sceneLit = ambient + compressHdr(behindLight, maxFlashMix) * max(1.0 - ambient, vec3(0.0));
 
+        // Preserve the amber hue and the original texture. Do not lift dark pixels like a nuclear flash.
+        vec3 engine = exhaustSurface * mix(ambient, max(baseScene, vec3(0.0)), 0.32) + exhaustHalo;
+        sceneLit += compressExhaust(engine) * max(1.0 - sceneLit, vec3(0.0));
+
         // 2. Composite offscreen mushroom cloud: base smoke keeps exact NTM brightness without darkening
         vec3 withCloud = sceneLit * (1.0 - cloudAlpha) + cloudBase;
 
@@ -1159,7 +1237,8 @@ void main() {
         // Fallback when scene texture copy is unavailable (premultiplied GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         vec3 cloudUnprem = (cloudAlpha > 1e-4) ? (cloudBase / cloudAlpha) : vec3(0.0);
         vec3 cloudSrgb = pow(max(cloudUnprem, vec3(0.0)), vec3(1.0 / 2.2)) * cloudAlpha;
-        vec3 addLin = compressHdr(surfaceIrradiance * 0.5 + behindAtmLight, maxFlashMix) * (1.0 - cloudAlpha)
+        vec3 addLin = (compressHdr(surfaceIrradiance * 0.5 + behindAtmLight, maxFlashMix)
+                     + compressExhaust(exhaustSurface * 0.16 + exhaustHalo)) * (1.0 - cloudAlpha)
                 + compressHdr(frontAdded, maxFlashMix) + dustCol;
         vec3 addSrgb = pow(max(addLin, vec3(0.0)), vec3(1.0 / 2.2));
         fragColor = vec4(cloudSrgb + addSrgb, clamp(cloudAlpha + dustAlpha * (1.0 - cloudAlpha), 0.0, 1.0));

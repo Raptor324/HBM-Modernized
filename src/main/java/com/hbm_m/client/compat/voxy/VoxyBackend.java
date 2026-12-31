@@ -70,6 +70,13 @@ public final class VoxyBackend implements FarTerrainBackend {
     }
 
     @Override
+    public int detailLevelAt(double effectiveDistanceBlocks) {
+        if (effectiveDistanceBlocks <= 192.0) return 0;
+        int level = (int) Math.floor(Math.log(effectiveDistanceBlocks / 192.0) / Math.log(2.0));
+        return Math.max(0, Math.min(4, level));
+    }
+
+    @Override
     public void beginFarDepthPass(LongRangeContext ctx) {
         DhDepthScope.beginFarDepth(this);
     }

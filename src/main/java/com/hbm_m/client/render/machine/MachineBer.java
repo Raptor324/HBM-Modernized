@@ -105,9 +105,13 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         long now = System.currentTimeMillis();
         if (now - ANIM_LAST_LOG > 5000L) {
             ANIM_LAST_LOG = now;
-            // Emit cache diagnostics only when explicitly enabled via -Dhbm.debugAnimCache=true
-            // or enableDebugLogging to avoid periodic shadow-pass log noise.
-            if (debugAnimCacheOn()) {
+            // Emit cache diagnostics unconditionally when -Dhbm.debugAnimCache=true.
+            // Under enableDebugLogging alone, skip single-pass windows with no shadow
+            // activity or hits: the delta cache is strictly intra-frame (shadow -> main),
+            // so non-shadow windows always report 0% hit and add log noise.
+            if (DEBUG_ANIM_CACHE_FLAG
+                    || (com.hbm_m.config.ModClothConfig.get().enableDebugLogging
+                        && (STORE_SHADOW > 0 || ANIM_HITS > 0 || DELTA_MISS_SHADOW > 0))) {
                 com.hbm_m.main.MainRegistry.LOGGER.info(
                         "[HBM-M] anim cache: hits={} misses={} ({}% hit) | off={} noState={} frame={} "
                                 + "delta={} (deltaShadow={} deltaMain={}) | stores: shadow={} main={}",
@@ -1447,6 +1451,12 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
         }
 
         BlockPos blockPos = blockEntity.getBlockPos();
+        if (com.hbm_m.world.lod.MachineLod.ENABLED && !com.hbm_m.client.render.ClientRenderFlags.guiRenderFrame()
+                && !ShaderCompatibilityDetector.isRenderingShadowPass()
+                && !com.hbm_m.compat.simulated.DiagramRenderCompat.isRenderingDiagram()
+                && !com.hbm_m.client.render.lod.NucleusFarLodPass.isLodProxy(blockEntity)) {
+            com.hbm_m.client.render.NucleusDispatcherBypass.noteCollectedThisFrame(blockPos.asLong());
+        }
 
         FrameCtx ctx = frameCtx;
         ctx.fadeAlpha = fade;
@@ -1963,13 +1973,17 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 }
                 // Frozen animation: the animated part is confirmed by the roster -
                 // the pose in the buffer matches the current one (epoch contract).
-                // PARAMETRIC parts are exempt: that contract only holds while the
-                // VSH advances them from uAnimTime (the parametric branch above).
-                // On the CPU fallback path (Iris / shadow / immediate) their pose
-                // is recomputed from the clock every frame - asserting under a
-                // stable epoch froze the tracked rig mid-leg and snapped it
-                // forward when the epoch flipped (the jerky assembler ring).
-                if (!fastAsserted && epochStableNow && part.animated() && part.parametric() == null
+                // Only TRACKED parametric rigs (isTracked() == true) are exempt:
+                // that contract only holds while the VSH advances them from
+                // uAnimTime (the parametric branch above). On the CPU fallback
+                // path (Iris / shadow / immediate) their pose is recomputed from
+                // the clock every frame - asserting under a stable epoch froze
+                // the tracked rig mid-leg and snapped it forward when the epoch
+                // flipped (the jerky assembler ring). Untracked parametric parts
+                // (translatingPart / rotatingPart) have full value-hashed epochs
+                // and are safe to assert here.
+                if (!fastAsserted && epochStableNow && part.animated()
+                        && (part.parametric() == null || !part.parametric().isTracked())
                         && part.tintOverride() == null
                         && part.clipPlanesResolver() == null) {
                     InstancedStaticPartRenderer inst = renderer.instanced();
@@ -1982,8 +1996,9 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                 // machines re-record animated parts only every Nth frame - in
                 // between the roster assert keeps the last pose (a brief freeze
                 // at distance, accepted by the reference implementation too).
-                // Parametric parts are exempt - see the epoch assert above.
-                if (!fastAsserted && part.animated() && part.parametric() == null
+                // Tracked parametric rigs are exempt - see the epoch assert above.
+                if (!fastAsserted && part.animated()
+                        && (part.parametric() == null || !part.parametric().isTracked())
                         && animationThrottled && part.tintOverride() == null
                         && part.clipPlanesResolver() == null) {
                     InstancedStaticPartRenderer inst = renderer.instanced();
@@ -2191,6 +2206,147 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
                             spec.id(), count, t.toString());
                 }
             }
+        }
+    }
+
+    /**
+     * Collects a distant unloaded machine (represented by a detached proxy {@link BlockEntity}
+     * carrying the exact {@code BlockState}) directly into Nucleus Pass 2 ({@code farInstanced}).
+     *
+     * <p>Executes the exact {@link MachineSpec} blockTransform, conditional part visibility
+     * (e.g. {@code Frame}), static part animators, and rest-pose parametric rigs (so assembler
+     * cogs/arm/slider, advassembler ring/arms, chemfactory fans, etc. all appear identically),
+     * skipping immediate hooks and live chunk light queries.</p>
+     */
+    @SuppressWarnings("unchecked")
+    public void collectFarLod(BlockEntity proxyRaw, PoseStack poseStack,
+                              MultiBufferSource bufferSource, int skyLight) {
+        if (proxyRaw == null) return;
+        T blockEntity;
+        try {
+            blockEntity = (T) proxyRaw;
+        } catch (ClassCastException e) {
+            return;
+        }
+
+        BakedModel rawModel = null;
+        try {
+            rawModel = getModel(blockEntity);
+        } catch (Throwable ignored) {}
+        //? if <26.1 {
+        if (rawModel == null) {
+            try {
+                rawModel = net.minecraft.client.Minecraft.getInstance()
+                        .getBlockRenderer().getBlockModel(blockEntity.getBlockState());
+            } catch (Throwable ignored) {}
+        }
+        //?}
+        rawModel = unwrapFabricForwardingModels(rawModel);
+        BakedModel model = getModelType(rawModel);
+        if (model == null) return;
+
+        BlockPos blockPos = blockEntity.getBlockPos();
+        int clampedSky = Math.max(0, Math.min(15, skyLight));
+        // Provide a small ambient blockLight floor when skyLight is 0 so underground or
+        // unlit-chunk machines never render as pure pitch-black silhouettes.
+        int blockLight = clampedSky == 0 ? 3 : 0;
+        int packedLight = net.minecraft.client.renderer.LightTexture.pack(blockLight, clampedSky);
+        float blockTexel = blockLight * 16.0F;
+        float skyTexel = clampedSky * 16.0F;
+        for (int c = 0; c < 16; c += 2) {
+            sharedLight8[c] = blockTexel;
+            sharedLight8[c + 1] = skyTexel;
+        }
+
+        machineBasePoseScratch.set(poseStack.last().pose());
+        machineBaseNormalScratch.set(poseStack.last().normal());
+        LegacyAnimator animator = LegacyAnimator.create(poseStack);
+        try {
+            try {
+                setupBlockTransform(animator, blockEntity);
+            } catch (Throwable ignored) {
+                poseStack.last().pose().set(machineBasePoseScratch);
+                poseStack.last().normal().set(machineBaseNormalScratch);
+            }
+
+            java.util.List<MachineSpec.PartDef<T>> parts = spec.parts();
+            BakedModel[] resolvedPartModels = spec.getPartModels(model);
+            for (int partIdx = 0; partIdx < parts.size(); partIdx++) {
+                MachineSpec.PartDef<T> part = parts.get(partIdx);
+                // Skip non-parametric animated parts (which require live animation state),
+                // but keep static parts AND parametric parts (rendered cleanly in rest pose!).
+                if (part.animated() && part.parametric() == null) {
+                    continue;
+                }
+                if (part.isConditional()) {
+                    boolean visible;
+                    try {
+                        visible = part.isVisible(blockEntity);
+                    } catch (Throwable ignored) {
+                        visible = false;
+                    }
+                    if (!visible) continue;
+                }
+
+                BakedModel partModel = resolvedPartModels != null ? resolvedPartModels[partIdx] : spec.partModel(part, model);
+                if (partModel == null && !part.dynamic()) continue;
+
+                String dynKey = null;
+                if (part.dynamic()) {
+                    try {
+                        dynKey = spec.dynamicCacheKeyValue(part, blockEntity);
+                    } catch (Throwable ignored) {
+                        continue;
+                    }
+                }
+                MachinePartRenderer renderer = spec.partRendererLazy(partIdx, part, partModel, blockEntity, dynKey);
+                if (renderer == null || !renderer.hasGeometry()) continue;
+
+                boolean savedPartPose = false;
+                try {
+                    if (part.parametric() != null) {
+                        MachineSpec.ParametricRig pa = part.parametric();
+                        if (pa.hasBaseYaw() || pa.hasBaseOffset()) {
+                            partPoseScratch.set(poseStack.last().pose());
+                            partNormalScratch.set(poseStack.last().normal());
+                            savedPartPose = true;
+                            pa.applyRecordStatic(poseStack, blockEntity, 0.0F);
+                        }
+                    } else if (part.animator() != null) {
+                        partPoseScratch.set(poseStack.last().pose());
+                        partNormalScratch.set(poseStack.last().normal());
+                        savedPartPose = true;
+                        boolean draw = part.animator().animate(blockEntity, 0.0F, 0L, poseStack);
+                        if (!draw) continue;
+                    }
+
+                    SingleMeshVboRenderer.setFadeAlpha(1.0F);
+                    PartEnqueueRequest rq = PartEnqueueRequest.obtain();
+                    rq.poseStack = poseStack;
+                    rq.blockPos = blockPos;
+                    rq.blockEntity = blockEntity;
+                    rq.bufferSource = bufferSource;
+                    rq.fadeMode = InstancedStaticPartRenderer.FADE_MODE_NONE;
+                    rq.staticPose = true;
+                    rq.packedLight = packedLight;
+                    rq.sharedCornerUV8 = sharedLight8;
+                    rq.lightBbox = null;
+                    rq.uvRect = spec.resolveUvRect(part, blockEntity);
+                    rq.tint = spec.resolveTint(part, blockEntity);
+                    rq.grad = part.tintFalloff();
+                    // Keep jointIndex = -1 so VSH renders parametric parts in clean static rest pose (u=0).
+                    renderer.enqueueFarLod(rq);
+                } catch (Throwable ignored) {
+                } finally {
+                    if (savedPartPose) {
+                        poseStack.last().pose().set(partPoseScratch);
+                        poseStack.last().normal().set(partNormalScratch);
+                    }
+                }
+            }
+        } finally {
+            poseStack.last().pose().set(machineBasePoseScratch);
+            poseStack.last().normal().set(machineBaseNormalScratch);
         }
     }
 }

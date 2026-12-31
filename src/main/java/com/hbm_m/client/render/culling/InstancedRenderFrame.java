@@ -165,6 +165,13 @@ public final class InstancedRenderFrame {
                 com.hbm_m.client.render.debug.NucleusRenderProfiler.recordMainFadingUs((System.nanoTime() - profFadeT0) / 1000L);
             }
 
+            // Pass 2 (Continuous Far LOD): render distant/unloaded machines directly through
+            // Nucleus in high-precision far depth while still inside AFTER_BLOCK_ENTITIES
+            // (before translucent/water/weather and Iris deferred passes). No-op without DH/Voxy.
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+                com.hbm_m.client.render.lod.NucleusFarLodPass.presentAfterBlockEntities(projection, cameraPos);
+            }
+
             // All span uploads of this frame went to the staging ring - place a fence
             // guarding reuse of the range by the next frame.
             // Only fence the staging ring if something actually instantiated and used it;

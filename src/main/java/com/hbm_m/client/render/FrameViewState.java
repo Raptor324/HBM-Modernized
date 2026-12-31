@@ -218,6 +218,12 @@ public final class FrameViewState {
         return INV_VIEW_ROT;
     }
 
+    /** Level pose basis L noted at AFTER_ENTITIES (do not mutate). */
+    public static Matrix4f levelBasis() {
+        capture();
+        return LEVEL_BASIS;
+    }
+
     /**
      * Notes the level pose basis L: the poseStack the BE loop translates on top of
      * (R_cam*bob on 1.20.1, bob on 1.21.1 - wherever the version composes it).

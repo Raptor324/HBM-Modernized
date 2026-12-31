@@ -3,11 +3,16 @@
 		"particle": "hbm_m:block/machine/electric_heater"
 	},
 	"loader": "forge:composite",
+	"ambientocclusion": false,
 	"children": {
 		"electric_heater_model": {
 			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/electric_heater.obj",
 			"flip_v": true,
+			"shade_quads": true,
+			"ao": false,
+			"emissive_ambient": false,
+			"automatic_culling": false,
 			"render_type": "minecraft:cutout",
 			"textures": {
 				"default": "hbm_m:block/machine/electric_heater"

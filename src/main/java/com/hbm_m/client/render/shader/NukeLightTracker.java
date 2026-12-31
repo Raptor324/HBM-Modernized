@@ -1,11 +1,14 @@
 package com.hbm_m.client.render.shader;
 
 import com.hbm_m.client.ClientWorldFreeze;
+import com.hbm_m.client.missile.track.MissileNozzleFlare;
 import com.hbm_m.client.render.IrisShadowBatchCollector;
 import com.hbm_m.particle.nt.ParticleEngineNT;
 import com.hbm_m.platform.RenderHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Tracks nuclear explosion sources and calculates continuous explosion physics.
@@ -22,6 +25,12 @@ public final class NukeLightTracker {
 
     /** Maximum simultaneous explosion light sources (must match screen_space_light.fsh arrays). */
     public static final int MAX_SOURCES = 8;
+
+    /** Maximum simultaneous ballistic missile exhaust point lights (must match screen_space_light.fsh). */
+    public static final int MAX_MISSILE_LIGHTS = 16;
+
+    /** Base radius (blocks) for a scale=1.0 flying ballistic missile exhaust light. */
+    private static final float MISSILE_LIGHT_BASE_RADIUS = 14.0F;
 
     /** Unit light radius, blocks: per-source radius = R_UNIT * scale * radiusScale. */
     public static final float R_UNIT = 768.0F;
@@ -62,7 +71,17 @@ public final class NukeLightTracker {
     /** Extra per-source parameters: 4-tuples (ageSec, scale, groundY, flashPulse). */
     private static final float[] srcExtra = new float[MAX_SOURCES * 4];
 
+    /** Ballistic missile exhaust lights: 4-tuples (x, y, z, radius). */
+    private static final float[] missileLights = new float[MAX_MISSILE_LIGHTS * 4];
+
+    /** Ballistic missile exhaust colors: 4-tuples (linear R, G, B, intensity). */
+    private static final float[] missileColors = new float[MAX_MISSILE_LIGHTS * 4];
+
+    /** Scratch distance-squared array for keeping the closest MAX_MISSILE_LIGHTS missiles. */
+    private static final double[] missileDistSq = new double[MAX_MISSILE_LIGHTS];
+
     private static int sourceCount;
+    private static int missileLightCount;
     private static float timeSeconds;
     private static float lastUnfrozenPartialTick;
     private static long lastCollectedRenderFrame = -1L;
@@ -87,11 +106,71 @@ public final class NukeLightTracker {
         lastCollectedRenderFrame = frame;
         sourceCount = ParticleEngineNT.INSTANCE.collectNukeSources(
                 sources, srcScale, srcAgeTicks, srcMaxAgeTicks, srcType, MAX_SOURCES);
-        if (sourceCount == 0) {
-            return 0;
+        float partialTick = resolvePartialTick();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null) {
+            timeSeconds = ((level.getGameTime() % 100_000L) + partialTick) / 20.0F;
         }
-        updateContinuousSources();
+        if (sourceCount > 0) {
+            updateContinuousSources(partialTick);
+        }
+        collectMissileLights(level, RenderHooks.getPartialTick());
         return sourceCount;
+    }
+
+    private static void collectMissileLights(ClientLevel level, float partialTick) {
+        missileLightCount = 0;
+        if (level == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 cam = mc.gameRenderer != null ? mc.gameRenderer.getMainCamera().getPosition() : Vec3.ZERO;
+
+        for (var engine : MissileNozzleFlare.engines(partialTick)) {
+            Vec3 center = engine.lightCenter();
+            addMissileLight(engine.id(), center.x, center.y, center.z, engine.scale(), cam);
+        }
+    }
+
+    private static void addMissileLight(int entityId, double mx, double my, double mz,
+                                        float rawScale, Vec3 cam) {
+        float scale = Mth.clamp(rawScale > 0.01F ? rawScale : 1.0F, 0.7F, 2.2F);
+        double dx = mx - cam.x;
+        double dy = my - cam.y;
+        double dz = mz - cam.z;
+        double distSq = dx * dx + dy * dy + dz * dz;
+        // Skip missiles beyond 2048 blocks (negligible screen contribution)
+        if (distSq > 2048.0D * 2048.0D) return;
+
+        int slot;
+        if (missileLightCount < MAX_MISSILE_LIGHTS) {
+            slot = missileLightCount++;
+        } else {
+            int farthest = 0;
+            for (int i = 1; i < MAX_MISSILE_LIGHTS; i++) {
+                if (missileDistSq[i] > missileDistSq[farthest]) farthest = i;
+            }
+            if (distSq >= missileDistSq[farthest]) return;
+            slot = farthest;
+        }
+
+        float radius = MISSILE_LIGHT_BASE_RADIUS * scale;
+        float flicker = 0.90F + 0.10F
+                * (float) Math.sin(timeSeconds * 37.0F + entityId * 1.7F)
+                * (float) Math.cos(timeSeconds * 19.0F + entityId * 0.9F);
+        float intensity = 0.38F * flicker;
+
+        missileDistSq[slot] = distSq;
+        int off = slot * 4;
+        missileLights[off]     = (float) mx;
+        missileLights[off + 1] = (float) my;
+        missileLights[off + 2] = (float) mz;
+        missileLights[off + 3] = radius;
+        // Linear HDR deep fiery rocket exhaust orange-amber (avoids creamy desaturation)
+        missileColors[off]     = 2.6F;
+        missileColors[off + 1] = 0.88F;
+        missileColors[off + 2] = 0.14F;
+        missileColors[off + 3] = intensity;
     }
 
     private static float resolvePartialTick() {
@@ -111,13 +190,7 @@ public final class NukeLightTracker {
     /**
      * Updates continuous heat, fireball ascent, and Sedov-Taylor 3D shockwave expansion per frame.
      */
-    private static void updateContinuousSources() {
-        float partialTick = resolvePartialTick();
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            timeSeconds = ((level.getGameTime() % 100_000L) + partialTick) / 20.0F;
-        }
-
+    private static void updateContinuousSources(float partialTick) {
         for (int i = 0; i < sourceCount; i++) {
             float groundY = sources[i * 4 + 1];
             float scale = Math.max(0.5F, srcScale[i]);
@@ -194,6 +267,18 @@ public final class NukeLightTracker {
         return sourceCount;
     }
 
+    public static int getMissileLightCount() {
+        return missileLightCount;
+    }
+
+    public static float[] getMissileLights() {
+        return missileLights;
+    }
+
+    public static float[] getMissileColors() {
+        return missileColors;
+    }
+
     public static float[] getSources() {
         return sources;
     }
@@ -228,6 +313,7 @@ public final class NukeLightTracker {
 
     public static void reset() {
         sourceCount = 0;
+        missileLightCount = 0;
         lastUnfrozenPartialTick = 0.0F;
         lastCollectedRenderFrame = -1L;
     }

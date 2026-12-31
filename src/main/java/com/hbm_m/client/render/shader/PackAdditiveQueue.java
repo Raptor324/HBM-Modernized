@@ -199,11 +199,11 @@ public final class PackAdditiveQueue {
 
     /** TAIL {@code finalizeLevelRendering}: draws queued batches on top of final shaderpack image. */
     public static void drainAndClear() {
-        if (batchFloats == 0 && batches.isEmpty()) {
+        if (batchFloats == 0 && batches.isEmpty() && !CinematicLighting.pending()) {
             return;
         }
         flushBatch();
-        if (batches.isEmpty()) {
+        if (batches.isEmpty() && !CinematicLighting.pending()) {
             return;
         }
         boolean drawn = false;
@@ -244,6 +244,7 @@ public final class PackAdditiveQueue {
     }
 
     private static void clearQueue() {
+        CinematicLighting.clear();
         batches.clear();
         batchFloats = 0;
         curTexId = -1;
@@ -381,6 +382,14 @@ public final class PackAdditiveQueue {
             GlSamplerCompat.bind(0, 0);
             for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) {
                 sweptStaleErrors++;
+            }
+            if (depthMode && CinematicLighting.pending()) {
+                CinematicLighting.drawQueued();
+                if (batches.isEmpty()) return true;
+                com.mojang.blaze3d.systems.RenderSystem.colorMask(true, true, true, true);
+                com.mojang.blaze3d.platform.GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+                com.mojang.blaze3d.platform.GlStateManager._glUseProgram(program);
+                com.mojang.blaze3d.platform.GlStateManager._glBindVertexArray(vao);
             }
             int maxBatchQuads = 0;
             int totalFloats = 0;
@@ -553,6 +562,7 @@ public final class PackAdditiveQueue {
     }
 
     public static void destroy() {
+        CinematicLighting.destroy();
         clearQueue();
         if (program != -1) {
             GL20.glDeleteProgram(program);

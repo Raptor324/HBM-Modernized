@@ -32,6 +32,7 @@ public final class ConfigField {
      * Не храним сам тип класса, а выводим enum для удобства построения виджета.
      */
     public enum FieldType {
+        RGB,
         BOOLEAN,
         INT,
         LONG,
@@ -256,6 +257,10 @@ public final class ConfigField {
         Objects.requireNonNull(raw);
         try {
             return switch (type) {
+                case RGB -> {
+                    if (!raw.matches("#[0-9a-fA-F]{6}")) throw new IllegalArgumentException();
+                    yield Integer.parseInt(raw.substring(1), 16);
+                }
                 case BOOLEAN -> Boolean.parseBoolean(raw);
                 case INT -> Integer.parseInt(raw);
                 case LONG -> Long.parseLong(raw);
@@ -270,6 +275,7 @@ public final class ConfigField {
 
     /** Возвращает реальный тип объекта для GSON (чтобы не было кавычек) */
     public Object getForSerialization(ModClothConfig cfg) {
+        if (type == FieldType.RGB) return getAsString(cfg);
         Object val = get(cfg);
         if (type == FieldType.ENUM) {
             return val != null ? val.toString() : null;
@@ -288,6 +294,7 @@ public final class ConfigField {
 
     /** Возвращает строковое представление текущего значения для сериализации. */
     public String getAsString(ModClothConfig cfg) {
+        if (type == FieldType.RGB) return String.format("#%06X", get(cfg));
         return String.valueOf(get(cfg));
     }
 
@@ -326,7 +333,7 @@ public final class ConfigField {
     /** Приводит число к типу поля после клэмпа (double → int/float/long). */
     private Object coerceNumber(double v) {
         return switch (type) {
-            case INT -> (int) v;
+            case INT, RGB -> (int) v;
             case LONG -> (long) v;
             case FLOAT -> (float) v;
             case DOUBLE -> v;

@@ -3,11 +3,16 @@
 		"particle": "hbm_m:block/machine/boiler_fusion"
 	},
 	"loader": "forge:composite",
+	"ambientocclusion": false,
 	"children": {
 		"boiler_fusion_model": {
 			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/boiler_fusion.obj",
 			"flip_v": true,
+			"shade_quads": false,
+			"ao": false,
+			"emissive_ambient": false,
+			"smooth_shade": true,
 			"automatic_culling": false,
 			"render_type": "minecraft:cutout",
 			"textures": {

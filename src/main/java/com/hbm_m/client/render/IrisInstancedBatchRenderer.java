@@ -84,7 +84,10 @@ final class IrisInstancedBatchRenderer {
     private final float[] irisMvFloats = new float[16];
     private final float[] irisMvInverseFloats = new float[16];
     private final float[] irisNormalMatFloats = new float[9];
+    private final float[] farProjFloats = new float[16];
+    private final float[] farProjInvFloats = new float[16];
     private final Matrix4f irisMvInverseTmp = new Matrix4f();
+    private final Matrix4f farProjInvTmp = new Matrix4f();
     private final org.joml.Matrix3f irisNormalTmp = new org.joml.Matrix3f();
     final float[] irisSingleUV = new float[2];
 
@@ -313,6 +316,7 @@ final class IrisInstancedBatchRenderer {
 
             companion.bindVaoIfNeeded();
             GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
+            com.hbm_m.client.render.shader.CinematicLighting.queue(companion, fullModelView, false);
             NucleusDebug.recordDraw(1, 1, "Iris single");
             com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionDraw();
             return true;
@@ -372,7 +376,7 @@ final class IrisInstancedBatchRenderer {
         // formats.
         // Instance records are anchor-relative (FrameViewState), with trilinear
         // lighting evaluated from the 8-corner bounding records.
-        if (NucleusGpuBaker.isEnabled()) {
+        if (!parent.isFarLodRenderer() && NucleusGpuBaker.isEnabled()) {
             IrisCompanionMesh bakeMesh = getOrBuildIrisCompanion();
             if (bakeMesh != null && parent.instanceCount > 0 && parent.instanceBuffer != null) {
                 java.nio.FloatBuffer bakeRecords = parent.instanceBuffer.duplicate();
@@ -472,6 +476,13 @@ final class IrisInstancedBatchRenderer {
                 return;
             }
             shaderApplied = true;
+
+            // Far-LOD Pass 2: Iris ExtendedShader.apply() uploads CapturedRenderingState's vanilla
+            // projection; explicitly re-upload farProj (and its inverse) so distant machines are not
+            // clipped against the vanilla far plane or mis-projected by the pack's gbuffer shaders.
+            if (parent.isFarLodRenderer()) {
+                uploadFarProjectionToActiveIrisProgram(shader.getId(), projectionMatrix);
+            }
 
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -643,6 +654,9 @@ final class IrisInstancedBatchRenderer {
                 }
 
                 GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
+                if (companion != null && com.hbm_m.client.render.shader.CinematicLighting.active()) {
+                    com.hbm_m.client.render.shader.CinematicLighting.queue(companion, irisViewPoseMat.set(mvFloats), false);
+                }
                 if (prof) {
                     com.hbm_m.client.render.debug.NucleusRenderProfiler.recordCompanionDraw();
                 }
@@ -672,6 +686,28 @@ final class IrisInstancedBatchRenderer {
             com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0,
                 net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
             IrisExtendedShaderAccess.restoreCurrentRenderedBlockEntity(previousBlockEntityId);
+        }
+    }
+
+    private void uploadFarProjectionToActiveIrisProgram(int programId, Matrix4f farProj) {
+        if (programId <= 0 || farProj == null) return;
+        farProj.get(farProjFloats);
+        int locIrisProj = GL20.glGetUniformLocation(programId, "iris_ProjMat");
+        if (locIrisProj >= 0) GL20.glUniformMatrix4fv(locIrisProj, false, farProjFloats);
+        int locProj = GL20.glGetUniformLocation(programId, "ProjMat");
+        if (locProj >= 0 && locProj != locIrisProj) GL20.glUniformMatrix4fv(locProj, false, farProjFloats);
+        int locGbufProj = GL20.glGetUniformLocation(programId, "gbufferProjection");
+        if (locGbufProj >= 0) GL20.glUniformMatrix4fv(locGbufProj, false, farProjFloats);
+
+        int locIrisProjInv = GL20.glGetUniformLocation(programId, "iris_ProjMatInverse");
+        int locGbufProjInv = GL20.glGetUniformLocation(programId, "gbufferProjectionInverse");
+        if (locIrisProjInv >= 0 || locGbufProjInv >= 0) {
+            farProjInvTmp.set(farProj).invert();
+            farProjInvTmp.get(farProjInvFloats);
+            if (locIrisProjInv >= 0) GL20.glUniformMatrix4fv(locIrisProjInv, false, farProjInvFloats);
+            if (locGbufProjInv >= 0 && locGbufProjInv != locIrisProjInv) {
+                GL20.glUniformMatrix4fv(locGbufProjInv, false, farProjInvFloats);
+            }
         }
     }
 

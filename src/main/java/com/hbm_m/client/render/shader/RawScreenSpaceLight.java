@@ -48,6 +48,7 @@ public final class RawScreenSpaceLight {
     private static int uLightEnabledLoc = -1;
     private static int uDustEnabledLoc = -1;
     private static int uSrcExtraLoc = -1, uSrcLightTintLoc = -1, uTimeLoc = -1;
+    private static int uMissileLightsLoc = -1, uMissileColorsLoc = -1, uMissileLightCountLoc = -1;
     private static int uCloudColorTexLoc = -1, uCloudDistTexLoc = -1, uHasCloudLayerLoc = -1;
     private static int uCloudBloomTexLoc = -1, uHasCloudBloomLoc = -1;
     private static int uTraceTexLoc = -1, uHasTraceTexLoc = -1;
@@ -143,11 +144,14 @@ public final class RawScreenSpaceLight {
         frameCounter++;
         try {
             int sourceCount = NukeLightTracker.collectAndTrackSources();
+            int missileLightCount = NukeLightTracker.getMissileLightCount();
             boolean hasLiveCloud = RawNukeCloudPass.isActive()
                     && com.hbm_m.particle.nt.ParticleEngineNT.INSTANCE.hasLiveNukeTorex();
-            boolean lightActive = isLightEnabled() && sourceCount > 0;
+            boolean nukeLightActive = isLightEnabled() && sourceCount > 0;
+            boolean missileLightActive = isLightEnabled() && missileLightCount > 0;
+            boolean lightActive = nukeLightActive || missileLightActive;
             if (!lightActive && !hasLiveCloud) {
-                noteOnce("no-sources", "no live NukeTorex sources - pass idle");
+                noteOnce("no-sources", "no live NukeTorex or missile light sources - pass idle");
                 return;
             }
             Inputs inputs = resolveTailInputs();
@@ -164,7 +168,7 @@ public final class RawScreenSpaceLight {
                         frameCounter, framesDrawn, framesSkipped, lastSkipReason, sourceCount, NukeLightTracker.src0String(), camX, camY, camZ, NukeLightTracker.camDist0(camX, camY, camZ), NukeLightTracker.getSrcRadius()[0], headSnapshotValid, inputs.dhTexture(), inputs.dhNear(), inputs.dhFar(), inputs.dhReverseZ(), inputs.dhTexture() > 0);
             }
             NucleusFrameCapture.recordEvent("LIGHT_PASS_SCREEN_PRE", null, null);
-            draw(inputs, lightActive, hasLiveCloud);
+            draw(inputs, nukeLightActive, missileLightActive, hasLiveCloud);
             NucleusFrameCapture.recordEvent("LIGHT_PASS_SCREEN_POST", null, null);
             lastDrawnRenderFrame = currentRenderFrame;
             framesDrawn++; consecutiveFailures = 0;
@@ -283,7 +287,7 @@ public final class RawScreenSpaceLight {
         cleanDepthSnapshotValid = false;
         dhBlittedThisFrame = true;
         if (!isEnabled() || !depthCopySupported) return;
-        if (NukeLightTracker.collectAndTrackSources() <= 0) return;
+        if (NukeLightTracker.collectAndTrackSources() <= 0 && NukeLightTracker.getMissileLightCount() <= 0) return;
 
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         var main = mc.getMainRenderTarget();
@@ -419,7 +423,8 @@ public final class RawScreenSpaceLight {
         return false;
     }
 
-    private static void draw(Inputs in, boolean lightActive, boolean hasLiveCloud) {
+    private static void draw(Inputs in, boolean nukeLightActive, boolean missileLightActive, boolean hasLiveCloud) {
+        boolean lightActive = nukeLightActive || missileLightActive;
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE), prevDrawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), prevReadFb = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int prevDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
@@ -453,7 +458,7 @@ public final class RawScreenSpaceLight {
             }
             samplersCaptured = true;
 
-            float cine = lightActive ? cinematics() : 0.0F;
+            float cine = nukeLightActive ? cinematics() : 0.0F;
             if (!DEBUG_REPLACE && !SOLID_ADD) {
                 // When uvDistort is guaranteed zero (cinematics off), read main color in-place via
                 // glTextureBarrier (GL 4.5 / ARB_texture_barrier) to avoid a full-screen texture copy.
@@ -518,7 +523,7 @@ public final class RawScreenSpaceLight {
                         in.dhDepthRow(), in.dhFar(), in.dhFadeDist());
             }
 
-            boolean traceReady = lightActive && runHalfResTraceAndBlur(in, vanillaFar);
+            boolean traceReady = nukeLightActive && runHalfResTraceAndBlur(in, vanillaFar);
             if (!cloudReady && !lightActive) {
                 return;
             }
@@ -568,6 +573,14 @@ public final class RawScreenSpaceLight {
             GL20.glUniform4fv(uSrcExtraLoc, NukeLightTracker.getSrcExtra());
             GL20.glUniform3fv(uSrcLightTintLoc, NukeLightTracker.getSrcLightTint());
             GL20.glUniform1f(uTimeLoc, NukeLightTracker.getTimeSeconds());
+            int activeMissiles = missileLightActive ? NukeLightTracker.getMissileLightCount() : 0;
+            if (uMissileLightCountLoc >= 0) {
+                GL20.glUniform1i(uMissileLightCountLoc, activeMissiles);
+                if (activeMissiles > 0) {
+                    if (uMissileLightsLoc >= 0) GL20.glUniform4fv(uMissileLightsLoc, NukeLightTracker.getMissileLights());
+                    if (uMissileColorsLoc >= 0) GL20.glUniform4fv(uMissileColorsLoc, NukeLightTracker.getMissileColors());
+                }
+            }
 
             GL20.glUniform1f(uVanillaFarLoc, vanillaFar);
             GL20.glUniform1f(uIntensityLoc, intensity());
@@ -799,6 +812,9 @@ public final class RawScreenSpaceLight {
         uSrcExtraLoc = GL20.glGetUniformLocation(program, "uSrcExtra[0]");
         uSrcLightTintLoc = GL20.glGetUniformLocation(program, "uSrcLightTint[0]");
         uTimeLoc = GL20.glGetUniformLocation(program, "uTime");
+        uMissileLightsLoc = GL20.glGetUniformLocation(program, "uMissileLights[0]");
+        uMissileColorsLoc = GL20.glGetUniformLocation(program, "uMissileColors[0]");
+        uMissileLightCountLoc = GL20.glGetUniformLocation(program, "uMissileLightCount");
         uVanillaFarLoc = GL20.glGetUniformLocation(program, "uVanillaFar");
         uIntensityLoc = GL20.glGetUniformLocation(program, "uIntensity");
         uHaloStrengthLoc = GL20.glGetUniformLocation(program, "uHaloStrength");

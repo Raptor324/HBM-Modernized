@@ -391,7 +391,8 @@ final class VanillaInstancedBatchRenderer {
         boolean alreadyFlipped = false;
 
         MdiBatchCoordinator coord = MdiBatchCoordinator.active();
-        if (coord != null
+        if (!parent.isFarLodRenderer()
+                && coord != null
                 && parent.atlasVertexBytesRetained != null
                 && parent.atlasIndicesRetained != null
                 && parent.atlasIndexCountRetained > 0

@@ -32,6 +32,10 @@ public final class DhClientState {
     private static volatile long lastBridgeMs = 0;
     /** True if DH rendered in the current frame; prevents mid-frame expiry during lag spikes. */
     private static volatile boolean renderedThisFrame = false;
+    // Cached DH horizontal quality settings (from DhApi.Delayed.configs.graphics()).
+    private static volatile double detailDropOffUnitBlocks = 192.0; // MEDIUM default (12 * 16)
+    private static volatile double detailDropOffLogBase = Math.log(2.0);
+    private static volatile int maxHorizontalDetailLevel = 0;
 
     private DhClientState() {}
 
@@ -73,4 +77,25 @@ public final class DhClientState {
 
     /** Returns {@code true} if the DH frame uses [0, 1] clip Z range (e.g. Blaze render definition). */
     public static boolean dhZeroToOne() { return dhZeroToOne; }
+
+    /** Updates cached DH horizontal quality parameters (matches LodQuadTree detail-level math). */
+    public static void recordQualityConfig(double dropOffUnitBlocks, double quadraticBase, int maxDetailLevel) {
+        if (dropOffUnitBlocks > 1.0 && quadraticBase > 1.01) {
+            detailDropOffUnitBlocks = dropOffUnitBlocks;
+            detailDropOffLogBase = Math.log(quadraticBase);
+            maxHorizontalDetailLevel = Math.max(0, Math.min(6, maxDetailLevel));
+        }
+    }
+
+    /**
+     * Computes DH's expected mip/detail level at a zoom-adjusted distance in blocks
+     * (0 = 1x1 block, 1 = 2x2 blocks, 2 = 4x4 blocks, ...).
+     */
+    public static int detailLevelAt(double effectiveDistanceBlocks) {
+        double unit = detailDropOffUnitBlocks;
+        double logBase = detailDropOffLogBase;
+        if (unit <= 1.0 || logBase <= 0.0) return maxHorizontalDetailLevel;
+        int level = (int) Math.floor(Math.log(Math.max(effectiveDistanceBlocks, 1.0) / unit) / logBase);
+        return Math.max(maxHorizontalDetailLevel, Math.min(6, level));
+    }
 }

@@ -60,7 +60,7 @@ public final class RenderOverheadForge {
         }
 
         if (thermalSights) {
-            RenderOverhead.renderThermalSight(event.getPoseStack(), event.getCamera(), com.hbm_m.platform.RenderHooks.getPartialTickRaw());
+            RenderOverhead.renderThermalSight(event.getPoseStack(), event.getCamera(), com.hbm_m.platform.RenderHooks.getPartialTick());
         }
     }
 }

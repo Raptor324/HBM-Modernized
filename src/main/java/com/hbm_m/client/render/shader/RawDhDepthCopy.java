@@ -1,8 +1,10 @@
 package com.hbm_m.client.render.shader;
 
+import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -12,20 +14,21 @@ import org.lwjgl.system.MemoryStack;
 import java.nio.ByteBuffer;
 
 /**
- * COPY OF THE DH DEPTH INTO THE CURRENTLY BOUND Z-BUFFER - the IRIS variant.
+ * Copies DH/Voxy far-terrain depth into the currently bound depth buffer on the Iris path.
  *
- * <p>Under an active pack, a ShaderInstance pass (dh_depth_blit) cannot be
- * used: a shader unknown to Iris gets masked on apply()
- * (DepthColorStorage.disableDepthColor). This class compiles its own raw GL
- * program outside the MC/Iris pipeline and draws a fullscreen quad directly,
- * so the masking does not affect it.</p>
+ * <p>Under an active shaderpack, a vanilla {@code ShaderInstance} pass ({@code dh_depth_blit})
+ * cannot be used because shaders unknown to Iris get masked on {@code apply()}
+ * ({@code DepthColorStorage.disableDepthColor}). This class compiles its own raw GL program
+ * outside the MC/Iris pipeline and draws a fullscreen quad directly.</p>
  *
- * <p>Target framebuffer: the caller first applies the particle ExtendedShader
- * (its apply() binds the correct pipeline FB), then we read
- * GL_DRAW_FRAMEBUFFER_BINDING and write the depth there. Conversion from DH
- * clip planes to the extended projection window matches dh_depth_blit.fsh.</p>
+ * <p>Target framebuffer: the caller first applies the content {@code ExtendedShader}
+ * (whose {@code apply()} binds the active pipeline FBO), after which this class snapshots
+ * and writes into the bound {@code GL_DRAW_FRAMEBUFFER_BINDING}. Clip-plane math matches
+ * {@code dh_depth_blit.fsh}.</p>
  */
 public final class RawDhDepthCopy {
+
+    private static final int MAX_CONSECUTIVE_BACKUP_FAILURES = 4;
 
     private static int program = -1;
     private static int uDhDepthRow = -1;
@@ -37,109 +40,92 @@ public final class RawDhDepthCopy {
     private static int uZeroToOne = -1;
     private static int uSampler = -1;
 
-    // One-way session latch for program construction failures (pattern:
-    // IrisInstancedShaders.constructionFailed). Deliberately NEVER reset - this
-    // class has no pipeline-generation concept. A build that fails here (e.g. a
-    // driver rejecting the #version 150 pair) fails permanently; without the
-    // latch ensureProgram would re-run the full compile+link on EVERY frame and
-    // leak the freshly created shader/program objects each time. Only the Iris
-    // path reaches this class, so the latch only disables the DH depth copy for
-    // the session.
+    // Latches program compile/link failures across frames so a broken shader is not
+    // recompiled every frame; cleared on explicit teardown in destroy() (reload / disconnect).
     private static boolean constructionFailed = false;
 
     private static int backupDepthTex = -1, backupW = -1, backupH = -1, backupInternalFmt = -1;
     private static int backedUpTargetTex = -1;
+    private static int cachedTargetTex = -1, cachedMainW = -1, cachedMainH = -1;
+    private static long cachedPipelineGen = -1L;
     private static boolean backupHasStencil = false;
     private static boolean backupValid = false;
     private static boolean backupSupported = true;
+    private static int consecutiveBackupFailures = 0;
+    private static boolean restoreFailureLogged = false;
 
     private RawDhDepthCopy() {}
 
     /**
      * Snapshots the currently bound draw framebuffer's depth attachment before
-     * DH depth is blitted into it, so {@link #restoreBoundDepth()} can restore
+     * LOD depth is blitted into it, so {@link #restoreBoundDepth()} can restore
      * clean vanilla depth after the far pass.
      */
     public static boolean snapshotBoundDepth() {
         backupValid = false;
         backedUpTargetTex = -1;
+
+        long pipelineGen = IrisExtendedShaderAccess.getPipelineGeneration();
+        if (pipelineGen != cachedPipelineGen) {
+            // Shaderpack reload or pipeline rebuild can alter depth attachments or recover from transient errors.
+            invalidateDimensionCache();
+            cachedPipelineGen = pipelineGen;
+            backupSupported = true;
+            consecutiveBackupFailures = 0;
+            restoreFailureLogged = false;
+        }
         if (!backupSupported) {
             return false;
         }
-        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int targetTex = 0;
-        if (drawFbo > 0) {
-            int type = GL30.glGetFramebufferAttachmentParameteri(
-                    GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
-            if (type == GL11.GL_TEXTURE) {
-                targetTex = GL30.glGetFramebufferAttachmentParameteri(
-                        GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
-            }
-        } else {
-            var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
-            if (main != null) {
-                targetTex = main.getDepthTextureId();
-            }
-        }
+
+        int targetTex = queryBoundDepthTexture();
         if (targetTex <= 0) {
             return false;
         }
 
-        int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int w, h, internalFmt;
-        try {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, targetTex);
-            w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-            h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-            internalFmt = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT);
-            if (w <= 0 || h <= 0) {
-                return false;
-            }
-            if (internalFmt <= 0) {
-                internalFmt = GL30.GL_DEPTH_COMPONENT32F;
-            } else if (internalFmt == GL30.GL_DEPTH_STENCIL) {
-                // Unsized GL_DEPTH_STENCIL cannot be paired with GL_DEPTH_COMPONENT/GL_FLOAT;
-                // normalize to GL_DEPTH24_STENCIL8 so glTexImage2D and glBlitFramebuffer stay spec-valid.
-                internalFmt = GL30.GL_DEPTH24_STENCIL8;
-            }
-            if (backupDepthTex != -1 && (backupW != w || backupH != h || backupInternalFmt != internalFmt)) {
-                GL11.glDeleteTextures(backupDepthTex);
-                backupDepthTex = -1;
-            }
-            if (backupDepthTex == -1) {
-                backupDepthTex = GL11.glGenTextures();
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, backupDepthTex);
-                boolean isDepthStencil = (internalFmt == GL30.GL_DEPTH24_STENCIL8
-                        || internalFmt == GL30.GL_DEPTH32F_STENCIL8);
-                int format = isDepthStencil ? GL30.GL_DEPTH_STENCIL : GL11.GL_DEPTH_COMPONENT;
-                int type = (internalFmt == GL30.GL_DEPTH24_STENCIL8) ? GL30.GL_UNSIGNED_INT_24_8
-                        : (internalFmt == GL30.GL_DEPTH32F_STENCIL8) ? GL30.GL_FLOAT_32_UNSIGNED_INT_24_8_REV
-                        : GL11.GL_FLOAT;
-                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, internalFmt, w, h, 0, format, type, (java.nio.ByteBuffer) null);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
-                backupW = w;
-                backupH = h;
-                backupInternalFmt = internalFmt;
-            }
-        } finally {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex0);
-            GlStateManager._activeTexture(prevActive);
+        var mainTarget = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+        int mainW = mainTarget != null ? mainTarget.width : -1;
+        int mainH = mainTarget != null ? mainTarget.height : -1;
+
+        boolean usedCachedDims = targetTex == cachedTargetTex
+                && mainW == cachedMainW
+                && mainH == cachedMainH
+                && backupDepthTex != -1
+                && backupW > 0
+                && backupH > 0;
+
+        if (!usedCachedDims && !refreshBackupTexture(targetTex, mainW, mainH, pipelineGen)) {
+            return false;
         }
 
-        boolean hasStencil = backupInternalFmt == GL30.GL_DEPTH24_STENCIL8
-                || backupInternalFmt == GL30.GL_DEPTH32F_STENCIL8;
-        if (GlShaderUtil.copyDepthTexture2D(targetTex, backupDepthTex, w, h, hasStencil)) {
+        boolean hasStencil = isDepthStencilFormat(backupInternalFmt);
+        boolean copied = GlShaderUtil.copyDepthTexture2D(targetTex, backupDepthTex, backupW, backupH, hasStencil);
+
+        // If cached dimensions went stale (e.g., in-place texture reallocation keeping the same GL ID),
+        // invalidate the cache, re-query targetTex metadata, and retry once.
+        if (!copied && usedCachedDims) {
+            invalidateDimensionCache();
+            if (refreshBackupTexture(targetTex, mainW, mainH, pipelineGen)) {
+                hasStencil = isDepthStencilFormat(backupInternalFmt);
+                copied = GlShaderUtil.copyDepthTexture2D(targetTex, backupDepthTex, backupW, backupH, hasStencil);
+            }
+        }
+
+        if (copied) {
             backedUpTargetTex = targetTex;
             backupHasStencil = hasStencil;
             backupValid = true;
+            consecutiveBackupFailures = 0;
             return true;
         }
-        backupSupported = false;
+
+        invalidateDimensionCache();
+        if (++consecutiveBackupFailures >= MAX_CONSECUTIVE_BACKUP_FAILURES) {
+            backupSupported = false;
+            MainRegistry.LOGGER.warn(
+                    "[HBM-M] RawDhDepthCopy: depth snapshot copy failed {} times consecutively; disabling depth backup until next reload",
+                    consecutiveBackupFailures);
+        }
         return false;
     }
 
@@ -150,23 +136,110 @@ public final class RawDhDepthCopy {
             return;
         }
         try {
-            GlShaderUtil.copyDepthTexture2D(backupDepthTex, backedUpTargetTex, backupW, backupH, backupHasStencil);
+            boolean restored = GlShaderUtil.copyDepthTexture2D(
+                    backupDepthTex, backedUpTargetTex, backupW, backupH, backupHasStencil);
+            if (!restored) {
+                invalidateDimensionCache();
+                RawScreenSpaceLight.markDhBlittedInDepth0();
+                if (!restoreFailureLogged) {
+                    restoreFailureLogged = true;
+                    MainRegistry.LOGGER.warn(
+                            "[HBM-M] RawDhDepthCopy: failed to restore snapshotted depth buffer (src={}, dst={}, {}x{})",
+                            backupDepthTex, backedUpTargetTex, backupW, backupH);
+                }
+            }
         } finally {
             backupValid = false;
             backedUpTargetTex = -1;
         }
     }
 
+    private static int queryBoundDepthTexture() {
+        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (drawFbo > 0) {
+            int type = GL30.glGetFramebufferAttachmentParameteri(
+                    GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+            if (type == GL11.GL_TEXTURE) {
+                return GL30.glGetFramebufferAttachmentParameteri(
+                        GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+            }
+            return 0;
+        }
+        var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+        return main != null ? main.getDepthTextureId() : 0;
+    }
+
+    private static boolean refreshBackupTexture(int targetTex, int mainW, int mainH, long pipelineGen) {
+        int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, targetTex);
+            int w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            int h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            int internalFmt = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT);
+            if (w <= 0 || h <= 0) {
+                return false;
+            }
+            if (internalFmt <= 0) {
+                internalFmt = GL30.GL_DEPTH_COMPONENT32F;
+            } else if (internalFmt == GL30.GL_DEPTH_STENCIL) {
+                // Unsized GL_DEPTH_STENCIL cannot be paired with GL_DEPTH_COMPONENT/GL_FLOAT;
+                // normalize to GL_DEPTH24_STENCIL8 so glTexImage2D and glBlitFramebuffer stay spec-valid.
+                internalFmt = GL30.GL_DEPTH24_STENCIL8;
+            }
+
+            if (backupDepthTex != -1 && (backupW != w || backupH != h || backupInternalFmt != internalFmt)) {
+                GL11.glDeleteTextures(backupDepthTex);
+                backupDepthTex = -1;
+            }
+            if (backupDepthTex == -1) {
+                backupDepthTex = GL11.glGenTextures();
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, backupDepthTex);
+                boolean isDepthStencil = isDepthStencilFormat(internalFmt);
+                int format = isDepthStencil ? GL30.GL_DEPTH_STENCIL : GL30.GL_DEPTH_COMPONENT;
+                int type = (internalFmt == GL30.GL_DEPTH24_STENCIL8) ? GL30.GL_UNSIGNED_INT_24_8
+                        : (internalFmt == GL30.GL_DEPTH32F_STENCIL8) ? GL30.GL_FLOAT_32_UNSIGNED_INT_24_8_REV
+                        : GL11.GL_FLOAT;
+                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, internalFmt, w, h, 0, format, type, (ByteBuffer) null);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+                backupW = w;
+                backupH = h;
+                backupInternalFmt = internalFmt;
+            }
+            cachedTargetTex = targetTex;
+            cachedMainW = mainW;
+            cachedMainH = mainH;
+            cachedPipelineGen = pipelineGen;
+            return true;
+        } finally {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex0);
+            GlStateManager._activeTexture(prevActive);
+        }
+    }
+
+    private static boolean isDepthStencilFormat(int internalFmt) {
+        return internalFmt == GL30.GL_DEPTH24_STENCIL8
+                || internalFmt == GL30.GL_DEPTH32F_STENCIL8;
+    }
+
+    private static void invalidateDimensionCache() {
+        cachedTargetTex = -1;
+        cachedMainW = -1;
+        cachedMainH = -1;
+    }
+
     /**
-     * The Iris raw path compiles the SAME dh_depth_blit.fsh the vanilla path
-     * uses via its ShaderInstance - one source of truth for the clip-plane
-     * math. Only the uniform upload differs (glUniform* vs safeGetUniform);
-     * the uniform names below are the ones declared in the .fsh file.
+     * Shares {@code dh_depth_blit.fsh} with the vanilla {@code ShaderInstance} path so both paths
+     * stay on one source of truth for clip-plane conversion.
      */
     private static final String FSH_RESOURCE =
             "/assets/hbm_m/shaders/core/dh_depth_blit.fsh";
 
-    /** Writes into the ALREADY BOUND draw framebuffer - call after the content shader's apply(). */
+    /** Writes into the currently bound draw framebuffer (call after the content shader's apply()). */
     public static void copyIntoBoundFramebuffer(float dhNear, float dhFar, int depthTextureId) {
         copyIntoBoundFramebuffer(
                 depthTextureId,
@@ -262,14 +335,23 @@ public final class RawDhDepthCopy {
             GL11.glDeleteTextures(backupDepthTex);
             backupDepthTex = -1;
         }
+        backupW = -1;
+        backupH = -1;
+        backupInternalFmt = -1;
+        backupHasStencil = false;
         backupValid = false;
         backedUpTargetTex = -1;
+        invalidateDimensionCache();
+        cachedPipelineGen = -1L;
+        backupSupported = true;
+        consecutiveBackupFailures = 0;
+        restoreFailureLogged = false;
         constructionFailed = false;
     }
 
     private static boolean ensureProgram() {
         if (constructionFailed) {
-            return false; // latched - never retry the compile/link per frame
+            return false; // latched until destroy() so a broken shader is not recompiled every frame
         }
         if (program != -1 && GL20.glIsProgram(program)) {
             return true;

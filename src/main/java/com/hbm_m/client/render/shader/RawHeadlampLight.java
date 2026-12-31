@@ -339,7 +339,7 @@ public final class RawHeadlampLight {
             s.selected = false;
         }
 
-        float pt = com.hbm_m.platform.RenderHooks.getPartialTickRaw();
+        float pt = com.hbm_m.platform.RenderHooks.getPartialTick();
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         int count = 0;
         java.util.Arrays.fill(blockers, 0.0F);

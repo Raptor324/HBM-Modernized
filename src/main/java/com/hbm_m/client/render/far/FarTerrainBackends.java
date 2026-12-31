@@ -63,4 +63,15 @@ public final class FarTerrainBackends {
     public static boolean isAnyActive() {
         return active() != null;
     }
+
+    /**
+     * Returns {@code true} if machine LOD is enabled and a supported provider mod (Distant Horizons
+     * or Voxy) is present in this pack. Used to skip LOD asset baking and layer registration
+     * completely when no LOD mod is installed.
+     */
+    public static boolean machineLodEnabled() {
+        return com.hbm_m.world.lod.MachineLod.ENABLED
+                && (com.hbm_m.compat.dh.DhCompat.isModPresent()
+                || com.hbm_m.compat.voxy.VoxyCompat.isModPresent());
+    }
 }

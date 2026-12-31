@@ -4,7 +4,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.hbm_m.client.render.RenderFrameLight;
 
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.powerarmor.PowerArmorClientState;
@@ -81,4 +84,11 @@ public class LightTextureMixin {
 
         cir.setReturnValue(boosted);
     }
+
+    //? if <26.1 {
+    @Inject(method = "updateLightTexture", at = @At("TAIL"))
+    private void hbm_m$afterUpdateLightTexture(float partialTicks, CallbackInfo ci) {
+        RenderFrameLight.markUpdated();
+    }
+    //?}
 }

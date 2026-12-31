@@ -1539,6 +1539,11 @@ public class MultiblockStructureHelper {
         List<BlockPos> allPlacedPositions = new ArrayList<>();
 
         markRecentlyPlaced(level, controllerPos);
+        if (com.hbm_m.world.lod.MachineLod.ENABLED
+                && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.hbm_m.world.lod.MachineLodSavedData.recordPlaced(
+                    serverLevel, controllerPos, level.getBlockState(controllerPos), facing);
+        }
 
         for (Map.Entry<BlockPos, Supplier<BlockState>> entry : structureMap.entrySet()) {
             BlockPos gridPos = entry.getKey();
@@ -1765,6 +1770,10 @@ public class MultiblockStructureHelper {
         MainRegistry.LOGGER.info("Player {} demolished multiblock at {} (controller, facing {})",
             breakerName, controllerPos.toShortString(), facing);
         IS_DESTROYING.set(true);
+        if (com.hbm_m.world.lod.MachineLod.ENABLED
+                && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.hbm_m.world.lod.MachineLodSavedData.recordRemoved(serverLevel, controllerPos);
+        }
         try {
             // Two things have to go: every part on a position this structure owns, and every part
             // that names this controller but drifted off its expected position during a Create or

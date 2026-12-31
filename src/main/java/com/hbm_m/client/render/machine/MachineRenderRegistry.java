@@ -99,6 +99,13 @@ public final class MachineRenderRegistry {
         }
     }
 
+    /** Flushes Pass 2 far-LOD instanced batches across all machine specs (DH/Voxy LOD1). */
+    public static void flushAllFarLod(Matrix4f farProjection) {
+        for (int i = 0; i < SPECS.size(); i++) {
+            SPECS.get(i).flushFarLod(farProjection);
+        }
+    }
+
     /**
      * Phase 2 (after the MDI dispatch): fading instances of the direct paths -
      * GPU-bones chain parts (Ring / assembly machine arms) and MDI-fallback.
@@ -185,6 +192,9 @@ public final class MachineRenderRegistry {
     public static void clearAll() {
         for (int i = 0; i < SPECS.size(); i++) {
             SPECS.get(i).clear();
+        }
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+            com.hbm_m.client.render.lod.MachineLodAssetBake.clear();
         }
     }
 }

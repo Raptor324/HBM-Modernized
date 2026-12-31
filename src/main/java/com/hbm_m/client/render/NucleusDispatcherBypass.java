@@ -154,6 +154,9 @@ public final class NucleusDispatcherBypass {
     private static final Long2ObjectOpenHashMap<ChunkBucket> CHUNK_BUCKETS = new Long2ObjectOpenHashMap<>(64);
     private static final IdentityHashMap<BlockEntity, ChunkBucket> BE_TO_BUCKET = new IdentityHashMap<>(256);
     private static final Long2ObjectOpenHashMap<BlockEntity> POS_TO_BE = new Long2ObjectOpenHashMap<>(256);
+    /** Exact set of machine posKeys collected into Pass 1 (near) during the current frame. */
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet COLLECTED_THIS_FRAME =
+            new it.unimi.dsi.fastutil.longs.LongOpenHashSet(256);
 
     private static final java.util.concurrent.ConcurrentLinkedQueue<BlockEntity> PENDING_ADD =
             new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -191,6 +194,9 @@ public final class NucleusDispatcherBypass {
         if (be == null || be.isRemoved()) {
             return false;
         }
+        if (com.hbm_m.world.lod.MachineLod.ENABLED && com.hbm_m.client.render.lod.NucleusFarLodPass.isLodProxy(be)) {
+            return true;
+        }
         Level lvl = be.getLevel();
         if (lvl == null || !lvl.isClientSide()) {
             return false;
@@ -200,6 +206,33 @@ public final class NucleusDispatcherBypass {
         }
         ClientLevel activeLevel = Minecraft.getInstance().level;
         return lvl == activeLevel && activeLevel.getBlockEntity(be.getBlockPos()) == be;
+    }
+
+    /** Marks {@code posKey} as actually collected/rendered in Pass 1 during the current frame. */
+    public static void noteCollectedThisFrame(long posKey) {
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) COLLECTED_THIS_FRAME.add(posKey);
+    }
+
+    /** Returns {@code true} if the machine at {@code posKey} was collected in Pass 1 this frame. */
+    public static boolean wasCollectedThisFrame(long posKey) {
+        return COLLECTED_THIS_FRAME.contains(posKey);
+    }
+
+    /** Fast lookup for a managed machine's {@link MachineBer}. */
+    @Nullable
+    public static MachineBer<?> getOrResolveBer(BlockEntity be) {
+        if (be == null) return null;
+        MachineBer<?> ber = BER_FAST_CACHE.get(be.getType());
+        if (ber != null) return ber;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.getBlockEntityRenderDispatcher() != null) {
+            BlockEntityRenderer<?> r = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+            if (r instanceof MachineBer<?> mb) {
+                BER_FAST_CACHE.put(be.getType(), mb);
+                return mb;
+            }
+        }
+        return null;
     }
 
     /**
@@ -226,8 +259,13 @@ public final class NucleusDispatcherBypass {
     public static void evictChunk(long chunkKey) {
         ChunkBucket bucket = CHUNK_BUCKETS.remove(chunkKey);
         if (bucket == null) return;
+        boolean mirrorLod = com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled();
+        ClientLevel activeLevel = mirrorLod ? Minecraft.getInstance().level : null;
         for (int i = bucket.machines.size() - 1; i >= 0; i--) {
             BlockEntity be = bucket.machines.get(i);
+            if (mirrorLod && activeLevel != null && be != null) {
+                mirrorMachineToLod(activeLevel, be);
+            }
             RenderBoundsCache.remove(be);
             BE_TO_BUCKET.remove(be);
             if (be instanceof NucleusTrackedBlockEntity tracked) {
@@ -239,6 +277,17 @@ public final class NucleusDispatcherBypass {
             dropMachineCaches(be.getType(), posKey, be);
         }
         bucket.machines.clear();
+    }
+
+    private static void mirrorMachineToLod(ClientLevel level, BlockEntity be) {
+        try {
+            BlockPos pos = be.getBlockPos();
+            var state = be.getBlockState();
+            if (state == null || state.isAir()) return;
+            int skyLight = com.hbm_m.world.lod.MachineLodPacking.sampleAmbientSkyLight(level, pos, state);
+            com.hbm_m.client.render.lod.MachineLodClientRegistry.onLiveMachineObserved(
+                    level.dimension().location(), pos, state, skyLight);
+        } catch (Throwable ignored) {}
     }
 
     public static void markAllMachinesDirty() {
@@ -272,10 +321,25 @@ public final class NucleusDispatcherBypass {
         if (be instanceof NucleusTrackedBlockEntity tracked) {
             tracked.hbm_m$setNucleusRegistered(true);
         }
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()
+                && be.getLevel() instanceof ClientLevel cl) {
+            mirrorMachineToLod(cl, be);
+        }
     }
 
     public static void removeMachine(BlockEntity be) {
         if (be == null) return;
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()
+                && be.getLevel() instanceof ClientLevel cl) {
+            BlockPos bpos = be.getBlockPos();
+            if (cl.getChunkSource().hasChunk(bpos.getX() >> 4, bpos.getZ() >> 4)) {
+                var liveState = cl.getBlockState(bpos);
+                if (liveState.isAir() || liveState.getBlock() != be.getBlockState().getBlock()) {
+                    com.hbm_m.client.render.lod.MachineLodClientRegistry.onLiveMachineRemoved(
+                            cl.dimension().location(), bpos);
+                }
+            }
+        }
         RenderBoundsCache.remove(be);
         ChunkBucket bucket = BE_TO_BUCKET.remove(be);
         if (bucket != null) {
@@ -442,6 +506,7 @@ public final class NucleusDispatcherBypass {
         CHUNK_BUCKETS.clear();
         BE_TO_BUCKET.clear();
         POS_TO_BE.clear();
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) COLLECTED_THIS_FRAME.clear();
         PENDING_ADD.clear();
         PENDING_REMOVE.clear();
         mainCollected = false;
@@ -477,6 +542,7 @@ public final class NucleusDispatcherBypass {
 
     public static void noteMainFrameStart() {
         mainCollected = false;
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) COLLECTED_THIS_FRAME.clear();
     }
 
     public static boolean shouldBypass(BlockEntity be, float partialTick,
@@ -552,6 +618,7 @@ public final class NucleusDispatcherBypass {
             clearPresence();
             lastLevel = mc.level;
         }
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) COLLECTED_THIS_FRAME.clear();
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         processPresenceQueue(mc);
 
@@ -688,6 +755,7 @@ public final class NucleusDispatcherBypass {
             }
         }
         if (machineBer.tryFastAssertRender(be, gameTime, centerDistSq)) {
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) COLLECTED_THIS_FRAME.add(pos.asLong());
             return;
         }
         pose.last().pose().set(base);

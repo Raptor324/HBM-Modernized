@@ -292,8 +292,17 @@ public class ClientSetup {
         if (com.hbm_m.client.dev.MultiblockBoundsAuditHook.ENABLED) {
             com.hbm_m.client.dev.MultiblockBoundsAuditHook.install();
         }
-        if (com.hbm_m.client.dev.GlSmokeTestHook.ENABLED) {
-            com.hbm_m.client.dev.GlSmokeTestHook.install();
+        if (Boolean.getBoolean("hbm.glSmokeTest")
+                || "true".equalsIgnoreCase(System.getenv("HBM_GL_SMOKE_TEST"))) {
+            try {
+                Class.forName("com.hbm_m.client.dev.GlSmokeTestHook")
+                        .getMethod("install")
+                        .invoke(null);
+            } catch (ClassNotFoundException | NoClassDefFoundError ignored) {
+                // Dev-only hook stripped from production jars by ModPlatformPlugin
+            } catch (ReflectiveOperationException e) {
+                MainRegistry.LOGGER.warn("Failed to install GlSmokeTestHook", e);
+            }
         }
 
         // Key mappings регистрируются в ModConfigKeybindHandler.init() через Architectury/обвязку.

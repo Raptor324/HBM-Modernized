@@ -64,6 +64,11 @@ public final class DistantHorizonsBackend implements FarTerrainBackend {
     }
 
     @Override
+    public int detailLevelAt(double effectiveDistanceBlocks) {
+        return DhClientState.detailLevelAt(effectiveDistanceBlocks);
+    }
+
+    @Override
     public void beginFarDepthPass(LongRangeContext ctx) {
         DhDepthScope.beginFarDepth(this);
     }

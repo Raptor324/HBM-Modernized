@@ -72,9 +72,17 @@ public final class RenderDistanceHelper {
 
     /**
      * Returns the maximum render distance for static parts in blocks.
+     * When a LOD provider (DH/Voxy) is installed, extends past vanilla chunk unload distance
+     * so vanilla BERs never vanish before the far LOD layer seamlessly takes over.
      */
     public static double getStaticDistanceBlocks() {
-        return ModClothConfig.get().modelStaticRenderDistance * 16.0;
+        double configured = ModClothConfig.get().modelStaticRenderDistance * 16.0;
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) {
+            // Cover diagonal chunk corners (sqrt(2) * RD) and large multiblock AABBs so Pass 1
+            // never distance-culls a loaded machine while COLLECTED_THIS_FRAME skips it in Pass 2.
+            return Math.max(configured, com.hbm_m.client.render.far.LongRangeSpace.vanillaFarPlane() * 2.5 + 128.0);
+        }
+        return configured;
     }
 
     /**
@@ -116,22 +124,28 @@ public final class RenderDistanceHelper {
 
     /**
      * Computes a fade factor for static parts at the given position.
+     * Disabled (returns {@code 1.0f}) when a LOD provider (DH/Voxy) is installed so
+     * machines never dissolve before handing off to the far LOD layer.
      */
     public static float computeStaticFade(BlockPos blockPos) {
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) return 1.0f;
         return computeFade(blockPos, getStaticDistanceBlocks());
     }
 
     /**
-     * Safely computes static fade factor, bypassing fading entirely on Create contraptions.
+     * Safely computes static fade factor, bypassing fading entirely on Create contraptions
+     * and when a LOD provider (DH/Voxy) is present.
      */
     public static float computeStaticFade(BlockEntity blockEntity) {
         if (ContraptionRenderCompat.isContraptionRender(blockEntity)) return 1.0f;
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) return 1.0f;
         return computeStaticFade(blockEntity.getBlockPos());
     }
 
     /** Variant taking a precomputed distance - no repeated camera fetch (Nucleus hot path). */
     public static float computeStaticFade(BlockEntity blockEntity, double distSq) {
         if (ContraptionRenderCompat.isContraptionRender(blockEntity)) return 1.0f;
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) return 1.0f;
         return computeFade(blockEntity.getBlockPos(), getStaticDistanceBlocks(), distSq);
     }
 
@@ -188,6 +202,7 @@ public final class RenderDistanceHelper {
 
     /** Static-zone ramp for the membership split. Mirrors the vertex shader. */
     public static float evalStaticFadeAlpha(double distSq) {
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) return 1.0f;
         return evalRamp(distSq, getStaticDistanceBlocks());
     }
 
@@ -235,6 +250,7 @@ public final class RenderDistanceHelper {
 
     /** Ramp start (blocks) for the static zone, for the vertex shader uniform. Disabled zone - huge (ramp pinned to 1). */
     public static float gpuStaticFadeStart() {
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) return GPU_FADE_DISABLED;
         double m = getStaticDistanceBlocks();
         if (m <= 0) return GPU_FADE_DISABLED;
         return (float) Math.max(0, m - fadeZoneBlocks(m));
@@ -242,6 +258,7 @@ public final class RenderDistanceHelper {
 
     /** Ramp end (blocks) for the static zone. */
     public static float gpuStaticFadeEnd() {
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) return GPU_FADE_DISABLED + 1.0f;
         double m = getStaticDistanceBlocks();
         return m <= 0 ? GPU_FADE_DISABLED + 1.0f : (float) m;
     }
@@ -261,6 +278,9 @@ public final class RenderDistanceHelper {
 
     /** Squared static render distance in blocks for GPU/CPU culling; &lt;= 0 means disabled/cull all. */
     public static float gpuStaticMaxDistSq() {
+        if (com.hbm_m.client.render.far.FarTerrainBackends.machineLodEnabled()) {
+            return 1.0e12f;
+        }
         double m = getStaticDistanceBlocks();
         return m <= 0.0 ? -1.0f : (float) (m * m);
     }
@@ -299,7 +319,7 @@ public final class RenderDistanceHelper {
      * {@link net.minecraft.client.renderer.blockentity.BlockEntityRenderer#getViewDistance()}.
      */
     public static int getStaticViewDistanceBlocks() {
-        return ModClothConfig.get().modelStaticRenderDistance * 16;
+        return (int) Math.ceil(getStaticDistanceBlocks());
     }
 
     /**

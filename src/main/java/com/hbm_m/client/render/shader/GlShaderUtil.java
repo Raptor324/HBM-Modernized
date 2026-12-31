@@ -195,6 +195,11 @@ public final class GlShaderUtil {
         return copyTexture2D(srcTex, dstTex, width, height, attachment, mask);
     }
 
+    // 2-slot verified cache for glCopyImageSubData (covers snapshot src->dst and restore dst->src)
+    // so steady-state frames avoid synchronous glGetError() driver pipeline stalls.
+    private static int copyImgSrcA = -1, copyImgDstA = -1, copyImgWA = -1, copyImgHA = -1;
+    private static int copyImgSrcB = -1, copyImgDstB = -1, copyImgWB = -1, copyImgHB = -1;
+
     /**
      * Copies a 2D texture via {@code glCopyImageSubData} when supported, or via
      * {@code glBlitFramebuffer} between two scratch FBOs as a GL 3.0 fallback.
@@ -205,10 +210,18 @@ public final class GlShaderUtil {
         }
         GLCapabilities caps = GL.getCapabilities();
         if (caps != null && caps.glCopyImageSubData != 0L) {
+            if ((srcTex == copyImgSrcA && dstTex == copyImgDstA && width == copyImgWA && height == copyImgHA)
+                    || (srcTex == copyImgSrcB && dstTex == copyImgDstB && width == copyImgWB && height == copyImgHB)) {
+                GL43.glCopyImageSubData(srcTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
+                        dstTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
+                return true;
+            }
             for (int _e = 0; _e < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; _e++) { /* clear stale */ }
             GL43.glCopyImageSubData(srcTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
                     dstTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
             if (GL11.glGetError() == GL11.GL_NO_ERROR) {
+                copyImgSrcB = copyImgSrcA; copyImgDstB = copyImgDstA; copyImgWB = copyImgWA; copyImgHB = copyImgHA;
+                copyImgSrcA = srcTex; copyImgDstA = dstTex; copyImgWA = width; copyImgHA = height;
                 return true;
             }
         }

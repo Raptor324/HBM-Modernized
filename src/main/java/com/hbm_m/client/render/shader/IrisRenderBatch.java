@@ -358,6 +358,7 @@ public final class IrisRenderBatch implements AutoCloseable {
         }
 
         GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
+        if (!isShadowPass) CinematicLighting.queue(companion, modelView, false);
         // Keep VAO/lightmap bindings active across draws until close() or an explicit
         // vanilla boundary (detachCompanionVaoForVanillaWork) to avoid per-part rebind churn.
     }
@@ -456,6 +457,7 @@ public final class IrisRenderBatch implements AutoCloseable {
         lastSkyV = Integer.MIN_VALUE;
 
         GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
+        if (!isShadowPass) CinematicLighting.queue(companion, modelView, false);
         // No per-draw release (see the comment in drawCompanion): VAO and per-vertex
         // lightmap stay active until close()/an explicit vanilla boundary.
     }

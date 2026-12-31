@@ -1,5 +1,9 @@
 package com.hbm_m.client.compat.dh;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
@@ -54,6 +58,9 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
                 MainRegistry.LOGGER.debug("HBM: DH bridge bind deferred: {}", t.toString());
             }
         }
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+            DhMultiblockChunkHook.tryRegister();
+        }
     }
 
     private static boolean isStillBound() {
@@ -97,12 +104,13 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
             // Record DH frame state and projection only; writing directly to DH's FBO
             // corrupts apply.frag compositing. Far content renders in EngineHandler (AFTER_WEATHER).
             // API 7.3 supplies the raster projection and its render definition together.
-            Boolean direction = reverseZFromEventParam(rp);
+            Object renderDef = readRenderDefinition(rp);
+            Boolean direction = reverseZFromDefinition(renderDef);
             boolean irisOverride = isIrisLodOverrideActive();
             boolean reverseDepth = direction != null
                     ? logDepthConvention(direction, "eventParam.renderDefinition")
                     : legacyReverseDepth();
-            boolean zeroToOne = !irisOverride && zeroToOneFromEventParam(rp);
+            boolean zeroToOne = !irisOverride && zeroToOneFromDefinition(renderDef);
             float near = rp.nearClipPlane;
             float far = rp.farClipPlane;
             if (irisOverride) {
@@ -138,7 +146,10 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
             }
             float fadeMaskDist = DhOcclusionGpu.computeDitherFadeMaskDistance(irisOverride);
             DhClientState.recordFrame(dhProj, near, far, reverseDepth, zeroToOne, fadeMaskDist);
-            if (++clipDiagCounter % 600 == 1) {
+            if (++clipDiagCounter % 60 == 1) {
+                refreshQualityConfig();
+            }
+            if (clipDiagCounter % 600 == 1) {
                 MainRegistry.LOGGER.debug(
                         "HBM DH depth clips: rp=(near={}, far={}), irisOverride={}, eventProjection={}, reverseZ={}, zeroToOne={}, decode=(near={}, far={})",
                         String.format("%.2f", rp.nearClipPlane), String.format("%.2f", rp.farClipPlane),
@@ -160,16 +171,28 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
     private static long frameLogCounter = 0;
     private static long clipDiagCounter = 0;
 
+    private static void refreshQualityConfig() {
+        try {
+            if (DhApi.Delayed.configs == null || DhApi.Delayed.configs.graphics() == null) return;
+            var graphics = DhApi.Delayed.configs.graphics();
+            var hq = graphics.horizontalQuality().getValue();
+            var maxRes = graphics.maxHorizontalResolution().getValue();
+            if (hq != null && maxRes != null) {
+                DhClientState.recordQualityConfig(hq.distanceUnitInBlocks * 16.0, hq.quadraticBase, maxRes.detailLevel);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     // -- Iris DH-compat override detection -------------------------------------
 
-    // Cache reflective Method/Field handles only; Iris recreates pipeline,
+    // Cache MethodHandles only; Iris recreates pipeline,
     // DHCompat, and DHCompatInternal instances on every pack reload.
     private static Class<?> lastPipelineClass;
-    private static java.lang.reflect.Method dhGetDHCompat;
+    private static MethodHandle dhGetDHCompatHandle;
     private static Class<?> lastDhCompatClass;
-    private static java.lang.reflect.Method dhGetInstance;
+    private static MethodHandle dhGetInstanceHandle;
     private static Class<?> lastInternalClass;
-    private static java.lang.reflect.Field dhCompatShouldOverrideField;
+    private static MethodHandle dhCompatShouldOverrideHandle;
 
     /**
      * Returns {@code true} when Iris renders LODs via its DH-compat programs
@@ -192,32 +215,38 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
                 return false;
             }
             Class<?> pipeCls = pipeline.getClass();
-            if (dhGetDHCompat == null || pipeCls != lastPipelineClass) {
-                dhGetDHCompat = pipeCls.getMethod("getDHCompat");
-                dhGetDHCompat.setAccessible(true);
+            if (dhGetDHCompatHandle == null || pipeCls != lastPipelineClass) {
+                var m = pipeCls.getMethod("getDHCompat");
+                m.setAccessible(true);
+                dhGetDHCompatHandle = MethodHandles.lookup().unreflect(m)
+                        .asType(MethodType.methodType(Object.class, Object.class));
                 lastPipelineClass = pipeCls;
             }
-            Object dhCompat = dhGetDHCompat.invoke(pipeline);
+            Object dhCompat = dhGetDHCompatHandle.invokeExact(pipeline);
             if (dhCompat == null) {
                 return false;
             }
             Class<?> compatCls = dhCompat.getClass();
-            if (dhGetInstance == null || compatCls != lastDhCompatClass) {
-                dhGetInstance = compatCls.getMethod("getInstance");
-                dhGetInstance.setAccessible(true);
+            if (dhGetInstanceHandle == null || compatCls != lastDhCompatClass) {
+                var m = compatCls.getMethod("getInstance");
+                m.setAccessible(true);
+                dhGetInstanceHandle = MethodHandles.lookup().unreflect(m)
+                        .asType(MethodType.methodType(Object.class, Object.class));
                 lastDhCompatClass = compatCls;
             }
-            Object internal = dhGetInstance.invoke(dhCompat);
+            Object internal = dhGetInstanceHandle.invokeExact(dhCompat);
             if (internal == null) {
                 return false;
             }
             Class<?> internalCls = internal.getClass();
-            if (dhCompatShouldOverrideField == null || internalCls != lastInternalClass) {
-                dhCompatShouldOverrideField = internalCls.getField("shouldOverride");
-                dhCompatShouldOverrideField.setAccessible(true);
+            if (dhCompatShouldOverrideHandle == null || internalCls != lastInternalClass) {
+                var f = internalCls.getField("shouldOverride");
+                f.setAccessible(true);
+                dhCompatShouldOverrideHandle = MethodHandles.lookup().unreflectGetter(f)
+                        .asType(MethodType.methodType(boolean.class, Object.class));
                 lastInternalClass = internalCls;
             }
-            return dhCompatShouldOverrideField.getBoolean(internal);
+            return (boolean) dhCompatShouldOverrideHandle.invokeExact(internal);
         } catch (Throwable ignored) {}
         return com.hbm_m.client.render.shader.ShaderCompatibilityDetector.isExternalShaderActive();
     }
@@ -262,35 +291,54 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
     private static String lastReverseSource = "(none)";
 
     // -- 1) rp.renderDefinition (DH API 7.3.0+) ----------------------------------
-    // Cache Field/Method handles only; rendering definitions support hot swapping.
+    // Cache MethodHandles only; rendering definitions support hot swapping.
     private static Class<?> lastParamClass;
-    private static java.lang.reflect.Field renderDefinitionField;
+    private static MethodHandle renderDefinitionGetter;
     private static Class<?> lastDefinitionClass;
-    private static java.lang.reflect.Method definitionDepthMethod;
-    private static java.lang.reflect.Method definitionDepthRangeMethod;
+    private static MethodHandle definitionDepthHandle;
+    private static MethodHandle definitionDepthRangeHandle;
     private static boolean definitionDepthRangeResolved;
 
-    /** Returns {@code true} if {@code rp.renderDefinition.getDepthRange()} is {@code ZERO_TO_POS_ONE}. */
-    private static boolean zeroToOneFromEventParam(DhApiRenderParam rp) {
-        if (rp == null || renderDefinitionField == null) {
+    private static Object readRenderDefinition(DhApiRenderParam rp) {
+        if (rp == null) return null;
+        try {
+            Class<?> rpCls = rp.getClass();
+            if (rpCls != lastParamClass) {
+                lastParamClass = rpCls;
+                renderDefinitionGetter = null;
+                // DH <= 3.3.4 does not expose renderDefinition on event params.
+                try {
+                    var f = rpCls.getField("renderDefinition");
+                    renderDefinitionGetter = MethodHandles.publicLookup().unreflectGetter(f)
+                            .asType(MethodType.methodType(Object.class, Object.class));
+                } catch (NoSuchFieldException ignored) {}
+            }
+            if (renderDefinitionGetter == null) return null;
+            return renderDefinitionGetter.invokeExact((Object) rp);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Returns {@code true} if {@code def.getDepthRange()} is {@code ZERO_TO_POS_ONE}. */
+    private static boolean zeroToOneFromDefinition(Object def) {
+        if (def == null) {
             return false;
         }
         try {
-            Object def = renderDefinitionField.get(rp);
-            if (def == null) {
-                return false;
-            }
             if (!definitionDepthRangeResolved || def.getClass() != lastDefinitionClass) {
                 definitionDepthRangeResolved = true;
-                definitionDepthRangeMethod = null;
+                definitionDepthRangeHandle = null;
                 try {
-                    definitionDepthRangeMethod = def.getClass().getMethod("getDepthRange");
+                    var m = def.getClass().getMethod("getDepthRange");
+                    definitionDepthRangeHandle = MethodHandles.publicLookup().unreflect(m)
+                            .asType(MethodType.methodType(Object.class, Object.class));
                 } catch (NoSuchMethodException ignored) {}
             }
-            if (definitionDepthRangeMethod == null) {
+            if (definitionDepthRangeHandle == null) {
                 return false;
             }
-            Object range = definitionDepthRangeMethod.invoke(def);
+            Object range = definitionDepthRangeHandle.invokeExact(def);
             return range instanceof Enum<?> e && "ZERO_TO_POS_ONE".equals(e.name());
         } catch (Throwable ignored) {
             return false;
@@ -298,37 +346,28 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
     }
 
     /** Returns {@code null} if unavailable on this DH build or frame. */
-    private static Boolean reverseZFromEventParam(DhApiRenderParam rp) {
-        if (rp == null) {
+    private static Boolean reverseZFromDefinition(Object def) {
+        if (def == null) {
             return null;
         }
         try {
-            Class<?> rpCls = rp.getClass();
-            if (rpCls != lastParamClass) {
-                lastParamClass = rpCls;
-                renderDefinitionField = null;
-                // DH <= 3.3.4 does not expose renderDefinition on event params.
-                try {
-                    renderDefinitionField = rpCls.getField("renderDefinition");
-                } catch (NoSuchFieldException ignored) {}
-            }
-            if (renderDefinitionField == null) {
-                return null;
-            }
-            Object def = renderDefinitionField.get(rp);
-            if (def == null) {
-                return null;
-            }
             Class<?> defCls = def.getClass();
             if (defCls != lastDefinitionClass) {
                 lastDefinitionClass = defCls;
+                definitionDepthRangeResolved = false;
+                java.lang.reflect.Method m;
                 try {
-                    definitionDepthMethod = defCls.getMethod("getDepthDirection");
+                    m = defCls.getMethod("getDepthDirection");
                 } catch (NoSuchMethodException ignored) {
-                    definitionDepthMethod = defCls.getMethod("getRenderDepth");
+                    m = defCls.getMethod("getRenderDepth");
                 }
+                definitionDepthHandle = MethodHandles.publicLookup().unreflect(m)
+                        .asType(MethodType.methodType(Object.class, Object.class));
             }
-            Object depth = definitionDepthMethod.invoke(def);
+            if (definitionDepthHandle == null) {
+                return null;
+            }
+            Object depth = definitionDepthHandle.invokeExact(def);
             return depth instanceof Enum<?> e ? (Boolean) "REVERSE_Z".equals(e.name()) : null;
         } catch (Throwable ignored) {
             return null;
@@ -406,9 +445,9 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
 
     // -- Native DH render clip planes ------------------------------------------
 
-    private static java.lang.reflect.Method nearClipBlocksMethod;
-    private static java.lang.reflect.Method heightOverrideMethod;
-    private static java.lang.reflect.Method farClipMethod;
+    private static MethodHandle nearClipBlocksHandle;
+    private static MethodHandle heightOverrideHandle;
+    private static MethodHandle farClipHandle;
     private static boolean nativePlanesResolved;
 
     /**
@@ -425,28 +464,33 @@ public final class DhRenderBridge extends DhApiBeforeApplyShaderRenderEvent {
             nativePlanesResolved = true;
             try {
                 Class<?> renderUtil = Class.forName("com.seibel.distanthorizons.core.util.RenderUtil");
-                nearClipBlocksMethod = renderUtil.getMethod("getNearClipPlaneInBlocks");
-                farClipMethod = renderUtil.getMethod("getFarClipPlaneDistanceInBlocks");
+                var lookup = MethodHandles.publicLookup();
+                nearClipBlocksHandle = lookup.unreflect(renderUtil.getMethod("getNearClipPlaneInBlocks"))
+                        .asType(MethodType.methodType(float.class));
+                farClipHandle = lookup.unreflect(renderUtil.getMethod("getFarClipPlaneDistanceInBlocks"))
+                        .asType(MethodType.methodType(float.class));
                 try {
-                    heightOverrideMethod = renderUtil.getMethod("getHeightBasedNearClipOverrideBlockDistance");
+                    heightOverrideHandle = lookup.unreflect(renderUtil.getMethod("getHeightBasedNearClipOverrideBlockDistance"))
+                            .asType(MethodType.methodType(float.class));
                 } catch (NoSuchMethodException ignored) {}
             } catch (Throwable t) {
                 MainRegistry.LOGGER.debug("HBM DH native planes reflection unavailable: {}", t.toString());
                 return null;
             }
         }
+        if (nearClipBlocksHandle == null || farClipHandle == null) return null;
         try {
-            float near = (Float) nearClipBlocksMethod.invoke(null);
+            float near = (float) nearClipBlocksHandle.invokeExact();
             // Clamp only when height-based override is inactive, matching DH.
-            if (heightOverrideMethod != null) {
-                float override = (Float) heightOverrideMethod.invoke(null);
+            if (heightOverrideHandle != null) {
+                float override = (float) heightOverrideHandle.invokeExact();
                 if (override == -1.0F) {
                     near = Math.min(near, 7.5F);
                 }
             } else {
                 near = Math.min(near, 7.5F);
             }
-            float far = (Float) farClipMethod.invoke(null);
+            float far = (float) farClipHandle.invokeExact();
             if (near > 0.0F && far > near && Float.isFinite(near) && Float.isFinite(far)) {
                 return new float[] {near, far};
             }

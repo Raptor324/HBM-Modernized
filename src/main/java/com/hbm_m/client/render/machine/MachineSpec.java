@@ -159,6 +159,11 @@ public final class MachineSpec<T extends BlockEntity> {
         }
 
         @Override
+        public boolean isTracked() {
+            return track != null;
+        }
+
+        @Override
         public int registerSpecs() {
             com.hbm_m.client.render.NucleusJointSpecs.TrackRef ref = null;
             int flags = 0;
@@ -472,6 +477,12 @@ public final class MachineSpec<T extends BlockEntity> {
 
         boolean hasBaseYaw();
 
+        /**
+         * Returns {@code true} if this rig contains any tracked keyframe joint
+         * driven by {@code uAnimTime} on the GPU rather than pure per-epoch values.
+         */
+        default boolean isTracked() { return false; }
+
         default float baseOffsetX() { return 0f; }
 
         default float baseOffsetY() { return 0f; }
@@ -764,6 +775,11 @@ public final class MachineSpec<T extends BlockEntity> {
         @Override
         public boolean hasBaseYaw() {
             return baseYawDegrees != 0f;
+        }
+
+        @Override
+        public boolean isTracked() {
+            return layout.tracked;
         }
 
         @Override
@@ -1765,6 +1781,14 @@ public final class MachineSpec<T extends BlockEntity> {
             r.flush(projection);
         }
         sweepStaleDynRenderers();
+    }
+
+    /** Flushes Pass 2 far-LOD instanced batches for this machine spec. */
+    void flushFarLod(Matrix4f farProjection) {
+        if (partRenderers.isEmpty()) return;
+        for (MachinePartRenderer r : partRenderers.values()) {
+            r.flushFarLod(farProjection);
+        }
     }
 
     /** Reusable sort buffer for flushFading (rendering is single-threaded). */

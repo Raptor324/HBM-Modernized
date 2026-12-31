@@ -128,6 +128,18 @@ public final class NMeshPartBakedModel implements BakedModel {
                 blockRenderType, itemRenderType, emissiveAmbient, smoothShade, false);
     }
 
+    public List<BoundSubMesh> getSubMeshes() {
+        return subMeshes;
+    }
+
+    public Transformation getRootTransform() {
+        return rootTransform;
+    }
+
+    public boolean isFlipV() {
+        return flipV;
+    }
+
     private NMeshPartBakedModel(List<BoundSubMesh> subMeshes, boolean flipV,
                                Transformation rootTransform, ItemTransforms transforms,
                                boolean shade, boolean ambientOcclusion, boolean cullFaces, int tintIndex,
@@ -862,12 +874,12 @@ public final class NMeshPartBakedModel implements BakedModel {
     @Nullable
     private static Direction automaticCullFace(float[] tx, float[] ty, float[] tz,
                                                float[] tnx, float[] tny, float[] tnz) {
-        if (equal4(tx, 0f) && tnx[0] < 0) return Direction.WEST;
-        if (equal4(tx, 1f) && tnx[0] > 0) return Direction.EAST;
-        if (equal4(tz, 0f) && tnz[0] < 0) return Direction.NORTH;
-        if (equal4(tz, 1f) && tnz[0] > 0) return Direction.SOUTH;
-        if (equal4(ty, 0f) && tny[0] < 0) return Direction.DOWN;
-        if (equal4(ty, 1f) && tny[0] > 0) return Direction.UP;
+        if (equal4(tx, 0f) && inUnit4(ty) && inUnit4(tz) && tnx[0] < 0) return Direction.WEST;
+        if (equal4(tx, 1f) && inUnit4(ty) && inUnit4(tz) && tnx[0] > 0) return Direction.EAST;
+        if (equal4(tz, 0f) && inUnit4(tx) && inUnit4(ty) && tnz[0] < 0) return Direction.NORTH;
+        if (equal4(tz, 1f) && inUnit4(tx) && inUnit4(ty) && tnz[0] > 0) return Direction.SOUTH;
+        if (equal4(ty, 0f) && inUnit4(tx) && inUnit4(tz) && tny[0] < 0) return Direction.DOWN;
+        if (equal4(ty, 1f) && inUnit4(tx) && inUnit4(tz) && tny[0] > 0) return Direction.UP;
         return null;
     }
 
@@ -875,6 +887,14 @@ public final class NMeshPartBakedModel implements BakedModel {
     private static boolean equal4(float[] v, float plane) {
         return Math.abs(v[0] - plane) < 1.0e-5f && Math.abs(v[1] - plane) < 1.0e-5f
                 && Math.abs(v[2] - plane) < 1.0e-5f && Math.abs(v[3] - plane) < 1.0e-5f;
+    }
+
+    /** Ensures quads extending outside the 1x1x1 controller cell are never culled by the controller's neighbors. */
+    private static boolean inUnit4(float[] v) {
+        return v[0] >= -1.0e-5f && v[0] <= 1.0f + 1.0e-5f
+                && v[1] >= -1.0e-5f && v[1] <= 1.0f + 1.0e-5f
+                && v[2] >= -1.0e-5f && v[2] <= 1.0f + 1.0e-5f
+                && v[3] >= -1.0e-5f && v[3] <= 1.0f + 1.0e-5f;
     }
 
     @Override

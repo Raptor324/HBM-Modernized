@@ -109,8 +109,14 @@ public class ChunkRadiationManager {
     // События чанков для Forge и NeoForge
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (ModClothConfig.get().enableChunkRads && !event.getLevel().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
-            getProxy().receiveChunkLoad(chunk);
+        if (!event.getLevel().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
+            if (ModClothConfig.get().enableChunkRads) {
+                getProxy().receiveChunkLoad(chunk);
+            }
+            if (com.hbm_m.world.lod.MachineLod.ENABLED
+                    && event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                com.hbm_m.world.lod.MachineLodSavedData.scanLoadedChunk(serverLevel, chunk);
+            }
         }
     }
 

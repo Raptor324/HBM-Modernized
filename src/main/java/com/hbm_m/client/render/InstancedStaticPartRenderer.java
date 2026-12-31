@@ -64,6 +64,8 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
     private static final int INITIAL_CPU_INSTANCES = 64;
     /** Current allocation size of the per-instance CPU arrays and instanceBuffer. */
     private int currentAllocatedInstances = Math.min(INITIAL_CPU_INSTANCES, maxInstances);
+    /** True for secondary far-LOD sibling renderers (skips live-BE self-heal, MDI atlas, shadow prebake, and GPU baker). */
+    private boolean farLodRenderer = false;
     private static final java.util.concurrent.atomic.AtomicInteger OVERFLOW_ADD_COUNT =
             new java.util.concurrent.atomic.AtomicInteger();
 
@@ -2184,7 +2186,12 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
 
         if (needsIrisInstanceLight) {
             int sampleBase = slot * 2;
-            LightSampleCache.getOrSample(blockEntity, packedLight, instanceLightUV, sampleBase);
+            if (farLodRenderer && hasSharedCorners) {
+                instanceLightUV[sampleBase] = sharedCornerUV8[0];
+                instanceLightUV[sampleBase + 1] = sharedCornerUV8[1];
+            } else {
+                LightSampleCache.getOrSample(blockEntity, packedLight, instanceLightUV, sampleBase);
+            }
         }
 
         if (hasSharedCorners) {
@@ -2219,6 +2226,61 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
      * Called from {@link com.hbm_m.client.render.culling.InstancedRenderFrame#presentAfterBlockEntities}
      * in the same frame as addInstance - do not defer the flush to the end of the level.
      */
+    public boolean isFarLodRenderer() {
+        return farLodRenderer;
+    }
+
+    public void setFarLodRenderer(boolean farLod) {
+        this.farLodRenderer = farLod;
+    }
+
+    /**
+     * Creates a sibling {@link InstancedStaticPartRenderer} dedicated to the far-LOD pass
+     * (Pass 2, high-precision far projection), reusing this part's retained mesh bytes and
+     * Iris companion data so Pass 1's retained slots and MDI windows are never disturbed.
+     */
+    @Nullable
+    public InstancedStaticPartRenderer createFarLodSibling() {
+        if (!initialized || atlasVertexBytesRetained == null || atlasIndicesRetained == null
+                || atlasIndexCountRetained <= 0) {
+            return null;
+        }
+        java.nio.ByteBuffer vbCopy = null;
+        java.nio.IntBuffer ibCopy = null;
+        try {
+            java.nio.ByteBuffer srcVb = atlasVertexBytesRetained.duplicate();
+            srcVb.clear();
+            vbCopy = MemoryUtil.memAlloc(srcVb.remaining());
+            vbCopy.put(srcVb);
+            vbCopy.flip();
+
+            java.nio.IntBuffer srcIb = atlasIndicesRetained.duplicate();
+            srcIb.clear();
+            ibCopy = MemoryUtil.memAllocInt(srcIb.remaining());
+            ibCopy.put(srcIb);
+            ibCopy.flip();
+
+            float[] bb = objBbox;
+            SingleMeshVboRenderer.VboData data = new SingleMeshVboRenderer.VboData(
+                    vbCopy, ibCopy,
+                    bb[0], bb[1], bb[2], bb[3], bb[4], bb[5],
+                    SingleMeshVboRenderer.MACHINE_PART_VERTEX_STRIDE_BYTES,
+                    defaultTint);
+            vbCopy = null;
+            ibCopy = null;
+            InstancedStaticPartRenderer sibling = new InstancedStaticPartRenderer(data, quadsForIris, nmeshModel);
+            sibling.setFarLodRenderer(true);
+            sibling.setMdiTraceTag((mdiTraceTag != null ? mdiTraceTag : "part") + "#farLod");
+            return sibling.isInitialized() ? sibling : null;
+        } catch (Throwable t) {
+            if (vbCopy != null) MemoryUtil.memFree(vbCopy);
+            if (ibCopy != null) MemoryUtil.memFree(ibCopy);
+            MainRegistry.LOGGER.warn("InstancedStaticPartRenderer: failed to create far-LOD sibling for {}: {}",
+                    mdiTraceTag, t.toString());
+            return null;
+        }
+    }
+
     public void flush(Matrix4f projectionMatrix) {
         // Last phase's deferred fading was either already drawn by flushFading(),
         // or staled (a second AFTER_BLOCK_ENTITIES pass per frame) - reset.
@@ -2233,9 +2295,30 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
             }
             return;
         }
-        // Self-healing slot invariant: any allocated slot whose posKey is no longer
-        // registered as a live machine in NucleusDispatcherBypass is freed before flush.
-        if (NucleusDispatcherBypass.isBypassActive() && slotAllocator != null) {
+        // Self-healing slot invariant:
+        //  * Pass 1 (near): free any slot whose posKey is no longer live in NucleusDispatcherBypass.
+        //  * Pass 2 (far LOD): free any slot whose posKey was not collected into Pass 2 this frame
+        //    (e.g. moved into Pass 1, exited frustum, or transitioned to voxelized LOD2/LOD3).
+        if (farLodRenderer && slotAllocator != null) {
+            int hwm = slotAllocator.getHighWaterMark();
+            boolean anyFreed = false;
+            for (int s = 0; s < hwm; s++) {
+                if (!slotAllocator.isSlotAllocated(s)) continue;
+                long key = s < instanceOcclusionKeys.length ? instanceOcclusionKeys[s] : Long.MIN_VALUE;
+                if (key != Long.MIN_VALUE && !com.hbm_m.client.render.lod.NucleusFarLodPass.isFarPositionActive(key)) {
+                    freeSlotInternal(s, key);
+                    anyFreed = true;
+                }
+            }
+            if (anyFreed) {
+                int newHwm = slotAllocator.getHighWaterMark();
+                instanceCount = Math.min(maxInstances, newHwm);
+                if (instanceBuffer != null) {
+                    int targetPos = Math.min(instanceDataSize * instanceCount, instanceBuffer.capacity());
+                    ((Buffer) instanceBuffer).position(targetPos);
+                }
+            }
+        } else if (NucleusDispatcherBypass.isBypassActive() && slotAllocator != null) {
             int hwm = slotAllocator.getHighWaterMark();
             boolean anyFreed = false;
             for (int s = 0; s < hwm; s++) {
@@ -2289,7 +2372,8 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh {
         // nothing is published and the shadow pass keeps the pure fallback path. The
         // vanilla/MDI partition below never runs while this gate is open (it is an
         // external-shader-only path), so record slots stay in publish order.
-        if (ShaderCompatibilityDetector.isExternalShaderActive()
+        if (!farLodRenderer
+                && ShaderCompatibilityDetector.isExternalShaderActive()
                 && IrisShadowBatchCollector.isBatchingEnabled()) {
             IrisShadowBatchCollector.publishPrebake(this, instanceBuffer, instanceCount,
                     instanceOcclusionKeys, slotPosQuatStable, slotPosQuatVerified);

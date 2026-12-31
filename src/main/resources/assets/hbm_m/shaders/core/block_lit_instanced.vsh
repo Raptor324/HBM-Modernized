@@ -128,6 +128,9 @@ out vec2 doorDistances;
 out vec2 lightmapUV;
 out float vertexDistance;
 out vec3 fragNormal;
+out vec3 cinemaNormal;
+out vec3 cinemaPosition;
+uniform vec4 CinemaParams;
 // World normal (instance/model rotation without view matrix) for directional shading.
 out vec3 worldNormal;
 // Per-vertex fade: InstBboxSize.w when instancing (batched flush reads stale uniform otherwise).
@@ -502,6 +505,10 @@ void main() {
     vec2 uvLm = trilinearLightUv(w, lc01, lc23, lc45, lc67);
 
     vec4 viewPos = modelView * vec4(vPos, 1.0);
+    if (CinemaParams.w > 0.0) {
+        cinemaPosition = viewPos.xyz;
+        cinemaNormal = transpose(inverse(mat3(modelView))) * vNrm;
+    }
     gl_Position = ProjMat * viewPos;
 
     // Spatial tint falloff + emission: gt = gradient weight (1 at the source,

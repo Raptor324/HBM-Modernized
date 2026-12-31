@@ -61,6 +61,10 @@ public class ModPacketHandler {
     public static final ResourceLocation PERMA_SYNC_MEME       = id("perma_sync_meme");
     /** Original ParticleBurstPacket (Blockzerfallspartikel, EMP / Truemmer). */
     public static final ResourceLocation PARTICLE_BURST        = id("particle_burst");
+    /** Machine LOD region sync & delta packets (for Distant Horizons / Voxy). */
+    public static final ResourceLocation MACHINE_LOD_REGION_SYNC    = id("machine_lod_region_sync");
+    public static final ResourceLocation MACHINE_LOD_DELTA          = id("machine_lod_delta");
+    public static final ResourceLocation MACHINE_LOD_REGION_REQUEST = id("machine_lod_region_request");
 
     // C2S
     public static final ResourceLocation GIVE_TEMPLATE         = id("give_template");
@@ -147,6 +151,11 @@ public class ModPacketHandler {
         if (dev.architectury.platform.Platform.getEnvironment() != Env.CLIENT) {
             for (ResourceLocation id : new ResourceLocation[] { GEIGER_SOUND, INFO_TOAST, HBM_ANIMATION, RADIATION_DATA, EXT_PROP, EXPLOSION_KNOCKBACK, CHUNK_RAD_DEBUG_BATCH, HIGHLIGHT_BLOCKS, SYNC_ENERGY, AUX_PARTICLE, PWR_PRINTER_SCAN, VANILLA_EXPLOSION, DOOR_CONTRAPTION_STATE, ORPHANED_PHANTOMS, SPAWN_PARTICLE, MISSILE_TRACK, MISSILE_TRACK_STOP, CONFIG_SYNC, IMPACT_SYNC, POLLUTION_SYNC, PERMA_SYNC_MEME, PARTICLE_BURST, POWER_ARMOR_DASH }) {
                 NetworkManager.registerS2CPayloadType(id);
+            }
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+                for (ResourceLocation id : new ResourceLocation[] { MACHINE_LOD_REGION_SYNC, MACHINE_LOD_DELTA }) {
+                    NetworkManager.registerS2CPayloadType(id);
+                }
             }
             return;
         }
@@ -246,6 +255,16 @@ public class ModPacketHandler {
                 ParticleBurstPacket::decode,
                 ParticleBurstPacket::handle);
 
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+            registerS2C(MACHINE_LOD_REGION_SYNC,
+                    com.hbm_m.network.lod.MachineLodRegionSyncPacket::decode,
+                    com.hbm_m.network.lod.MachineLodRegionSyncPacket::handle);
+
+            registerS2C(MACHINE_LOD_DELTA,
+                    com.hbm_m.network.lod.MachineLodDeltaPacket::decode,
+                    com.hbm_m.network.lod.MachineLodDeltaPacket::handle);
+        }
+
     }
 
     public static void register() {
@@ -253,6 +272,12 @@ public class ModPacketHandler {
         REGISTERED = true;
 
         // ── C2S (клиент → сервер) ────────────────────────────────────────────
+
+        if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+            registerC2S(MACHINE_LOD_REGION_REQUEST,
+                    com.hbm_m.network.lod.MachineLodRegionRequestPacket::decode,
+                    com.hbm_m.network.lod.MachineLodRegionRequestPacket::handle);
+        }
 
         registerC2S(GIVE_TEMPLATE,
                 GiveTemplateC2SPacket::decode,

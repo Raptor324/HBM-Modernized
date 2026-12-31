@@ -1,5 +1,9 @@
 package com.hbm_m.client.compat.dh;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+
 /**
  * Distant Horizons compatibility helpers for {@code LongRangePipeline}'s far pass.
  *
@@ -25,8 +29,8 @@ public final class DhOcclusionGpu {
         return com.hbm_m.client.render.far.LongRangeSpace.vanillaFarPlane();
     }
 
-    /** Cached reflective field for DH's active {@code DEPTH32F} texture ID. */
-    private static java.lang.reflect.Field dhActiveDepthField;
+    /** Cached MethodHandle getter for DH's active {@code DEPTH32F} texture ID. */
+    private static MethodHandle dhActiveDepthGetter;
     private static boolean dhDepthFieldInitialized;
 
     public static int getDhActiveDepthTextureId() {
@@ -34,12 +38,14 @@ public final class DhOcclusionGpu {
             dhDepthFieldInitialized = true;
             try {
                 Class<?> c = Class.forName("com.seibel.distanthorizons.core.render.DhApiRenderProxy");
-                dhActiveDepthField = c.getField("activeOpenGlDhDepthTextureId");
+                var f = c.getField("activeOpenGlDhDepthTextureId");
+                dhActiveDepthGetter = MethodHandles.publicLookup().unreflectGetter(f)
+                        .asType(MethodType.methodType(int.class));
             } catch (Throwable ignored) {}
         }
-        if (dhActiveDepthField != null) {
+        if (dhActiveDepthGetter != null) {
             try {
-                return dhActiveDepthField.getInt(null);
+                return (int) dhActiveDepthGetter.invokeExact();
             } catch (Throwable ignored) {}
         }
         return -1;
@@ -72,19 +78,26 @@ public final class DhOcclusionGpu {
      * read the cached value without repeating reflection.
      */
     public static float computeDitherFadeMaskDistance(boolean irisLodOverride) {
-        // Exact path: query DH directly via reflection.
-        try {
-            if (nearClipBlocksMethod == null) {
-                nearClipBlocksMethod = Class.forName(
-                        "com.seibel.distanthorizons.core.util.RenderUtil").getMethod("getNearClipPlaneInBlocks");
-            }
-            float r = (Float) nearClipBlocksMethod.invoke(null);
-            if (r > 0.0F && Float.isFinite(r)) {
-                float clip = irisLodOverride ? r : r + 16.0F;
-                float mask = 1.5F * clip;
-                return mask > Float.MAX_VALUE ? Float.MAX_VALUE : mask;
-            }
-        } catch (Throwable ignored) {}
+        // Exact path: query DH directly via MethodHandle (zero boxing/reflective invoke).
+        if (!nearClipBlocksResolved) {
+            nearClipBlocksResolved = true;
+            try {
+                var m = Class.forName("com.seibel.distanthorizons.core.util.RenderUtil")
+                        .getMethod("getNearClipPlaneInBlocks");
+                nearClipBlocksHandle = MethodHandles.publicLookup().unreflect(m)
+                        .asType(MethodType.methodType(float.class));
+            } catch (Throwable ignored) {}
+        }
+        if (nearClipBlocksHandle != null) {
+            try {
+                float r = (float) nearClipBlocksHandle.invokeExact();
+                if (r > 0.0F && Float.isFinite(r)) {
+                    float clip = irisLodOverride ? r : r + 16.0F;
+                    float mask = 1.5F * clip;
+                    return mask > Float.MAX_VALUE ? Float.MAX_VALUE : mask;
+                }
+            } catch (Throwable ignored) {}
+        }
         // Fallback when DH reflection fails: replicate overdrawPrevention table.
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
@@ -121,7 +134,8 @@ public final class DhOcclusionGpu {
         return 0.0F;
     }
 
-    private static java.lang.reflect.Method nearClipBlocksMethod;
+    private static MethodHandle nearClipBlocksHandle;
+    private static boolean nearClipBlocksResolved;
 
 
     /** Cached reflection and 1 Hz value cache for DH's Overdraw Prevention config ({@code < 0} = auto). */

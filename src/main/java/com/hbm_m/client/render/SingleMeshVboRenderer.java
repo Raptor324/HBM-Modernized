@@ -122,6 +122,27 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         entityMissileDepthBias = enabled;
     }
 
+    static boolean isFlyingMissile() {
+        return entityMissileDepthBias;
+    }
+
+    /** Local block-light floor for shader packs that own the material and lightmap response. */
+    static float exhaustBlockLight(float y) {
+        return exhaustBlockLight(y, com.hbm_m.client.render.shader.CinematicLighting.active());
+    }
+
+    static float exhaustBlockLight(float y, boolean cinematic) {
+        if (cinematic) {
+            // Only the metal immediately around the nozzle catches the plume.
+            float t = Math.max(0, Math.min(1, 1 - y / 3.0F));
+            return 148 * t * t * (3 - 2 * t);
+        }
+        // Shader packs attenuate block light again. Keep the hull legible against
+        // the bright plume, with full light only at the nozzle rims.
+        float t = Math.max(0, Math.min(1, 1 - y / 10.0F));
+        return 104 + 136 * t * t * (3 - 2 * t);
+    }
+
     private static void beginEntityMissileDepthBias() {
         if (entityMissileDepthBias) {
             RenderSystem.enablePolygonOffset();
@@ -161,6 +182,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
     private Uniform cachedFogEndU;
     private Uniform cachedFogColorU;
     private Uniform cachedFadeAlphaU;
+    private Uniform cachedExhaustU;
 
     private void updateBlockLitUniformCache(ShaderInstance shader) {
         int programId = (shader != null) ? shader.getId() : -1;
@@ -185,6 +207,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             cachedFogEndU = null;
             cachedFogColorU = null;
             cachedFadeAlphaU = null;
+            cachedExhaustU = null;
             return;
         }
         cachedBboxMinU = shader.getUniform("BboxMin");
@@ -197,6 +220,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         cachedFogEndU = shader.getUniform("FogEnd");
         cachedFogColorU = shader.getUniform("FogColor");
         cachedFadeAlphaU = shader.getUniform("FadeAlpha");
+        cachedExhaustU = shader.getUniform("MissileExhaust");
     }
 
     // buildVboData() and initVbo() now live in {@link AbstractGpuMesh} (moved
@@ -494,6 +518,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
     public static void bindBlockLitSamplerTextures(ShaderInstance shader) {
         if (shader == null) return;
         RenderSystem.assertOnRenderThread();
+        com.hbm_m.client.render.shader.CinematicLighting.upload(shader.getId());
         Minecraft mc = Minecraft.getInstance();
 
         int atlasGlId = resolveBlockAtlasGlId(mc);
@@ -611,12 +636,22 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         float fade = currentFadeAlpha;
         var consumer = bufferSource.getBuffer(fade < 0.99f ? RenderType.translucent() : RenderType.cutout());
         var pose = poseStack.last();
+        boolean cinematic = entityMissileDepthBias && com.hbm_m.client.render.shader.CinematicLighting.active();
         for (BakedQuad quad : quads) {
             float shade = 1f;
             //? if >=26.1 {
             /*shade = RenderHooks.quadShade(quad.getDirection()); // primary path on 26.x; see MachinePartRenderer#renderQuadsFallback
             *///?}
-            RenderHooks.putBulkData(consumer, pose, quad, shade, shade, shade, fade, packedLight, OverlayTexture.NO_OVERLAY, false);
+            int light = packedLight;
+            if (entityMissileDepthBias) {
+                int[] raw = quad.getVertices();
+                int stride = raw.length / 4;
+                float y = 0;
+                for (int i = 0; i < 4; i++) y += Float.intBitsToFloat(raw[i * stride + 1]);
+                int block = Math.max(packedLight & 0xFFFF, (int) exhaustBlockLight(y * 0.25F, cinematic));
+                light = (packedLight & 0xFFFF0000) | block;
+            }
+            RenderHooks.putBulkData(consumer, pose, quad, shade, shade, shade, fade, light, OverlayTexture.NO_OVERLAY, false);
         }
     }
 
@@ -811,6 +846,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             }
 
             if (cachedFadeAlphaU != null) cachedFadeAlphaU.set(currentFadeAlpha);
+            if (cachedExhaustU != null) cachedExhaustU.set(entityMissileDepthBias ? 1.0F : 0.0F);
 
             // Must come BEFORE apply() - apply() reads samplerMap populated here and
             // does glUseProgram + glUniform1i + glBindTexture in one shot.
@@ -860,6 +896,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         } catch (Exception e) {
             MainRegistry.LOGGER.error("Error during VBO render", e);
         } finally {
+            if (entityMissileDepthBias && cachedExhaustU != null) cachedExhaustU.set(0.0F);
             GlVaoSafety.bindVertexArray(0);
             if (previousShader != null) {
                 RenderSystem.setShader(() -> previousShader);
@@ -1101,6 +1138,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             } else if (uv2Loc != -1) {
                 companion.restoreConstantLightmap();
                 int blockU = Math.max(0, Math.min(240, packedLight & 0xFFFF));
+                if (entityMissileDepthBias) blockU = Math.max(blockU, (int) exhaustBlockLight(5));
                 int skyV   = Math.max(0, Math.min(240, (packedLight >>> 16) & 0xFFFF));
                 companion.bindVaoIfNeeded();
                 GL30.glVertexAttribI2i(uv2Loc, blockU, skyV);
@@ -1110,6 +1148,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             try {
                 companion.bindVaoIfNeeded();
                 GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
+                com.hbm_m.client.render.shader.CinematicLighting.queue(companion, tmpFullMv, entityMissileDepthBias);
             } finally {
                 endEntityMissileDepthBias();
             }

@@ -60,6 +60,12 @@ public interface FarTerrainBackend {
     default float fadeMaskDist() { return 0.0F; }
 
     /**
+     * Returns the terrain LOD mip/detail level at the given zoom-adjusted distance in blocks:
+     * {@code 0} = 1x1 block detail, {@code 1} = 2x2 blocks, {@code 2} = 4x4 blocks, etc.
+     */
+    default int detailLevelAt(double effectiveDistanceBlocks) { return 0; }
+
+    /**
      * Prepares the active framebuffer's depth buffer for the far pass (for example,
      * copying the backend's LOD depth into the active FBO). Always paired with
      * {@link #endFarDepthPass()} in a {@code finally} block.

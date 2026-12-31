@@ -88,7 +88,7 @@ neoForge {
 			// платформенной Cp1251 — debug.log открывается как ломаный UTF-8).
 			// AllowEnhancedClassRedefinition: DCEVM в JetBrains Runtime — hot swap
 			// новых методов/полей, не только тел методов. См. тот же флаг в forge-конфиге.
-			jvmArguments.addAll("-Xmx4G", "-Xms2G", "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints",
+			jvmArguments.addAll("-Xmx6G", "-Xms4G", "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints",
 				"-XX:+IgnoreUnrecognizedVMOptions",
 				if (zgen) "-XX:-AllowEnhancedClassRedefinition" else "-XX:+AllowEnhancedClassRedefinition",
 				"-Dfile.encoding=UTF-8", "-Dconsole.encoding=UTF-8",
@@ -262,6 +262,7 @@ tasks.named("createMinecraftArtifacts") {
 val mc26CompatExcludes = listOf(
 	"com/hbm_m/client/compat/create/**",
 	"com/hbm_m/client/compat/dh/DhRenderBridge.java",
+	"com/hbm_m/client/compat/dh/DhMultiblockChunkHook.java",
 	"com/hbm_m/client/compat/dh/DhTerrainHeightBridge.java",
 	"com/hbm_m/compat/create/CreateDoorRegistrar.java",
 	"com/hbm_m/compat/create/HbmDoor*.java",

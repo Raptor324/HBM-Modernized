@@ -1614,6 +1614,9 @@ public final class IrisCompanionMesh {
         }
         if (shortOffset < 0 || shortOffset + requiredLength > dst.capacity()) return;
 
+        boolean exhaust = SingleMeshVboRenderer.isFlyingMissile() && weldedPositions != null
+                && weldedPositions.length >= vertexCount * 3;
+        boolean cinematic = exhaust && com.hbm_m.client.render.shader.CinematicLighting.active();
         for (int v = 0; v < vertexCount; v++) {
             int wBase = v * 8;
             // Unroll the loop (your CPU will thank you)
@@ -1635,6 +1638,9 @@ public final class IrisCompanionMesh {
                            w[wBase + 6] * corner16[13] +
                            w[wBase + 7] * corner16[15];
 
+            if (exhaust) {
+                blockU = Math.max(blockU, SingleMeshVboRenderer.exhaustBlockLight(weldedPositions[v * 3 + 1], cinematic));
+            }
             // Fast rounding instead of Math.round()
             int bu = (int) (blockU + 0.5f);
             int sv = (int) (skyV + 0.5f);

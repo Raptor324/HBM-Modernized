@@ -496,6 +496,29 @@ public class ModClothConfig {
      */
     public GraphicEffectsSettings graphicEffects = new GraphicEffectsSettings();
 
+    public CinematicLightingSettings cinematicLighting = new CinematicLightingSettings();
+
+    public static class CinematicLightingSettings {
+        public boolean enabled = false;
+        public boolean replayOnly = true;
+        public boolean cameraRelative = true;
+        public float ambientIntensity = 0.0F;
+        public float keyLightIntensity = 0.52F;
+        public int keyLightColor = 0xDCEBFF;
+        public float keyLightYaw = -24F;
+        public float keyLightPitch = 61F;
+        public float fillLightIntensity = 0.055F;
+        public int fillLightColor = 0x829AC4;
+        public float rimLightIntensity = 0.72F;
+        public int rimLightColor = 0xFFD19A;
+        public float rimLightPower = 3.5F;
+        public float rimLightYaw = 135F;
+        public float rimLightPitch = 45F;
+        public boolean followExplosion = true;
+        public float specularIntensity = 0.28F;
+        public float specularPower = 32F;
+    }
+
     public enum HeadlampQuality {
         LOW(16, 16.0F, 2),
         MEDIUM(24, 28.0F, 4),

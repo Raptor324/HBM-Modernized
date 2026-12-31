@@ -46,6 +46,8 @@ final class MachinePartRenderer {
     private final boolean dynamic;
 
     @Nullable private InstancedStaticPartRenderer instanced;
+    @Nullable private InstancedStaticPartRenderer farInstanced;
+    private boolean farInstancedAttempted;
     @Nullable private SingleMeshVboRenderer single;
     @Nullable private List<BakedQuad> quads;
     @Nullable private com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshModel;
@@ -499,6 +501,31 @@ final class MachinePartRenderer {
         }
     }
 
+    /** Enqueues a far-LOD instance (Pass 2) into the isolated far instancer for this part. */
+    void enqueueFarLod(PartEnqueueRequest rq) {
+        if (instanced != null && instanced.isInitialized() && ClientRenderFlags.useInstancedBatching()) {
+            if (farInstanced == null && !farInstancedAttempted) {
+                farInstancedAttempted = true;
+                farInstanced = instanced.createFarLodSibling();
+            }
+            if (farInstanced != null && farInstanced.isInitialized()) {
+                farInstanced.addInstance(rq);
+                return;
+            }
+        }
+        // Fallback when instancing is unavailable (GL 3.2 without divisor): draw via single VBO immediately.
+        if (single != null && rq.poseStack != null) {
+            single.render(rq.poseStack, rq.packedLight, rq.blockPos, rq.blockEntity, rq.bufferSource);
+        }
+    }
+
+    /** Flushes accumulated far-LOD instances (Pass 2) with the high-precision far projection. */
+    void flushFarLod(Matrix4f farProjection) {
+        if (farInstanced != null) {
+            farInstanced.flush(farProjection);
+        }
+    }
+
     /**
      * Phase 2 (after MDI): fading instances of the direct path.
      * For MDI-compatible renderers - no-op (their fading was drawn by the coordinator).
@@ -519,6 +546,11 @@ final class MachinePartRenderer {
             instanced.cleanup();
             instanced = null;
         }
+        if (farInstanced != null) {
+            farInstanced.cleanup();
+            farInstanced = null;
+        }
+        farInstancedAttempted = false;
         single = null;   // owned by MeshRenderCache (it cleans it up)
         quads = null;
         boundsValid = false;

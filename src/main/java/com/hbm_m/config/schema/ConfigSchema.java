@@ -344,6 +344,42 @@ public final class ConfigSchema {
         reg(ConfigField.floatNested("graphicEffects.nukeCinematics", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 2F));
         reg(ConfigField.floatNested("graphicEffects.nukeHaloStrength", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects", 0F, 3F));
         reg(ConfigField.boolNested("graphicEffects.nukePostBlastDust", ConfigSide.CLIENT, ApplyMode.LIVE, "rendering", "graphicEffects"));
+        reg(ConfigField.builder("cinematicLighting.enabled", ConfigField.FieldType.BOOLEAN).client().live()
+                .category("rendering").parent("cinematicLighting").build());
+        reg(ConfigField.builder("cinematicLighting.replayOnly", ConfigField.FieldType.BOOLEAN).client().live()
+                .category("rendering").parent("cinematicLighting").build());
+        reg(ConfigField.builder("cinematicLighting.cameraRelative", ConfigField.FieldType.BOOLEAN).client().live()
+                .category("rendering").parent("cinematicLighting").build());
+        reg(ConfigField.builder("cinematicLighting.ambientIntensity", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(0F, 3F).build());
+        reg(ConfigField.builder("cinematicLighting.keyLightIntensity", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(0F, 3F).build());
+        reg(ConfigField.builder("cinematicLighting.keyLightColor", ConfigField.FieldType.RGB).client().live()
+                .category("rendering").parent("cinematicLighting").range(0, 0xFFFFFF).build());
+        reg(ConfigField.builder("cinematicLighting.keyLightYaw", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(-180F, 180F).build());
+        reg(ConfigField.builder("cinematicLighting.keyLightPitch", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(-90F, 90F).build());
+        reg(ConfigField.builder("cinematicLighting.fillLightIntensity", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(0F, 3F).build());
+        reg(ConfigField.builder("cinematicLighting.fillLightColor", ConfigField.FieldType.RGB).client().live()
+                .category("rendering").parent("cinematicLighting").range(0, 0xFFFFFF).build());
+        reg(ConfigField.builder("cinematicLighting.rimLightIntensity", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(0F, 3F).build());
+        reg(ConfigField.builder("cinematicLighting.rimLightColor", ConfigField.FieldType.RGB).client().live()
+                .category("rendering").parent("cinematicLighting").range(0, 0xFFFFFF).build());
+        reg(ConfigField.builder("cinematicLighting.rimLightPower", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(0.5F, 16F).build());
+        reg(ConfigField.builder("cinematicLighting.rimLightYaw", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(-180F, 180F).build());
+        reg(ConfigField.builder("cinematicLighting.rimLightPitch", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(-90F, 90F).build());
+        reg(ConfigField.builder("cinematicLighting.followExplosion", ConfigField.FieldType.BOOLEAN).client().live()
+                .category("rendering").parent("cinematicLighting").build());
+        reg(ConfigField.builder("cinematicLighting.specularIntensity", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(0F, 3F).build());
+        reg(ConfigField.builder("cinematicLighting.specularPower", ConfigField.FieldType.FLOAT).client().live()
+                .category("rendering").parent("cinematicLighting").range(1F, 128F).build());
         reg(ConfigField.bool("enableDhRenderBridge", ConfigSide.CLIENT, ApplyMode.REQUIRES_RESTART, "rendering"));
 
         // ════════════════════════════════════════════════════════════════
@@ -415,6 +451,11 @@ public final class ConfigSchema {
                 .requiresPositive("graphicEffects.nukeCinematics");
         dep("nukeHudFlash").requiresFalse("graphicEffects.disableNukeEffects");
         dep("nukeHudShake").requiresFalse("graphicEffects.disableNukeEffects");
+        for (ConfigField field : all()) {
+            if ("cinematicLighting".equals(field.getParentObject()) && !field.getKey().equals("cinematicLighting.enabled")) {
+                dep(field.getKey()).requiresTrue("cinematicLighting.enabled");
+            }
+        }
 
         // Nucleus / instanced rendering pipeline
         for (String k : new String[] {

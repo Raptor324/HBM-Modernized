@@ -45,8 +45,16 @@ public class EngineHandler {
         ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> {
             ParticleEngineNT.INSTANCE.clear();
             com.hbm_m.client.compat.dh.DhTerrainHeight.clearCache();
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+                com.hbm_m.client.render.lod.MachineLodClientRegistry.clear();
+                com.hbm_m.client.render.lod.MachineLodGpuCache.clear();
+                com.hbm_m.client.render.lod.NucleusFarLodPass.clear();
+            }
         });
         ClientTickDispatcher.registerPre(client -> {
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+                com.hbm_m.client.render.lod.MachineLodClientRegistry.onClientTick();
+            }
             handleFlashbackExportTransition();
             // Гейт паузы + /tick freeze — общий с треками ракет (ClientWorldFreeze).
             if (com.hbm_m.client.ClientWorldFreeze.worldRunsNormally()) {
@@ -76,8 +84,13 @@ public class EngineHandler {
             int ghosted = ParticleEngineNT.INSTANCE.countParticles();
             ParticleEngineNT.INSTANCE.clearForExport();
             ghosted -= ParticleEngineNT.INSTANCE.countParticles();
+            if (com.hbm_m.world.lod.MachineLod.ENABLED) {
+                com.hbm_m.client.render.lod.MachineLodClientRegistry.clear();
+                com.hbm_m.client.render.lod.MachineLodGpuCache.clear();
+                com.hbm_m.client.render.lod.NucleusFarLodPass.clear();
+            }
             com.hbm_m.main.MainRegistry.LOGGER.info(
-                    "[Flashback export] start: cleared {} live NT particle(s) carried over from the viewer session, rewind purge suppressed for the export run",
+                    "[Flashback export] start: cleared {} live NT particle(s) and LOD caches carried over from the viewer session, rewind purge suppressed for the export run",
                     ghosted);
         } else {
             com.hbm_m.main.MainRegistry.LOGGER.info("[Flashback export] end: rewind purge re-enabled");
