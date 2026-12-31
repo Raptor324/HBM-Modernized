@@ -1377,7 +1377,6 @@ public final class MachineSpec<T extends BlockEntity> {
         if (itemExcept != null) {
             out.removeIf(itemExcept::contains);
         }
-        out.removeIf(MachineSpec::isFramePart);
         return out;
     }
 
