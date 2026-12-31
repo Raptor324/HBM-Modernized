@@ -142,7 +142,7 @@ public class DoorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity im
     }
 
     public DoorBlockEntity(BlockPos pos, BlockState state) {
-        this(pos, state, "large_vehicle_door");
+        this(pos, state, state.getBlock() instanceof DoorBlock door ? door.getDoorDeclId() : "large_vehicle_door");
     }
 
     /**
@@ -1039,13 +1039,15 @@ public class DoorBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity im
         // серверном тике проверяем живость ссылки на контроллер (см. tickRelinkSelfHeal).
         this.pendingRelinkCheck = true;
 
-        if (tag.contains("doorDeclId")) {
-            String newDeclId = tag.getString("doorDeclId");
-            if (!java.util.Objects.equals(this.doorDeclId, newDeclId)) {
-                this.doorDeclId = newDeclId;
-                this.cachedDoorDecl = null;
-            }
+        // The shared block entity factory used to save a vehicle door ID on unrelated doors.
+        // The block owns the geometry. Only the model variant and skin come from the save.
+        String declaration = getBlockState().getBlock() instanceof DoorBlock door
+                ? door.getDoorDeclId() : tag.getString("doorDeclId");
+        if (!declaration.isEmpty() && !declaration.equals(this.doorDeclId)) {
+            this.doorDeclId = declaration;
+            this.cachedDoorDecl = null;
         }
+        this.cachedModelKey = null;
         
         if (tag.contains("partRole")) {
             try {

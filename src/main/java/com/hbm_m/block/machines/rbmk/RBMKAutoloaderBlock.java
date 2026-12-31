@@ -14,6 +14,24 @@ import org.jetbrains.annotations.Nullable;
 /** Automated crane-arm that loads/unloads fuel rods from adjacent RBMK columns. */
 public class RBMKAutoloaderBlock extends RBMKColumnBlock {
 
+    public static final int FILLERS = 8;
+
+    @Override
+    protected int fillerCount(Level level) {
+        return FILLERS;
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        for (int i = 1; i <= FILLERS; i++) {
+            BlockPos cell = pos.above(i);
+            if (level.isOutsideBuildHeight(cell) || !level.getBlockState(cell).canBeReplaced()) return null;
+        }
+        return super.getStateForPlacement(context);
+    }
+
     public RBMKAutoloaderBlock(Properties props) { super(props); }
 
     @Nullable @Override

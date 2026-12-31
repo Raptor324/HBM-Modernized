@@ -1,5 +1,6 @@
 package com.hbm_m.worldimport.chunk;
 
+import com.hbm_m.block.rail.RailDummyableBlock;
 import com.hbm_m.interfaces.IMultiblockController;
 import com.hbm_m.worldimport.api.WorldImportExtension;
 import com.hbm_m.worldimport.api.WorldImportExtensions;
@@ -121,6 +122,20 @@ public final class ChunkConverter {
                     changed = true;
                 } else if (ImportTables.isSourceId(beId)) {
                     String targetBeId = tables.blockEntities.get(beId);
+                    // Generic doors share a source entity, but the block owns the target geometry.
+                    String declaration = null;
+                    if (("hbm:door_generic".equals(beId) || "hbm_m:door".equals(targetBeId))
+                            && convertedBlocks.containsKey(posLong)) {
+                        String blockId = convertedBlocks.get(posLong).targetId();
+                        ResourceLocation id = ResourceLocation.tryParse(blockId);
+                        if ("hbm_m:transition_seal".equals(blockId)) {
+                            targetBeId = "hbm_m:transition_seal_be";
+                        } else if (id != null && BuiltInRegistries.BLOCK.get(id) instanceof com.hbm_m.block.decorations.DoorBlock door
+                                && com.hbm_m.blockentity.ModBlockEntities.DOOR_ENTITY.get().isValid(door.defaultBlockState())) {
+                            targetBeId = "hbm_m:door";
+                            declaration = door.getDoorDeclId();
+                        }
+                    }
                     if (targetBeId == null || targetBeId.isEmpty()) {
                         park(leftovers, "block_entity", where, beId, be);
                         progress.leftoversParked.incrementAndGet();
@@ -128,6 +143,7 @@ public final class ChunkConverter {
                         continue;
                     }
                     CompoundTag converted = MachineConverterRegistry.convert(be, targetBeId, tables, where, leftovers);
+                    if (declaration != null) converted.putString("doorDeclId", declaration);
                     if (openValves.contains(posLong) && targetBeId.endsWith("fluid_valve_be")) {
                         converted.putBoolean("ValveOpen", true);
                     }
@@ -196,6 +212,7 @@ public final class ChunkConverter {
                 results[i] = tables.blocks.convert(entry);
                 anySource = true;
             }
+            if (results[i] != null) normalizeControllerFacing(results[i]);
         }
         if (!anySource) return false;
 
@@ -248,6 +265,9 @@ public final class ChunkConverter {
                         rec.putString("dim", dimId);
                         rec.putLong("pos", posLong);
                         rec.putString("block", targetId);
+                        if (BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(targetId)) instanceof RailDummyableBlock) {
+                            if (cloud != null) rec.putLongArray("railCells", cloud.stream().mapToLong(Long::longValue).toArray());
+                        }
                         synchronized (liveQueueOut) {
                             liveQueueOut.add(rec);
                         }
@@ -260,7 +280,16 @@ public final class ChunkConverter {
         // Replace mapped original palette entries.
         for (int i = 0; i < results.length; i++) {
             if (results[i] != null) {
-                packed.palette.set(i, results[i].state().copy());
+                CompoundTag mapped = results[i].state().copy();
+                ResourceLocation id = ResourceLocation.tryParse(mapped.getString("Name"));
+                if (id != null && BuiltInRegistries.BLOCK.get(id) instanceof RailDummyableBlock) {
+                    // Rail cores encode direction as 12..15. Values 0..5 denote links.
+                    Direction facing = readHorizontalFacing(mapped);
+                    CompoundTag props = new CompoundTag();
+                    props.putString("meta", Integer.toString(RailDummyableBlock.offset + facing.get3DDataValue()));
+                    mapped.put("Properties", props);
+                }
+                packed.palette.set(i, mapped);
             }
         }
         packed.store(states);
@@ -271,7 +300,20 @@ public final class ChunkConverter {
         ResourceLocation rl = ResourceLocation.tryParse(blockId);
         if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) return false;
         Block block = BuiltInRegistries.BLOCK.get(rl);
-        return block instanceof IMultiblockController;
+        return block instanceof IMultiblockController
+                || block instanceof RailDummyableBlock
+                || block instanceof com.hbm_m.block.machines.MachineCraneSplitterBlock
+                || block instanceof com.hbm_m.block.machines.rbmk.RBMKAutoloaderBlock;
+    }
+
+    private static void normalizeControllerFacing(BlockMappingTable.Result result) {
+        // Some controllers save the legacy six-face index even for horizontal models.
+        CompoundTag props = result.state().getCompound("Properties");
+        String f = props.getString("facing");
+        if (f.length() != 1 || f.charAt(0) < '2' || f.charAt(0) > '5') return;
+        if (isMultiblockController(result.targetId())) {
+            props.putString("facing", Direction.from3DDataValue(f.charAt(0) - '0').getSerializedName());
+        }
     }
 
     private static Direction readHorizontalFacing(CompoundTag state) {

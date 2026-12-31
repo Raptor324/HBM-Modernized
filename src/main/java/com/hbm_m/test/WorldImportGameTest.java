@@ -1,6 +1,7 @@
 package com.hbm_m.test;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.interfaces.IMultiblockController;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
@@ -96,6 +97,24 @@ public final class WorldImportGameTest {
         helper.assertTrue("minecraft:air".equals(tables.blocks.convert(entry).targetId()), "proxy became a controller");
         props.putString("cell", "false");
         helper.assertTrue("hbm_m:fluid_tank".equals(tables.blocks.convert(entry).targetId()), "missing controller");
+        CompoundTag column = new CompoundTag();
+        CompoundTag layer = new CompoundTag();
+        column.put("Properties", layer);
+        for (String id : new String[]{"rbmk_fuel_rod", "rbmk_fuel_rod_moderated", "rbmk_fuel_rod_reasim",
+                "rbmk_fuel_rod_reasim_moderated", "rbmk_control", "rbmk_control_auto", "rbmk_absorber"}) {
+            column.putString("Name", "hbm:" + id);
+            layer.putString("part", "core");
+            String core = tables.blocks.convert(column).targetId();
+            helper.assertTrue(core.equals(tables.blocks.targetOf("hbm:" + id)), "Tick routed to filler " + id);
+            helper.assertTrue(core.startsWith("hbm_m:rbmk_") && !core.endsWith("_filler"), "Missing core " + id);
+            for (String part : new String[]{"middle", "top"}) {
+                layer.putString("part", part);
+                helper.assertTrue("hbm_m:rbmk_column_filler".equals(tables.blocks.convert(column).targetId()),
+                        "Invalid column section " + id + " " + part);
+            }
+        }
+        helper.assertTrue("hbm_m:machine_large_turbine".equals(tables.blocks.targetOf("hbm:machine_large_turbine")),
+                "Large turbine mapped to a different footprint");
         for (int amount : new int[]{0, 1, 12345, 256000}) {
             CompoundTag source = new CompoundTag();
             source.putString("id", "hbm:machine_fluidtank");
@@ -263,6 +282,35 @@ public final class WorldImportGameTest {
     }
 
     @GameTest(template = "empty3x3x3", timeoutTicks = 40)
+    public static void wiReformerFootprint(GameTestHelper helper) {
+        var controller = (IMultiblockController) ModBlocks.CATALYTIC_REFORMER.get();
+        var structure = controller.getStructureHelper();
+        BlockPos core = new BlockPos(15, 96, 15);
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            var expected = new java.util.HashSet<BlockPos>();
+            for (int y = 0; y <= 6; y++) {
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -1; z <= 1; z++) {
+                        if (x < 0 && (y > 3 || y == 3 && z < 0)) continue;
+                        expected.add(core.relative(facing.getClockWise(), x).relative(facing, -z).above(y));
+                    }
+                }
+            }
+            expected.remove(core);
+            var actual = new java.util.HashSet<>(structure.getAllPartPositions(core, facing));
+            actual.remove(core);
+            helper.assertTrue(expected.size() == 84 && expected.equals(actual), "Reformer layout " + facing);
+            for (int[] port : controller.getAllPorts(facing)) {
+                helper.assertTrue(actual.contains(core.offset(port[0], port[1], port[2])), "Reformer port " + facing);
+            }
+            var cloud = expected.stream().map(BlockPos::asLong).toList();
+            helper.assertTrue(MultiblockFootprintSolver.solveFacing(structure, core, facing.getOpposite(), cloud) == facing,
+                    "Reformer rotation " + facing);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", timeoutTicks = 40)
     public static void wiLiveBlockEntityRoundTrip(GameTestHelper helper) {
         ImportTables tables = ImportTables.get();
         ListTag leftovers = new ListTag();
@@ -309,6 +357,22 @@ public final class WorldImportGameTest {
         CompoundTag saved = be.saveWithoutMetadata(level.registryAccess());
         *///?}
         helper.assertTrue(saved.getLong("energy") == 123_456L, "live round-trip energy mismatch: " + saved.getLong("energy"));
+        for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (!(block instanceof com.hbm_m.block.decorations.DoorBlock door)) continue;
+            var state = block.defaultBlockState();
+            if (!ModBlockEntities.DOOR_ENTITY.get().isValid(state)) continue;
+            var loaded = ModBlockEntities.DOOR_ENTITY.get().create(absPos, state);
+            helper.assertTrue(loaded != null && door.getDoorDeclId().equals(loaded.getDoorDeclId()),
+                    "Wrong factory declaration for " + block);
+            CompoundTag stale = new CompoundTag();
+            stale.putString("doorDeclId", "large_vehicle_door");
+            //? if < 1.21.1 {
+            loaded.load(stale);
+            //?} else {
+            /*loaded.loadWithComponents(stale, level.registryAccess());
+            *///?}
+            helper.assertTrue(door.getDoorDeclId().equals(loaded.getDoorDeclId()), "Stale door geometry on " + block);
+        }
         helper.succeed();
     }
 

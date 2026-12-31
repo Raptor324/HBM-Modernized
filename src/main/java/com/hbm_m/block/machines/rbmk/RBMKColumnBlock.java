@@ -229,6 +229,10 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock implements com.hbm
         fillFillers(level, pos, true);
     }
 
+    protected int fillerCount(Level level) {
+        return RBMKDials.getColumnHeight(level);
+    }
+
     /**
      * Fills the column's collision segments.
      *
@@ -236,12 +240,15 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock implements com.hbm
      * whatever stood above it, and the recovery tick must not do that to blocks an assembly
      * engine has just put back.
      */
-    private static void fillFillers(Level level, BlockPos pos, boolean skipOccupied) {
-        int height = RBMKDials.getColumnHeight(level);
+    private void fillFillers(Level level, BlockPos pos, boolean skipOccupied) {
+        int height = fillerCount(level);
         BlockState filler = ModBlocks.RBMK_COLUMN_FILLER.get().defaultBlockState();
         for (int i = 1; i <= height; i++) {
             BlockPos above = pos.above(i);
-            if (skipOccupied && !level.getBlockState(above).canBeReplaced()) continue;
+            if (skipOccupied && !level.getBlockState(above).canBeReplaced()) {
+                if (this instanceof RBMKAutoloaderBlock && !level.getBlockState(above).is(filler.getBlock())) break;
+                continue;
+            }
             level.setBlock(above, filler, 3);
         }
     }
@@ -256,11 +263,13 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock implements com.hbm
             // Only setPlacedBy ever creates fillers, and no assembly engine calls it - deleting
             // them during a move left the moved column without collision for good.
             if (!level.isClientSide && !com.hbm_m.multiblock.ContraptionAssemblyGuard.isMoving()) {
-                int height = RBMKDials.getColumnHeight(level);
+                int height = fillerCount(level);
                 for (int i = 1; i <= height; i++) {
                     BlockPos fillerPos = pos.above(i);
                     if (level.getBlockState(fillerPos).getBlock() instanceof RBMKColumnFillerBlock) {
                         level.removeBlock(fillerPos, false);
+                    } else if (this instanceof RBMKAutoloaderBlock && !level.isEmptyBlock(fillerPos)) {
+                        break;
                     }
                 }
             }

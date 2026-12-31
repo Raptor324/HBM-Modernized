@@ -39,7 +39,7 @@ public final class MachineConverterRegistry {
         add("hbm:machine_shredder", "hbm_m:shredder").power().field("progress", "progress");
         add("hbm:machine_electric_furnace", "hbm_m:electric_furnace_be").power().field("progress", "progress");
         add("hbm:machine_centrifuge", "hbm_m:machine_centrifuge_be").power().slots(1, 0, 2, 3, 4, 5);
-        add("hbm:machine_gascent", "hbm_m:gas_centrifuge_be")
+        add("hbm:machine_gascent", "hbm_m:machine_gascent_be")
                 .power().tankFlat("tank", "tank").field("progress", "progress").pseudoTanks();
         add("hbm:machine_mixer", "hbm_m:mixer_be")
                 .power().tankCompound("tank0", "tank_0").tankCompound("tank1", "tank_1").tankCompound("tank2", "tank_2")
@@ -115,7 +115,9 @@ public final class MachineConverterRegistry {
                 .field("heat", "Heat");
         add("hbm:machine_solar_boiler", "hbm_m:solar_boiler_be")
                 .tankFlat("tank0", "tank_0").tankFlat("tank1", "tank_1");
-        add("hbm:machine_large_turbine", "hbm_m:industrial_turbine_be")
+        add("hbm:machine_large_turbine", "hbm_m:large_turbine_be")
+                .power().tankFlat("water", "water").tankFlat("steam", "steam");
+        add("hbm:machine_industrial_turbine", "hbm_m:industrial_turbine_be")
                 .power().tankFlat("input", "steam").tankFlat("output", "spent").field("spin", "spin");
         add("hbm:machine_chungus", "hbm_m:machine_chungus_be")
                 .power().tankFlat("steam", "steam").tankFlat("water", "spent");
@@ -214,8 +216,12 @@ public final class MachineConverterRegistry {
         for (String crate : new String[]{"iron", "steel", "desh", "tungsten", "template"}) {
             add("hbm:" + crate + "_crate", "hbm_m:" + crate + "_crate_be");
         }
-        add("hbm:door", "hbm_m:door")
-                .field("state", "state").field("openTicks", "openTicks").field("animStartTime", "animStartTime");
+        for (String id : new String[]{"hbm:door", "hbm:door_generic"}) {
+            add(id, "hbm_m:door")
+                    .field("state", "state").field("openTicks", "openTicks").field("animStartTime", "animStartTime")
+                    .field("lock", "lock").field("isLocked", "isLocked").field("lockMod", "lockMod")
+                    .field("cheesable", "cheesable").field("redstoned", "redstoneState");
+        }
         add("hbm:cargo_elevator", "hbm_m:cargo_elevator_be")
                 .field("extension", "extension").field("height", "height");
         add("hbm:ore_bedrock_mineral", "hbm_m:ore_bedrock_mineral")
@@ -231,6 +237,9 @@ public final class MachineConverterRegistry {
     }
 
     public static MachineSpec getOrGeneric(String sourceBeId, String fallbackTargetBeId) {
+        if ("hbm:door_generic".equals(sourceBeId) && !"hbm_m:door".equals(fallbackTargetBeId)) {
+            return new MachineSpec(sourceBeId, fallbackTargetBeId);
+        }
         MachineSpec spec = SPECS.get(sourceBeId);
         if (spec != null) return spec;
         return new MachineSpec(sourceBeId, fallbackTargetBeId);

@@ -48,10 +48,11 @@ public class RBMKColumnFillerBlock extends Block implements com.hbm_m.interfaces
         int maxHeight = com.hbm_m.handler.rbmk.RBMKDials.getColumnHeight(
                 level instanceof Level lvl ? lvl : null) + (contiguousOnly ? 1 : 0);
         BlockPos.MutableBlockPos cursor = pos.mutable();
-        for (int i = 0; i < maxHeight; i++) {
+        for (int i = 0; i < Math.max(maxHeight, RBMKAutoloaderBlock.FILLERS); i++) {
             cursor.move(net.minecraft.core.Direction.DOWN);
             Block below = level.getBlockState(cursor).getBlock();
-            if (below instanceof RBMKColumnBlock) return cursor.immutable();
+            if (below instanceof RBMKAutoloaderBlock) return i < RBMKAutoloaderBlock.FILLERS ? cursor.immutable() : null;
+            if (below instanceof RBMKColumnBlock) return i < maxHeight ? cursor.immutable() : null;
             if (contiguousOnly && !(below instanceof RBMKColumnFillerBlock)) return null;
         }
         return null;

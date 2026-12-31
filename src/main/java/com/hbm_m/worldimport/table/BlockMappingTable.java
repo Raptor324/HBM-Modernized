@@ -73,12 +73,15 @@ public final class BlockMappingTable {
     public @Nullable String targetOf(String sourceId) {
         List<Row> list = rows.get(sourceId);
         if (list == null) return null;
+        String fallback = null;
         for (Row row : list) {
             if ((row.action() == Action.MAP || row.action() == Action.CORE) && !row.targetId().isEmpty()) {
-                return row.targetId();
+                // Scheduled ticks have no state. Prefer the controller over a conditional column section.
+                if (row.match().isEmpty()) return row.targetId();
+                if (fallback == null) fallback = row.targetId();
             }
         }
-        return null;
+        return fallback;
     }
 
     public Result convert(CompoundTag entry) {

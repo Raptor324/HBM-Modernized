@@ -1,6 +1,11 @@
 package com.hbm_m.worldimport.engine;
 
+import com.hbm_m.block.ModBlocks;
+import com.hbm_m.block.rail.RailDummyableBlock;
+import com.hbm_m.block.machines.MachineCraneSplitterBlock;
+import com.hbm_m.block.machines.rbmk.RBMKAutoloaderBlock;
 import com.hbm_m.interfaces.IMultiblockController;
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.satellite.SatelliteHorizons;
@@ -93,6 +98,37 @@ public final class LiveImportRunner {
         clear();
     }
 
+    // Direct region writes bypass onPlace and setPlacedBy. Never replace fluids or neighbours.
+    private static boolean restorePart(ServerLevel level, BlockPos pos, BlockState part) {
+        BlockState current = level.getBlockState(pos);
+        if (current.equals(part)) return true;
+        if (current.isAir() && level.setBlock(pos, part, 3)) return true;
+        cellsBlocked++;
+        return false;
+    }
+
+    private static void restoreRail(ServerLevel level, BlockPos core, BlockState state, long[] cells) {
+        // Grow outwards so every dummy points to an already connected neighbour.
+        // Never bridge an obstruction or copy switch entities into the dummy cells.
+        Set<BlockPos> pending = new HashSet<>();
+        for (long cell : cells) pending.add(BlockPos.of(cell));
+        pending.remove(core);
+        Deque<BlockPos> connected = new ArrayDeque<>();
+        connected.add(core);
+        while (!connected.isEmpty()) {
+            BlockPos parent = connected.removeFirst();
+            for (Direction side : Direction.values()) {
+                BlockPos pos = parent.relative(side);
+                if (!pending.remove(pos)) continue;
+                if (restorePart(level, pos, state.setValue(RailDummyableBlock.META, side.get3DDataValue()))) {
+                    connected.addLast(pos);
+                }
+            }
+        }
+        cellsBlocked += pending.size();
+        multiblocksRebuilt++;
+    }
+
     private static void applyRecord(MinecraftServer server, CompoundTag rec) {
         String kind = rec.getString("kind");
         String dimId = rec.getString("dim");
@@ -105,7 +141,22 @@ public final class LiveImportRunner {
                 case "rebuild_multiblock" -> {
                     BlockPos corePos = BlockPos.of(rec.getLong("pos"));
                     BlockState coreState = level.getBlockState(corePos);
-                    if (coreState.getBlock() instanceof IMultiblockController controller) {
+                    if (coreState.getBlock() instanceof RailDummyableBlock) {
+                        if (coreState.getValue(RailDummyableBlock.META) >= 12) {
+                            restoreRail(level, corePos, coreState, rec.getLongArray("railCells"));
+                        }
+                    } else if (coreState.getBlock() instanceof MachineCraneSplitterBlock) {
+                        if (coreState.getValue(MachineCraneSplitterBlock.HALF) != MachineCraneSplitterBlock.Half.LEFT) return;
+                        Direction side = MachineCraneSplitterBlock.rightSide(coreState.getValue(MachineCraneSplitterBlock.FACING));
+                        if (restorePart(level, corePos.relative(side), coreState.setValue(MachineCraneSplitterBlock.HALF,
+                                MachineCraneSplitterBlock.Half.RIGHT))) multiblocksRebuilt++;
+                    } else if (coreState.getBlock() instanceof RBMKAutoloaderBlock) {
+                        BlockState filler = ModBlocks.RBMK_COLUMN_FILLER.get().defaultBlockState();
+                        for (int i = 1; i <= RBMKAutoloaderBlock.FILLERS; i++) {
+                            if (!restorePart(level, corePos.above(i), filler)) return;
+                        }
+                        multiblocksRebuilt++;
+                    } else if (coreState.getBlock() instanceof IMultiblockController controller) {
                         MultiblockStructureHelper helper = controller.getStructureHelper();
                         if (helper != null) {
                             Direction facing = coreState.hasProperty(HorizontalDirectionalBlock.FACING)
@@ -114,6 +165,16 @@ public final class LiveImportRunner {
                             int[] counts = helper.placeStructureForImport(level, corePos, facing, controller);
                             multiblocksRebuilt++;
                             cellsBlocked += counts[1];
+                            if ("space_m:hydrobay".equals(BuiltInRegistries.BLOCK.getKey(coreState.getBlock()).toString())) {
+                                ResourceLocation key = ResourceLocation.tryParse("space_m:dummy_beam");
+                                if (BuiltInRegistries.BLOCK.containsKey(key)) {
+                                    var beam = BuiltInRegistries.BLOCK.get(key);
+                                    for (Direction side : new Direction[] {facing.getClockWise(), facing.getCounterClockWise()}) {
+                                        BlockPos lamp = corePos.above(2).relative(side);
+                                        if (!level.getBlockState(lamp).is(beam)) restorePart(level, lamp, beam.defaultBlockState());
+                                    }
+                                }
+                            }
                         }
                     }
                 }
