@@ -629,8 +629,8 @@ public class GUIScreenRecipeSelector extends Screen {
         ResourceLocation id = recipe.getRecipeId();
         if (id != null) {
             String path = id.getPath();
-            if (path.endsWith("hematite")) return new ItemStack(com.hbm_m.block.ModBlocks.RESOURCE_HEMATITE.get());
-            if (path.endsWith("malachite")) return new ItemStack(com.hbm_m.block.ModBlocks.RESOURCE_MALACHITE.get());
+            if (path.endsWith("hematite")) return new ItemStack(com.hbm_m.block.ModBlocks.STONE_RESOURCE_HEMATITE.get());
+            if (path.endsWith("malachite")) return new ItemStack(com.hbm_m.block.ModBlocks.STONE_RESOURCE_MALACHITE.get());
         }
 
         for (MaterialStack out : recipe.getOutputs()) {

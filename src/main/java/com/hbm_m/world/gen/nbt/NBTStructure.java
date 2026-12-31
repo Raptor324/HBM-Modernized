@@ -79,6 +79,9 @@ public class NBTStructure {
     // Translate old block names to new ones (original "BOB PATCH")
     private static final Map<String, String> substitutions = new HashMap<>();
     static {
+        // Structure palettes are decoded directly, outside the world registry remapper.
+        com.hbm_m.main.LegacyIds.MAP.forEach((oldId, newId) ->
+                substitutions.put("hbm_m:" + oldId, "hbm_m:" + newId));
         substitutions.put("hbm:tile.ore_coal_oil", "minecraft:coal_ore");
         // Legacy vanilla names in the converted files (beds are named by color since 1.13)
         substitutions.put("minecraft:bed", "minecraft:red_bed");
