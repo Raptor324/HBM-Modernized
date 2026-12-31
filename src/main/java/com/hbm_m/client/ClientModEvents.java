@@ -13,7 +13,6 @@ import com.hbm_m.item.ITooltipProvider;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.particle.helper.ParticleEffectClient;
 
-import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.event.events.client.ClientTooltipEvent;
 
 import net.minecraft.ChatFormatting;
@@ -77,7 +76,7 @@ public class ClientModEvents {
         if ("true".equalsIgnoreCase(System.getenv("HBM_RESOURCE_SMOKE"))) {
             long deadline = System.nanoTime() + 180_000_000_000L;
             int[] titleTicks = {0};
-            ClientTickEvent.CLIENT_POST.register(client -> {
+            ClientTickDispatcher.registerPost(client -> {
                 if (!(client.screen instanceof net.minecraft.client.gui.screens.TitleScreen)) titleTicks[0] = 0;
                 else titleTicks[0]++;
                 if (titleTicks[0] == 100) {
@@ -92,12 +91,12 @@ public class ClientModEvents {
                 }
             });
         }
-        ClientTickEvent.CLIENT_PRE.register(client -> {
+        ClientTickDispatcher.registerPre(client -> {
             com.hbm_m.client.render.debug.NucleusRenderProfiler.onClientTickStart();
             if (client.level != null && client.player != null) com.hbm_m.block.generic.BlockAshes.clientTick();
         });
 
-        ClientTickEvent.CLIENT_POST.register(client -> {
+        ClientTickDispatcher.registerPost(client -> {
             if (client.getSingleplayerServer() == null) com.hbm_m.client.render.CraterGpu.tick(false);
             try {
                 // Порт onClientTickLast (1.7.10): Leitstern-Raycast alle 200 мс, только Обызвездный мир.

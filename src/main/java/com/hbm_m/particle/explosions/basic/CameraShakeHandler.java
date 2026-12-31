@@ -3,7 +3,7 @@ package com.hbm_m.particle.explosions.basic;
 import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.client.Minecraft;
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -60,7 +60,7 @@ public class CameraShakeHandler {
     public static void initClient() {
         if (INITIALIZED) return;
         INITIALIZED = true;
-        ClientTickEvent.CLIENT_PRE.register(client -> {
+        ClientTickDispatcher.registerPre(client -> {
             if (Minecraft.getInstance().level != null) {
                 tick();
             }

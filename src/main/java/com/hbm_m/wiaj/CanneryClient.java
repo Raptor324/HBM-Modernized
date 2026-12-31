@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import com.hbm_m.wiaj.WiajLayoutVerifier;
 import com.mojang.blaze3d.platform.InputConstants;
 
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
 import dev.architectury.event.events.client.ClientTooltipEvent;
 
 import net.minecraft.ChatFormatting;
@@ -73,7 +73,7 @@ public final class CanneryClient {
         //?} else {
         /*ClientTooltipEvent.ITEM.register((stack, lines, context, flag) -> onTooltip(stack, lines));
         *///?}
-        ClientTickEvent.CLIENT_POST.register(mc -> onClientTick());
+        ClientTickDispatcher.registerPost(mc -> onClientTick());
     }
 
     /**

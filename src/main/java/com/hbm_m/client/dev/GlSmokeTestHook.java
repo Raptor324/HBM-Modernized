@@ -10,7 +10,7 @@ import com.hbm_m.main.MainRegistry;
 import com.hbm_m.particle.nt.NukeTorex;
 import com.hbm_m.particle.nt.ParticleEngineNT;
 import com.hbm_m.powerarmor.PowerArmorClientState;
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
@@ -78,7 +78,7 @@ public final class GlSmokeTestHook {
         if (!ENABLED || installed) return;
         installed = true;
         startNanos = System.nanoTime();
-        ClientTickEvent.CLIENT_POST.register(GlSmokeTestHook::onClientTick);
+        ClientTickDispatcher.registerPost(GlSmokeTestHook::onClientTick);
         log("installed profile=" + PROFILE_NAME + " outDir=" + OUT_DIR_RAW);
     }
 

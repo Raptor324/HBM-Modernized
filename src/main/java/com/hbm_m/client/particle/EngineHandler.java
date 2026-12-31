@@ -9,8 +9,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import com.hbm_m.client.ClientTickDispatcher;
 import dev.architectury.event.events.client.ClientPlayerEvent;
-import dev.architectury.event.events.client.ClientTickEvent;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -46,7 +46,7 @@ public class EngineHandler {
             ParticleEngineNT.INSTANCE.clear();
             com.hbm_m.client.compat.dh.DhTerrainHeight.clearCache();
         });
-        ClientTickEvent.CLIENT_PRE.register(client -> {
+        ClientTickDispatcher.registerPre(client -> {
             handleFlashbackExportTransition();
             // Гейт паузы + /tick freeze — общий с треками ракет (ClientWorldFreeze).
             if (com.hbm_m.client.ClientWorldFreeze.worldRunsNormally()) {

@@ -7,7 +7,7 @@ import org.lwjgl.glfw.GLFW;
 import com.hbm_m.handler.HbmKeybinds;
 import com.mojang.blaze3d.platform.InputConstants;
 
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
 import dev.architectury.event.events.client.ClientTooltipEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -32,10 +32,10 @@ import com.hbm_m.main.MainRegistry;
 *///?}
 
 /**
- * Die QMAW-Teile aus {@code ModEventHandlerClient} (1.7.10): Tooltipzeile "[ F1 fuer Hilfe ]" bei
- * Gegenstaenden mit Handbucheintrag und das Oeffnen von {@link GuiQMAW}, wenn die QMAW-Taste ohne
- * Shift in einem offenen Bildschirm gedrueckt wird. Dazu das Anmelden des {@link QMAWLoader}
- * (Original: {@code ClientProxy}, {@code registerReloadListener}).
+ * The QMAW parts from {@code ModEventHandlerClient} (1.7.10): tooltip line "[ F1 for help ]" on
+ * items with a manual entry and opening {@link GuiQMAW} when the QMAW key is pressed without
+ * Shift in an open screen. Also registers {@link QMAWLoader}
+ * (original: {@code ClientProxy}, {@code registerReloadListener}).
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -89,7 +89,7 @@ public final class QMAWClient {
         //?} else {
         /*ClientTooltipEvent.ITEM.register((stack, tooltip, context, flag) -> onTooltip(stack, tooltip, flag));
         *///?}
-        ClientTickEvent.CLIENT_POST.register(mc -> onClientTick());
+        ClientTickDispatcher.registerPost(mc -> onClientTick());
     }
 
     /** Original {@code drawTooltip}, QMAW-Abschnitt. */
@@ -111,7 +111,7 @@ public final class QMAWClient {
         }
     }
 
-    /** Original {@code clientTick}, QMAW-Abschnitt, mit Flankenerkennung und Bildschirm-Bindung. */
+    /** Original {@code clientTick}, QMAW section, with edge detection and screen binding. */
     private static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
         if (reloadPending && mc.player != null) {

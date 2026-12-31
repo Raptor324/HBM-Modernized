@@ -12,7 +12,7 @@ import com.hbm_m.powerarmor.ModPowerArmorItem;
 import com.hbm_m.powerarmor.PowerArmorClientState;
 import com.mojang.blaze3d.platform.InputConstants;
 
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
 import com.hbm_m.client.gui.ConfigScreen;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
 import net.minecraft.client.KeyMapping;
@@ -89,7 +89,7 @@ public class ModConfigKeybindHandler {
 
 
         // Аналог END-фазы ClientTickEvent на Forge: выполняем после стандартного тика клиента.
-        ClientTickEvent.CLIENT_POST.register(client -> onClientPostTick());
+        ClientTickDispatcher.registerPost(client -> onClientPostTick());
     }
 
     /**

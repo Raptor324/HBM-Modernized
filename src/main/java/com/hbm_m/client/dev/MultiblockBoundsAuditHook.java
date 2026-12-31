@@ -7,7 +7,7 @@ import com.hbm_m.interfaces.IMultiblockController;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.LightTexture;
@@ -118,7 +118,7 @@ public final class MultiblockBoundsAuditHook {
         if (!ENABLED || installed) return;
         installed = true;
         startNanos = System.nanoTime();
-        ClientTickEvent.CLIENT_POST.register(MultiblockBoundsAuditHook::onClientTick);
+        ClientTickDispatcher.registerPost(MultiblockBoundsAuditHook::onClientTick);
         log("installed threshold=" + THRESHOLD + " allFacings=" + ALL_FACINGS
                 + " namespaces=" + NAMESPACES_RAW + " filter='" + FILTER_RAW + "'");
     }
