@@ -174,7 +174,7 @@ public final class MachineLaserResearchRenderer {
         MachineRenderers.machine("mining_laser",
                 ModBlockEntities.MINING_LASER_BE.get(),
                 MachineMiningLaserBlockEntity.class)
-            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
+            .blockTransform((laser, animator) -> animator.translate(0, -1, 0))
             .part("Base")
             .hook(new MachineRenderHook<MachineMiningLaserBlockEntity>() {
                 @Override

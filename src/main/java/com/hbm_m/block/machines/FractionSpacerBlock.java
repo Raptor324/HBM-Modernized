@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 1:1 {@code FractionSpacer}: 3x1x3 spacer plate for fractionating towers ({@code getDimensions {0,0,1,1,1,1}},
- * offset 1), purely decorative without function. Layout matches the ported fractionating tower (controller block front center).
+ * offset 1), purely decorative without function. The controller is at the centre, one block behind the placement point.
  */
 public class FractionSpacerBlock extends Block implements IMultiblockController {
 
@@ -38,11 +38,11 @@ public class FractionSpacerBlock extends Block implements IMultiblockController 
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
         this.structureHelper = MultiblockStructureHelper.createFromLayersWithRoles(
-                new String[][] { { "OCO", "OOO", "OOO" } },
+                new String[][] { { "OOO", "OCO", "OOO" } },
                 Map.<Character, Supplier<BlockState>>of(),
                 () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
                 Map.of('O', PartRole.DEFAULT, 'C', PartRole.CONTROLLER),
-                null, null);
+                null, null).withPlacementOffset(1);
     }
 
     @Override public MultiblockStructureHelper getStructureHelper() { return structureHelper; }

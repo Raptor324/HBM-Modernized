@@ -40,6 +40,7 @@ public final class MachineZirnoxDestroyedRenderer {
         animator.translate(0.5, 0.0, 0.5);
         animator.rotate(MultipartFacingTransforms.legacyFacingRotationYDegrees(
                 be.getBlockState().getValue(MachineZirnoxDestroyedBlock.FACING)), 0, 1, 0);
-        animator.translate(-0.5f, 0.0f, -0.5f);
+        // Cancel the extra local Z block introduced by the baked quarter-turn.
+        animator.translate(-0.5f, 0.0f, -1.5f);
     }
 }

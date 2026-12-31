@@ -2073,7 +2073,16 @@ public abstract class DoorDecl {
                 "#####"
             };
 
-            defineStructure(builder.parseVertical(closed, open, 'C'));
+            DoorStructureDefinition vault = builder.parseVertical(closed, open, 'C');
+            // The rolling rail occupies a second row behind the sill even while open.
+            for (int x = -2; x <= 2; x++) {
+                BlockPos rail = new BlockPos(x, 0, 1);
+                vault.closedShapes.put(rail, DoorShape);
+                vault.openShapes.put(rail, DoorShape);
+                vault.roles.put(rail, PartRole.DEFAULT);
+            }
+            vault.maxZ = 1;
+            defineStructure(vault);
         }
 
         private static final DoorSkin[] VAULT_SKINS = new DoorSkin[] {

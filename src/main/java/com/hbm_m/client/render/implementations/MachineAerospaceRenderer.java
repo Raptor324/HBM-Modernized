@@ -45,7 +45,11 @@ public final class MachineAerospaceRenderer {
         MachineRenderers.machine("launch_pad_large",
                 ModBlockEntities.LAUNCH_PAD_LARGE_BE.get(),
                 LaunchPadLargeBlockEntity.class)
-            .blockTransform(ObjBerHelper::setupBakedBlockTransform)
+            .blockTransform((pad, animator) -> {
+                ObjBerHelper.setupBakedBlockTransform(pad, animator);
+                // The baked quarter-turn shifts the pad along local Z. Keep the launcher at the core.
+                animator.translate(0, 0, -1);
+            })
             .part("Pad")
             .hook(new MachineRenderHook<LaunchPadLargeBlockEntity>() {
                 @Override

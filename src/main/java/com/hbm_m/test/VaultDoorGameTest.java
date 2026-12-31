@@ -80,6 +80,13 @@ public final class VaultDoorGameTest {
             }
         }
 
+        check(closedShapes.size() == 30, "Vault door needs its five rear rail cells");
+        for (int x = -2; x <= 2; x++) {
+            BlockPos rail = new BlockPos(x, 0, 1);
+            check(roles.get(rail) == PartRole.DEFAULT && !closedShapes.get(rail).isEmpty()
+                    && !openShapes.get(rail).isEmpty(), "Missing vault rail at " + rail);
+        }
+
         // Controller at bottom middle (0, 0, 0)
         check(roles.get(BlockPos.ZERO) == PartRole.CONTROLLER,
                 "Controller must be located at (0, 0, 0)");

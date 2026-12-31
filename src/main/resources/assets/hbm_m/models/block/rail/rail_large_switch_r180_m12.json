@@ -11,9 +11,9 @@
   "transform": {
     "origin": "corner",
     "translation": [
-      1.0,
+      0.0,
       0,
-      0.5
+      -0.5
     ],
     "rotation": {
       "y": 180

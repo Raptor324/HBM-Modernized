@@ -1,8 +1,5 @@
 package com.hbm_m.block.machines;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -59,17 +56,17 @@ public class MachineCatalyticReformerBlock extends BaseEntityBlock implements IM
     }
 
     private static MultiblockStructureHelper defineStructureNew() {
-        Map<BlockPos, Character> cells = new HashMap<>();
-        addLegacyBox(cells, new int[] { 2, 0, 1, 1, 2, 2 }, BlockPos.ZERO, 'O');
-        addLegacyBox(cells, new int[] { 3, -3, 1, 0, -1, 2 }, BlockPos.ZERO, 'O');
-        addLegacyBox(cells, new int[] { 6, -3, 1, 1, 2, 0 }, BlockPos.ZERO, 'O');
-        for (BlockPos proxy : List.of(
-                new BlockPos(1, 0, 1), new BlockPos(1, 0, -1),
-                new BlockPos(-1, 0, 1), new BlockPos(-1, 0, -1),
-                new BlockPos(0, 0, 2), new BlockPos(0, 0, -2))) {
-            cells.put(proxy, 'B');
-        }
-        cells.put(BlockPos.ZERO, 'C');
+        // North-facing, bottom to top. Keep every layer in the controller's 5 x 3 grid.
+        // The narrow upper vessel occupies the east half. B marks the six getAllPorts cells.
+        String[][] layers = {
+            { "OBOBO", "BOCOB", "OBOBO" },
+            { "OOOOO", "OOOOO", "OOOOO" },
+            { "OOOOO", "OOOOO", "OOOOO" },
+            { "..OOO", "OOOOO", "OOOOO" },
+            { "..OOO", "..OOO", "..OOO" },
+            { "..OOO", "..OOO", "..OOO" },
+            { "..OOO", "..OOO", "..OOO" }
+        };
 
         Map<Character, PartRole> roleMap = Map.of(
             'C', PartRole.CONTROLLER,
@@ -87,7 +84,7 @@ public class MachineCatalyticReformerBlock extends BaseEntityBlock implements IM
         );
 
         return MultiblockStructureHelper.createFromLayersWithRolesAndSides(
-            cellsToLayers(cells),
+            layers,
             symbolMap,
             () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
             roleMap,
@@ -95,62 +92,6 @@ public class MachineCatalyticReformerBlock extends BaseEntityBlock implements IM
             energySideMap,
             fluidSideMap
         );
-    }
-
-    private static int[] rotateLegacyXrNorth(int[] dim) {
-        return new int[] { dim[0], dim[1], dim[3], dim[2], dim[5], dim[4] };
-    }
-
-    private static void addLegacyBox(Map<BlockPos, Character> cells, int[] dim, BlockPos origin, char symbol) {
-        int[] r = rotateLegacyXrNorth(dim);
-        int posX = r[5], negX = r[4], posY = r[0], negY = r[1], posZ = r[3], negZ = r[2];
-        int yMin = -negY;
-        int yMax = posY;
-        for (int x = -negX; x <= posX; x++) {
-            for (int y = yMin; y <= yMax; y++) {
-                for (int z = -negZ; z <= posZ; z++) {
-                    BlockPos pos = origin.offset(x, y, z);
-                    if (!pos.equals(BlockPos.ZERO)) {
-                        cells.put(pos, symbol);
-                    }
-                }
-            }
-        }
-    }
-
-    private static String[][] cellsToLayers(Map<BlockPos, Character> cells) {
-        int minY = cells.keySet().stream().mapToInt(BlockPos::getY).min().orElse(0);
-        Map<BlockPos, Character> shifted = new HashMap<>();
-        for (Map.Entry<BlockPos, Character> entry : cells.entrySet()) {
-            shifted.put(entry.getKey().offset(0, -minY, 0), entry.getValue());
-        }
-        int maxY = shifted.keySet().stream().mapToInt(BlockPos::getY).max().orElse(0);
-        List<String[]> layers = new ArrayList<>();
-        for (int y = 0; y <= maxY; y++) {
-            final int layerY = y;
-            int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
-            int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
-            for (BlockPos pos : shifted.keySet()) {
-                if (pos.getY() != layerY) {
-                    continue;
-                }
-                minX = Math.min(minX, pos.getX());
-                maxX = Math.max(maxX, pos.getX());
-                minZ = Math.min(minZ, pos.getZ());
-                maxZ = Math.max(maxZ, pos.getZ());
-            }
-            String[] rows = new String[maxZ - minZ + 1];
-            for (int z = minZ; z <= maxZ; z++) {
-                StringBuilder row = new StringBuilder();
-                for (int x = minX; x <= maxX; x++) {
-                    Character symbol = shifted.get(new BlockPos(x, layerY, z));
-                    row.append(symbol != null ? symbol : '.');
-                }
-                rows[z - minZ] = row.toString();
-            }
-            layers.add(rows);
-        }
-        return layers.toArray(new String[0][]);
     }
 
     @Override
