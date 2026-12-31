@@ -9,9 +9,11 @@ import com.hbm_m.blockentity.machines.rbmk.RBMKNumitronBlockEntity;
 import com.hbm_m.blockentity.machines.rbmk.RBMKPanelDeviceBlockEntity;
 import com.hbm_m.blockentity.machines.rbmk.RBMKTerminalBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.client.render.cache.RenderCacheManager;
 import com.hbm_m.client.render.machine.MachineRenderApi;
 import com.hbm_m.client.render.machine.MachineRenderHook;
 import com.hbm_m.client.render.machine.MachineRenderers;
+import com.hbm_m.inventory.gui.rbmk.GUIRBMKTerminal;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -24,7 +26,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.InventoryMenu;
 
 import java.util.List;
 import java.util.Map;
@@ -62,6 +66,20 @@ public final class MachineRBMKPanelRenderers {
 
 	/** Panel body/device OBJ models all live under this folder in the port. */
 	private static final String MODEL_ROOT = "models/rbmk/models/";
+
+	private static TextureAtlasSprite whiteSprite;
+	static {
+		RenderCacheManager.register(reason -> whiteSprite = null);
+	}
+
+	/** Flat white sprite for untextured vertex-colored parts (1:1 with {@code glDisable(GL_TEXTURE_2D)}). */
+	private static TextureAtlasSprite white() {
+		if (whiteSprite == null) {
+			whiteSprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+					.apply(ResourceLocation.withDefaultNamespace("block/white_concrete"));
+		}
+		return whiteSprite;
+	}
 
 	public static void register() {
 		// The display mini-map is a separate hook-only spec (MachineRbmkDisplayRenderer).
@@ -127,7 +145,7 @@ public final class MachineRBMKPanelRenderers {
 		List<float[]> mesh = obj.get(group);
 		if (mesh == null) return;
 		VertexConsumer vc = buf.getBuffer(RenderType.solid());
-		RBMKColumnRenderer.renderObjGroup(vc, ps.last().pose(), mesh, sprite, r, g, b, light, overlay);
+		RBMKColumnRenderer.renderObjGroup(vc, ps.last(), mesh, sprite, r, g, b, light, overlay);
 	}
 
 	/** Draws every group of a model, matching the original's {@code renderAll}. */
@@ -135,7 +153,7 @@ public final class MachineRBMKPanelRenderers {
 			TextureAtlasSprite sprite, float r, float g, float b, int light, int overlay) {
 		VertexConsumer vc = buf.getBuffer(RenderType.solid());
 		for (List<float[]> mesh : obj.values())
-			RBMKColumnRenderer.renderObjGroup(vc, ps.last().pose(), mesh, sprite, r, g, b, light, overlay);
+			RBMKColumnRenderer.renderObjGroup(vc, ps.last(), mesh, sprite, r, g, b, light, overlay);
 	}
 
 	protected static Font font() {
@@ -143,34 +161,47 @@ public final class MachineRBMKPanelRenderers {
 	}
 
 	/**
-	 * A single quad in the panel's face plane (constant local X) with an explicit UV sub-rect on
-	 * the given sprite. The original drew these straight onto a bound texture with raw 0-1 UVs;
-	 * here the same fractions are remapped into the sprite's slot in the block atlas.
+	 * A single front-facing (+X, CCW) quad in the panel's face plane (constant local X) with an
+	 * explicit UV sub-rect on the given sprite. The original emitted this quad clockwise (relying
+	 * on {@code RenderArcFurnace.fullbright(true)} disabling {@code GL_CULL_FACE}); here the
+	 * vertex order is reversed so it stays visible under {@code RenderType.solid()}'s backface
+	 * culling while keeping identical screen-space UVs.
 	 */
 	protected static void uvQuad(PoseStack ps, MultiBufferSource buf, TextureAtlasSprite sprite,
 			float x, float y0, float y1, float z0, float z1,
 			float u0, float u1, float v0, float v1,
 			float r, float g, float b, int light, int overlay) {
 		VertexConsumer vc = buf.getBuffer(RenderType.solid());
-		var m = ps.last().pose();
+		var pose = ps.last();
 		float au0 = sprite.getU0() + u0 * (sprite.getU1() - sprite.getU0());
 		float au1 = sprite.getU0() + u1 * (sprite.getU1() - sprite.getU0());
 		float av0 = sprite.getV0() + v0 * (sprite.getV1() - sprite.getV0());
 		float av1 = sprite.getV0() + v1 * (sprite.getV1() - sprite.getV0());
-		RenderHooks.vertexFull(vc, m, x, y0, z0, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), au0, av1, overlay, light, 1, 0, 0);
-		RenderHooks.vertexFull(vc, m, x, y1, z0, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), au0, av0, overlay, light, 1, 0, 0);
-		RenderHooks.vertexFull(vc, m, x, y1, z1, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), au1, av0, overlay, light, 1, 0, 0);
-		RenderHooks.vertexFull(vc, m, x, y0, z1, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), au1, av1, overlay, light, 1, 0, 0);
+		int ir = (int) (r * 255f), ig = (int) (g * 255f), ib = (int) (b * 255f);
+		RenderHooks.vertexFull(vc, pose, x, y0, z1, ir, ig, ib, 255, au1, av1, overlay, light, 1, 0, 0);
+		RenderHooks.vertexFull(vc, pose, x, y1, z1, ir, ig, ib, 255, au1, av0, overlay, light, 1, 0, 0);
+		RenderHooks.vertexFull(vc, pose, x, y1, z0, ir, ig, ib, 255, au0, av0, overlay, light, 1, 0, 0);
+		RenderHooks.vertexFull(vc, pose, x, y0, z0, ir, ig, ib, 255, au0, av1, overlay, light, 1, 0, 0);
 	}
 
-	/** One line segment, replacing the original's {@code GL_LINES} tessellator batch. */
+	/**
+	 * One line segment, replacing the original's {@code GL_LINES} tessellator batch.
+	 * {@code RenderType.lines()} uses the vertex normal as the normalized segment direction for
+	 * screen-space width extrusion.
+	 */
 	protected static void line(PoseStack ps, MultiBufferSource buf,
 			float x0, float y0, float z0, float x1, float y1, float z1,
 			float r, float g, float b) {
 		VertexConsumer vc = buf.getBuffer(RenderType.lines());
 		var pose = ps.last();
-		RenderHooks.vertexLine(vc, pose, x0, y0, z0, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), 1, 0, 0);
-		RenderHooks.vertexLine(vc, pose, x1, y1, z1, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), 1, 0, 0);
+		float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+		float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+		float nx = len > 1e-6f ? dx / len : 0f;
+		float ny = len > 1e-6f ? dy / len : 0f;
+		float nz = len > 1e-6f ? dz / len : -1f;
+		int ir = (int) (r * 255f), ig = (int) (g * 255f), ib = (int) (b * 255f);
+		RenderHooks.vertexLine(vc, pose, x0, y0, z0, ir, ig, ib, 255, nx, ny, nz);
+		RenderHooks.vertexLine(vc, pose, x1, y1, z1, ir, ig, ib, 255, nx, ny, nz);
 	}
 
 	/**
@@ -231,7 +262,7 @@ public final class MachineRBMKPanelRenderers {
 
 			// ── Needle ────────────────────────────────────────────────────────
 			int color = be.getUnitColor(i);
-			double value = Mth.lerp(pt, be.lastValue[i], be.value[i]);
+			double value = Mth.lerp(pt, be.lastRenderValue[i], be.renderValue[i]);
 			double lower = Math.min(be.min[i], be.max[i]);
 			double upper = Math.max(be.min[i], be.max[i]);
 			if (lower == upper) upper += 1;
@@ -243,7 +274,8 @@ public final class MachineRBMKPanelRenderers {
 			ps.translate(0, 0.4375, -0.125);
 			ps.mulPose(Axis.XN.rotationDegrees((float) (angle - 85)));
 			ps.translate(0, -0.4375, 0.125);
-			part(ps, buf, obj, "Needle", tex,
+			// Original disables GL_TEXTURE_2D for Needle so it renders as pure vertex color.
+			part(ps, buf, obj, "Needle", white(),
 					red(color), green(color), blue(color), FULLBRIGHT, overlay);
 			ps.popPose();
 
@@ -272,12 +304,44 @@ public final class MachineRBMKPanelRenderers {
 	/** Original: {@code Math.abs(v) <= 10_000 ? v + "" : BobMathUtil.getShortNumber(v)}. */
 	private static String gaugeShortNumber(double v) {
 		long l = (long) v;
-		if (Math.abs(l) <= 10_000) return Long.toString(l);
+		return Math.abs(l) <= 10_000L ? Long.toString(l) : shortNumber(l);
+	}
+
+	/** 1:1 port of 1.7.10 {@code BobMathUtil.getShortNumber(long)}. */
+	private static String shortNumber(long l) {
+		double res;
+		String suffix;
 		long abs = Math.abs(l);
-		if (abs < 1_000_000L)         return (l / 1_000L) + "k";
-		if (abs < 1_000_000_000L)     return (l / 1_000_000L) + "M";
-		if (abs < 1_000_000_000_000L) return (l / 1_000_000_000_000L) + "G";
-		return (l / 1_000_000_000_000L) + "T";
+
+		if (abs >= 1_000_000_000_000_000_000L) {
+			res = l / 1e18;
+			suffix = "E";
+		} else if (abs >= 1_000_000_000_000_000L) {
+			res = l / 1e15;
+			suffix = "P";
+		} else if (abs >= 1_000_000_000_000L) {
+			res = l / 1e12;
+			suffix = "T";
+		} else if (abs >= 1_000_000_000L) {
+			res = l / 1e9;
+			suffix = "G";
+		} else if (abs >= 1_000_000L) {
+			res = l / 1e6;
+			suffix = "M";
+		} else if (abs >= 1_000L) {
+			res = l / 1e3;
+			suffix = "k";
+		} else {
+			return Long.toString(l);
+		}
+
+		// Negative triple-digit result would be 8 chars long; drop one decimal place to fit 7 digits.
+		if (res <= -100.0) {
+			res = Math.round(res * 10.0) / 10.0;
+		} else {
+			res = Math.round(res * 100.0) / 100.0;
+		}
+		return res + suffix;
 	}
 
 	// ─── Indicator (1:1 from RBMKIndicatorRenderer) ─────────────────────────
@@ -459,7 +523,7 @@ public final class MachineRBMKPanelRenderers {
 		long v = (long) raw;
 		String value;
 		if (shorten) {
-			value = numitronShortNumber(v);
+			value = shortNumber(v);
 		} else if (v > 9999999L) {
 			value = "9999999";
 		} else if (v < -999999L) {
@@ -477,16 +541,6 @@ public final class MachineRBMKPanelRenderers {
 			while (value.length() < NUMITRON_DIGITS) value = fill + value;
 		}
 		return value.length() > NUMITRON_DIGITS ? value.substring(0, NUMITRON_DIGITS) : value;
-	}
-
-	private static String numitronShortNumber(long l) {
-		long abs = Math.abs(l);
-		if (abs < 1_000L)                 return Long.toString(l);
-		if (abs < 1_000_000L)             return (l / 1_000L) + "k";
-		if (abs < 1_000_000_000L)         return (l / 1_000_000L) + "M";
-		if (abs < 1_000_000_000_000L)     return (l / 1_000_000_000_000L) + "G";
-		if (abs < 1_000_000_000_000_000L) return (l / 1_000_000_000_000_000L) + "T";
-		return (l / 1_000_000_000_000_000L) + "P";
 	}
 
 	// ─── Graph (1:1 from RBMKGraphRenderer) ─────────────────────────────────
@@ -522,12 +576,14 @@ public final class MachineRBMKPanelRenderers {
 			}
 
 			// Axis bound labels, drawn at the low then high end of the plot area.
+			// Original translates -0.03125 * 7 / lineScale AFTER scaling Y by -lineScale,
+			// which moves UP (+0.03125 * 7) in unscaled world space.
 			ps.pushPose();
 			ps.translate(0.032, 0.5 - 0.03125 * 1.5, -0.375 + 0.03125);
 			String lower = Long.toString(lowest);
 			String upper = Long.toString(highest);
 			labelRaw(ps, buf, lower, 0.0025f, -font().width(lower), GRAPH_GREEN, FULLBRIGHT);
-			ps.translate(0, -0.03125 * 7, 0);
+			ps.translate(0, 0.03125 * 7, 0);
 			labelRaw(ps, buf, upper, 0.0025f, -font().width(upper), GRAPH_GREEN, FULLBRIGHT);
 			ps.popPose();
 
@@ -583,8 +639,19 @@ public final class MachineRBMKPanelRenderers {
 		int prefixWidth = font.width(TERMINAL_PREFIX);
 		int color = be.doesRepeat ? 0xFF8000 : 0x00FF00;
 
+		String workingLine = "";
+		String suffix = "";
+		if (Minecraft.getInstance().screen instanceof GUIRBMKTerminal termGui
+				&& termGui.getTerminal() == be) {
+			workingLine = termGui.getWorkingLine();
+			if ((System.currentTimeMillis() % 1000L) < 500L) {
+				suffix = "_";
+			}
+		}
+		int suffixWidth = font.width(suffix);
+
 		for (int i = 0; i < TERMINAL_LINES; i++) {
-			String source = i == 0 ? "" : be.history[i - 1];
+			String source = i == 0 ? workingLine : be.history[i - 1];
 			if (source == null) source = "";
 
 			StringBuilder lineBuilder = new StringBuilder(40);
@@ -596,6 +663,10 @@ public final class MachineRBMKPanelRenderers {
 				width += font.width(String.valueOf(c));
 				if (width > TERMINAL_MAX_WIDTH) break;
 				lineBuilder.append(c);
+			}
+
+			if (i == 0 && !suffix.isEmpty() && font.width(lineBuilder.toString()) + suffixWidth <= TERMINAL_MAX_WIDTH) {
+				lineBuilder.append(suffix);
 			}
 
 			ps.translate(0, 10 * TERMINAL_SCALE, 0);

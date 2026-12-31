@@ -12,6 +12,7 @@ import com.hbm_m.interfaces.IMultiblockPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -70,7 +71,8 @@ public final class MultiblockFrameHelper {
     public static boolean computeFrameVisible(
             Level level, MultiblockStructureHelper structure, BlockPos controllerPos, Direction facing) {
         for (BlockPos worldPos : getTopRingWorldPositions(structure, controllerPos, facing)) {
-            if (!level.isEmptyBlock(worldPos.above())) {
+            BlockState above = level.getBlockState(worldPos.above());
+            if (!above.isAir() && !above.is(Blocks.LIGHT) && !above.is(Blocks.STRUCTURE_VOID)) {
                 return true;
             }
         }

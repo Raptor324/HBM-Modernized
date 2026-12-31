@@ -38,20 +38,20 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code MachineICFController} (1.7.10): das Steuerpult, das den Laser zusammenbaut.
+ * 1:1 port of {@code MachineICFController} (1.7.10): the control console that assembles the laser.
  *
- * <p>Ein Rechtsklick startet die Suche. Sie beginnt <b>hinter</b> dem Pult und breitet sich von
- * dort aus: Zellen, Strahler, Kondensatoren und Turbolader werden weiterverfolgt, Huelle und
- * Anschluesse beenden den Weg an dieser Stelle. Trifft die Suche auf etwas anderes als ein
- * Laserbauteil, bricht sie mit einer Fehlermeldung an genau dieser Stelle ab und nichts wird
- * gebaut. Hoechstens {@value #MAX_SIZE} Bloecke.</p>
+ * <p>A right-click starts the search. It begins <b>behind</b> the console and expands from there:
+ * cells, emitters, capacitors, and turbochargers continue the search, while casing and ports
+ * terminate the path at that block. If the search hits anything other than a laser component, it
+ * aborts with an error message at that exact position and nothing is built. At most
+ * {@value #MAX_SIZE} blocks.</p>
  *
- * <p>Geht die Suche auf, wird jedes gefundene Bauteil durch einen {@link ICFPhantomBlock
- * Platzhalter} ersetzt, der sich merkt, was er war. Danach zaehlt das Steuerpult aus, wieviel davon
- * wirklich angebunden ist, siehe {@link ICFControllerBlockEntity#setup}.</p>
+ * <p>If the search succeeds, each found component is replaced by an {@link ICFPhantomBlock
+ * placeholder} that remembers what it was. Afterward the controller counts how much of it is
+ * actually connected; see {@link ICFControllerBlockEntity#setup}.</p>
  *
- * <p><b>Abweichung:</b> das Original arbeitet rekursiv; hier laeuft dieselbe Suche ueber einen
- * Stapel, damit sie bei tausend Bloecken nicht den Aufrufstapel sprengt. Das Ergebnis ist dasselbe.</p>
+ * <p><b>Deviation:</b> the original works recursively; here the same search runs using a stack
+ * so it does not overflow the call stack at a thousand blocks. The result is identical.</p>
  */
 public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
@@ -78,7 +78,7 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        // Original: die Vorderseite zeigt zum Spieler, der Laser liegt also dahinter.
+        // Original: the front faces the player, so the laser lies behind it.
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 
@@ -105,7 +105,7 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
                 (lvl, pos, st, be) -> ICFControllerBlockEntity.tick(lvl, pos, st, (ICFControllerBlockEntity) be));
     }
 
-    /** Fadenkreuz-HUD: Port von {@code MachineICFController.printHook} (HE-Puffer des Pults). */
+    /** Crosshair HUD: port of {@code MachineICFController.printHook} (console HE buffer). */
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
@@ -113,13 +113,13 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
 
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
         text.add(net.minecraft.network.chat.Component.literal(
-                shortNumber(icf.getEnergyStored()) + "/" + shortNumber(icf.getMaxEnergyStored()) + "HE"));
+                shortNumber(icf.getSyncedEnergy()) + "/" + shortNumber(icf.getMaxEnergyStored()) + "HE"));
 
         com.hbm_m.interfaces.ILookOverlay.printGeneric(guiGraphics,
                 net.minecraft.network.chat.Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 
-    /** Port von {@code BobMathUtil.getShortNumber} (wie im Original: k/M/G/T/P/E mit zwei Stellen). */
+    /** Port of {@code BobMathUtil.getShortNumber} (as in original: k/M/G/T/P/E with two decimal places). */
     private static String shortNumber(long value) {
         double res;
         String suffix = "";
@@ -148,7 +148,7 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
         Set<BlockPos> capacitors = new HashSet<>();
         Set<BlockPos> turbochargers = new HashSet<>();
 
-        // Original: die Suche startet hinter dem Pult.
+        // Original: the search starts behind the console.
         Direction dir = level.getBlockState(pos).getValue(FACING).getOpposite();
 
         boolean errored = !floodFill(level, pos.relative(dir), player, assembly, ports,
@@ -176,9 +176,9 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
     }
 
     /**
-     * 1:1-Port von {@code floodFill}, nur ueber einen Stapel statt ueber Rekursion.
+     * 1:1 port of {@code floodFill}, using a stack instead of recursion.
      *
-     * @return false, sobald irgendwo ein Fremdblock im Weg liegt oder die Groesse gesprengt wird
+     * @return false as soon as an invalid block is encountered or the size limit is exceeded
      */
     private boolean floodFill(Level level, BlockPos start, Player player,
                               Map<BlockPos, ICFLaserPart> assembly, List<BlockPos> ports,
@@ -215,7 +215,7 @@ public class ICFControllerBlock extends BaseEntityBlock implements com.hbm_m.int
                 case TURBO -> turbochargers.add(at.immutable());
             }
 
-            // Original: die Aussenhaut beendet den Weg, alles andere breitet sich weiter aus.
+            // Original: the outer shell ends the path, everything else propagates further.
             if (part.isCasing()) continue;
 
             for (Direction offset : Direction.values()) queue.add(at.relative(offset));

@@ -75,6 +75,16 @@ public final class MachinePressGroupRenderer {
                 return true;
             })
             .part("Belt")
+            .animationEpoch(be -> {
+                long h = 0xcbf29ce484222325L;
+                h ^= be.getStampStack().isEmpty() ? 0L : 1L;
+                h *= 1099511628211L;
+                h ^= Double.doubleToRawLongBits(be.getRenderPress(0.0F));
+                h *= 1099511628211L;
+                h ^= Double.doubleToRawLongBits(be.getRenderPress(1.0F));
+                h *= 1099511628211L;
+                return h;
+            })
             .blockTransform(MachinePressGroupRenderer::applyConveyorPressTransform)
             .itemParts("Press", "Piston", "Belt")
             .register();

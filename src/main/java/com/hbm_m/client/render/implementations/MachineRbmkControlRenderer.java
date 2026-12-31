@@ -93,7 +93,7 @@ public final class MachineRbmkControlRenderer {
                 public void render(MachineRbmkConsoleBlockEntity be, float pt, PoseStack ps,
                                    MultiBufferSource buf, int light, int overlay, MachineRenderApi api) {
                     VertexConsumer vc = buf.getBuffer(RenderType.solid());
-                    Matrix4f m = ps.last().pose();
+                    PoseStack.Pose pose = ps.last();
                     TextureAtlasSprite sprite = whiteSprite();
 
                     for (int i = 0; i < MachineRbmkConsoleBlockEntity.AREA; i++) {
@@ -130,23 +130,23 @@ public final class MachineRbmkControlRenderer {
                             r = 1f; g = 1f; b = 0f;
                         }
 
-                        quad(vc, m, (float) kx, (float) (ky + CELL_HALF), (float) (kz - CELL_HALF),
-                                    (float) kx, (float) (ky + CELL_HALF), (float) (kz + CELL_HALF),
-                                    (float) kx, (float) (ky - CELL_HALF), (float) (kz + CELL_HALF),
-                                    (float) kx, (float) (ky - CELL_HALF), (float) (kz - CELL_HALF),
-                                1, 0, 0, sprite, r, g, b, light, overlay);
+                        quad(vc, pose, (float) kx, (float) (ky + CELL_HALF), (float) (kz - CELL_HALF),
+                                       (float) kx, (float) (ky + CELL_HALF), (float) (kz + CELL_HALF),
+                                       (float) kx, (float) (ky - CELL_HALF), (float) (kz + CELL_HALF),
+                                       (float) kx, (float) (ky - CELL_HALF), (float) (kz - CELL_HALF),
+                                1, 0, 0, sprite, r, g, b, LightTexture.FULL_BRIGHT, overlay);
 
                         switch (col.type) {
                             // The original's console renderer shares the fuel dot between FUEL and
                             // FUEL_SIM (RenderRBMKConsole :82-83).
                             case FUEL, FUEL_SIM -> {
                                 float e = (float) Math.min(Math.max(col.data.getDouble("enrichment"), 0), 1);
-                                drawDot(vc, m, kx + 0.01, ky, kz, 0F, 0.25F + e * 0.75F, 0F, sprite, light, overlay);
+                                drawDot(vc, pose, kx + 0.01, ky, kz, 0F, 0.25F + e * 0.75F, 0F, sprite, LightTexture.FULL_BRIGHT, overlay);
                             }
                             case CONTROL -> {
                                 float l = (float) Math.min(Math.max(col.data.getDouble("level"), 0), 1);
                                 boolean auto = col.data.getBoolean("auto");
-                                drawDot(vc, m, kx + 0.01, ky, kz, l, auto ? 0F : l, auto ? l : 0F, sprite, light, overlay);
+                                drawDot(vc, pose, kx + 0.01, ky, kz, l, auto ? 0F : l, auto ? l : 0F, sprite, LightTexture.FULL_BRIGHT, overlay);
                             }
                             default -> { }
                         }
@@ -432,28 +432,28 @@ public final class MachineRbmkControlRenderer {
         return be.setUpCrane ? "lift" : "off";
     }
 
-    private static void drawDot(VertexConsumer vc, Matrix4f m, double x, double y, double z,
+    private static void drawDot(VertexConsumer vc, PoseStack.Pose pose, double x, double y, double z,
                                 float r, float g, float b, TextureAtlasSprite sprite, int light, int overlay) {
         double w = 0.03125D;
         double e = 0.022097D;
         float fx = (float) x;
 
-        quad(vc, m, fx, (float) (y + w), (float) z,
-                    fx, (float) (y + e), (float) (z + e),
-                    fx, (float) y,       (float) (z + w),
-                    fx, (float) (y - e), (float) (z + e),
+        quad(vc, pose, fx, (float) (y + w), (float) z,
+                       fx, (float) (y + e), (float) (z + e),
+                       fx, (float) y,       (float) (z + w),
+                       fx, (float) (y - e), (float) (z + e),
                 1, 0, 0, sprite, r, g, b, light, overlay);
 
-        quad(vc, m, fx, (float) (y + e), (float) (z - e),
-                    fx, (float) (y + w), (float) z,
-                    fx, (float) (y - e), (float) (z - e),
-                    fx, (float) y,       (float) (z - w),
+        quad(vc, pose, fx, (float) (y + e), (float) (z - e),
+                       fx, (float) (y + w), (float) z,
+                       fx, (float) (y - e), (float) (z - e),
+                       fx, (float) y,       (float) (z - w),
                 1, 0, 0, sprite, r, g, b, light, overlay);
 
-        quad(vc, m, fx, (float) (y + w), (float) z,
-                    fx, (float) (y - e), (float) (z + e),
-                    fx, (float) (y - w), (float) z,
-                    fx, (float) (y - e), (float) (z - e),
+        quad(vc, pose, fx, (float) (y + w), (float) z,
+                       fx, (float) (y - e), (float) (z + e),
+                       fx, (float) (y - w), (float) z,
+                       fx, (float) (y - e), (float) (z - e),
                 1, 0, 0, sprite, r, g, b, light, overlay);
     }
 
@@ -490,20 +490,20 @@ public final class MachineRbmkControlRenderer {
         ps.popPose();
     }
 
-    private static void quad(VertexConsumer vc, Matrix4f m,
+    private static void quad(VertexConsumer vc, PoseStack.Pose pose,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3,
                              float nx, float ny, float nz,
                              TextureAtlasSprite sprite, float r, float g, float b, int light, int overlay) {
         float u = (sprite.getU0() + sprite.getU1()) * 0.5f;
         float v = (sprite.getV0() + sprite.getV1()) * 0.5f;
-        int ir = (int) (r * 255f + 0.5f);
-        int ig = (int) (g * 255f + 0.5f);
-        int ib = (int) (b * 255f + 0.5f);
-        RenderHooks.vertexFull(vc, m, x0, y0, z0, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
-        RenderHooks.vertexFull(vc, m, x1, y1, z1, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
-        RenderHooks.vertexFull(vc, m, x2, y2, z2, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
-        RenderHooks.vertexFull(vc, m, x3, y3, z3, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
+        int ir = Mth.clamp((int) (r * 255f + 0.5f), 0, 255);
+        int ig = Mth.clamp((int) (g * 255f + 0.5f), 0, 255);
+        int ib = Mth.clamp((int) (b * 255f + 0.5f), 0, 255);
+        RenderHooks.vertexFull(vc, pose, x0, y0, z0, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
+        RenderHooks.vertexFull(vc, pose, x1, y1, z1, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
+        RenderHooks.vertexFull(vc, pose, x2, y2, z2, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
+        RenderHooks.vertexFull(vc, pose, x3, y3, z3, ir, ig, ib, 0xFF, u, v, overlay, light, nx, ny, nz);
     }
 
     private MachineRbmkControlRenderer() {}

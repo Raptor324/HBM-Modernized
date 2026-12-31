@@ -385,6 +385,34 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements com.
         renderObjGroup(vc, m, triangles, sprite, r, g, b, light, overlay, 1f);
     }
 
+    /** Pose-aware overload: transforms per-vertex normals by {@code pose.normal()}. */
+    public static void renderObjGroup(VertexConsumer vc, PoseStack.Pose pose,
+                                        List<float[]> triangles, TextureAtlasSprite sprite,
+                                        float r, float g, float b, int light, int overlay) {
+        renderObjGroup(vc, pose, triangles, sprite, r, g, b, light, overlay, 1f);
+    }
+
+    /** Pose-aware alpha overload: transforms per-vertex normals by {@code pose.normal()}. */
+    public static void renderObjGroup(VertexConsumer vc, PoseStack.Pose pose,
+                                        List<float[]> triangles, TextureAtlasSprite sprite,
+                                        float r, float g, float b, int light, int overlay, float a) {
+        if (triangles == null || sprite == null) return;
+        float u0 = sprite.getU0(), u1 = sprite.getU1();
+        float v0 = sprite.getV0(), v1 = sprite.getV1();
+        int ir = (int) (r * 255f), ig = (int) (g * 255f), ib = (int) (b * 255f), ia = (int) (a * 255f);
+        for (float[] tri : triangles) {
+            for (int pass = 0; pass < 4; pass++) {  // 4th is duplicate of 3rd (degenerate quad)
+                int base = Math.min(pass, 2) * 8;
+                float x  = tri[base], y = tri[base+1], z = tri[base+2];
+                float u  = tri[base+3], v = tri[base+4];
+                float nx = tri[base+5], ny = tri[base+6], nz = tri[base+7];
+                float au = u0 + u * (u1 - u0);
+                float av = v0 + (1f - v) * (v1 - v0); // V flipped
+                com.hbm_m.platform.RenderHooks.vertexFull(vc, pose, x, y, z, ir, ig, ib, ia, au, av, overlay, light, nx, ny, nz);
+            }
+        }
+    }
+
     /** Alpha overload, for meshes drawn on a translucent layer (e.g. a fade-in overlay pass). */
     public static void renderObjGroup(VertexConsumer vc, Matrix4f m,
                                         List<float[]> triangles, TextureAtlasSprite sprite,

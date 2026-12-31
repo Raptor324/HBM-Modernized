@@ -17,8 +17,11 @@ public class RBMKGaugeBlockEntity extends RBMKPanelDeviceBlockEntity {
     public final double[] min     = new double[UNITS];
     public final double[] max     = new double[UNITS];
     public final double[] value   = new double[UNITS];
-    /** GaugeUnit.lastRenderValue - previous tick's value, for needle interpolation. */
+    /** GaugeUnit.lastRenderValue - previous tick's value (server-side snapshot). */
     public final double[] lastValue = new double[UNITS];
+    /** GaugeUnit.renderValue / lastRenderValue - client-side smoothed needle position (10%/tick). */
+    public final double[] renderValue     = new double[UNITS];
+    public final double[] lastRenderValue = new double[UNITS];
 
     /**
      * {@code GaugeUnit.polling}: a polling gauge re-reads its channel every tick and drops back to
@@ -44,6 +47,16 @@ public class RBMKGaugeBlockEntity extends RBMKPanelDeviceBlockEntity {
             case 2 -> 0x808000;
             default -> 0x000080;
         };
+    }
+
+    /** 1:1 with {@code TileEntityRBMKGauge.GaugeUnit.updateClient}: smoothly damp needle toward value. */
+    @Override
+    protected void onPanelClientTick(Level level, BlockPos pos) {
+        for (int i = 0; i < UNITS; i++) {
+            lastRenderValue[i] = renderValue[i];
+            double delta = value[i] - renderValue[i];
+            renderValue[i] += delta * 0.1D;
+        }
     }
 
     @Override

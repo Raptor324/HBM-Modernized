@@ -6,6 +6,7 @@ import java.util.Map;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.fusion.FusionPlasmaForgeBlockEntity;
 import com.hbm_m.blockentity.machines.fusion.FusionTorusBlockEntity;
+import com.hbm_m.blockentity.machines.icf.MachineICFBlockEntity;
 import com.hbm_m.client.render.machine.MachineRenderApi;
 import com.hbm_m.client.render.machine.MachineRenderHook;
 import com.hbm_m.client.render.machine.MachineRenderers;
@@ -20,6 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -42,6 +44,7 @@ public final class MachineFusionComplexRenderer {
 
     private static final String TORUS_OBJ = "models/block/machines/torus.obj";
     private static final String FORGE_OBJ = "models/block/machines/plasma_forge.obj";
+    private static final String ICF_OBJ = "models/block/machines/icf.obj";
 
     private static final ResourceLocation PLASMA_TEX = tex("block/machine/plasma");
     private static final ResourceLocation PLASMA_GLOW_TEX = tex("block/machine/plasma_glow");
@@ -102,19 +105,28 @@ public final class MachineFusionComplexRenderer {
 
                     int fullBright = LightTexture.pack(15, 15);
 
+                    // RenderType.eyes uses additive GL_ONE, GL_ONE (ignores vertex alpha) and
+                    // enables backface culling. Premultiply RGB by effective alpha (matching
+                    // 1.7.10 glColor4f clamping + GL_SRC_ALPHA, GL_ONE) and emit double-sided
+                    // geometry (matching glDisable(GL_CULL_FACE)).
+                    float a1 = Mth.clamp(alpha, 0F, 1F);
                     drawScrolledGroup(buf.getBuffer(RenderType.eyes(PLASMA_TEX)), ps, plasma,
-                            0D, mainOsc, r, g, b, alpha, fullBright);
+                            0D, mainOsc, r * a1, g * a1, b * a1, 1F, fullBright, true);
 
                     Minecraft mc = Minecraft.getInstance();
                     if (mc.player != null && mc.player.distanceToSqr(
                             be.getBlockPos().getX() + 0.5, be.getBlockPos().getY() + 2.5,
                             be.getBlockPos().getZ() + 0.5) < 100 * 100) {
 
+                        float r2 = Mth.clamp(r * 2F, 0F, 1F);
+                        float g2 = Mth.clamp(g * 2F, 0F, 1F);
+                        float b2 = Mth.clamp(b * 2F, 0F, 1F);
+                        float a2 = Mth.clamp(alpha * 2F, 0F, 1F);
                         drawScrolledGroup(buf.getBuffer(RenderType.eyes(PLASMA_GLOW_TEX)), ps, plasma,
-                                0D, glowOsc + glowExtra, r * 2F, g * 2F, b * 2F, alpha * 2F, fullBright);
+                                0D, glowOsc + glowExtra, r2 * a2, g2 * a2, b2 * a2, 1F, fullBright, true);
 
                         drawScrolledGroup(buf.getBuffer(RenderType.eyes(PLASMA_SPARKLE_TEX)), ps, plasma,
-                                sparkleSpin, sparkleOsc, r * 2F, g * 2F, b * 2F, 0.75F, fullBright);
+                                sparkleSpin, sparkleOsc, r2 * 0.75F, g2 * 0.75F, b2 * 0.75F, 1F, fullBright, true);
                     }
                 }
 
@@ -123,6 +135,16 @@ public final class MachineFusionComplexRenderer {
                     return be.plasmaEnergy > 0;
                 }
             })
+            .viewDistance(256)
+            .register();
+
+        // ── ICF Reactor (1:1 with RenderICF) ─────────────────────────────────
+        MachineRenderers.machine("icf",
+                ModBlockEntities.MACHINE_ICF_BE.get(),
+                MachineICFBlockEntity.class)
+            .dynamicPart("Circle", (be, pt, gt, ps) -> true,
+                    MachineFusionComplexRenderer::icfQuads, be -> "icf")
+            .viewDistance(256)
             .register();
 
         // ── Fusion Plasma Forge ──────────────────────────────────────────────
@@ -423,28 +445,51 @@ public final class MachineFusionComplexRenderer {
         RenderHooks.vertexColor(vc, m, (float) x3, (float) y3, (float) z3, ir, ig, ib, 0);
     }
 
+    private static List<BakedQuad> icfQuads(MachineICFBlockEntity be) {
+        Map<String, List<float[]>> obj = RBMKColumnRenderer.getObj(ICF_OBJ);
+        TextureAtlasSprite sprite = RBMKColumnRenderer.sprite(RefStrings.MODID, "block/machine/icf");
+        return RBMKColumnRenderer.objGroupQuads(obj.get("Circle"), sprite, 0F, 0F, 0F);
+    }
+
     private static void draw(VertexConsumer vc, PoseStack ps, Map<String, List<float[]>> obj,
                              String group, TextureAtlasSprite sprite, int light, int overlay) {
-        RBMKColumnRenderer.renderObjGroup(vc, ps.last().pose(), obj.get(group), sprite, 1F, 1F, 1F, light, overlay);
+        RBMKColumnRenderer.renderObjGroup(vc, ps.last(), obj.get(group), sprite, 1F, 1F, 1F, light, overlay);
     }
 
     static void drawScrolledGroup(VertexConsumer vc, PoseStack pose, List<float[]> triangles,
                                   double du, double dv, float r, float g, float b, float a, int light) {
-        float cr = Mth.clamp(r, 0F, 1F);
-        float cg = Mth.clamp(g, 0F, 1F);
-        float cb = Mth.clamp(b, 0F, 1F);
-        float ca = Mth.clamp(a, 0F, 1F);
+        drawScrolledGroup(vc, pose, triangles, du, dv, r, g, b, a, light, false);
+    }
+
+    static void drawScrolledGroup(VertexConsumer vc, PoseStack pose, List<float[]> triangles,
+                                  double du, double dv, float r, float g, float b, float a, int light,
+                                  boolean doubleSided) {
+        int cr = (int) (Mth.clamp(r, 0F, 1F) * 255F);
+        int cg = (int) (Mth.clamp(g, 0F, 1F) * 255F);
+        int cb = (int) (Mth.clamp(b, 0F, 1F) * 255F);
+        int ca = (int) (Mth.clamp(a, 0F, 1F) * 255F);
+        int overlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        PoseStack.Pose p = pose.last();
 
         for (float[] tri : triangles) {
             for (int pass = 0; pass < 4; pass++) {
                 int base = Math.min(pass, 2) * 8;
                 float u = (float) (tri[base + 3] + du);
                 float v = (float) (tri[base + 4] + dv);
-                RenderHooks.vertexFull(vc, pose.last(), tri[base], tri[base + 1], tri[base + 2],
-                        (int) (cr * 255F), (int) (cg * 255F), (int) (cb * 255F), (int) (ca * 255F),
-                        u, 1F - v,
-                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, light,
+                RenderHooks.vertexFull(vc, p, tri[base], tri[base + 1], tri[base + 2],
+                        cr, cg, cb, ca, u, 1F - v, overlay, light,
                         tri[base + 5], tri[base + 6], tri[base + 7]);
+            }
+            if (doubleSided) {
+                for (int pass = 0; pass < 4; pass++) {
+                    int idx = pass == 0 ? 2 : (pass == 1 ? 1 : 0);
+                    int base = idx * 8;
+                    float u = (float) (tri[base + 3] + du);
+                    float v = (float) (tri[base + 4] + dv);
+                    RenderHooks.vertexFull(vc, p, tri[base], tri[base + 1], tri[base + 2],
+                            cr, cg, cb, ca, u, 1F - v, overlay, light,
+                            -tri[base + 5], -tri[base + 6], -tri[base + 7]);
+                }
             }
         }
     }

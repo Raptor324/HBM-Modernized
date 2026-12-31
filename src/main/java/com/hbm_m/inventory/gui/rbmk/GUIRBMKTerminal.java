@@ -116,4 +116,10 @@ public class GUIRBMKTerminal extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Block entity currently bound to this screen, for 1:1 live echo in {@code MachineRBMKPanelRenderers}. */
+    public RBMKTerminalBlockEntity getTerminal() { return be; }
+
+    /** Current text in the command box (1:1 with {@code GUIScreenRBMKTerminal.getWorkingLine}). */
+    public String getWorkingLine() { return inputBox != null ? inputBox.getValue() : ""; }
 }

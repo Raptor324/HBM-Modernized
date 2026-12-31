@@ -590,6 +590,8 @@ public final class EnergyNetworkGameTest {
         };
         for (int[] p : ring) placeWire(helper, new BlockPos(p[0], 1, p[1]));
 
+        // Join the rear outputs (z=4) to the west cable run. Diagonal wires do not connect.
+        placeWire(helper, new BlockPos(1, 1, 4));
         // Цепочка от кольца к печи
         placeWire(helper, new BlockPos(1, 1, 1));
         placeWire(helper, new BlockPos(0, 1, 1));

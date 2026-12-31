@@ -95,10 +95,16 @@ public abstract class RBMKPanelDeviceBlockEntity extends RBMKColumnBlockEntity i
 
     public final void tickPanel(Level level, BlockPos pos) {
         baseTick(level, pos, getBlockState(), this);
-        if (level.isClientSide) return;
+        if (level.isClientSide) {
+            onPanelClientTick(level, pos);
+            return;
+        }
         RTTYNetwork.tickIfNeeded(level.getGameTime());
         onPanelTick(level, pos);
     }
+
+    /** Optional client-side tick hook (e.g., gauge needle smoothing, 1:1 with 1.7.10 {@code updateClient}). */
+    protected void onPanelClientTick(Level level, BlockPos pos) {}
 
     protected abstract void onPanelTick(Level level, BlockPos pos);
 

@@ -18,15 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1:1-Port von {@code MachineICF} (1.7.10): der Traegheitsfusionsreaktor.
+ * 1:1 port of {@code MachineICF} (1.7.10): the inertial confinement fusion reactor.
  *
- * <p>Der Aufbau ist gewaltig: ein Grundkasten von fuenf Bloecken Hoehe und siebzehn Bloecken
- * Breite, dazu zwei Fluegel drei Bloecke ueber dem Kern, die nach vorn und nach hinten laufen -
- * zusammen ergibt das die typische Scheibenform. Angeschlossen wird ueber sechs Zellen: eine oben,
- * eine unten und vier an den Ecken der Fluegel.</p>
+ * <p>The structure is massive: a main box five blocks tall and seventeen blocks wide, plus two
+ * wings three blocks above the core extending forward and backward - together forming the
+ * characteristic disc shape. Connections use six cells: one on top, one on the bottom, and four
+ * at the wing corners.</p>
  *
- * <p>Die Werte stammen unveraendert aus {@code getAllDimensions()} und {@code fillSpace()} des
- * Originals.</p>
+ * <p>The dimensions come verbatim from the original's {@code getAllDimensions()} and
+ * {@code fillSpace()}.</p>
  */
 public class MachineICFBlock extends FusionMultiblockBlock implements IFluidConnectorBlock {
 
@@ -39,10 +39,10 @@ public class MachineICFBlock extends FusionMultiblockBlock implements IFluidConn
         return DummyableStructureBuilder.create()
                 // Original: getDimensions {5, 0, 1, 1, 8, 8}, Offset 1
                 .box(5, 0, 1, 1, 8, 8)
-                // Die beiden Fluegel, drei Bloecke ueber dem Kern
+                // The two wings, three blocks above the core
                 .boxAt(0, 3, 0, 1, 1, -1, 2, 8, 8)
                 .boxAt(0, 3, 0, 1, 1, 2, -1, 8, 8)
-                // Anschlusszellen: oben und die vier Ecken der Fluegel
+                // Port cells: top and the four wing corners
                 .extraFluidItem(0, 5, 0)
                 .extraFluidItem(2, 3, 6)
                 .extraFluidItem(2, 3, -6)
@@ -55,6 +55,11 @@ public class MachineICFBlock extends FusionMultiblockBlock implements IFluidConn
     @Override
     protected boolean hasMenu() {
         return true;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Nullable

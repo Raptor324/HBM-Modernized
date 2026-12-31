@@ -157,14 +157,17 @@ public final class MachineRbmkDisplayRenderer {
                               float x0, float y0, float z0, float x1, float y1, float z1,
                               float x2, float y2, float z2, float x3, float y3, float z3,
                               float r, float g, float b, int overlay) {
-        var m = ps.last().pose();
+        var pose = ps.last();
         TextureAtlasSprite s = white();
         float u = (s.getU0() + s.getU1()) / 2f;
         float v = (s.getV0() + s.getV1()) / 2f;
-        RenderHooks.vertexFull(vc, m, x0, y0, z0, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), u, v, overlay, FULLBRIGHT, 1, 0, 0);
-        RenderHooks.vertexFull(vc, m, x1, y1, z1, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), u, v, overlay, FULLBRIGHT, 1, 0, 0);
-        RenderHooks.vertexFull(vc, m, x2, y2, z2, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), u, v, overlay, FULLBRIGHT, 1, 0, 0);
-        RenderHooks.vertexFull(vc, m, x3, y3, z3, (int)(r * 255f), (int)(g * 255f), (int)(b * 255f), (int)(1f * 255f), u, v, overlay, FULLBRIGHT, 1, 0, 0);
+        int ir = net.minecraft.util.Mth.clamp((int) (r * 255f), 0, 255);
+        int ig = net.minecraft.util.Mth.clamp((int) (g * 255f), 0, 255);
+        int ib = net.minecraft.util.Mth.clamp((int) (b * 255f), 0, 255);
+        RenderHooks.vertexFull(vc, pose, x0, y0, z0, ir, ig, ib, 255, u, v, overlay, FULLBRIGHT, 1, 0, 0);
+        RenderHooks.vertexFull(vc, pose, x1, y1, z1, ir, ig, ib, 255, u, v, overlay, FULLBRIGHT, 1, 0, 0);
+        RenderHooks.vertexFull(vc, pose, x2, y2, z2, ir, ig, ib, 255, u, v, overlay, FULLBRIGHT, 1, 0, 0);
+        RenderHooks.vertexFull(vc, pose, x3, y3, z3, ir, ig, ib, 255, u, v, overlay, FULLBRIGHT, 1, 0, 0);
     }
 
     private static float red(int rgb)   { return ((rgb >> 16) & 0xFF) / 255f; }
