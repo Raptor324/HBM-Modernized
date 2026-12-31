@@ -39,14 +39,24 @@ public final class SavedDataConverter {
         try (Stream<Path> s = Files.list(dataDir)) {
             files = s.filter(p -> {
                 String name = p.getFileName().toString();
-                return name.startsWith("hbm_") && name.endsWith(".dat") && !name.startsWith("hbm_m_");
+                return (name.startsWith("hbm_") || name.startsWith("ntmspace_"))
+                        && name.endsWith(".dat") && !name.startsWith("hbm_m_");
             }).sorted().toList();
         }
 
         for (Path file : files) {
             if (journal.isDone(STEP_ID, file)) continue;
             String fileName = file.getFileName().toString();
-            CompoundTag root = AtomicFileIo.readCompressedOrNull(file);
+            CompoundTag root;
+            try {
+                root = AtomicFileIo.readCompressedOrNull(file);
+            } catch (IOException unreadable) {
+                if (!fileName.startsWith("ntmspace_")) throw unreadable;
+                leftovers.park("saved_data", dimId + " " + fileName, fileName,
+                        new net.minecraft.nbt.ByteArrayTag(Files.readAllBytes(file)));
+                journal.markDone(STEP_ID, file);
+                continue;
+            }
             if (root == null) {
                 journal.markDone(STEP_ID, file);
                 continue;

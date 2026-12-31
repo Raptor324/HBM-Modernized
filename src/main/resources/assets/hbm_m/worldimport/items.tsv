@@ -30,7 +30,7 @@ hbm:machine_assembly_machine	hbm_m:advanced_assembly_machine	MAP
 hbm:machine_bat9000	hbm_m:bat9000	MAP
 hbm:machine_battery	hbm_m:machine_battery	HOOK
 hbm:machine_battery_socket	hbm_m:machine_battery_socket	MAP
-hbm:machine_blast_furnace	hbm_m:blast_furnace	MAP
+hbm:machine_blast_furnace	hbm_m:machine_blast_furnace	MAP
 hbm:machine_boiler	hbm_m:industrial_boiler	MAP
 hbm:machine_catalytic_reformer	hbm_m:catalytic_reformer	MAP
 hbm:machine_chemical_factory	hbm_m:chemical_factory	MAP

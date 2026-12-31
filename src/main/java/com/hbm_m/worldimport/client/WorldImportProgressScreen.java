@@ -102,9 +102,9 @@ public class WorldImportProgressScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         //? if < 1.21.1 {
         this.renderBackground(g);
-        //?} else {
-        /*this.renderBackground(g, mouseX, mouseY, partialTick);
-        *///?}
+        //?}
+        // Newer Screen.render draws the blurred background before its widgets.
+        super.render(g, mouseX, mouseY, partialTick);
         int cx = this.width / 2;
         g.drawCenteredString(this.font, this.title, cx, 24, 0xFFFFFF);
 
@@ -149,8 +149,6 @@ public class WorldImportProgressScreen extends Screen {
         if (progress.error != null) {
             g.drawCenteredString(this.font, Component.literal(progress.error), cx, barBottom + 28, 0xFF5555);
         }
-
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     private static int colorForDimension(String dimId) {

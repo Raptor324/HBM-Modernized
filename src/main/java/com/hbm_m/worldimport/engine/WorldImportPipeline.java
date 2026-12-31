@@ -58,6 +58,8 @@ public final class WorldImportPipeline {
         try {
             progress.setPhase("scanning");
             Map<String, Path> dims = DimensionScanner.scanAll(worldDir);
+            SpaceImportPlan.migrate(worldDir, dims);
+            dims = DimensionScanner.scanAll(worldDir);
             int totalRegions = 0;
             for (Map.Entry<String, Path> e : dims.entrySet()) {
                 int rCount = DimensionScanner.regionFiles(e.getValue().resolve("region")).size();
@@ -98,7 +100,8 @@ public final class WorldImportPipeline {
                         String unitName = "entities_" + dimId + "_" + file.getFileName();
                         RegionRewriter.rewrite(file, unitName, leftovers, (pos, chunk, shard) -> {
                             ListTag ents = chunk.getList("Entities", Tag.TAG_COMPOUND);
-                            if (ents.isEmpty() || !ChunkConverter.mentionsSource(ents)) return null;
+                            boolean space = SpaceImportPlan.enabled() && SpaceDataConverter.rewrite(ents);
+                            if (ents.isEmpty() || (!space && !ChunkConverter.mentionsSource(ents))) return null;
                             EntityAndPlayerConverter.convertEntityList(ents, tables, dimId + " entities " + file.getFileName(), shard);
                             return chunk;
                         });
@@ -135,6 +138,7 @@ public final class WorldImportPipeline {
             state.markStepDone("files@1");
             state.setStatus(ImportState.Status.LIVE_PENDING);
             state.save();
+            SpaceImportPlan.finish(worldDir);
             progress.setPhase("done");
             progress.finished.set(true);
             MainRegistry.LOGGER.info("World import FILES phase finished for {} (chunks={}, machines={}, leftovers={}, liveQueue={})",
@@ -185,6 +189,7 @@ public final class WorldImportPipeline {
                 CompoundTag player = AtomicFileIo.readCompressedOrNull(file);
                 if (player != null) {
                     ListTag shard = new ListTag();
+                    if (SpaceImportPlan.enabled()) SpaceDataConverter.rewrite(player);
                     EntityAndPlayerConverter.convertPlayer(player, tables, "player " + file.getFileName(), shard);
                     leftovers.parkAll(shard);
                     AtomicFileIo.writeCompressedAtomic(file, player);

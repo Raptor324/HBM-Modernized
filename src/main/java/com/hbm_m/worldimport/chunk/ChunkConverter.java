@@ -4,6 +4,8 @@ import com.hbm_m.interfaces.IMultiblockController;
 import com.hbm_m.worldimport.api.WorldImportExtension;
 import com.hbm_m.worldimport.api.WorldImportExtensions;
 import com.hbm_m.worldimport.engine.ImportIoCompat;
+import com.hbm_m.worldimport.engine.SpaceDataConverter;
+import com.hbm_m.worldimport.engine.SpaceImportPlan;
 import com.hbm_m.worldimport.engine.ImportProgress;
 import com.hbm_m.worldimport.engine.PackedSection;
 import com.hbm_m.worldimport.item.ItemStackConverter;
@@ -53,6 +55,17 @@ public final class ChunkConverter {
         int cz = chunk.getInt("zPos");
         long chunkKey = ChunkPos.asLong(cx, cz);
 
+        // Preserve addon machines before the loader discards unregistered block entities.
+        // Leave planetary terrain in place until the dimension plan can be applied.
+        ListTag blockEntities = chunk.getList("block_entities", Tag.TAG_COMPOUND);
+        for (int i = 0; i < blockEntities.size(); i++) {
+            CompoundTag original = blockEntities.getCompound(i);
+            String id = original.getString("id");
+            if (id.startsWith("ntmspace:")) {
+                park(leftovers, "space_machine", dimId + " " + original.getInt("x") + ","
+                        + original.getInt("y") + "," + original.getInt("z"), id, original.copy());
+            }
+        }
         boolean hasSource = mentionsSource(chunk);
         Float chunkRad = radiationByChunk.get(chunkKey);
         if (!hasSource && chunkRad == null) {
@@ -63,7 +76,6 @@ public final class ChunkConverter {
 
         // Track open fluid valves so their blockstate flag moves into BE ValveOpen.
         Set<Long> openValves = new HashSet<>();
-        ListTag blockEntities = chunk.getList("block_entities", Tag.TAG_COMPOUND);
         Map<Long, CompoundTag> beByPos = new HashMap<>();
         for (int i = 0; i < blockEntities.size(); i++) {
             CompoundTag be = blockEntities.getCompound(i);
@@ -90,8 +102,9 @@ public final class ChunkConverter {
             }
         }
 
-        // Convert block entities
-        if (!beByPos.isEmpty()) {
+        // Sections may have removed every proxy in a chunk whose core is across the border.
+        // In that case the original list must still be replaced by an empty list.
+        if (!blockEntities.isEmpty()) {
             ListTag outBes = new ListTag();
             for (Map.Entry<Long, CompoundTag> entry : beByPos.entrySet()) {
                 long posLong = entry.getKey();
@@ -100,7 +113,13 @@ public final class ChunkConverter {
                 BlockPos pos = BlockPos.of(posLong);
                 String where = dimId + " " + pos.getX() + "," + pos.getY() + "," + pos.getZ();
 
-                if (ImportTables.isSourceId(beId)) {
+                if (SpaceDataConverter.source(beId)) {
+                    if (SpaceDataConverter.machine(be, tables, leftovers, where)) {
+                        outBes.add(be);
+                        progress.machinesConverted.incrementAndGet();
+                    }
+                    changed = true;
+                } else if (ImportTables.isSourceId(beId)) {
                     String targetBeId = tables.blockEntities.get(beId);
                     if (targetBeId == null || targetBeId.isEmpty()) {
                         park(leftovers, "block_entity", where, beId, be);
@@ -131,6 +150,8 @@ public final class ChunkConverter {
 
         // Remove/park external structure starts
         changed |= parkStructures(dimId, cx, cz, chunk, leftovers);
+
+        if (SpaceImportPlan.enabled()) changed |= SpaceDataConverter.rewrite(chunk);
 
         // Apply safely aggregated chunk radiation
         if (chunkRad != null && chunkRad > 0.0f) {
@@ -168,7 +189,10 @@ public final class ChunkConverter {
         BlockMappingTable.Result[] results = new BlockMappingTable.Result[origPalette.size()];
         for (int i = 0; i < origPalette.size(); i++) {
             CompoundTag entry = origPalette.getCompound(i);
-            if (ImportTables.isSourceId(entry.getString("Name"))) {
+            if (SpaceDataConverter.source(entry.getString("Name"))) {
+                results[i] = SpaceDataConverter.block(entry, dimId);
+                anySource = true;
+            } else if (ImportTables.isSourceId(entry.getString("Name"))) {
                 results[i] = tables.blocks.convert(entry);
                 anySource = true;
             }
@@ -327,11 +351,11 @@ public final class ChunkConverter {
                 }
             }
         }
-        return changed;
+        return ItemStackConverter.convertEmbeddedStacks(holder, tables, where, leftovers) || changed;
     }
 
     public static boolean mentionsSource(Tag tag) {
-        if (tag instanceof StringTag s) return ImportTables.isSourceId(ImportIoCompat.asString(s));
+        if (tag instanceof StringTag s) return ImportTables.isSourceId(ImportIoCompat.asString(s)) || SpaceDataConverter.source(ImportIoCompat.asString(s));
         if (tag instanceof CompoundTag c) {
             for (String key : c.getAllKeys()) {
                 if (ImportTables.isSourceId(key) || mentionsSource(c.get(key))) return true;

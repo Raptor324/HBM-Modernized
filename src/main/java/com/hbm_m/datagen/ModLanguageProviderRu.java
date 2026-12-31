@@ -5619,9 +5619,9 @@ public class ModLanguageProviderRu extends LanguageProvider {
     }
 
     private void addWorldImportTranslations() {
-        add("gui.hbm_m.world_import.title", "Обнаружен мир стороннего порта HBM");
-        add("gui.hbm_m.world_import.desc", "В мире «%s» обнаружены данные стороннего порта HBM (hbm:*). Его можно сконвертировать под HBM-Modernized. Непереносимые блоки и предметы будут безопасно сохранены в data/hbm_m_import_leftovers.dat.");
-        add("gui.hbm_m.world_import.desc_resume", "В мире «%s» обнаружена незавершённая конвертация стороннего порта HBM (hbm:*). Нажмите «Продолжить», чтобы завершить с последнего сохранённого файла.");
+        add("gui.hbm_m.world_import.title", "Конвертация мира для NTM Modernized");
+        add("gui.hbm_m.world_import.desc", "В мире «%s» обнаружены данные стороннего порта NTM. Для загрузки их нужно преобразовать. Некоторые блоки и предметы могут исчезнуть. Сначала сделайте бэкап. Чтобы вернуть исходный мир, откройте ZIP в backups, переименуйте копию папки мира и поместите её в saves.");
+        add("gui.hbm_m.world_import.desc_resume", "Конвертация мира «%s» прервана. Нажмите «Продолжить», чтобы возобновить её с последнего обработанного файла.");
         add("gui.hbm_m.world_import.version_mismatch", "Несовпадение версии Minecraft: мир %s, запущено %s. Сначала сконвертируйте мир на той же версии Minecraft.");
         add("gui.hbm_m.world_import.button_backup", "Сделать бэкап");
         add("gui.hbm_m.world_import.button_backup_working", "Создание бэкапа...");

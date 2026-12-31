@@ -25,9 +25,15 @@ public final class SourceMultiblockIndexReader {
 
     private SourceMultiblockIndexReader() {}
 
+    public static Path indexPath(Path dimDir) {
+        Path data = dimDir.resolve("data");
+        Path prefixed = data.resolve("hbm_" + INDEX_FILE);
+        return Files.isRegularFile(prefixed) ? prefixed : data.resolve(INDEX_FILE);
+    }
+
     public static Map<Long, List<Long>> read(Path dimDir) {
         Map<Long, List<Long>> byCore = new HashMap<>();
-        Path file = dimDir.resolve("data").resolve(INDEX_FILE);
+        Path file = indexPath(dimDir);
         if (!Files.isRegularFile(file)) return byCore;
         try {
             CompoundTag root = AtomicFileIo.readCompressedOrNull(file);

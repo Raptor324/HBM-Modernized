@@ -45,6 +45,7 @@ public final class EntityAndPlayerConverter {
         }
 
         convertHeldStacks(entity, tables, where + " " + id, leftovers);
+        ItemStackConverter.convertEmbeddedStacks(entity, tables, where, leftovers);
 
         if (entity.contains("Passengers", Tag.TAG_LIST)) {
             convertEntityList(entity.getList("Passengers", Tag.TAG_COMPOUND), tables, where + " passenger", leftovers);
@@ -56,6 +57,7 @@ public final class EntityAndPlayerConverter {
         convertLivingProps(player, true);
         convertEffects(player, tables);
         convertHeldStacks(player, tables, where, leftovers);
+        ItemStackConverter.convertEmbeddedStacks(player, tables, where, leftovers);
     }
 
     private static void convertLivingProps(CompoundTag entity, boolean isPlayer) {

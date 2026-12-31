@@ -60,6 +60,58 @@ public final class WorldImportGameTest {
     private WorldImportGameTest() {}
 
     @GameTest(template = "empty3x3x3", timeoutTicks = 40)
+    public static void wiEmbeddedInventory(GameTestHelper helper) {
+        CompoundTag foreign = new CompoundTag();
+        foreign.putString("id", "sample:drawer");
+        CompoundTag filter = new CompoundTag();
+        filter.putString("id", "hbm:ingot_steel");
+        foreign.put("filter", filter);
+        CompoundTag stack = filter.copy();
+        stack.putInt("Slot", 502);
+        stack.putByte("Count", (byte) 19);
+        stack.putString("lock", "private");
+        ListTag cells = new ListTag();
+        cells.add(stack);
+        CompoundTag capabilities = new CompoundTag();
+        capabilities.put("sample:drawers", cells);
+        foreign.put("ForgeCaps", capabilities);
+        ListTag leftovers = new ListTag();
+        helper.assertTrue(ItemStackConverter.convertEmbeddedStacks(foreign, ImportTables.get(), "drawer", leftovers), "No stack");
+        helper.assertTrue("hbm_m:steel_ingot".equals(stack.getString("id")) && stack.getInt("Slot") == 502
+                && "private".equals(stack.getString("lock")), "Stack or metadata lost");
+        helper.assertTrue(filter.getString("id").equals("hbm:ingot_steel") && leftovers.isEmpty(), "Filter modified");
+        helper.assertTrue(!ItemStackConverter.convertEmbeddedStacks(foreign, ImportTables.get(), "drawer", leftovers),
+                "Second pass changed inventory");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", timeoutTicks = 40)
+    public static void wiMachineCellsAndContents(GameTestHelper helper) {
+        ImportTables tables = ImportTables.get();
+        CompoundTag entry = new CompoundTag();
+        entry.putString("Name", "hbm:machine_fluidtank");
+        CompoundTag props = new CompoundTag();
+        entry.put("Properties", props);
+        props.putString("cell", "true");
+        helper.assertTrue("minecraft:air".equals(tables.blocks.convert(entry).targetId()), "proxy became a controller");
+        props.putString("cell", "false");
+        helper.assertTrue("hbm_m:fluid_tank".equals(tables.blocks.convert(entry).targetId()), "missing controller");
+        for (int amount : new int[]{0, 1, 12345, 256000}) {
+            CompoundTag source = new CompoundTag();
+            source.putString("id", "hbm:machine_fluidtank");
+            source.putString("tank_type", amount == 256000 ? "hbm:oil" : "minecraft:water");
+            source.putInt("tank", amount);
+            source.putInt("tank_max", 256000);
+            CompoundTag converted = MachineConverterRegistry.convert(source, "hbm_m:fluid_tank_be",
+                    tables, "tank", new ListTag());
+            var tank = new com.hbm_m.platform.ModFluidTank(256000);
+            tank.readFromNBT(converted, "tank");
+            helper.assertTrue(tank.getFluidAmountMb() == amount, "expected " + amount + " mB, got " + tank.getFluidAmountMb());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", timeoutTicks = 40)
     public static void wiPackedSectionRoundTrip(GameTestHelper helper) {
         CompoundTag states = new CompoundTag();
         ListTag palette = new ListTag();

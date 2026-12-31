@@ -55,7 +55,7 @@ public class WorldImportPromptScreen extends Screen {
     protected void init() {
         int centerX = this.width / 2;
         int buttonY = this.height / 2 + 44;
-        int btnWidth = 130;
+        int btnWidth = Math.min(130, (this.width - 28) / 3);
         int gap = 8;
 
         this.backupButton = Button.builder(backupLabel(), btn -> startBackup())
@@ -174,20 +174,21 @@ public class WorldImportPromptScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         //? if < 1.21.1 {
         this.renderBackground(g);
-        //?} else {
-        /*this.renderBackground(g, mouseX, mouseY, partialTick);
-        *///?}
+        //?}
+        // Newer Screen.render draws the blurred background before its widgets.
+        super.render(g, mouseX, mouseY, partialTick);
         int cx = this.width / 2;
         int cy = this.height / 2;
 
-        g.drawCenteredString(this.font, this.title, cx, cy - 68, 0xFFFFFF);
+        g.drawCenteredString(this.font, this.title, cx, cy - 68, 0xFFFF55);
         Component body = Component.translatable(
                 detection.status() == ExternalPortDetector.Status.RESUME_NEEDED
                         ? "gui.hbm_m.world_import.desc_resume"
                         : "gui.hbm_m.world_import.desc",
                 this.levelName
         );
-        g.drawWordWrap(this.font, body, cx - 180, cy - 46, 360, 0xCCCCCC);
+        int wrap = Math.min(360, this.width - 24);
+        g.drawWordWrap(this.font, body, cx - wrap / 2, cy - 46, wrap, 0xCCCCCC);
 
         if (detection.status() == ExternalPortDetector.Status.VERSION_MISMATCH) {
             Component warn = Component.translatable(
@@ -195,14 +196,12 @@ public class WorldImportPromptScreen extends Screen {
                     detection.worldMcBranch(),
                     detection.currentMcBranch()
             ).withStyle(ChatFormatting.GOLD);
-            g.drawWordWrap(this.font, warn, cx - 180, cy - 2, 360, 0xFFAA00);
+            g.drawWordWrap(this.font, warn, cx - wrap / 2, cy + 14, wrap, 0xFFAA00);
         } else if (backupError != null) {
             Component err = Component.translatable("gui.hbm_m.world_import.backup_error", backupError)
                     .withStyle(ChatFormatting.RED);
-            g.drawWordWrap(this.font, err, cx - 180, cy + 12, 360, 0xFF5555);
+            g.drawWordWrap(this.font, err, cx - wrap / 2, cy + 14, wrap, 0xFF5555);
         }
-
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     @Override

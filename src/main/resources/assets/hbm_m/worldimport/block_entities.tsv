@@ -33,7 +33,7 @@ hbm:machine_bat9000	hbm_m:bat9000_be
 hbm:machine_battery	hbm_m:machine_battery_be
 hbm:machine_battery_redd	hbm_m:battery_redd_be
 hbm:machine_battery_socket	hbm_m:battery_socket_be
-hbm:machine_blast_furnace	hbm_m:blast_furnace_be
+hbm:machine_blast_furnace	hbm_m:machine_blast_furnace_be
 hbm:machine_boiler	hbm_m:industrial_boiler_be
 hbm:machine_catalytic_reformer	hbm_m:catalytic_reformer_be
 hbm:machine_chemical_factory	hbm_m:chemical_factory_be
@@ -482,3 +482,6 @@ hbm:wire_be	hbm_m:wire_be
 hbm:wood_burner_be	hbm_m:wood_burner_be
 hbm:zirnox_be	hbm_m:zirnox_be
 hbm:zirnox_destroyed_be	hbm_m:zirnox_destroyed_be
+hbm:machine_centrifuge	hbm_m:machine_centrifuge_be
+hbm:machine_electric_furnace	hbm_m:electric_furnace_be
+hbm:bedrock_ore	hbm_m:ore_bedrock_mineral

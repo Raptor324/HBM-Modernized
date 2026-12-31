@@ -85,6 +85,11 @@ public final class BlockMappingTable {
         String name = entry.getString("Name");
         CompoundTag props = entry.getCompound("Properties");
         Row row = find(name, props);
+        // A proxy shares its controller's registry ID. Only the core may enqueue a rebuild.
+        if (row != null && (row.action() == Action.MAP || row.action() == Action.CORE)
+                && "true".equals(props.getString("cell"))) {
+            return new Result(Action.CELL, AIR.copy(), "minecraft:air");
+        }
         if (row == null) {
             return new Result(Action.PARK, AIR.copy(), "minecraft:air");
         }

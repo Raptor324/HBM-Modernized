@@ -20,6 +20,8 @@ public final class MachineConverterRegistry {
         String[] batteryModes = {"1", "0", "2", "3"};
         String[] priorities = {"LOW", "NORMAL", "HIGH"};
 
+        add("hbm:bedrock_ore", "hbm_m:ore_bedrock_mineral").field("tier", "tier").derived("resource");
+
         // Assembly & machining
         add("hbm:machine_assembly_machine", "hbm_m:advanced_assembly_machine_be")
                 .power().tankCompound("i", "input_tank").tankCompound("o", "output_tank");
@@ -35,7 +37,8 @@ public final class MachineConverterRegistry {
                 .field("burnTime", "burnTime").field("delay", "delay").field("speed", "speed")
                 .field("progress", "press").field("isRetracting", "isRetracting");
         add("hbm:machine_shredder", "hbm_m:shredder").power().field("progress", "progress");
-        add("hbm:machine_centrifuge", "hbm_m:centrifuge_be").power().slots(1, 0, 2, 3, 4, 5);
+        add("hbm:machine_electric_furnace", "hbm_m:electric_furnace_be").power().field("progress", "progress");
+        add("hbm:machine_centrifuge", "hbm_m:machine_centrifuge_be").power().slots(1, 0, 2, 3, 4, 5);
         add("hbm:machine_gascent", "hbm_m:gas_centrifuge_be")
                 .power().tankFlat("tank", "tank").field("progress", "progress").pseudoTanks();
         add("hbm:machine_mixer", "hbm_m:mixer_be")
@@ -55,8 +58,8 @@ public final class MachineConverterRegistry {
                 .power().slots(0).tankFlat("t0", "t0").tankFlat("t1", "t1");
         add("hbm:machine_pumpjack", "hbm_m:pumpjack_be").power();
         add("hbm:machine_refinery", "hbm_m:refinery_be")
-                .power().tankFlat("input", "tank_0").tankFlat("heavy", "tank_1").tankFlat("naphtha", "tank_2")
-                .tankFlat("light", "tank_3").tankFlat("petroleum", "tank_4").field("sulfur", "sulfurProgress");
+                .power().tankCompound("input", "tank_0").tankCompound("heavy", "tank_1").tankCompound("naphtha", "tank_2")
+                .tankCompound("light", "tank_3").tankCompound("petroleum", "tank_4").field("sulfur", "sulfurProgress");
         add("hbm:machine_chemical_plant", "hbm_m:chemical_plant_be")
                 .power().tankCompound("i0", "inputTank0").tankCompound("i1", "inputTank1").tankCompound("i2", "inputTank2")
                 .tankCompound("o0", "outputTank0").tankCompound("o1", "outputTank1").tankCompound("o2", "outputTank2");
@@ -74,8 +77,9 @@ public final class MachineConverterRegistry {
         add("hbm:machine_turbofan", "hbm_m:turbofan_be").power();
 
         // Furnaces & foundry (crucible in hbm_m 0.3.0 already uses 72 quanta/ingot matching 1.7.10)
-        add("hbm:machine_blast_furnace", "hbm_m:blast_furnace_be")
-                .field("fuel", "blast_furnace.fuel").field("progress", "blast_furnace.progress");
+        add("hbm:machine_blast_furnace", "hbm_m:machine_blast_furnace_be")
+                .field("fuel", "bf_fuel").field("progress", "bf_progress")
+                .tankCompound("t0", "tank_air").tankCompound("t1", "tank_flue");
         add("hbm:heater_oven", "hbm_m:heating_oven_be").field("burnTime", "burnTime");
         add("hbm:machine_furnace_combination", "hbm_m:combination_oven_be")
                 .tankFlat("tank", "tank").field("progress", "progress");
@@ -129,16 +133,16 @@ public final class MachineConverterRegistry {
         add("hbm:fluid_valve", "hbm_m:fluid_valve_be").field("type", "FluidType");
         add("hbm:fluid_pump", "hbm_m:fluid_pump_be").tankFlat("t", "t").field("buffer", "bufferSize");
         add("hbm:machine_fluid_tank", "hbm_m:fluid_tank_be")
-                .tankFlat("tank", "tank").field("mode", "mode")
+                .inventoryKey("Inventory").tankCompound("tank", "tank").field("mode", "mode")
                 .field("exploded", "exploded").field("onFire", "onFire");
         add("hbm:machine_fluidtank", "hbm_m:fluid_tank_be")
-                .tankFlat("tank", "tank").field("mode", "mode")
+                .inventoryKey("Inventory").tankCompound("tank", "tank").field("mode", "mode")
                 .field("exploded", "exploded").field("onFire", "onFire");
         for (String barrel : new String[]{"barrel", "barrel_iron", "barrel_steel", "barrel_tcalloy", "barrel_plastic", "barrel_antimatter"}) {
             String target = barrel.equals("barrel") ? "hbm_m:barrel_steel_be" : "hbm_m:" + barrel + "_be";
-            add("hbm:" + barrel, target).tankFlat("tank", "tank").field("mode", "mode");
+            add("hbm:" + barrel, target).tankCompound("tank", "tank").field("mode", "mode");
         }
-        add("hbm:machine_bat9000", "hbm_m:bat9000_be").tankFlat("tank", "tank").field("mode", "mode");
+        add("hbm:machine_bat9000", "hbm_m:bat9000_be").tankCompound("tank", "tank").field("mode", "mode");
 
         // Reactors & RBMK columns
         add("hbm:machine_zirnox", "hbm_m:zirnox_be")

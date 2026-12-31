@@ -39,6 +39,7 @@ public final class MachineSpec {
 
     public final String sourceBeId;
     public final String targetBeId;
+    private String inventoryKey = "inventory";
     private @Nullable int[] slotRemap;
     private @Nullable String powerFrom = "power";
     private long maxCapacity = Long.MAX_VALUE;
@@ -67,6 +68,11 @@ public final class MachineSpec {
 
     public MachineSpec maxCapacity(long maxCapacity) {
         this.maxCapacity = maxCapacity;
+        return this;
+    }
+
+    public MachineSpec inventoryKey(String key) {
+        inventoryKey = key;
         return this;
     }
 
@@ -143,8 +149,30 @@ public final class MachineSpec {
             out.putLong("energy", he);
         }
 
+        // An unlinked legacy console writes a zero triplet. Keep the new origin absent in that case.
+        if (sourceBeId.equals("hbm:rbmk_console") && src.contains("tX", Tag.TAG_ANY_NUMERIC)
+                && src.contains("tY", Tag.TAG_ANY_NUMERIC) && src.contains("tZ", Tag.TAG_ANY_NUMERIC)) {
+            int x = src.getInt("tX"), y = src.getInt("tY"), z = src.getInt("tZ");
+            if (x != 0 || y != 0 || z != 0) {
+                out.putInt("ox", x);
+                out.putInt("oy", y);
+                out.putInt("oz", z);
+                used.addAll(List.of("tX", "tY", "tZ"));
+            }
+            if (src.contains("rotation", Tag.TAG_ANY_NUMERIC)) {
+                out.putByte("rotation", (byte) (src.getInt("rotation") & 3));
+                used.add("rotation");
+            }
+        }
+
         // Inventory stacks
         convertInventory(src, out, used, tables, where, leftovers);
+
+        if (sourceBeId.equals("hbm:bedrock_ore") && src.contains("resource", Tag.TAG_COMPOUND)) {
+            CompoundTag resource = ItemStackConverter.convertStack(src.getCompound("resource"), tables,
+                    where + " resource", leftovers);
+            if (resource != null) out.put("resource", resource);
+        }
 
         // Tanks (FluidTankNTM -> hbm_m FluidTank NBT)
         for (TankRule rule : tanks) {
@@ -254,7 +282,7 @@ public final class MachineSpec {
 
         CompoundTag invOut = new CompoundTag();
         invOut.put("Items", outItems);
-        out.put("inventory", invOut);
+        out.put(inventoryKey, invOut);
     }
 
     private static int findTargetSlot(int[] sourceByTarget, int srcSlot) {
@@ -291,8 +319,17 @@ public final class MachineSpec {
             }
             case FLUID_STACK_COMPOUND -> {
                 CompoundTag stack = new CompoundTag();
+                //? if >= 1.21.1 {
+                /*if (amount > 0) {
+                    CompoundTag fluid = new CompoundTag();
+                    fluid.putString("id", fluidId);
+                    fluid.putInt("amount", amount);
+                    stack.put("Fluid", fluid);
+                }
+                *///?} else {
                 stack.putString("FluidName", fluidId);
                 stack.putInt("Amount", amount);
+                //?}
                 if (max > 0) stack.putInt("TankCapacity", max);
                 if (!fluidId.equals("minecraft:empty")) stack.putString("ConformedFluid", fluidId);
                 if (pressure != 0) stack.putShort("Pressure", pressure);

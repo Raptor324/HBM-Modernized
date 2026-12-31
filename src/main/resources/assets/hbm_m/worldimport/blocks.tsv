@@ -49,7 +49,7 @@ hbm:machine_assembly_machine	*	MAP	hbm_m:advanced_assembly_machine	facing=$facin
 hbm:machine_bat9000	*	MAP	hbm_m:bat9000	facing=$facing
 hbm:machine_battery	*	MAP	hbm_m:machine_battery	facing=$facing
 hbm:machine_battery_socket	*	MAP	hbm_m:machine_battery_socket	facing=$facing
-hbm:machine_blast_furnace	*	MAP	hbm_m:blast_furnace	facing=$facing
+hbm:machine_blast_furnace	*	MAP	hbm_m:machine_blast_furnace	facing=$facing
 hbm:machine_boiler	*	MAP	hbm_m:industrial_boiler	facing=$facing
 hbm:machine_catalytic_reformer	*	MAP	hbm_m:catalytic_reformer	facing=$facing
 hbm:machine_chemical_factory	*	MAP	hbm_m:chemical_factory	facing=$facing
@@ -1530,3 +1530,7 @@ hbm:zirnox_deb_concrete	*	MAP	hbm_m:zirnox_deb_concrete	facing=$facing
 hbm:zirnox_deb_element	*	MAP	hbm_m:zirnox_deb_element	facing=$facing
 hbm:zirnox_deb_exchanger	*	MAP	hbm_m:zirnox_deb_exchanger	facing=$facing
 hbm:zirnox_deb_shrapnel	*	MAP	hbm_m:zirnox_deb_shrapnel	facing=$facing
+hbm:machine_electric_furnace_off	*	MAP	hbm_m:electric_furnace	facing=$facing,lit=false
+hbm:machine_electric_furnace_on	*	MAP	hbm_m:electric_furnace	facing=$facing,lit=true
+hbm:ore_bedrock_block	*	MAP	hbm_m:ore_bedrock_mineral	facing=$facing
+hbm:crashed_bomb_conventional	*	MAP	hbm_m:dud_conventional	facing=$facing

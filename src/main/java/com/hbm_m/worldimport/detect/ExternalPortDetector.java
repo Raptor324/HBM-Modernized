@@ -117,11 +117,14 @@ public final class ExternalPortDetector {
 
         Map<String, Path> dims = DimensionScanner.scanAll(worldDir);
         for (Path dimDir : dims.values()) {
+            if (Files.isRegularFile(dimDir.resolve("data/ntmspace_solar_system.dat"))) {
+                return "planetary saved data present";
+            }
             Path radSidecar = dimDir.resolve("hbm_radiation");
             if (Files.isDirectory(radSidecar) && !DimensionScanner.regionFiles(radSidecar).isEmpty()) {
                 return "radiation sidecar directory present";
             }
-            if (Files.isRegularFile(dimDir.resolve("data").resolve("hbm_multiblock_core_index.dat"))) {
+            if (Files.isRegularFile(com.hbm_m.worldimport.multiblock.SourceMultiblockIndexReader.indexPath(dimDir))) {
                 return "multiblock core index file present";
             }
         }

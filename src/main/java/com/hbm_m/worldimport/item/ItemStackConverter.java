@@ -345,6 +345,36 @@ public final class ItemStackConverter {
         }
     }
 
+    /**
+     * Walk foreign inventory layouts without assuming a list name, a Slot key or a dense index.
+     * Only serialized stacks qualify. Keep the enclosing record and its mod-specific metadata intact.
+     */
+    public static boolean convertEmbeddedStacks(Tag value, ImportTables tables, String where, ListTag leftovers) {
+        boolean changed = false;
+        if (value instanceof ListTag list) {
+            for (int i = 0; i < list.size(); i++) {
+                changed |= convertEmbeddedStacks(list.get(i), tables, where, leftovers);
+            }
+        } else if (value instanceof CompoundTag tag) {
+            for (String key : tag.getAllKeys()) {
+                Tag child = tag.get(key);
+                if (child instanceof CompoundTag || child instanceof ListTag) {
+                    changed |= convertEmbeddedStacks(child, tables, where, leftovers);
+                }
+            }
+            if (!tag.contains("id", Tag.TAG_STRING) || !ImportTables.isSourceId(tag.getString("id"))) return changed;
+            if (!tag.contains("Count", Tag.TAG_BYTE) && !tag.contains("count", Tag.TAG_INT)) return changed;
+            int count = com.hbm_m.worldimport.engine.ImportIoCompat.getInt(tag, tag.contains("count") ? "count" : "Count");
+            if (count < 1 || count > 127) return changed;
+            CompoundTag converted = convertStack(tag, tables, where, leftovers);
+            if (converted == null) return changed;
+            for (String key : List.of("id", "Count", "count", "components", "tag")) tag.remove(key);
+            for (String key : converted.getAllKeys()) tag.put(key, converted.get(key).copy());
+            return true;
+        }
+        return changed;
+    }
+
     private static void convertNestedContainers(CompoundTag saved, ImportTables tables, String where, ListTag leftovers) {
         if (saved.contains("tag", Tag.TAG_COMPOUND)) {
             CompoundTag be = saved.getCompound("tag").getCompound("BlockEntityTag");

@@ -6870,9 +6870,9 @@ public class ModLanguageProviderEn extends LanguageProvider {
     }
 
     private void addWorldImportTranslations() {
-        add("gui.hbm_m.world_import.title", "External HBM World Detected");
-        add("gui.hbm_m.world_import.desc", "World \"%s\" contains data from an external HBM port (hbm:*). You can convert it for HBM-Modernized. Any unconvertible blocks or items will be saved safely to data/hbm_m_import_leftovers.dat.");
-        add("gui.hbm_m.world_import.desc_resume", "World \"%s\" has an unfinished conversion from an external HBM port (hbm:*). Press Resume to continue from the last completed file.");
+        add("gui.hbm_m.world_import.title", "World conversion for NTM Modernized");
+        add("gui.hbm_m.world_import.desc", "World “%s” contains data from a third-party NTM port. It needs conversion before loading. Some blocks and items may disappear. Make a backup first. To restore the original world, open the ZIP in backups and copy the world folder into saves under a new name.");
+        add("gui.hbm_m.world_import.desc_resume", "Conversion of “%s” was interrupted. Press Resume to continue from the last completed file.");
         add("gui.hbm_m.world_import.version_mismatch", "Minecraft version mismatch: world is %s, running %s. Please convert the world on the same Minecraft version first.");
         add("gui.hbm_m.world_import.button_backup", "Create Backup");
         add("gui.hbm_m.world_import.button_backup_working", "Backing up...");
