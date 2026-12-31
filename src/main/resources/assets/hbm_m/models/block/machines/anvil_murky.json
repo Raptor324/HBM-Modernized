@@ -1,15 +1,33 @@
 {
   "loader": "forge:composite",
   "textures": {
-    "particle": "hbm_m:block/anvil_murky"
+    "particle": "hbm_m:block/anvil_steel"
   },
   "children": {
-    "anvil_model": {
+    "anvil_body": {
+      "loader": "hbm_m:nmesh_obj",
+      "model": "hbm_m:models/block/machines/anvil_block.obj",
+      "flip_v": true,
+      "textures": {
+        "default": "hbm_m:block/anvil_steel"
+      },
+      "visibility": {
+        "Top": false
+      }
+    },
+    "anvil_top": {
       "loader": "hbm_m:nmesh_obj",
       "model": "hbm_m:models/block/machines/anvil_block.obj",
       "flip_v": true,
       "textures": {
         "default": "hbm_m:block/anvil_murky"
+      },
+      "visibility": {
+        "Front": false,
+        "Right": false,
+        "Left": false,
+        "Bottom": false,
+        "Back": false
       }
     }
   },

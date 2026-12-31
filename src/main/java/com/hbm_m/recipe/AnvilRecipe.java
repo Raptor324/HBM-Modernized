@@ -164,8 +164,8 @@ public class AnvilRecipe extends PlatformRecipe {
                 // AnvilSmithingCyanideRecipe: rechts Plan C oder rote Pille, links beliebige Nahrung
                 return (doesStackMatch(r, right) || r.getItem() == itemById("pill_red")) && ItemHooks.isEdible(l);
             case "rename":
-                // AnvilSmithingRenameRecipe: links beliebig, rechts ein benanntes Namensschild
-                return doesStackMatch(r, right) && StackNbt.hasCustomName(r);
+                // AnvilSmithingRenameRecipe: links beliebig (nicht leer), rechts ein benanntes Namensschild
+                return !l.isEmpty() && doesStackMatch(r, right) && StackNbt.hasCustomName(r);
             default:
                 break;
         }

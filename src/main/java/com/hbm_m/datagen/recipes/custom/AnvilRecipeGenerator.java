@@ -87,7 +87,8 @@ public final class AnvilRecipeGenerator {
      * Port-Notbehelfe: рецепты предметов, существующих только в порте (оригинального
      * пути крафта нет), регистрируются после всех оригинальных рецептов.
      */
-    private static void registerPortStopgaps(Consumer<FinishedRecipe> writer) {
+    public static void registerPortStopgaps(Consumer<FinishedRecipe> writer) {
+        if (constructionOrder < 10000) constructionOrder = 10000;
         disassemble(writer, "steel", "brdm_wreck", AnvilTier.STEEL, AnvilRecipe.OverlayType.RECYCLING, b -> {
             b.addOutput(matStack(ModMaterials.STEEL, MaterialShape.PLATE, 16));
             b.addOutput(matStack(ModMaterials.LEAD, MaterialShape.PLATE, 8));

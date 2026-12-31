@@ -90,7 +90,9 @@ public class ModRecipeProvider extends RecipeProvider {
         com.hbm_m.datagen.recipes.custom.AssemblyMachineRecipeGenerator.generate(pWriter);
         AssemblerRecipeGenerator.generate(pWriter);
         ChemicalPlantRecipeGenerator.generate(pWriter);
-        AnvilRecipeGenerator.generate(pWriter);
+        // 1:1 aus AnvilRecipes (rc/anvil.py: moldShape/moldItems, ConfigRecipes, Box-Ducts, Sirenen, Recycling) + Port-Notbehelfe
+        com.hbm_m.datagen.recipes.custom.AnvilConstructionRecipeGenerator.generate(pWriter);
+        AnvilRecipeGenerator.registerPortStopgaps(pWriter);
         ArcFurnaceRecipeGenerator.generate(pWriter);
         CombinationOvenRecipeGenerator.generate(pWriter);
         // FFA: machine-frame crafting recipes

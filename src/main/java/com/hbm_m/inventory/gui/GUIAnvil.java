@@ -46,6 +46,7 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
     int selection;
     private EditBox search;
     private final Inventory playerInventory;
+    private AnvilRecipe.OverlayType state = AnvilRecipe.OverlayType.NONE;
     int lastSize = 1;
     private ItemStack hoveredRecipeStack = ItemStack.EMPTY;
 
@@ -90,9 +91,15 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
         this.index = Mth.clamp(pos / 2, 0, this.size);
     }
 
+    private boolean matchState(AnvilRecipe recipe) {
+        return this.state == AnvilRecipe.OverlayType.NONE || recipe.getOverlay() == this.state;
+    }
+
     private void regenerateRecipes() {
         this.recipes.clear();
-        this.recipes.addAll(this.originList);
+        for (AnvilRecipe recipe : this.originList) {
+            if (matchState(recipe)) this.recipes.add(recipe);
+        }
         resetPaging();
     }
 
@@ -101,7 +108,9 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
         this.recipes.clear();
 
         if (search.isEmpty()) {
-            this.recipes.addAll(this.originList);
+            for (AnvilRecipe recipe : this.originList) {
+                if (matchState(recipe)) this.recipes.add(recipe);
+            }
         } else {
             for (AnvilRecipe recipe : this.originList) {
                 List<String> list = recipeToSearchList(recipe);
@@ -178,6 +187,14 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
             ResourceLocation id = RecipeHooks.recipeId(this.minecraft.level.getRecipeManager(), AnvilRecipe.Type.INSTANCE, recipe);
             ModPacketHandler.sendToServer(ModPacketHandler.ANVIL_CRAFT,
                     new AnvilCraftC2SPacket(id, GLFW.glfwGetKey(this.minecraft.getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS ? 1 : 0));
+            return true;
+        }
+
+        if (in(x, y, 88, 53, 18, 18)) {
+            click();
+            AnvilRecipe.OverlayType[] values = AnvilRecipe.OverlayType.values();
+            this.state = values[(this.state.ordinal() + 1) % values.length];
+            regenerateRecipes();
             return true;
         }
 
@@ -315,6 +332,17 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
         if (in(mX, mY, 106, 71, 9, 36)) g.blit(TEXTURE, leftPos + 106, topPos + 71, 185, 186, 9, 36);
         if (in(mX, mY, 52, 53, 18, 18)) g.blit(TEXTURE, leftPos + 52, topPos + 53, 176, 150, 18, 18);
 
+        if (this.state == AnvilRecipe.OverlayType.SMITHING) {
+            g.blit(TEXTURE, leftPos + 88, topPos + 53, 200, 0, 18, 18);
+            if (in(mX, mY, 88, 53, 18, 18)) g.blit(TEXTURE, leftPos + 88, topPos + 53, 200, 18, 18, 18);
+        } else if (this.state == AnvilRecipe.OverlayType.CONSTRUCTION) {
+            g.blit(TEXTURE, leftPos + 88, topPos + 53, 218, 0, 18, 18);
+            if (in(mX, mY, 88, 53, 18, 18)) g.blit(TEXTURE, leftPos + 88, topPos + 53, 218, 18, 18, 18);
+        } else if (this.state == AnvilRecipe.OverlayType.RECYCLING) {
+            g.blit(TEXTURE, leftPos + 88, topPos + 53, 236, 0, 18, 18);
+            if (in(mX, mY, 88, 53, 18, 18)) g.blit(TEXTURE, leftPos + 88, topPos + 53, 236, 18, 18, 18);
+        }
+
         hoveredRecipeStack = ItemStack.EMPTY;
         for (int i = index * 2; i < index * 2 + 10; i++) {
             if (i >= recipes.size()) break;
@@ -347,6 +375,14 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
         this.renderTooltip(g, mouseX, mouseY);
         if (!hoveredRecipeStack.isEmpty() && this.hoveredSlot == null) {
             g.renderTooltip(this.font, hoveredRecipeStack, mouseX, mouseY);
+        } else if (in(mouseX, mouseY, 88, 53, 18, 18) && this.hoveredSlot == null) {
+            String filterLabel = switch (this.state) {
+                case NONE -> "All recipes";
+                case SMITHING -> "Smithing";
+                case CONSTRUCTION -> "Construction";
+                case RECYCLING -> "Recycling";
+            };
+            g.renderTooltip(this.font, Component.literal(filterLabel), mouseX, mouseY);
         }
     }
 

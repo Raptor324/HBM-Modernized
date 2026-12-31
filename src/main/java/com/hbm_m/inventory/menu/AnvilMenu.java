@@ -134,7 +134,7 @@ public class AnvilMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
 
-        sourceSlot.onTake(player, sourceStack);
+        sourceSlot.onTake(player, index == 38 ? copyOfSourceStack : sourceStack);
         return copyOfSourceStack;
     }
 

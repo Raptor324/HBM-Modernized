@@ -84,6 +84,13 @@ public class AnvilBlockEntity extends BaseHbmBlockEntity implements MenuProvider
     }
 
     @Override
+    protected void writeClientSyncTag(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeClientSyncTag(tag, registries);
+        // The menu shares this handler. A block update must not erase its synced smithing preview.
+        tag.put("inventory", itemHandler.serialize(registries));
+    }
+
+    @Override
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
         itemHandler.deserialize(tag.getCompound("inventory"), registries);
@@ -395,7 +402,7 @@ public class AnvilBlockEntity extends BaseHbmBlockEntity implements MenuProvider
         List<ItemStack> produced = rollOutputs(level, recipe, craftCount);
         applyEnergyToOutputs(produced, tracker.getTotalEnergy());
         if (!produced.isEmpty()) {
-            // FFA: Achivements fuer construction-Kraefte (AnvilMenu bulk loop fired pro Ausgang)
+            // FFA: achievements for construction crafts (AnvilMenu bulk loop fires per output)
             com.hbm_m.advancement.AchievementHandler.fire(player, produced.get(0));
             giveStacksToPlayer(player, produced);
         }
@@ -499,8 +506,9 @@ public class AnvilBlockEntity extends BaseHbmBlockEntity implements MenuProvider
             return 0;
         }
         int count = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack invStack = player.getInventory().getItem(i);
+        var items = player.getInventory().items;
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack invStack = items.get(i);
             if (required.matchesIgnoreSize(invStack)) {
                 count += invStack.getCount();
             }
@@ -514,8 +522,9 @@ public class AnvilBlockEntity extends BaseHbmBlockEntity implements MenuProvider
         }
         int remaining = amount;
         int removed = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
-            ItemStack invStack = player.getInventory().getItem(i);
+        var items = player.getInventory().items;
+        for (int i = 0; i < items.size() && remaining > 0; i++) {
+            ItemStack invStack = items.get(i);
             if (required.matchesIgnoreSize(invStack)) {
                 int toRemove = Math.min(remaining, invStack.getCount());
                 if (tracker != null && isBattery(invStack)) {
@@ -686,9 +695,10 @@ public class AnvilBlockEntity extends BaseHbmBlockEntity implements MenuProvider
             return 0;
         }
         Inventory inventory = player.getInventory();
+        var items = inventory.items;
         int remaining = amount;
-        for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
-            ItemStack invStack = inventory.getItem(i);
+        for (int i = 0; i < items.size() && remaining > 0; i++) {
+            ItemStack invStack = items.get(i);
             if (!template.matchesIgnoreSize(invStack)) {
                 continue;
             }

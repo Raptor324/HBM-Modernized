@@ -53,6 +53,7 @@ public class AnvilOverlayHandler implements IRecipeTransferHandler<AnvilMenu, An
     public IRecipeTransferError transferRecipe(AnvilMenu container, AnvilRecipe recipe, IRecipeSlotsView recipeSlots,
                                                Player player, boolean maxTransfer, boolean doTransfer) {
         // GUIAnvil liegt hinter der JEI-Rezeptansicht; nur auswaehlen, nichts verschieben.
+        if (!doTransfer) return null;
         if (recipe != null && Minecraft.getInstance().screen instanceof GUIAnvil gui) {
             gui.focusRecipe(recipe);
         }

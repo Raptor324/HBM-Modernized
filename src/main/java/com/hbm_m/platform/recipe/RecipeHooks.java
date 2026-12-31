@@ -67,13 +67,37 @@ public final class RecipeHooks {
         //? if < 1.21.1 {
         return Ingredient.fromJson(json);
         //?} elif <26.1 {
-        /*// На 1.21.1 Ingredient.CODEC ожидает тот же формат, что и 1.20.1: "item" / "tag".
-        // Никакой нормализации не требуется — передаём JSON как есть.
-        return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+        /*// На 1.21.1 Ingredient.CODEC ожидает тот же формат, что и 1.20.1: "item" / "tag",
+        // но forge:difference (переписанный в c:difference) должен быть neoforge:difference.
+        return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, normalizeIngredientJson121(json)).getOrThrow();
         *///?} else {
         /*return ingredientFromJson26(normalizeIngredientJson26(json));
         *///?}
     }
+
+    //? if >=1.21.1 && <26.1 {
+    /*private static JsonElement normalizeIngredientJson121(JsonElement json) {
+        if (json == null) return null;
+        if (json.isJsonArray()) {
+            com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+            for (JsonElement e : json.getAsJsonArray()) out.add(normalizeIngredientJson121(e));
+            return out;
+        }
+        if (!json.isJsonObject()) return json;
+        JsonObject o = json.getAsJsonObject();
+        if (o.has("type") && o.get("type").isJsonPrimitive()) {
+            String type = o.get("type").getAsString();
+            if ("c:difference".equals(type) || "forge:difference".equals(type)) {
+                JsonObject copy = o.deepCopy();
+                copy.addProperty("type", "neoforge:difference");
+                if (copy.has("base")) copy.add("base", normalizeIngredientJson121(copy.get("base")));
+                if (copy.has("subtracted")) copy.add("subtracted", normalizeIngredientJson121(copy.get("subtracted")));
+                return copy;
+            }
+        }
+        return json;
+    }
+    *///?}
 
     //? if >=26.1 {
     /*// 26.x: Rezepte sind eine Registry. Tags kommen aus den Registry-Ops des Ladevorgangs (RecipeParseContext);
@@ -126,20 +150,19 @@ public final class RecipeHooks {
         JsonObject o = json.getAsJsonObject();
         String type = o.has("type") && o.get("type").isJsonPrimitive() ? o.get("type").getAsString()
                 : o.has("neoforge:ingredient_type") ? o.get("neoforge:ingredient_type").getAsString() : null;
-        if (type != null && type.endsWith(":partial_nbt") && o.has("item")) {
-            JsonObject comp = new JsonObject();
-            comp.addProperty("neoforge:ingredient_type", "neoforge:components");
-            comp.add("items", o.get("item"));
-            JsonObject components = new JsonObject();
-            if (o.has("nbt")) components.add("minecraft:custom_data", o.get("nbt"));
-            comp.add("components", components);
-            comp.addProperty("exhaustive", false);
-            return comp;
+        if (type != null && (type.equals("c:difference") || type.equals("forge:difference") || type.equals("neoforge:difference"))) {
+            JsonObject copy = o.deepCopy();
+            copy.remove("type");
+            copy.addProperty("neoforge:ingredient_type", "neoforge:difference");
+            if (copy.has("base")) copy.add("base", normalizeIngredientJson26(copy.get("base")));
+            if (copy.has("subtracted")) copy.add("subtracted", normalizeIngredientJson26(copy.get("subtracted")));
+            return copy;
         }
         if (type == null && o.has("item")) return o.get("item");
         if (type == null && o.has("tag")) return new com.google.gson.JsonPrimitive("#" + o.get("tag").getAsString());
         if (type != null && o.has("type")) {
-            // Custom-Zutat (hbm_m:fluid_container, c:nbt, ...): Typ-Schluessel fuer NeoForge 26.x umbenennen
+            // Custom-Zutat (hbm_m:fluid_container, c:nbt, c:partial_nbt -> LegacyNbtIngredients):
+            // Typ-Schluessel fuer NeoForge 26.x umbenennen (bewahrt Partial-NBT + BlockStateTag-Matching).
             JsonObject copy = o.deepCopy();
             copy.add("neoforge:ingredient_type", copy.remove("type"));
             return copy;

@@ -212,7 +212,7 @@ public class ModBlocks {
     private static final BlockBehaviour.Properties TABLE_PROPERTIES =
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops();
     private static final BlockBehaviour.Properties ANVIL_PROPERTIES =
-            BlockHooks.copy(Blocks.ANVIL).strength(5.0F, 60.0F).sound(SoundType.ANVIL).noOcclusion();
+            BlockHooks.copy(Blocks.ANVIL).strength(5.0F, 100.0F).sound(SoundType.ANVIL).noOcclusion();
 
     // Стандартные свойства для блоков слитков
 
