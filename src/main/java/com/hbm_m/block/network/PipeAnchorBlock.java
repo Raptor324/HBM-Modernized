@@ -103,7 +103,7 @@ public class PipeAnchorBlock extends BaseEntityBlock implements ILookOverlay {
         Fluid fluid = duct.getFluidType();
         if (fluid == null || fluid == Fluids.EMPTY) fluid = ModFluids.NONE.getSource();
         List<Component> text = new ArrayList<>();
-        text.add(Component.literal(HbmFluidRegistry.getFluidName(fluid)).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
+        text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).getLocalizedName().copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 

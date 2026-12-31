@@ -132,14 +132,14 @@ public class PaintableDuctBlock extends BaseEntityBlock implements IToolable, IL
         if (exhaust) {
             List<Component> t = new ArrayList<>();
             for (Fluid f : new Fluid[] { ModFluids.SMOKE.getSource(), ModFluids.SMOKE_LEADED.getSource(), ModFluids.SMOKE_POISON.getSource() })
-                t.add(Component.literal(HbmFluidRegistry.getFluidName(f)));
+                t.add(com.hbm_m.inventory.fluid.FluidType.forFluid(f).getLocalizedName());
             ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, t);
             return;
         }
         Fluid fluid = duct.getFluidType();
         if (fluid == null || fluid == Fluids.EMPTY) fluid = ModFluids.NONE.getSource();
         List<Component> text = new ArrayList<>();
-        text.add(Component.literal(HbmFluidRegistry.getFluidName(fluid)).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
+        text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).getLocalizedName().copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 }

@@ -528,8 +528,8 @@ public class FluidDuctBlock extends BaseEntityBlock implements ILookOverlay, com
             fluid = ModFluids.NONE.getSource();
         }
         int rgb = HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF;
-        String name = HbmFluidRegistry.getFluidName(fluid);
-        text.add(Component.literal(name).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb))));
+        Component name = com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).getLocalizedName();
+        text.add(name.copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb))));
         ILookOverlay.printGeneric(guiGraphics, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 

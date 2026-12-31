@@ -91,9 +91,9 @@ public class FluidValveBlock extends BaseEntityBlock implements com.hbm_m.interf
             fluid = com.hbm_m.inventory.fluid.ModFluids.NONE.getSource();
         }
         int rgb = com.hbm_m.api.fluids.HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF;
-        String name = com.hbm_m.api.fluids.HbmFluidRegistry.getFluidName(fluid);
+        net.minecraft.network.chat.Component name = com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).getLocalizedName();
         java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
-        text.add(net.minecraft.network.chat.Component.literal(name)
+        text.add(name.copy()
                 .withStyle(net.minecraft.network.chat.Style.EMPTY
                         .withColor(net.minecraft.network.chat.TextColor.fromRgb(rgb))));
         // FFA delta: FluidCounterValve zeigt den Messwert im Look-Overlay

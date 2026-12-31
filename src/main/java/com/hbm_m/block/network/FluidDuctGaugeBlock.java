@@ -104,7 +104,7 @@ public class FluidDuctGaugeBlock extends BaseEntityBlock implements ILookOverlay
         if (fluid == null || fluid == Fluids.EMPTY) fluid = ModFluids.NONE.getSource();
 
         List<Component> text = new ArrayList<>();
-        text.add(Component.literal(HbmFluidRegistry.getFluidName(fluid)).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
+        text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).getLocalizedName().copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
         text.add(Component.literal(String.format(Locale.US, "%,d", duct.deltaTick) + " mB/t"));
         text.add(Component.literal(String.format(Locale.US, "%,d", duct.deltaLastSecond) + " mB/s"));
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);

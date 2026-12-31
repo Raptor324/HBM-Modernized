@@ -47,9 +47,9 @@ public class ExhaustPipeAnchorBlock extends PipeAnchorBlock {
     @Override
     public void printHook(com.hbm_m.interfaces.LookOverlaySink g, Level level, BlockPos pos) {
         List<Component> text = new ArrayList<>();
-        text.add(Component.literal(HbmFluidRegistry.getFluidName(ModFluids.SMOKE.getSource())));
-        text.add(Component.literal(HbmFluidRegistry.getFluidName(ModFluids.SMOKE_LEADED.getSource())));
-        text.add(Component.literal(HbmFluidRegistry.getFluidName(ModFluids.SMOKE_POISON.getSource())));
+        text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(ModFluids.SMOKE.getSource()).getLocalizedName());
+        text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(ModFluids.SMOKE_LEADED.getSource()).getLocalizedName());
+        text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(ModFluids.SMOKE_POISON.getSource()).getLocalizedName());
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 

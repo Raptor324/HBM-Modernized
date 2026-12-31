@@ -217,12 +217,12 @@ public class BoxDuctBlock extends BaseEntityBlock implements ILookOverlay {
         List<Component> text = new ArrayList<>();
         if (kind == BoxDuctGeometry.Kind.EXHAUST) {
             for (Fluid f : new Fluid[] { ModFluids.SMOKE.getSource(), ModFluids.SMOKE_LEADED.getSource(), ModFluids.SMOKE_POISON.getSource() })
-                text.add(Component.literal(HbmFluidRegistry.getFluidName(f)));
+                text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(f).getLocalizedName());
         } else {
             if (!(level.getBlockEntity(pos) instanceof PaintableDuctBlockEntity duct)) return;
             Fluid fluid = duct.getFluidType();
             if (fluid == null || fluid == Fluids.EMPTY) fluid = ModFluids.NONE.getSource();
-            text.add(Component.literal(HbmFluidRegistry.getFluidName(fluid)).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
+            text.add(com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).getLocalizedName().copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF))));
         }
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
