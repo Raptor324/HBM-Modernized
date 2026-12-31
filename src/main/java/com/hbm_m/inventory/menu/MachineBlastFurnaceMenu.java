@@ -24,13 +24,15 @@ public class MachineBlastFurnaceMenu extends AbstractContainerMenu {
 
     private static final int DATA_INDEX_PROGRESS = 0;
     private static final int DATA_INDEX_SPEED = 1;
-    private static final int DATA_INDEX_FUEL = 2;
-    private static final int DATA_INDEX_AIR = 3;
-    private static final int DATA_INDEX_FLUE = 4;
-    private static final int DATA_INDEX_PROGRESSING = 5;
+    private static final int DATA_INDEX_FUEL_LO = 2;
+    private static final int DATA_INDEX_FUEL_HI = 3;
+    private static final int DATA_INDEX_AIR = 4;
+    private static final int DATA_INDEX_FLUE = 5;
+    private static final int DATA_INDEX_PROGRESSING = 6;
+    private static final int DATA_COUNT = 7;
 
     public MachineBlastFurnaceMenu(int containerId, Inventory inv, FriendlyByteBuf extraData) {
-        this(containerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(6));
+        this(containerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(DATA_COUNT));
     }
 
     public MachineBlastFurnaceMenu(int containerId, Inventory inv, BlockEntity entity, ContainerData data) {
@@ -39,7 +41,7 @@ public class MachineBlastFurnaceMenu extends AbstractContainerMenu {
             throw new MenuBlockEntityMissingException("Expected MachineBlastFurnaceBlockEntity at position, got: " + entity);
         }
         blockEntity = be;
-        checkContainerDataCount(data, 6);
+        checkContainerDataCount(data, DATA_COUNT);
         this.level = inv.player.level();
         this.data = data;
 
@@ -66,7 +68,7 @@ public class MachineBlastFurnaceMenu extends AbstractContainerMenu {
     }
 
     public int getFuel() {
-        return data.get(DATA_INDEX_FUEL);
+        return (data.get(DATA_INDEX_FUEL_LO) & 0xFFFF) | ((data.get(DATA_INDEX_FUEL_HI) & 0xFFFF) << 16);
     }
 
     public int getAir() {
@@ -78,17 +80,17 @@ public class MachineBlastFurnaceMenu extends AbstractContainerMenu {
     }
 
     public double getProgressFraction() {
-        return data.get(DATA_INDEX_PROGRESS) / 1_000_000D;
+        return data.get(DATA_INDEX_PROGRESS) / 10_000D;
     }
 
     public int getScaledProgress(int pixelSize) {
         int progress = this.data.get(DATA_INDEX_PROGRESS);
-        long scaled = progress * pixelSize / 1_000_000L;
+        long scaled = (long) progress * pixelSize / 10_000L;
         return (int) Math.min(pixelSize, Math.max(0, scaled));
     }
 
     public int getScaledFuelProgress(int pixelSize) {
-        return (int) ((long) this.data.get(DATA_INDEX_FUEL) * pixelSize / MachineBlastFurnaceBlockEntity.MAX_FUEL);
+        return (int) ((long) getFuel() * pixelSize / MachineBlastFurnaceBlockEntity.MAX_FUEL);
     }
 
     public int getScaledAirProgress(int pixelSize) {

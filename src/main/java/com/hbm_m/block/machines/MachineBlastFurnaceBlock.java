@@ -94,14 +94,14 @@ public class MachineBlastFurnaceBlock extends BaseEntityBlock implements IMultib
         int y = localOffset.getY();
         int z = localOffset.getZ();
 
-        // Верхний центр - дымовая труба (газы)
+        // Верхний центр - дымовая труба (1.7.10: TileEntityProxyCombo().inventory().fluid())
         if (y == 6 && x == 0 && z == 0) {
-            return PartRole.FLUID_CONNECTOR;
+            return PartRole.FLUID_ITEM_CONNECTOR;
         }
 
-        // Фронтальные порты (воздушное дутьё)
-        if (z == 1 && x == 0 && (y == 3 || y == 5)) {
-            return PartRole.FLUID_CONNECTOR;
+        // Фронтальные порты (z = -1 соответствует facing при NORTH, как в getAllPorts и 1.7.10)
+        if (z == -1 && x == 0 && (y == 3 || y == 5)) {
+            return PartRole.FLUID_ITEM_CONNECTOR;
         }
 
         // Боковые порты на уровне ядра - инвентарь + жидкости

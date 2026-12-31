@@ -93,7 +93,7 @@ public class BlastFurnaceMenu extends AbstractContainerMenu {
     public int getScaledFuelProgress() {
         int fuelLevel = this.data.get(DATA_INDEX_FUEL);
         int maxFuelLevel = this.data.get(DATA_INDEX_MAX_FUEL);
-        int fuelPixelHeight = 53; // Высота индикатора топлива
+        int fuelPixelHeight = 52; // 1.7.10 GUIDiFurnace: getPowerRemainingScaled(52) with v = 53 - i1
 
         return maxFuelLevel != 0 ? fuelLevel * fuelPixelHeight / maxFuelLevel : 0;
     }

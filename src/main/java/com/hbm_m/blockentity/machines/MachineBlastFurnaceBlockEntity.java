@@ -2,19 +2,16 @@ package com.hbm_m.blockentity.machines;
 
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.block.ModBlocks;
-import com.hbm_m.block.machines.BlastFurnaceBlock;
+import com.hbm_m.block.machines.MachineBlastFurnaceBlock;
 import com.hbm_m.blockentity.BaseHbmBlockEntity;
+import com.hbm_m.blockentity.IMuffleable;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineBlastFurnaceMenu;
-import com.hbm_m.item.ModItems;
-import com.hbm_m.item.material.MaterialShape;
-import com.hbm_m.item.material.ModMaterialItems;
-import com.hbm_m.item.material.ModMaterials;
+import com.hbm_m.module.ModuleBurnTime;
 import com.hbm_m.platform.ModItemStackHandler;
 import com.hbm_m.recipe.index.CachedRecipeResolver;
-import com.hbm_m.platform.PlatformHooks;
 import com.hbm_m.recipe.BlastFurnaceRecipe;
 import com.hbm_m.platform.recipe.RecipeInputWrapper;
 
@@ -54,13 +51,14 @@ import net.minecraftforge.common.util.LazyOptional;
 //?}
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * Доменная печь (обновлённая версия из оригинала).
  * Мультиблок 3x7x3 с семью портами, буфер топлива (38400, расход 800 на операцию),
  * бак воздушного дутья (ускорение до 5x) и бак дымовых газов.
  */
-public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuProvider, IFluidStandardTransceiverMK2 {
+public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuProvider, IFluidStandardTransceiverMK2, IMuffleable {
 
     public static final int SLOT_COUNT = 5;
     public static final int FUEL_SLOT = 0;
@@ -75,6 +73,15 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     public static final int FLUE_CAPACITY_MB = 1_000;
     /** 1.7.10 {@code FLUE_GAS}: 8 mB Abgas pro Tick Laufzeit, pro Vorgang also 8 * Dauer / Tempo. */
     public static final int FLUE_GAS = 8;
+
+    /** 1.7.10 {@code burnModule}: wood gives 0 heat, all other non-container furnace fuels work. */
+    public static final ModuleBurnTime BURN_MODULE = new ModuleBurnTime()
+            .setWoodHeatMod(0D);
+
+    private boolean muffled = false;
+
+    @Override public boolean isMuffled() { return muffled; }
+    @Override public void setMuffled(boolean muffled) { this.muffled = muffled; setChanged(); }
 
     private final ModItemStackHandler itemHandler = new ModItemStackHandler(SLOT_COUNT) {
         @Override
@@ -108,21 +115,25 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     private int fuel;
     private boolean progressing;
 
-    private static final int DATA_COUNT = 6;
+    private static final int DATA_COUNT = 7;
     private static final int DATA_PROGRESS = 0;
     private static final int DATA_SPEED = 1;
-    private static final int DATA_FUEL = 2;
-    private static final int DATA_AIR = 3;
-    private static final int DATA_FLUE = 4;
-    private static final int DATA_PROGRESSING = 5;
+    private static final int DATA_FUEL_LO = 2;
+    private static final int DATA_FUEL_HI = 3;
+    private static final int DATA_AIR = 4;
+    private static final int DATA_FLUE = 5;
+    private static final int DATA_PROGRESSING = 6;
 
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
-                case DATA_PROGRESS -> (int) Math.round(progress * 1_000_000D);
+                // Scaled to 10_000 (not 1_000_000) so it fits in 16-bit signed short DataSlot sync.
+                case DATA_PROGRESS -> (int) Math.round(progress * 10_000D);
                 case DATA_SPEED -> (int) Math.round(speed * 1_000D);
-                case DATA_FUEL -> fuel;
+                // Split 32-bit fuel (up to 38_400 > Short.MAX_VALUE) across two 16-bit slots.
+                case DATA_FUEL_LO -> fuel & 0xFFFF;
+                case DATA_FUEL_HI -> (fuel >>> 16) & 0xFFFF;
                 case DATA_AIR -> airTank.getFluidAmountMb();
                 case DATA_FLUE -> flueTank.getFluidAmountMb();
                 case DATA_PROGRESSING -> progressing ? 1 : 0;
@@ -133,9 +144,10 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         @Override
         public void set(int index, int value) {
             switch (index) {
-                case DATA_PROGRESS -> progress = value / 1_000_000D;
+                case DATA_PROGRESS -> progress = Mth.clamp(value / 10_000D, 0D, 1D);
                 case DATA_SPEED -> speed = value / 1_000D;
-                case DATA_FUEL -> fuel = value;
+                case DATA_FUEL_LO -> fuel = (fuel & 0xFFFF0000) | (value & 0xFFFF);
+                case DATA_FUEL_HI -> fuel = (fuel & 0x0000FFFF) | ((value & 0xFFFF) << 16);
                 case DATA_AIR -> airTank.setFluid(ModFluids.AIRBLAST.getSource(), Math.max(0, value));
                 case DATA_FLUE -> flueTank.setFluid(ModFluids.FLUE.getSource(), Math.max(0, value));
                 case DATA_PROGRESSING -> progressing = value != 0;
@@ -184,19 +196,70 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         return data;
     }
 
+    /**
+     * Sided automation handler matching 1.7.10 {@code TileEntityMachineBlastFurnace}:
+     * slots 0/1/2 insert-only (with repetition prevention and NT recipe ingredient check on 1/2),
+     * slots 3/4 extract-only.
+     */
+    private final class AutomationItemHandler implements IItemHandler {
+        @Override public int getSlots() { return itemHandler.getSlots(); }
+        @Override public @NotNull ItemStack getStackInSlot(int slot) { return itemHandler.getStackInSlot(slot); }
+        @Override public int getSlotLimit(int slot) { return itemHandler.getSlotLimit(slot); }
+
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            if (!itemHandler.isItemValid(slot, stack)) return false;
+            if (slot == INPUT_SLOT_FIRST || slot == INPUT_SLOT_SECOND) {
+                return matchesAnyNtRecipeInput(stack);
+            }
+            return slot == FUEL_SLOT;
+        }
+
+        @Override
+        public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+            if (!isItemValid(slot, stack)) return stack;
+            return itemHandler.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (slot != OUTPUT_SLOT_FIRST && slot != OUTPUT_SLOT_SECOND) return ItemStack.EMPTY;
+            return itemHandler.extractItem(slot, amount, simulate);
+        }
+    }
+
+    private final AutomationItemHandler automationItemHandler = new AutomationItemHandler();
+
+    private boolean matchesAnyNtRecipeInput(ItemStack stack) {
+        if (stack.isEmpty() || level == null) return false;
+        for (BlastFurnaceRecipe recipe : com.hbm_m.recipe.index.ModRecipeIndex.of(level.getRecipeManager())
+                .getAll(BlastFurnaceRecipe.Type.INSTANCE)) {
+            if (!recipe.isNT()) continue;
+            for (var ing : recipe.getIngredients()) {
+                if (ing.test(stack)) return true;
+            }
+        }
+        return false;
+    }
+
     //? if forge {
     private LazyOptional<IFluidHandler> lazyFluidHandler = LazyOptional.empty();
+    private LazyOptional<IItemHandler> lazyItemHandler = LazyOptional.empty();
 
     @Override
     public void onLoad() {
         super.onLoad();
         lazyFluidHandler = LazyOptional.of(() -> new CombinedFluidHandler());
+        lazyItemHandler = LazyOptional.of(() -> automationItemHandler);
     }
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             return lazyFluidHandler.cast();
+        }
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return lazyItemHandler.cast();
         }
         return super.getCapability(cap, side);
     }
@@ -205,6 +268,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     public void invalidateCaps() {
         super.invalidateCaps();
         lazyFluidHandler.invalidate();
+        lazyItemHandler.invalidate();
     }
 
     /** Заполнение - только дутьё, слив - только дымовые газы (как в оригинале). */
@@ -235,17 +299,22 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     }
     //?} elif neoforge {
     /*private com.hbm_m.platform.LazyCap<net.minecraftforge.fluids.capability.IFluidHandler> lazyFluidHandler = com.hbm_m.platform.LazyCap.empty();
+    private com.hbm_m.platform.LazyCap<IItemHandler> lazyItemHandler = com.hbm_m.platform.LazyCap.empty();
 
     @Override
     public void onLoad() {
         super.onLoad();
         lazyFluidHandler = com.hbm_m.platform.LazyCap.of(() -> new CombinedFluidHandler());
+        lazyItemHandler = com.hbm_m.platform.LazyCap.of(() -> automationItemHandler);
     }
 
     @Override
     public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
         if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
             return lazyFluidHandler.cast();
+        }
+        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER) {
+            return lazyItemHandler.cast();
         }
         return super.getHbmCapability(cap, side);
     }
@@ -254,6 +323,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     public void invalidateHbmCaps() {
         super.invalidateHbmCaps();
         lazyFluidHandler.invalidate();
+        lazyItemHandler.invalidate();
     }
 
     /^* Заполнение - только дутьё, слив - только дымовые газы (как в оригинале). ^/
@@ -283,6 +353,11 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         }
     }
     *///?}
+
+    @Override
+    public @Nullable Object getItemHandler(@Nullable Direction side) {
+        return side == null ? itemHandler : automationItemHandler;
+    }
 
     @Override
     public @Nullable Object getFluidHandler(@Nullable Direction side) {
@@ -321,6 +396,11 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         return fluid == ModFluids.AIRBLAST.getSource() || fluid == ModFluids.FLUE.getSource();
     }
 
+    @Override
+    public long getProviderSpeed(Fluid fluid, int pressure) {
+        return Math.max(flueTank.getFluidAmountMb() * 50L / FLUE_CAPACITY_MB, 8L);
+    }
+
     // ==================== TICK ====================
 
     @Override public int getFloorCount() { return 2 * 2; }
@@ -335,6 +415,26 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
     }
 
     private void serverTick(ServerLevel level, BlockPos pos, BlockState state) {
+        // 1.7.10 setupFluidPorts(getPorts()): 4 base sides, 2 front blast-air ports (y+3, y+5), 1 top chimney (y+6)
+        Direction facing = state.hasProperty(MachineBlastFurnaceBlock.FACING)
+                ? state.getValue(MachineBlastFurnaceBlock.FACING) : Direction.NORTH;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos neighbor = pos.relative(side, 2);
+            trySubscribe(ModFluids.AIRBLAST.getSource(), level, neighbor, side);
+            if (flueTank.getFill() > 0) tryProvide(flueTank, level, neighbor, side);
+        }
+        BlockPos front3 = pos.relative(facing, 2).above(3);
+        trySubscribe(ModFluids.AIRBLAST.getSource(), level, front3, facing);
+        if (flueTank.getFill() > 0) tryProvide(flueTank, level, front3, facing);
+
+        BlockPos front5 = pos.relative(facing, 2).above(5);
+        trySubscribe(ModFluids.AIRBLAST.getSource(), level, front5, facing);
+        if (flueTank.getFill() > 0) tryProvide(flueTank, level, front5, facing);
+
+        BlockPos top = pos.above(7);
+        trySubscribe(ModFluids.AIRBLAST.getSource(), level, top, Direction.UP);
+        if (flueTank.getFill() > 0) tryProvide(flueTank, level, top, Direction.UP);
+
         this.checkTilt(TiltType.CONFIG, false);
         loadFuel();
 
@@ -350,7 +450,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
                 process(recipe);
                 progress = 0D;
             }
-            if (level.random.nextInt(10) == 0) {
+            if (level.random.nextInt(10) == 0 && !this.muffled) {
                 LevelHooks.playSound(level, pos, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS,
                         1.0F, 0.5F + level.random.nextFloat() * 0.25F);
             }
@@ -370,7 +470,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         }
 
         if (wasProgressing != progressing) {
-            level.setBlock(pos, state.setValue(BlastFurnaceBlock.LIT, progressing), 3);
+            level.setBlock(pos, state.setValue(MachineBlastFurnaceBlock.LIT, progressing), 3);
         }
 
         // Anti-sync-spam: setChanged + полный BE-пакет только при изменении отрисовываемого
@@ -388,6 +488,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
 
     private void clientTick(Level level, BlockPos pos) {
         if (!progressing) return;
+        if (!level.getBlockState(pos.above(7)).isAir()) return;
         if ((level.getGameTime() & 1L) == 0L) {
             level.addParticle(ParticleTypes.LAVA,
                     pos.getX() + 0.25D + level.random.nextDouble() * 0.5D,
@@ -426,37 +527,12 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         return getFuelValue(stack) > 0;
     }
 
+    /** 1.7.10 {@code TileEntityMachineBlastFurnace.getBurnTime}: ModuleBurnTime (wood=0), rejects container items. */
     private static int getFuelValue(ItemStack stack) {
-        Item item = stack.getItem();
-        if (item == Items.LAVA_BUCKET) {
-            return 20_000;
-        }
-        if (item == Items.COAL || item == Items.CHARCOAL) {
-            return 1_600;
-        }
-        if (item == Items.COAL_BLOCK) {
-            return 16_000;
-        }
-        if (item == Items.BLAZE_ROD) {
-            return 8_000;
-        }
-        if (item == Items.DRIED_KELP) {
-            return 120;
-        }
-        if (item == Items.DRIED_KELP_BLOCK) {
-            return 1_200;
-        }
-        if (item == Items.BLAZE_POWDER) {
-            return 2_400;
-        }
-        if (item == ModItems.LIGNITE.get()) {
-            return 1_200;
-        }
-        // Угольная пыль (оригинал: powder_coal 1600)
-        if (item == ModMaterialItems.item(ModMaterials.COAL, MaterialShape.POWDER)) {
-            return 1_600;
-        }
-        return 0;
+        if (stack.isEmpty() || stack.hasCraftingRemainingItem()) return 0;
+        int baseTime = BURN_MODULE.getBurnTime(stack);
+        if (baseTime <= 0) return 0;
+        return BURN_MODULE.getBurnHeat(baseTime, stack);
     }
 
     // ==================== PROCESSING ====================
@@ -577,6 +653,7 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         tag.putDouble("bf_speed", speed);
         tag.putInt("bf_fuel", fuel);
         tag.putBoolean("bf_progressing", progressing);
+        tag.putBoolean("muffled", muffled);
         airTank.writeToNBT(tag, "tank_air");
         flueTank.writeToNBT(tag, "tank_flue");
         super.writeNbtData(tag, registries);
@@ -590,7 +667,17 @@ public class MachineBlastFurnaceBlockEntity extends BaseHbmBlockEntity implement
         speed = tag.getDouble("bf_speed");
         fuel = Mth.clamp(tag.getInt("bf_fuel"), 0, MAX_FUEL);
         progressing = tag.getBoolean("bf_progressing");
+        muffled = tag.getBoolean("muffled");
         airTank.readFromNBT(tag, "tank_air");
         flueTank.readFromNBT(tag, "tank_flue");
+    }
+
+    //? if forge {
+    @Override
+    //?}
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(
+                worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
+                worldPosition.getX() + 2, worldPosition.getY() + 7, worldPosition.getZ() + 2);
     }
 }

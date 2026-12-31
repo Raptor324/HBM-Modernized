@@ -10,6 +10,7 @@ import com.hbm_m.platform.PlatformHooks;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import com.hbm_m.platform.ItemHooks;
 
@@ -113,7 +114,8 @@ public class ModuleBurnTime {
         if (item == ModItems.LIGNITE.get() || item == ModItems.LIGNITE_POWDER.get()
                 || item == ModItems.LIGNITE_BRIQUETTE.get()) return FuelCategory.LIGNITE;
 
-        if (stack.is(ItemTags.COALS) || item == ModItems.COAL_BRIQUETTE.get()) return FuelCategory.COAL;
+        if (item == Items.CHARCOAL) return FuelCategory.NONE;
+        if (item == Items.COAL_BLOCK || stack.is(ItemTags.COALS) || item == ModItems.COAL_BRIQUETTE.get()) return FuelCategory.COAL;
         String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
         if (path.equals("coal_powder") || path.equals("coal_powder_tiny")) return FuelCategory.COAL;
         if (stack.is(ItemTags.LOGS)) return FuelCategory.LOG;
