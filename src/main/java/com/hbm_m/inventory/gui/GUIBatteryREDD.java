@@ -1,7 +1,10 @@
 package com.hbm_m.inventory.gui;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -38,6 +41,17 @@ public class GUIBatteryREDD extends AbstractContainerScreen<BatteryREDDMenu> {
         GuiCompat.renderBackground(this, g, mouseX, mouseY, pt);
         super.render(g, mouseX, mouseY, pt);
         this.renderTooltip(g, mouseX, mouseY);
+
+        BatteryREDDBlockEntity battery = menu.battery;
+        if (battery != null && checkClick(mouseX, mouseY, 152, 35, 16, 16)) {
+            int ord = Math.max(1, Math.min(battery.priority.ordinal(), 3)) - 1;
+            String key = "gui.hbm_m.battery.priority." + ord;
+            List<Component> tooltip = new ArrayList<>();
+            tooltip.add(Component.translatable(key));
+            tooltip.add(Component.translatable("gui.hbm_m.battery.priority.recommended").withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.translatable(key + ".desc").withStyle(ChatFormatting.GRAY));
+            g.renderTooltip(this.font, tooltip, Optional.empty(), mouseX, mouseY);
+        }
     }
 
     private boolean checkClick(double x, double y, int left, int top, int w, int h) {

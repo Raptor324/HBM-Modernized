@@ -22,7 +22,7 @@ public final class LegacyIds {
             Map.entry("naval_mine", "mine_naval"),
             // key_pin: only the base class ItemKeyPin, never registered as its own item in the original.
             Map.entry("key_pin", "key"),
-            // fensu: port placeholder "Industrial Fan (WIP)" with FENSU model, actual FENSU = machine_fensu.
+            // fensu: legacy alias for machine_fensu (FEnSU (LEGACY)).
             Map.entry("fensu", "machine_fensu"),
             // turbine: WIP duplicate of the large steam turbine (original machine_large_turbine), block + item removed.
             Map.entry("turbine", "machine_large_turbine"),

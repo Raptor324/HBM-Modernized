@@ -3150,8 +3150,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("container.hbm_m.epress", "Electric Press");
         add(ModBlocks.EXPOSURE_CHAMBER.get(), "Exposure Chamber");
         add("container.hbm_m.exposure_chamber", "Exposure Chamber");
-        add(ModBlocks.FENSU.get(), "Industrial Fan (WIP)");
-        add(ModBlocks.FENSU2.get(), "Reddendite Battery");
+        add(ModBlocks.FENSU.get(), "FEnSU (LEGACY)");
+        add(ModBlocks.FENSU2.get(), "FEnSU");
         add("container.hbm_m.machine_battery_redd", "Reddendite Battery");
         add(ModBlocks.FIREBOX.get(), "Firebox");
         add("container.hbm_m.firebox", "Firebox");

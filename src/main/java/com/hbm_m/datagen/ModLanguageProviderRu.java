@@ -2719,8 +2719,8 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("container.hbm_m.epress", "Электрический пресс");
         add(ModBlocks.EXPOSURE_CHAMBER.get(), "Камера облучения");
         add("container.hbm_m.exposure_chamber", "Камера облучения");
-        add(ModBlocks.FENSU.get(), "Промышленный вентилятор (WIP)");
-        add(ModBlocks.FENSU2.get(), "Реддендитовая батарея");
+        add(ModBlocks.FENSU.get(), "FEnSU (LEGACY)");
+        add(ModBlocks.FENSU2.get(), "ЭМЭХ");
         add("container.hbm_m.machine_battery_redd", "Реддендитовая батарея");
         add("container.hbm_m.machine_fensu", "FEnSU");
         add(ModBlocks.FIREBOX.get(), "Топка");

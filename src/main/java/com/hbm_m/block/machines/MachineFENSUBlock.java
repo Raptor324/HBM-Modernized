@@ -11,16 +11,20 @@ import com.hbm_m.blockentity.machines.MachineFENSUBlockEntity;
 import com.hbm_m.interfaces.ILookOverlay;
 import com.hbm_m.multiblock.DummyableStructureBuilder;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
+import com.hbm_m.platform.StackNbt;
 import com.hbm_m.util.BobMathUtil;
 
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -101,6 +105,35 @@ public class MachineFENSUBlock extends DummyableMachineBlock implements ILookOve
         text.add(Component.literal((charge / 100D) + "%").withStyle(s -> s.withColor(TextColor.fromRgb(color))));
 
         ILookOverlay.printGeneric(g, Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
+    }
+
+    /** Restore persistent NBT (charge, redstone modes, priority) on placement, matching {@code MachineBatteryBlock}. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MachineFENSUBlockEntity fensu) {
+            CompoundTag itemNbt = StackNbt.read(stack);
+            if (itemNbt != null && itemNbt.contains("BlockEntityTag")) {
+                //? if < 1.21.1 {
+                fensu.load(itemNbt.getCompound("BlockEntityTag"));
+                //?} else {
+                /*fensu.loadWithComponents(itemNbt.getCompound("BlockEntityTag"), level.registryAccess());
+                *///?}
+                fensu.setChanged();
+            }
+        }
+    }
+
+    /** Original {@code getComparatorInputOverride}: 0 when empty, otherwise clamped {@code floor(frac * 15) + 1}. */
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof MachineFENSUBlockEntity battery)) return 0;
+        return battery.getComparatorPower();
     }
 
     //? if >1.20.1 {

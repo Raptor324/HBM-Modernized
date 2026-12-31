@@ -9,6 +9,7 @@ import com.hbm_m.blockentity.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -33,6 +34,7 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
     public long[] log = new long[20];
     public long delta = 0;
 
+    private byte lastRedstone = 0;
     private long lastNetTick = Long.MIN_VALUE;
 
     public MachineFENSUBlockEntity(BlockPos pos, BlockState state) {
@@ -50,6 +52,13 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
 
             // Node, tryProvide downward, addReceiver/removeReceiver depending on mode
             be.ensureNetworkInitialized();
+
+            byte comp = be.getComparatorPower();
+            if (comp != be.lastRedstone) {
+                be.setChanged();
+                level.updateNeighbourForOutputSignal(pos, state.getBlock());
+            }
+            be.lastRedstone = comp;
 
             // Library.chargeTEFromItems(slots, 0, ...)
             be.chargeFromBatterySlot(0);
@@ -156,6 +165,23 @@ public class MachineFENSUBlockEntity extends MachineBatteryBlockEntity {
         this.setEnergyStored(this.getEnergyStored() + power);
 
         return overshoot;
+    }
+
+    /** Original {@code getComparatorPower}: 0 when empty, otherwise clamped {@code frac * 15 + 1}. */
+    public byte getComparatorPower() {
+        long power = getEnergyStored();
+        if (power == 0) return 0;
+        double frac = (double) power / (double) getMaxEnergyStored() * 15D;
+        return (byte) Mth.clamp((int) frac + 1, 0, 15);
+    }
+
+    /** Avoid {@code long} overflow in {@code MachineBatteryBlockEntity.provideRORValue("fillpercent")} at {@code Long.MAX_VALUE}. */
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "fillpercent").equals(name)) {
+            return "" + (long) (100D * ((double) getEnergyStored() / (double) getMaxEnergyStored()));
+        }
+        return super.provideRORValue(name);
     }
 
     @Override

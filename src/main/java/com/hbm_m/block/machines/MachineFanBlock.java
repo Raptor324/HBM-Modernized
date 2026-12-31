@@ -29,7 +29,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 1:1 {@code MachineFan}: redstone-powered fan, piston-like orientation, pushes entities up to ten
@@ -46,6 +49,10 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 public class MachineFanBlock extends BaseEntityBlock implements IToolable {
 
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
+
+    private static final VoxelShape SUPPORT_AXIS_Y = Block.box(0.0, 1.0, 0.0, 16.0, 15.0, 16.0);
+    private static final VoxelShape SUPPORT_AXIS_Z = Block.box(0.0, 0.0, 1.0, 16.0, 16.0, 15.0);
+    private static final VoxelShape SUPPORT_AXIS_X = Block.box(1.0, 0.0, 0.0, 15.0, 16.0, 16.0);
 
     public MachineFanBlock(Properties properties) {
         super(properties);
@@ -83,6 +90,26 @@ public class MachineFanBlock extends BaseEntityBlock implements IToolable {
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    /** 1:1 {@code MachineFan.isSideSolid}: only the 4 casing sides are solid, not the open intake/exhaust faces. */
+    @Override
+    public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return switch (state.getValue(FACING).getAxis()) {
+            case Y -> SUPPORT_AXIS_Y;
+            case Z -> SUPPORT_AXIS_Z;
+            case X -> SUPPORT_AXIS_X;
+        };
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
     @Nullable

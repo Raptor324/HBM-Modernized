@@ -2944,7 +2944,7 @@ public class ModBlocks {
                     BlockHooks.copy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE)));
     /** 1:1 {@code MachineFENSU} (LEGACY): Multiblock 5x5x3, Haerte 5 / Widerstand 10, kein Kreativ-Tab. */
     public static final RegistrySupplier<Block> MACHINE_FENSU = registerBlock("machine_fensu",
-            () -> new com.hbm_m.block.machines.MachineFENSUBlock(BlockHooks.copy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.MachineFENSUBlock(BlockHooks.copy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(5.0F, 10.0F).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> MACHINE_FORCEFIELD = registerBlock("machine_forcefield",
             () -> new com.hbm_m.block.machines.ForceFieldBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 60.0F).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> MACHINE_FUNNEL = registerBlock("machine_funnel", () -> new com.hbm_m.block.machines.MachineFunnelBlock(BlockHooks.copy(Blocks.STONE).strength(10.0F, 12.0F)));
@@ -3149,7 +3149,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DEUTERIUM_EXTRACTOR = registerBlock("machine_deuterium_extractor",
             () -> new com.hbm_m.block.machines.DeuteriumExtractorBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).sound(SoundType.STONE)));
     public static final RegistrySupplier<Block> FAN = registerBlock("fan",
-            () -> new com.hbm_m.block.machines.MachineFanBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE)));
+            () -> new com.hbm_m.block.machines.MachineFanBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 10.0F).sound(SoundType.STONE)));
     /** Original lantern_behemoth: Signallaterne (Weltgenerierung), laesst nichts fallen, kein Kreativ-Reiter. */
     public static final RegistrySupplier<Block> LANTERN_BEHEMOTH = registerBlock("lantern_behemoth",
             () -> new com.hbm_m.block.decorations.LanternBehemothBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(3.0F, 3.0F).sound(SoundType.METAL).noOcclusion().noLootTable()));

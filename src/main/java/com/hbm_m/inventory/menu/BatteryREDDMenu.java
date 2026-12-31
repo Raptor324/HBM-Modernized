@@ -28,8 +28,12 @@ public class BatteryREDDMenu extends AbstractContainerMenu {
         var container = be != null
                 ? new com.hbm_m.inventory.ModItemStackHandlerContainer(be.getInventory(), be::setChanged)
                 : new com.hbm_m.inventory.ModItemStackHandlerContainer(new com.hbm_m.platform.ModItemStackHandler.Dummy(2), () -> {});
-        this.addSlot(new Slot(container, 0, 26, 53));
-        this.addSlot(new Slot(container, 1, 80, 53));
+        this.addSlot(new Slot(container, 0, 26, 53) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return container.canPlaceItem(0, stack); }
+        });
+        this.addSlot(new Slot(container, 1, 80, 53) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return container.canPlaceItem(1, stack); }
+        });
 
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 9; j++) {

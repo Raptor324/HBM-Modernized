@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
  * {@link #power}, and {@link #setEnergyStored} applies every change as a delta to the BigInteger.</p>
  */
 public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
-        implements com.hbm_m.interfaces.IEnergyModeHolder, com.hbm_m.api.energy.PowerBuffer, com.hbm_m.api.block.IPersistentNBT {
+        implements com.hbm_m.interfaces.IEnergyModeHolder, com.hbm_m.api.energy.PowerBuffer, com.hbm_m.api.block.IPersistentNBT, com.hbm_m.interfaces.ICopiable {
 
     public static final int mode_input = 0;
     public static final int mode_buffer = 1;
@@ -134,6 +134,7 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
 
     private void update(Level world) {
         BigInteger prevPower = this.power;
+        BigInteger prevDelta = this.delta;
 
         if (!world.isClientSide) {
             sync();
@@ -151,12 +152,22 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
             this.log[19] = avg;
 
             byte comp = getComparatorPower();
-            if (comp != this.lastRedstone) world.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+            if (comp != this.lastRedstone) {
+                setChanged();
+                world.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+                for (BlockPos port : getPortPos()) {
+                    world.updateNeighbourForOutputSignal(port, world.getBlockState(port).getBlock());
+                }
+            }
             this.lastRedstone = comp;
 
-            // networkPackNT(100)
-            setChanged();
-            sendUpdateToClient();
+            boolean powerChanged = !this.power.equals(prevPower);
+            if (powerChanged) {
+                setChanged();
+            }
+            if (powerChanged || !this.delta.equals(prevDelta) || world.getGameTime() % 20 == 0) {
+                sendUpdateToClient();
+            }
         } else {
             this.prevRotation = this.rotation;
             this.rotation += this.getSpeed();
@@ -295,6 +306,28 @@ public class BatteryREDDBlockEntity extends BaseMachineBlockEntity
     @Override
     public void writeNBT(CompoundTag nbt) {
         nbt.putByteArray("power", this.power.toByteArray());
+    }
+
+    /** 1:1 {@code TileEntityBatteryBase.getSettings} / {@code pasteSettings}. */
+    @Override
+    public CompoundTag getSettings(Level level, BlockPos pos) {
+        CompoundTag data = new CompoundTag();
+        data.putShort("redLow", redLow);
+        data.putShort("redHigh", redHigh);
+        data.putByte("priority", (byte) this.priority.ordinal());
+        return data;
+    }
+
+    @Override
+    public void pasteSettings(CompoundTag nbt, int index, Level level, Player player, BlockPos pos) {
+        if (nbt.contains("redLow")) this.redLow = (short) Mth.clamp(nbt.getShort("redLow"), 0, 3);
+        if (nbt.contains("redHigh")) this.redHigh = (short) Mth.clamp(nbt.getShort("redHigh"), 0, 3);
+        if (nbt.contains("priority")) {
+            int ord = Mth.clamp(nbt.getByte("priority"), Priority.LOW.ordinal(), Priority.HIGH.ordinal());
+            this.priority = Priority.values()[ord];
+        }
+        setChanged();
+        sendUpdateToClient();
     }
 
     @Override
