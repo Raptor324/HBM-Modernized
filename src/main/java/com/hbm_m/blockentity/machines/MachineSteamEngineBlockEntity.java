@@ -36,7 +36,7 @@ import net.minecraft.world.phys.AABB;
  * an audible thud with pitch rising with speed. Three ports on the right side at height +1; no GUI, uses
  * the look overlay instead.
  */
-public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
+public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, com.hbm_m.interfaces.IFluidCopiable {
 
     private static final int steamCap = 2_000;
     private static final int ldsCap = 20;
@@ -121,7 +121,14 @@ public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implem
             this.tryProvide(tanks[1], world, con.pos, con.dir);
         }
 
-        syncIfStateChanged((long) Float.floatToIntBits(rotor), (energy << 32) | (long) Float.floatToIntBits(acceleration));
+        long syncLo = com.hbm_m.recipe.index.CachedRecipeResolver.sign(11,
+                Float.floatToIntBits(rotor),
+                Float.floatToIntBits(acceleration),
+                energy);
+        long syncHi = com.hbm_m.recipe.index.CachedRecipeResolver.sign(12,
+                tanks[0].getFill(),
+                tanks[1].getFill());
+        syncIfStateChanged(syncLo, syncHi);
     }
 
     private void clientTick() {
@@ -146,6 +153,7 @@ public class MachineSteamEngineBlockEntity extends BaseMachineBlockEntity implem
     @Override public FluidTank[] getAllTanks() { return tanks; }
     @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { tanks[1] }; }
     @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { tanks[0] }; }
+    @Override public FluidTank getTankToPaste() { return null; }
 
     @Override
     public boolean isLoaded() {

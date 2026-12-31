@@ -3005,7 +3005,7 @@ public class ModBlocks {
                     BlockHooks.copy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE),
                     com.hbm_m.blockentity.machines.MachineBigAssTankBlockEntity::new,
                     () -> com.hbm_m.blockentity.ModBlockEntities.BIGASSTANK_BE.get(),
-                    null,
+                    new com.hbm_m.block.machines.BarrelTankBlock.TooltipInfo(16_000_000, true, true, true, false),
                     // w16b: 1:1 MachineBigAssTank.getAllDimensions/fillSpace (getOffset 6) - vorher Einzelblock ohne Hitbox
                     () -> com.hbm_m.multiblock.DummyableStructureBuilder.create()
                             .box(5, 0, 4, 4, 4, 4)
@@ -3770,7 +3770,7 @@ public class ModBlocks {
             () -> new com.hbm_m.block.machines.BarrelTankBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(5.0F, 6.0F).sound(SoundType.STONE),
                     com.hbm_m.blockentity.machines.OrbusBlockEntity::new,
                     () -> com.hbm_m.blockentity.ModBlockEntities.ORBUS_BE.get(),
-                    null,
+                    new com.hbm_m.block.machines.BarrelTankBlock.TooltipInfo(512_000, true, true, true, true),
                     () -> com.hbm_m.multiblock.DummyableStructureBuilder.create()
                             .box(4, 0, 2, 1, 2, 1)
                             // Original: je vier Zellen auf Hoehe 0 und 4, hinten und zur Seite.

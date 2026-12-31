@@ -48,15 +48,15 @@ public class GUIMachineArcWelder extends GuiInfoScreen<MachineArcWelderMenu> {
                 guiGraphics.blit(TEXTURE, this.leftPos + 72, this.topPos + 37, 192, 0, progress, 14);
             }
 
-            if (arcWelder.getEnergyStored() > 0) {
+            if (arcWelder.getEnergyStored() >= arcWelder.consumption) {
                 guiGraphics.blit(TEXTURE, this.leftPos + 156, this.topPos + 4, 176, 52, 9, 12);
             }
         }
 
-        drawInfoPanel(guiGraphics, 78, 67, PanelType.SMALL_BLUE_INFO);
+        drawInfoPanel(guiGraphics, 78, 67, PanelType.SMALL_BLUE_STAR);
 
         if (arcWelder != null) {
-            arcWelder.tank.renderTank(guiGraphics, this.leftPos + 35, this.topPos + 79, 34, 16);
+            arcWelder.tank.renderTank(guiGraphics, this.leftPos + 35, this.topPos + 63, 34, 16, 1);
         }
     }
 
@@ -78,10 +78,9 @@ public class GUIMachineArcWelder extends GuiInfoScreen<MachineArcWelderMenu> {
                 arcWelder.getEnergyStored(), arcWelder.getMaxEnergyStored());
 
             drawCustomInfoStat(guiGraphics, mouseX, mouseY,
-                this.leftPos + 78, this.topPos + 67, 8, 8,
+                78, 67, 8, 8,
                 this.leftPos + 78, this.topPos + 67,
-                    Component.literal("Progress:"),
-                    Component.literal("   " + arcWelder.getProgress() + " / " + arcWelder.getMaxProgress()));
+                getUpgradeInfo(arcWelder));
 
             if (isPointInRect(35, 63, 34, 16, mouseX, mouseY)) {
                 arcWelder.tank.renderTankInfo(guiGraphics, this.font, mouseX, mouseY,

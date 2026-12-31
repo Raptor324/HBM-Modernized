@@ -197,8 +197,27 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity impleme
 
         this.liquids.removeIf(o -> o.amount <= 0);
 
-        setChanged();
-        sendUpdateToClient();
+        // Anti-sync-spam: полный BE-пакет только при изменении состояния
+        long liqHash = liquids.size();
+        for (MaterialStack mat : liquids) {
+            liqHash = liqHash * 31L + mat.material.id;
+            liqHash = liqHash * 31L + mat.amount;
+        }
+        int flags = (liquidMode ? 1 : 0)
+                | (isProgressing ? 2 : 0)
+                | (hasMaterial ? 4 : 0)
+                | ((electrodes[0] & 0xFF) << 8)
+                | ((electrodes[1] & 0xFF) << 16)
+                | ((electrodes[2] & 0xFF) << 24);
+        long syncLo = com.hbm_m.recipe.index.CachedRecipeResolver.sign(9,
+                energy,
+                Float.floatToIntBits(progress),
+                Float.floatToIntBits(lid),
+                flags);
+        long syncHi = com.hbm_m.recipe.index.CachedRecipeResolver.sign(10,
+                liqHash,
+                delay);
+        syncIfStateChanged(syncLo, syncHi);
     }
 
     private void clientTick(Level level, BlockPos pos) {

@@ -57,7 +57,9 @@ public class Bat9000Menu extends AbstractContainerMenu {
         checkContainerDataCount(data, 6);
 
         // Слоты машины напрямую через ModItemStackHandler (кросс-платформенно, без Forge SlotItemHandler).
-        Container handlerContainer = new ModItemStackHandlerContainer(blockEntity.getItemHandler(), blockEntity::setChanged);
+        Container handlerContainer = new ModItemStackHandlerContainer(
+                blockEntity != null ? blockEntity.getItemHandler() : new ModItemStackHandler.Dummy(MACHINE_SLOTS),
+                blockEntity != null ? blockEntity::setChanged : null);
 
         this.addSlot(new Slot(handlerContainer, MachineFluidTankBlockEntity.SLOT_ID_IN, 8, 17) {
             @Override
@@ -76,7 +78,7 @@ public class Bat9000Menu extends AbstractContainerMenu {
         this.addSlot(new Slot(handlerContainer, MachineFluidTankBlockEntity.SLOT_LOAD_IN, 35, 17) {
             @Override
             public boolean mayPlace(@NotNull ItemStack stack) {
-                return !blockEntity.hasExploded && FluidItemAccess.isFluidContainer(stack);
+                return blockEntity != null && !blockEntity.hasExploded && FluidItemAccess.isFluidContainer(stack);
             }
         });
 
@@ -90,7 +92,7 @@ public class Bat9000Menu extends AbstractContainerMenu {
         this.addSlot(new Slot(handlerContainer, MachineFluidTankBlockEntity.SLOT_UNLOAD_IN, 125, 17) {
             @Override
             public boolean mayPlace(@NotNull ItemStack stack) {
-                return !blockEntity.hasExploded && FluidItemAccess.isFluidContainer(stack);
+                return blockEntity != null && !blockEntity.hasExploded && FluidItemAccess.isFluidContainer(stack);
             }
         });
 

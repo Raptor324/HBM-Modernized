@@ -27,6 +27,12 @@ public class Bat9000BlockEntity extends MachineFluidTankBlockEntity {
         super(ModBlockEntities.BAT9000_BE.get(), pos, state, CAPACITY);
     }
 
+    /** 1:1 TileEntityMachineBAT9000: explodes only on antimatter; hot and highly corrosive fluids are safe. */
+    @Override
+    protected boolean canStoreHighlyCorrosive() {
+        return true;
+    }
+
     @Override
     public Component getDisplayName() {
         return Component.translatable(ModBlocks.BAT9000.get().getDescriptionId());

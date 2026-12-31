@@ -43,16 +43,31 @@ public class MachineArcFurnaceMenu extends AbstractContainerMenu {
                 tile != null ? tile.getInventory() : new ModItemStackHandler.Dummy(MachineArcFurnaceBlockEntity.INVENTORY_SIZE),
                 tile != null ? tile::setChanged : null);
 
-        //Electrodes
-        for (int i = 0; i < 3; i++) this.addSlot(new Slot(c, i, 62 + i * 18, 22));
+        //Electrodes (1:1 SlotNonRetarded -> isItemValidForSlot: only electrodes)
+        for (int i = 0; i < 3; i++) {
+            this.addSlot(new Slot(c, i, 62 + i * 18, 22) {
+                @Override public boolean mayPlace(ItemStack stack) {
+                    return stack.getItem() instanceof ItemArcElectrode;
+                }
+            });
+        }
         //Battery
         this.addSlot(new Slot(c, 3, 8, 108));
         //Upgrade
         this.addSlot(new Slot(c, 4, 152, 108));
         //Inputs
         for (int i = 0; i < 4; i++) for (int j = 0; j < 5; j++) this.addSlot(new SlotArcFurnace(c, 5 + j + i * 5, 44 + j * 18, 54 + i * 18));
-        //IO
-        for (int i = 0; i < 5; i++) this.addSlot(new Slot(c, i + 25, 44 + i * 18, 129));
+        //IO (1:1 SlotNonRetarded -> isItemValidForSlot: only valid recipe inputs for current mode)
+        for (int i = 0; i < 5; i++) {
+            this.addSlot(new Slot(c, i + 25, 44 + i * 18, 129) {
+                @Override public boolean mayPlace(ItemStack stack) {
+                    if (furnace == null) return false;
+                    ArcFurnaceRecipes.ArcFurnaceRecipe recipe = findRecipe(furnace.getLevel(), stack, furnace.liquidMode);
+                    if (recipe == null) return false;
+                    return furnace.liquidMode ? recipe.fluidOutput != null : recipe.solidOutput != null;
+                }
+            });
+        }
 
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 9; j++) {
@@ -143,7 +158,9 @@ public class MachineArcFurnaceMenu extends AbstractContainerMenu {
                 }
             } else {
 
-                if (rStack.getItem() instanceof com.hbm_m.api.item.IBatteryItem) {
+                if (rStack.getItem() instanceof com.hbm_m.api.item.IBatteryItem
+                        || rStack.is(com.hbm_m.item.ModItems.CREATIVE_BATTERY.get())
+                        || com.hbm_m.api.energy.ItemEnergyAccess.getHbmProvider(rStack).isPresent()) {
                     if (!this.moveItemStackTo(stack, 3, 4, false)) return ItemStack.EMPTY;
                 } else if (rStack.getItem() instanceof ItemArcElectrode) {
                     if (!this.moveItemStackTo(stack, 0, 3, false)) return ItemStack.EMPTY;

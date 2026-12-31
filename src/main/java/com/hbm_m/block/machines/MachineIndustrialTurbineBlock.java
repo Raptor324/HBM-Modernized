@@ -131,30 +131,43 @@ public class MachineIndustrialTurbineBlock extends BaseEntityBlock implements IM
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
             net.minecraft.world.phys.BlockHitResult hit) {
         if (player.isShiftKeyDown()) return net.minecraft.world.InteractionResult.PASS; // Original: geschlichen false
-        return pullLever(level, pos, player);
+        return pullLever(state, level, pos, player, hit);
     }
     //?} else {
     /*@Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (player.isShiftKeyDown()) return net.minecraft.world.InteractionResult.PASS; // Original: geschlichen false
-        return pullLever(level, pos, player);
+        return pullLever(state, level, pos, player, hit);
     }
     *///?}
 
-    /** 1:1 port of {@code onBlockActivated}: the lever toggles the steam stage. */
-    private net.minecraft.world.InteractionResult pullLever(Level level, BlockPos pos,
-            net.minecraft.world.entity.player.Player player) {
+    /** 1:1 port of {@code onBlockActivated}: only the lever cell {@code (core + dir * 3, y + 1)} toggles the steam stage. */
+    private net.minecraft.world.InteractionResult pullLever(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+
+        Direction facing = state.getValue(FACING);
+        BlockPos leverPos = pos.relative(facing, 3).above();
+        // UniversalMachinePartBlock forwards hit.withPosition(controllerPos) while preserving hit.getLocation().
+        net.minecraft.world.phys.Vec3 loc = hit.getLocation();
+        Direction face = hit.getDirection();
+        BlockPos clickedPos = BlockPos.containing(
+                loc.x - face.getStepX() * 0.01D,
+                loc.y - face.getStepY() * 0.01D,
+                loc.z - face.getStepZ() * 0.01D);
+        if (!clickedPos.equals(leverPos)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
 
         if (!level.isClientSide()
                 && level.getBlockEntity(pos) instanceof MachineIndustrialTurbineBlockEntity turbine) {
 
             if (turbine.pullLever()) {
-                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.LEVER_CLICK,
+                level.playSound(null, leverPos, com.hbm_m.sound.HbmSoundsNT.get("hbm:block.chungusLever"),
                         net.minecraft.sounds.SoundSource.BLOCKS, 1.5F, 1.0F);
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                         "chat.hbm_m.chungus.stage",
-                        turbine.getSteamTank().getStoredFluid().getFluidType().getDescription()), true);
+                        com.hbm_m.inventory.fluid.FluidType.forFluid(turbine.getSteamTank().getTankType()).getLocalizedName()), true);
             } else {
                 player.displayClientMessage(net.minecraft.network.chat.Component
                         .translatable("chat.hbm_m.chungus.busy")

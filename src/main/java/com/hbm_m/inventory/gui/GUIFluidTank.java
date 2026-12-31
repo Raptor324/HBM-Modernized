@@ -95,11 +95,21 @@ public class GUIFluidTank extends AbstractContainerScreen<FluidTankMenu> {
         }
     }
 
+    @Override
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.drawString(this.font, this.title, this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 0x404040, false);
+        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
+    }
+
     private FluidTank getTank() {
+        // Read full 32-bit fill directly from the synced BlockEntity tank so large tanks
+        // (Orbus 512k, BAT9000 2M, Big-Ass Tank 16M) are never truncated by 16-bit ContainerData.
+        if (menu.blockEntity != null) {
+            return menu.blockEntity.getFluidTank();
+        }
         FluidStack synced = menu.getFluid();
         Fluid type = synced.isEmpty() ? menu.getTankTypeFluid() : synced.getFluid();
-        int tankCapacity = menu.blockEntity.getAllTanks()[0].getCapacityMb();
-        FluidTank dummy = new FluidTank(type, tankCapacity);
+        FluidTank dummy = new FluidTank(type, 256_000);
 
         int amount = synced.isEmpty() ? 0 : (int) Math.min(Integer.MAX_VALUE, synced.getAmount());
         if (amount > 0 && type != null && type != Fluids.EMPTY) {

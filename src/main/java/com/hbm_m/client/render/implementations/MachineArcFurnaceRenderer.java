@@ -38,21 +38,21 @@ public final class MachineArcFurnaceRenderer {
             .staticPart("Lid", MachineArcFurnaceRenderer::animateLid)
             .staticPart("ContentsHot", MachineArcFurnaceRenderer::animateContentsHot)
             .staticPart("ContentsCold", MachineArcFurnaceRenderer::animateContentsCold)
-            // RingN attaches to electrode slot N (original: only when electrodes[N] != NONE).
-            .conditionalPart("Ring1", slotNotEmpty(0))
-            .conditionalPart("Ring2", slotNotEmpty(1))
-            .conditionalPart("Ring3", slotNotEmpty(2))
-            // ElectrodeN only in FRESH state (original: == ELECTRODE_FRESH).
-            .conditionalPart("Electrode1", slotState(0, MachineArcFurnaceBlockEntity.ELECTRODE_FRESH))
-            .conditionalPart("Electrode2", slotState(1, MachineArcFurnaceBlockEntity.ELECTRODE_FRESH))
-            .conditionalPart("Electrode3", slotState(2, MachineArcFurnaceBlockEntity.ELECTRODE_FRESH))
-            // Hot/Short variants (fullbright via lightOverride above).
-            .conditionalPart("Electrode1Hot", slotState(0, MachineArcFurnaceBlockEntity.ELECTRODE_USED))
-            .conditionalPart("Electrode2Hot", slotState(1, MachineArcFurnaceBlockEntity.ELECTRODE_USED))
-            .conditionalPart("Electrode3Hot", slotState(2, MachineArcFurnaceBlockEntity.ELECTRODE_USED))
-            .conditionalPart("Electrode1Short", slotState(0, MachineArcFurnaceBlockEntity.ELECTRODE_DEPLETED))
-            .conditionalPart("Electrode2Short", slotState(1, MachineArcFurnaceBlockEntity.ELECTRODE_DEPLETED))
-            .conditionalPart("Electrode3Short", slotState(2, MachineArcFurnaceBlockEntity.ELECTRODE_DEPLETED))
+            // RingN attaches to electrode slot N and lifts/shakes with the lid (original: under lid transform).
+            .conditionalPart("Ring1", MachineArcFurnaceRenderer::animateLid, slotNotEmpty(0))
+            .conditionalPart("Ring2", MachineArcFurnaceRenderer::animateLid, slotNotEmpty(1))
+            .conditionalPart("Ring3", MachineArcFurnaceRenderer::animateLid, slotNotEmpty(2))
+            // ElectrodeN only in FRESH state (original: == ELECTRODE_FRESH), lifted with lid.
+            .conditionalPart("Electrode1", MachineArcFurnaceRenderer::animateLid, slotState(0, MachineArcFurnaceBlockEntity.ELECTRODE_FRESH))
+            .conditionalPart("Electrode2", MachineArcFurnaceRenderer::animateLid, slotState(1, MachineArcFurnaceBlockEntity.ELECTRODE_FRESH))
+            .conditionalPart("Electrode3", MachineArcFurnaceRenderer::animateLid, slotState(2, MachineArcFurnaceBlockEntity.ELECTRODE_FRESH))
+            // Hot/Short variants (fullbright via lightOverride above), lifted with lid.
+            .conditionalPart("Electrode1Hot", MachineArcFurnaceRenderer::animateLid, slotState(0, MachineArcFurnaceBlockEntity.ELECTRODE_USED))
+            .conditionalPart("Electrode2Hot", MachineArcFurnaceRenderer::animateLid, slotState(1, MachineArcFurnaceBlockEntity.ELECTRODE_USED))
+            .conditionalPart("Electrode3Hot", MachineArcFurnaceRenderer::animateLid, slotState(2, MachineArcFurnaceBlockEntity.ELECTRODE_USED))
+            .conditionalPart("Electrode1Short", MachineArcFurnaceRenderer::animateLid, slotState(0, MachineArcFurnaceBlockEntity.ELECTRODE_DEPLETED))
+            .conditionalPart("Electrode2Short", MachineArcFurnaceRenderer::animateLid, slotState(1, MachineArcFurnaceBlockEntity.ELECTRODE_DEPLETED))
+            .conditionalPart("Electrode3Short", MachineArcFurnaceRenderer::animateLid, slotState(2, MachineArcFurnaceBlockEntity.ELECTRODE_DEPLETED))
             // Cables swing ±30° around y = 5.5 (z-offsets 0.5 / 0 / -0.5 as in original).
             .conditionalPart("Cable1", cableAnimator(0.5), slotNotEmpty(0))
             .conditionalPart("Cable2", cableAnimator(0.0), slotNotEmpty(1))
@@ -113,9 +113,10 @@ public final class MachineArcFurnaceRenderer {
         return be.liquids.isEmpty() && be.hasMaterial;
     }
 
-    /** Cable: R_x(sin(totalTime / 2) * 30) around pivot (0, 5.5, zOff) while smelting. */
+    /** Cable: lifts/shakes with Lid, then R_x(sin(totalTime / 2) * 30) around pivot (0, 5.5, zOff) while smelting. */
     private static boolean animateCable(MachineArcFurnaceBlockEntity be, float partialTick,
                                         long gameTime, PoseStack pose, double zOff) {
+        animateLid(be, partialTick, gameTime, pose);
         pose.translate(0, 5.5, zOff);
         if (be.isProgressing) pose.mulPose(Axis.XP.rotationDegrees((float) (Math.sin((gameTime + partialTick) / 2) * 30)));
         pose.translate(0, -5.5, -zOff);

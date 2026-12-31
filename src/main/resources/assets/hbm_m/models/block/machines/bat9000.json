@@ -3,11 +3,17 @@
 		"particle": "hbm_m:block/machine/bat9000"
 	},
 	"loader": "forge:composite",
+	"ambientocclusion": false,
 	"children": {
 		"bat9000_model": {
 			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/bat9000.obj",
 			"flip_v": true,
+			"shade_quads": false,
+			"ao": false,
+			"emissive_ambient": false,
+			"smooth_shade": true,
+			"automatic_culling": false,
 			"render_type": "minecraft:cutout",
 			"textures": {
 				"default": "hbm_m:block/machine/bat9000"

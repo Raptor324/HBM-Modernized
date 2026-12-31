@@ -39,6 +39,12 @@ public class MachineBigAssTankBlockEntity extends MachineFluidTankBlockEntity {
         super(ModBlockEntities.BIGASSTANK_BE.get(), pos, state, CAPACITY);
     }
 
+    /** 1:1 TileEntityMachineBigAssTank: explodes only on antimatter; hot and highly corrosive fluids are safe. */
+    @Override
+    protected boolean canStoreHighlyCorrosive() {
+        return true;
+    }
+
     /** Original: {@code checkTilt(TiltType.UNAVOIDABLE, true)} - without a heavy foundation the tank always tilts. */
     @Override
     protected void updateTilt() {

@@ -31,6 +31,17 @@ public class OrbusBlockEntity extends MachineFluidTankBlockEntity {
         super(ModBlockEntities.ORBUS_BE.get(), pos, state, CAPACITY);
     }
 
+    /** 1:1 TileEntityMachineOrbus: can store hot, highly corrosive, and antimatter fluids safely. */
+    @Override
+    protected boolean canStoreHighlyCorrosive() {
+        return true;
+    }
+
+    @Override
+    protected boolean canStoreAntimatter() {
+        return true;
+    }
+
     @Override
     public Component getDisplayName() {
         return Component.translatable(ModBlocks.ORBUS.get().getDescriptionId());

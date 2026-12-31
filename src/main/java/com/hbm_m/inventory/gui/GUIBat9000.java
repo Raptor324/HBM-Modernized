@@ -27,7 +27,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "textures/gui/storage/gui_tank.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "textures/gui/storage/gui_barrel.png");
 
     private final int tankX = 71;
     private final int tankY = 17;
@@ -77,7 +77,16 @@ public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
         getTank().renderTank(guiGraphics, this.leftPos + tankX, this.topPos + tankY, tankWidth, tankHeight);
     }
 
+    @Override
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.drawString(this.font, this.title, this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 0x404040, false);
+        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
+    }
+
     private FluidTank getTank() {
+        if (menu.blockEntity != null) {
+            return menu.blockEntity.getFluidTank();
+        }
         FluidStack synced = menu.getFluid();
         Fluid type = synced.isEmpty() ? menu.getTankTypeFluid() : synced.getFluid();
         FluidTank dummy = new FluidTank(type, tankCapacity);
@@ -100,9 +109,12 @@ public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isHovering(MODE_BUTTON_X, MODE_BUTTON_Y, MODE_BUTTON_SIZE, MODE_BUTTON_SIZE, (int) mouseX, (int) mouseY) && menu.blockEntity != null) {
+        if (button == 0 && isHovering(MODE_BUTTON_X, MODE_BUTTON_Y, MODE_BUTTON_SIZE, MODE_BUTTON_SIZE, (int) mouseX, (int) mouseY) && menu.blockEntity != null) {
             ModPacketHandler.sendToServer(ModPacketHandler.FLUID_TANK_MODE,
                     new FluidTankModePacket(menu.blockEntity.getBlockPos()));
+            if (minecraft != null) {
+                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            }
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

@@ -110,8 +110,6 @@ public final class MachineFluidTankRenderer {
 
             cachedBaseTankSprite = null;
 
-            bat9000Center = null;
-
         });
 
     }
@@ -142,29 +140,27 @@ public final class MachineFluidTankRenderer {
 
                 });
 
-        buildSpec("bat9000", ModBlockEntities.BAT9000_BE.get(), com.hbm_m.blockentity.machines.Bat9000BlockEntity.class,
+        // BAT9000 hull is rendered by its chunk model (bat9000.json, forge:composite/nmesh_obj);
+        // hook-only spec draws the 4 NFPA diamonds and 4 fluid-level strips (1:1 RenderBAT9000).
+        MachineRenderers.machine("bat9000", ModBlockEntities.BAT9000_BE.get(),
+                com.hbm_m.blockentity.machines.Bat9000BlockEntity.class)
+            .blockTransform((be, animator) -> animator.translate(0.5, 0.0, 0.5))
+            .animationEpoch(MachineFluidTankRenderer::tankEpoch)
+            .hook(new MachineRenderHook<com.hbm_m.blockentity.machines.Bat9000BlockEntity>() {
+                @Override
+                public void render(com.hbm_m.blockentity.machines.Bat9000BlockEntity be, float pt, PoseStack ps,
+                                   MultiBufferSource buf, int light, int overlay, MachineRenderApi api) {
+                    renderDiamondsBat9000(be, pt, ps, buf, light, overlay, api);
+                }
 
-                new MachineRenderHook<com.hbm_m.blockentity.machines.Bat9000BlockEntity>() {
-
-                    @Override
-
-                    public void render(com.hbm_m.blockentity.machines.Bat9000BlockEntity be, float pt, PoseStack ps,
-
-                                       MultiBufferSource buf, int light, int overlay, MachineRenderApi api) {
-
-                        renderDiamondsBat9000(be, pt, ps, buf, light, overlay, api);
-
-                    }
-
-                    @Override
-
-                    public boolean mayDrawContent(com.hbm_m.blockentity.machines.Bat9000BlockEntity be) {
-
-                        return hasFluidForDiamond(be);
-
-                    }
-
-                });
+                @Override
+                public boolean mayDrawContent(com.hbm_m.blockentity.machines.Bat9000BlockEntity be) {
+                    return hasFluidForDiamond(be);
+                }
+            })
+            .facing(MachineFluidTankRenderer::facing)
+            .viewDistance(256)
+            .register();
 
     }
 
@@ -218,14 +214,6 @@ public final class MachineFluidTankRenderer {
      * ({@link #renderDiamondsBat9000}) are designed around the base +90.
      */
     private static void applyBlockTransform(MachineFluidTankBlockEntity be, LegacyAnimator animator) {
-
-        if (be instanceof com.hbm_m.blockentity.machines.Bat9000BlockEntity) {
-
-            animator.setupBlockTransform(facing(be));
-
-            return;
-
-        }
 
         // +180 deg: tank OBJ is mirrored relative to the multiblock schema (front on the other side),
         // rotate model in world.
@@ -555,29 +543,8 @@ public final class MachineFluidTankRenderer {
 
         RenderSystem.disableCull();
 
-        float[] center = bat9000Center;
-
-        if (center == null) {
-
-            center = measureBat9000Center(be);
-
-            bat9000Center = center;
-
-        }
-
+        // applyBlockTransform already centered poseStack at (0.5, 0, 0.5) with no rotation (1:1 RenderBAT9000).
         poseStack.pushPose();
-
-        float facingDeg = 90.0F + com.hbm_m.util.MultipartFacingTransforms
-
-                .legacyFacingRotationYDegrees(facing(be));
-
-        poseStack.translate(0.5F, 0.0F, 0.5F);
-
-        poseStack.mulPose(Axis.YP.rotationDegrees(-facingDeg));
-
-        poseStack.translate(-0.5F, 0.0F, -0.5F);
-
-        poseStack.translate(center[0], 0.0F, center[1]);
 
         poseStack.mulPose(Axis.YP.rotationDegrees(45.0F));
 
@@ -599,50 +566,41 @@ public final class MachineFluidTankRenderer {
 
         poseStack.popPose();
 
+        // 1:1 RenderBAT9000: 4 vertical fluid level strips at +/-2.2 on X and Z (y = 1.5 .. 1.5 + height).
+        int fill = be.getFluidTank().getFill();
+        int maxFill = Math.max(1, be.getFluidTank().getMaxFill());
+        if (fill > 0) {
+            float height = fill * 1.5F / maxFill;
+            float off = 2.2F;
+            int color = type.getColor();
+            int r = (color >> 16) & 0xFF;
+            int g = (color >> 8) & 0xFF;
+            int b = color & 0xFF;
+
+            org.joml.Matrix4f m = poseStack.last().pose();
+            com.mojang.blaze3d.vertex.VertexConsumer vc = buffer.getBuffer(
+                    com.hbm_m.client.ClientRenderHandler.CustomRenderTypes.SOLID_COLOR_NOCULL);
+
+            bat9000Quad(vc, m, -off, 1.5F, -0.5F, -off, 1.5F + height, -0.5F, -off, 1.5F + height, 0.5F, -off, 1.5F, 0.5F, r, g, b);
+            bat9000Quad(vc, m,  off, 1.5F, -0.5F,  off, 1.5F + height, -0.5F,  off, 1.5F + height, 0.5F,  off, 1.5F, 0.5F, r, g, b);
+            bat9000Quad(vc, m, -0.5F, 1.5F, -off, -0.5F, 1.5F + height, -off,  0.5F, 1.5F + height, -off,  0.5F, 1.5F, -off, r, g, b);
+            bat9000Quad(vc, m, -0.5F, 1.5F,  off, -0.5F, 1.5F + height,  off,  0.5F, 1.5F + height,  off,  0.5F, 1.5F,  off, r, g, b);
+        }
+
         RenderSystem.enableCull();
 
     }
 
-    private static volatile float[] bat9000Center;
-
-    private static float[] measureBat9000Center(MachineFluidTankBlockEntity be) {
-
-        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(be.getBlockState());
-
-        List<BakedQuad> quads = collectAllQuads(model);
-
-        float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
-
-        float minZ = Float.POSITIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
-
-        for (BakedQuad quad : quads) {
-
-            int[] data = quad.getVertices();
-
-            int vertexSize = data.length / 4;
-
-            for (int i = 0; i < 4; i++) {
-
-                float x = Float.intBitsToFloat(data[i * vertexSize]);
-
-                float z = Float.intBitsToFloat(data[i * vertexSize + 2]);
-
-                minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-
-                minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-
-            }
-
-        }
-
-        if (minX <= maxX) {
-
-            return new float[]{(minX + maxX) * 0.5F, (minZ + maxZ) * 0.5F};
-
-        }
-
-        return new float[]{0.5F, 0.5F};
-
+    private static void bat9000Quad(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m,
+                                    float x0, float y0, float z0,
+                                    float x1, float y1, float z1,
+                                    float x2, float y2, float z2,
+                                    float x3, float y3, float z3,
+                                    int r, int g, int b) {
+        com.hbm_m.platform.RenderHooks.vertexColor(vc, m, x0, y0, z0, r / 255.0F, g / 255.0F, b / 255.0F, 1.0F);
+        com.hbm_m.platform.RenderHooks.vertexColor(vc, m, x1, y1, z1, r / 255.0F, g / 255.0F, b / 255.0F, 1.0F);
+        com.hbm_m.platform.RenderHooks.vertexColor(vc, m, x2, y2, z2, r / 255.0F, g / 255.0F, b / 255.0F, 1.0F);
+        com.hbm_m.platform.RenderHooks.vertexColor(vc, m, x3, y3, z3, r / 255.0F, g / 255.0F, b / 255.0F, 1.0F);
     }
 
 }

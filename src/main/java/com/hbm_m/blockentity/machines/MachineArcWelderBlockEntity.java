@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import com.hbm_m.platform.ModItemStackHandler;
 
-public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, com.hbm_m.interfaces.IConditionalInvAccess {
+public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, com.hbm_m.interfaces.IConditionalInvAccess, com.hbm_m.interfaces.IUpgradeInfoProvider, com.hbm_m.interfaces.IFluidCopiable {
 
     /** Original {@code setInventorySlotContents}: inserting an upgrade plays the plug-in sound. */
     @Override
@@ -171,11 +171,15 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
         }
 
         // Anti-sync-spam: полный BE-пакет только при изменении отрисовываемого состояния
-        // (энергия, прогресс/время крафта, бак). Подпись покрывает всё, что пишет writeNbtData.
-        long syncLo = be.energy;
-        syncLo = syncLo * 31L + be.progress;
-        long syncHi = com.hbm_m.recipe.index.CachedRecipeResolver.sign(7,
+        // (энергия, ёмкость, потребление, прогресс/время крафта, отображаемый предмет, бак).
+        long syncLo = com.hbm_m.recipe.index.CachedRecipeResolver.sign(7,
+                be.energy,
+                be.capacity,
+                be.consumption,
+                be.progress);
+        long syncHi = com.hbm_m.recipe.index.CachedRecipeResolver.sign(8,
                 be.processTime,
+                com.hbm_m.platform.StackNbt.fingerprint(be.display),
                 be.tank.getTankType() == null ? 0L : be.tank.getTankType().hashCode(),
                 be.tank.getFill());
         be.syncIfStateChanged(syncLo, syncHi);
@@ -280,6 +284,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
     protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.writeNbtData(tag, registries);
         if (!display.isEmpty()) tag.put("display", com.hbm_m.platform.StackNbt.save(display, new CompoundTag(), registries));
+        tag.putLong("consumption", consumption);
         tag.putInt("progress",    progress);
         tag.putInt("processTime", processTime);
         tank.writeToNBT(tag, "tank");
@@ -289,6 +294,7 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
     protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.readNbtData(tag, registries);
         display = tag.contains("display") ? com.hbm_m.platform.StackNbt.parse(tag.getCompound("display"), registries) : ItemStack.EMPTY;
+        consumption = tag.contains("consumption") ? tag.getLong("consumption") : CONSUMPTION;
         progress    = tag.getInt("progress");
         processTime = tag.getInt("processTime");
         if (processTime <= 0) processTime = 1;
@@ -337,6 +343,37 @@ public class MachineArcWelderBlockEntity extends BaseMachineBlockEntity implemen
 
     @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getAllTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[] { tank }; }
     @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getReceivingTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[] { tank }; }
+    @Override public com.hbm_m.inventory.fluid.tank.FluidTank getTankToPaste() { return tank; }
+
+    @Override
+    public boolean canProvideInfo(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType type, int level, boolean extendedInfo) {
+        return type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED
+                || type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.POWER
+                || type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE;
+    }
+
+    @Override
+    public void provideInfo(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType type, int level,
+                            java.util.List<Component> info, boolean extendedInfo) {
+        info.add(com.hbm_m.interfaces.IUpgradeInfoProvider.getStandardLabel(com.hbm_m.block.ModBlocks.ARC_WELDER.get()));
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED) {
+            info.add(Component.translatable(KEY_DELAY, "-" + (level * 100 / 6) + "%").withStyle(net.minecraft.ChatFormatting.GREEN));
+            info.add(Component.translatable(KEY_CONSUMPTION, "+" + (level * 100) + "%").withStyle(net.minecraft.ChatFormatting.RED));
+        }
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.POWER) {
+            info.add(Component.translatable(KEY_CONSUMPTION, "-" + (level * 100 / 6) + "%").withStyle(net.minecraft.ChatFormatting.GREEN));
+            info.add(Component.translatable(KEY_DELAY, "+" + (level * 100 / 3) + "%").withStyle(net.minecraft.ChatFormatting.RED));
+        }
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE) {
+            boolean blink = (System.currentTimeMillis() / 500L) % 2L == 0L;
+            info.add(Component.literal("YES").withStyle(blink ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    @Override
+    public java.util.Map<com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType, Integer> getValidUpgrades() {
+        return VALID_UPGRADES;
+    }
 
     @Override
     public boolean isLoaded() {
