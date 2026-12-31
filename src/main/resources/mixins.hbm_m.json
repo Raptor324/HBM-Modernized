@@ -14,6 +14,7 @@
     "MobAccessor",
     "LivingEntityUseAccessor",
     "LivingEntityRadiationMixin",
+    "PoweredArmorDamageMixin",
     "compat.create.ContraptionMixin",
     "compat.create.ContraptionWindowMixin",
     "compat.create.SuperGlueSelectionHelperMixin",

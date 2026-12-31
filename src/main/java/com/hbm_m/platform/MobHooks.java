@@ -52,6 +52,23 @@ public final class MobHooks {
         *///?}
     }
 
+    // 26.x separates the post-hit cooldown from general invulnerability.
+    public static int damageCooldown(net.minecraft.world.entity.LivingEntity entity) {
+        //? if >= 26.1 {
+        /*return entity.damageCooldownTime;
+        *///?} else {
+        return entity.invulnerableTime;
+        //?}
+    }
+
+    public static void clearDamageCooldown(net.minecraft.world.entity.LivingEntity entity) {
+        //? if >= 26.1 {
+        /*entity.damageCooldownTime = 0;
+        *///?} else {
+        entity.invulnerableTime = 0;
+        //?}
+    }
+
     /**
      * Кросс-версионный расчёт отбрасывания взрывом с учётом защитных зачарований.
      * ProtectionEnchantment (1.20.1) -> EnchantmentHelper (1.21.1).

@@ -174,7 +174,7 @@ public class ExplosionNT {
                         cz /= d9;
                         double d10 = Explosion.getSeenPercent(vec3, entity);
                         double d11 = (1.0D - d4) * d10;
-                        entity.hurt(worldObj.damageSources().explosion(vanilla), (float) ((int) ((d11 * d11 + d11) / 2.0D * 8.0D * this.explosionSize + 1.0D)));
+                        entity.hurt(com.hbm_m.damagesource.ModDamageSources.explosion(worldObj, vanilla.getDirectSourceEntity(), vanilla.getIndirectSourceEntity()), (float) ((int) ((d11 * d11 + d11) / 2.0D * 8.0D * this.explosionSize + 1.0D)));
                         double d8 = entity instanceof LivingEntity le ? com.hbm_m.platform.MobHooks.getExplosionKnockbackAfterDampener(le, d11) : d11;
                         entity.setDeltaMovement(entity.getDeltaMovement().add(cx * d8, cy * d8, cz * d8));
                         if (entity instanceof Player p) {

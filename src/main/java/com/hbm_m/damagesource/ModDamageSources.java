@@ -58,6 +58,17 @@ public final class ModDamageSources {
     // Публичные статические методы для удобного получения DamageSource в коде 
 
     // Типы урона от окружения (без конкретного атакующего)
+    /** ExplosionNT uses an unscaled explosion without an owner, or an EntityDamageSource with one. */
+    public static DamageSource explosion(Level level, Entity direct, Entity owner) {
+        var type = level.damageSources().explosion(direct, owner).typeHolder();
+        return new DamageSource(type, direct, owner) {
+            @Override
+            public boolean scalesWithDifficulty() {
+                return owner instanceof LivingEntity && !(owner instanceof net.minecraft.world.entity.player.Player);
+            }
+        };
+    }
+
     public static DamageSource nuclearBlast(Level level) { return create(level, ModDamageTypes.NUCLEAR_BLAST); }
     public static DamageSource radiation(Level level) { return create(level, ModDamageTypes.RADIATION); }
     public static DamageSource taint(Level level) { return create(level, ModDamageTypes.TAINT); }

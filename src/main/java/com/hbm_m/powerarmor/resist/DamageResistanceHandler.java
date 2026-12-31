@@ -563,6 +563,15 @@ public class DamageResistanceHandler {
             }
         }
 
+        // 1.7.10 applies helmet protection before LivingHurtEvent and thus before DT/DR.
+        if (source.is(DamageTypeTags.DAMAGES_HELMET) && e instanceof net.minecraft.world.entity.player.Player) {
+            ItemStack helmet = e.getItemBySlot(EquipmentSlot.HEAD);
+            if (helmet.getItem() instanceof ModArmorFSBPowered powered) {
+                int wear = (int) (amount * 4F + e.getRandom().nextFloat() * amount * 2F);
+                powered.setDamage(helmet, wear);
+                amount *= 0.75F;
+            }
+        }
         amount = calculateDamage(e, source, amount, currentPDT, currentPDR);
         if (e instanceof IResistanceProvider irp) {
             irp.onDamageDealt(source, amount);

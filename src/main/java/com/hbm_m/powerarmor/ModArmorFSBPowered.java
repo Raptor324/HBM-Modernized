@@ -34,6 +34,22 @@ import net.minecraftforge.common.capabilities.ICapabilityProvider;
  */
 public class ModArmorFSBPowered extends ModArmorFSB implements com.hbm_m.api.item.IBatteryItem {
 
+    // Vanilla rounds the hit to a uniform durability cost before calling setDamage.
+    // Preserve the unrounded amount only during the player's armor damage callback.
+    private record ArmorHit(Player player, float amount) {}
+    private static final ThreadLocal<ArmorHit> armorHit = new ThreadLocal<>();
+
+    public static void withArmorHit(Player player, float amount, Runnable wear) {
+        ArmorHit previous = armorHit.get();
+        armorHit.set(new ArmorHit(player, amount));
+        try {
+            wear.run();
+        } finally {
+            if (previous == null) armorHit.remove();
+            else armorHit.set(previous);
+        }
+    }
+
     public long maxPower = 1;
     public long chargeRate;
     public long consumption;
@@ -151,6 +167,12 @@ public class ModArmorFSBPowered extends ModArmorFSB implements com.hbm_m.api.ite
     public void setDamage(ItemStack stack, int damage) {
         // 1.20: ItemStack.setTag ruft setDamageValue(0) auf - das darf nichts tun (sonst Endlosschleife).
         if (damage <= 0) return;
+        ArmorHit hit = armorHit.get();
+        if (hit != null && hit.player().getItemBySlot(getEquipmentSlot()) == stack) {
+            // Forge 1.7.10 ArmorProperties.ApplyArmor: each piece pays for its own absorption.
+            if (hit.amount() <= 0 || getDefense() <= 0) return;
+            damage = Math.max(1, (int) (hit.amount() * getDefense() / 25.0F));
+        }
         this.dischargeBattery(stack, damage * consumption);
     }
 

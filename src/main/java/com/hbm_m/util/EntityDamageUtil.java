@@ -1,5 +1,6 @@
 package com.hbm_m.util;
 
+import com.hbm_m.platform.MobHooks;
 import com.hbm_m.powerarmor.resist.DamageResistanceHandler;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +29,7 @@ public final class EntityDamageUtil {
             if (victim instanceof LivingEntity living) {
                 // Original: damage += lastDamage, so the hit pierces invulnerability - in 1.20
                 // lastHurt is not reachable, invulnerability is cleared instead (same effect).
-                if (living.invulnerableTime > living.invulnerableDuration / 2.0F) living.invulnerableTime = 0;
+                if (MobHooks.damageCooldown(living) > living.invulnerableDuration / 2.0F) MobHooks.clearDamageCooldown(living);
             }
             return victim.hurt(src, damage);
         }
@@ -36,16 +37,27 @@ public final class EntityDamageUtil {
     }
 
     /** New and improved entity damage calc - only use this one */
+    // The original SEDNA damageEntityNT path bypasses vanilla armor wear, even at zero pierce.
+    private static final ThreadLocal<DamageSource> ntSource = new ThreadLocal<>();
+
+    public static boolean isNtHit(DamageSource source) {
+        return ntSource.get() == source;
+    }
+
     public static boolean attackEntityFromNT(LivingEntity living, DamageSource source, float amount, boolean ignoreIFrame, boolean allowSpecialCancel, double knockbackMultiplier, float pierceDT, float pierce) {
         if (living instanceof ServerPlayer playerMP && source.getEntity() instanceof Player attacker) {
             if (!playerMP.canHarmPlayer(attacker)) return false; //handles wack-ass no PVP rule as well as scoreboard friendly fire
         }
 
+        DamageSource previous = ntSource.get();
+        ntSource.set(source);
         DamageResistanceHandler.setup(pierceDT, pierce);
         boolean ret;
         try {
             ret = attackEntitySuperCompatibility(living, source, amount, ignoreIFrame, knockbackMultiplier);
         } finally {
+            if (previous == null) ntSource.remove();
+            else ntSource.set(previous);
             DamageResistanceHandler.reset();
         }
         return ret;
@@ -53,7 +65,7 @@ public final class EntityDamageUtil {
 
     private static boolean attackEntitySuperCompatibility(LivingEntity living, DamageSource source, float amount, boolean ignoreIFrame, double knockbackMultiplier) {
         //disable iframes
-        if (ignoreIFrame) living.invulnerableTime = 0;
+        if (ignoreIFrame) MobHooks.clearDamageCooldown(living);
         //cache last velocity
         Vec3 motion = living.getDeltaMovement();
         //bam!

@@ -8,7 +8,7 @@ import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageSources;
+import com.hbm_m.damagesource.ModDamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -179,10 +179,8 @@ public class EntityProcessorCross implements IEntityProcessor {
     }
 
     public static DamageSource setExplosionSource(Level level, Explosion explosion) {
-        DamageSources sources = level.damageSources();
-        Entity causing = explosion.getIndirectSourceEntity();
-        Entity direct = explosion.getDirectSourceEntity();
-        return sources.explosion(causing, direct);
+        return ModDamageSources.explosion(level,
+                explosion.getDirectSourceEntity(), explosion.getIndirectSourceEntity());
     }
 
     public EntityProcessorCross withRangeMod(float mod) {

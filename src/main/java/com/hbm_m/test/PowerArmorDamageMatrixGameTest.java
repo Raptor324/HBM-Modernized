@@ -4,6 +4,7 @@ import com.hbm_m.damagesource.ModDamageSources;
 import com.hbm_m.damagesource.ModDamageTypes;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.platform.MobHooks;
 import com.hbm_m.powerarmor.ModArmorFSB;
 import com.hbm_m.powerarmor.ModArmorFSBPowered;
 import com.hbm_m.util.EntityDamageUtil;
@@ -19,6 +20,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -110,28 +112,24 @@ public final class PowerArmorDamageMatrixGameTest {
         return total;
     }
 
+    // Restoring health cannot undo death on 26.x. Never reuse a killed target.
+    private static Player replaceIfDead(GameTestHelper helper, BlockPos origin, Player player) {
+        if (player.isAlive()) return player;
+        player.discard();
+        Player replacement = survivalPlayer(helper, origin);
+        replacement.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+        helper.getLevel().addFreshEntity(replacement);
+        return replacement;
+    }
+
     private static void resetPlayer(Player p, double x, double y, double z) {
         p.setPos(x, y, z);
         p.setDeltaMovement(0, 0, 0);
-        p.invulnerableTime = 0;
+        MobHooks.clearDamageCooldown(p);
         p.setHealth(p.getMaxHealth());
         p.clearFire();
         p.removeAllEffects();
         p.fallDistance = 0;
-    }
-
-    private static void assertDmg(String setName, String testName, float actual, float expected) {
-        if (Math.abs(actual - expected) > EPS) {
-            throw new GameTestAssertException(String.format(Locale.US,
-                    "%s %s: expected dmg=%.4f got=%.4f (eps=%.2f)", setName, testName, expected, actual, EPS));
-        }
-    }
-
-    private static void assertBoundedCharge(String setName, String testName, long cDelta, long maxSingleBattery) {
-        if (cDelta >= maxSingleBattery) {
-            throw new GameTestAssertException(String.format(Locale.US,
-                    "%s %s: unexpected full battery wipe charge_delta=%d", setName, testName, cDelta));
-        }
     }
 
     private static float runCase(BufferedWriter w, String setName, Player p, ArmorSetDef set,
@@ -173,11 +171,75 @@ public final class PowerArmorDamageMatrixGameTest {
         return dmg;
     }
 
-    private static Float expected1710Damage(String setName, String testName) {
+    // Measured with PowerArmorTestHarness on 1.7.10. Columns follow difficulty IDs 0..3.
+    private record Reference(float[] lightHit, float[] heavyHit, int[] lightCost, int[] heavyCost,
+                             float smallBlast, float largeBlast, float anvil, int smallCost, int largeCost,
+                             int anvilBaseWear) {}
+
+    private static Reference reference(String setName) {
+        return switch (setName) {
+            case "NONE" -> new Reference(
+                    new float[]{0.0F, 6.0F, 10.0F, 15.0F}, new float[]{0.0F, 20.0F, 20.0F, 20.0F},
+                    new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0},
+                    10.0F, 20.0F, 20.0F, 0, 0, 0);
+            case "T51" -> new Reference(
+                    new float[]{0.0F, 0.68F, 1.36F, 2.21F}, new float[]{0.0F, 4.93F, 9.86F, 14.96F},
+                    new int[]{0, 4000, 5000, 7000}, new int[]{0, 16000, 36000, 56000},
+                    0.75F, 3.75F, 2.7F, 4000, 14000, 9);
+            case "AJR" -> new Reference(
+                    new float[]{0.0F, 0.34F, 1.02F, 1.87F}, new float[]{0.0F, 4.59F, 9.52F, 14.62F},
+                    new int[]{0, 8000, 8000, 12000}, new int[]{0, 32000, 72000, 112000},
+                    0.375F, 3.375F, 2.55F, 8000, 26000, 9);
+            case "RPA" -> new Reference(
+                    new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.5F, 2.0F},
+                    new int[]{0, 0, 0, 0}, new int[]{0, 0, 8000, 14000},
+                    0.0F, 2.25F, 0.0F, 0, 14000, 0);
+            case "BJ" -> new Reference(
+                    new float[]{0.0F, 0.1F, 0.5F, 1.0F}, new float[]{0.0F, 2.6F, 5.5F, 8.5F},
+                    new int[]{0, 4000, 4000, 4000}, new int[]{0, 9000, 20000, 33000},
+                    0.0F, 3.0F, 2.21F, 0, 9000, 7);
+            case "HEV" -> new Reference(
+                    new float[]{0.0F, 0.6F, 1.2F, 1.95F}, new float[]{0.0F, 4.35F, 8.7F, 13.2F},
+                    new int[]{0, 10000, 10000, 17500}, new int[]{0, 37500, 82500, 125000},
+                    0.75F, 3.75F, 1.95F, 10000, 35000, 7);
+            default -> throw new GameTestAssertException("Missing armor reference for " + setName);
+        };
+    }
+
+    private static void checkCharge(ArmorSetDef set, Reference ref, String test, Difficulty difficulty,
+                                    long actual, java.util.List<String> failures) {
+        int index = difficulty.getId();
+        if (test.equals("anvil_20") && set.helmet instanceof ModArmorFSBPowered helmet) {
+            // DamageSource.anvil adds floor(20 * (4 + random * 2)) wear to the helmet.
+            long min = (ref.anvilBaseWear + 80L) * helmet.consumption;
+            long max = (ref.anvilBaseWear + 120L) * helmet.consumption;
+            if (actual < min || actual > max) {
+                failures.add(set.name + " helmet charge: expected " + min + ".." + max + ", got " + actual);
+            }
+            return;
+        }
+        long expected = switch (test) {
+            case "mob_melee_10" -> ref.lightCost[index];
+            case "mob_melee_60" -> ref.heavyCost[index];
+            case "explosion_10" -> ref.smallCost;
+            case "explosion_30" -> ref.largeCost;
+            default -> -1;
+        };
+        if (expected >= 0 && actual != expected) {
+            failures.add(set.name + " " + test + " charge: expected " + expected + ", got " + actual);
+        }
+    }
+
+    private static Float expected1710Damage(String setName, String testName, Difficulty difficulty, Reference ref) {
+        switch (testName) {
+            case "mob_melee_10": return ref.lightHit[difficulty.getId()];
+            case "mob_melee_60": return ref.heavyHit[difficulty.getId()];
+            case "explosion_10": return ref.smallBlast;
+            case "explosion_30": return ref.largeBlast;
+            case "anvil_20": return ref.anvil;
+        }
         return switch (setName) {
             case "T51" -> switch (testName) {
-                case "mob_melee_10" -> 0.68F;
-                case "mob_melee_60" -> 4.93F;
                 case "fire_onfire_4" -> 2.275F;
                 case "fire_lava_10" -> 1.235F;
                 case "fire_lava_40" -> 5.135F;
@@ -193,8 +255,6 @@ public final class PowerArmorDamageMatrixGameTest {
                 default -> null;
             };
             case "AJR" -> switch (testName) {
-                case "mob_melee_10" -> 0.34F;
-                case "mob_melee_60" -> 4.59F;
                 case "fire_onfire_4" -> 2.275F;
                 case "fire_lava_10" -> 1.235F;
                 case "fire_lava_40" -> 5.135F;
@@ -210,8 +270,6 @@ public final class PowerArmorDamageMatrixGameTest {
                 default -> null;
             };
             case "RPA" -> switch (testName) {
-                case "mob_melee_10" -> 0.0F;
-                case "mob_melee_60" -> 0.0F;
                 case "fire_onfire_4" -> 0.0F;
                 case "fire_lava_10" -> 0.0F;
                 case "fire_lava_40" -> 0.3F;
@@ -227,8 +285,6 @@ public final class PowerArmorDamageMatrixGameTest {
                 default -> null;
             };
             case "BJ" -> switch (testName) {
-                case "mob_melee_10" -> 0.10F;
-                case "mob_melee_60" -> 2.60F;
                 case "fire_onfire_4" -> 0.75F;
                 case "fire_lava_10" -> 0.75F;
                 case "fire_lava_40" -> 3.75F;
@@ -244,8 +300,6 @@ public final class PowerArmorDamageMatrixGameTest {
                 default -> null;
             };
             case "HEV" -> switch (testName) {
-                case "mob_melee_10" -> 0.60F;
-                case "mob_melee_60" -> 4.35F;
                 case "fire_onfire_4" -> 0.0F;
                 case "fire_lava_10" -> 0.95F;
                 case "fire_lava_40" -> 3.95F;
@@ -281,7 +335,10 @@ public final class PowerArmorDamageMatrixGameTest {
         GameRules.BooleanValue keepInvRule = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
         boolean prevKeepInv = keepInvRule.get();
         keepInvRule.set(true, level.getServer());
-        //?}
+        //?} else {
+        /*boolean prevKeepInv = level.getGameRules().get(GameRules.KEEP_INVENTORY);
+        level.getGameRules().set(GameRules.KEEP_INVENTORY, true, level.getServer());
+        *///?}
 
         ArmorSetDef[] sets = new ArmorSetDef[] {
             new ArmorSetDef("NONE", null, null, null, null),
@@ -292,28 +349,58 @@ public final class PowerArmorDamageMatrixGameTest {
             new ArmorSetDef("HEV", ModItems.HEV_HELMET.get(), ModItems.HEV_PLATE.get(), ModItems.HEV_LEGS.get(), ModItems.HEV_BOOTS.get()),
         };
 
-        File outFile = new File("power_armor_modernized_results.tsv");
+        java.util.List<String> mismatches = new java.util.ArrayList<>();
+        Difficulty previousDifficulty = level.getDifficulty();
+        try {
+            for (Difficulty difficulty : Difficulty.values()) {
+                level.getServer().setDifficulty(difficulty, true);
+                if (level.getDifficulty() != difficulty) {
+                    throw new GameTestAssertException("Could not select " + difficulty);
+                }
+                var failures = runMatrix(helper, origin, sets, difficulty);
+                if (!failures.isEmpty()) mismatches.add(difficulty + ": " + String.join(" | ", failures));
+            }
+        } finally {
+            level.getServer().setDifficulty(previousDifficulty, true);
+            //? if < 26.1 {
+            keepInvRule.set(prevKeepInv, level.getServer());
+            //?} else {
+            /*level.getGameRules().set(GameRules.KEEP_INVENTORY, prevKeepInv, level.getServer());
+            *///?}
+        }
+
+        if (!mismatches.isEmpty()) {
+            throw new GameTestAssertException("Parity mismatches: " + String.join("; ", mismatches));
+        }
+        helper.succeed();
+    }
+
+    private static java.util.List<String> runMatrix(GameTestHelper helper, BlockPos origin, ArmorSetDef[] sets, Difficulty difficulty) {
+        ServerLevel level = helper.getLevel();
+        // Keep the historical Easy report path for existing comparison tools.
+        String suffix = difficulty == Difficulty.EASY ? "" : "_" + difficulty.name().toLowerCase(Locale.ROOT);
+        File outFile = new File("power_armor_modernized_results" + suffix + ".tsv");
         long[] cDeltaBuf = new long[1];
         java.util.List<String> failures = new java.util.ArrayList<>();
         try (BufferedWriter w = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(outFile), StandardCharsets.UTF_8))) {
             w.write("set\ttest\traw\taccepted\tactual_dmg\tcharge_delta\thas_fsb\tnotes\n");
 
             for (ArmorSetDef set : sets) {
+                Reference ref = reference(set.name);
                 Player p = survivalPlayer(helper, origin);
                 double px = origin.getX() + 0.5, py = origin.getY(), pz = origin.getZ() + 0.5;
                 p.setPos(px, py, pz);
                 level.addFreshEntity(p);
 
-                Zombie zombie = EntityType.ZOMBIE.create(level);
-                if (zombie == null) throw new GameTestAssertException("Zombie create failed");
+                // 26.3 forbids spawning hostile mobs on Peaceful. Only the damage source needs them.
+                Zombie zombie = new Zombie(level);
                 zombie.setPos(px + 2.0, py, pz);
-                level.addFreshEntity(zombie);
+                if (difficulty != Difficulty.PEACEFUL) level.addFreshEntity(zombie);
 
-                Skeleton skeleton = EntityType.SKELETON.create(level);
-                if (skeleton == null) throw new GameTestAssertException("Skeleton create failed");
+                Skeleton skeleton = new Skeleton(EntityType.SKELETON, level);
                 skeleton.setPos(px + 6.0, py, pz);
                 skeleton.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-                level.addFreshEntity(skeleton);
+                if (difficulty != Difficulty.PEACEFUL) level.addFreshEntity(skeleton);
 
                 long maxSingleBattery = set.plate instanceof ModArmorFSBPowered pow ? pow.getMaxCharge(chargedStack(set.plate)) : Long.MAX_VALUE;
 
@@ -330,8 +417,8 @@ public final class PowerArmorDamageMatrixGameTest {
                     { "fire_onfire_4",     level.damageSources().onFire(), 4F, "" },
                     { "fire_lava_10",      level.damageSources().lava(), 10F, "" },
                     { "fire_lava_40",      level.damageSources().lava(), 40F, "" },
-                    { "explosion_10",      level.damageSources().explosion(null, null), 10F, "" },
-                    { "explosion_30",      level.damageSources().explosion(null, null), 30F, "" },
+                    { "explosion_10",      ModDamageSources.explosion(level, null, null), 10F, "" },
+                    { "explosion_30",      ModDamageSources.explosion(level, null, null), 30F, "" },
                     { "fall_12",           level.damageSources().fall(), 12F, "" },
                     { "drown_4",           level.damageSources().drown(), 4F, "" },
                     { "cactus_2",          level.damageSources().cactus(), 2F, "" },
@@ -349,7 +436,9 @@ public final class PowerArmorDamageMatrixGameTest {
                     float raw = (Float) c[2];
                     String notes = (String) c[3];
                     float actualDmg = runCase(w, set.name, p, set, px, py, pz, testName, src, raw, notes, cDeltaBuf);
-                    Float exp = expected1710Damage(set.name, testName);
+                    p = replaceIfDead(helper, origin, p);
+                    checkCharge(set, ref, testName, difficulty, cDeltaBuf[0], failures);
+                    Float exp = expected1710Damage(set.name, testName, difficulty, ref);
                     if (exp != null && Math.abs(actualDmg - exp) > EPS) {
                         failures.add(String.format(Locale.US, "%s %s: expected dmg=%.4f got=%.4f (eps=%.2f)", set.name, testName, exp, actualDmg, EPS));
                     }
@@ -372,12 +461,13 @@ public final class PowerArmorDamageMatrixGameTest {
                     float pDT = (Float) ac[2];
                     float pDR = (Float) ac[3];
                     float actualDmg = runAmmoCase(w, set.name, p, set, px, py, pz, testName, sednaPhys, raw, pDT, pDR, cDeltaBuf);
-                    Float exp = expected1710Damage(set.name, testName);
+                    p = replaceIfDead(helper, origin, p);
+                    Float exp = expected1710Damage(set.name, testName, difficulty, ref);
                     if (exp != null && Math.abs(actualDmg - exp) > EPS) {
                         failures.add(String.format(Locale.US, "%s %s: expected dmg=%.4f got=%.4f (eps=%.2f)", set.name, testName, exp, actualDmg, EPS));
                     }
-                    if (!"NONE".equals(set.name) && cDeltaBuf[0] >= maxSingleBattery) {
-                        failures.add(String.format(Locale.US, "%s %s: unexpected full battery wipe charge_delta=%d", set.name, testName, cDeltaBuf[0]));
+                    if (cDeltaBuf[0] != 0) {
+                        failures.add(set.name + " " + testName + " consumed " + cDeltaBuf[0] + " HE");
                     }
                 }
                 dummyArrow.discard();
@@ -410,7 +500,7 @@ public final class PowerArmorDamageMatrixGameTest {
                     shotArrow.shoot(-1.0, 0.0, 0.0, 1.6F, 0.0F);
                     for (int t = 0; t < 40 && !shotArrow.isRemoved(); t++) {
                         shotArrow.tick();
-                        if (p.getHealth() < h0 || p.invulnerableTime > 0 || shotArrow.isRemoved()) {
+                        if (p.getHealth() < h0 || MobHooks.damageCooldown(p) > 0 || shotArrow.isRemoved()) {
                             arrowHit = true;
                             break;
                         }
@@ -420,14 +510,15 @@ public final class PowerArmorDamageMatrixGameTest {
                 float bowDmg = h0 - p.getHealth();
                 long cDelta = c0 - totalCharge(p);
                 boolean hasFsb = ModArmorFSB.hasFSBArmor(p);
-                String bowNotes = "aggro=" + aggro + ";arrowHit=" + arrowHit + ";arrowBaseDmg=" + String.format(Locale.US, "%.2f", arrowBaseDmg) + ";invulnTime=" + p.invulnerableTime;
+                String bowNotes = "aggro=" + aggro + ";arrowHit=" + arrowHit + ";arrowBaseDmg=" + String.format(Locale.US, "%.2f", arrowBaseDmg) + ";invulnTime=" + MobHooks.damageCooldown(p);
                 String line = String.format(Locale.US, "%s\t%s\t%.2f\t%s\t%.4f\t%d\t%s\t%s",
                         set.name, "skeleton_bow_shot", arrowBaseDmg, arrowHit, bowDmg, cDelta, hasFsb, bowNotes);
                 w.write(line + "\n");
                 MainRegistry.LOGGER.info("[ARMORTEST] {}", line);
 
-                if (!aggro) {
-                    failures.add(set.name + " skeleton_bow_shot: skeleton did not aggro (" + bowNotes + ")");
+                boolean shouldAggro = difficulty != Difficulty.PEACEFUL;
+                if (aggro != shouldAggro) {
+                    failures.add(set.name + " skeleton_bow_shot: expected aggro=" + shouldAggro + " (" + bowNotes + ")");
                 }
                 if ("RPA".equals(set.name) && bowDmg > EPS) {
                     failures.add("RPA skeleton_bow_shot: expected 0 dmg, got " + bowDmg);
@@ -443,16 +534,8 @@ public final class PowerArmorDamageMatrixGameTest {
             throw e;
         } catch (Exception e) {
             throw new GameTestAssertException("PowerArmorDamageMatrixGameTest failed: " + e.getMessage());
-        } finally {
-            //? if < 26.1 {
-            keepInvRule.set(prevKeepInv, level.getServer());
-            //?}
         }
 
-        if (!failures.isEmpty()) {
-            throw new GameTestAssertException("Parity mismatches (" + failures.size() + "): " + String.join(" | ", failures));
-        }
-
-        helper.succeed();
+        return failures;
     }
 }
