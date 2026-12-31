@@ -116,6 +116,11 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 				"data/sbw_trace/**", "data/mk5_profile/**", "data/tf_integration/**",
 				"com/hbm_m/client/dev/Mk5ClientBench*.class",
 				"com/hbm_m/client/dev/GlSmokeTestHook*.class",
+				"com/hbm_m/client/dev/BarrelFillClientTestHook*.class",
+				"com/hbm_m/client/dev/GrenadeThrowClientTestHook*.class",
+				"com/hbm_m/client/dev/IconExportHook*.class",
+				"com/hbm_m/client/dev/MultiblockBoundsAuditHook*.class",
+				"com/hbm_m/client/dev/WiajPreviewExportHook*.class",
 				"com/hbm_m/client/render/debug/CraterProfiler*.class",
 				"com/hbm_m/client/render/debug/CraterSession*.class",
 				"com/hbm_m/platform/Mk5BenchWorld*.class",
@@ -148,6 +153,11 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 							(includeFlashbackDump || entry.name != flashbackDumpEntry) &&
 							!entry.name.contains("Mk5ClientBench") &&
 							!entry.name.contains("GlSmokeTestHook") &&
+							!entry.name.contains("BarrelFillClientTestHook") &&
+							!entry.name.contains("GrenadeThrowClientTestHook") &&
+							!entry.name.contains("IconExportHook") &&
+							!entry.name.contains("MultiblockBoundsAuditHook") &&
+							!entry.name.contains("WiajPreviewExportHook") &&
 							!entry.name.contains("Mk5BenchWorld") &&
 							!entry.name.contains("CraterProfiler") &&
 							!entry.name.contains("CraterSession")) {

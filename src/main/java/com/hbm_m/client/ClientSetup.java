@@ -289,8 +289,17 @@ public class ClientSetup {
         ModPacketHandler.registerClientReceivers();
         // com.hbm_m.client.render.debug.CraterProfiler.install();
         // if (com.hbm_m.client.dev.Mk5ClientBench.ENABLED) com.hbm_m.client.dev.Mk5ClientBench.install();
-        if (com.hbm_m.client.dev.MultiblockBoundsAuditHook.ENABLED) {
-            com.hbm_m.client.dev.MultiblockBoundsAuditHook.install();
+        if (Boolean.getBoolean("hbm.multiblockAudit")
+                || "true".equalsIgnoreCase(System.getenv("HBM_MULTIBLOCK_AUDIT"))) {
+            try {
+                Class.forName("com.hbm_m.client.dev.MultiblockBoundsAuditHook")
+                        .getMethod("install")
+                        .invoke(null);
+            } catch (ClassNotFoundException | NoClassDefFoundError ignored) {
+                // Dev-only hook stripped from production jars by ModPlatformPlugin
+            } catch (ReflectiveOperationException e) {
+                MainRegistry.LOGGER.warn("Failed to install MultiblockBoundsAuditHook", e);
+            }
         }
         if (Boolean.getBoolean("hbm.glSmokeTest")
                 || "true".equalsIgnoreCase(System.getenv("HBM_GL_SMOKE_TEST"))) {
