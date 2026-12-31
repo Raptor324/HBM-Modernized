@@ -617,7 +617,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("config.hbm_m.field.doRTGsDecay", "Распад топлива РИТЭГ");
         add("config.hbm_m.field.doRTGsDecay.tooltip", "Позволяет топливу РИТЭГ и бетавольтаических элементов распадаться.");
         add("config.hbm_m.field.enableDucks", "Пригибание");
-        add("config.hbm_m.field.enableDucks.tooltip", "Позволяет пригибаться с помощью назначенной клавиши.");
+        add("config.hbm_m.field.enableDucks.tooltip", "Позволяет пригибаться нажатием клавиши O.");
         add("config.hbm_m.field.enableMobGear", "Снаряжение мобов");
         add("config.hbm_m.field.enableMobGear.tooltip", "Зомби и скелеты могут появляться с дополнительным снаряжением.");
         add("config.hbm_m.field.ciwsHitrate", "Точность CIWS");

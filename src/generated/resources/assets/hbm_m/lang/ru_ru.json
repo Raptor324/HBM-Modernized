@@ -2400,7 +2400,7 @@
   "config.hbm_m.field.enableDevCreativeTab": "Креативная вкладка Dev Items",
   "config.hbm_m.field.enableDevCreativeTab.tooltip": "Показывать отладочную креативную вкладку «Dev Items» со всеми предметами мода, сгруппированными по типам. По умолчанию выключена в продакшене. Требуется перезапуск игры.",
   "config.hbm_m.field.enableDucks": "Пригибание",
-  "config.hbm_m.field.enableDucks.tooltip": "Позволяет пригибаться с помощью назначенной клавиши.",
+  "config.hbm_m.field.enableDucks.tooltip": "Позволяет пригибаться нажатием клавиши O.",
   "config.hbm_m.field.enableDungeons": "Старые подземелья",
   "config.hbm_m.field.enableDungeons.tooltip": "0 — выключено, 1 — включено, 2 — по настройке генерации сооружений мира.",
   "config.hbm_m.field.enableElementals": "Радиационные элементали",

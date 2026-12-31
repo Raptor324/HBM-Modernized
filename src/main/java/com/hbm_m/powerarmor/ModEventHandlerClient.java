@@ -90,9 +90,6 @@ public class ModEventHandlerClient {
     public static final int SHAKE_DURATION = 1_500;
     public static long shakeTimestamp;
 
-    // Статические поля для оверлеев
-    public static boolean ducked = false;
-
     // Иконки частиц
     public static TextureAtlasSprite particleBase;
     public static TextureAtlasSprite particleLeaf;

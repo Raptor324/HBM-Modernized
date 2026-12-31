@@ -479,9 +479,9 @@ public class ClientSetup {
                         if (!event.isFluidTypeRegistered(type)) {
                             final String name = key.getPath();
                             final String baseName = name.endsWith("_flowing") ? name.substring(0, name.length() - 8) : name;
-                            final net.minecraft.resources.ResourceLocation still = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_still");
-                            final net.minecraft.resources.ResourceLocation flowing = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_flowing");
-                            final int tint = com.hbm_m.inventory.fluid.ModFluids.getTintColor(baseName);
+                            final net.minecraft.resources.ResourceLocation still = external ? visuals.getSourceTexture() : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_still");
+                            final net.minecraft.resources.ResourceLocation flowing = external ? visuals.getFlowingTexture() : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), "block/fluid/" + baseName + "_flowing");
+                            final int tint = external ? visuals.getColor() : com.hbm_m.inventory.fluid.ModFluids.getTintColor(baseName);
                             event.registerFluidType(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
                                 @Override
                                 public net.minecraft.resources.ResourceLocation getStillTexture() { return still; }
@@ -1920,7 +1920,7 @@ public class ClientSetup {
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "dash_bar", com.hbm_m.client.overlay.OverlayDashShield.DASH_OVERLAY);
         event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id(), "shield_bar", com.hbm_m.client.overlay.OverlayDashShield.SHIELD_OVERLAY);
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
-        event.registerAboveAll("info_toast", OverlayInfoToast.OVERLAY);
+        event.registerBelow(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id(), "info_toast", OverlayInfoToast.OVERLAY);
         // event.registerAboveAll("crater_profiler", (gui, gfx, partialTick, width, height) ->
         //         com.hbm_m.client.render.debug.CraterProfiler.draw(gfx));
         event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id(), "tool_ability_indicator", ToolAbilityClient.OVERLAY);
@@ -1980,7 +1980,7 @@ public class ClientSetup {
             }
         });
         
-        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "info_toast"), (guiGraphics, deltaTracker) -> {
+        event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "info_toast"), (guiGraphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
                 float tickDelta = deltaTracker.getGameTimeDeltaPartialTick(true);

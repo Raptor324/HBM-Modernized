@@ -22,7 +22,6 @@ public final class DuckKeyHandler {
         }
         if (!ducked && InputConstants.isKeyDown(mc.getWindow().getWindow(), InputConstants.KEY_O) && mc.screen == null) {
             ducked = true;
-            com.hbm_m.client.overlay.OverlayInfoToast.dismiss(com.hbm_m.network.InfoToastPacket.ID_DUCK);
             com.hbm_m.network.DuckC2SPacket.send();
         }
     }

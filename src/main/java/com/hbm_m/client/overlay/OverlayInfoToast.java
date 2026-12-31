@@ -113,6 +113,7 @@ public class OverlayInfoToast {
         if (ENTRIES.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui) return;
         Font font = mc.font;
 
         ModClothConfig cfg = ModClothConfig.get();
