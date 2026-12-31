@@ -695,6 +695,7 @@ public final class NucleusDispatcherBypass {
         pose.last().normal().set(NORMAL_SCRATCH);
         pose.translate((float) dx, (float) dy, (float) dz);
         int packedLight = com.hbm_m.client.render.LightSampleCache.getOrSamplePacked(be, 0);
+        PoseStack.Pose rootPose = pose.last();
         try {
             ((MachineBer<BlockEntity>) machineBer).collectRender(
                     be, partialTick, pose, buffers, packedLight, true);
@@ -703,6 +704,11 @@ public final class NucleusDispatcherBypass {
                     "[HBM-M] NucleusDispatcherBypass: collect failed for {}", pos, t);
             if (be instanceof com.hbm_m.api.render.RenderDirtyTracker tracker) {
                 tracker.markRenderDirty();
+            }
+        } finally {
+            // Guard shared scratch PoseStack against unbalanced pushPose() on hook/renderer failure.
+            while (pose.last() != rootPose) {
+                pose.popPose();
             }
         }
     }

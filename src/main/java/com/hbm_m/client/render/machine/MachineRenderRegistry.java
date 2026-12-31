@@ -142,25 +142,31 @@ public final class MachineRenderRegistry {
         }
 
         java.util.Map<MachineSpec<?>, Integer> boundCount = new java.util.IdentityHashMap<>();
+        java.util.Set<MachineSpec<?>> seenNonMultipart = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<>());
         for (var entry : models.entrySet()) {
-            if (!(entry.getValue() instanceof com.hbm_m.client.model.ConfiguredMultipartBakedModel model)) {
-                continue;
-            }
             net.minecraft.resources.ResourceLocation key = LoaderHooks.getModelId(entry.getKey());
             String path = key.getPath();
             MachineSpec<?> spec = path.startsWith("item/")
                     ? byItem.get(key.getNamespace() + ":" + path.substring("item/".length()))
                     : byBlock.get(key.getNamespace() + ":" + path);
-            if (spec != null) {
+            if (spec == null) {
+                continue;
+            }
+            BakedModel unwrapped = com.hbm_m.client.render.AbstractPartBasedRenderer
+                    .unwrapFabricForwardingModels(entry.getValue());
+            if (unwrapped instanceof com.hbm_m.client.model.ConfiguredMultipartBakedModel model) {
                 model.applyMachineConfig(spec.deriveItemParts(), spec.chunkRenderTypes());
                 boundCount.merge(spec, 1, Integer::sum);
+            } else {
+                seenNonMultipart.add(spec);
             }
         }
         for (int i = 0; i < SPECS.size(); i++) {
             MachineSpec<?> spec = SPECS.get(i);
-            if (!boundCount.containsKey(spec)) {
+            if (!boundCount.containsKey(spec) && !seenNonMultipart.contains(spec)) {
                 MainRegistry.LOGGER.warn("[MachineRenderers] spec '{}' bound 0 baked models - "
-                        + "the world will render doubled, item without an item filter", spec.id());
+                        + "no matching block/item model found in bake map", spec.id());
             }
         }
     }

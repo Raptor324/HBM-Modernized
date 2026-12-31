@@ -17,8 +17,8 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform vec4 uColor;
 uniform vec2 uLightUV;
-// Uploaded directly by WeaponPartVboRenderer. 40 * 5 vectors fits GL 3.3.
-uniform bool uEntityBatch;
+// Uploaded directly by WeaponPartVboRenderer via glUniform1i. 40 * 5 vectors fits GL 3.3.
+uniform int uEntityBatch;
 uniform mat4 uEntityView[40];
 uniform vec2 uEntityLight[40];
 // 1.0 = apply vanilla-style diffuse shading, 0.0 = fullbright
@@ -40,7 +40,7 @@ out float vHeatWeight;
 void main() {
     mat4 view = ModelViewMat;
     lightmapUV = uLightUV;
-    if (uEntityBatch) {
+    if (uEntityBatch != 0) {
         view = uEntityView[gl_InstanceID];
         lightmapUV = uEntityLight[gl_InstanceID];
     }

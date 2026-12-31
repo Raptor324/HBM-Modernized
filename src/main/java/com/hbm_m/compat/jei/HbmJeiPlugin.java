@@ -473,8 +473,9 @@ public class HbmJeiPlugin implements IModPlugin {
                 ItemStack output = ItemAssemblyTemplate.getRecipeOutput(stack);
                 if (output.isEmpty()) return "empty";
                 ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(output.getItem());
-                return (itemId != null ? itemId.toString() : "unknown") +
-                    (StackNbt.has(output) ? StackNbt.read(output).toString() : "");
+                return (itemId != null ? itemId.toString() : "unknown")
+                    + (output.getCount() > 1 ? "*" + output.getCount() : "")
+                    + (StackNbt.has(output) ? StackNbt.read(output).toString() : "");
             }
         );
 
@@ -509,8 +510,9 @@ public class HbmJeiPlugin implements IModPlugin {
 
     private static final java.util.Set<String> VARIANT_ITEMS = java.util.Set.of(
             "battery", "cube_power",
-            "blueprints", "bobblehead", "plushie", "snowglobe", "book_guide", "brick_jungle_glyph", "brick_jungle_trap",
-            "fluid_duct_box", "fluid_duct_exhaust", "red_cable_box", "volcano_core", "volcano_rad_core");
+            "bobblehead", "plushie", "snowglobe", "book_guide", "brick_jungle_glyph", "brick_jungle_trap",
+            "fluid_duct_box", "fluid_duct_exhaust", "red_cable_box", "volcano_core", "volcano_rad_core",
+            "icf_pellet", "missile_custom");
 
     /** Differentiate only in the item list; recipe lookup continues to apply to all variants (e.g., any charge level). */
     private static String variantOf(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext ctx) {

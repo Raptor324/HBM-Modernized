@@ -159,7 +159,6 @@ public final class MachineFusionComplexRenderer {
                     if (obj.isEmpty()) return;
 
                     TextureAtlasSprite sprite = RBMKColumnRenderer.sprite(RefStrings.MODID, "block/machine/plasma_forge");
-                    VertexConsumer vc = buf.getBuffer(RenderType.cutout());
 
                     // Additional 90 degree rotation relative to facing in original
                     ps.pushPose();
@@ -170,17 +169,18 @@ public final class MachineFusionComplexRenderer {
                         if (be.connected) {
                             Map<String, List<float[]>> torusObj = RBMKColumnRenderer.getObj(TORUS_OBJ);
                             TextureAtlasSprite torusSprite = RBMKColumnRenderer.sprite(RefStrings.MODID, "block/machine/torus");
+                            VertexConsumer boltVc = buf.getBuffer(RenderType.cutout());
                             ps.pushPose();
                             try {
                                 ps.translate(-2D, 0D, 0D);
-                                RBMKColumnRenderer.renderObjGroup(vc, ps.last().pose(), torusObj.get("Bolts1"), torusSprite,
+                                RBMKColumnRenderer.renderObjGroup(boltVc, ps.last().pose(), torusObj.get("Bolts1"), torusSprite,
                                         1F, 1F, 1F, light, overlay);
                             } finally {
                                 ps.popPose();
                             }
                         }
 
-                        renderPlasma(be, vc, ps, buf, obj, sprite, light, overlay);
+                        renderPlasma(be, ps, buf, obj, sprite, light, overlay);
                         renderRecipeItem(be, ps, buf, pt, light);
                         renderBeam(be, ps, buf, pt);
 
@@ -188,12 +188,16 @@ public final class MachineFusionComplexRenderer {
                         double[] jet = be.armJet.getPositions(pt);
                         double rotor = be.prevRing + (be.ring - be.prevRing) * pt;
 
+                        // Re-acquire after renderPlasma/renderRecipeItem/renderBeam: in 1.21.1,
+                        // switching RenderType on a shared BufferSource ends the previous BufferBuilder.
+                        VertexConsumer armVc = buf.getBuffer(RenderType.cutout());
+
                         ps.pushPose();
                         try {
                             ps.mulPose(Axis.YP.rotationDegrees((float) rotor));
 
-                            renderStrikerArm(vc, ps, obj, sprite, striker, light, overlay);
-                            renderJetArm(be, vc, ps, obj, sprite, jet, buf, light, overlay);
+                            renderStrikerArm(armVc, ps, obj, sprite, striker, light, overlay);
+                            renderJetArm(be, armVc, ps, obj, sprite, jet, buf, light, overlay);
                         } finally {
                             ps.popPose();
                         }
@@ -214,7 +218,7 @@ public final class MachineFusionComplexRenderer {
         return (Math.sin(x) + 1D) * 0.5D;
     }
 
-    private static void renderPlasma(FusionPlasmaForgeBlockEntity be, VertexConsumer vc, PoseStack ps,
+    private static void renderPlasma(FusionPlasmaForgeBlockEntity be, PoseStack ps,
                                      MultiBufferSource buffer, Map<String, List<float[]>> obj,
                                      TextureAtlasSprite sprite, int light, int overlay) {
         List<float[]> plasma = obj.get("Plasma");
@@ -261,26 +265,28 @@ public final class MachineFusionComplexRenderer {
         stack.setCount(1);
 
         ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(90F));
-        ps.translate(0D, 1.75D, 0D);
-
-        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem) {
-            ps.translate(0D, -0.0625D, 0D);
-        } else {
+        try {
             ps.mulPose(Axis.YP.rotationDegrees(90F));
+            ps.translate(0D, 1.75D, 0D);
+
+            if (stack.getItem() instanceof net.minecraft.world.item.BlockItem) {
+                ps.translate(0D, -0.0625D, 0D);
+            } else {
+                ps.mulPose(Axis.YP.rotationDegrees(90F));
+            }
+
+            float bob = (float) (Math.sin((mc.player.tickCount + pt) * 0.1) * 0.0625);
+            ps.translate(0D, bob, 0D);
+            ps.scale(1.5F, 1.5F, 1.5F);
+
+            var itemBuf = RenderHooks.PrivateBuffer.FUSION_ITEM.get();
+            mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
+                    light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                    ps, itemBuf, be.getLevel(), 0);
+            itemBuf.endBatch();
+        } finally {
+            ps.popPose();
         }
-
-        float bob = (float) (Math.sin((mc.player.tickCount + pt) * 0.1) * 0.0625);
-        ps.translate(0D, bob, 0D);
-        ps.scale(1.5F, 1.5F, 1.5F);
-
-        var itemBuf = RenderHooks.PrivateBuffer.FUSION_ITEM.get();
-        mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
-                light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
-                ps, itemBuf, be.getLevel(), 0);
-        itemBuf.endBatch();
-
-        ps.popPose();
     }
 
     private static void renderBeam(FusionPlasmaForgeBlockEntity be, PoseStack ps,
@@ -331,72 +337,80 @@ public final class MachineFusionComplexRenderer {
                                          Map<String, List<float[]>> obj, TextureAtlasSprite sprite,
                                          double[] a, int light, int overlay) {
         ps.pushPose();
+        try {
+            draw(vc, ps, obj, "SliderStriker", sprite, light, overlay);
 
-        draw(vc, ps, obj, "SliderStriker", sprite, light, overlay);
+            ps.translate(-2.75D, 2.5D, 0D);
+            ps.mulPose(Axis.ZP.rotationDegrees((float) -a[0]));
+            ps.translate(2.75D, -2.5D, 0D);
+            draw(vc, ps, obj, "ArmLowerStriker", sprite, light, overlay);
 
-        ps.translate(-2.75D, 2.5D, 0D);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) -a[0]));
-        ps.translate(2.75D, -2.5D, 0D);
-        draw(vc, ps, obj, "ArmLowerStriker", sprite, light, overlay);
+            ps.translate(-2.75D, 3.75D, 0D);
+            ps.mulPose(Axis.ZP.rotationDegrees((float) -a[1]));
+            ps.translate(2.75D, -3.75D, 0D);
+            draw(vc, ps, obj, "ArmUpperStriker", sprite, light, overlay);
 
-        ps.translate(-2.75D, 3.75D, 0D);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) -a[1]));
-        ps.translate(2.75D, -3.75D, 0D);
-        draw(vc, ps, obj, "ArmUpperStriker", sprite, light, overlay);
+            ps.translate(-1.5D, 3.75D, 0D);
+            ps.mulPose(Axis.ZP.rotationDegrees((float) -a[2]));
+            ps.translate(1.5D, -3.75D, 0D);
+            draw(vc, ps, obj, "StrikerMount", sprite, light, overlay);
 
-        ps.translate(-1.5D, 3.75D, 0D);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) -a[2]));
-        ps.translate(1.5D, -3.75D, 0D);
-        draw(vc, ps, obj, "StrikerMount", sprite, light, overlay);
+            ps.pushPose();
+            try {
+                ps.translate(0D, 3.375D, 0.5D);
+                ps.mulPose(Axis.XP.rotationDegrees((float) a[3]));
+                ps.translate(0D, -3.375D, -0.5D);
+                draw(vc, ps, obj, "StrikerRight", sprite, light, overlay);
+                ps.translate(0D, -a[4], 0D);
+                draw(vc, ps, obj, "PistonRight", sprite, light, overlay);
+            } finally {
+                ps.popPose();
+            }
 
-        ps.pushPose();
-        ps.translate(0D, 3.375D, 0.5D);
-        ps.mulPose(Axis.XP.rotationDegrees((float) a[3]));
-        ps.translate(0D, -3.375D, -0.5D);
-        draw(vc, ps, obj, "StrikerRight", sprite, light, overlay);
-        ps.translate(0D, -a[4], 0D);
-        draw(vc, ps, obj, "PistonRight", sprite, light, overlay);
-        ps.popPose();
-
-        ps.pushPose();
-        ps.translate(0D, 3.375D, -0.5D);
-        ps.mulPose(Axis.XP.rotationDegrees((float) -a[3]));
-        ps.translate(0D, -3.375D, 0.5D);
-        draw(vc, ps, obj, "StrikerLeft", sprite, light, overlay);
-        ps.translate(0D, -a[5], 0D);
-        draw(vc, ps, obj, "PistonLeft", sprite, light, overlay);
-        ps.popPose();
-
-        ps.popPose();
+            ps.pushPose();
+            try {
+                ps.translate(0D, 3.375D, -0.5D);
+                ps.mulPose(Axis.XP.rotationDegrees((float) -a[3]));
+                ps.translate(0D, -3.375D, 0.5D);
+                draw(vc, ps, obj, "StrikerLeft", sprite, light, overlay);
+                ps.translate(0D, -a[5], 0D);
+                draw(vc, ps, obj, "PistonLeft", sprite, light, overlay);
+            } finally {
+                ps.popPose();
+            }
+        } finally {
+            ps.popPose();
+        }
     }
 
     private static void renderJetArm(FusionPlasmaForgeBlockEntity be, VertexConsumer vc, PoseStack ps,
                                      Map<String, List<float[]>> obj, TextureAtlasSprite sprite,
                                      double[] a, MultiBufferSource buffer, int light, int overlay) {
         ps.pushPose();
+        try {
+            draw(vc, ps, obj, "SliderJet", sprite, light, overlay);
 
-        draw(vc, ps, obj, "SliderJet", sprite, light, overlay);
+            ps.translate(2.75D, 2.5D, 0D);
+            ps.mulPose(Axis.ZP.rotationDegrees((float) a[0]));
+            ps.translate(-2.75D, -2.5D, 0D);
+            draw(vc, ps, obj, "ArmLowerJet", sprite, light, overlay);
 
-        ps.translate(2.75D, 2.5D, 0D);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) a[0]));
-        ps.translate(-2.75D, -2.5D, 0D);
-        draw(vc, ps, obj, "ArmLowerJet", sprite, light, overlay);
+            ps.translate(2.75D, 3.75D, 0D);
+            ps.mulPose(Axis.ZP.rotationDegrees((float) a[1]));
+            ps.translate(-2.75D, -3.75D, 0D);
+            draw(vc, ps, obj, "ArmUpperJet", sprite, light, overlay);
 
-        ps.translate(2.75D, 3.75D, 0D);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) a[1]));
-        ps.translate(-2.75D, -3.75D, 0D);
-        draw(vc, ps, obj, "ArmUpperJet", sprite, light, overlay);
+            ps.translate(1.5D, 3.75D, 0D);
+            ps.mulPose(Axis.ZP.rotationDegrees((float) a[2]));
+            ps.translate(-1.5D, -3.75D, 0D);
+            draw(vc, ps, obj, "Jet", sprite, light, overlay);
 
-        ps.translate(1.5D, 3.75D, 0D);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) a[2]));
-        ps.translate(-1.5D, -3.75D, 0D);
-        draw(vc, ps, obj, "Jet", sprite, light, overlay);
-
-        if (be.didProcess && be.armJet.angles[2] == be.armJet.prevAngles[2] && be.armJet.angles[2] != 0) {
-            renderJetFlame(be, ps, buffer);
+            if (be.didProcess && be.armJet.angles[2] == be.armJet.prevAngles[2] && be.armJet.angles[2] != 0) {
+                renderJetFlame(be, ps, buffer);
+            }
+        } finally {
+            ps.popPose();
         }
-
-        ps.popPose();
     }
 
     private static void renderJetFlame(FusionPlasmaForgeBlockEntity be, PoseStack ps, MultiBufferSource buffer) {

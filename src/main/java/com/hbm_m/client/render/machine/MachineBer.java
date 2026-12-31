@@ -137,6 +137,7 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
 
     // Reusable per-frame context for hooks (rendering is single-threaded).
     private final FrameCtx frameCtx = new FrameCtx();
+    private int hookErrorCount;
 
     // -- Per-frame cache (bbox, distance): one computation per (machine, frame) --
     // MachineBer is one instance per type - the key is identity BE + a per-frame
@@ -2181,7 +2182,14 @@ public final class MachineBer<T extends BlockEntity> extends AbstractPartBasedRe
             try {
                 hook.render(blockEntity, partialTick, poseStack, bufferSource, packedLight, packedOverlay, ctx);
             } catch (Throwable t) {
-                com.hbm_m.main.MainRegistry.LOGGER.error("[MachineRenderers:{}] hook render failed", spec.id(), t);
+                int count = ++hookErrorCount;
+                if (count == 1) {
+                    com.hbm_m.main.MainRegistry.LOGGER.error("[MachineRenderers:{}] hook render failed", spec.id(), t);
+                } else if (count % 600 == 0) {
+                    com.hbm_m.main.MainRegistry.LOGGER.error(
+                            "[MachineRenderers:{}] hook render failed ({} times, latest: {})",
+                            spec.id(), count, t.toString());
+                }
             }
         }
     }
