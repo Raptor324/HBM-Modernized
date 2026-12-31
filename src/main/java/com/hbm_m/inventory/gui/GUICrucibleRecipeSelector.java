@@ -55,6 +55,7 @@ public class GUICrucibleRecipeSelector extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // This screen has no widgets. A later super.render would blur the grid on 1.21.1.
         com.hbm_m.client.GuiCompat.renderBackground(this, g, mouseX, mouseY, partialTick);
         int w = COLS * CELL + 16;
         int h = rows() * CELL + 30;
@@ -81,8 +82,6 @@ public class GUICrucibleRecipeSelector extends Screen {
                 else recipeTooltip = list.get(i - 1).print(Screen.hasShiftDown());
             }
         }
-
-        super.render(g, mouseX, mouseY, partialTick);
 
         if (tooltip != null) g.renderTooltip(this.font, tooltip, mouseX, mouseY);
         if (recipeTooltip != null) com.hbm_m.inventory.gui.element.GUIElements.drawHoveringTextRecipe(g, this.font, recipeTooltip, mouseX, mouseY);
